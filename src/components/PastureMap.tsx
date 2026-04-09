@@ -32,10 +32,7 @@ const RecenterMap: React.FC<{ geojson: any }> = ({ geojson }) => {
   useEffect(() => {
     if (geojson && geojson.features && geojson.features.length > 0) {
       try {
-        const validFeatures = geojson.features.filter((f: any) => f && f.geometry);
-        if (validFeatures.length === 0) return;
-
-        const layer = L.geoJSON({ ...geojson, features: validFeatures });
+        const layer = L.geoJSON(geojson);
         if (layer) {
           const bounds = layer.getBounds();
           if (bounds && bounds.isValid()) {
@@ -114,35 +111,8 @@ const PastureMap: React.FC<PastureMapProps> = ({
     }
   };
 
-  // Validate and filter geojsonData
-  const validGeojsonData = geojsonData && geojsonData.features 
-    ? {
-        ...geojsonData,
-        features: geojsonData.features.filter((f: any) => {
-          if (!f || !f.geometry) return false;
-          const type = f.geometry.type;
-          return type === 'Polygon' || type === 'MultiPolygon';
-        })
-      }
-    : null;
-
-  // Validate and filter pendingGeoJSON
-  const validPendingGeoJSON = pendingGeoJSON && pendingGeoJSON.features
-    ? {
-        ...pendingGeoJSON,
-        features: pendingGeoJSON.features.filter((f: any) => {
-          if (!f || !f.geometry) return false;
-          const type = f.geometry.type;
-          return type === 'Polygon' || type === 'MultiPolygon';
-        })
-      }
-    : null;
-
-  const hasValidData = validGeojsonData && validGeojsonData.features.length > 0;
-  const hasPendingData = validPendingGeoJSON && validPendingGeoJSON.features.length > 0;
-
   return (
-    <div className="map-container" style={{ height: '100%', minHeight: '500px', position: 'relative' }}>
+    <div className="map-container" style={{ height: '100%', minHeight: '500px' }}>
       <MapContainerAny 
         center={[-15.7801, -47.9292] as any} 
         zoom={4} 
@@ -153,12 +123,11 @@ const PastureMap: React.FC<PastureMapProps> = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        
-        {hasValidData && (
+        {geojsonData && geojsonData.features && geojsonData.features.length > 0 && (
           <MapErrorBoundary>
             <GeoJSONAny 
-              key={`existing-${validGeojsonData.features.length}-${Date.now()}`}
-              data={validGeojsonData} 
+              key={`existing-${geojsonData.features.length}`}
+              data={geojsonData} 
               onEachFeature={onEachFeature}
               style={{
                 fillColor: 'var(--primary-neon)',
@@ -170,12 +139,11 @@ const PastureMap: React.FC<PastureMapProps> = ({
             />
           </MapErrorBoundary>
         )}
-        
-        {hasPendingData && (
+        {pendingGeoJSON && pendingGeoJSON.features && pendingGeoJSON.features.length > 0 && (
           <MapErrorBoundary>
             <GeoJSONAny 
-              key={`pending-${validPendingGeoJSON.features.length}-${Date.now()}`}
-              data={validPendingGeoJSON} 
+              key={`pending-${pendingGeoJSON.features.length}`}
+              data={pendingGeoJSON} 
               onEachFeature={onEachFeature}
               style={{
                 fillColor: 'var(--accent-brown)',
@@ -188,41 +156,8 @@ const PastureMap: React.FC<PastureMapProps> = ({
             />
           </MapErrorBoundary>
         )}
-        
-        <RecenterMap geojson={hasPendingData ? validPendingGeoJSON : validGeojsonData} />
+        <RecenterMap geojson={pendingGeoJSON && pendingGeoJSON.features && pendingGeoJSON.features.length > 0 ? pendingGeoJSON : geojsonData} />
       </MapContainerAny>
-      
-      {!hasValidData && !hasPendingData && (
-        <div style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          background: 'rgba(255,255,255,0.95)',
-          padding: '24px 32px',
-          borderRadius: '16px',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-          textAlign: 'center',
-          zIndex: 1000,
-          pointerEvents: 'none'
-        }}>
-          <p style={{ 
-            fontSize: '0.9rem', 
-            color: 'var(--support-green-light)', 
-            fontWeight: 600,
-            margin: 0 
-          }}>
-            Nenhum pasto mapeado ainda
-          </p>
-          <p style={{ 
-            fontSize: '0.8rem', 
-            color: '#999', 
-            margin: '8px 0 0 0' 
-          }}>
-            Importe um arquivo KML para visualizar os pastos no mapa
-          </p>
-        </div>
-      )}
     </div>
   );
 };
