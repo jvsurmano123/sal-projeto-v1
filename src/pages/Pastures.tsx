@@ -395,6 +395,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       .map(p => {
         if (!p.geometry) return null;
         
+        // Handle both nested and direct geometry structures
         let geoFeature = p.geometry;
         if (geoFeature.geometry) {
           geoFeature = geoFeature.geometry;
@@ -423,6 +424,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       .filter(Boolean)
   };
 
+  // Build GeoJSON for pending pastures
   const pendingGeoJSON = {
     type: 'FeatureCollection',
     features: pendingPastures.map(p => {
@@ -446,9 +448,528 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   return (
     <div className="reveal page-container">
-      <p>Pastures component content here...</p>
+      <header className="page-header">
+        <h1 className="page-title">Cartografia & Pastos</h1>
+        <p className="page-subtitle">Gestão de limites geográficos e retiros operacionais</p>
+      </header>
+
+      <div className="grid-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <section className="card card-hover">
+            <div className="card-header" style={{ marginBottom: '20px' }}>
+              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>RETIROS OPERACIONAIS</h3>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
+              <input 
+                type="text" 
+                placeholder="Nome do novo retiro"
+                value={newRetiroName}
+                onChange={(e) => setNewRetiroName(e.target.value)}
+                className="input-field"
+              />
+              <button onClick={handleCreateRetiro} className="btn-primary" style={{ padding: '0 16px' }} disabled={loading}>
+                <Plus size={22} />
+              </button>
+            </div>
+
+            <div className="custom-scrollbar" style={{ maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}>
+              {retiros.map(r => (
+                <div 
+                  key={r.id} 
+                  style={{ 
+                    padding: '12px 16px', 
+                    borderRadius: '12px', 
+                    marginBottom: '10px',
+                    background: selectedRetiro === r.id ? 'var(--primary-dark)' : 'var(--main-bg)',
+                    color: selectedRetiro === r.id ? 'var(--white)' : 'var(--primary-dark)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: '0.95rem',
+                    minHeight: '52px',
+                    border: '1px solid var(--glass-border)',
+                    transition: 'all 0.3s ease',
+                    cursor: 'pointer'
+                  }}
+                  className={selectedRetiro === r.id ? '' : 'hover-glow'}
+                >
+                  {editingRetiroId === r.id ? (
+                    <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+                      <input 
+                        type="text" 
+                        value={editingRetiroName} 
+                        onChange={(e) => setEditingRetiroName(e.target.value)} 
+                        className="input-field" 
+                        style={{ padding: '4px 8px', fontSize: '0.85rem', color: '#000' }}
+                        autoFocus
+                      />
+                      <button onClick={() => handleUpdateRetiro(r.id)} style={{ color: 'var(--support-green)', background: 'transparent', border: 'none', cursor: 'pointer' }}><Check size={18} /></button>
+                      <button onClick={() => setEditingRetiroId(null)} style={{ color: 'var(--accent-brown)', background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
+                    </div>
+                  ) : (
+                    <>
+                      <div 
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, cursor: 'pointer' }}
+                        onClick={() => setSelectedRetiro(r.id)}
+                      >
+                        <MapPin size={18} color={selectedRetiro === r.id ? 'var(--primary-neon)' : 'var(--support-green)'} />
+                        <span style={{ fontWeight: '600' }}>{r.name}</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <Pencil 
+                          size={16} 
+                          style={{ cursor: 'pointer', opacity: 0.7 }} 
+                          onClick={(e) => { e.stopPropagation(); setEditingRetiroId(r.id); setEditingRetiroName(r.name); }} 
+                        />
+                        <Trash2 
+                          size={16} 
+                          style={{ cursor: 'pointer', color: 'var(--accent-brown)', opacity: 0.7 }} 
+                          onClick={(e) => { e.stopPropagation(); handleDeleteRetiro(r.id); }} 
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="card card-hover">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>IMPORTAÇÃO GEOGRÁFICA</h3>
+              <label className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.85rem', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
+                <Upload size={18} /> Importar KML
+                <input type="file" accept=".kml" onChange={handleKmlUpload} style={{ display: 'none' }} disabled={loading} />
+              </label>
+            </div>
+
+            {pendingPastures.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', fontWeight: '600' }}>{pendingPastures.length} polígonos detectados</p>
+                  <button onClick={() => setShowPrefixModal(true)} className="btn-primary" style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--primary-dark)', display: 'flex', gap: '4px' }}>
+                    <Layers size={14} /> Separar
+                  </button>
+                </div>
+                <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '8px' }}>
+                  {pendingPastures.map(p => (
+                    <div 
+                      key={p.tempId} 
+                      onClick={() => setSelectedPendingId(p.tempId)}
+                      style={{ 
+                        padding: '12px', 
+                        borderRadius: '8px', 
+                        marginBottom: '8px',
+                        background: selectedPendingId === p.tempId ? 'rgba(40,59,47,0.05)' : 'transparent',
+                        borderLeft: `4px solid ${p.retiro_id ? 'var(--primary-neon)' : 'var(--accent-brown)'}`
+                      }}
+                    >
+                      <input 
+                        className="input-field" 
+                        placeholder="Nome do Pasto"
+                        value={p.name} 
+                        onChange={(e) => updatePendingPasture(p.tempId, { name: e.target.value })}
+                        style={{ marginBottom: '8px', fontSize: '0.85rem', padding: '6px 10px' }}
+                      />
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <select 
+                          className="input-field"
+                          value={p.retiro_id}
+                          onChange={(e) => updatePendingPasture(p.tempId, { retiro_id: e.target.value })}
+                          style={{ fontSize: '0.8rem', padding: '6px 10px', flex: 2 }}
+                        >
+                          <option value="">Retiro...</option>
+                          {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                        </select>
+                        <input 
+                          type="number"
+                          className="input-field"
+                          placeholder="Cap. (UA)"
+                          value={p.capacity || ''}
+                          onChange={(e) => updatePendingPasture(p.tempId, { capacity: e.target.value })}
+                          style={{ fontSize: '0.8rem', padding: '6px 10px', flex: 1 }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={handleSaveAllPending} className="btn-primary" style={{ flex: 1 }} disabled={loading}>Salvar Tudo</button>
+                  <button onClick={() => setPendingPastures([])} className="btn-primary" style={{ background: 'var(--accent-brown)', flex: 1 }} disabled={loading}>Cancelar</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '24px', opacity: 0.5 }}>
+                <Upload size={32} style={{ marginBottom: '12px' }} />
+                <p style={{ fontSize: '0.85rem' }}>Suba um arquivo KML geral para começar a mapear seus pastos.</p>
+              </div>
+            )}
+          </section>
+        </aside>
+
+        <section className="card" style={{ padding: 0, overflow: 'hidden', minHeight: '600px', background: '#eceae4', position: 'relative', border: '1px solid var(--glass-border)' }}>
+          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'rgba(255,255,255,0.9)', padding: '8px 16px', borderRadius: '30px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <MapIcon size={20} className="text-primary-neon" />
+            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--primary-dark)' }}>MAPA INTERATIVO</span>
+          </div>
+          <PastureMap 
+            geojsonData={combinedGeoJSON} 
+            pendingGeoJSON={pendingGeoJSON}
+            selectedFeatureId={selectedPendingId || editingPasture?.id || undefined}
+            onFeatureSelect={(f) => {
+              if (f.id?.toString().startsWith('pending')) {
+                setSelectedPendingId(f.id);
+                setEditingPasture(null);
+              } else {
+                const saved = pastures.find(p => p.id === f.id);
+                if (saved) {
+                  setEditingPasture(saved);
+                  const sl = lots.find(l => l.pasture_id === saved.id);
+                  setEditingLotId(sl ? sl.id : '');
+                  setSelectedPendingId(null);
+                }
+              }
+            }}
+          />
+        </section>
+      </div>
+
+      {/* ── LISTA DE PASTOS ── */}
+      <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'hidden' }}>
+        <div style={{
+          padding: '20px 28px',
+          borderBottom: '1px solid var(--glass-border)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          background: 'var(--main-bg)'
+        }}>
+          <div>
+            <h3 className="text-overline" style={{ color: 'var(--support-green-light)' }}>PASTOS CADASTRADOS</h3>
+            <p style={{ fontSize: '0.8rem', color: '#999', margin: 0, marginTop: '2px' }}>
+              {selectedRetiro
+                ? `${pastures.filter(p => p.retiro_id === selectedRetiro).length} pastos no retiro selecionado`
+                : `${pastures.length} pastos no total`}
+              {selectedRetiro && (
+                <button
+                  onClick={() => setSelectedRetiro('')}
+                  style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--primary-neon)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
+                >
+                  Ver todos ×
+                </button>
+              )}
+            </p>
+          </div>
+          <span style={{ fontSize: '0.75rem', color: '#aaa', fontWeight: 600 }}>
+            Clique para editar
+          </span>
+        </div>
+
+        <div className="custom-scrollbar" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '600px' }}>
+            <thead>
+              <tr style={{ background: 'var(--main-bg)' }}>
+                <th style={{ padding: '14px 28px' }} className="text-overline">PASTO</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">RETIRO</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">CAP. (UA)</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">LOTE ASSOCIADO</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">COCHOS</th>
+                <th style={{ padding: '14px 28px', textAlign: 'right' }} className="text-overline">EDITAR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(selectedRetiro
+                ? pastures.filter(p => p.retiro_id === selectedRetiro)
+                : pastures
+              ).length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: '#bbb' }}>
+                    <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
+                    <p style={{ fontSize: '0.9rem', margin: 0 }}>
+                      {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML para começar.'}
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                (selectedRetiro
+                  ? pastures.filter(p => p.retiro_id === selectedRetiro)
+                  : pastures
+                ).map(p => {
+                  const retiro = retiros.find(r => r.id === p.retiro_id);
+                  const lot = lots.find(l => l.pasture_id === p.id);
+                  const pastureReservoirs = reservoirs.filter(r => r.pasture_id === p.id);
+                  return (
+                    <tr
+                      key={p.id}
+                      className="table-row-hover"
+                      style={{ borderBottom: '1px solid var(--glass-border)', cursor: 'pointer' }}
+                      onClick={() => {
+                        setEditingPasture(p);
+                        const sl = lots.find(l => l.pasture_id === p.id);
+                        setEditingLotId(sl ? sl.id : '');
+                        setSelectedPendingId(null);
+                      }}
+                    >
+                      <td style={{ padding: '18px 28px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-neon)', flexShrink: 0 }} />
+                          <span style={{ fontWeight: 700, color: 'var(--primary-dark)', fontSize: '0.95rem' }}>{p.name}</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '18px 28px' }}>
+                        <span style={{
+                          padding: '4px 12px',
+                          background: 'rgba(118,171,61,0.1)',
+                          color: 'var(--primary-dark)',
+                          borderRadius: '20px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700
+                        }}>
+                          {retiro?.name || '—'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '18px 28px', fontWeight: 600, color: 'var(--primary-dark)' }}>
+                        {p.capacity ? `${p.capacity} UA` : <span style={{ color: '#ccc' }}>—</span>}
+                      </td>
+                      <td style={{ padding: '18px 28px' }}>
+                        {lot ? (
+                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent-brown)' }}>
+                            {lot.name} ({lot.animal_count} cab.)
+                          </span>
+                        ) : (
+                          <span style={{ color: '#ccc', fontSize: '0.85rem' }}>Sem lote</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '18px 28px' }}>
+                        {pastureReservoirs.length > 0 ? (
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--support-green-light)' }}>
+                            {pastureReservoirs.length} cocho(s)
+                          </span>
+                        ) : (
+                          <span style={{ color: '#ccc', fontSize: '0.85rem' }}>—</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '18px 28px', textAlign: 'right' }}>
+                        <Pencil size={16} style={{ color: 'var(--support-green-light)', opacity: 0.7 }} />
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {editingPasture && (
+        <div className="modal-overlay" onClick={() => setEditingPasture(null)}>
+          <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ fontSize: '1.05rem' }}>Editar Pasto Salvo</h3>
+              <button className="menu-toggle" onClick={() => setEditingPasture(null)}><X size={22} /></button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Nome do Pasto</label>
+                <input 
+                  className="input-field" 
+                  placeholder="Nome do Pasto"
+                  value={editingPasture.name} 
+                  onChange={(e) => setEditingPasture({ ...editingPasture, name: e.target.value })}
+                  style={{ fontSize: '0.95rem', padding: '12px 14px' }}
+                />
+              </div>
+              
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Retiro de Lotação</label>
+                <select 
+                  className="input-field"
+                  value={editingPasture.retiro_id}
+                  onChange={(e) => setEditingPasture({ ...editingPasture, retiro_id: e.target.value })}
+                  style={{ fontSize: '0.95rem', padding: '12px 14px' }}
+                >
+                  <option value="">Selecione o Retiro...</option>
+                  {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Quantidade de Cabeças / Cap. (UA)</label>
+                <input 
+                  type="number"
+                  className="input-field"
+                  placeholder="Cap. Média (UA)"
+                  value={editingPasture.capacity}
+                  onChange={(e) => setEditingPasture({ ...editingPasture, capacity: Number(e.target.value) })}
+                  style={{ fontSize: '0.95rem', padding: '12px 14px' }}
+                />
+              </div>
+
+              <div style={{ marginTop: '8px', padding: '12px', background: 'rgba(0,0,0,0.02)', borderRadius: '8px' }}>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Lote Associado</span>
+                  {!isCreatingLot && (
+                    <button onClick={() => setIsCreatingLot(true)} style={{ background: 'transparent', border: 'none', color: 'var(--primary-neon)', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Plus size={14} /> Novo Lote
+                    </button>
+                  )}
+                </label>
+                
+                {isCreatingLot ? (
+                  <div style={{ background: 'var(--white)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--primary-neon)', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)' }}>Criar Novo Lote</span>
+                      <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: '#999', cursor: 'pointer' }}><X size={16} /></button>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <input type="text" className="input-field" placeholder="Nome do Lote" value={newLotName} onChange={e => setNewLotName(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }} />
+                      <input type="number" className="input-field" placeholder="Nº de Cabeças" value={newLotCount} onChange={e => setNewLotCount(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }} />
+                      <select className="input-field" value={newLotSupplementId} onChange={e => setNewLotSupplementId(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }}>
+                        <option value="">Selecione o Suplemento (Opcional)</option>
+                        {supplements.map(s => <option key={s.id} value={s.id}>{s.name} ({s.consumption_g_day}g/dia)</option>)}
+                      </select>
+                      <button onClick={handleCreateLotAssociated} className="btn-primary" style={{ padding: '8px', fontSize: '0.85rem' }} disabled={loading}>Criar e Associar ao Pasto</button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <select 
+                      className="input-field"
+                      value={editingLotId}
+                      onChange={(e) => setEditingLotId(e.target.value)}
+                      style={{ fontSize: '0.9rem', padding: '10px 14px' }}
+                    >
+                      <option value="">Nenhum lote associado</option>
+                      {lots.map(l => (
+                        <option key={l.id} value={l.id}>
+                          {l.name} ({l.animal_count} cabeças) {l.pasture_id && l.id !== editingLotId ? ' - Atualmente em outro pasto' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--support-green)', marginTop: '6px' }}>*Selecione o Lote que se encontra fisicamente neste pasto no momento.</p>
+                  </>
+                )}
+              </div>
+
+              <div style={{ marginTop: '4px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px' }}>
+                  <Droplet size={16} /> Reservatórios (Cochos)
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {reservoirs.filter(r => r.pasture_id === editingPasture.id).map(res => (
+                    <div key={res.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '6px', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary-dark)' }}>{res.name}</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--support-green)' }}>Capacidade: {res.capacity_kg} sacos</span>
+                      </div>
+                      <button onClick={() => handleDeleteReservoir(res.id)} style={{ background: 'transparent', border: 'none', color: 'var(--accent-brown)', cursor: 'pointer' }}>
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                  <input type="text" className="input-field" placeholder="Nome do Cocho" value={newReservoirName} onChange={(e) => setNewReservoirName(e.target.value)} style={{ fontSize: '0.8rem', padding: '8px' }} />
+                  <input type="number" className="input-field" placeholder="Cap.(Sacos)" value={newReservoirCapacity} onChange={(e) => setNewReservoirCapacity(e.target.value)} style={{ fontSize: '0.8rem', padding: '8px', width: '90px' }} />
+                  <button onClick={handleCreateReservoir} className="btn-primary" style={{ padding: '8px', background: 'var(--primary-dark)' }}><Plus size={18} /></button>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+                <button onClick={handleUpdatePasture} className="btn-primary" style={{ flex: 1, padding: '12px' }} disabled={loading}>Salvar Alterações</button>
+                <button onClick={handleDeletePasture} className="btn-primary" style={{ background: 'var(--accent-brown)', color: '#fff', padding: '12px' }} disabled={loading} title="Excluir"><Trash2 size={20} /></button>
+                <button onClick={() => setEditingPasture(null)} className="btn-primary" style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', padding: '12px' }} disabled={loading}>Cancelar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPrefixModal && (
+        <div className="modal-overlay" onClick={() => setShowPrefixModal(false)}>
+          <div className="modal-box modal-box-lg reveal" style={{ maxHeight: '88vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div>
+                <h3 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Separação Inteligente por Retiro</h3>
+                <p style={{ fontSize: '0.82rem', color: 'var(--support-green-light)' }}>{prefixGroups.length} agrupamentos detectados pelo prefixo do nome.</p>
+              </div>
+              <button className="menu-toggle" onClick={() => setShowPrefixModal(false)}><X size={22} /></button>
+            </div>
+            
+            <div style={{ overflowY: 'auto', flex: 1, paddingRight: '12px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {prefixGroups.map((group, index) => (
+                <div key={index} style={{ background: 'var(--main-bg)', padding: '16px', borderRadius: '12px', borderLeft: '4px solid var(--primary-neon)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Grupo: {group.prefix}</span>
+                      <span style={{ marginLeft: '8px', fontSize: '0.8rem', background: 'rgba(127,157,113,0.2)', padding: '4px 8px', borderRadius: '12px', color: 'var(--support-green)' }}>
+                        {group.pastures.length} pastos mapeados
+                      </span>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', marginBottom: '16px', fontStyle: 'italic' }}>
+                    (Ex: {group.pastures.slice(0, 5).map(p => p.name).join(', ')}{group.pastures.length > 5 ? '...' : ''})
+                  </p>
+                  
+                  <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                    <div style={{ flex: 1 }}>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 600 }}>Selecionar Retiro Existente</label>
+                      <select 
+                        className="input-field"
+                        value={group.assignedRetiroId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPrefixGroups(prev => prev.map((g, i) => i === index ? { ...g, assignedRetiroId: val, newRetiroName: '' } : g));
+                        }}
+                        style={{ marginTop: '4px', fontSize: '0.9rem' }}
+                      >
+                        <option value="">Selecione...</option>
+                        {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      </select>
+                    </div>
+                    <span style={{ color: 'var(--support-green)', fontSize: '0.8rem', fontWeight: 600 }}>OU</span>
+                    <div style={{ flex: 1 }}>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 600 }}>Criar Novo Retiro</label>
+                      <input 
+                        type="text"
+                        className="input-field"
+                        placeholder={`Ex: Retiro ${group.prefix}`}
+                        value={group.newRetiroName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPrefixGroups(prev => prev.map((g, i) => i === index ? { ...g, newRetiroName: val, assignedRetiroId: '' } : g));
+                        }}
+                        style={{ marginTop: '4px', fontSize: '0.9rem' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--glass-border)' }}>
+              <button 
+                onClick={applyPrefixGroups} 
+                className="btn-primary" 
+                style={{ flex: 2, padding: '12px', fontSize: '1rem' }} 
+                disabled={loading}
+              >
+                {loading ? 'Aplicando...' : 'Aplicar Organização aos Pastos'}
+              </button>
+              <button 
+                onClick={() => setShowPrefixModal(false)} 
+                className="btn-primary" 
+                style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', flex: 1, padding: '12px' }} 
+                disabled={loading}
+              >
+                Pular
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-export default Pastures;
+export defaultPastures;
