@@ -14,7 +14,11 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   const [loading, setLoading] = useState(true);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [editingLot, setEditingLot] = useState<Partial<Lot> | null>(null);
+  const [bulkLots, setBulkLots] = useState<Partial<Lot>[]>([{ name: '', animal_count: 0, pasture_id: '', supplement_id: '' }]);
+  const [pastureSearch, setPastureSearch] = useState('');
+  const [isPastureDropdownOpen, setIsPastureDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (profile?.farm_id) {
@@ -72,6 +76,33 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     fetchData();
   };
 
+  const handleSaveBulkLots = async () => {
+    if (!profile?.farm_id) return;
+    
+    const validLots = bulkLots.filter(l => l.name && l.pasture_id && l.animal_count && l.animal_count > 0);
+    if (validLots.length === 0) {
+      alert('Por favor, preencha as informações básicas (Nome, Pasto e Qtd) de pelo menos um lote.');
+      return;
+    }
+
+    setLoading(true);
+    const lotsToInsert = validLots.map(l => ({
+      ...l,
+      farm_id: profile.farm_id
+    }));
+
+    const { error } = await supabase.from('lots').insert(lotsToInsert);
+    
+    if (error) {
+      alert('Erro ao salvar lotes: ' + error.message);
+    } else {
+      setIsBulkModalOpen(false);
+      setBulkLots([{ name: '', animal_count: 0, pasture_id: '', supplement_id: '' }]);
+      fetchData();
+    }
+    setLoading(false);
+  };
+
   const handleDeleteLot = async (id: string) => {
     if (!window.confirm('Tem certeza que deseja excluir este lote?')) return;
     setLoading(true);
@@ -106,10 +137,16 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }}>
-          <Plus size={20} />
-          <span>REGISTRAR NOVO LOTE</span>
-        </button>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)}>
+            <Activity size={20} />
+            <span>REGISTRO EM MASSA</span>
+          </button>
+          <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }}>
+            <Plus size={20} />
+            <span>REGISTRAR NOVO LOTE</span>
+          </button>
+        </div>
       </header>
 
       <div className="section-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '32px' }}>
@@ -287,15 +324,80 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                   <label className="text-overline" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                     <MapPin size={14} className="text-primary-neon" /> LOCALIZAÇÃO
                   </label>
-                  <select 
-                    value={editingLot?.pasture_id || ''}
-                    onChange={e => setEditingLot({...editingLot, pasture_id: e.target.value})}
-                    className="input-field pill"
-                    style={{ background: 'var(--white)' }}
-                  >
-                    <option value="">Pasto...</option>
-                    {pastures.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
+                  <div style={{ position: 'relative' }}>
+                    <div 
+                      className="input-field pill" 
+                      style={{ 
+                        background: 'var(--white)', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'space-between',
+                        cursor: 'pointer'
+                      }}
+                      onClick={() => setIsPastureDropdownOpen(!isPastureDropdownOpen)}
+                    >
+                      <span style={{ opacity: editingLot?.pasture_id ? 1 : 0.5 }}>
+                        {editingLot?.pasture_id 
+                          ? pastures.find(p => p.id === editingLot.pasture_id)?.name 
+                          : 'Selecionar Pasto...'}
+                      </span>
+                      <Filter size={14} opacity={0.5} />
+                    </div>
+
+                    {isPastureDropdownOpen && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        right: 0,
+                        background: 'var(--white)',
+                        borderRadius: 'var(--radius-md)',
+                        boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+                        border: '1px solid var(--glass-border)',
+                        marginTop: '8px',
+                        zIndex: 100,
+                        padding: '12px',
+                        maxHeight: '300px',
+                        display: 'flex',
+                        flexDirection: 'column'
+                      }}>
+                        <input 
+                          type="text"
+                          placeholder="Buscar pasto..."
+                          className="input-field"
+                          style={{ padding: '8px 12px', fontSize: '0.85rem', marginBottom: '8px' }}
+                          value={pastureSearch}
+                          autoFocus
+                          onChange={e => setPastureSearch(e.target.value)}
+                          onClick={e => e.stopPropagation()}
+                        />
+                        <div className="custom-scrollbar" style={{ overflowY: 'auto', flex: 1 }}>
+                          {pastures
+                            .filter(p => p.name.toLowerCase().includes(pastureSearch.toLowerCase()))
+                            .map(p => (
+                              <div 
+                                key={p.id}
+                                style={{
+                                  padding: '10px 12px',
+                                  fontSize: '0.9rem',
+                                  cursor: 'pointer',
+                                  borderRadius: '8px',
+                                  transition: 'background 0.2s'
+                                }}
+                                className="table-row-hover"
+                                onClick={() => {
+                                  setEditingLot({...editingLot, pasture_id: p.id});
+                                  setIsPastureDropdownOpen(false);
+                                  setPastureSearch('');
+                                }}
+                              >
+                                {p.name}
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -318,6 +420,135 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                 {editingLot?.id ? 'ATUALIZAR DADOS' : 'CONFIRMAR E CRIAR LOTE'}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {isBulkModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsBulkModalOpen(false)}>
+          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '90%', width: '1000px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <div>
+                <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary-dark)', margin: 0 }}>REGISTRO EM MASSA</h3>
+                <p style={{ color: 'var(--support-green-light)', fontWeight: 500 }}>Cadastre múltiplos lotes simultaneamente</p>
+              </div>
+              <button onClick={() => setIsBulkModalOpen(false)} className="menu-toggle">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="custom-scrollbar" style={{ overflowX: 'auto', marginBottom: '24px', border: '1px solid var(--glass-border)', borderRadius: '16px' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <thead style={{ background: 'var(--main-bg)' }}>
+                  <tr>
+                    <th style={{ padding: '16px', fontSize: '0.7rem' }} className="text-overline">NOME DO LOTE</th>
+                    <th style={{ padding: '16px', fontSize: '0.7rem' }} className="text-overline">QTD ANIMAIS</th>
+                    <th style={{ padding: '16px', fontSize: '0.7rem' }} className="text-overline">PASTO (LOCALIZAÇÃO)</th>
+                    <th style={{ padding: '16px', fontSize: '0.7rem' }} className="text-overline">SUPLEMENTO</th>
+                    <th style={{ padding: '16px', textAlign: 'center' }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bulkLots.map((lot, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid var(--glass-border)' }}>
+                      <td style={{ padding: '12px' }}>
+                        <input 
+                          type="text" 
+                          className="input-field" 
+                          placeholder="Ex: Lote A" 
+                          value={lot.name || ''}
+                          onChange={e => {
+                            const newLots = [...bulkLots];
+                            newLots[index].name = e.target.value;
+                            setBulkLots(newLots);
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: '12px', width: '120px' }}>
+                        <input 
+                          type="number" 
+                          className="input-field" 
+                          value={lot.animal_count || ''}
+                          onChange={e => {
+                            const newLots = [...bulkLots];
+                            newLots[index].animal_count = parseInt(e.target.value) || 0;
+                            setBulkLots(newLots);
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: '12px', minWidth: '200px' }}>
+                        <input 
+                          list={`pastures-list-${index}`}
+                          className="input-field"
+                          placeholder="Buscar Pasto..."
+                          value={pastures.find(p => p.id === lot.pasture_id)?.name || ''}
+                          onChange={e => {
+                            const selectedPasture = pastures.find(p => p.name === e.target.value);
+                            if (selectedPasture) {
+                              const newLots = [...bulkLots];
+                              newLots[index].pasture_id = selectedPasture.id;
+                              setBulkLots(newLots);
+                            }
+                          }}
+                        />
+                        <datalist id={`pastures-list-${index}`}>
+                          {pastures.map(p => <option key={p.id} value={p.name} />)}
+                        </datalist>
+                      </td>
+                      <td style={{ padding: '12px', minWidth: '200px' }}>
+                        <select 
+                          className="input-field"
+                          value={lot.supplement_id || ''}
+                          onChange={e => {
+                            const newLots = [...bulkLots];
+                            newLots[index].supplement_id = e.target.value;
+                            setBulkLots(newLots);
+                          }}
+                        >
+                          <option value="">Selecione...</option>
+                          {supplements.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        </select>
+                      </td>
+                      <td style={{ padding: '12px', textAlign: 'center' }}>
+                        <button 
+                          disabled={bulkLots.length === 1}
+                          onClick={() => setBulkLots(bulkLots.filter((_, i) => i !== index))}
+                          style={{ background: 'none', border: 'none', color: '#ff4444', cursor: 'pointer', opacity: bulkLots.length === 1 ? 0.3 : 1 }}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ padding: '16px', background: 'var(--white)', display: 'flex', justifyContent: 'center' }}>
+                <button 
+                  className="btn-secondary" 
+                  style={{ borderStyle: 'dashed', width: '100%', justifyContent: 'center' }}
+                  onClick={() => setBulkLots([...bulkLots, { name: '', animal_count: 0, pasture_id: '', supplement_id: '' }])}
+                >
+                  <Plus size={16} /> ADICIONAR MAIS UMA LINHA
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '16px' }}>
+              <button 
+                className="btn-secondary" 
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => setIsBulkModalOpen(false)}
+              >
+                CANCELAR
+              </button>
+              <button 
+                className="btn-primary" 
+                style={{ flex: 2, justifyContent: 'center' }}
+                onClick={handleSaveBulkLots}
+              >
+                <Check size={20} /> SALVAR TODOS OS LOTES ({bulkLots.filter(l => l.name && l.pasture_id).length})
+              </button>
+            </div>
           </div>
         </div>
       )}
