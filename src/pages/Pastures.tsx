@@ -150,7 +150,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             return {
               tempId: `pending-${index}`,
               name: feature.properties?.name || `Pasto ${index + 1}`,
-              geometry: { ...feature, geometry: { ...feature.geometry, coordinates: cleanCoords } },
+              geometry: { 
+                type: 'Feature',
+                geometry: { type, coordinates: cleanCoords },
+                properties: feature.properties || {}
+              },
               retiro_id: selectedRetiro || '',
               capacity: ''
             };
@@ -200,6 +204,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           alert('Nenhum polígono válido encontrado neste arquivo.');
         }
       } catch (err) {
+        console.error('KML parsing error:', err);
         alert('Erro ao processar KML. Verifique se o arquivo é válido.');
       } finally {
         setLoading(false);
@@ -383,14 +388,21 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     setLoading(false);
   };
 
+  // Build GeoJSON for saved pastures
   const combinedGeoJSON = {
     type: 'FeatureCollection',
     features: pastures
       .map(p => {
         if (!p.geometry) return null;
-        const featGeom = p.geometry.geometry || p.geometry;
-        const type = featGeom.type;
-        const coordinates = featGeom.coordinates;
+        
+        // Handle both nested and direct geometry structures
+        let geoFeature = p.geometry;
+        if (geoFeature.geometry) {
+          geoFeature = geoFeature.geometry;
+        }
+        
+        const type = geoFeature.type;
+        const coordinates = geoFeature.coordinates;
         
         if (type !== 'Polygon' && type !== 'MultiPolygon') return null;
         
@@ -400,16 +412,34 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         return {
           type: 'Feature',
           id: p.id,
-          geometry: { ...featGeom, coordinates: cleanCoords },
-          properties: { ...(p.geometry.properties || {}), name: p.name }
+          geometry: { type, coordinates: cleanCoords },
+          properties: { 
+            ...(p.geometry.properties || {}), 
+            name: p.name,
+            retiro_id: p.retiro_id,
+            capacity: p.capacity
+          }
         };
       })
       .filter(Boolean)
   };
 
+  // Build GeoJSON for pending pastures
   const pendingGeoJSON = {
     type: 'FeatureCollection',
-    features: pendingPastures.map(p => ({ ...p.geometry, id: p.tempId, properties: { ...p.geometry.properties, name: p.name } }))
+    features: pendingPastures.map(p => {
+      const feature = p.geometry;
+      return {
+        ...feature,
+        id: p.tempId,
+        properties: { 
+          ...feature.properties, 
+          name: p.name,
+          retiro_id: p.retiro_id,
+          capacity: p.capacity
+        }
+      };
+    })
   };
 
   if (loading && !showPrefixModal && !editingPasture) {
@@ -438,7 +468,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 className="input-field"
               />
               <button onClick={handleCreateRetiro} className="btn-primary" style={{ padding: '0 16px' }} disabled={loading}>
-                <Plus size={20} />
+                <Plus size={22} />
               </button>
             </div>
 
@@ -473,8 +503,8 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         style={{ padding: '4px 8px', fontSize: '0.85rem', color: '#000' }}
                         autoFocus
                       />
-                      <button onClick={() => handleUpdateRetiro(r.id)} style={{ color: 'var(--support-green)', background: 'transparent', border: 'none', cursor: 'pointer' }}><Check size={16} /></button>
-                      <button onClick={() => setEditingRetiroId(null)} style={{ color: 'var(--accent-brown)', background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
+                      <button onClick={() => handleUpdateRetiro(r.id)} style={{ color: 'var(--support-green)', background: 'transparent', border: 'none', cursor: 'pointer' }}><Check size={18} /></button>
+                      <button onClick={() => setEditingRetiroId(null)} style={{ color: 'var(--accent-brown)', background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={18} /></button>
                     </div>
                   ) : (
                     <>
@@ -482,17 +512,17 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, cursor: 'pointer' }}
                         onClick={() => setSelectedRetiro(r.id)}
                       >
-                        <MapPin size={16} color={selectedRetiro === r.id ? 'var(--primary-neon)' : 'var(--support-green)'} />
+                        <MapPin size={18} color={selectedRetiro === r.id ? 'var(--primary-neon)' : 'var(--support-green)'} />
                         <span style={{ fontWeight: '600' }}>{r.name}</span>
                       </div>
                       <div style={{ display: 'flex', gap: '12px' }}>
                         <Pencil 
-                          size={14} 
+                          size={16} 
                           style={{ cursor: 'pointer', opacity: 0.7 }} 
                           onClick={(e) => { e.stopPropagation(); setEditingRetiroId(r.id); setEditingRetiroName(r.name); }} 
                         />
                         <Trash2 
-                          size={14} 
+                          size={16} 
                           style={{ cursor: 'pointer', color: 'var(--accent-brown)', opacity: 0.7 }} 
                           onClick={(e) => { e.stopPropagation(); handleDeleteRetiro(r.id); }} 
                         />
@@ -508,7 +538,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>IMPORTAÇÃO GEOGRÁFICA</h3>
               <label className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.85rem', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
-                <Upload size={16} /> Importar KML
+                <Upload size={18} /> Importar KML
                 <input type="file" accept=".kml" onChange={handleKmlUpload} style={{ display: 'none' }} disabled={loading} />
               </label>
             </div>
@@ -518,7 +548,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', fontWeight: '600' }}>{pendingPastures.length} polígonos detectados</p>
                   <button onClick={() => setShowPrefixModal(true)} className="btn-primary" style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--primary-dark)', display: 'flex', gap: '4px' }}>
-                    <Layers size={12} /> Separar
+                    <Layers size={14} /> Separar
                   </button>
                 </div>
                 <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '8px' }}>
@@ -571,15 +601,15 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             ) : (
               <div style={{ textAlign: 'center', padding: '24px', opacity: 0.5 }}>
                 <Upload size={32} style={{ marginBottom: '12px' }} />
-                <p style={{ fontSize: '0.85rem' }}>Suba um arquivo KML geral para começar a mapear seua pastos.</p>
+                <p style={{ fontSize: '0.85rem' }}>Suba um arquivo KML geral para começar a mapear seus pastos.</p>
               </div>
             )}
           </section>
         </aside>
 
         <section className="card" style={{ padding: 0, overflow: 'hidden', minHeight: '600px', background: '#eceae4', position: 'relative', border: '1px solid var(--glass-border)' }}>
-          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'rgba(255,255,255,0.9)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <MapIcon size={18} className="text-primary-neon" />
+          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'rgba(255,255,255,0.9)', padding: '8px 16px', borderRadius: '30px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <MapIcon size={20} className="text-primary-neon" />
             <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--primary-dark)' }}>MAPA INTERATIVO</span>
           </div>
           <PastureMap 
@@ -720,7 +750,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         )}
                       </td>
                       <td style={{ padding: '18px 28px', textAlign: 'right' }}>
-                        <Pencil size={15} style={{ color: 'var(--support-green-light)', opacity: 0.7 }} />
+                        <Pencil size={16} style={{ color: 'var(--support-green-light)', opacity: 0.7 }} />
                       </td>
                     </tr>
                   );
@@ -736,7 +766,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '1.05rem' }}>Editar Pasto Salvo</h3>
-              <button className="menu-toggle" onClick={() => setEditingPasture(null)}><X size={20} /></button>
+              <button className="menu-toggle" onClick={() => setEditingPasture(null)}><X size={22} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
@@ -780,7 +810,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                   <span>Lote Associado</span>
                   {!isCreatingLot && (
                     <button onClick={() => setIsCreatingLot(true)} style={{ background: 'transparent', border: 'none', color: 'var(--primary-neon)', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Plus size={12} /> Novo Lote
+                      <Plus size={14} /> Novo Lote
                     </button>
                   )}
                 </label>
@@ -789,7 +819,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                   <div style={{ background: 'var(--white)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--primary-neon)', marginBottom: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)' }}>Criar Novo Lote</span>
-                      <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: '#999', cursor: 'pointer' }}><X size={14} /></button>
+                      <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: '#999', cursor: 'pointer' }}><X size={16} /></button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <input type="text" className="input-field" placeholder="Nome do Lote" value={newLotName} onChange={e => setNewLotName(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }} />
@@ -823,7 +853,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
               <div style={{ marginTop: '4px' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px' }}>
-                  <Droplet size={14} /> Reservatórios (Cochos)
+                  <Droplet size={16} /> Reservatórios (Cochos)
                 </label>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {reservoirs.filter(r => r.pasture_id === editingPasture.id).map(res => (
@@ -833,7 +863,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         <span style={{ fontSize: '0.75rem', color: 'var(--support-green)' }}>Capacidade: {res.capacity_kg} sacos</span>
                       </div>
                       <button onClick={() => handleDeleteReservoir(res.id)} style={{ background: 'transparent', border: 'none', color: 'var(--accent-brown)', cursor: 'pointer' }}>
-                        <Trash2 size={14} />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   ))}
@@ -841,13 +871,13 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
                   <input type="text" className="input-field" placeholder="Nome do Cocho" value={newReservoirName} onChange={(e) => setNewReservoirName(e.target.value)} style={{ fontSize: '0.8rem', padding: '8px' }} />
                   <input type="number" className="input-field" placeholder="Cap.(Sacos)" value={newReservoirCapacity} onChange={(e) => setNewReservoirCapacity(e.target.value)} style={{ fontSize: '0.8rem', padding: '8px', width: '90px' }} />
-                  <button onClick={handleCreateReservoir} className="btn-primary" style={{ padding: '8px', background: 'var(--primary-dark)' }}><Plus size={16} /></button>
+                  <button onClick={handleCreateReservoir} className="btn-primary" style={{ padding: '8px', background: 'var(--primary-dark)' }}><Plus size={18} /></button>
                 </div>
               </div>
               
               <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
                 <button onClick={handleUpdatePasture} className="btn-primary" style={{ flex: 1, padding: '12px' }} disabled={loading}>Salvar Alterações</button>
-                <button onClick={handleDeletePasture} className="btn-primary" style={{ background: 'var(--accent-brown)', color: '#fff', padding: '12px' }} disabled={loading} title="Excluir"><Trash2 size={18} /></button>
+                <button onClick={handleDeletePasture} className="btn-primary" style={{ background: 'var(--accent-brown)', color: '#fff', padding: '12px' }} disabled={loading} title="Excluir"><Trash2 size={20} /></button>
                 <button onClick={() => setEditingPasture(null)} className="btn-primary" style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', padding: '12px' }} disabled={loading}>Cancelar</button>
               </div>
             </div>
@@ -863,7 +893,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 <h3 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Separação Inteligente por Retiro</h3>
                 <p style={{ fontSize: '0.82rem', color: 'var(--support-green-light)' }}>{prefixGroups.length} agrupamentos detectados pelo prefixo do nome.</p>
               </div>
-              <button className="menu-toggle" onClick={() => setShowPrefixModal(false)}><X size={20} /></button>
+              <button className="menu-toggle" onClick={() => setShowPrefixModal(false)}><X size={22} /></button>
             </div>
             
             <div style={{ overflowY: 'auto', flex: 1, paddingRight: '12px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -942,4 +972,4 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   );
 };
 
-export default Pastures;
+export defaultPastures;
