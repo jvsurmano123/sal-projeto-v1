@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
-import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet } from 'lucide-react';
+import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon } from 'lucide-react';
 
 interface PasturesProps {
   profile: Profile | null;
@@ -413,46 +413,51 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   }
 
   return (
-    <div className="reveal">
-      <header style={{ marginBottom: '48px' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Cartografia & Pastos</h1>
-        <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Gestão de limites geográficos e retiros operacionais</p>
+    <div className="reveal page-container">
+      <header className="page-header">
+        <h1 className="page-title">Cartografia & Pastos</h1>
+        <p className="page-subtitle">Gestão de limites geográficos e retiros operacionais</p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '32px' }}>
+      <div className="grid-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
         <aside style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <section className="card">
-            <h3 style={{ marginBottom: '16px', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Retiros</h3>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+          <section className="card card-hover">
+            <div className="card-header" style={{ marginBottom: '20px' }}>
+              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>RETIROS OPERACIONAIS</h3>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
               <input 
                 type="text" 
-                placeholder="Novo Retiro"
+                placeholder="Nome do novo retiro"
                 value={newRetiroName}
                 onChange={(e) => setNewRetiroName(e.target.value)}
                 className="input-field"
-                style={{ fontSize: '0.9rem' }}
               />
-              <button onClick={handleCreateRetiro} className="btn-primary" style={{ padding: '0 12px' }} disabled={loading}>
-                <Plus size={18} />
+              <button onClick={handleCreateRetiro} className="btn-primary" style={{ padding: '0 16px' }} disabled={loading}>
+                <Plus size={20} />
               </button>
             </div>
 
-            <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+            <div className="custom-scrollbar" style={{ maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}>
               {retiros.map(r => (
                 <div 
                   key={r.id} 
                   style={{ 
-                    padding: '8px 12px', 
-                    borderRadius: '8px', 
-                    marginBottom: '8px',
+                    padding: '12px 16px', 
+                    borderRadius: '12px', 
+                    marginBottom: '10px',
                     background: selectedRetiro === r.id ? 'var(--primary-dark)' : 'var(--main-bg)',
                     color: selectedRetiro === r.id ? 'var(--white)' : 'var(--primary-dark)',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    fontSize: '0.9rem',
-                    minHeight: '44px'
+                    fontSize: '0.95rem',
+                    minHeight: '52px',
+                    border: '1px solid var(--glass-border)',
+                    transition: 'all 0.3s ease',
+                    cursor: 'pointer'
                   }}
+                  className={selectedRetiro === r.id ? '' : 'hover-glow'}
                 >
                   {editingRetiroId === r.id ? (
                     <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
@@ -495,11 +500,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             </div>
           </section>
 
-          <section className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Importação KML</h3>
-              <label className="btn-primary" style={{ padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
-                <Upload size={14} /> Importar
+          <section className="card card-hover">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>IMPORTAÇÃO GEOGRÁFICA</h3>
+              <label className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.85rem', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
+                <Upload size={16} /> Importar KML
                 <input type="file" accept=".kml" onChange={handleKmlUpload} style={{ display: 'none' }} disabled={loading} />
               </label>
             </div>
@@ -568,7 +573,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           </section>
         </aside>
 
-        <section className="card" style={{ padding: 0, overflow: 'hidden', height: '100%', minHeight: '600px', background: '#eceae4' }}>
+        <section className="card" style={{ padding: 0, overflow: 'hidden', minHeight: '600px', background: '#eceae4', position: 'relative', border: '1px solid var(--glass-border)' }}>
+          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'rgba(255,255,255,0.9)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <MapIcon size={18} className="text-primary-neon" />
+            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--primary-dark)' }}>MAPA INTERATIVO</span>
+          </div>
           <PastureMap 
             geojsonData={combinedGeoJSON} 
             pendingGeoJSON={pendingGeoJSON}

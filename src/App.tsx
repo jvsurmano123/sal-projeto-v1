@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import type { Profile } from './types';
+import logo from './assets/logo.svg';
 
 // Pages
 import Login from './pages/Login';
@@ -18,6 +20,7 @@ const App: React.FC = () => {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -53,15 +56,29 @@ const App: React.FC = () => {
     setLoading(false);
   };
 
+  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
+
   if (loading) {
-    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--primary-dark)', color: 'white' }}>Carregando...</div>;
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--primary-dark)', color: 'white', fontFamily: 'var(--font-title)' }}>
+      <div className="reveal">Carregando Máxima...</div>
+    </div>;
   }
 
   return (
     <BrowserRouter>
       {session ? (
         <div className="app-container">
-          <Sidebar profile={profile} />
+          <header className="mobile-header">
+            <img src={logo} alt="Máxima Agronegócios" className="mobile-logo" />
+            <button className="menu-toggle" onClick={toggleMobileMenu}>
+              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </header>
+
+          <Sidebar profile={profile} isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
+          
+          <div className={`bg-grafismo-m`} />
+          
           <main className="main-content">
             <Routes>
               <Route path="/" element={<Dashboard profile={profile} />} />
@@ -73,6 +90,19 @@ const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
           </main>
+          
+          {isMobileMenuOpen && (
+            <div 
+              style={{ 
+                position: 'fixed', 
+                inset: 0, 
+                background: 'rgba(40, 59, 47, 0.4)', 
+                backdropFilter: 'blur(4px)',
+                zIndex: 950 
+              }} 
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
+          )}
         </div>
       ) : (
         <Routes>
@@ -86,3 +116,4 @@ const App: React.FC = () => {
 };
 
 export default App;
+

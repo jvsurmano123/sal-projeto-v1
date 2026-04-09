@@ -83,11 +83,11 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Carregando dados da pecuária...</div>;
 
   return (
-    <div className="reveal" style={{ maxWidth: '100%', margin: '0 auto', padding: '0 20px' }}>
-      <header style={{ marginBottom: '48px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+    <div className="reveal page-container">
+      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '20px' }}>
         <div>
-          <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Gestão de Lotes</h1>
-          <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Monitoramento de cabeças, lotação e nutrição</p>
+          <h1 className="page-title">Gestão de Lotes</h1>
+          <p className="page-subtitle">Monitoramento de cabeças, lotação e nutrição</p>
         </div>
         <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }} style={{ height: '54px' }}>
           <Plus size={20} />
@@ -95,27 +95,27 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         </button>
       </header>
 
-      <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fcfbf9' }}>
-           <h3 style={{ fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--support-green)' }}>Inventário de Lotes Ativos</h3>
+      <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
+        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--main-bg)', opacity: 0.9 }}>
+           <h3 className="text-overline" style={{ color: 'var(--support-green)', margin: 0 }}>INVENTÁRIO DE LOTES ATIVOS</h3>
            <div style={{ display: 'flex', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: '700', color: 'var(--primary-dark)', padding: '8px 16px', background: 'white', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+              <div className="hover-glow" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: '700', color: 'var(--primary-dark)', padding: '8px 16px', background: 'white', borderRadius: '12px', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>
                  <Filter size={14} />
                  <span>FILTRAR RETIRO</span>
               </div>
            </div>
         </div>
         
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="custom-scrollbar" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
             <thead>
-              <tr style={{ background: '#fcfbf9' }}>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>LOTE / IDENTIFICAÇÃO</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>LOCALIZAÇÃO (PASTO)</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>POPULAÇÃO</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>ESTRATÉGIA NUTRICIONAL</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>DEMANDA (7D)</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'right' }}>AÇÕES</th>
+              <tr style={{ background: 'var(--main-bg)' }}>
+                <th style={{ padding: '20px 32px' }} className="text-overline">LOTE / IDENTIFICAÇÃO</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">LOCALIZAÇÃO (PASTO)</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">POPULAÇÃO</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">ESTRATÉGIA NUTRICIONAL</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">DEMANDA (7D)</th>
+                <th style={{ padding: '20px 32px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
               </tr>
             </thead>
             <tbody>

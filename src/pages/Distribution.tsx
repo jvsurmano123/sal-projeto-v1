@@ -118,19 +118,21 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Otimizando rotas de logística...</div>;
 
   return (
-    <div className="reveal">
-      <header style={{ marginBottom: '48px' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Logística de Distribuição</h1>
-        <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Roteiro semanal e romaneio de carga por retiro</p>
+    <div className="reveal page-container">
+      <header className="page-header">
+        <h1 className="page-title">Logística de Distribuição</h1>
+        <p className="page-subtitle">Roteiro semanal e romaneio de carga por retiro</p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '32px' }}>
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', padding: '32px 24px' }}>
-          <h3 style={{ marginBottom: '24px', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <Truck size={20} color="var(--primary-neon)" /> Rotas de Abastecimento
-          </h3>
+      <div className="grid-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))' }}>
+        <section className="card card-hover" style={{ display: 'flex', flexDirection: 'column', height: 'fit-content' }}>
+          <div className="card-header" style={{ marginBottom: '24px' }}>
+            <h3 className="text-overline" style={{ color: 'var(--support-green)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+               <Truck size={20} className="text-primary-neon" /> ROTAS DE ABASTECIMENTO
+            </h3>
+          </div>
           
-          <div style={{ flex: 1, maxHeight: '600px', overflowY: 'auto', paddingRight: '4px' }}>
+          <div className="custom-scrollbar" style={{ flex: 1, maxHeight: '600px', overflowY: 'auto', paddingRight: '4px' }}>
             {retiros.map(r => {
               const total = calculateRetiroTotal(r.id);
               const bagWeight = farm?.bag_weight_kg || 30;
@@ -142,6 +144,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
                 <div 
                   key={r.id} 
                   onClick={() => setSelectedRetiro(r.id)}
+                  className={selectedRetiro === r.id ? '' : 'hover-glow'}
                   style={{ 
                     padding: '24px', 
                     borderRadius: '20px', 
@@ -151,8 +154,8 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
                     color: selectedRetiro === r.id ? 'var(--white)' : 'var(--primary-dark)',
                     border: '1px solid',
                     borderColor: selectedRetiro === r.id ? 'var(--primary-dark)' : 'var(--glass-border)',
-                    transition: 'var(--transition)',
-                    boxShadow: selectedRetiro === r.id ? '0 12px 24px rgba(40,59,47,0.2)' : 'var(--shadow-sm)'
+                    transition: 'all 0.3s ease',
+                    boxShadow: selectedRetiro === r.id ? 'var(--shadow-premium)' : 'var(--shadow-sm)'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
@@ -178,7 +181,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
           </div>
         </section>
 
-        <section className="card" style={{ background: '#fcfbf9', display: 'flex', flexDirection: 'column' }}>
+        <section className="card" style={{ background: 'var(--main-bg)', display: 'flex', flexDirection: 'column' }}>
           {selectedRetiro ? (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '24px' }}>

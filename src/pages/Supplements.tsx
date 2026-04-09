@@ -56,20 +56,20 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Catalogando nutrição...</div>;
 
   return (
-    <div className="reveal">
-      <header style={{ marginBottom: '48px' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Suplementos Nutricionais</h1>
-        <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Catálogo de produtos e metas estratégicas de consumo</p>
+    <div className="reveal page-container">
+      <header className="page-header">
+        <h1 className="page-title">Suplementos Nutricionais</h1>
+        <p className="page-subtitle">Catálogo de produtos e metas estratégicas de consumo</p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '32px' }}>
-        <section className="card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
-             <div style={{ width: '40px', height: '40px', background: 'rgba(118, 171, 61, 0.1)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Plus size={20} color="var(--primary-neon)" />
-             </div>
-             <h3 style={{ fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Novo Suplemento</h3>
-          </div>
+      <div className="grid-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <section className="card card-hover">
+            <div className="card-header" style={{ marginBottom: '32px' }}>
+              <h3 className="text-overline" style={{ color: 'var(--support-green)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                 <Plus size={20} className="text-primary-neon" /> NOVO SUPLEMENTO
+              </h3>
+            </div>
           
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>IDENTIFICAÇÃO DO PRODUTO</label>
@@ -104,9 +104,12 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
              </p>
           </div>
         </section>
+      </aside>
 
-        <section className="card" style={{ background: '#fcfbf9' }}>
-          <h3 style={{ marginBottom: '32px', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--support-green)' }}>Portfólio Nutricional Ativo</h3>
+        <section className="card" style={{ background: 'var(--main-bg)' }}>
+          <div className="card-header" style={{ marginBottom: '32px' }}>
+            <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>PORTFÓLIO NUTRICIONAL ATIVO</h3>
+          </div>
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px' }}>
             {supplements.map(s => (
@@ -116,18 +119,17 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
                 background: 'white',
                 border: '1px solid var(--glass-border)',
                 position: 'relative',
-                transition: 'var(--transition)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
-              }} className="supp-card">
+                transition: 'all 0.3s ease'
+              }} className="hover-glow">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-                   <div style={{ width: '42px', height: '42px', background: 'rgba(40,59,47,0.05)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Tag size={18} color="var(--primary-dark)" />
+                   <div className="icon-box" style={{ width: '42px', height: '42px', borderRadius: '10px' }}>
+                      <Tag size={18} />
                    </div>
                    <h4 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--primary-dark)' }}>{s.name}</h4>
                 </div>
                 
                 <div>
-                   <p style={{ fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Meta de Ingestão</p>
+                   <p className="text-overline" style={{ fontSize: '0.65rem', color: 'var(--support-green)', marginBottom: '4px' }}>META DE INGESTÃO</p>
                    <p style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--primary-dark)' }}>
                      {s.consumption_g_day} <span style={{ fontSize: '0.85rem', fontWeight: '500', opacity: 0.5 }}>g/cab/dia</span>
                    </p>
@@ -137,8 +139,8 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
                   onClick={() => handleDelete(s.id)}
                   style={{ 
                     position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', 
-                    color: '#e74c3c', cursor: 'pointer', padding: '8px', borderRadius: '50%',
-                    transition: 'var(--transition)'
+                    color: 'var(--accent-brown)', cursor: 'pointer', padding: '8px', borderRadius: '50%',
+                    transition: 'all 0.2s ease'
                   }}
                   title="Remover"
                   className="trash-btn"
