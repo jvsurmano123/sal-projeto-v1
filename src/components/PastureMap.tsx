@@ -52,7 +52,7 @@ class MapErrorBoundary extends React.Component<{children: any}, {hasError: boole
     super(props);
     this.state = { hasError: false };
   }
-  static getDerivedStateFromError(error: any) {
+  static getDerivedStateFromError(_error: any) {
     return { hasError: true };
   }
   componentDidCatch(error: any, errorInfo: any) {

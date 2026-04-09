@@ -46,34 +46,34 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Mapeando hierarquia da equipe...</div>;
 
   return (
-    <div className="reveal page-container">
-      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '20px' }}>
+    <div className="reveal">
+      <header style={{ marginBottom: '48px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <h1 className="page-title">Gestão de Equipe</h1>
-          <p className="page-subtitle">Diretório de colaboradores e controle de acessos</p>
+          <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Gestão de Equipe</h1>
+          <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Diretório de colaboradores e controle de acessos</p>
         </div>
-        <div style={{ padding: '12px 24px', background: 'var(--main-bg)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div className="icon-box" style={{ width: '32px', height: '32px', borderRadius: '8px' }}>
-             <UsersIcon size={18} />
+        <div style={{ padding: '12px 24px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '32px', height: '32px', background: 'var(--primary-dark)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+             <UsersIcon size={18} color="var(--primary-neon)" />
           </div>
           <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '1rem' }}>{team.length} Colaboradores</span>
         </div>
       </header>
 
-      <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
-        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', background: 'var(--main-bg)', opacity: 0.9 }}>
-           <h3 className="text-overline" style={{ color: 'var(--support-green)', margin: 0 }}>LISTA DE ACESSOS AUTORIZADOS</h3>
+      <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
+        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', background: '#fcfbf9' }}>
+           <h3 style={{ fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--support-green)' }}>Lista de Acessos Autorizados</h3>
         </div>
         
-        <div className="custom-scrollbar" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '900px' }}>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ background: 'var(--main-bg)' }}>
-                <th style={{ padding: '20px 32px' }} className="text-overline">COLABORADOR</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">FUNÇÃO ESTRATÉGICA</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">DATA DE REGISTRO</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">STATUS</th>
-                <th style={{ padding: '20px 32px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
+              <tr style={{ background: '#fcfbf9' }}>
+                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>COLABORADOR</th>
+                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>FUNÇÃO ESTRATÉGICA</th>
+                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>DATA DE REGISTRO</th>
+                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>STATUS</th>
+                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'right' }}>AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -132,12 +132,12 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
         </div>
       </div>
 
-      <div className="card reveal" style={{ marginTop: '40px', background: 'var(--primary-dark)', color: 'white', position: 'relative', overflow: 'hidden', border: 'none' }}>
-        <div style={{ position: 'absolute', top: '-20%', right: '-5%', fontSize: '20rem', color: 'var(--primary-neon)', opacity: 0.1, fontWeight: '900', pointerEvents: 'none', lineHeight: 1 }}>M</div>
+      <div className="card reveal" style={{ marginTop: '40px', background: 'var(--primary-dark)', color: 'white', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: '-10%', right: '-5%', fontSize: '15rem', color: 'rgba(255,255,255,0.03)', fontWeight: '900', pointerEvents: 'none' }}>M</div>
         
         <div style={{ position: 'relative', zIndex: 1 }}>
-           <h3 style={{ marginBottom: '16px', fontSize: '1.6rem', color: 'white', fontFamily: 'var(--font-title)', fontWeight: 800 }}>Expandir a Operação</h3>
-           <p style={{ fontSize: '1.05rem', color: 'rgba(255,255,255,0.7)', marginBottom: '32px', maxWidth: '640px', fontWeight: '500', lineHeight: 1.6 }}>
+           <h3 style={{ marginBottom: '16px', fontSize: '1.4rem', color: 'white' }}>Expandir a Operação</h3>
+           <p style={{ fontSize: '1.05rem', opacity: 0.8, marginBottom: '32px', maxWidth: '600px', fontWeight: '500' }}>
              Para adicionar novos membros à equipe, compartilhe o link de acesso exclusivo da sua fazenda. 
              Os novos colaboradores deverão utilizar o e-mail corporativo para o registro.
            </p>

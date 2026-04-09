@@ -21,6 +21,7 @@ const App: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -47,68 +48,79 @@ const App: React.FC = () => {
       .select('*')
       .eq('id', uid)
       .single();
-    
-    if (error) {
-      console.error('Error fetching profile:', error);
-    }
-    
+    if (error) console.error('Error fetching profile:', error);
     if (data) setProfile(data);
     setLoading(false);
   };
 
-  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
-
   if (loading) {
-    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--primary-dark)', color: 'white', fontFamily: 'var(--font-title)' }}>
-      <div className="reveal">Carregando Máxima...</div>
-    </div>;
+    return (
+      <div style={{
+        display: 'flex', justifyContent: 'center', alignItems: 'center',
+        height: '100vh', background: 'var(--primary-dark)',
+        color: 'white', fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 600,
+        gap: '12px'
+      }}>
+        <div className="reveal">Carregando Máxima...</div>
+      </div>
+    );
   }
 
   return (
     <BrowserRouter>
       {session ? (
         <div className="app-container">
+
+          {/* ── Mobile Header ── */}
           <header className="mobile-header">
             <img src={logo} alt="Máxima Agronegócios" className="mobile-logo" />
-            <button className="menu-toggle" onClick={toggleMobileMenu}>
-              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            <button className="menu-toggle" onClick={() => setIsMobileMenuOpen(v => !v)}>
+              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </header>
 
-          <Sidebar profile={profile} isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
-          
-          <div className={`bg-grafismo-m`} />
-          
-          <main className="main-content">
+          <Sidebar
+            profile={profile}
+            isOpen={isMobileMenuOpen}
+            isCollapsed={isSidebarCollapsed}
+            onClose={() => setIsMobileMenuOpen(false)}
+            onToggleCollapse={() => setIsSidebarCollapsed(v => !v)}
+          />
+
+          {/* ── Background accent ── */}
+          <div className="bg-grafismo-m" />
+
+          {/* ── Main Content ── */}
+          <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
             <Routes>
-              <Route path="/" element={<Dashboard profile={profile} />} />
-              <Route path="/pastos" element={<Pastures profile={profile} />} />
-              <Route path="/rebanho" element={<Herd profile={profile} />} />
+              <Route path="/"            element={<Dashboard    profile={profile} />} />
+              <Route path="/pastos"      element={<Pastures     profile={profile} />} />
+              <Route path="/rebanho"     element={<Herd         profile={profile} />} />
               <Route path="/distribuicao" element={<Distribution profile={profile} />} />
-              <Route path="/suplementos" element={<Supplements profile={profile} />} />
-              <Route path="/usuarios" element={<Users profile={profile} />} />
-              <Route path="*" element={<Navigate to="/" />} />
+              <Route path="/suplementos" element={<Supplements  profile={profile} />} />
+              <Route path="/usuarios"    element={<Users        profile={profile} />} />
+              <Route path="*"            element={<Navigate to="/" />} />
             </Routes>
           </main>
-          
+
+          {/* ── Mobile overlay backdrop ── */}
           {isMobileMenuOpen && (
-            <div 
-              style={{ 
-                position: 'fixed', 
-                inset: 0, 
-                background: 'rgba(40, 59, 47, 0.4)', 
-                backdropFilter: 'blur(4px)',
-                zIndex: 950 
-              }} 
+            <div
+              style={{
+                position: 'fixed', inset: 0,
+                background: 'rgba(10, 20, 14, 0.45)',
+                backdropFilter: 'blur(3px)',
+                zIndex: 950,
+              }}
               onClick={() => setIsMobileMenuOpen(false)}
             />
           )}
         </div>
       ) : (
         <Routes>
-          <Route path="/login" element={<Login />} />
+          <Route path="/login"  element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="*" element={<Navigate to="/login" />} />
+          <Route path="*"       element={<Navigate to="/login" />} />
         </Routes>
       )}
     </BrowserRouter>
@@ -116,4 +128,3 @@ const App: React.FC = () => {
 };
 
 export default App;
-

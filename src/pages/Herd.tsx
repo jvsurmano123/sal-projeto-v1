@@ -83,26 +83,26 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Carregando dados da pecuária...</div>;
 
   return (
-    <div className="reveal page-container">
-      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '20px' }}>
+    <div className="reveal">
+      <header className="page-header">
         <div>
           <h1 className="page-title">Gestão de Lotes</h1>
-          <p className="page-subtitle">Monitoramento de cabeças, lotação e nutrição</p>
+          <p className="page-subtitle">Monitoramento de cabeças, lotação e nutrição estratégica.</p>
         </div>
-        <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }} style={{ height: '54px' }}>
+        <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }} style={{ height: 'fit-content' }}>
           <Plus size={20} />
           <span>REGISTRAR NOVO LOTE</span>
         </button>
       </header>
 
-      <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
-        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--main-bg)', opacity: 0.9 }}>
-           <h3 className="text-overline" style={{ color: 'var(--support-green)', margin: 0 }}>INVENTÁRIO DE LOTES ATIVOS</h3>
-           <div style={{ display: 'flex', gap: '12px' }}>
-              <div className="hover-glow" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: '700', color: 'var(--primary-dark)', padding: '8px 16px', background: 'white', borderRadius: '12px', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>
+      <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
+        <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+           <h3 className="text-overline" style={{ color: 'var(--support-green-light)', margin: 0, fontSize: '0.65rem' }}>INVENTÁRIO DE LOTES ATIVOS</h3>
+           <div style={{ display: 'flex', gap: '8px' }}>
+              <button className="btn-secondary" style={{ padding: '8px 16px', fontSize: '0.75rem', gap: '8px' }}>
                  <Filter size={14} />
-                 <span>FILTRAR RETIRO</span>
-              </div>
+                 Filtrar Retiro
+              </button>
            </div>
         </div>
         
@@ -110,12 +110,12 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
             <thead>
               <tr style={{ background: 'var(--main-bg)' }}>
-                <th style={{ padding: '20px 32px' }} className="text-overline">LOTE / IDENTIFICAÇÃO</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">LOCALIZAÇÃO (PASTO)</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">POPULAÇÃO</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">ESTRATÉGIA NUTRICIONAL</th>
-                <th style={{ padding: '20px 32px' }} className="text-overline">DEMANDA (7D)</th>
-                <th style={{ padding: '20px 32px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
+                <th style={{ padding: '16px 24px' }} className="text-overline">LOTE / IDENTIFICAÇÃO</th>
+                <th style={{ padding: '16px 24px' }} className="text-overline">LOCALIZAÇÃO (PASTO)</th>
+                <th style={{ padding: '16px 24px' }} className="text-overline">POPULAÇÃO</th>
+                <th style={{ padding: '16px 24px' }} className="text-overline">ESTRATÉGIA</th>
+                <th style={{ padding: '16px 24px' }} className="text-overline">DEMANDA (7D)</th>
+                <th style={{ padding: '16px 24px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -124,47 +124,47 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                 const weekly = calculateWeekly(lot.animal_count, suppl?.consumption_g_day || 0);
                 
                 return (
-                  <tr key={lot.id} style={{ borderBottom: '1px solid var(--glass-border)', transition: 'var(--transition)' }} className="table-row-hover">
-                    <td style={{ padding: '24px 32px' }}>
-                       <span style={{ fontWeight: '800', fontSize: '1rem', color: 'var(--primary-dark)' }}>{lot.name}</span>
+                  <tr key={lot.id} style={{ borderBottom: '1px solid var(--glass-border)' }} className="table-row-hover">
+                    <td style={{ padding: '20px 24px' }}>
+                       <span style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--primary-dark)' }}>{lot.name}</span>
                     </td>
-                    <td style={{ padding: '24px 32px' }}>
+                    <td style={{ padding: '20px 24px' }}>
                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-neon)' }}></div>
-                          <span style={{ fontWeight: '600', color: 'var(--primary-dark)' }}>{(lot as any).pastures?.name || '---'}</span>
+                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary-neon)' }}></div>
+                          <span style={{ fontWeight: '600', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{(lot as any).pastures?.name || '---'}</span>
                        </div>
                     </td>
-                    <td style={{ padding: '24px 32px' }}>
-                       <span style={{ fontWeight: '700', color: 'var(--primary-dark)' }}>{lot.animal_count} <small style={{ fontWeight: '400', opacity: 0.6 }}>cab</small></span>
+                    <td style={{ padding: '20px 24px' }}>
+                       <span style={{ fontWeight: '700', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{lot.animal_count} <small style={{ fontWeight: '400', opacity: 0.6 }}>cab</small></span>
                     </td>
-                    <td style={{ padding: '24px 32px' }}>
-                       <span style={{ padding: '6px 12px', background: 'var(--bg-beige-light)', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)' }}>
+                    <td style={{ padding: '20px 24px' }}>
+                       <span style={{ padding: '4px 10px', background: 'var(--bg-beige-light)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)' }}>
                           {(lot as any).supplements?.name || 'Não definido'}
                        </span>
                     </td>
-                    <td style={{ padding: '24px 32px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-brown)', fontWeight: '800' }}>
-                        <TrendingUp size={16} />
+                    <td style={{ padding: '20px 24px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-brown)', fontWeight: '800', fontSize: '0.9rem' }}>
+                        <TrendingUp size={14} />
                         {weekly} kg
                       </div>
                     </td>
-                    <td style={{ padding: '24px 32px', textAlign: 'right' }}>
+                    <td style={{ padding: '20px 24px', textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                         <button 
                           onClick={() => { setEditingLot(lot); setIsModalOpen(true); }}
-                          style={{ background: 'var(--bg-beige-light)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', cursor: 'pointer', padding: '10px', borderRadius: '12px', transition: 'var(--transition)' }}
-                          className="action-btn"
+                          className="btn-secondary"
+                          style={{ padding: '8px', borderRadius: '10px' }}
                           title="Editar"
                         >
-                          <Edit2 size={18} />
+                          <Edit2 size={16} />
                         </button>
                         <button 
                           onClick={() => handleDeleteLot(lot.id)}
-                          style={{ background: 'var(--bg-beige-light)', border: '1px solid var(--glass-border)', color: 'var(--accent-brown)', cursor: 'pointer', padding: '10px', borderRadius: '12px', transition: 'var(--transition)' }}
-                          className="action-btn-danger"
+                          className="btn-secondary"
+                          style={{ padding: '8px', borderRadius: '10px', color: 'var(--accent-brown)' }}
                           title="Excluir"
                         >
-                          <Trash2 size={18} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     </td>
@@ -177,19 +177,17 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
       </div>
 
       {isModalOpen && (
-        <div style={{ 
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, 
-          background: 'rgba(40, 59, 47, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', 
-          alignItems: 'center', justifyContent: 'center', zIndex: 1000 
-        }}>
-          <form className="card reveal" style={{ width: '500px', position: 'relative' }} onSubmit={handleSaveLot}>
-            <button type="button" onClick={() => setIsModalOpen(false)} style={{ position: 'absolute', top: '24px', right: '24px', background: 'none', border: 'none', cursor: 'pointer', color: '#999' }}>
-               <X size={24} />
-            </button>
-            <h3 style={{ marginBottom: '32px', fontSize: '1.4rem' }}>{editingLot?.id ? 'Ajustar Parâmetros do Lote' : 'Novo Registro de Lote'}</h3>
+        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
+          <form className="modal-box reveal" onSubmit={handleSaveLot} onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '1.1rem' }}>{editingLot?.id ? 'Ajustar Lote' : 'Novo Lote'}</h3>
+              <button type="button" onClick={() => setIsModalOpen(false)} className="menu-toggle">
+                 <X size={20} />
+              </button>
+            </div>
             
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>IDENTIFICAÇÃO DO LOTE</label>
+            <div style={{ marginBottom: '18px' }}>
+              <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>IDENTIFICAÇÃO DO LOTE</label>
               <input 
                 type="text" 
                 value={editingLot?.name || ''}
@@ -200,9 +198,9 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>QUANTIDADE (CABEÇAS)</label>
+                <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>QUANTIDADE (CAB)</label>
                 <input 
                   type="number" 
                   value={editingLot?.animal_count || 0}
@@ -212,7 +210,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>LOCALIZAÇÃO (PASTO)</label>
+                <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>LOCALIZAÇÃO (PASTO)</label>
                 <select 
                   value={editingLot?.pasture_id || ''}
                   onChange={e => setEditingLot({...editingLot, pasture_id: e.target.value})}
@@ -225,7 +223,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
             </div>
 
             <div style={{ marginBottom: '32px' }}>
-              <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>SUPLEMENTO APLICADO</label>
+              <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>SUPLEMENTO APLICADO</label>
               <select 
                 value={editingLot?.supplement_id || ''}
                 onChange={e => setEditingLot({...editingLot, supplement_id: e.target.value})}
@@ -236,24 +234,10 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
               </select>
             </div>
 
-            <div style={{ display: 'flex', gap: '16px' }}>
-              <button type="button" onClick={() => setIsModalOpen(false)} style={{ flex: 1, padding: '14px', borderRadius: '12px', border: '1px solid var(--glass-border)', background: 'none', fontWeight: '700', cursor: 'pointer' }}>CANCELAR</button>
-              <button type="submit" className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>SALVAR ALTERAÇÕES</button>
-            </div>
+            <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>SALVAR ALTERAÇÕES</button>
           </form>
         </div>
       )}
-      
-      <style>{`
-        .table-row-hover:hover {
-          background: #fbfbfc !important;
-        }
-        .action-btn-danger:hover {
-          background: var(--accent-brown) !important;
-          color: white !important;
-          border-color: var(--accent-brown) !important;
-        }
-      `}</style>
     </div>
   );
 };

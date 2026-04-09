@@ -62,3 +62,38 @@ export interface DistributionLog {
   delivery_date: string;
   delivered_by: string;
 }
+
+export interface DeliverySchedule {
+  id: string;
+  farm_id: string;
+  retiro_id: string;
+  schedule_date: string;
+  truck_capacity_kg: number;
+  responsible_id: string;
+  status: 'pending' | 'in_progress' | 'completed';
+  created_at: string;
+}
+
+export interface DeliveryStop {
+  id: string;
+  schedule_id: string;
+  pasture_id: string;
+  lot_id: string;
+  order_sequence: number;
+  planned_amount_kg: number;
+  actual_amount_kg?: number;
+  delivered_at?: string;
+}
+
+export interface DeliveryChecklist {
+  id: string;
+  stop_id: string;
+  has_cocho: boolean;
+  had_salt_in_cocho: boolean | null;
+  reservoir_bags_before: number;
+  reservoir_bags_added: number;
+  cocho_bags_added: number;
+  notes?: string;
+  checked_at: string;
+  checked_by: string;
+}

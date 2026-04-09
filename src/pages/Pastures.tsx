@@ -160,6 +160,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         if (imported.length > 0) {
           const groupsMap = new Map<string, any[]>();
           imported.forEach(p => {
+            if (!p) return;
             const exactMatch = retiros.find(r => r.name.toLowerCase() === p.name.toLowerCase());
             if (exactMatch) {
               p.retiro_id = exactMatch.id;
@@ -190,7 +191,10 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
           setPrefixGroups(groupsArray);
           setPendingPastures(imported);
-          setSelectedPendingId(imported[0].tempId);
+          const firstImported = imported.find(i => i !== null);
+          if (firstImported) {
+            setSelectedPendingId(firstImported.tempId);
+          }
           setShowPrefixModal(true);
         } else {
           alert('Nenhum polígono válido encontrado neste arquivo.');
@@ -600,25 +604,139 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         </section>
       </div>
 
-      {editingPasture && (
+      {/* ── LISTA DE PASTOS ── */}
+      <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'hidden' }}>
         <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(255, 255, 255, 0.7)',
+          padding: '20px 28px',
+          borderBottom: '1px solid var(--glass-border)',
           display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          backdropFilter: 'blur(10px)'
+          background: 'var(--main-bg)'
         }}>
-          <div className="card" style={{ 
-            width: '100%', 
-            maxWidth: '400px', 
-            border: '1px solid var(--glass-border)',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Editar Pasto Salvo</h3>
+          <div>
+            <h3 className="text-overline" style={{ color: 'var(--support-green-light)' }}>PASTOS CADASTRADOS</h3>
+            <p style={{ fontSize: '0.8rem', color: '#999', margin: 0, marginTop: '2px' }}>
+              {selectedRetiro
+                ? `${pastures.filter(p => p.retiro_id === selectedRetiro).length} pastos no retiro selecionado`
+                : `${pastures.length} pastos no total`}
+              {selectedRetiro && (
+                <button
+                  onClick={() => setSelectedRetiro('')}
+                  style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--primary-neon)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
+                >
+                  Ver todos ×
+                </button>
+              )}
+            </p>
+          </div>
+          <span style={{ fontSize: '0.75rem', color: '#aaa', fontWeight: 600 }}>
+            Clique para editar
+          </span>
+        </div>
+
+        <div className="custom-scrollbar" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '600px' }}>
+            <thead>
+              <tr style={{ background: 'var(--main-bg)' }}>
+                <th style={{ padding: '14px 28px' }} className="text-overline">PASTO</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">RETIRO</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">CAP. (UA)</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">LOTE ASSOCIADO</th>
+                <th style={{ padding: '14px 28px' }} className="text-overline">COCHOS</th>
+                <th style={{ padding: '14px 28px', textAlign: 'right' }} className="text-overline">EDITAR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(selectedRetiro
+                ? pastures.filter(p => p.retiro_id === selectedRetiro)
+                : pastures
+              ).length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: '#bbb' }}>
+                    <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
+                    <p style={{ fontSize: '0.9rem', margin: 0 }}>
+                      {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML para começar.'}
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                (selectedRetiro
+                  ? pastures.filter(p => p.retiro_id === selectedRetiro)
+                  : pastures
+                ).map(p => {
+                  const retiro = retiros.find(r => r.id === p.retiro_id);
+                  const lot = lots.find(l => l.pasture_id === p.id);
+                  const pastureReservoirs = reservoirs.filter(r => r.pasture_id === p.id);
+                  return (
+                    <tr
+                      key={p.id}
+                      className="table-row-hover"
+                      style={{ borderBottom: '1px solid var(--glass-border)', cursor: 'pointer' }}
+                      onClick={() => {
+                        setEditingPasture(p);
+                        const sl = lots.find(l => l.pasture_id === p.id);
+                        setEditingLotId(sl ? sl.id : '');
+                        setSelectedPendingId(null);
+                      }}
+                    >
+                      <td style={{ padding: '18px 28px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-neon)', flexShrink: 0 }} />
+                          <span style={{ fontWeight: 700, color: 'var(--primary-dark)', fontSize: '0.95rem' }}>{p.name}</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '18px 28px' }}>
+                        <span style={{
+                          padding: '4px 12px',
+                          background: 'rgba(118,171,61,0.1)',
+                          color: 'var(--primary-dark)',
+                          borderRadius: '20px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700
+                        }}>
+                          {retiro?.name || '—'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '18px 28px', fontWeight: 600, color: 'var(--primary-dark)' }}>
+                        {p.capacity ? `${p.capacity} UA` : <span style={{ color: '#ccc' }}>—</span>}
+                      </td>
+                      <td style={{ padding: '18px 28px' }}>
+                        {lot ? (
+                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent-brown)' }}>
+                            {lot.name} ({lot.animal_count} cab.)
+                          </span>
+                        ) : (
+                          <span style={{ color: '#ccc', fontSize: '0.85rem' }}>Sem lote</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '18px 28px' }}>
+                        {pastureReservoirs.length > 0 ? (
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--support-green-light)' }}>
+                            {pastureReservoirs.length} cocho(s)
+                          </span>
+                        ) : (
+                          <span style={{ color: '#ccc', fontSize: '0.85rem' }}>—</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '18px 28px', textAlign: 'right' }}>
+                        <Pencil size={15} style={{ color: 'var(--support-green-light)', opacity: 0.7 }} />
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {editingPasture && (
+        <div className="modal-overlay" onClick={() => setEditingPasture(null)}>
+          <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ fontSize: '1.05rem' }}>Editar Pasto Salvo</h3>
+              <button className="menu-toggle" onClick={() => setEditingPasture(null)}><X size={20} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
@@ -738,28 +856,14 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       )}
 
       {showPrefixModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(255, 255, 255, 0.7)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          backdropFilter: 'blur(10px)'
-        }}>
-          <div className="card" style={{ 
-            width: '100%', 
-            maxWidth: '700px', 
-            maxHeight: '85vh',
-            display: 'flex',
-            flexDirection: 'column',
-            border: '1px solid var(--primary-neon)',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
-          }}>
-            <div style={{ marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '8px' }}>Separação Inteligente por Retiro</h3>
-              <p style={{ fontSize: '0.9rem', color: 'var(--support-green)' }}>Foram detectados {prefixGroups.length} agrupamentos baseados no prefixo do nome dos pastos. Selecione o Retiro ou crie um novo para cada grupo.</p>
+        <div className="modal-overlay" onClick={() => setShowPrefixModal(false)}>
+          <div className="modal-box modal-box-lg reveal" style={{ maxHeight: '88vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div>
+                <h3 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Separação Inteligente por Retiro</h3>
+                <p style={{ fontSize: '0.82rem', color: 'var(--support-green-light)' }}>{prefixGroups.length} agrupamentos detectados pelo prefixo do nome.</p>
+              </div>
+              <button className="menu-toggle" onClick={() => setShowPrefixModal(false)}><X size={20} /></button>
             </div>
             
             <div style={{ overflowY: 'auto', flex: 1, paddingRight: '12px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
