@@ -56,24 +56,11 @@ const App: React.FC = () => {
   if (loading) {
     return (
       <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        background: 'linear-gradient(135deg, var(--primary-dark) 0%, #1a2820 100%)',
-        color: 'white',
-        fontFamily: 'var(--font-display)',
-        fontSize: '1.125rem',
-        fontWeight: 600,
-        gap: '20px'
+        display: 'flex', justifyContent: 'center', alignItems: 'center',
+        height: '100vh', background: 'var(--primary-dark)',
+        color: 'white', fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 600,
+        gap: '12px'
       }}>
-        <div className="loading-spinner" style={{
-          width: '40px',
-          height: '40px',
-          borderWidth: '3px',
-          borderTopColor: 'var(--primary-neon)'
-        }} />
         <div className="reveal">Carregando Máxima...</div>
       </div>
     );
@@ -87,12 +74,8 @@ const App: React.FC = () => {
           {/* ── Mobile Header ── */}
           <header className="mobile-header">
             <img src={logo} alt="Máxima Agronegócios" className="mobile-logo" />
-            <button 
-              className="menu-toggle" 
-              onClick={() => setIsMobileMenuOpen(v => !v)}
-              aria-label="Toggle menu"
-            >
-              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            <button className="menu-toggle" onClick={() => setIsMobileMenuOpen(v => !v)}>
+              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </header>
 
@@ -109,29 +92,25 @@ const App: React.FC = () => {
 
           {/* ── Main Content ── */}
           <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-            <div className="reveal">
-              <Routes>
-                <Route path="/"            element={<Dashboard    profile={profile} />} />
-                <Route path="/pastos"      element={<Pastures     profile={profile} />} />
-                <Route path="/rebanho"     element={<Herd         profile={profile} />} />
-                <Route path="/distribuicao" element={<Distribution profile={profile} />} />
-                <Route path="/suplementos" element={<Supplements  profile={profile} />} />
-                <Route path="/usuarios"    element={<Users        profile={profile} />} />
-                <Route path="*"            element={<Navigate to="/" />} />
-              </Routes>
-            </div>
+            <Routes>
+              <Route path="/"            element={<Dashboard    profile={profile} />} />
+              <Route path="/pastos"      element={<Pastures     profile={profile} />} />
+              <Route path="/rebanho"     element={<Herd         profile={profile} />} />
+              <Route path="/distribuicao" element={<Distribution profile={profile} />} />
+              <Route path="/suplementos" element={<Supplements  profile={profile} />} />
+              <Route path="/usuarios"    element={<Users        profile={profile} />} />
+              <Route path="*"            element={<Navigate to="/" />} />
+            </Routes>
           </main>
 
           {/* ── Mobile overlay backdrop ── */}
           {isMobileMenuOpen && (
             <div
               style={{
-                position: 'fixed',
-                inset: 0,
-                background: 'rgba(10, 20, 14, 0.6)',
-                backdropFilter: 'blur(4px)',
+                position: 'fixed', inset: 0,
+                background: 'rgba(10, 20, 14, 0.45)',
+                backdropFilter: 'blur(3px)',
                 zIndex: 950,
-                animation: 'fadeIn 200ms ease-in'
               }}
               onClick={() => setIsMobileMenuOpen(false)}
             />
