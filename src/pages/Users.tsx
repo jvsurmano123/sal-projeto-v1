@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
-import { Users as UsersIcon, Shield, User, ChevronRight, Copy, Check, Plus, X, Mail, KeyRound } from 'lucide-react';
+import { Users as UsersIcon, Shield, User, ChevronRight, Copy, Check } from 'lucide-react';
 
 interface UsersProps {
   profile: Profile | null;
@@ -11,14 +11,6 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
   const [team, setTeam] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  
-  // Form state
-  const [newUserEmail, setNewUserEmail] = useState('');
-  const [newUserPassword, setNewUserPassword] = useState('');
-  const [newUserFullName, setNewUserFullName] = useState('');
-  const [newUserRole, setNewUserRole] = useState<'admin' | 'foreman' | 'cowboy' | 'supplementer'>('cowboy');
-  const [creatingUser, setCreatingUser] = useState(false);
 
   useEffect(() => {
     fetchTeam();
@@ -31,8 +23,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     const { data } = await supabase
       .from('profiles')
       .select('*')
-      .eq('farm_id', profile.farm_id)
-      .order('created_at', { ascending: false });
+      .eq('farm_id', profile.farm_id);
 
     if (data) setTeam(data);
     setLoading(false);
@@ -43,50 +34,6 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile?.farm_id || !newUserEmail || !newUserPassword || !newUserFullName) return;
-
-    setCreatingUser(true);
-    try {
-      const response = await fetch('https://vyqhrmmhimrrmdufnzdn.supabase.co/functions/v1/create-user', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token || ''}`
-        },
-        body: JSON.stringify({
-          email: newUserEmail,
-          password: newUserPassword,
-          full_name: newUserFullName,
-          role: newUserRole,
-          farm_id: profile.farm_id
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Erro ao criar usuário');
-      }
-
-      // Reset form and close modal
-      setNewUserEmail('');
-      setNewUserPassword('');
-      setNewUserFullName('');
-      setNewUserRole('cowboy');
-      setShowCreateModal(false);
-      
-      // Refresh list
-      await fetchTeam();
-      alert('Usuário criado com sucesso!');
-    } catch (error: any) {
-      alert(error.message);
-    } finally {
-      setCreatingUser(false);
-    }
   };
 
   const roleLabels: Record<string, string> = {
@@ -105,21 +52,11 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
           <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Gestão de Equipe</h1>
           <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Diretório de colaboradores e controle de acessos</p>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <div style={{ padding: '12px 24px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '32px', height: '32px', background: 'var(--primary-dark)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-               <UsersIcon size={18} color="var(--primary-neon)" />
-            </div>
-            <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '1rem' }}>{team.length} Colaboradores</span>
+        <div style={{ padding: '12px 24px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '32px', height: '32px', background: 'var(--primary-dark)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+             <UsersIcon size={18} color="var(--primary-neon)" />
           </div>
-          <button 
-            className="btn-primary" 
-            onClick={() => setShowCreateModal(true)}
-            style={{ height: '52px' }}
-          >
-            <Plus size={18} />
-            <span>NOVO USUÁRIO</span>
-          </button>
+          <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '1rem' }}>{team.length} Colaboradores</span>
         </div>
       </header>
 
@@ -155,7 +92,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                       <div>
                         <p style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '1.05rem' }}>{member.full_name}</p>
                         <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', fontWeight: '500' }}>
-                           {member.id.substring(0, 8)}...
+                           ID: #{member.id.substring(0, 8)}
                         </p>
                       </div>
                     </div>
@@ -201,8 +138,8 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
         <div style={{ position: 'relative', zIndex: 1 }}>
            <h3 style={{ marginBottom: '16px', fontSize: '1.4rem', color: 'white' }}>Expandir a Operação</h3>
            <p style={{ fontSize: '1.05rem', opacity: 0.8, marginBottom: '32px', maxWidth: '600px', fontWeight: '500' }}>
-             Para adicionar novos membros à equipe, utilize o botão "Novo Usuário" acima. 
-             Os novos colaboradores deverão utilizar o e-mail e senha definidos por você para o registro.
+             Para adicionar novos membros à equipe, compartilhe o link de acesso exclusivo da sua fazenda. 
+             Os novos colaboradores deverão utilizar o e-mail corporativo para o registro.
            </p>
            
            <div style={{ display: 'flex', gap: '16px' }}>
@@ -215,93 +152,15 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                 }}
               >
                 {copied ? <Check size={18} color="var(--primary-neon)" /> : <Copy size={18} />}
-                <span>{copied ? 'LINK COPIADO!' : 'COPIAR LINK DE AUTO-CADASTRO'}</span>
+                <span>{copied ? 'LINK COPIADO!' : 'COPIAR LINK DE CONVITE'}</span>
               </button>
+              
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>{profile?.full_name}</span>
+                </div>
            </div>
         </div>
       </div>
-
-      {/* Create User Modal */}
-      {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '1.2rem', color: 'var(--primary-dark)' }}>Novo Colaborador</h3>
-              <button className="menu-toggle" onClick={() => setShowCreateModal(false)}><X size={20} /></button>
-            </div>
-            
-            <form onSubmit={handleCreateUser}>
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>NOME COMPLETO</label>
-                <input 
-                  type="text" 
-                  value={newUserFullName}
-                  onChange={(e) => setNewUserFullName(e.target.value)}
-                  className="input-field"
-                  placeholder="Ex: João da Silva"
-                  required
-                />
-              </div>
-
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>E-MAIL DE ACESSO</label>
-                <div style={{ position: 'relative' }}>
-                  <Mail size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#999' }} />
-                  <input 
-                    type="email" 
-                    value={newUserEmail}
-                    onChange={(e) => setNewUserEmail(e.target.value)}
-                    className="input-field"
-                    placeholder="email@fazenda.com"
-                    style={{ paddingLeft: '40px' }}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>SENHA INICIAL</label>
-                <div style={{ position: 'relative' }}>
-                  <KeyRound size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#999' }} />
-                  <input 
-                    type="password" 
-                    value={newUserPassword}
-                    onChange={(e) => setNewUserPassword(e.target.value)}
-                    className="input-field"
-                    placeholder="Mínimo 6 caracteres"
-                    style={{ paddingLeft: '40px' }}
-                    required
-                    minLength={6}
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '32px' }}>
-                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>FUNÇÃO / PERMISSÕES</label>
-                <select 
-                  value={newUserRole}
-                  onChange={(e) => setNewUserRole(e.target.value as any)}
-                  className="input-field"
-                >
-                  <option value="admin">Escritório / Admin (Acesso Total)</option>
-                  <option value="foreman">Capataz Geral (Gestão de Campo)</option>
-                  <option value="supplementer">Logística / Sal (Distribuição)</option>
-                  <option value="cowboy">Vaqueiro de Lote (Visualização)</option>
-                </select>
-              </div>
-
-              <button 
-                type="submit" 
-                className="btn-primary" 
-                style={{ width: '100%', justifyContent: 'center', height: '54px' }}
-                disabled={creatingUser}
-              >
-                {creatingUser ? 'Criando acesso...' : 'CRIAR USUÁRIO E VINCULAR À FAZENDA'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
       
       <style>{`
         .table-row-hover:hover {

@@ -87,7 +87,6 @@ const Sidebar: React.FC<SidebarProps> = ({
         {/* Nav */}
         <nav className="sidebar-nav">
           {menuItems.map((item) => {
-            // If roles are defined and user doesn't have one, hide the item
             if (item.roles && profile && !item.roles.includes(profile.role)) return null;
             return (
               <NavLink
