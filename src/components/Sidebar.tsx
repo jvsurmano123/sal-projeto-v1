@@ -8,7 +8,8 @@ import {
   Package,
   LogOut,
   CircleUser,
-  PanelLeftClose,
+  ChevronsLeft,
+  ChevronsRight,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
@@ -58,28 +59,30 @@ const Sidebar: React.FC<SidebarProps> = ({
       <div className="sidebar-inner">
         {/* Header: Logo + Toggle */}
         <div className="sidebar-header">
-          {!isCollapsed && (
-            <div className="sidebar-logo">
-              <img src={logo} alt="Máxima" style={{ height: '100%', display: 'block' }} />
-            </div>
-          )}
-          {isCollapsed && (
-            <div className="sidebar-logo" style={{ width: '32px' }}>
-              <img src={logo} alt="M" style={{ height: '32px', width: '32px', objectFit: 'contain' }} />
-            </div>
-          )}
+          <div className="sidebar-logo">
+            <img 
+              src={logo} 
+              alt="Máxima Agronegócios" 
+              style={{ 
+                height: isCollapsed ? '32px' : '40px',
+                width: 'auto',
+                display: 'block',
+                transition: 'all 0.3s ease'
+              }} 
+            />
+          </div>
           
           <button 
             className="sidebar-collapse-btn" 
             onClick={onToggleCollapse}
             title={isCollapsed ? "Expandir menu" : "Recolher menu"}
           >
-            <PanelLeftClose size={18} />
+            {isCollapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
         </div>
 
         {/* Section label */}
-        <p className="sidebar-section-label">Módulos</p>
+        {!isCollapsed && <p className="sidebar-section-label">Módulos</p>}
 
         {/* Nav */}
         <nav className="sidebar-nav">
@@ -105,19 +108,29 @@ const Sidebar: React.FC<SidebarProps> = ({
         <div className="sidebar-footer">
           {/* User info */}
           <div className="sidebar-user-info">
-            <div className="icon-box" style={{ width: '34px', height: '34px', borderRadius: '8px', flexShrink: 0 }}>
-              <CircleUser size={18} />
+            <div className="icon-box" style={{ 
+              width: '38px', 
+              height: '38px', 
+              borderRadius: '10px', 
+              flexShrink: 0,
+              background: 'var(--primary-neon)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <CircleUser size={20} style={{ color: 'white' }} />
             </div>
             <div className="sidebar-user-text">
               <p style={{
-                fontSize: '0.85rem',
+                fontSize: '0.9rem',
                 fontWeight: 700,
                 color: 'var(--primary-dark)',
+                marginBottom: '2px'
               }}>
                 {profile?.full_name?.split(' ')[0] || 'Usuário'}
               </p>
               <p style={{
-                fontSize: '0.62rem',
+                fontSize: '0.65rem',
                 color: 'var(--support-green-light)',
                 fontWeight: 800,
                 textTransform: 'uppercase',
@@ -130,7 +143,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Logout */}
           <button
-            className="nav-link"
+            className="nav-link logout-btn"
             onClick={handleLogout}
             style={{ 
               width: '100%', 
@@ -138,7 +151,8 @@ const Sidebar: React.FC<SidebarProps> = ({
               border: 'none', 
               color: '#d05050',
               cursor: 'pointer',
-              marginTop: '4px'
+              marginTop: '8px',
+              transition: 'all 0.2s ease'
             }}
             title={isCollapsed ? "Sair" : ""}
           >
