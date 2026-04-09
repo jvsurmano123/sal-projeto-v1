@@ -477,23 +477,18 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                         />
                       </td>
                       <td style={{ padding: '12px', minWidth: '200px' }}>
-                        <input 
-                          list={`pastures-list-${index}`}
+                        <select 
                           className="input-field"
-                          placeholder="Buscar Pasto..."
-                          value={pastures.find(p => p.id === lot.pasture_id)?.name || ''}
+                          value={lot.pasture_id || ''}
                           onChange={e => {
-                            const selectedPasture = pastures.find(p => p.name === e.target.value);
-                            if (selectedPasture) {
-                              const newLots = [...bulkLots];
-                              newLots[index].pasture_id = selectedPasture.id;
-                              setBulkLots(newLots);
-                            }
+                            const newLots = [...bulkLots];
+                            newLots[index].pasture_id = e.target.value;
+                            setBulkLots(newLots);
                           }}
-                        />
-                        <datalist id={`pastures-list-${index}`}>
-                          {pastures.map(p => <option key={p.id} value={p.name} />)}
-                        </datalist>
+                        >
+                          <option value="">Buscar Pasto...</option>
+                          {pastures.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
                       </td>
                       <td style={{ padding: '12px', minWidth: '200px' }}>
                         <select 
