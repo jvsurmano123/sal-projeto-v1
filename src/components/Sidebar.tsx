@@ -56,18 +56,39 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className={sidebarClass}>
-      <div className="sidebar-inner">
+      <div className="sidebar-inner" style={{ 
+        display: 'flex', 
+        flexDirection: 'column', 
+        height: '100%', 
+        overflow: 'hidden' 
+      }}>
         {/* Header: Logo + Toggle */}
-        <div className="sidebar-header">
-          <div className="sidebar-logo">
+        <div className="sidebar-header" style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: isCollapsed ? 'center' : 'space-between',
+          padding: isCollapsed ? '16px 8px' : '16px 24px',
+          gap: '8px',
+          transition: 'all 0.3s ease',
+          flexShrink: 0
+        }}>
+          <div className="sidebar-logo" style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            width: isCollapsed ? '100%' : 'auto',
+            transition: 'all 0.3s ease'
+          }}>
             <img 
               src={logo} 
               alt="Máxima Agronegócios" 
               style={{ 
-                height: isCollapsed ? '32px' : '40px',
+                height: isCollapsed ? '28px' : '40px',
                 width: 'auto',
+                maxWidth: '100%',
                 display: 'block',
-                transition: 'all 0.3s ease'
+                transition: 'all 0.3s ease',
+                objectFit: 'contain'
               }} 
             />
           </div>
@@ -76,8 +97,22 @@ const Sidebar: React.FC<SidebarProps> = ({
             className="sidebar-collapse-btn" 
             onClick={onToggleCollapse}
             title={isCollapsed ? "Expandir menu" : "Recolher menu"}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '6px',
+              borderRadius: '6px',
+              border: '1px solid var(--primary-neon)',
+              background: isCollapsed ? 'var(--card-bg)' : 'transparent',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              color: 'var(--primary-dark)',
+              opacity: isCollapsed ? 1 : 0.8,
+              flexShrink: 0
+            }}
           >
-            {isCollapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
+            {isCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={18} />}
           </button>
         </div>
 
@@ -85,7 +120,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         {!isCollapsed && <p className="sidebar-section-label">Módulos</p>}
 
         {/* Nav */}
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" style={{ flex: 1, overflowY: 'auto', padding: isCollapsed ? '8px 4px' : '8px 16px' }}>
           {menuItems.map((item) => {
             if (item.roles && profile && !item.roles.includes(profile.role)) return null;
             return (
@@ -96,18 +131,33 @@ const Sidebar: React.FC<SidebarProps> = ({
                 className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                 onClick={onClose}
                 title={isCollapsed ? item.label : ''}
+                style={{
+                  justifyContent: isCollapsed ? 'center' : 'flex-start',
+                  padding: isCollapsed ? '10px 0' : '10px 12px',
+                  gap: isCollapsed ? '0' : '12px'
+                }}
               >
                 <item.icon size={20} strokeWidth={2.2} />
-                <span>{item.label}</span>
+                <span style={{ opacity: isCollapsed ? 0 : 1, width: isCollapsed ? 0 : 'auto', overflow: 'hidden', transition: 'all 0.2s ease' }}>{item.label}</span>
               </NavLink>
             );
           })}
         </nav>
 
         {/* Footer: User + Logout */}
-        <div className="sidebar-footer">
+        <div className="sidebar-footer" style={{ 
+          padding: isCollapsed ? '12px 8px' : '16px 24px', 
+          borderTop: '1px solid var(--border-color)',
+          flexShrink: 0
+        }}>
           {/* User info */}
-          <div className="sidebar-user-info">
+          <div className="sidebar-user-info" style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: isCollapsed ? 'center' : 'flex-start',
+            gap: '12px',
+            marginBottom: isCollapsed ? '8px' : '12px'
+          }}>
             <div className="icon-box" style={{ 
               width: '38px', 
               height: '38px', 
@@ -120,12 +170,18 @@ const Sidebar: React.FC<SidebarProps> = ({
             }}>
               <CircleUser size={20} style={{ color: 'white' }} />
             </div>
-            <div className="sidebar-user-text">
+            <div className="sidebar-user-text" style={{ 
+              opacity: isCollapsed ? 0 : 1, 
+              width: isCollapsed ? 0 : 'auto', 
+              overflow: 'hidden',
+              transition: 'all 0.2s ease'
+            }}>
               <p style={{
                 fontSize: '0.9rem',
                 fontWeight: 700,
                 color: 'var(--primary-dark)',
-                marginBottom: '2px'
+                marginBottom: '2px',
+                whiteSpace: 'nowrap'
               }}>
                 {profile?.full_name?.split(' ')[0] || 'Usuário'}
               </p>
@@ -152,12 +208,17 @@ const Sidebar: React.FC<SidebarProps> = ({
               color: '#d05050',
               cursor: 'pointer',
               marginTop: '8px',
-              transition: 'all 0.2s ease'
+              transition: 'all 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'flex-start',
+              padding: isCollapsed ? '10px 0' : '10px 12px',
+              gap: isCollapsed ? '0' : '12px'
             }}
             title={isCollapsed ? "Sair" : ""}
           >
             <LogOut size={18} />
-            <span>Sair do Sistema</span>
+            <span style={{ opacity: isCollapsed ? 0 : 1, width: isCollapsed ? 0 : 'auto', overflow: 'hidden', transition: 'all 0.2s ease' }}>Sair do Sistema</span>
           </button>
         </div>
       </div>
