@@ -13,6 +13,17 @@ serve(async (req) => {
   }
 
   try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error("[create-user] Missing environment variables")
+      return new Response(
+        JSON.stringify({ error: 'Server configuration error: Missing secrets' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+      )
+    }
+
     const { email, password, full_name, role, farm_id } = await req.json()
 
     if (!email || !password || !full_name || !role || !farm_id) {
@@ -22,17 +33,13 @@ serve(async (req) => {
       )
     }
 
-    // Create Supabase client with service role key to bypass RLS
-    const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
 
     // 1. Create user in Auth
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email,
       password,
-      email_confirm: true, // Auto-confirm email
+      email_confirm: true,
       user_metadata: { full_name, role }
     })
 
@@ -44,7 +51,7 @@ serve(async (req) => {
       )
     }
 
-    // 2. Create profile in public.profiles
+    // 2. Create profile
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
       .insert({
@@ -56,10 +63,9 @@ serve(async (req) => {
 
     if (profileError) {
       console.error("[create-user] Profile error:", profileError)
-      // Rollback user creation if profile fails
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id)
       return new Response(
-        JSON.stringify({ error: 'Failed to create user profile' }),
+        JSON.stringify({ error: 'Failed to create user profile: ' + profileError.message }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
@@ -74,7 +80,7 @@ serve(async (req) => {
   } catch (error) {
     console.error("[create-user] Unexpected error:", error)
     return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
+      JSON.stringify({ error: 'Internal server error: ' + (error.message || 'Unknown error') }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     )
   }
