@@ -28,6 +28,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const [editingRetiroId, setEditingRetiroId] = useState<string | null>(null);
   const [editingRetiroName, setEditingRetiroName] = useState('');
 
+  // Manual Pasture Creation State
+  const [newPastureName, setNewPastureName] = useState('');
+  const [newPastureRetiroId, setNewPastureRetiroId] = useState('');
+  const [newPastureCapacity, setNewPastureCapacity] = useState('');
+
   const [pendingPastures, setPendingPastures] = useState<any[]>([]);
   const [selectedPendingId, setSelectedPendingId] = useState<string | null>(null);
   const [editingPasture, setEditingPasture] = useState<Pasture | null>(null);
@@ -106,6 +111,28 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       if (selectedRetiro === id) setSelectedRetiro('');
       fetchData();
     }
+  };
+
+  const handleCreateManualPasture = async () => {
+    if (!newPastureName || !newPastureRetiroId || !profile?.farm_id) return;
+    setLoading(true);
+    
+    const { error } = await supabase.from('pastures').insert({
+      name: newPastureName,
+      retiro_id: newPastureRetiroId,
+      capacity: Number(newPastureCapacity) || 0,
+      geometry: null
+    });
+
+    if (error) {
+      alert('Erro ao criar pasto: ' + error.message);
+    } else {
+      setNewPastureName('');
+      setNewPastureRetiroId('');
+      setNewPastureCapacity('');
+      await fetchData();
+    }
+    setLoading(false);
   };
 
   const sanitizeCoordinates = (coords: any): any => {
@@ -575,6 +602,48 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               </div>
             )}
           </section>
+
+          {/* CADASTRO MANUAL DE PASTO */}
+          <section className="card card-hover">
+            <div className="card-header" style={{ marginBottom: '20px' }}>
+              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>CADASTRO MANUAL</h3>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <input 
+                type="text" 
+                placeholder="Nome do Pasto"
+                value={newPastureName}
+                onChange={(e) => setNewPastureName(e.target.value)}
+                className="input-field"
+                style={{ fontSize: '0.85rem', padding: '10px 12px' }}
+              />
+              <select 
+                className="input-field"
+                value={newPastureRetiroId}
+                onChange={(e) => setNewPastureRetiroId(e.target.value)}
+                style={{ fontSize: '0.85rem', padding: '10px 12px' }}
+              >
+                <option value="">Selecionar Retiro...</option>
+                {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+              <input 
+                type="number"
+                className="input-field"
+                placeholder="Cap. (UA) - Opcional"
+                value={newPastureCapacity}
+                onChange={(e) => setNewPastureCapacity(e.target.value)}
+                style={{ fontSize: '0.85rem', padding: '10px 12px' }}
+              />
+              <button 
+                onClick={handleCreateManualPasture} 
+                className="btn-primary" 
+                style={{ padding: '10px', fontSize: '0.85rem', justifyContent: 'center' }}
+                disabled={loading || !newPastureName || !newPastureRetiroId}
+              >
+                <Plus size={16} /> Cadastrar Pasto
+              </button>
+            </div>
+          </section>
         </aside>
 
         <section className="card" style={{ padding: 0, overflow: 'hidden', minHeight: '600px', background: '#eceae4', position: 'relative', border: '1px solid var(--glass-border)' }}>
@@ -656,7 +725,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                   <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: '#bbb' }}>
                     <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
                     <p style={{ fontSize: '0.9rem', margin: 0 }}>
-                      {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML para começar.'}
+                      {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML ou use o cadastro manual.'}
                     </p>
                   </td>
                 </tr>
