@@ -427,6 +427,11 @@ p {
   -webkit-appearance: none;
 }
 
+.input-field.pill {
+  border-radius: 99px;
+  padding-left: 18px;
+}
+
 .input-field::placeholder {
   color: #b0bdb5;
   font-weight: 400;
@@ -611,28 +616,34 @@ select.input-field {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(20, 35, 25, 0.50);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(20, 35, 25, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
-  align-items: flex-start;
+  align-items: center; /* Voltei para o centro, mas com suporte a scroll */
   justify-content: center;
   z-index: 99999;
-  padding: 40px 20px 20px 20px;
+  padding: 24px;
   overflow-y: auto;
 }
 
 .modal-box {
   background: var(--white);
   border-radius: var(--radius-xl);
-  padding: 28px;
+  padding: 32px;
   width: 100%;
   max-width: 440px;
-  max-height: calc(100vh - 80px);
+  max-height: 90vh; /* Limite para não estourar a tela */
   overflow-y: auto;
   box-shadow: var(--shadow-premium);
-  animation: slideUp 0.28s var(--ease-smooth) forwards;
+  animation: slideUp 0.3s var(--ease-smooth) forwards;
   position: relative;
+}
+
+.modal-divider {
+  height: 1px;
+  background: var(--glass-border);
+  margin: 20px -32px; /* Estica até a borda do padding */
 }
 
 .modal-box-lg {
