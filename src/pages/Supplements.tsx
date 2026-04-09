@@ -1,0 +1,168 @@
+import React, { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+import type { Supplement, Profile } from '../types';
+import { Plus, Trash2, Tag, Info } from 'lucide-react';
+
+interface SupplementsProps {
+  profile: Profile | null;
+}
+
+const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
+  const [supplements, setSupplements] = useState<Supplement[]>([]);
+  const [newName, setNewName] = useState('');
+  const [newConsumption, setNewConsumption] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (profile?.farm_id) {
+      fetchData();
+    }
+  }, [profile]);
+
+  const fetchData = async () => {
+    if (!profile?.farm_id) return;
+    setLoading(true);
+    const { data } = await supabase
+      .from('supplements')
+      .select('*')
+      .eq('farm_id', profile.farm_id);
+    if (data) setSupplements(data);
+    setLoading(false);
+  };
+
+  const handleCreate = async () => {
+    if (!newName || !newConsumption || !profile?.farm_id) return;
+    
+    const { error } = await supabase.from('supplements').insert({
+      name: newName,
+      consumption_g_day: parseFloat(newConsumption),
+      farm_id: profile.farm_id
+    });
+
+    if (error) alert(error.message);
+    else {
+      setNewName('');
+      setNewConsumption('');
+      fetchData();
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Excluir suplemento?')) return;
+    await supabase.from('supplements').delete().eq('id', id);
+    fetchData();
+  };
+
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Catalogando nutrição...</div>;
+
+  return (
+    <div className="reveal">
+      <header style={{ marginBottom: '48px' }}>
+        <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Suplementos Nutricionais</h1>
+        <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Catálogo de produtos e metas estratégicas de consumo</p>
+      </header>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '32px' }}>
+        <section className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
+             <div style={{ width: '40px', height: '40px', background: 'rgba(118, 171, 61, 0.1)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Plus size={20} color="var(--primary-neon)" />
+             </div>
+             <h3 style={{ fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Novo Suplemento</h3>
+          </div>
+          
+          <div style={{ marginBottom: '20px' }}>
+            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>IDENTIFICAÇÃO DO PRODUTO</label>
+            <input 
+              type="text" 
+              placeholder="Ex: Fosbovi 20"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="input-field"
+            />
+          </div>
+
+          <div style={{ marginBottom: '32px' }}>
+            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '8px', color: 'var(--support-green)', textTransform: 'uppercase' }}>CONSUMO (G / CAB / DIA)</label>
+            <input 
+              type="number" 
+              placeholder="Ex: 150"
+              value={newConsumption}
+              onChange={(e) => setNewConsumption(e.target.value)}
+              className="input-field"
+            />
+          </div>
+
+          <button onClick={handleCreate} className="btn-primary" style={{ width: '100%', justifyContent: 'center', height: '54px' }}>
+            <span>CONFIGURAR SUPLEMENTO</span>
+          </button>
+          
+          <div style={{ marginTop: '32px', padding: '20px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', gap: '12px' }}>
+             <Info size={18} color="var(--primary-dark)" style={{ flexShrink: 0 }} />
+             <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', fontWeight: '500', lineHeight: '1.4' }}>
+                O consumo configurado será a base para o cálculo de romaneio de carga semanal.
+             </p>
+          </div>
+        </section>
+
+        <section className="card" style={{ background: '#fcfbf9' }}>
+          <h3 style={{ marginBottom: '32px', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--support-green)' }}>Portfólio Nutricional Ativo</h3>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px' }}>
+            {supplements.map(s => (
+              <div key={s.id} style={{ 
+                padding: '24px', 
+                borderRadius: '20px', 
+                background: 'white',
+                border: '1px solid var(--glass-border)',
+                position: 'relative',
+                transition: 'var(--transition)',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
+              }} className="supp-card">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
+                   <div style={{ width: '42px', height: '42px', background: 'rgba(40,59,47,0.05)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Tag size={18} color="var(--primary-dark)" />
+                   </div>
+                   <h4 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--primary-dark)' }}>{s.name}</h4>
+                </div>
+                
+                <div>
+                   <p style={{ fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Meta de Ingestão</p>
+                   <p style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--primary-dark)' }}>
+                     {s.consumption_g_day} <span style={{ fontSize: '0.85rem', fontWeight: '500', opacity: 0.5 }}>g/cab/dia</span>
+                   </p>
+                </div>
+                
+                <button 
+                  onClick={() => handleDelete(s.id)}
+                  style={{ 
+                    position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', 
+                    color: '#e74c3c', cursor: 'pointer', padding: '8px', borderRadius: '50%',
+                    transition: 'var(--transition)'
+                  }}
+                  title="Remover"
+                  className="trash-btn"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      
+      <style>{`
+        .supp-card:hover {
+          transform: translateY(-4px);
+          box-shadow: var(--shadow-md);
+          border-color: var(--primary-neon);
+        }
+        .trash-btn:hover {
+          background: #ffeaea;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default Supplements;

@@ -1,0 +1,832 @@
+import React, { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
+import PastureMap from '../components/PastureMap';
+import toGeoJSON from 'togeojson';
+import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet } from 'lucide-react';
+
+interface PasturesProps {
+  profile: Profile | null;
+}
+
+interface PrefixGroup {
+  prefix: string;
+  pastures: any[];
+  assignedRetiroId: string;
+  newRetiroName: string;
+}
+
+const Pastures: React.FC<PasturesProps> = ({ profile }) => {
+  const [retiros, setRetiros] = useState<Retiro[]>([]);
+  const [pastures, setPastures] = useState<Pasture[]>([]);
+  const [lots, setLots] = useState<Lot[]>([]);
+  const [supplements, setSupplements] = useState<Supplement[]>([]);
+  const [reservoirs, setReservoirs] = useState<Reservoir[]>([]);
+  const [selectedRetiro, setSelectedRetiro] = useState<string>('');
+  
+  const [newRetiroName, setNewRetiroName] = useState('');
+  const [editingRetiroId, setEditingRetiroId] = useState<string | null>(null);
+  const [editingRetiroName, setEditingRetiroName] = useState('');
+
+  const [pendingPastures, setPendingPastures] = useState<any[]>([]);
+  const [selectedPendingId, setSelectedPendingId] = useState<string | null>(null);
+  const [editingPasture, setEditingPasture] = useState<Pasture | null>(null);
+  const [editingLotId, setEditingLotId] = useState<string>('');
+  const [newReservoirName, setNewReservoirName] = useState('');
+  const [newReservoirCapacity, setNewReservoirCapacity] = useState<string>('500');
+
+  const [isCreatingLot, setIsCreatingLot] = useState(false);
+  const [newLotName, setNewLotName] = useState('');
+  const [newLotCount, setNewLotCount] = useState('');
+  const [newLotSupplementId, setNewLotSupplementId] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const [prefixGroups, setPrefixGroups] = useState<PrefixGroup[]>([]);
+  const [showPrefixModal, setShowPrefixModal] = useState(false);
+
+  useEffect(() => {
+    if (profile?.farm_id) {
+      fetchData();
+    }
+  }, [profile]);
+
+  const fetchData = async () => {
+    if (!profile?.farm_id) return;
+
+    const { data: rd } = await supabase.from('retiros').select('*').eq('farm_id', profile.farm_id).order('name');
+    const { data: pd } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', profile.farm_id).order('name');
+    const { data: ld } = await supabase.from('lots').select('*').eq('farm_id', profile.farm_id).order('name');
+    const { data: sd } = await supabase.from('supplements').select('*').eq('farm_id', profile.farm_id);
+    const { data: resD } = await supabase.from('reservoirs').select('id, pasture_id, name, capacity_kg');
+    
+    if (rd) setRetiros(rd);
+    if (pd) setPastures(pd);
+    if (ld) setLots(ld);
+    if (sd) setSupplements(sd);
+    if (resD) setReservoirs(resD);
+  };
+
+  const handleCreateRetiro = async () => {
+    if (!newRetiroName || !profile?.farm_id) return;
+    
+    const { data, error } = await supabase.from('retiros').insert({
+      name: newRetiroName,
+      farm_id: profile.farm_id
+    }).select().single();
+
+    if (error) {
+      alert('Erro ao criar retiro: ' + error.message);
+      return;
+    }
+
+    if (data) {
+      setRetiros([...retiros, data].sort((a,b) => a.name.localeCompare(b.name)));
+      setNewRetiroName('');
+    }
+  };
+
+  const handleUpdateRetiro = async (id: string) => {
+    if (!editingRetiroName) return;
+    const { error } = await supabase.from('retiros').update({ name: editingRetiroName }).eq('id', id);
+    if (error) {
+      alert('Erro ao atualizar: ' + error.message);
+    } else {
+      setRetiros(prev => prev.map(r => r.id === id ? { ...r, name: editingRetiroName } : r).sort((a,b) => a.name.localeCompare(b.name)));
+      setEditingRetiroId(null);
+    }
+  };
+
+  const handleDeleteRetiro = async (id: string) => {
+    if (!confirm('Deseja realmente excluir este retiro (se houver pastos nele, a operação pode falhar ou apagar em cascata)?')) return;
+    const { error } = await supabase.from('retiros').delete().eq('id', id);
+    if (error) {
+      alert('Erro ao excluir (Pode haver pastos ligados a este retiro): ' + error.message);
+    } else {
+      setRetiros(prev => prev.filter(r => r.id !== id));
+      if (selectedRetiro === id) setSelectedRetiro('');
+      fetchData();
+    }
+  };
+
+  const sanitizeCoordinates = (coords: any): any => {
+    if (!Array.isArray(coords)) return null;
+
+    if (coords.length >= 2 && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+      if (!isNaN(coords[0]) && !isNaN(coords[1])) {
+        return [coords[0], coords[1]];
+      }
+      return null;
+    }
+
+    const sanitized = coords
+      .map((child: any) => sanitizeCoordinates(child))
+      .filter((child: any) => child !== null && (!Array.isArray(child) || child.length > 0));
+
+    return sanitized.length > 0 ? sanitized : null;
+  };
+
+  const handleKmlUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setLoading(true);
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      try {
+        const kmlText = event.target?.result as string;
+        const parser = new DOMParser();
+        const kmlDom = parser.parseFromString(kmlText, 'text/xml');
+        const geojson = toGeoJSON.kml(kmlDom);
+
+        const imported = (geojson.features as any[])
+          .map((feature: any, index: number) => {
+            if (!feature?.geometry) return null;
+            const { type, coordinates } = feature.geometry;
+            if (type !== 'Polygon' && type !== 'MultiPolygon') return null;
+            
+            const cleanCoords = sanitizeCoordinates(coordinates);
+            if (!cleanCoords) return null;
+
+            return {
+              tempId: `pending-${index}`,
+              name: feature.properties?.name || `Pasto ${index + 1}`,
+              geometry: { ...feature, geometry: { ...feature.geometry, coordinates: cleanCoords } },
+              retiro_id: selectedRetiro || '',
+              capacity: ''
+            };
+          })
+          .filter(Boolean);
+
+        if (imported.length > 0) {
+          const groupsMap = new Map<string, any[]>();
+          imported.forEach(p => {
+            const exactMatch = retiros.find(r => r.name.toLowerCase() === p.name.toLowerCase());
+            if (exactMatch) {
+              p.retiro_id = exactMatch.id;
+              const pref = exactMatch.name;
+              if (!groupsMap.has(pref)) groupsMap.set(pref, []);
+              groupsMap.get(pref)!.push(p);
+              return;
+            }
+
+            const match = p.name.match(/^([a-zA-Z\s-]+?)([\s-]*\d.*)?$/);
+            let prefix = match && match[1].trim() ? match[1].trim() : 'Geral';
+            prefix = prefix.replace(/[-_]$/, '').trim();
+            if (!prefix) prefix = 'Geral';
+            
+            if (!groupsMap.has(prefix)) groupsMap.set(prefix, []);
+            groupsMap.get(prefix)!.push(p);
+          });
+
+          const groupsArray = Array.from(groupsMap.entries()).map(([prefix, items]) => {
+            const existingRetiro = retiros.find(r => r.name.toLowerCase() === prefix.toLowerCase());
+            return {
+              prefix,
+              pastures: items,
+              assignedRetiroId: existingRetiro ? existingRetiro.id : '',
+              newRetiroName: ''
+            };
+          });
+
+          setPrefixGroups(groupsArray);
+          setPendingPastures(imported);
+          setSelectedPendingId(imported[0].tempId);
+          setShowPrefixModal(true);
+        } else {
+          alert('Nenhum polígono válido encontrado neste arquivo.');
+        }
+      } catch (err) {
+        alert('Erro ao processar KML. Verifique se o arquivo é válido.');
+      } finally {
+        setLoading(false);
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const applyPrefixGroups = async () => {
+    setLoading(true);
+    let updatedPending = [...pendingPastures];
+    let newRetirosData = [...retiros];
+
+    try {
+      for (const group of prefixGroups) {
+        let targetRetiroId = group.assignedRetiroId;
+        
+        if (!targetRetiroId && group.newRetiroName && profile?.farm_id) {
+          const { data, error } = await supabase.from('retiros').insert({
+            name: group.newRetiroName,
+            farm_id: profile.farm_id
+          }).select().single();
+
+          if (error) throw error;
+          if (data) {
+            targetRetiroId = data.id;
+            newRetirosData.push(data);
+          }
+        }
+
+        if (targetRetiroId) {
+          const groupTempIds = group.pastures.map(p => p.tempId);
+          updatedPending = updatedPending.map(p => 
+            groupTempIds.includes(p.tempId) ? { ...p, retiro_id: targetRetiroId } : p
+          );
+        }
+      }
+
+      setRetiros(newRetirosData.sort((a,b) => a.name.localeCompare(b.name)));
+      setPendingPastures(updatedPending);
+      setShowPrefixModal(false);
+    } catch (e: any) {
+      alert('Erro ao aplicar retiros: ' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveAllPending = async () => {
+    if (pendingPastures.length === 0) return;
+    
+    const unassigned = pendingPastures.some(p => !p.retiro_id);
+    if (unassigned) {
+      alert('Por favor, atribua todos os pastos a um retiro antes de salvar.');
+      return;
+    }
+
+    setLoading(true);
+    const toInsert = pendingPastures.map(p => ({
+      name: p.name,
+      geometry: p.geometry,
+      retiro_id: p.retiro_id,
+      capacity: Number(p.capacity) || 0
+    }));
+
+    const { error } = await supabase.from('pastures').insert(toInsert);
+    
+    if (error) {
+      alert('Erro ao salvar pastos: ' + error.message);
+    } else {
+      setPendingPastures([]);
+      setSelectedPendingId(null);
+      fetchData();
+      alert('Pastos importados com sucesso!');
+    }
+    setLoading(false);
+  };
+
+  const updatePendingPasture = (tempId: string, updates: any) => {
+    setPendingPastures(prev => prev.map(p => p.tempId === tempId ? { ...p, ...updates } : p));
+  };
+
+  const handleUpdatePasture = async () => {
+    if (!editingPasture) return;
+    setLoading(true);
+    const { error } = await supabase
+      .from('pastures')
+      .update({
+        name: editingPasture.name,
+        retiro_id: editingPasture.retiro_id,
+        capacity: Number(editingPasture.capacity) || 0
+      })
+      .eq('id', editingPasture.id);
+    
+    if (error) {
+      alert('Erro ao atualizar: ' + error.message);
+    } else {
+      const oldLot = lots.find(l => l.pasture_id === editingPasture.id);
+      if (oldLot && oldLot.id !== editingLotId) {
+        await supabase.from('lots').update({ pasture_id: null }).eq('id', oldLot.id);
+      }
+      if (editingLotId && (!oldLot || oldLot.id !== editingLotId)) {
+        await supabase.from('lots').update({ pasture_id: editingPasture.id }).eq('id', editingLotId);
+      }
+
+      await fetchData();
+      setEditingPasture(null);
+      setEditingLotId('');
+      alert('Pasto atualizado com sucesso!');
+    }
+    setLoading(false);
+  };
+
+  const handleDeletePasture = async () => {
+    if (!editingPasture) return;
+    if (!confirm(`Deseja excluir o pasto ${editingPasture.name}?`)) return;
+    setLoading(true);
+    const { error } = await supabase.from('pastures').delete().eq('id', editingPasture.id);
+    
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+    } else {
+      const oldLot = lots.find(l => l.pasture_id === editingPasture.id);
+      if (oldLot) await supabase.from('lots').update({ pasture_id: null }).eq('id', oldLot.id);
+
+      await fetchData();
+      setEditingPasture(null);
+      setEditingLotId('');
+    }
+    setLoading(false);
+  };
+
+  const handleCreateReservoir = async () => {
+    if (!editingPasture || !newReservoirName) return;
+    setLoading(true);
+    const { error } = await supabase.from('reservoirs').insert({
+      pasture_id: editingPasture.id,
+      name: newReservoirName,
+      capacity_kg: Number(newReservoirCapacity) || 10
+    });
+    if (error) {
+      alert('Erro ao criar cocho: ' + error.message);
+    } else {
+      await fetchData();
+      setNewReservoirName('');
+      setNewReservoirCapacity('500');
+    }
+    setLoading(false);
+  };
+
+  const handleCreateLotAssociated = async () => {
+    if (!profile?.farm_id || !editingPasture || !newLotName || !newLotCount) return;
+    setLoading(true);
+
+    const { data, error } = await supabase.from('lots').insert({
+      farm_id: profile.farm_id,
+      name: newLotName,
+      animal_count: Number(newLotCount),
+      pasture_id: editingPasture.id,
+      supplement_id: newLotSupplementId || null
+    }).select().single();
+
+    if (error) {
+      alert('Erro ao criar lote: ' + error.message);
+    } else if (data) {
+      await fetchData();
+      setEditingLotId(data.id);
+      setIsCreatingLot(false);
+      setNewLotName('');
+      setNewLotCount('');
+      setNewLotSupplementId('');
+    }
+    setLoading(false);
+  };
+
+  const handleDeleteReservoir = async (id: string) => {
+    setLoading(true);
+    const { error } = await supabase.from('reservoirs').delete().eq('id', id);
+    if (!error) await fetchData();
+    setLoading(false);
+  };
+
+  const combinedGeoJSON = {
+    type: 'FeatureCollection',
+    features: pastures
+      .map(p => {
+        if (!p.geometry) return null;
+        const featGeom = p.geometry.geometry || p.geometry;
+        const type = featGeom.type;
+        const coordinates = featGeom.coordinates;
+        
+        if (type !== 'Polygon' && type !== 'MultiPolygon') return null;
+        
+        const cleanCoords = sanitizeCoordinates(coordinates);
+        if (!cleanCoords) return null;
+
+        return {
+          type: 'Feature',
+          id: p.id,
+          geometry: { ...featGeom, coordinates: cleanCoords },
+          properties: { ...(p.geometry.properties || {}), name: p.name }
+        };
+      })
+      .filter(Boolean)
+  };
+
+  const pendingGeoJSON = {
+    type: 'FeatureCollection',
+    features: pendingPastures.map(p => ({ ...p.geometry, id: p.tempId, properties: { ...p.geometry.properties, name: p.name } }))
+  };
+
+  if (loading && !showPrefixModal && !editingPasture) {
+    return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Processando requisições...</div>;
+  }
+
+  return (
+    <div className="reveal">
+      <header style={{ marginBottom: '48px' }}>
+        <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Cartografia & Pastos</h1>
+        <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Gestão de limites geográficos e retiros operacionais</p>
+      </header>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '32px' }}>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <section className="card">
+            <h3 style={{ marginBottom: '16px', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Retiros</h3>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+              <input 
+                type="text" 
+                placeholder="Novo Retiro"
+                value={newRetiroName}
+                onChange={(e) => setNewRetiroName(e.target.value)}
+                className="input-field"
+                style={{ fontSize: '0.9rem' }}
+              />
+              <button onClick={handleCreateRetiro} className="btn-primary" style={{ padding: '0 12px' }} disabled={loading}>
+                <Plus size={18} />
+              </button>
+            </div>
+
+            <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+              {retiros.map(r => (
+                <div 
+                  key={r.id} 
+                  style={{ 
+                    padding: '8px 12px', 
+                    borderRadius: '8px', 
+                    marginBottom: '8px',
+                    background: selectedRetiro === r.id ? 'var(--primary-dark)' : 'var(--main-bg)',
+                    color: selectedRetiro === r.id ? 'var(--white)' : 'var(--primary-dark)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: '0.9rem',
+                    minHeight: '44px'
+                  }}
+                >
+                  {editingRetiroId === r.id ? (
+                    <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+                      <input 
+                        type="text" 
+                        value={editingRetiroName} 
+                        onChange={(e) => setEditingRetiroName(e.target.value)} 
+                        className="input-field" 
+                        style={{ padding: '4px 8px', fontSize: '0.85rem', color: '#000' }}
+                        autoFocus
+                      />
+                      <button onClick={() => handleUpdateRetiro(r.id)} style={{ color: 'var(--support-green)', background: 'transparent', border: 'none', cursor: 'pointer' }}><Check size={16} /></button>
+                      <button onClick={() => setEditingRetiroId(null)} style={{ color: 'var(--accent-brown)', background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
+                    </div>
+                  ) : (
+                    <>
+                      <div 
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, cursor: 'pointer' }}
+                        onClick={() => setSelectedRetiro(r.id)}
+                      >
+                        <MapPin size={16} color={selectedRetiro === r.id ? 'var(--primary-neon)' : 'var(--support-green)'} />
+                        <span style={{ fontWeight: '600' }}>{r.name}</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <Pencil 
+                          size={14} 
+                          style={{ cursor: 'pointer', opacity: 0.7 }} 
+                          onClick={(e) => { e.stopPropagation(); setEditingRetiroId(r.id); setEditingRetiroName(r.name); }} 
+                        />
+                        <Trash2 
+                          size={14} 
+                          style={{ cursor: 'pointer', color: 'var(--accent-brown)', opacity: 0.7 }} 
+                          onClick={(e) => { e.stopPropagation(); handleDeleteRetiro(r.id); }} 
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Importação KML</h3>
+              <label className="btn-primary" style={{ padding: '8px 12px', fontSize: '0.8rem', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
+                <Upload size={14} /> Importar
+                <input type="file" accept=".kml" onChange={handleKmlUpload} style={{ display: 'none' }} disabled={loading} />
+              </label>
+            </div>
+
+            {pendingPastures.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', fontWeight: '600' }}>{pendingPastures.length} polígonos detectados</p>
+                  <button onClick={() => setShowPrefixModal(true)} className="btn-primary" style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--primary-dark)', display: 'flex', gap: '4px' }}>
+                    <Layers size={12} /> Separar
+                  </button>
+                </div>
+                <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '8px' }}>
+                  {pendingPastures.map(p => (
+                    <div 
+                      key={p.tempId} 
+                      onClick={() => setSelectedPendingId(p.tempId)}
+                      style={{ 
+                        padding: '12px', 
+                        borderRadius: '8px', 
+                        marginBottom: '8px',
+                        background: selectedPendingId === p.tempId ? 'rgba(40,59,47,0.05)' : 'transparent',
+                        borderLeft: `4px solid ${p.retiro_id ? 'var(--primary-neon)' : 'var(--accent-brown)'}`
+                      }}
+                    >
+                      <input 
+                        className="input-field" 
+                        placeholder="Nome do Pasto"
+                        value={p.name} 
+                        onChange={(e) => updatePendingPasture(p.tempId, { name: e.target.value })}
+                        style={{ marginBottom: '8px', fontSize: '0.85rem', padding: '6px 10px' }}
+                      />
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <select 
+                          className="input-field"
+                          value={p.retiro_id}
+                          onChange={(e) => updatePendingPasture(p.tempId, { retiro_id: e.target.value })}
+                          style={{ fontSize: '0.8rem', padding: '6px 10px', flex: 2 }}
+                        >
+                          <option value="">Retiro...</option>
+                          {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                        </select>
+                        <input 
+                          type="number"
+                          className="input-field"
+                          placeholder="Cap. (UA)"
+                          value={p.capacity || ''}
+                          onChange={(e) => updatePendingPasture(p.tempId, { capacity: e.target.value })}
+                          style={{ fontSize: '0.8rem', padding: '6px 10px', flex: 1 }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={handleSaveAllPending} className="btn-primary" style={{ flex: 1 }} disabled={loading}>Salvar Tudo</button>
+                  <button onClick={() => setPendingPastures([])} className="btn-primary" style={{ background: 'var(--accent-brown)', flex: 1 }} disabled={loading}>Cancelar</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '24px', opacity: 0.5 }}>
+                <Upload size={32} style={{ marginBottom: '12px' }} />
+                <p style={{ fontSize: '0.85rem' }}>Suba um arquivo KML geral para começar a mapear seua pastos.</p>
+              </div>
+            )}
+          </section>
+        </aside>
+
+        <section className="card" style={{ padding: 0, overflow: 'hidden', height: '100%', minHeight: '600px', background: '#eceae4' }}>
+          <PastureMap 
+            geojsonData={combinedGeoJSON} 
+            pendingGeoJSON={pendingGeoJSON}
+            selectedFeatureId={selectedPendingId || editingPasture?.id || undefined}
+            onFeatureSelect={(f) => {
+              if (f.id?.toString().startsWith('pending')) {
+                setSelectedPendingId(f.id);
+                setEditingPasture(null);
+              } else {
+                const saved = pastures.find(p => p.id === f.id);
+                if (saved) {
+                  setEditingPasture(saved);
+                  const sl = lots.find(l => l.pasture_id === saved.id);
+                  setEditingLotId(sl ? sl.id : '');
+                  setSelectedPendingId(null);
+                }
+              }
+            }}
+          />
+        </section>
+      </div>
+
+      {editingPasture && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(255, 255, 255, 0.7)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          backdropFilter: 'blur(10px)'
+        }}>
+          <div className="card" style={{ 
+            width: '100%', 
+            maxWidth: '400px', 
+            border: '1px solid var(--glass-border)',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Editar Pasto Salvo</h3>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Nome do Pasto</label>
+                <input 
+                  className="input-field" 
+                  placeholder="Nome do Pasto"
+                  value={editingPasture.name} 
+                  onChange={(e) => setEditingPasture({ ...editingPasture, name: e.target.value })}
+                  style={{ fontSize: '0.95rem', padding: '12px 14px' }}
+                />
+              </div>
+              
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Retiro de Lotação</label>
+                <select 
+                  className="input-field"
+                  value={editingPasture.retiro_id}
+                  onChange={(e) => setEditingPasture({ ...editingPasture, retiro_id: e.target.value })}
+                  style={{ fontSize: '0.95rem', padding: '12px 14px' }}
+                >
+                  <option value="">Selecione o Retiro...</option>
+                  {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Quantidade de Cabeças / Cap. (UA)</label>
+                <input 
+                  type="number"
+                  className="input-field"
+                  placeholder="Cap. Média (UA)"
+                  value={editingPasture.capacity}
+                  onChange={(e) => setEditingPasture({ ...editingPasture, capacity: Number(e.target.value) })}
+                  style={{ fontSize: '0.95rem', padding: '12px 14px' }}
+                />
+              </div>
+
+              <div style={{ marginTop: '8px', padding: '12px', background: 'rgba(0,0,0,0.02)', borderRadius: '8px' }}>
+                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Lote Associado</span>
+                  {!isCreatingLot && (
+                    <button onClick={() => setIsCreatingLot(true)} style={{ background: 'transparent', border: 'none', color: 'var(--primary-neon)', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <Plus size={12} /> Novo Lote
+                    </button>
+                  )}
+                </label>
+                
+                {isCreatingLot ? (
+                  <div style={{ background: 'var(--white)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--primary-neon)', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)' }}>Criar Novo Lote</span>
+                      <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: '#999', cursor: 'pointer' }}><X size={14} /></button>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <input type="text" className="input-field" placeholder="Nome do Lote" value={newLotName} onChange={e => setNewLotName(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }} />
+                      <input type="number" className="input-field" placeholder="Nº de Cabeças" value={newLotCount} onChange={e => setNewLotCount(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }} />
+                      <select className="input-field" value={newLotSupplementId} onChange={e => setNewLotSupplementId(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }}>
+                        <option value="">Selecione o Suplemento (Opcional)</option>
+                        {supplements.map(s => <option key={s.id} value={s.id}>{s.name} ({s.consumption_g_day}g/dia)</option>)}
+                      </select>
+                      <button onClick={handleCreateLotAssociated} className="btn-primary" style={{ padding: '8px', fontSize: '0.85rem' }} disabled={loading}>Criar e Associar ao Pasto</button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <select 
+                      className="input-field"
+                      value={editingLotId}
+                      onChange={(e) => setEditingLotId(e.target.value)}
+                      style={{ fontSize: '0.9rem', padding: '10px 14px' }}
+                    >
+                      <option value="">Nenhum lote associado</option>
+                      {lots.map(l => (
+                        <option key={l.id} value={l.id}>
+                          {l.name} ({l.animal_count} cabeças) {l.pasture_id && l.id !== editingLotId ? ' - Atualmente em outro pasto' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--support-green)', marginTop: '6px' }}>*Selecione o Lote que se encontra fisicamente neste pasto no momento.</p>
+                  </>
+                )}
+              </div>
+
+              <div style={{ marginTop: '4px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px' }}>
+                  <Droplet size={14} /> Reservatórios (Cochos)
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {reservoirs.filter(r => r.pasture_id === editingPasture.id).map(res => (
+                    <div key={res.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '6px', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary-dark)' }}>{res.name}</span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--support-green)' }}>Capacidade: {res.capacity_kg} sacos</span>
+                      </div>
+                      <button onClick={() => handleDeleteReservoir(res.id)} style={{ background: 'transparent', border: 'none', color: 'var(--accent-brown)', cursor: 'pointer' }}>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                  <input type="text" className="input-field" placeholder="Nome do Cocho" value={newReservoirName} onChange={(e) => setNewReservoirName(e.target.value)} style={{ fontSize: '0.8rem', padding: '8px' }} />
+                  <input type="number" className="input-field" placeholder="Cap.(Sacos)" value={newReservoirCapacity} onChange={(e) => setNewReservoirCapacity(e.target.value)} style={{ fontSize: '0.8rem', padding: '8px', width: '90px' }} />
+                  <button onClick={handleCreateReservoir} className="btn-primary" style={{ padding: '8px', background: 'var(--primary-dark)' }}><Plus size={16} /></button>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+                <button onClick={handleUpdatePasture} className="btn-primary" style={{ flex: 1, padding: '12px' }} disabled={loading}>Salvar Alterações</button>
+                <button onClick={handleDeletePasture} className="btn-primary" style={{ background: 'var(--accent-brown)', color: '#fff', padding: '12px' }} disabled={loading} title="Excluir"><Trash2 size={18} /></button>
+                <button onClick={() => setEditingPasture(null)} className="btn-primary" style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', padding: '12px' }} disabled={loading}>Cancelar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPrefixModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(255, 255, 255, 0.7)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          backdropFilter: 'blur(10px)'
+        }}>
+          <div className="card" style={{ 
+            width: '100%', 
+            maxWidth: '700px', 
+            maxHeight: '85vh',
+            display: 'flex',
+            flexDirection: 'column',
+            border: '1px solid var(--primary-neon)',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.1)'
+          }}>
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary-dark)', marginBottom: '8px' }}>Separação Inteligente por Retiro</h3>
+              <p style={{ fontSize: '0.9rem', color: 'var(--support-green)' }}>Foram detectados {prefixGroups.length} agrupamentos baseados no prefixo do nome dos pastos. Selecione o Retiro ou crie um novo para cada grupo.</p>
+            </div>
+            
+            <div style={{ overflowY: 'auto', flex: 1, paddingRight: '12px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {prefixGroups.map((group, index) => (
+                <div key={index} style={{ background: 'var(--main-bg)', padding: '16px', borderRadius: '12px', borderLeft: '4px solid var(--primary-neon)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Grupo: {group.prefix}</span>
+                      <span style={{ marginLeft: '8px', fontSize: '0.8rem', background: 'rgba(127,157,113,0.2)', padding: '4px 8px', borderRadius: '12px', color: 'var(--support-green)' }}>
+                        {group.pastures.length} pastos mapeados
+                      </span>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', marginBottom: '16px', fontStyle: 'italic' }}>
+                    (Ex: {group.pastures.slice(0, 5).map(p => p.name).join(', ')}{group.pastures.length > 5 ? '...' : ''})
+                  </p>
+                  
+                  <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                    <div style={{ flex: 1 }}>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 600 }}>Selecionar Retiro Existente</label>
+                      <select 
+                        className="input-field"
+                        value={group.assignedRetiroId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPrefixGroups(prev => prev.map((g, i) => i === index ? { ...g, assignedRetiroId: val, newRetiroName: '' } : g));
+                        }}
+                        style={{ marginTop: '4px', fontSize: '0.9rem' }}
+                      >
+                        <option value="">Selecione...</option>
+                        {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      </select>
+                    </div>
+                    <span style={{ color: 'var(--support-green)', fontSize: '0.8rem', fontWeight: 600 }}>OU</span>
+                    <div style={{ flex: 1 }}>
+                      <label style={{ fontSize: '0.75rem', fontWeight: 600 }}>Criar Novo Retiro</label>
+                      <input 
+                        type="text"
+                        className="input-field"
+                        placeholder={`Ex: Retiro ${group.prefix}`}
+                        value={group.newRetiroName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPrefixGroups(prev => prev.map((g, i) => i === index ? { ...g, newRetiroName: val, assignedRetiroId: '' } : g));
+                        }}
+                        style={{ marginTop: '4px', fontSize: '0.9rem' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--glass-border)' }}>
+              <button 
+                onClick={applyPrefixGroups} 
+                className="btn-primary" 
+                style={{ flex: 2, padding: '12px', fontSize: '1rem' }} 
+                disabled={loading}
+              >
+                {loading ? 'Aplicando...' : 'Aplicar Organização aos Pastos'}
+              </button>
+              <button 
+                onClick={() => setShowPrefixModal(false)} 
+                className="btn-primary" 
+                style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', flex: 1, padding: '12px' }} 
+                disabled={loading}
+              >
+                Pular
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Pastures;
