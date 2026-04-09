@@ -10,7 +10,9 @@ import {
   ArrowRight,
   Settings,
   Activity,
-  X
+  X,
+  Package,
+  BarChart3
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -122,26 +124,26 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   if (!profile?.farm_id) {
     return (
       <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-        <div className="card reveal" style={{ maxWidth: '480px', textAlign: 'center', width: '100%' }}>
-          <div className="icon-box" style={{ width: '80px', height: '80px', margin: '0 auto 32px', borderRadius: '24px' }}>
-            <MapIcon size={40} />
+        <div className="card reveal" style={{ maxWidth: '480px', textAlign: 'center', width: '100%', padding: '48px 32px' }}>
+          <div className="icon-box" style={{ width: '80px', height: '80px', margin: '0 auto 32px', borderRadius: '24px', background: 'var(--primary-dark)' }}>
+            <MapIcon size={40} color="var(--primary-neon)" />
           </div>
-          <h2 style={{ fontSize: '2rem', marginBottom: '16px' }}>Excelência Máxima</h2>
-          <p style={{ color: 'var(--support-green-light)', marginBottom: '32px', fontSize: '1.1rem' }}>
+          <h2 style={{ fontSize: '2rem', marginBottom: '12px', color: 'var(--primary-dark)' }}>Excelência Máxima</h2>
+          <p style={{ color: 'var(--support-green-light)', marginBottom: '32px', fontSize: '1.05rem', lineHeight: '1.5' }}>
             Seja bem-vindo. Vamos configurar sua primeira unidade de produção tecnológica.
           </p>
           <div style={{ marginBottom: '32px', textAlign: 'left' }}>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '800', marginBottom: '10px', color: 'var(--primary-dark)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>NOME DA PROPRIEDADE</label>
+            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '10px', color: 'var(--primary-dark)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>NOME DA PROPRIEDADE</label>
             <input 
               type="text" 
               placeholder="Ex: Fazenda Horizonte Sustentável"
               value={newFarmName}
               onChange={(e) => setNewFarmName(e.target.value)}
-              className="btn-secondary"
-              style={{ width: '100%', textAlign: 'left', cursor: 'text' }}
+              className="input-field"
+              style={{ width: '100%', textAlign: 'left' }}
             />
           </div>
-          <button onClick={handleCreateFarm} className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '18px' }}>
+          <button onClick={handleCreateFarm} className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '18px', fontSize: '0.95rem' }}>
             INICIAR GESTÃO ESTRATÉGICA
           </button>
         </div>
@@ -155,148 +157,235 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     return acc + (l.animal_count * consumption * 7) / 1000;
   }, 0);
 
+  const totalBags = Math.ceil(totalWeeklyKg / (farm?.bag_weight_kg || 30));
+  const totalTrips = Math.ceil(totalWeeklyKg / (farm?.vehicle_capacity_kg || 1000));
+
   return (
-    <div className="reveal">
+    <div className="reveal page-container">
       <header className="page-header">
         <div>
-          <div className="badge badge-success" style={{ marginBottom: '16px', gap: '8px' }}>
+          <div className="badge badge-success" style={{ marginBottom: '12px', gap: '8px', padding: '6px 12px' }}>
             <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }}></div>
-            <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.1em' }}>OPERAÇÃO ATIVA</span>
+            <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.08em' }}>OPERAÇÃO ATIVA</span>
           </div>
-          <h1 className="page-title">{farm?.name}</h1>
-          <p className="page-subtitle">
+          <h1 className="page-title" style={{ marginBottom: '6px' }}>{farm?.name}</h1>
+          <p className="page-subtitle" style={{ fontSize: '0.95rem' }}>
             Ecossistema digital de inteligência pecuária e gestão de alta precisão.
           </p>
         </div>
-        <button onClick={() => setShowSettings(true)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '10px', height: 'fit-content' }}>
+        <button 
+          onClick={() => setShowSettings(true)} 
+          className="btn-secondary" 
+          style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '10px', 
+            height: 'fit-content',
+            padding: '12px 20px',
+            borderRadius: '12px'
+          }}
+        >
           <Settings size={18} />
-          Configurações Logísticas
+          <span style={{ fontSize: '0.85rem' }}>Configurações</span>
         </button>
       </header>
 
-      <div className="section-grid section-grid-3" style={{ marginBottom: '48px' }}>
-        <div className="card" style={{ background: 'var(--primary-dark)', color: 'white' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div className="icon-box" style={{ background: 'rgba(255,255,255,0.1)' }}>
-              <Users size={22} color="var(--primary-neon)" />
-            </div>
-            <span className="stat-label" style={{ color: 'rgba(255,255,255,0.5)', marginBottom: 0 }}>REBANHO TOTAL</span>
+      {/* Stats Grid */}
+      <div className="section-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '40px' }}>
+        {/* Card 1: Rebanho */}
+        <div className="card" style={{ 
+          background: 'var(--primary-dark)', 
+          color: 'white',
+          padding: '32px',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+          <div style={{ position: 'absolute', top: '-20px', right: '-20px', opacity: 0.05 }}>
+            <Users size={140} />
           </div>
-          <div style={{ marginTop: '24px' }}>
-            <div className="stat-value" style={{ color: 'white' }}>
-              {totalAnimals} <span>U.A.</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', position: 'relative', zIndex: 1 }}>
+            <div className="icon-box" style={{ background: 'rgba(255,255,255,0.1)', border: 'none', width: '48px', height: '48px' }}>
+              <Users size={24} color="var(--primary-neon)" />
             </div>
-            <p style={{ fontSize: '0.85rem', opacity: 0.6, fontWeight: '500', marginTop: '8px' }}>Cabeças sob gestão direta</p>
+            <span style={{ fontSize: '0.7rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.6 }}>REBANHO TOTAL</span>
           </div>
-        </div>
-
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div className="icon-box" style={{ background: 'rgba(118, 171, 61, 0.1)' }}>
-              <Truck size={22} color="var(--primary-neon)" />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div style={{ fontSize: '3.2rem', fontWeight: '900', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', lineHeight: '1' }}>
+              {totalAnimals.toLocaleString('pt-BR')}
             </div>
-            <span className="stat-label" style={{ marginBottom: 0 }}>DEMANDA / SEMANA</span>
-          </div>
-          <div style={{ marginTop: '24px' }}>
-            <div className="stat-value">
-              {totalWeeklyKg.toFixed(0)} <span>KG</span>
-            </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '500', marginTop: '8px' }}>Necessidade de suplemento</p>
+            <p style={{ fontSize: '0.85rem', opacity: 0.7, fontWeight: '500', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ color: 'var(--primary-neon)' }}>●</span> Cabeças sob gestão direta
+            </p>
           </div>
         </div>
 
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div className="icon-box" style={{ background: 'rgba(179, 128, 83, 0.1)' }}>
-              <TrendingUp size={22} color="var(--accent-brown)" />
+        {/* Card 2: Demanda */}
+        <div className="card" style={{ padding: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
+            <div className="icon-box" style={{ background: 'rgba(118, 171, 61, 0.1)', border: 'none', width: '48px', height: '48px' }}>
+              <Package size={24} color="var(--primary-neon)" />
             </div>
-            <span className="stat-label" style={{ marginBottom: 0 }}>LOGÍSTICA PREVISTA</span>
+            <span className="stat-label" style={{ marginBottom: 0 }}>DEMANDA SEMANAL</span>
           </div>
-          <div style={{ marginTop: '24px' }}>
-            <div className="stat-value">
-              {Math.ceil(totalWeeklyKg / (farm?.bag_weight_kg || 30))} <span>Sacos</span>
+          <div>
+            <div style={{ fontSize: '3.2rem', fontWeight: '900', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', lineHeight: '1', color: 'var(--primary-dark)' }}>
+              {totalWeeklyKg.toFixed(0)}
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '500', marginTop: '8px' }}>Volume de carga estimado</p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '600', marginTop: '8px' }}>
+              kg de suplemento necessário
+            </p>
+          </div>
+        </div>
+
+        {/* Card 3: Logística */}
+        <div className="card" style={{ padding: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
+            <div className="icon-box" style={{ background: 'rgba(179, 128, 83, 0.1)', border: 'none', width: '48px', height: '48px' }}>
+              <Truck size={24} color="var(--accent-brown)" />
+            </div>
+            <span className="stat-label" style={{ marginBottom: 0 }}>LOGÍSTICA</span>
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px' }}>
+              <span style={{ fontSize: '3.2rem', fontWeight: '900', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', lineHeight: '1', color: 'var(--primary-dark)' }}>
+                {totalBags}
+              </span>
+              <span style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--support-green-light)' }}>sacos</span>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '500', marginTop: '8px' }}>
+              ~{totalTrips} {totalTrips === 1 ? 'viagem' : 'viagens'} previstas
+            </p>
           </div>
         </div>
       </div>
 
-      <div className="section-grid">
-        <section className="card">
-          <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '24px', color: 'var(--support-green-light)' }}>Ações Estratégicas</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Main Content Grid */}
+      <div className="section-grid" style={{ gridTemplateColumns: '1.4fr 1fr', gap: '32px' }}>
+        {/* Quick Actions */}
+        <section className="card" style={{ padding: '0', overflow: 'hidden' }}>
+          <div style={{ padding: '24px 28px', borderBottom: '1px solid var(--glass-border)', background: 'var(--white)' }}>
+            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--support-green-light)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <BarChart3 size={16} />
+              Ações Estratégicas
+            </h3>
+          </div>
+          
+          <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <Link to="/pastos" className="card-hover" style={{ 
-              background: 'var(--white)', padding: '20px', 
+              background: 'var(--white)', padding: '24px', 
               display: 'flex', alignItems: 'center', color: 'var(--primary-dark)',
-              border: '1px solid var(--glass-border)', borderRadius: '14px',
-              justifyContent: 'space-between', textDecoration: 'none'
+              border: '1px solid var(--glass-border)', borderRadius: '16px',
+              justifyContent: 'space-between', textDecoration: 'none',
+              transition: 'all 0.2s ease'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '48px', height: '48px' }}>
-                  <MapIcon size={20} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '56px', height: '56px', borderRadius: '14px' }}>
+                  <MapIcon size={24} color="var(--primary-neon)" />
                 </div>
                 <div>
-                  <span style={{ fontWeight: '800', fontSize: '1rem', display: 'block' }}>Mapeamento de Áreas</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Gestão de polígonos e limites via KML</span>
+                  <span style={{ fontWeight: '800', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}>Mapeamento de Áreas</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Gestão de polígonos e limites via KML</span>
                 </div>
               </div>
-              <ArrowRight size={20} color="var(--primary-neon)" />
+              <ArrowRight size={20} color="var(--primary-neon)" style={{ opacity: 0.6 }} />
             </Link>
             
             <Link to="/distribuicao" className="card-hover" style={{ 
-              background: 'var(--white)', padding: '20px', 
+              background: 'var(--white)', padding: '24px', 
               display: 'flex', alignItems: 'center', color: 'var(--primary-dark)',
-              border: '1px solid var(--glass-border)', borderRadius: '14px',
-              justifyContent: 'space-between', textDecoration: 'none'
+              border: '1px solid var(--glass-border)', borderRadius: '16px',
+              justifyContent: 'space-between', textDecoration: 'none',
+              transition: 'all 0.2s ease'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '48px', height: '48px' }}>
-                  <Truck size={20} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '56px', height: '56px', borderRadius: '14px' }}>
+                  <Truck size={24} color="var(--primary-neon)" />
                 </div>
                 <div>
-                  <span style={{ fontWeight: '800', fontSize: '1rem', display: 'block' }}>Roteiro de Distribuição</span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Controle logístico e ficha de carga</span>
+                  <span style={{ fontWeight: '800', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}>Roteiro de Distribuição</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Controle logístico e ficha de carga</span>
                 </div>
               </div>
-              <ArrowRight size={20} color="var(--primary-neon)" />
+              <ArrowRight size={20} color="var(--primary-neon)" style={{ opacity: 0.6 }} />
+            </Link>
+
+            <Link to="/rebanho" className="card-hover" style={{ 
+              background: 'var(--white)', padding: '24px', 
+              display: 'flex', alignItems: 'center', color: 'var(--primary-dark)',
+              border: '1px solid var(--glass-border)', borderRadius: '16px',
+              justifyContent: 'space-between', textDecoration: 'none',
+              transition: 'all 0.2s ease'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '56px', height: '56px', borderRadius: '14px' }}>
+                  <Users size={24} color="var(--primary-neon)" />
+                </div>
+                <div>
+                  <span style={{ fontWeight: '800', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}>Gestão de Lotes</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Monitoramento de animais e nutrição</span>
+                </div>
+              </div>
+              <ArrowRight size={20} color="var(--primary-neon)" style={{ opacity: 0.6 }} />
             </Link>
           </div>
         </section>
 
-        <section className="card" style={{ background: 'var(--support-beige-yellow)', border: 'none' }}>
-          <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '24px', color: 'var(--primary-dark)' }}>Insights Operacionais</h3>
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', padding: '20px', background: 'rgba(255,255,255,0.6)', borderRadius: '16px', border: '1px solid var(--white)', marginBottom: '20px' }}>
-            <div className="icon-box" style={{ width: '44px', height: '44px', borderRadius: '12px' }}>
-              <CheckCircle size={24} />
-            </div>
-            <div>
-              <p style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--primary-dark)', marginBottom: '4px' }}>Confiabilidade Máxima</p>
-              <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '600', lineHeight: '1.4' }}>
-                Dados validados e sincronizados para a operação atual.
-              </p>
-            </div>
+        {/* Insights & Tips */}
+        <section className="card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '24px 28px', borderBottom: '1px solid var(--glass-border)', background: 'var(--white)' }}>
+            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--primary-dark)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Activity size={16} />
+              Insights Operacionais
+            </h3>
           </div>
           
-          <div style={{ padding: '20px', background: 'var(--primary-dark)', borderRadius: '16px', color: 'white', position: 'relative', overflow: 'hidden' }}>
-            <p style={{ fontSize: '0.6rem', fontWeight: '800', opacity: 0.5, textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '1px' }}>Dica de Eficiência</p>
-            <p style={{ fontSize: '0.9rem', fontWeight: '500', lineHeight: '1.5', position: 'relative', zIndex: 1 }}>
-              O uso de dados precisos na distribuição pode reduzir custos em até 15%.
-            </p>
-            <Activity style={{ position: 'absolute', bottom: '-10px', right: '-10px', opacity: 0.1, transform: 'scale(1.2)' }} size={80} />
+          <div style={{ padding: '28px', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ 
+              display: 'flex', gap: '16px', alignItems: 'flex-start', 
+              padding: '20px', background: 'var(--main-bg)', 
+              borderRadius: '16px', border: '1px solid var(--glass-border)' 
+            }}>
+              <div className="icon-box" style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'var(--white)', border: 'none', flexShrink: 0 }}>
+                <CheckCircle size={22} color="var(--primary-neon)" />
+              </div>
+              <div>
+                <p style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--primary-dark)', marginBottom: '4px' }}>Confiabilidade Máxima</p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '500', lineHeight: '1.5' }}>
+                  Dados validados e sincronizados para a operação atual.
+                </p>
+              </div>
+            </div>
+            
+            <div style={{ 
+              padding: '24px', background: 'var(--primary-dark)', 
+              borderRadius: '16px', color: 'white', position: 'relative', 
+              overflow: 'hidden', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center'
+            }}>
+              <p style={{ fontSize: '0.65rem', fontWeight: '800', opacity: 0.5, textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '1px' }}>Dica de Eficiência</p>
+              <p style={{ fontSize: '1rem', fontWeight: '600', lineHeight: '1.5', position: 'relative', zIndex: 1, marginBottom: '16px' }}>
+                O uso de dados precisos na distribuição pode reduzir custos em até 15%.
+              </p>
+              <div style={{ position: 'absolute', bottom: '-15px', right: '-15px', opacity: 0.08 }}>
+                <TrendingUp size={100} />
+              </div>
+            </div>
           </div>
         </section>
       </div>
 
       {showSettings && (
         <div className="modal-overlay" onClick={() => setShowSettings(false)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-               <h3 style={{ fontSize: '1.1rem' }}>Configurações Logísticas</h3>
+          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
+               <div>
+                 <h3 style={{ fontSize: '1.2rem', marginBottom: '4px' }}>Configurações Logísticas</h3>
+                 <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)' }}>Ajuste os parâmetros da frota e embalagem.</p>
+               </div>
                <button onClick={() => setShowSettings(false)} className="menu-toggle"><X size={20} /></button>
             </div>
             
-            <div style={{ marginBottom: '20px' }}>
-              <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>
+            <div style={{ marginBottom: '24px' }}>
+              <label className="text-overline" style={{ display: 'block', marginBottom: '10px' }}>
                 Peso Padrão do Saco (KG)
               </label>
               <input 
@@ -304,11 +393,12 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
                 className="input-field"
                 value={editBagWeight}
                 onChange={e => setEditBagWeight(Number(e.target.value))}
+                style={{ fontSize: '1rem', padding: '14px 16px' }}
               />
             </div>
 
-            <div style={{ marginBottom: '32px' }}>
-              <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>
+            <div style={{ marginBottom: '36px' }}>
+              <label className="text-overline" style={{ display: 'block', marginBottom: '10px' }}>
                 Capacidade do Veículo (KG)
               </label>
               <input 
@@ -316,10 +406,13 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
                 className="input-field"
                 value={editVehicleCapacity}
                 onChange={e => setEditVehicleCapacity(Number(e.target.value))}
+                style={{ fontSize: '1rem', padding: '14px 16px' }}
               />
             </div>
 
-            <button className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={handleUpdateSettings}>SALVAR CONFIGURAÇÕES</button>
+            <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '16px' }} onClick={handleUpdateSettings}>
+              SALVAR CONFIGURAÇÕES
+            </button>
           </div>
         </div>
       )}
@@ -328,4 +421,3 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
 };
 
 export default Dashboard;
-
