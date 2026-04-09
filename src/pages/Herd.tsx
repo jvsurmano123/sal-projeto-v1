@@ -80,6 +80,23 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     fetchData();
   };
 
+  // Calculate total animals
+  const totalAnimals = lots.reduce((acc, curr) => acc + curr.animal_count, 0);
+
+  // Calculate average daily consumption per animal (in kg)
+  const avgConsumptionPerAnimal = totalAnimals > 0 
+    ? lots.reduce((acc, curr) => {
+        const s = supplements.find(sup => sup.id === curr.supplement_id);
+        return acc + (curr.animal_count * (s?.consumption_g_day || 0));
+      }, 0) / totalAnimals / 1000
+    : 0;
+
+  // Calculate total daily consumption (in kg)
+  const totalDailyConsumption = lots.reduce((acc, curr) => {
+    const s = supplements.find(sup => sup.id === curr.supplement_id);
+    return acc + (curr.animal_count * (s?.consumption_g_day || 0) / 1000);
+  }, 0);
+
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Carregando dados da pecuária...</div>;
 
   return (
@@ -99,7 +116,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         <div className="card">
           <div className="stat-label">TOTAL DE ANIMAIS</div>
           <div className="stat-value">
-            {lots.reduce((acc, curr) => acc + curr.animal_count, 0)}
+            {totalAnimals}
             <span>CAB</span>
           </div>
           <div className="stat-description text-overline" style={{ color: 'var(--support-green-light)' }}>
@@ -107,22 +124,19 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           </div>
         </div>
         <div className="card">
-          <div className="stat-label">LOTAÇÃO MÉDIA</div>
+          <div className="stat-label">CONSUMO MÉDIO/ANIMAL</div>
           <div className="stat-value">
-            {lots.length > 0 ? (lots.reduce((acc, curr) => acc + curr.animal_count, 0) / Math.max(1, pastures.length)).toFixed(1) : 0}
-            <span>CAB/PASTO</span>
+            {avgConsumptionPerAnimal.toFixed(2)}
+            <span>KG/DIA</span>
           </div>
           <div className="stat-description text-overline" style={{ color: 'var(--support-green-light)' }}>
-             <MapPin size={14} /> DISTRIBUÍDOS NO MAPA
+             <Activity size={14} /> POR CABEÇA
           </div>
         </div>
         <div className="card">
-          <div className="stat-label">CONSUMO ESTIMADO</div>
+          <div className="stat-label">CONSUMO TOTAL DIÁRIO</div>
           <div className="stat-value">
-            {lots.reduce((acc, curr) => {
-              const s = supplements.find(sup => sup.id === curr.supplement_id);
-              return acc + (curr.animal_count * (s?.consumption_g_day || 0) / 1000);
-            }, 0).toFixed(0)}
+            {totalDailyConsumption.toFixed(0)}
             <span>KG/DIA</span>
           </div>
           <div className="stat-description text-overline" style={{ color: 'var(--support-green-light)' }}>
