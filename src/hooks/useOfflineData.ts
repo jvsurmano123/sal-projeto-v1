@@ -52,7 +52,7 @@ export function useOfflineData<T>({
     setError(null);
     try {
       const cacheKey = `offline_data_${key}`;
-      const cached: CachedData<T> | null = await get(cacheKey);
+      const cached: CachedData<T> | null = await get(cacheKey) ?? null;
       
       if (cached && cached.data) {
         setData(cached.data);
@@ -89,7 +89,7 @@ export function useOfflineData<T>({
       setError(err);
       
       const cacheKey = `offline_data_${key}`;
-      const cached: CachedData<T> | null = await get(cacheKey);
+      const cached: CachedData<T> | null = await get(cacheKey) ?? null;
       if (cached?.data) {
         setData(cached.data);
         setIsStale(true);

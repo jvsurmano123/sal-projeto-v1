@@ -20,7 +20,7 @@ const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
-import { setupOfflineSyncListeners, syncPendingData, getPendingCount } from './lib/offlineSync';
+import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
 
 const App: React.FC = () => {

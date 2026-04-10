@@ -11,7 +11,6 @@ interface UsersProps {
 const Users: React.FC<UsersProps> = ({ profile }) => {
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     data: team,
@@ -25,7 +24,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     dependencies: [profile?.farm_id]
   });
 
-  const loading = teamLoading || isSubmitting;
+  const loading = teamLoading;
 
   const handleCopyLink = () => {
     const link = window.location.origin + '/signup';

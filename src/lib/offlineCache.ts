@@ -1,4 +1,4 @@
-import { get, set, del, keys, clear } from 'idb-keyval';
+import { get, set, del, keys } from 'idb-keyval';
 
 const OFFLINE_CACHE_PREFIX = 'offline_cache_';
 const CACHE_METADATA_KEY = 'offline_cache_metadata';

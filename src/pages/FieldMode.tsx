@@ -223,7 +223,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     );
   };
 
-  const finalizeSaving = async (lotId: string, lat: number, lng: number) => {
+  const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
       await addPendingDistribution({

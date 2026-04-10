@@ -1,4 +1,4 @@
-import { get, update, del, entries } from 'idb-keyval';
+import { get, update, del } from 'idb-keyval';
 import { supabase } from './supabase';
 
 const PENDING_QUEUE_KEY = 'pending_distributions_queue';
