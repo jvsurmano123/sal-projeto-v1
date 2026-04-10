@@ -125,7 +125,6 @@ const App: React.FC = () => {
               </React.Suspense>
             </main>
 
-            <BottomNav />
 
             {/* ── Mobile overlay backdrop ── */}
             {isMobileMenuOpen && (
