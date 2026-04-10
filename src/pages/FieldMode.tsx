@@ -11,7 +11,7 @@ import {
   BarChart3, 
   Info
 } from 'lucide-react';
-import type { Retiro, Pasture, Reservoir, Profile, Supplement, Lot, Farm } from '../types';
+import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
 
 interface FieldModeProps {
   profile: Profile | null;
@@ -21,7 +21,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [farm, setFarm] = useState<Farm | null>(null);
   const [retiros, setRetiros] = useState<Retiro[]>([]);
   const [pastures, setPastures] = useState<Pasture[]>([]);
-  const [reservoirs, setReservoirs] = useState<Reservoir[]>([]);
   const [supplements, setSupplements] = useState<Supplement[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   
@@ -93,7 +92,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       if (fd) { setFarm(fd as unknown as Farm); localStorage.setItem('offline_farm', JSON.stringify(fd)); }
       if (rd) { setRetiros(rd); localStorage.setItem('offline_retiros', JSON.stringify(rd)); }
       if (pd) { setPastures(pd); localStorage.setItem('offline_pastures', JSON.stringify(pd)); }
-      if (resD) { setReservoirs(resD); localStorage.setItem('offline_reservoirs', JSON.stringify(resD)); }
       if (sd) { setSupplements(sd); localStorage.setItem('offline_supplements', JSON.stringify(sd)); }
       if (ld) { setLots(ld); localStorage.setItem('offline_lots', JSON.stringify(ld)); }
     } catch (err) {
