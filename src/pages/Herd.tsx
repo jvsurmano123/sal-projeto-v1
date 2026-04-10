@@ -64,9 +64,8 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     e.preventDefault();
     if (!editingLot?.name || !profile?.farm_id) return;
 
-    const { pastures: _p, supplements: _s, ...cleanLotData } = editingLot as any;
     const lotData = {
-      ...cleanLotData,
+      ...editingLot,
       farm_id: profile.farm_id,
     };
 
@@ -104,13 +103,10 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     }
 
     setIsSubmitting(true);
-    const lotsToInsert = validLots.map(l => {
-      const { pastures: _p, supplements: _s, ...cleanLot } = l as any;
-      return {
-        ...cleanLot,
-        farm_id: profile.farm_id
-      };
-    });
+    const lotsToInsert = validLots.map(l => ({
+      ...l,
+      farm_id: profile.farm_id
+    }));
 
     const { error } = await supabase.from('lots').insert(lotsToInsert);
     
