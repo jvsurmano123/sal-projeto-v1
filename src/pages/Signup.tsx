@@ -72,35 +72,37 @@ const Signup: React.FC = () => {
       position: 'relative',
       padding: '20px'
     }} className="grafismo-m">
-      <div className="card reveal" style={{ width: '460px', textAlign: 'center' }}>
+      <div className="card reveal" style={{ width: '100%', maxWidth: '460px', textAlign: 'center' }}>
         <div style={{ marginBottom: '32px' }}>
           <img src={logo} alt="Máxima Agronegócios" style={{ width: '100%', maxWidth: '200px', marginBottom: '12px' }} />
           <h2 style={{ fontSize: '0.9rem', color: 'var(--support-green)', letterSpacing: '2px' }}>CADASTRO DE OPERAÇÃO</h2>
         </div>
 
         <form onSubmit={handleSignup}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', textAlign: 'left', marginBottom: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '800', marginBottom: '6px', color: 'var(--support-green)', textTransform: 'uppercase' }}>NOME COMPLETO</label>
-              <input 
-                type="text" 
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="input-field"
-                placeholder="Seu Nome"
-                required
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '800', marginBottom: '6px', color: 'var(--support-green)', textTransform: 'uppercase' }}>NOME DA FAZENDA</label>
-              <input 
-                type="text" 
-                value={farmName}
-                onChange={(e) => setFarmName(e.target.value)}
-                className="input-field"
-                placeholder="Ex: Fazenda Santa Maria"
-                required
-              />
+          <div className="section-grid" style={{ textAlign: 'left', marginBottom: '16px', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }} className="mobile-stack">
+              <div>
+                <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '800', marginBottom: '6px', color: 'var(--support-green)', textTransform: 'uppercase' }}>NOME COMPLETO</label>
+                <input 
+                  type="text" 
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="input-field"
+                  placeholder="Seu Nome"
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.65rem', fontWeight: '800', marginBottom: '6px', color: 'var(--support-green)', textTransform: 'uppercase' }}>NOME DA FAZENDA</label>
+                <input 
+                  type="text" 
+                  value={farmName}
+                  onChange={(e) => setFarmName(e.target.value)}
+                  className="input-field"
+                  placeholder="Ex: Fazenda Santa Maria"
+                  required
+                />
+              </div>
             </div>
           </div>
 

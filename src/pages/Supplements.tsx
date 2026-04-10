@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Supplement, Profile } from '../types';
-import { Plus, Trash2, Tag, Info } from 'lucide-react';
+import { Plus, Trash2, Tag, Info, AlertTriangle } from 'lucide-react';
+import { useToast } from '../hooks/useToast';
 
 interface SupplementsProps {
   profile: Profile | null;
@@ -12,6 +13,7 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
   const [newName, setNewName] = useState('');
   const [newConsumption, setNewConsumption] = useState('');
   const [loading, setLoading] = useState(true);
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (profile?.farm_id) {
@@ -39,28 +41,36 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
       farm_id: profile.farm_id
     });
 
-    if (error) alert(error.message);
-    else {
+    if (error) {
+      showToast('Erro ao criar suplemento: ' + error.message, 'error');
+    } else {
       setNewName('');
       setNewConsumption('');
+      showToast('Suplemento configurado com sucesso!', 'success');
       fetchData();
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Excluir suplemento?')) return;
-    await supabase.from('supplements').delete().eq('id', id);
-    fetchData();
+    if (!window.confirm('Deseja realmente excluir este suplemento? Esta ação não pode ser desfeita.')) return;
+    
+    const { error } = await supabase.from('supplements').delete().eq('id', id);
+    if (error) {
+      showToast('Erro ao excluir: ' + error.message, 'error');
+    } else {
+      showToast('Suplemento removido do catálogo.', 'info');
+      fetchData();
+    }
   };
 
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Catalogando nutrição...</div>;
 
   return (
     <div className="reveal">
-      <header className="page-header">
-        <div>
+      <header className="page-header" style={{ marginBottom: '32px' }}>
+        <div className="header-main">
           <h1 className="page-title">Nutrição</h1>
-          <p className="page-subtitle">Catálogo de produtos e metas estratégicas.</p>
+          <p className="page-subtitle">Ecossistema de produtos e metas estratégicas para alta produtividade.</p>
         </div>
       </header>
 
@@ -108,7 +118,12 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
         </section>
 
         <section className="card" style={{ background: '#fcfbf9' }}>
-          <h3 style={{ marginBottom: '32px', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--support-green)' }}>Portfólio Nutricional Ativo</h3>
+          <div className="card-header" style={{ border: 'none', background: 'transparent', padding: '0 0 24px 0' }}>
+            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--support-green-light)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Tag size={16} />
+              Portfólio Nutricional Ativo
+            </h3>
+          </div>
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px' }}>
             {supplements.map(s => (

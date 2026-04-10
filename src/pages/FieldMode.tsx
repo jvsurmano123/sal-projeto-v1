@@ -11,6 +11,7 @@ import {
   BarChart3, 
   Info
 } from 'lucide-react';
+import { useToast } from '../hooks/useToast';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
 
 interface FieldModeProps {
@@ -28,6 +29,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isRouteActive, setIsRouteActive] = useState(false);
   const [selectedPasture, setSelectedPasture] = useState<Pasture | null>(null);
+  const { showToast } = useToast();
   
   // Fulfillment Form State
   const [amountBags, setAmountBags] = useState<number>(0);
@@ -147,15 +149,25 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const handleSaveFulfillment = async () => {
     if (!profile || !selectedRetiro || !selectedPasture) return;
     const target = getPastureTarget(selectedPasture.id);
-    if (!target.lotId) { alert('Nenhum lote ativo neste pasto.'); return; }
+    if (!target.lotId) { 
+      showToast('Nenhum lote ativo neste pasto.', 'error'); 
+      return; 
+    }
 
     setIsSaving(true);
-    if (!navigator.geolocation) { alert('GPS não suportado.'); setIsSaving(false); return; }
+    if (!navigator.geolocation) { 
+      showToast('GPS não suportado neste dispositivo.', 'error'); 
+      setIsSaving(false); 
+      return; 
+    }
 
     navigator.geolocation.getCurrentPosition(
       async (p) => { await finalizeSaving(target.lotId!, p.coords.latitude, p.coords.longitude); },
-      () => { alert('GPS necessário para auditoria.'); setIsSaving(false); },
-      { enableHighAccuracy: true, timeout: 10000 }
+      () => { 
+        showToast('Localização necessária para auditoria de campo.', 'info'); 
+        setIsSaving(false); 
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
     );
   };
 
@@ -181,9 +193,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       setAmountBags(0);
       setSelectedPasture(null);
       await loadCompletions();
-      alert('Operação sincronizada!');
+      showToast('Alvo concluído e sincronizado!', 'success');
     } catch (err) {
-      alert('Erro ao salvar');
+      showToast('Erro ao salvar operação. Tente novamente.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -195,7 +207,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       background: 'var(--main-bg)',
       color: 'var(--primary-dark)',
       fontFamily: 'var(--font-body)',
-      padding: '24px',
+      padding: 'var(--padding-page-mobile)',
+      paddingBottom: '120px' // Keyboard safe area
     },
     header: {
       display: 'flex',
@@ -278,7 +291,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       justifyContent: 'center',
       gap: '10px',
       cursor: 'pointer',
-      letterSpacing: '0.1em'
+      letterSpacing: '0.1em',
+      minHeight: '56px'
     },
     pastureGrid: {
       display: 'grid',
@@ -298,7 +312,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       alignItems: 'center',
       gap: '8px',
       cursor: 'pointer',
-      boxShadow: done ? 'none' : '0 2px 6px rgba(0,0,0,0.03)'
+      boxShadow: done ? 'none' : '0 2px 6px rgba(0,0,0,0.03)',
+      WebkitTapHighlightColor: 'transparent'
     })
   };
 
@@ -445,8 +460,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         <div style={{ marginBottom: '20px' }}>
            <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>AUDITORIA DE COCHO</label>
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button onClick={() => setHadSalt(true)} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid', borderColor: hadSalt ? 'var(--primary-neon)' : '#333', background: hadSalt ? 'rgba(118,171,61,0.1)' : 'transparent', color: hadSalt ? 'var(--primary-neon)' : '#888', fontWeight: 800 }}>COM SAL</button>
-              <button onClick={() => setHadSalt(false)} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid', borderColor: !hadSalt ? 'var(--accent-brown)' : '#333', background: !hadSalt ? 'rgba(179,128,83,0.1)' : 'transparent', color: !hadSalt ? 'var(--accent-brown)' : '#888', fontWeight: 800 }}>ZERADO</button>
+              <button onClick={() => setHadSalt(true)} className="btn-secondary" style={{ flex: 1, borderColor: hadSalt ? 'var(--primary-neon)' : 'var(--glass-border)', background: hadSalt ? 'rgba(118,171,61,0.1)' : 'transparent', color: hadSalt ? 'var(--primary-neon)' : 'var(--support-green-light)', fontWeight: 800, justifyContent: 'center' }}>COM SAL</button>
+              <button onClick={() => setHadSalt(false)} className="btn-secondary" style={{ flex: 1, borderColor: !hadSalt ? 'var(--accent-brown)' : 'var(--glass-border)', background: !hadSalt ? 'rgba(179,128,83,0.1)' : 'transparent', color: !hadSalt ? 'var(--accent-brown)' : 'var(--support-green-light)', fontWeight: 800, justifyContent: 'center' }}>ZERADO</button>
             </div>
         </div>
 

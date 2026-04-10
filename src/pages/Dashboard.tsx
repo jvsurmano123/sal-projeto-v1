@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { useToast } from '../hooks/useToast';
 
 interface DashboardProps {
   profile: Profile | null;
@@ -26,6 +27,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   const [farm, setFarm] = useState<Farm | null>(null);
   const [loading, setLoading] = useState(true);
   const [newFarmName, setNewFarmName] = useState('');
+  const { showToast } = useToast();
   
   // Settings Mode
   const [showSettings, setShowSettings] = useState(false);
@@ -73,9 +75,10 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     }).eq('id', farm.id);
     
     if (error) {
-      alert('Erro ao atualizar configurações: ' + error.message);
+      showToast('Erro ao atualizar configurações: ' + error.message, 'error');
     } else {
       setFarm({ ...farm, bag_weight_kg: editBagWeight, vehicle_capacity_kg: editVehicleCapacity });
+      showToast('Configurações atualizadas com sucesso!', 'success');
       setShowSettings(false);
     }
     setLoading(false);
@@ -83,7 +86,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
 
   const handleCreateFarm = async () => {
     if (!newFarmName || !profile) {
-      alert('Por favor, insira o nome da fazenda.');
+      showToast('Por favor, insira o nome da fazenda.', 'info');
       return;
     }
     
@@ -95,7 +98,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
       .single();
     
     if (farmError) {
-      alert('Erro ao criar fazenda: ' + farmError.message);
+      showToast('Erro ao criar fazenda: ' + farmError.message, 'error');
       setLoading(false);
       return;
     }
@@ -107,7 +110,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
         .eq('id', profile.id);
         
       if (profileError) {
-        alert('Erro ao vincular fazenda ao perfil: ' + profileError.message);
+        showToast('Erro ao vincular fazenda ao perfil: ' + profileError.message, 'error');
         setLoading(false);
         return;
       }
@@ -128,12 +131,12 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
 
   if (!profile?.farm_id) {
     return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-        <div className="card reveal" style={{ maxWidth: '480px', textAlign: 'center', width: '100%', padding: '48px 32px' }}>
+      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--padding-page-mobile)' }}>
+        <div className="card reveal onboarding-card" style={{ maxWidth: '480px', textAlign: 'center', width: '100%' }}>
           <div className="icon-box" style={{ width: '80px', height: '80px', margin: '0 auto 32px', borderRadius: '24px', background: 'var(--primary-dark)' }}>
             <MapIcon size={40} color="var(--primary-neon)" />
           </div>
-          <h2 style={{ fontSize: '2rem', marginBottom: '12px', color: 'var(--primary-dark)' }}>Excelência Máxima</h2>
+          <h2 className="responsive-title" style={{ marginBottom: '12px', color: 'var(--primary-dark)' }}>Excelência Máxima</h2>
           <p style={{ color: 'var(--support-green-light)', marginBottom: '32px', fontSize: '1.05rem', lineHeight: '1.5' }}>
             Seja bem-vindo. Vamos configurar sua primeira unidade de produção tecnológica.
           </p>
@@ -175,8 +178,8 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
       )}
       <header className="page-header">
         <div className="header-main">
-          <div className="badge badge-success" style={{ marginBottom: '12px', gap: '8px', padding: '6px 12px' }}>
-            <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }}></div>
+          <div className="badge badge-success" style={{ marginBottom: '12px', gap: '6px', padding: '4px 10px', display: 'inline-flex', alignItems: 'center' }}>
+            <div className="badge-dot" />
             <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.08em' }}>OPERAÇÃO ATIVA</span>
           </div>
           <h1 className="page-title">{farm?.name}</h1>
@@ -258,83 +261,65 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
       <div className="section-grid main-grid">
         {/* Quick Actions */}
         <section className="card" style={{ padding: '0', overflow: 'hidden' }}>
-          <div style={{ padding: '24px 28px', borderBottom: '1px solid var(--glass-border)', background: 'var(--white)' }}>
+          <div className="card-header responsive-padding">
             <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--support-green-light)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <BarChart3 size={16} />
               Ações Estratégicas
             </h3>
           </div>
           
-          <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <Link to="/pastos" className="card-hover" style={{ 
-              background: 'var(--white)', padding: '24px', 
-              display: 'flex', alignItems: 'center', color: 'var(--primary-dark)',
-              border: '1px solid var(--glass-border)', borderRadius: '16px',
-              justifyContent: 'space-between', textDecoration: 'none',
-              transition: 'all 0.2s ease'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '56px', height: '56px', borderRadius: '14px' }}>
+          <div className="responsive-padding" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <Link to="/pastos" className="card-hover quick-action-link">
+              <div className="quick-action-content">
+                <div className="icon-box action-icon">
                   <MapIcon size={24} color="var(--primary-neon)" />
                 </div>
                 <div>
-                  <span style={{ fontWeight: '800', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}>Mapeamento de Áreas</span>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Gestão de polígonos e limites via KML</span>
+                  <span className="action-title">Mapeamento</span>
+                  <span className="action-subtitle">Limites via KML</span>
                 </div>
               </div>
-              <ArrowRight size={20} color="var(--primary-neon)" style={{ opacity: 0.6 }} />
+              <ArrowRight size={20} className="action-arrow" />
             </Link>
             
-            <Link to="/distribuicao" className="card-hover" style={{ 
-              background: 'var(--white)', padding: '24px', 
-              display: 'flex', alignItems: 'center', color: 'var(--primary-dark)',
-              border: '1px solid var(--glass-border)', borderRadius: '16px',
-              justifyContent: 'space-between', textDecoration: 'none',
-              transition: 'all 0.2s ease'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '56px', height: '56px', borderRadius: '14px' }}>
+            <Link to="/distribuicao" className="card-hover quick-action-link">
+              <div className="quick-action-content">
+                <div className="icon-box action-icon">
                   <Truck size={24} color="var(--primary-neon)" />
                 </div>
                 <div>
-                  <span style={{ fontWeight: '800', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}>Roteiro de Distribuição</span>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Controle logístico e ficha de carga</span>
+                  <span className="action-title">Roteiro</span>
+                  <span className="action-subtitle">Controle logístico</span>
                 </div>
               </div>
-              <ArrowRight size={20} color="var(--primary-neon)" style={{ opacity: 0.6 }} />
+              <ArrowRight size={20} className="action-arrow" />
             </Link>
 
-            <Link to="/rebanho" className="card-hover" style={{ 
-              background: 'var(--white)', padding: '24px', 
-              display: 'flex', alignItems: 'center', color: 'var(--primary-dark)',
-              border: '1px solid var(--glass-border)', borderRadius: '16px',
-              justifyContent: 'space-between', textDecoration: 'none',
-              transition: 'all 0.2s ease'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                <div className="icon-box" style={{ background: 'var(--primary-dark)', width: '56px', height: '56px', borderRadius: '14px' }}>
+            <Link to="/rebanho" className="card-hover quick-action-link">
+              <div className="quick-action-content">
+                <div className="icon-box action-icon">
                   <Users size={24} color="var(--primary-neon)" />
                 </div>
                 <div>
-                  <span style={{ fontWeight: '800', fontSize: '1.05rem', display: 'block', marginBottom: '4px' }}>Gestão de Lotes</span>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: '500' }}>Monitoramento de animais e nutrição</span>
+                  <span className="action-title">Lotes</span>
+                  <span className="action-subtitle">Nutrição animal</span>
                 </div>
               </div>
-              <ArrowRight size={20} color="var(--primary-neon)" style={{ opacity: 0.6 }} />
+              <ArrowRight size={20} className="action-arrow" />
             </Link>
           </div>
         </section>
 
         {/* Insights & Tips */}
         <section className="card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '24px 28px', borderBottom: '1px solid var(--glass-border)', background: 'var(--white)' }}>
+          <div className="card-header responsive-padding">
             <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--primary-dark)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Activity size={16} />
               Insights Operacionais
             </h3>
           </div>
           
-          <div style={{ padding: '28px', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="responsive-padding" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ 
               display: 'flex', gap: '16px', alignItems: 'flex-start', 
               padding: '20px', background: 'var(--main-bg)', 
