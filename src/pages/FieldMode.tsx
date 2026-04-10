@@ -196,7 +196,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const handleSaveFulfillment = async () => {
     if (!profile || !selectedRetiro || !selectedLot || isSaving) return;
     setIsSaving(true);
-    const operationId = crypto.randomUUID(); // Single ID for this operation
+    const operationId = crypto.randomUUID();
 
     if (!navigator.geolocation) {
       showToast('GPS não suportado. Salvando sem localização.', 'info');
@@ -218,7 +218,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
       
-      // 1. Save locally (Instant)
       await addPendingDistribution({
         id,
         lot_id: lotId,
@@ -234,12 +233,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         longitude: lng ?? undefined
       } as any);
 
-      // 2. Trigger background sync (Non-blocking)
       if (navigator.onLine) {
         syncPendingData().catch(err => console.error('Background sync failed:', err));
       }
       
-      // 3. Reset UI IMMEDIATELY
       setAmountBags(0);
       setSelectedLot(null);
       setCochoBeforePhoto(null);
@@ -264,7 +261,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       color: 'var(--primary-dark)',
       fontFamily: 'var(--font-body)',
       padding: 'var(--padding-page-mobile)',
-      paddingBottom: '120px' // Keyboard safe area
+      paddingBottom: '120px'
     },
     header: {
       display: 'flex',
@@ -272,7 +269,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       alignItems: 'center',
       marginBottom: '24px',
       borderBottom: '1px solid var(--glass-border)',
-      paddingBottom: '12px'
+      paddingBottom: '12px',
+      gap: '16px',
+      flexWrap: 'wrap' as const
     },
     statusBadge: (online: boolean) => ({
       display: 'flex',
@@ -378,7 +377,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     return (
       <div style={styles.hudContainer}>
         <div style={styles.header}>
-          <div>
+          <div style={{ flex: '1 1 auto', minWidth: '200px' }}>
             <h1 style={styles.title}>LOGÍSTICA</h1>
             <span style={{ fontSize: '0.7rem', opacity: 0.6, fontWeight: 700, color: 'var(--primary-dark)' }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
             {isCacheData && cacheInfo && (
@@ -388,7 +387,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
             <div style={styles.statusBadge(isOnline)}>
               {isOnline ? <Wifi size={12} /> : <CloudOff size={12} />}
               {isOnline ? 'Network Link Active' : 'Offline Mode'}
@@ -486,8 +485,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           </div>
         </div>
 
-        {/* Progress HUD */}
-         <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', marginBottom: '24px', border: '1px solid var(--glass-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+        <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', marginBottom: '24px', border: '1px solid var(--glass-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 900, marginBottom: '8px' }}>
              <span>PROGRESSO DA ROTA</span>
              <span style={{ color: 'var(--primary-neon)' }}>{routeLots.length > 0 ? Math.round((completedCount/routeLots.length)*100) : 0}%</span>
@@ -554,7 +552,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
       <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
         
-        {/* INFO COMPLEMENTAR */}
         <div style={{ marginBottom: '20px', padding: '12px', background: 'var(--main-bg)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
             <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>SUPLEMENTO</span>
@@ -566,7 +563,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           </div>
         </div>
         
-        {/* CHECKLIST */}
         <div style={{ marginBottom: '20px' }}>
            <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>AUDITORIA DE COCHO</label>
             <div style={{ display: 'flex', gap: '10px' }}>
@@ -575,7 +571,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             </div>
         </div>
 
-        {/* BAG INPUT */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>QUANTIDADE DEPOSITADA (SACOS)</label>
            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -585,7 +580,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
            </div>
         </div>
 
-        {/* PHOTO SECTIONS */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <div>
             <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>COCHO: ANTES</span>
