@@ -19,6 +19,7 @@ const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
+import PWAUpdateToast from './components/PWAUpdateToast';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
 

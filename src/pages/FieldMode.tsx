@@ -375,10 +375,43 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           <div>
             <h1 style={styles.title}>LOGÍSTICA</h1>
             <span style={{ fontSize: '0.7rem', opacity: 0.6, fontWeight: 700, color: 'var(--primary-dark)' }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
+            {isCacheData && cacheInfo && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', fontSize: '0.6rem', color: 'var(--accent-brown)', fontWeight: 700 }}>
+                <Database size={10} />
+                {cacheInfo}
+              </div>
+            )}
           </div>
-          <div style={styles.statusBadge(isOnline)}>
-            {isOnline ? <RefreshCw size={12} className="spin" /> : <RefreshCw size={12} />}
-            {isOnline ? 'Network Link Active' : 'Offline Mode'}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+            <div style={styles.statusBadge(isOnline)}>
+              {isOnline ? <Wifi size={12} /> : <CloudOff size={12} />}
+              {isOnline ? 'Network Link Active' : 'Offline Mode'}
+            </div>
+            {!isOnline && (
+              <button
+                onClick={async () => {
+                  const result = await forceSyncPendingData();
+                  if (result.synced > 0) showToast(`${result.synced} registros sincronizados!`, 'success');
+                  else if (result.total > 0) showToast('Nenhum registro pronto para sincronizar.', 'info');
+                  else showToast('Nenhum registro pendente.', 'info');
+                }}
+                style={{
+                  background: 'rgba(118,171,61,0.1)',
+                  border: '1px solid var(--primary-neon)44',
+                  borderRadius: '4px',
+                  padding: '2px 8px',
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'var(--primary-neon)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <RefreshCw size={10} /> FORÇAR SYNC
+              </button>
+            )}
           </div>
         </div>
 

@@ -5,3 +5,7 @@ declare module 'leaflet';
 interface ServiceWorkerGlobalScope {
   __WB_MANIFEST: any[];
 }
+
+interface Window {
+  __pwaUpdateSW?: () => void;
+}
