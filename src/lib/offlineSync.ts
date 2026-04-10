@@ -1,48 +1,18 @@
 import { get, update, del } from 'idb-keyval';
 import { supabase } from './supabase';
 
+const PENDING_QUEUE_KEY = 'pending_distributions_queue';
+
 export interface PendingDistribution {
-  id: string; // local uuid
-  pasture_id: string;
-  retiro_name?: string;
-  amount_bags: number;
-  product_name: string;
-  date: string;
+  id?: string;
+  lot_id: string;
+  amount_delivered_kg: number;
+  delivery_date: string;
+  reservoir_id?: string;
+  had_salt?: boolean;
+  has_cocho?: boolean;
   reservoir_photo_base64?: string;
   cocho_photo_base64?: string;
-}
-
-const PENDING_QUEUE_KEY = 'pending_distributions';
-
-// Add a generic photo upload helper
-async function uploadBase64Photo(base64: string, path: string): Promise<string | null> {
-  try {
-    // Converts base64 to blob
-    const fetchResponse = await fetch(base64);
-    const blob = await fetchResponse.blob();
-
-    const { data, error } = await supabase.storage
-      .from('field_photos')
-      .upload(path, blob, {
-        contentType: blob.type,
-        upsert: true
-      });
-
-    if (error) {
-      console.error('Error uploading to Supabase Storage:', error);
-      return null;
-    }
-    
-    // Get public URL
-    const { data: { publicUrl } } = supabase.storage
-      .from('field_photos')
-      .getPublicUrl(data.path);
-      
-    return publicUrl;
-  } catch (err) {
-    console.error('Failed to convert/upload base64:', err);
-    return null;
-  }
 }
 
 export async function addPendingDistribution(data: Omit<PendingDistribution, 'id'>) {
@@ -73,68 +43,84 @@ export async function removePendingDistribution(id: string) {
   });
 }
 
-// Triggers synchronization
+/**
+ * Uploads a base64 Data URL photo to Supabase storage.
+ */
+async function uploadPhoto(base64DataUrl: string, fieldType: string): Promise<string | null> {
+  try {
+    const res = await fetch(base64DataUrl);
+    const blob = await res.blob();
+    const fileName = `${Date.now()}_${fieldType}.jpg`;
+    
+    const { data, error } = await supabase.storage
+      .from('field_photos')
+      .upload(fileName, blob, {
+        contentType: 'image/jpeg',
+      });
+      
+    if (error) {
+      console.error('Error uploading photo:', error);
+      return null;
+    }
+    
+    const { data: { publicUrl } } = supabase.storage.from('field_photos').getPublicUrl(fileName);
+    return publicUrl;
+  } catch (err) {
+    console.error('Exception on photo upload', err);
+    return null;
+  }
+}
+
+/**
+ * Iterates through pending queue and syncs to Supabase.
+ */
 export async function syncPendingData() {
-  if (!navigator.onLine) return; // double check
+  const pending = await getPendingDistributions();
+  if (pending.length === 0) return;
 
-  const queue = await getPendingDistributions();
-  if (queue.length === 0) return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return; // Can't sync if not logged in
+  
+  const userId = session.user.id;
 
-  console.log(`Starting sync of ${queue.length} items...`);
-
-  for (const item of queue) {
+  for (const item of pending) {
     try {
-      // 1. Upload photos if they exist
+      let reservoir_photo_url = null;
+      let cocho_photo_url = null;
+
       if (item.reservoir_photo_base64) {
-        await uploadBase64Photo(
-          item.reservoir_photo_base64, 
-          `reservoir_${item.id}.jpg`
-        );
+        reservoir_photo_url = await uploadPhoto(item.reservoir_photo_base64, 'reservoir');
       }
-
       if (item.cocho_photo_base64) {
-        await uploadBase64Photo(
-          item.cocho_photo_base64, 
-          `cocho_${item.id}.jpg`
-        );
+        cocho_photo_url = await uploadPhoto(item.cocho_photo_base64, 'cocho');
       }
 
-      // 2. Insert into the database
-      // Adjust this to match your actual salt_distributions table structure
-      const { error } = await supabase
-        .from('salt_distributions')
-        .insert({
-          pasture_id: item.pasture_id,
-          date: item.date,
-          amount_bags: item.amount_bags,
-          // You might need notes, product_reference etc
-          notes: `Offline Sync - ${item.product_name}`,
-          // TODO: If you add photo columns, assign the returned URLs here
-        });
+      const { error } = await supabase.from('distributions').insert({
+        lot_id: item.lot_id,
+        reservoir_id: item.reservoir_id || null,
+        amount_delivered_kg: item.amount_delivered_kg,
+        delivery_date: item.delivery_date,
+        delivered_by: userId,
+        had_salt: item.had_salt ?? false,
+        has_cocho: item.has_cocho ?? true,
+        reservoir_photo_url,
+        cocho_photo_url
+      });
 
-      if (!error) {
-         // Success! Remove from local queue
-         await removePendingDistribution(item.id);
-         console.log(`Successfully synced item ${item.id}`);
+      if (!error && item.id) {
+        await removePendingDistribution(item.id);
       } else {
-        console.error(`Failed to sync item ${item.id}`, error);
+        console.error('Failed to sync item:', item, error);
       }
-
     } catch (err) {
-      console.error(`Error processing sync for ${item.id}`, err);
+      console.error('Exception syncing item:', item, err);
     }
   }
 }
 
-// Global listener setup
 export function setupOfflineSyncListeners() {
   window.addEventListener('online', () => {
-    console.log('App is online. Attempting sync...');
+    console.log('App is online. Attempting to sync offline data...');
     syncPendingData();
   });
-  
-  // Try to sync initially when app loads, just in case
-  if (navigator.onLine) {
-    syncPendingData();
-  }
 }
