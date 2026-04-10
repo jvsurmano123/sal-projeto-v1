@@ -657,14 +657,102 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       </div>
 
       {photoModal && (
-        <div className="modal-overlay" onClick={() => setPhotoModal(null)}>
-          <div className="modal-box modal-box-lg reveal" onClick={e => e.stopPropagation()} style={{ padding: 0, overflow: 'hidden' }}>
-            <div className="modal-header" style={{ background: 'var(--primary-dark)', border: 'none' }}>
-               <h3 className="modal-title" style={{ color: 'var(--white)' }}>{photoModal.title}</h3>
-               <button className="menu-toggle" onClick={() => setPhotoModal(null)} style={{ color: '#fff' }}><X size={20} /></button>
+        <div 
+          className="modal-overlay reveal" 
+          onClick={() => setPhotoModal(null)}
+          style={{ 
+            background: 'rgba(0, 0, 0, 0.95)', 
+            backdropFilter: 'blur(8px)',
+            padding: 0,
+            zIndex: 3000
+          }}
+        >
+          <div 
+            className="full-photo-view" 
+            onClick={e => e.stopPropagation()} 
+            style={{ 
+              width: '100%', 
+              height: '100dvh', 
+              display: 'flex', 
+              flexDirection: 'column',
+              position: 'relative'
+            }}
+          >
+            <div className="modal-header" style={{ 
+              background: 'rgba(0,0,0,0.5)', 
+              border: 'none', 
+              position: 'absolute', 
+              top: 0, 
+              left: 0, 
+              right: 0, 
+              zIndex: 10,
+              padding: '20px 24px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}>
+               <h3 className="modal-title" style={{ color: 'var(--white)', margin: 0, fontSize: '1.2rem' }}>
+                 {photoModal.title}
+               </h3>
+               <button 
+                 className="menu-toggle" 
+                 onClick={() => setPhotoModal(null)} 
+                 style={{ 
+                   color: '#fff', 
+                   background: 'rgba(255,255,255,0.1)',
+                   border: 'none',
+                   width: '44px',
+                   height: '44px',
+                   borderRadius: '50%'
+                 }}
+               >
+                 <X size={24} />
+               </button>
             </div>
-            <div style={{ background: '#000', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
-               <img src={photoModal.url} alt="Evidência" style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
+            
+            <div style={{ 
+              flex: 1, 
+              display: 'flex', 
+              justifyContent: 'center', 
+              alignItems: 'center', 
+              padding: '20px',
+              overflow: 'hidden'
+            }}>
+               <img 
+                 src={photoModal.url} 
+                 alt="Evidência" 
+                 style={{ 
+                   maxWidth: '100%', 
+                   maxHeight: '100%', 
+                   objectFit: 'contain',
+                   borderRadius: '8px',
+                   boxShadow: '0 8px 32px rgba(0,0,0,0.5)'
+                 }} 
+               />
+            </div>
+
+            <div style={{
+              padding: '24px',
+              background: 'linear-gradient(transparent, rgba(0,0,0,0.8))',
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              display: 'flex',
+              justifyContent: 'center'
+            }}>
+              <button 
+                className="btn-primary" 
+                onClick={() => setPhotoModal(null)}
+                style={{
+                  background: 'var(--primary-neon)',
+                  color: 'var(--primary-dark)',
+                  minWidth: '200px',
+                  justifyContent: 'center'
+                }}
+              >
+                Voltar ao Histórico
+              </button>
             </div>
           </div>
         </div>

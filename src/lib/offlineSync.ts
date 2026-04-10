@@ -6,6 +6,7 @@ const MAX_RETRIES = 5;
 const BASE_RETRY_DELAY_MS = 30000; // 30 seconds
 const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB per photo
 const MAX_QUEUE_SIZE = 200;
+let isSyncing = false; // Global sync lock
 
 export interface PendingDistribution {
   id?: string;
@@ -265,6 +266,7 @@ async function syncSingleItem(item: PendingDistribution, userId: string): Promis
     }
 
     const { error } = await supabase.from('distributions').insert({
+      id: item.id, // Idempotency key: uses local UUID as Primary Key
       lot_id: item.lot_id,
       reservoir_id: item.reservoir_id || null,
       amount_delivered_kg: item.amount_delivered_kg,
@@ -280,7 +282,14 @@ async function syncSingleItem(item: PendingDistribution, userId: string): Promis
       longitude: item.longitude
     });
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === '23505') { // Unique violation (already synced)
+        console.warn('Item already synced, removing from queue:', item.id);
+        if (item.id) await removePendingDistribution(item.id);
+        return true;
+      }
+      throw error;
+    }
 
     if (item.id) {
       await removePendingDistribution(item.id);
@@ -296,8 +305,16 @@ async function syncSingleItem(item: PendingDistribution, userId: string): Promis
 }
 
 export async function syncPendingData(): Promise<{ synced: number; failed: number; total: number }> {
+  if (isSyncing) {
+    console.log('Sync already in progress, skipping...');
+    return { synced: 0, failed: 0, total: 0 };
+  }
+
   const pending = await getPendingDistributions();
-  if (pending.length === 0) return { synced: 0, failed: 0, total: 0 };
+  if (pending.length === 0) {
+    window.dispatchEvent(new CustomEvent('sync-status-change', { detail: { status: 'idle' } }));
+    return { synced: 0, failed: 0, total: 0 };
+  }
 
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) {
@@ -310,40 +327,53 @@ export async function syncPendingData(): Promise<{ synced: number; failed: numbe
 
   if (retryableItems.length === 0) {
     console.log('No items ready for retry');
+    window.dispatchEvent(new CustomEvent('sync-status-change', { detail: { status: 'backoff' } }));
     return { synced: 0, failed: pending.length - retryableItems.length, total: pending.length };
   }
 
-  console.log(`Syncing ${retryableItems.length} of ${pending.length} pending items...`);
+  try {
+    isSyncing = true;
+    window.dispatchEvent(new CustomEvent('sync-status-change', { detail: { status: 'syncing' } }));
+    console.log(`Syncing ${retryableItems.length} of ${pending.length} pending items...`);
 
-  const results = await Promise.allSettled(
-    retryableItems.map(item => syncSingleItem(item, userId))
-  );
+    const results = await Promise.allSettled(
+      retryableItems.map(item => syncSingleItem(item, userId))
+    );
 
-  const synced = results.filter(r => r.status === 'fulfilled' && r.value).length;
-  const failed = retryableItems.length - synced;
+    const synced = results.filter(r => r.status === 'fulfilled' && r.value).length;
+    const failed = retryableItems.length - synced;
 
-  console.log(`Sync complete: ${synced} synced, ${failed} failed, ${pending.length - retryableItems.length} in backoff`);
+    console.log(`Sync complete: ${synced} synced, ${failed} failed, ${pending.length - retryableItems.length} in backoff`);
 
-  window.dispatchEvent(new CustomEvent('sync-completed', { detail: { synced, failed } }));
+    window.dispatchEvent(new CustomEvent('sync-completed', { detail: { synced, failed } }));
+    
+    // Status depends on what's left
+    const remaining = await getPendingCount();
+    window.dispatchEvent(new CustomEvent('sync-status-change', { 
+      detail: { status: remaining > 0 ? 'backoff' : 'idle' } 
+    }));
 
-  // Schedule automatic retry if there are still failed items
-  if (failed > 0) {
-    const remainingPending = await getPendingDistributions();
-    const stillRetryable = remainingPending.filter(shouldRetry);
-    if (stillRetryable.length > 0) {
-      const nextRetry = Math.min(...stillRetryable.map(item => {
-        const lastAttempt = item.lastAttempt ? new Date(item.lastAttempt).getTime() : 0;
-        return lastAttempt + getRetryDelay(item.retryCount || 0);
-      }));
-      const delay = Math.max(nextRetry - Date.now(), 0);
-      console.log(`Scheduling automatic retry in ${Math.round(delay / 1000)}s for ${stillRetryable.length} items`);
-      setTimeout(() => {
-        if (navigator.onLine) syncPendingData();
-      }, delay);
+    // Schedule automatic retry if there are still failed items
+    if (failed > 0) {
+      const remainingPending = await getPendingDistributions();
+      const stillRetryable = remainingPending.filter(shouldRetry);
+      if (stillRetryable.length > 0) {
+        const nextRetry = Math.min(...stillRetryable.map(item => {
+          const lastAttempt = item.lastAttempt ? new Date(item.lastAttempt).getTime() : 0;
+          return lastAttempt + getRetryDelay(item.retryCount || 0);
+        }));
+        const delay = Math.max(nextRetry - Date.now(), 0);
+        console.log(`Scheduling automatic retry in ${Math.round(delay / 1000)}s for ${stillRetryable.length} items`);
+        setTimeout(() => {
+          if (navigator.onLine) syncPendingData();
+        }, delay);
+      }
     }
-  }
 
-  return { synced, failed, total: pending.length };
+    return { synced, failed, total: pending.length };
+  } finally {
+    isSyncing = false;
+  }
 }
 
 export function setupOfflineSyncListeners() {
