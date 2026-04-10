@@ -52,7 +52,7 @@ async function uploadPhoto(base64DataUrl: string, fieldType: string): Promise<st
     const blob = await res.blob();
     const fileName = `${Date.now()}_${fieldType}.jpg`;
     
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
       .from('field_photos')
       .upload(fileName, blob, {
         contentType: 'image/jpeg',
