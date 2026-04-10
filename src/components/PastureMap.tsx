@@ -112,17 +112,37 @@ const PastureMap: React.FC<PastureMapProps> = ({
   };
 
   return (
-    <div className="map-container" style={{ height: '100%', minHeight: '500px' }}>
+    <div className="map-container" style={{ 
+      height: '100%', 
+      minHeight: '500px',
+      width: '100%',
+      position: 'relative',
+      zIndex: 0
+    }}>
       <MapContainerAny 
         center={[-15.7801, -47.9292] as any} 
         zoom={4} 
         scrollWheelZoom={true} 
-        zoomControl={window.innerWidth > 768}
-        style={{ height: '100%', width: '100%' }}
+        zoomControl={true}
+        style={{ 
+          height: '100%', 
+          width: '100%',
+          minHeight: '500px',
+          position: 'absolute',
+          top: 0,
+          left: 0
+        }}
+        whenCreated={(mapInstance: any) => {
+          setTimeout(() => {
+            mapInstance.invalidateSize();
+          }, 100);
+        }}
       >
         <TileLayerAny
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+          minZoom={3}
         />
         {geojsonData && geojsonData.features && geojsonData.features.length > 0 && (
           <MapErrorBoundary>
