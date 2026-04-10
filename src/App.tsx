@@ -180,6 +180,8 @@ const App: React.FC = () => {
 
             {/* ── PWA Update Toast ── */}
             <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
+
+            <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
           </div>
         ) : (
           <Routes>

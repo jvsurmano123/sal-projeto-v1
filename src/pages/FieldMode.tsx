@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { addPendingDistribution, syncPendingData, getPendingDistributions } from '../lib/offlineSync';
+import { addPendingDistribution, syncPendingData, getPendingDistributions, forceSyncPendingData } from '../lib/offlineSync';
+import { cacheOfflineData, getCachedOfflineData, isDataStale, getCacheSummary } from '../lib/offlineCache';
+import type { OfflineCacheKey } from '../lib/offlineCache';
 import CameraCapture from '../components/CameraCapture';
 import { 
   Play, 
@@ -9,7 +11,10 @@ import {
   Navigation, 
   CheckCircle2, 
   BarChart3, 
-  Info
+  Info,
+  Database,
+  CloudOff,
+  Wifi
 } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
@@ -45,6 +50,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isCacheData, setIsCacheData] = useState(false);
+  const [cacheInfo, setCacheInfo] = useState<string | null>(null);
 
   const loadCompletions = async () => {
     if (!profile) return;
@@ -69,41 +76,85 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   };
 
   useEffect(() => {
-    const handleOnline = () => { setIsOnline(true); syncPendingData(); };
+    const handleOnline = () => {
+      setIsOnline(true);
+      syncPendingData();
+      if (profile?.farm_id) loadFreshData(profile.farm_id);
+    };
     const handleOffline = () => setIsOnline(false);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     if (navigator.onLine) syncPendingData();
     loadCompletions();
-    if (profile?.farm_id) loadDataForOffline(profile.farm_id);
+    if (profile?.farm_id) loadOfflineData(profile.farm_id);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
   }, [profile]);
 
-  const loadDataForOffline = async (farmId: string) => {
+  const loadFreshData = async (farmId: string) => {
     try {
-      const { data: fd } = await supabase.from('farms').select('*').eq('id', farmId).single();
-      const { data: rd } = await supabase.from('retiros').select('*').eq('farm_id', farmId).order('name');
-      const { data: pd } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', farmId).order('name');
-      const { data: sd } = await supabase.from('supplements').select('*').eq('farm_id', farmId);
-      const { data: ld } = await supabase.from('lots').select('*').eq('farm_id', farmId);
+      const [fd, rd, pd, sd, ld] = await Promise.all([
+        supabase.from('farms').select('*').eq('id', farmId).single(),
+        supabase.from('retiros').select('*').eq('farm_id', farmId).order('name'),
+        supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', farmId).order('name'),
+        supabase.from('supplements').select('*').eq('farm_id', farmId),
+        supabase.from('lots').select('*').eq('farm_id', farmId),
+      ]);
 
-      if (fd) { setFarm(fd as unknown as Farm); localStorage.setItem('offline_farm', JSON.stringify(fd)); }
-      if (rd) { setRetiros(rd); localStorage.setItem('offline_retiros', JSON.stringify(rd)); }
-      if (pd) { setPastures(pd); localStorage.setItem('offline_pastures', JSON.stringify(pd)); }
-      if (sd) { setSupplements(sd); localStorage.setItem('offline_supplements', JSON.stringify(sd)); }
-      if (ld) { setLots(ld); localStorage.setItem('offline_lots', JSON.stringify(ld)); }
+      if (fd.data) { setFarm(fd.data as unknown as Farm); await cacheOfflineData('farm', fd.data); }
+      if (rd.data) { setRetiros(rd.data); await cacheOfflineData('retiros', rd.data); }
+      if (pd.data) { setPastures(pd.data); await cacheOfflineData('pastures', pd.data); }
+      if (sd.data) { setSupplements(sd.data); await cacheOfflineData('supplements', sd.data); }
+      if (ld.data) { setLots(ld.data); await cacheOfflineData('lots', ld.data); }
+      setIsCacheData(false);
     } catch (err) {
-      console.log('Using offline cache');
-    } finally {
-      const cachedFarm = localStorage.getItem('offline_farm');
-      const cachedRetiros = localStorage.getItem('offline_retiros');
-      const cachedPastures = localStorage.getItem('offline_pastures');
-      if (cachedFarm) setFarm(JSON.parse(cachedFarm));
-      if (cachedRetiros) setRetiros(JSON.parse(cachedRetiros));
-      if (cachedPastures) setPastures(JSON.parse(cachedPastures));
+      console.error('Error loading fresh data:', err);
+    }
+  };
+
+  const loadOfflineData = async (farmId: string) => {
+    const cacheKeys: OfflineCacheKey[] = ['farm', 'retiros', 'pastures', 'supplements', 'lots'];
+    const staleFlags = await Promise.all(cacheKeys.map(k => isDataStale(k, 48 * 60 * 60 * 1000)));
+    const allFresh = staleFlags.every(s => !s);
+
+    if (allFresh && navigator.onLine) {
+      await loadFreshData(farmId);
+      return;
+    }
+
+    try {
+      const [cachedFarm, cachedRetiros, cachedPastures, cachedSupplements, cachedLots] = await Promise.all([
+        getCachedOfflineData<Farm>('farm'),
+        getCachedOfflineData<Retiro[]>('retiros'),
+        getCachedOfflineData<Pasture[]>('pastures'),
+        getCachedOfflineData<Supplement[]>('supplements'),
+        getCachedOfflineData<Lot[]>('lots'),
+      ]);
+
+      let hasAnyCache = false;
+      if (cachedFarm) { setFarm(cachedFarm); hasAnyCache = true; }
+      if (cachedRetiros) { setRetiros(cachedRetiros); hasAnyCache = true; }
+      if (cachedPastures) { setPastures(cachedPastures); hasAnyCache = true; }
+      if (cachedSupplements) { setSupplements(cachedSupplements); hasAnyCache = true; }
+      if (cachedLots) { setLots(cachedLots); hasAnyCache = true; }
+
+      if (hasAnyCache) {
+        setIsCacheData(true);
+        const summary = await getCacheSummary();
+        if (summary.length > 0) {
+          const oldest = summary.reduce((min, s) => s.age < min.age ? s : min, summary[0]);
+          setCacheInfo(`Dados cacheados: ${oldest.age}`);
+        }
+      }
+
+      if (navigator.onLine && !allFresh) {
+        await loadFreshData(farmId);
+      }
+    } catch (err) {
+      console.error('Error loading offline data:', err);
+      showToast('Erro ao carregar dados offline.', 'error');
     }
   };
 
@@ -325,10 +376,43 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           <div>
             <h1 style={styles.title}>LOGÍSTICA</h1>
             <span style={{ fontSize: '0.7rem', opacity: 0.6, fontWeight: 700, color: 'var(--primary-dark)' }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
+            {isCacheData && cacheInfo && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', fontSize: '0.6rem', color: 'var(--accent-brown)', fontWeight: 700 }}>
+                <Database size={10} />
+                {cacheInfo}
+              </div>
+            )}
           </div>
-          <div style={styles.statusBadge(isOnline)}>
-            {isOnline ? <RefreshCw size={12} className="spin" /> : <RefreshCw size={12} />}
-            {isOnline ? 'Network Link Active' : 'Offline Mode'}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+            <div style={styles.statusBadge(isOnline)}>
+              {isOnline ? <Wifi size={12} /> : <CloudOff size={12} />}
+              {isOnline ? 'Network Link Active' : 'Offline Mode'}
+            </div>
+            {!isOnline && (
+              <button
+                onClick={async () => {
+                  const result = await forceSyncPendingData();
+                  if (result.synced > 0) showToast(`${result.synced} registros sincronizados!`, 'success');
+                  else if (result.total > 0) showToast('Nenhum registro pronto para sincronizar.', 'info');
+                  else showToast('Nenhum registro pendente.', 'info');
+                }}
+                style={{
+                  background: 'rgba(118,171,61,0.1)',
+                  border: '1px solid var(--primary-neon)44',
+                  borderRadius: '4px',
+                  padding: '2px 8px',
+                  fontSize: '0.6rem',
+                  fontWeight: 'bold',
+                  color: 'var(--primary-neon)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <RefreshCw size={10} /> FORÇAR SYNC
+              </button>
+            )}
           </div>
         </div>
 

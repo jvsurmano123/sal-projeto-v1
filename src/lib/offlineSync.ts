@@ -1,7 +1,11 @@
-import { get, update, del } from 'idb-keyval';
+import { get, update, del, entries } from 'idb-keyval';
 import { supabase } from './supabase';
 
 const PENDING_QUEUE_KEY = 'pending_distributions_queue';
+const MAX_RETRIES = 5;
+const BASE_RETRY_DELAY_MS = 30000; // 30 seconds
+const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB per photo
+const MAX_QUEUE_SIZE = 200;
 
 export interface PendingDistribution {
   id?: string;
@@ -17,57 +21,143 @@ export interface PendingDistribution {
   reservoir_after_photo_base64?: string;
   latitude?: number;
   longitude?: number;
+  retryCount?: number;
+  lastAttempt?: string;
+  syncError?: string;
+  createdAt?: string;
 }
 
-/**
- * Compresses a base64 image using HTML5 Canvas.
- */
 async function compressImage(base64Str: string, maxWidth = 1200, quality = 0.7): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    if (!base64Str || typeof base64Str !== 'string') {
+      reject(new Error('Invalid base64 string'));
+      return;
+    }
     const img = new Image();
-    img.src = base64Str;
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      let width = img.width;
-      let height = img.height;
+      try {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
 
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context unavailable'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        if (!compressed || compressed === 'data:,') {
+          reject(new Error('Failed to compress image'));
+          return;
+        }
+        resolve(compressed);
+      } catch (err) {
+        reject(err);
       }
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx?.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
     };
+    img.onerror = () => reject(new Error('Failed to load image for compression'));
+    img.src = base64Str;
   });
 }
 
-export async function addPendingDistribution(data: Omit<PendingDistribution, 'id'>) {
+function validatePendingDistribution(data: Omit<PendingDistribution, 'id'>): string | null {
+  if (!data.lot_id) return 'lot_id é obrigatório';
+  if (!data.amount_delivered_kg || data.amount_delivered_kg <= 0) return 'Quantidade deve ser positiva';
+  if (data.amount_delivered_kg > 50000) return 'Quantidade excede limite máximo (50.000 kg)';
+  if (!data.delivery_date) return 'Data de entrega é obrigatória';
+
+  const photoFields = [
+    data.cocho_before_photo_base64,
+    data.cocho_after_photo_base64,
+    data.reservoir_before_photo_base64,
+    data.reservoir_after_photo_base64
+  ];
+
+  for (const photo of photoFields) {
+    if (photo) {
+      const byteSize = new Blob([photo]).size;
+      if (byteSize > MAX_PHOTO_SIZE_BYTES) {
+        return 'Foto excede tamanho máximo (5MB)';
+      }
+    }
+  }
+
+  return null;
+}
+
+async function safeCompressImage(base64Str: string): Promise<string | null> {
+  try {
+    return await compressImage(base64Str);
+  } catch (err) {
+    console.warn('Failed to compress image, using original:', err);
+    return base64Str;
+  }
+}
+
+export async function addPendingDistribution(data: Omit<PendingDistribution, 'id'>): Promise<string | null> {
+  const validationError = validatePendingDistribution(data);
+  if (validationError) {
+    console.error('Validation failed:', validationError);
+    throw new Error(validationError);
+  }
+
+  const queue = await getPendingDistributions();
+  if (queue.length >= MAX_QUEUE_SIZE) {
+    throw new Error(`Fila de sincronização cheia (${MAX_QUEUE_SIZE} itens). Sincronize antes de adicionar mais.`);
+  }
+
   const id = crypto.randomUUID();
-  
-  // Compress photos if present
+
   const compressedData = { ...data };
-  if (data.cocho_before_photo_base64) compressedData.cocho_before_photo_base64 = await compressImage(data.cocho_before_photo_base64);
-  if (data.cocho_after_photo_base64) compressedData.cocho_after_photo_base64 = await compressImage(data.cocho_after_photo_base64);
-  if (data.reservoir_before_photo_base64) compressedData.reservoir_before_photo_base64 = await compressImage(data.reservoir_before_photo_base64);
-  if (data.reservoir_after_photo_base64) compressedData.reservoir_after_photo_base64 = await compressImage(data.reservoir_after_photo_base64);
+  const compressionPromises = [
+    data.cocho_before_photo_base64 ? safeCompressImage(data.cocho_before_photo_base64).then(r => { compressedData.cocho_before_photo_base64 = r || undefined; }) : Promise.resolve(),
+    data.cocho_after_photo_base64 ? safeCompressImage(data.cocho_after_photo_base64).then(r => { compressedData.cocho_after_photo_base64 = r || undefined; }) : Promise.resolve(),
+    data.reservoir_before_photo_base64 ? safeCompressImage(data.reservoir_before_photo_base64).then(r => { compressedData.reservoir_before_photo_base64 = r || undefined; }) : Promise.resolve(),
+    data.reservoir_after_photo_base64 ? safeCompressImage(data.reservoir_after_photo_base64).then(r => { compressedData.reservoir_after_photo_base64 = r || undefined; }) : Promise.resolve(),
+  ];
 
-  const newItem: PendingDistribution = { ...compressedData, id };
+  await Promise.all(compressionPromises);
 
-  await update(PENDING_QUEUE_KEY, (val: any) => {
-    const queue = Array.isArray(val) ? val : [];
-    return [...queue, newItem];
-  });
+  const newItem: PendingDistribution = {
+    ...compressedData,
+    id,
+    retryCount: 0,
+    lastAttempt: undefined,
+    syncError: undefined,
+    createdAt: new Date().toISOString()
+  };
 
-  return id;
+  try {
+    await update(PENDING_QUEUE_KEY, (val: any) => {
+      const queue = Array.isArray(val) ? val : [];
+      return [...queue, newItem];
+    });
+    window.dispatchEvent(new CustomEvent('sync-queued'));
+    return id;
+  } catch (err) {
+    console.error('Failed to save to IndexedDB:', err);
+    if (err instanceof DOMException && err.name === 'QuotaExceededError') {
+      throw new Error('Armazenamento local cheio. Sincronize registros pendentes.');
+    }
+    throw err;
+  }
 }
 
 export async function getPendingDistributions(): Promise<PendingDistribution[]> {
-  const queue = await get(PENDING_QUEUE_KEY);
-  return Array.isArray(queue) ? queue : [];
+  try {
+    const queue = await get(PENDING_QUEUE_KEY);
+    return Array.isArray(queue) ? queue : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function getPendingCount(): Promise<number> {
@@ -77,6 +167,7 @@ export async function getPendingCount(): Promise<number> {
 
 export async function clearPendingDistributions() {
   await del(PENDING_QUEUE_KEY);
+  window.dispatchEvent(new CustomEvent('sync-completed'));
 }
 
 export async function removePendingDistribution(id: string) {
@@ -86,26 +177,60 @@ export async function removePendingDistribution(id: string) {
   });
 }
 
-/**
- * Uploads a base64 Data URL photo to Supabase storage.
- */
+async function updateRetryCount(id: string, error: string) {
+  await update(PENDING_QUEUE_KEY, (val: any) => {
+    const queue = Array.isArray(val) ? val : [];
+    return queue.map((item: PendingDistribution) => {
+      if (item.id === id) {
+        const retryCount = (item.retryCount || 0) + 1;
+        return {
+          ...item,
+          retryCount,
+          lastAttempt: new Date().toISOString(),
+          syncError: error
+        };
+      }
+      return item;
+    });
+  });
+}
+
+function getRetryDelay(retryCount: number): number {
+  const delay = BASE_RETRY_DELAY_MS * Math.pow(2, Math.min(retryCount, 5));
+  const jitter = delay * 0.2 * Math.random();
+  return Math.min(delay + jitter, 3600000); // Cap at 1 hour
+}
+
+function shouldRetry(item: PendingDistribution): boolean {
+  if ((item.retryCount || 0) >= MAX_RETRIES) return false;
+
+  if (item.lastAttempt) {
+    const lastAttempt = new Date(item.lastAttempt).getTime();
+    const delay = getRetryDelay(item.retryCount || 0);
+    if (Date.now() - lastAttempt < delay) return false;
+  }
+
+  return true;
+}
+
 async function uploadPhoto(base64DataUrl: string, fieldType: string): Promise<string | null> {
   try {
     const res = await fetch(base64DataUrl);
+    if (!res.ok) throw new Error('Failed to fetch blob from base64');
     const blob = await res.blob();
-    const fileName = `${Date.now()}_${fieldType}.jpg`;
-    
+    const fileName = `${Date.now()}_${fieldType}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+
     const { error } = await supabase.storage
       .from('field_photos')
       .upload(fileName, blob, {
         contentType: 'image/jpeg',
       });
-      
+
     if (error) {
       console.error('Error uploading photo:', error);
       return null;
     }
-    
+
     const { data: { publicUrl } } = supabase.storage.from('field_photos').getPublicUrl(fileName);
     return publicUrl;
   } catch (err) {
@@ -114,70 +239,159 @@ async function uploadPhoto(base64DataUrl: string, fieldType: string): Promise<st
   }
 }
 
-/**
- * Iterates through pending queue and syncs to Supabase.
- */
-export async function syncPendingData() {
-  const pending = await getPendingDistributions();
-  if (pending.length === 0) return;
+async function syncSingleItem(item: PendingDistribution, userId: string): Promise<boolean> {
+  if (!shouldRetry(item)) {
+    console.warn('Item exceeded max retries or backoff not elapsed:', item.id);
+    return false;
+  }
 
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return; // Can't sync if not logged in
-  
-  const userId = session.user.id;
+  try {
+    let cocho_before_photo_url = null;
+    let cocho_after_photo_url = null;
+    let reservoir_before_photo_url = null;
+    let reservoir_after_photo_url = null;
 
-  for (const item of pending) {
-    try {
-      let cocho_before_photo_url = null;
-      let cocho_after_photo_url = null;
-      let reservoir_before_photo_url = null;
-      let reservoir_after_photo_url = null;
-
-      if (item.cocho_before_photo_base64) {
-        cocho_before_photo_url = await uploadPhoto(item.cocho_before_photo_base64, 'cocho_before');
-      }
-      if (item.cocho_after_photo_base64) {
-        cocho_after_photo_url = await uploadPhoto(item.cocho_after_photo_base64, 'cocho_after');
-      }
-      if (item.reservoir_before_photo_base64) {
-        reservoir_before_photo_url = await uploadPhoto(item.reservoir_before_photo_base64, 'res_before');
-      }
-      if (item.reservoir_after_photo_base64) {
-        reservoir_after_photo_url = await uploadPhoto(item.reservoir_after_photo_base64, 'res_after');
-      }
-
-      const { error } = await supabase.from('distributions').insert({
-        lot_id: item.lot_id,
-        reservoir_id: item.reservoir_id || null,
-        amount_delivered_kg: item.amount_delivered_kg,
-        delivery_date: item.delivery_date,
-        delivered_by: userId,
-        had_salt: item.had_salt ?? false,
-        has_cocho: item.has_cocho ?? true,
-        cocho_before_photo_url,
-        cocho_after_photo_url,
-        reservoir_before_photo_url,
-        reservoir_after_photo_url,
-        latitude: item.latitude,
-        longitude: item.longitude
-      });
-
-      if (!error && item.id) {
-        await removePendingDistribution(item.id);
-        // Dispatch custom event for UI updates
-        window.dispatchEvent(new CustomEvent('sync-completed', { detail: { id: item.id } }));
-      } else {
-        console.error('Failed to sync item:', item, error);
-      }
-    } catch (err) {
-      console.error('Exception syncing item:', item, err);
+    if (item.cocho_before_photo_base64) {
+      cocho_before_photo_url = await uploadPhoto(item.cocho_before_photo_base64, 'cocho_before');
     }
+    if (item.cocho_after_photo_base64) {
+      cocho_after_photo_url = await uploadPhoto(item.cocho_after_photo_base64, 'cocho_after');
+    }
+    if (item.reservoir_before_photo_base64) {
+      reservoir_before_photo_url = await uploadPhoto(item.reservoir_before_photo_base64, 'res_before');
+    }
+    if (item.reservoir_after_photo_base64) {
+      reservoir_after_photo_url = await uploadPhoto(item.reservoir_after_photo_base64, 'res_after');
+    }
+
+    const { error } = await supabase.from('distributions').insert({
+      lot_id: item.lot_id,
+      reservoir_id: item.reservoir_id || null,
+      amount_delivered_kg: item.amount_delivered_kg,
+      delivery_date: item.delivery_date,
+      delivered_by: userId,
+      had_salt: item.had_salt ?? false,
+      has_cocho: item.has_cocho ?? true,
+      cocho_before_photo_url,
+      cocho_after_photo_url,
+      reservoir_before_photo_url,
+      reservoir_after_photo_url,
+      latitude: item.latitude,
+      longitude: item.longitude
+    });
+
+    if (error) throw error;
+
+    if (item.id) {
+      await removePendingDistribution(item.id);
+      window.dispatchEvent(new CustomEvent('sync-completed', { detail: { id: item.id } }));
+    }
+    return true;
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error('Failed to sync item:', item.id, errorMessage);
+    await updateRetryCount(item.id!, errorMessage);
+    return false;
   }
 }
 
+export async function syncPendingData(): Promise<{ synced: number; failed: number; total: number }> {
+  const pending = await getPendingDistributions();
+  if (pending.length === 0) return { synced: 0, failed: 0, total: 0 };
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    console.log('Cannot sync: no active session');
+    return { synced: 0, failed: pending.length, total: pending.length };
+  }
+
+  const userId = session.user.id;
+  const retryableItems = pending.filter(shouldRetry);
+
+  if (retryableItems.length === 0) {
+    console.log('No items ready for retry');
+    return { synced: 0, failed: pending.length - retryableItems.length, total: pending.length };
+  }
+
+  console.log(`Syncing ${retryableItems.length} of ${pending.length} pending items...`);
+
+  const results = await Promise.allSettled(
+    retryableItems.map(item => syncSingleItem(item, userId))
+  );
+
+  const synced = results.filter(r => r.status === 'fulfilled' && r.value).length;
+  const failed = retryableItems.length - synced;
+
+  console.log(`Sync complete: ${synced} synced, ${failed} failed, ${pending.length - retryableItems.length} in backoff`);
+
+  window.dispatchEvent(new CustomEvent('sync-completed', { detail: { synced, failed } }));
+
+  return { synced, failed, total: pending.length };
+}
+
 export function setupOfflineSyncListeners() {
+  let syncTimeout: ReturnType<typeof setTimeout> | null = null;
+
   window.addEventListener('online', () => {
     console.log('App is online. Attempting to sync offline data...');
-    syncPendingData();
+    if (syncTimeout) clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(() => {
+      syncPendingData();
+      syncTimeout = null;
+    }, 2000);
   });
+
+  window.addEventListener('offline', () => {
+    console.log('App is offline.');
+    if (syncTimeout) {
+      clearTimeout(syncTimeout);
+      syncTimeout = null;
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(registration => {
+      if ('sync' in registration) {
+        (registration as any).sync.register('sync-distributions').catch(() => {
+          console.log('Background sync registration failed, falling back to online event');
+        });
+      }
+    }).catch(() => {
+      console.log('Service worker not ready for background sync');
+    });
+  }
+}
+
+export async function forceSyncPendingData() {
+  const pending = await getPendingDistributions();
+  if (pending.length === 0) return { synced: 0, failed: 0, total: 0 };
+
+  const resetPending = pending.map(item => ({
+    ...item,
+    retryCount: 0,
+    lastAttempt: undefined,
+    syncError: undefined
+  }));
+
+  await update(PENDING_QUEUE_KEY, () => resetPending);
+  return syncPendingData();
+}
+
+export async function getQueueStatus() {
+  const pending = await getPendingDistributions();
+  const ready = pending.filter(shouldRetry).length;
+  const inBackoff = pending.length - ready;
+  const maxRetriesExceeded = pending.filter(p => (p.retryCount || 0) >= MAX_RETRIES).length;
+
+  return {
+    total: pending.length,
+    ready,
+    inBackoff,
+    maxRetriesExceeded,
+    oldestItem: pending.length > 0 ? pending.reduce((oldest, item) => {
+      const itemDate = item.createdAt ? new Date(item.createdAt).getTime() : Date.now();
+      const oldestDate = oldest.createdAt ? new Date(oldest.createdAt).getTime() : 0;
+      return itemDate < oldestDate ? item : oldest;
+    }) : null
+  };
 }
