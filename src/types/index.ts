@@ -63,8 +63,12 @@ export interface DistributionLog {
   delivered_by: string;
   had_salt?: boolean;
   has_cocho?: boolean;
-  reservoir_photo_url?: string | null;
+  cocho_before_photo_url?: string | null;
+  cocho_after_photo_url?: string | null;
+  reservoir_before_photo_url?: string | null;
+  reservoir_after_photo_url?: string | null;
   cocho_photo_url?: string | null;
+  reservoir_photo_url?: string | null;
   latitude?: number;
   longitude?: number;
   created_at?: string;

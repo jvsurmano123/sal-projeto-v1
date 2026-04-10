@@ -93,7 +93,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                    <div style={{ textAlign: 'right' }}>
                      <p style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--primary-dark)', opacity: 0.6 }}>Data</p>
                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary-dark)' }}>{deliveryDate.toLocaleDateString()}</p>
-                     <p style={{ fontSize: '0.7rem', color: '#888' }}>{deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                     <p style={{ fontSize: '0.7rem', color: '#888' }}>{deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 } as any)}</p>
                    </div>
                  </div>
 
@@ -125,27 +125,26 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                     </div>
                  </div>
 
-                 {/* Photos Array */}
-                 {(record.cocho_photo_url || record.reservoir_photo_url) && (
-                   <div style={{ display: 'flex', gap: '8px' }}>
-                     {record.cocho_photo_url && (
-                        <button 
-                          onClick={() => setPhotoModal({ url: record.cocho_photo_url!, title: `Foto do Cocho - ${record.pastureInfo?.name}` })}
-                          style={{ flex: 1, padding: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-beige-light-soft)', borderRadius: '8px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)', cursor: 'pointer' }}
-                        >
-                           <Camera size={14} /> Ver Cocho
-                        </button>
-                     )}
-                     {record.reservoir_photo_url && (
-                        <button 
-                           onClick={() => setPhotoModal({ url: record.reservoir_photo_url!, title: `Foto Reservatório - ${record.pastureInfo?.name}` })}
-                           style={{ flex: 1, padding: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-beige-light-soft)', borderRadius: '8px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)', cursor: 'pointer' }}
-                        >
-                           <Camera size={14} /> Ver Depósito
-                        </button>
-                     )}
-                   </div>
-                 )}
+                  {/* Photos Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+                    {[
+                      { url: record.cocho_before_photo_url, label: 'Cocho (Antes)' },
+                      { url: record.cocho_after_photo_url, label: 'Cocho (Depois)' },
+                      { url: record.reservoir_before_photo_url, label: 'Res (Antes)' },
+                      { url: record.reservoir_after_photo_url, label: 'Res (Depois)' },
+                      // Fallbacks for legacy records
+                      { url: record.cocho_photo_url, label: 'Cocho (Foto)' },
+                      { url: record.reservoir_photo_url, label: 'Res (Foto)' }
+                    ].filter(p => p.url).map((photo, idx) => (
+                      <button 
+                        key={idx}
+                        onClick={() => setPhotoModal({ url: photo.url!, title: `${photo.label} - ${record.pastureInfo?.name}` })}
+                        style={{ padding: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-beige-light-soft)', borderRadius: '8px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.7rem', fontWeight: 700, color: 'var(--primary-dark)', cursor: 'pointer' }}
+                      >
+                         <Camera size={12} /> {photo.label}
+                      </button>
+                    ))}
+                  </div>
 
                   {record.latitude && record.longitude && (
                     <a 

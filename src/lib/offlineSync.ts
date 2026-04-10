@@ -11,8 +11,10 @@ export interface PendingDistribution {
   reservoir_id?: string;
   had_salt?: boolean;
   has_cocho?: boolean;
-  reservoir_photo_base64?: string;
-  cocho_photo_base64?: string;
+  cocho_before_photo_base64?: string;
+  cocho_after_photo_base64?: string;
+  reservoir_before_photo_base64?: string;
+  reservoir_after_photo_base64?: string;
   latitude?: number;
   longitude?: number;
 }
@@ -87,14 +89,22 @@ export async function syncPendingData() {
 
   for (const item of pending) {
     try {
-      let reservoir_photo_url = null;
-      let cocho_photo_url = null;
+      let cocho_before_photo_url = null;
+      let cocho_after_photo_url = null;
+      let reservoir_before_photo_url = null;
+      let reservoir_after_photo_url = null;
 
-      if (item.reservoir_photo_base64) {
-        reservoir_photo_url = await uploadPhoto(item.reservoir_photo_base64, 'reservoir');
+      if (item.cocho_before_photo_base64) {
+        cocho_before_photo_url = await uploadPhoto(item.cocho_before_photo_base64, 'cocho_before');
       }
-      if (item.cocho_photo_base64) {
-        cocho_photo_url = await uploadPhoto(item.cocho_photo_base64, 'cocho');
+      if (item.cocho_after_photo_base64) {
+        cocho_after_photo_url = await uploadPhoto(item.cocho_after_photo_base64, 'cocho_after');
+      }
+      if (item.reservoir_before_photo_base64) {
+        reservoir_before_photo_url = await uploadPhoto(item.reservoir_before_photo_base64, 'res_before');
+      }
+      if (item.reservoir_after_photo_base64) {
+        reservoir_after_photo_url = await uploadPhoto(item.reservoir_after_photo_base64, 'res_after');
       }
 
       const { error } = await supabase.from('distributions').insert({
@@ -105,8 +115,10 @@ export async function syncPendingData() {
         delivered_by: userId,
         had_salt: item.had_salt ?? false,
         has_cocho: item.has_cocho ?? true,
-        reservoir_photo_url,
-        cocho_photo_url,
+        cocho_before_photo_url,
+        cocho_after_photo_url,
+        reservoir_before_photo_url,
+        reservoir_after_photo_url,
         latitude: item.latitude,
         longitude: item.longitude
       });
