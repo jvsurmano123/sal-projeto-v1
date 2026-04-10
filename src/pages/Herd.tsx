@@ -162,12 +162,18 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <div className="header-actions">
-          <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)}>
+        <div className="header-actions" style={{ 
+          display: 'grid', 
+          gridTemplateColumns: '1fr 1fr', 
+          gap: '12px',
+          width: '100%',
+          maxWidth: '400px'
+        }}>
+          <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)} style={{ width: '100%' }}>
             <Activity size={18} />
             <span>MASSA</span>
           </button>
-          <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }}>
+          <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }} style={{ width: '100%' }}>
             <Plus size={18} />
             <span>NOVO LOTE</span>
           </button>
