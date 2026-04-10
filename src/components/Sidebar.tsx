@@ -36,28 +36,21 @@ const Sidebar: React.FC<SidebarProps> = ({
   const navigate = useNavigate();
 
   React.useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | null = null;
-
     const updateCount = async () => {
       const count = await getPendingCount();
       setPendingCount(count);
-      
-      if (interval) clearInterval(interval);
-      if (count > 0) {
-        interval = setInterval(updateCount, 30000);
-      }
     };
     
     updateCount();
+    const interval = setInterval(updateCount, 10000); // Poll every 10s
     
+    // Also listen for custom sync events
     window.addEventListener('sync-completed', updateCount);
-    window.addEventListener('sync-queued', updateCount);
     window.addEventListener('online', updateCount);
     
     return () => {
-      if (interval) clearInterval(interval);
+      clearInterval(interval);
       window.removeEventListener('sync-completed', updateCount);
-      window.removeEventListener('sync-queued', updateCount);
       window.removeEventListener('online', updateCount);
     };
   }, []);

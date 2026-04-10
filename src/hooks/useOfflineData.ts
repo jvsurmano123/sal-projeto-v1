@@ -8,15 +8,6 @@ interface UseOfflineDataOptions {
   select?: string;
   filter?: (query: any) => any;
   dependencies?: any[];
-  staleTime?: number;
-}
-
-const DEFAULT_STALE_TIME = 24 * 60 * 60 * 1000; // 24 hours
-
-interface CachedData<T> {
-  data: T[];
-  cachedAt: number;
-  version: number;
 }
 
 export function useOfflineData<T>({ 
@@ -24,21 +15,15 @@ export function useOfflineData<T>({
   tableName, 
   select = '*', 
   filter, 
-  dependencies = [],
-  staleTime = DEFAULT_STALE_TIME
+  dependencies = [] 
 }: UseOfflineDataOptions) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [isStale, setIsStale] = useState(false);
 
   useEffect(() => {
-    const handleStatusChange = () => {
-      const offline = !navigator.onLine;
-      setIsOffline(offline);
-      if (offline) setIsStale(true);
-    };
+    const handleStatusChange = () => setIsOffline(!navigator.onLine);
     window.addEventListener('online', handleStatusChange);
     window.addEventListener('offline', handleStatusChange);
     return () => {
@@ -49,20 +34,15 @@ export function useOfflineData<T>({
 
   const fetchData = async (isRefreshing = false) => {
     if (!isRefreshing) setLoading(true);
-    setError(null);
     try {
-      const cacheKey = `offline_data_${key}`;
-      const cached: CachedData<T> | null = await get(cacheKey);
-      
-      if (cached && cached.data) {
-        setData(cached.data);
-        const age = Date.now() - cached.cachedAt;
-        setIsStale(age > staleTime);
+      // 1. Try to load from Cache first for immediate UI
+      const cached = await get(key);
+      if (cached) {
+        setData(cached);
         if (!isRefreshing) setLoading(false);
-      } else {
-        setIsStale(true);
       }
 
+      // 2. Fetch from Network if online
       if (navigator.onLine) {
         let query = supabase.from(tableName).select(select);
         if (filter) {
@@ -74,26 +54,17 @@ export function useOfflineData<T>({
         if (remoteError) throw remoteError;
         
         if (remoteData) {
-          const cacheEntry: CachedData<T> = {
-            data: remoteData as T[],
-            cachedAt: Date.now(),
-            version: 1
-          };
-          await set(cacheKey, cacheEntry);
           setData(remoteData as T[]);
-          setIsStale(false);
+          await set(key, remoteData);
         }
       }
     } catch (err: any) {
       console.error(`Error fetching ${tableName}:`, err);
       setError(err);
       
-      const cacheKey = `offline_data_${key}`;
-      const cached: CachedData<T> | null = await get(cacheKey);
-      if (cached?.data) {
-        setData(cached.data);
-        setIsStale(true);
-      }
+      // Fallback to cache if network fails
+      const cached = await get(key);
+      if (cached) setData(cached);
     } finally {
       setLoading(false);
     }
@@ -103,5 +74,5 @@ export function useOfflineData<T>({
     fetchData();
   }, dependencies);
 
-  return { data, loading, error, isOffline, isStale, refresh: fetchData };
+  return { data, loading, error, isOffline, refresh: fetchData };
 }
