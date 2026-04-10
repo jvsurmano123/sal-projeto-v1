@@ -57,12 +57,14 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
 
   return (
     <div className="reveal">
-      <header style={{ marginBottom: '48px' }}>
-        <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Suplementos Nutricionais</h1>
-        <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Catálogo de produtos e metas estratégicas de consumo</p>
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Nutrição</h1>
+          <p className="page-subtitle">Catálogo de produtos e metas estratégicas.</p>
+        </div>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '32px' }}>
+      <div className="section-grid supplements-layout">
         <section className="card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
              <div style={{ width: '40px', height: '40px', background: 'rgba(118, 171, 61, 0.1)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

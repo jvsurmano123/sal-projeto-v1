@@ -450,8 +450,8 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         <p className="page-subtitle">Gestão de limites geográficos e retiros operacionais</p>
       </header>
 
-      <div className="grid-container pastures-layout" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
-        <aside className="pastures-aside" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div className="section-grid pastures-layout">
+        <aside className="pastures-aside">
           <section className="card card-hover">
             <div className="card-header" style={{ marginBottom: '20px' }}>
               <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>RETIROS OPERACIONAIS</h3>
@@ -646,7 +646,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           </section>
         </aside>
 
-        <section className="card pastures-map-section" style={{ padding: 0, overflow: 'hidden', minHeight: '600px', background: '#eceae4', position: 'relative', border: '1px solid var(--glass-border)' }}>
+        <section className="card pastures-map-section">
           <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'rgba(255,255,255,0.9)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <MapIcon size={18} className="text-primary-neon" />
             <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--primary-dark)' }}>MAPA INTERATIVO</span>
@@ -675,14 +675,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
       {/* ── LISTA DE PASTOS ── */}
       <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'hidden' }}>
-        <div style={{
-          padding: '20px 28px',
-          borderBottom: '1px solid var(--glass-border)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: 'var(--main-bg)'
-        }}>
+        <div className="card-header responsive-header">
           <div>
             <h3 className="text-overline" style={{ color: 'var(--support-green-light)' }}>PASTOS CADASTRADOS</h3>
             <p style={{ fontSize: '0.8rem', color: '#999', margin: 0, marginTop: '2px' }}>
@@ -704,8 +697,8 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           </span>
         </div>
 
-        <div className="custom-scrollbar" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '600px' }}>
+        <div className="table-container">
+          <table className="responsive-table">
             <thead>
               <tr style={{ background: 'var(--main-bg)' }}>
                 <th style={{ padding: '14px 28px' }} className="text-overline">PASTO</th>

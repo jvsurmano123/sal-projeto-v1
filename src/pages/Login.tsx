@@ -33,7 +33,7 @@ const Login: React.FC = () => {
       position: 'relative',
       padding: '20px'
     }} className="grafismo-m">
-      <div className="card reveal" style={{ width: '420px', textAlign: 'center' }}>
+      <div className="card reveal" style={{ width: '100%', maxWidth: '420px', textAlign: 'center' }}>
         <div style={{ marginBottom: '40px' }}>
           <img src={logo} alt="Máxima Agronegócios" style={{ width: '100%', maxWidth: '220px', marginBottom: '16px' }} />
           <h2 style={{ fontSize: '1rem', color: 'var(--support-green)', letterSpacing: '2px' }}>CONTROLADORIA</h2>

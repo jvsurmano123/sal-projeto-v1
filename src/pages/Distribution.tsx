@@ -128,35 +128,25 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
     <div className="reveal">
       <header className="page-header">
         <div>
-          <h1 className="page-title">Logística de Distribuição</h1>
-          <p className="page-subtitle">Roteiro semanal e romaneio de carga estratégica por retiro.</p>
+          <h1 className="page-title">Logística</h1>
+          <p className="page-subtitle">Roteiro semanal e romaneio por retiro.</p>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div className="header-actions">
           <button
             onClick={() => setViewMode('manual')}
-            className="btn-primary"
-            style={{
-              padding: '10px 20px',
-              background: viewMode === 'manual' ? 'var(--primary-dark)' : 'transparent',
-              color: viewMode === 'manual' ? 'white' : 'var(--primary-dark)',
-              border: '1px solid var(--primary-dark)'
-            }}
+            className={`btn-primary ${viewMode !== 'manual' ? 'ghost' : ''}`}
+            style={{ padding: '10px 16px' }}
           >
-            <Truck size={16} />
-            Distribuição Manual
+            <Truck size={18} />
+            <span>Manual</span>
           </button>
           <button
             onClick={() => setViewMode('schedule')}
-            className="btn-primary"
-            style={{
-              padding: '10px 20px',
-              background: viewMode === 'schedule' ? 'var(--primary-dark)' : 'transparent',
-              color: viewMode === 'schedule' ? 'white' : 'var(--primary-dark)',
-              border: '1px solid var(--primary-dark)'
-            }}
+            className={`btn-primary ${viewMode !== 'schedule' ? 'ghost' : ''}`}
+            style={{ padding: '10px 16px' }}
           >
-            <Calendar size={16} />
-            Escala de Entregas
+            <Calendar size={18} />
+            <span>Escala</span>
           </button>
         </div>
       </header>
@@ -171,7 +161,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
         />
       ) : (
         <>
-          <div className="section-grid" style={{ gridTemplateColumns: '1fr 2fr' }}>
+        <div className="section-grid distribution-layout">
         <section className="card" style={{ display: 'flex', flexDirection: 'column', height: 'fit-content', padding: '0', overflow: 'hidden' }}>
           <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
              <Truck size={18} color="var(--primary-dark)" />
@@ -341,7 +331,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
 
       {deliveryModalLot && (
         <div className="modal-overlay" onClick={() => setDeliveryModalLot(null)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+          <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <h3 style={{ fontSize: '1.1rem' }}>Abastecer Lote: {deliveryModalLot.name}</h3>
               <button className="menu-toggle" onClick={() => setDeliveryModalLot(null)}><X size={20} /></button>

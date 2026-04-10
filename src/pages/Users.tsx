@@ -47,33 +47,33 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
 
   return (
     <div className="reveal">
-      <header style={{ marginBottom: '48px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <header className="page-header">
         <div>
-          <h1 style={{ fontSize: '2.5rem', marginBottom: '8px' }}>Gestão de Equipe</h1>
-          <p style={{ color: 'var(--support-green)', fontSize: '1.1rem', fontWeight: '500' }}>Diretório de colaboradores e controle de acessos</p>
+          <h1 className="page-title">Equipe</h1>
+          <p className="page-subtitle">Diretório de colaboradores e acessos.</p>
         </div>
-        <div style={{ padding: '12px 24px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '32px', height: '32px', background: 'var(--primary-dark)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="header-actions">
+           <div style={{ padding: '10px 20px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
              <UsersIcon size={18} color="var(--primary-neon)" />
-          </div>
-          <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '1rem' }}>{team.length} Colaboradores</span>
+             <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{team.length} Colaboradores</span>
+           </div>
         </div>
       </header>
 
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', background: '#fcfbf9' }}>
-           <h3 style={{ fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--support-green)' }}>Lista de Acessos Autorizados</h3>
+        <div className="card-header responsive-header">
+           <h3 className="text-overline" style={{ margin: 0, color: 'var(--support-green)' }}>Lista de Acessos Autorizados</h3>
         </div>
         
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className="table-container">
+          <table className="responsive-table">
             <thead>
-              <tr style={{ background: '#fcfbf9' }}>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>COLABORADOR</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>FUNÇÃO ESTRATÉGICA</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>DATA DE REGISTRO</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px' }}>STATUS</th>
-                <th style={{ padding: '20px 32px', fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'right' }}>AÇÕES</th>
+              <tr style={{ background: 'var(--main-bg)' }}>
+                <th style={{ padding: '20px 32px' }} className="text-overline">COLABORADOR</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">FUNÇÃO</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">REGISTRO</th>
+                <th style={{ padding: '20px 32px' }} className="text-overline">STATUS</th>
+                <th style={{ padding: '20px 32px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
@@ -142,22 +142,18 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
              Os novos colaboradores deverão utilizar o e-mail corporativo para o registro.
            </p>
            
-           <div style={{ display: 'flex', gap: '16px' }}>
+           <div className="header-actions">
               <button 
                 onClick={handleCopyLink}
                 className="btn-primary" 
                 style={{ 
                   background: 'white', color: 'var(--primary-dark)', 
-                  border: 'none', gap: '12px'
+                  border: 'none', gap: '12px', flex: 1, justifyContent: 'center'
                 }}
               >
                 {copied ? <Check size={18} color="var(--primary-neon)" /> : <Copy size={18} />}
-                <span>{copied ? 'LINK COPIADO!' : 'COPIAR LINK DE CONVITE'}</span>
+                <span>{copied ? 'LINK COPIADO!' : 'COPIAR LINK'}</span>
               </button>
-              
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontWeight: '600', color: 'var(--text-main)' }}>{profile?.full_name}</span>
-                </div>
            </div>
         </div>
       </div>

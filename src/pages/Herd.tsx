@@ -137,14 +137,14 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <div className="responsive-header-actions">
+        <div className="header-actions">
           <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)}>
-            <Activity size={20} />
-            <span>REGISTRO EM MASSA</span>
+            <Activity size={18} />
+            <span>MASSA</span>
           </button>
           <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }}>
-            <Plus size={20} />
-            <span>REGISTRAR NOVO LOTE</span>
+            <Plus size={18} />
+            <span>NOVO LOTE</span>
           </button>
         </div>
       </header>
@@ -183,23 +183,23 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
       </div>
 
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-        <div style={{ padding: '24px 32px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--white)' }}>
+        <div className="card-header responsive-header">
            <div>
              <h3 className="text-overline" style={{ margin: 0 }}>INVENTÁRIO DE LOTES</h3>
              <p style={{ fontSize: '0.8rem', color: '#999', margin: 0 }}>Listagem detalhada por pasto e categoria</p>
            </div>
            <button className="btn-secondary" style={{ padding: '8px 16px', fontSize: '0.75rem' }}>
-              <Filter size={14} /> FILTRAR RETIRO
+              <Filter size={14} /> FILTRAR
            </button>
         </div>
         
-        <div className="custom-scrollbar" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '900px' }}>
+        <div className="table-container">
+          <table className="responsive-table">
             <thead>
               <tr style={{ background: 'var(--main-bg)' }}>
-                <th style={{ padding: '18px 32px' }} className="text-overline">LOTE / IDENTIFICAÇÃO</th>
+                <th style={{ padding: '18px 32px' }} className="text-overline">LOTE</th>
                 <th style={{ padding: '18px 32px' }} className="text-overline">LOCALIZAÇÃO</th>
-                <th style={{ padding: '18px 32px' }} className="text-overline">POPULAÇÃO</th>
+                <th style={{ padding: '18px 32px' }} className="text-overline">POP.</th>
                 <th style={{ padding: '18px 32px' }} className="text-overline">ESTRATÉGIA</th>
                 <th style={{ padding: '18px 32px' }} className="text-overline">DEMANDA (7D)</th>
                 <th style={{ padding: '18px 32px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
@@ -274,7 +274,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
       {isModalOpen && (
         <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '520px' }}>
+          <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--primary-dark)', margin: 0, letterSpacing: '-0.02em' }}>
@@ -426,11 +426,11 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
       {isBulkModalOpen && (
         <div className="modal-overlay" onClick={() => setIsBulkModalOpen(false)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '90%', width: '1000px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+          <div className="modal-box modal-box-lg reveal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
               <div>
-                <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary-dark)', margin: 0 }}>REGISTRO EM MASSA</h3>
-                <p style={{ color: 'var(--support-green-light)', fontWeight: 500 }}>Cadastre múltiplos lotes simultaneamente</p>
+                <h3 className="modal-title">REGISTRO EM MASSA</h3>
+                <p className="modal-subtitle">Cadastre múltiplos lotes simultaneamente</p>
               </div>
               <button onClick={() => setIsBulkModalOpen(false)} className="menu-toggle">
                 <X size={20} />

@@ -174,96 +174,80 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
         </div>
       )}
       <header className="page-header">
-        <div>
+        <div className="header-main">
           <div className="badge badge-success" style={{ marginBottom: '12px', gap: '8px', padding: '6px 12px' }}>
             <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'currentColor' }}></div>
             <span style={{ fontSize: '0.65rem', fontWeight: '800', letterSpacing: '0.08em' }}>OPERAÇÃO ATIVA</span>
           </div>
-          <h1 className="page-title" style={{ marginBottom: '6px' }}>{farm?.name}</h1>
-          <p className="page-subtitle" style={{ fontSize: '0.95rem' }}>
+          <h1 className="page-title">{farm?.name}</h1>
+          <p className="page-subtitle">
             Ecossistema digital de inteligência pecuária e gestão de alta precisão.
           </p>
         </div>
         <button 
           onClick={() => setShowSettings(true)} 
-          className="btn-secondary" 
-          style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '10px', 
-            height: 'fit-content',
-            padding: '12px 20px',
-            borderRadius: '12px'
-          }}
+          className="btn-secondary settings-btn" 
         >
           <Settings size={18} />
-          <span style={{ fontSize: '0.85rem' }}>Configurações</span>
+          <span>Configurações</span>
         </button>
       </header>
 
       {/* Stats Grid */}
-      <div className="section-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '40px' }}>
+      <div className="section-grid stats-grid">
         {/* Card 1: Rebanho */}
-        <div className="card" style={{ 
-          background: 'var(--primary-dark)', 
-          color: 'white',
-          padding: '32px',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          <div style={{ position: 'absolute', top: '-20px', right: '-20px', opacity: 0.05 }}>
+        <div className="card stat-card primary-theme">
+          <div className="stat-bg-icon">
             <Users size={140} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', position: 'relative', zIndex: 1 }}>
-            <div className="icon-box" style={{ background: 'rgba(255,255,255,0.1)', border: 'none', width: '48px', height: '48px' }}>
+          <div className="stat-header">
+            <div className="icon-box stat-icon-box">
               <Users size={24} color="var(--primary-neon)" />
             </div>
-            <span style={{ fontSize: '0.7rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.6 }}>REBANHO TOTAL</span>
+            <span className="stat-label-mini">REBANHO TOTAL</span>
           </div>
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div style={{ fontSize: '3.2rem', fontWeight: '900', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', lineHeight: '1' }}>
+          <div className="stat-body">
+            <div className="stat-value">
               {totalAnimals.toLocaleString('pt-BR')}
             </div>
-            <p style={{ fontSize: '0.85rem', opacity: 0.7, fontWeight: '500', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ color: 'var(--primary-neon)' }}>●</span> Cabeças sob gestão direta
+            <p className="stat-hint">
+              <span className="hint-dot">●</span> Cabeças sob gestão direta
             </p>
           </div>
         </div>
 
         {/* Card 2: Demanda */}
-        <div className="card" style={{ padding: '32px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
-            <div className="icon-box" style={{ background: 'rgba(118, 171, 61, 0.1)', border: 'none', width: '48px', height: '48px' }}>
+        <div className="card stat-card">
+          <div className="stat-header">
+            <div className="icon-box stat-icon-box secondary">
               <Package size={24} color="var(--primary-neon)" />
             </div>
-            <span className="stat-label" style={{ marginBottom: 0 }}>DEMANDA SEMANAL</span>
+            <span className="stat-label-mini">DEMANDA SEMANAL</span>
           </div>
-          <div>
-            <div style={{ fontSize: '3.2rem', fontWeight: '900', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', lineHeight: '1', color: 'var(--primary-dark)' }}>
+          <div className="stat-body">
+            <div className="stat-value dark">
               {totalWeeklyKg.toFixed(0)}
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '600', marginTop: '8px' }}>
+            <p className="stat-hint-green">
               kg de suplemento necessário
             </p>
           </div>
         </div>
 
         {/* Card 3: Logística */}
-        <div className="card" style={{ padding: '32px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
-            <div className="icon-box" style={{ background: 'rgba(179, 128, 83, 0.1)', border: 'none', width: '48px', height: '48px' }}>
+        <div className="card stat-card">
+          <div className="stat-header">
+            <div className="icon-box stat-icon-box accent">
               <Truck size={24} color="var(--accent-brown)" />
             </div>
-            <span className="stat-label" style={{ marginBottom: 0 }}>LOGÍSTICA</span>
+            <span className="stat-label-mini">LOGÍSTICA</span>
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px' }}>
-              <span style={{ fontSize: '3.2rem', fontWeight: '900', fontFamily: 'var(--font-display)', letterSpacing: '-0.03em', lineHeight: '1', color: 'var(--primary-dark)' }}>
-                {totalBags}
-              </span>
-              <span style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--support-green-light)' }}>sacos</span>
+          <div className="stat-body">
+            <div className="stat-value-group">
+              <span className="stat-value dark">{totalBags}</span>
+              <span className="stat-unit">sacos</span>
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '500', marginTop: '8px' }}>
+            <p className="stat-hint-muted">
               ~{totalTrips} {totalTrips === 1 ? 'viagem' : 'viagens'} previstas
             </p>
           </div>
@@ -271,7 +255,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
       </div>
 
       {/* Main Content Grid */}
-      <div className="section-grid" style={{ gridTemplateColumns: '1.4fr 1fr', gap: '32px' }}>
+      <div className="section-grid main-grid">
         {/* Quick Actions */}
         <section className="card" style={{ padding: '0', overflow: 'hidden' }}>
           <div style={{ padding: '24px 28px', borderBottom: '1px solid var(--glass-border)', background: 'var(--white)' }}>

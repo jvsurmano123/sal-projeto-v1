@@ -383,10 +383,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           <span>Sincronizando...</span>
         </div>
       )}
-      <header className="page-header" style={{ marginBottom: '40px' }}>
+      <header className="page-header">
         <div>
-          <h1 className="page-title" style={{ letterSpacing: '0.15em' }}>Dashboard de Histórico</h1>
-          <p className="page-subtitle">Acompanhe todos os repasses e auditorias em campo.</p>
+          <h1 className="page-title">Histórico</h1>
+          <p className="page-subtitle">Auditorias e repasses em campo.</p>
         </div>
       </header>
 
@@ -427,34 +427,16 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       </div>
 
       {/* Section Header with Export Action */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', marginTop: '40px' }}>
-        <h2 style={{ fontSize: '1.8rem', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 900, letterSpacing: '0.05em' }}>REGISTROS</h2>
+      <div className="card-header responsive-header" style={{ marginTop: '32px' }}>
+        <h2 style={{ fontSize: '1.2rem', color: 'var(--primary-dark)', fontWeight: 900 }}>REGISTROS</h2>
         <button 
           onClick={generatePDFReport}
           disabled={filteredRecords.length === 0 || isExporting}
-          style={{ 
-            background: 'var(--brand-gradient)', 
-            color: '#fff', 
-            border: 'none', 
-            padding: '10px 24px', 
-            borderRadius: '12px', 
-            fontSize: '0.9rem', 
-            fontWeight: 800, 
-            fontFamily: 'var(--font-display)', 
-            cursor: (filteredRecords.length === 0 || isExporting) ? 'not-allowed' : 'pointer', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '12px',
-            opacity: (filteredRecords.length === 0 || isExporting) ? 0.6 : 1,
-            boxShadow: '0 4px 15px rgba(118,171,61,0.3)',
-            transition: 'all 0.2s'
-          }}
+          className={`btn-primary ${filteredRecords.length === 0 || isExporting ? 'ghost' : ''}`}
+          style={{ padding: '10px 16px' }}
         >
-          {isExporting ? (
-            <>CARREGANDO FOTOS...</>
-          ) : (
-            <><FileText size={18} /> EXPORTAR PDF</>
-          )}
+          {isExporting ? <Activity size={18} className="animate-spin" /> : <FileText size={18} />}
+          <span>{isExporting ? 'GERANDO...' : 'PDF'}</span>
         </button>
       </div>
 
@@ -637,13 +619,12 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       {photoModal && (
         <div className="modal-overlay" onClick={() => setPhotoModal(null)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ padding: 0, maxWidth: '500px', overflow: 'hidden', border: '1px solid var(--primary-neon)' }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--primary-dark)' }}>
-               <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--white)', fontWeight: 800, fontFamily: 'var(--font-display)', letterSpacing: '0.1em' }}>{photoModal.title}</h3>
+          <div className="modal-box modal-box-lg reveal" onClick={e => e.stopPropagation()} style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="modal-header" style={{ background: 'var(--primary-dark)', border: 'none' }}>
+               <h3 className="modal-title" style={{ color: 'var(--white)' }}>{photoModal.title}</h3>
                <button className="menu-toggle" onClick={() => setPhotoModal(null)} style={{ color: '#fff' }}><X size={20} /></button>
             </div>
             <div style={{ background: '#000', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
-               {/* eslint-disable-next-line @next/next/no-img-element */}
                <img src={photoModal.url} alt="Evidência" style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
             </div>
           </div>
