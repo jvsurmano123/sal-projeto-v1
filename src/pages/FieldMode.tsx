@@ -236,8 +236,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         cocho_after_photo_base64: cochoAfterPhoto || undefined,
         reservoir_before_photo_base64: reservoirBeforePhoto || undefined,
         reservoir_after_photo_base64: reservoirAfterPhoto || undefined,
-        latitude: lat,
-        longitude: lng
+        latitude: lat ?? undefined,
+        longitude: lng ?? undefined
       });
 
       if (navigator.onLine) await syncPendingData();
