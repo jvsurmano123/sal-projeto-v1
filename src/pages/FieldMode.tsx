@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { addPendingDistribution, syncPendingData, getPendingDistributions, forceSyncPendingData } from '../lib/offlineSync';
-import { cacheOfflineData, getCachedOfflineData, isDataStale, getCacheSummary, OfflineCacheKey } from '../lib/offlineCache';
+import { cacheOfflineData, getCachedOfflineData, isDataStale, getCacheSummary } from '../lib/offlineCache';
+import type { OfflineCacheKey } from '../lib/offlineCache';
 import CameraCapture from '../components/CameraCapture';
 import { 
   Play, 

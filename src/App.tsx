@@ -8,6 +8,7 @@ import logo from './assets/logo.svg';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ErrorBoundary from './components/ErrorBoundary';
+import PWAUpdateToast from './components/PWAUpdateToast';
 // Pages - Lazy Loaded
 const Dashboard           = React.lazy(() => import('./pages/Dashboard'));
 const Pastures            = React.lazy(() => import('./pages/Pastures'));
@@ -19,7 +20,6 @@ const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
-import PWAUpdateToast from './components/PWAUpdateToast';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
 
@@ -29,8 +29,17 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
 
   useEffect(() => {
+    const handleOnline = () => {
+      setIsGlobalOffline(false);
+      syncPendingData();
+    };
+    const handleOffline = () => setIsGlobalOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
     setupOfflineSyncListeners();
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -53,7 +62,11 @@ const App: React.FC = () => {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   const fetchProfile = async (uid: string) => {
@@ -85,6 +98,30 @@ const App: React.FC = () => {
       <BrowserRouter>
         {session ? (
           <div className="app-container">
+
+            {/* ── Offline Banner ── */}
+            {isGlobalOffline && (
+              <div style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                zIndex: 9999,
+                background: 'var(--accent-brown)',
+                color: '#fff',
+                textAlign: 'center',
+                padding: '6px 16px',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}>
+                <span>MODO OFFLINE — Dados salvos localmente serão sincronizados quando reconectar</span>
+              </div>
+            )}
 
             {/* ── Mobile Header ── */}
             <header className="mobile-header">
@@ -140,6 +177,8 @@ const App: React.FC = () => {
                 onClick={() => setIsMobileMenuOpen(false)}
               />
             )}
+
+            <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
           </div>
         ) : (
           <Routes>
