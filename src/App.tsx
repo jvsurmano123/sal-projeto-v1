@@ -14,7 +14,9 @@ import Herd from './pages/Herd';
 import Distribution from './pages/Distribution';
 import Supplements from './pages/Supplements';
 import Users from './pages/Users';
+import FieldMode from './pages/FieldMode';
 import Sidebar from './components/Sidebar';
+import { setupOfflineSyncListeners } from './lib/offlineSync';
 
 const App: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -24,6 +26,7 @@ const App: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
+    setupOfflineSyncListeners();
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session) fetchProfile(session.user.id);
@@ -97,6 +100,7 @@ const App: React.FC = () => {
               <Route path="/pastos"      element={<Pastures     profile={profile} />} />
               <Route path="/rebanho"     element={<Herd         profile={profile} />} />
               <Route path="/distribuicao" element={<Distribution profile={profile} />} />
+              <Route path="/campo"       element={<FieldMode    profile={profile} />} />
               <Route path="/suplementos" element={<Supplements  profile={profile} />} />
               <Route path="/usuarios"    element={<Users        profile={profile} />} />
               <Route path="*"            element={<Navigate to="/" />} />

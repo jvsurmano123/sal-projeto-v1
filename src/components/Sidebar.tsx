@@ -10,6 +10,7 @@ import {
   CircleUser,
   ChevronsLeft,
   ChevronsRight,
+  Tractor
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
@@ -43,6 +44,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     { to: '/pastos',       icon: MapIcon,         label: 'Pastos & Mapa' },
     { to: '/rebanho',      icon: Users,           label: 'Rebanho' },
     { to: '/distribuicao', icon: Truck,           label: 'Distribuição',    roles: ['admin', 'supplementer'] },
+    { to: '/campo',        icon: Tractor,         label: 'Modo Campo' },
     { to: '/suplementos',  icon: Package,         label: 'Suplementos' },
     { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',          roles: ['admin'] },
   ];
