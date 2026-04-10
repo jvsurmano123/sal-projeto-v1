@@ -658,102 +658,107 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       {photoModal && (
         <div 
-          className="modal-overlay reveal" 
+          className="reveal" 
           onClick={() => setPhotoModal(null)}
           style={{ 
-            background: 'rgba(0, 0, 0, 0.95)', 
-            backdropFilter: 'blur(8px)',
-            padding: 0,
-            zIndex: 3000
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100dvh',
+            background: 'rgba(0, 0, 0, 0.98)', 
+            backdropFilter: 'blur(12px)',
+            zIndex: 9999,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            touchAction: 'none'
           }}
         >
-          <div 
-            className="full-photo-view" 
-            onClick={e => e.stopPropagation()} 
-            style={{ 
-              width: '100%', 
-              height: '100dvh', 
-              display: 'flex', 
-              flexDirection: 'column',
-              position: 'relative'
-            }}
-          >
-            <div className="modal-header" style={{ 
-              background: 'rgba(0,0,0,0.5)', 
-              border: 'none', 
-              position: 'absolute', 
-              top: 0, 
-              left: 0, 
-              right: 0, 
-              zIndex: 10,
-              padding: '20px 24px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}>
-               <h3 className="modal-title" style={{ color: 'var(--white)', margin: 0, fontSize: '1.2rem' }}>
+          {/* Header Bar */}
+          <div style={{ 
+            padding: 'env(safe-area-inset-top, 20px) 24px 20px', 
+            background: 'linear-gradient(rgba(0,0,0,0.8), transparent)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            zIndex: 2
+          }}>
+             <div>
+               <h3 style={{ color: 'var(--white)', margin: 0, fontSize: '1.2rem', fontWeight: 900, fontFamily: 'var(--font-display)' }}>
                  {photoModal.title}
                </h3>
-               <button 
-                 className="menu-toggle" 
-                 onClick={() => setPhotoModal(null)} 
-                 style={{ 
-                   color: '#fff', 
-                   background: 'rgba(255,255,255,0.1)',
-                   border: 'none',
-                   width: '44px',
-                   height: '44px',
-                   borderRadius: '50%'
-                 }}
-               >
-                 <X size={24} />
-               </button>
-            </div>
-            
-            <div style={{ 
-              flex: 1, 
-              display: 'flex', 
-              justifyContent: 'center', 
-              alignItems: 'center', 
-              padding: '20px',
-              overflow: 'hidden'
-            }}>
-               <img 
-                 src={photoModal.url} 
-                 alt="Evidência" 
-                 style={{ 
-                   maxWidth: '100%', 
-                   maxHeight: '100%', 
-                   objectFit: 'contain',
-                   borderRadius: '8px',
-                   boxShadow: '0 8px 32px rgba(0,0,0,0.5)'
-                 }} 
-               />
-            </div>
+               <p style={{ color: 'rgba(255,255,255,0.6)', margin: '4px 0 0', fontSize: '0.75rem', fontWeight: 700 }}>Toque em qualquer lugar para fechar</p>
+             </div>
+             <button 
+               onClick={(e) => { e.stopPropagation(); setPhotoModal(null); }} 
+               style={{ 
+                 color: '#fff', 
+                 background: 'rgba(255,255,255,0.15)',
+                 border: 'none',
+                 width: '48px',
+                 height: '48px',
+                 borderRadius: '50%',
+                 display: 'flex',
+                 alignItems: 'center',
+                 justifyContent: 'center',
+                 cursor: 'pointer',
+                 backdropFilter: 'blur(4px)'
+               }}
+             >
+               <X size={28} />
+             </button>
+          </div>
+          
+          {/* Image Container */}
+          <div style={{ 
+            flex: 1, 
+            display: 'flex', 
+            justifyContent: 'center', 
+            alignItems: 'center', 
+            padding: '10px',
+            position: 'relative'
+          }}>
+             <img 
+               src={photoModal.url} 
+               alt="Evidência" 
+               style={{ 
+                 maxWidth: '100%', 
+                 maxHeight: '100%', 
+                 objectFit: 'contain',
+                 boxShadow: '0 0 50px rgba(0,0,0,0.8)',
+                 transform: 'scale(1)',
+                 transition: 'transform 0.3s ease-out'
+               }} 
+               onClick={e => e.stopPropagation()}
+             />
+          </div>
 
-            <div style={{
-              padding: '24px',
-              background: 'linear-gradient(transparent, rgba(0,0,0,0.8))',
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              display: 'flex',
-              justifyContent: 'center'
-            }}>
-              <button 
-                className="btn-primary" 
-                onClick={() => setPhotoModal(null)}
-                style={{
-                  background: 'var(--primary-neon)',
-                  color: 'var(--primary-dark)',
-                  minWidth: '200px',
-                  justifyContent: 'center'
-                }}
-              >
-                Voltar ao Histórico
-              </button>
-            </div>
+          {/* Footer Instruction */}
+          <div style={{
+            padding: '24px 24px calc(24px + env(safe-area-inset-bottom, 0px))',
+            background: 'linear-gradient(transparent, rgba(0,0,0,0.8))',
+            display: 'flex',
+            justifyContent: 'center',
+            zIndex: 2
+          }}>
+            <button 
+              className="btn-primary" 
+              onClick={(e) => { e.stopPropagation(); setPhotoModal(null); }}
+              style={{
+                background: 'var(--primary-neon)',
+                color: 'var(--primary-dark)',
+                minWidth: '240px',
+                height: '56px',
+                justifyContent: 'center',
+                fontSize: '1rem',
+                fontWeight: 900,
+                borderRadius: '16px',
+                boxShadow: '0 8px 24px rgba(118, 171, 61, 0.4)'
+              }}
+            >
+              VOLTAR AO HISTÓRICO
+            </button>
           </div>
         </div>
       )}

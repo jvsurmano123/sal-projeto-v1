@@ -198,7 +198,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   };
 
   const handleSaveFulfillment = async () => {
-    if (!profile || !selectedRetiro || !selectedPasture) return;
+    if (!profile || !selectedRetiro || !selectedPasture || isSaving) return;
     const target = getPastureTarget(selectedPasture.id);
     if (!target.lotId) {
       showToast('Nenhum lote ativo neste pasto.', 'error');
@@ -206,27 +206,29 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     }
 
     setIsSaving(true);
+    const operationId = crypto.randomUUID(); // Single ID for this operation
 
     if (!navigator.geolocation) {
       showToast('GPS não suportado. Salvando sem localização.', 'info');
-      await finalizeSaving(target.lotId!, null, null);
+      await finalizeSaving(target.lotId!, null, null, operationId);
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
-      async (p) => { await finalizeSaving(target.lotId!, p.coords.latitude, p.coords.longitude); },
+      async (p) => { await finalizeSaving(target.lotId!, p.coords.latitude, p.coords.longitude, operationId); },
       () => {
         showToast('GPS indisponível. Salvando sem localização para auditoria.', 'info');
-        finalizeSaving(target.lotId!, null, null);
+        finalizeSaving(target.lotId!, null, null, operationId);
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
   };
 
-  const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null) => {
+  const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null, id: string) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
       await addPendingDistribution({
+        id, // Passed stable ID
         lot_id: lotId,
         amount_delivered_kg: amountBags * bagWeight,
         delivery_date: new Date().toISOString(),
@@ -238,7 +240,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         reservoir_after_photo_base64: reservoirAfterPhoto || undefined,
         latitude: lat ?? undefined,
         longitude: lng ?? undefined
-      });
+      } as any);
 
       if (navigator.onLine) await syncPendingData();
       
@@ -248,8 +250,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       showToast('Alvo concluído e sincronizado!', 'success');
     } catch (err) {
       showToast('Erro ao salvar operação. Tente novamente.', 'error');
+      setIsSaving(false); // Reset on error so user can retry
     } finally {
-      setIsSaving(false);
+      // Don't reset isSaving here if successful, to prevent double tap while UI clears
+      if (!lotId) setIsSaving(false); 
     }
   };
 

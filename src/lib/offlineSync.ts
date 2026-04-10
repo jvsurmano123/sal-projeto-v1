@@ -94,16 +94,8 @@ function validatePendingDistribution(data: Omit<PendingDistribution, 'id'>): str
   return null;
 }
 
-async function safeCompressImage(base64Str: string): Promise<string | null> {
-  try {
-    return await compressImage(base64Str);
-  } catch (err) {
-    console.warn('Failed to compress image, using original:', err);
-    return base64Str;
-  }
-}
 
-export async function addPendingDistribution(data: Omit<PendingDistribution, 'id'>): Promise<string | null> {
+export async function addPendingDistribution(data: PendingDistribution): Promise<string | null> {
   const validationError = validatePendingDistribution(data);
   if (validationError) {
     console.error('Validation failed:', validationError);
@@ -111,21 +103,43 @@ export async function addPendingDistribution(data: Omit<PendingDistribution, 'id
   }
 
   const queue = await getPendingDistributions();
+  
+  // Anti-duplication check: if an item with same lot_id and amount was added in the last 10 seconds, skip
+  const now = Date.now();
+  const duplicate = queue.find(item => 
+    item.lot_id === data.lot_id && 
+    item.amount_delivered_kg === data.amount_delivered_kg &&
+    item.createdAt && (now - new Date(item.createdAt).getTime() < 10000)
+  );
+
+  if (duplicate) {
+    console.warn('Duplicate distribution detected in queue, ignoring:', data.lot_id);
+    return duplicate.id || null;
+  }
+
   if (queue.length >= MAX_QUEUE_SIZE) {
     throw new Error(`Fila de sincronização cheia (${MAX_QUEUE_SIZE} itens). Sincronize antes de adicionar mais.`);
   }
 
-  const id = crypto.randomUUID();
+  const id = (data as any).id || crypto.randomUUID();
 
   const compressedData = { ...data };
-  const compressionPromises = [
-    data.cocho_before_photo_base64 ? safeCompressImage(data.cocho_before_photo_base64).then(r => { compressedData.cocho_before_photo_base64 = r || undefined; }) : Promise.resolve(),
-    data.cocho_after_photo_base64 ? safeCompressImage(data.cocho_after_photo_base64).then(r => { compressedData.cocho_after_photo_base64 = r || undefined; }) : Promise.resolve(),
-    data.reservoir_before_photo_base64 ? safeCompressImage(data.reservoir_before_photo_base64).then(r => { compressedData.reservoir_before_photo_base64 = r || undefined; }) : Promise.resolve(),
-    data.reservoir_after_photo_base64 ? safeCompressImage(data.reservoir_after_photo_base64).then(r => { compressedData.reservoir_after_photo_base64 = r || undefined; }) : Promise.resolve(),
-  ];
+  
+  // Parallel compression for speed
+  const compressionJobs = [
+    { key: 'cocho_before_photo_base64', val: data.cocho_before_photo_base64 },
+    { key: 'cocho_after_photo_base64', val: data.cocho_after_photo_base64 },
+    { key: 'reservoir_before_photo_base64', val: data.reservoir_before_photo_base64 },
+    { key: 'reservoir_after_photo_base64', val: data.reservoir_after_photo_base64 }
+  ].filter(job => job.val);
 
-  await Promise.all(compressionPromises);
+  await Promise.all(compressionJobs.map(async job => {
+    try {
+      (compressedData as any)[job.key] = await compressImage(job.val!, 800, 0.5);
+    } catch (err) {
+      console.warn(`Failed to compress ${job.key}, using original:`, err);
+    }
+  }));
 
   const newItem: PendingDistribution = {
     ...compressedData,
@@ -138,8 +152,10 @@ export async function addPendingDistribution(data: Omit<PendingDistribution, 'id
 
   try {
     await update(PENDING_QUEUE_KEY, (val: any) => {
-      const queue = Array.isArray(val) ? val : [];
-      return [...queue, newItem];
+      const currentQueue = Array.isArray(val) ? val : [];
+      // Final sanity check before adding: don't add the exact same ID twice
+      if (currentQueue.some((item: any) => item.id === id)) return currentQueue;
+      return [...currentQueue, newItem];
     });
     window.dispatchEvent(new CustomEvent('sync-queued'));
     return id;
