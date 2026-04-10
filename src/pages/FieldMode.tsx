@@ -313,7 +313,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         <div style={styles.header}>
           <div>
             <h1 style={styles.title}>LOGÍSTICA</h1>
-            <span style={{ fontSize: '0.7rem', opacity: 0.5, fontWeight: 700 }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
+            <span style={{ fontSize: '0.7rem', opacity: 0.6, fontWeight: 700, color: 'var(--primary-dark)' }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
           </div>
           <div style={styles.statusBadge(isOnline)}>
             {isOnline ? <RefreshCw size={12} className="spin" /> : <RefreshCw size={12} />}
@@ -328,7 +328,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{r.name}</h2>
-                <span style={{ fontSize: '0.7rem', opacity: 0.6 }}>{pastures.filter(p => p.retiro_id === r.id).length} ALVOS DISPONÍVEIS</span>
+                 <span style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 800 }}>{pastures.filter(p => p.retiro_id === r.id).length} ALVOS DISPONÍVEIS</span>
               </div>
               <Play size={24} color="#76ab3d" />
             </div>
@@ -338,11 +338,11 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         {showConfirmModal && selectedRetiro && (
           <div style={styles.modalOverlay}>
             <div style={styles.modal}>
-              <div style={{ background: '#76ab3d22', width: '60px', height: '60px', borderRadius: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+               <div style={{ background: 'var(--main-bg)', width: '60px', height: '60px', borderRadius: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', border: '1px solid var(--glass-border)' }}>
                 <Navigation size={32} color="#76ab3d" />
               </div>
               <h2 style={{ margin: 0, fontSize: '1.4rem' }}>INICIAR ROTA?</h2>
-              <p style={{ opacity: 0.7, fontSize: '0.9rem', marginTop: '12px' }}>
+               <p style={{ color: 'var(--support-green-light)', fontSize: '0.9rem', marginTop: '12px', fontWeight: 600 }}>
                 Você está prestes a iniciar os lançamentos no setor <strong>{selectedRetiro.name}</strong>.
               </p>
               <button style={styles.btnStart} onClick={handleStartRoute}>
@@ -372,7 +372,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     return (
       <div style={styles.hudContainer}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => setIsRouteActive(false)} style={{ background: '#1a1c23', border: '1px solid #333', color: '#fff', padding: '10px', borderRadius: '8px' }}>
+           <button onClick={() => setIsRouteActive(false)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
             <ChevronLeft size={20} />
           </button>
           <div>
@@ -384,12 +384,12 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         </div>
 
         {/* Progress HUD */}
-        <div style={{ background: '#15171e', padding: '12px', borderRadius: '12px', marginBottom: '24px', border: '1px solid rgba(118,171,61,0.2)' }}>
+         <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', marginBottom: '24px', border: '1px solid var(--glass-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 900, marginBottom: '8px' }}>
              <span>PROGRESSO DA ROTA</span>
              <span style={{ color: 'var(--primary-neon)' }}>{Math.round((completedCount/routePastures.length)*100)}%</span>
           </div>
-          <div style={{ height: '6px', background: '#000', borderRadius: '3px', overflow: 'hidden' }}>
+           <div style={{ height: '8px', background: 'var(--main-bg)', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
             <div style={{ height: '100%', background: 'var(--primary-neon)', width: `${(completedCount/routePastures.length)*100}%`, transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }} />
           </div>
         </div>
@@ -400,7 +400,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             const isDone = target.lotId && completedLotIds.has(target.lotId);
             return (
               <div key={p.id} style={styles.pastureNode(!!isDone)} onClick={() => handleSelectPasture(p)}>
-                <div style={{ background: isDone ? '#76ab3d22' : 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '12px' }}>
+                 <div style={{ background: isDone ? 'rgba(118,171,61,0.1)' : 'var(--main-bg)', padding: '12px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                   {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="#888" />}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: '1rem' }}>{p.name}</div>
@@ -421,7 +421,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   return (
     <div style={styles.hudContainer}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-        <button onClick={() => setSelectedPasture(null)} style={{ background: '#1a1c23', border: '1px solid #333', color: '#fff', padding: '10px', borderRadius: '8px' }}>
+        <button onClick={() => setSelectedPasture(null)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
           <ChevronLeft size={20} />
         </button>
         <div style={{ textAlign: 'right' }}>
@@ -431,19 +431,19 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
-        <div style={{ background: '#15171e', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
-           <span style={{ fontSize: '0.6rem', opacity: 0.6, fontWeight: 900 }}>META CALCULADA</span>
-           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{pastureTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
-        </div>
-        <div style={{ background: '#15171e', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
-           <span style={{ fontSize: '0.6rem', opacity: 0.6, fontWeight: 900 }}>INPUT ATUAL</span>
+         <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+            <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>META CALCULADA</span>
+            <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{pastureTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
+         </div>
+         <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+            <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>INPUT ATUAL</span>
            <div style={{ fontSize: '1.8rem', fontWeight: 900, color: amountBags !== pastureTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
              {amountBags} <small style={{ fontSize: '0.8rem' }}>SC</small>
            </div>
         </div>
       </div>
 
-      <div style={{ background: '#15171e', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '20px' }}>
+       <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
         
         {/* CHECKLIST */}
         <div style={{ marginBottom: '20px' }}>
@@ -457,11 +457,11 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         {/* BAG INPUT */}
         <div style={{ marginBottom: '32px' }}>
           <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>QUANTIDADE DEPOSITADA (SACOS)</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button onClick={() => setAmountBags(Math.max(0, amountBags-1))} style={{ width: '60px', height: '60px', borderRadius: '8px', background: '#000', border: '1px solid #333', color: '#fff', fontSize: '1.5rem', fontWeight: 900 }}>-</button>
-            <input type="number" value={amountBags} onChange={e => setAmountBags(parseInt(e.target.value) || 0)} style={{ flex: 1, background: '#000', border: '1px solid #333', borderRadius: '8px', height: '60px', textAlign: 'center', color: '#fff', fontSize: '1.5rem', fontWeight: 900 }} />
-            <button onClick={() => setAmountBags(amountBags+1)} style={{ width: '60px', height: '60px', borderRadius: '8px', background: '#000', border: '1px solid #333', color: '#fff', fontSize: '1.5rem', fontWeight: 900 }}>+</button>
-          </div>
+           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+             <button onClick={() => setAmountBags(Math.max(0, amountBags-1))} style={{ width: '60px', height: '60px', borderRadius: '8px', background: 'var(--main-bg)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', fontSize: '1.5rem', fontWeight: 900 }}>-</button>
+             <input type="number" value={amountBags} onChange={e => setAmountBags(parseInt(e.target.value) || 0)} style={{ flex: 1, background: 'var(--main-bg)', border: '1px solid var(--glass-border)', borderRadius: '8px', height: '60px', textAlign: 'center', color: 'var(--primary-dark)', fontSize: '1.5rem', fontWeight: 900 }} />
+             <button onClick={() => setAmountBags(amountBags+1)} style={{ width: '60px', height: '60px', borderRadius: '8px', background: 'var(--main-bg)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', fontSize: '1.5rem', fontWeight: 900 }}>+</button>
+           </div>
         </div>
 
         {/* PHOTO SECTIONS */}
