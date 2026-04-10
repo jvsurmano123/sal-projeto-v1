@@ -98,6 +98,9 @@ const App: React.FC = () => {
               onToggleCollapse={() => setIsSidebarCollapsed(v => !v)}
             />
 
+            {/* ── Bottom Navigation (Mobile/Tablet Only) ── */}
+            <BottomNav profile={profile} />
+
             {/* ── Background accent ── */}
             <div className="bg-grafismo-m" />
 

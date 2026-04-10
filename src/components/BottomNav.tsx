@@ -1,30 +1,49 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Map, Users, Tractor, History } from 'lucide-react';
+import { 
+  LayoutDashboard, 
+  Map as MapIcon, 
+  Users, 
+  Tractor, 
+  Archive,
+  Truck,
+  Package,
+  CircleUser
+} from 'lucide-react';
+import type { Profile } from '../types';
 
-const BottomNav: React.FC = () => {
+interface BottomNavProps {
+  profile: Profile | null;
+}
+
+const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
+  const menuItems = [
+    { to: '/',             icon: LayoutDashboard, label: 'Início' },
+    { to: '/pastos',       icon: MapIcon,         label: 'Pastos' },
+    { to: '/rebanho',      icon: Users,           label: 'Gado' },
+    { to: '/distribuicao', icon: Truck,           label: 'Sal',      roles: ['admin', 'supplementer'] },
+    { to: '/campo',        icon: Tractor,         label: 'Campo' },
+    { to: '/historico',    icon: Archive,         label: 'Histórico' },
+    { to: '/suplementos',  icon: Package,         label: 'Produtos' },
+    { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',   roles: ['admin'] },
+  ];
+
   return (
     <nav className="bottom-nav">
-      <NavLink to="/" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-        <LayoutDashboard size={22} />
-        <span>Início</span>
-      </NavLink>
-      <NavLink to="/pastos" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-        <Map size={22} />
-        <span>Pastos</span>
-      </NavLink>
-      <NavLink to="/campo" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-        <Tractor size={22} />
-        <span>Campo</span>
-      </NavLink>
-      <NavLink to="/rebanho" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-        <Users size={22} />
-        <span>Gado</span>
-      </NavLink>
-      <NavLink to="/historico" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-        <History size={22} />
-        <span>Histório</span>
-      </NavLink>
+      {menuItems.map((item) => {
+        if (item.roles && profile && !item.roles.includes(profile.role)) return null;
+        return (
+          <NavLink 
+            key={item.to}
+            to={item.to} 
+            end={item.to === '/'}
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <item.icon size={20} />
+            <span>{item.label}</span>
+          </NavLink>
+        );
+      })}
     </nav>
   );
 };
