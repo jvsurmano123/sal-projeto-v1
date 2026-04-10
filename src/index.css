@@ -510,6 +510,14 @@ p {
   gap: 10px;
 }
 
+.stat-value span {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--support-green-light);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .stat-value.dark {
   color: var(--primary-dark);
 }
