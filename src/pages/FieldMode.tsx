@@ -195,8 +195,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       background: 'var(--main-bg)',
       color: 'var(--primary-dark)',
       fontFamily: 'var(--font-body)',
-      padding: '16px',
-      paddingBottom: '40px'
+      padding: '24px',
     },
     header: {
       display: 'flex',
@@ -246,12 +245,12 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     modalOverlay: {
       position: 'fixed' as const,
       top: 0, left: 0, right: 0, bottom: 0,
-      background: 'rgba(40, 59, 47, 0.4)',
+      background: 'rgba(0, 0, 0, 0.4)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 1000,
-      backdropFilter: 'blur(8px)'
+      backdropFilter: 'blur(4px)'
     },
     modal: {
       background: 'var(--white)',

@@ -15,6 +15,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 
 interface DashboardProps {
   profile: Profile | null;
@@ -30,6 +31,10 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   const [showSettings, setShowSettings] = useState(false);
   const [editBagWeight, setEditBagWeight] = useState(30);
   const [editVehicleCapacity, setEditVehicleCapacity] = useState(1000);
+
+  const pulling = usePullToRefresh(async () => {
+    await fetchData();
+  });
 
   useEffect(() => {
     if (profile?.farm_id) {
@@ -162,6 +167,12 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
 
   return (
     <div className="reveal page-container">
+      {pulling && (
+        <div className="pull-to-refresh-indicator">
+          <Activity className="animate-spin" size={20} />
+          <span>Sincronizando...</span>
+        </div>
+      )}
       <header className="page-header">
         <div>
           <div className="badge badge-success" style={{ marginBottom: '12px', gap: '8px', padding: '6px 12px' }}>

@@ -8,15 +8,18 @@ import logo from './assets/logo.svg';
 // Pages
 import Login from './pages/Login';
 import Signup from './pages/Signup';
-import Dashboard from './pages/Dashboard';
-import Pastures from './pages/Pastures';
-import Herd from './pages/Herd';
-import Distribution from './pages/Distribution';
-import Supplements from './pages/Supplements';
-import Users from './pages/Users';
-import FieldMode from './pages/FieldMode';
-import DistributionHistory from './pages/DistributionHistory';
+// Pages - Lazy Loaded
+const Dashboard           = React.lazy(() => import('./pages/Dashboard'));
+const Pastures            = React.lazy(() => import('./pages/Pastures'));
+const Herd                = React.lazy(() => import('./pages/Herd'));
+const Distribution        = React.lazy(() => import('./pages/Distribution'));
+const Supplements         = React.lazy(() => import('./pages/Supplements'));
+const Users               = React.lazy(() => import('./pages/Users'));
+const FieldMode           = React.lazy(() => import('./pages/FieldMode'));
+const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory'));
+
 import Sidebar from './components/Sidebar';
+import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners } from './lib/offlineSync';
 
 const App: React.FC = () => {
@@ -78,9 +81,6 @@ const App: React.FC = () => {
           {/* ── Mobile Header ── */}
           <header className="mobile-header">
             <img src={logo} alt="Máxima Agronegócios" className="mobile-logo" />
-            <button className="menu-toggle" onClick={() => setIsMobileMenuOpen(v => !v)}>
-              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
           </header>
 
           <Sidebar
@@ -96,18 +96,26 @@ const App: React.FC = () => {
 
           {/* ── Main Content ── */}
           <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-            <Routes>
-              <Route path="/"            element={<Dashboard    profile={profile} />} />
-              <Route path="/pastos"      element={<Pastures     profile={profile} />} />
-              <Route path="/rebanho"     element={<Herd         profile={profile} />} />
-              <Route path="/distribuicao" element={<Distribution profile={profile} />} />
-              <Route path="/campo"       element={<FieldMode    profile={profile} />} />
-              <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
-              <Route path="/suplementos" element={<Supplements  profile={profile} />} />
-              <Route path="/usuarios"    element={<Users        profile={profile} />} />
-              <Route path="*"            element={<Navigate to="/" />} />
-            </Routes>
+            <React.Suspense fallback={
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
+                Carregando módulo...
+              </div>
+            }>
+              <Routes>
+                <Route path="/"            element={<Dashboard    profile={profile} />} />
+                <Route path="/pastos"      element={<Pastures     profile={profile} />} />
+                <Route path="/rebanho"     element={<Herd         profile={profile} />} />
+                <Route path="/distribuicao" element={<Distribution profile={profile} />} />
+                <Route path="/campo"       element={<FieldMode    profile={profile} />} />
+                <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
+                <Route path="/suplementos" element={<Supplements  profile={profile} />} />
+                <Route path="/usuarios"    element={<Users        profile={profile} />} />
+                <Route path="*"            element={<Navigate to="/" />} />
+              </Routes>
+            </React.Suspense>
           </main>
+
+          <BottomNav />
 
           {/* ── Mobile overlay backdrop ── */}
           {isMobileMenuOpen && (

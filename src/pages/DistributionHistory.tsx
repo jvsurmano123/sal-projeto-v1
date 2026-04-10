@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro } from '../types';
-import { MapPin, Package, CheckSquare, XSquare, AlertCircle, Camera, CheckCircle2, X, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText } from 'lucide-react';
+import { MapPin, Package, CheckSquare, XSquare, AlertCircle, Camera, CheckCircle2, X, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -27,6 +28,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   
+  const pulling = usePullToRefresh(async () => {
+    await loadHistory();
+  });
+
   // Filter states
   const today = new Date();
   const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -371,8 +376,14 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   }
 
   return (
-    <div className="reveal">
-      <header className="page-header">
+    <div className="reveal page-container">
+      {pulling && (
+        <div className="pull-to-refresh-indicator">
+          <Activity className="animate-spin" size={20} />
+          <span>Sincronizando...</span>
+        </div>
+      )}
+      <header className="page-header" style={{ marginBottom: '40px' }}>
         <div>
           <h1 className="page-title" style={{ letterSpacing: '0.15em' }}>Dashboard de Histórico</h1>
           <p className="page-subtitle">Acompanhe todos os repasses e auditorias em campo.</p>

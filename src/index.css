@@ -79,13 +79,13 @@ p {
   border-bottom: 1px solid var(--glass-border);
   padding: 0 24px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center; /* Mudado de space-between para center */
   z-index: 1000;
   box-shadow: 0 2px 8px rgba(0,0,0,0.04);
 }
 
 .mobile-logo {
-  height: 32px;
+  height: 38px; /* Ligeiramente maior para destaque */
   width: auto;
 }
 
@@ -682,4 +682,190 @@ p {
 
 .hover-glow:hover {
   box-shadow: 0 0 0 2px rgba(118, 171, 61, 0.2);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE & PWA OPTIMIZATION
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Bottom Navigation ── */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 70px;
+  background: var(--sidebar-bg);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+  z-index: 1000;
+  padding: 0 8px;
+  padding-bottom: env(safe-area-inset-bottom); /* iOS notch support */
+}
+
+.pull-to-refresh-indicator {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--primary-dark);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  z-index: 2000;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  pointer-events: none;
+  animation: fadeInDown 0.3s ease;
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--support-green-light);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+  flex: 1;
+}
+
+.bottom-nav .nav-item.active {
+  color: var(--primary-neon);
+  background: rgba(118, 171, 61, 0.08);
+}
+
+/* ── Responsive Overrides ── */
+@media (max-width: 1024px) {
+  .sidebar {
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+  
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0,0,0,0.1);
+  }
+  
+  .main-content {
+    margin-left: 0 !important;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .mobile-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .main-content {
+    padding-top: 80px;
+    padding-bottom: 100px !important; 
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  /* Pastures Page Specific Fixes */
+  .pastures-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+
+  .pastures-map-section {
+    min-height: 380px !important;
+    order: -1; /* Mapa primeiro no mobile */
+  }
+
+  .pastures-aside {
+    gap: 16px !important;
+  }
+
+  .bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  /* Improved Touch Targets */
+  button, .btn-primary, .btn-secondary, .nav-item, .card {
+    min-height: 48px;
+    cursor: pointer;
+  }
+
+  /* Disable Desktop Hover Effects */
+  .card-hover:hover {
+    transform: none !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04) !important;
+  }
+
+  /* Page Titles Refinement */
+  .page-title {
+    font-size: 1.6rem !important;
+    margin-bottom: 8px;
+  }
+
+  /* Grid Layouts Responsivity */
+  .section-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+
+  /* Modal Bottom Sheet Style */
+  .modal-box {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 24px 24px 0 0 !important;
+    animation: slideUp 0.4s cubic-bezier(0.32, 0.72, 0, 1) !important;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  /* Mobile Page Transitions */
+  .main-content > * {
+    animation: slideInMobile 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @keyframes slideInMobile {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  
+  /* Safe Area Support */
+  @supports (padding-top: env(safe-area-inset-top)) {
+    .mobile-header {
+      padding-top: env(safe-area-inset-top);
+      height: calc(70px + env(safe-area-inset-top));
+    }
+    
+    .bottom-nav {
+      height: calc(70px + env(safe-area-inset-bottom));
+    }
+  }
 }
