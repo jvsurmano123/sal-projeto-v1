@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Map as MapIcon, 
@@ -8,16 +8,19 @@ import {
   Archive,
   Package,
   CircleUser,
-  RefreshCw
+  RefreshCw,
+  LogOut
 } from 'lucide-react';
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
+import { supabase } from '../lib/supabase';
 
 interface BottomNavProps {
   profile: Profile | null;
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
+  const navigate = useNavigate();
   const [pendingCount, setPendingCount] = React.useState(0);
   const [isSyncing, setIsSyncing] = React.useState(false);
 
@@ -40,6 +43,13 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
       window.removeEventListener('sync-completed', update);
     };
   }, []);
+
+  const handleLogout = async () => {
+    if (confirm('Deseja realmente sair do sistema?')) {
+      await supabase.auth.signOut();
+      navigate('/login');
+    }
+  };
 
   const menuItems = [
     { to: '/',             icon: LayoutDashboard, label: 'Início' },
@@ -91,6 +101,26 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
           </NavLink>
         );
       })}
+      
+      <button 
+        onClick={handleLogout}
+        className="nav-item"
+        style={{
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          color: '#d05050',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '4px',
+          padding: '8px 12px',
+          transition: 'all 0.2s ease'
+        }}
+      >
+        <LogOut size={20} />
+        <span>Sair</span>
+      </button>
     </nav>
   );
 };
