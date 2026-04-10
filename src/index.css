@@ -1334,7 +1334,13 @@ button:active,
   .bottom-nav {
     display: flex;
     align-items: center;
-    /* justify-content: space-around; removed for scroll support */
+    justify-content: center; /* Center by default (Tablets) */
+  }
+
+  @media (max-width: 700px) {
+    .bottom-nav {
+      justify-content: flex-start; /* Left-align for scrolling (Mobiles) */
+    }
   }
 
   /* Improved Touch Targets */
