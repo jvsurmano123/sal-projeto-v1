@@ -169,12 +169,20 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           width: '100%',
           maxWidth: '400px'
         }}>
-          <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)} style={{ width: '100%' }}>
-            <Activity size={18} />
+          <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)} style={{ 
+            width: '100%',
+            padding: '10px 12px',
+            fontSize: '0.8rem'
+          }}>
+            <Activity size={16} />
             <span>MASSA</span>
           </button>
-          <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }} style={{ width: '100%' }}>
-            <Plus size={18} />
+          <button className="btn-primary" onClick={() => { setEditingLot({}); setIsModalOpen(true); }} style={{ 
+            width: '100%',
+            padding: '10px 12px',
+            fontSize: '0.8rem'
+          }}>
+            <Plus size={16} />
             <span>NOVO LOTE</span>
           </button>
         </div>
