@@ -19,6 +19,7 @@ export default defineConfig({
         name: 'Máxima Agronegócios',
         short_name: 'Máxima',
         description: 'Gestão Inteligente Pecuária',
+        lang: 'pt-BR',
         theme_color: '#0A140E',
         background_color: '#0A140E',
         display: 'standalone',

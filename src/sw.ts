@@ -66,30 +66,40 @@ registerRoute(
   })
 );
 
+registerRoute(
+  /^https:\/\/tile\.openstreetmap\.org\//i,
+  new CacheFirst({
+    cacheName: 'leaflet-tiles-cache',
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 500, maxAgeSeconds: 30 * 24 * 60 * 60 }),
+    ],
+  })
+);
+
+registerRoute(
+  /^https:\/\/.*\.tile\.openstreetmap\.org\//i,
+  new CacheFirst({
+    cacheName: 'leaflet-tiles-cache',
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 500, maxAgeSeconds: 30 * 24 * 60 * 60 }),
+    ],
+  })
+);
+
 self.addEventListener('sync', (event: any) => {
   if (event.tag === 'sync-distributions') {
-    event.waitUntil(syncPendingData());
+    event.waitUntil(
+      self.clients.matchAll().then(clients => {
+        clients.forEach(client => {
+          client.postMessage({
+            type: 'BACKGROUND_SYNC_TRIGGER',
+            message: 'Background sync requested - app should sync pending data'
+          });
+        });
+      })
+    );
   }
 });
-
-async function syncPendingData() {
-  try {
-    const cache = await caches.open('sync-cache');
-    const response = await cache.match('/api/sync-trigger');
-    
-    if (response) {
-      const clients = await self.clients.matchAll();
-      clients.forEach(client => {
-        client.postMessage({
-          type: 'BACKGROUND_SYNC_REQUEST',
-          message: 'Dados offline prontos para sincronizar'
-        });
-      });
-    }
-  } catch (err) {
-    console.log('Background sync handler error:', err);
-  }
-}
 
 self.addEventListener('message', (event: any) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {

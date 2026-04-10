@@ -20,7 +20,7 @@ const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
-import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
+import { setupOfflineSyncListeners, syncPendingData, getPendingCount } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
 
 const App: React.FC = () => {
@@ -41,6 +41,18 @@ const App: React.FC = () => {
     window.addEventListener('offline', handleOffline);
 
     setupOfflineSyncListeners();
+
+    // Listen for background sync messages from service worker
+    if ('serviceWorker' in navigator && navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'BACKGROUND_SYNC_TRIGGER') {
+          if (navigator.onLine) {
+            syncPendingData();
+          }
+        }
+      });
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session) {
@@ -179,8 +191,6 @@ const App: React.FC = () => {
             )}
 
             {/* ── PWA Update Toast ── */}
-            <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
-
             <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
           </div>
         ) : (

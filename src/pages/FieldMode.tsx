@@ -200,23 +200,24 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const handleSaveFulfillment = async () => {
     if (!profile || !selectedRetiro || !selectedPasture) return;
     const target = getPastureTarget(selectedPasture.id);
-    if (!target.lotId) { 
-      showToast('Nenhum lote ativo neste pasto.', 'error'); 
-      return; 
+    if (!target.lotId) {
+      showToast('Nenhum lote ativo neste pasto.', 'error');
+      return;
     }
 
     setIsSaving(true);
-    if (!navigator.geolocation) { 
-      showToast('GPS não suportado neste dispositivo.', 'error'); 
-      setIsSaving(false); 
-      return; 
+
+    if (!navigator.geolocation) {
+      showToast('GPS não suportado. Salvando sem localização.', 'info');
+      await finalizeSaving(target.lotId!, null, null);
+      return;
     }
 
     navigator.geolocation.getCurrentPosition(
       async (p) => { await finalizeSaving(target.lotId!, p.coords.latitude, p.coords.longitude); },
-      () => { 
-        showToast('Localização necessária para auditoria de campo.', 'info'); 
-        setIsSaving(false); 
+      () => {
+        showToast('GPS indisponível. Salvando sem localização para auditoria.', 'info');
+        finalizeSaving(target.lotId!, null, null);
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
-import { Users as UsersIcon, Shield, User, ChevronRight, Copy, Check } from 'lucide-react';
+import { Users as UsersIcon, Shield, User, ChevronRight, Copy, Check, CloudOff, RefreshCw } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
+import { useOfflineData } from '../hooks/useOfflineData';
 
 interface UsersProps {
   profile: Profile | null;
@@ -10,26 +11,22 @@ interface UsersProps {
 
 const Users: React.FC<UsersProps> = ({ profile }) => {
   const { showToast } = useToast();
-  const [team, setTeam] = useState<Profile[]>([]);
-  const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    fetchTeam();
-  }, [profile]);
+  const {
+    data: team,
+    loading: teamLoading,
+    isStale,
+    refresh: refreshTeam
+  } = useOfflineData<Profile>({
+    key: `team_${profile?.farm_id}`,
+    tableName: 'profiles',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
 
-  const fetchTeam = async () => {
-    if (!profile?.farm_id) return;
-    setLoading(true);
-
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('farm_id', profile.farm_id);
-
-    if (data) setTeam(data);
-    setLoading(false);
-  };
+  const loading = teamLoading || isSubmitting;
 
   const handleCopyLink = () => {
     const link = window.location.origin + '/signup';
@@ -56,11 +53,24 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
             <h1 className="page-title">Equipe</h1>
             <p className="page-subtitle">Diretório de colaboradores e acessos.</p>
           </div>
-          <div className="header-actions">
+          <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
              <div style={{ padding: '10px 20px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
                <UsersIcon size={18} color="var(--primary-neon)" />
                <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{team.length} Colaboradores</span>
              </div>
+             {isStale && (
+               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px', background: 'rgba(166, 123, 91, 0.1)', borderRadius: '12px', border: '1px solid rgba(166, 123, 91, 0.3)' }}>
+                 <CloudOff size={14} color="var(--accent-brown)" />
+                 <span style={{ fontSize: '0.75rem', color: 'var(--accent-brown)', fontWeight: '700' }}>Dados desatualizados</span>
+                 <button
+                   onClick={() => { refreshTeam(); showToast('Equipe atualizada!', 'success'); }}
+                   style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px' }}
+                   title="Atualizar dados"
+                 >
+                   <RefreshCw size={14} color="var(--accent-brown)" />
+                 </button>
+               </div>
+             )}
           </div>
         </div>
       </header>

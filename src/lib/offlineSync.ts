@@ -27,7 +27,7 @@ export interface PendingDistribution {
   createdAt?: string;
 }
 
-async function compressImage(base64Str: string, maxWidth = 1200, quality = 0.7): Promise<string> {
+async function compressImage(base64Str: string, maxWidth = 800, quality = 0.6): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!base64Str || typeof base64Str !== 'string') {
       reject(new Error('Invalid base64 string'));
@@ -325,6 +325,23 @@ export async function syncPendingData(): Promise<{ synced: number; failed: numbe
   console.log(`Sync complete: ${synced} synced, ${failed} failed, ${pending.length - retryableItems.length} in backoff`);
 
   window.dispatchEvent(new CustomEvent('sync-completed', { detail: { synced, failed } }));
+
+  // Schedule automatic retry if there are still failed items
+  if (failed > 0) {
+    const remainingPending = await getPendingDistributions();
+    const stillRetryable = remainingPending.filter(shouldRetry);
+    if (stillRetryable.length > 0) {
+      const nextRetry = Math.min(...stillRetryable.map(item => {
+        const lastAttempt = item.lastAttempt ? new Date(item.lastAttempt).getTime() : 0;
+        return lastAttempt + getRetryDelay(item.retryCount || 0);
+      }));
+      const delay = Math.max(nextRetry - Date.now(), 0);
+      console.log(`Scheduling automatic retry in ${Math.round(delay / 1000)}s for ${stillRetryable.length} items`);
+      setTimeout(() => {
+        if (navigator.onLine) syncPendingData();
+      }, delay);
+    }
+  }
 
   return { synced, failed, total: pending.length };
 }
