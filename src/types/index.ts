@@ -61,6 +61,11 @@ export interface DistributionLog {
   amount_delivered_kg: number;
   delivery_date: string;
   delivered_by: string;
+  had_salt?: boolean;
+  has_cocho?: boolean;
+  reservoir_photo_url?: string | null;
+  cocho_photo_url?: string | null;
+  created_at?: string;
 }
 
 export interface DeliverySchedule {

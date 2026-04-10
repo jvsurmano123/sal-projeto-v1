@@ -15,6 +15,7 @@ import Distribution from './pages/Distribution';
 import Supplements from './pages/Supplements';
 import Users from './pages/Users';
 import FieldMode from './pages/FieldMode';
+import DistributionHistory from './pages/DistributionHistory';
 import Sidebar from './components/Sidebar';
 import { setupOfflineSyncListeners } from './lib/offlineSync';
 
@@ -101,6 +102,7 @@ const App: React.FC = () => {
               <Route path="/rebanho"     element={<Herd         profile={profile} />} />
               <Route path="/distribuicao" element={<Distribution profile={profile} />} />
               <Route path="/campo"       element={<FieldMode    profile={profile} />} />
+              <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
               <Route path="/suplementos" element={<Supplements  profile={profile} />} />
               <Route path="/usuarios"    element={<Users        profile={profile} />} />
               <Route path="*"            element={<Navigate to="/" />} />
