@@ -12,24 +12,28 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
+        id: '/',
         name: 'Máxima Agronegócios',
         short_name: 'Máxima',
         description: 'Gestão Inteligente Pecuária',
         theme_color: '#0A140E',
         background_color: '#0A140E',
         display: 'standalone',
+        start_url: '/',
         orientation: 'portrait',
         categories: ['business', 'productivity'],
         icons: [
           {
             src: 'pwa-192x192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: 'pwa-512x512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'maskable any'
           }
         ],
         shortcuts: [

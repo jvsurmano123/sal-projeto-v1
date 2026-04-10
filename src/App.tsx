@@ -19,7 +19,7 @@ const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
-import { setupOfflineSyncListeners } from './lib/offlineSync';
+import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
 
 const App: React.FC = () => {
@@ -33,13 +33,19 @@ const App: React.FC = () => {
     setupOfflineSyncListeners();
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      if (session) fetchProfile(session.user.id);
+      if (session) {
+        fetchProfile(session.user.id);
+        if (navigator.onLine) syncPendingData();
+      }
       else setLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      if (session) fetchProfile(session.user.id);
+      if (session) {
+        fetchProfile(session.user.id);
+        if (navigator.onLine) syncPendingData();
+      }
       else {
         setProfile(null);
         setLoading(false);
