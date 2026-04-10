@@ -137,7 +137,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div className="responsive-header-actions">
           <button className="btn-secondary" onClick={() => setIsBulkModalOpen(true)}>
             <Activity size={20} />
             <span>REGISTRO EM MASSA</span>
@@ -149,7 +149,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         </div>
       </header>
 
-      <div className="section-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '32px' }}>
+      <div className="section-grid" style={{ marginBottom: '32px' }}>
         <div className="card">
           <div className="stat-label">TOTAL DE ANIMAIS</div>
           <div className="stat-value">

@@ -699,7 +699,7 @@ p {
   background: var(--sidebar-bg);
   border-top: 1px solid var(--glass-border);
   box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
-  z-index: 1000;
+  z-index: 2500;
   padding: 0 8px;
   padding-bottom: env(safe-area-inset-bottom); /* iOS notch support */
 }
@@ -764,6 +764,30 @@ p {
   .main-content {
     margin-left: 0 !important;
     padding: 20px;
+    padding-bottom: 100px !important;
+  }
+
+  .section-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 20px;
+  }
+
+  .responsive-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Pastures Page Specific Fixes for Tablet */
+  .pastures-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 20px !important;
+  }
+
+  .pastures-map-section {
+    min-height: 450px !important;
+    order: -1;
   }
 }
 
