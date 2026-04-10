@@ -438,7 +438,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{r.name}</h2>
-                 <span style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 800 }}>{pastures.filter(p => p.retiro_id === r.id).length} ALVOS DISPONÍVEIS</span>
+                 <span style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 800 }}>{pastures.filter(p => p.retiro_id === r.id && lots.some(l => l.pasture_id === p.id)).length} ALVOS DISPONÍVEIS</span>
               </div>
               <Play size={24} color="#76ab3d" />
             </div>
@@ -473,7 +473,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
   // 2. ACTIVE ROUTE (Pastures List)
   if (!selectedPasture) {
-    const routePastures = pastures.filter(p => p.retiro_id === selectedRetiro.id);
+    const routePastures = pastures.filter(p => 
+      p.retiro_id === selectedRetiro.id && 
+      lots.some(l => l.pasture_id === p.id)
+    );
     const completedCount = routePastures.filter(p => {
        const target = getPastureTarget(p.id);
        return target.lotId && completedLotIds.has(target.lotId);
