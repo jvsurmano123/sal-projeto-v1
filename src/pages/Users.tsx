@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
 import { Users as UsersIcon, Shield, User, ChevronRight, Copy, Check, CloudOff, RefreshCw } from 'lucide-react';
 import { useToast } from '../hooks/useToast';

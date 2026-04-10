@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro } from '../types';
-import { MapPin, Package, CheckSquare, XSquare, AlertCircle, Camera, CheckCircle2, X, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity } from 'lucide-react';
+import { MapPin, Package, CheckSquare, XSquare, AlertCircle, Camera, CheckCircle2, X, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity, CloudOff, RefreshCw } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '../hooks/useToast';
@@ -24,7 +24,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
   
   // Data Hooks
-  const { data: distributions, loading: distLoading, refresh: refreshDistributions } = useOfflineData<DistributionLog>({
+  const { data: distributions, loading: distLoading, isStale: distStale, refresh: refreshDistributions } = useOfflineData<DistributionLog>({
     key: `history-dists-${profile?.farm_id}`,
     tableName: 'distributions',
     filter: (q) => q.order('delivery_date', { ascending: false }),
@@ -409,6 +409,21 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           <div>
             <h1 className="page-title">Histórico</h1>
             <p className="page-subtitle">Auditorias e repasses em campo.</p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            {distStale && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px', background: 'rgba(166, 123, 91, 0.1)', borderRadius: '12px', border: '1px solid rgba(166, 123, 91, 0.3)' }}>
+                <CloudOff size={14} color="var(--accent-brown)" />
+                <span style={{ fontSize: '0.75rem', color: 'var(--accent-brown)', fontWeight: '700' }}>Dados desatualizados</span>
+                <button
+                  onClick={() => { refreshDistributions(); showToast('Histórico atualizado!', 'success'); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px' }}
+                  title="Atualizar dados"
+                >
+                  <RefreshCw size={14} color="var(--accent-brown)" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
