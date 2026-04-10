@@ -85,7 +85,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       const { data: fd } = await supabase.from('farms').select('*').eq('id', farmId).single();
       const { data: rd } = await supabase.from('retiros').select('*').eq('farm_id', farmId).order('name');
       const { data: pd } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', farmId).order('name');
-      const { data: resD } = await supabase.from('reservoirs').select('*');
       const { data: sd } = await supabase.from('supplements').select('*').eq('farm_id', farmId);
       const { data: ld } = await supabase.from('lots').select('*').eq('farm_id', farmId);
 
