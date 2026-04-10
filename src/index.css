@@ -359,12 +359,19 @@ p {
 }
 
 @media (max-width: 1024px) {
+  .app-container {
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  
   .main-content {
     margin-left: 0;
-    padding: 28px 24px;
+    padding: 24px 16px;
     padding-top: 94px;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
-
   .main-content.sidebar-collapsed {
     margin-left: 0;
   }
@@ -429,8 +436,37 @@ p {
 }
 
 .main-grid {
+  display: grid;
   grid-template-columns: 1.4fr 1fr;
   gap: 32px;
+}
+
+.grid-responsive {
+  display: grid;
+  gap: 20px;
+}
+
+.flex-responsive {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .grid-responsive {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .flex-responsive {
+    flex-direction: column;
+    gap: 12px;
+  }
 }
 
 .stat-card {
@@ -836,6 +872,11 @@ p {
   overflow-x: auto;
   position: relative;
   -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  background: var(--white);
+  min-width: 0; /* Crucial for flex containers */
 }
 
 /* Visual indicator for scrollable tables on mobile */

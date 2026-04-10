@@ -402,7 +402,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       </header>
 
       {/* KPI Cards Section */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '32px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px', marginBottom: '32px' }}>
         <div className="card" style={{ background: 'var(--brand-gradient)', color: '#fff', border: 'none' }}>
            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
              <span style={{ fontSize: '0.75rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.9 }}>Carga Distribulda (Mês)</span>
@@ -458,7 +458,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                <Filter size={18} color="var(--primary-dark)" />
                <span style={{ fontWeight: 800, fontSize: '0.7rem', color: 'var(--primary-dark)' }}>PERÍODO:</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '280px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 'min(100%, 280px)' }}>
                <div style={{ flex: 1 }}>
                  <input 
                    type="date" 
@@ -506,7 +506,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '20px' }}>
+      <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '20px' }}>
         {filteredRecords.length === 0 ? (
            <div style={{ padding: '40px', textAlign: 'center', gridColumn: '1 / -1', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>Nenhum histórico encontrado para este período.</div>
         ) : (

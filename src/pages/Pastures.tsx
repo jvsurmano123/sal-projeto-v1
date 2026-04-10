@@ -466,15 +466,20 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             <div className="card-header" style={{ marginBottom: '20px' }}>
               <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>RETIROS OPERACIONAIS</h3>
             </div>
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
+            <div className="flex-responsive" style={{ marginBottom: '24px' }}>
               <input 
                 type="text" 
-                placeholder="Nome do novo retiro"
+                className="input-field" 
+                placeholder="Ex: Curral, Retiro Norte..."
                 value={newRetiroName}
                 onChange={(e) => setNewRetiroName(e.target.value)}
-                className="input-field"
               />
-              <button onClick={handleCreateRetiro} className="btn-primary" style={{ padding: '0 16px' }} disabled={loading}>
+              <button 
+                onClick={handleCreateRetiro} 
+                className="btn-primary" 
+                style={{ padding: '0 16px', flexShrink: 0 }} 
+                disabled={loading}
+              >
                 <Plus size={20} />
               </button>
             </div>

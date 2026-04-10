@@ -165,7 +165,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         </div>
       </header>
 
-      <div className="section-grid" style={{ marginBottom: '32px' }}>
+      <div className="grid-responsive" style={{ marginBottom: '32px', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
         <div className="card">
           <div className="stat-label">TOTAL DE ANIMAIS</div>
           <div className="stat-value">
@@ -442,7 +442,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
       {isBulkModalOpen && (
         <div className="modal-overlay" onClick={() => setIsBulkModalOpen(false)}>
-          <div className="modal-box modal-box-lg reveal" onClick={e => e.stopPropagation()}>
+          <div className="modal-box modal-box-lg reveal" style={{ width: 'min(1000px, 98vw)', maxWidth: '1000px' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h3 className="modal-title">REGISTRO EM MASSA</h3>
