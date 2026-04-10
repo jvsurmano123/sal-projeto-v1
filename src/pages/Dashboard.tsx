@@ -17,107 +17,111 @@ import {
 import { Link } from 'react-router-dom';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useToast } from '../hooks/useToast';
+import { useOfflineData } from '../hooks/useOfflineData';
 
 interface DashboardProps {
   profile: Profile | null;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
-  const [lots, setLots] = useState<Lot[]>([]);
-  const [farm, setFarm] = useState<Farm | null>(null);
-  const [loading, setLoading] = useState(true);
   const [newFarmName, setNewFarmName] = useState('');
-  const { showToast } = useToast();
-  
-  // Settings Mode
   const [showSettings, setShowSettings] = useState(false);
   const [editBagWeight, setEditBagWeight] = useState(30);
   const [editVehicleCapacity, setEditVehicleCapacity] = useState(1000);
-
-  const pulling = usePullToRefresh(async () => {
-    await fetchData();
+  const { showToast } = useToast();
+  
+  const { 
+    data: lots, 
+    loading: lotsLoading, 
+    refresh: refreshLots 
+  } = useOfflineData<Lot>({
+    key: `lots_${profile?.farm_id}`,
+    tableName: 'lots',
+    select: `*, supplements(consumption_g_day)`,
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
   });
 
+  const { 
+    data: farms, 
+    loading: farmLoading, 
+    refresh: refreshFarm 
+  } = useOfflineData<Farm>({
+    key: `farm_${profile?.farm_id}`,
+    tableName: 'farms',
+    filter: (q) => q.eq('id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
+  const farm = farms.length > 0 ? farms[0] : null;
+  const loading = lotsLoading || farmLoading;
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   useEffect(() => {
-    if (profile?.farm_id) {
-      fetchData();
-    } else {
-      setLoading(false);
+    if (farm) {
+      setEditBagWeight(farm.bag_weight_kg || 30);
+      setEditVehicleCapacity(farm.vehicle_capacity_kg || 1000);
     }
-  }, [profile]);
+  }, [farm]);
 
-  const fetchData = async () => {
-    if (!profile?.farm_id) return;
-    setLoading(true);
-
-    const { data: fData } = await supabase.from('farms').select('*').eq('id', profile.farm_id).single();
-    const { data: lData } = await supabase.from('lots').select(`
-      *,
-      supplements(consumption_g_day)
-    `).eq('farm_id', profile.farm_id);
-    
-    if (fData) {
-      setFarm(fData);
-      setEditBagWeight(fData.bag_weight_kg || 30);
-      setEditVehicleCapacity(fData.vehicle_capacity_kg || 1000);
-    }
-    if (lData) setLots(lData);
-    
-    setLoading(false);
-  };
+  const pulling = usePullToRefresh(async () => {
+    await Promise.all([refreshLots(), refreshFarm()]);
+  });
 
   const handleUpdateSettings = async () => {
     if (!farm) return;
-    setLoading(true);
-    const { error } = await supabase.from('farms').update({
-      bag_weight_kg: editBagWeight,
-      vehicle_capacity_kg: editVehicleCapacity
-    }).eq('id', farm.id);
-    
-    if (error) {
-      showToast('Erro ao atualizar configurações: ' + error.message, 'error');
-    } else {
-      setFarm({ ...farm, bag_weight_kg: editBagWeight, vehicle_capacity_kg: editVehicleCapacity });
-      showToast('Configurações atualizadas com sucesso!', 'success');
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('farms')
+        .update({
+          bag_weight_kg: editBagWeight,
+          vehicle_capacity_kg: editVehicleCapacity
+        })
+        .eq('id', farm.id);
+
+      if (error) throw error;
+      showToast('Configurações atualizadas!', 'success');
+      await refreshFarm();
       setShowSettings(false);
+    } catch (err) {
+      console.error(err);
+      showToast('Erro ao atualizar configurações', 'error');
+    } finally {
+      setIsSubmitting(false);
     }
-    setLoading(false);
   };
 
   const handleCreateFarm = async () => {
-    if (!newFarmName || !profile) {
-      showToast('Por favor, insira o nome da fazenda.', 'info');
-      return;
-    }
-    
-    setLoading(true);
-    const { data: farm, error: farmError } = await supabase
-      .from('farms')
-      .insert({ name: newFarmName, owner_id: profile.id })
-      .select()
-      .single();
-    
-    if (farmError) {
-      showToast('Erro ao criar fazenda: ' + farmError.message, 'error');
-      setLoading(false);
-      return;
-    }
-    
-    if (farm) {
+    if (!profile?.id || !newFarmName.trim()) return;
+    setIsSubmitting(true);
+    try {
+      // 1. Criar fazenda
+      const { data: newFarm, error: farmError } = await supabase
+        .from('farms')
+        .insert([{ name: newFarmName.trim(), owner_id: profile.id }])
+        .select()
+        .single();
+
+      if (farmError) throw farmError;
+
+      // 2. Vincular usuário à fazenda
       const { error: profileError } = await supabase
         .from('profiles')
-        .update({ farm_id: farm.id, role: 'admin' })
+        .update({ farm_id: newFarm.id, role: 'admin' })
         .eq('id', profile.id);
-        
-      if (profileError) {
-        showToast('Erro ao vincular fazenda ao perfil: ' + profileError.message, 'error');
-        setLoading(false);
-        return;
-      }
-      
-      window.location.reload();
+
+      if (profileError) throw profileError;
+
+      showToast('Fazenda criada com sucesso!', 'success');
+      window.location.reload(); 
+    } catch (err) {
+      console.error(err);
+      showToast('Erro ao criar fazenda', 'error');
+    } finally {
+      setIsSubmitting(false);
     }
-    setLoading(false);
   };
 
   if (loading) return (

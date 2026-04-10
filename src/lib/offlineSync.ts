@@ -19,9 +19,43 @@ export interface PendingDistribution {
   longitude?: number;
 }
 
+/**
+ * Compresses a base64 image using HTML5 Canvas.
+ */
+async function compressImage(base64Str: string, maxWidth = 1200, quality = 0.7): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = base64Str;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+  });
+}
+
 export async function addPendingDistribution(data: Omit<PendingDistribution, 'id'>) {
   const id = crypto.randomUUID();
-  const newItem: PendingDistribution = { ...data, id };
+  
+  // Compress photos if present
+  const compressedData = { ...data };
+  if (data.cocho_before_photo_base64) compressedData.cocho_before_photo_base64 = await compressImage(data.cocho_before_photo_base64);
+  if (data.cocho_after_photo_base64) compressedData.cocho_after_photo_base64 = await compressImage(data.cocho_after_photo_base64);
+  if (data.reservoir_before_photo_base64) compressedData.reservoir_before_photo_base64 = await compressImage(data.reservoir_before_photo_base64);
+  if (data.reservoir_after_photo_base64) compressedData.reservoir_after_photo_base64 = await compressImage(data.reservoir_after_photo_base64);
+
+  const newItem: PendingDistribution = { ...compressedData, id };
 
   await update(PENDING_QUEUE_KEY, (val: any) => {
     const queue = Array.isArray(val) ? val : [];
@@ -34,6 +68,11 @@ export async function addPendingDistribution(data: Omit<PendingDistribution, 'id
 export async function getPendingDistributions(): Promise<PendingDistribution[]> {
   const queue = await get(PENDING_QUEUE_KEY);
   return Array.isArray(queue) ? queue : [];
+}
+
+export async function getPendingCount(): Promise<number> {
+  const queue = await getPendingDistributions();
+  return queue.length;
 }
 
 export async function clearPendingDistributions() {
@@ -125,6 +164,8 @@ export async function syncPendingData() {
 
       if (!error && item.id) {
         await removePendingDistribution(item.id);
+        // Dispatch custom event for UI updates
+        window.dispatchEvent(new CustomEvent('sync-completed', { detail: { id: item.id } }));
       } else {
         console.error('Failed to sync item:', item, error);
       }

@@ -46,70 +46,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
-  // Persistence Key
-  const FIELD_SESSION_KEY = 'field_mode_v1_session';
-
-  // Persistence Logic - Save on change
-  useEffect(() => {
-    if (isRouteActive || selectedRetiro) {
-      const sessionData = {
-        selectedRetiro,
-        isRouteActive,
-        selectedPasture,
-        amountBags,
-        hadSalt,
-        hasCocho,
-        cochoBeforePhoto,
-        cochoAfterPhoto,
-        reservoirBeforePhoto,
-        reservoirAfterPhoto,
-        completedLotIds: Array.from(completedLotIds)
-      };
-      localStorage.setItem(FIELD_SESSION_KEY, JSON.stringify(sessionData));
-    }
-  }, [
-    selectedRetiro, isRouteActive, selectedPasture, 
-    amountBags, hadSalt, hasCocho,
-    cochoBeforePhoto, cochoAfterPhoto, 
-    reservoirBeforePhoto, reservoirAfterPhoto,
-    completedLotIds
-  ]);
-
-  // Persistence Logic - Load on mount
-  useEffect(() => {
-    const saved = localStorage.getItem(FIELD_SESSION_KEY);
-    if (saved) {
-      try {
-        const data = JSON.parse(saved);
-        if (data.selectedRetiro) setSelectedRetiro(data.selectedRetiro);
-        if (data.isRouteActive) setIsRouteActive(data.isRouteActive);
-        if (data.selectedPasture) setSelectedPasture(data.selectedPasture);
-        if (data.amountBags !== undefined) setAmountBags(data.amountBags);
-        if (data.hadSalt !== undefined) setHadSalt(data.hadSalt);
-        if (data.hasCocho !== undefined) setHasCocho(data.hasCocho);
-        setCochoBeforePhoto(data.cochoBeforePhoto || null);
-        setCochoAfterPhoto(data.cochoAfterPhoto || null);
-        setReservoirBeforePhoto(data.reservoirBeforePhoto || null);
-        setReservoirAfterPhoto(data.reservoirAfterPhoto || null);
-        if (data.completedLotIds) setCompletedLotIds(new Set(data.completedLotIds));
-      } catch (e) {
-        console.error("Error restoring session", e);
-      }
-    }
-  }, []);
-
-  // Navigation Guard - Browser close / refresh
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isRouteActive || selectedPasture) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isRouteActive, selectedPasture]);
-
   const loadCompletions = async () => {
     if (!profile) return;
     const pending = await getPendingDistributions();
@@ -199,11 +135,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   };
 
   const handleSelectPasture = (pasture: Pasture) => {
-    // If photos or bags filled, confirm
-    if (amountBags > 0 || cochoBeforePhoto || cochoAfterPhoto) {
-       if (!window.confirm('Existem dados não salvos no pasto atual. Deseja mudar de pasto?')) return;
-    }
-
     setSelectedPasture(pasture);
     const target = getPastureTarget(pasture.id);
     setAmountBags(target.bags);
@@ -213,21 +144,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     setCochoAfterPhoto(null);
     setReservoirBeforePhoto(null);
     setReservoirAfterPhoto(null);
-  };
-
-  const handleClearSession = () => {
-    if (window.confirm('Deseja realmente cancelar toda a operação e limpar o progresso?')) {
-      localStorage.removeItem(FIELD_SESSION_KEY);
-      setIsRouteActive(false);
-      setSelectedRetiro(null);
-      setSelectedPasture(null);
-      setCompletedLotIds(new Set());
-      setCochoBeforePhoto(null);
-      setCochoAfterPhoto(null);
-      setReservoirBeforePhoto(null);
-      setReservoirAfterPhoto(null);
-      setAmountBags(0);
-    }
   };
 
   const handleSaveFulfillment = async () => {
@@ -274,14 +190,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
       if (navigator.onLine) await syncPendingData();
       
-      // Clear specific pasture fulfillment state but keep the route session
       setAmountBags(0);
-      setCochoBeforePhoto(null);
-      setCochoAfterPhoto(null);
-      setReservoirBeforePhoto(null);
-      setReservoirAfterPhoto(null);
       setSelectedPasture(null);
-      
       await loadCompletions();
       showToast('Alvo concluído e sincronizado!', 'success');
     } catch (err) {
@@ -472,32 +382,16 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
     return (
       <div style={styles.hudContainer}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button 
-              onClick={() => {
-                if (window.confirm('Deseja pausar a rota atual? O progresso será mantido para quando você voltar.')) {
-                  setIsRouteActive(false);
-                }
-              }} 
-              style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <div>
-              <h1 style={styles.title}>{selectedRetiro.name}</h1>
-              <div style={{ fontSize: '0.65rem', color: 'var(--primary-neon)', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Operação em Progresso • {completedCount}/{routePastures.length} Concluídos
-              </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+           <button onClick={() => setIsRouteActive(false)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
+            <ChevronLeft size={20} />
+          </button>
+          <div>
+            <h1 style={styles.title}>{selectedRetiro.name}</h1>
+            <div style={{ fontSize: '0.65rem', color: 'var(--primary-neon)', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Operação em Progresso • {completedCount}/{routePastures.length} Concluídos
             </div>
           </div>
-          
-          <button 
-            onClick={handleClearSession}
-            style={{ padding: '8px 12px', borderRadius: '6px', background: 'rgba(179,128,83,0.1)', border: '1px solid var(--accent-brown)33', color: 'var(--accent-brown)', fontSize: '0.6rem', fontWeight: 800 }}
-          >
-            ENCERRAR ROTA
-          </button>
         </div>
 
         {/* Progress HUD */}
@@ -538,22 +432,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   return (
     <div style={styles.hudContainer}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-        <button 
-          onClick={() => {
-            if (amountBags > 0 || cochoBeforePhoto || cochoAfterPhoto) {
-              if (window.confirm('Deseja descartar as alterações neste pasto e voltar para a lista?')) {
-                setSelectedPasture(null);
-                setCochoBeforePhoto(null);
-                setCochoAfterPhoto(null);
-                setReservoirBeforePhoto(null);
-                setReservoirAfterPhoto(null);
-              }
-            } else {
-              setSelectedPasture(null);
-            }
-          }} 
-          style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}
-        >
+        <button onClick={() => setSelectedPasture(null)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
           <ChevronLeft size={20} />
         </button>
         <div style={{ textAlign: 'right' }}>
@@ -600,19 +479,19 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <div>
             <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>COCHO: ANTES</span>
-            <CameraCapture label="" onCapture={setCochoBeforePhoto} initialValue={cochoBeforePhoto} />
+            <CameraCapture label="" onCapture={setCochoBeforePhoto} />
           </div>
           <div>
             <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>COCHO: DEPOIS</span>
-            <CameraCapture label="" onCapture={setCochoAfterPhoto} initialValue={cochoAfterPhoto} />
+            <CameraCapture label="" onCapture={setCochoAfterPhoto} />
           </div>
           <div>
             <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>RES: ANTES</span>
-            <CameraCapture label="" onCapture={setReservoirBeforePhoto} initialValue={reservoirBeforePhoto} />
+            <CameraCapture label="" onCapture={setReservoirBeforePhoto} />
           </div>
           <div>
             <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>RES: DEPOIS</span>
-            <CameraCapture label="" onCapture={setReservoirAfterPhoto} initialValue={reservoirAfterPhoto} />
+            <CameraCapture label="" onCapture={setReservoirAfterPhoto} />
           </div>
         </div>
 

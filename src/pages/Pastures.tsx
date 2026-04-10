@@ -5,6 +5,7 @@ import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
 import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
+import { useOfflineData } from '../hooks/useOfflineData';
 
 interface PasturesProps {
   profile: Profile | null;
@@ -18,13 +19,7 @@ interface PrefixGroup {
 }
 
 const Pastures: React.FC<PasturesProps> = ({ profile }) => {
-  const [retiros, setRetiros] = useState<Retiro[]>([]);
-  const [pastures, setPastures] = useState<Pasture[]>([]);
-  const [lots, setLots] = useState<Lot[]>([]);
-  const [supplements, setSupplements] = useState<Supplement[]>([]);
-  const [reservoirs, setReservoirs] = useState<Reservoir[]>([]);
   const [selectedRetiro, setSelectedRetiro] = useState<string>('');
-  
   const [newRetiroName, setNewRetiroName] = useState('');
   const [editingRetiroId, setEditingRetiroId] = useState<string | null>(null);
   const [editingRetiroName, setEditingRetiroName] = useState('');
@@ -45,62 +40,123 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const [newLotName, setNewLotName] = useState('');
   const [newLotCount, setNewLotCount] = useState('');
   const [newLotSupplementId, setNewLotSupplementId] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [prefixGroups, setPrefixGroups] = useState<PrefixGroup[]>([]);
   const [showPrefixModal, setShowPrefixModal] = useState(false);
   const { showToast } = useToast();
 
-  useEffect(() => {
-    if (profile?.farm_id) {
-      fetchData();
-    }
-  }, [profile]);
+  const { 
+    data: retiros, 
+    loading: retirosLoading, 
+    refresh: refreshRetiros 
+  } = useOfflineData<Retiro>({
+    key: `retiros_${profile?.farm_id}`,
+    tableName: 'retiros',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { 
+    data: pastures, 
+    loading: pasturesLoading, 
+    refresh: refreshPastures 
+  } = useOfflineData<Pasture>({
+    key: `pastures_${profile?.farm_id}`,
+    tableName: 'pastures',
+    select: '*, retiros!inner(*)',
+    filter: (q) => q.eq('retiros.farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { 
+    data: lots, 
+    loading: lotsLoading, 
+    refresh: refreshLots 
+  } = useOfflineData<Lot>({
+    key: `lots_${profile?.farm_id}`,
+    tableName: 'lots',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { 
+    data: supplements, 
+    loading: supplementsLoading, 
+    refresh: refreshSupplements 
+  } = useOfflineData<Supplement>({
+    key: `supplements_${profile?.farm_id}`,
+    tableName: 'supplements',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { 
+    data: reservoirs, 
+    loading: reservoirsLoading, 
+    refresh: refreshReservoirs 
+  } = useOfflineData<Reservoir>({
+    key: `reservoirs_${profile?.farm_id}`,
+    tableName: 'reservoirs',
+    select: 'id, pasture_id, name, capacity_kg',
+    dependencies: [profile?.farm_id]
+  });
+
+  const isLoading = retirosLoading || pasturesLoading || lotsLoading || supplementsLoading || reservoirsLoading;
+  const loading = isLoading || isSubmitting;
 
   const fetchData = async () => {
-    if (!profile?.farm_id) return;
-
-    const { data: rd } = await supabase.from('retiros').select('*').eq('farm_id', profile.farm_id).order('name');
-    const { data: pd } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', profile.farm_id).order('name');
-    const { data: ld } = await supabase.from('lots').select('*').eq('farm_id', profile.farm_id).order('name');
-    const { data: sd } = await supabase.from('supplements').select('*').eq('farm_id', profile.farm_id);
-    const { data: resD } = await supabase.from('reservoirs').select('id, pasture_id, name, capacity_kg');
-    
-    if (rd) setRetiros(rd);
-    if (pd) setPastures(pd);
-    if (ld) setLots(ld);
-    if (sd) setSupplements(sd);
-    if (resD) setReservoirs(resD);
+    await Promise.all([
+      refreshRetiros(),
+      refreshPastures(),
+      refreshLots(),
+      refreshSupplements(),
+      refreshReservoirs()
+    ]);
   };
 
   const handleCreateRetiro = async () => {
     if (!newRetiroName || !profile?.farm_id) return;
-    
-    const { data, error } = await supabase.from('retiros').insert({
-      name: newRetiroName,
-      farm_id: profile.farm_id
-    }).select().single();
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase
+        .from('retiros')
+        .insert([{ farm_id: profile?.farm_id, name: newRetiroName }])
+        .select()
+        .single();
 
-    if (error) {
-      showToast('Erro ao criar retiro: ' + error.message, 'error');
-      return;
-    }
-
-    if (data) {
-      setRetiros([...retiros, data].sort((a,b) => a.name.localeCompare(b.name)));
+      if (error) throw error;
+      
+      await refreshRetiros();
       setNewRetiroName('');
+      showToast('Retiro criado com sucesso', 'success');
+    } catch (error) {
+      console.error('Error creating retiro:', error);
+      showToast('Erro ao criar retiro', 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleUpdateRetiro = async (id: string) => {
     if (!editingRetiroName) return;
-    const { error } = await supabase.from('retiros').update({ name: editingRetiroName }).eq('id', id);
-    if (error) {
-      showToast('Erro ao atualizar: ' + error.message, 'error');
-    } else {
-      setRetiros(prev => prev.map(r => r.id === id ? { ...r, name: editingRetiroName } : r).sort((a,b) => a.name.localeCompare(b.name)));
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('retiros')
+        .update({ name: editingRetiroName })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      await refreshRetiros();
       setEditingRetiroId(null);
-      showToast('Retiro atualizado.', 'success');
+      showToast('Retiro atualizado com sucesso', 'success');
+    } catch (error) {
+      console.error('Error updating retiro:', error);
+      showToast('Erro ao atualizar retiro', 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -110,7 +166,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     if (error) {
       showToast('Erro ao excluir (Pode haver pastos ligados): ' + error.message, 'error');
     } else {
-      setRetiros(prev => prev.filter(r => r.id !== id));
+      await refreshRetiros();
       if (selectedRetiro === id) setSelectedRetiro('');
       showToast('Retiro removido.', 'info');
       fetchData();
@@ -119,7 +175,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   const handleCreateManualPasture = async () => {
     if (!newPastureName || !newPastureRetiroId || !profile?.farm_id) return;
-    setLoading(true);
+    setIsSubmitting(true);
     
     const { error } = await supabase.from('pastures').insert({
       name: newPastureName,
@@ -137,7 +193,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       showToast('Pasto cadastrado manualmente.', 'success');
       await fetchData();
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const sanitizeCoordinates = (coords: any): any => {
@@ -161,7 +217,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setLoading(true);
+    setIsSubmitting(true);
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
@@ -234,7 +290,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       } catch (err) {
         showToast('Erro ao processar KML. Verifique o arquivo.', 'error');
       } finally {
-        setLoading(false);
+        setIsSubmitting(false);
         e.target.value = '';
       }
     };
@@ -242,9 +298,8 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   };
 
   const applyPrefixGroups = async () => {
-    setLoading(true);
+    setIsSubmitting(true);
     let updatedPending = [...pendingPastures];
-    let newRetirosData = [...retiros];
 
     try {
       for (const group of prefixGroups) {
@@ -259,7 +314,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           if (error) throw error;
           if (data) {
             targetRetiroId = data.id;
-            newRetirosData.push(data);
+            await refreshRetiros();
           }
         }
 
@@ -271,14 +326,13 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         }
       }
 
-      setRetiros(newRetirosData.sort((a,b) => a.name.localeCompare(b.name)));
       setPendingPastures(updatedPending);
       setShowPrefixModal(false);
       showToast('Retiros vinculados aos polígonos.', 'success');
     } catch (e: any) {
       showToast('Erro ao aplicar retiros: ' + e.message, 'error');
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -291,7 +345,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       return;
     }
 
-    setLoading(true);
+    setIsSubmitting(true);
     const toInsert = pendingPastures.map(p => ({
       name: p.name,
       geometry: p.geometry,
@@ -309,7 +363,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       fetchData();
       showToast('Importação geográfica concluída!', 'success');
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const updatePendingPasture = (tempId: string, updates: any) => {
@@ -318,7 +372,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   const handleUpdatePasture = async () => {
     if (!editingPasture) return;
-    setLoading(true);
+    setIsSubmitting(true);
     const { error } = await supabase
       .from('pastures')
       .update({
@@ -344,17 +398,17 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       setEditingLotId('');
       showToast('Configurações do pasto salvas.', 'success');
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const handleDeletePasture = async () => {
     if (!editingPasture) return;
     if (!confirm(`Deseja excluir o pasto ${editingPasture.name}?`)) return;
-    setLoading(true);
+    setIsSubmitting(true);
     const { error } = await supabase.from('pastures').delete().eq('id', editingPasture.id);
     
     if (error) {
-      alert('Erro ao excluir: ' + error.message);
+      showToast('Erro ao excluir: ' + error.message, 'error');
     } else {
       const oldLot = lots.find(l => l.pasture_id === editingPasture.id);
       if (oldLot) await supabase.from('lots').update({ pasture_id: null }).eq('id', oldLot.id);
@@ -363,30 +417,30 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       setEditingPasture(null);
       setEditingLotId('');
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const handleCreateReservoir = async () => {
     if (!editingPasture || !newReservoirName) return;
-    setLoading(true);
+    setIsSubmitting(true);
     const { error } = await supabase.from('reservoirs').insert({
       pasture_id: editingPasture.id,
       name: newReservoirName,
       capacity_kg: Number(newReservoirCapacity) || 10
     });
     if (error) {
-      alert('Erro ao criar cocho: ' + error.message);
+      showToast('Erro ao criar cocho: ' + error.message, 'error');
     } else {
       await fetchData();
       setNewReservoirName('');
       setNewReservoirCapacity('500');
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const handleCreateLotAssociated = async () => {
     if (!profile?.farm_id || !editingPasture || !newLotName || !newLotCount) return;
-    setLoading(true);
+    setIsSubmitting(true);
 
     const { data, error } = await supabase.from('lots').insert({
       farm_id: profile.farm_id,
@@ -397,7 +451,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     }).select().single();
 
     if (error) {
-      alert('Erro ao criar lote: ' + error.message);
+      showToast('Erro ao criar lote: ' + error.message, 'error');
     } else if (data) {
       await fetchData();
       setEditingLotId(data.id);
@@ -405,8 +459,9 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       setNewLotName('');
       setNewLotCount('');
       setNewLotSupplementId('');
+      showToast('Lote criado e associado.', 'success');
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const handleDeleteReservoir = async (id: string) => {

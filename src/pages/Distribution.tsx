@@ -1,68 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Lot, Retiro, Profile, Farm, Reservoir, DistributionLog } from '../types';
 import { Truck, Package, CheckCircle2, Clock, MapPin, Droplet, X, Calendar } from 'lucide-react';
 import DeliverySchedule from '../components/DeliverySchedule';
 import { useToast } from '../hooks/useToast';
-
+import { useOfflineData } from '../hooks/useOfflineData';
 
 interface DistributionProps {
   profile: Profile | null;
 }
 
 const Distribution: React.FC<DistributionProps> = ({ profile }) => {
-  const [retiros, setRetiros] = useState<Retiro[]>([]);
-  const [lots, setLots] = useState<Lot[]>([]);
-  const [pastures, setPastures] = useState<any[]>([]);
-  const [farm, setFarm] = useState<Farm | null>(null);
-  const [reservoirs, setReservoirs] = useState<Reservoir[]>([]);
-  const [distributions, setDistributions] = useState<DistributionLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedRetiro, setSelectedRetiro] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'manual' | 'schedule'>('manual');
   const { showToast } = useToast();
 
-  // Delivery Modal State
   const [deliveryModalLot, setDeliveryModalLot] = useState<Lot | null>(null);
   const [deliveryAmount, setDeliveryAmount] = useState<string>('');
   const [selectedReservoirId, setSelectedReservoirId] = useState<string>('');
 
-  useEffect(() => {
-    if (profile?.farm_id) {
-      fetchData();
-    }
-  }, [profile]);
+  const { data: farm, loading: farmLoading } = useOfflineData<Farm>({
+    key: `farm_${profile?.farm_id}`,
+    tableName: 'farms',
+    filter: (q) => q.eq('id', profile?.farm_id).single(),
+    dependencies: [profile?.farm_id]
+  });
 
-  const fetchData = async () => {
-    if (!profile?.farm_id) return;
-    setLoading(true);
-    
-    const { data: fd } = await supabase.from('farms').select('*').eq('id', profile.farm_id).single();
-    
-    const { data: rd } = await supabase
-      .from('retiros')
-      .select('*')
-      .eq('farm_id', profile.farm_id);
-      
-    const { data: ld } = await supabase.from('lots').select(`
-      *,
-      pastures(id, name, retiro_id),
-      supplements(id, name, consumption_g_day)
-    `).eq('farm_id', profile.farm_id);
+  const { data: retiros, loading: retirosLoading } = useOfflineData<Retiro>({
+    key: `retiros_${profile?.farm_id}`,
+    tableName: 'retiros',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
 
-    const { data: pd } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', profile.farm_id);
+  const { data: lots, loading: lotsLoading } = useOfflineData<Lot>({
+    key: `lots_${profile?.farm_id}`,
+    tableName: 'lots',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).select('*, pastures(id, name, retiro_id), supplements(id, name, consumption_g_day)'),
+    dependencies: [profile?.farm_id]
+  });
 
-    const { data: resData } = await supabase.from('reservoirs').select('*');
-    const { data: distData } = await supabase.from('distributions').select('*').order('delivery_date', { ascending: false });
+  const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
+    key: `pastures_${profile?.farm_id}`,
+    tableName: 'pastures',
+    filter: (q) => q.eq('retiros.farm_id', profile?.farm_id).select('*, retiros!inner(*)'),
+    dependencies: [profile?.farm_id]
+  });
 
-    if (fd) setFarm(fd as unknown as Farm);
-    if (rd) setRetiros(rd);
-    if (ld) setLots(ld);
-    if (pd) setPastures(pd);
-    if (resData) setReservoirs(resData);
-    if (distData) setDistributions(distData);
-    setLoading(false);
-  };
+  const { data: reservoirs, loading: reservoirsLoading } = useOfflineData<Reservoir>({
+    key: `reservoirs_${profile?.farm_id}`,
+    tableName: 'reservoirs',
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: distributions, loading: distributionsLoading, refresh: refreshDistributions } = useOfflineData<DistributionLog>({
+    key: `distributions_${profile?.farm_id}`,
+    tableName: 'distributions',
+    filter: (q) => q.order('delivery_date', { ascending: false }),
+    dependencies: [profile?.farm_id]
+  });
+
+  const loading = farmLoading || retirosLoading || lotsLoading || pasturesLoading || reservoirsLoading || distributionsLoading || isSubmitting;
+  const farmData = farm[0] || null;
 
   const openDeliveryModal = (lot: Lot, targetKg: number) => {
     setDeliveryModalLot(lot);
@@ -74,27 +74,29 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
 
   const handleConfirmDelivery = async () => {
     if (!profile?.id || !deliveryModalLot) return;
-    setLoading(true);
+    setIsSubmitting(true);
     
-    // Convert to ISO Date matching Postgres timestamp
-    const now = new Date();
-    
-    const { error } = await supabase.from('distributions').insert({
-      lot_id: deliveryModalLot.id,
-      reservoir_id: selectedReservoirId || null,
-      amount_delivered_kg: Number(deliveryAmount) || 0,
-      delivery_date: now.toISOString(),
-      delivered_by: profile.id
-    });
+    try {
+      const now = new Date();
+      
+      const { error } = await supabase.from('distributions').insert({
+        lot_id: deliveryModalLot.id,
+        reservoir_id: selectedReservoirId || null,
+        amount_delivered_kg: Number(deliveryAmount) || 0,
+        delivery_date: now.toISOString(),
+        delivered_by: profile.id
+      });
 
-    if (error) {
-      showToast('Erro ao confirmar entrega: ' + error.message, 'error');
-    } else {
+      if (error) throw error;
+      
       showToast('Entrega confirmada com sucesso!', 'success');
       setDeliveryModalLot(null);
-      await fetchData();
+      await refreshDistributions();
+    } catch (error: any) {
+      showToast('Erro ao confirmar entrega: ' + error.message, 'error');
+    } finally {
+      setIsSubmitting(false);
     }
-    setLoading(false);
   };
 
   const calculateRetiroTotal = (retiroId: string) => {
@@ -158,7 +160,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
       {viewMode === 'schedule' ? (
         <DeliverySchedule
           profile={profile}
-          farm={farm}
+          farm={farmData}
           retiros={retiros}
           lots={lots}
           pastures={pastures}
@@ -177,8 +179,8 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
           <div className="custom-scrollbar" style={{ flex: 1, maxHeight: 'calc(100vh - 300px)', overflowY: 'auto', padding: '16px' }}>
             {retiros.map(r => {
               const total = calculateRetiroTotal(r.id);
-              const bagWeight = farm?.bag_weight_kg || 30;
-              const vehCapacity = farm?.vehicle_capacity_kg || 1000;
+              const bagWeight = farmData?.bag_weight_kg || 30;
+              const vehCapacity = farmData?.vehicle_capacity_kg || 1000;
               const bags = Math.ceil(total / bagWeight);
               const trips = Math.ceil(total / vehCapacity);
 
@@ -252,7 +254,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
                   const consumption = (l as any).supplements?.consumption_g_day || 0;
                   const dailyKg = (l.animal_count * consumption) / 1000;
                   const target = dailyKg * 7;
-                  const bagWeight = farm?.bag_weight_kg || 30;
+                  const bagWeight = farmData?.bag_weight_kg || 30;
                   const bagsNeeded = Math.ceil(target / bagWeight);
                   const stockInfo = getStockStatus(l.id, dailyKg);
                   
@@ -361,7 +363,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
                 onChange={e => setDeliveryAmount(e.target.value)}
               />
               <p style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: '600', marginTop: '6px' }}>
-                Sugestão tática: {Math.ceil(Number(deliveryAmount) / (farm?.bag_weight_kg || 30))} sacos de {farm?.bag_weight_kg || 30}kg
+                Sugestão tática: {Math.ceil(Number(deliveryAmount) / (farmData?.bag_weight_kg || 30))} sacos de {farmData?.bag_weight_kg || 30}kg
               </p>
             </div>
 

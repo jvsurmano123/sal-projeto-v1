@@ -1,65 +1,69 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Supplement, Profile } from '../types';
 import { Plus, Trash2, Tag, Info } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
+import { useOfflineData } from '../hooks/useOfflineData';
 
 interface SupplementsProps {
   profile: Profile | null;
 }
 
 const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
-  const [supplements, setSupplements] = useState<Supplement[]>([]);
   const [newName, setNewName] = useState('');
   const [newConsumption, setNewConsumption] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
 
-  useEffect(() => {
-    if (profile?.farm_id) {
-      fetchData();
-    }
-  }, [profile]);
+  const { 
+    data: supplements, 
+    loading: supplementsLoading, 
+    refresh: refreshSupplements 
+  } = useOfflineData<Supplement>({
+    key: `supplements_${profile?.farm_id}`,
+    tableName: 'supplements',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
 
-  const fetchData = async () => {
-    if (!profile?.farm_id) return;
-    setLoading(true);
-    const { data } = await supabase
-      .from('supplements')
-      .select('*')
-      .eq('farm_id', profile.farm_id);
-    if (data) setSupplements(data);
-    setLoading(false);
-  };
+  const loading = supplementsLoading || isSubmitting;
 
   const handleCreate = async () => {
     if (!newName || !newConsumption || !profile?.farm_id) return;
-    
-    const { error } = await supabase.from('supplements').insert({
-      name: newName,
-      consumption_g_day: parseFloat(newConsumption),
-      farm_id: profile.farm_id
-    });
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase.from('supplements').insert({
+        name: newName,
+        consumption_g_day: parseFloat(newConsumption),
+        farm_id: profile.farm_id
+      });
 
-    if (error) {
-      showToast('Erro ao criar suplemento: ' + error.message, 'error');
-    } else {
+      if (error) throw error;
+      
       setNewName('');
       setNewConsumption('');
       showToast('Suplemento configurado com sucesso!', 'success');
-      fetchData();
+      await refreshSupplements();
+    } catch (error: any) {
+      showToast('Erro ao criar suplemento: ' + error.message, 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Deseja realmente excluir este suplemento? Esta ação não pode ser desfeita.')) return;
-    
-    const { error } = await supabase.from('supplements').delete().eq('id', id);
-    if (error) {
-      showToast('Erro ao excluir: ' + error.message, 'error');
-    } else {
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase.from('supplements').delete().eq('id', id);
+      if (error) throw error;
+      
       showToast('Suplemento removido do catálogo.', 'info');
-      fetchData();
+      await refreshSupplements();
+    } catch (error: any) {
+      showToast('Erro ao excluir: ' + error.message, 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

@@ -1,18 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Lot, Pasture, Supplement, Profile } from '../types';
 import { Trash2, Plus, X, Package, Activity, MapPin, Droplet, Check, Edit2, TrendingUp, Filter } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
+import { useOfflineData } from '../hooks/useOfflineData';
 
 interface HerdProps {
   profile: Profile | null;
 }
 
 const Herd: React.FC<HerdProps> = ({ profile }) => {
-  const [lots, setLots] = useState<Lot[]>([]);
-  const [pastures, setPastures] = useState<Pasture[]>([]);
-  const [supplements, setSupplements] = useState<Supplement[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -22,36 +20,50 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   const [pastureSearch, setPastureSearch] = useState('');
   const [isPastureDropdownOpen, setIsPastureDropdownOpen] = useState(false);
 
-  useEffect(() => {
-    if (profile?.farm_id) {
-      fetchData();
-    }
-  }, [profile]);
+  const { 
+    data: lots, 
+    loading: lotsLoading, 
+    refresh: refreshLots 
+  } = useOfflineData<Lot>({
+    key: `lots_${profile?.farm_id}`,
+    tableName: 'lots',
+    select: '*, pastures(name), supplements(name, consumption_g_day)',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { 
+    data: pastures, 
+    loading: pasturesLoading, 
+    refresh: refreshPastures 
+  } = useOfflineData<Pasture>({
+    key: `pastures_${profile?.farm_id}`,
+    tableName: 'pastures',
+    select: '*, retiros!inner(*)',
+    filter: (q) => q.eq('retiros.farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { 
+    data: supplements, 
+    loading: supplementsLoading, 
+    refresh: refreshSupplements 
+  } = useOfflineData<Supplement>({
+    key: `supplements_${profile?.farm_id}`,
+    tableName: 'supplements',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const isLoading = lotsLoading || pasturesLoading || supplementsLoading;
+  const loading = isLoading || isSubmitting;
 
   const fetchData = async () => {
-    if (!profile?.farm_id) return;
-    setLoading(true);
-    
-    const { data: lotData } = await supabase.from('lots').select(`
-      *,
-      pastures(name),
-      supplements(name, consumption_g_day)
-    `).eq('farm_id', profile.farm_id);
-    
-    const { data: pastureData } = await supabase
-      .from('pastures')
-      .select('*, retiros!inner(*)')
-      .eq('retiros.farm_id', profile.farm_id);
-      
-    const { data: supplementData } = await supabase
-      .from('supplements')
-      .select('*')
-      .eq('farm_id', profile.farm_id);
-
-    if (lotData) setLots(lotData);
-    if (pastureData) setPastures(pastureData);
-    if (supplementData) setSupplements(supplementData);
-    setLoading(false);
+    await Promise.all([
+      refreshLots(),
+      refreshPastures(),
+      refreshSupplements()
+    ]);
   };
 
   const calculateWeekly = (count: number, consumption: number) => {
@@ -67,22 +79,27 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
       farm_id: profile.farm_id,
     };
 
+    setIsSubmitting(true);
     let error;
-    if (editingLot.id) {
-      const { error: err } = await supabase.from('lots').update(lotData).eq('id', editingLot.id);
-      error = err;
-    } else {
-      const { error: err } = await supabase.from('lots').insert(lotData);
-      error = err;
-    }
+    try {
+      if (editingLot.id) {
+        const { error: err } = await supabase.from('lots').update(lotData).eq('id', editingLot.id);
+        error = err;
+      } else {
+        const { error: err } = await supabase.from('lots').insert(lotData);
+        error = err;
+      }
 
-    if (error) {
-      showToast('Erro ao salvar lote: ' + error.message, 'error');
-    } else {
+      if (error) throw error;
+      
       showToast(editingLot.id ? 'Lote atualizado.' : 'Lote criado com sucesso!', 'success');
       setIsModalOpen(false);
       setEditingLot(null);
-      fetchData();
+      await refreshLots();
+    } catch (error: any) {
+      showToast('Erro ao salvar lote: ' + error.message, 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -95,7 +112,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
       return;
     }
 
-    setLoading(true);
+    setIsSubmitting(true);
     const lotsToInsert = validLots.map(l => ({
       ...l,
       farm_id: profile.farm_id
@@ -109,22 +126,22 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
       setIsBulkModalOpen(false);
       setBulkLots([{ name: '', animal_count: 0, pasture_id: '', supplement_id: '' }]);
       showToast('Lotes criados em massa!', 'success');
-      fetchData();
+      await refreshLots();
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   const handleDeleteLot = async (id: string) => {
     if (!window.confirm('Tem certeza que deseja excluir este lote?')) return;
-    setLoading(true);
+    setIsSubmitting(true);
     const { error } = await supabase.from('lots').delete().eq('id', id);
     if (error) {
        showToast('Erro ao excluir: ' + error.message, 'error');
     } else {
        showToast('Lote removido do rebanho.', 'info');
-       fetchData();
+       await refreshLots();
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
   // Calculate total animals
