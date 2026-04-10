@@ -14,6 +14,14 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // VALIDATION: Block photos taken more than 15 minutes ago to ensure real-time capture
+    const fifteenMinutesAgo = Date.now() - 15 * 60 * 1000;
+    if (file.lastModified && file.lastModified < fifteenMinutesAgo) {
+      alert('⚠️ Erro: A foto deve ser tirada no momento (não é permitido usar fotos antigas da galeria). Por favor, use a câmera.');
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
     // Convert file to base64 for preview and local storage
     const reader = new FileReader();
     reader.onloadend = () => {

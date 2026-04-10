@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { addPendingDistribution, syncPendingData } from '../lib/offlineSync';
+import { addPendingDistribution, syncPendingData, getPendingDistributions } from '../lib/offlineSync';
 import CameraCapture from '../components/CameraCapture';
 import { MapPin, RefreshCw, Layers, CheckCircle2, ChevronLeft, Droplet, CheckSquare, XSquare, AlertCircle } from 'lucide-react';
 import type { Retiro, Pasture, Reservoir, Profile, Supplement, Lot, Farm } from '../types';
@@ -28,10 +28,43 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [reservoirPhoto, setReservoirPhoto] = useState<string | null>(null);
   const [cochoPhoto, setCochoPhoto] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
+  const loadCompletions = async () => {
+    if (!profile) return;
+    
+    // Get from offline queue
+    const pending = await getPendingDistributions();
+    const completedSet = new Set<string>();
+    
+    // Add offline lot IDs
+    pending.forEach(p => {
+      if (p.lot_id) completedSet.add(p.lot_id);
+    });
+
+    // If online, get today's from Supabase
+    if (navigator.onLine) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const { data } = await supabase
+        .from('distributions')
+        .select('lot_id')
+        .eq('profile_id', profile.id)
+        .gte('created_at', today.toISOString());
+
+      if (data) {
+        data.forEach(d => {
+          if (d.lot_id) completedSet.add(d.lot_id);
+        });
+      }
+    }
+    
+    setCompletedLotIds(completedSet);
+  };
+
   useEffect(() => {
-    // Monitor connection
     const handleOnline = () => {
       setIsOnline(true);
       syncPendingData();
@@ -41,6 +74,13 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
+    // Initial load
+    if (navigator.onLine) {
+      syncPendingData();
+    }
+    
+    loadCompletions();
+
     if (profile?.farm_id) {
       loadDataForOffline(profile.farm_id);
     }
@@ -49,7 +89,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [profile]);
+  }, [profile, pastures]);
 
   const loadDataForOffline = async (farmId: string) => {
     try {
@@ -133,10 +173,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   };
 
   const handleSaveFulfillment = async () => {
-    if (!selectedPasture) return;
+    if (!profile || !selectedRetiro || !selectedPasture) return;
     
     const target = getPastureTarget(selectedPasture.id);
-    const bagWeight = farm?.bag_weight_kg || 30;
 
     if (!target.lotId) {
       alert('Nenhum lote ativo neste pasto. Operação não permitida.');
@@ -144,29 +183,67 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     }
 
     setIsSaving(true);
+    
+    // Attempt Geolocation
+    if (!navigator.geolocation) {
+       alert('Geolocalização não suportada no seu dispositivo. Atualize seu navegador.');
+       setIsSaving(false);
+       return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        await finalizeSaving(target.lotId!, latitude, longitude);
+      },
+      () => {
+        alert('Permissão de Localização negada ou falhou. O aplicativo não pode autorizar esse abastecimento sem a conferência GPS ativa.');
+        setIsSaving(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
+  };
+
+  const finalizeSaving = async (lotId: string, latitude: number, longitude: number) => {
     try {
+      const bagWeight = farm?.bag_weight_kg || 30;
+
       await addPendingDistribution({
-        lot_id: target.lotId,
+        lot_id: lotId,
         amount_delivered_kg: amountBags * bagWeight,
         delivery_date: new Date().toISOString(),
         had_salt: hadSalt,
         has_cocho: hasCocho,
         reservoir_photo_base64: reservoirPhoto || undefined,
-        cocho_photo_base64: cochoPhoto || undefined
+        cocho_photo_base64: cochoPhoto || undefined,
+        latitude,
+        longitude
       });
 
-      alert('Checklist e abatecimento salvos com sucesso!');
-      
-      // Reset form
-      setSelectedPasture(null);
-      
-      // Auto-sync
+      // Se estamos online, tenta sincronizar logo após salvar no queue
       if (navigator.onLine) {
-        syncPendingData();
+        await syncPendingData();
       }
 
+      // Reinicia o formulário parcial para voltar à lista
+      setAmountBags(0);
+      setHadSalt(true);
+      setHasCocho(true);
+      setReservoirPhoto(null);
+      setCochoPhoto(null);
+      setSelectedPasture(null);
+      
+      // Update local completions visually
+      await loadCompletions();
+      
+      alert('Expedição registrada com sucesso (Off-line/On-line)');
     } catch (err) {
-      alert('Erro ao salvar lançamento locally.');
+      console.error('Error saving field operation:', err);
+      alert('Erro inesperado ao salvar. Tente novamente.');
     } finally {
       setIsSaving(false);
     }
@@ -252,18 +329,27 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           {routePastures.map(pasture => {
             const resCount = reservoirs.filter(r => r.pasture_id === pasture.id).length;
             const target = getPastureTarget(pasture.id);
+            const isCompleted = target.lotId && completedLotIds.has(target.lotId);
 
             return (
               <button
                 key={pasture.id}
                 onClick={() => handleSelectPasture(pasture)}
+                className="pasture-card"
                 style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  background: 'var(--main-bg)', border: '1px solid var(--glass-border)',
-                  padding: '16px', borderRadius: '12px', cursor: 'pointer',
-                  textAlign: 'left', transition: 'all 0.2s', width: '100%'
+                  textAlign: 'left', width: '100%', border: 'none', background: 'var(--main-bg)', 
+                  padding: '16px', borderRadius: '16px', display: 'flex', justifyContent: 'space-between', 
+                  alignItems: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                  opacity: isCompleted ? 0.6 : 1,
+                  position: 'relative'
                 }}
               >
+                {isCompleted && (
+                  <div style={{ position: 'absolute', top: '-10px', right: '-10px', background: 'var(--support-green)', color: 'white', borderRadius: '20px', padding: '4px 12px', fontSize: '0.7rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '4px', boxShadow: '0 4px 8px rgba(118, 171, 61, 0.4)' }}>
+                    <CheckCircle2 size={12} /> JÁ FEITO
+                  </div>
+                )}
+                
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{ background: 'rgba(118,171,61,0.1)', padding: '10px', borderRadius: '8px' }}>
                     <Layers size={20} color="var(--primary-dark)" />

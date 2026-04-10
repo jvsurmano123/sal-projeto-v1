@@ -65,6 +65,8 @@ export interface DistributionLog {
   has_cocho?: boolean;
   reservoir_photo_url?: string | null;
   cocho_photo_url?: string | null;
+  latitude?: number;
+  longitude?: number;
   created_at?: string;
 }
 

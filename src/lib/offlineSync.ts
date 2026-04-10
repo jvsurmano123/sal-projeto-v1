@@ -13,6 +13,8 @@ export interface PendingDistribution {
   has_cocho?: boolean;
   reservoir_photo_base64?: string;
   cocho_photo_base64?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export async function addPendingDistribution(data: Omit<PendingDistribution, 'id'>) {
@@ -104,7 +106,9 @@ export async function syncPendingData() {
         had_salt: item.had_salt ?? false,
         has_cocho: item.has_cocho ?? true,
         reservoir_photo_url,
-        cocho_photo_url
+        cocho_photo_url,
+        latitude: item.latitude,
+        longitude: item.longitude
       });
 
       if (!error && item.id) {

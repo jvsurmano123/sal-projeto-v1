@@ -146,7 +146,23 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                      )}
                    </div>
                  )}
-               </div>
+
+                  {record.latitude && record.longitude && (
+                    <a 
+                      href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-primary"
+                      style={{ 
+                        textDecoration: 'none', justifyContent: 'center', padding: '10px', 
+                        fontSize: '0.85rem', gap: '8px', background: 'var(--primary-dark)', 
+                        color: 'var(--primary-neon)' 
+                      }}
+                    >
+                      <MapPin size={16} /> Ver no Mapa GPS
+                    </a>
+                  )}
+                </div>
              )
            })
         )}
