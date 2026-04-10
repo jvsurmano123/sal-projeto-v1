@@ -227,8 +227,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null, id: string) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
+      
+      // 1. Save locally (Instant)
       await addPendingDistribution({
-        id, // Passed stable ID
+        id,
         lot_id: lotId,
         amount_delivered_kg: amountBags * bagWeight,
         delivery_date: new Date().toISOString(),
@@ -242,18 +244,26 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         longitude: lng ?? undefined
       } as any);
 
-      if (navigator.onLine) await syncPendingData();
+      // 2. Trigger background sync (Non-blocking)
+      if (navigator.onLine) {
+        syncPendingData().catch(err => console.error('Background sync failed:', err));
+      }
       
+      // 3. Reset UI IMMEDIATELY
       setAmountBags(0);
       setSelectedPasture(null);
+      setCochoBeforePhoto(null);
+      setCochoAfterPhoto(null);
+      setReservoirBeforePhoto(null);
+      setReservoirAfterPhoto(null);
+      
       await loadCompletions();
-      showToast('Alvo concluído e sincronizado!', 'success');
+      setIsSaving(false); 
+      showToast('Abastecimento salvo! Sincronizando fotos em segundo plano...', 'success');
     } catch (err) {
-      showToast('Erro ao salvar operação. Tente novamente.', 'error');
-      setIsSaving(false); // Reset on error so user can retry
-    } finally {
-      // Don't reset isSaving here if successful, to prevent double tap while UI clears
-      if (!lotId) setIsSaving(false); 
+      console.error('Error saving distribution:', err);
+      showToast('Erro ao salvar no dispositivo. Tente novamente.', 'error');
+      setIsSaving(false);
     }
   };
 
