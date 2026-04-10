@@ -3,14 +3,21 @@ import { Camera, RefreshCw, Check } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 
 interface CameraCaptureProps {
-  onCapture: (base64String: string) => void;
+  onCapture: (base64String: string | null) => void;
   label: string;
+  initialValue?: string | null;
 }
 
-const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
+const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label, initialValue }) => {
   const { showToast } = useToast();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initialValue || null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (initialValue !== undefined) {
+      setPreviewUrl(initialValue);
+    }
+  }, [initialValue]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
