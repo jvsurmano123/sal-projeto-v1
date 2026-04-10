@@ -12,7 +12,6 @@ import ErrorBoundary from './components/ErrorBoundary';
 const Dashboard           = React.lazy(() => import('./pages/Dashboard'));
 const Pastures            = React.lazy(() => import('./pages/Pastures'));
 const Herd                = React.lazy(() => import('./pages/Herd'));
-const Distribution        = React.lazy(() => import('./pages/Distribution'));
 const Supplements         = React.lazy(() => import('./pages/Supplements'));
 const Users               = React.lazy(() => import('./pages/Users'));
 const FieldMode           = React.lazy(() => import('./pages/FieldMode'));
@@ -117,7 +116,6 @@ const App: React.FC = () => {
                     <Route path="/"            element={<Dashboard    profile={profile} />} />
                     <Route path="/pastos"      element={<Pastures     profile={profile} />} />
                     <Route path="/rebanho"     element={<Herd         profile={profile} />} />
-                    <Route path="/distribuicao" element={<Distribution profile={profile} />} />
                     <Route path="/campo"       element={<FieldMode    profile={profile} />} />
                     <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
                     <Route path="/suplementos" element={<Supplements  profile={profile} />} />

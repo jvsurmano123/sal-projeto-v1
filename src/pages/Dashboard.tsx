@@ -12,8 +12,10 @@ import {
   Activity,
   X,
   Package,
-  BarChart3
+  BarChart3,
+  FileText
 } from 'lucide-react';
+import DeliverySchedule from '../components/DeliverySchedule';
 import { Link } from 'react-router-dom';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useToast } from '../hooks/useToast';
@@ -26,6 +28,7 @@ interface DashboardProps {
 const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   const [newFarmName, setNewFarmName] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [editBagWeight, setEditBagWeight] = useState(30);
   const [editVehicleCapacity, setEditVehicleCapacity] = useState(1000);
   const { showToast } = useToast();
@@ -37,8 +40,22 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   } = useOfflineData<Lot>({
     key: `lots_${profile?.farm_id}`,
     tableName: 'lots',
-    select: `*, supplements(consumption_g_day)`,
+    select: `*, pastures(id, name, retiro_id), supplements(id, name, consumption_g_day)`,
     filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: retiros, loading: retirosLoading } = useOfflineData<any>({
+    key: `retiros_${profile?.farm_id}`,
+    tableName: 'retiros',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
+    key: `pastures_${profile?.farm_id}`,
+    tableName: 'pastures',
+    filter: (q) => q.eq('retiros.farm_id', profile?.farm_id).select('*, retiros!inner(*)'),
     dependencies: [profile?.farm_id]
   });
 
@@ -54,7 +71,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   });
 
   const farm = farms.length > 0 ? farms[0] : null;
-  const loading = lotsLoading || farmLoading;
+  const loading = lotsLoading || farmLoading || retirosLoading || pasturesLoading;
 
   const [, setIsSubmitting] = useState(false);
 
@@ -286,18 +303,22 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
               <ArrowRight size={20} className="action-arrow" />
             </Link>
             
-            <Link to="/distribuicao" className="card-hover quick-action-link">
+            <button 
+              onClick={() => setShowReportModal(true)} 
+              className="card-hover quick-action-link"
+              style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer' }}
+            >
               <div className="quick-action-content">
                 <div className="icon-box action-icon">
-                  <Truck size={24} color="var(--primary-neon)" />
+                  <FileText size={24} color="var(--primary-neon)" />
                 </div>
                 <div>
-                  <span className="action-title">Roteiro</span>
-                  <span className="action-subtitle">Controle logístico</span>
+                  <span className="action-title">Gerar Escala</span>
+                  <span className="action-subtitle">Relatório em PDF</span>
                 </div>
               </div>
               <ArrowRight size={20} className="action-arrow" />
-            </Link>
+            </button>
 
             <Link to="/rebanho" className="card-hover quick-action-link">
               <div className="quick-action-content">
@@ -356,6 +377,40 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
           </div>
         </section>
       </div>
+
+      {showReportModal && (
+        <div className="modal-overlay" onClick={() => setShowReportModal(false)}>
+          <div 
+            className="modal-box reveal" 
+            onClick={e => e.stopPropagation()} 
+            style={{ 
+              maxWidth: '900px', 
+              width: '95%', 
+              maxHeight: '90vh', 
+              overflowY: 'auto',
+              padding: '24px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
+               <div>
+                 <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--primary-dark)', marginBottom: '4px' }}>Relatório de Distribuição</h3>
+                 <p style={{ fontSize: '0.9rem', color: 'var(--support-green-light)', fontWeight: 500 }}>Configure e gere o PDF da escala semanal.</p>
+               </div>
+               <button onClick={() => setShowReportModal(false)} className="menu-toggle"><X size={20} /></button>
+            </div>
+            
+            <div className="custom-scrollbar">
+              <DeliverySchedule
+                profile={profile}
+                farm={farm}
+                retiros={retiros}
+                lots={lots}
+                pastures={pastures}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {showSettings && (
         <div className="modal-overlay" onClick={() => setShowSettings(false)}>

@@ -6,7 +6,6 @@ import {
   Users, 
   Tractor, 
   Archive,
-  Truck,
   Package,
   CircleUser
 } from 'lucide-react';
@@ -21,7 +20,6 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/',             icon: LayoutDashboard, label: 'Início' },
     { to: '/pastos',       icon: MapIcon,         label: 'Pastos' },
     { to: '/rebanho',      icon: Users,           label: 'Gado' },
-    { to: '/distribuicao', icon: Truck,           label: 'Sal',      roles: ['admin', 'supplementer'] },
     { to: '/campo',        icon: Tractor,         label: 'Campo' },
     { to: '/historico',    icon: Archive,         label: 'Histórico' },
     { to: '/suplementos',  icon: Package,         label: 'Produtos' },
