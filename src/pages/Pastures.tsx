@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
@@ -119,7 +119,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     if (!newRetiroName || !profile?.farm_id) return;
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('retiros')
         .insert([{ farm_id: profile?.farm_id, name: newRetiroName }])
         .select()
@@ -466,16 +466,16 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   const handleDeleteReservoir = async (id: string) => {
     if (!window.confirm('Excluir bebedouro/cocho?')) return;
-    setLoading(true);
+    setIsSubmitting(true);
     const { error } = await supabase.from('reservoirs').delete().eq('id', id);
     if (!error) {
       showToast('Infraestrutura removida.', 'info');
       await fetchData();
     }
-    setLoading(false);
+    setIsSubmitting(false);
   };
 
-  const combinedGeoJSON = {
+  const combinedGeoJSON = useMemo(() => ({
     type: 'FeatureCollection',
     features: pastures
       .map(p => {
@@ -497,7 +497,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         };
       })
       .filter(Boolean)
-  };
+  }), [pastures]);
 
   const pendingGeoJSON = {
     type: 'FeatureCollection',

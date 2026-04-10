@@ -14,6 +14,7 @@ import {
   Archive
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { getPendingCount } from '../lib/offlineSync';
 import type { Profile } from '../types';
 import logo from '../assets/logo.svg';
 
@@ -32,7 +33,28 @@ const Sidebar: React.FC<SidebarProps> = ({
   onClose,
   onToggleCollapse 
 }) => {
+  const [pendingCount, setPendingCount] = React.useState(0);
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    const updateCount = async () => {
+      const count = await getPendingCount();
+      setPendingCount(count);
+    };
+    
+    updateCount();
+    const interval = setInterval(updateCount, 10000); // Poll every 10s
+    
+    // Also listen for custom sync events
+    window.addEventListener('sync-completed', updateCount);
+    window.addEventListener('online', updateCount);
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('sync-completed', updateCount);
+      window.removeEventListener('online', updateCount);
+    };
+  }, []);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -146,6 +168,41 @@ const Sidebar: React.FC<SidebarProps> = ({
               </NavLink>
             );
           })}
+          
+          {/* Sync Status Overlay */}
+          {pendingCount > 0 && (
+            <div 
+              className="sync-status-indicator"
+              style={{
+                marginTop: '16px',
+                padding: isCollapsed ? '8px 0' : '12px',
+                background: 'rgba(255, 171, 0, 0.1)',
+                border: '1px solid rgba(255, 171, 0, 0.3)',
+                borderRadius: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: isCollapsed ? 'center' : 'stretch',
+                gap: '8px',
+                animation: 'pulse-subtle 2s infinite ease-in-out',
+                margin: isCollapsed ? '16px 4px 0' : '16px 12px 0'
+              }}
+            >
+              <div style={{
+                boxShadow: '0 0 8px #ffab00',
+                animation: 'pulse 1.5s infinite'
+              }} />
+              {!isCollapsed && (
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontSize: '0.75rem', fontWeight: 800, color: '#ffab00', marginBottom: '2px' }}>
+                    SINCRO PENDENTE
+                  </p>
+                  <p style={{ fontSize: '0.65rem', color: 'rgba(255, 171, 0, 0.8)' }}>
+                    {pendingCount} registros aguardando rede
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         {/* Footer: User + Logout */}

@@ -34,8 +34,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
   const { 
     data: pastures, 
-    loading: pasturesLoading, 
-    refresh: refreshPastures 
+    loading: pasturesLoading
   } = useOfflineData<Pasture>({
     key: `pastures_${profile?.farm_id}`,
     tableName: 'pastures',
@@ -46,8 +45,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
   const { 
     data: supplements, 
-    loading: supplementsLoading, 
-    refresh: refreshSupplements 
+    loading: supplementsLoading
   } = useOfflineData<Supplement>({
     key: `supplements_${profile?.farm_id}`,
     tableName: 'supplements',
@@ -57,14 +55,6 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
   const isLoading = lotsLoading || pasturesLoading || supplementsLoading;
   const loading = isLoading || isSubmitting;
-
-  const fetchData = async () => {
-    await Promise.all([
-      refreshLots(),
-      refreshPastures(),
-      refreshSupplements()
-    ]);
-  };
 
   const calculateWeekly = (count: number, consumption: number) => {
     return ((count * consumption * 7) / 1000).toFixed(1);

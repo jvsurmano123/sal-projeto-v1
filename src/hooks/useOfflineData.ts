@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { get, set } from 'idb-keyval';
 
-interface UseOfflineDataOptions<T> {
+interface UseOfflineDataOptions {
   key: string;
   tableName: string;
   select?: string;
@@ -16,7 +16,7 @@ export function useOfflineData<T>({
   select = '*', 
   filter, 
   dependencies = [] 
-}: UseOfflineDataOptions<T>) {
+}: UseOfflineDataOptions) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);

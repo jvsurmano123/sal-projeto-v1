@@ -56,7 +56,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   const farm = farms.length > 0 ? farms[0] : null;
   const loading = lotsLoading || farmLoading;
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (farm) {

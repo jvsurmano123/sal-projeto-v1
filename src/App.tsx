@@ -7,6 +7,7 @@ import logo from './assets/logo.svg';
 // Pages
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import ErrorBoundary from './components/ErrorBoundary';
 // Pages - Lazy Loaded
 const Dashboard           = React.lazy(() => import('./pages/Dashboard'));
 const Pastures            = React.lazy(() => import('./pages/Pastures'));
@@ -106,23 +107,25 @@ const App: React.FC = () => {
 
             {/* ── Main Content ── */}
             <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-              <React.Suspense fallback={
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
-                  Carregando módulo...
-                </div>
-              }>
-                <Routes>
-                  <Route path="/"            element={<Dashboard    profile={profile} />} />
-                  <Route path="/pastos"      element={<Pastures     profile={profile} />} />
-                  <Route path="/rebanho"     element={<Herd         profile={profile} />} />
-                  <Route path="/distribuicao" element={<Distribution profile={profile} />} />
-                  <Route path="/campo"       element={<FieldMode    profile={profile} />} />
-                  <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
-                  <Route path="/suplementos" element={<Supplements  profile={profile} />} />
-                  <Route path="/usuarios"    element={<Users        profile={profile} />} />
-                  <Route path="*"            element={<Navigate to="/" />} />
-                </Routes>
-              </React.Suspense>
+              <ErrorBoundary>
+                <React.Suspense fallback={
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
+                    Carregando módulo...
+                  </div>
+                }>
+                  <Routes>
+                    <Route path="/"            element={<Dashboard    profile={profile} />} />
+                    <Route path="/pastos"      element={<Pastures     profile={profile} />} />
+                    <Route path="/rebanho"     element={<Herd         profile={profile} />} />
+                    <Route path="/distribuicao" element={<Distribution profile={profile} />} />
+                    <Route path="/campo"       element={<FieldMode    profile={profile} />} />
+                    <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
+                    <Route path="/suplementos" element={<Supplements  profile={profile} />} />
+                    <Route path="/usuarios"    element={<Users        profile={profile} />} />
+                    <Route path="*"            element={<Navigate to="/" />} />
+                  </Routes>
+                </React.Suspense>
+              </ErrorBoundary>
             </main>
 
 

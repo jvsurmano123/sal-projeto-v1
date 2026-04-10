@@ -1,20 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import React, { useState, useMemo } from 'react';
+import { useOfflineData } from '../hooks/useOfflineData';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro } from '../types';
 import { MapPin, Package, CheckSquare, XSquare, AlertCircle, Camera, CheckCircle2, X, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '../hooks/useToast';
+import { supabase } from '../lib/supabase';
 
 interface HistoryProps {
   profile: Profile | null;
-}
-
-interface ExtendedRecord extends DistributionLog {
-  lotInfo?: Lot;
-  pastureInfo?: Pasture;
-  retiroInfo?: Retiro;
 }
 
 interface FarmConfig {
@@ -24,14 +19,52 @@ interface FarmConfig {
 
 const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const { showToast } = useToast();
-  const [records, setRecords] = useState<ExtendedRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [farm, setFarm] = useState<FarmConfig | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
   
+  // Data Hooks
+  const { data: distributions, loading: distLoading, refresh: refreshDistributions } = useOfflineData<DistributionLog>({
+    key: `history-dists-${profile?.farm_id}`,
+    tableName: 'distributions',
+    filter: (q) => q.order('delivery_date', { ascending: false }),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: lots, loading: lotsLoading } = useOfflineData<Lot>({
+    key: `history-lots-${profile?.farm_id}`,
+    tableName: 'lots',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
+    key: `history-pastures-${profile?.farm_id}`,
+    tableName: 'pastures',
+    select: '*, retiros!inner(*)',
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: retiros, loading: retirosLoading } = useOfflineData<Retiro>({
+    key: `history-retiros-${profile?.farm_id}`,
+    tableName: 'retiros',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
+  const { data: farms, loading: farmLoading } = useOfflineData<FarmConfig>({
+    key: `history-farm-${profile?.farm_id}`,
+    tableName: 'farms',
+    select: 'name, bag_weight_kg',
+    filter: (q) => q.eq('id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
+  const farm = farms[0] || null;
+  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || isSubmitting;
+
   const pulling = usePullToRefresh(async () => {
-    await loadHistory();
+    await refreshDistributions();
   });
 
   // Filter states
@@ -41,66 +74,42 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const [endDate, setEndDate] = useState(today.toISOString().split('T')[0]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    if (profile?.farm_id) {
-      loadHistory();
-    }
-  }, [profile]);
-
-  const loadHistory = async () => {
-    setLoading(true);
-    try {
-      const { data: lots } = await supabase.from('lots').select('*').eq('farm_id', profile?.farm_id);
-      const { data: pastures } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', profile?.farm_id);
-      const { data: retiros } = await supabase.from('retiros').select('*').eq('farm_id', profile?.farm_id);
-      const { data: farmData } = await supabase.from('farms').select('name, bag_weight_kg').eq('id', profile?.farm_id).single();
+  // Combined Data
+  const records = useMemo(() => {
+    return distributions.map(dist => {
+      const lot = lots.find(l => l.id === dist.lot_id);
+      const pasture = pastures.find(p => p.id === lot?.pasture_id);
+      const retiro = retiros.find(r => r.id === pasture?.retiro_id);
       
-      if (farmData) setFarm(farmData);
-
-      const { data: dists } = await supabase.from('distributions')
-        .select('*')
-        .order('delivery_date', { ascending: false });
-
-      if (lots && pastures && retiros && dists) {
-        const extended: ExtendedRecord[] = dists.map(dist => {
-          const lot = lots.find(l => l.id === dist.lot_id);
-          const pasture = pastures.find(p => p.id === lot?.pasture_id);
-          const retiro = retiros.find(r => r.id === pasture?.retiro_id);
-          
-          return {
-            ...dist,
-            lotInfo: lot,
-            pastureInfo: pasture as unknown as Pasture,
-            retiroInfo: retiro
-          };
-        }).filter(d => d.retiroInfo !== undefined);
-
-        setRecords(extended);
-      }
-    } catch (err) {
-      console.error('Error loading history:', err);
-      showToast('Erro ao carregar histórico.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+      return {
+        ...dist,
+        lotInfo: lot,
+        pastureInfo: pasture as unknown as Pasture,
+        retiroInfo: retiro
+      };
+    }).filter(d => d.retiroInfo !== undefined);
+  }, [distributions, lots, pastures, retiros]);
 
   const handleDeleteRecord = async (id: string) => {
     if (!confirm('Tem certeza que deseja excluir este lançamento permanentemente?')) return;
+    setIsSubmitting(true);
 
     try {
       const { error } = await supabase.from('distributions').delete().eq('id', id);
       if (error) throw error;
-      setRecords(prev => prev.filter(r => r.id !== id));
+      
       setSelectedIds(prev => {
         const next = new Set(prev);
         next.delete(id);
         return next;
       });
+      await refreshDistributions();
       showToast('Lançamento excluído com sucesso!', 'success');
     } catch (err) {
       console.error('Error deleting record:', err);
       showToast('Erro ao excluir lançamento.', 'error');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -108,18 +117,19 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     if (selectedIds.size === 0) return;
     if (!confirm(`Deseja excluir permanentemente os ${selectedIds.size} lançamentos selecionados?`)) return;
 
-    setLoading(true);
+    setIsSubmitting(true);
     try {
       const { error } = await supabase.from('distributions').delete().in('id', Array.from(selectedIds));
       if (error) throw error;
-      setRecords(prev => prev.filter(r => !selectedIds.has(r.id)));
+      
       setSelectedIds(new Set());
+      await refreshDistributions();
       showToast('Lançamentos excluídos com sucesso.', 'success');
     } catch (err) {
       console.error(err);
       showToast('Erro ao realizar exclusão em massa.', 'error');
     } finally {
-      setLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -132,10 +142,12 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     });
   };
 
-  const filteredRecords = records.filter(r => {
-    const d = r.delivery_date.split('T')[0];
-    return d >= startDate && d <= endDate;
-  });
+  const filteredRecords = useMemo(() => {
+    return records.filter(r => {
+      const d = r.delivery_date.split('T')[0];
+      return d >= startDate && d <= endDate;
+    });
+  }, [records, startDate, endDate]);
 
   const toggleSelectAll = () => {
     if (selectedIds.size === filteredRecords.length) {
