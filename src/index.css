@@ -1011,6 +1011,66 @@ p {
 .toast-message.error { border-left: 4px solid #ff4d4d; }
 .toast-message.info { border-left: 4px solid var(--accent-brown); }
 
+.auth-page-container {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-dark);
+  position: relative;
+  padding: 20px;
+}
+
+.mobile-stack {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .mobile-stack {
+    grid-template-columns: 1fr !important;
+  }
+  
+  /* Prevent iOS zoom on focus */
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ── Interactive Feedback ── */
+button:active, 
+.card-hover:active,
+.btn-primary:active,
+.nav-item:active {
+  transform: scale(0.98);
+  transition: transform 0.1s ease;
+}
+
+/* ── Scroll Indicators ── */
+.table-container {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.table-container.has-scroll::after {
+  opacity: 1;
+}
+
 .pastures-aside {
   display: flex;
   flex-direction: column;

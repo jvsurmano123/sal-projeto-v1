@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Lot, Retiro, Profile, Farm, Reservoir, DistributionLog } from '../types';
 import { Truck, Package, CheckCircle2, Clock, MapPin, Droplet, X, Calendar } from 'lucide-react';
 import DeliverySchedule from '../components/DeliverySchedule';
+import { useToast } from '../hooks/useToast';
 
 
 interface DistributionProps {
@@ -19,6 +20,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
   const [loading, setLoading] = useState(true);
   const [selectedRetiro, setSelectedRetiro] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'manual' | 'schedule'>('manual');
+  const { showToast } = useToast();
 
   // Delivery Modal State
   const [deliveryModalLot, setDeliveryModalLot] = useState<Lot | null>(null);
@@ -85,8 +87,10 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
       delivered_by: profile.id
     });
 
-    if (error) alert(error.message);
-    else {
+    if (error) {
+      showToast('Erro ao confirmar entrega: ' + error.message, 'error');
+    } else {
+      showToast('Entrega confirmada com sucesso!', 'success');
       setDeliveryModalLot(null);
       await fetchData();
     }
@@ -163,9 +167,11 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
         <>
         <div className="section-grid distribution-layout">
         <section className="card" style={{ display: 'flex', flexDirection: 'column', height: 'fit-content', padding: '0', overflow: 'hidden' }}>
-          <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <Truck size={18} color="var(--primary-dark)" />
-             <h3 className="text-overline" style={{ color: 'var(--support-green-light)', margin: 0, fontSize: '0.65rem' }}>ROTAS DE ABASTECIMENTO</h3>
+          <div className="responsive-header">
+             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+               <Truck size={18} color="var(--primary-dark)" />
+               <h3 className="text-overline" style={{ color: 'var(--support-green-light)', margin: 0, fontSize: '0.65rem' }}>ROTAS DE ABASTECIMENTO</h3>
+             </div>
           </div>
           
           <div className="custom-scrollbar" style={{ flex: 1, maxHeight: 'calc(100vh - 300px)', overflowY: 'auto', padding: '16px' }}>
@@ -228,7 +234,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
         <section className="card" style={{ padding: '0', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {selectedRetiro ? (
             <>
-              <div style={{ padding: '24px', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--white)' }}>
+              <div className="responsive-header" style={{ background: 'var(--white)' }}>
                 <div>
                    <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--primary-dark)', marginBottom: '4px' }}>
                      Romaneio: {retiros.find(r => r.id === selectedRetiro)?.name}
@@ -251,7 +257,7 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
                   const stockInfo = getStockStatus(l.id, dailyKg);
                   
                   return (
-                    <div key={l.id} style={{ 
+                    <div key={l.id} className="distribution-item" style={{ 
                       padding: '20px', 
                       borderRadius: '16px', 
                       background: 'var(--white)',
@@ -261,7 +267,9 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       marginBottom: '16px',
-                      transition: 'all 0.2s ease'
+                      transition: 'all 0.2s ease',
+                      flexWrap: 'wrap',
+                      gap: '16px'
                     }}>
                       <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
                          <div style={{ width: '48px', height: '48px', background: stockInfo.urgent ? 'rgba(179, 128, 83, 0.05)' : 'var(--bg-beige-light)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -332,12 +340,17 @@ const Distribution: React.FC<DistributionProps> = ({ profile }) => {
       {deliveryModalLot && (
         <div className="modal-overlay" onClick={() => setDeliveryModalLot(null)}>
           <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '1.1rem' }}>Abastecer Lote: {deliveryModalLot.name}</h3>
+            <div className="modal-header">
+              <div>
+                <h3 className="modal-title">Abastecer Lote: {deliveryModalLot.name}</h3>
+                <p className="modal-subtitle">Efetue o registro da entrega técnica de suplemento.</p>
+              </div>
               <button className="menu-toggle" onClick={() => setDeliveryModalLot(null)}><X size={20} /></button>
             </div>
             
-            <div style={{ marginBottom: '18px' }}>
+            <div className="modal-divider" />
+            
+            <div className="modal-input-grid" style={{ marginBottom: '18px' }}>
               <label className="text-overline" style={{ display: 'block', marginBottom: '8px' }}>
                 PESO ABASTECIDO (KG)
               </label>

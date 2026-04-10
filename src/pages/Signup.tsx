@@ -63,15 +63,7 @@ const Signup: React.FC = () => {
   };
 
   return (
-    <div style={{ 
-      height: '100vh', 
-      display: 'flex', 
-      alignItems: 'center', 
-      justifyContent: 'center',
-      background: 'var(--primary-dark)',
-      position: 'relative',
-      padding: '20px'
-    }} className="grafismo-m">
+    <div className="auth-page-container grafismo-m">
       <div className="card reveal" style={{ width: '100%', maxWidth: '460px', textAlign: 'center' }}>
         <div style={{ marginBottom: '32px' }}>
           <img src={logo} alt="Máxima Agronegócios" style={{ width: '100%', maxWidth: '200px', marginBottom: '12px' }} />

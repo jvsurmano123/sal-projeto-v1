@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Camera, RefreshCw, Check } from 'lucide-react';
+import { useToast } from '../hooks/useToast';
 
 interface CameraCaptureProps {
   onCapture: (base64String: string) => void;
@@ -7,6 +8,7 @@ interface CameraCaptureProps {
 }
 
 const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
+  const { showToast } = useToast();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -17,7 +19,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
     // VALIDATION: Block photos taken more than 15 minutes ago to ensure real-time capture
     const fifteenMinutesAgo = Date.now() - 15 * 60 * 1000;
     if (file.lastModified && file.lastModified < fifteenMinutesAgo) {
-      alert('⚠️ Erro: A foto deve ser tirada no momento (não é permitido usar fotos antigas da galeria). Por favor, use a câmera.');
+      showToast('A foto deve ser tirada no momento (não use galeria).', 'error');
       if (inputRef.current) inputRef.current.value = '';
       return;
     }
@@ -41,12 +43,14 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
   };
 
   return (
-    <div className="camera-capture-container" style={{ margin: '16px 0' }}>
+    <div className="camera-capture-container" style={{ margin: '8px 0' }} role="region" aria-label={label}>
       <p style={{
         margin: '0 0 8px 0', 
-        fontSize: '0.95rem',
-        fontWeight: 600,
-        color: 'var(--text-primary)'
+        fontSize: '0.8rem',
+        fontWeight: 800,
+        textTransform: 'uppercase',
+        letterSpacing: '0.05em',
+        color: 'var(--support-green)'
       }}>
         {label}
       </p>
@@ -54,60 +58,64 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
       {!previewUrl ? (
         <div 
           onClick={() => inputRef.current?.click()}
+          role="button"
+          aria-label={`Tirar foto para ${label}`}
           style={{
-            border: '2px dashed var(--border-color)',
-            borderRadius: '12px',
-            padding: '32px 16px',
+            border: '2px dashed var(--glass-border)',
+            borderRadius: '16px',
+            padding: '24px 16px',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            background: 'var(--surface-color)',
+            background: 'var(--main-bg)',
             transition: 'all 0.2s ease'
           }}
         >
-          <Camera size={32} color="var(--primary-color)" style={{ marginBottom: '8px' }} />
-          <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          <Camera size={32} color="var(--primary-neon)" style={{ marginBottom: '8px' }} />
+          <span style={{ color: 'var(--primary-dark)', fontSize: '0.85rem', fontWeight: 700 }}>
             Tocar para Tirar Foto
           </span>
         </div>
       ) : (
-        <div style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
           <img 
             src={previewUrl} 
-            alt="Preview" 
+            alt={`Captura de ${label}`} 
             style={{ width: '100%', height: 'auto', display: 'block' }} 
           />
           <div style={{
             position: 'absolute',
             bottom: 0, left: 0, right: 0,
             background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)',
-            padding: '32px 16px 16px',
+            padding: '24px 16px 12px',
             display: 'flex',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            alignItems: 'center'
           }}>
             <button 
               onClick={handleRetake}
+              className="btn-primary"
               style={{
-                display: 'flex', alignItems: 'center', gap: '8px',
                 background: 'rgba(255,255,255,0.2)',
-                backdropFilter: 'blur(4px)',
-                border: 'none', borderRadius: '20px',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255,255,255,0.3)',
                 padding: '8px 16px', color: 'white',
-                fontWeight: 600, cursor: 'pointer'
+                fontSize: '0.75rem'
               }}
             >
-              <RefreshCw size={16} /> Refazer
+              <RefreshCw size={14} /> Refazer
             </button>
             <div style={{
                 display: 'flex', alignItems: 'center', gap: '8px',
-                background: 'var(--primary-color)',
-                border: 'none', borderRadius: '20px',
+                background: 'var(--primary-neon)',
+                borderRadius: '20px',
                 padding: '8px 16px', color: 'white',
-                fontWeight: 600
+                fontWeight: 800,
+                fontSize: '0.75rem'
               }}>
-              <Check size={16} /> Capturado
+              <Check size={14} /> Capturado
             </div>
           </div>
         </div>
@@ -121,6 +129,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({ onCapture, label }) => {
         ref={inputRef}
         onChange={handleFileChange}
         style={{ display: 'none' }}
+        aria-hidden="true"
       />
     </div>
   );

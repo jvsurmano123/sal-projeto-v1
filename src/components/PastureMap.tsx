@@ -117,6 +117,7 @@ const PastureMap: React.FC<PastureMapProps> = ({
         center={[-15.7801, -47.9292] as any} 
         zoom={4} 
         scrollWheelZoom={true} 
+        zoomControl={window.innerWidth > 768}
         style={{ height: '100%', width: '100%' }}
       >
         <TileLayerAny

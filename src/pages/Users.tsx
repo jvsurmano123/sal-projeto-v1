@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../types';
 import { Users as UsersIcon, Shield, User, ChevronRight, Copy, Check } from 'lucide-react';
+import { useToast } from '../hooks/useToast';
 
 interface UsersProps {
   profile: Profile | null;
 }
 
 const Users: React.FC<UsersProps> = ({ profile }) => {
+  const { showToast } = useToast();
   const [team, setTeam] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -33,6 +35,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     const link = window.location.origin + '/signup';
     navigator.clipboard.writeText(link);
     setCopied(true);
+    showToast('Link de convite copiado!', 'success');
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -48,15 +51,17 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
   return (
     <div className="reveal">
       <header className="page-header">
-        <div>
-          <h1 className="page-title">Equipe</h1>
-          <p className="page-subtitle">Diretório de colaboradores e acessos.</p>
-        </div>
-        <div className="header-actions">
-           <div style={{ padding: '10px 20px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-             <UsersIcon size={18} color="var(--primary-neon)" />
-             <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{team.length} Colaboradores</span>
-           </div>
+        <div className="responsive-header">
+          <div>
+            <h1 className="page-title">Equipe</h1>
+            <p className="page-subtitle">Diretório de colaboradores e acessos.</p>
+          </div>
+          <div className="header-actions">
+             <div style={{ padding: '10px 20px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+               <UsersIcon size={18} color="var(--primary-neon)" />
+               <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{team.length} Colaboradores</span>
+             </div>
+          </div>
         </div>
       </header>
 

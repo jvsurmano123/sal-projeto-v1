@@ -4,6 +4,7 @@ import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../ty
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
 import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon } from 'lucide-react';
+import { useToast } from '../hooks/useToast';
 
 interface PasturesProps {
   profile: Profile | null;
@@ -48,6 +49,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   const [prefixGroups, setPrefixGroups] = useState<PrefixGroup[]>([]);
   const [showPrefixModal, setShowPrefixModal] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (profile?.farm_id) {
@@ -80,7 +82,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     }).select().single();
 
     if (error) {
-      alert('Erro ao criar retiro: ' + error.message);
+      showToast('Erro ao criar retiro: ' + error.message, 'error');
       return;
     }
 
@@ -94,10 +96,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     if (!editingRetiroName) return;
     const { error } = await supabase.from('retiros').update({ name: editingRetiroName }).eq('id', id);
     if (error) {
-      alert('Erro ao atualizar: ' + error.message);
+      showToast('Erro ao atualizar: ' + error.message, 'error');
     } else {
       setRetiros(prev => prev.map(r => r.id === id ? { ...r, name: editingRetiroName } : r).sort((a,b) => a.name.localeCompare(b.name)));
       setEditingRetiroId(null);
+      showToast('Retiro atualizado.', 'success');
     }
   };
 
@@ -105,10 +108,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     if (!confirm('Deseja realmente excluir este retiro (se houver pastos nele, a operação pode falhar ou apagar em cascata)?')) return;
     const { error } = await supabase.from('retiros').delete().eq('id', id);
     if (error) {
-      alert('Erro ao excluir (Pode haver pastos ligados a este retiro): ' + error.message);
+      showToast('Erro ao excluir (Pode haver pastos ligados): ' + error.message, 'error');
     } else {
       setRetiros(prev => prev.filter(r => r.id !== id));
       if (selectedRetiro === id) setSelectedRetiro('');
+      showToast('Retiro removido.', 'info');
       fetchData();
     }
   };
@@ -125,11 +129,12 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     });
 
     if (error) {
-      alert('Erro ao criar pasto: ' + error.message);
+      showToast('Erro ao criar pasto: ' + error.message, 'error');
     } else {
       setNewPastureName('');
       setNewPastureRetiroId('');
       setNewPastureCapacity('');
+      showToast('Pasto cadastrado manualmente.', 'success');
       await fetchData();
     }
     setLoading(false);
@@ -224,10 +229,10 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           }
           setShowPrefixModal(true);
         } else {
-          alert('Nenhum polígono válido encontrado neste arquivo.');
+          showToast('Nenhum polígono válido encontrado.', 'error');
         }
       } catch (err) {
-        alert('Erro ao processar KML. Verifique se o arquivo é válido.');
+        showToast('Erro ao processar KML. Verifique o arquivo.', 'error');
       } finally {
         setLoading(false);
         e.target.value = '';
@@ -269,8 +274,9 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       setRetiros(newRetirosData.sort((a,b) => a.name.localeCompare(b.name)));
       setPendingPastures(updatedPending);
       setShowPrefixModal(false);
+      showToast('Retiros vinculados aos polígonos.', 'success');
     } catch (e: any) {
-      alert('Erro ao aplicar retiros: ' + e.message);
+      showToast('Erro ao aplicar retiros: ' + e.message, 'error');
     } finally {
       setLoading(false);
     }
@@ -281,7 +287,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     
     const unassigned = pendingPastures.some(p => !p.retiro_id);
     if (unassigned) {
-      alert('Por favor, atribua todos os pastos a um retiro antes de salvar.');
+      showToast('Atribua todos os pastos a um retiro primeiro.', 'info');
       return;
     }
 
@@ -296,12 +302,12 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     const { error } = await supabase.from('pastures').insert(toInsert);
     
     if (error) {
-      alert('Erro ao salvar pastos: ' + error.message);
+      showToast('Erro ao salvar pastos: ' + error.message, 'error');
     } else {
       setPendingPastures([]);
       setSelectedPendingId(null);
       fetchData();
-      alert('Pastos importados com sucesso!');
+      showToast('Importação geográfica concluída!', 'success');
     }
     setLoading(false);
   };
@@ -323,7 +329,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       .eq('id', editingPasture.id);
     
     if (error) {
-      alert('Erro ao atualizar: ' + error.message);
+      showToast('Erro ao atualizar: ' + error.message, 'error');
     } else {
       const oldLot = lots.find(l => l.pasture_id === editingPasture.id);
       if (oldLot && oldLot.id !== editingLotId) {
@@ -336,7 +342,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       await fetchData();
       setEditingPasture(null);
       setEditingLotId('');
-      alert('Pasto atualizado com sucesso!');
+      showToast('Configurações do pasto salvas.', 'success');
     }
     setLoading(false);
   };
@@ -404,9 +410,13 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   };
 
   const handleDeleteReservoir = async (id: string) => {
+    if (!window.confirm('Excluir bebedouro/cocho?')) return;
     setLoading(true);
     const { error } = await supabase.from('reservoirs').delete().eq('id', id);
-    if (!error) await fetchData();
+    if (!error) {
+      showToast('Infraestrutura removida.', 'info');
+      await fetchData();
+    }
     setLoading(false);
   };
 

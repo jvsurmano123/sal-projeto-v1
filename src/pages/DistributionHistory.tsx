@@ -5,6 +5,7 @@ import type { DistributionLog, Profile, Lot, Pasture, Retiro } from '../types';
 import { MapPin, Package, CheckSquare, XSquare, AlertCircle, Camera, CheckCircle2, X, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useToast } from '../hooks/useToast';
 
 interface HistoryProps {
   profile: Profile | null;
@@ -22,11 +23,12 @@ interface FarmConfig {
 }
 
 const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
+  const { showToast } = useToast();
   const [records, setRecords] = useState<ExtendedRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [farm, setFarm] = useState<FarmConfig | null>(null);
-  const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [photoModal, setPhotoModal] = useState<{ url: string; title: string } | null>(null);
   
   const pulling = usePullToRefresh(async () => {
     await loadHistory();
@@ -47,34 +49,40 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
   const loadHistory = async () => {
     setLoading(true);
-    const { data: lots } = await supabase.from('lots').select('*').eq('farm_id', profile?.farm_id);
-    const { data: pastures } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', profile?.farm_id);
-    const { data: retiros } = await supabase.from('retiros').select('*').eq('farm_id', profile?.farm_id);
-    const { data: farmData } = await supabase.from('farms').select('name, bag_weight_kg').eq('id', profile?.farm_id).single();
-    
-    if (farmData) setFarm(farmData);
+    try {
+      const { data: lots } = await supabase.from('lots').select('*').eq('farm_id', profile?.farm_id);
+      const { data: pastures } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', profile?.farm_id);
+      const { data: retiros } = await supabase.from('retiros').select('*').eq('farm_id', profile?.farm_id);
+      const { data: farmData } = await supabase.from('farms').select('name, bag_weight_kg').eq('id', profile?.farm_id).single();
+      
+      if (farmData) setFarm(farmData);
 
-    const { data: dists } = await supabase.from('distributions')
-      .select('*')
-      .order('delivery_date', { ascending: false });
+      const { data: dists } = await supabase.from('distributions')
+        .select('*')
+        .order('delivery_date', { ascending: false });
 
-    if (lots && pastures && retiros && dists) {
-      const extended: ExtendedRecord[] = dists.map(dist => {
-        const lot = lots.find(l => l.id === dist.lot_id);
-        const pasture = pastures.find(p => p.id === lot?.pasture_id);
-        const retiro = retiros.find(r => r.id === pasture?.retiro_id);
-        
-        return {
-          ...dist,
-          lotInfo: lot,
-          pastureInfo: pasture as Pasture | undefined,
-          retiroInfo: retiro
-        };
-      }).filter(d => d.retiroInfo !== undefined);
+      if (lots && pastures && retiros && dists) {
+        const extended: ExtendedRecord[] = dists.map(dist => {
+          const lot = lots.find(l => l.id === dist.lot_id);
+          const pasture = pastures.find(p => p.id === lot?.pasture_id);
+          const retiro = retiros.find(r => r.id === pasture?.retiro_id);
+          
+          return {
+            ...dist,
+            lotInfo: lot,
+            pastureInfo: pasture as unknown as Pasture,
+            retiroInfo: retiro
+          };
+        }).filter(d => d.retiroInfo !== undefined);
 
-      setRecords(extended);
+        setRecords(extended);
+      }
+    } catch (err) {
+      console.error('Error loading history:', err);
+      showToast('Erro ao carregar histórico.', 'error');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleDeleteRecord = async (id: string) => {
@@ -89,10 +97,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         next.delete(id);
         return next;
       });
-      alert('Lançamento excluído com sucesso.');
+      showToast('Lançamento excluído com sucesso!', 'success');
     } catch (err) {
-      console.error(err);
-      alert('Erro ao excluir lançamento.');
+      console.error('Error deleting record:', err);
+      showToast('Erro ao excluir lançamento.', 'error');
     }
   };
 
@@ -106,10 +114,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       if (error) throw error;
       setRecords(prev => prev.filter(r => !selectedIds.has(r.id)));
       setSelectedIds(new Set());
-      alert('Lançamentos excluídos com sucesso.');
+      showToast('Lançamentos excluídos com sucesso.', 'success');
     } catch (err) {
       console.error(err);
-      alert('Erro ao realizar exclusão em massa.');
+      showToast('Erro ao realizar exclusão em massa.', 'error');
     } finally {
       setLoading(false);
     }
@@ -124,6 +132,11 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     });
   };
 
+  const filteredRecords = records.filter(r => {
+    const d = r.delivery_date.split('T')[0];
+    return d >= startDate && d <= endDate;
+  });
+
   const toggleSelectAll = () => {
     if (selectedIds.size === filteredRecords.length) {
       setSelectedIds(new Set());
@@ -131,11 +144,6 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       setSelectedIds(new Set(filteredRecords.map(r => r.id)));
     }
   };
-
-  const filteredRecords = records.filter(r => {
-    const d = r.delivery_date.split('T')[0];
-    return d >= startDate && d <= endDate;
-  });
 
   // KPI Calculations
   const bagWeight = farm?.bag_weight_kg || 30;
@@ -301,8 +309,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           currentY = 20;
         }
 
-        // Section Title
-      // Section Header (Audit Row)
+        // Section Header (Audit Row)
         doc.setFillColor(248, 248, 248);
         doc.rect(15, currentY, pageWidth - 30, 8, 'F');
         doc.setFillColor(colorNeon[0], colorNeon[1], colorNeon[2]);
@@ -363,9 +370,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       }
 
       doc.save(`relatorio_maxima_${startDate}_${endDate}.pdf`);
+      showToast('Relatório PDF gerado com sucesso!', 'success');
     } catch (err) {
       console.error('Error generating PDF:', err);
-      alert('Erro ao gerar relatório PDF profissional.');
+      showToast('Erro ao gerar relatório PDF profissional.', 'error');
     } finally {
       setIsExporting(false);
     }
@@ -383,10 +391,13 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           <span>Sincronizando...</span>
         </div>
       )}
+      
       <header className="page-header">
-        <div>
-          <h1 className="page-title">Histórico</h1>
-          <p className="page-subtitle">Auditorias e repasses em campo.</p>
+        <div className="responsive-header">
+          <div>
+            <h1 className="page-title">Histórico</h1>
+            <p className="page-subtitle">Auditorias e repasses em campo.</p>
+          </div>
         </div>
       </header>
 
@@ -427,7 +438,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       </div>
 
       {/* Section Header with Export Action */}
-      <div className="card-header responsive-header" style={{ marginTop: '32px' }}>
+      <div className="card-header responsive-header" style={{ marginTop: '32px', marginBottom: '16px' }}>
         <h2 style={{ fontSize: '1.2rem', color: 'var(--primary-dark)', fontWeight: 900 }}>REGISTROS</h2>
         <button 
           onClick={generatePDFReport}
@@ -436,7 +447,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           style={{ padding: '10px 16px' }}
         >
           {isExporting ? <Activity size={18} className="animate-spin" /> : <FileText size={18} />}
-          <span>{isExporting ? 'GERANDO...' : 'PDF'}</span>
+          <span>{isExporting ? 'GERANDO...' : 'EXPORTAR PDF'}</span>
         </button>
       </div>
 
@@ -445,10 +456,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                <Filter size={18} color="var(--primary-dark)" />
-               <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--primary-dark)' }}>FILTRAR POR PERÍODO:</span>
+               <span style={{ fontWeight: 800, fontSize: '0.7rem', color: 'var(--primary-dark)' }}>PERÍODO:</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-               <div style={{ flex: 1, minWidth: '140px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '280px' }}>
+               <div style={{ flex: 1 }}>
                  <input 
                    type="date" 
                    value={startDate} 
@@ -457,7 +468,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                  />
                </div>
                <ChevronRight size={16} color="var(--text-secondary)" />
-               <div style={{ flex: 1, minWidth: '140px' }}>
+               <div style={{ flex: 1 }}>
                  <input 
                    type="date" 
                    value={endDate} 
@@ -471,7 +482,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       {/* Bulk Actions Toolbar */}
       {filteredRecords.length > 0 && (
-        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--white)', padding: '12px 20px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--white)', padding: '12px 20px', borderRadius: '12px', border: '1px solid var(--glass-border)', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
              <input 
                type="checkbox" 
@@ -479,14 +490,15 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                onChange={toggleSelectAll}
                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
              />
-             <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--primary-dark)' }}>
+             <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--primary-dark)' }}>
                {selectedIds.size > 0 ? `${selectedIds.size} SELECIONADOS` : 'SELECIONAR TUDO NO FILTRO'}
              </span>
           </div>
           {selectedIds.size > 0 && (
             <button 
               onClick={handleBulkDelete}
-              style={{ background: 'var(--accent-brown)', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 900, fontFamily: 'var(--font-display)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+              className="btn-primary"
+              style={{ background: 'var(--accent-brown)', padding: '8px 16px', fontSize: '0.75rem' }}
             >
               <Trash2 size={14} /> EXCLUIR SELECIONADOS
             </button>
@@ -494,7 +506,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '20px' }}>
         {filteredRecords.length === 0 ? (
            <div style={{ padding: '40px', textAlign: 'center', gridColumn: '1 / -1', color: 'var(--text-secondary)', fontFamily: 'var(--font-body)' }}>Nenhum histórico encontrado para este período.</div>
         ) : (
@@ -534,7 +546,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--primary-dark)', opacity: 0.6, letterSpacing: '0.1em' }}>Data</p>
                         <p style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{deliveryDate.toLocaleDateString()}</p>
-                        <p style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 600 }}>{deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 } as any)}</p>
+                        <p style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 600 }}>{deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                       </div>
                       <button 
                         onClick={() => handleDeleteRecord(record.id)}

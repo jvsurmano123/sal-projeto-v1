@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Lot, Pasture, Supplement, Profile } from '../types';
 import { Trash2, Plus, X, Package, Activity, MapPin, Droplet, Check, Edit2, TrendingUp, Filter } from 'lucide-react';
+import { useToast } from '../hooks/useToast';
 
 interface HerdProps {
   profile: Profile | null;
@@ -12,6 +13,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   const [pastures, setPastures] = useState<Pasture[]>([]);
   const [supplements, setSupplements] = useState<Supplement[]>([]);
   const [loading, setLoading] = useState(true);
+  const { showToast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -65,15 +67,23 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
       farm_id: profile.farm_id,
     };
 
+    let error;
     if (editingLot.id) {
-      await supabase.from('lots').update(lotData).eq('id', editingLot.id);
+      const { error: err } = await supabase.from('lots').update(lotData).eq('id', editingLot.id);
+      error = err;
     } else {
-      await supabase.from('lots').insert(lotData);
+      const { error: err } = await supabase.from('lots').insert(lotData);
+      error = err;
     }
 
-    setIsModalOpen(false);
-    setEditingLot(null);
-    fetchData();
+    if (error) {
+      showToast('Erro ao salvar lote: ' + error.message, 'error');
+    } else {
+      showToast(editingLot.id ? 'Lote atualizado.' : 'Lote criado com sucesso!', 'success');
+      setIsModalOpen(false);
+      setEditingLot(null);
+      fetchData();
+    }
   };
 
   const handleSaveBulkLots = async () => {
@@ -81,7 +91,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     
     const validLots = bulkLots.filter(l => l.name && l.pasture_id && l.animal_count && l.animal_count > 0);
     if (validLots.length === 0) {
-      alert('Por favor, preencha as informações básicas (Nome, Pasto e Qtd) de pelo menos um lote.');
+      showToast('Preencha os dados básicos (Nome, Pasto e Qtd) de pelo menos um lote.', 'info');
       return;
     }
 
@@ -94,10 +104,11 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     const { error } = await supabase.from('lots').insert(lotsToInsert);
     
     if (error) {
-      alert('Erro ao salvar lotes: ' + error.message);
+      showToast('Erro ao salvar lotes: ' + error.message, 'error');
     } else {
       setIsBulkModalOpen(false);
       setBulkLots([{ name: '', animal_count: 0, pasture_id: '', supplement_id: '' }]);
+      showToast('Lotes criados em massa!', 'success');
       fetchData();
     }
     setLoading(false);
@@ -107,8 +118,13 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     if (!window.confirm('Tem certeza que deseja excluir este lote?')) return;
     setLoading(true);
     const { error } = await supabase.from('lots').delete().eq('id', id);
-    if (error) alert(error.message);
-    fetchData();
+    if (error) {
+       showToast('Erro ao excluir: ' + error.message, 'error');
+    } else {
+       showToast('Lote removido do rebanho.', 'info');
+       fetchData();
+    }
+    setLoading(false);
   };
 
   // Calculate total animals
@@ -133,7 +149,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   return (
     <div className="reveal page-container">
       <header className="page-header">
-        <div>
+        <div className="header-main">
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
@@ -306,7 +322,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
+              <div className="modal-input-grid" style={{ marginBottom: '24px' }}>
                 <div style={{ background: 'var(--main-bg)', padding: '16px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--glass-border)' }}>
                   <label className="text-overline" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                     <Activity size={14} className="text-primary-neon" /> QUANTIDADE
