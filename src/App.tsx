@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import type { Profile } from './types';
 import logo from './assets/logo.svg';
