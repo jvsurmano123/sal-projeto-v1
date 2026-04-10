@@ -167,10 +167,11 @@ const Sidebar: React.FC<SidebarProps> = ({
               height: '38px', 
               borderRadius: '10px', 
               flexShrink: 0,
-              background: 'var(--primary-neon)',
+              background: 'var(--brand-gradient)',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(40, 59, 47, 0.2)'
             }}>
               <CircleUser size={20} style={{ color: 'white' }} />
             </div>

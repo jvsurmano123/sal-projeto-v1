@@ -1,22 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* Colors */
+  /* Official Brand Colors */
   --primary-dark: #283b2f;
   --primary-neon: #76ab3d;
   --accent-brown: #b38053;
-  --support-beige-yellow: #f4e8d0;
-  --support-beige: #f9f5ed;
-  --support-green-light: #a8c686;
+  --support-beige-yellow: #eddfae;
+  --support-beige: #d9d2b9;
+  --support-green-light: #5e7b68;
+  --white: #ffffff;
+  
+  /* Background Contexts */
   --main-bg: #f4f6f3;
   --card-bg: #ffffff;
   --sidebar-bg: #ffffff;
   --glass-border: rgba(40, 59, 47, 0.08);
-  --white: #ffffff;
   --bg-beige-light: #fdfbf7;
 
-  /* Typography */
-  --font-display: 'Outfit', sans-serif;
+  /* Brand Typography (Lemon Milk alternative + Arial Nova alternative) */
+  --font-display: 'Montserrat', sans-serif;
   --font-body: 'Inter', sans-serif;
 
   /* Spacing */
@@ -24,6 +26,9 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
+
+  /* Brand Gradient (90deg in brandbook refers to vertical/180deg in CSS or horizontal/90deg depending on interpretation, I will use 180deg for vertical top-down) */
+  --brand-gradient: linear-gradient(180deg, var(--primary-dark) 0%, var(--primary-neon) 100%);
 }
 
 * {
@@ -44,7 +49,12 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+p {
+  line-height: 1.6; /* leading minimum of +2pt approx */
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

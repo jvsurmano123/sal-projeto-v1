@@ -9,9 +9,7 @@ import {
   Navigation, 
   CheckCircle2, 
   BarChart3, 
-  Info,
-  CheckCircle,
-  XCircle
+  Info
 } from 'lucide-react';
 import type { Retiro, Pasture, Reservoir, Profile, Supplement, Lot, Farm } from '../types';
 
@@ -197,9 +195,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const styles = {
     hudContainer: {
       minHeight: '100vh',
-      background: '#0a0b0d',
-      color: '#e0e0e0',
-      fontFamily: '"Outfit", sans-serif',
+      background: 'var(--main-bg)',
+      color: 'var(--primary-dark)',
+      fontFamily: 'var(--font-body)',
       padding: '16px',
       paddingBottom: '40px'
     },
@@ -208,70 +206,74 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: '24px',
-      borderBottom: '1px solid rgba(255,255,255,0.05)',
+      borderBottom: '1px solid var(--glass-border)',
       paddingBottom: '12px'
     },
     statusBadge: (online: boolean) => ({
       display: 'flex',
       alignItems: 'center',
       gap: '6px',
-      background: online ? 'rgba(118,171,61,0.1)' : 'rgba(255,140,0,0.1)',
-      border: `1px solid ${online ? '#76ab3d44' : '#ff8c0044'}`,
+      background: online ? 'rgba(118,171,61,0.1)' : 'rgba(179,128,83,0.1)',
+      border: `1px solid ${online ? 'var(--primary-neon)' : 'var(--accent-brown)'}44`,
       padding: '4px 10px',
       borderRadius: '4px',
       fontSize: '0.7rem',
       fontWeight: 'bold',
-      color: online ? '#76ab3d' : '#ff8c00',
+      color: online ? 'var(--primary-neon)' : 'var(--accent-brown)',
       textTransform: 'uppercase' as const,
       letterSpacing: '1px'
     }),
     card: {
-      background: '#15171e',
-      border: '1px solid rgba(255,255,255,0.08)',
+      background: 'var(--white)',
+      border: '1px solid var(--glass-border)',
       borderRadius: '12px',
       padding: '20px',
       marginBottom: '16px',
       cursor: 'pointer',
-      transition: 'all 0.2s'
+      transition: 'all 0.2s',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
     },
     accentText: {
-      color: '#76ab3d',
+      color: 'var(--primary-neon)',
       fontWeight: 'bold'
     },
     title: {
       fontSize: '1.4rem',
+      fontFamily: 'var(--font-display)',
       fontWeight: 900,
       textTransform: 'uppercase' as const,
-      letterSpacing: '-0.5px',
-      margin: 0
+      letterSpacing: '0.15em',
+      margin: 0,
+      color: 'var(--primary-dark)'
     },
     modalOverlay: {
       position: 'fixed' as const,
       top: 0, left: 0, right: 0, bottom: 0,
-      background: 'rgba(0,0,0,0.85)',
+      background: 'rgba(40, 59, 47, 0.4)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 1000,
-      backdropFilter: 'blur(4px)'
+      backdropFilter: 'blur(8px)'
     },
     modal: {
-      background: '#1a1c23',
+      background: 'var(--white)',
       width: '90%',
       maxWidth: '400px',
       borderRadius: '16px',
       padding: '32px',
-      border: '1px solid #76ab3d',
+      border: '1px solid var(--primary-neon)',
       textAlign: 'center' as const,
-      boxShadow: '0 0 30px rgba(118,171,61,0.2)'
+      boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
     },
     btnStart: {
-      background: '#76ab3d',
-      color: '#000',
+      background: 'var(--brand-gradient)',
+      color: '#ffffff',
       border: 'none',
       padding: '16px 32px',
       borderRadius: '8px',
       fontSize: '1.1rem',
+      fontFamily: 'var(--font-display)',
       fontWeight: 900,
       marginTop: '24px',
       width: '100%',
@@ -279,7 +281,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       alignItems: 'center',
       justifyContent: 'center',
       gap: '10px',
-      cursor: 'pointer'
+      cursor: 'pointer',
+      letterSpacing: '0.1em'
     },
     pastureGrid: {
       display: 'grid',
@@ -287,8 +290,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       gap: '12px'
     },
     pastureNode: (done: boolean) => ({
-      background: done ? 'rgba(118,171,61,0.05)' : '#15171e',
-      border: done ? '1px solid #76ab3d88' : '1px solid rgba(255,255,255,0.1)',
+      background: done ? 'rgba(118,171,61,0.05)' : 'var(--white)',
+      border: done ? '1px solid var(--primary-neon)88' : '1px solid var(--glass-border)',
       opacity: done ? 0.6 : 1,
       padding: '16px',
       borderRadius: '12px',
@@ -298,7 +301,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       flexDirection: 'column' as const,
       alignItems: 'center',
       gap: '8px',
-      cursor: 'pointer'
+      cursor: 'pointer',
+      boxShadow: done ? 'none' : '0 2px 6px rgba(0,0,0,0.03)'
     })
   };
 
@@ -317,7 +321,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           </div>
         </div>
 
-        <h3 style={{ fontSize: '0.8rem', fontWeight: 800, color: '#76ab3d', marginBottom: '16px' }}>SELECIONE O SETOR DE OPERAÇÃO</h3>
+        <h3 style={{ fontSize: '0.8rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--primary-neon)', marginBottom: '16px', letterSpacing: '0.1em' }}>SELECIONE O SETOR DE OPERAÇÃO</h3>
         
         {retiros.map(r => (
           <div key={r.id} style={styles.card} onClick={() => handleSelectRetiro(r)}>
@@ -373,7 +377,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           </button>
           <div>
             <h1 style={styles.title}>{selectedRetiro.name}</h1>
-            <div style={{ fontSize: '0.65rem', color: '#76ab3d', fontWeight: 900, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '0.65rem', color: 'var(--primary-neon)', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Operação em Progresso • {completedCount}/{routePastures.length} Concluídos
             </div>
           </div>
@@ -383,10 +387,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         <div style={{ background: '#15171e', padding: '12px', borderRadius: '12px', marginBottom: '24px', border: '1px solid rgba(118,171,61,0.2)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 900, marginBottom: '8px' }}>
              <span>PROGRESSO DA ROTA</span>
-             <span style={{ color: '#76ab3d' }}>{Math.round((completedCount/routePastures.length)*100)}%</span>
+             <span style={{ color: 'var(--primary-neon)' }}>{Math.round((completedCount/routePastures.length)*100)}%</span>
           </div>
           <div style={{ height: '6px', background: '#000', borderRadius: '3px', overflow: 'hidden' }}>
-            <div style={{ height: '100%', background: '#76ab3d', width: `${(completedCount/routePastures.length)*100}%`, transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }} />
+            <div style={{ height: '100%', background: 'var(--primary-neon)', width: `${(completedCount/routePastures.length)*100}%`, transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }} />
           </div>
         </div>
 
@@ -397,10 +401,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             return (
               <div key={p.id} style={styles.pastureNode(!!isDone)} onClick={() => handleSelectPasture(p)}>
                 <div style={{ background: isDone ? '#76ab3d22' : 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '12px' }}>
-                  {isDone ? <CheckCircle2 size={24} color="#76ab3d" /> : <BarChart3 size={24} color="#888" />}
+                  {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="#888" />}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: '1rem' }}>{p.name}</div>
-                <div style={{ fontSize: '0.6rem', color: isDone ? '#76ab3d' : '#ff8c00', fontWeight: 900 }}>
+                <div style={{ fontSize: '0.6rem', color: isDone ? 'var(--primary-neon)' : 'var(--accent-brown)', fontWeight: 900, letterSpacing: '0.05em' }}>
                   {isDone ? 'CARGA CONCLUÍDA' : `${target.bags} SACOS REQUERIDOS`}
                 </div>
               </div>
@@ -422,18 +426,18 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         </button>
         <div style={{ textAlign: 'right' }}>
            <h1 style={styles.title}>{selectedPasture.name}</h1>
-           <span style={{ fontSize: '0.7rem', color: '#76ab3d', fontWeight: 900 }}>HUD DE ABASTECIMENTO V1.0</span>
+           <span style={{ fontSize: '0.7rem', color: 'var(--primary-neon)', fontWeight: 900, letterSpacing: '0.1em' }}>HUD DE ABASTECIMENTO V1.0</span>
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
         <div style={{ background: '#15171e', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
            <span style={{ fontSize: '0.6rem', opacity: 0.6, fontWeight: 900 }}>META CALCULADA</span>
-           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#76ab3d' }}>{pastureTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
+           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{pastureTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
         </div>
         <div style={{ background: '#15171e', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
            <span style={{ fontSize: '0.6rem', opacity: 0.6, fontWeight: 900 }}>INPUT ATUAL</span>
-           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: amountBags !== pastureTarget.bags ? '#ff8c00' : '#76ab3d' }}>
+           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: amountBags !== pastureTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
              {amountBags} <small style={{ fontSize: '0.8rem' }}>SC</small>
            </div>
         </div>
@@ -444,10 +448,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         {/* CHECKLIST */}
         <div style={{ marginBottom: '20px' }}>
            <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>AUDITORIA DE COCHO</label>
-           <div style={{ display: 'flex', gap: '10px' }}>
-             <button onClick={() => setHadSalt(true)} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid', borderColor: hadSalt ? '#76ab3d' : '#333', background: hadSalt ? '#76ab3d22' : 'transparent', color: hadSalt ? '#76ab3d' : '#888', fontWeight: 800 }}>COM SAL</button>
-             <button onClick={() => setHadSalt(false)} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid', borderColor: !hadSalt ? '#ff8c00' : '#333', background: !hadSalt ? '#ff8c0022' : 'transparent', color: !hadSalt ? '#ff8c00' : '#888', fontWeight: 800 }}>ZERADO</button>
-           </div>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button onClick={() => setHadSalt(true)} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid', borderColor: hadSalt ? 'var(--primary-neon)' : '#333', background: hadSalt ? 'rgba(118,171,61,0.1)' : 'transparent', color: hadSalt ? 'var(--primary-neon)' : '#888', fontWeight: 800 }}>COM SAL</button>
+              <button onClick={() => setHadSalt(false)} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: '1px solid', borderColor: !hadSalt ? 'var(--accent-brown)' : '#333', background: !hadSalt ? 'rgba(179,128,83,0.1)' : 'transparent', color: !hadSalt ? 'var(--accent-brown)' : '#888', fontWeight: 800 }}>ZERADO</button>
+            </div>
         </div>
 
         {/* BAG INPUT */}
