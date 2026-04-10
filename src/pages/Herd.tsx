@@ -64,8 +64,10 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     e.preventDefault();
     if (!editingLot?.name || !profile?.farm_id) return;
 
+    // Strip joined objects like 'pastures' and 'supplements' before update/insert
+    const { pastures: _, supplements: __, ...cleanLotData } = editingLot as any;
     const lotData = {
-      ...editingLot,
+      ...cleanLotData,
       farm_id: profile.farm_id,
     };
 

@@ -33,7 +33,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [selectedRetiro, setSelectedRetiro] = useState<Retiro | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isRouteActive, setIsRouteActive] = useState(false);
-  const [selectedPasture, setSelectedPasture] = useState<Pasture | null>(null);
+  const [selectedLot, setSelectedLot] = useState<Lot | null>(null);
   const { showToast } = useToast();
   
   // Fulfillment Form State
@@ -158,20 +158,16 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     }
   };
 
-  const getPastureTarget = (pastureId: string): { bags: number, kg: number, lotId: string | null } => {
-    const pastureLots = lots.filter(l => l.pasture_id === pastureId);
-    let totalTargetKg = 0;
-    pastureLots.forEach(lot => {
-      const supplement = supplements.find(s => s.id === lot.supplement_id);
-      const consumption = supplement?.consumption_g_day || 0;
-      const dailyKg = (lot.animal_count * consumption) / 1000;
-      totalTargetKg += dailyKg * 7;
-    });
+  const getLotTarget = (lot: Lot): { bags: number, kg: number } => {
+    const supplement = supplements.find(s => s.id === lot.supplement_id);
+    const consumption = supplement?.consumption_g_day || 0;
+    const dailyKg = (lot.animal_count * consumption) / 1000;
+    const totalTargetKg = dailyKg * 7;
+    
     const bagWeight = farm?.bag_weight_kg || 30;
     return {
       bags: Math.ceil(totalTargetKg / bagWeight),
-      kg: totalTargetKg,
-      lotId: pastureLots.length > 0 ? pastureLots[0].id : null
+      kg: totalTargetKg
     };
   };
 
@@ -185,9 +181,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     setShowConfirmModal(false);
   };
 
-  const handleSelectPasture = (pasture: Pasture) => {
-    setSelectedPasture(pasture);
-    const target = getPastureTarget(pasture.id);
+  const handleSelectLot = (lot: Lot) => {
+    setSelectedLot(lot);
+    const target = getLotTarget(lot);
     setAmountBags(target.bags);
     setHadSalt(false);
     setHasCocho(true);
@@ -198,27 +194,21 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   };
 
   const handleSaveFulfillment = async () => {
-    if (!profile || !selectedRetiro || !selectedPasture || isSaving) return;
-    const target = getPastureTarget(selectedPasture.id);
-    if (!target.lotId) {
-      showToast('Nenhum lote ativo neste pasto.', 'error');
-      return;
-    }
-
+    if (!profile || !selectedRetiro || !selectedLot || isSaving) return;
     setIsSaving(true);
     const operationId = crypto.randomUUID(); // Single ID for this operation
 
     if (!navigator.geolocation) {
       showToast('GPS não suportado. Salvando sem localização.', 'info');
-      await finalizeSaving(target.lotId!, null, null, operationId);
+      await finalizeSaving(selectedLot.id, null, null, operationId);
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
-      async (p) => { await finalizeSaving(target.lotId!, p.coords.latitude, p.coords.longitude, operationId); },
+      async (p) => { await finalizeSaving(selectedLot.id, p.coords.latitude, p.coords.longitude, operationId); },
       () => {
         showToast('GPS indisponível. Salvando sem localização para auditoria.', 'info');
-        finalizeSaving(target.lotId!, null, null, operationId);
+        finalizeSaving(selectedLot.id, null, null, operationId);
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -251,7 +241,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       
       // 3. Reset UI IMMEDIATELY
       setAmountBags(0);
-      setSelectedPasture(null);
+      setSelectedLot(null);
       setCochoBeforePhoto(null);
       setCochoAfterPhoto(null);
       setReservoirBeforePhoto(null);
@@ -438,7 +428,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{r.name}</h2>
-                 <span style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 800 }}>{pastures.filter(p => p.retiro_id === r.id).length} ALVOS DISPONÍVEIS</span>
+                 <span style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 800 }}>
+                   {lots.filter(l => pastures.find(p => p.id === l.pasture_id)?.retiro_id === r.id).length} ALVOS DISPONÍVEIS
+                 </span>
               </div>
               <Play size={24} color="#76ab3d" />
             </div>
@@ -471,13 +463,14 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     );
   }
 
-  // 2. ACTIVE ROUTE (Pastures List)
-  if (!selectedPasture) {
-    const routePastures = pastures.filter(p => p.retiro_id === selectedRetiro.id);
-    const completedCount = routePastures.filter(p => {
-       const target = getPastureTarget(p.id);
-       return target.lotId && completedLotIds.has(target.lotId);
-    }).length;
+  // 2. ACTIVE ROUTE (Lots List)
+  if (!selectedLot) {
+    const routeLots = lots.filter(l => {
+      const p = pastures.find(p => p.id === l.pasture_id);
+      return p?.retiro_id === selectedRetiro.id;
+    });
+
+    const completedCount = routeLots.filter(l => completedLotIds.has(l.id)).length;
 
     return (
       <div style={styles.hudContainer}>
@@ -488,7 +481,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           <div>
             <h1 style={styles.title}>{selectedRetiro.name}</h1>
             <div style={{ fontSize: '0.65rem', color: 'var(--primary-neon)', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Operação em Progresso • {completedCount}/{routePastures.length} Concluídos
+              Operação em Progresso • {completedCount}/{routeLots.length} Concluídos
             </div>
           </div>
         </div>
@@ -497,23 +490,28 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', marginBottom: '24px', border: '1px solid var(--glass-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', fontWeight: 900, marginBottom: '8px' }}>
              <span>PROGRESSO DA ROTA</span>
-             <span style={{ color: 'var(--primary-neon)' }}>{Math.round((completedCount/routePastures.length)*100)}%</span>
+             <span style={{ color: 'var(--primary-neon)' }}>{routeLots.length > 0 ? Math.round((completedCount/routeLots.length)*100) : 0}%</span>
           </div>
            <div style={{ height: '8px', background: 'var(--main-bg)', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--glass-border)' }}>
-            <div style={{ height: '100%', background: 'var(--primary-neon)', width: `${(completedCount/routePastures.length)*100}%`, transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }} />
+            <div style={{ height: '100%', background: 'var(--primary-neon)', width: `${routeLots.length > 0 ? (completedCount/routeLots.length)*100 : 0}%`, transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)' }} />
           </div>
         </div>
 
         <div style={styles.pastureGrid}>
-          {routePastures.map(p => {
-            const target = getPastureTarget(p.id);
-            const isDone = target.lotId && completedLotIds.has(target.lotId);
+          {routeLots.map(l => {
+            const target = getLotTarget(l);
+            const isDone = completedLotIds.has(l.id);
+            const p = pastures.find(past => past.id === l.pasture_id);
+            
             return (
-              <div key={p.id} style={styles.pastureNode(!!isDone)} onClick={() => handleSelectPasture(p)}>
+              <div key={l.id} style={styles.pastureNode(!!isDone)} onClick={() => handleSelectLot(l)}>
                  <div style={{ background: isDone ? 'rgba(118,171,61,0.1)' : 'var(--main-bg)', padding: '12px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
                   {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="#888" />}
                 </div>
-                <div style={{ fontWeight: 800, fontSize: '1rem' }}>{p.name}</div>
+                <div style={{ fontWeight: 800, fontSize: '0.9rem', textAlign: 'center' }}>
+                  <div style={{ color: 'var(--support-green-light)', fontSize: '0.65rem', textTransform: 'uppercase' }}>{p?.name || 'PASTO'}</div>
+                  <div style={{ color: 'var(--primary-dark)', fontSize: '1.1rem' }}>{l.name}</div>
+                </div>
                 <div style={{ fontSize: '0.6rem', color: isDone ? 'var(--primary-neon)' : 'var(--accent-brown)', fontWeight: 900, letterSpacing: '0.05em' }}>
                   {isDone ? 'CARGA CONCLUÍDA' : `${target.bags} SACOS REQUERIDOS`}
                 </div>
@@ -526,16 +524,17 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   }
 
   // 3. FULFILLMENT HUD (Photo & Data Input)
-  const pastureTarget = getPastureTarget(selectedPasture.id);
+  const lotTarget = getLotTarget(selectedLot);
 
   return (
     <div style={styles.hudContainer}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-        <button onClick={() => setSelectedPasture(null)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
+        <button onClick={() => setSelectedLot(null)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
           <ChevronLeft size={20} />
         </button>
         <div style={{ textAlign: 'right' }}>
-           <h1 style={styles.title}>{selectedPasture.name}</h1>
+           <div style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 900 }}>{pastures.find(p => p.id === selectedLot.pasture_id)?.name}</div>
+           <h1 style={styles.title}>{selectedLot.name}</h1>
            <span style={{ fontSize: '0.7rem', color: 'var(--primary-neon)', fontWeight: 900, letterSpacing: '0.1em' }}>HUD DE ABASTECIMENTO V1.0</span>
         </div>
       </div>
@@ -543,17 +542,29 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
             <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>META CALCULADA</span>
-            <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{pastureTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
+            <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{lotTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
          </div>
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
             <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>INPUT ATUAL</span>
-           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: amountBags !== pastureTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
+           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: amountBags !== lotTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
              {amountBags} <small style={{ fontSize: '0.8rem' }}>SC</small>
            </div>
         </div>
       </div>
 
-       <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+      <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+        
+        {/* INFO COMPLEMENTAR */}
+        <div style={{ marginBottom: '20px', padding: '12px', background: 'var(--main-bg)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>SUPLEMENTO</span>
+            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{supplements.find(s => s.id === selectedLot.supplement_id)?.name || '---'}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>REBANHO</span>
+            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{selectedLot.animal_count} CABEÇAS</span>
+          </div>
+        </div>
         
         {/* CHECKLIST */}
         <div style={{ marginBottom: '20px' }}>
