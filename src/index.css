@@ -45,9 +45,12 @@
 
 body {
   font-family: var(--font-body);
-  background: var(--main-bg);
+  background-color: var(--main-bg);
   color: var(--primary-dark);
   line-height: 1.6;
+  margin: 0;
+  overflow-x: hidden;
+  width: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent; /* Remove highlight on mobile */
@@ -1173,6 +1176,16 @@ button:active,
   display: grid;
   grid-template-columns: 350px 1fr;
   gap: 32px;
+}
+
+@media (max-width: 1024px) {
+  .pastures-layout,
+  .distribution-layout,
+  .supplements-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 20px !important;
+  }
 }
 
 @media (max-width: 900px) {
