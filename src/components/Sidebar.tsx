@@ -46,13 +46,13 @@ const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const menuItems = [
-    { to: '/',             icon: LayoutDashboard, label: 'Dashboard' },
-    { to: '/pastos',       icon: MapIcon,         label: 'Pastos & Mapa' },
-    { to: '/rebanho',      icon: Users,           label: 'Rebanho' },
-    { to: '/campo',        icon: Tractor,         label: 'Modo Campo' },
-    { to: '/historico',    icon: Archive,         label: 'Histórico' },
-    { to: '/suplementos',  icon: Package,         label: 'Suplementos' },
-    { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',          roles: ['admin'] },
+    { to: '/',             icon: LayoutDashboard, label: 'Dashboard',    roles: ['admin', 'controller', 'foreman'] },
+    { to: '/pastos',       icon: MapIcon,         label: 'Pastos & Mapa', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/rebanho',      icon: Users,           label: 'Rebanho',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/campo',        icon: Tractor,         label: 'Modo Campo',   roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
+    { to: '/historico',    icon: Archive,         label: 'Histórico',    roles: ['admin', 'controller'] },
+    { to: '/suplementos',  icon: Package,         label: 'Suplementos',  roles: ['admin', 'controller'] },
+    { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
   ];
 
   // Build class string

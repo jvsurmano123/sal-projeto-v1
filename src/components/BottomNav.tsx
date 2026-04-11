@@ -52,13 +52,13 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   };
 
   const menuItems = [
-    { to: '/',             icon: LayoutDashboard, label: 'Início' },
-    { to: '/pastos',       icon: MapIcon,         label: 'Pastos' },
-    { to: '/rebanho',      icon: Users,           label: 'Gado' },
-    { to: '/campo',        icon: Tractor,         label: 'Campo' },
-    { to: '/historico',    icon: Archive,         label: 'Histórico', badge: pendingCount > 0 ? pendingCount : null },
-    { to: '/suplementos',  icon: Package,         label: 'Produtos' },
-    { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',   roles: ['admin'] },
+    { to: '/',             icon: LayoutDashboard, label: 'Início',    roles: ['admin', 'controller', 'foreman'] },
+    { to: '/pastos',       icon: MapIcon,         label: 'Pastos',    roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/rebanho',      icon: Users,           label: 'Gado',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
+    { to: '/historico',    icon: Archive,         label: 'Histórico', roles: ['admin', 'controller'], badge: pendingCount > 0 ? pendingCount : null },
+    { to: '/suplementos',  icon: Package,         label: 'Produtos',  roles: ['admin', 'controller'] },
+    { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',    roles: ['admin'] },
   ];
 
   return (

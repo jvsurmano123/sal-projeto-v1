@@ -84,11 +84,11 @@ const App: React.FC = () => {
   const fetchProfile = async (uid: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('*, farms(name)')
       .eq('id', uid)
       .single();
     if (error) console.error('Error fetching profile:', error);
-    if (data) setProfile(data);
+    if (data) setProfile(data as any);
     setLoading(false);
   };
 

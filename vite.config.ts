@@ -13,7 +13,11 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      devOptions: {
+        enabled: true,
+        type: 'module'
+      },
+      includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
         id: '/',
         name: 'Máxima Agronegócios',

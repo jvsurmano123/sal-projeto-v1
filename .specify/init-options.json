@@ -1,9 +1,8 @@
 {
-  "ai": "claude",
-  "ai_skills": true,
+  "ai": "qwen",
   "branch_numbering": "sequential",
   "here": true,
-  "integration": "claude",
+  "integration": "qwen",
   "preset": null,
   "script": "sh",
   "speckit_version": "0.6.2.dev0"

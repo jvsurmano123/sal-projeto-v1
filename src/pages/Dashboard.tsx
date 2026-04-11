@@ -141,6 +141,35 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     }
   };
 
+  // 🛡️ SEGURANÇA: Rede de proteção para evitar que convidados caiam na tela de "Criar Fazenda"
+  useEffect(() => {
+    const autoLinkIfInvited = async () => {
+      const storedInvite = localStorage.getItem('pending_invite');
+      if (profile && !profile.farm_id && storedInvite) {
+        setIsSubmitting(true);
+        console.log('Detectado convite pendente. Tentando vínculo automático...');
+        
+        try {
+          const { error } = await supabase
+            .from('profiles')
+            .update({ farm_id: storedInvite, role: 'cowboy' })
+            .eq('id', profile.id);
+
+          if (!error) {
+            localStorage.removeItem('pending_invite');
+            window.location.reload(); // Recarrega para obter o novo perfil vinculado
+          }
+        } catch (err) {
+          console.error('Falha no auto-vínculo:', err);
+        } finally {
+          setIsSubmitting(false);
+        }
+      }
+    };
+    
+    autoLinkIfInvited();
+  }, [profile]);
+
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '80vh' }}>
       <div className="reveal" style={{ textAlign: 'center' }}>

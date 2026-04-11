@@ -10,7 +10,7 @@ export interface Farm {
 export interface Profile {
   id: string;
   farm_id: string | null;
-  role: 'admin' | 'foreman' | 'cowboy' | 'supplementer';
+  role: 'admin' | 'controller' | 'foreman' | 'cowboy' | 'supplementer';
   full_name: string;
   created_at: string;
 }
