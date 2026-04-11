@@ -21,6 +21,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     data: team,
     loading: teamLoading,
     error: fetchError,
+    isOffline,
     isStale,
     refresh: refreshTeam
   } = useOfflineData<Profile>({
@@ -145,8 +146,8 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       <div style={{ marginBottom: '24px', display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: '300px' }}>
           <Search size={18} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--support-green)' }} />
-          <input 
-            type="text" 
+          <input
+            type="text"
             placeholder="Buscar por nome ou cargo..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -163,21 +164,33 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
             }}
           />
         </div>
-        
-        {isStale && (
-          <button 
-            onClick={() => { refreshTeam(); showToast('Lista atualizada!', 'success'); }}
-            style={{ 
-              display: 'flex', alignItems: 'center', gap: '8px', padding: '0 20px', 
-              background: 'rgba(166, 123, 91, 0.1)', borderRadius: '16px', 
-              border: '1px solid rgba(166, 123, 91, 0.3)',
-              color: 'var(--accent-brown)', fontWeight: 700, cursor: 'pointer'
-            }}
-          >
+
+        <button
+          onClick={() => { refreshTeam(); showToast('Sincronizando equipe...', 'success'); }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '8px', padding: '0 20px',
+            background: isStale ? 'rgba(118, 171, 61, 0.1)' : 'white',
+            borderRadius: '16px',
+            border: `1px solid ${isStale ? 'var(--primary-neon)' : 'var(--glass-border)'}`,
+            color: isStale ? 'var(--primary-neon)' : 'var(--accent-brown)',
+            fontWeight: 700, cursor: 'pointer',
+            boxShadow: 'var(--shadow-sm)'
+          }}
+        >
+          <RefreshCw size={16} className={teamLoading ? 'spin' : ''} />
+          <span>{isStale ? 'Sincronizar' : 'Atualizar'}</span>
+        </button>
+
+        {isOffline && (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '8px', padding: '0 20px',
+            background: 'rgba(166, 123, 91, 0.1)', borderRadius: '16px',
+            border: '1px solid rgba(166, 123, 91, 0.3)',
+            color: 'var(--accent-brown)', fontWeight: 700
+          }}>
             <CloudOff size={16} />
-            <span>Dados Offline</span>
-            <RefreshCw size={14} />
-          </button>
+            <span>Modo Offline</span>
+          </div>
         )}
       </div>
 

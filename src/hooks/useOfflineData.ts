@@ -103,5 +103,12 @@ export function useOfflineData<T>({
     fetchData();
   }, dependencies);
 
-  return { data, loading, error, isOffline, isStale, refresh: fetchData };
+  // Always fetch from network on mount to ensure fresh data
+  useEffect(() => {
+    if (navigator.onLine) {
+      fetchData(true);
+    }
+  }, []);
+
+  return { data, loading, error, isOffline, isStale, refresh: () => fetchData(true) };
 }
