@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase';
 import { addPendingDistribution, syncPendingData, getPendingDistributions, forceSyncPendingData } from '../lib/offlineSync';
 import { cacheOfflineData, getCachedOfflineData, isDataStale, getCacheSummary } from '../lib/offlineCache';
 import type { OfflineCacheKey } from '../lib/offlineCache';
-import CameraCapture from '../components/CameraCapture';
 import { 
   Play, 
   ChevronLeft, 
@@ -14,7 +13,9 @@ import {
   Info,
   Database,
   CloudOff,
-  Wifi
+  Wifi,
+  Minus,
+  Plus
 } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
@@ -36,16 +37,12 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [selectedLot, setSelectedLot] = useState<Lot | null>(null);
   const { showToast } = useToast();
   
-  // Fulfillment Form State
-  const [amountBags, setAmountBags] = useState<number>(0);
-  const [hadSalt, setHadSalt] = useState<boolean>(false);
-  const [hasCocho, setHasCocho] = useState<boolean>(true);
-  
-  // 4 Photos
-  const [cochoBeforePhoto, setCochoBeforePhoto] = useState<string | null>(null);
-  const [cochoAfterPhoto, setCochoAfterPhoto] = useState<string | null>(null);
-  const [reservoirBeforePhoto, setReservoirBeforePhoto] = useState<string | null>(null);
-  const [reservoirAfterPhoto, setReservoirAfterPhoto] = useState<string | null>(null);
+  // Fulfillment Form State (New simplified fields)
+  const [cochoQuality, setCochoQuality] = useState<'good' | 'bad' | null>(null);
+  const [hasReservoir, setHasReservoir] = useState<boolean>(false);
+  const [reservoirBagsBefore, setReservoirBagsBefore] = useState<number>(0);
+  const [reservoirBagsAdded, setReservoirBagsAdded] = useState<number>(0);
+  const [cochoBagsAdded, setCochoBagsAdded] = useState<number>(0);
 
   const [isSaving, setIsSaving] = useState(false);
   const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
@@ -68,7 +65,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       const { data } = await supabase
         .from('distributions')
         .select('lot_id')
-        .eq('profile_id', profile.id)
+        .eq('delivered_by', profile.id)
         .gte('created_at', today.toISOString());
       if (data) data.forEach(d => { if (d.lot_id) completedSet.add(d.lot_id); });
     }
@@ -181,20 +178,38 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     setShowConfirmModal(false);
   };
 
+  const resetForm = () => {
+    setCochoQuality(null);
+    setHasReservoir(false);
+    setReservoirBagsBefore(0);
+    setReservoirBagsAdded(0);
+    setCochoBagsAdded(0);
+  };
+
   const handleSelectLot = (lot: Lot) => {
     setSelectedLot(lot);
     const target = getLotTarget(lot);
-    setAmountBags(target.bags);
-    setHadSalt(false);
-    setHasCocho(true);
-    setCochoBeforePhoto(null);
-    setCochoAfterPhoto(null);
-    setReservoirBeforePhoto(null);
-    setReservoirAfterPhoto(null);
+    setCochoBagsAdded(target.bags);
+    resetForm();
   };
 
   const handleSaveFulfillment = async () => {
     if (!profile || !selectedRetiro || !selectedLot || isSaving) return;
+
+    // Validation
+    if (!cochoQuality) {
+      showToast('Selecione a qualidade do cocho.', 'error');
+      return;
+    }
+    if (cochoBagsAdded <= 0) {
+      showToast('Quantidade no cocho deve ser maior que zero.', 'error');
+      return;
+    }
+    if (hasReservoir && (!reservoirBagsBefore || !reservoirBagsAdded)) {
+      showToast('Preencha as quantidades do reservatório.', 'error');
+      return;
+    }
+
     setIsSaving(true);
     const operationId = crypto.randomUUID();
 
@@ -217,36 +232,32 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null, id: string) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
+      const totalKg = (cochoBagsAdded + (hasReservoir ? reservoirBagsAdded : 0)) * bagWeight;
       
       await addPendingDistribution({
         id,
         lot_id: lotId,
-        amount_delivered_kg: amountBags * bagWeight,
+        amount_delivered_kg: totalKg,
         delivery_date: new Date().toISOString(),
-        had_salt: hadSalt,
-        has_cocho: hasCocho,
-        cocho_before_photo_base64: cochoBeforePhoto || undefined,
-        cocho_after_photo_base64: cochoAfterPhoto || undefined,
-        reservoir_before_photo_base64: reservoirBeforePhoto || undefined,
-        reservoir_after_photo_base64: reservoirAfterPhoto || undefined,
+        cocho_quality: cochoQuality!,
+        has_reservoir: hasReservoir,
+        reservoir_bags_before: hasReservoir ? reservoirBagsBefore : undefined,
+        reservoir_bags_added: hasReservoir ? reservoirBagsAdded : undefined,
+        cocho_bags_added: cochoBagsAdded,
         latitude: lat ?? undefined,
         longitude: lng ?? undefined
-      } as any);
+      });
 
       if (navigator.onLine) {
         syncPendingData().catch(err => console.error('Background sync failed:', err));
       }
       
-      setAmountBags(0);
+      resetForm();
       setSelectedLot(null);
-      setCochoBeforePhoto(null);
-      setCochoAfterPhoto(null);
-      setReservoirBeforePhoto(null);
-      setReservoirAfterPhoto(null);
       
       await loadCompletions();
       setIsSaving(false); 
-      showToast('Abastecimento salvo! Sincronizando fotos em segundo plano...', 'success');
+      showToast('Abastecimento salvo com sucesso!', 'success');
     } catch (err) {
       console.error('Error saving distribution:', err);
       showToast('Erro ao salvar no dispositivo. Tente novamente.', 'error');
@@ -296,10 +307,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       cursor: 'pointer',
       transition: 'all 0.2s',
       boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-    },
-    accentText: {
-      color: 'var(--primary-neon)',
-      fontWeight: 'bold'
     },
     title: {
       fontSize: '1.4rem',
@@ -369,7 +376,57 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       cursor: 'pointer',
       boxShadow: done ? 'none' : '0 2px 6px rgba(0,0,0,0.03)',
       WebkitTapHighlightColor: 'transparent'
-    })
+    }),
+    toggleButton: (active: boolean, activeColor: string) => ({
+      flex: 1,
+      padding: '16px',
+      borderRadius: '12px',
+      border: active ? `2px solid ${activeColor}` : '1px solid var(--glass-border)',
+      background: active ? `${activeColor}15` : 'white',
+      fontWeight: 800,
+      fontSize: '0.9rem',
+      color: active ? activeColor : 'var(--text-secondary)',
+      cursor: 'pointer',
+      transition: 'all 0.2s',
+      fontFamily: 'var(--font-display)',
+      textTransform: 'uppercase' as const,
+      letterSpacing: '0.05em'
+    }),
+    sectionLabel: {
+      fontSize: '0.7rem',
+      fontWeight: 900,
+      color: 'var(--primary-neon)',
+      marginBottom: '12px',
+      display: 'block',
+      textTransform: 'uppercase' as const,
+      letterSpacing: '0.1em'
+    },
+    numberInput: {
+      flex: 1,
+      background: 'var(--main-bg)',
+      border: '1px solid var(--glass-border)',
+      borderRadius: '8px',
+      height: '60px',
+      textAlign: 'center' as const,
+      color: 'var(--primary-dark)',
+      fontSize: '1.5rem',
+      fontWeight: 900,
+      fontFamily: 'var(--font-display)'
+    },
+    numberButton: {
+      width: '60px',
+      height: '60px',
+      borderRadius: '8px',
+      background: 'var(--main-bg)',
+      border: '1px solid var(--glass-border)',
+      color: 'var(--primary-dark)',
+      fontSize: '1.5rem',
+      fontWeight: 900,
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    }
   };
 
   // 1. SELECT RETIRO
@@ -521,8 +578,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     );
   }
 
-  // 3. FULFILLMENT HUD (Photo & Data Input)
+  // 3. FULFILLMENT FORM (New simplified form)
   const lotTarget = getLotTarget(selectedLot);
+  const pastureName = pastures.find(p => p.id === selectedLot.pasture_id)?.name || 'Pasto';
 
   return (
     <div style={styles.hudContainer}>
@@ -531,89 +589,188 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           <ChevronLeft size={20} />
         </button>
         <div style={{ textAlign: 'right' }}>
-           <div style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 900 }}>{pastures.find(p => p.id === selectedLot.pasture_id)?.name}</div>
+           <div style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 900 }}>{pastureName}</div>
            <h1 style={styles.title}>{selectedLot.name}</h1>
-           <span style={{ fontSize: '0.7rem', color: 'var(--primary-neon)', fontWeight: 900, letterSpacing: '0.1em' }}>HUD DE ABASTECIMENTO V1.0</span>
+           <span style={{ fontSize: '0.7rem', color: 'var(--primary-neon)', fontWeight: 900, letterSpacing: '0.1em' }}>ABASTECIMENTO</span>
         </div>
       </div>
 
+      {/* Target vs Current */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
             <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>META CALCULADA</span>
             <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{lotTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
          </div>
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-            <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>INPUT ATUAL</span>
-           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: amountBags !== lotTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
-             {amountBags} <small style={{ fontSize: '0.8rem' }}>SC</small>
+            <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>NO COCHO</span>
+           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: cochoBagsAdded !== lotTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
+             {cochoBagsAdded} <small style={{ fontSize: '0.8rem' }}>SC</small>
            </div>
         </div>
       </div>
 
+      {/* Lot Info */}
+      <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', marginBottom: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>SUPLEMENTO</span>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{supplements.find(s => s.id === selectedLot.supplement_id)?.name || '---'}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>REBANHO</span>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{selectedLot.animal_count} CABEÇAS</span>
+        </div>
+      </div>
+
+      {/* Main Form */}
       <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
         
-        <div style={{ marginBottom: '20px', padding: '12px', background: 'var(--main-bg)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>SUPLEMENTO</span>
-            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{supplements.find(s => s.id === selectedLot.supplement_id)?.name || '---'}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>REBANHO</span>
-            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{selectedLot.animal_count} CABEÇAS</span>
-          </div>
-        </div>
-        
-        <div style={{ marginBottom: '20px' }}>
-           <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>AUDITORIA DE COCHO</label>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button onClick={() => setHadSalt(true)} className="btn-secondary" style={{ flex: 1, borderColor: hadSalt ? 'var(--primary-neon)' : 'var(--glass-border)', background: hadSalt ? 'rgba(118,171,61,0.1)' : 'transparent', color: hadSalt ? 'var(--primary-neon)' : 'var(--support-green-light)', fontWeight: 800, justifyContent: 'center' }}>COM SAL</button>
-              <button onClick={() => setHadSalt(false)} className="btn-secondary" style={{ flex: 1, borderColor: !hadSalt ? 'var(--accent-brown)' : 'var(--glass-border)', background: !hadSalt ? 'rgba(179,128,83,0.1)' : 'transparent', color: !hadSalt ? 'var(--accent-brown)' : 'var(--support-green-light)', fontWeight: 800, justifyContent: 'center' }}>ZERADO</button>
+        {/* Cocho Quality */}
+        <div style={{ marginBottom: '24px' }}>
+           <label style={styles.sectionLabel}>QUALIDADE DO COCHO</label>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button 
+                onClick={() => setCochoQuality('good')}
+                style={styles.toggleButton(cochoQuality === 'good', 'var(--primary-neon)')}
+              >
+                BOA
+              </button>
+              <button 
+                onClick={() => setCochoQuality('bad')}
+                style={styles.toggleButton(cochoQuality === 'bad', 'var(--accent-brown)')}
+              >
+                RUIM
+              </button>
             </div>
         </div>
 
+        {/* Has Reservoir */}
+        <div style={{ marginBottom: '24px' }}>
+           <label style={styles.sectionLabel}>TEM RESERVATÓRIO?</label>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button 
+                onClick={() => setHasReservoir(true)}
+                style={styles.toggleButton(hasReservoir, 'var(--primary-neon)')}
+              >
+                SIM
+              </button>
+              <button 
+                onClick={() => setHasReservoir(false)}
+                style={styles.toggleButton(!hasReservoir, 'var(--text-secondary)')}
+              >
+                NÃO
+              </button>
+            </div>
+        </div>
+
+        {/* Reservoir Fields (Conditional) */}
+        {hasReservoir && (
+          <div style={{ 
+            padding: '20px', 
+            background: 'var(--main-bg)', 
+            borderRadius: '12px',
+            border: '1px solid var(--glass-border)',
+            marginBottom: '24px'
+          }}>
+            <label style={{ ...styles.sectionLabel, color: 'var(--primary-dark)', marginBottom: '16px' }}>SACOS NO RESERVATÓRIO</label>
+            
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px', display: 'block' }}>ANTES DO ABASTECIMENTO</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <button 
+                  onClick={() => setReservoirBagsBefore(Math.max(0, reservoirBagsBefore - 1))}
+                  style={styles.numberButton}
+                >
+                  <Minus size={20} />
+                </button>
+                <input 
+                  type="number" 
+                  value={reservoirBagsBefore} 
+                  onChange={e => setReservoirBagsBefore(parseInt(e.target.value) || 0)}
+                  style={styles.numberInput}
+                  min={0}
+                />
+                <button 
+                  onClick={() => setReservoirBagsBefore(reservoirBagsBefore + 1)}
+                  style={styles.numberButton}
+                >
+                  <Plus size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px', display: 'block' }}>COLOCOU NO RESERVATÓRIO</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <button 
+                  onClick={() => setReservoirBagsAdded(Math.max(0, reservoirBagsAdded - 1))}
+                  style={styles.numberButton}
+                >
+                  <Minus size={20} />
+                </button>
+                <input 
+                  type="number" 
+                  value={reservoirBagsAdded} 
+                  onChange={e => setReservoirBagsAdded(parseInt(e.target.value) || 0)}
+                  style={styles.numberInput}
+                  min={0}
+                />
+                <button 
+                  onClick={() => setReservoirBagsAdded(reservoirBagsAdded + 1)}
+                  style={styles.numberButton}
+                >
+                  <Plus size={20} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Cocho Bags Added */}
         <div style={{ marginBottom: '32px' }}>
-          <label style={{ fontSize: '0.7rem', fontWeight: 900, color: '#76ab3d', marginBottom: '12px', display: 'block' }}>QUANTIDADE DEPOSITADA (SACOS)</label>
+          <label style={styles.sectionLabel}>QUANTIDADE NO COCHO (SACOS)</label>
            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-             <button onClick={() => setAmountBags(Math.max(0, amountBags-1))} style={{ width: '60px', height: '60px', borderRadius: '8px', background: 'var(--main-bg)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', fontSize: '1.5rem', fontWeight: 900 }}>-</button>
-             <input type="number" value={amountBags} onChange={e => setAmountBags(parseInt(e.target.value) || 0)} style={{ flex: 1, background: 'var(--main-bg)', border: '1px solid var(--glass-border)', borderRadius: '8px', height: '60px', textAlign: 'center', color: 'var(--primary-dark)', fontSize: '1.5rem', fontWeight: 900 }} />
-             <button onClick={() => setAmountBags(amountBags+1)} style={{ width: '60px', height: '60px', borderRadius: '8px', background: 'var(--main-bg)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', fontSize: '1.5rem', fontWeight: 900 }}>+</button>
+             <button 
+               onClick={() => setCochoBagsAdded(Math.max(0, cochoBagsAdded - 1))}
+               style={styles.numberButton}
+             >
+               <Minus size={20} />
+             </button>
+             <input 
+               type="number" 
+               value={cochoBagsAdded} 
+               onChange={e => setCochoBagsAdded(parseInt(e.target.value) || 0)}
+               style={styles.numberInput}
+               min={0}
+             />
+             <button 
+               onClick={() => setCochoBagsAdded(cochoBagsAdded + 1)}
+               style={styles.numberButton}
+             >
+               <Plus size={20} />
+             </button>
            </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <div>
-            <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>COCHO: ANTES</span>
-            <CameraCapture label="" onCapture={setCochoBeforePhoto} />
-          </div>
-          <div>
-            <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>COCHO: DEPOIS</span>
-            <CameraCapture label="" onCapture={setCochoAfterPhoto} />
-          </div>
-          <div>
-            <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>RES: ANTES</span>
-            <CameraCapture label="" onCapture={setReservoirBeforePhoto} />
-          </div>
-          <div>
-            <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#76ab3d', marginBottom: '8px', display: 'block' }}>RES: DEPOIS</span>
-            <CameraCapture label="" onCapture={setReservoirAfterPhoto} />
-          </div>
-        </div>
-
+        {/* Save Button */}
         <button 
           onClick={handleSaveFulfillment}
-          disabled={isSaving || amountBags <= 0}
+          disabled={isSaving}
           style={{ 
             width: '100%', padding: '20px', borderRadius: '12px', background: '#76ab3d', 
-            color: '#000', border: 'none', fontWeight: 900, fontSize: '1.2rem', 
-            marginTop: '32px', cursor: 'pointer', display: 'flex', alignItems: 'center', 
-            justifyContent: 'center', gap: '12px', opacity: (isSaving || amountBags <= 0) ? 0.5 : 1 
+            color: '#000', border: 'none', fontWeight: 900, fontSize: '1.1rem', 
+            cursor: isSaving ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', 
+            justifyContent: 'center', gap: '12px', opacity: isSaving ? 0.7 : 1,
+            fontFamily: 'var(--font-display)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em'
           }}
         >
           {isSaving ? <RefreshCw size={24} className="spin" /> : <CheckCircle2 size={24} />}
-          {isSaving ? 'ENVIANDO DADOS...' : 'CONCLUIR ALVO'}
+          {isSaving ? 'SALVANDO...' : 'CONCLUIR ABASTECIMENTO'}
         </button>
       </div>
 
+      {/* GPS Info */}
       <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', fontSize: '0.75rem', color: '#888', display: 'flex', gap: '12px' }}>
         <Info size={16} />
         <div>

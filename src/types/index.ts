@@ -61,6 +61,15 @@ export interface DistributionLog {
   amount_delivered_kg: number;
   delivery_date: string;
   delivered_by: string;
+  
+  // New fields for simplified flow
+  cocho_quality?: 'good' | 'bad';
+  has_reservoir?: boolean;
+  reservoir_bags_before?: number;
+  reservoir_bags_added?: number;
+  cocho_bags_added?: number;
+  
+  // Legacy fields (deprecated - kept for historical data)
   had_salt?: boolean;
   has_cocho?: boolean;
   cocho_before_photo_url?: string | null;
@@ -69,6 +78,7 @@ export interface DistributionLog {
   reservoir_after_photo_url?: string | null;
   cocho_photo_url?: string | null;
   reservoir_photo_url?: string | null;
+  
   latitude?: number;
   longitude?: number;
   created_at?: string;

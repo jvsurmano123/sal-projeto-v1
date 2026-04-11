@@ -193,11 +193,11 @@ export function generateDeliveryPDF(data: PDFChecklistData): void {
     
     // Checkboxes
     const checkboxes = [
-      'Pasto tem cocho?',
-      'Tinha sal no cocho quando passou?',
-      'Quantos sacos tinha no reservatório: _______ sacos',
-      'Quantidade colocada no COCHO: _______ sacos',
-      'Quantidade colocada no RESERVATÓRIO: _______ sacos'
+      'Qualidade do cocho: (  ) BOA   (  ) RUIM',
+      'Tem reservatório: (  ) SIM   (  ) NÃO',
+      'Sacos no reservatório (antes): _______ sacos',
+      'Sacos colocados no RESERVATÓRIO: _______ sacos',
+      'Sacos colocados no COCHO: _______ sacos'
     ];
     
     doc.setFont('helvetica', 'normal');

@@ -4,7 +4,6 @@ import { supabase } from './supabase';
 const PENDING_QUEUE_KEY = 'pending_distributions_queue';
 const MAX_RETRIES = 5;
 const BASE_RETRY_DELAY_MS = 30000; // 30 seconds
-const MAX_PHOTO_SIZE_BYTES = 5 * 1024 * 1024; // 5MB per photo
 const MAX_QUEUE_SIZE = 200;
 let isSyncing = false; // Global sync lock
 
@@ -14,12 +13,18 @@ export interface PendingDistribution {
   amount_delivered_kg: number;
   delivery_date: string;
   reservoir_id?: string;
+  
+  // New simplified fields
+  cocho_quality?: 'good' | 'bad';
+  has_reservoir?: boolean;
+  reservoir_bags_before?: number;
+  reservoir_bags_added?: number;
+  cocho_bags_added?: number;
+  
+  // Legacy fields (deprecated)
   had_salt?: boolean;
   has_cocho?: boolean;
-  cocho_before_photo_base64?: string;
-  cocho_after_photo_base64?: string;
-  reservoir_before_photo_base64?: string;
-  reservoir_after_photo_base64?: string;
+  
   latitude?: number;
   longitude?: number;
   retryCount?: number;
@@ -28,68 +33,18 @@ export interface PendingDistribution {
   createdAt?: string;
 }
 
-async function compressImage(base64Str: string, maxWidth = 800, quality = 0.6): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!base64Str || typeof base64Str !== 'string') {
-      reject(new Error('Invalid base64 string'));
-      return;
-    }
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        let width = img.width;
-        let height = img.height;
-
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas context unavailable'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressed = canvas.toDataURL('image/jpeg', quality);
-        if (!compressed || compressed === 'data:,') {
-          reject(new Error('Failed to compress image'));
-          return;
-        }
-        resolve(compressed);
-      } catch (err) {
-        reject(err);
-      }
-    };
-    img.onerror = () => reject(new Error('Failed to load image for compression'));
-    img.src = base64Str;
-  });
-}
-
 function validatePendingDistribution(data: Omit<PendingDistribution, 'id'>): string | null {
   if (!data.lot_id) return 'lot_id é obrigatório';
   if (!data.amount_delivered_kg || data.amount_delivered_kg <= 0) return 'Quantidade deve ser positiva';
   if (data.amount_delivered_kg > 50000) return 'Quantidade excede limite máximo (50.000 kg)';
   if (!data.delivery_date) return 'Data de entrega é obrigatória';
-
-  const photoFields = [
-    data.cocho_before_photo_base64,
-    data.cocho_after_photo_base64,
-    data.reservoir_before_photo_base64,
-    data.reservoir_after_photo_base64
-  ];
-
-  for (const photo of photoFields) {
-    if (photo) {
-      const byteSize = new Blob([photo]).size;
-      if (byteSize > MAX_PHOTO_SIZE_BYTES) {
-        return 'Foto excede tamanho máximo (5MB)';
-      }
-    }
+  
+  // Validate new required fields
+  if (!data.cocho_quality) return 'Qualidade do cocho é obrigatória';
+  if (data.has_reservoir && (!data.reservoir_bags_before || !data.reservoir_bags_added)) {
+    return 'Quantidades do reservatório são obrigatórias quando há reservatório';
   }
+  if (!data.cocho_bags_added || data.cocho_bags_added <= 0) return 'Quantidade no cocho é obrigatória';
 
   return null;
 }
@@ -123,26 +78,8 @@ export async function addPendingDistribution(data: PendingDistribution): Promise
 
   const id = (data as any).id || crypto.randomUUID();
 
-  const compressedData = { ...data };
-  
-  // Parallel compression for speed
-  const compressionJobs = [
-    { key: 'cocho_before_photo_base64', val: data.cocho_before_photo_base64 },
-    { key: 'cocho_after_photo_base64', val: data.cocho_after_photo_base64 },
-    { key: 'reservoir_before_photo_base64', val: data.reservoir_before_photo_base64 },
-    { key: 'reservoir_after_photo_base64', val: data.reservoir_after_photo_base64 }
-  ].filter(job => job.val);
-
-  await Promise.all(compressionJobs.map(async job => {
-    try {
-      (compressedData as any)[job.key] = await compressImage(job.val!, 800, 0.5);
-    } catch (err) {
-      console.warn(`Failed to compress ${job.key}, using original:`, err);
-    }
-  }));
-
   const newItem: PendingDistribution = {
-    ...compressedData,
+    ...data,
     id,
     retryCount: 0,
     lastAttempt: undefined,
@@ -230,32 +167,6 @@ function shouldRetry(item: PendingDistribution): boolean {
   return true;
 }
 
-async function uploadPhoto(base64DataUrl: string, fieldType: string): Promise<string | null> {
-  try {
-    const res = await fetch(base64DataUrl);
-    if (!res.ok) throw new Error('Failed to fetch blob from base64');
-    const blob = await res.blob();
-    const fileName = `${Date.now()}_${fieldType}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-
-    const { error } = await supabase.storage
-      .from('field_photos')
-      .upload(fileName, blob, {
-        contentType: 'image/jpeg',
-      });
-
-    if (error) {
-      console.error('Error uploading photo:', error);
-      return null;
-    }
-
-    const { data: { publicUrl } } = supabase.storage.from('field_photos').getPublicUrl(fileName);
-    return publicUrl;
-  } catch (err) {
-    console.error('Exception on photo upload', err);
-    return null;
-  }
-}
-
 async function syncSingleItem(item: PendingDistribution, userId: string): Promise<boolean> {
   if (!shouldRetry(item)) {
     console.warn('Item exceeded max retries or backoff not elapsed:', item.id);
@@ -263,24 +174,6 @@ async function syncSingleItem(item: PendingDistribution, userId: string): Promis
   }
 
   try {
-    let cocho_before_photo_url = null;
-    let cocho_after_photo_url = null;
-    let reservoir_before_photo_url = null;
-    let reservoir_after_photo_url = null;
-
-    if (item.cocho_before_photo_base64) {
-      cocho_before_photo_url = await uploadPhoto(item.cocho_before_photo_base64, 'cocho_before');
-    }
-    if (item.cocho_after_photo_base64) {
-      cocho_after_photo_url = await uploadPhoto(item.cocho_after_photo_base64, 'cocho_after');
-    }
-    if (item.reservoir_before_photo_base64) {
-      reservoir_before_photo_url = await uploadPhoto(item.reservoir_before_photo_base64, 'res_before');
-    }
-    if (item.reservoir_after_photo_base64) {
-      reservoir_after_photo_url = await uploadPhoto(item.reservoir_after_photo_base64, 'res_after');
-    }
-
     const { error } = await supabase.from('distributions').insert({
       id: item.id, // Idempotency key: uses local UUID as Primary Key
       lot_id: item.lot_id,
@@ -288,12 +181,18 @@ async function syncSingleItem(item: PendingDistribution, userId: string): Promis
       amount_delivered_kg: item.amount_delivered_kg,
       delivery_date: item.delivery_date,
       delivered_by: userId,
+      
+      // New simplified fields
+      cocho_quality: item.cocho_quality,
+      has_reservoir: item.has_reservoir ?? false,
+      reservoir_bags_before: item.reservoir_bags_before,
+      reservoir_bags_added: item.reservoir_bags_added,
+      cocho_bags_added: item.cocho_bags_added,
+      
+      // Legacy fields (for backward compatibility)
       had_salt: item.had_salt ?? false,
       has_cocho: item.has_cocho ?? true,
-      cocho_before_photo_url,
-      cocho_after_photo_url,
-      reservoir_before_photo_url,
-      reservoir_after_photo_url,
+      
       latitude: item.latitude,
       longitude: item.longitude
     });
