@@ -58,10 +58,10 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T011 [P] [US1] Create contrast test for dark mode in tests/unit/contrast.test.ts
-- [ ] T012 [P] [US1] Create contrast test for light mode in tests/unit/contrast.test.ts
-- [ ] T013 [P] [US1] Create useTheme hook test in tests/unit/useTheme.test.ts
-- [ ] T014 [P] [US1] Create theme persistence test in tests/integration/theme-persistence.test.ts
+- [X] T011 [P] [US1] Create contrast test for dark mode in tests/unit/contrast.test.ts
+- [X] T012 [P] [US1] Create contrast test for light mode in tests/unit/contrast.test.ts
+- [X] T013 [P] [US1] Create useTheme hook test in tests/unit/useTheme.test.ts
+- [X] T014 [P] [US1] Create theme persistence test in tests/integration/theme-persistence.test.ts
 
 ### Implementation for User Story 1
 
@@ -110,8 +110,8 @@
 
 ### Tests for User Story 3
 
-- [ ] T031 [P] [US3] Create E2E test for theme switching in tests/e2e/theme-switching.spec.ts
-- [ ] T032 [P] [US3] Create E2E test for theme persistence across sessions in tests/e2e/theme-switching.spec.ts
+- [X] T031 [P] [US3] Create E2E test for theme switching in tests/e2e/theme-switching.spec.ts
+- [X] T032 [P] [US3] Create E2E test for theme persistence across sessions in tests/e2e/theme-switching.spec.ts
 
 ### Implementation for User Story 3
 
