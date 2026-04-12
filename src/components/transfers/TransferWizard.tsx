@@ -48,11 +48,11 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
       const destino: TransferenciaDestino = {
         pasture_destino_id: pasto.id,
         pasture_destino_nome: pasto.nome,
-        quantidade: wizard.state.tipo === 'total' ? wizard.state.quantidadeTotal || origemQuantidade : 0,
+        quantidade: wizard.state.tipo === 'total' ? origemQuantidade : 0,
       };
       wizard.actions.addDestino(destino);
     },
-    [wizard.actions, wizard.state.tipo, wizard.state.quantidadeTotal, origemQuantidade]
+    [wizard.actions, wizard.state.tipo, origemQuantidade]
   );
 
   // Auto-set quantidade when tipo is 'total' and origin is selected
@@ -62,15 +62,16 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     }
   }, [wizard.state.tipo, origemQuantidade, wizard.actions]);
 
-  // Auto-create destination for total transfers
+  // Auto-update destination quantity for total transfers
   useEffect(() => {
     if (
       wizard.state.tipo === 'total' &&
       wizard.state.destinos.length === 1 &&
-      wizard.state.destinos[0].pasture_destino_id
+      wizard.state.destinos[0].pasture_destino_id &&
+      origemQuantidade > 0
     ) {
       const d = wizard.state.destinos[0];
-      if (d.quantidade === 0) {
+      if (d.quantidade !== origemQuantidade) {
         wizard.actions.updateDestinoQuantidade(d.pasture_destino_id, origemQuantidade);
       }
     }
@@ -78,23 +79,51 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
 
   const validateDestination = useCallback(() => {
     const { destinos, tipo } = wizard.state;
-    if (destinos.length === 0) return false;
+
+    // Deve ter pelo menos 1 destino
+    if (destinos.length === 0) {
+      setStepError('Selecione pelo menos um pasto de destino');
+      return false;
+    }
 
     if (tipo === 'total') {
+      // Transferência total: deve ter exatamente 1 destino
+      if (destinos.length !== 1) {
+        setStepError('Transferência total permite apenas um destino');
+        return false;
+      }
       const d = destinos[0];
-      if (!d.pasture_destino_id) return false;
+      if (!d.pasture_destino_id) {
+        setStepError('Destino inválido');
+        return false;
+      }
+      // Garantir que a quantidade está correta
       wizard.actions.updateDestinoQuantidade(d.pasture_destino_id, origemQuantidade);
       wizard.actions.setQuantidadeTotal(origemQuantidade);
       return true;
     } else {
+      // Transferência parcial: validar quantidades
       const soma = destinos.reduce((sum, d) => sum + d.quantidade, 0);
-      if (soma <= 0) return false;
+
+      if (soma <= 0) {
+        setStepError('Defina a quantidade para pelo menos um destino');
+        return false;
+      }
+
       if (soma > origemQuantidade) {
         setStepError(
-          `A soma das quantidades (${soma}) excede o disponivel na origem (${origemQuantidade})`
+          `A soma das quantidades (${soma}) excede o disponível na origem (${origemQuantidade})`
         );
         return false;
       }
+
+      // Verificar se todos os destinos têm quantidade válida
+      const destinosSemQuantidade = destinos.filter(d => d.quantidade <= 0);
+      if (destinosSemQuantidade.length > 0) {
+        setStepError('Todos os destinos devem ter quantidade maior que zero');
+        return false;
+      }
+
       wizard.actions.setQuantidadeTotal(soma);
       return true;
     }
@@ -105,21 +134,25 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
 
     if (wizard.currentStep === 'origin') {
       if (!wizard.state.pastureOrigemId) {
+        setStepError('Selecione um pasto de origem para continuar');
         wizard.actions.setValidation('origin', false);
         return;
       }
       wizard.actions.setValidation('origin', true);
+      wizard.actions.nextStep();
+      return;
     }
 
     if (wizard.currentStep === 'destination') {
-      if (!validateDestination()) {
+      const isValid = validateDestination();
+      if (!isValid) {
         wizard.actions.setValidation('destination', false);
         return;
       }
       wizard.actions.setValidation('destination', true);
+      wizard.actions.nextStep();
+      return;
     }
-
-    wizard.actions.nextStep();
   }, [wizard, validateDestination]);
 
   const handleConfirm = useCallback(async () => {
@@ -253,27 +286,34 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
           )}
           <button
             onClick={handleNextStep}
+            disabled={
+              wizard.currentStep === 'origin'
+                ? !wizard.state.pastureOrigemId
+                : wizard.currentStep === 'destination'
+                ? wizard.state.destinos.length === 0
+                : false
+            }
             style={{
               padding: '14px 28px',
               borderRadius: '8px',
               border: 'none',
               background:
-                wizard.canGoNext ||
-                (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId)
+                (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId) ||
+                (wizard.currentStep === 'destination' && wizard.state.destinos.length > 0)
                   ? 'var(--accent, #2E7D32)'
                   : 'var(--border, #E0E0E0)',
               color: '#FFFFFF',
               fontSize: '16px',
               fontWeight: 700,
               cursor:
-                wizard.canGoNext ||
-                (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId)
+                (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId) ||
+                (wizard.currentStep === 'destination' && wizard.state.destinos.length > 0)
                   ? 'pointer'
                   : 'not-allowed',
               minHeight: '56px',
             }}
           >
-            Avanar
+            {wizard.currentStep === 'origin' ? 'Continuar' : 'Revisar Transferência'}
           </button>
         </div>
       )}
