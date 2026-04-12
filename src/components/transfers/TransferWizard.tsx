@@ -60,7 +60,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     if (wizard.state.tipo === 'total' && origemQuantidade > 0) {
       wizard.actions.setQuantidadeTotal(origemQuantidade);
     }
-  }, [wizard.state.tipo, origemQuantidade, wizard.actions]);
+  }, [wizard.state.tipo, origemQuantidade, wizard.actions.setQuantidadeTotal]);
 
   // Auto-update destination quantity for total transfers
   useEffect(() => {
@@ -75,7 +75,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         wizard.actions.updateDestinoQuantidade(d.pasture_destino_id, origemQuantidade);
       }
     }
-  }, [origemQuantidade, wizard.state.tipo, wizard.state.destinos, wizard.actions]);
+  }, [origemQuantidade, wizard.state.tipo, wizard.state.destinos, wizard.actions.updateDestinoQuantidade]);
 
   const validateDestination = useCallback(() => {
     const { destinos, tipo } = wizard.state;

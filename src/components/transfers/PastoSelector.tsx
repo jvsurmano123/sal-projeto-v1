@@ -39,7 +39,11 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
     PastoService.listarDisponiveis()
       .then((data) => {
         if (!cancelled) {
-          setPastos(data);
+          // Deduplicate by ID to prevent duplicate key warnings
+          const uniquePastos = Array.from(
+            new Map(data.map(p => [p.id, p])).values()
+          );
+          setPastos(uniquePastos);
           setLoading(false);
         }
       })
@@ -123,18 +127,18 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
         />
         <input
           type="text"
-          placeholder="Buscar pasto..."
+          placeholder="Qual pasto?"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Buscar pasto por nome"
           style={{
             width: '100%',
-            paddingLeft: '40px',
-            paddingRight: '12px',
-            height: '48px',
-            borderRadius: '8px',
-            border: '1px solid var(--border, #E0E0E0)',
-            fontSize: '16px',
+            paddingLeft: '44px',
+            paddingRight: '14px',
+            height: '52px',
+            borderRadius: '12px',
+            border: '2px solid var(--border, #E0E0E0)',
+            fontSize: '17px',
             background: 'var(--bg-primary, #FFFFFF)',
             color: 'var(--text-primary, #000000)',
           }}
@@ -142,21 +146,26 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
       </div>
 
       {filtered.length === 0 ? (
-        <p
+        <div
           style={{
             textAlign: 'center',
+            padding: '40px 16px',
             color: 'var(--text-muted, #9E9E9E)',
-            padding: '32px 0',
           }}
         >
-          Nenhum pasto disponvel encontrado
-        </p>
+          <div style={{ fontSize: '48px', marginBottom: '12px' }} aria-hidden="true">
+            🐄
+          </div>
+          <p style={{ margin: 0, fontSize: '16px' }}>
+            Nenhum pasto encontrado por aqui.
+          </p>
+        </div>
       ) : (
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-            gap: '12px',
+            gap: '14px',
           }}
         >
           {filtered.map((pasto) => (

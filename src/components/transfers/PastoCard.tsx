@@ -31,24 +31,16 @@ const PastoCard: React.FC<PastoCardProps> = ({
       disabled={disabled || isBloqueado}
       aria-label={`Selecionar ${pasto.nome}${isBloqueado ? ` - Bloqueado por ${pasto.bloqueado_nome}` : ''}`}
       aria-pressed={selected}
+      className={`pasto-card ${selected ? 'pasto-card-selected' : isBloqueado ? 'pasto-card-disabled' : 'pasto-card-normal'}`}
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
-        padding: '16px',
-        border: selected
-          ? '2px solid var(--accent, #2E7D32)'
-          : '2px solid var(--border, #E0E0E0)',
-        borderRadius: '12px',
-        background: selected
-          ? 'var(--bg-secondary, #F5F5F5)'
-          : isBloqueado
-            ? 'var(--bg-muted, #F0F0F0)'
-            : 'var(--bg-primary, #FFFFFF)',
+        gap: '10px',
+        padding: '20px',
+        borderRadius: '14px',
         cursor: disabled || isBloqueado ? 'not-allowed' : 'pointer',
-        opacity: isBloqueado ? 0.7 : 1,
-        minHeight: '100px',
-        minWidth: '140px',
+        opacity: isBloqueado ? 0.6 : 1,
+        minHeight: '120px',
         transition: 'all 0.2s ease',
         textAlign: 'left',
         width: '100%',
@@ -61,35 +53,23 @@ const PastoCard: React.FC<PastoCardProps> = ({
           alignItems: 'flex-start',
         }}
       >
-        <span
-          style={{
-            fontSize: '18px',
-            fontWeight: 700,
-            color: 'var(--text-primary, #000000)',
-            flex: 1,
-          }}
-        >
+        <span className="pasto-card-label">
           {pasto.nome}
         </span>
-        {selected && <CheckCircle size={20} color="var(--accent, #2E7D32)" />}
-        {isBloqueado && <Lock size={18} color="var(--error, #C62828)" />}
+        {selected && <CheckCircle size={24} color="var(--accent, #2E7D32)" />}
+        {isBloqueado && <Lock size={22} color="var(--error, #C62828)" />}
       </div>
 
       {hasLote && pasto.lote_quantidade != null && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <span
-            style={{
-              fontSize: '24px',
-              fontWeight: 700,
-              color: 'var(--text-primary, #000000)',
-            }}
-          >
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+          <span className="pasto-card-quantity">
             {pasto.lote_quantidade}
           </span>
           <span
             style={{
-              fontSize: '14px',
+              fontSize: '15px',
               color: 'var(--text-secondary, #616161)',
+              fontWeight: 500,
             }}
           >
             animais
@@ -100,8 +80,9 @@ const PastoCard: React.FC<PastoCardProps> = ({
       {pasto.lote_tipo_animal && (
         <span
           style={{
-            fontSize: '12px',
+            fontSize: '13px',
             color: 'var(--text-muted, #9E9E9E)',
+            fontWeight: 500,
           }}
         >
           {pasto.lote_tipo_animal}
@@ -116,7 +97,7 @@ const PastoCard: React.FC<PastoCardProps> = ({
             fontWeight: 600,
           }}
         >
-          Bloqueado por {pasto.bloqueado_nome} at{expiraFormatada}
+          Bloqueado at{expiraFormatada}
         </span>
       )}
     </button>

@@ -71,16 +71,8 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
   };
 
   return (
-    <div style={{ width: '100%' }}>
-      <label
-        style={{
-          display: 'block',
-          fontSize: '14px',
-          fontWeight: 600,
-          color: 'var(--text-secondary, #616161)',
-          marginBottom: '8px',
-        }}
-      >
+    <div className="quantity-input-wrapper">
+      <label className="quantity-label">
         {label}
       </label>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -95,41 +87,23 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
           autoFocus={autoFocus}
           aria-label={label}
           aria-invalid={validation?.valid === false}
-          style={{
-            width: '120px',
-            height: '56px',
-            textAlign: 'center',
-            fontSize: '24px',
-            fontWeight: 700,
-            border: `2px solid ${
-              validation?.valid === false
-                ? 'var(--error, #C62828)'
-                : validation?.valid === true
-                  ? 'var(--success, #2E7D32)'
-                  : 'var(--border, #E0E0E0)'
-            }`,
-            borderRadius: '8px',
-            background: disabled
-              ? 'var(--bg-secondary, #F5F5F5)'
-              : 'var(--bg-primary, #FFFFFF)',
-            color: 'var(--text-primary, #000000)',
-            outline: 'none',
-          }}
+          className={`quantity-input ${
+            validation?.valid === false
+              ? 'quantity-input-invalid'
+              : validation?.valid === true
+                ? 'quantity-input-valid'
+                : ''
+          }`}
         />
-        <span
-          style={{
-            fontSize: '14px',
-            color: 'var(--text-muted, #9E9E9E)',
-          }}
-        >
-          de {maxAvailable} disponveis
+        <span className="quantity-available-text">
+          de {maxAvailable}
         </span>
       </div>
       {validation && validation.errors.length > 0 && (
         <ValidationMessage
           tipo="erro"
-          problema={validation.errors[0]}
-          causa={`O valor informado no pode ser aplicado.`}
+          problema={`Máximo: ${maxAvailable} animais`}
+          causa="O valor informado não pode ser aplicado."
           acao={`Insira um valor entre 1 e ${maxAvailable}.`}
         />
       )}

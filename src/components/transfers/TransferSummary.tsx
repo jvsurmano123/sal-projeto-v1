@@ -21,31 +21,24 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
   const { isOnline } = useOfflineSync();
 
   return (
-    <div
-      style={{
-        padding: '16px',
-        borderRadius: '12px',
-        border: '1px solid var(--border, #E0E0E0)',
-        background: 'var(--bg-secondary, #F5F5F5)',
-      }}
-    >
+    <div className="transfer-summary-card">
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '12px',
+          marginBottom: '16px',
         }}
       >
         <h4
           style={{
             margin: 0,
-            fontSize: '16px',
+            fontSize: '17px',
             fontWeight: 700,
             color: 'var(--text-primary, #000000)',
           }}
         >
-          Resumo da Transferncia
+          Resumo
         </h4>
         <div
           style={{
@@ -64,32 +57,12 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          marginBottom: '12px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <span
-          style={{
-            fontSize: '16px',
-            fontWeight: 700,
-            color: 'var(--text-primary, #000000)',
-          }}
-        >
+      <div className="transfer-summary-route">
+        <span className="transfer-summary-origin">
           {origemNome}
         </span>
-        <ArrowRight size={18} color="var(--accent, #2E7D32)" />
-        <span
-          style={{
-            fontSize: '16px',
-            fontWeight: 700,
-            color: 'var(--accent, #2E7D32)',
-          }}
-        >
+        <ArrowRight size={22} className="transfer-summary-arrow" />
+        <span className="transfer-summary-dest">
           {destinos.map((d) => d.pasture_destino_nome).join(', ')}
         </span>
       </div>
@@ -99,36 +72,34 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          paddingTop: '12px',
-          borderTop: '1px solid var(--border, #E0E0E0)',
+          paddingTop: '14px',
+          borderTop: '2px solid var(--border, #E0E0E0)',
+          marginTop: '14px',
         }}
       >
         <span
           style={{
             fontSize: '14px',
-            color: 'var(--text-secondary, #616161)',
+            padding: '4px 10px',
+            borderRadius: '6px',
+            background: tipo === 'total' ? 'rgba(46, 125, 50, 0.1)' : 'rgba(239, 108, 0, 0.1)',
+            color: tipo === 'total' ? 'var(--accent, #2E7D32)' : '#EF6C00',
+            fontWeight: 600,
           }}
         >
-          Tipo:{' '}
-          {tipo === 'total' ? 'Transferncia Total' : 'Transferncia Parcial'}
+          {tipo === 'total' ? 'Lote inteiro' : 'Quantidade'}
         </span>
-        <span
-          style={{
-            fontSize: '24px',
-            fontWeight: 700,
-            color: 'var(--text-primary, #000000)',
-          }}
-        >
-          {quantidadeTotal} animais
+        <span className="transfer-summary-quantity">
+          {quantidadeTotal}
         </span>
       </div>
 
       {tipo === 'parcial' && quantidadeDisponivel != null && (
         <div
           style={{
-            marginTop: '8px',
-            padding: '8px 12px',
-            borderRadius: '6px',
+            marginTop: '12px',
+            padding: '10px 14px',
+            borderRadius: '8px',
             background: 'var(--bg-primary, #FFFFFF)',
             border: '1px solid var(--border, #E0E0E0)',
             display: 'flex',
@@ -142,16 +113,16 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
               color: 'var(--text-secondary, #616161)',
             }}
           >
-            Permanece em {origemNome}:
+            Fica no pasto:
           </span>
           <span
             style={{
-              fontSize: '18px',
+              fontSize: '20px',
               fontWeight: 700,
               color: 'var(--success, #2E7D32)',
             }}
           >
-            {quantidadeDisponivel - quantidadeTotal} animais
+            {quantidadeDisponivel - quantidadeTotal}
           </span>
         </div>
       )}
@@ -159,19 +130,21 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
       {destinos.length > 1 && (
         <div
           style={{
-            marginTop: '12px',
-            paddingTop: '12px',
+            marginTop: '14px',
+            paddingTop: '14px',
             borderTop: '1px solid var(--border, #E0E0E0)',
           }}
         >
           <span
             style={{
-              fontSize: '14px',
+              fontSize: '13px',
               fontWeight: 600,
-              color: 'var(--text-secondary, #616161)',
+              color: 'var(--text-muted, #9E9E9E)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
             }}
           >
-            Distribuio:
+            Distribuição:
           </span>
           {destinos.map((d) => (
             <div
@@ -179,12 +152,13 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                marginTop: '4px',
+                marginTop: '8px',
+                padding: '6px 0',
               }}
             >
               <span
                 style={{
-                  fontSize: '14px',
+                  fontSize: '15px',
                   color: 'var(--text-primary, #000000)',
                 }}
               >
@@ -192,7 +166,7 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
               </span>
               <span
                 style={{
-                  fontSize: '14px',
+                  fontSize: '16px',
                   fontWeight: 700,
                   color: 'var(--text-primary, #000000)',
                 }}

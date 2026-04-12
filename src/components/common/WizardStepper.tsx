@@ -17,13 +17,14 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
   completedSteps = [],
 }) => {
   return (
-    <nav aria-label="Progresso do wizard" style={{ marginBottom: '32px' }}>
+    <nav className="transfer-stepper" aria-label="Progresso do wizard" style={{ marginBottom: '24px' }}>
+      {/* Stepper circles */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '8px',
+          gap: '6px',
           flexWrap: 'wrap',
         }}
       >
@@ -33,16 +34,18 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
 
           return (
             <React.Fragment key={index}>
+              {/* Connector line */}
               {index > 0 && (
                 <div
                   style={{
-                    width: '40px',
-                    height: '2px',
-                    background:
-                      completedSteps.includes(index - 1)
-                        ? 'var(--primary-neon)'
-                        : 'var(--glass-border)',
+                    width: '32px',
+                    height: '3px',
+                    borderRadius: '2px',
+                    background: completedSteps.includes(index - 1)
+                      ? 'var(--accent, #2E7D32)'
+                      : 'var(--border, #E0E0E0)',
                     flexShrink: 0,
+                    transition: 'background 0.3s ease',
                   }}
                 />
               )}
@@ -50,7 +53,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: '8px',
                 }}
               >
                 <div
@@ -59,30 +62,33 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                     isCompleted ? ' concluída' : isCurrent ? ' atual' : ''
                   }`}
                   style={{
-                    width: '40px',
-                    height: '40px',
+                    width: '44px',
+                    height: '44px',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '1rem',
+                    fontSize: '16px',
                     fontWeight: 700,
                     background: isCompleted
-                      ? 'var(--primary-neon)'
+                      ? 'var(--accent, #2E7D32)'
                       : isCurrent
-                      ? 'var(--primary-dark)'
-                      : 'var(--card-bg)',
-                    color: isCompleted || isCurrent ? 'white' : 'var(--text-secondary)',
+                        ? 'var(--accent, #2E7D32)'
+                        : 'var(--bg-secondary, #F5F5F5)',
+                    color: isCompleted || isCurrent ? 'white' : 'var(--text-muted, #9E9E9E)',
                     border: isCurrent
-                      ? '3px solid var(--primary-neon)'
-                      : '2px solid var(--glass-border)',
+                      ? '3px solid var(--accent, #2E7D32)'
+                      : '2px solid var(--border, #E0E0E0)',
                     transition: 'all 0.2s ease',
                     flexShrink: 0,
+                    boxShadow: isCurrent ? '0 2px 8px rgba(46, 125, 50, 0.25)' : 'none',
                   }}
                 >
-                  {isCompleted ? '✓' : index + 1}
+                  {isCompleted ? '\u2713' : index + 1}
                 </div>
+                {/* Labels — hidden on mobile via CSS, visible on desktop */}
                 <div
+                  className="stepper-labels"
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -91,7 +97,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                 >
                   <span
                     style={{
-                      fontSize: '0.85rem',
+                      fontSize: '14px',
                       fontWeight: 700,
                       color: isCurrent
                         ? 'var(--text-primary)'
@@ -104,7 +110,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                   {step.description && (
                     <span
                       style={{
-                        fontSize: '0.7rem',
+                        fontSize: '12px',
                         color: 'var(--text-secondary)',
                         opacity: 0.7,
                       }}
@@ -118,13 +124,21 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
           );
         })}
       </div>
+      {/* Step counter */}
       <div
         style={{
           textAlign: 'center',
-          marginTop: '12px',
-          fontSize: '0.75rem',
+          marginTop: '14px',
+          fontSize: '13px',
           fontWeight: 600,
           color: 'var(--text-secondary)',
+          background: 'var(--bg-secondary, #F5F5F5)',
+          padding: '6px 12px',
+          borderRadius: '8px',
+          display: 'inline-block',
+          width: 'auto',
+          marginLeft: 'auto',
+          marginRight: 'auto',
         }}
       >
         Etapa {currentStep + 1} de {steps.length}
