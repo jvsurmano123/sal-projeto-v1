@@ -30,13 +30,13 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
     <div>
       <h3
         style={{
-          margin: '0 0 8px 0',
-          fontSize: '20px',
+          margin: '0 0 6px 0',
+          fontSize: '22px',
           fontWeight: 700,
           color: 'var(--text-primary, #000000)',
         }}
       >
-        Passo 3: Revise e Confirme
+        Confere a transferência
       </h3>
       <p
         style={{
@@ -45,7 +45,7 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
           color: 'var(--text-secondary, #616161)',
         }}
       >
-        Verifique os dados abaixo antes de confirmar a transferncia.
+        Verifique se está tudo certo antes de confirmar.
       </p>
 
       <div style={{ marginBottom: '24px' }}>
@@ -72,45 +72,47 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
       <div
         style={{
           display: 'flex',
+          flexDirection: 'column',
           gap: '12px',
-          justifyContent: 'flex-end',
         }}
       >
-        <button
-          onClick={onBack}
-          disabled={isSubmitting}
-          style={{
-            padding: '14px 28px',
-            borderRadius: '8px',
-            border: '2px solid var(--border, #E0E0E0)',
-            background: 'var(--bg-primary, #FFFFFF)',
-            color: 'var(--text-primary, #000000)',
-            fontSize: '16px',
-            fontWeight: 600,
-            cursor: isSubmitting ? 'not-allowed' : 'pointer',
-            minHeight: '56px',
-            opacity: isSubmitting ? 0.6 : 1,
-          }}
-        >
-          Voltar
-        </button>
         <button
           onClick={onConfirm}
           disabled={isSubmitting}
           style={{
-            padding: '14px 28px',
-            borderRadius: '8px',
+            width: '100%',
+            padding: '18px 28px',
+            borderRadius: '12px',
             border: 'none',
             background: 'var(--accent, #2E7D32)',
             color: '#FFFFFF',
-            fontSize: '16px',
+            fontSize: '18px',
             fontWeight: 700,
             cursor: isSubmitting ? 'not-allowed' : 'pointer',
-            minHeight: '56px',
+            minHeight: '60px',
             opacity: isSubmitting ? 0.7 : 1,
           }}
         >
-          {isSubmitting ? 'Processando...' : 'Confirmar Transferncia'}
+          {isSubmitting ? 'Transferindo Gado...' : 'Confirmar e Transferir'}
+        </button>
+        <button
+          onClick={onBack}
+          disabled={isSubmitting}
+          style={{
+            width: '100%',
+            padding: '14px 28px',
+            borderRadius: '8px',
+            border: 'none',
+            background: 'transparent',
+            color: 'var(--text-muted, #9E9E9E)',
+            fontSize: '14px',
+            fontWeight: 500,
+            cursor: isSubmitting ? 'not-allowed' : 'pointer',
+            minHeight: '48px',
+            opacity: isSubmitting ? 0.6 : 1,
+          }}
+        >
+          Voltar
         </button>
       </div>
     </div>

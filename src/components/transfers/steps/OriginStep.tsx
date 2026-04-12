@@ -21,30 +21,31 @@ const OriginStep: React.FC<OriginStepProps> = ({
       <h3
         style={{
           margin: '0 0 8px 0',
-          fontSize: '20px',
+          fontSize: '22px',
           fontWeight: 700,
           color: 'var(--text-primary, #000000)',
+          lineHeight: 1.3,
         }}
       >
-        Passo 1: Selecione o Pasto de Origem
+        De onde sai o gado?
       </h3>
       <p
         style={{
-          margin: '0 0 24px 0',
-          fontSize: '14px',
+          margin: '0 0 20px 0',
+          fontSize: '15px',
           color: 'var(--text-secondary, #616161)',
+          lineHeight: 1.5,
         }}
       >
-        Escolha o pasto de onde os animais sero removidos. Apenas pastos com
-        lotes disponveis so exibidos.
+        Selecione o pasto com os animais que deseja transferir.
       </p>
 
       {!isValid && (
         <ValidationMessage
           tipo="erro"
-          problema="Selecione um pasto de origem"
-          causa=" necessrio escolher um pasto para continuar."
-          acao="Clique em um dos pastos disponveis acima."
+          problema="Nenhum pasto de origem selecionado"
+          causa="É necessário escolher um pasto de origem para continuar."
+          acao="Selecione um dos pastos disponíveis abaixo."
         />
       )}
 

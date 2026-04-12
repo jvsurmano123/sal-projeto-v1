@@ -59,6 +59,13 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
     case 'SET_QUANTIDADE_TOTAL':
       return { ...state, quantidadeTotal: action.quantidade };
     case 'ADD_DESTINO':
+      // Prevent duplicate destinations
+      const exists = state.destinos.some(
+        (d) => d.pasture_destino_id === action.destino.pasture_destino_id
+      );
+      if (exists) {
+        return state;
+      }
       return {
         ...state,
         destinos: [...state.destinos, action.destino],
