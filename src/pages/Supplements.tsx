@@ -134,7 +134,7 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
               <div key={s.id} style={{ 
                 padding: '24px', 
                 borderRadius: '20px', 
-                background: 'white',
+                background: 'var(--card-bg)',
                 border: '1px solid var(--glass-border)',
                 position: 'relative',
                 transition: 'var(--transition)',
