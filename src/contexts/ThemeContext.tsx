@@ -1,10 +1,12 @@
 // src/contexts/ThemeContext.tsx
 
 import React, { createContext, useEffect, useState } from 'react';
-import {
+import type {
   Theme,
   ThemePreference,
   ThemeContextValue,
+} from '../lib/theme';
+import {
   getStoredPreference,
   storePreference,
   detectSystemTheme,
