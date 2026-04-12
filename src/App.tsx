@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import type { Profile } from './types';
 import Logo from './components/Logo';
+import SyncStatusIndicator from './components/transfers/SyncStatusIndicator';
+// SyncStatusIndicator is used via PendingSyncModal and TransferPage
 
 // Pages
 import Login from './pages/Login';
@@ -17,6 +19,7 @@ const Supplements         = React.lazy(() => import('./pages/Supplements'));
 const Users               = React.lazy(() => import('./pages/Users'));
 const FieldMode           = React.lazy(() => import('./pages/FieldMode'));
 const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory'));
+const TransferPage      = React.lazy(() => import('./pages/TransferPage'));
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
@@ -140,6 +143,7 @@ const AppContent: React.FC = () => {
               <div className="logo-container">
                 <Logo className="mobile-logo" style={{ height: '32px', width: 'auto' }} />
               </div>
+              <SyncStatusIndicator />
             </header>
 
             <Sidebar
@@ -172,6 +176,7 @@ const AppContent: React.FC = () => {
                     <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
                     <Route path="/suplementos" element={<Supplements  profile={profile} />} />
                     <Route path="/usuarios"    element={<Users        profile={profile} />} />
+                    <Route path="/transferir"  element={<TransferPage profile={profile} />} />
                     <Route path="*"            element={<Navigate to="/" />} />
                   </Routes>
                 </React.Suspense>

@@ -1,7 +1,10 @@
 import { get, set, del, keys } from 'idb-keyval';
+import { supabase } from '../lib/supabase';
 
 const OFFLINE_CACHE_PREFIX = 'offline_cache_';
 const CACHE_METADATA_KEY = 'offline_cache_metadata';
+const PASTOS_TRANSFER_CACHE_KEY = 'pastos_transfer_cache';
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
 export type OfflineCacheKey = 'farm' | 'retiros' | 'pastures' | 'supplements' | 'lots';
 
@@ -11,6 +14,55 @@ interface CacheMetadata {
   pastures?: { updatedAt: string; version: number };
   supplements?: { updatedAt: string; version: number };
   lots?: { updatedAt: string; version: number };
+}
+
+// Transfer-specific cache helpers (T050)
+export interface PastoCacheEntry {
+  id: string;
+  nome: string;
+  lote_quantidade: number | null;
+}
+
+export async function cachePastosDisponiveis(pastos: PastoCacheEntry[]): Promise<void> {
+  await set(PASTOS_TRANSFER_CACHE_KEY, {
+    pastos,
+    cachedAt: new Date().toISOString(),
+  });
+}
+
+export async function getCachedPastosDisponiveis(): Promise<PastoCacheEntry[]> {
+  try {
+    const cached = await get<{ pastos: PastoCacheEntry[]; cachedAt: string }>(PASTOS_TRANSFER_CACHE_KEY);
+    if (cached) {
+      const age = Date.now() - new Date(cached.cachedAt).getTime();
+      if (age < CACHE_TTL_MS) {
+        return cached.pastos;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+export async function refreshPastosCache(): Promise<PastoCacheEntry[]> {
+  try {
+    const { data } = await supabase
+      .from('pastures')
+      .select('id, name, lots(count)')
+      .order('name');
+
+    const pastos = (data || []).map((p: any) => ({
+      id: p.id,
+      nome: p.name,
+      lote_quantidade: p.lots?.[0]?.count || null,
+    }));
+
+    await cachePastosDisponiveis(pastos);
+    return pastos;
+  } catch {
+    return [];
+  }
 }
 
 export async function cacheOfflineData<T>(key: OfflineCacheKey, data: T): Promise<void> {

@@ -119,3 +119,57 @@ export interface DeliveryChecklist {
   checked_at: string;
   checked_by: string;
 }
+
+// Transferencia de Lotes entre Pastos
+
+export interface TransferenciaDestino {
+  pasture_destino_id: string;
+  pasture_destino_nome: string;
+  quantidade: number;
+}
+
+export interface Transferencia {
+  id: string;
+  pasture_origem_id: string;
+  tipo: 'total' | 'parcial';
+  quantidade_total: number;
+  destinos: TransferenciaDestino[];
+  usuario_id: string;
+  usuario_nome: string;
+  status: 'pendente' | 'concluida' | 'falha';
+  erro_mensagem?: string;
+  created_at: string;
+  synced_at?: string;
+}
+
+export interface SyncQueueItem {
+  id: string;
+  tipo: 'transferencia';
+  payload: Transferencia;
+  tentativas: number;
+  max_tentativas: number;
+  proximo_retry_em?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PastureBloqueio {
+  pasture_id: string;
+  usuario_id: string;
+  usuario_nome: string;
+  bloqueado_em: string;
+  expira_em: string;
+}
+
+export interface PastureDisponivel {
+  id: string;
+  nome: string;
+  capacidade: number | null;
+  localizacao: Record<string, unknown> | null;
+  lote_id: string | null;
+  lote_quantidade: number | null;
+  lote_tipo_animal: string | null;
+  bloqueado_por: string | null;
+  bloqueado_nome: string | null;
+  bloqueio_expira: string | null;
+}

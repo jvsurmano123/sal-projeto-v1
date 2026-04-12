@@ -3,9 +3,10 @@ import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
-import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon } from 'lucide-react';
+import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
+import { useNavigate } from 'react-router-dom';
 
 interface PasturesProps {
   profile: Profile | null;
@@ -45,6 +46,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const [prefixGroups, setPrefixGroups] = useState<PrefixGroup[]>([]);
   const [showPrefixModal, setShowPrefixModal] = useState(false);
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const { 
     data: retiros, 
@@ -862,6 +864,40 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           </table>
         </div>
       </section>
+
+      {/* FAB - Transferência rápida de lotes */}
+      <button
+        onClick={() => navigate('/transferir')}
+        aria-label="Transferir lotes entre pastos"
+        style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          width: '60px',
+          height: '60px',
+          borderRadius: '16px',
+          border: 'none',
+          background: 'var(--accent, #2E7D32)',
+          color: '#FFFFFF',
+          boxShadow: '0 4px 16px rgba(46, 125, 50, 0.4)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 100,
+          transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'scale(1.05)';
+          e.currentTarget.style.boxShadow = '0 6px 20px rgba(46, 125, 50, 0.5)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'scale(1)';
+          e.currentTarget.style.boxShadow = '0 4px 16px rgba(46, 125, 50, 0.4)';
+        }}
+      >
+        <MoveRight size={24} />
+      </button>
 
       {editingPasture && (
         <div className="modal-overlay" onClick={() => setEditingPasture(null)}>
