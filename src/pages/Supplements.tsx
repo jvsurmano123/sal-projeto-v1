@@ -144,12 +144,12 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
                    <div style={{ width: '42px', height: '42px', background: 'rgba(40,59,47,0.05)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Tag size={18} color="var(--primary-dark)" />
                    </div>
-                   <h4 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--primary-dark)' }}>{s.name}</h4>
+                   <h4 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--text-primary)' }}>{s.name}</h4>
                 </div>
                 
                 <div>
                    <p style={{ fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Meta de Ingestão</p>
-                   <p style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--primary-dark)' }}>
+                   <p style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--text-primary)' }}>
                      {s.consumption_g_day} <span style={{ fontSize: '0.85rem', fontWeight: '500', opacity: 0.5 }}>g/cab/dia</span>
                    </p>
                 </div>

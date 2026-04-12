@@ -113,14 +113,14 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
   if (loading) return (
     <div className="reveal" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '16px' }}>
       <RefreshCw className="spin" size={32} color="var(--primary-neon)" />
-      <span style={{ fontWeight: 700, color: 'var(--primary-dark)' }}>Sincronizando equipe...</span>
+      <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Sincronizando equipe...</span>
     </div>
   );
 
   if (fetchError) return (
     <div className="reveal" style={{ padding: '40px', textAlign: 'center' }}>
       <AlertCircle size={48} color="#ff4d4f" style={{ marginBottom: '16px' }} />
-      <h2 style={{ color: 'var(--primary-dark)' }}>Erro ao carregar equipe</h2>
+      <h2 style={{ color: 'var(--text-primary)' }}>Erro ao carregar equipe</h2>
       <p style={{ color: 'var(--support-green)', marginBottom: '20px' }}>{fetchError.message || 'Erro desconhecido'}</p>
       <button onClick={() => refreshTeam()} className="btn-primary">Tentar Novamente</button>
     </div>
@@ -137,7 +137,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
           <div className="header-actions">
              <div style={{ padding: '10px 20px', background: 'var(--bg-beige-light)', borderRadius: '16px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '10px' }}>
                <ShieldCheck size={18} color="var(--primary-neon)" />
-               <span style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{team.length} Autorizados</span>
+               <span style={{ fontWeight: '800', color: 'var(--text-primary)', fontSize: '0.9rem' }}>{team.length} Autorizados</span>
              </div>
           </div>
         </div>
@@ -219,7 +219,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                         <UserCircle size={24} color="var(--primary-dark)" />
                       </div>
                       <div>
-                        <p style={{ fontWeight: '800', color: 'var(--primary-dark)', fontSize: '1rem' }}>
+                        <p style={{ fontWeight: '800', color: 'var(--text-primary)', fontSize: '1rem' }}>
                           {member.full_name} {member.id === profile?.id ? '(Você)' : ''}
                         </p>
                         <p style={{ fontSize: '0.75rem', color: 'var(--support-green)', fontWeight: '600' }}>
@@ -252,7 +252,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                           borderRadius: '12px',
                           fontSize: '0.85rem',
                           fontWeight: '700',
-                          color: 'var(--primary-dark)',
+                          color: 'var(--text-primary)',
                           cursor: 'pointer',
                           outline: 'none',
                           boxShadow: 'var(--shadow-sm)'
@@ -294,7 +294,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
           {filteredTeam.length === 0 && (
             <div style={{ padding: '80px 20px', textAlign: 'center' }}>
               <AlertCircle size={64} color="var(--glass-border)" style={{ marginBottom: '24px' }} />
-              <h3 style={{ color: 'var(--primary-dark)', marginBottom: '8px' }}>Nenhum colaborador encontrado</h3>
+              <h3 style={{ color: 'var(--text-primary)', marginBottom: '8px' }}>Nenhum colaborador encontrado</h3>
               <p style={{ color: 'var(--support-green)', maxWidth: '400px', margin: '0 auto', fontSize: '0.9rem', lineHeight: '1.6' }}>
                 {searchTerm 
                   ? 'Não encontramos nenhum membro que corresponda à sua busca.' 
@@ -330,7 +330,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                 onClick={handleCopyLink}
                 className="btn-primary" 
                 style={{ 
-                  background: 'white', color: 'var(--primary-dark)', 
+                  background: 'white', color: 'var(--text-primary)', 
                   border: 'none', padding: '16px 24px', width: '100%',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px',
                   fontWeight: 800, fontSize: '0.9rem'

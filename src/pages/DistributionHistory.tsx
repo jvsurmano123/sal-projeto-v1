@@ -368,7 +368,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   };
 
   if (loading) {
-     return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)', fontFamily: 'var(--font-display)', color: 'var(--primary-dark)', fontWeight: 800 }}>Carregando histórico...</div>;
+     return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)', fontFamily: 'var(--font-display)', color: 'var(--text-primary)', fontWeight: 800 }}>Carregando histórico...</div>;
   }
 
   return (
@@ -422,7 +422,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
              <span style={{ fontSize: '0.75rem', fontWeight: 900, textTransform: 'uppercase', color: 'var(--primary-neon)', letterSpacing: '0.1em' }}>Pastos Atendidos</span>
              <CheckCircle2 size={20} color="var(--primary-neon)" />
            </div>
-           <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--primary-dark)' }}>
+           <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
              {uniquePastures}
            </div>
            <p style={{ margin: '8px 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Unidades produtivas visitadas</p>
@@ -433,7 +433,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
              <span style={{ fontSize: '0.75rem', fontWeight: 900, textTransform: 'uppercase', color: 'var(--accent-brown)', letterSpacing: '0.1em' }}>Frequência</span>
              <Calendar size={20} color="var(--accent-brown)" />
            </div>
-           <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--primary-dark)' }}>
+           <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--text-primary)' }}>
              {filteredRecords.length}
            </div>
            <p style={{ margin: '8px 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Registros de auditoria no período</p>
@@ -442,7 +442,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       {/* Section Header with Export Action */}
       <div className="card-header responsive-header" style={{ marginTop: '32px', marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '1.2rem', color: 'var(--primary-dark)', fontWeight: 900 }}>REGISTROS</h2>
+        <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', fontWeight: 900 }}>REGISTROS</h2>
         <button 
           onClick={generatePDFReport}
           disabled={filteredRecords.length === 0 || isExporting}
@@ -459,7 +459,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                <Filter size={18} color="var(--primary-dark)" />
-               <span style={{ fontWeight: 800, fontSize: '0.7rem', color: 'var(--primary-dark)' }}>PERÍODO:</span>
+               <span style={{ fontWeight: 800, fontSize: '0.7rem', color: 'var(--text-primary)' }}>PERÍODO:</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 'min(100%, 280px)' }}>
                <div style={{ flex: 1 }}>
@@ -493,7 +493,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                onChange={toggleSelectAll}
                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
              />
-             <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--primary-dark)' }}>
+             <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                {selectedIds.size > 0 ? `${selectedIds.size} SELECIONADOS` : 'SELECIONAR TUDO NO FILTRO'}
              </span>
           </div>
@@ -537,7 +537,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                        style={{ width: '20px', height: '20px', marginTop: '4px', cursor: 'pointer' }}
                      />
                      <div>
-                       <h3 style={{ fontSize: '1.2rem', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800, marginBottom: '4px', letterSpacing: '0.05em' }}>
+                       <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', fontFamily: 'var(--font-display)', fontWeight: 800, marginBottom: '4px', letterSpacing: '0.05em' }}>
                          {record.pastureInfo?.name || 'Pasto Desconhecido'}
                        </h3>
                        <p style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', color: 'var(--support-green-light)', fontWeight: 700 }}>
@@ -547,8 +547,8 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                    </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--primary-dark)', opacity: 0.6, letterSpacing: '0.1em' }}>Data</p>
-                        <p style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{deliveryDate.toLocaleDateString()}</p>
+                        <p style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-primary)', opacity: 0.6, letterSpacing: '0.1em' }}>Data</p>
+                        <p style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)' }}>{deliveryDate.toLocaleDateString()}</p>
                         <p style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 600 }}>{deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                       </div>
                       <button 
@@ -567,8 +567,8 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                         <Package size={16} color="#fff" />
                      </div>
                      <div>
-                       <p style={{ fontSize: '0.65rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--primary-dark)', letterSpacing: '0.05em' }}>Abastecido</p>
-                       <p style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--primary-dark)' }}>{bags} <small style={{ fontSize: '0.7rem', fontWeight: 700 }}>sacos</small></p>
+                       <p style={{ fontSize: '0.65rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-primary)', letterSpacing: '0.05em' }}>Abastecido</p>
+                       <p style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--text-primary)' }}>{bags} <small style={{ fontSize: '0.7rem', fontWeight: 700 }}>sacos</small></p>
                      </div>
                    </div>
                  </div>
@@ -576,36 +576,36 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                  {/* Distribution Details */}
                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid var(--glass-border)', borderBottom: '1px solid var(--glass-border)', padding: '12px 0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Qualidade do Cocho</span>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>Qualidade do Cocho</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', fontWeight: 800, color: record.cocho_quality === 'good' ? 'var(--primary-neon)' : record.cocho_quality === 'bad' ? 'var(--accent-brown)' : 'var(--text-secondary)' }}>
                         {record.cocho_quality === 'good' ? <><CheckCircle2 size={14} /> BOA</> : record.cocho_quality === 'bad' ? <><AlertCircle size={14} /> RUIM</> : <span>N/A</span>}
                       </div>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Sacos no Cocho</span>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{record.cocho_bags_added || 0} sacos</span>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>Sacos no Cocho</span>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-primary)' }}>{record.cocho_bags_added || 0} sacos</span>
                     </div>
                     {record.has_reservoir && (
                       <>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary-dark)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <Warehouse size={14} color="var(--primary-neon)" /> Reservatório
                           </span>
                           <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--primary-neon)' }}>SIM</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingLeft: '18px' }}>
                           <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Antes do abastecimento</span>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary-dark)' }}>{record.reservoir_bags_before || 0} sacos</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)' }}>{record.reservoir_bags_before || 0} sacos</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingLeft: '18px' }}>
                           <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Adicionados</span>
-                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary-dark)' }}>{record.reservoir_bags_added || 0} sacos</span>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)' }}>{record.reservoir_bags_added || 0} sacos</span>
                         </div>
                       </>
                     )}
                     {!record.has_reservoir && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Reservatório</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>Reservatório</span>
                         <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-secondary)' }}>Não possui</span>
                       </div>
                     )}
