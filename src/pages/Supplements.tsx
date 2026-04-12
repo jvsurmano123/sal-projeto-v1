@@ -121,7 +121,7 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
           </div>
         </section>
 
-        <section className="card" style={{ background: '#fcfbf9' }}>
+        <section className="card" style={{ background: 'var(--card-bg)' }}>
           <div className="card-header" style={{ border: 'none', background: 'transparent', padding: '0 0 24px 0' }}>
             <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--support-green-light)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Tag size={16} />
