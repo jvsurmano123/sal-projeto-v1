@@ -22,16 +22,15 @@ import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
-import { useTheme } from './hooks/useTheme';
+import { ThemeProvider } from './contexts/ThemeContext';
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
-  const { theme, setTheme } = useTheme(profile?.id ?? null);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -108,8 +107,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <ToastProvider>
-      <BrowserRouter>
+    <BrowserRouter>
         {session ? (
           <div className="app-container">
 
@@ -148,12 +146,10 @@ const App: React.FC = () => {
               isCollapsed={isSidebarCollapsed}
               onClose={() => setIsMobileMenuOpen(false)}
               onToggleCollapse={() => setIsSidebarCollapsed(v => !v)}
-              theme={theme}
-              onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : 'dark')}
             />
 
             {/* ── Bottom Navigation (Mobile/Tablet Only) ── */}
-            <BottomNav profile={profile} theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : 'dark')} />
+            <BottomNav profile={profile} />
 
             {/* ── Background accent ── */}
             <div className="bg-grafismo-m" />
@@ -205,7 +201,16 @@ const App: React.FC = () => {
           </Routes>
         )}
       </BrowserRouter>
-    </ToastProvider>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <AppContent />
+      </ToastProvider>
+    </ThemeProvider>
   );
 };
 

@@ -18,6 +18,7 @@ import { supabase } from '../lib/supabase';
 import SyncStatus from './SyncStatus';
 import type { Profile } from '../types';
 import logo from '../assets/logo.svg';
+import { useTheme } from '../hooks/useTheme';
 
 interface SidebarProps {
   profile: Profile | null;
@@ -25,8 +26,6 @@ interface SidebarProps {
   isCollapsed?: boolean;
   onClose?: () => void;
   onToggleCollapse?: () => void;
-  theme?: 'light' | 'dark' | 'auto';
-  onToggleTheme?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -34,11 +33,10 @@ const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   isCollapsed,
   onClose,
-  onToggleCollapse,
-  theme = 'light',
-  onToggleTheme
+  onToggleCollapse
 }) => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   React.useEffect(() => {
     // Only used for the simple dot on BottomNav if needed, 
@@ -136,29 +134,27 @@ const Sidebar: React.FC<SidebarProps> = ({
             {isCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={18} />}
           </button>
 
-          {onToggleTheme && (
-            <button
-              className="sidebar-collapse-btn"
-              onClick={onToggleTheme}
-              title={theme === 'dark' ? "Modo claro" : "Modo escuro"}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '6px',
-                borderRadius: '6px',
-                border: '1px solid var(--primary-neon)',
-                background: 'transparent',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                color: 'var(--primary-dark)',
-                opacity: 0.8,
-                flexShrink: 0
-              }}
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-          )}
+          <button
+            className="sidebar-collapse-btn"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? "Modo claro" : "Modo escuro"}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '6px',
+              borderRadius: '6px',
+              border: '1px solid var(--primary-neon)',
+              background: 'transparent',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              color: 'var(--text-primary)',
+              opacity: 0.8,
+              flexShrink: 0
+            }}
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
           </div>
         </div>
 

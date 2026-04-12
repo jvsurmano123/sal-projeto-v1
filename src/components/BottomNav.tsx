@@ -16,15 +16,15 @@ import {
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../hooks/useTheme';
 
 interface BottomNavProps {
   profile: Profile | null;
-  theme?: 'light' | 'dark' | 'auto';
-  onToggleTheme?: () => void;
 }
 
-const BottomNav: React.FC<BottomNavProps> = ({ profile, theme = 'light', onToggleTheme }) => {
+const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const [pendingCount, setPendingCount] = React.useState(0);
   const [isSyncing, setIsSyncing] = React.useState(false);
 
@@ -105,28 +105,26 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, theme = 'light', onToggl
           </NavLink>
         );
       })}
-      
-      {onToggleTheme && (
-        <button
-          onClick={onToggleTheme}
-          className="nav-item"
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--support-green-light)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '4px',
-            padding: '8px 12px',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-          <span>Tema</span>
-        </button>
-      )}
+
+      <button
+        onClick={toggleTheme}
+        className="nav-item"
+        style={{
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          color: 'var(--text-secondary)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '4px',
+          padding: '8px 12px',
+          transition: 'all 0.2s ease'
+        }}
+      >
+        {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+        <span>Tema</span>
+      </button>
       
       <button
         onClick={handleLogout}
