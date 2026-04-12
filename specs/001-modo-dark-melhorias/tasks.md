@@ -135,7 +135,7 @@
 - [ ] T041 [P] Test on Android 10+ devices
 - [ ] T042 Validate all acceptance scenarios from spec.md
 - [ ] T043 Collect feedback from users in field conditions (under sunlight)
-- [ ] T044 Update CLAUDE.md with theme system documentation
+- [X] T044 Update CLAUDE.md with theme system documentation
 - [ ] T045 Run quickstart.md validation steps
 
 ---

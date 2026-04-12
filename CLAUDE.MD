@@ -7,3 +7,59 @@ SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR
 
 ## Recent Changes
 - 001-modo-dark-melhorias: Added TypeScript 6.0+, React 19.2+ + Vite 8.0+, React Router 7.14+, Supabase 2.103+, Leaflet 1.9+
+- 001-modo-dark-melhorias: Implemented complete dark mode system with theme toggle, CSS custom properties, and logo adaptation
+
+## Theme System
+
+### Overview
+O sistema de temas permite alternar entre modo claro e escuro com:
+- Detecção automática de preferência do SO via `prefers-color-scheme`
+- Toggle manual que sobrescreve preferência automática
+- Persistência em localStorage
+- Transição suave de 250ms
+- Contraste WCAG AAA (7:1) garantido
+
+### Usage
+
+**1. Usar o hook useTheme em componentes:**
+```typescript
+import { useTheme } from '../hooks/useTheme';
+
+function MyComponent() {
+  const { theme, toggleTheme, setTheme } = useTheme();
+  
+  return (
+    <button onClick={toggleTheme}>
+      {theme === 'dark' ? '☀️' : '🌙'}
+    </button>
+  );
+}
+```
+
+**2. Usar variáveis CSS para cores:**
+```typescript
+<div style={{
+  backgroundColor: 'var(--bg-primary)',
+  color: 'var(--text-primary)',
+  border: '1px solid var(--border)'
+}}>
+  Conteúdo
+</div>
+```
+
+**3. Variáveis CSS disponíveis:**
+- `--bg-primary` / `--bg-secondary` - Fundos
+- `--text-primary` / `--text-secondary` / `--text-muted` - Textos
+- `--accent` - Cor de destaque
+- `--border` - Bordas
+- `--error` / `--success` / `--warning` - Estados
+
+### Logo Adaptation
+A logo adapta automaticamente ao tema usando o componente `<Logo />`:
+```typescript
+import Logo from '../components/Logo';
+
+<Logo style={{ height: '40px', width: 'auto' }} />
+```
+
+Elementos textuais da logo ficam brancos no dark mode, enquanto elementos gráficos mantêm a cor verde da marca.
