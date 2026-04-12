@@ -174,7 +174,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '80vh' }}>
       <div className="reveal" style={{ textAlign: 'center' }}>
         <Activity className="animate-pulse" size={48} color="var(--primary-neon)" />
-        <p style={{ marginTop: '16px', fontWeight: '700', color: 'var(--support-green-light)' }}>Sincronizando inteligência...</p>
+        <p style={{ marginTop: '16px', fontWeight: '700', color: 'var(--text-secondary)' }}>Sincronizando inteligência...</p>
       </div>
     </div>
   );
@@ -186,12 +186,12 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
           <div className="icon-box" style={{ width: '80px', height: '80px', margin: '0 auto 32px', borderRadius: '24px', background: 'var(--primary-dark)' }}>
             <MapIcon size={40} color="var(--primary-neon)" />
           </div>
-          <h2 className="responsive-title" style={{ marginBottom: '12px', color: 'var(--primary-dark)' }}>Excelência Máxima</h2>
-          <p style={{ color: 'var(--support-green-light)', marginBottom: '32px', fontSize: '1.05rem', lineHeight: '1.5' }}>
+          <h2 className="responsive-title" style={{ marginBottom: '12px', color: 'var(--text-primary)' }}>Excelência Máxima</h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '32px', fontSize: '1.05rem', lineHeight: '1.5' }}>
             Seja bem-vindo. Vamos configurar sua primeira unidade de produção tecnológica.
           </p>
           <div style={{ marginBottom: '32px', textAlign: 'left' }}>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '10px', color: 'var(--primary-dark)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>NOME DA PROPRIEDADE</label>
+            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: '800', marginBottom: '10px', color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>NOME DA PROPRIEDADE</label>
             <input 
               type="text" 
               placeholder="Ex: Fazenda Horizonte Sustentável"
@@ -312,7 +312,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
         {/* Quick Actions */}
         <section className="card" style={{ padding: '0', overflow: 'hidden' }}>
           <div className="card-header responsive-padding">
-            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--support-green-light)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--text-secondary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <BarChart3 size={16} />
               Ações Estratégicas
             </h3>
@@ -367,7 +367,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
         {/* Insights & Tips */}
         <section className="card" style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <div className="card-header responsive-padding">
-            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--primary-dark)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1.5px', color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Activity size={16} />
               Insights Operacionais
             </h3>
@@ -383,8 +383,8 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
                 <CheckCircle size={22} color="var(--primary-neon)" />
               </div>
               <div>
-                <p style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--primary-dark)', marginBottom: '4px' }}>Confiabilidade Máxima</p>
-                <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', fontWeight: '500', lineHeight: '1.5' }}>
+                <p style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--text-primary)', marginBottom: '4px' }}>Confiabilidade Máxima</p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: '500', lineHeight: '1.5' }}>
                   Dados validados e sincronizados para a operação atual.
                 </p>
               </div>
@@ -422,8 +422,8 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
                <div>
-                 <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--primary-dark)', marginBottom: '4px' }}>Relatório de Distribuição</h3>
-                 <p style={{ fontSize: '0.9rem', color: 'var(--support-green-light)', fontWeight: 500 }}>Configure e gere o PDF da escala semanal.</p>
+                 <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>Relatório de Distribuição</h3>
+                 <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: 500 }}>Configure e gere o PDF da escala semanal.</p>
                </div>
                <button onClick={() => setShowReportModal(false)} className="menu-toggle"><X size={20} /></button>
             </div>
@@ -447,7 +447,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
                <div>
                  <h3 style={{ fontSize: '1.2rem', marginBottom: '4px' }}>Configurações Logísticas</h3>
-                 <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)' }}>Ajuste os parâmetros da frota e embalagem.</p>
+                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Ajuste os parâmetros da frota e embalagem.</p>
                </div>
                <button onClick={() => setShowSettings(false)} className="menu-toggle"><X size={20} /></button>
             </div>

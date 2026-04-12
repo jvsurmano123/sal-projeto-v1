@@ -269,7 +269,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     hudContainer: {
       minHeight: '100vh',
       background: 'var(--main-bg)',
-      color: 'var(--primary-dark)',
+      color: 'var(--text-primary)',
       fontFamily: 'var(--font-body)',
       padding: 'var(--padding-page-mobile)',
       paddingBottom: '120px'
@@ -315,7 +315,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       textTransform: 'uppercase' as const,
       letterSpacing: '0.15em',
       margin: 0,
-      color: 'var(--primary-dark)'
+      color: 'var(--text-primary)'
     },
     modalOverlay: {
       position: 'fixed' as const,
@@ -408,7 +408,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       borderRadius: '8px',
       height: '60px',
       textAlign: 'center' as const,
-      color: 'var(--primary-dark)',
+      color: 'var(--text-primary)',
       fontSize: '1.5rem',
       fontWeight: 900,
       fontFamily: 'var(--font-display)'
@@ -419,7 +419,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       borderRadius: '8px',
       background: 'var(--main-bg)',
       border: '1px solid var(--glass-border)',
-      color: 'var(--primary-dark)',
+      color: 'var(--text-primary)',
       fontSize: '1.5rem',
       fontWeight: 900,
       cursor: 'pointer',
@@ -436,7 +436,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         <div style={styles.header}>
           <div style={{ flex: '1 1 auto', minWidth: '200px' }}>
             <h1 style={styles.title}>LOGÍSTICA</h1>
-            <span style={{ fontSize: '0.7rem', opacity: 0.6, fontWeight: 700, color: 'var(--primary-dark)' }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
+            <span style={{ fontSize: '0.7rem', opacity: 0.6, fontWeight: 700, color: 'var(--text-primary)' }}>MÁXIMA AGRONEGÓCIOS • SISTEMA HUD</span>
             {isCacheData && cacheInfo && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px', fontSize: '0.6rem', color: 'var(--accent-brown)', fontWeight: 700 }}>
                 <Database size={10} />
@@ -484,7 +484,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{r.name}</h2>
-                 <span style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 800 }}>
+                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 800 }}>
                    {lots.filter(l => pastures.find(p => p.id === l.pasture_id)?.retiro_id === r.id).length} ALVOS DISPONÍVEIS
                  </span>
               </div>
@@ -500,7 +500,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                 <Navigation size={32} color="#76ab3d" />
               </div>
               <h2 style={{ margin: 0, fontSize: '1.4rem' }}>INICIAR ROTA?</h2>
-               <p style={{ color: 'var(--support-green-light)', fontSize: '0.9rem', marginTop: '12px', fontWeight: 600 }}>
+               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '12px', fontWeight: 600 }}>
                 Você está prestes a iniciar os lançamentos no setor <strong>{selectedRetiro.name}</strong>.
               </p>
               <button style={styles.btnStart} onClick={handleStartRoute}>
@@ -531,7 +531,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     return (
       <div style={styles.hudContainer}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-           <button onClick={() => setIsRouteActive(false)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
+           <button onClick={() => setIsRouteActive(false)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)', padding: '10px', borderRadius: '8px' }}>
             <ChevronLeft size={20} />
           </button>
           <div>
@@ -564,8 +564,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                   {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="#888" />}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: '0.9rem', textAlign: 'center' }}>
-                  <div style={{ color: 'var(--support-green-light)', fontSize: '0.65rem', textTransform: 'uppercase' }}>{p?.name || 'PASTO'}</div>
-                  <div style={{ color: 'var(--primary-dark)', fontSize: '1.1rem' }}>{l.name}</div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.65rem', textTransform: 'uppercase' }}>{p?.name || 'PASTO'}</div>
+                  <div style={{ color: 'var(--text-primary)', fontSize: '1.1rem' }}>{l.name}</div>
                 </div>
                 <div style={{ fontSize: '0.6rem', color: isDone ? 'var(--primary-neon)' : 'var(--accent-brown)', fontWeight: 900, letterSpacing: '0.05em' }}>
                   {isDone ? 'CARGA CONCLUÍDA' : `${target.bags} SACOS REQUERIDOS`}
@@ -585,11 +585,11 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   return (
     <div style={styles.hudContainer}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-        <button onClick={() => setSelectedLot(null)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--primary-dark)', padding: '10px', borderRadius: '8px' }}>
+        <button onClick={() => setSelectedLot(null)} style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', color: 'var(--text-primary)', padding: '10px', borderRadius: '8px' }}>
           <ChevronLeft size={20} />
         </button>
         <div style={{ textAlign: 'right' }}>
-           <div style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 900 }}>{pastureName}</div>
+           <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 900 }}>{pastureName}</div>
            <h1 style={styles.title}>{selectedLot.name}</h1>
            <span style={{ fontSize: '0.7rem', color: 'var(--primary-neon)', fontWeight: 900, letterSpacing: '0.1em' }}>ABASTECIMENTO</span>
         </div>
@@ -598,11 +598,11 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       {/* Target vs Current */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-            <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>META CALCULADA</span>
+            <span style={{ fontSize: '0.6rem', color: 'var(--text-secondary)', fontWeight: 900 }}>META CALCULADA</span>
             <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--primary-neon)' }}>{lotTarget.bags} <small style={{ fontSize: '0.8rem' }}>SC</small></div>
          </div>
          <div style={{ background: 'var(--white)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)', textAlign: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-            <span style={{ fontSize: '0.6rem', color: 'var(--support-green-light)', fontWeight: 900 }}>NO COCHO</span>
+            <span style={{ fontSize: '0.6rem', color: 'var(--text-secondary)', fontWeight: 900 }}>NO COCHO</span>
            <div style={{ fontSize: '1.8rem', fontWeight: 900, color: cochoBagsAdded !== lotTarget.bags ? 'var(--accent-brown)' : 'var(--primary-neon)' }}>
              {cochoBagsAdded} <small style={{ fontSize: '0.8rem' }}>SC</small>
            </div>
@@ -612,12 +612,12 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       {/* Lot Info */}
       <div style={{ background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '16px', padding: '24px', marginBottom: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>SUPLEMENTO</span>
-          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{supplements.find(s => s.id === selectedLot.supplement_id)?.name || '---'}</span>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-secondary)' }}>SUPLEMENTO</span>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-primary)' }}>{supplements.find(s => s.id === selectedLot.supplement_id)?.name || '---'}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--support-green-light)' }}>REBANHO</span>
-          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--primary-dark)' }}>{selectedLot.animal_count} CABEÇAS</span>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-secondary)' }}>REBANHO</span>
+          <span style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--text-primary)' }}>{selectedLot.animal_count} CABEÇAS</span>
         </div>
       </div>
 
@@ -671,7 +671,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             border: '1px solid var(--glass-border)',
             marginBottom: '24px'
           }}>
-            <label style={{ ...styles.sectionLabel, color: 'var(--primary-dark)', marginBottom: '16px' }}>SACOS NO RESERVATÓRIO</label>
+            <label style={{ ...styles.sectionLabel, color: 'var(--text-primary)', marginBottom: '16px' }}>SACOS NO RESERVATÓRIO</label>
             
             <div style={{ marginBottom: '16px' }}>
               <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '8px', display: 'block' }}>ANTES DO ABASTECIMENTO</label>

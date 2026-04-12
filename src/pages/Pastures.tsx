@@ -747,7 +747,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'hidden' }}>
         <div className="card-header responsive-header">
           <div>
-            <h3 className="text-overline" style={{ color: 'var(--support-green-light)' }}>PASTOS CADASTRADOS</h3>
+            <h3 className="text-overline" style={{ color: 'var(--text-secondary)' }}>PASTOS CADASTRADOS</h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0, marginTop: '2px' }}>
               {selectedRetiro
                 ? `${pastures.filter(p => p.retiro_id === selectedRetiro).length} pastos no retiro selecionado`
@@ -815,14 +815,14 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                       <td style={{ padding: '18px 28px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-neon)', flexShrink: 0 }} />
-                          <span style={{ fontWeight: 700, color: 'var(--primary-dark)', fontSize: '0.95rem' }}>{p.name}</span>
+                          <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>{p.name}</span>
                         </div>
                       </td>
                       <td style={{ padding: '18px 28px' }}>
                         <span style={{
                           padding: '4px 12px',
                           background: 'rgba(118,171,61,0.1)',
-                          color: 'var(--primary-dark)',
+                          color: 'var(--text-primary)',
                           borderRadius: '20px',
                           fontSize: '0.8rem',
                           fontWeight: 700
@@ -830,7 +830,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                           {retiro?.name || '—'}
                         </span>
                       </td>
-                      <td style={{ padding: '18px 28px', fontWeight: 600, color: 'var(--primary-dark)' }}>
+                      <td style={{ padding: '18px 28px', fontWeight: 600, color: 'var(--text-primary)' }}>
                         {p.capacity ? `${p.capacity} UA` : <span style={{ color: 'var(--text-secondary, #ccc)' }}>—</span>}
                       </td>
                       <td style={{ padding: '18px 28px' }}>
@@ -844,7 +844,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                       </td>
                       <td style={{ padding: '18px 28px' }}>
                         {pastureReservoirs.length > 0 ? (
-                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--support-green-light)' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                             {pastureReservoirs.length} cocho(s)
                           </span>
                         ) : (
@@ -852,7 +852,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         )}
                       </td>
                       <td style={{ padding: '18px 28px', textAlign: 'right' }}>
-                        <Pencil size={15} style={{ color: 'var(--support-green-light)', opacity: 0.7 }} />
+                        <Pencil size={15} style={{ color: 'var(--text-secondary)', opacity: 0.7 }} />
                       </td>
                     </tr>
                   );
@@ -872,7 +872,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Nome do Pasto</label>
+                <label style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Nome do Pasto</label>
                 <input 
                   className="input-field" 
                   placeholder="Nome do Pasto"
@@ -883,7 +883,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               </div>
               
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Retiro de Lotação</label>
+                <label style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Retiro de Lotação</label>
                 <select 
                   className="input-field"
                   value={editingPasture.retiro_id}
@@ -896,7 +896,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Quantidade de Cabeças / Cap. (UA)</label>
+                <label style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 500, marginBottom: '6px', display: 'block' }}>Quantidade de Cabeças / Cap. (UA)</label>
                 <input 
                   type="number"
                   className="input-field"
@@ -908,7 +908,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               </div>
 
               <div style={{ marginTop: '8px', padding: '12px', background: 'rgba(0,0,0,0.02)', borderRadius: '8px' }}>
-                <label style={{ fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label style={{ fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>Lote Associado</span>
                   {!isCreatingLot && (
                     <button onClick={() => setIsCreatingLot(true)} style={{ background: 'transparent', border: 'none', color: 'var(--primary-neon)', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -920,7 +920,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 {isCreatingLot ? (
                   <div style={{ background: 'var(--white)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--primary-neon)', marginBottom: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)' }}>Criar Novo Lote</span>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>Criar Novo Lote</span>
                       <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary, #999)', cursor: 'pointer' }}><X size={14} /></button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -954,14 +954,14 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               </div>
 
               <div style={{ marginTop: '4px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--primary-dark)', fontWeight: 600, marginBottom: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: '8px' }}>
                   <Droplet size={14} /> Reservatórios (Cochos)
                 </label>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {reservoirs.filter(r => r.pasture_id === editingPasture.id).map(res => (
                     <div key={res.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--white)', border: '1px solid var(--glass-border)', borderRadius: '6px', alignItems: 'center' }}>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary-dark)' }}>{res.name}</span>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--text-primary)' }}>{res.name}</span>
                         <span style={{ fontSize: '0.75rem', color: 'var(--support-green)' }}>Capacidade: {res.capacity_kg} sacos</span>
                       </div>
                       <button onClick={() => handleDeleteReservoir(res.id)} style={{ background: 'transparent', border: 'none', color: 'var(--accent-brown)', cursor: 'pointer' }}>
@@ -980,7 +980,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
                 <button onClick={handleUpdatePasture} className="btn-primary" style={{ flex: 1, padding: '12px' }} disabled={loading}>Salvar Alterações</button>
                 <button onClick={handleDeletePasture} className="btn-primary" style={{ background: 'var(--accent-brown)', color: '#fff', padding: '12px' }} disabled={loading} title="Excluir"><Trash2 size={18} /></button>
-                <button onClick={() => setEditingPasture(null)} className="btn-primary" style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', padding: '12px' }} disabled={loading}>Cancelar</button>
+                <button onClick={() => setEditingPasture(null)} className="btn-primary" style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--glass-border)', padding: '12px' }} disabled={loading}>Cancelar</button>
               </div>
             </div>
           </div>
@@ -993,7 +993,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
                 <h3 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Separação Inteligente por Retiro</h3>
-                <p style={{ fontSize: '0.82rem', color: 'var(--support-green-light)' }}>{prefixGroups.length} agrupamentos detectados pelo prefixo do nome.</p>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{prefixGroups.length} agrupamentos detectados pelo prefixo do nome.</p>
               </div>
               <button className="menu-toggle" onClick={() => setShowPrefixModal(false)}><X size={20} /></button>
             </div>
@@ -1003,7 +1003,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 <div key={index} style={{ background: 'var(--main-bg)', padding: '16px', borderRadius: '12px', borderLeft: '4px solid var(--primary-neon)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                     <div>
-                      <span style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--primary-dark)' }}>Grupo: {group.prefix}</span>
+                      <span style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>Grupo: {group.prefix}</span>
                       <span style={{ marginLeft: '8px', fontSize: '0.8rem', background: 'rgba(127,157,113,0.2)', padding: '4px 8px', borderRadius: '12px', color: 'var(--support-green)' }}>
                         {group.pastures.length} pastos mapeados
                       </span>
@@ -1061,7 +1061,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               <button 
                 onClick={() => setShowPrefixModal(false)} 
                 className="btn-primary" 
-                style={{ background: 'transparent', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)', flex: 1, padding: '12px' }} 
+                style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--glass-border)', flex: 1, padding: '12px' }} 
                 disabled={loading}
               >
                 Pular

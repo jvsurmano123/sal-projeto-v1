@@ -195,7 +195,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
             {totalAnimals}
             <span>CAB</span>
           </div>
-          <div className="stat-description text-overline" style={{ color: 'var(--support-green-light)' }}>
+          <div className="stat-description text-overline" style={{ color: 'var(--text-secondary)' }}>
              <TrendingUp size={14} /> EM {lots.length} LOTES ATIVOS
           </div>
         </div>
@@ -205,7 +205,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
             {avgConsumptionPerAnimal.toFixed(2)}
             <span>KG/DIA</span>
           </div>
-          <div className="stat-description text-overline" style={{ color: 'var(--support-green-light)' }}>
+          <div className="stat-description text-overline" style={{ color: 'var(--text-secondary)' }}>
              <Activity size={14} /> POR CABEÇA
           </div>
         </div>
@@ -215,7 +215,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
             {totalDailyConsumption.toFixed(0)}
             <span>KG/DIA</span>
           </div>
-          <div className="stat-description text-overline" style={{ color: 'var(--support-green-light)' }}>
+          <div className="stat-description text-overline" style={{ color: 'var(--text-secondary)' }}>
              <Droplet size={14} /> SUPLEMENTAÇÃO ATIVA
           </div>
         </div>
@@ -260,19 +260,19 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                 return (
                   <tr key={lot.id} style={{ borderBottom: '1px solid var(--glass-border)' }} className="table-row-hover">
                     <td style={{ padding: '20px 24px' }}>
-                       <span style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--primary-dark)' }}>{lot.name}</span>
+                       <span style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--text-primary)' }}>{lot.name}</span>
                     </td>
                     <td style={{ padding: '20px 24px' }}>
                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary-neon)' }}></div>
-                          <span style={{ fontWeight: '600', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{(lot as any).pastures?.name || '---'}</span>
+                          <span style={{ fontWeight: '600', color: 'var(--text-primary)', fontSize: '0.9rem' }}>{(lot as any).pastures?.name || '---'}</span>
                        </div>
                     </td>
                     <td style={{ padding: '20px 24px' }}>
-                       <span style={{ fontWeight: '700', color: 'var(--primary-dark)', fontSize: '0.9rem' }}>{lot.animal_count} <small style={{ fontWeight: '400', opacity: 0.6 }}>cab</small></span>
+                       <span style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.9rem' }}>{lot.animal_count} <small style={{ fontWeight: '400', opacity: 0.6 }}>cab</small></span>
                     </td>
                     <td style={{ padding: '20px 24px' }}>
-                       <span style={{ padding: '4px 10px', background: 'var(--bg-beige-light)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', color: 'var(--primary-dark)', border: '1px solid var(--glass-border)' }}>
+                       <span style={{ padding: '4px 10px', background: 'var(--bg-beige-light)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-primary)', border: '1px solid var(--glass-border)' }}>
                           {(lot as any).supplements?.name || 'Não definido'}
                        </span>
                     </td>
@@ -316,10 +316,10 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           <div className="modal-box reveal" onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--primary-dark)', margin: 0, letterSpacing: '-0.02em' }}>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                   {editingLot?.id ? 'AJUSTAR LOTE' : 'NOVO LOTE'}
                 </h3>
-                <p style={{ fontSize: '0.85rem', color: 'var(--support-green-light)', margin: '4px 0 0 0', fontWeight: 500 }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '4px 0 0 0', fontWeight: 500 }}>
                   {editingLot?.id ? 'Atualize as métricas do rebanho' : 'Cadastre um novo agrupamento de animais'}
                 </p>
               </div>
