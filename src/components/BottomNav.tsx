@@ -11,7 +11,8 @@ import {
   RefreshCw,
   LogOut,
   Sun,
-  Moon
+  Moon,
+  ArrowRightLeft
 } from 'lucide-react';
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
@@ -59,6 +60,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/',             icon: LayoutDashboard, label: 'Início',    roles: ['admin', 'controller', 'foreman'] },
     { to: '/pastos',       icon: MapIcon,         label: 'Pastos',    roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/rebanho',      icon: Users,           label: 'Gado',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
     { to: '/historico',    icon: Archive,         label: 'Histórico', roles: ['admin', 'controller'], badge: pendingCount > 0 ? pendingCount : null },
     { to: '/suplementos',  icon: Package,         label: 'Produtos',  roles: ['admin', 'controller'] },
