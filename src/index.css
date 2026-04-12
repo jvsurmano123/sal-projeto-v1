@@ -437,7 +437,8 @@ p {
   border-bottom: 1px solid var(--glass-border);
   padding: 0 24px;
   align-items: center;
-  justify-content: center; /* Mudado de space-between para center */
+  justify-content: space-between;
+  gap: 16px;
   z-index: 1000;
   box-shadow: 0 2px 8px rgba(0,0,0,0.04);
 }

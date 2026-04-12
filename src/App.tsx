@@ -26,6 +26,7 @@ import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { PastoService } from './services/pastoService';
 
 const AppContent: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -61,7 +62,13 @@ const AppContent: React.FC = () => {
       setSession(session);
       if (session) {
         fetchProfile(session.user.id);
-        if (navigator.onLine) syncPendingData();
+        if (navigator.onLine) {
+          syncPendingData();
+          // Pré-carregar cache de pastos para uso offline
+          PastoService.listarDisponiveis().catch(err =>
+            console.warn('Erro ao pré-carregar cache de pastos:', err)
+          );
+        }
       }
       else setLoading(false);
     });
@@ -70,7 +77,13 @@ const AppContent: React.FC = () => {
       setSession(session);
       if (session) {
         fetchProfile(session.user.id);
-        if (navigator.onLine) syncPendingData();
+        if (navigator.onLine) {
+          syncPendingData();
+          // Pré-carregar cache de pastos para uso offline
+          PastoService.listarDisponiveis().catch(err =>
+            console.warn('Erro ao pré-carregar cache de pastos:', err)
+          );
+        }
       }
       else {
         setProfile(null);
@@ -176,7 +189,7 @@ const AppContent: React.FC = () => {
                     <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
                     <Route path="/suplementos" element={<Supplements  profile={profile} />} />
                     <Route path="/usuarios"    element={<Users        profile={profile} />} />
-                    <Route path="/transferir"  element={<TransferPage profile={profile} />} />
+                    <Route path="/transferencia"  element={<TransferPage profile={profile} />} />
                     <Route path="*"            element={<Navigate to="/" />} />
                   </Routes>
                 </React.Suspense>

@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Profile } from '../types';
 import TransferWizard from '../components/transfers/TransferWizard';
-import SyncStatusIndicator from '../components/transfers/SyncStatusIndicator';
+import OfflineIndicator from '../components/transfers/OfflineIndicator';
 import { ArrowLeft } from 'lucide-react';
 
 interface TransferPageProps {
@@ -21,7 +21,7 @@ const TransferPage: React.FC<TransferPageProps> = ({ profile }) => {
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-start',
           alignItems: 'center',
           marginBottom: '20px',
         }}
@@ -47,7 +47,6 @@ const TransferPage: React.FC<TransferPageProps> = ({ profile }) => {
           <ArrowLeft size={22} />
           <span>Pastos</span>
         </button>
-        <SyncStatusIndicator />
       </div>
 
       <h1 className="transfer-title">
@@ -56,6 +55,8 @@ const TransferPage: React.FC<TransferPageProps> = ({ profile }) => {
       <p className="transfer-subtitle">
         Mova os animais de um pasto para outro de forma rápida e segura.
       </p>
+
+      <OfflineIndicator />
 
       <TransferWizard profile={profile} onComplete={handleComplete} />
     </div>

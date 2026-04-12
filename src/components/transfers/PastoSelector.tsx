@@ -47,10 +47,28 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           setLoading(false);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!cancelled) {
-          setError(err.message || 'Erro ao carregar pastos');
-          setLoading(false);
+          // Tentar carregar do cache offline em caso de erro
+          PastoService.listarDisponiveisOffline()
+            .then((cachedData) => {
+              if (!cancelled && cachedData.length > 0) {
+                const uniquePastos = Array.from(
+                  new Map(cachedData.map(p => [p.id, p])).values()
+                );
+                setPastos(uniquePastos);
+                setError('Usando dados salvos (offline)');
+              } else {
+                setError('Sem conexão e sem dados salvos');
+              }
+              setLoading(false);
+            })
+            .catch(() => {
+              if (!cancelled) {
+                setError('Erro ao carregar pastos');
+                setLoading(false);
+              }
+            });
         }
       });
 

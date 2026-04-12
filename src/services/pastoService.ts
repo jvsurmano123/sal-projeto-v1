@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { Pasture, PastureDisponivel } from '../types';
+import { checkConnectivity } from '../utils/offline';
+import { get, set } from 'idb-keyval';
 
 export interface PastoBloqueadoInfo {
   bloqueado: boolean;
@@ -7,11 +9,70 @@ export interface PastoBloqueadoInfo {
   expiraEm?: string;
 }
 
+const PASTOS_CACHE_KEY = 'pastos_disponiveis_cache';
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
+
+interface PastosCacheData {
+  pastos: PastureDisponivel[];
+  cachedAt: string;
+}
+
 export const PastoService = {
   async listarDisponiveis(): Promise<PastureDisponivel[]> {
-    const { data, error } = await supabase.rpc('listar_pastures_disponiveis');
-    if (error) throw error;
-    return (data || []) as PastureDisponivel[];
+    const isOnline = await checkConnectivity();
+
+    if (isOnline) {
+      try {
+        const { data, error } = await supabase.rpc('listar_pastures_disponiveis');
+        if (error) throw error;
+
+        const pastos = (data || []) as PastureDisponivel[];
+
+        // Salvar no cache para uso offline
+        await set(PASTOS_CACHE_KEY, {
+          pastos,
+          cachedAt: new Date().toISOString(),
+        } as PastosCacheData);
+
+        return pastos;
+      } catch (err) {
+        console.warn('Erro ao buscar pastos online, usando cache:', err);
+        return this.listarDisponiveisOffline();
+      }
+    } else {
+      return this.listarDisponiveisOffline();
+    }
+  },
+
+  async listarDisponiveisOffline(): Promise<PastureDisponivel[]> {
+    try {
+      const cached = await get<PastosCacheData>(PASTOS_CACHE_KEY);
+      if (cached && cached.pastos) {
+        return cached.pastos;
+      }
+      return [];
+    } catch (err) {
+      console.error('Erro ao buscar pastos do cache:', err);
+      return [];
+    }
+  },
+
+  async getCacheAge(): Promise<number | null> {
+    try {
+      const cached = await get<PastosCacheData>(PASTOS_CACHE_KEY);
+      if (cached && cached.cachedAt) {
+        return Date.now() - new Date(cached.cachedAt).getTime();
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  async isCacheStale(): Promise<boolean> {
+    const age = await this.getCacheAge();
+    if (age === null) return true;
+    return age > CACHE_TTL_MS;
   },
 
   async obterPasto(id: string): Promise<Pasture | null> {
