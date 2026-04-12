@@ -12,6 +12,7 @@ export interface Profile {
   farm_id: string | null;
   role: 'admin' | 'controller' | 'foreman' | 'cowboy' | 'supplementer';
   full_name: string;
+  theme_preference?: 'light' | 'dark' | 'auto';
   created_at: string;
 }
 

@@ -506,8 +506,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
               <button style={styles.btnStart} onClick={handleStartRoute}>
                 CONFIRMAR INÍCIO <Play size={20} fill="#000" />
               </button>
-              <button 
-                style={{ background: 'none', border: 'none', color: '#888', marginTop: '16px', fontWeight: 700, cursor: 'pointer' }}
+              <button
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary, #888)', marginTop: '16px', fontWeight: 700, cursor: 'pointer' }}
                 onClick={() => { setShowConfirmModal(false); setSelectedRetiro(null); }}
               >
                 CANCELAR
@@ -771,7 +771,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       </div>
 
       {/* GPS Info */}
-      <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', fontSize: '0.75rem', color: '#888', display: 'flex', gap: '12px' }}>
+      <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(118,171,61,0.05)', borderRadius: '12px', fontSize: '0.75rem', color: 'var(--text-secondary, #888)', display: 'flex', gap: '12px' }}>
         <Info size={16} />
         <div>
           <strong>GPS Auditoria:</strong> Localização capturada automaticamente no salvamento. Certifique-se de estar próximo ao cocho.

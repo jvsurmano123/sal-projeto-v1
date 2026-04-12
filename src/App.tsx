@@ -22,6 +22,7 @@ import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { ToastProvider } from './hooks/useToast';
+import { useTheme } from './hooks/useTheme';
 
 const App: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -30,6 +31,7 @@ const App: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
+  const { theme, setTheme } = useTheme(profile?.id ?? null);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -146,10 +148,12 @@ const App: React.FC = () => {
               isCollapsed={isSidebarCollapsed}
               onClose={() => setIsMobileMenuOpen(false)}
               onToggleCollapse={() => setIsSidebarCollapsed(v => !v)}
+              theme={theme}
+              onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : 'dark')}
             />
 
             {/* ── Bottom Navigation (Mobile/Tablet Only) ── */}
-            <BottomNav profile={profile} />
+            <BottomNav profile={profile} theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : 'dark')} />
 
             {/* ── Background accent ── */}
             <div className="bg-grafismo-m" />

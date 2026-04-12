@@ -1,15 +1,17 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Map as MapIcon, 
-  Users, 
-  Tractor, 
+import {
+  LayoutDashboard,
+  Map as MapIcon,
+  Users,
+  Tractor,
   Archive,
   Package,
   CircleUser,
   RefreshCw,
-  LogOut
+  LogOut,
+  Sun,
+  Moon
 } from 'lucide-react';
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
@@ -17,9 +19,11 @@ import { supabase } from '../lib/supabase';
 
 interface BottomNavProps {
   profile: Profile | null;
+  theme?: 'light' | 'dark' | 'auto';
+  onToggleTheme?: () => void;
 }
 
-const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
+const BottomNav: React.FC<BottomNavProps> = ({ profile, theme = 'light', onToggleTheme }) => {
   const navigate = useNavigate();
   const [pendingCount, setPendingCount] = React.useState(0);
   const [isSyncing, setIsSyncing] = React.useState(false);
@@ -102,7 +106,29 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
         );
       })}
       
-      <button 
+      {onToggleTheme && (
+        <button
+          onClick={onToggleTheme}
+          className="nav-item"
+          style={{
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            color: 'var(--support-green-light)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '8px 12px',
+            transition: 'all 0.2s ease'
+          }}
+        >
+          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          <span>Tema</span>
+        </button>
+      )}
+      
+      <button
         onClick={handleLogout}
         className="nav-item"
         style={{

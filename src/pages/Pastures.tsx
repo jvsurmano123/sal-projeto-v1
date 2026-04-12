@@ -717,9 +717,9 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         </aside>
 
         <section className="card pastures-map-section">
-          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'rgba(255,255,255,0.9)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'var(--card-bg)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <MapIcon size={18} className="text-primary-neon" />
-            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--primary-dark)' }}>MAPA INTERATIVO</span>
+            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-primary, var(--primary-dark))' }}>MAPA INTERATIVO</span>
           </div>
           <PastureMap 
             geojsonData={combinedGeoJSON} 
@@ -748,7 +748,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         <div className="card-header responsive-header">
           <div>
             <h3 className="text-overline" style={{ color: 'var(--support-green-light)' }}>PASTOS CADASTRADOS</h3>
-            <p style={{ fontSize: '0.8rem', color: '#999', margin: 0, marginTop: '2px' }}>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0, marginTop: '2px' }}>
               {selectedRetiro
                 ? `${pastures.filter(p => p.retiro_id === selectedRetiro).length} pastos no retiro selecionado`
                 : `${pastures.length} pastos no total`}
@@ -762,7 +762,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               )}
             </p>
           </div>
-          <span style={{ fontSize: '0.75rem', color: '#aaa', fontWeight: 600 }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #aaa)', fontWeight: 600 }}>
             Clique para editar
           </span>
         </div>
@@ -785,7 +785,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 : pastures
               ).length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: '#bbb' }}>
+                  <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: 'var(--text-secondary, #bbb)' }}>
                     <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
                     <p style={{ fontSize: '0.9rem', margin: 0 }}>
                       {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML ou use o cadastro manual.'}
@@ -831,7 +831,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         </span>
                       </td>
                       <td style={{ padding: '18px 28px', fontWeight: 600, color: 'var(--primary-dark)' }}>
-                        {p.capacity ? `${p.capacity} UA` : <span style={{ color: '#ccc' }}>—</span>}
+                        {p.capacity ? `${p.capacity} UA` : <span style={{ color: 'var(--text-secondary, #ccc)' }}>—</span>}
                       </td>
                       <td style={{ padding: '18px 28px' }}>
                         {lot ? (
@@ -839,7 +839,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                             {lot.name} ({lot.animal_count} cab.)
                           </span>
                         ) : (
-                          <span style={{ color: '#ccc', fontSize: '0.85rem' }}>Sem lote</span>
+                          <span style={{ color: 'var(--text-secondary, #ccc)', fontSize: '0.85rem' }}>Sem lote</span>
                         )}
                       </td>
                       <td style={{ padding: '18px 28px' }}>
@@ -848,7 +848,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                             {pastureReservoirs.length} cocho(s)
                           </span>
                         ) : (
-                          <span style={{ color: '#ccc', fontSize: '0.85rem' }}>—</span>
+                          <span style={{ color: 'var(--text-secondary, #ccc)', fontSize: '0.85rem' }}>—</span>
                         )}
                       </td>
                       <td style={{ padding: '18px 28px', textAlign: 'right' }}>
@@ -921,7 +921,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                   <div style={{ background: 'var(--white)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--primary-neon)', marginBottom: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-dark)' }}>Criar Novo Lote</span>
-                      <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: '#999', cursor: 'pointer' }}><X size={14} /></button>
+                      <button onClick={() => setIsCreatingLot(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary, #999)', cursor: 'pointer' }}><X size={14} /></button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <input type="text" className="input-field" placeholder="Nome do Lote" value={newLotName} onChange={e => setNewLotName(e.target.value)} style={{ fontSize: '0.85rem', padding: '8px' }} />

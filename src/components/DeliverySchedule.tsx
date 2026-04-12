@@ -283,7 +283,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                                     <p style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--primary-dark)', marginBottom: '2px' }}>
                                       {stop.pasture_name}
                                     </p>
-                                    <p style={{ fontSize: '0.75rem', color: '#888', margin: 0 }}>
+                                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #888)', margin: 0 }}>
                                       Lote: {stop.lot_name} • {stop.animal_count} cabeças
                                     </p>
                                   </div>

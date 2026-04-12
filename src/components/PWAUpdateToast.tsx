@@ -60,7 +60,7 @@ const PWAUpdateToast: React.FC<PWAUpdateToastProps> = ({ onRefresh }) => {
         style={{
           background: 'none',
           border: 'none',
-          color: '#888',
+          color: 'var(--text-secondary, #888)',
           cursor: 'pointer',
           padding: '4px'
         }}

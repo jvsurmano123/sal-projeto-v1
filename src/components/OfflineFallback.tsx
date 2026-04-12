@@ -109,8 +109,8 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
             style={{
               padding: '18px',
               borderRadius: '16px',
-              background: '#fff',
-              color: '#000',
+              background: 'var(--card-bg)',
+              color: 'var(--text-primary, var(--primary-dark))',
               border: 'none',
               fontWeight: 700,
               fontSize: '16px',

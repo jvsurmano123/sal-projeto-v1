@@ -203,7 +203,7 @@ const Signup: React.FC = () => {
         </form>
 
         <div style={{ marginTop: '24px', borderTop: '1px solid var(--glass-border)', paddingTop: '20px' }}>
-          <p style={{ fontSize: '0.85rem', color: '#666' }}>
+          <p style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.6)' }}>
             {inviteFarmId ? 'Pertence a outra fazenda?' : 'Já possui acesso?'} 
             <Link to={inviteFarmId ? '/signup' : '/login'} style={{ color: 'var(--primary-neon)', fontWeight: '800', textDecoration: 'none', marginLeft: '4px' }}>
               {inviteFarmId ? 'Criar minha própria fazenda' : 'Fazer Login'}

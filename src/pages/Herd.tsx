@@ -225,7 +225,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         <div className="card-header responsive-header">
            <div>
              <h3 className="text-overline" style={{ margin: 0 }}>INVENTÁRIO DE LOTES</h3>
-             <p style={{ fontSize: '0.8rem', color: '#999', margin: 0 }}>Listagem detalhada por pasto e categoria</p>
+             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0 }}>Listagem detalhada por pasto e categoria</p>
            </div>
            <button className="btn-secondary" style={{ padding: '8px 16px', fontSize: '0.75rem' }}>
               <Filter size={14} /> FILTRAR
@@ -247,7 +247,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
             <tbody>
               {lots.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: '60px', textAlign: 'center', color: '#999' }}>
+                  <td colSpan={6} style={{ padding: '60px', textAlign: 'center', color: 'var(--text-secondary, #999)' }}>
                     <Package size={40} style={{ opacity: 0.2, marginBottom: '16px' }} />
                     <p>Nenhum lote registrado. Clique em "Registrar Novo Lote" para começar.</p>
                   </td>

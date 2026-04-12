@@ -77,10 +77,10 @@ const Login: React.FC = () => {
         </form>
 
         <div style={{ marginTop: '32px', borderTop: '1px solid var(--glass-border)', paddingTop: '24px' }}>
-          <p style={{ fontSize: '0.85rem', color: '#666', marginBottom: '12px' }}>
+          <p style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.6)', marginBottom: '12px' }}>
             Novo na Máxima? <Link to="/signup" style={{ color: 'var(--primary-neon)', fontWeight: '800', textDecoration: 'none' }}>Cadastre sua fazenda</Link>
           </p>
-          <p style={{ fontSize: '0.75rem', color: '#888' }}>
+          <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)' }}>
             Solicite seu acesso direto ao administrador se for colaborador.
           </p>
         </div>

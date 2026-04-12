@@ -10,7 +10,9 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Tractor,
-  Archive
+  Archive,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import SyncStatus from './SyncStatus';
@@ -23,14 +25,18 @@ interface SidebarProps {
   isCollapsed?: boolean;
   onClose?: () => void;
   onToggleCollapse?: () => void;
+  theme?: 'light' | 'dark' | 'auto';
+  onToggleTheme?: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ 
-  profile, 
-  isOpen, 
-  isCollapsed, 
+const Sidebar: React.FC<SidebarProps> = ({
+  profile,
+  isOpen,
+  isCollapsed,
   onClose,
-  onToggleCollapse 
+  onToggleCollapse,
+  theme = 'light',
+  onToggleTheme
 }) => {
   const navigate = useNavigate();
 
@@ -87,22 +93,29 @@ const Sidebar: React.FC<SidebarProps> = ({
             width: isCollapsed ? '100%' : 'auto',
             transition: 'all 0.3s ease'
           }}>
-            <img 
-              src={logo} 
-              alt="Máxima Agronegócios" 
-              style={{ 
+            <img
+              src={logo}
+              alt="Máxima Agronegócios"
+              style={{
                 height: isCollapsed ? '28px' : '40px',
                 width: 'auto',
                 maxWidth: '100%',
                 display: 'block',
                 transition: 'all 0.3s ease',
                 objectFit: 'contain'
-              }} 
+              }}
             />
           </div>
           
-          <button 
-            className="sidebar-collapse-btn" 
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            flexShrink: 0
+          }}>
+          
+          <button
+            className="sidebar-collapse-btn"
             onClick={onToggleCollapse}
             title={isCollapsed ? "Expandir menu" : "Recolher menu"}
             style={{
@@ -122,6 +135,31 @@ const Sidebar: React.FC<SidebarProps> = ({
           >
             {isCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={18} />}
           </button>
+
+          {onToggleTheme && (
+            <button
+              className="sidebar-collapse-btn"
+              onClick={onToggleTheme}
+              title={theme === 'dark' ? "Modo claro" : "Modo escuro"}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '6px',
+                borderRadius: '6px',
+                border: '1px solid var(--primary-neon)',
+                background: 'transparent',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                color: 'var(--primary-dark)',
+                opacity: 0.8,
+                flexShrink: 0
+              }}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          )}
+          </div>
         </div>
 
         {/* Section label */}
@@ -191,15 +229,15 @@ const Sidebar: React.FC<SidebarProps> = ({
               <p style={{
                 fontSize: '0.9rem',
                 fontWeight: 700,
-                color: 'var(--primary-dark)',
+                color: 'var(--text-primary, var(--primary-dark))',
                 marginBottom: '2px',
                 whiteSpace: 'nowrap'
               }}>
                 {profile?.full_name?.split(' ')[0] || 'Usuário'}
               </p>
-              <p style={{
+              <p className="role-text" style={{
                 fontSize: '0.65rem',
-                color: 'var(--support-green-light)',
+                color: 'var(--text-secondary, var(--support-green-light))',
                 fontWeight: 800,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
