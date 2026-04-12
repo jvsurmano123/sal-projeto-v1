@@ -156,7 +156,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
               padding: '14px 16px 14px 48px',
               borderRadius: '16px',
               border: '1px solid var(--glass-border)',
-              background: 'white',
+              background: 'var(--card-bg)',
               fontSize: '1rem',
               fontWeight: '500',
               outline: 'none',
@@ -246,7 +246,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                         value={member.role}
                         onChange={(e) => handleRoleUpdate(member.id, e.target.value as any)}
                         style={{
-                          background: 'white',
+                          background: 'var(--card-bg)',
                           border: '1px solid var(--glass-border)',
                           padding: '8px 12px',
                           borderRadius: '12px',
@@ -303,7 +303,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
               {!searchTerm && (
                 <div style={{ marginTop: '24px', padding: '16px', background: 'var(--bg-beige-light)', borderRadius: '12px', fontSize: '0.8rem', color: 'var(--accent-brown)', textAlign: 'left', maxWidth: '500px', margin: '24px auto 0' }}>
                    <strong>Dica Técnica (RLS):</strong> Certifique-se de que existe uma política no Supabase permitindo que usuários vejam outros perfis da mesma fazenda: 
-                   <code style={{ display: 'block', marginTop: '8px', background: 'white', padding: '8px', borderRadius: '4px' }}>
+                   <code style={{ display: 'block', marginTop: '8px', background: 'var(--card-bg)', padding: '8px', borderRadius: '4px' }}>
                      farm_id = (SELECT farm_id FROM profiles WHERE id = auth.uid())
                    </code>
                 </div>
@@ -330,7 +330,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                 onClick={handleCopyLink}
                 className="btn-primary" 
                 style={{ 
-                  background: 'white', color: 'var(--text-primary)', 
+                  background: 'var(--card-bg)', color: 'var(--text-primary)', 
                   border: 'none', padding: '16px 24px', width: '100%',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px',
                   fontWeight: 800, fontSize: '0.9rem'
