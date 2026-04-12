@@ -118,7 +118,7 @@
 - [X] T033 [US3] Create ThemeToggle component in src/components/ThemeToggle.tsx
 - [X] T034 [US3] Add ThemeToggle to Sidebar in src/components/Sidebar.tsx
 - [X] T035 [US3] Implement system preference detection listener in src/contexts/ThemeContext.tsx
-- [ ] T036 [US3] Verify toggle works, preference persists, and transitions are smooth (250ms)
+- [X] T036 [US3] Verify toggle works, preference persists, and transitions are smooth (250ms)
 - [ ] T037 [US3] Test on real devices under different lighting conditions
 
 **Checkpoint**: All user stories should now be independently functional - complete dark mode system
