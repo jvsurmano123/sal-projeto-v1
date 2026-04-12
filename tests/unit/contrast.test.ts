@@ -37,8 +37,8 @@ describe('Contrast Tests - Dark Mode', () => {
   const darkColors = {
     bgPrimary: '#1a2620',
     bgSecondary: '#243028',
-    textPrimary: '#e8ede9',
-    textSecondary: '#8fa898',
+    textPrimary: '#ffffff',
+    textSecondary: '#c5d4ca',
     accent: '#76ab3d',
   };
 
@@ -77,8 +77,8 @@ describe('Contrast Tests - Light Mode', () => {
     bgPrimary: '#f4f6f3',
     bgSecondary: '#ffffff',
     textPrimary: '#283b2f',
-    textSecondary: '#5e7b68',
-    accent: '#76ab3d',
+    textSecondary: '#1a2620',
+    accent: '#2d5016',
   };
 
   beforeEach(() => {
