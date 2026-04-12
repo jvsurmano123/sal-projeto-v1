@@ -13,7 +13,8 @@ import {
   Archive,
   Sun,
   Moon,
-  MoveRight
+  MoveRight,
+  History
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import SyncStatus from './SyncStatus';
@@ -56,7 +57,8 @@ const Sidebar: React.FC<SidebarProps> = ({
     { to: '/rebanho',      icon: Users,           label: 'Rebanho',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/campo',        icon: Tractor,         label: 'Modo Campo',   roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
     { to: '/historico',    icon: Archive,         label: 'Histórico',    roles: ['admin', 'controller'] },
-    { to: '/transferir',   icon: MoveRight,       label: 'Transferir Lotes', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/transferencia',   icon: MoveRight,       label: 'Transferir Lotes', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
+    { to: '/transferencias',  icon: History,         label: 'Histórico de Transferências', roles: ['admin', 'controller', 'foreman'] },
     { to: '/suplementos',  icon: Package,         label: 'Suplementos',  roles: ['admin', 'controller'] },
     { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
   ];

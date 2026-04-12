@@ -131,6 +131,8 @@ export interface TransferenciaDestino {
 export interface Transferencia {
   id: string;
   pasture_origem_id: string;
+  pasto_origem_nome?: string;
+  farm_id: string;
   tipo: 'total' | 'parcial';
   quantidade_total: number;
   destinos: TransferenciaDestino[];

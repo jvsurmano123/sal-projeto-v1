@@ -167,6 +167,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         destinos: wizard.state.destinos,
         usuarioId: profile?.id || '',
         usuarioNome: profile?.full_name || 'Usurio',
+        farmId: profile?.farm_id || '',
       });
 
       setResult({

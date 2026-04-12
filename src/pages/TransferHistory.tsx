@@ -1,0 +1,413 @@
+import React, { useEffect, useState } from 'react';
+import { TransferService } from '../services/transferService';
+import type { Transferencia, Profile } from '../types';
+import { MoveRight, Calendar, User, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+
+interface TransferHistoryProps {
+  profile: Profile | null;
+}
+
+const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
+  const [transferencias, setTransferencias] = useState<Transferencia[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    carregarTransferencias();
+  }, []);
+
+  const carregarTransferencias = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await TransferService.listarTransferencias();
+      setTransferencias(data);
+    } catch (err: any) {
+      setError(err.message || 'Erro ao carregar transferências');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatarData = (dataISO: string) => {
+    const data = new Date(dataISO);
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(data);
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'concluida':
+        return <CheckCircle2 size={20} style={{ color: 'var(--success)' }} />;
+      case 'falha':
+        return <XCircle size={20} style={{ color: 'var(--error)' }} />;
+      case 'pendente':
+        return <Clock size={20} style={{ color: 'var(--warning)' }} />;
+      default:
+        return <Clock size={20} style={{ color: 'var(--text-muted)' }} />;
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'concluida':
+        return 'Concluída';
+      case 'falha':
+        return 'Falha';
+      case 'pendente':
+        return 'Pendente';
+      default:
+        return status;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'concluida':
+        return 'var(--success)';
+      case 'falha':
+        return 'var(--error)';
+      case 'pendente':
+        return 'var(--warning)';
+      default:
+        return 'var(--text-muted)';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div style={{
+        padding: '24px',
+        maxWidth: '1200px',
+        margin: '0 auto',
+      }}>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '400px',
+          color: 'var(--text-secondary)',
+          fontSize: '0.95rem',
+        }}>
+          Carregando histórico...
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div style={{
+        padding: '24px',
+        maxWidth: '1200px',
+        margin: '0 auto',
+      }}>
+        <div style={{
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--error)',
+          borderRadius: '12px',
+          padding: '20px',
+          color: 'var(--error)',
+          textAlign: 'center',
+        }}>
+          <XCircle size={32} style={{ marginBottom: '12px' }} />
+          <p style={{ fontSize: '0.95rem', fontWeight: 600 }}>{error}</p>
+          <button
+            onClick={carregarTransferencias}
+            style={{
+              marginTop: '16px',
+              padding: '8px 16px',
+              background: 'var(--error)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontSize: '0.9rem',
+              fontWeight: 600,
+            }}
+          >
+            Tentar novamente
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      padding: '24px',
+      maxWidth: '1200px',
+      margin: '0 auto',
+    }}>
+      {/* Header */}
+      <div style={{
+        marginBottom: '24px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '16px',
+      }}>
+        <div>
+          <h1 style={{
+            fontSize: '1.75rem',
+            fontWeight: 800,
+            color: 'var(--text-primary)',
+            marginBottom: '4px',
+            fontFamily: 'var(--font-display)',
+          }}>
+            Histórico de Transferências
+          </h1>
+          <p style={{
+            fontSize: '0.9rem',
+            color: 'var(--text-secondary)',
+          }}>
+            {transferencias.length} {transferencias.length === 1 ? 'transferência registrada' : 'transferências registradas'}
+          </p>
+        </div>
+        <button
+          onClick={carregarTransferencias}
+          style={{
+            padding: '10px 20px',
+            background: 'var(--accent)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            transition: 'all 0.2s ease',
+          }}
+        >
+          Atualizar
+        </button>
+      </div>
+
+      {/* Lista de Transferências */}
+      {transferencias.length === 0 ? (
+        <div style={{
+          background: 'var(--bg-secondary)',
+          border: '1px solid var(--border)',
+          borderRadius: '12px',
+          padding: '40px 20px',
+          textAlign: 'center',
+          color: 'var(--text-secondary)',
+        }}>
+          <MoveRight size={48} style={{ marginBottom: '16px', opacity: 0.5 }} />
+          <p style={{ fontSize: '1rem', fontWeight: 600 }}>
+            Nenhuma transferência registrada
+          </p>
+          <p style={{ fontSize: '0.85rem', marginTop: '8px' }}>
+            As transferências realizadas aparecerão aqui
+          </p>
+        </div>
+      ) : (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+        }}>
+          {transferencias.map((transferencia) => {
+            const isExpanded = expandedId === transferencia.id;
+
+            return (
+              <div
+                key={transferencia.id}
+                style={{
+                  background: 'var(--bg-secondary)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                {/* Header da Transferência */}
+                <div
+                  onClick={() => setExpandedId(isExpanded ? null : transferencia.id)}
+                  style={{
+                    padding: '16px 20px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                    transition: 'background 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'var(--bg-primary)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent';
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                    {getStatusIcon(transferencia.status)}
+
+                    <div style={{ flex: 1 }}>
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        flexWrap: 'wrap',
+                        marginBottom: '4px',
+                      }}>
+                        <span style={{
+                          fontSize: '0.95rem',
+                          fontWeight: 700,
+                          color: 'var(--text-primary)',
+                        }}>
+                          {transferencia.tipo === 'total' ? 'Transferência Total' : 'Transferência Parcial'}
+                        </span>
+                        <span style={{
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          color: getStatusColor(transferencia.status),
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                          padding: '2px 8px',
+                          background: `${getStatusColor(transferencia.status)}15`,
+                          borderRadius: '4px',
+                        }}>
+                          {getStatusLabel(transferencia.status)}
+                        </span>
+                      </div>
+
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '16px',
+                        flexWrap: 'wrap',
+                        fontSize: '0.85rem',
+                        color: 'var(--text-secondary)',
+                      }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Calendar size={14} />
+                          {formatarData(transferencia.created_at)}
+                        </span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <User size={14} />
+                          {transferencia.usuario_nome}
+                        </span>
+                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                          {transferencia.quantidade_total} {transferencia.quantidade_total === 1 ? 'animal' : 'animais'}
+                        </span>
+                        <span style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          color: 'var(--accent)',
+                          fontWeight: 600
+                        }}>
+                          {transferencia.pasto_origem_nome || 'Origem desconhecida'} → {transferencia.destinos.map(d => d.pasture_destino_nome).join(', ')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                </div>
+
+                {/* Detalhes Expandidos */}
+                {isExpanded && (
+                  <div style={{
+                    padding: '0 20px 20px 20px',
+                    borderTop: '1px solid var(--border)',
+                  }}>
+                    <div style={{ paddingTop: '16px' }}>
+                      <h3 style={{
+                        fontSize: '0.85rem',
+                        fontWeight: 700,
+                        color: 'var(--text-primary)',
+                        marginBottom: '12px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                      }}>
+                        Destinos ({transferencia.destinos.length})
+                      </h3>
+
+                      <div style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}>
+                        {transferencia.destinos.map((destino, index) => (
+                          <div
+                            key={index}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '12px',
+                              background: 'var(--bg-primary)',
+                              borderRadius: '8px',
+                              border: '1px solid var(--border)',
+                            }}
+                          >
+                            <div style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                            }}>
+                              <MoveRight size={16} style={{ color: 'var(--accent)' }} />
+                              <span style={{
+                                fontSize: '0.9rem',
+                                fontWeight: 600,
+                                color: 'var(--text-primary)',
+                              }}>
+                                {destino.pasture_destino_nome}
+                              </span>
+                            </div>
+                            <span style={{
+                              fontSize: '0.9rem',
+                              fontWeight: 700,
+                              color: 'var(--accent)',
+                            }}>
+                              {destino.quantidade} {destino.quantidade === 1 ? 'animal' : 'animais'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {transferencia.erro_mensagem && (
+                        <div style={{
+                          marginTop: '12px',
+                          padding: '12px',
+                          background: 'var(--error)15',
+                          border: '1px solid var(--error)',
+                          borderRadius: '8px',
+                          color: 'var(--error)',
+                          fontSize: '0.85rem',
+                        }}>
+                          <strong>Erro:</strong> {transferencia.erro_mensagem}
+                        </div>
+                      )}
+
+                      {transferencia.synced_at && (
+                        <div style={{
+                          marginTop: '12px',
+                          fontSize: '0.8rem',
+                          color: 'var(--text-muted)',
+                          textAlign: 'right',
+                        }}>
+                          Sincronizado em {formatarData(transferencia.synced_at)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TransferHistory;

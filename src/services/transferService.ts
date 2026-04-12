@@ -10,6 +10,7 @@ export interface CriarTransferenciaParams {
   destinos: TransferenciaDestino[];
   usuarioId: string;
   usuarioNome: string;
+  farmId: string;
 }
 
 export interface TransferenciaResult {
@@ -34,6 +35,7 @@ export const TransferService = {
       destinos: params.destinos,
       usuario_id: params.usuarioId,
       usuario_nome: params.usuarioNome,
+      farm_id: params.farmId,
       status: isOnline ? 'pendente' : 'pendente',
       created_at: new Date().toISOString(),
     };
@@ -57,6 +59,7 @@ export const TransferService = {
         p_destinos: transferencia.destinos as unknown as any[],
         p_usuario_id: transferencia.usuario_id,
         p_usuario_nome: transferencia.usuario_nome,
+        p_farm_id: transferencia.farm_id,
       });
 
       if (error) throw error;
@@ -132,7 +135,10 @@ export const TransferService = {
   ): Promise<Transferencia[]> {
     let query = supabase
       .from('transferencias')
-      .select('*')
+      .select(`
+        *,
+        pastures!transferencias_pasture_origem_id_fkey(name)
+      `)
       .order('created_at', { ascending: false });
 
     if (usuarioId) {
@@ -141,7 +147,12 @@ export const TransferService = {
 
     const { data, error } = await query;
     if (error) throw error;
-    return (data || []) as Transferencia[];
+
+    // Mapear os dados para incluir o nome do pasto de origem
+    return (data || []).map((t: any) => ({
+      ...t,
+      pasto_origem_nome: t.pastures?.name || 'Desconhecido'
+    })) as Transferencia[];
   },
 
   async obterTransferencia(id: string): Promise<Transferencia | null> {

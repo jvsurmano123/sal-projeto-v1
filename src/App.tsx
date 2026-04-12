@@ -20,6 +20,7 @@ const Users               = React.lazy(() => import('./pages/Users'));
 const FieldMode           = React.lazy(() => import('./pages/FieldMode'));
 const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory'));
 const TransferPage      = React.lazy(() => import('./pages/TransferPage'));
+const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
@@ -190,6 +191,7 @@ const AppContent: React.FC = () => {
                     <Route path="/suplementos" element={<Supplements  profile={profile} />} />
                     <Route path="/usuarios"    element={<Users        profile={profile} />} />
                     <Route path="/transferencia"  element={<TransferPage profile={profile} />} />
+                    <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
                     <Route path="*"            element={<Navigate to="/" />} />
                   </Routes>
                 </React.Suspense>
