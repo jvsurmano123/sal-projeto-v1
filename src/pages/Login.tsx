@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Link } from 'react-router-dom';
-import logo from '../assets/logo.svg';
+import Logo from '../components/Logo';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -35,7 +35,9 @@ const Login: React.FC = () => {
     }} className="grafismo-m">
       <div className="card reveal" style={{ width: '100%', maxWidth: '420px', textAlign: 'center' }}>
         <div style={{ marginBottom: '40px' }}>
-          <img src={logo} alt="Máxima Agronegócios" style={{ width: '100%', maxWidth: '220px', marginBottom: '16px' }} />
+          <div className="logo-container" style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+            <Logo style={{ width: '100%', maxWidth: '220px' }} />
+          </div>
           <h2 style={{ fontSize: '1rem', color: 'var(--support-green)', letterSpacing: '2px' }}>CONTROLADORIA</h2>
         </div>
 

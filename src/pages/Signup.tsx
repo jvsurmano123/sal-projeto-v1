@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import logo from '../assets/logo.svg';
+import Logo from '../components/Logo';
 
 const Signup: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -111,7 +111,9 @@ const Signup: React.FC = () => {
     <div className="auth-page-container grafismo-m">
       <div className="card reveal" style={{ width: '100%', maxWidth: '460px', textAlign: 'center' }}>
         <div style={{ marginBottom: '32px' }}>
-          <img src={logo} alt="Máxima Agronegócios" style={{ width: '100%', maxWidth: '200px', marginBottom: '12px' }} />
+          <div className="logo-container" style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
+            <Logo style={{ width: '100%', maxWidth: '200px' }} />
+          </div>
           <h2 style={{ fontSize: '0.9rem', color: 'var(--support-green)', letterSpacing: '2px' }}>{inviteFarmId ? 'ACESSO DE COLABORADOR' : 'CADASTRO DE OPERAÇÃO'}</h2>
         </div>
 

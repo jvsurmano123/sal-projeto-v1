@@ -1759,3 +1759,44 @@ button:active,
 .reveal {
   animation: fadeIn 0.8s cubic-bezier(0.2, 0, 0, 1) forwards;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LOGO THEME ADAPTATION
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Elementos textuais da logo - adaptam ao tema */
+.logo-text {
+  fill: var(--text-primary);
+  transition: fill 250ms ease-in-out;
+}
+
+/* Elementos gráficos da logo - mantêm cor verde em ambos os modos */
+.logo-icon {
+  fill: var(--primary-neon);
+  transition: fill 250ms ease-in-out;
+}
+
+/* Elementos marrom/bege da logo - adaptam sutilmente */
+.logo-accent {
+  fill: var(--accent-brown);
+  transition: fill 250ms ease-in-out;
+}
+
+/* Em modo dark, ajustar elementos marrom para melhor visibilidade */
+[data-theme="dark"] .logo-accent {
+  fill: #d4a574; /* Tom mais claro de marrom para melhor contraste */
+}
+
+/* Container da logo para garantir visibilidade */
+.logo-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Garantir que SVG da logo seja responsivo */
+.logo-container svg {
+  width: 100%;
+  height: auto;
+  max-width: 200px;
+}

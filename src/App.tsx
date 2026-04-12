@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import type { Profile } from './types';
-import logo from './assets/logo.svg';
+import Logo from './components/Logo';
 
 // Pages
 import Login from './pages/Login';
@@ -137,7 +137,9 @@ const AppContent: React.FC = () => {
 
             {/* ── Mobile Header ── */}
             <header className="mobile-header">
-              <img src={logo} alt="Máxima Agronegócios" className="mobile-logo" />
+              <div className="logo-container">
+                <Logo className="mobile-logo" style={{ height: '32px', width: 'auto' }} />
+              </div>
             </header>
 
             <Sidebar

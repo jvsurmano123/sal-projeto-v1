@@ -17,7 +17,7 @@ import {
 import { supabase } from '../lib/supabase';
 import SyncStatus from './SyncStatus';
 import type { Profile } from '../types';
-import logo from '../assets/logo.svg';
+import Logo from './Logo';
 import { useTheme } from '../hooks/useTheme';
 
 interface SidebarProps {
@@ -84,23 +84,20 @@ const Sidebar: React.FC<SidebarProps> = ({
           transition: 'all 0.3s ease',
           flexShrink: 0
         }}>
-          <div className="sidebar-logo" style={{
+          <div className="sidebar-logo logo-container" style={{
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
             width: isCollapsed ? '100%' : 'auto',
             transition: 'all 0.3s ease'
           }}>
-            <img
-              src={logo}
-              alt="Máxima Agronegócios"
+            <Logo
               style={{
                 height: isCollapsed ? '28px' : '40px',
                 width: 'auto',
                 maxWidth: '100%',
                 display: 'block',
-                transition: 'all 0.3s ease',
-                objectFit: 'contain'
+                transition: 'all 0.3s ease'
               }}
             />
           </div>
