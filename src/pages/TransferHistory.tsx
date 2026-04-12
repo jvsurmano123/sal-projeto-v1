@@ -320,6 +320,45 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                     borderTop: '1px solid var(--border)',
                   }}>
                     <div style={{ paddingTop: '16px' }}>
+                      {/* Origem */}
+                      <div style={{ marginBottom: '16px' }}>
+                        <h3 style={{
+                          fontSize: '0.85rem',
+                          fontWeight: 700,
+                          color: 'var(--text-primary)',
+                          marginBottom: '8px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                        }}>
+                          Origem
+                        </h3>
+                        <div style={{
+                          padding: '12px',
+                          background: 'var(--bg-primary)',
+                          borderRadius: '8px',
+                          border: '1px solid var(--border)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}>
+                          <span style={{
+                            fontSize: '0.9rem',
+                            fontWeight: 600,
+                            color: 'var(--text-primary)',
+                          }}>
+                            {transferencia.pasto_origem_nome || 'Origem desconhecida'}
+                          </span>
+                          <span style={{
+                            fontSize: '0.9rem',
+                            fontWeight: 700,
+                            color: 'var(--error)',
+                          }}>
+                            -{transferencia.quantidade_total} {transferencia.quantidade_total === 1 ? 'animal' : 'animais'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Destinos */}
                       <h3 style={{
                         fontSize: '0.85rem',
                         fontWeight: 700,
@@ -366,9 +405,9 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                             <span style={{
                               fontSize: '0.9rem',
                               fontWeight: 700,
-                              color: 'var(--accent)',
+                              color: 'var(--success)',
                             }}>
-                              {destino.quantidade} {destino.quantidade === 1 ? 'animal' : 'animais'}
+                              +{destino.quantidade} {destino.quantidade === 1 ? 'animal' : 'animais'}
                             </span>
                           </div>
                         ))}
