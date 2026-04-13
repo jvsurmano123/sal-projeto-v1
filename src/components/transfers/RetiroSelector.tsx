@@ -57,34 +57,39 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '8px', marginTop: '12px' }}>
-      {retiros.map((retiro) => (
-        <button
-          key={retiro.id}
-          onClick={() => onSelect(retiro)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '16px',
-            borderRadius: '10px',
-            border: `2px solid ${selectedRetiroId === retiro.id ? 'var(--accent, #2E7D32)' : 'var(--border, #E0E0E0)'}`,
-            background: selectedRetiroId === retiro.id ? 'rgba(46, 125, 50, 0.05)' : 'var(--bg-primary, #FFFFFF)',
-            cursor: 'pointer',
-            textAlign: 'left',
-            transition: 'all 0.2s ease',
-          }}
-        >
-          <div>
-            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '15px' }}>
-              {retiro.name}
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px', marginTop: '12px' }}>
+      {retiros.map((retiro) => {
+        const isSelected = selectedRetiroId === retiro.id;
+        return (
+          <button
+            key={retiro.id}
+            onClick={() => onSelect(retiro)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '16px',
+              borderRadius: '12px',
+              border: `2px solid ${isSelected ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)'}`,
+              background: isSelected ? 'var(--primary-neon, #76ab3d)' : 'var(--card-bg, #1E1E1E)',
+              color: isSelected ? '#FFFFFF' : 'var(--text-primary, #FFFFFF)',
+              cursor: 'pointer',
+              textAlign: 'left',
+              transition: 'all 0.2s ease',
+              boxShadow: isSelected ? '0 4px 12px rgba(118, 171, 61, 0.3)' : 'none',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '15px' }}>
+                {retiro.name}
+              </div>
             </div>
-          </div>
-          {selectedRetiroId === retiro.id && (
-            <div style={{ color: 'var(--accent)', fontWeight: 800 }}>✓</div>
-          )}
-        </button>
-      ))}
+            {isSelected && (
+              <div style={{ fontWeight: 800, fontSize: '18px' }}>✓</div>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 };

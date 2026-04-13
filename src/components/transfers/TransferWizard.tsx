@@ -16,7 +16,7 @@ interface TransferWizardProps {
 const WIZARD_STEPS = [
   { label: 'Origem', description: 'Pasto de origem' },
   { label: 'Destino', description: 'Pasto destino' },
-  { label: 'Reviso', description: 'Confirmar' },
+  { label: 'Revisão', description: 'Confirmar' },
 ];
 
 const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) => {
@@ -55,14 +55,12 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     [wizard.actions, wizard.state.tipo, origemQuantidade]
   );
 
-  // Auto-set quantidade when tipo is 'total' and origin is selected
   useEffect(() => {
     if (wizard.state.tipo === 'total' && origemQuantidade > 0) {
       wizard.actions.setQuantidadeTotal(origemQuantidade);
     }
   }, [wizard.state.tipo, origemQuantidade, wizard.actions.setQuantidadeTotal]);
 
-  // Auto-update destination quantity for total transfers
   useEffect(() => {
     if (
       wizard.state.tipo === 'total' &&
@@ -80,14 +78,12 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
   const validateDestination = useCallback(() => {
     const { destinos, tipo } = wizard.state;
 
-    // Deve ter pelo menos 1 destino
     if (destinos.length === 0) {
       setStepError('Selecione pelo menos um pasto de destino');
       return false;
     }
 
     if (tipo === 'total') {
-      // Transferência total: deve ter exatamente 1 destino
       if (destinos.length !== 1) {
         setStepError('Transferência total permite apenas um destino');
         return false;
@@ -97,12 +93,10 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         setStepError('Destino inválido');
         return false;
       }
-      // Garantir que a quantidade está correta
       wizard.actions.updateDestinoQuantidade(d.pasture_destino_id, origemQuantidade);
       wizard.actions.setQuantidadeTotal(origemQuantidade);
       return true;
     } else {
-      // Transferência parcial: validar quantidades
       const soma = destinos.reduce((sum, d) => sum + d.quantidade, 0);
 
       if (soma <= 0) {
@@ -117,7 +111,6 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         return false;
       }
 
-      // Verificar se todos os destinos têm quantidade válida
       const destinosSemQuantidade = destinos.filter(d => d.quantidade <= 0);
       if (destinosSemQuantidade.length > 0) {
         setStepError('Todos os destinos devem ter quantidade maior que zero');
@@ -141,9 +134,6 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
       wizard.actions.setQuantidadeTotal(origemQuantidade);
       return true;
     } else {
-      // For now, inter-retreat transfers are total or a fixed amount.
-      // If we allow dividing for multiple retreats, we'd need more logic.
-      // But the requirement says "send whole lot or just a quantity".
       if (quantidadeTotal <= 0) {
         setStepError('Defina a quantidade para transferir');
         return false;
@@ -209,7 +199,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         errorMessage: result.error,
       });
     } catch (err: any) {
-      setSubmitError(err.message || 'Erro ao realizar transferncia');
+      setSubmitError(err.message || 'Erro ao realizar transferência');
     } finally {
       setIsSubmitting(false);
     }
@@ -240,6 +230,15 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     { length: stepIndex },
     (_, i) => i
   );
+
+  const isNextDisabled = 
+    wizard.currentStep === 'origin'
+      ? !wizard.state.pastureOrigemId
+      : wizard.currentStep === 'destination'
+      ? (wizard.state.destinos.length === 0 && !wizard.state.retiroDestinoId)
+      : false;
+
+  const isNextActive = !isNextDisabled;
 
   return (
     <div>
@@ -296,7 +295,6 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         )}
       </div>
 
-      {/* Navigation buttons for origin and destination */}
       {(wizard.currentStep === 'origin' || wizard.currentStep === 'destination') && (
         <div
           style={{
@@ -312,13 +310,14 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
               style={{
                 padding: '14px 28px',
                 borderRadius: '8px',
-                border: '2px solid var(--border, #E0E0E0)',
-                background: 'var(--bg-primary, #FFFFFF)',
-                color: 'var(--text-primary, #000000)',
+                border: '2px solid var(--border, #404040)',
+                background: 'var(--card-bg, #1E1E1E)',
+                color: 'var(--text-primary, #FFFFFF)',
                 fontSize: '16px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 minHeight: '56px',
+                transition: 'all 0.2s ease',
               }}
             >
               Voltar
@@ -326,31 +325,19 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
           )}
           <button
             onClick={handleNextStep}
-            disabled={
-              wizard.currentStep === 'origin'
-                ? !wizard.state.pastureOrigemId
-                : wizard.currentStep === 'destination'
-                ? (wizard.state.destinos.length === 0 && !wizard.state.retiroDestinoId)
-                : false
-            }
+            disabled={isNextDisabled}
             style={{
               padding: '14px 28px',
               borderRadius: '8px',
               border: 'none',
-              background:
-                (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId) ||
-                (wizard.currentStep === 'destination' && wizard.state.destinos.length > 0)
-                  ? 'var(--accent, #2E7D32)'
-                  : 'var(--border, #E0E0E0)',
-              color: '#FFFFFF',
+              background: isNextActive ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)',
+              color: isNextActive ? '#FFFFFF' : 'var(--text-secondary, #888888)',
               fontSize: '16px',
               fontWeight: 700,
-              cursor:
-                (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId) ||
-                (wizard.currentStep === 'destination' && (wizard.state.destinos.length > 0 || wizard.state.retiroDestinoId))
-                  ? 'pointer'
-                  : 'not-allowed',
+              cursor: isNextActive ? 'pointer' : 'not-allowed',
               minHeight: '56px',
+              transition: 'all 0.2s ease',
+              boxShadow: isNextActive ? '0 4px 12px rgba(118, 171, 61, 0.3)' : 'none',
             }}
           >
             {wizard.currentStep === 'origin' ? 'Continuar' : 'Revisar Transferência'}

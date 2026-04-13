@@ -129,6 +129,21 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
     onRetiroChange(null, '');
   };
 
+  const radioCardStyle = (isActive: boolean) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '14px',
+    padding: '18px',
+    borderRadius: '12px',
+    border: `2px solid ${isActive ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)'}`,
+    background: isActive ? 'var(--card-bg, #1E1E1E)' : 'transparent',
+    color: isActive ? 'var(--primary-neon, #76ab3d)' : 'var(--text-primary, #FFFFFF)',
+    cursor: 'pointer',
+    minHeight: '64px',
+    transition: 'all 0.2s ease',
+    boxShadow: isActive ? '0 2px 8px rgba(118, 171, 61, 0.15)' : 'none',
+  });
+
   return (
     <div>
       <h3
@@ -136,7 +151,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           margin: '0 0 6px 0',
           fontSize: '22px',
           fontWeight: 800,
-          color: 'var(--text-primary, #000000)',
+          color: 'var(--text-primary, #FFFFFF)',
           lineHeight: 1.2,
         }}
       >
@@ -146,7 +161,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
         style={{
           margin: '0 0 20px 0',
           fontSize: '15px',
-          color: 'var(--text-secondary, #616161)',
+          color: 'var(--text-secondary, #A0A0A0)',
           lineHeight: 1.4,
         }}
       >
@@ -164,30 +179,20 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
       >
         <label
           className="tipo-radio-card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            padding: '18px',
-            borderRadius: '12px',
-            border: `2px solid ${tipo === 'total' ? 'var(--accent, #2E7D32)' : 'var(--border, #E0E0E0)'}`,
-            background: tipo === 'total' ? 'var(--bg-secondary, #F5F5F5)' : 'transparent',
-            cursor: 'pointer',
-            minHeight: '64px',
-          }}
+          style={radioCardStyle(tipo === 'total')}
         >
           <input
             type="radio"
             name="tipo-transferencia"
             checked={tipo === 'total'}
             onChange={() => handleTipoChange('total')}
-            style={{ width: '22px', height: '22px', flexShrink: 0 }}
+            style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--primary-neon, #76ab3d)' }}
           />
           <div>
-            <div className="tipo-radio-title">
+            <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
               Transferir tudo
             </div>
-            <div className="tipo-radio-desc">
+            <div className="tipo-radio-desc" style={{ fontSize: '13px', marginTop: '4px', opacity: 0.8 }}>
               Mover todos os {quantidadeDisponivel} animais para um único pasto
             </div>
           </div>
@@ -195,30 +200,20 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 
         <label
           className="tipo-radio-card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            padding: '18px',
-            borderRadius: '12px',
-            border: `2px solid ${tipo === 'parcial' ? 'var(--accent, #2E7D32)' : 'var(--border, #E0E0E0)'}`,
-            background: tipo === 'parcial' ? 'var(--bg-secondary, #F5F5F5)' : 'transparent',
-            cursor: 'pointer',
-            minHeight: '64px',
-          }}
+          style={radioCardStyle(tipo === 'parcial')}
         >
           <input
             type="radio"
             name="tipo-transferencia"
             checked={tipo === 'parcial'}
             onChange={() => handleTipoChange('parcial')}
-            style={{ width: '22px', height: '22px', flexShrink: 0 }}
+            style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--primary-neon, #76ab3d)' }}
           />
           <div>
-            <div className="tipo-radio-title">
+            <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
               Dividir o lote
             </div>
-            <div className="tipo-radio-desc">
+            <div className="tipo-radio-desc" style={{ fontSize: '13px', marginTop: '4px', opacity: 0.8 }}>
               Distribuir os animais entre vários pastos
             </div>
           </div>
@@ -226,32 +221,14 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 
         <label
           className="tipo-radio-card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            padding: '18px',
-            borderRadius: '12px',
-            border: `2px solid ${retiroDestinoId ? 'var(--accent, #2E7D32)' : 'var(--border, #E0E0E0)'}`,
-            background: retiroDestinoId ? 'var(--bg-secondary, #F5F5F5)' : 'transparent',
-            cursor: 'pointer',
-            minHeight: '64px',
-          }}
+          style={radioCardStyle(!!retiroDestinoId)}
         >
           <input
             type="radio"
             name="tipo-transferencia"
             checked={!!retiroDestinoId}
-            onChange={() => {
-               // When selecting retreat, clear local destinations
-               // handled by hook SET_RETIRO_DESTINO
-            }}
-            onClick={() => {
-               // We need a way to trigger the retreat selector
-               if (!retiroDestinoId) {
-                  // Handled by the selector rendering below
-               }
-            }}
+            onChange={() => {}}
+            onClick={() => {}}
             style={{ width: '22px', height: '22px', flexShrink: 0, opacity: 0, position: 'absolute' }}
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', width: '100%' }} onClick={() => {
@@ -263,19 +240,19 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 width: '22px', 
                 height: '22px', 
                 borderRadius: '50%', 
-                border: `2px solid ${retiroDestinoId ? 'var(--accent, #2E7D32)' : '#BDBDBD'}`,
+                border: `2px solid ${retiroDestinoId ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)'}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0
              }}>
-                {retiroDestinoId && <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--accent, #2E7D32)' }} />}
+                {retiroDestinoId && <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--primary-neon, #76ab3d)' }} />}
              </div>
              <div>
-               <div className="tipo-radio-title">
+               <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
                  Transferir para outro Retiro
                </div>
-               <div className="tipo-radio-desc">
+               <div className="tipo-radio-desc" style={{ fontSize: '13px', marginTop: '4px', opacity: 0.8 }}>
                  O gado irá para outra localidade e o capataz destino deverá aprovar e alocar nos pastos.
                </div>
              </div>
@@ -285,12 +262,13 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 
       {/* Visual counter for allocated */}
       {tipo === 'parcial' && destinos.length > 0 && (
-        <div className="allocation-counter">
-          <span className="allocation-counter-label">
+        <div className="allocation-counter" style={{ padding: '12px', borderRadius: '8px', background: 'var(--card-bg)', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className="allocation-counter-label" style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
             Distribuídos
           </span>
           <span
             className={`allocation-counter-value ${somaQuantidades > quantidadeDisponivel ? 'allocation-counter-value-error' : ''}`}
+            style={{ fontWeight: 700, fontSize: '16px', color: somaQuantidades > quantidadeDisponivel ? 'var(--error, #D32F2F)' : 'var(--primary-neon, #76ab3d)' }}
           >
             {somaQuantidades}/{quantidadeDisponivel}
           </span>
@@ -299,15 +277,15 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 
       {/* Retreat selection content */}
       {retiroDestinoId && (
-        <div style={{ marginBottom: '24px', padding: '16px', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+        <div style={{ marginBottom: '24px', padding: '16px', borderRadius: '12px', background: 'var(--card-bg)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Retiro Destino: {retiroDestinoNome}</span>
-                <button onClick={clearRetiroSelection} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, cursor: 'pointer' }}>Trocar</button>
+                <button onClick={clearRetiroSelection} style={{ background: 'none', border: 'none', color: 'var(--primary-neon, #76ab3d)', fontWeight: 600, cursor: 'pointer' }}>Trocar</button>
             </div>
             
             {tipo === 'parcial' && (
                 <div style={{ marginTop: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '8px' }}>Quantidade a transferir:</label>
+                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>Quantidade a transferir:</label>
                     <input 
                         type="number"
                         min="1"
@@ -318,6 +296,8 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                             padding: '12px',
                             borderRadius: '8px',
                             border: '1px solid var(--border)',
+                           background: 'var(--bg-input, #2A2A2A)',
+                            color: 'var(--text-primary)',
                             fontSize: '16px'
                         }}
                         placeholder={`Máx: ${quantidadeDisponivel}`}
@@ -354,7 +334,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           <p
             style={{
               fontSize: '14px',
-              color: 'var(--text-secondary, #616161)',
+              color: 'var(--text-secondary, #A0A0A0)',
               marginBottom: '12px',
             }}
           >
@@ -387,9 +367,9 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 width: '100%',
                 padding: '14px',
                 borderRadius: '8px',
-                border: '2px dashed var(--border, #E0E0E0)',
+                border: '2px dashed var(--border, #404040)',
                 background: 'transparent',
-                color: 'var(--accent, #2E7D32)',
+                color: 'var(--primary-neon, #76ab3d)',
                 fontSize: '14px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -408,8 +388,8 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 marginTop: '12px',
                 padding: '12px',
                 borderRadius: '8px',
-                background: 'var(--bg-secondary, #F5F5F5)',
-                border: '1px solid var(--border, #E0E0E0)',
+                background: 'var(--card-bg, #1E1E1E)',
+                border: '1px solid var(--border, #404040)',
               }}
             >
               <div
@@ -421,7 +401,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 }}
               >
                 <span
-                  style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary, #000000)' }}
+                  style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary, #FFFFFF)' }}
                 >
                   Selecione o novo destino:
                 </span>
@@ -430,7 +410,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: 'var(--text-secondary, #616161)',
+                    color: 'var(--text-secondary, #A0A0A0)',
                     cursor: 'pointer',
                     padding: '4px',
                   }}
@@ -470,7 +450,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             style={{
               marginTop: '8px',
               fontSize: '14px',
-              color: 'var(--text-secondary, #616161)',
+              color: 'var(--text-secondary, #A0A0A0)',
             }}
           >
             Todos os {quantidadeDisponivel} animais serão movidos para {destinos[0].pasture_destino_nome}
@@ -483,7 +463,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           <p
             style={{
               fontSize: '14px',
-              color: 'var(--text-secondary, #616161)',
+              color: 'var(--text-secondary, #A0A0A0)',
               marginBottom: '12px',
             }}
           >
