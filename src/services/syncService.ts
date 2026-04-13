@@ -152,6 +152,11 @@ export const SyncService = {
       p_destinos: t.destinos as unknown as any[],
       p_usuario_id: userId,
       p_usuario_nome: t.usuario_nome,
+      p_farm_id: t.farm_id,
+      p_retiro_origem_nome: t.retiro_origem_nome,
+      p_pasture_origem_nome: t.pasture_origem_nome,
+      p_retiro_destino_id: t.retiro_destino_id,
+      p_retiro_destino_nome: t.retiro_destino_nome,
     });
 
     if (error) throw error;

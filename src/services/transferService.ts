@@ -217,7 +217,7 @@ export const TransferService = {
       p_status: status,
       p_motivo: motivo,
       p_respondido_por: usuarioId,
-      p_destinos_alocados: destinosAlocados as unknown as any[],
+      p_destinos_alocados: destinosAlocados ?? null,
     });
 
     if (error) throw error;

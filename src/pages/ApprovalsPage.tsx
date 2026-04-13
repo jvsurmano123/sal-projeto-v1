@@ -22,13 +22,13 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
             className="back-btn-modern"
             aria-label="Voltar"
           >
-            <ArrowLeft size={22} />
+            <ArrowLeft size={20} />
           </button>
           
           <div className="header-text-group">
             <h1 className="header-title-modern">
               <div className="icon-badge-modern">
-                <ShieldCheck size={28} />
+                <ShieldCheck size={24} />
               </div>
               Aprovações
             </h1>
@@ -52,21 +52,12 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
 
       <style dangerouslySetInnerHTML={{ __html: `
         .approvals-page-wrapper {
-          min-height: 100vh;
-          padding: var(--padding-page-mobile);
-          background: var(--main-bg);
+          width: 100%;
           position: relative;
-          overflow: hidden;
-        }
-
-        @media (min-width: 768px) {
-          .approvals-page-wrapper {
-            padding: var(--padding-page-desktop);
-          }
         }
 
         .page-container {
-          max-width: 1000px;
+          max-width: 1400px; /* Alinhado com o padrão do App */
           margin: 0 auto;
           position: relative;
           z-index: 1;
@@ -74,60 +65,67 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
 
         .approvals-header {
           display: flex;
-          align-items: flex-start;
-          gap: 20px;
-          margin-bottom: 40px;
+          align-items: center;
+          gap: 24px;
+          margin-bottom: 32px;
           animation: slideDownFade 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .back-btn-modern {
           background: var(--card-bg);
           border: 1px solid var(--glass-border);
-          padding: 12px;
-          border-radius: 14px;
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
           cursor: pointer;
           color: var(--text-primary);
           display: flex;
           align-items: center;
           justify-content: center;
           transition: all 0.2s ease;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+          flex-shrink: 0;
         }
 
         .back-btn-modern:hover {
-          transform: translateX(-4px);
           background: var(--primary-dark);
           color: white;
+          transform: translateX(-4px);
+        }
+
+        .header-text-group {
+          flex: 1;
         }
 
         .header-title-modern {
           display: flex;
           align-items: center;
-          gap: 16px;
-          font-size: 2.25rem;
-          font-weight: 900;
+          gap: 12px;
+          font-size: 2rem;
+          font-weight: 800;
           color: var(--text-primary);
           margin: 0;
-          letter-spacing: -0.03em;
+          letter-spacing: -0.02em;
         }
 
         .icon-badge-modern {
           background: var(--primary-neon);
           color: white;
-          width: 52px;
-          height: 52px;
+          width: 44px;
+          height: 44px;
           display: flex;
           align-items: center;
           justify-content: center;
-          border-radius: 16px;
-          box-shadow: 0 8px 16px rgba(118, 171, 61, 0.25);
+          border-radius: 12px;
+          box-shadow: 0 4px 12px rgba(118, 171, 61, 0.2);
         }
 
         .header-subtitle-modern {
           color: var(--text-secondary);
-          margin-top: 6px;
-          font-size: 1.1rem;
+          margin: 6px 0 0 0;
+          font-size: 1rem;
           font-weight: 500;
+          line-height: 1.4;
+          max-width: 600px;
         }
 
         .loading-state-card {
@@ -140,40 +138,53 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
           flex-direction: column;
           align-items: center;
           gap: 20px;
-          color: var(--text-secondary);
-        }
-
-        .spinner-modern {
-          width: 40px;
-          height: 40px;
-          border: 3px solid var(--glass-border);
-          border-top-color: var(--primary-neon);
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
         }
 
         @keyframes slideDownFade {
-          from { opacity: 0; transform: translateY(-20px); }
+          from { opacity: 0; transform: translateY(-10px); }
           to { opacity: 1; transform: translateY(0); }
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 1024px) {
+          .approvals-header {
+            gap: 16px;
+          }
           .header-title-modern {
-            font-size: 1.75rem;
+            font-size: 1.5rem;
           }
-          .icon-badge-modern {
-            width: 44px;
-            height: 44px;
-          }
-          .icon-badge-modern svg {
-            width: 22px;
-            height: 22px;
+          .header-subtitle-modern {
+            font-size: 0.9rem;
           }
         }
+
+        @media (max-width: 640px) {
+          .approvals-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+          }
+          
+          .back-btn-modern {
+            width: 40px;
+            height: 40px;
+          }
+
+          .header-title-modern {
+            font-size: 1.25rem;
+            gap: 8px;
+          }
+
+          .icon-badge-modern {
+            width: 36px;
+            height: 36px;
+          }
+
+          .icon-badge-modern svg {
+            width: 18px;
+            height: 18px;
+          }
+        }
+
       `}} />
     </div>
   );

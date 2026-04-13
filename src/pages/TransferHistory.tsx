@@ -43,8 +43,10 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'concluida':
+      case 'aprovada':
         return <CheckCircle2 size={20} style={{ color: 'var(--success)' }} />;
       case 'falha':
+      case 'rejeitada':
         return <XCircle size={20} style={{ color: 'var(--error)' }} />;
       case 'pendente':
         return <Clock size={20} style={{ color: 'var(--warning)' }} />;
@@ -59,9 +61,11 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'concluida':
-        return 'Concluída';
+      case 'aprovada':
+        return 'Aprovada';
       case 'falha':
-        return 'Falha';
+      case 'rejeitada':
+        return 'Rejeitada';
       case 'pendente':
         return 'Pendente';
       case 'aguardando_aprovacao':
@@ -76,8 +80,10 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'concluida':
+      case 'aprovada':
         return 'var(--success)';
       case 'falha':
+      case 'rejeitada':
         return 'var(--error)';
       case 'pendente':
         return 'var(--warning)';
