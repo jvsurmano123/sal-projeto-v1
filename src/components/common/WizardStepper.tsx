@@ -37,7 +37,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
           marginRight: 'auto',
         }}
       >
-        Etapa {currentStep + 1} de {steps.length}
+        {steps[currentStep]?.label ?? `Etapa ${currentStep + 1}`}
       </div>
 
       {/* Stepper circles */}
@@ -199,6 +199,30 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
             padding: 5px 10px !important;
             margin-top: 0 !important;
             margin-bottom: 8px !important;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .transfer-stepper-track {
+            justify-content: flex-start !important;
+            overflow-x: auto !important;
+            overflow-y: visible !important;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+          }
+          .transfer-stepper-step,
+          .transfer-stepper-connector {
+            flex: 0 0 auto !important;
+          }
+          .stepper-labels {
+            min-width: max-content !important;
+          }
+          .stepper-label-title,
+          .stepper-label-description {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            line-height: 1.2 !important;
           }
         }
       `}</style>
