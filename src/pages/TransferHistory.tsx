@@ -235,30 +235,42 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
               <div
                 key={transferencia.id}
                 style={{
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '12px',
+                  background: 'var(--white, var(--bg-secondary))',
+                  border: `1px solid ${
+                    isExpanded ? 'var(--primary-neon, var(--accent))' : 'var(--glass-border, var(--border))'
+                  }`,
+                  borderRadius: '16px',
                   overflow: 'hidden',
                   transition: 'all 0.2s ease',
+                  boxShadow: isExpanded
+                    ? '0 10px 28px rgba(12, 38, 24, 0.14)'
+                    : '0 4px 12px rgba(12, 38, 24, 0.08)',
                 }}
               >
                 {/* Header da Transferência */}
                 <div
                   onClick={() => setExpandedId(isExpanded ? null : transferencia.id)}
                   style={{
-                    padding: '16px 20px',
+                    padding: '18px 22px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '16px',
                     transition: 'background 0.2s ease',
+                    background: isExpanded
+                      ? 'linear-gradient(135deg, rgba(118, 171, 61, 0.10) 0%, rgba(40, 59, 47, 0.04) 100%)'
+                      : 'var(--white, var(--bg-primary))',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'var(--bg-primary)';
+                    if (isExpanded) return;
+                    e.currentTarget.style.background =
+                      'linear-gradient(135deg, rgba(118, 171, 61, 0.08) 0%, rgba(40, 59, 47, 0.03) 100%)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.background = isExpanded
+                      ? 'linear-gradient(135deg, rgba(118, 171, 61, 0.10) 0%, rgba(40, 59, 47, 0.04) 100%)'
+                      : 'var(--white, var(--bg-primary))';
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
@@ -284,10 +296,11 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
                           fontWeight: 700,
                           color: getStatusColor(transferencia.status),
                           textTransform: 'uppercase',
-                          letterSpacing: '0.05em',
-                          padding: '2px 8px',
+                          letterSpacing: '0.08em',
+                          padding: '4px 10px',
                           background: `${getStatusColor(transferencia.status)}15`,
-                          borderRadius: '4px',
+                          border: `1px solid ${getStatusColor(transferencia.status)}33`,
+                          borderRadius: '999px',
                         }}>
                           {getStatusLabel(transferencia.status)}
                         </span>
@@ -333,8 +346,9 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
                 {/* Detalhes Expandidos */}
                 {isExpanded && (
                   <div style={{
-                    padding: '0 20px 20px 20px',
-                    borderTop: '1px solid var(--border)',
+                    padding: '0 22px 22px 22px',
+                    borderTop: '1px solid var(--glass-border, var(--border))',
+                    background: 'var(--bg-primary)',
                   }}>
                     <div style={{ paddingTop: '16px' }}>
                       {/* Origem */}
