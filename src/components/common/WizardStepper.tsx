@@ -18,14 +18,39 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
 }) => {
   return (
     <nav className="transfer-stepper" aria-label="Progresso do wizard" style={{ marginBottom: '24px' }}>
+      {/* Step counter (antes da trilha) */}
+      <div
+        className="transfer-stepper-counter"
+        style={{
+          textAlign: 'center',
+          marginTop: '0',
+          marginBottom: '10px',
+          fontSize: '13px',
+          fontWeight: 600,
+          color: 'var(--primary-dark)',
+          background: 'var(--bg-secondary, #F5F5F5)',
+          padding: '6px 12px',
+          borderRadius: '8px',
+          display: 'inline-block',
+          width: 'auto',
+          marginLeft: 'auto',
+          marginRight: 'auto',
+        }}
+      >
+        Etapa {currentStep + 1} de {steps.length}
+      </div>
+
       {/* Stepper circles */}
       <div
+        className="transfer-stepper-track"
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           gap: '6px',
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
+          width: '100%',
+          overflow: 'hidden',
         }}
       >
         {steps.map((step, index) => {
@@ -37,6 +62,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
               {/* Connector line */}
               {index > 0 && (
                 <div
+                  className="transfer-stepper-connector"
                   style={{
                     width: '32px',
                     height: '3px',
@@ -50,10 +76,12 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                 />
               )}
               <div
+                className="transfer-stepper-step"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
+                  minWidth: 0,
                 }}
               >
                 <div
@@ -96,6 +124,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                   }}
                 >
                   <span
+                    className="stepper-label-title"
                     style={{
                       fontSize: '14px',
                       fontWeight: 700,
@@ -103,16 +132,22 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
                         ? 'var(--text-primary)'
                         : 'var(--text-secondary)',
                       whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                     }}
                   >
                     {step.label}
                   </span>
                   {step.description && (
                     <span
+                      className="stepper-label-description"
                       style={{
                         fontSize: '12px',
                         color: 'var(--text-secondary)',
                         opacity: 0.7,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                       }}
                     >
                       {step.description}
@@ -124,25 +159,49 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
           );
         })}
       </div>
-      {/* Step counter */}
-      <div
-        style={{
-          textAlign: 'center',
-          marginTop: '14px',
-          fontSize: '13px',
-          fontWeight: 600,
-          color: 'var(--primary-dark)',
-          background: 'var(--bg-secondary, #F5F5F5)',
-          padding: '6px 12px',
-          borderRadius: '8px',
-          display: 'inline-block',
-          width: 'auto',
-          marginLeft: 'auto',
-          marginRight: 'auto',
-        }}
-      >
-        Etapa {currentStep + 1} de {steps.length}
-      </div>
+      <style>{`
+        .transfer-stepper-step {
+          flex: 1 1 0;
+        }
+        .transfer-stepper-connector {
+          flex: 1 1 18px;
+          min-width: 16px;
+        }
+        .stepper-labels {
+          max-width: 100%;
+        }
+
+        @media (max-width: 1024px) {
+          .transfer-stepper-track {
+            gap: 4px !important;
+          }
+          .transfer-stepper-step {
+            gap: 6px !important;
+          }
+          .transfer-stepper-step > div[role="status"] {
+            width: clamp(30px, 8vw, 40px) !important;
+            height: clamp(30px, 8vw, 40px) !important;
+            font-size: clamp(12px, 3.2vw, 15px) !important;
+            border-width: 2px !important;
+          }
+          .transfer-stepper-connector {
+            min-width: 10px;
+            height: 2px !important;
+          }
+          .stepper-label-title {
+            font-size: clamp(10px, 2.8vw, 13px) !important;
+          }
+          .stepper-label-description {
+            font-size: clamp(9px, 2.4vw, 11px) !important;
+          }
+          .transfer-stepper-counter {
+            font-size: 12px !important;
+            padding: 5px 10px !important;
+            margin-top: 0 !important;
+            margin-bottom: 8px !important;
+          }
+        }
+      `}</style>
     </nav>
   );
 };
