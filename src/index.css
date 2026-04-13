@@ -1917,39 +1917,257 @@ button:active,
   margin: 0 auto;
 }
 
-.transfer-title {
-  margin: 0 0 8px 0;
-  font-size: 28px;
+.transfer-page-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.transfer-nav-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  padding: 12px 14px;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.transfer-nav-back:hover {
+  background: var(--bg-secondary, rgba(40, 59, 47, 0.06));
+}
+
+.transfer-nav-back:focus {
+  outline: none;
+}
+
+.transfer-nav-back:focus-visible {
+  outline: 3px solid var(--primary-neon, #76ab3d);
+  outline-offset: 2px;
+}
+
+[data-theme='dark'] .transfer-nav-back:hover {
+  background: rgba(118, 171, 61, 0.12);
+}
+
+.transfer-page-hero {
+  margin-bottom: 20px;
+}
+
+.transfer-kicker {
+  margin: 0 0 6px 0;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text-primary, #000000);
-  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--primary-neon, #76ab3d);
+  font-family: var(--font-body);
+}
+
+.transfer-title {
+  margin: 0 0 10px 0;
+  font-size: clamp(26px, 5vw, 32px);
+  font-weight: 800;
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .transfer-subtitle {
-  margin: 0 0 24px 0;
+  margin: 0 0 20px 0;
   font-size: 15px;
-  color: var(--text-secondary, #616161);
+  color: var(--text-secondary);
+  line-height: 1.45;
+  font-family: var(--font-body);
+  max-width: 36em;
+}
+
+.transfer-flow-anchor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    135deg,
+    rgba(118, 171, 61, 0.08) 0%,
+    rgba(40, 59, 47, 0.04) 100%
+  );
+  border: 1px solid var(--glass-border, rgba(40, 59, 47, 0.12));
+}
+
+[data-theme='dark'] .transfer-flow-anchor {
+  background: linear-gradient(135deg, rgba(118, 171, 61, 0.14) 0%, rgba(0, 0, 0, 0.2) 100%);
+  border-color: rgba(118, 171, 61, 0.22);
+}
+
+.transfer-flow-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg, #fff);
+  border: 2px solid var(--border, #e0e0e0);
+  box-shadow: 0 1px 3px rgba(40, 59, 47, 0.06);
+}
+
+[data-theme='dark'] .transfer-flow-node {
+  background: var(--card-bg);
+  border-color: var(--glass-border);
+}
+
+.transfer-flow-node--active {
+  border-color: var(--primary-neon, #76ab3d);
+  box-shadow: 0 2px 12px rgba(118, 171, 61, 0.2);
+  background: var(--card-bg, #fff);
+}
+
+.transfer-flow-node--done {
+  border-color: rgba(118, 171, 61, 0.55);
+  background: rgba(118, 171, 61, 0.06);
+}
+
+[data-theme='dark'] .transfer-flow-node--done {
+  border-color: rgba(118, 171, 61, 0.45);
+  background: rgba(118, 171, 61, 0.1);
+}
+
+.transfer-flow-node--done .transfer-flow-label {
+  color: var(--text-secondary);
+}
+
+.transfer-flow-node--active .transfer-flow-label {
+  color: var(--text-primary);
+}
+
+.transfer-flow-icon {
+  color: var(--primary-dark);
+  flex-shrink: 0;
+}
+
+[data-theme='dark'] .transfer-flow-icon {
+  color: var(--primary-neon);
+}
+
+.transfer-flow-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+.transfer-flow-connector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 40px;
+  max-width: 72px;
+  color: var(--border, #e0e0e0);
+  transition: color 0.25s ease;
+}
+
+.transfer-flow-connector--progress {
+  color: var(--primary-neon, #76ab3d);
+}
+
+.transfer-flow-line {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border, #e0e0e0);
+  min-width: 8px;
+  transition: background 0.25s ease;
+}
+
+.transfer-flow-line--done {
+  background: var(--primary-neon, #76ab3d);
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .transfer-flow-line:not(.transfer-flow-line--done) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.transfer-flow-arrow {
+  flex-shrink: 0;
+}
+
+.transfer-flow-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
   line-height: 1.4;
+  font-family: var(--font-body);
+}
+
+.transfer-wizard-shell {
+  margin-top: 8px;
+  padding: 20px 18px 22px;
+  border-radius: var(--radius-xl);
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--glass-border, rgba(40, 59, 47, 0.1));
+  box-shadow: 0 8px 32px rgba(40, 59, 47, 0.06);
+}
+
+[data-theme='dark'] .transfer-wizard-shell {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  border-color: rgba(118, 171, 61, 0.15);
 }
 
 /* Transfer Wizard */
 .transfer-wizard {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
-/* Stepper */
-.transfer-stepper {
-  margin-bottom: 24px;
+/* Step content — troca de etapa */
+.transfer-wizard-step-surface {
+  min-height: 280px;
+  animation: transfer-step-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.stepper-labels {
-  display: none;
-}
-
-@media (min-width: 481px) {
-  .stepper-labels {
-    display: flex !important;
+@keyframes transfer-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transfer-wizard-step-surface {
+    animation: none;
+  }
+}
+
+.transfer-btn-primary:disabled,
+.transfer-btn-primary.transfer-btn-primary--disabled {
+  background: var(--border, #e0e0e0);
+  color: var(--text-muted, #9e9e9e);
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .transfer-btn-primary:disabled,
+[data-theme='dark'] .transfer-btn-primary.transfer-btn-primary--disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
 }
 
 /* Pasto Grid */
@@ -2135,9 +2353,11 @@ button:active,
   border-radius: 12px;
   font-size: 17px;
   font-weight: 700;
+  font-family: var(--font-body);
   cursor: pointer;
   min-height: 56px;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease,
+    opacity 0.2s ease;
   border: none;
 }
 
@@ -2150,6 +2370,15 @@ button:active,
   background: var(--bg-primary);
   color: var(--text-primary);
   border: 2px solid var(--border, #E0E0E0);
+}
+
+.transfer-btn:focus {
+  outline: none;
+}
+
+.transfer-btn:focus-visible {
+  outline: 3px solid var(--primary-neon, #76ab3d);
+  outline-offset: 2px;
 }
 
 .transfer-btn-full {
@@ -2207,6 +2436,47 @@ button:active,
 .tipo-radio-desc {
   font-size: 14px;
   color: var(--text-secondary);
+}
+
+/* Card "outro Retiro" — mesmo chrome inline que os radios; estilos base no componente */
+button.tipo-radio-card.tipo-radio-card--retiro {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: var(--font-body);
+  margin: 0;
+  text-align: left;
+}
+
+button.tipo-radio-card.tipo-radio-card--retiro:focus {
+  outline: none;
+}
+
+button.tipo-radio-card.tipo-radio-card--retiro:focus-visible {
+  outline: 3px solid var(--primary-neon, #76ab3d);
+  outline-offset: 2px;
+}
+
+.retiro-picker-panel {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  animation: transfer-step-enter 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.retiro-picker-panel__lead {
+  margin: 0 0 14px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retiro-picker-panel {
+    animation: none;
+  }
 }
 
 /* Destination Row */
@@ -2281,6 +2551,24 @@ button:active,
 @media (max-width: 480px) {
   .transfer-page {
     padding: 12px;
+  }
+
+  .transfer-wizard-shell {
+    padding: 14px 12px 18px;
+    border-radius: var(--radius-lg);
+  }
+
+  .transfer-flow-anchor {
+    padding: 12px 12px;
+    gap: 8px;
+  }
+
+  .transfer-flow-node {
+    padding: 8px 10px;
+  }
+
+  .transfer-flow-hint {
+    font-size: 12px;
   }
 
   .transfer-title {

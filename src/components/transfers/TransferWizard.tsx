@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTransferWizard } from '../../hooks/useTransferWizard';
-import WizardStepper from '../common/WizardStepper';
 import OriginStep from './steps/OriginStep';
 import DestinationStep from './steps/DestinationStep';
 import ReviewStep from './steps/ReviewStep';
@@ -8,18 +7,16 @@ import TransferResult from './TransferResult';
 import { TransferService } from '../../services/transferService';
 import type { PastureDisponivel, Profile, TransferenciaDestino } from '../../types';
 
+export type TransferWizardPhase = 'origin' | 'destination' | 'review' | 'result';
+
 interface TransferWizardProps {
   profile: Profile | null;
   onComplete: () => void;
+  /** Atualiza o hero da página (fluxo Origem → Destino → Revisão) conforme a etapa. */
+  onPhaseChange?: (phase: TransferWizardPhase) => void;
 }
 
-const WIZARD_STEPS = [
-  { label: 'Origem', description: 'Pasto de origem' },
-  { label: 'Destino', description: 'Pasto destino' },
-  { label: 'Revisão', description: 'Confirmar' },
-];
-
-const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) => {
+const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete, onPhaseChange }) => {
   const wizard = useTransferWizard();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
@@ -74,6 +71,15 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
       }
     }
   }, [origemQuantidade, wizard.state.tipo, wizard.state.destinos, wizard.actions.updateDestinoQuantidade]);
+
+  useEffect(() => {
+    if (!onPhaseChange) return;
+    if (result) {
+      onPhaseChange('result');
+    } else {
+      onPhaseChange(wizard.currentStep);
+    }
+  }, [wizard.currentStep, result, onPhaseChange]);
 
   const validateDestination = useCallback(() => {
     const { destinos, tipo } = wizard.state;
@@ -225,12 +231,6 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     );
   }
 
-  const stepIndex = wizard.currentStepIndex;
-  const completedSteps = Array.from(
-    { length: stepIndex },
-    (_, i) => i
-  );
-
   const isNextDisabled = 
     wizard.currentStep === 'origin'
       ? !wizard.state.pastureOrigemId
@@ -241,14 +241,8 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
   const isNextActive = !isNextDisabled;
 
   return (
-    <div>
-      <WizardStepper
-        steps={WIZARD_STEPS}
-        currentStep={stepIndex}
-        completedSteps={completedSteps}
-      />
-
-      <div style={{ minHeight: '300px' }}>
+    <div className="transfer-wizard">
+      <div className="transfer-wizard-step-surface" key={wizard.currentStep}>
         {wizard.currentStep === 'origin' && (
           <OriginStep
             selectedPastoId={wizard.state.pastureOrigemId}
@@ -296,49 +290,21 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
       </div>
 
       {(wizard.currentStep === 'origin' || wizard.currentStep === 'destination') && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '12px',
-            justifyContent: 'flex-end',
-            marginTop: '24px',
-          }}
-        >
+        <div className="transfer-nav-buttons">
           {wizard.canGoPrev && (
             <button
+              type="button"
+              className="transfer-btn transfer-btn-secondary"
               onClick={wizard.actions.prevStep}
-              style={{
-                padding: '14px 28px',
-                borderRadius: '8px',
-                border: '2px solid var(--border, #404040)',
-                background: 'var(--card-bg, #1E1E1E)',
-                color: 'var(--text-primary, #FFFFFF)',
-                fontSize: '16px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                minHeight: '56px',
-                transition: 'all 0.2s ease',
-              }}
             >
               Voltar
             </button>
           )}
           <button
+            type="button"
+            className={`transfer-btn transfer-btn-primary${!isNextActive ? ' transfer-btn-primary--disabled' : ''}`}
             onClick={handleNextStep}
             disabled={isNextDisabled}
-            style={{
-              padding: '14px 28px',
-              borderRadius: '8px',
-              border: 'none',
-              background: isNextActive ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)',
-              color: isNextActive ? '#FFFFFF' : 'var(--text-secondary, #888888)',
-              fontSize: '16px',
-              fontWeight: 700,
-              cursor: isNextActive ? 'pointer' : 'not-allowed',
-              minHeight: '56px',
-              transition: 'all 0.2s ease',
-              boxShadow: isNextActive ? '0 4px 12px rgba(118, 171, 61, 0.3)' : 'none',
-            }}
           >
             {wizard.currentStep === 'origin' ? 'Continuar' : 'Revisar Transferência'}
           </button>

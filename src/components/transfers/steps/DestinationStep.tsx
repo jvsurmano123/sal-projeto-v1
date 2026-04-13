@@ -45,18 +45,30 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 }) => {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [showAddDestino, setShowAddDestino] = useState(false);
+  /** Só exibe RetiroSelector após o usuário clicar no card "outro Retiro". */
+  const [retiroPanelOpen, setRetiroPanelOpen] = useState(false);
 
   const somaQuantidades = destinos.reduce((s, d) => s + d.quantidade, 0);
   const destinoIds = new Set(destinos.map((d) => d.pasture_destino_id));
 
   const handleTipoChange = (novoTipo: 'total' | 'parcial') => {
+    if (retiroDestinoId) {
+      onRetiroChange(null, '');
+    }
     onTipoChange(novoTipo);
     setValidationError(null);
     setShowAddDestino(false);
-    // If we're changing type and are in retreat mode, ensure quantity is correct
-    if (retiroDestinoId) {
-       onQuantidadeTotalChange(novoTipo === 'total' ? quantidadeDisponivel : 0);
-    }
+    setRetiroPanelOpen(false);
+  };
+
+  /** Fluxo de pastos (total/parcial): escondido enquanto o usuário escolhe outro retiro. */
+  const emFluxoPasto = !retiroDestinoId && !retiroPanelOpen;
+
+  const openRetiroPicker = () => {
+    destinos.forEach((d) => onRemoveDestino(d.pasture_destino_id));
+    setValidationError(null);
+    setShowAddDestino(false);
+    setRetiroPanelOpen(true);
   };
 
   // Validation for parcial type (single or multi destination)
@@ -123,10 +135,20 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
       onQuantidadeTotalChange(quantidadeDisponivel);
     }
     setValidationError(null);
+    setRetiroPanelOpen(false);
   };
 
   const clearRetiroSelection = () => {
     onRetiroChange(null, '');
+    setRetiroPanelOpen(true);
+  };
+
+  const handleRetiroCardActivate = () => {
+    if (retiroDestinoId) {
+      clearRetiroSelection();
+    } else {
+      openRetiroPicker();
+    }
   };
 
   const radioCardStyle = (isActive: boolean) => ({
@@ -143,6 +165,8 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
     transition: 'all 0.2s ease',
     boxShadow: isActive ? '0 2px 8px rgba(118, 171, 61, 0.15)' : 'none',
   });
+
+  const retiroCardActive = !!retiroDestinoId || retiroPanelOpen;
 
   return (
     <div>
@@ -219,49 +243,77 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           </div>
         </label>
 
-        <label
-          className="tipo-radio-card"
-          style={radioCardStyle(!!retiroDestinoId)}
+        <button
+          type="button"
+          className="tipo-radio-card tipo-radio-card--retiro"
+          style={{
+            ...radioCardStyle(retiroCardActive),
+            width: '100%',
+            boxSizing: 'border-box',
+          }}
+          onClick={handleRetiroCardActivate}
+          aria-pressed={!!retiroDestinoId}
+          aria-expanded={retiroPanelOpen && !retiroDestinoId}
+          id="retiro-transfer-option"
         >
-          <input
-            type="radio"
-            name="tipo-transferencia"
-            checked={!!retiroDestinoId}
-            onChange={() => {}}
-            onClick={() => {}}
-            style={{ width: '22px', height: '22px', flexShrink: 0, opacity: 0, position: 'absolute' }}
-          />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', width: '100%' }} onClick={() => {
-             if (retiroDestinoId) {
-                clearRetiroSelection();
-             }
-          }}>
-             <div style={{ 
-                width: '22px', 
-                height: '22px', 
-                borderRadius: '50%', 
-                border: `2px solid ${retiroDestinoId ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)'}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
-             }}>
-                {retiroDestinoId && <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--primary-neon, #76ab3d)' }} />}
-             </div>
-             <div>
-               <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
-                 Transferir para outro Retiro
-               </div>
-               <div className="tipo-radio-desc" style={{ fontSize: '13px', marginTop: '4px', opacity: 0.8 }}>
-                 O gado irá para outra localidade e o capataz destino deverá aprovar e alocar nos pastos.
-               </div>
-             </div>
+          <span
+            className="tipo-radio-card__control"
+            aria-hidden
+            style={{
+              width: 22,
+              height: 22,
+              flexShrink: 0,
+              borderRadius: '50%',
+              border: `2px solid ${retiroCardActive ? 'var(--primary-neon, #76ab3d)' : 'var(--border, #404040)'}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
+            }}
+          >
+            {retiroCardActive ? (
+              <span
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: '50%',
+                  background: 'var(--primary-neon, #76ab3d)',
+                }}
+              />
+            ) : null}
+          </span>
+          <div>
+            <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
+              Transferir para outro Retiro
+            </div>
+            <div
+              className="tipo-radio-desc"
+              style={{ fontSize: '13px', marginTop: '4px', opacity: 0.8 }}
+            >
+              O gado irá para outra localidade e o capataz destino deverá aprovar e alocar nos pastos.
+            </div>
           </div>
-        </label>
+        </button>
       </div>
 
+      {retiroPanelOpen && !retiroDestinoId && (
+        <div
+          id="retiro-picker-panel"
+          className="retiro-picker-panel"
+          role="region"
+          aria-labelledby="retiro-transfer-option"
+        >
+          <p className="retiro-picker-panel__lead">Selecione o retiro de destino</p>
+          <RetiroSelector
+            farmId={farmId}
+            selectedRetiroId={retiroDestinoId}
+            onSelect={handleRetiroSelect}
+          />
+        </div>
+      )}
+
       {/* Visual counter for allocated */}
-      {tipo === 'parcial' && destinos.length > 0 && (
+      {emFluxoPasto && tipo === 'parcial' && destinos.length > 0 && (
         <div className="allocation-counter" style={{ padding: '12px', borderRadius: '8px', background: 'var(--card-bg)', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="allocation-counter-label" style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
             Distribuídos
@@ -313,23 +365,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
         </div>
       )}
 
-      {/* Retreat selector if requested but not selected */}
-      {!retiroDestinoId && !destinos.length && tipo !== 'total' && tipo !== 'parcial' && (
-          <RetiroSelector 
-            farmId={farmId}
-            selectedRetiroId={retiroDestinoId}
-            onSelect={handleRetiroSelect}
-          />
-      )}
-      
-      {/* Logic to show retreat selector if user clicks the retreat card but none selected */}
-      {!retiroDestinoId && (tipo === 'total' || tipo === 'parcial') && (
-         <div style={{ marginTop: '0' }}>
-            {/* We keep the original pasture selector for same-retreat transfers */}
-         </div>
-      )}
-
-      {tipo === 'parcial' && (
+      {emFluxoPasto && tipo === 'parcial' && (
         <div style={{ marginBottom: '16px' }}>
           <p
             style={{
@@ -437,7 +473,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
         </div>
       )}
 
-      {tipo === 'total' && destinos.length === 1 && (
+      {emFluxoPasto && tipo === 'total' && destinos.length === 1 && (
         <div style={{ marginBottom: '16px' }}>
           <DestinationRow
             destino={destinos[0]}
@@ -458,7 +494,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
         </div>
       )}
 
-      {tipo === 'total' && destinos.length === 0 && (
+      {emFluxoPasto && tipo === 'total' && destinos.length === 0 && (
         <div style={{ marginBottom: '16px' }}>
           <p
             style={{
@@ -476,37 +512,6 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           />
         </div>
       )}
-
-      {/* Retiro Selector when no retreat selected but we want one */}
-      <div style={{ marginBottom: '20px' }}>
-         {!retiroDestinoId && destinos.length === 0 && (
-             <div style={{ marginTop: '12px' }}>
-                <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-                    <div 
-                        style={{ 
-                            flex: 1, 
-                            padding: '10px', 
-                            borderRadius: '8px', 
-                            border: '1px solid var(--border)',
-                            background: 'transparent',
-                            fontWeight: 600,
-                            fontSize: '13px',
-                            textAlign: 'center',
-                            color: 'var(--text-secondary)'
-                        }}
-                    >
-                        - ou selecione outro Retiro -
-                    </div>
-                </div>
-                
-                <RetiroSelector 
-                    farmId={farmId}
-                    selectedRetiroId={retiroDestinoId}
-                    onSelect={handleRetiroSelect}
-                />
-             </div>
-         )}
-      </div>
 
       {!isValid && destinos.length === 0 && !retiroDestinoId && (
         <ValidationMessage
