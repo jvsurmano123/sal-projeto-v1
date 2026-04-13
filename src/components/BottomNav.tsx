@@ -86,7 +86,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/pastos',       icon: MapIcon,         label: 'Pastos',    roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/rebanho',      icon: Users,           label: 'Gado',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
-    { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
+    { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'cowboy', 'supplementer'] },
     { to: '/historico',    icon: Archive,         label: 'Histórico', roles: ['admin', 'controller'], badge: pendingCount > 0 ? pendingCount : null },
     { to: '/transferencias', icon: History,       label: 'Transf.',   roles: ['admin', 'controller', 'foreman'] },
     { 

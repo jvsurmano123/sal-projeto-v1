@@ -210,7 +210,7 @@ const AppContent: React.FC = () => {
                     <Route path="/"            element={<Dashboard    profile={profile} />} />
                     <Route path="/pastos"      element={<Pastures     profile={profile} />} />
                     <Route path="/rebanho"     element={<Herd         profile={profile} />} />
-                    <Route path="/campo"       element={<FieldMode    profile={profile} />} />
+                    <Route path="/campo"       element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldMode profile={profile} />} />
                     <Route path="/historico"   element={<DistributionHistory profile={profile} />} />
                     <Route path="/suplementos" element={<Supplements  profile={profile} />} />
                     <Route path="/usuarios"    element={<Users        profile={profile} />} />

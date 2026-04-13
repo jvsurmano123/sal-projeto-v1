@@ -90,7 +90,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     { to: '/',             icon: LayoutDashboard, label: 'Dashboard',    roles: ['admin', 'controller', 'foreman'] },
     { to: '/pastos',       icon: MapIcon,         label: 'Pastos & Mapa', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/rebanho',      icon: Users,           label: 'Rebanho',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
-    { to: '/campo',        icon: Tractor,         label: 'Modo Campo',   roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
+    { to: '/campo',        icon: Tractor,         label: 'Modo Campo',   roles: ['admin', 'controller', 'cowboy', 'supplementer'] },
     { to: '/historico',    icon: Archive,         label: 'Histórico',    roles: ['admin', 'controller'] },
     { to: '/transferencia',   icon: MoveRight,       label: 'Transferir Lotes', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/transferencias',  icon: History,         label: 'Histórico de Transferências', roles: ['admin', 'controller', 'foreman'] },
