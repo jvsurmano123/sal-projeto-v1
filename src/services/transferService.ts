@@ -170,6 +170,15 @@ export const TransferService = {
     return data as Transferencia | null;
   },
 
+  async excluirTransferencia(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('transferencias')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+  },
+
   async getPendingCount(): Promise<number> {
     return SyncService.getPendingCount();
   },

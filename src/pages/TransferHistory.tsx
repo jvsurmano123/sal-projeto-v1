@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { TransferService } from '../services/transferService';
-import type { Transferencia } from '../types';
-import { MoveRight, Calendar, User, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import type { Profile, Transferencia } from '../types';
+import { MoveRight, Calendar, User, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface TransferHistoryProps {
+  profile: Profile | null;
 }
 
-const TransferHistory: React.FC<TransferHistoryProps> = () => {
+const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
   const [transferencias, setTransferencias] = useState<Transferencia[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     carregarTransferencias();
@@ -92,6 +94,26 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
         return 'var(--accent-brown)';
       default:
         return 'var(--text-muted)';
+    }
+  };
+
+  const handleExcluirTransferencia = async (id: string) => {
+    if (profile?.role !== 'admin') return;
+
+    const confirmar = window.confirm('Tem certeza que deseja apagar esta transferência? Esta ação não pode ser desfeita.');
+    if (!confirmar) return;
+
+    try {
+      setDeletingId(id);
+      await TransferService.excluirTransferencia(id);
+      setTransferencias(prev => prev.filter(t => t.id !== id));
+      if (expandedId === id) {
+        setExpandedId(null);
+      }
+    } catch (err: any) {
+      window.alert(err?.message || 'Erro ao apagar transferência');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -340,7 +362,35 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
                     </div>
                   </div>
 
-                  {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {profile?.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleExcluirTransferencia(transferencia.id);
+                        }}
+                        disabled={deletingId === transferencia.id}
+                        title="Apagar transferência"
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--error)',
+                          background: deletingId === transferencia.id ? 'var(--bg-secondary)' : 'var(--error)15',
+                          color: 'var(--error)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: deletingId === transferencia.id ? 'not-allowed' : 'pointer',
+                          opacity: deletingId === transferencia.id ? 0.6 : 1,
+                        }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                    {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                  </div>
                 </div>
 
                 {/* Detalhes Expandidos */}
