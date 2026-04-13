@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import type { TransferenciaAprovacao, PastureDisponivel, TransferenciaDestino } from '../../types';
-import { PastoService } from '../../services/pastoService';
 import PastoSelector from './PastoSelector';
 import DestinationRow from './DestinationRow';
 import { Check, X, AlertTriangle } from 'lucide-react';

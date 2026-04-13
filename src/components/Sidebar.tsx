@@ -43,19 +43,15 @@ const Sidebar: React.FC<SidebarProps> = ({
   const { theme, toggleTheme } = useTheme();
 
   const [pendingApprovals, setPendingApprovals] = React.useState(0);
-  const [loadingApprovals, setLoadingApprovals] = React.useState(false);
   
   React.useEffect(() => {
     const fetchPendingCount = async () => {
       if (profile?.id && profile.role === 'foreman') {
-        setLoadingApprovals(true);
         try {
           const count = await TransferService.contarAprovacoesPendentes(profile.id);
           setPendingApprovals(count);
         } catch (err) {
           console.error('Erro ao buscar contagem de aprovações:', err);
-        } finally {
-          setLoadingApprovals(false);
         }
       }
     };

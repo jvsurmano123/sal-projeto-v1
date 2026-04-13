@@ -13,8 +13,7 @@ import {
   X,
   Package,
   BarChart3,
-  FileText,
-  ShieldCheck
+  FileText
 } from 'lucide-react';
 import DeliverySchedule from '../components/DeliverySchedule';
 import TransferApprovals from '../components/transfers/TransferApprovals';
@@ -128,14 +127,12 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     });
   }, [lots, pastures, supplements]);
 
-  const [, setIsSubmitting] = useState(false);
-  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchCount = async () => {
       if (profile?.id && profile.role === 'foreman') {
-        const count = await TransferService.contarAprovacoesPendentes(profile.id);
-        setPendingApprovalsCount(count);
+        await TransferService.contarAprovacoesPendentes(profile.id);
       }
     };
     fetchCount();
@@ -284,8 +281,13 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
               style={{ width: '100%', textAlign: 'left' }}
             />
           </div>
-          <button onClick={handleCreateFarm} className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '18px', fontSize: '0.95rem' }}>
-            INICIAR GESTÃO ESTRATÉGICA
+          <button 
+            onClick={handleCreateFarm} 
+            className="btn-primary" 
+            style={{ width: '100%', justifyContent: 'center', padding: '18px', fontSize: '0.95rem' }}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'PROCESSANDO...' : 'INICIAR GESTÃO ESTRATÉGICA'}
           </button>
         </div>
       </div>

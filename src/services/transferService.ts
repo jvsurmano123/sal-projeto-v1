@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { Transferencia, TransferenciaDestino, SyncQueueItem } from '../types';
+import type { Transferencia, TransferenciaDestino, SyncQueueItem, TransferenciaAprovacao } from '../types';
 import { SyncService } from './syncService';
 import { checkConnectivity } from '../utils/offline';
 

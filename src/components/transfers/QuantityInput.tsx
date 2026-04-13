@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { validarQuantidade } from '../../utils/validation';
-import ValidationMessage from '../common/ValidationMessage';
 
 interface QuantityInputProps {
   value: number;

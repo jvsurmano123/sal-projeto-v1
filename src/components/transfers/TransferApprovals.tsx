@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TransferService } from '../../services/transferService';
 import type { TransferenciaAprovacao, Profile } from '../../types';
-import { Check, X, AlertCircle, Clock, ChevronRight, MessageSquare } from 'lucide-react';
+import { Check, X, Clock, ChevronRight } from 'lucide-react';
 import { useToast } from '../../hooks/useToast';
 import AllocationModal from './AllocationModal';
 import type { TransferenciaDestino } from '../../types';
