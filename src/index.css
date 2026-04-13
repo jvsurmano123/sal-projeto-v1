@@ -1262,7 +1262,7 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  z-index: 4000;
   padding: 20px;
   overflow: hidden;
   overscroll-behavior: none;
@@ -1286,6 +1286,11 @@ body:has(.modal-overlay) {
   overflow: hidden !important;
   height: 100dvh;
   overscroll-behavior: none;
+}
+
+/* Evita que o menu inferior sobreponha modais */
+body:has(.modal-overlay) .bottom-nav {
+  display: none !important;
 }
 
 /* Estrutura interna de formulários em modal */
@@ -1721,8 +1726,9 @@ button:active,
   .modal-overlay {
     align-items: flex-start;
     justify-content: center;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
-    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+    /* Reserva espaço do menu inferior fixo para não cobrir ações do modal */
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px) + 12px);
   }
   .modal-box {
     position: relative !important;
@@ -1734,10 +1740,10 @@ button:active,
     width: 100% !important;
     border-radius: 16px !important;
     animation: fadeInUp 0.22s ease-out !important;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 28px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 92px);
     overflow-x: hidden;
     overflow-y: auto;
-    padding: 18px 14px !important;
+    padding: 18px 14px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
   }
   .modal-divider {
     margin: 14px 0;
