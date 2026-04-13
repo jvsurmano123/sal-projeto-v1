@@ -239,7 +239,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         </div>
       </div>
 
-      <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
+      <div className="card" style={{ padding: '0', overflow: 'visible' }}>
         <div className="card-header responsive-header">
            <div>
              <h3 className="text-overline" style={{ margin: 0 }}>INVENTÁRIO DE LOTES</h3>
@@ -250,82 +250,109 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
            </button>
         </div>
         
-        <div className="table-container">
-          <table className="responsive-table">
-            <thead>
-              <tr style={{ background: 'var(--main-bg)' }}>
-                <th style={{ padding: '18px 32px' }} className="text-overline">LOTE</th>
-                <th style={{ padding: '18px 32px' }} className="text-overline">LOCALIZAÇÃO</th>
-                <th style={{ padding: '18px 32px' }} className="text-overline">POP.</th>
-                <th style={{ padding: '18px 32px' }} className="text-overline">ESTRATÉGIA</th>
-                <th style={{ padding: '18px 32px' }} className="text-overline">DEMANDA (7D)</th>
-                <th style={{ padding: '18px 32px', textAlign: 'right' }} className="text-overline">AÇÕES</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lots.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ padding: '60px', textAlign: 'center', color: 'var(--text-secondary, #999)' }}>
-                    <Package size={40} style={{ opacity: 0.2, marginBottom: '16px' }} />
-                    <p>Nenhum lote registrado. Clique em "Registrar Novo Lote" para começar.</p>
-                  </td>
-                </tr>
-              ) : (
-              lots.map(lot => {
-                const suppl = lot.supplement_id ? supplements.find(s => s.id === lot.supplement_id) : null;
-                const weekly = calculateWeekly(lot.animal_count, suppl?.consumption_g_day || 0);
-                
-                return (
-                  <tr key={lot.id} style={{ borderBottom: '1px solid var(--glass-border)' }} className="table-row-hover">
-                    <td style={{ padding: '20px 24px' }}>
-                       <span style={{ fontWeight: '800', fontSize: '0.95rem', color: 'var(--text-primary)' }}>{lot.name}</span>
-                    </td>
-                    <td style={{ padding: '20px 24px' }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary-neon)' }}></div>
-                          <span style={{ fontWeight: '600', color: 'var(--text-primary)', fontSize: '0.9rem' }}>{(lot as any).pastures?.name || '---'}</span>
-                       </div>
-                    </td>
-                    <td style={{ padding: '20px 24px' }}>
-                       <span style={{ fontWeight: '700', color: 'var(--text-primary)', fontSize: '0.9rem' }}>{lot.animal_count} <small style={{ fontWeight: '400', opacity: 0.6 }}>cab</small></span>
-                    </td>
-                    <td style={{ padding: '20px 24px' }}>
-                       <span style={{ padding: '4px 10px', background: 'var(--bg-beige-light)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-primary)', border: '1px solid var(--glass-border)' }}>
+        <div className="herd-lots-card-grid">
+          {lots.length === 0 ? (
+            <div
+              className="herd-lots-card-grid__empty"
+              style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-secondary, #999)' }}
+            >
+              <Package size={40} style={{ opacity: 0.2, marginBottom: '16px' }} />
+              <p style={{ margin: 0 }}>Nenhum lote registrado. Clique em &quot;Registrar Novo Lote&quot; para começar.</p>
+            </div>
+          ) : (
+            lots.map(lot => {
+              const suppl = lot.supplement_id ? supplements.find(s => s.id === lot.supplement_id) : null;
+              const weekly = calculateWeekly(lot.animal_count, suppl?.consumption_g_day || 0);
+              
+              return (
+                <article key={lot.id} className="herd-lot-card">
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      marginBottom: 14,
+                    }}
+                  >
+                    <h4 style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)', margin: 0, lineHeight: 1.3, wordBreak: 'break-word' }}>
+                      {lot.name}
+                    </h4>
+                    <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                      <button 
+                        type="button"
+                        onClick={() => { setEditingLot(lot); setIsModalOpen(true); }}
+                        className="btn-secondary"
+                        style={{ padding: '8px', borderRadius: '10px' }}
+                        title="Editar"
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => handleDeleteLot(lot.id)}
+                        className="btn-secondary"
+                        style={{ padding: '8px', borderRadius: '10px', color: 'var(--accent-brown)' }}
+                        title="Excluir"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  <dl
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '12px 14px',
+                      margin: 0,
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Localização
+                      </dt>
+                      <dd style={{ margin: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary-neon)', flexShrink: 0 }} />
+                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>{(lot as any).pastures?.name || '---'}</span>
+                        </div>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Pop.
+                      </dt>
+                      <dd style={{ margin: 0, fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                        {lot.animal_count} <span style={{ fontWeight: 400, opacity: 0.6 }}>cab</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Demanda (7d)
+                      </dt>
+                      <dd style={{ margin: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-brown)', fontWeight: 800, fontSize: '0.9rem' }}>
+                          <TrendingUp size={14} aria-hidden />
+                          {weekly} kg
+                        </div>
+                      </dd>
+                    </div>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Estratégia
+                      </dt>
+                      <dd style={{ margin: 0 }}>
+                        <span style={{ padding: '4px 10px', background: 'var(--bg-beige-light)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', border: '1px solid var(--glass-border)', display: 'inline-block' }}>
                           {(lot as any).supplements?.name || 'Não definido'}
-                       </span>
-                    </td>
-                    <td style={{ padding: '20px 24px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-brown)', fontWeight: '800', fontSize: '0.9rem' }}>
-                        <TrendingUp size={14} />
-                        {weekly} kg
-                      </div>
-                    </td>
-                    <td style={{ padding: '20px 24px', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                        <button 
-                          onClick={() => { setEditingLot(lot); setIsModalOpen(true); }}
-                          className="btn-secondary"
-                          style={{ padding: '8px', borderRadius: '10px' }}
-                          title="Editar"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button 
-                          onClick={() => handleDeleteLot(lot.id)}
-                          className="btn-secondary"
-                          style={{ padding: '8px', borderRadius: '10px', color: 'var(--accent-brown)' }}
-                          title="Excluir"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-              )}
-            </tbody>
-          </table>
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
+                </article>
+              );
+            })
+          )}
         </div>
       </div>
 

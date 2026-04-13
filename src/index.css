@@ -1283,6 +1283,31 @@ p {
   outline-offset: 2px;
 }
 
+/* Herd — inventário de lotes em cards */
+.herd-lots-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  padding: 16px 20px 24px;
+}
+
+.herd-lots-card-grid__empty {
+  grid-column: 1 / -1;
+}
+
+.herd-lot-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg, 12px);
+  padding: 16px 18px;
+  background: var(--card-bg);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.herd-lot-card:hover {
+  background: var(--table-hover-bg);
+  box-shadow: var(--shadow-premium);
+}
+
 /* ── Modals ── */
 .modal-overlay {
   position: fixed;
