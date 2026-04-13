@@ -326,10 +326,9 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                                   type="button"
                                   onClick={() => handleRemoveRetiro(rc.id)}
                                   className="users-retiro-remove"
-                                  style={{ background: 'none', border: 'none', padding: '6px', margin: '-6px -6px -6px 0', display: 'flex', cursor: 'pointer', color: '#ff4d4f', borderRadius: '8px', flexShrink: 0 }}
                                   aria-label="Remover vínculo com retiro"
                                 >
-                                  <X size={14} />
+                                  <X size={16} strokeWidth={2.25} aria-hidden />
                                 </button>
                               )}
                             </div>
@@ -474,6 +473,27 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
           gap: 12px;
           max-width: 100%;
           min-width: 0;
+        }
+        /* Botão X: centralizado no eixo do chip (inclusive quando o nome quebra linha) */
+        .users-retiro-chip {
+          align-items: center !important;
+        }
+        .users-retiro-remove {
+          flex-shrink: 0;
+          margin: 0;
+          margin-left: auto;
+          align-self: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          border: none;
+          border-radius: 10px;
+          background: none;
+          color: #ff4d4f;
+          cursor: pointer;
         }
         .users-retiro-remove:hover {
           background: rgba(255, 77, 79, 0.1) !important;
