@@ -1255,6 +1255,8 @@ p {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
   background: rgba(10, 20, 14, 0.6);
   backdrop-filter: blur(4px);
   display: flex;
@@ -1262,6 +1264,8 @@ p {
   justify-content: center;
   z-index: 2000;
   padding: 20px;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .modal-box {
@@ -1273,6 +1277,15 @@ p {
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  overscroll-behavior: contain;
+}
+
+/* Enquanto houver modal aberto, trava o scroll da página inteira */
+html:has(.modal-overlay),
+body:has(.modal-overlay) {
+  overflow: hidden !important;
+  height: 100dvh;
+  overscroll-behavior: none;
 }
 
 /* Estrutura interna de formulários em modal */
