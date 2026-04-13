@@ -100,7 +100,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
     }
 
     return result;
-  }, [pastos, excludedPastoIds, onlyWithLote, debouncedSearch]);
+  }, [pastos, excludedPastoIds, retiroId, onlyWithLote, debouncedSearch]);
   return (
     <div className="pasto-selector-modern">
       <div className="search-wrapper-modern">

@@ -179,6 +179,25 @@ export const TransferService = {
     if (error) throw error;
   },
 
+  /**
+   * Desfaz os efeitos da transferência nos lotes (apenas admin; validado no servidor).
+   */
+  async desfazerTransferencia(id: string): Promise<{
+    success: boolean;
+    message?: string;
+    code?: string;
+  }> {
+    const { data, error } = await supabase.rpc('reverter_transferencia', {
+      p_transferencia_id: id,
+    });
+    if (error) throw error;
+    return (data || {}) as {
+      success: boolean;
+      message?: string;
+      code?: string;
+    };
+  },
+
   async getPendingCount(): Promise<number> {
     return SyncService.getPendingCount();
   },

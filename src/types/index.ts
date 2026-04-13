@@ -146,6 +146,8 @@ export interface Transferencia {
   retiro_destino_nome?: string;
   created_at: string;
   synced_at?: string;
+  /** Preenchido quando um admin desfaz a transferência (reverte lotes) */
+  reverted_at?: string | null;
 }
 
 export interface TransferenciaAprovacao {

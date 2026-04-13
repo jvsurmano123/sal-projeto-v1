@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { TransferService } from '../services/transferService';
 import type { Profile, Transferencia } from '../types';
-import { MoveRight, Calendar, User, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
+import { MoveRight, Calendar, User, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp, Trash2, Undo2 } from 'lucide-react';
 
 interface TransferHistoryProps {
   profile: Profile | null;
@@ -13,6 +13,7 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [undoingId, setUndoingId] = useState<string | null>(null);
 
   useEffect(() => {
     carregarTransferencias();
@@ -60,7 +61,8 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
     }
   };
 
-  const getStatusLabel = (status: string) => {
+  const getStatusLabel = (status: string, revertedAt?: string | null) => {
+    if (revertedAt) return 'Desfeita';
     switch (status) {
       case 'concluida':
       case 'aprovada':
@@ -79,7 +81,8 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string, revertedAt?: string | null) => {
+    if (revertedAt) return 'var(--text-muted)';
     switch (status) {
       case 'concluida':
       case 'aprovada':
@@ -94,6 +97,37 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
         return 'var(--accent-brown)';
       default:
         return 'var(--text-muted)';
+    }
+  };
+
+  const podeDesfazer = (t: (typeof transferencias)[0]) =>
+    profile?.role === 'admin' &&
+    !t.reverted_at &&
+    (t.status === 'concluida' || t.status === 'aprovada');
+
+  const handleDesfazerTransferencia = async (id: string) => {
+    if (profile?.role !== 'admin') return;
+
+    const confirmar = window.confirm(
+      'Desfazer esta transferência? Os animais voltarão ao pasto de origem e serão retirados dos pastos de destino. Esta ação só pode ser feita uma vez.'
+    );
+    if (!confirmar) return;
+
+    try {
+      setUndoingId(id);
+      const res = await TransferService.desfazerTransferencia(id);
+      if (!res.success) {
+        window.alert(res.message || 'Não foi possível desfazer a transferência');
+        return;
+      }
+      await carregarTransferencias();
+      if (expandedId === id) {
+        setExpandedId(null);
+      }
+    } catch (err: any) {
+      window.alert(err?.message || 'Erro ao desfazer transferência');
+    } finally {
+      setUndoingId(null);
     }
   };
 
@@ -296,7 +330,11 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-                    {getStatusIcon(transferencia.status)}
+                    {transferencia.reverted_at ? (
+                      <Undo2 size={20} style={{ color: 'var(--text-muted)' }} />
+                    ) : (
+                      getStatusIcon(transferencia.status)
+                    )}
 
                     <div style={{ flex: 1 }}>
                       <div style={{
@@ -316,15 +354,15 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                         <span style={{
                           fontSize: '0.75rem',
                           fontWeight: 700,
-                          color: getStatusColor(transferencia.status),
+                          color: getStatusColor(transferencia.status, transferencia.reverted_at),
                           textTransform: 'uppercase',
                           letterSpacing: '0.08em',
                           padding: '4px 10px',
-                          background: `${getStatusColor(transferencia.status)}15`,
-                          border: `1px solid ${getStatusColor(transferencia.status)}33`,
+                          background: `${getStatusColor(transferencia.status, transferencia.reverted_at)}15`,
+                          border: `1px solid ${getStatusColor(transferencia.status, transferencia.reverted_at)}33`,
                           borderRadius: '999px',
                         }}>
-                          {getStatusLabel(transferencia.status)}
+                          {getStatusLabel(transferencia.status, transferencia.reverted_at)}
                         </span>
                       </div>
 
@@ -363,6 +401,32 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {profile?.role === 'admin' && podeDesfazer(transferencia) && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDesfazerTransferencia(transferencia.id);
+                        }}
+                        disabled={undoingId === transferencia.id}
+                        title="Desfazer transferência (reverte lotes)"
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--accent)',
+                          background: undoingId === transferencia.id ? 'var(--bg-secondary)' : 'rgba(118, 171, 61, 0.12)',
+                          color: 'var(--accent)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: undoingId === transferencia.id ? 'not-allowed' : 'pointer',
+                          opacity: undoingId === transferencia.id ? 0.6 : 1,
+                        }}
+                      >
+                        <Undo2 size={16} />
+                      </button>
+                    )}
                     {profile?.role === 'admin' && (
                       <button
                         type="button"
@@ -371,7 +435,7 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                           handleExcluirTransferencia(transferencia.id);
                         }}
                         disabled={deletingId === transferencia.id}
-                        title="Apagar transferência"
+                        title="Apagar registro do histórico"
                         style={{
                           width: '34px',
                           height: '34px',
@@ -512,6 +576,21 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                           fontSize: '0.85rem',
                         }}>
                           <strong>Erro:</strong> {transferencia.erro_mensagem}
+                        </div>
+                      )}
+
+                      {transferencia.reverted_at && (
+                        <div style={{
+                          marginTop: '12px',
+                          padding: '12px',
+                          background: 'var(--bg-secondary)',
+                          borderRadius: '8px',
+                          border: '1px dashed var(--border)',
+                          fontSize: '0.85rem',
+                          color: 'var(--text-secondary)',
+                        }}>
+                          <strong style={{ color: 'var(--text-primary)' }}>Transferência desfeita</strong>
+                          {' '}por um administrador em {formatarData(transferencia.reverted_at)}. Contagens de lotes foram revertidas.
                         </div>
                       )}
 

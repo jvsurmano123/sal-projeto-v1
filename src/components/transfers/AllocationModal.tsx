@@ -170,14 +170,15 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
         .modal-box-modern {
           background: rgba(255, 255, 255, 0.95);
           width: 100%;
-          maxWidth: 540px;
+          max-width: min(540px, calc(100vw - 40px));
           border-radius: 32px;
           position: relative;
           overflow: hidden;
           box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
           display: flex;
           flex-direction: column;
-          max-height: 90vh;
+          max-height: min(90vh, 900px);
+          min-height: 0;
           animation: modalSpring 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
@@ -342,6 +343,9 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
           border: 1px solid var(--glass-border);
           border-radius: 20px;
           padding: 20px;
+          max-height: min(50vh, 360px);
+          min-height: 0;
+          overflow: auto;
           animation: slideUpFade 0.3s ease-out;
         }
 
