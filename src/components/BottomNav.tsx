@@ -136,7 +136,9 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
                 </span>
               )}
             </div>
-            <span>{item.label}</span>
+            <span style={theme === 'dark' && item.to === '/transferencia' ? { color: '#ffffff' } : undefined}>
+              {item.label}
+            </span>
           </NavLink>
         );
       })}

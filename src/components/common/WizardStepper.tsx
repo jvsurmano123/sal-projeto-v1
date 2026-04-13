@@ -131,7 +131,7 @@ const WizardStepper: React.FC<WizardStepperProps> = ({
           marginTop: '14px',
           fontSize: '13px',
           fontWeight: 600,
-          color: 'var(--text-secondary)',
+          color: 'var(--primary-dark)',
           background: 'var(--bg-secondary, #F5F5F5)',
           padding: '6px 12px',
           borderRadius: '8px',

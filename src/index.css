@@ -1677,7 +1677,7 @@ button:active,
 
   @media (max-width: 700px) {
     .bottom-nav {
-      justify-content: flex-start; /* Left-align for scrolling (Mobiles) */
+      justify-content: center; /* Melhor centralização visual no mobile */
     }
   }
 

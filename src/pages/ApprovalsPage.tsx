@@ -1,6 +1,5 @@
 import React from 'react';
-import { ShieldCheck, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import TransferApprovals from '../components/transfers/TransferApprovals';
 import type { Profile } from '../types';
 
@@ -9,22 +8,12 @@ interface ApprovalsPageProps {
 }
 
 const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
-  const navigate = useNavigate();
-
   return (
     <div className="approvals-page-wrapper">
       <div className="bg-grafismo-m" />
       
       <div className="page-container">
         <header className="approvals-header">
-          <button
-            onClick={() => navigate(-1)}
-            className="back-btn-modern"
-            aria-label="Voltar"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          
           <div className="header-text-group">
             <h1 className="header-title-modern">
               <div className="icon-badge-modern">
@@ -69,27 +58,6 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
           gap: 24px;
           margin-bottom: 32px;
           animation: slideDownFade 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .back-btn-modern {
-          background: var(--card-bg);
-          border: 1px solid var(--glass-border);
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          cursor: pointer;
-          color: var(--text-primary);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s ease;
-          flex-shrink: 0;
-        }
-
-        .back-btn-modern:hover {
-          background: var(--primary-dark);
-          color: white;
-          transform: translateX(-4px);
         }
 
         .header-text-group {
@@ -147,31 +115,38 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
 
         @media (max-width: 1024px) {
           .approvals-header {
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             gap: 16px;
+            text-align: center;
+          }
+          .header-text-group {
+            width: 100%;
+            text-align: center;
           }
           .header-title-modern {
+            justify-content: center;
             font-size: 1.5rem;
           }
           .header-subtitle-modern {
             font-size: 0.9rem;
+            margin-left: auto;
+            margin-right: auto;
+            max-width: 680px;
           }
         }
 
         @media (max-width: 640px) {
           .approvals-header {
-            flex-direction: column;
-            align-items: flex-start;
+            align-items: center;
             gap: 16px;
           }
           
-          .back-btn-modern {
-            width: 40px;
-            height: 40px;
-          }
-
           .header-title-modern {
             font-size: 1.25rem;
             gap: 8px;
+            justify-content: center;
           }
 
           .icon-badge-modern {
@@ -182,6 +157,10 @@ const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
           .icon-badge-modern svg {
             width: 18px;
             height: 18px;
+          }
+
+          .header-subtitle-modern {
+            text-align: center;
           }
         }
 

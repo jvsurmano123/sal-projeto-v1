@@ -413,7 +413,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       padding: '16px',
       borderRadius: '12px',
       border: active ? `2px solid ${activeColor}` : '1px solid var(--glass-border)',
-      background: active ? `${activeColor}15` : 'white',
+      background: active ? `${activeColor}15` : 'var(--card-bg)',
       fontWeight: 800,
       fontSize: '0.9rem',
       color: active ? activeColor : 'var(--text-secondary)',

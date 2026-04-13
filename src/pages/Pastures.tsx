@@ -609,7 +609,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         onClick={() => setSelectedRetiro(r.id)}
                       >
                         <MapPin size={16} color={selectedRetiro === r.id ? 'var(--primary-neon)' : 'var(--support-green)'} />
-                        <span style={{ fontWeight: '600' }}>{r.name}</span>
+                        <span style={{ fontWeight: '600', color: selectedRetiro === r.id ? 'var(--white)' : 'rgba(173, 164, 164, 1)' }}>{r.name}</span>
                       </div>
                       <div style={{ display: 'flex', gap: '12px' }}>
                         <Pencil 
