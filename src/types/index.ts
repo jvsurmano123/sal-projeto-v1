@@ -140,7 +140,14 @@ export interface Transferencia {
   destinos: TransferenciaDestino[];
   usuario_id: string;
   usuario_nome: string;
-  status: 'pendente' | 'concluida' | 'falha' | 'aguardando_aprovacao' | 'parcialmente_aprovada';
+  status:
+    | 'pendente'
+    | 'concluida'
+    | 'falha'
+    | 'aguardando_aprovacao'
+    | 'parcialmente_aprovada'
+    | 'aprovada'
+    | 'rejeitada';
   erro_mensagem?: string;
   retiro_destino_id?: string;
   retiro_destino_nome?: string;
