@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { TransferService } from '../services/transferService';
-import type { Transferencia, Profile } from '../types';
+import type { Transferencia } from '../types';
 import { MoveRight, Calendar, User, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface TransferHistoryProps {
-  profile: Profile | null;
 }
 
-const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
+const TransferHistory: React.FC<TransferHistoryProps> = () => {
   const [transferencias, setTransferencias] = useState<Transferencia[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

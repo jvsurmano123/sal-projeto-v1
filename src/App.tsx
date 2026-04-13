@@ -191,7 +191,7 @@ const AppContent: React.FC = () => {
                     <Route path="/suplementos" element={<Supplements  profile={profile} />} />
                     <Route path="/usuarios"    element={<Users        profile={profile} />} />
                     <Route path="/transferencia"  element={<TransferPage profile={profile} />} />
-                    <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
+                    <Route path="/transferencias" element={<TransferHistory />} />
                     <Route path="*"            element={<Navigate to="/" />} />
                   </Routes>
                 </React.Suspense>
