@@ -23,6 +23,15 @@ class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
+    
+    // Detect chunk load errors
+    const isChunkError = error.name === 'ChunkLoadError' || 
+                        error.message.includes('Failed to fetch dynamically imported module') ||
+                        error.message.includes('Loading chunk');
+
+    if (isChunkError) {
+      console.warn('Detectado erro de carregamento de módulo. O app pode estar offline ou uma nova versão foi implantada.');
+    }
   }
 
   public render() {

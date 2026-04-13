@@ -11,15 +11,17 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ErrorBoundary from './components/ErrorBoundary';
 import PWAUpdateToast from './components/PWAUpdateToast';
-// Pages - Lazy Loaded
-const Dashboard           = React.lazy(() => import('./pages/Dashboard'));
-const Pastures            = React.lazy(() => import('./pages/Pastures'));
-const Herd                = React.lazy(() => import('./pages/Herd'));
+// Pages - Core (Eagerly Loaded for Offline Reliability)
+import Dashboard from './pages/Dashboard';
+import Pastures from './pages/Pastures';
+import Herd from './pages/Herd';
+import FieldMode from './pages/FieldMode';
+import TransferPage from './pages/TransferPage';
+
+// Pages - Management & History (Lazy Loaded)
 const Supplements         = React.lazy(() => import('./pages/Supplements'));
 const Users               = React.lazy(() => import('./pages/Users'));
-const FieldMode           = React.lazy(() => import('./pages/FieldMode'));
 const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory'));
-const TransferPage      = React.lazy(() => import('./pages/TransferPage'));
 const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
 const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 
