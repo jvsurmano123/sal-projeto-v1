@@ -172,8 +172,9 @@ const PastoCard: React.FC<PastoCardProps> = ({
 
         .empty-pasto-text {
           font-size: 0.8rem;
-          color: var(--text-muted);
+          color: var(--text-primary);
           font-style: italic;
+          font-weight: 600;
         }
 
         .lock-footer-modern {
