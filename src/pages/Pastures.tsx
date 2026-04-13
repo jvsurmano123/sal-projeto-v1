@@ -773,7 +773,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       </div>
 
       {/* ── LISTA DE PASTOS ── */}
-      <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'hidden' }}>
+      <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'visible' }}>
         <div className="card-header responsive-header">
           <div>
             <h3 className="text-overline" style={{ color: 'var(--text-secondary)' }}>PASTOS CADASTRADOS</h3>
@@ -796,73 +796,124 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           </span>
         </div>
 
-        <div className="table-container">
-          <table className="responsive-table">
-            <thead>
-              <tr style={{ background: 'var(--main-bg)' }}>
-                <th style={{ padding: '14px 28px' }} className="text-overline">PASTO</th>
-                <th style={{ padding: '14px 28px' }} className="text-overline">RETIRO</th>
-                <th style={{ padding: '14px 28px' }} className="text-overline">CAP. (UA)</th>
-                <th style={{ padding: '14px 28px' }} className="text-overline">LOTE ASSOCIADO</th>
-                <th style={{ padding: '14px 28px' }} className="text-overline">COCHOS</th>
-                <th style={{ padding: '14px 28px', textAlign: 'right' }} className="text-overline">EDITAR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(selectedRetiro
-                ? pastures.filter(p => p.retiro_id === selectedRetiro)
-                : pastures
-              ).length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: 'var(--text-secondary, #bbb)' }}>
-                    <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
-                    <p style={{ fontSize: '0.9rem', margin: 0 }}>
-                      {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML ou use o cadastro manual.'}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                (selectedRetiro
-                  ? pastures.filter(p => p.retiro_id === selectedRetiro)
-                  : pastures
-                ).map(p => {
-                  const retiro = retiros.find(r => r.id === p.retiro_id);
-                  const lot = lots.find(l => l.pasture_id === p.id);
-                  const pastureReservoirs = reservoirs.filter(r => r.pasture_id === p.id);
-                  return (
-                    <tr
-                      key={p.id}
-                      className="table-row-hover"
-                      style={{ borderBottom: '1px solid var(--glass-border)', cursor: 'pointer' }}
-                      onClick={() => {
-                        setEditingPasture(p);
-                        const sl = lots.find(l => l.pasture_id === p.id);
-                        setEditingLotId(sl ? sl.id : '');
-                        setSelectedPendingId(null);
-                      }}
-                    >
-                      <td style={{ padding: '18px 28px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-neon)', flexShrink: 0 }} />
-                          <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>{p.name}</span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '18px 28px' }}>
-                        <span style={{
-                          padding: '4px 12px',
-                          background: 'rgba(118,171,61,0.1)',
+        <div className="pastures-card-grid">
+          {(selectedRetiro
+            ? pastures.filter(p => p.retiro_id === selectedRetiro)
+            : pastures
+          ).length === 0 ? (
+            <div
+              className="pastures-card-grid__empty"
+              style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-secondary, #bbb)' }}
+            >
+              <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
+              <p style={{ fontSize: '0.9rem', margin: 0 }}>
+                {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML ou use o cadastro manual.'}
+              </p>
+            </div>
+          ) : (
+            (selectedRetiro
+              ? pastures.filter(p => p.retiro_id === selectedRetiro)
+              : pastures
+            ).map(p => {
+              const retiro = retiros.find(r => r.id === p.retiro_id);
+              const lot = lots.find(l => l.pasture_id === p.id);
+              const pastureReservoirs = reservoirs.filter(r => r.pasture_id === p.id);
+              const openEditor = () => {
+                setEditingPasture(p);
+                const sl = lots.find(l => l.pasture_id === p.id);
+                setEditingLotId(sl ? sl.id : '');
+                setSelectedPendingId(null);
+              };
+              return (
+                <article
+                  key={p.id}
+                  className="pasture-list-card"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Editar pasto ${p.name}`}
+                  onClick={openEditor}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openEditor();
+                    }
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      marginBottom: 14,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: '8px',
+                          height: '8px',
+                          borderRadius: '50%',
+                          background: 'var(--primary-neon)',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span
+                        style={{
+                          fontWeight: 700,
                           color: 'var(--text-primary)',
-                          borderRadius: '20px',
-                          fontSize: '0.8rem',
-                          fontWeight: 700
-                        }}>
+                          fontSize: '0.95rem',
+                          lineHeight: 1.3,
+                          wordBreak: 'break-word',
+                        }}
+                      >
+                        {p.name}
+                      </span>
+                    </div>
+                    <Pencil size={15} style={{ color: 'var(--text-secondary)', opacity: 0.7, flexShrink: 0 }} aria-hidden />
+                  </div>
+                  <dl
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '12px 14px',
+                      margin: 0,
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <div>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Retiro
+                      </dt>
+                      <dd style={{ margin: 0 }}>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '4px 12px',
+                            background: 'rgba(118,171,61,0.1)',
+                            color: 'var(--text-primary)',
+                            borderRadius: '20px',
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                          }}
+                        >
                           {retiro?.name || '—'}
                         </span>
-                      </td>
-                      <td style={{ padding: '18px 28px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {p.capacity ? `${p.capacity} UA` : <span style={{ color: 'var(--text-secondary, #ccc)' }}>—</span>}
-                      </td>
-                      <td style={{ padding: '18px 28px' }}>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Cap. (UA)
+                      </dt>
+                      <dd style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.85rem' }}>
+                        {p.capacity ? `${p.capacity} UA` : <span style={{ color: 'var(--text-secondary, #ccc)', fontWeight: 500 }}>—</span>}
+                      </dd>
+                    </div>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Lote associado
+                      </dt>
+                      <dd style={{ margin: 0 }}>
                         {lot ? (
                           <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent-brown)' }}>
                             {lot.name} ({lot.animal_count} cab.)
@@ -870,8 +921,13 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         ) : (
                           <span style={{ color: 'var(--text-secondary, #ccc)', fontSize: '0.85rem' }}>Sem lote</span>
                         )}
-                      </td>
-                      <td style={{ padding: '18px 28px' }}>
+                      </dd>
+                    </div>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Cochos
+                      </dt>
+                      <dd style={{ margin: 0 }}>
                         {pastureReservoirs.length > 0 ? (
                           <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                             {pastureReservoirs.length} cocho(s)
@@ -879,16 +935,13 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                         ) : (
                           <span style={{ color: 'var(--text-secondary, #ccc)', fontSize: '0.85rem' }}>—</span>
                         )}
-                      </td>
-                      <td style={{ padding: '18px 28px', textAlign: 'right' }}>
-                        <Pencil size={15} style={{ color: 'var(--text-secondary)', opacity: 0.7 }} />
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                      </dd>
+                    </div>
+                  </dl>
+                </article>
+              );
+            })
+          )}
         </div>
       </section>
 
