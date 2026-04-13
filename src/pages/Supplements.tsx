@@ -129,43 +129,93 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
             </h3>
           </div>
           
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px' }}>
+          <div className="supp-grid">
             {supplements.map(s => (
               <div key={s.id} style={{ 
                 padding: '24px', 
                 borderRadius: '20px', 
                 background: 'var(--card-bg)',
                 border: '1px solid var(--glass-border)',
-                position: 'relative',
                 transition: 'var(--transition)',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
               }} className="supp-card">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-                   <div style={{ width: '42px', height: '42px', background: 'rgba(40,59,47,0.05)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div
+                  className="supp-card-header"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    marginBottom: '20px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '12px',
+                      minWidth: 0,
+                      flex: 1,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '42px',
+                        height: '42px',
+                        flexShrink: 0,
+                        background: 'rgba(40,59,47,0.05)',
+                        borderRadius: '12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginTop: '2px',
+                      }}
+                    >
                       <Tag size={18} color="var(--primary-dark)" />
-                   </div>
-                   <h4 style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--text-primary)' }}>{s.name}</h4>
+                    </div>
+                    <h4
+                      className="supp-card-title"
+                      style={{
+                        fontSize: '1.1rem',
+                        fontWeight: 800,
+                        color: 'var(--text-primary)',
+                        margin: 0,
+                        lineHeight: 1.2,
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {s.name}
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(s.id)}
+                    style={{
+                      flexShrink: 0,
+                      alignSelf: 'flex-start',
+                      marginTop: '2px',
+                      background: 'none',
+                      border: 'none',
+                      color: '#e74c3c',
+                      cursor: 'pointer',
+                      padding: '8px',
+                      borderRadius: '50%',
+                      transition: 'var(--transition)',
+                    }}
+                    title="Remover"
+                    className="trash-btn"
+                    aria-label={`Remover ${s.name}`}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </div>
-                
+
                 <div>
                    <p style={{ fontSize: '0.7rem', fontWeight: '800', color: 'var(--support-green)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Meta de Ingestão</p>
                    <p style={{ fontSize: '1.6rem', fontWeight: '900', color: 'var(--text-primary)' }}>
                      {s.consumption_g_day} <span style={{ fontSize: '0.85rem', fontWeight: '500', opacity: 0.5 }}>g/cab/dia</span>
                    </p>
                 </div>
-                
-                <button 
-                  onClick={() => handleDelete(s.id)}
-                  style={{ 
-                    position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', 
-                    color: '#e74c3c', cursor: 'pointer', padding: '8px', borderRadius: '50%',
-                    transition: 'var(--transition)'
-                  }}
-                  title="Remover"
-                  className="trash-btn"
-                >
-                  <Trash2 size={18} />
-                </button>
               </div>
             ))}
           </div>
@@ -173,6 +223,31 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
       </div>
       
       <style>{`
+        /* Evita altura excessiva do h4 herdando uppercase/letter-spacing global de headings */
+        .supp-card-title {
+          text-transform: none !important;
+          letter-spacing: -0.02em !important;
+          margin-bottom: 0 !important;
+        }
+        .supp-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+          gap: 20px;
+        }
+        @media (max-width: 640px) {
+          .supp-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+          }
+          .supp-card {
+            padding: 16px !important;
+            border-radius: 16px !important;
+          }
+          .supp-card-header {
+            gap: 10px !important;
+            margin-bottom: 16px !important;
+          }
+        }
         .supp-card:hover {
           transform: translateY(-4px);
           box-shadow: var(--shadow-md);
@@ -180,6 +255,9 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
         }
         .trash-btn:hover {
           background: #ffeaea;
+        }
+        [data-theme="dark"] .trash-btn:hover {
+          background: rgba(231, 76, 60, 0.18);
         }
       `}</style>
     </div>

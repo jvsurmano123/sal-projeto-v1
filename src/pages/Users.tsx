@@ -233,8 +233,8 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       </div>
 
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-        <div className="table-container">
-          <table className="responsive-table">
+        <div className="table-container users-team-table-wrap">
+          <table className="responsive-table users-team-table">
             <thead>
               <tr style={{ background: 'var(--main-bg)' }}>
                 <th style={{ padding: '20px 32px' }} className="text-overline">COLABORADOR</th>
@@ -245,8 +245,8 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
             </thead>
             <tbody>
               {filteredTeam.map(member => (
-                <tr key={member.id} className="table-row-hover" style={{ borderBottom: '1px solid var(--glass-border)', transition: 'var(--transition)' }}>
-                  <td style={{ padding: '24px 32px' }}>
+                <tr key={member.id} className="table-row-hover users-team-row" style={{ borderBottom: '1px solid var(--glass-border)', transition: 'var(--transition)' }}>
+                  <td data-label="Colaborador" style={{ padding: '24px 32px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                       <div style={{ 
                         width: '44px', height: '44px', borderRadius: '12px', 
@@ -266,7 +266,8 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '24px 32px' }}>
+                  <td data-label="Cargo e acesso" style={{ padding: '24px 32px', verticalAlign: 'top' }}>
+                    <div className="users-role-cell">
                     {member.id === profile?.id ? (
                       <div style={{ 
                         display: 'inline-flex', alignItems: 'center', gap: '8px', 
@@ -281,19 +282,23 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                       </div>
                     ) : (
                       <select 
+                        className="users-role-select"
                         value={member.role}
                         onChange={(e) => handleRoleUpdate(member.id, e.target.value as any)}
                         style={{
                           background: 'var(--card-bg)',
                           border: '1px solid var(--glass-border)',
-                          padding: '8px 12px',
+                          padding: '10px 12px',
                           borderRadius: '12px',
                           fontSize: '0.85rem',
                           fontWeight: '700',
                           color: 'var(--text-primary)',
                           cursor: 'pointer',
                           outline: 'none',
-                          boxShadow: 'var(--shadow-sm)'
+                          boxShadow: 'var(--shadow-sm)',
+                          width: '100%',
+                          maxWidth: '320px',
+                          minHeight: '44px'
                         }}
                       >
                         {Object.entries(roleLabels).map(([val, label]) => (
@@ -303,23 +308,28 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                     )}
 
                     {member.role === 'foreman' && (
-                      <div style={{ marginTop: '12px' }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
+                      <div className="users-retiro-block" style={{ marginTop: '12px' }}>
+                        <div className="users-retiro-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                           {(member as any).retiro_capatazes?.map((rc: any) => (
-                            <div key={rc.retiro_id} style={{ 
-                              display: 'flex', alignItems: 'center', gap: '6px', 
-                              padding: '4px 8px', borderRadius: '8px', background: 'var(--bg-beige-light)',
-                              border: '1px solid var(--glass-border)', fontSize: '0.7rem', fontWeight: 700,
-                              color: 'var(--accent-brown)'
+                            <div key={rc.retiro_id} className="users-retiro-chip" style={{ 
+                              display: 'flex', alignItems: 'center', gap: '8px', 
+                              padding: '8px 10px', borderRadius: '10px', background: 'var(--bg-beige-light)',
+                              border: '1px solid var(--glass-border)', fontSize: '0.75rem', fontWeight: 700,
+                              color: 'var(--accent-brown)',
+                              flex: '1 1 auto',
+                              minWidth: 'min(100%, 200px)'
                             }}>
-                              <Map size={10} />
-                              {rc.retiros?.name}
+                              <Map size={12} style={{ flexShrink: 0 }} />
+                              <span style={{ flex: 1, minWidth: 0, wordBreak: 'break-word' }}>{rc.retiros?.name}</span>
                               {profile?.role === 'admin' && (
                                 <button 
+                                  type="button"
                                   onClick={() => handleRemoveRetiro(rc.id)}
-                                  style={{ background: 'none', border: 'none', padding: 0, display: 'flex', cursor: 'pointer', color: '#ff4d4f' }}
+                                  className="users-retiro-remove"
+                                  style={{ background: 'none', border: 'none', padding: '6px', margin: '-6px -6px -6px 0', display: 'flex', cursor: 'pointer', color: '#ff4d4f', borderRadius: '8px', flexShrink: 0 }}
+                                  aria-label="Remover vínculo com retiro"
                                 >
-                                  <X size={10} />
+                                  <X size={14} />
                                 </button>
                               )}
                             </div>
@@ -328,10 +338,10 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                         
                         {profile?.role === 'admin' && (
                           managingRetiros === member.id ? (
-                            <div style={{ display: 'flex', gap: '8px' }}>
+                            <div className="users-retiro-manage-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                               <select 
-                                className="input-field"
-                                style={{ padding: '4px 8px', fontSize: '0.75rem', height: 'auto' }}
+                                className="input-field users-retiro-add-select"
+                                style={{ padding: '10px 12px', fontSize: '0.8rem', height: 'auto', flex: '1 1 200px', minWidth: '0', minHeight: '44px' }}
                                 onChange={(e) => {
                                   if (e.target.value) {
                                     handleAddRetiro(member.id, e.target.value);
@@ -348,37 +358,43 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                                   ))
                                 }
                               </select>
-                              <button onClick={() => setManagingRetiros(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)' }}>
-                                <X size={14} />
+                              <button type="button" onClick={() => setManagingRetiros(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', padding: '10px', minHeight: '44px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <X size={18} />
                               </button>
                             </div>
                           ) : (
                             <button 
+                              type="button"
                               onClick={() => setManagingRetiros(member.id)}
+                              className="users-btn-vincular"
                               style={{ 
-                                display: 'flex', alignItems: 'center', gap: '4px', 
+                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', 
                                 background: 'none', border: '1px dashed var(--glass-border)',
-                                padding: '4px 8px', borderRadius: '8px', fontSize: '0.7rem',
-                                color: 'var(--support-green)', fontWeight: 700, cursor: 'pointer'
+                                padding: '10px 14px', borderRadius: '10px', fontSize: '0.75rem',
+                                color: 'var(--support-green)', fontWeight: 700, cursor: 'pointer',
+                                width: '100%',
+                                minHeight: '44px'
                               }}
                             >
-                              <Plus size={10} />
+                              <Plus size={14} />
                               Vincular Retiro
                             </button>
                           )
                         )}
                       </div>
                     )}
+                    </div>
                   </td>
-                  <td style={{ padding: '24px 32px' }}>
+                  <td data-label="Status" style={{ padding: '24px 32px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-neon)' }}></div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--primary-neon)', fontWeight: '800' }}>ATIVO</span>
                     </div>
                   </td>
-                  <td style={{ padding: '24px 32px', textAlign: 'right' }}>
+                  <td data-label="Gerenciar" style={{ padding: '24px 32px', textAlign: 'right' }} className="users-td-actions">
                     {member.id !== profile?.id && (
                       <button 
+                        type="button"
                         onClick={() => handleRemoveMember(member.id, member.full_name)}
                         style={{ 
                           background: 'none', border: 'none', color: '#ff4d4f', 
@@ -450,10 +466,95 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       </div>
       
       <style>{`
-        .table-row-hover:hover { background: #fbfbfc !important; }
-        .btn-danger-hover:hover { background: #fff1f0; }
+        /* Coluna cargo — bloco empilhado e legível em qualquer largura */
+        .users-role-cell {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 12px;
+          max-width: 100%;
+          min-width: 0;
+        }
+        .users-retiro-remove:hover {
+          background: rgba(255, 77, 79, 0.1) !important;
+        }
+        [data-theme="dark"] .users-retiro-remove:hover {
+          background: rgba(255, 77, 79, 0.2) !important;
+        }
+
+        /* Hover alinhado ao tema (evita fundo “branco” no dark) */
+        .table-row-hover:hover {
+          background: var(--table-hover-bg) !important;
+        }
+        .btn-danger-hover:hover {
+          background: rgba(255, 77, 79, 0.12);
+        }
+        [data-theme="dark"] .btn-danger-hover:hover {
+          background: rgba(255, 77, 79, 0.18);
+        }
         .spin { animation: spin 2s linear infinite; }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Mobile / tablet: cartões empilhados em vez de scroll horizontal */
+        @media (max-width: 1024px) {
+          .users-team-table-wrap {
+            overflow-x: visible;
+          }
+          .users-team-table {
+            min-width: 0 !important;
+            width: 100%;
+            display: block;
+          }
+          .users-team-table thead {
+            display: none;
+          }
+          .users-team-table tbody {
+            display: block;
+          }
+          .users-team-table tbody tr.users-team-row {
+            display: block;
+            margin-bottom: 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            background: var(--card-bg);
+            overflow: hidden;
+            border-bottom: none !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+          }
+          [data-theme="dark"] .users-team-table tbody tr.users-team-row {
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+          }
+          .users-team-table tbody td {
+            display: block;
+            width: 100% !important;
+            padding: 14px 16px !important;
+            border-bottom: 1px solid var(--glass-border);
+            text-align: left !important;
+            vertical-align: top !important;
+          }
+          .users-team-table tbody td:last-child {
+            border-bottom: none;
+          }
+          .users-team-table tbody td::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: var(--support-green-light);
+            margin-bottom: 10px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+          }
+          .users-team-table td.users-td-actions {
+            text-align: right !important;
+          }
+          .users-team-table .users-role-select {
+            max-width: none !important;
+          }
+          .users-team-table .users-btn-vincular {
+            width: 100%;
+          }
+        }
       `}</style>
     </div>
   );

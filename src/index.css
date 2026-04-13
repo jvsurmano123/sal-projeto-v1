@@ -39,6 +39,9 @@
   --padding-page-desktop: 44px;
   --card-padding-mobile: 20px;
   --card-padding-desktop: 28px;
+
+  /* Tabelas — hover de linha (tema claro) */
+  --table-hover-bg: rgba(40, 59, 47, 0.06);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
