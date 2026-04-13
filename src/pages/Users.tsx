@@ -70,13 +70,13 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       return;
     }
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', userId);
+    const { data, error } = await supabase.rpc('atualizar_cargo_membro', {
+      p_user_id: userId,
+      p_novo_cargo: newRole
+    });
 
-    if (error) {
-      showToast('Erro ao atualizar cargo.', 'error');
+    if (error || (data && !data.success)) {
+      showToast(data?.message || 'Erro ao atualizar cargo.', 'error');
     } else {
       showToast('Cargo atualizado com sucesso!', 'success');
       refreshTeam();
@@ -91,14 +91,12 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
 
     if (!confirm(`Deseja realmente remover ${userName} da equipe? Esta ação é imediata.`)) return;
 
-    // We only remove the link to the farm, keeping the profile for history
-    const { error } = await supabase
-      .from('profiles')
-      .update({ farm_id: null })
-      .eq('id', userId);
+    const { data, error } = await supabase.rpc('remover_membro_equipe', {
+      p_user_id: userId
+    });
 
-    if (error) {
-      showToast('Erro ao remover membro.', 'error');
+    if (error || (data && !data.success)) {
+      showToast(data?.message || 'Erro ao remover membro.', 'error');
     } else {
       showToast('Membro removido com sucesso!', 'success');
       refreshTeam();
