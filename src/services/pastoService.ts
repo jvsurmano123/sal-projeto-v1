@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { Pasture, PastureDisponivel } from '../types';
+import type { Pasture, PastureDisponivel, Retiro } from '../types';
 import { checkConnectivity } from '../utils/offline';
 import { get, set } from 'idb-keyval';
 
@@ -125,5 +125,15 @@ export const PastoService = {
     });
     if (error) throw error;
     return data;
+  },
+  
+  async listarRetiros(farmId: string): Promise<Retiro[]> {
+    const { data, error } = await supabase
+      .from('retiros')
+      .select('*')
+      .eq('farm_id', farmId)
+      .order('name');
+    if (error) throw error;
+    return data as Retiro[];
   },
 };

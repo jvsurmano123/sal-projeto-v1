@@ -11,6 +11,10 @@ export interface CriarTransferenciaParams {
   usuarioId: string;
   usuarioNome: string;
   farmId: string;
+  retiroOrigemNome?: string;
+  pastureOrigemNome?: string;
+  retiroDestinoId?: string;
+  retiroDestinoNome?: string;
 }
 
 export interface TransferenciaResult {
@@ -36,6 +40,10 @@ export const TransferService = {
       usuario_id: params.usuarioId,
       usuario_nome: params.usuarioNome,
       farm_id: params.farmId,
+      retiro_origem_nome: params.retiroOrigemNome,
+      pasture_origem_nome: params.pastureOrigemNome,
+      retiro_destino_id: params.retiroDestinoId,
+      retiro_destino_nome: params.retiroDestinoNome,
       status: isOnline ? 'pendente' : 'pendente',
       created_at: new Date().toISOString(),
     };
@@ -60,6 +68,10 @@ export const TransferService = {
         p_usuario_id: transferencia.usuario_id,
         p_usuario_nome: transferencia.usuario_nome,
         p_farm_id: transferencia.farm_id,
+        p_retiro_origem_nome: transferencia.retiro_origem_nome,
+        p_pasture_origem_nome: transferencia.pasture_origem_nome,
+        p_retiro_destino_id: transferencia.retiro_destino_id,
+        p_retiro_destino_nome: transferencia.retiro_destino_nome,
       });
 
       if (error) throw error;
@@ -135,10 +147,7 @@ export const TransferService = {
   ): Promise<Transferencia[]> {
     let query = supabase
       .from('transferencias')
-      .select(`
-        *,
-        pastures!transferencias_pasture_origem_id_fkey(name)
-      `)
+      .select(`*`)
       .order('created_at', { ascending: false });
 
     if (usuarioId) {
@@ -148,11 +157,7 @@ export const TransferService = {
     const { data, error } = await query;
     if (error) throw error;
 
-    // Mapear os dados para incluir o nome do pasto de origem
-    return (data || []).map((t: any) => ({
-      ...t,
-      pasto_origem_nome: t.pastures?.name || 'Desconhecido'
-    })) as Transferencia[];
+    return (data || []) as Transferencia[];
   },
 
   async obterTransferencia(id: string): Promise<Transferencia | null> {
@@ -168,4 +173,72 @@ export const TransferService = {
   async getPendingCount(): Promise<number> {
     return SyncService.getPendingCount();
   },
+
+  async contarAprovacoesPendentes(capatazId: string): Promise<number> {
+    const { count, error } = await supabase
+      .from('transferencias_aprovacoes')
+      .select('*', { count: 'exact', head: true })
+      .eq('capataz_id', capatazId)
+      .eq('status', 'pendente');
+
+    if (error) {
+      console.error('Erro ao contar aprovações pendentes:', error);
+      return 0;
+    }
+
+    return count || 0;
+  },
+
+  async listarAprovacoesPendentes(capatazId: string): Promise<TransferenciaAprovacao[]> {
+    const { data, error } = await supabase
+      .from('transferencias_aprovacoes')
+      .select(`
+        *,
+        transferencia:transferencias(*)
+      `)
+      .eq('capataz_id', capatazId)
+      .eq('status', 'pendente')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    
+    return (data || []) as TransferenciaAprovacao[];
+  },
+
+  async responderAprovacao(
+    aprovacaoId: string,
+    status: 'aprovada' | 'rejeitada',
+    motivo: string,
+    usuarioId: string,
+    destinosAlocados?: TransferenciaDestino[]
+  ): Promise<{ success: boolean; message: string; error?: string }> {
+    const { data, error } = await supabase.rpc('responder_aprovacao_transferencia', {
+      p_aprovacao_id: aprovacaoId,
+      p_status: status,
+      p_motivo: motivo,
+      p_respondido_por: usuarioId,
+      p_destinos_alocados: destinosAlocados as unknown as any[],
+    });
+
+    if (error) throw error;
+    return data;
+  },
+
+  subscribeApprovals(capatazId: string, callback: () => void) {
+    // Canal único por subscrição para evitar erro de "callbacks after subscribe"
+    const channelId = `approvals_${capatazId}_${Math.random().toString(36).substring(7)}`;
+    return supabase
+      .channel(channelId)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'transferencias_aprovacoes',
+          filter: `capataz_id=eq.${capatazId}`
+        },
+        () => callback()
+      )
+      .subscribe();
+  }
 };

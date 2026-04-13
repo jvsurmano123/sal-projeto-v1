@@ -21,6 +21,7 @@ const FieldMode           = React.lazy(() => import('./pages/FieldMode'));
 const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory'));
 const TransferPage      = React.lazy(() => import('./pages/TransferPage'));
 const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
+const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
@@ -63,30 +64,16 @@ const AppContent: React.FC = () => {
       setSession(session);
       if (session) {
         fetchProfile(session.user.id);
-        if (navigator.onLine) {
-          syncPendingData();
-          // Pré-carregar cache de pastos para uso offline
-          PastoService.listarDisponiveis().catch(err =>
-            console.warn('Erro ao pré-carregar cache de pastos:', err)
-          );
-        }
+      } else {
+        setLoading(false);
       }
-      else setLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session) {
         fetchProfile(session.user.id);
-        if (navigator.onLine) {
-          syncPendingData();
-          // Pré-carregar cache de pastos para uso offline
-          PastoService.listarDisponiveis().catch(err =>
-            console.warn('Erro ao pré-carregar cache de pastos:', err)
-          );
-        }
-      }
-      else {
+      } else {
         setProfile(null);
         setLoading(false);
       }
@@ -100,14 +87,51 @@ const AppContent: React.FC = () => {
   }, []);
 
   const fetchProfile = async (uid: string) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*, farms(name)')
-      .eq('id', uid)
-      .single();
-    if (error) console.error('Error fetching profile:', error);
-    if (data) setProfile(data as any);
-    setLoading(false);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*, farms(name), retiro_capatazes(retiro_id)')
+        .eq('id', uid)
+        .single();
+      
+      if (error) throw error;
+
+      if (data) {
+        // Mapear os IDs de retiros para facilitar o acesso
+        const profileData = {
+          ...data,
+          retiro_ids: (data.retiro_capatazes as any[])?.map(rc => rc.retiro_id) || []
+        };
+        setProfile(profileData as any);
+        
+        // Agora que temos o perfil, podemos tentar sincronizar e pré-carregar
+        if (navigator.onLine) {
+          syncPendingData();
+          if (profileData.farm_id) {
+            PastoService.listarDisponiveis().catch(err =>
+              console.warn('Erro ao pré-carregar cache de pastos:', err)
+            );
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      // Se der erro ao carregar retiro_capatazes (ex: 403), tenta sem o join
+      try {
+        const { data: simpleData, error: simpleError } = await supabase
+          .from('profiles')
+          .select('*, farms(name)')
+          .eq('id', uid)
+          .single();
+        
+        if (simpleError) throw simpleError;
+        setProfile(simpleData as any);
+      } catch (err) {
+        console.error('Critical profile fetch error:', err);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (loading) {
@@ -192,6 +216,7 @@ const AppContent: React.FC = () => {
                     <Route path="/usuarios"    element={<Users        profile={profile} />} />
                     <Route path="/transferencia"  element={<TransferPage profile={profile} />} />
                     <Route path="/transferencias" element={<TransferHistory />} />
+                    <Route path="/aprovacoes"     element={<ApprovalsPage profile={profile} />} />
                     <Route path="*"            element={<Navigate to="/" />} />
                   </Routes>
                 </React.Suspense>

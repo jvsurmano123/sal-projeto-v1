@@ -9,6 +9,7 @@ interface PastoSelectorProps {
   excludedPastoIds?: string[];
   onSelect: (pasto: PastureDisponivel) => void;
   onlyWithLote?: boolean;
+  retiroId?: string | null;
 }
 
 const PastoSelector: React.FC<PastoSelectorProps> = ({
@@ -16,6 +17,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   excludedPastoIds = [],
   onSelect,
   onlyWithLote = false,
+  retiroId = null,
 }) => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -84,6 +86,10 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
       result = result.filter((p) => !excludedPastoIds.includes(p.id));
     }
 
+    if (retiroId) {
+      result = result.filter((p) => p.retiro_id === retiroId);
+    }
+
     if (onlyWithLote) {
       result = result.filter((p) => !!p.lote_id);
     }
@@ -95,97 +101,36 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
 
     return result;
   }, [pastos, excludedPastoIds, onlyWithLote, debouncedSearch]);
-
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            style={{
-              height: '100px',
-              borderRadius: '12px',
-              background: 'var(--bg-secondary, #F5F5F5)',
-              animation: 'pulse 1.5s ease-in-out infinite',
-            }}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div
-        style={{
-          padding: '16px',
-          borderRadius: '8px',
-          background: 'var(--error, #C62828)',
-          color: 'white',
-          textAlign: 'center',
-        }}
-      >
-        {error}
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <div style={{ position: 'relative', marginBottom: '16px' }}>
-        <Search
-          size={20}
-          style={{
-            position: 'absolute',
-            left: '12px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            color: 'var(--text-muted, #9E9E9E)',
-          }}
-        />
+    <div className="pasto-selector-modern">
+      <div className="search-wrapper-modern">
+        <Search size={18} className="search-icon-modern" />
         <input
           type="text"
-          placeholder="Qual pasto?"
+          placeholder="Buscar pasto..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label="Buscar pasto por nome"
-          style={{
-            width: '100%',
-            paddingLeft: '44px',
-            paddingRight: '14px',
-            height: '52px',
-            borderRadius: '12px',
-            border: '2px solid var(--border, #E0E0E0)',
-            fontSize: '17px',
-            background: 'var(--bg-primary, #FFFFFF)',
-            color: 'var(--text-primary, #000000)',
-          }}
+          className="search-input-modern"
         />
       </div>
 
-      {filtered.length === 0 ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '40px 16px',
-            color: 'var(--text-muted, #9E9E9E)',
-          }}
-        >
-          <div style={{ fontSize: '48px', marginBottom: '12px' }} aria-hidden="true">
-            🐄
-          </div>
-          <p style={{ margin: 0, fontSize: '16px' }}>
-            Nenhum pasto encontrado por aqui.
-          </p>
+      {loading ? (
+        <div className="loading-grid-modern">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="skeleton-pasto-card" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="error-badge-modern">
+          {error}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state-selector">
+          <div className="empty-icon">🌱</div>
+          <p>Nenhum pasto disponível</p>
         </div>
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-            gap: '14px',
-          }}
-        >
+        <div className="pastos-grid-modern">
           {filtered.map((pasto) => (
             <PastoCard
               key={pasto.id}
@@ -196,6 +141,107 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           ))}
         </div>
       )}
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        .pasto-selector-modern {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .search-wrapper-modern {
+          position: relative;
+          display: flex;
+          align-items: center;
+        }
+
+        .search-icon-modern {
+          position: absolute;
+          left: 16px;
+          color: var(--text-secondary);
+          opacity: 0.6;
+        }
+
+        .search-input-modern {
+          width: 100%;
+          height: 48px;
+          padding: 0 16px 0 44px;
+          background: var(--white);
+          border: 1px solid var(--glass-border);
+          border-radius: 12px;
+          font-size: 0.95rem;
+          color: var(--text-primary);
+          transition: all 0.2s ease;
+        }
+
+        [data-theme="dark"] .search-input-modern {
+          background: rgba(255,255,255,0.05);
+        }
+
+        .search-input-modern:focus {
+          outline: none;
+          border-color: var(--primary-neon);
+          box-shadow: 0 0 0 4px rgba(118, 171, 61, 0.1);
+        }
+
+        .pastos-grid-modern {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+          gap: 12px;
+          max-height: 300px;
+          overflow-y: auto;
+          padding-right: 4px;
+        }
+
+        .pastos-grid-modern::-webkit-scrollbar {
+          width: 4px;
+        }
+
+        .pastos-grid-modern::-webkit-scrollbar-thumb {
+          background: var(--glass-border);
+          border-radius: 4px;
+        }
+
+        .loading-grid-modern {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+          gap: 12px;
+        }
+
+        .skeleton-pasto-card {
+          height: 100px;
+          background: var(--glass-border);
+          border-radius: 12px;
+          animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .error-badge-modern {
+          padding: 12px;
+          background: rgba(255, 71, 87, 0.1);
+          color: #ff4757;
+          border-radius: 10px;
+          text-align: center;
+          font-size: 0.85rem;
+          font-weight: 600;
+        }
+
+        .empty-state-selector {
+          text-align: center;
+          padding: 32px 16px;
+          color: var(--text-secondary);
+        }
+
+        .empty-icon {
+          font-size: 2rem;
+          margin-bottom: 8px;
+        }
+
+        @keyframes pulse {
+          0% { opacity: 0.6; }
+          50% { opacity: 0.3; }
+          100% { opacity: 0.6; }
+        }
+      `}} />
     </div>
   );
 };

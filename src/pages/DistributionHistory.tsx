@@ -22,33 +22,51 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const [isExporting, setIsExporting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  // Chave de contexto para particionamento de cache offline
+  const contextKey = profile?.role === 'foreman' 
+    ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}` 
+    : (profile?.role || 'guest');
+
   // Data Hooks
   const { data: distributions, loading: distLoading, isStale: distStale, refresh: refreshDistributions } = useOfflineData<DistributionLog>({
-    key: `history-dists-${profile?.farm_id}`,
+    key: `history-dists-${profile?.farm_id}_${contextKey}`,
     tableName: 'distributions',
     filter: (q) => q.order('delivery_date', { ascending: false }),
-    dependencies: [profile?.farm_id]
+    dependencies: [profile?.farm_id, contextKey]
   });
 
   const { data: lots, loading: lotsLoading } = useOfflineData<Lot>({
-    key: `history-lots-${profile?.farm_id}`,
+    key: `history-lots-${profile?.farm_id}_${contextKey}`,
     tableName: 'lots',
     filter: (q) => q.eq('farm_id', profile?.farm_id),
-    dependencies: [profile?.farm_id]
+    dependencies: [profile?.farm_id, contextKey]
   });
 
   const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
-    key: `history-pastures-${profile?.farm_id}`,
+    key: `history-pastures-${profile?.farm_id}_${contextKey}`,
     tableName: 'pastures',
     select: '*, retiros!inner(*)',
-    dependencies: [profile?.farm_id]
+    filter: (q) => {
+      let query = q.select('*, retiros!inner(*)').eq('retiros.farm_id', profile?.farm_id);
+      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
+        query = query.in('retiro_id', profile.retiro_ids);
+      }
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey]
   });
 
   const { data: retiros, loading: retirosLoading } = useOfflineData<Retiro>({
-    key: `history-retiros-${profile?.farm_id}`,
+    key: `history-retiros-${profile?.farm_id}_${contextKey}`,
     tableName: 'retiros',
-    filter: (q) => q.eq('farm_id', profile?.farm_id),
-    dependencies: [profile?.farm_id]
+    filter: (q) => {
+      let query = q.eq('farm_id', profile?.farm_id);
+      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
+        query = query.in('id', profile.retiro_ids);
+      }
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey]
   });
 
   const { data: farms, loading: farmLoading } = useOfflineData<FarmConfig>({

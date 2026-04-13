@@ -65,18 +65,20 @@ export async function refreshPastosCache(): Promise<PastoCacheEntry[]> {
   }
 }
 
-export async function cacheOfflineData<T>(key: OfflineCacheKey, data: T): Promise<void> {
+export async function cacheOfflineData<T>(key: OfflineCacheKey, data: T, contextKey?: string): Promise<void> {
+  const finalKey = contextKey ? `${key}_${contextKey}` : key;
   try {
-    await set(`${OFFLINE_CACHE_PREFIX}${key}`, data);
+    await set(`${OFFLINE_CACHE_PREFIX}${finalKey}`, data);
 
     const metadata: CacheMetadata = (await get(CACHE_METADATA_KEY)) || {};
-    metadata[key] = {
+    // @ts-ignore - allowing dynamic keys in metadata for context isolation
+    metadata[finalKey] = {
       updatedAt: new Date().toISOString(),
       version: 1
     };
     await set(CACHE_METADATA_KEY, metadata);
   } catch (err) {
-    console.error(`Failed to cache ${key}:`, err);
+    console.error(`Failed to cache ${finalKey}:`, err);
     if (err instanceof DOMException && err.name === 'QuotaExceededError') {
       throw new Error('Armazenamento local cheio. Limpe dados antigos.');
     }
@@ -84,9 +86,10 @@ export async function cacheOfflineData<T>(key: OfflineCacheKey, data: T): Promis
   }
 }
 
-export async function getCachedOfflineData<T>(key: OfflineCacheKey): Promise<T | null> {
+export async function getCachedOfflineData<T>(key: OfflineCacheKey, contextKey?: string): Promise<T | null> {
+  const finalKey = contextKey ? `${key}_${contextKey}` : key;
   try {
-    const data = await get(`${OFFLINE_CACHE_PREFIX}${key}`);
+    const data = await get(`${OFFLINE_CACHE_PREFIX}${finalKey}`);
     return data as T | null;
   } catch {
     return null;
@@ -101,9 +104,11 @@ export async function getAllCachedMetadata(): Promise<CacheMetadata> {
   }
 }
 
-export async function getCacheAge(key: OfflineCacheKey): Promise<number | null> {
+export async function getCacheAge(key: OfflineCacheKey, contextKey?: string): Promise<number | null> {
+  const finalKey = contextKey ? `${key}_${contextKey}` : key;
   const metadata = await getAllCachedMetadata();
-  const entry = metadata[key];
+  // @ts-ignore
+  const entry = metadata[finalKey];
   if (!entry) return null;
 
   return Date.now() - new Date(entry.updatedAt).getTime();
@@ -129,8 +134,8 @@ export async function removeOfflineCacheEntry(key: OfflineCacheKey): Promise<voi
   await set(CACHE_METADATA_KEY, metadata);
 }
 
-export async function isDataStale(key: OfflineCacheKey, maxAgeMs: number = 24 * 60 * 60 * 1000): Promise<boolean> {
-  const age = await getCacheAge(key);
+export async function isDataStale(key: OfflineCacheKey, maxAgeMs: number = 24 * 60 * 60 * 1000, contextKey?: string): Promise<boolean> {
+  const age = await getCacheAge(key, contextKey);
   if (age === null) return true;
   return age > maxAgeMs;
 }

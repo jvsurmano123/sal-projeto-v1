@@ -13,6 +13,7 @@ interface ReviewStepProps {
   onBack: () => void;
   isSubmitting: boolean;
   error?: string;
+  retiroDestinoNome?: string;
 }
 
 const ReviewStep: React.FC<ReviewStepProps> = ({
@@ -25,6 +26,7 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
   onBack,
   isSubmitting,
   error,
+  retiroDestinoNome,
 }) => {
   return (
     <div>
@@ -55,6 +57,7 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
           quantidadeTotal={quantidadeTotal}
           destinos={destinos}
           quantidadeDisponivel={quantidadeDisponivel}
+          retiroDestinoNome={retiroDestinoNome}
         />
       </div>
 

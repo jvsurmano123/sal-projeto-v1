@@ -33,7 +33,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
 
   const handleSelectOrigem = useCallback(
     (pasto: PastureDisponivel) => {
-      wizard.actions.setOrigin(pasto.id, pasto.nome);
+      wizard.actions.setOrigin(pasto.id, pasto.nome, pasto.retiro_nome || '');
       wizard.actions.setValidation('origin', true);
       setStepError(undefined);
       if (pasto.lote_quantidade != null) {
@@ -129,6 +129,33 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     }
   }, [wizard.state, wizard.actions, origemQuantidade]);
 
+  const validateRetiroDestination = useCallback(() => {
+    const { retiroDestinoId, quantidadeTotal, tipo } = wizard.state;
+
+    if (!retiroDestinoId) {
+      setStepError('Selecione um retiro de destino');
+      return false;
+    }
+
+    if (tipo === 'total') {
+      wizard.actions.setQuantidadeTotal(origemQuantidade);
+      return true;
+    } else {
+      // For now, inter-retreat transfers are total or a fixed amount.
+      // If we allow dividing for multiple retreats, we'd need more logic.
+      // But the requirement says "send whole lot or just a quantity".
+      if (quantidadeTotal <= 0) {
+        setStepError('Defina a quantidade para transferir');
+        return false;
+      }
+      if (quantidadeTotal > origemQuantidade) {
+        setStepError(`Quantidade excede o disponível (${origemQuantidade})`);
+        return false;
+      }
+      return true;
+    }
+  }, [wizard.state, wizard.actions, origemQuantidade]);
+
   const handleNextStep = useCallback(() => {
     setStepError(undefined);
 
@@ -144,7 +171,9 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
     }
 
     if (wizard.currentStep === 'destination') {
-      const isValid = validateDestination();
+      const isRetreatTransfer = !!wizard.state.retiroDestinoId;
+      const isValid = isRetreatTransfer ? validateRetiroDestination() : validateDestination();
+      
       if (!isValid) {
         wizard.actions.setValidation('destination', false);
         return;
@@ -166,8 +195,12 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
         quantidadeTotal: wizard.state.quantidadeTotal,
         destinos: wizard.state.destinos,
         usuarioId: profile?.id || '',
-        usuarioNome: profile?.full_name || 'Usurio',
+        usuarioNome: profile?.full_name || 'Usuário',
         farmId: profile?.farm_id || '',
+        retiroOrigemNome: wizard.state.retiroOrigemNome,
+        pastureOrigemNome: wizard.state.pastureOrigemNome,
+        retiroDestinoId: wizard.state.retiroDestinoId || undefined,
+        retiroDestinoNome: wizard.state.retiroDestinoNome || undefined,
       });
 
       setResult({
@@ -237,6 +270,11 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
             onRemoveDestino={wizard.actions.removeDestino}
             onQuantidadeChange={wizard.actions.updateDestinoQuantidade}
             onTipoChange={wizard.actions.setTipo}
+            onRetiroChange={wizard.actions.setRetiroDestino}
+            onQuantidadeTotalChange={wizard.actions.setQuantidadeTotal}
+            retiroDestinoId={wizard.state.retiroDestinoId}
+            retiroDestinoNome={wizard.state.retiroDestinoNome}
+            farmId={profile?.farm_id || ''}
             isValid={wizard.state.validation.destination}
             error={stepError}
           />
@@ -248,6 +286,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
             tipo={wizard.state.tipo}
             quantidadeTotal={wizard.state.quantidadeTotal}
             destinos={wizard.state.destinos}
+            retiroDestinoNome={wizard.state.retiroDestinoNome}
             quantidadeDisponivel={origemQuantidade}
             onConfirm={handleConfirm}
             onBack={wizard.actions.prevStep}
@@ -291,7 +330,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
               wizard.currentStep === 'origin'
                 ? !wizard.state.pastureOrigemId
                 : wizard.currentStep === 'destination'
-                ? wizard.state.destinos.length === 0
+                ? (wizard.state.destinos.length === 0 && !wizard.state.retiroDestinoId)
                 : false
             }
             style={{
@@ -308,7 +347,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete }) 
               fontWeight: 700,
               cursor:
                 (wizard.currentStep === 'origin' && wizard.state.pastureOrigemId) ||
-                (wizard.currentStep === 'destination' && wizard.state.destinos.length > 0)
+                (wizard.currentStep === 'destination' && (wizard.state.destinos.length > 0 || wizard.state.retiroDestinoId))
                   ? 'pointer'
                   : 'not-allowed',
               minHeight: '56px',

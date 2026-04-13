@@ -7,9 +7,12 @@ interface WizardState {
   currentStep: WizardStep;
   pastureOrigemId: string | null;
   pastureOrigemNome: string;
+  retiroOrigemNome: string;
   tipo: 'total' | 'parcial';
   quantidadeTotal: number;
   destinos: TransferenciaDestino[];
+  retiroDestinoId: string | null;
+  retiroDestinoNome: string;
   validation: {
     origin: boolean;
     destination: boolean;
@@ -18,7 +21,7 @@ interface WizardState {
 }
 
 type WizardAction =
-  | { type: 'SET_ORIGIN'; pastureId: string; pastureNome: string }
+  | { type: 'SET_ORIGIN'; pastureId: string; pastureNome: string; retiroNome: string }
   | { type: 'SET_TIPO'; tipo: 'total' | 'parcial' }
   | { type: 'SET_QUANTIDADE_TOTAL'; quantidade: number }
   | { type: 'ADD_DESTINO'; destino: TransferenciaDestino }
@@ -27,6 +30,7 @@ type WizardAction =
   | { type: 'NEXT_STEP' }
   | { type: 'PREV_STEP' }
   | { type: 'SET_VALIDATION'; step: WizardStep; valid: boolean }
+  | { type: 'SET_RETIRO_DESTINO'; retiroId: string | null; retiroNome: string }
   | { type: 'RESET' };
 
 const STEPS_ORDER: WizardStep[] = ['origin', 'destination', 'review'];
@@ -39,9 +43,12 @@ const initialState: WizardState = {
   currentStep: 'origin',
   pastureOrigemId: null,
   pastureOrigemNome: '',
+  retiroOrigemNome: '',
   tipo: 'total',
   quantidadeTotal: 0,
   destinos: [],
+  retiroDestinoId: null,
+  retiroDestinoNome: '',
   validation: { origin: false, destination: false, review: false },
 };
 
@@ -52,6 +59,7 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
         ...state,
         pastureOrigemId: action.pastureId,
         pastureOrigemNome: action.pastureNome,
+        retiroOrigemNome: action.retiroNome,
         validation: { ...state.validation, origin: true },
       };
     case 'SET_TIPO':
@@ -111,6 +119,14 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
         ...state,
         validation: { ...state.validation, [action.step]: action.valid },
       };
+    case 'SET_RETIRO_DESTINO':
+      return {
+        ...state,
+        retiroDestinoId: action.retiroId,
+        retiroDestinoNome: action.retiroNome,
+        // Reset destinations when choosing a retreat (since they exclude each other)
+        destinos: action.retiroId ? [] : state.destinos,
+      };
     case 'RESET':
       return initialState;
     default:
@@ -122,8 +138,8 @@ export function useTransferWizard() {
   const [state, dispatch] = useReducer(wizardReducer, initialState);
 
   const setOrigin = useCallback(
-    (pastureId: string, pastureNome: string) =>
-      dispatch({ type: 'SET_ORIGIN', pastureId, pastureNome }),
+    (pastureId: string, pastureNome: string, retiroNome: string) =>
+      dispatch({ type: 'SET_ORIGIN', pastureId, pastureNome, retiroNome }),
     []
   );
 
@@ -169,6 +185,12 @@ export function useTransferWizard() {
     []
   );
 
+  const setRetiroDestino = useCallback(
+    (retiroId: string | null, retiroNome: string) =>
+      dispatch({ type: 'SET_RETIRO_DESTINO', retiroId, retiroNome }),
+    []
+  );
+
   const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
 
   const currentStepIndex = getStepIndex(state.currentStep);
@@ -191,6 +213,7 @@ export function useTransferWizard() {
       nextStep,
       prevStep,
       setValidation,
+      setRetiroDestino,
       reset,
     },
   };

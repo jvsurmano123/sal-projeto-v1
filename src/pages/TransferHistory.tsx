@@ -48,6 +48,9 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
         return <XCircle size={20} style={{ color: 'var(--error)' }} />;
       case 'pendente':
         return <Clock size={20} style={{ color: 'var(--warning)' }} />;
+      case 'aguardando_aprovacao':
+      case 'parcialmente_aprovada':
+        return <Clock size={20} style={{ color: 'var(--accent-brown)' }} />;
       default:
         return <Clock size={20} style={{ color: 'var(--text-muted)' }} />;
     }
@@ -61,6 +64,10 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
         return 'Falha';
       case 'pendente':
         return 'Pendente';
+      case 'aguardando_aprovacao':
+        return 'Aguardando Aprovação';
+      case 'parcialmente_aprovada':
+        return 'Parcialmente Aprovada';
       default:
         return status;
     }
@@ -74,6 +81,9 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
         return 'var(--error)';
       case 'pendente':
         return 'var(--warning)';
+      case 'aguardando_aprovacao':
+      case 'parcialmente_aprovada':
+        return 'var(--accent-brown)';
       default:
         return 'var(--text-muted)';
     }
@@ -303,7 +313,9 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
                           color: 'var(--accent)',
                           fontWeight: 600
                         }}>
-                          {transferencia.pasto_origem_nome || 'Origem desconhecida'} → {transferencia.destinos.map(d => d.pasture_destino_nome).join(', ')}
+                          {transferencia.retiro_origem_nome ? `${transferencia.retiro_origem_nome} (${transferencia.pasture_origem_nome})` : (transferencia.pasture_origem_nome || 'Origem')}
+                          <MoveRight size={14} style={{ margin: '0 4px' }} />
+                          {transferencia.retiro_destino_nome ? `${transferencia.retiro_destino_nome} (${transferencia.destinos.map(d => d.pasture_destino_nome).join(', ')})` : (transferencia.destinos.map(d => d.pasture_destino_nome).join(', ') || 'Destino')}
                         </span>
                       </div>
                     </div>
@@ -340,13 +352,20 @@ const TransferHistory: React.FC<TransferHistoryProps> = () => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                         }}>
-                          <span style={{
-                            fontSize: '0.9rem',
-                            fontWeight: 600,
-                            color: 'var(--text-primary)',
-                          }}>
-                            {transferencia.pasto_origem_nome || 'Origem desconhecida'}
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span style={{
+                              fontSize: '0.9rem',
+                              fontWeight: 600,
+                              color: 'var(--text-primary)',
+                            }}>
+                              {transferencia.pasture_origem_nome || 'Pasto de Origem'}
+                            </span>
+                            {transferencia.retiro_origem_nome && (
+                              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                Retiro: {transferencia.retiro_origem_nome}
+                              </span>
+                            )}
+                          </div>
                           <span style={{
                             fontSize: '0.9rem',
                             fontWeight: 700,

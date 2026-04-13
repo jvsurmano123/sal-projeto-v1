@@ -48,15 +48,27 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
+  // Chave de contexto para particionamento de cache offline
+  const contextKey = profile?.role === 'foreman' 
+    ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}` 
+    : (profile?.role || 'guest');
+
   const { 
     data: retiros, 
     loading: retirosLoading, 
     refresh: refreshRetiros 
   } = useOfflineData<Retiro>({
-    key: `retiros_${profile?.farm_id}`,
+    key: `retiros_${profile?.farm_id}_${contextKey}`,
     tableName: 'retiros',
-    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id]
+    filter: (q) => {
+      let query = q.eq('farm_id', profile?.farm_id).order('name');
+      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
+        query = query.in('id', profile.retiro_ids);
+      }
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id
   });
 
   const { 
@@ -64,11 +76,18 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     loading: pasturesLoading, 
     refresh: refreshPastures 
   } = useOfflineData<Pasture>({
-    key: `pastures_${profile?.farm_id}`,
+    key: `pastures_${profile?.farm_id}_${contextKey}`,
     tableName: 'pastures',
     select: '*, retiros!inner(*)',
-    filter: (q) => q.eq('retiros.farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id]
+    filter: (q) => {
+      let query = q.select('*, retiros!inner(*)').eq('retiros.farm_id', profile?.farm_id).order('name');
+      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
+        query = query.in('retiro_id', profile.retiro_ids);
+      }
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id
   });
 
   const { 
@@ -76,10 +95,15 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     loading: lotsLoading, 
     refresh: refreshLots 
   } = useOfflineData<Lot>({
-    key: `lots_${profile?.farm_id}`,
+    key: `lots_${profile?.farm_id}_${contextKey}`,
     tableName: 'lots',
-    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id]
+    filter: (q) => {
+      let query = q.eq('farm_id', profile?.farm_id).order('name');
+      // RLS cuidará do filtro por retiro para capatazes
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id
   });
 
   const { 
@@ -87,10 +111,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     loading: supplementsLoading, 
     refresh: refreshSupplements 
   } = useOfflineData<Supplement>({
-    key: `supplements_${profile?.farm_id}`,
+    key: `supplements_${profile?.farm_id}`, // Supplements are farm-wide
     tableName: 'supplements',
     filter: (q) => q.eq('farm_id', profile?.farm_id),
-    dependencies: [profile?.farm_id]
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id
   });
 
   const { 
@@ -98,10 +123,12 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     loading: reservoirsLoading, 
     refresh: refreshReservoirs 
   } = useOfflineData<Reservoir>({
-    key: `reservoirs_${profile?.farm_id}`,
+    key: `reservoirs_${profile?.farm_id}_${contextKey}`,
     tableName: 'reservoirs',
     select: 'id, pasture_id, name, capacity_kg',
-    dependencies: [profile?.farm_id]
+    // RLS cuidará do filtro por pasto/retiro
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id
   });
 
   const isLoading = retirosLoading || pasturesLoading || lotsLoading || supplementsLoading || reservoirsLoading;

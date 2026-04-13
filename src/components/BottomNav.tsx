@@ -13,11 +13,13 @@ import {
   Sun,
   Moon,
   ArrowRightLeft,
-  History
+  History,
+  ShieldCheck
 } from 'lucide-react';
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
 import { supabase } from '../lib/supabase';
+import { TransferService } from '../services/transferService';
 import { useTheme } from '../hooks/useTheme';
 
 interface BottomNavProps {
@@ -28,6 +30,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [pendingCount, setPendingCount] = React.useState(0);
+  const [pendingApprovals, setPendingApprovals] = React.useState(0);
   const [isSyncing, setIsSyncing] = React.useState(false);
 
   React.useEffect(() => {
@@ -41,14 +44,35 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
       update();
     };
 
+    const updateApprovals = async () => {
+      if (profile?.id && profile.role === 'foreman') {
+        const count = await TransferService.contarAprovacoesPendentes(profile.id);
+        setPendingApprovals(count);
+      }
+    };
+
     update();
+    updateApprovals();
+
+    // Sincronização em Tempo Real (Realtime)
+    let subscription: any;
+    if (profile?.id && profile.role === 'foreman') {
+      subscription = TransferService.subscribeApprovals(profile.id, () => {
+        updateApprovals();
+      });
+    }
+
     window.addEventListener('sync-status-change', handleStatusChange);
     window.addEventListener('sync-completed', update);
+    window.addEventListener('update-approvals-count', updateApprovals);
+    
     return () => {
       window.removeEventListener('sync-status-change', handleStatusChange);
       window.removeEventListener('sync-completed', update);
+      window.removeEventListener('update-approvals-count', updateApprovals);
+      if (subscription) subscription.unsubscribe();
     };
-  }, []);
+  }, [profile?.id, profile?.role]);
 
   const handleLogout = async () => {
     if (confirm('Deseja realmente sair do sistema?')) {
@@ -65,6 +89,13 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'foreman', 'cowboy', 'supplementer'] },
     { to: '/historico',    icon: Archive,         label: 'Histórico', roles: ['admin', 'controller'], badge: pendingCount > 0 ? pendingCount : null },
     { to: '/transferencias', icon: History,       label: 'Transf.',   roles: ['admin', 'controller', 'foreman'] },
+    { 
+      to: '/aprovacoes',     
+      icon: ShieldCheck,      
+      label: 'Aprovar',    
+      roles: ['foreman'],
+      badge: pendingApprovals > 0 ? pendingApprovals : null
+    },
     { to: '/suplementos',  icon: Package,         label: 'Produtos',  roles: ['admin', 'controller'] },
     { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',    roles: ['admin'] },
   ];

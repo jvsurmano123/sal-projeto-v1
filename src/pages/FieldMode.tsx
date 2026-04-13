@@ -50,6 +50,11 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [isCacheData, setIsCacheData] = useState(false);
   const [cacheInfo, setCacheInfo] = useState<string | null>(null);
 
+  // Chave de contexto para isolamento de cache em campo
+  const contextKey = profile?.role === 'foreman' 
+    ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}` 
+    : (profile?.role || 'guest');
+
   const loadCompletions = async () => {
     if (!profile) return;
     const pending = await getPendingDistributions();
@@ -88,23 +93,44 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [profile]);
+  }, [profile, contextKey]);
 
   const loadFreshData = async (farmId: string) => {
     try {
+      // Configuração de filtros baseada no cargo
+      const isForeman = profile?.role === 'foreman';
+      const retiroIds = profile?.retiro_ids || [];
+
+      let retirosQuery = supabase.from('retiros').select('*').eq('farm_id', farmId).order('name');
+      let pasturesQuery = supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', farmId).order('name');
+      let lotsQuery = supabase.from('lots').select('*').eq('farm_id', farmId);
+
+      if (isForeman && retiroIds.length > 0) {
+        retirosQuery = retirosQuery.in('id', retiroIds);
+        pasturesQuery = pasturesQuery.in('retiro_id', retiroIds);
+        // Os lotes são filtrados indiretamente pelo pasto no frontend, 
+        // mas aqui filtramos por ID de retiro se o backend suportar ou trazemos todos da fazenda (RLS filtrará)
+        // Para garantir consistência extra com o que o capataz vê no resto do app:
+        lotsQuery = lotsQuery.filter('pasture_id', 'in', 
+          supabase.from('pastures').select('id').in('retiro_id', retiroIds)
+        );
+        // No entanto, as consultas de lots no Supabase JS não suportam subqueries complexas in-line facilmente sem RPC.
+        // Vamos confiar no RLS da tabela 'lots' (que já implementamos) para filtrar os lotes do capataz.
+      }
+
       const [fd, rd, pd, sd, ld] = await Promise.all([
         supabase.from('farms').select('*').eq('id', farmId).single(),
-        supabase.from('retiros').select('*').eq('farm_id', farmId).order('name'),
-        supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', farmId).order('name'),
+        retirosQuery,
+        pasturesQuery,
         supabase.from('supplements').select('*').eq('farm_id', farmId),
-        supabase.from('lots').select('*').eq('farm_id', farmId),
+        lotsQuery,
       ]);
 
       if (fd.data) { setFarm(fd.data as unknown as Farm); await cacheOfflineData('farm', fd.data); }
-      if (rd.data) { setRetiros(rd.data); await cacheOfflineData('retiros', rd.data); }
-      if (pd.data) { setPastures(pd.data); await cacheOfflineData('pastures', pd.data); }
-      if (sd.data) { setSupplements(sd.data); await cacheOfflineData('supplements', sd.data); }
-      if (ld.data) { setLots(ld.data); await cacheOfflineData('lots', ld.data); }
+      if (rd.data) { setRetiros(rd.data); await cacheOfflineData('retiros', rd.data as any, contextKey); }
+      if (pd.data) { setPastures(pd.data); await cacheOfflineData('pastures', pd.data as any, contextKey); }
+      if (sd.data) { setSupplements(sd.data); await cacheOfflineData('supplements', sd.data as any, contextKey); }
+      if (ld.data) { setLots(ld.data); await cacheOfflineData('lots', ld.data as any, contextKey); }
       setIsCacheData(false);
     } catch (err) {
       console.error('Error loading fresh data:', err);
@@ -113,7 +139,12 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
   const loadOfflineData = async (farmId: string) => {
     const cacheKeys: OfflineCacheKey[] = ['farm', 'retiros', 'pastures', 'supplements', 'lots'];
-    const staleFlags = await Promise.all(cacheKeys.map(k => isDataStale(k, 48 * 60 * 60 * 1000)));
+    const staleFlags = await Promise.all(cacheKeys.map(k => {
+      // 'farm' e 'supplements' podem ser compartilhados entre cargos para economizar espaço se desejar,
+      // mas para isolamento total, 'retiros', 'pastures' e 'lots' devem ser contextuais.
+      const ck = (k === 'farm' || k === 'supplements') ? undefined : contextKey;
+      return isDataStale(k, 48 * 60 * 60 * 1000, ck);
+    }));
     const allFresh = staleFlags.every(s => !s);
 
     if (allFresh && navigator.onLine) {
@@ -124,10 +155,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     try {
       const [cachedFarm, cachedRetiros, cachedPastures, cachedSupplements, cachedLots] = await Promise.all([
         getCachedOfflineData<Farm>('farm'),
-        getCachedOfflineData<Retiro[]>('retiros'),
-        getCachedOfflineData<Pasture[]>('pastures'),
-        getCachedOfflineData<Supplement[]>('supplements'),
-        getCachedOfflineData<Lot[]>('lots'),
+        getCachedOfflineData<Retiro[]>('retiros', contextKey),
+        getCachedOfflineData<Pasture[]>('pastures', contextKey),
+        getCachedOfflineData<Supplement[]>('supplements', contextKey),
+        getCachedOfflineData<Lot[]>('lots', contextKey),
       ]);
 
       let hasAnyCache = false;

@@ -9,6 +9,7 @@ interface TransferSummaryProps {
   quantidadeTotal: number;
   destinos: TransferenciaDestino[];
   quantidadeDisponivel?: number;
+  retiroDestinoNome?: string;
 }
 
 const TransferSummary: React.FC<TransferSummaryProps> = ({
@@ -17,6 +18,7 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
   quantidadeTotal,
   destinos,
   quantidadeDisponivel,
+  retiroDestinoNome,
 }) => {
   const { isOnline } = useOfflineSync();
 
@@ -63,7 +65,7 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
         </span>
         <ArrowRight size={22} className="transfer-summary-arrow" />
         <span className="transfer-summary-dest">
-          {destinos.map((d) => d.pasture_destino_nome).join(', ')}
+          {retiroDestinoNome || destinos.map((d) => d.pasture_destino_nome).join(', ')}
         </span>
       </div>
 
@@ -87,7 +89,7 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
             fontWeight: 600,
           }}
         >
-          {tipo === 'total' ? 'Lote inteiro' : 'Quantidade'}
+          {retiroDestinoNome ? 'Aguardando Aprovação' : (tipo === 'total' ? 'Lote inteiro' : 'Quantidade')}
         </span>
         <span className="transfer-summary-quantity">
           {quantidadeTotal}

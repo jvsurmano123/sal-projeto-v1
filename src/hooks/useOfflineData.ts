@@ -9,6 +9,7 @@ interface UseOfflineDataOptions {
   filter?: (query: any) => any;
   dependencies?: any[];
   staleTime?: number;
+  enabled?: boolean;
 }
 
 const DEFAULT_STALE_TIME = 24 * 60 * 60 * 1000; // 24 hours
@@ -25,7 +26,8 @@ export function useOfflineData<T>({
   select = '*', 
   filter, 
   dependencies = [],
-  staleTime = DEFAULT_STALE_TIME
+  staleTime = DEFAULT_STALE_TIME,
+  enabled = true
 }: UseOfflineDataOptions) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,15 +102,17 @@ export function useOfflineData<T>({
   };
 
   useEffect(() => {
-    fetchData();
+    if (enabled) {
+      fetchData();
+    }
   }, dependencies);
 
   // Always fetch from network on mount to ensure fresh data
   useEffect(() => {
-    if (navigator.onLine) {
+    if (enabled && navigator.onLine) {
       fetchData(true);
     }
-  }, []);
+  }, [enabled]);
 
   return { data, loading, error, isOffline, isStale, refresh: () => fetchData(true) };
 }

@@ -14,6 +14,7 @@ export interface Profile {
   full_name: string;
   theme_preference?: 'light' | 'dark' | 'auto';
   created_at: string;
+  retiro_ids?: string[];
 }
 
 export interface Retiro {
@@ -131,17 +132,38 @@ export interface TransferenciaDestino {
 export interface Transferencia {
   id: string;
   pasture_origem_id: string;
-  pasto_origem_nome?: string;
+  retiro_origem_nome?: string;
+  pasture_origem_nome?: string;
   farm_id: string;
   tipo: 'total' | 'parcial';
   quantidade_total: number;
   destinos: TransferenciaDestino[];
   usuario_id: string;
   usuario_nome: string;
-  status: 'pendente' | 'concluida' | 'falha';
+  status: 'pendente' | 'concluida' | 'falha' | 'aguardando_aprovacao' | 'parcialmente_aprovada';
   erro_mensagem?: string;
+  retiro_destino_id?: string;
+  retiro_destino_nome?: string;
   created_at: string;
   synced_at?: string;
+}
+
+export interface TransferenciaAprovacao {
+  id: string;
+  transferencia_id: string;
+  retiro_destino_id: string;
+  capataz_id: string;
+  status: 'pendente' | 'aprovada' | 'rejeitada';
+  resposta_motivo?: string;
+  respondido_em?: string;
+  respondido_por?: string;
+  created_at: string;
+  
+  // Joins
+  transferencia?: Transferencia;
+  retiro_destino?: {
+    name: string;
+  };
 }
 
 export interface SyncQueueItem {
@@ -174,4 +196,5 @@ export interface PastureDisponivel {
   bloqueado_por: string | null;
   bloqueado_nome: string | null;
   bloqueio_expira: string | null;
+  retiro_nome: string | null;
 }

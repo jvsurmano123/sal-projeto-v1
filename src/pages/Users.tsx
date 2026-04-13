@@ -5,7 +5,8 @@ import { useOfflineData } from '../hooks/useOfflineData';
 import type { Profile } from '../types';
 import { 
   Search, Trash2, ShieldCheck, UserCircle, 
-  AlertCircle, RefreshCw, CloudOff, Check, Copy 
+  AlertCircle, RefreshCw, CloudOff, Check, Copy,
+  Map, Plus, X
 } from 'lucide-react';
 
 interface UsersProps {
@@ -27,11 +28,23 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
   } = useOfflineData<Profile>({
     key: profile?.farm_id ? `team_${profile.farm_id}` : 'team_loading',
     tableName: 'profiles',
+    select: '*, retiro_capatazes(retiro_id, retiros(name))',
     filter: (q) => profile?.farm_id 
       ? q.eq('farm_id', profile.farm_id) 
       : q.is('id', null), // Don't fetch anything if farm_id is missing
     dependencies: [profile?.farm_id]
   });
+
+  const { data: retiros } = useOfflineData<any>({
+    key: profile?.farm_id ? `retiros_${profile.farm_id}` : 'retiros_loading',
+    tableName: 'retiros',
+    filter: (q) => profile?.farm_id 
+      ? q.eq('farm_id', profile.farm_id).order('name') 
+      : q.is('id', null),
+    dependencies: [profile?.farm_id]
+  });
+
+  const [managingRetiros, setManagingRetiros] = useState<string | null>(null);
 
   const loading = teamLoading || !profile;
 
@@ -99,6 +112,33 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       showToast(data?.message || 'Erro ao remover membro.', 'error');
     } else {
       showToast('Membro removido com sucesso!', 'success');
+      refreshTeam();
+    }
+  };
+
+  const handleAddRetiro = async (profileId: string, retiroId: string) => {
+    const { error } = await supabase
+      .from('retiro_capatazes')
+      .insert([{ profile_id: profileId, retiro_id: retiroId }]);
+
+    if (error) {
+      showToast('Erro ao vincular retiro.', 'error');
+    } else {
+      showToast('Retiro vinculado com sucesso!', 'success');
+      refreshTeam();
+    }
+  };
+
+  const handleRemoveRetiro = async (id: string) => {
+    const { error } = await supabase
+      .from('retiro_capatazes')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      showToast('Erro ao remover vínculo.', 'error');
+    } else {
+      showToast('Vínculo removido!', 'success');
       refreshTeam();
     }
   };
@@ -260,6 +300,74 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
                           <option key={val} value={val}>{label}</option>
                         ))}
                       </select>
+                    )}
+
+                    {member.role === 'foreman' && (
+                      <div style={{ marginTop: '12px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
+                          {(member as any).retiro_capatazes?.map((rc: any) => (
+                            <div key={rc.retiro_id} style={{ 
+                              display: 'flex', alignItems: 'center', gap: '6px', 
+                              padding: '4px 8px', borderRadius: '8px', background: 'var(--bg-beige-light)',
+                              border: '1px solid var(--glass-border)', fontSize: '0.7rem', fontWeight: 700,
+                              color: 'var(--accent-brown)'
+                            }}>
+                              <Map size={10} />
+                              {rc.retiros?.name}
+                              {profile?.role === 'admin' && (
+                                <button 
+                                  onClick={() => handleRemoveRetiro(rc.id)}
+                                  style={{ background: 'none', border: 'none', padding: 0, display: 'flex', cursor: 'pointer', color: '#ff4d4f' }}
+                                >
+                                  <X size={10} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        
+                        {profile?.role === 'admin' && (
+                          managingRetiros === member.id ? (
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <select 
+                                className="input-field"
+                                style={{ padding: '4px 8px', fontSize: '0.75rem', height: 'auto' }}
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    handleAddRetiro(member.id, e.target.value);
+                                    setManagingRetiros(null);
+                                  }
+                                }}
+                                defaultValue=""
+                              >
+                                <option value="" disabled>Vincular a...</option>
+                                {retiros
+                                  .filter(r => !(member as any).retiro_capatazes?.some((rc: any) => rc.retiro_id === r.id))
+                                  .map(r => (
+                                    <option key={r.id} value={r.id}>{r.name}</option>
+                                  ))
+                                }
+                              </select>
+                              <button onClick={() => setManagingRetiros(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)' }}>
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button 
+                              onClick={() => setManagingRetiros(member.id)}
+                              style={{ 
+                                display: 'flex', alignItems: 'center', gap: '4px', 
+                                background: 'none', border: '1px dashed var(--glass-border)',
+                                padding: '4px 8px', borderRadius: '8px', fontSize: '0.7rem',
+                                color: 'var(--support-green)', fontWeight: 700, cursor: 'pointer'
+                              }}
+                            >
+                              <Plus size={10} />
+                              Vincular Retiro
+                            </button>
+                          )
+                        )}
+                      </div>
                     )}
                   </td>
                   <td style={{ padding: '24px 32px' }}>

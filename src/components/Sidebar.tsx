@@ -14,9 +14,11 @@ import {
   Sun,
   Moon,
   MoveRight,
-  History
+  History,
+  ShieldCheck
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { TransferService } from '../services/transferService';
 import SyncStatus from './SyncStatus';
 import type { Profile } from '../types';
 import Logo from './Logo';
@@ -40,10 +42,43 @@ const Sidebar: React.FC<SidebarProps> = ({
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
+  const [pendingApprovals, setPendingApprovals] = React.useState(0);
+  const [loadingApprovals, setLoadingApprovals] = React.useState(false);
+  
   React.useEffect(() => {
-    // Only used for the simple dot on BottomNav if needed, 
-    // but Sidebar uses SyncStatus component now.
-  }, []);
+    const fetchPendingCount = async () => {
+      if (profile?.id && profile.role === 'foreman') {
+        setLoadingApprovals(true);
+        try {
+          const count = await TransferService.contarAprovacoesPendentes(profile.id);
+          setPendingApprovals(count);
+        } catch (err) {
+          console.error('Erro ao buscar contagem de aprovações:', err);
+        } finally {
+          setLoadingApprovals(false);
+        }
+      }
+    };
+
+    fetchPendingCount();
+    
+    // Sincronização em Tempo Real (Realtime)
+    let subscription: any;
+    if (profile?.id && profile.role === 'foreman') {
+      subscription = TransferService.subscribeApprovals(profile.id, () => {
+        fetchPendingCount();
+      });
+    }
+    
+    // Listener para eventos locais
+    const handleUpdate = () => fetchPendingCount();
+    window.addEventListener('update-approvals-count', handleUpdate);
+    
+    return () => {
+      window.removeEventListener('update-approvals-count', handleUpdate);
+      if (subscription) subscription.unsubscribe();
+    };
+  }, [profile?.id, profile?.role]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -59,6 +94,13 @@ const Sidebar: React.FC<SidebarProps> = ({
     { to: '/historico',    icon: Archive,         label: 'Histórico',    roles: ['admin', 'controller'] },
     { to: '/transferencia',   icon: MoveRight,       label: 'Transferir Lotes', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
     { to: '/transferencias',  icon: History,         label: 'Histórico de Transferências', roles: ['admin', 'controller', 'foreman'] },
+    { 
+      to: '/aprovacoes',     
+      icon: ShieldCheck,      
+      label: 'Aprovações',    
+      roles: ['foreman'],
+      badge: pendingApprovals > 0 ? pendingApprovals : null
+    },
     { to: '/suplementos',  icon: Package,         label: 'Suplementos',  roles: ['admin', 'controller'] },
     { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
   ];
@@ -180,8 +222,54 @@ const Sidebar: React.FC<SidebarProps> = ({
                   gap: isCollapsed ? '0' : '12px'
                 }}
               >
-                <item.icon size={20} strokeWidth={2.2} />
-                <span style={{ opacity: isCollapsed ? 0 : 1, width: isCollapsed ? 0 : 'auto', overflow: 'hidden', transition: 'all 0.2s ease' }}>{item.label}</span>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <item.icon size={20} strokeWidth={2.2} />
+                  {('badge' in item) && item.badge && isCollapsed && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '-6px',
+                      right: '-6px',
+                      background: 'var(--accent-brown)',
+                      color: 'white',
+                      fontSize: '9px',
+                      fontWeight: 900,
+                      width: '16px',
+                      height: '16px',
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid var(--sidebar-bg)'
+                    }}>
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <div style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'space-between', 
+                  width: '100%',
+                  opacity: isCollapsed ? 0 : 1, 
+                  overflow: 'hidden',
+                  transition: 'all 0.2s ease'
+                }}>
+                  <span>{item.label}</span>
+                  {('badge' in item) && item.badge && !isCollapsed && (
+                    <span style={{
+                      background: 'var(--accent-brown)',
+                      color: 'white',
+                      fontSize: '0.65rem',
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      minWidth: '20px',
+                      textAlign: 'center'
+                    }}>
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
               </NavLink>
             );
           })}
