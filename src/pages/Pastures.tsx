@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
-import { Plus, Upload, MapPin, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight } from 'lucide-react';
+import { Plus, Upload, MapPin, MapPinPlus, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { useNavigate } from 'react-router-dom';
@@ -546,29 +546,38 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
       <div className="section-grid pastures-layout">
         <aside className="pastures-aside">
-          <section className="card card-hover">
-            <div className="card-header" style={{ marginBottom: '20px' }}>
-              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>RETIROS OPERACIONAIS</h3>
+          <section className="card card-hover pastures-retiros-card">
+            <div className="card-header pastures-retiro-card-header">
+              <h3 className="text-overline pastures-retiro-card-title" style={{ color: 'var(--support-green)' }}>
+                RETIROS OPERACIONAIS
+              </h3>
             </div>
-            <div className="flex-responsive" style={{ marginBottom: '24px' }}>
-              <input 
-                type="text" 
-                className="input-field" 
-                placeholder="Ex: Curral, Retiro Norte..."
-                value={newRetiroName}
-                onChange={(e) => setNewRetiroName(e.target.value)}
-              />
-              <button 
-                onClick={handleCreateRetiro} 
-                className="btn-primary" 
-                style={{ padding: '0 16px', flexShrink: 0 }} 
-                disabled={loading}
-              >
-                <Plus size={20} />
+            <form
+              className="pastures-retiro-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleCreateRetiro();
+              }}
+            >
+              <label className="pastures-retiro-input-wrap">
+                <span className="sr-only">Nome do novo retiro</span>
+                <MapPinPlus size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
+                <input
+                  type="text"
+                  className="pastures-retiro-input"
+                  placeholder="Ex: Curral, Retiro Norte..."
+                  value={newRetiroName}
+                  onChange={(e) => setNewRetiroName(e.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+              <button type="submit" className="btn-primary pastures-retiro-add-btn" disabled={loading || !newRetiroName.trim()}>
+                <Plus size={20} strokeWidth={2.2} aria-hidden />
+                <span className="pastures-retiro-add-label">Adicionar</span>
               </button>
-            </div>
+            </form>
 
-            <div className="custom-scrollbar" style={{ maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}>
+            <div className="custom-scrollbar pastures-retiro-list" style={{ maxHeight: '240px', overflowY: 'auto' }}>
               {retiros.map(r => (
                 <div 
                   key={r.id} 
