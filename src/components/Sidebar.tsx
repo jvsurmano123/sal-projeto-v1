@@ -201,7 +201,15 @@ const Sidebar: React.FC<SidebarProps> = ({
         {!isCollapsed && <p className="sidebar-section-label">Módulos</p>}
 
         {/* Nav */}
-        <nav className="sidebar-nav" style={{ flex: 1, overflowY: 'auto', padding: isCollapsed ? '8px 4px' : '8px 16px' }}>
+        <nav
+          className="sidebar-nav"
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: isCollapsed ? '8px 4px' : '8px 16px',
+            alignItems: 'stretch',
+          }}
+        >
           {menuItems.map((item) => {
             if (item.roles && profile && !item.roles.includes(profile.role)) return null;
             return (
@@ -241,15 +249,20 @@ const Sidebar: React.FC<SidebarProps> = ({
                     </span>
                   )}
                 </div>
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'space-between', 
-                  width: '100%',
-                  opacity: isCollapsed ? 0 : 1, 
-                  overflow: 'hidden',
-                  transition: 'all 0.2s ease'
-                }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flex: isCollapsed ? '0 0 0' : '1 1 auto',
+                    width: isCollapsed ? 0 : '100%',
+                    minWidth: isCollapsed ? 0 : undefined,
+                    opacity: isCollapsed ? 0 : 1,
+                    overflow: 'hidden',
+                    pointerEvents: isCollapsed ? 'none' : undefined,
+                    transition: 'all 0.2s ease',
+                  }}
+                >
                   <span>{item.label}</span>
                   {('badge' in item) && item.badge && !isCollapsed && (
                     <span style={{
