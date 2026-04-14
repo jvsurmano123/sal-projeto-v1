@@ -243,17 +243,12 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
           </p>
         </div>
         <button
+          type="button"
           onClick={carregarTransferencias}
+          className="btn-primary"
           style={{
             padding: '10px 20px',
-            background: 'var(--accent)',
-            color: 'white',
-            border: 'none',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            transition: 'all 0.2s ease',
+            borderRadius: '12px',
           }}
         >
           Atualizar
@@ -293,7 +288,7 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                 style={{
                   background: 'var(--white, var(--bg-secondary))',
                   border: `1px solid ${
-                    isExpanded ? 'var(--primary-neon, var(--accent))' : 'var(--glass-border, var(--border))'
+                    isExpanded ? 'var(--primary-neon)' : 'var(--glass-border, var(--border))'
                   }`,
                   borderRadius: '16px',
                   overflow: 'hidden',
@@ -389,7 +384,7 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '6px',
-                          color: 'var(--accent)',
+                          color: 'var(--primary-neon)',
                           fontWeight: 600
                         }}>
                           {transferencia.retiro_origem_nome ? `${transferencia.retiro_origem_nome} (${transferencia.pasture_origem_nome})` : (transferencia.pasture_origem_nome || 'Origem')}
@@ -414,9 +409,9 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                           width: '34px',
                           height: '34px',
                           borderRadius: '8px',
-                          border: '1px solid var(--accent)',
+                          border: '1px solid var(--primary-neon)',
                           background: undoingId === transferencia.id ? 'var(--bg-secondary)' : 'rgba(118, 171, 61, 0.12)',
-                          color: 'var(--accent)',
+                          color: 'var(--primary-neon)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -545,7 +540,7 @@ const TransferHistory: React.FC<TransferHistoryProps> = ({ profile }) => {
                               alignItems: 'center',
                               gap: '8px',
                             }}>
-                              <MoveRight size={16} style={{ color: 'var(--accent)' }} />
+                              <MoveRight size={16} style={{ color: 'var(--primary-neon)' }} />
                               <span style={{
                                 fontSize: '0.9rem',
                                 fontWeight: 600,
