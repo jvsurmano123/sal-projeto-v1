@@ -22,7 +22,10 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
   const carregarAprovacoes = async () => {
     try {
       setLoading(true);
-      const data = await TransferService.listarAprovacoesPendentes(profile.id);
+      const data = await TransferService.listarAprovacoesPendentes(
+        profile.id,
+        profile.retiro_ids
+      );
       setAprovacoes(data);
     } catch (err) {
       console.error('Erro ao carregar aprovações:', err);
@@ -35,16 +38,20 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
     carregarAprovacoes();
     
     if (profile?.id) {
-      const subscription = TransferService.subscribeApprovals(profile.id, () => {
-        carregarAprovacoes();
-        window.dispatchEvent(new CustomEvent('update-approvals-count'));
-      });
+      const subscription = TransferService.subscribeApprovals(
+        profile.id,
+        profile.retiro_ids,
+        () => {
+          carregarAprovacoes();
+          window.dispatchEvent(new CustomEvent('update-approvals-count'));
+        }
+      );
       
       return () => {
         subscription.unsubscribe();
       };
     }
-  }, [profile?.id]);
+  }, [profile?.id, profile?.retiro_ids?.join(',')]);
 
   const handleResponder = async (id: string, status: 'aprovada' | 'rejeitada') => {
     if (status === 'rejeitada' && !motivo) {

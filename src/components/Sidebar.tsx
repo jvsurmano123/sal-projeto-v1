@@ -48,7 +48,10 @@ const Sidebar: React.FC<SidebarProps> = ({
     const fetchPendingCount = async () => {
       if (profile?.id && profile.role === 'foreman') {
         try {
-          const count = await TransferService.contarAprovacoesPendentes(profile.id);
+          const count = await TransferService.contarAprovacoesPendentes(
+            profile.id,
+            profile.retiro_ids
+          );
           setPendingApprovals(count);
         } catch (err) {
           console.error('Erro ao buscar contagem de aprovações:', err);
@@ -61,9 +64,13 @@ const Sidebar: React.FC<SidebarProps> = ({
     // Sincronização em Tempo Real (Realtime)
     let subscription: any;
     if (profile?.id && profile.role === 'foreman') {
-      subscription = TransferService.subscribeApprovals(profile.id, () => {
-        fetchPendingCount();
-      });
+      subscription = TransferService.subscribeApprovals(
+        profile.id,
+        profile.retiro_ids,
+        () => {
+          fetchPendingCount();
+        }
+      );
     }
     
     // Listener para eventos locais
@@ -74,7 +81,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       window.removeEventListener('update-approvals-count', handleUpdate);
       if (subscription) subscription.unsubscribe();
     };
-  }, [profile?.id, profile?.role]);
+  }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();

@@ -1722,6 +1722,55 @@ button:active,
   background: var(--main-bg);
 }
 
+/* Pastures — busca na lista de cards */
+.pastures-list-header {
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 14px;
+}
+
+.pastures-list-header__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+.pastures-list-search {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.pastures-list-search__field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.pastures-list-search__clear {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pastures-list-search__clear:hover {
+  background: var(--table-hover-bg);
+  color: var(--text-primary);
+}
+
 @media (max-width: 768px) {
   .pastures-layout {
     display: flex !important;

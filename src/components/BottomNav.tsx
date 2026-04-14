@@ -46,7 +46,10 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
 
     const updateApprovals = async () => {
       if (profile?.id && profile.role === 'foreman') {
-        const count = await TransferService.contarAprovacoesPendentes(profile.id);
+        const count = await TransferService.contarAprovacoesPendentes(
+          profile.id,
+          profile.retiro_ids
+        );
         setPendingApprovals(count);
       }
     };
@@ -57,9 +60,13 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     // Sincronização em Tempo Real (Realtime)
     let subscription: any;
     if (profile?.id && profile.role === 'foreman') {
-      subscription = TransferService.subscribeApprovals(profile.id, () => {
-        updateApprovals();
-      });
+      subscription = TransferService.subscribeApprovals(
+        profile.id,
+        profile.retiro_ids,
+        () => {
+          updateApprovals();
+        }
+      );
     }
 
     window.addEventListener('sync-status-change', handleStatusChange);
@@ -72,7 +79,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
       window.removeEventListener('update-approvals-count', updateApprovals);
       if (subscription) subscription.unsubscribe();
     };
-  }, [profile?.id, profile?.role]);
+  }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
 
   const handleLogout = async () => {
     if (confirm('Deseja realmente sair do sistema?')) {

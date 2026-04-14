@@ -132,7 +132,10 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   useEffect(() => {
     const fetchCount = async () => {
       if (profile?.id && profile.role === 'foreman') {
-        await TransferService.contarAprovacoesPendentes(profile.id);
+        await TransferService.contarAprovacoesPendentes(
+          profile.id,
+          profile.retiro_ids
+        );
       }
     };
     fetchCount();
@@ -140,10 +143,14 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     // Inscrição em Tempo Real (Realtime)
     let subscription: any;
     if (profile?.id && profile.role === 'foreman') {
-      subscription = TransferService.subscribeApprovals(profile.id, () => {
-        fetchCount();
-        window.dispatchEvent(new CustomEvent('update-approvals-count'));
-      });
+      subscription = TransferService.subscribeApprovals(
+        profile.id,
+        profile.retiro_ids,
+        () => {
+          fetchCount();
+          window.dispatchEvent(new CustomEvent('update-approvals-count'));
+        }
+      );
     }
 
     const handleUpdate = () => fetchCount();
@@ -153,7 +160,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
       window.removeEventListener('update-approvals-count', handleUpdate);
       if (subscription) subscription.unsubscribe();
     };
-  }, [profile?.id, profile?.role]);
+  }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
 
   useEffect(() => {
     if (farm) {

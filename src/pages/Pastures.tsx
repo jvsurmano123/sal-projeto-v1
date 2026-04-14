@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
-import { Plus, Upload, MapPin, MapPinPlus, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight, LandPlot, Gauge } from 'lucide-react';
+import { Plus, Upload, MapPin, MapPinPlus, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight, LandPlot, Gauge, Search } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { useNavigate } from 'react-router-dom';
@@ -45,6 +45,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   const [prefixGroups, setPrefixGroups] = useState<PrefixGroup[]>([]);
   const [showPrefixModal, setShowPrefixModal] = useState(false);
+  const [pastureListSearch, setPastureListSearch] = useState('');
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -133,6 +134,25 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
   const isLoading = retirosLoading || pasturesLoading || lotsLoading || supplementsLoading || reservoirsLoading;
   const loading = isLoading || isSubmitting;
+
+  const pasturesBaseForList = useMemo(() => {
+    if (selectedRetiro) {
+      return pastures.filter((p) => p.retiro_id === selectedRetiro);
+    }
+    return pastures;
+  }, [pastures, selectedRetiro]);
+
+  const pasturesDisplayedInList = useMemo(() => {
+    const q = pastureListSearch.trim().toLowerCase();
+    if (!q) return pasturesBaseForList;
+    return pasturesBaseForList.filter((p) => {
+      const retiroName = retiros.find((r) => r.id === p.retiro_id)?.name ?? '';
+      const lot = lots.find((l) => l.pasture_id === p.id);
+      const lotText = lot ? `${lot.name} ${String(lot.animal_count)}` : '';
+      const haystack = `${p.name} ${retiroName} ${lotText}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [pasturesBaseForList, pastureListSearch, retiros, lots]);
 
   const fetchData = async () => {
     await Promise.all([
@@ -802,33 +822,69 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
 
       {/* ── LISTA DE PASTOS ── */}
       <section className="card" style={{ marginTop: '32px', padding: 0, overflow: 'visible' }}>
-        <div className="card-header responsive-header">
-          <div>
-            <h3 className="text-overline" style={{ color: 'var(--text-secondary)' }}>PASTOS CADASTRADOS</h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0, marginTop: '2px' }}>
-              {selectedRetiro
-                ? `${pastures.filter(p => p.retiro_id === selectedRetiro).length} pastos no retiro selecionado`
-                : `${pastures.length} pastos no total`}
-              {selectedRetiro && (
-                <button
-                  onClick={() => setSelectedRetiro('')}
-                  style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--primary-neon)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
-                >
-                  Ver todos ×
-                </button>
-              )}
-            </p>
+        <div className="card-header responsive-header pastures-list-header">
+          <div className="pastures-list-header__row">
+            <div>
+              <h3 className="text-overline" style={{ color: 'var(--text-secondary)' }}>PASTOS CADASTRADOS</h3>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0, marginTop: '2px' }}>
+                {pastureListSearch.trim() ? (
+                  <>
+                    <strong style={{ color: 'var(--text-primary)' }}>{pasturesDisplayedInList.length}</strong>
+                    {' '}
+                    {pasturesDisplayedInList.length === 1 ? 'resultado' : 'resultados'}
+                    {' · '}
+                    {pasturesBaseForList.length} no{selectedRetiro ? ' retiro' : ' total'}
+                  </>
+                ) : selectedRetiro ? (
+                  <>
+                    {pasturesBaseForList.length} pastos no retiro selecionado
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRetiro('')}
+                      style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--primary-neon)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
+                    >
+                      Ver todos ×
+                    </button>
+                  </>
+                ) : (
+                  `${pastures.length} pastos no total`
+                )}
+              </p>
+            </div>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #aaa)', fontWeight: 600, flexShrink: 0 }}>
+              Clique para editar
+            </span>
           </div>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #aaa)', fontWeight: 600 }}>
-            Clique para editar
-          </span>
+          <div className="pastures-list-search">
+            <label className="pastures-retiro-input-wrap pastures-list-search__field" htmlFor="pasture-list-search-input">
+              <span className="sr-only">Buscar pastos</span>
+              <Search size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
+              <input
+                id="pasture-list-search-input"
+                type="search"
+                className="pastures-retiro-input"
+                placeholder="Buscar por pasto, retiro ou lote…"
+                value={pastureListSearch}
+                onChange={(e) => setPastureListSearch(e.target.value)}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+            </label>
+            {pastureListSearch.trim() ? (
+              <button
+                type="button"
+                className="pastures-list-search__clear"
+                onClick={() => setPastureListSearch('')}
+                aria-label="Limpar busca"
+              >
+                <X size={18} strokeWidth={2.2} aria-hidden />
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="pastures-card-grid">
-          {(selectedRetiro
-            ? pastures.filter(p => p.retiro_id === selectedRetiro)
-            : pastures
-          ).length === 0 ? (
+          {pasturesBaseForList.length === 0 ? (
             <div
               className="pastures-card-grid__empty"
               style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-secondary, #bbb)' }}
@@ -838,11 +894,33 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML ou use o cadastro manual.'}
               </p>
             </div>
+          ) : pasturesDisplayedInList.length === 0 ? (
+            <div
+              className="pastures-card-grid__empty"
+              style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-secondary, #bbb)' }}
+            >
+              <Search size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
+              <p style={{ fontSize: '0.9rem', margin: 0 }}>
+                Nenhum pasto corresponde à busca &quot;{pastureListSearch.trim()}&quot;.
+              </p>
+              <button
+                type="button"
+                onClick={() => setPastureListSearch('')}
+                style={{
+                  marginTop: '12px',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--primary-neon)',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                }}
+              >
+                Limpar busca
+              </button>
+            </div>
           ) : (
-            (selectedRetiro
-              ? pastures.filter(p => p.retiro_id === selectedRetiro)
-              : pastures
-            ).map(p => {
+            pasturesDisplayedInList.map(p => {
               const retiro = retiros.find(r => r.id === p.retiro_id);
               const lot = lots.find(l => l.pasture_id === p.id);
               const pastureReservoirs = reservoirs.filter(r => r.pasture_id === p.id);

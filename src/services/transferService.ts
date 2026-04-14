@@ -3,6 +3,18 @@ import type { Transferencia, TransferenciaDestino, SyncQueueItem, TransferenciaA
 import { SyncService } from './syncService';
 import { checkConnectivity } from '../utils/offline';
 
+/** Inclui aprovações onde o usuário é o capataz_id OU é capataz do retiro destino (retiro_capatazes). */
+function buildPendingApprovalsOrFilter(
+  profileId: string,
+  retiroIds?: string[] | null
+): string {
+  const ids = retiroIds?.filter(Boolean) ?? [];
+  if (ids.length > 0) {
+    return `capataz_id.eq.${profileId},retiro_destino_id.in.(${ids.join(',')})`;
+  }
+  return `capataz_id.eq.${profileId}`;
+}
+
 export interface CriarTransferenciaParams {
   pastureOrigemId: string;
   tipo: 'total' | 'parcial';
@@ -202,12 +214,15 @@ export const TransferService = {
     return SyncService.getPendingCount();
   },
 
-  async contarAprovacoesPendentes(capatazId: string): Promise<number> {
+  async contarAprovacoesPendentes(
+    profileId: string,
+    retiroIds?: string[] | null
+  ): Promise<number> {
     const { count, error } = await supabase
       .from('transferencias_aprovacoes')
       .select('*', { count: 'exact', head: true })
-      .eq('capataz_id', capatazId)
-      .eq('status', 'pendente');
+      .eq('status', 'pendente')
+      .or(buildPendingApprovalsOrFilter(profileId, retiroIds));
 
     if (error) {
       console.error('Erro ao contar aprovações pendentes:', error);
@@ -217,15 +232,18 @@ export const TransferService = {
     return count || 0;
   },
 
-  async listarAprovacoesPendentes(capatazId: string): Promise<TransferenciaAprovacao[]> {
+  async listarAprovacoesPendentes(
+    profileId: string,
+    retiroIds?: string[] | null
+  ): Promise<TransferenciaAprovacao[]> {
     const { data, error } = await supabase
       .from('transferencias_aprovacoes')
       .select(`
         *,
         transferencia:transferencias(*)
       `)
-      .eq('capataz_id', capatazId)
       .eq('status', 'pendente')
+      .or(buildPendingApprovalsOrFilter(profileId, retiroIds))
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -252,21 +270,41 @@ export const TransferService = {
     return data;
   },
 
-  subscribeApprovals(capatazId: string, callback: () => void) {
-    // Canal único por subscrição para evitar erro de "callbacks after subscribe"
-    const channelId = `approvals_${capatazId}_${Math.random().toString(36).substring(7)}`;
-    return supabase
-      .channel(channelId)
-      .on(
+  subscribeApprovals(
+    profileId: string,
+    retiroIds: string[] | undefined,
+    callback: () => void
+  ) {
+    const channelId = `approvals_${profileId}_${Math.random().toString(36).substring(7)}`;
+    const channel = supabase.channel(channelId);
+    const handler = () => callback();
+
+    channel.on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'transferencias_aprovacoes',
+        filter: `capataz_id=eq.${profileId}`,
+      },
+      handler
+    );
+
+    for (const rid of retiroIds ?? []) {
+      if (!rid) continue;
+      channel.on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'transferencias_aprovacoes',
-          filter: `capataz_id=eq.${capatazId}`
+          filter: `retiro_destino_id=eq.${rid}`,
         },
-        () => callback()
-      )
-      .subscribe();
+        handler
+      );
+    }
+
+    channel.subscribe();
+    return channel;
   }
 };
