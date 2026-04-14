@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
-import { Plus, Upload, MapPin, MapPinPlus, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight } from 'lucide-react';
+import { Plus, Upload, MapPin, MapPinPlus, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight, LandPlot, Gauge } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { useNavigate } from 'react-router-dom';
@@ -712,43 +712,62 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
           </section>
 
           {/* CADASTRO MANUAL DE PASTO */}
-          <section className="card card-hover">
-            <div className="card-header" style={{ marginBottom: '20px' }}>
-              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>CADASTRO MANUAL</h3>
+          <section className="card card-hover pastures-manual-card">
+            <div className="card-header pastures-retiro-card-header">
+              <h3 className="text-overline pastures-retiro-card-title" style={{ color: 'var(--support-green)' }}>
+                CADASTRO MANUAL
+              </h3>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <input 
-                type="text" 
-                placeholder="Nome do Pasto"
-                value={newPastureName}
-                onChange={(e) => setNewPastureName(e.target.value)}
-                className="input-field"
-                style={{ fontSize: '0.85rem', padding: '10px 12px' }}
-              />
-              <select 
-                className="input-field"
-                value={newPastureRetiroId}
-                onChange={(e) => setNewPastureRetiroId(e.target.value)}
-                style={{ fontSize: '0.85rem', padding: '10px 12px' }}
-              >
-                <option value="">Selecionar Retiro...</option>
-                {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
-              <input 
-                type="number"
-                className="input-field"
-                placeholder="Cap. (UA) - Opcional"
-                value={newPastureCapacity}
-                onChange={(e) => setNewPastureCapacity(e.target.value)}
-                style={{ fontSize: '0.85rem', padding: '10px 12px' }}
-              />
-              <button 
-                onClick={handleCreateManualPasture} 
-                className="btn-primary" 
-                style={{ padding: '10px', fontSize: '0.85rem', justifyContent: 'center' }}
+            <div className="pastures-manual-form">
+              <label className="pastures-retiro-input-wrap">
+                <span className="sr-only">Nome do pasto</span>
+                <LandPlot size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
+                <input
+                  type="text"
+                  className="pastures-retiro-input"
+                  placeholder="Nome do pasto"
+                  value={newPastureName}
+                  onChange={(e) => setNewPastureName(e.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+              <label className="pastures-retiro-input-wrap pastures-select-wrap">
+                <span className="sr-only">Retiro</span>
+                <MapPin size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
+                <select
+                  className="pastures-retiro-input pastures-retiro-select"
+                  value={newPastureRetiroId}
+                  onChange={(e) => setNewPastureRetiroId(e.target.value)}
+                >
+                  <option value="">Selecionar retiro...</option>
+                  {retiros.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="pastures-retiro-input-wrap">
+                <span className="sr-only">Capacidade em UA (opcional)</span>
+                <Gauge size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
+                <input
+                  type="number"
+                  className="pastures-retiro-input"
+                  placeholder="Cap. (UA) — opcional"
+                  min={0}
+                  step={1}
+                  value={newPastureCapacity}
+                  onChange={(e) => setNewPastureCapacity(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn-primary pastures-manual-submit-btn"
+                onClick={handleCreateManualPasture}
                 disabled={loading || !newPastureName || !newPastureRetiroId}
               >
-                <Plus size={16} /> Cadastrar Pasto
+                <Plus size={18} strokeWidth={2.2} aria-hidden />
+                Cadastrar pasto
               </button>
             </div>
           </section>
