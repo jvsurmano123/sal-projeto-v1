@@ -4,10 +4,11 @@ import { supabase } from '../lib/supabase';
 import type { Pasture, Profile, Retiro } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
-import { Upload, Layers, Map as MapIcon, X } from 'lucide-react';
+import { Upload, Layers, Map as MapIcon, X, Monitor } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { sanitizeCoordinates } from '../utils/pastureGeo';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface Props {
   profile: Profile | null;
@@ -28,6 +29,8 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
   const [defaultRetiroForImport, setDefaultRetiroForImport] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
+
+  const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
   const contextKey =
     profile?.role === 'foreman'
@@ -427,38 +430,51 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
           </section>
         </aside>
 
-        <section className="card pastures-map-section">
-          <div
-            style={{
-              position: 'absolute',
-              top: '16px',
-              left: '16px',
-              zIndex: 10,
-              background: 'var(--card-bg)',
-              padding: '8px 16px',
-              borderRadius: '30px',
-              boxShadow: 'var(--shadow-premium)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <MapIcon size={18} className="text-primary-neon" />
-            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-primary, var(--primary-dark))' }}>
-              PRÉ-VISUALIZAÇÃO
-            </span>
-          </div>
-          <PastureMap
-            geojsonData={combinedGeoJSON}
-            pendingGeoJSON={pendingGeoJSON}
-            selectedFeatureId={selectedPendingId || undefined}
-            onFeatureSelect={(f) => {
-              if (f.id?.toString().startsWith('pending')) {
-                setSelectedPendingId(f.id as string);
-              }
-            }}
-          />
-        </section>
+        {showPastureMap ? (
+          <section className="card pastures-map-section">
+            <div
+              style={{
+                position: 'absolute',
+                top: '16px',
+                left: '16px',
+                zIndex: 10,
+                background: 'var(--card-bg)',
+                padding: '8px 16px',
+                borderRadius: '30px',
+                boxShadow: 'var(--shadow-premium)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <MapIcon size={18} className="text-primary-neon" />
+              <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-primary, var(--primary-dark))' }}>
+                PRÉ-VISUALIZAÇÃO
+              </span>
+            </div>
+            <PastureMap
+              geojsonData={combinedGeoJSON}
+              pendingGeoJSON={pendingGeoJSON}
+              selectedFeatureId={selectedPendingId || undefined}
+              onFeatureSelect={(f) => {
+                if (f.id?.toString().startsWith('pending')) {
+                  setSelectedPendingId(f.id as string);
+                }
+              }}
+            />
+          </section>
+        ) : (
+          <section className="card pastures-map-unavailable" role="status" aria-live="polite">
+            <div className="pastures-map-unavailable__inner">
+              <Monitor size={40} strokeWidth={1.75} className="text-primary-neon" aria-hidden />
+              <h2 className="pastures-map-unavailable__title">Pré-visualização no computador</h2>
+              <p className="pastures-map-unavailable__text">
+                O mapa de pré-visualização dos polígonos do KML está disponível apenas em telas largas (PC). Você pode enviar o
+                arquivo e concluir a importação; a lista à esquerda mostra os itens pendentes.
+              </p>
+            </div>
+          </section>
+        )}
       </div>
 
       {showPrefixModal && (

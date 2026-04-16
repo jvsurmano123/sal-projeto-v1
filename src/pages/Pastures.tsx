@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
-import { Plus, Pencil, Trash2, X, Layers, Droplet, Map as MapIcon, MoveRight, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Layers, Droplet, Map as MapIcon, MoveRight, Search, Monitor } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { useNavigate } from 'react-router-dom';
 import { sanitizeCoordinates } from '../utils/pastureGeo';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface PasturesProps {
   profile: Profile | null;
@@ -31,6 +32,9 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const selectAllVisibleRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
   const navigate = useNavigate();
+
+  /** Mapa Leaflet só em viewport larga (PC); mobile/tablet usam só a lista. */
+  const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
   // Chave de contexto para particionamento de cache offline
   const contextKey = profile?.role === 'foreman' 
@@ -368,29 +372,46 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     <div className="reveal page-container">
       <header className="page-header">
         <h1 className="page-title">Mapa e pastagens</h1>
-        <p className="page-subtitle">Visualize polígonos, filtre por retiro e edite pastos na lista abaixo</p>
+        <p className="page-subtitle">
+          {showPastureMap
+            ? 'Visualize polígonos, filtre por retiro e edite pastos na lista abaixo'
+            : 'Filtre por retiro e edite pastos na lista — o mapa interativo fica disponível no computador'}
+        </p>
       </header>
 
       <div className="section-grid pastures-layout pastures-layout--map-only">
-        <section className="card pastures-map-section">
-          <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'var(--card-bg)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <MapIcon size={18} className="text-primary-neon" />
-            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-primary, var(--primary-dark))' }}>MAPA INTERATIVO</span>
-          </div>
-          <PastureMap
-            geojsonData={combinedGeoJSON}
-            pendingGeoJSON={emptyPendingGeoJSON}
-            selectedFeatureId={editingPasture?.id || undefined}
-            onFeatureSelect={(f) => {
-              const saved = pastures.find((p) => p.id === f.id);
-              if (saved) {
-                setEditingPasture(saved);
-                const sl = lots.find((l) => l.pasture_id === saved.id);
-                setEditingLotId(sl ? sl.id : '');
-              }
-            }}
-          />
-        </section>
+        {showPastureMap ? (
+          <section className="card pastures-map-section">
+            <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'var(--card-bg)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <MapIcon size={18} className="text-primary-neon" />
+              <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-primary, var(--primary-dark))' }}>MAPA INTERATIVO</span>
+            </div>
+            <PastureMap
+              geojsonData={combinedGeoJSON}
+              pendingGeoJSON={emptyPendingGeoJSON}
+              selectedFeatureId={editingPasture?.id || undefined}
+              onFeatureSelect={(f) => {
+                const saved = pastures.find((p) => p.id === f.id);
+                if (saved) {
+                  setEditingPasture(saved);
+                  const sl = lots.find((l) => l.pasture_id === saved.id);
+                  setEditingLotId(sl ? sl.id : '');
+                }
+              }}
+            />
+          </section>
+        ) : (
+          <section className="card pastures-map-unavailable" role="status" aria-live="polite">
+            <div className="pastures-map-unavailable__inner">
+              <Monitor size={40} strokeWidth={1.75} className="text-primary-neon" aria-hidden />
+              <h2 className="pastures-map-unavailable__title">Mapa no computador</h2>
+              <p className="pastures-map-unavailable__text">
+                A visualização em mapa com polígonos está disponível apenas em telas largas (navegador no PC).
+                Neste aparelho, use a lista de pastos abaixo para buscar, filtrar e editar.
+              </p>
+            </div>
+          </section>
+        )}
       </div>
 
       {/* ── LISTA DE PASTOS ── */}

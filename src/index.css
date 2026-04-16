@@ -1786,6 +1786,41 @@ button:active,
   border: 1px solid var(--glass-border);
 }
 
+/* Mobile/tablet: substitui o mapa por aviso (componente não monta Leaflet) */
+.pastures-map-unavailable {
+  padding: 0;
+  overflow: hidden;
+  min-height: auto;
+  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+}
+
+.pastures-map-unavailable__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 28px 20px 32px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.pastures-map-unavailable__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.pastures-map-unavailable__text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 .responsive-header {
   padding: 20px 28px;
   border-bottom: 1px solid var(--glass-border);
