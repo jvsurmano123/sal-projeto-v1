@@ -11,8 +11,6 @@ import {
   ChevronsRight,
   Tractor,
   Archive,
-  Sun,
-  Moon,
   MoveRight,
   History,
   ShieldCheck
@@ -124,22 +122,29 @@ const Sidebar: React.FC<SidebarProps> = ({
         overflow: 'hidden' 
       }}>
         {/* Header: Logo + Toggle */}
-        <div className="sidebar-header" style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: isCollapsed ? 'center' : 'space-between',
-          padding: isCollapsed ? '16px 8px' : '16px 24px',
-          gap: '8px',
-          transition: 'all 0.3s ease',
-          flexShrink: 0
-        }}>
-          <div className="sidebar-logo logo-container" style={{
+        <div
+          className="sidebar-header"
+          style={{
             display: 'flex',
-            justifyContent: 'center',
+            flexDirection: isCollapsed ? 'column' : 'row',
             alignItems: 'center',
-            width: isCollapsed ? '100%' : 'auto',
-            transition: 'all 0.3s ease'
-          }}>
+            justifyContent: isCollapsed ? 'center' : 'space-between',
+            padding: isCollapsed ? '16px 8px' : '16px 24px',
+            gap: isCollapsed ? '12px' : '8px',
+            transition: 'all 0.3s ease',
+            flexShrink: 0,
+          }}
+        >
+          <div
+            className="sidebar-logo logo-container"
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              maxWidth: '100%',
+              transition: 'all 0.3s ease',
+            }}
+          >
             <Logo
               style={{
                 height: isCollapsed ? '28px' : '40px',
@@ -150,58 +155,43 @@ const Sidebar: React.FC<SidebarProps> = ({
               }}
             />
           </div>
-          
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            flexShrink: 0
-          }}>
-          
-          <button
-            className="sidebar-collapse-btn"
-            onClick={onToggleCollapse}
-            title={isCollapsed ? "Expandir menu" : "Recolher menu"}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '6px',
-              borderRadius: '6px',
-              border: '1px solid var(--primary-neon)',
-              background: isCollapsed ? 'var(--card-bg)' : 'transparent',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              color: 'var(--primary-dark)',
-              opacity: isCollapsed ? 1 : 0.8,
-              flexShrink: 0
-            }}
-          >
-            {isCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={18} />}
-          </button>
 
-          <button
-            className="sidebar-collapse-btn"
-            onClick={toggleTheme}
-            title={theme === 'dark' ? "Modo claro" : "Modo escuro"}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '6px',
-              borderRadius: '6px',
-              border: '1px solid var(--primary-neon)',
-              background: 'transparent',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              color: 'var(--text-primary)',
-              opacity: 0.8,
-              flexShrink: 0
-            }}
-          >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          </div>
+          {!isCollapsed && (
+            <div
+              className="sidebar-header-actions"
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                flexShrink: 0,
+              }}
+            >
+              <button
+                type="button"
+                className="sidebar-collapse-btn"
+                onClick={onToggleCollapse}
+                title="Recolher menu"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '6px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--primary-neon)',
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  color: 'var(--primary-dark)',
+                  opacity: 0.8,
+                  flexShrink: 0,
+                }}
+              >
+                <ChevronsLeft size={18} />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Section label */}
@@ -217,6 +207,21 @@ const Sidebar: React.FC<SidebarProps> = ({
             alignItems: 'stretch',
           }}
         >
+          {isCollapsed && (
+            <button
+              type="button"
+              className="nav-link sidebar-inline-tool"
+              onClick={onToggleCollapse}
+              title="Expandir menu"
+              style={{
+                justifyContent: 'center',
+                padding: '10px 0',
+                gap: 0,
+              }}
+            >
+              <ChevronsRight size={20} strokeWidth={2.2} />
+            </button>
+          )}
           {menuItems.map((item) => {
             if (item.roles && profile && !item.roles.includes(profile.role)) return null;
             return (
@@ -289,9 +294,41 @@ const Sidebar: React.FC<SidebarProps> = ({
               </NavLink>
             );
           })}
-          
+
           {/* Sync Status Overlay */}
           <SyncStatus isCollapsed={isCollapsed} />
+
+          {/* Tema: último item — chave liga / desliga (escuro = ligado) */}
+          <div
+            className={`sidebar-theme-row ${isCollapsed ? 'sidebar-theme-row--collapsed' : ''}`}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isCollapsed ? 'center' : 'space-between',
+              gap: '12px',
+              padding: isCollapsed ? '10px 0' : '10px 12px',
+              borderRadius: '14px',
+              flexShrink: 0,
+            }}
+          >
+            {!isCollapsed && (
+              <span className="sidebar-theme-label">Modo escuro</span>
+            )}
+            <button
+              type="button"
+              className={`theme-switch ${theme === 'dark' ? 'theme-switch--on' : ''}`}
+              role="switch"
+              aria-checked={theme === 'dark'}
+              onClick={toggleTheme}
+              title={
+                theme === 'dark'
+                  ? 'Modo escuro ligado — clique para desligar'
+                  : 'Modo escuro desligado — clique para ligar'
+              }
+            >
+              <span className="theme-switch__thumb" aria-hidden />
+            </button>
+          </div>
         </nav>
 
         {/* Footer: User + Logout */}
