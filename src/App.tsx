@@ -14,6 +14,10 @@ import PWAUpdateToast from './components/PWAUpdateToast';
 // Pages - Core (Eagerly Loaded for Offline Reliability)
 import Dashboard from './pages/Dashboard';
 import Pastures from './pages/Pastures';
+import PasturesLayout from './pages/PasturesLayout';
+import PastureRetirosPage from './pages/PastureRetirosPage';
+import PastureCadastroPage from './pages/PastureCadastroPage';
+import PastureImportacaoPage from './pages/PastureImportacaoPage';
 import Herd from './pages/Herd';
 import FieldMode from './pages/FieldMode';
 import TransferPage from './pages/TransferPage';
@@ -210,7 +214,12 @@ const AppContent: React.FC = () => {
                 }>
                   <Routes>
                     <Route path="/"            element={<Dashboard    profile={profile} />} />
-                    <Route path="/pastos"      element={<Pastures     profile={profile} />} />
+                    <Route path="/pastos" element={<PasturesLayout />}>
+                      <Route index element={<Pastures profile={profile} />} />
+                      <Route path="retiros" element={<PastureRetirosPage profile={profile} />} />
+                      <Route path="cadastro" element={<PastureCadastroPage profile={profile} />} />
+                      <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
+                    </Route>
                     <Route path="/rebanho"     element={<Herd         profile={profile} />} />
                     <Route path="/campo"       element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldMode profile={profile} />} />
                     <Route path="/historico"   element={<DistributionHistory profile={profile} />} />

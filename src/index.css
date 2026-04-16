@@ -1449,6 +1449,79 @@ p {
   outline-offset: 2px;
 }
 
+.pasture-list-card--selected {
+  border-color: var(--accent, #2e7d32);
+  box-shadow: 0 0 0 1px rgba(46, 125, 50, 0.35);
+  background: rgba(118, 171, 61, 0.06);
+}
+
+.pasture-list-card__check {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 4px;
+  margin: -4px 0 -4px -4px;
+}
+
+.pasture-list-card__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent, #2e7d32);
+  cursor: pointer;
+}
+
+.pastures-list-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 20px 4px;
+  border-top: 1px solid var(--glass-border);
+  margin-top: 4px;
+}
+
+.pastures-list-bulk__select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pastures-list-bulk__select-all input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent, #2e7d32);
+  cursor: pointer;
+}
+
+.pastures-list-bulk__count {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pastures-list-bulk__clear {
+  background: none;
+  border: none;
+  color: var(--primary-neon);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pastures-list-bulk__delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Herd — inventário de lotes em cards */
 .herd-lots-card-grid {
   display: grid;
@@ -1735,6 +1808,75 @@ button:active,
   align-items: flex-start;
   gap: 12px;
   width: 100%;
+}
+
+/* Módulo Pastos — sub-navegação entre seções */
+.pastures-module {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.pastures-subnav {
+  margin-bottom: 20px;
+  padding: 0 4px;
+}
+
+.pastures-subnav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pastures-subnav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pastures-subnav__link:hover {
+  color: var(--text-primary);
+  background: var(--table-hover-bg);
+}
+
+.pastures-subnav__link--active {
+  border-color: var(--primary-neon, var(--accent));
+  color: var(--text-primary);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.pastures-list-filter-retiro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+}
+
+.pastures-list-filter-retiro__label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.pastures-list-filter-retiro__select {
+  flex: 1;
+  min-width: 180px;
+  max-width: 360px;
 }
 
 .pastures-list-search {

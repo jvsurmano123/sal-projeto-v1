@@ -1,37 +1,20 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
-import toGeoJSON from 'togeojson';
-import { Plus, Upload, MapPin, MapPinPlus, Pencil, Trash2, Check, X, Layers, Droplet, Map as MapIcon, MoveRight, LandPlot, Gauge, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Layers, Droplet, Map as MapIcon, MoveRight, Search } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { useNavigate } from 'react-router-dom';
+import { sanitizeCoordinates } from '../utils/pastureGeo';
 
 interface PasturesProps {
   profile: Profile | null;
 }
 
-interface PrefixGroup {
-  prefix: string;
-  pastures: any[];
-  assignedRetiroId: string;
-  newRetiroName: string;
-}
-
 const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const [selectedRetiro, setSelectedRetiro] = useState<string>('');
-  const [newRetiroName, setNewRetiroName] = useState('');
-  const [editingRetiroId, setEditingRetiroId] = useState<string | null>(null);
-  const [editingRetiroName, setEditingRetiroName] = useState('');
-
-  // Manual Pasture Creation State
-  const [newPastureName, setNewPastureName] = useState('');
-  const [newPastureRetiroId, setNewPastureRetiroId] = useState('');
-  const [newPastureCapacity, setNewPastureCapacity] = useState('');
-
-  const [pendingPastures, setPendingPastures] = useState<any[]>([]);
-  const [selectedPendingId, setSelectedPendingId] = useState<string | null>(null);
   const [editingPasture, setEditingPasture] = useState<Pasture | null>(null);
   const [editingLotId, setEditingLotId] = useState<string>('');
   const [newReservoirName, setNewReservoirName] = useState('');
@@ -43,9 +26,9 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const [newLotSupplementId, setNewLotSupplementId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [prefixGroups, setPrefixGroups] = useState<PrefixGroup[]>([]);
-  const [showPrefixModal, setShowPrefixModal] = useState(false);
   const [pastureListSearch, setPastureListSearch] = useState('');
+  const [selectedPastureIds, setSelectedPastureIds] = useState<Set<string>>(() => new Set());
+  const selectAllVisibleRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -154,6 +137,85 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     });
   }, [pasturesBaseForList, pastureListSearch, retiros, lots]);
 
+  const visiblePastureIds = useMemo(
+    () => pasturesDisplayedInList.map((p) => p.id),
+    [pasturesDisplayedInList]
+  );
+
+  const allVisibleSelected =
+    visiblePastureIds.length > 0 && visiblePastureIds.every((id) => selectedPastureIds.has(id));
+  const someVisibleSelected = visiblePastureIds.some((id) => selectedPastureIds.has(id));
+
+  useEffect(() => {
+    const el = selectAllVisibleRef.current;
+    if (el) {
+      el.indeterminate = someVisibleSelected && !allVisibleSelected;
+    }
+  }, [someVisibleSelected, allVisibleSelected, visiblePastureIds.length]);
+
+  const togglePastureSelection = (id: string) => {
+    setSelectedPastureIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleToggleSelectAllVisible = () => {
+    setSelectedPastureIds((prev) => {
+      const next = new Set(prev);
+      const allSel =
+        visiblePastureIds.length > 0 && visiblePastureIds.every((id) => next.has(id));
+      if (allSel) {
+        visiblePastureIds.forEach((id) => next.delete(id));
+      } else {
+        visiblePastureIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
+
+  const handleBulkDeletePastures = async () => {
+    const ids = [...selectedPastureIds];
+    if (ids.length === 0) return;
+    if (
+      !confirm(
+        `Excluir ${ids.length} pasto(s)? Lotes associados serão desvinculados. Cochos nestes pastos também serão removidos. Esta ação não pode ser desfeita.`
+      )
+    ) {
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const { error: lotsErr } = await supabase
+        .from('lots')
+        .update({ pasture_id: null })
+        .in('pasture_id', ids);
+      if (lotsErr) throw lotsErr;
+
+      const { error: resErr } = await supabase.from('reservoirs').delete().in('pasture_id', ids);
+      if (resErr) throw resErr;
+
+      const { error: pastoErr } = await supabase.from('pastures').delete().in('id', ids);
+      if (pastoErr) throw pastoErr;
+
+      setSelectedPastureIds(new Set());
+      if (editingPasture && ids.includes(editingPasture.id)) {
+        setEditingPasture(null);
+        setEditingLotId('');
+      }
+      await fetchData();
+      showToast(`${ids.length} pasto(s) excluído(s).`, 'success');
+    } catch (error: unknown) {
+      console.error(error);
+      const msg = error instanceof Error ? error.message : String(error);
+      showToast('Erro ao excluir pastos: ' + msg, 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const fetchData = async () => {
     await Promise.all([
       refreshRetiros(),
@@ -162,261 +224,6 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       refreshSupplements(),
       refreshReservoirs()
     ]);
-  };
-
-  const handleCreateRetiro = async () => {
-    if (!newRetiroName || !profile?.farm_id) return;
-    setIsSubmitting(true);
-    try {
-      const { error } = await supabase
-        .from('retiros')
-        .insert([{ farm_id: profile?.farm_id, name: newRetiroName }])
-        .select()
-        .single();
-
-      if (error) throw error;
-      
-      await refreshRetiros();
-      setNewRetiroName('');
-      showToast('Retiro criado com sucesso', 'success');
-    } catch (error) {
-      console.error('Error creating retiro:', error);
-      showToast('Erro ao criar retiro', 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleUpdateRetiro = async (id: string) => {
-    if (!editingRetiroName) return;
-    setIsSubmitting(true);
-    try {
-      const { error } = await supabase
-        .from('retiros')
-        .update({ name: editingRetiroName })
-        .eq('id', id);
-
-      if (error) throw error;
-      
-      await refreshRetiros();
-      setEditingRetiroId(null);
-      showToast('Retiro atualizado com sucesso', 'success');
-    } catch (error) {
-      console.error('Error updating retiro:', error);
-      showToast('Erro ao atualizar retiro', 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDeleteRetiro = async (id: string) => {
-    if (!confirm('Deseja realmente excluir este retiro (se houver pastos nele, a operação pode falhar ou apagar em cascata)?')) return;
-    const { error } = await supabase.from('retiros').delete().eq('id', id);
-    if (error) {
-      showToast('Erro ao excluir (Pode haver pastos ligados): ' + error.message, 'error');
-    } else {
-      await refreshRetiros();
-      if (selectedRetiro === id) setSelectedRetiro('');
-      showToast('Retiro removido.', 'info');
-      fetchData();
-    }
-  };
-
-  const handleCreateManualPasture = async () => {
-    if (!newPastureName || !newPastureRetiroId || !profile?.farm_id) return;
-    setIsSubmitting(true);
-    
-    const { error } = await supabase.from('pastures').insert({
-      name: newPastureName,
-      retiro_id: newPastureRetiroId,
-      capacity: Number(newPastureCapacity) || 0,
-      geometry: null
-    });
-
-    if (error) {
-      showToast('Erro ao criar pasto: ' + error.message, 'error');
-    } else {
-      setNewPastureName('');
-      setNewPastureRetiroId('');
-      setNewPastureCapacity('');
-      showToast('Pasto cadastrado manualmente.', 'success');
-      await fetchData();
-    }
-    setIsSubmitting(false);
-  };
-
-  const sanitizeCoordinates = (coords: any): any => {
-    if (!Array.isArray(coords)) return null;
-
-    if (coords.length >= 2 && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
-      if (!isNaN(coords[0]) && !isNaN(coords[1])) {
-        return [coords[0], coords[1]];
-      }
-      return null;
-    }
-
-    const sanitized = coords
-      .map((child: any) => sanitizeCoordinates(child))
-      .filter((child: any) => child !== null && (!Array.isArray(child) || child.length > 0));
-
-    return sanitized.length > 0 ? sanitized : null;
-  };
-
-  const handleKmlUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsSubmitting(true);
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const kmlText = event.target?.result as string;
-        const parser = new DOMParser();
-        const kmlDom = parser.parseFromString(kmlText, 'text/xml');
-        const geojson = toGeoJSON.kml(kmlDom);
-
-        const imported = (geojson.features as any[])
-          .map((feature: any, index: number) => {
-            if (!feature?.geometry) return null;
-            const { type, coordinates } = feature.geometry;
-            if (type !== 'Polygon' && type !== 'MultiPolygon') return null;
-            
-            const cleanCoords = sanitizeCoordinates(coordinates);
-            if (!cleanCoords) return null;
-
-            return {
-              tempId: `pending-${index}`,
-              name: feature.properties?.name || `Pasto ${index + 1}`,
-              geometry: { ...feature, geometry: { ...feature.geometry, coordinates: cleanCoords } },
-              retiro_id: selectedRetiro || '',
-              capacity: ''
-            };
-          })
-          .filter(Boolean);
-
-        if (imported.length > 0) {
-          const groupsMap = new Map<string, any[]>();
-          imported.forEach(p => {
-            if (!p) return;
-            const exactMatch = retiros.find(r => r.name.toLowerCase() === p.name.toLowerCase());
-            if (exactMatch) {
-              p.retiro_id = exactMatch.id;
-              const pref = exactMatch.name;
-              if (!groupsMap.has(pref)) groupsMap.set(pref, []);
-              groupsMap.get(pref)!.push(p);
-              return;
-            }
-
-            const match = p.name.match(/^([a-zA-Z\s-]+?)([\s-]*\d.*)?$/);
-            let prefix = match && match[1].trim() ? match[1].trim() : 'Geral';
-            prefix = prefix.replace(/[-_]$/, '').trim();
-            if (!prefix) prefix = 'Geral';
-            
-            if (!groupsMap.has(prefix)) groupsMap.set(prefix, []);
-            groupsMap.get(prefix)!.push(p);
-          });
-
-          const groupsArray = Array.from(groupsMap.entries()).map(([prefix, items]) => {
-            const existingRetiro = retiros.find(r => r.name.toLowerCase() === prefix.toLowerCase());
-            return {
-              prefix,
-              pastures: items,
-              assignedRetiroId: existingRetiro ? existingRetiro.id : '',
-              newRetiroName: ''
-            };
-          });
-
-          setPrefixGroups(groupsArray);
-          setPendingPastures(imported);
-          const firstImported = imported.find(i => i !== null);
-          if (firstImported) {
-            setSelectedPendingId(firstImported.tempId);
-          }
-          setShowPrefixModal(true);
-        } else {
-          showToast('Nenhum polígono válido encontrado.', 'error');
-        }
-      } catch (err) {
-        showToast('Erro ao processar KML. Verifique o arquivo.', 'error');
-      } finally {
-        setIsSubmitting(false);
-        e.target.value = '';
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const applyPrefixGroups = async () => {
-    setIsSubmitting(true);
-    let updatedPending = [...pendingPastures];
-
-    try {
-      for (const group of prefixGroups) {
-        let targetRetiroId = group.assignedRetiroId;
-        
-        if (!targetRetiroId && group.newRetiroName && profile?.farm_id) {
-          const { data, error } = await supabase.from('retiros').insert({
-            name: group.newRetiroName,
-            farm_id: profile.farm_id
-          }).select().single();
-
-          if (error) throw error;
-          if (data) {
-            targetRetiroId = data.id;
-            await refreshRetiros();
-          }
-        }
-
-        if (targetRetiroId) {
-          const groupTempIds = group.pastures.map(p => p.tempId);
-          updatedPending = updatedPending.map(p => 
-            groupTempIds.includes(p.tempId) ? { ...p, retiro_id: targetRetiroId } : p
-          );
-        }
-      }
-
-      setPendingPastures(updatedPending);
-      setShowPrefixModal(false);
-      showToast('Retiros vinculados aos polígonos.', 'success');
-    } catch (e: any) {
-      showToast('Erro ao aplicar retiros: ' + e.message, 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSaveAllPending = async () => {
-    if (pendingPastures.length === 0) return;
-    
-    const unassigned = pendingPastures.some(p => !p.retiro_id);
-    if (unassigned) {
-      showToast('Atribua todos os pastos a um retiro primeiro.', 'info');
-      return;
-    }
-
-    setIsSubmitting(true);
-    const toInsert = pendingPastures.map(p => ({
-      name: p.name,
-      geometry: p.geometry,
-      retiro_id: p.retiro_id,
-      capacity: Number(p.capacity) || 0
-    }));
-
-    const { error } = await supabase.from('pastures').insert(toInsert);
-    
-    if (error) {
-      showToast('Erro ao salvar pastos: ' + error.message, 'error');
-    } else {
-      setPendingPastures([]);
-      setSelectedPendingId(null);
-      fetchData();
-      showToast('Importação geográfica concluída!', 'success');
-    }
-    setIsSubmitting(false);
-  };
-
-  const updatePendingPasture = (tempId: string, updates: any) => {
-    setPendingPastures(prev => prev.map(p => p.tempId === tempId ? { ...p, ...updates } : p));
   };
 
   const handleUpdatePasture = async () => {
@@ -548,272 +355,38 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       .filter(Boolean)
   }), [pastures]);
 
-  const pendingGeoJSON = {
-    type: 'FeatureCollection',
-    features: pendingPastures.map(p => ({ ...p.geometry, id: p.tempId, properties: { ...p.geometry.properties, name: p.name } }))
-  };
+  const emptyPendingGeoJSON = useMemo(
+    () => ({ type: 'FeatureCollection' as const, features: [] as any[] }),
+    []
+  );
 
-  if (loading && !showPrefixModal && !editingPasture) {
+  if (loading && !editingPasture) {
     return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)' }}>Processando requisições...</div>;
   }
 
   return (
     <div className="reveal page-container">
       <header className="page-header">
-        <h1 className="page-title">Cartografia & Pastos</h1>
-        <p className="page-subtitle">Gestão de limites geográficos e retiros operacionais</p>
+        <h1 className="page-title">Mapa e pastagens</h1>
+        <p className="page-subtitle">Visualize polígonos, filtre por retiro e edite pastos na lista abaixo</p>
       </header>
 
-      <div className="section-grid pastures-layout">
-        <aside className="pastures-aside">
-          <section className="card card-hover pastures-retiros-card">
-            <div className="card-header pastures-retiro-card-header">
-              <h3 className="text-overline pastures-retiro-card-title" style={{ color: 'var(--support-green)' }}>
-                RETIROS OPERACIONAIS
-              </h3>
-            </div>
-            <form
-              className="pastures-retiro-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleCreateRetiro();
-              }}
-            >
-              <label className="pastures-retiro-input-wrap">
-                <span className="sr-only">Nome do novo retiro</span>
-                <MapPinPlus size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
-                <input
-                  type="text"
-                  className="pastures-retiro-input"
-                  placeholder="Ex: Curral, Retiro Norte..."
-                  value={newRetiroName}
-                  onChange={(e) => setNewRetiroName(e.target.value)}
-                  autoComplete="off"
-                />
-              </label>
-              <button type="submit" className="btn-primary pastures-retiro-add-btn" disabled={loading || !newRetiroName.trim()}>
-                <Plus size={20} strokeWidth={2.2} aria-hidden />
-                <span className="pastures-retiro-add-label">Adicionar</span>
-              </button>
-            </form>
-
-            <div className="custom-scrollbar pastures-retiro-list" style={{ maxHeight: '240px', overflowY: 'auto' }}>
-              {retiros.map(r => (
-                <div 
-                  key={r.id} 
-                  style={{ 
-                    padding: '12px 16px', 
-                    borderRadius: '12px', 
-                    marginBottom: '10px',
-                    background: selectedRetiro === r.id ? 'var(--primary-dark)' : 'var(--main-bg)',
-                    color: selectedRetiro === r.id ? 'var(--white)' : 'var(--primary-dark)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    fontSize: '0.95rem',
-                    minHeight: '52px',
-                    border: '1px solid var(--glass-border)',
-                    transition: 'all 0.3s ease',
-                    cursor: 'pointer'
-                  }}
-                  className={selectedRetiro === r.id ? '' : 'hover-glow'}
-                >
-                  {editingRetiroId === r.id ? (
-                    <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
-                      <input 
-                        type="text" 
-                        value={editingRetiroName} 
-                        onChange={(e) => setEditingRetiroName(e.target.value)} 
-                        className="input-field" 
-                        style={{ padding: '4px 8px', fontSize: '0.85rem', color: '#000' }}
-                        autoFocus
-                      />
-                      <button onClick={() => handleUpdateRetiro(r.id)} style={{ color: 'var(--support-green)', background: 'transparent', border: 'none', cursor: 'pointer' }}><Check size={16} /></button>
-                      <button onClick={() => setEditingRetiroId(null)} style={{ color: 'var(--accent-brown)', background: 'transparent', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
-                    </div>
-                  ) : (
-                    <>
-                      <div 
-                        style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, cursor: 'pointer' }}
-                        onClick={() => setSelectedRetiro(r.id)}
-                      >
-                        <MapPin size={16} color={selectedRetiro === r.id ? 'var(--primary-neon)' : 'var(--support-green)'} />
-                        <span style={{ fontWeight: '600', color: selectedRetiro === r.id ? 'var(--white)' : 'rgba(173, 164, 164, 1)' }}>{r.name}</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '12px' }}>
-                        <Pencil 
-                          size={14} 
-                          style={{ cursor: 'pointer', opacity: 0.7 }} 
-                          onClick={(e) => { e.stopPropagation(); setEditingRetiroId(r.id); setEditingRetiroName(r.name); }} 
-                        />
-                        <Trash2 
-                          size={14} 
-                          style={{ cursor: 'pointer', color: 'var(--accent-brown)', opacity: 0.7 }} 
-                          onClick={(e) => { e.stopPropagation(); handleDeleteRetiro(r.id); }} 
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="card card-hover">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>IMPORTAÇÃO GEOGRÁFICA</h3>
-              <label className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.85rem', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
-                <Upload size={16} /> Importar KML
-                <input type="file" accept=".kml" onChange={handleKmlUpload} style={{ display: 'none' }} disabled={loading} />
-              </label>
-            </div>
-
-            {pendingPastures.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', fontWeight: '600' }}>{pendingPastures.length} polígonos detectados</p>
-                  <button onClick={() => setShowPrefixModal(true)} className="btn-primary" style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--primary-dark)', display: 'flex', gap: '4px' }}>
-                    <Layers size={12} /> Separar
-                  </button>
-                </div>
-                <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '8px' }}>
-                  {pendingPastures.map(p => (
-                    <div 
-                      key={p.tempId} 
-                      onClick={() => setSelectedPendingId(p.tempId)}
-                      style={{ 
-                        padding: '12px', 
-                        borderRadius: '8px', 
-                        marginBottom: '8px',
-                        background: selectedPendingId === p.tempId ? 'rgba(40,59,47,0.05)' : 'transparent',
-                        borderLeft: `4px solid ${p.retiro_id ? 'var(--primary-neon)' : 'var(--accent-brown)'}`
-                      }}
-                    >
-                      <input 
-                        className="input-field" 
-                        placeholder="Nome do Pasto"
-                        value={p.name} 
-                        onChange={(e) => updatePendingPasture(p.tempId, { name: e.target.value })}
-                        style={{ marginBottom: '8px', fontSize: '0.85rem', padding: '6px 10px' }}
-                      />
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <select 
-                          className="input-field"
-                          value={p.retiro_id}
-                          onChange={(e) => updatePendingPasture(p.tempId, { retiro_id: e.target.value })}
-                          style={{ fontSize: '0.8rem', padding: '6px 10px', flex: 2 }}
-                        >
-                          <option value="">Retiro...</option>
-                          {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-                        </select>
-                        <input 
-                          type="number"
-                          className="input-field"
-                          placeholder="Cap. (UA)"
-                          value={p.capacity || ''}
-                          onChange={(e) => updatePendingPasture(p.tempId, { capacity: e.target.value })}
-                          style={{ fontSize: '0.8rem', padding: '6px 10px', flex: 1 }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button onClick={handleSaveAllPending} className="btn-primary" style={{ flex: 1 }} disabled={loading}>Salvar Tudo</button>
-                  <button onClick={() => setPendingPastures([])} className="btn-primary" style={{ background: 'var(--accent-brown)', flex: 1 }} disabled={loading}>Cancelar</button>
-                </div>
-              </div>
-            ) : (
-              <div style={{ textAlign: 'center', padding: '24px', opacity: 0.5 }}>
-                <Upload size={32} style={{ marginBottom: '12px' }} />
-                <p style={{ fontSize: '0.85rem' }}>Suba um arquivo KML geral para começar a mapear seua pastos.</p>
-              </div>
-            )}
-          </section>
-
-          {/* CADASTRO MANUAL DE PASTO */}
-          <section className="card card-hover pastures-manual-card">
-            <div className="card-header pastures-retiro-card-header">
-              <h3 className="text-overline pastures-retiro-card-title" style={{ color: 'var(--support-green)' }}>
-                CADASTRO MANUAL
-              </h3>
-            </div>
-            <div className="pastures-manual-form">
-              <label className="pastures-retiro-input-wrap">
-                <span className="sr-only">Nome do pasto</span>
-                <LandPlot size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
-                <input
-                  type="text"
-                  className="pastures-retiro-input"
-                  placeholder="Nome do pasto"
-                  value={newPastureName}
-                  onChange={(e) => setNewPastureName(e.target.value)}
-                  autoComplete="off"
-                />
-              </label>
-              <label className="pastures-retiro-input-wrap pastures-select-wrap">
-                <span className="sr-only">Retiro</span>
-                <MapPin size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
-                <select
-                  className="pastures-retiro-input pastures-retiro-select"
-                  value={newPastureRetiroId}
-                  onChange={(e) => setNewPastureRetiroId(e.target.value)}
-                >
-                  <option value="">Selecionar retiro...</option>
-                  {retiros.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="pastures-retiro-input-wrap">
-                <span className="sr-only">Capacidade em UA (opcional)</span>
-                <Gauge size={20} className="pastures-retiro-input-icon" strokeWidth={2} aria-hidden />
-                <input
-                  type="number"
-                  className="pastures-retiro-input"
-                  placeholder="Cap. (UA) — opcional"
-                  min={0}
-                  step={1}
-                  value={newPastureCapacity}
-                  onChange={(e) => setNewPastureCapacity(e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                className="btn-primary pastures-manual-submit-btn"
-                onClick={handleCreateManualPasture}
-                disabled={loading || !newPastureName || !newPastureRetiroId}
-              >
-                <Plus size={18} strokeWidth={2.2} aria-hidden />
-                Cadastrar pasto
-              </button>
-            </div>
-          </section>
-        </aside>
-
+      <div className="section-grid pastures-layout pastures-layout--map-only">
         <section className="card pastures-map-section">
           <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 10, background: 'var(--card-bg)', padding: '8px 16px', borderRadius: '30px', boxShadow: 'var(--shadow-premium)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <MapIcon size={18} className="text-primary-neon" />
             <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-primary, var(--primary-dark))' }}>MAPA INTERATIVO</span>
           </div>
-          <PastureMap 
-            geojsonData={combinedGeoJSON} 
-            pendingGeoJSON={pendingGeoJSON}
-            selectedFeatureId={selectedPendingId || editingPasture?.id || undefined}
+          <PastureMap
+            geojsonData={combinedGeoJSON}
+            pendingGeoJSON={emptyPendingGeoJSON}
+            selectedFeatureId={editingPasture?.id || undefined}
             onFeatureSelect={(f) => {
-              if (f.id?.toString().startsWith('pending')) {
-                setSelectedPendingId(f.id);
-                setEditingPasture(null);
-              } else {
-                const saved = pastures.find(p => p.id === f.id);
-                if (saved) {
-                  setEditingPasture(saved);
-                  const sl = lots.find(l => l.pasture_id === saved.id);
-                  setEditingLotId(sl ? sl.id : '');
-                  setSelectedPendingId(null);
-                }
+              const saved = pastures.find((p) => p.id === f.id);
+              if (saved) {
+                setEditingPasture(saved);
+                const sl = lots.find((l) => l.pasture_id === saved.id);
+                setEditingLotId(sl ? sl.id : '');
               }
             }}
           />
@@ -836,24 +409,33 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                     {pasturesBaseForList.length} no{selectedRetiro ? ' retiro' : ' total'}
                   </>
                 ) : selectedRetiro ? (
-                  <>
-                    {pasturesBaseForList.length} pastos no retiro selecionado
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRetiro('')}
-                      style={{ marginLeft: '12px', background: 'none', border: 'none', color: 'var(--primary-neon)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}
-                    >
-                      Ver todos ×
-                    </button>
-                  </>
+                  `${pasturesBaseForList.length} pastos no retiro filtrado`
                 ) : (
                   `${pastures.length} pastos no total`
                 )}
               </p>
             </div>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #aaa)', fontWeight: 600, flexShrink: 0 }}>
-              Clique para editar
+              Clique no card para editar · use a caixa para selecionar
             </span>
+          </div>
+          <div className="pastures-list-filter-retiro">
+            <label htmlFor="pastures-filter-retiro" className="pastures-list-filter-retiro__label">
+              Filtrar por retiro
+            </label>
+            <select
+              id="pastures-filter-retiro"
+              className="pastures-retiro-input pastures-retiro-select pastures-list-filter-retiro__select"
+              value={selectedRetiro}
+              onChange={(e) => setSelectedRetiro(e.target.value)}
+            >
+              <option value="">Todos os retiros</option>
+              {retiros.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="pastures-list-search">
             <label className="pastures-retiro-input-wrap pastures-list-search__field" htmlFor="pasture-list-search-input">
@@ -881,6 +463,52 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
               </button>
             ) : null}
           </div>
+          {pasturesDisplayedInList.length > 0 ? (
+            <div className="pastures-list-bulk" role="toolbar" aria-label="Seleção em lote de pastos">
+              <label className="pastures-list-bulk__select-all">
+                <input
+                  ref={selectAllVisibleRef}
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={handleToggleSelectAllVisible}
+                  aria-label={`Selecionar todos os ${pasturesDisplayedInList.length} pastos visíveis na lista`}
+                />
+                <span>
+                  Selecionar todos ({pasturesDisplayedInList.length} na lista)
+                </span>
+              </label>
+              {selectedPastureIds.size > 0 ? (
+                <>
+                  <span className="pastures-list-bulk__count" aria-live="polite">
+                    {selectedPastureIds.size} selecionado(s)
+                  </span>
+                  <button
+                    type="button"
+                    className="pastures-list-bulk__clear"
+                    onClick={() => setSelectedPastureIds(new Set())}
+                  >
+                    Limpar seleção
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary pastures-list-bulk__delete"
+                    onClick={handleBulkDeletePastures}
+                    disabled={loading}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      borderColor: 'var(--error, #c62828)',
+                      color: 'var(--error, #c62828)',
+                    }}
+                  >
+                    <Trash2 size={16} strokeWidth={2.2} aria-hidden />
+                    Excluir selecionados
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="pastures-card-grid">
@@ -891,7 +519,21 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
             >
               <Layers size={32} style={{ marginBottom: '8px', opacity: 0.4 }} />
               <p style={{ fontSize: '0.9rem', margin: 0 }}>
-                {selectedRetiro ? 'Nenhum pasto neste retiro.' : 'Nenhum pasto cadastrado. Importe um arquivo KML ou use o cadastro manual.'}
+                {selectedRetiro ? (
+                  'Nenhum pasto neste retiro.'
+                ) : (
+                  <>
+                    Nenhum pasto cadastrado. Use{' '}
+                    <Link to="/pastos/importacao" style={{ color: 'var(--primary-neon)', fontWeight: 700 }}>
+                      importação KML
+                    </Link>{' '}
+                    ou{' '}
+                    <Link to="/pastos/cadastro" style={{ color: 'var(--primary-neon)', fontWeight: 700 }}>
+                      cadastro manual
+                    </Link>
+                    .
+                  </>
+                )}
               </p>
             </div>
           ) : pasturesDisplayedInList.length === 0 ? (
@@ -928,12 +570,12 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 setEditingPasture(p);
                 const sl = lots.find(l => l.pasture_id === p.id);
                 setEditingLotId(sl ? sl.id : '');
-                setSelectedPendingId(null);
               };
+              const isSelected = selectedPastureIds.has(p.id);
               return (
                 <article
                   key={p.id}
-                  className="pasture-list-card"
+                  className={`pasture-list-card${isSelected ? ' pasture-list-card--selected' : ''}`}
                   role="button"
                   tabIndex={0}
                   aria-label={`Editar pasto ${p.name}`}
@@ -955,6 +597,18 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <label
+                        className="pasture-list-card__check"
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => togglePastureSelection(p.id)}
+                          aria-label={`Selecionar pasto ${p.name} para exclusão em lote`}
+                        />
+                      </label>
                       <div
                         style={{
                           width: '8px',
@@ -1204,90 +858,6 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
                 <button onClick={handleDeletePasture} className="btn-primary" style={{ background: 'var(--accent-brown)', color: '#fff', padding: '12px' }} disabled={loading} title="Excluir"><Trash2 size={18} /></button>
                 <button onClick={() => setEditingPasture(null)} className="btn-primary" style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--glass-border)', padding: '12px' }} disabled={loading}>Cancelar</button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showPrefixModal && (
-        <div className="modal-overlay" onClick={() => setShowPrefixModal(false)}>
-          <div className="modal-box modal-box-lg reveal" style={{ maxHeight: '88vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <h3 style={{ fontSize: '1.05rem', marginBottom: '4px' }}>Separação Inteligente por Retiro</h3>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{prefixGroups.length} agrupamentos detectados pelo prefixo do nome.</p>
-              </div>
-              <button className="menu-toggle" onClick={() => setShowPrefixModal(false)}><X size={20} /></button>
-            </div>
-            
-            <div style={{ overflowY: 'auto', flex: 1, paddingRight: '12px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {prefixGroups.map((group, index) => (
-                <div key={index} style={{ background: 'var(--main-bg)', padding: '16px', borderRadius: '12px', borderLeft: '4px solid var(--primary-neon)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <div>
-                      <span style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>Grupo: {group.prefix}</span>
-                      <span style={{ marginLeft: '8px', fontSize: '0.8rem', background: 'rgba(127,157,113,0.2)', padding: '4px 8px', borderRadius: '12px', color: 'var(--support-green)' }}>
-                        {group.pastures.length} pastos mapeados
-                      </span>
-                    </div>
-                  </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--support-green)', marginBottom: '16px', fontStyle: 'italic' }}>
-                    (Ex: {group.pastures.slice(0, 5).map(p => p.name).join(', ')}{group.pastures.length > 5 ? '...' : ''})
-                  </p>
-                  
-                  <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                    <div style={{ flex: 1 }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 600 }}>Selecionar Retiro Existente</label>
-                      <select 
-                        className="input-field"
-                        value={group.assignedRetiroId}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setPrefixGroups(prev => prev.map((g, i) => i === index ? { ...g, assignedRetiroId: val, newRetiroName: '' } : g));
-                        }}
-                        style={{ marginTop: '4px', fontSize: '0.9rem' }}
-                      >
-                        <option value="">Selecione...</option>
-                        {retiros.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-                      </select>
-                    </div>
-                    <span style={{ color: 'var(--support-green)', fontSize: '0.8rem', fontWeight: 600 }}>OU</span>
-                    <div style={{ flex: 1 }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 600 }}>Criar Novo Retiro</label>
-                      <input 
-                        type="text"
-                        className="input-field"
-                        placeholder={`Ex: Retiro ${group.prefix}`}
-                        value={group.newRetiroName}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setPrefixGroups(prev => prev.map((g, i) => i === index ? { ...g, newRetiroName: val, assignedRetiroId: '' } : g));
-                        }}
-                        style={{ marginTop: '4px', fontSize: '0.9rem' }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--glass-border)' }}>
-              <button 
-                onClick={applyPrefixGroups} 
-                className="btn-primary" 
-                style={{ flex: 2, padding: '12px', fontSize: '1rem' }} 
-                disabled={loading}
-              >
-                {loading ? 'Aplicando...' : 'Aplicar Organização aos Pastos'}
-              </button>
-              <button 
-                onClick={() => setShowPrefixModal(false)} 
-                className="btn-primary" 
-                style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--glass-border)', flex: 1, padding: '12px' }} 
-                disabled={loading}
-              >
-                Pular
-              </button>
             </div>
           </div>
         </div>
