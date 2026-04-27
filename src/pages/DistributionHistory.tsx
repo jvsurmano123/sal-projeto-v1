@@ -502,7 +502,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       </div>
 
       {/* Bulk Actions Toolbar */}
-      {filteredRecords.length > 0 && (
+      {filteredRecords.length > 0 && profile?.role === 'admin' && (
         <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--white)', padding: '12px 20px', borderRadius: '12px', border: '1px solid var(--glass-border)', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
              <input 
@@ -569,13 +569,15 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                         <p style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)' }}>{deliveryDate.toLocaleDateString()}</p>
                         <p style={{ fontSize: '0.7rem', color: 'var(--support-green-light)', fontWeight: 600 }}>{deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                       </div>
-                      <button 
-                        onClick={() => handleDeleteRecord(record.id)}
-                        style={{ background: 'rgba(179,128,83,0.1)', border: '1px solid rgba(179,128,83,0.2)', color: 'var(--accent-brown)', padding: '6px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                        title="Excluir Lançamento"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      {profile?.role === 'admin' && (
+                        <button 
+                          onClick={() => handleDeleteRecord(record.id)}
+                          style={{ background: 'rgba(179,128,83,0.1)', border: '1px solid rgba(179,128,83,0.2)', color: 'var(--accent-brown)', padding: '6px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                          title="Excluir Lançamento"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </div>
                  </div>
 
