@@ -41,10 +41,17 @@ function validatePendingDistribution(data: Omit<PendingDistribution, 'id'>): str
   
   // Validate new required fields
   if (!data.cocho_quality) return 'Qualidade do cocho é obrigatória';
-  if (data.has_reservoir && (!data.reservoir_bags_before || !data.reservoir_bags_added)) {
+  if (data.has_reservoir && (
+    data.reservoir_bags_before === undefined || 
+    data.reservoir_bags_before === null || 
+    data.reservoir_bags_added === undefined || 
+    data.reservoir_bags_added === null
+  )) {
     return 'Quantidades do reservatório são obrigatórias quando há reservatório';
   }
-  if (!data.cocho_bags_added || data.cocho_bags_added <= 0) return 'Quantidade no cocho é obrigatória';
+  if (data.cocho_bags_added === undefined || data.cocho_bags_added === null || data.cocho_bags_added < 0) {
+    return 'Quantidade no cocho é obrigatória e não pode ser negativa';
+  }
 
   return null;
 }
