@@ -198,10 +198,28 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       doc.setFillColor(255, 255, 255);
       doc.rect(0, 0, pageWidth, 45, 'F');
       
-      doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(22);
-      doc.text('MÁXIMA', 15, 22);
+      try {
+        const logoImg = new Image();
+        logoImg.src = '/SUBLOGO PNG 2.png';
+        await new Promise((resolve) => {
+          logoImg.onload = resolve;
+          logoImg.onerror = resolve;
+        });
+        
+        if (logoImg.width > 0) {
+          doc.addImage(logoImg, 'PNG', 15, 10, 25, 25);
+        } else {
+          doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(22);
+          doc.text('MÁXIMA', 15, 22);
+        }
+      } catch (e) {
+        doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(22);
+        doc.text('MÁXIMA', 15, 22);
+      }
       
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
@@ -361,6 +379,30 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           doc.setTextColor(80, 80, 80);
           doc.text(`GPS: ${record.latitude.toFixed(5)}, ${record.longitude.toFixed(5)}`, 20, currentY);
           currentY += 6;
+
+          try {
+            const mapUrl = `https://static-maps.yandex.ru/1.x/?lang=pt_BR&ll=${record.longitude},${record.latitude}&z=15&l=sat,skl&size=300,200&pt=${record.longitude},${record.latitude},pm2rdm`;
+            
+            const mapImg = new Image();
+            mapImg.crossOrigin = "Anonymous";
+            mapImg.src = mapUrl;
+            
+            await new Promise((resolve) => {
+              mapImg.onload = resolve;
+              mapImg.onerror = resolve;
+            });
+            
+            if (mapImg.width > 0) {
+              if (currentY + 60 > 280) {
+                doc.addPage();
+                currentY = 20;
+              }
+              doc.addImage(mapImg, 'JPEG', 20, currentY, 90, 60);
+              currentY += 65;
+            }
+          } catch (e) {
+            console.warn('Erro ao carregar mapa:', e);
+          }
         }
 
         currentY += 8;
