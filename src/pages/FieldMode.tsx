@@ -232,8 +232,12 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       showToast('Selecione a qualidade do cocho.', 'error');
       return;
     }
-    if (cochoBagsAdded <= 0) {
-      showToast('Quantidade no cocho deve ser maior que zero.', 'error');
+    if (cochoBagsAdded < 0) {
+      showToast('Quantidade no cocho não pode ser negativa.', 'error');
+      return;
+    }
+    if (cochoBagsAdded === 0 && (!hasReservoir || reservoirBagsAdded === 0)) {
+      showToast('Adicione pelo menos algum saco no cocho ou no reservatório.', 'error');
       return;
     }
     if (hasReservoir && (reservoirBagsBefore === undefined || reservoirBagsBefore === null || Number.isNaN(reservoirBagsBefore) || reservoirBagsAdded === undefined || reservoirBagsAdded === null || Number.isNaN(reservoirBagsAdded) || reservoirBagsBefore < 0 || reservoirBagsAdded < 0)) {
