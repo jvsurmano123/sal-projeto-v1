@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
-import type { DistributionLog, Profile, Lot, Pasture, Retiro } from '../types';
+import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement } from '../types';
 import { MapPin, Package, AlertCircle, CheckCircle2, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity, CloudOff, RefreshCw, Warehouse } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -42,6 +42,13 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     dependencies: [profile?.farm_id, contextKey]
   });
 
+  const { data: supplements, loading: supplementsLoading } = useOfflineData<Supplement>({
+    key: `history-supplements-${profile?.farm_id}_${contextKey}`,
+    tableName: 'supplements',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id, contextKey]
+  });
+
   const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
     key: `history-pastures-${profile?.farm_id}_${contextKey}`,
     tableName: 'pastures',
@@ -78,7 +85,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   });
 
   const farm = farms[0] || null;
-  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || isSubmitting;
+  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || isSubmitting;
 
   const pulling = usePullToRefresh(async () => {
     await refreshDistributions();
@@ -281,8 +288,219 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         ];
       });
 
+      // KPI CALC FOR CHARTS
+      // Dias totais do período
+      const startD = new Date(startDate + 'T00:00:00');
+      const endD = new Date(endDate + 'T23:59:59');
+      const numDays = Math.max(1, Math.ceil((endD.getTime() - startD.getTime()) / (1000 * 60 * 60 * 24)));
+      
+      const totalExpectedDaily = lots.reduce((acc, l) => {
+        let weekly = l.weekly_consumption_kg;
+        if (!weekly && l.supplement_id) {
+          const supp = supplements.find(s => s.id === l.supplement_id);
+          if (supp) {
+            weekly = (l.animal_count * supp.consumption_g_day * 7) / 1000;
+          }
+        }
+        return acc + ((weekly || 0) / 7);
+      }, 0);
+      const totalExpectedPeriod = totalExpectedDaily * numDays;
+
+      const weeksData = [];
+      let currentDateObj = new Date(startD);
+
+      let weekIndex = 0;
+      while (currentDateObj <= endD) {
+         const weekStart = new Date(currentDateObj);
+         const weekEnd = new Date(currentDateObj);
+         weekEnd.setDate(weekEnd.getDate() + 6);
+         weekEnd.setHours(23, 59, 59, 999);
+         
+         const actualWeekEnd = weekEnd > endD ? new Date(endD) : weekEnd;
+         
+         const daysInWeek = Math.max(1, Math.ceil((actualWeekEnd.getTime() - weekStart.getTime()) / (1000 * 60 * 60 * 24)));
+         const expected = totalExpectedDaily * daysInWeek;
+         
+         const delivered = filteredRecords.filter(r => {
+            const d = new Date(r.delivery_date);
+            return d >= weekStart && d <= actualWeekEnd;
+         }).reduce((acc, r) => acc + r.amount_delivered_kg, 0);
+         
+         weeksData.push({
+            label: `Semana ${weekIndex + 1}`,
+            expected,
+            delivered
+         });
+         
+         currentDateObj.setDate(currentDateObj.getDate() + 7);
+         weekIndex++;
+      }
+
+      const periodData = [{
+         label: `${numDays} dias`,
+         expected: totalExpectedPeriod,
+         delivered: totalKg
+      }];
+
+      const formatChartValue = (val: number) => {
+         return val > 1000 ? (val / 1000).toFixed(1) + 'k' : Math.round(val).toString();
+      };
+
+      const drawChart = (title: string, x: number, y: number, width: number, height: number, data: any[]) => {
+          const maxVal = Math.max(...data.map(d => Math.max(d.expected, d.delivered)), 1);
+          
+          doc.setFillColor(250, 250, 250);
+          doc.roundedRect(x, y, width, height, 2, 2, 'F');
+          doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(title, x + 5, y + 10);
+          
+          doc.setFontSize(6);
+          doc.setFillColor(200, 200, 200);
+          doc.rect(x + width - 40, y + 13, 4, 4, 'F');
+          doc.text('Meta', x + width - 34, y + 16);
+          doc.setFillColor(colorNeon[0], colorNeon[1], colorNeon[2]);
+          doc.rect(x + width - 22, y + 13, 4, 4, 'F');
+          doc.text('Realizado', x + width - 16, y + 16);
+          
+          const chartX = x + 8;
+          const chartY = y + 25; // increased top margin slightly
+          const chartW = width - 16;
+          const chartH = height - 35; // increased bottom margin slightly
+          
+          doc.setDrawColor(220, 220, 220);
+          doc.setLineWidth(0.5);
+          doc.line(chartX, chartY + chartH, chartX + chartW, chartY + chartH); // X axis
+          
+          const numBars = data.length;
+          const barGroupW = chartW / numBars;
+          const barW = Math.min((barGroupW * 0.7) / 2, 12);
+          
+          data.forEach((d, i) => {
+              const groupCenter = chartX + (i * barGroupW) + (barGroupW / 2);
+              const groupX = groupCenter - barW - 1; // added gap
+              
+              const hExp = (d.expected / maxVal) * chartH;
+              const hDel = (d.delivered / maxVal) * chartH;
+              
+              doc.setFillColor(200, 200, 200);
+              doc.rect(groupX, chartY + chartH - hExp, barW, hExp, 'F');
+              
+              doc.setFillColor(colorNeon[0], colorNeon[1], colorNeon[2]);
+              doc.rect(groupX + barW + 2, chartY + chartH - hDel, barW, hDel, 'F'); // added gap
+              
+              doc.setTextColor(100, 100, 100);
+              doc.setFontSize(6);
+              doc.text(d.label, groupCenter, chartY + chartH + 6, { align: 'center' });
+              
+              doc.setFontSize(6); // increased slightly for readability
+              doc.setFont('helvetica', 'normal');
+              // Expected Value
+              doc.setTextColor(120, 120, 120);
+              doc.text(formatChartValue(d.expected), groupX + barW/2, chartY + chartH - hExp - 2, { align: 'center' });
+              // Delivered Value
+              doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+              doc.text(formatChartValue(d.delivered), groupX + barW * 1.5 + 2, chartY + chartH - hDel - 2, { align: 'center' });
+          });
+      };
+
+      const drawLineChart = (title: string, x: number, y: number, width: number, height: number, data: {label: string, value: number}[]) => {
+          doc.setFillColor(250, 250, 250);
+          doc.roundedRect(x, y, width, height, 2, 2, 'F');
+          
+          doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(title, x + 5, y + 10);
+          
+          if (data.length === 0) {
+              doc.setFontSize(7);
+              doc.text('Sem dados', x + width/2, y + height/2, { align: 'center' });
+              return;
+          }
+          
+          const chartX = x + 15;
+          const chartY = y + 25; // adjusted
+          const chartW = width - 30;
+          const chartH = height - 40; // adjusted
+          
+          const maxVal = Math.max(...data.map(d => d.value), 1);
+          
+          // Axes
+          doc.setDrawColor(220, 220, 220);
+          doc.setLineWidth(0.5);
+          doc.line(chartX, chartY + chartH, chartX + chartW, chartY + chartH); // X
+          
+          // data.length === 1 safe guard
+          const xStep = data.length > 1 ? chartW / (data.length - 1) : chartW / 2;
+          
+          let prevX = -1;
+          let prevY = -1;
+          
+          doc.setDrawColor(colorNeon[0], colorNeon[1], colorNeon[2]);
+          doc.setLineWidth(1.5);
+          
+          data.forEach((d, i) => {
+              const px = data.length > 1 ? chartX + (i * xStep) : chartX + xStep;
+              const py = chartY + chartH - ((d.value / maxVal) * chartH);
+              
+              if (prevX !== -1) {
+                  doc.line(prevX, prevY, px, py);
+              }
+              prevX = px;
+              prevY = py;
+          });
+          
+          data.forEach((d, i) => {
+              const px = data.length > 1 ? chartX + (i * xStep) : chartX + xStep;
+              const py = chartY + chartH - ((d.value / maxVal) * chartH);
+              
+              doc.setFillColor(colorDark[0], colorDark[1], colorDark[2]);
+              doc.circle(px, py, 1.5, 'F');
+              
+              doc.setTextColor(100, 100, 100);
+              doc.setFontSize(6);
+              const shortLabel = d.label.length > 10 ? d.label.substring(0, 8) + '...' : d.label;
+              doc.text(shortLabel, px, chartY + chartH + 8, { align: 'center' });
+              
+              doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+              doc.setFontSize(6);
+              doc.setFont('helvetica', 'bold');
+              doc.text(d.value.toString(), px, py - 4, { align: 'center' });
+              doc.setFont('helvetica', 'normal');
+          });
+      };
+
+      const chartY = 92;
+      const chartHeight = 50;
+      const chartWidth = (pageWidth - 35) / 2;
+      
+      drawChart('PERÍODO COMPLETO (KG)', 15, chartY, chartWidth, chartHeight, periodData);
+      drawChart('DISTRIBUIÇÃO POR SEMANAS (KG)', 20 + chartWidth, chartY, chartWidth, chartHeight, weeksData);
+
+      // Line Chart for Retiros
+      const retiroFreqMap = new Map<string, {name: string, count: number}>();
+      filteredRecords.forEach(r => {
+          if (r.retiroInfo) {
+             const key = r.retiroInfo.id;
+             if (!retiroFreqMap.has(key)) {
+                 retiroFreqMap.set(key, { name: r.retiroInfo.name, count: 0 });
+             }
+             retiroFreqMap.get(key)!.count += 1;
+          }
+      });
+      const retiroLineData = Array.from(retiroFreqMap.values())
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 8)
+          .map(item => ({ label: item.name, value: item.count }));
+
+      const chartY2 = chartY + chartHeight + 6;
+      const chartHeight2 = 45;
+      drawLineChart('FREQUÊNCIA DE DISTRIBUIÇÃO POR RETIRO (QTD)', 15, chartY2, pageWidth - 30, chartHeight2, retiroLineData);
+
       autoTable(doc, {
-        startY: 95,
+        startY: chartY2 + chartHeight2 + 8,
         head: [['Data/Hora', 'Pasto', 'Retiro', 'Cocho (SC)', 'Qual.', 'Reserv.', 'Reservatório (SC)']],
         body: tableData,
         theme: 'grid',
