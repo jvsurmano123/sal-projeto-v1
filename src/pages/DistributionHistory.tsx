@@ -645,6 +645,307 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     }
   };
 
+  const generateDeviationsReport = async () => {
+    setIsExporting(true);
+
+    try {
+      const startPeriod = new Date(startDate + 'T00:00:00');
+      const endPeriod = new Date(endDate + 'T23:59:59');
+
+      const deviationsData = lots.map(lot => {
+        // use fallback to '1970' if created_at not present so it uses startDate
+        const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
+        
+        const effectiveStart = lotCreatedAt > startPeriod ? lotCreatedAt : startPeriod;
+        const effectiveEnd = endPeriod;
+        
+        if (effectiveStart > effectiveEnd || !lot.animal_count || lot.animal_count <= 0) return null;
+        
+        const numDays = Math.max(1, Math.ceil((effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)));
+        
+        let expectedGcabDay = 0;
+        if (lot.supplement_id) {
+           const supp = supplements.find(s => s.id === lot.supplement_id);
+           if (supp) expectedGcabDay = supp.consumption_g_day;
+        } else if (lot.weekly_consumption_kg) {
+           expectedGcabDay = ((lot.weekly_consumption_kg / 7) * 1000) / lot.animal_count;
+        }
+        
+        if (!expectedGcabDay) return null;
+        
+        const expectedTotalKg = (lot.animal_count * expectedGcabDay * numDays) / 1000;
+        
+        const deliveredKg = records.filter(r => {
+          if (r.lot_id !== lot.id) return false;
+          const d = new Date(r.delivery_date);
+          return d >= startPeriod && d <= endPeriod;
+        }).reduce((sum, r) => sum + r.amount_delivered_kg, 0);
+        
+        const deliveredGcabDay = (deliveredKg * 1000) / (lot.animal_count * numDays);
+        
+        const deviationPercent = expectedGcabDay > 0 ? ((deliveredGcabDay - expectedGcabDay) / expectedGcabDay) * 100 : 0;
+        
+        const pasture = pastures.find(p => p.id === lot.pasture_id);
+        const retiro = retiros.find(r => r.id === pasture?.retiro_id);
+        
+        if (!retiro) return null;
+        
+        return {
+          retiroName: retiro.name,
+          pastureName: pasture?.name || 'N/A',
+          lotName: lot.name,
+          animalCount: lot.animal_count,
+          daysInPeriod: numDays,
+          expectedGcabDay,
+          deliveredGcabDay,
+          expectedTotalKg,
+          deliveredKg,
+          deviationPercent
+        };
+      }).filter(Boolean) as any[];
+
+      // sort by Retiro, then Pasture
+      deviationsData.sort((a, b) => a.retiroName.localeCompare(b.retiroName) || a.pastureName.localeCompare(b.pastureName));
+
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      const colorDark = [40, 59, 47]; // #283b2f
+      const colorNeon = [118, 171, 61]; // #76ab3d
+      const colorBrown = [179, 128, 83]; // #b38053
+
+      // HEADER
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, pageWidth, 45, 'F');
+      
+      try {
+        const logoImg = new Image();
+        logoImg.src = '/SUBLOGO PNG 2.png';
+        await new Promise((resolve) => {
+          logoImg.onload = resolve;
+          logoImg.onerror = resolve;
+        });
+        
+        if (logoImg.width > 0) {
+          doc.addImage(logoImg, 'PNG', 15, 10, 25, 25);
+        } else {
+          doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(22);
+          doc.text('MÁXIMA', 15, 22);
+        }
+      } catch (e) {
+        // ignore
+      }
+      
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text('RELATÓRIO DE DESVIOS', pageWidth - 80, 18);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('CONSUMO ESPERADO vs REAL', pageWidth - 80, 26);
+      
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text(`Fazenda: ${farm?.name || profile?.farm_id || 'Fazenda Principal'}`, pageWidth - 80, 32);
+      doc.text(`Período: ${new Date(startPeriod).toLocaleDateString()} a ${new Date(endPeriod).toLocaleDateString()}`, pageWidth - 80, 36);
+      doc.text(`Gerado em: ${new Date().toLocaleString()}`, pageWidth - 80, 40);
+
+      // ACCENT LINE
+      doc.setFillColor(colorNeon[0], colorNeon[1], colorNeon[2]);
+      doc.rect(0, 45, pageWidth, 2, 'F');
+
+      let sumExpectedKg = 0;
+      let sumDeliveredKg = 0;
+      let sumAnimalDays = 0;
+
+      deviationsData.forEach(d => {
+         sumExpectedKg += d.expectedTotalKg;
+         sumDeliveredKg += d.deliveredKg;
+         sumAnimalDays += (d.animalCount * d.daysInPeriod);
+      });
+
+      const globalAvgExpected = sumAnimalDays > 0 ? (sumExpectedKg * 1000) / sumAnimalDays : 0;
+      const globalAvgDelivered = sumAnimalDays > 0 ? (sumDeliveredKg * 1000) / sumAnimalDays : 0;
+      const globalDeviation = globalAvgExpected > 0 ? ((globalAvgDelivered - globalAvgExpected) / globalAvgExpected) * 100 : 0;
+
+      doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.text('MÉDIA GERAL DA FAZENDA', 15, 54);
+
+      const kpiWidth2 = (pageWidth - 40) / 3;
+      const kpiLabels2 = ['ESPERADO (g/cab/dia)', 'REALIZADO (g/cab/dia)', 'DESVIO GERAL'];
+      const kpiValues2 = [`${Math.round(globalAvgExpected)}g`, `${Math.round(globalAvgDelivered)}g`, `${globalDeviation > 0 ? '+' : ''}${globalDeviation.toFixed(1)}%`];
+      
+      const kpiColors2 = [
+         [200, 200, 200], 
+         colorNeon, 
+         globalDeviation > 10 ? [180, 50, 50] : globalDeviation < -10 ? [180, 100, 20] : [50, 150, 50] 
+      ];
+
+      kpiLabels2.forEach((label, i) => {
+        const x = 15 + (i * (kpiWidth2 + 5));
+        doc.setFillColor(kpiColors2[i][0] as any, kpiColors2[i][1] as any, kpiColors2[i][2] as any);
+        doc.roundedRect(x, 57, kpiWidth2, 16, 1, 1, 'F');
+        
+        doc.setTextColor(i === 0 ? 80 : 255, i === 0 ? 80 : 255, i === 0 ? 80 : 255);
+        doc.setFontSize(6);
+        doc.text(label, x + 5, 63);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.text(kpiValues2[i], x + 5, 70);
+        doc.setFont('helvetica', 'normal');
+      });
+
+      // CHARTS: Averages by Retiro
+      const retiroAggregates = new Map<string, { expected: number; delivered: number; count: number }>();
+      deviationsData.forEach(d => {
+         if (!retiroAggregates.has(d.retiroName)) {
+            retiroAggregates.set(d.retiroName, { expected: 0, delivered: 0, count: 0 });
+         }
+         const agg = retiroAggregates.get(d.retiroName)!;
+         agg.expected += d.expectedGcabDay;
+         agg.delivered += d.deliveredGcabDay;
+         agg.count += 1;
+      });
+
+      const retiroChartData = Array.from(retiroAggregates.entries()).map(([name, agg]) => ({
+         label: name.length > 10 ? name.substring(0, 8) + '...' : name,
+         expected: agg.expected / agg.count,
+         delivered: agg.delivered / agg.count
+      }));
+
+      const formatChartValue = (val: number) => Math.round(val).toString();
+
+      const drawDevChart = (title: string, x: number, y: number, width: number, height: number, data: any[]) => {
+          const maxVal = Math.max(...data.map(d => Math.max(d.expected, d.delivered)), 1);
+          
+          doc.setFillColor(250, 250, 250);
+          doc.roundedRect(x, y, width, height, 2, 2, 'F');
+          doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(title, x + 5, y + 10);
+          
+          if (data.length === 0) {
+              doc.setFontSize(7);
+              doc.text('Sem dados', x + width/2, y + height/2, { align: 'center' });
+              return;
+          }
+          
+          doc.setFontSize(6);
+          doc.setFillColor(200, 200, 200);
+          doc.rect(x + width - 40, y + 13, 4, 4, 'F');
+          doc.text('Esp.', x + width - 34, y + 16);
+          doc.setFillColor(colorNeon[0], colorNeon[1], colorNeon[2]);
+          doc.rect(x + width - 22, y + 13, 4, 4, 'F');
+          doc.text('Real.', x + width - 16, y + 16);
+          
+          const chartX = x + 8;
+          const chartY = y + 25; 
+          const chartW = width - 16;
+          const chartH = height - 35; 
+          
+          doc.setDrawColor(220, 220, 220);
+          doc.setLineWidth(0.5);
+          doc.line(chartX, chartY + chartH, chartX + chartW, chartY + chartH);
+          
+          const numBars = data.length;
+          const barGroupW = chartW / numBars;
+          const barW = Math.min((barGroupW * 0.7) / 2, 12);
+          
+          data.forEach((d, i) => {
+              const groupCenter = chartX + (i * barGroupW) + (barGroupW / 2);
+              const groupX = groupCenter - barW - 1;
+              
+              const hExp = (d.expected / maxVal) * chartH;
+              const hDel = (d.delivered / maxVal) * chartH;
+              
+              doc.setFillColor(200, 200, 200);
+              doc.rect(groupX, chartY + chartH - hExp, barW, hExp, 'F');
+              
+              doc.setFillColor(colorNeon[0], colorNeon[1], colorNeon[2]);
+              doc.rect(groupX + barW + 2, chartY + chartH - hDel, barW, hDel, 'F'); 
+              
+              doc.setTextColor(100, 100, 100);
+              doc.setFontSize(6);
+              doc.text(d.label, groupCenter, chartY + chartH + 6, { align: 'center' });
+              
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(120, 120, 120);
+              doc.text(formatChartValue(d.expected), groupX + barW/2, chartY + chartH - hExp - 2, { align: 'center' });
+              
+              doc.setTextColor(colorDark[0], colorDark[1], colorDark[2]);
+              doc.text(formatChartValue(d.delivered), groupX + barW * 1.5 + 2, chartY + chartH - hDel - 2, { align: 'center' });
+          });
+      };
+
+      drawDevChart('MÉDIA ESPERADA VS REALIZADA (g/cab/dia) POR RETIRO', 15, 78, pageWidth - 30, 45, retiroChartData);
+
+      const tableData = deviationsData.map(d => {
+        return [
+          d.retiroName,
+          d.pastureName,
+          d.animalCount.toString(),
+          d.daysInPeriod.toString(),
+          Math.round(d.expectedGcabDay).toString() + 'g',
+          Math.round(d.deliveredGcabDay).toString() + 'g',
+          d.deviationPercent > 0 ? `+${d.deviationPercent.toFixed(1)}%` : `${d.deviationPercent.toFixed(1)}%`
+        ];
+      });
+
+      autoTable(doc, {
+        startY: 128,
+        head: [['Retiro', 'Pasto', 'Cab', 'Dias', 'Esp. (g/cab/d)', 'Real. (g/cab/d)', 'Desvio (%)']],
+        body: tableData,
+        theme: 'grid',
+        headStyles: {
+          fillColor: colorDark as any,
+          textColor: [255, 255, 255],
+          fontSize: 8,
+          fontStyle: 'bold',
+          halign: 'center'
+        },
+        styles: { fontSize: 7, cellPadding: 3, halign: 'center' },
+        columnStyles: { 0: { halign: 'left' }, 1: { halign: 'left', fontStyle: 'bold' } },
+        didParseCell: function(data: any) {
+           if (data.section === 'body' && data.column.index === 6) {
+              const val = parseFloat(data.cell.raw.replace('%','').replace('+',''));
+              if (val > 10) {
+                 data.cell.styles.textColor = [180, 50, 50] as any; // Red
+                 data.cell.styles.fontStyle = 'bold';
+              } else if (val < -10) {
+                 data.cell.styles.textColor = [180, 100, 20] as any; // Orange
+                 data.cell.styles.fontStyle = 'bold';
+              } else {
+                 data.cell.styles.textColor = [50, 150, 50] as any; // Green
+              }
+           }
+        }
+      });
+
+      // FOOTER CALL
+      const totalPages = (doc as any).internal.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(7);
+        doc.setTextColor(150, 150, 150);
+        doc.text(`MÁXIMA AGRONEGÓCIOS - Sistema Agro-Inteligência | Página ${i} de ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+      }
+
+      doc.save(`desvios_consumo_${startDate}_${endDate}.pdf`);
+      showToast('Relatório de Desvios gerado com sucesso!', 'success');
+    } catch (err) {
+      console.error('Error generating PDF:', err);
+      showToast('Erro ao gerar relatório de desvios.', 'error');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   if (loading) {
      return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)', fontFamily: 'var(--font-display)', color: 'var(--text-primary)', fontWeight: 800 }}>Carregando histórico...</div>;
   }
@@ -719,17 +1020,28 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       </div>
 
       {/* Section Header with Export Action */}
-      <div className="card-header responsive-header" style={{ marginTop: '32px', marginBottom: '16px' }}>
+      <div className="card-header responsive-header" style={{ marginTop: '32px', marginBottom: '16px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
         <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', fontWeight: 900 }}>REGISTROS</h2>
-        <button 
-          onClick={generatePDFReport}
-          disabled={filteredRecords.length === 0 || isExporting}
-          className={`btn-primary ${filteredRecords.length === 0 || isExporting ? 'ghost' : ''}`}
-          style={{ padding: '10px 16px' }}
-        >
-          {isExporting ? <Activity size={18} className="animate-spin" /> : <FileText size={18} />}
-          <span>{isExporting ? 'GERANDO...' : 'EXPORTAR PDF'}</span>
-        </button>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button 
+            onClick={generateDeviationsReport}
+            disabled={isExporting}
+            className={`btn-primary ${isExporting ? 'ghost' : ''}`}
+            style={{ padding: '10px 16px', background: 'var(--accent-brown)' }}
+          >
+            {isExporting ? <Activity size={18} className="animate-spin" /> : <Activity size={18} />}
+            <span>DESVIOS (PDF)</span>
+          </button>
+          <button 
+            onClick={generatePDFReport}
+            disabled={filteredRecords.length === 0 || isExporting}
+            className={`btn-primary ${filteredRecords.length === 0 || isExporting ? 'ghost' : ''}`}
+            style={{ padding: '10px 16px' }}
+          >
+            {isExporting ? <Activity size={18} className="animate-spin" /> : <FileText size={18} />}
+            <span>AUDITORIA (PDF)</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Section */}

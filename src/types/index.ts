@@ -45,6 +45,7 @@ export interface Lot {
   pasture_id: string | null;
   supplement_id: string | null;
   animal_count: number;
+  created_at?: string;
   // Computed field
   weekly_consumption_kg?: number;
 }
