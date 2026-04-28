@@ -234,7 +234,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(14);
-      doc.text('AGRO-INTELIGÊNCIA', pageWidth - 80, 26);
+      doc.text('SUPLEMENTAÇÃO - PASTO', pageWidth - 80, 26);
       
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
