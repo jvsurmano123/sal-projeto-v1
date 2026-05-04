@@ -713,7 +713,6 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       const colorDark = [40, 59, 47]; // #283b2f
       const colorNeon = [118, 171, 61]; // #76ab3d
-      const colorBrown = [179, 128, 83]; // #b38053
 
       // HEADER
       doc.setFillColor(255, 255, 255);
