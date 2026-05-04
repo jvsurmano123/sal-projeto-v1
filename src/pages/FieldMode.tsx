@@ -15,7 +15,10 @@ import {
   CloudOff,
   Wifi,
   Minus,
-  Plus
+  Plus,
+  History,
+  Calendar,
+  Edit3
 } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
@@ -43,6 +46,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [reservoirBagsBefore, setReservoirBagsBefore] = useState<number>(0);
   const [reservoirBagsAdded, setReservoirBagsAdded] = useState<number>(0);
   const [cochoBagsAdded, setCochoBagsAdded] = useState<number>(0);
+  
+  // Retroactive Mode (Admin only)
+  const [isRetroactive, setIsRetroactive] = useState(false);
+  const [retroactiveDate, setRetroactiveDate] = useState(new Date().toISOString().split('T')[0]);
 
   const [isSaving, setIsSaving] = useState(false);
   const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
@@ -55,23 +62,38 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}` 
     : (profile?.role || 'guest');
 
-  const loadCompletions = async () => {
+  const loadCompletions = async (targetDate?: string) => {
     if (!profile) return;
     const pending = await getPendingDistributions();
     const completedSet = new Set<string>();
     
+    // Filtra registros pendentes pela data alvo para não misturar progresso de dias diferentes
+    const targetISO = targetDate || new Date().toISOString().split('T')[0];
+    
     pending.forEach(p => {
-      if (p.lot_id) completedSet.add(p.lot_id);
+      if (p.lot_id && p.delivery_date.startsWith(targetISO)) {
+        completedSet.add(p.lot_id);
+      }
     });
 
     if (navigator.onLine) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const { data } = await supabase
+      const d = targetDate ? new Date(targetDate + 'T00:00:00') : new Date();
+      d.setHours(0, 0, 0, 0);
+      const endD = new Date(d);
+      endD.setHours(23, 59, 59, 999);
+
+      let query = supabase
         .from('distributions')
         .select('lot_id')
-        .eq('delivered_by', profile.id)
-        .gte('created_at', today.toISOString());
+        .gte('delivery_date', d.toISOString())
+        .lte('delivery_date', endD.toISOString());
+      
+      // Se NÃO for modo retroativo, filtramos apenas os meus lançamentos
+      if (!targetDate) {
+        query = query.eq('delivered_by', profile.id);
+      }
+
+      const { data } = await query;
       if (data) data.forEach(d => { if (d.lot_id) completedSet.add(d.lot_id); });
     }
     setCompletedLotIds(completedSet);
@@ -87,13 +109,13 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     if (navigator.onLine) syncPendingData();
-    loadCompletions();
+    loadCompletions(isRetroactive ? retroactiveDate : undefined);
     if (profile?.farm_id) loadOfflineData(profile.farm_id);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [profile, contextKey]);
+  }, [profile, contextKey, isRetroactive, retroactiveDate]);
 
   const loadFreshData = async (farmId: string) => {
     try {
@@ -269,11 +291,15 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       const bagWeight = farm?.bag_weight_kg || 30;
       const totalKg = (cochoBagsAdded + (hasReservoir ? reservoirBagsAdded : 0)) * bagWeight;
       
+      const deliveryDate = isRetroactive 
+        ? new Date(`${retroactiveDate}T12:00:00`).toISOString() 
+        : new Date().toISOString();
+
       await addPendingDistribution({
         id,
         lot_id: lotId,
         amount_delivered_kg: totalKg,
-        delivery_date: new Date().toISOString(),
+        delivery_date: deliveryDate,
         cocho_quality: cochoQuality!,
         has_reservoir: hasReservoir,
         reservoir_bags_before: hasReservoir ? reservoirBagsBefore : undefined,
@@ -290,7 +316,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       resetForm();
       setSelectedLot(null);
       
-      await loadCompletions();
+      await loadCompletions(isRetroactive ? retroactiveDate : undefined);
       setIsSaving(false); 
       showToast('Abastecimento salvo com sucesso!', 'success');
     } catch (err) {
@@ -511,6 +537,94 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             )}
           </div>
         </div>
+
+        {/* MODO RETROATIVO - ADMIN ONLY */}
+        {profile?.role === 'admin' && (
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            padding: '16px',
+            background: isRetroactive ? 'rgba(179,128,83,0.1)' : 'rgba(118,171,61,0.05)',
+            border: `1px solid ${isRetroactive ? 'var(--accent-brown)' : 'var(--primary-neon)'}44`,
+            borderRadius: '16px',
+            marginBottom: '24px',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+            transition: 'all 0.3s ease'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ 
+                  width: '36px', 
+                  height: '36px', 
+                  borderRadius: '18px', 
+                  background: isRetroactive ? 'var(--accent-brown)' : 'var(--primary-neon)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#fff'
+                }}>
+                  <History size={18} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 900, color: 'var(--text-primary)' }}>LANÇAMENTO RETROATIVO</div>
+                  <div style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                    {isRetroactive ? 'Modo de correção ativado' : 'Apenas para administradores'}
+                  </div>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsRetroactive(!isRetroactive)}
+                style={{
+                  background: isRetroactive ? 'var(--accent-brown)' : 'transparent',
+                  color: isRetroactive ? '#fff' : 'var(--text-secondary)',
+                  border: isRetroactive ? 'none' : '1px solid var(--glass-border)',
+                  padding: '6px 16px',
+                  borderRadius: '20px',
+                  fontSize: '0.7rem',
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {isRetroactive ? 'ATIVADO' : 'ATIVAR'}
+              </button>
+            </div>
+            
+            {isRetroactive && (
+              <div style={{ 
+                display: 'flex', 
+                flexDirection: 'column',
+                gap: '8px',
+                paddingTop: '12px',
+                borderTop: '1px solid var(--glass-border)'
+              }}>
+                <label style={{ fontSize: '0.65rem', fontWeight: 900, color: 'var(--accent-brown)', textTransform: 'uppercase' }}>Data do Abastecimento</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Calendar size={20} color="var(--accent-brown)" />
+                    <input 
+                      type="date"
+                      value={retroactiveDate}
+                      max={new Date().toISOString().split('T')[0]}
+                      onChange={(e) => setRetroactiveDate(e.target.value)}
+                      style={{
+                        flex: 1,
+                        background: 'var(--white)',
+                        border: '1px solid var(--accent-brown)33',
+                        padding: '12px',
+                        borderRadius: '8px',
+                        fontSize: '1rem',
+                        color: 'var(--text-primary)',
+                        fontWeight: 800,
+                        fontFamily: 'var(--font-display)',
+                        outline: 'none'
+                      }}
+                    />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <h3 style={{ fontSize: '0.8rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--primary-neon)', marginBottom: '16px', letterSpacing: '0.1em' }}>SELECIONE O SETOR DE OPERAÇÃO</h3>
         
