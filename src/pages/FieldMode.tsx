@@ -17,8 +17,7 @@ import {
   Minus,
   Plus,
   History,
-  Calendar,
-  Edit3
+  Calendar
 } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
