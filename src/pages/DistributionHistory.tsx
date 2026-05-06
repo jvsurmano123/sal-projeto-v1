@@ -96,6 +96,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(firstDayOfMonth.toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState(today.toISOString().split('T')[0]);
+  const [selectedRetiroId, setSelectedRetiroId] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Combined Data
@@ -169,9 +170,28 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const filteredRecords = useMemo(() => {
     return records.filter(r => {
       const d = r.delivery_date.split('T')[0];
-      return d >= startDate && d <= endDate;
+      const matchesDate = d >= startDate && d <= endDate;
+      const matchesRetiro = selectedRetiroId === 'all' || r.retiroInfo?.id === selectedRetiroId;
+      return matchesDate && matchesRetiro;
     });
-  }, [records, startDate, endDate]);
+  }, [records, startDate, endDate, selectedRetiroId]);
+
+  const pastureStatus = useMemo(() => {
+    if (selectedRetiroId === 'all') return null;
+    
+    // Filtra IDs de pastos que possuem lotes ativos (animal_count > 0)
+    const activePastureIds = new Set(lots.filter(l => (l.animal_count || 0) > 0).map(l => l.pasture_id));
+    
+    // Considera apenas pastos do retiro selecionado que estão ativos
+    const retiroPastures = pastures.filter(p => p.retiro_id === selectedRetiroId && activePastureIds.has(p.id));
+    
+    const pasturesWithLaunches = new Set(filteredRecords.map(r => r.lotInfo?.pasture_id));
+    
+    const withLaunches = retiroPastures.filter(p => pasturesWithLaunches.has(p.id));
+    const withoutLaunches = retiroPastures.filter(p => !pasturesWithLaunches.has(p.id));
+
+    return { withLaunches, withoutLaunches };
+  }, [selectedRetiroId, pastures, lots, filteredRecords]);
 
   const toggleSelectAll = () => {
     if (selectedIds.size === filteredRecords.length) {
@@ -1069,8 +1089,64 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                  />
                </div>
             </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '1px solid var(--glass-border)', paddingLeft: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Warehouse size={18} color="var(--primary-dark)" />
+                <span style={{ fontWeight: 800, fontSize: '0.7rem', color: 'var(--text-primary)' }}>RETIRO:</span>
+              </div>
+              <select
+                value={selectedRetiroId}
+                onChange={e => setSelectedRetiroId(e.target.value)}
+                style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--glass-border)', fontFamily: 'var(--font-body)', fontWeight: 600, minWidth: '150px' }}
+              >
+                <option value="all">Todos os Retiros</option>
+                {retiros.map(r => (
+                  <option key={r.id} value={r.id}>{r.name}</option>
+                ))}
+              </select>
+            </div>
          </div>
       </div>
+
+      {/* Pasture Status Section (Visible only when a Retiro is selected) */}
+      {pastureStatus && (
+        <div style={{ marginBottom: '32px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
+          <div className="card" style={{ background: 'var(--white)', border: '1px solid var(--glass-border)' }}>
+            <h3 style={{ fontSize: '0.9rem', fontWeight: 900, color: 'var(--primary-neon)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircle2 size={18} /> PASTOS ATENDIDOS NO PERÍODO ({pastureStatus.withLaunches.length})
+            </h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {pastureStatus.withLaunches.length === 0 ? (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Nenhum pasto atendido.</span>
+              ) : (
+                pastureStatus.withLaunches.map(p => (
+                  <span key={p.id} style={{ padding: '6px 12px', background: 'rgba(118, 171, 61, 0.1)', color: 'var(--primary-neon)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid rgba(118, 171, 61, 0.2)' }}>
+                    {p.name}
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="card" style={{ background: 'var(--white)', border: '1px solid var(--glass-border)' }}>
+            <h3 style={{ fontSize: '0.9rem', fontWeight: 900, color: 'var(--accent-brown)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircle size={18} /> PASTOS SEM LANÇAMENTOS ({pastureStatus.withoutLaunches.length})
+            </h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {pastureStatus.withoutLaunches.length === 0 ? (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Todos os pastos foram atendidos!</span>
+              ) : (
+                pastureStatus.withoutLaunches.map(p => (
+                  <span key={p.id} style={{ padding: '6px 12px', background: 'rgba(179, 128, 83, 0.1)', color: 'var(--accent-brown)', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid rgba(179, 128, 83, 0.2)' }}>
+                    {p.name}
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bulk Actions Toolbar */}
       {filteredRecords.length > 0 && profile?.role === 'admin' && (
