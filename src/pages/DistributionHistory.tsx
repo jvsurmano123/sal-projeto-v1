@@ -87,8 +87,15 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     dependencies: [profile?.farm_id]
   });
 
+  const { data: profiles, loading: profilesLoading } = useOfflineData<Profile>({
+    key: `history-profiles-${profile?.farm_id}`,
+    tableName: 'profiles',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id]
+  });
+
   const farm = farms[0] || null;
-  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || isSubmitting;
+  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || profilesLoading || isSubmitting;
 
   const pulling = usePullToRefresh(async () => {
     await refreshDistributions();
@@ -978,6 +985,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         pastures,
         lots,
         supplements,
+        profiles,
         farm,
         startDate,
         endDate
