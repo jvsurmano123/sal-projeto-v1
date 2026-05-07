@@ -7,6 +7,8 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '../hooks/useToast';
 import { supabase } from '../lib/supabase';
+import { exportToExcel } from '../utils/excelExport';
+import { Table } from 'lucide-react';
 
 interface HistoryProps {
   profile: Profile | null;
@@ -20,6 +22,7 @@ interface FarmConfig {
 const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
   const { showToast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Chave de contexto para particionamento de cache offline
@@ -965,6 +968,29 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     }
   };
 
+  const handleExportExcel = async () => {
+    if (filteredRecords.length === 0) return;
+    setIsExportingExcel(true);
+    try {
+      await exportToExcel({
+        records: filteredRecords,
+        retiros,
+        pastures,
+        lots,
+        supplements,
+        farm,
+        startDate,
+        endDate
+      });
+      showToast('Relatório Excel gerado com sucesso!', 'success');
+    } catch (err) {
+      console.error('Error generating Excel:', err);
+      showToast('Erro ao gerar relatório Excel.', 'error');
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
   if (loading) {
      return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--main-bg)', fontFamily: 'var(--font-display)', color: 'var(--text-primary)', fontWeight: 800 }}>Carregando histórico...</div>;
   }
@@ -1059,6 +1085,15 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           >
             {isExporting ? <Activity size={18} className="animate-spin" /> : <FileText size={18} />}
             <span>AUDITORIA (PDF)</span>
+          </button>
+          <button 
+            onClick={handleExportExcel}
+            disabled={filteredRecords.length === 0 || isExportingExcel}
+            className={`btn-primary ${filteredRecords.length === 0 || isExportingExcel ? 'ghost' : ''}`}
+            style={{ padding: '10px 16px', background: 'var(--primary-neon)' }}
+          >
+            {isExportingExcel ? <Activity size={18} className="animate-spin" /> : <Table size={18} />}
+            <span>PLANILHA (XLSX)</span>
           </button>
         </div>
       </div>
