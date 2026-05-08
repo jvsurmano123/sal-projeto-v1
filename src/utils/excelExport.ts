@@ -1,15 +1,15 @@
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Farm, Profile } from '../types';
+import type { Retiro, Pasture, Lot, Supplement, Profile } from '../types';
 
 interface ExportData {
   records: any[];
   retiros: Retiro[];
-  pastures: any[];
+  pastures: Pasture[];
   lots: Lot[];
   supplements: Supplement[];
   profiles: Profile[];
-  farm: Farm | null;
+  farm: { name: string; bag_weight_kg: number } | null;
   startDate: string;
   endDate: string;
 }
@@ -115,7 +115,6 @@ export const exportToExcel = async ({
   const colorDark = 'FF283B2F';
   const colorNeon = 'FF76AB3D';
   const colorBrown = 'FFB38053';
-  const colorLight = 'FFF8FBF8';
   const colorGray = 'FFDDE2DD';
 
   const bagWeight = farm?.bag_weight_kg || 30;
@@ -161,8 +160,10 @@ export const exportToExcel = async ({
     valCell.font = { bold: true, size: 20, color: { argb: colorDark } };
     valCell.alignment = { horizontal: 'center', vertical: 'middle' };
     valCell.border = {
+        top: { style: 'thin', color: { argb: colorGray } },
+        left: { style: 'thin', color: { argb: colorGray } },
         bottom: { style: 'medium', color: { argb: color } },
-        outline: { style: 'thin', color: { argb: colorGray } }
+        right: { style: 'thin', color: { argb: colorGray } }
     };
   };
 
@@ -280,7 +281,11 @@ export const exportToExcel = async ({
   if (devSheet.rowCount > 1) {
     devSheet.addConditionalFormatting({
       ref: `H2:H${devSheet.rowCount}`,
-      rules: [{ type: 'dataBar', cfvo: [{ type: 'min' }, { type: 'max' }], color: { argb: colorNeon } }]
+      rules: [{ 
+        type: 'dataBar', 
+        cfvo: [{ type: 'min' }, { type: 'max' }], 
+        color: { argb: colorNeon } 
+      } as any]
     });
   }
 
