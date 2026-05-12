@@ -20,6 +20,8 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   const [pastureSearch, setPastureSearch] = useState('');
   const [isPastureDropdownOpen, setIsPastureDropdownOpen] = useState(false);
   const [selectedRetiroId, setSelectedRetiroId] = useState<string>('');
+  const [filterStartDate, setFilterStartDate] = useState('');
+  const [filterEndDate, setFilterEndDate] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   
   // Chave de contexto para particionamento de cache offline
@@ -169,9 +171,31 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
   // Filter lots by selected retiro
   const filteredLots = lots.filter(lot => {
-    if (!selectedRetiroId) return true;
-    const pasture = (lot as any).pastures;
-    return pasture?.retiro_id === selectedRetiroId;
+    // Filtro por Retiro
+    if (selectedRetiroId) {
+      const pasture = pastures.find(p => p.id === lot.pasture_id);
+      if (pasture?.retiro_id !== selectedRetiroId) return false;
+    }
+
+    // Filtro por Data de Criação
+    if (lot.created_at) {
+      const lotDate = new Date(lot.created_at);
+      lotDate.setHours(0, 0, 0, 0);
+
+      if (filterStartDate) {
+        const start = new Date(filterStartDate);
+        start.setHours(0, 0, 0, 0);
+        if (lotDate < start) return false;
+      }
+
+      if (filterEndDate) {
+        const end = new Date(filterEndDate);
+        end.setHours(0, 0, 0, 0);
+        if (lotDate > end) return false;
+      }
+    }
+
+    return true;
   });
 
   // Calculate total animals based on filtered lots
@@ -267,21 +291,43 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
            </div>
            
            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-             {showFilters && profile?.role === 'admin' && (
-               <div className="reveal" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                 <select 
-                   className="input-field pill"
-                   style={{ padding: '4px 12px', fontSize: '0.75rem', width: 'auto', minWidth: '160px', background: 'var(--main-bg)' }}
-                   value={selectedRetiroId}
-                   onChange={e => setSelectedRetiroId(e.target.value)}
-                 >
-                   <option value="">Filtrar Retiro...</option>
-                   {retiros.map(r => (
-                     <option key={r.id} value={r.id}>{r.name}</option>
-                   ))}
-                 </select>
-               </div>
-             )}
+             {showFilters && (
+                <div className="reveal" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {profile?.role === 'admin' && (
+                    <select 
+                      className="input-field pill"
+                      style={{ padding: '4px 12px', fontSize: '0.75rem', width: 'auto', minWidth: '160px', background: 'var(--main-bg)' }}
+                      value={selectedRetiroId}
+                      onChange={e => setSelectedRetiroId(e.target.value)}
+                    >
+                      <option value="">Todos os Retiros</option>
+                      {retiros.map(r => (
+                        <option key={r.id} value={r.id}>{r.name}</option>
+                      ))}
+                    </select>
+                  )}
+                  
+                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <input 
+                      type="date"
+                      className="input-field pill"
+                      style={{ padding: '4px 8px', fontSize: '0.75rem', width: 'auto', background: 'var(--main-bg)' }}
+                      value={filterStartDate}
+                      onChange={e => setFilterStartDate(e.target.value)}
+                      placeholder="De"
+                    />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>até</span>
+                    <input 
+                      type="date"
+                      className="input-field pill"
+                      style={{ padding: '4px 8px', fontSize: '0.75rem', width: 'auto', background: 'var(--main-bg)' }}
+                      value={filterEndDate}
+                      onChange={e => setFilterEndDate(e.target.value)}
+                      placeholder="Até"
+                    />
+                  </div>
+                </div>
+              )}
 
              <button 
                className={`btn-secondary ${showFilters ? 'active' : ''}`} 
@@ -373,6 +419,14 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                       </dt>
                       <dd style={{ margin: 0, fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                         {lot.animal_count} <span style={{ fontWeight: 400, opacity: 0.6 }}>cab</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-overline" style={{ color: 'var(--text-secondary)', marginBottom: 6, fontSize: '0.65rem', letterSpacing: '0.06em' }}>
+                        Criado em
+                      </dt>
+                      <dd style={{ margin: 0, fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                        {lot.created_at ? new Date(lot.created_at).toLocaleDateString('pt-BR') : '---'}
                       </dd>
                     </div>
                     <div>
