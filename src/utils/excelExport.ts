@@ -141,11 +141,20 @@ export const exportToExcel = async ({
   dashSheet.getCell('D4').value = `Fazenda: ${farm?.name || 'N/A'} | Período: ${new Date(startDate).toLocaleDateString()} a ${new Date(endDate).toLocaleDateString()}`;
   dashSheet.getCell('D4').font = { size: 12, italic: true, color: { argb: 'FF666666' } };
 
-  // KPIs
-  const totalBags = records.reduce((acc, curr) => acc + ((curr.cocho_bags_added || 0) + (curr.reservoir_bags_added || 0)), 0);
+  const startP = new Date(startDate + 'T00:00:00');
+  const endP = new Date(endDate + 'T23:59:59');
+
+  // Filtrar registros para o período (usado nas outras abas)
+  const filteredRecords = records.filter(r => {
+    const d = new Date(r.delivery_date);
+    return d >= startP && d <= endP;
+  });
+
+  // KPIs baseados nos registros filtrados
+  const totalBags = filteredRecords.reduce((acc, curr) => acc + ((curr.cocho_bags_added || 0) + (curr.reservoir_bags_added || 0)), 0);
   const totalKg = totalBags * bagWeight;
-  const uniquePastures = new Set(records.map(r => r.lot_id)).size;
-  const totalAudits = records.length;
+  const uniquePastures = new Set(filteredRecords.map(r => r.lot_id)).size;
+  const totalAudits = filteredRecords.length;
 
   const drawKPICard = (col: number, label: string, value: string, color: string) => {
     const row = 8;
@@ -174,7 +183,7 @@ export const exportToExcel = async ({
 
   // Adicionar Gráfico de Consumo por Retiro
   const retiroAgg = new Map<string, number>();
-  records.forEach(r => {
+  filteredRecords.forEach(r => {
     const name = r.retiroInfo?.name || 'N/A';
     const amount = (r.cocho_bags_added || 0) + (r.reservoir_bags_added || 0);
     retiroAgg.set(name, (retiroAgg.get(name) || 0) + amount);
@@ -209,7 +218,7 @@ export const exportToExcel = async ({
     c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorDark } };
     c.font = { color: { argb: 'FFFFFFFF' }, bold: true };
   });
-  records.forEach(r => {
+  filteredRecords.forEach(r => {
     const tb = (r.cocho_bags_added || 0) + (r.reservoir_bags_added || 0);
     logSheet.addRow({
       date: new Date(r.delivery_date).toLocaleString(),
@@ -240,9 +249,6 @@ export const exportToExcel = async ({
     c.font = { color: { argb: 'FFFFFFFF' }, bold: true };
   });
 
-  const startP = new Date(startDate + 'T00:00:00');
-  const endP = new Date(endDate + 'T23:59:59');
-
   lots.forEach(lot => {
     const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
     const effectiveStart = lotCreatedAt > startP ? lotCreatedAt : startP;
@@ -254,7 +260,7 @@ export const exportToExcel = async ({
     
     if (!expG || lot.animal_count <= 0) return;
     
-    const delKg = records.filter(r => r.lot_id === lot.id && new Date(r.delivery_date) >= startP && new Date(r.delivery_date) <= endP)
+    const delKg = filteredRecords.filter(r => r.lot_id === lot.id)
                         .reduce((s, r) => s + r.amount_delivered_kg, 0);
     
     const delG = (delKg * 1000) / (lot.animal_count * numDays);
@@ -289,9 +295,73 @@ export const exportToExcel = async ({
     });
   }
 
+  // --- ABA: CONSUMO BOMBA ---
+  const pumpSheet = workbook.addWorksheet('CONSUMO BOMBA', { views: [{ state: 'frozen', ySplit: 1 }] });
+  pumpSheet.columns = [
+    { header: 'RETIRO', key: 'retiro', width: 15 },
+    { header: 'PASTO', key: 'pasture', width: 15 },
+    { header: 'DATA ANTERIOR', key: 'dateAnt', width: 22 },
+    { header: 'DATA ATUAL', key: 'dateAtual', width: 22 },
+    { header: 'DIAS', key: 'days', width: 10 },
+    { header: 'SALDO ANTERIOR (SC)', key: 'stockAfter', width: 20 },
+    { header: 'SALDO ATUAL (SC)', key: 'stockBefore', width: 20 },
+    { header: 'CONSUMO (SC)', key: 'consumption', width: 15 },
+    { header: 'CONS. DIÁRIO (SC)', key: 'avgConsumption', width: 20 },
+  ];
+  pumpSheet.getRow(1).eachCell(c => {
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorDark } };
+    c.font = { color: { argb: 'FFFFFFFF' }, bold: true };
+  });
+
+  // Agrupar por pasto (usando todos os registros para poder olhar para trás)
+  const recordsByPasture = new Map<string, any[]>();
+  records.forEach(r => {
+    if (!r.has_reservoir) return;
+    const pastureId = r.pastureInfo?.id;
+    if (!pastureId) return;
+    if (!recordsByPasture.has(pastureId)) recordsByPasture.set(pastureId, []);
+    recordsByPasture.get(pastureId)!.push(r);
+  });
+
+  recordsByPasture.forEach((pastureRecords) => {
+    // Ordenar por data
+    pastureRecords.sort((a, b) => new Date(a.delivery_date).getTime() - new Date(b.delivery_date).getTime());
+
+    for (let i = 0; i < pastureRecords.length - 1; i++) {
+      const logA = pastureRecords[i];
+      const logB = pastureRecords[i+1];
+
+      const dateB = new Date(logB.delivery_date);
+      
+      // A auditoria ATUAL (logB) deve estar dentro do período selecionado
+      if (dateB < startP || dateB > endP) continue;
+
+      const dateA = new Date(logA.delivery_date);
+      const diffTime = Math.abs(dateB.getTime() - dateA.getTime());
+      const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+      
+      const stockAfterA = (logA.reservoir_bags_before || 0) + (logA.reservoir_bags_added || 0);
+      const stockBeforeB = (logB.reservoir_bags_before || 0);
+      const consumption = stockAfterA - stockBeforeB;
+      const avgConsumption = consumption / diffDays;
+
+      pumpSheet.addRow({
+        retiro: logB.retiroInfo?.name || 'N/A',
+        pasture: logB.pastureInfo?.name || 'N/A',
+        dateAnt: dateA.toLocaleString(),
+        dateAtual: dateB.toLocaleString(),
+        days: diffDays,
+        stockAfter: stockAfterA,
+        stockBefore: stockBeforeB,
+        consumption: consumption,
+        avgConsumption: avgConsumption.toFixed(2)
+      });
+    }
+  });
+
   // --- ABAS POR RETIRO ---
   retiros.forEach(retiro => {
-    const retRecords = records.filter(r => r.retiroInfo?.id === retiro.id);
+    const retRecords = filteredRecords.filter(r => r.retiroInfo?.id === retiro.id);
     if (retRecords.length === 0) return;
 
     const rs = workbook.addWorksheet(retiro.name.substring(0, 31).toUpperCase(), { views: [{ state: 'frozen', ySplit: 1 }] });

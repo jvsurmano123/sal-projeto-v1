@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { Lot, Pasture, Supplement, Profile } from '../types';
+import type { Lot, Pasture, Supplement, Profile, Retiro } from '../types';
 import { Trash2, Plus, X, Package, Activity, MapPin, Droplet, Check, Edit2, TrendingUp, Filter } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { useOfflineData } from '../hooks/useOfflineData';
@@ -19,6 +19,8 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   const [bulkLots, setBulkLots] = useState<Partial<Lot>[]>([{ name: '', animal_count: 0, pasture_id: '', supplement_id: '' }]);
   const [pastureSearch, setPastureSearch] = useState('');
   const [isPastureDropdownOpen, setIsPastureDropdownOpen] = useState(false);
+  const [selectedRetiroId, setSelectedRetiroId] = useState<string>('');
+  const [showFilters, setShowFilters] = useState(false);
   
   // Chave de contexto para particionamento de cache offline
   const contextKey = profile?.role === 'foreman' 
@@ -32,7 +34,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
   } = useOfflineData<Lot>({
     key: `lots_${profile?.farm_id}_${contextKey}`,
     tableName: 'lots',
-    select: '*, pastures(name), supplements(name, consumption_g_day)',
+    select: '*, pastures(name, retiro_id), supplements(name, consumption_g_day)',
     filter: (q) => {
       let query = q.eq('farm_id', profile?.farm_id).order('name');
       // RLS já filtra por retiro
@@ -40,6 +42,17 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     },
     dependencies: [profile?.farm_id, contextKey],
     enabled: !!profile?.farm_id
+  });
+
+  const { 
+    data: retiros,
+    loading: retirosLoading
+  } = useOfflineData<Retiro>({
+    key: `retiros_${profile?.farm_id}`,
+    tableName: 'retiros',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id && profile?.role === 'admin'
   });
 
   const { 
@@ -71,7 +84,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     enabled: !!profile?.farm_id
   });
 
-  const isLoading = lotsLoading || pasturesLoading || supplementsLoading;
+  const isLoading = lotsLoading || pasturesLoading || supplementsLoading || (profile?.role === 'admin' && retirosLoading);
   const loading = isLoading || isSubmitting;
 
   const calculateWeekly = (count: number, consumption: number) => {
@@ -154,19 +167,26 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     setIsSubmitting(false);
   };
 
-  // Calculate total animals
-  const totalAnimals = lots.reduce((acc, curr) => acc + curr.animal_count, 0);
+  // Filter lots by selected retiro
+  const filteredLots = lots.filter(lot => {
+    if (!selectedRetiroId) return true;
+    const pasture = (lot as any).pastures;
+    return pasture?.retiro_id === selectedRetiroId;
+  });
+
+  // Calculate total animals based on filtered lots
+  const totalAnimals = filteredLots.reduce((acc, curr) => acc + curr.animal_count, 0);
 
   // Calculate average daily consumption per animal (in kg)
   const avgConsumptionPerAnimal = totalAnimals > 0 
-    ? lots.reduce((acc, curr) => {
+    ? filteredLots.reduce((acc, curr) => {
         const s = supplements.find(sup => sup.id === curr.supplement_id);
         return acc + (curr.animal_count * (s?.consumption_g_day || 0));
       }, 0) / totalAnimals / 1000
     : 0;
 
   // Calculate total daily consumption (in kg)
-  const totalDailyConsumption = lots.reduce((acc, curr) => {
+  const totalDailyConsumption = filteredLots.reduce((acc, curr) => {
     const s = supplements.find(sup => sup.id === curr.supplement_id);
     return acc + (curr.animal_count * (s?.consumption_g_day || 0) / 1000);
   }, 0);
@@ -245,22 +265,50 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
              <h3 className="text-overline" style={{ margin: 0 }}>INVENTÁRIO DE LOTES</h3>
              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0 }}>Listagem detalhada por pasto e categoria</p>
            </div>
-           <button className="btn-secondary" style={{ padding: '8px 16px', fontSize: '0.75rem' }}>
-              <Filter size={14} /> FILTRAR
-           </button>
+           
+           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+             {showFilters && profile?.role === 'admin' && (
+               <div className="reveal" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                 <select 
+                   className="input-field pill"
+                   style={{ padding: '4px 12px', fontSize: '0.75rem', width: 'auto', minWidth: '160px', background: 'var(--main-bg)' }}
+                   value={selectedRetiroId}
+                   onChange={e => setSelectedRetiroId(e.target.value)}
+                 >
+                   <option value="">Filtrar Retiro...</option>
+                   {retiros.map(r => (
+                     <option key={r.id} value={r.id}>{r.name}</option>
+                   ))}
+                 </select>
+               </div>
+             )}
+
+             <button 
+               className={`btn-secondary ${showFilters ? 'active' : ''}`} 
+               onClick={() => setShowFilters(!showFilters)}
+               style={{ 
+                 padding: '8px 16px', 
+                 fontSize: '0.75rem',
+                 borderColor: showFilters ? 'var(--primary-neon)' : undefined,
+                 color: showFilters ? 'var(--primary-neon)' : undefined
+               }}
+             >
+                <Filter size={14} /> FILTRAR
+             </button>
+           </div>
         </div>
         
         <div className="herd-lots-card-grid">
-          {lots.length === 0 ? (
+          {filteredLots.length === 0 ? (
             <div
               className="herd-lots-card-grid__empty"
               style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-secondary, #999)' }}
             >
               <Package size={40} style={{ opacity: 0.2, marginBottom: '16px' }} />
-              <p style={{ margin: 0 }}>Nenhum lote registrado. Clique em &quot;Registrar Novo Lote&quot; para começar.</p>
+              <p style={{ margin: 0 }}>Nenhum lote registrado para os filtros selecionados.</p>
             </div>
           ) : (
-            lots.map(lot => {
+            filteredLots.map(lot => {
               const suppl = lot.supplement_id ? supplements.find(s => s.id === lot.supplement_id) : null;
               const weekly = calculateWeekly(lot.animal_count, suppl?.consumption_g_day || 0);
               

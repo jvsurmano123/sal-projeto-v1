@@ -979,8 +979,13 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     if (filteredRecords.length === 0) return;
     setIsExportingExcel(true);
     try {
+      // Passamos todos os registros do retiro (mesmo fora da data) para calcular consumo retroativo
+      const recordsForExcel = records.filter(r => 
+        selectedRetiroId === 'all' || r.retiroInfo?.id === selectedRetiroId
+      );
+
       await exportToExcel({
-        records: filteredRecords,
+        records: recordsForExcel,
         retiros,
         pastures,
         lots,
