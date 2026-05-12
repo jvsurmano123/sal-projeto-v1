@@ -148,7 +148,11 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       ]);
 
       if (fd.data) { setFarm(fd.data as unknown as Farm); await cacheOfflineData('farm', fd.data); }
-      if (rd.data) { setRetiros(rd.data); await cacheOfflineData('retiros', rd.data as any, contextKey); }
+      if (rd.data) { 
+        const sortedRetiros = [...rd.data].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+        setRetiros(sortedRetiros); 
+        await cacheOfflineData('retiros', sortedRetiros as any, contextKey); 
+      }
       if (pd.data) { setPastures(pd.data); await cacheOfflineData('pastures', pd.data as any, contextKey); }
       if (sd.data) { setSupplements(sd.data); await cacheOfflineData('supplements', sd.data as any, contextKey); }
       if (ld.data) { setLots(ld.data); await cacheOfflineData('lots', ld.data as any, contextKey); }
@@ -669,10 +673,17 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
   // 2. ACTIVE ROUTE (Lots List)
   if (!selectedLot) {
-    const routeLots = lots.filter(l => {
-      const p = pastures.find(p => p.id === l.pasture_id);
-      return p?.retiro_id === selectedRetiro.id;
-    });
+    const routeLots = lots
+      .filter(l => {
+        const p = pastures.find(p => p.id === l.pasture_id);
+        return p?.retiro_id === selectedRetiro.id;
+      })
+      .sort((a, b) => {
+        const pastureA = pastures.find(p => p.id === a.pasture_id)?.name || '';
+        const pastureB = pastures.find(p => p.id === b.pasture_id)?.name || '';
+        // Natural sort: P1, P2, P10 em vez de P1, P10, P2
+        return pastureA.localeCompare(pastureB, undefined, { numeric: true, sensitivity: 'base' });
+      });
 
     const completedCount = routeLots.filter(l => completedLotIds.has(l.id)).length;
 
@@ -712,8 +723,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                   {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="#888" />}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: '0.9rem', textAlign: 'center' }}>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.65rem', textTransform: 'uppercase' }}>{p?.name || 'PASTO'}</div>
-                  <div style={{ color: 'var(--text-primary)', fontSize: '1.1rem' }}>{l.name}</div>
+                  <div style={{ color: 'var(--text-primary)', fontSize: '1.1rem' }}>{p?.name || 'PASTO'}</div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.65rem', textTransform: 'uppercase' }}>{l.name}</div>
                 </div>
                 <div style={{ fontSize: '0.6rem', color: isDone ? 'var(--primary-neon)' : 'var(--accent-brown)', fontWeight: 900, letterSpacing: '0.05em' }}>
                   {isDone ? 'CARGA CONCLUÍDA' : `${target.bags} SACOS REQUERIDOS`}
@@ -737,8 +748,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           <ChevronLeft size={20} />
         </button>
         <div style={{ textAlign: 'right' }}>
-           <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 900 }}>{pastureName}</div>
-           <h1 style={styles.title}>{selectedLot.name}</h1>
+           <h1 style={styles.title}>{pastureName}</h1>
+           <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 900 }}>{selectedLot.name}</div>
            <span style={{ fontSize: '0.7rem', color: 'var(--primary-neon)', fontWeight: 900, letterSpacing: '0.1em' }}>ABASTECIMENTO</span>
         </div>
       </div>
