@@ -85,10 +85,22 @@ const AppContent: React.FC = () => {
       }
     });
 
+    // Verificação periódica de atualizações do PWA (15 em 15 minutos)
+    const updateInterval = setInterval(() => {
+      if ('serviceWorker' in navigator && navigator.onLine) {
+        navigator.serviceWorker.getRegistration().then(registration => {
+          if (registration) {
+            registration.update().catch(err => console.debug('Erro ao verificar atualização PWA:', err));
+          }
+        });
+      }
+    }, 15 * 60 * 1000);
+
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      clearInterval(updateInterval);
     };
   }, []);
 
