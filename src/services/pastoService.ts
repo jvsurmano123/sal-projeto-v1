@@ -18,12 +18,14 @@ interface PastosCacheData {
 }
 
 export const PastoService = {
-  async listarDisponiveis(): Promise<PastureDisponivel[]> {
+  async listarDisponiveis(farmId?: string): Promise<PastureDisponivel[]> {
     const isOnline = await checkConnectivity();
 
     if (isOnline) {
       try {
-        const { data, error } = await supabase.rpc('listar_pastures_disponiveis');
+        const { data, error } = await supabase.rpc('listar_pastures_disponiveis', {
+          p_farm_id: farmId || null
+        });
         if (error) throw error;
 
         const pastos = (data || []) as PastureDisponivel[];
@@ -37,18 +39,22 @@ export const PastoService = {
         return pastos;
       } catch (err) {
         console.warn('Erro ao buscar pastos online, usando cache:', err);
-        return this.listarDisponiveisOffline();
+        return this.listarDisponiveisOffline(farmId);
       }
     } else {
-      return this.listarDisponiveisOffline();
+      return this.listarDisponiveisOffline(farmId);
     }
   },
 
-  async listarDisponiveisOffline(): Promise<PastureDisponivel[]> {
+  async listarDisponiveisOffline(farmId?: string): Promise<PastureDisponivel[]> {
     try {
       const cached = await get<PastosCacheData>(PASTOS_CACHE_KEY);
       if (cached && cached.pastos) {
-        return cached.pastos;
+        let pastos = cached.pastos;
+        if (farmId) {
+          pastos = pastos.filter((p) => p.farm_id === farmId);
+        }
+        return pastos;
       }
       return [];
     } catch (err) {

@@ -208,4 +208,5 @@ export interface PastureDisponivel {
   bloqueio_expira: string | null;
   retiro_nome: string | null;
   retiro_id: string | null;
+  farm_id: string | null;
 }

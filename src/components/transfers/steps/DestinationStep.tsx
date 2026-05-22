@@ -458,6 +458,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 selectedPastoId={null}
                 excludedPastoIds={[origemId, ...Array.from(destinoIds)]}
                 onSelect={handleAddDestino}
+                farmId={farmId}
               />
             </div>
           )}
@@ -468,6 +469,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
               selectedPastoId={null}
               excludedPastoIds={[origemId]}
               onSelect={handleAddDestino}
+              farmId={farmId}
             />
           )}
         </div>
@@ -509,6 +511,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             selectedPastoId={null}
             excludedPastoIds={[origemId, ...destinos.map((d) => d.pasture_destino_id)]}
             onSelect={(pasto) => onAddDestino(pasto)}
+            farmId={farmId}
           />
         </div>
       )}

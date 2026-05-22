@@ -10,6 +10,7 @@ interface PastoSelectorProps {
   onSelect: (pasto: PastureDisponivel) => void;
   onlyWithLote?: boolean;
   retiroId?: string | null;
+  farmId?: string | null;
 }
 
 const PastoSelector: React.FC<PastoSelectorProps> = ({
@@ -18,6 +19,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   onSelect,
   onlyWithLote = false,
   retiroId = null,
+  farmId = null,
 }) => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -38,7 +40,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
     setLoading(true);
     setError(null);
 
-    PastoService.listarDisponiveis()
+    PastoService.listarDisponiveis(farmId || undefined)
       .then((data) => {
         if (!cancelled) {
           // Deduplicate by ID to prevent duplicate key warnings
@@ -52,7 +54,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
       .catch(() => {
         if (!cancelled) {
           // Tentar carregar do cache offline em caso de erro
-          PastoService.listarDisponiveisOffline()
+          PastoService.listarDisponiveisOffline(farmId || undefined)
             .then((cachedData) => {
               if (!cancelled && cachedData.length > 0) {
                 const uniquePastos = Array.from(
@@ -77,7 +79,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [farmId]);
 
   const filtered = useMemo(() => {
     let result = pastos;

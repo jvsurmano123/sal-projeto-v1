@@ -8,6 +8,7 @@ interface OriginStepProps {
   onSelect: (pasto: PastureDisponivel) => void;
   isValid: boolean;
   error?: string;
+  farmId?: string | null;
 }
 
 const OriginStep: React.FC<OriginStepProps> = ({
@@ -15,6 +16,7 @@ const OriginStep: React.FC<OriginStepProps> = ({
   onSelect,
   isValid,
   error,
+  farmId,
 }) => {
   return (
     <div>
@@ -62,6 +64,7 @@ const OriginStep: React.FC<OriginStepProps> = ({
         selectedPastoId={selectedPastoId}
         onSelect={onSelect}
         onlyWithLote
+        farmId={farmId}
       />
     </div>
   );

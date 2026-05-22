@@ -126,7 +126,7 @@ const AppContent: React.FC = () => {
         if (navigator.onLine) {
           syncPendingData();
           if (profileData.farm_id) {
-            PastoService.listarDisponiveis().catch(err =>
+            PastoService.listarDisponiveis(profileData.farm_id).catch(err =>
               console.warn('Erro ao pré-carregar cache de pastos:', err)
             );
           }

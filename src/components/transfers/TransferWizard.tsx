@@ -249,6 +249,7 @@ const TransferWizard: React.FC<TransferWizardProps> = ({ profile, onComplete, on
             onSelect={handleSelectOrigem}
             isValid={wizard.state.validation.origin}
             error={stepError}
+            farmId={profile?.farm_id}
           />
         )}
 
