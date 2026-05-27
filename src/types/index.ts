@@ -10,8 +10,10 @@ export interface Farm {
 export interface Profile {
   id: string;
   farm_id: string | null;
-  role: 'admin' | 'controller' | 'foreman' | 'cowboy' | 'supplementer';
+  role: 'admin' | 'controller' | 'foreman' | 'cowboy' | 'supplementer' | 'viewer';
   full_name: string;
+  email?: string;
+  whatsapp_number?: string;
   theme_preference?: 'light' | 'dark' | 'auto';
   created_at: string;
   retiro_ids?: string[];
@@ -36,6 +38,12 @@ export interface Supplement {
   farm_id: string;
   name: string;
   consumption_g_day: number;
+  animal_category?: string;
+  description?: string;
+  valid_from_month?: number;
+  valid_to_month?: number;
+  updated_at?: string;
+  created_at?: string;
 }
 
 export interface Lot {
