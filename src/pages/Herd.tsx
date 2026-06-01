@@ -101,6 +101,8 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     const { pastures: _, supplements: __, ...cleanLotData } = editingLot as any;
     const lotData = {
       ...cleanLotData,
+      pasture_id: cleanLotData.pasture_id === "" ? null : cleanLotData.pasture_id,
+      supplement_id: cleanLotData.supplement_id === "" ? null : cleanLotData.supplement_id,
       farm_id: profile.farm_id,
     };
 
@@ -140,6 +142,8 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     setIsSubmitting(true);
     const lotsToInsert = validLots.map(l => ({
       ...l,
+      pasture_id: l.pasture_id === "" ? null : l.pasture_id,
+      supplement_id: l.supplement_id === "" ? null : l.supplement_id,
       farm_id: profile.farm_id
     }));
 

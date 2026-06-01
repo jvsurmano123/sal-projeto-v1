@@ -12,6 +12,7 @@ interface ExportData {
   farm: { name: string; bag_weight_kg: number } | null;
   startDate: string;
   endDate: string;
+  transfers?: any[];
 }
 
 // Função auxiliar para carregar imagem do diretório public
@@ -107,7 +108,8 @@ export const exportToExcel = async ({
   profiles,
   farm,
   startDate,
-  endDate
+  endDate,
+  transfers
 }: ExportData) => {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Máxima Agronegócios';
@@ -237,6 +239,7 @@ export const exportToExcel = async ({
   devSheet.columns = [
     { header: 'RETIRO', key: 'retiro', width: 15 },
     { header: 'PASTO', key: 'pasture', width: 15 },
+    { header: 'LOTE', key: 'lot', width: 15 },
     { header: 'CAB', key: 'animals', width: 8 },
     { header: 'DIAS', key: 'days', width: 8 },
     { header: 'ESP. (g)', key: 'exp_g', width: 12 },
@@ -250,30 +253,81 @@ export const exportToExcel = async ({
   });
 
   lots.forEach(lot => {
-    const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
-    const effectiveStart = lotCreatedAt > startP ? lotCreatedAt : startP;
-    const numDays = Math.max(1, Math.ceil((endP.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)));
-    
     let expG = 0;
     if (lot.supplement_id) expG = supplements.find(s => s.id === lot.supplement_id)?.consumption_g_day || 0;
-    else if (lot.weekly_consumption_kg) expG = ((lot.weekly_consumption_kg / 7) * 1000) / lot.animal_count;
+    else if (lot.weekly_consumption_kg) expG = ((lot.weekly_consumption_kg / 7) * 1000) / (lot.animal_count || 1);
     
-    if (!expG || lot.animal_count <= 0) return;
+    if (!expG) return;
+    
+    // Gerar a lista de dias do período
+    const daysList: Date[] = [];
+    let tempDate = new Date(startP);
+    while (tempDate <= endP) {
+      daysList.push(new Date(tempDate));
+      tempDate.setDate(tempDate.getDate() + 1);
+    }
+
+    // Filtrar transferências concluídas deste pasto no período
+    const lotTransfers = (transfers || [])
+      .filter((t: any) => t.pasture_origem_id === lot.pasture_id || 
+                   (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
+      .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    let runningCount = lot.animal_count || 0;
+    let lotAnimalDays = 0;
+    let transferIdx = 0;
+
+    // Percorre os dias do mês de trás para frente para reconstruir o histórico de animais
+    for (let i = daysList.length - 1; i >= 0; i--) {
+      const day = daysList[i];
+      const dayStr = day.toISOString().split('T')[0];
+      const dayStart = new Date(dayStr + 'T00:00:00');
+      const dayEnd = new Date(dayStr + 'T23:59:59');
+
+      while (transferIdx < lotTransfers.length) {
+        const t = lotTransfers[transferIdx];
+        const transferDate = new Date(t.created_at);
+        
+        if (transferDate >= dayStart) {
+          if (t.pasture_origem_id === lot.pasture_id) {
+            runningCount += t.quantidade_total;
+          }
+          const dest = t.destinos?.find((d: any) => d.pasture_destino_id === lot.pasture_id);
+          if (dest) {
+            runningCount -= dest.quantidade;
+          }
+          transferIdx++;
+        } else {
+          break;
+        }
+      }
+
+      const countForDay = Math.max(0, runningCount);
+      const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
+      if (dayEnd >= lotCreatedAt) {
+        lotAnimalDays += countForDay;
+      }
+    }
+
+    if (lotAnimalDays <= 0) return;
     
     const delKg = filteredRecords.filter(r => r.lot_id === lot.id)
                         .reduce((s, r) => s + r.amount_delivered_kg, 0);
     
-    const delG = (delKg * 1000) / (lot.animal_count * numDays);
+    const delG = (delKg * 1000) / lotAnimalDays;
     const devP = ((delG - expG) / expG);
     
     const past = pastures.find(p => p.id === lot.pasture_id);
     const ret = retiros.find(r => r.id === past?.retiro_id);
     if (!ret) return;
 
+    const numDays = Math.max(1, Math.ceil((endP.getTime() - (new Date(lot.created_at || '1970-01-01T00:00:00') > startP ? new Date(lot.created_at || '1970-01-01T00:00:00') : startP).getTime()) / (1000 * 60 * 60 * 24)));
+
     const row = devSheet.addRow({
       retiro: ret.name,
       pasture: past?.name || 'N/A',
-      animals: lot.animal_count,
+      lot: lot.name,
+      animals: Math.round(lotAnimalDays / numDays),
       days: numDays,
       exp_g: Math.round(expG),
       real_g: Math.round(delG),
@@ -286,7 +340,7 @@ export const exportToExcel = async ({
 
   if (devSheet.rowCount > 1) {
     devSheet.addConditionalFormatting({
-      ref: `H2:H${devSheet.rowCount}`,
+      ref: `I2:I${devSheet.rowCount}`,
       rules: [{ 
         type: 'dataBar', 
         cfvo: [{ type: 'min' }, { type: 'max' }], 

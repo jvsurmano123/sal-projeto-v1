@@ -94,8 +94,15 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
     dependencies: [profile?.farm_id]
   });
 
+  const { data: transfers, loading: transfersLoading } = useOfflineData<any>({
+    key: `history-transfers-${profile?.farm_id}_${contextKey}`,
+    tableName: 'transferencias',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).eq('status', 'concluida'),
+    dependencies: [profile?.farm_id, contextKey]
+  });
+
   const farm = farms[0] || null;
-  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || profilesLoading || isSubmitting;
+  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || profilesLoading || transfersLoading || isSubmitting;
 
   const pulling = usePullToRefresh(async () => {
     await refreshDistributions();
@@ -683,49 +690,93 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       const endPeriod = new Date(endDate + 'T23:59:59');
 
       const deviationsData = lots.map(lot => {
-        // use fallback to '1970' if created_at not present so it uses startDate
-        const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
-        
-        const effectiveStart = lotCreatedAt > startPeriod ? lotCreatedAt : startPeriod;
-        const effectiveEnd = endPeriod;
-        
-        if (effectiveStart > effectiveEnd || !lot.animal_count || lot.animal_count <= 0) return null;
-        
-        const numDays = Math.max(1, Math.ceil((effectiveEnd.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)));
-        
         let expectedGcabDay = 0;
         if (lot.supplement_id) {
            const supp = supplements.find(s => s.id === lot.supplement_id);
            if (supp) expectedGcabDay = supp.consumption_g_day;
         } else if (lot.weekly_consumption_kg) {
-           expectedGcabDay = ((lot.weekly_consumption_kg / 7) * 1000) / lot.animal_count;
+           expectedGcabDay = ((lot.weekly_consumption_kg / 7) * 1000) / (lot.animal_count || 1);
         }
         
         if (!expectedGcabDay) return null;
         
-        const expectedTotalKg = (lot.animal_count * expectedGcabDay * numDays) / 1000;
-        
+        // Gerar a lista de dias do período
+        const daysList: Date[] = [];
+        let tempDate = new Date(startPeriod);
+        while (tempDate <= endPeriod) {
+          daysList.push(new Date(tempDate));
+          tempDate.setDate(tempDate.getDate() + 1);
+        }
+
+        // Filtrar transferências concluídas deste pasto no período
+        const lotTransfers = (transfers || [])
+          .filter(t => t.pasture_origem_id === lot.pasture_id || 
+                       (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+        let runningCount = lot.animal_count || 0;
+        let lotAnimalDays = 0;
+        let expectedTotalKg = 0;
+        let transferIdx = 0;
+
+        // Percorre os dias do mês de trás para frente para reconstruir o histórico de animais
+        for (let i = daysList.length - 1; i >= 0; i--) {
+          const day = daysList[i];
+          const dayStr = day.toISOString().split('T')[0];
+          const dayStart = new Date(dayStr + 'T00:00:00');
+          const dayEnd = new Date(dayStr + 'T23:59:59');
+
+          while (transferIdx < lotTransfers.length) {
+            const t = lotTransfers[transferIdx];
+            const transferDate = new Date(t.created_at);
+            
+            if (transferDate >= dayStart) {
+              if (t.pasture_origem_id === lot.pasture_id) {
+                runningCount += t.quantidade_total;
+              }
+              const dest = t.destinos?.find((d: any) => d.pasture_destino_id === lot.pasture_id);
+              if (dest) {
+                runningCount -= dest.quantidade;
+              }
+              transferIdx++;
+            } else {
+              break;
+            }
+          }
+
+          const countForDay = Math.max(0, runningCount);
+          const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
+          if (dayEnd >= lotCreatedAt) {
+            lotAnimalDays += countForDay;
+            expectedTotalKg += (countForDay * expectedGcabDay) / 1000;
+          }
+        }
+
+        if (lotAnimalDays <= 0) return null;
+
         const deliveredKg = records.filter(r => {
           if (r.lot_id !== lot.id) return false;
           const d = new Date(r.delivery_date);
           return d >= startPeriod && d <= endPeriod;
         }).reduce((sum, r) => sum + r.amount_delivered_kg, 0);
-        
-        const deliveredGcabDay = (deliveredKg * 1000) / (lot.animal_count * numDays);
-        
+
+        const deliveredGcabDay = (deliveredKg * 1000) / lotAnimalDays;
         const deviationPercent = expectedGcabDay > 0 ? ((deliveredGcabDay - expectedGcabDay) / expectedGcabDay) * 100 : 0;
-        
+
         const pasture = pastures.find(p => p.id === lot.pasture_id);
         const retiro = retiros.find(r => r.id === pasture?.retiro_id);
         
         if (!retiro) return null;
         
+        const numDays = Math.max(1, Math.ceil((endPeriod.getTime() - (new Date(lot.created_at || '1970-01-01T00:00:00') > startPeriod ? new Date(lot.created_at || '1970-01-01T00:00:00') : startPeriod).getTime()) / (1000 * 60 * 60 * 24)));
+
         return {
           retiroName: retiro.name,
           pastureName: pasture?.name || 'N/A',
           lotName: lot.name,
           animalCount: lot.animal_count,
           daysInPeriod: numDays,
+          lotAnimalDays,
           expectedGcabDay,
           deliveredGcabDay,
           expectedTotalKg,
@@ -793,7 +844,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       deviationsData.forEach(d => {
          sumExpectedKg += d.expectedTotalKg;
          sumDeliveredKg += d.deliveredKg;
-         sumAnimalDays += (d.animalCount * d.daysInPeriod);
+         sumAnimalDays += d.lotAnimalDays;
       });
 
       const globalAvgExpected = sumAnimalDays > 0 ? (sumExpectedKg * 1000) / sumAnimalDays : 0;
@@ -830,21 +881,21 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       });
 
       // CHARTS: Averages by Retiro
-      const retiroAggregates = new Map<string, { expected: number; delivered: number; count: number }>();
+      const retiroAggregates = new Map<string, { expectedTotalKg: number; deliveredKg: number; lotAnimalDays: number }>();
       deviationsData.forEach(d => {
          if (!retiroAggregates.has(d.retiroName)) {
-            retiroAggregates.set(d.retiroName, { expected: 0, delivered: 0, count: 0 });
+            retiroAggregates.set(d.retiroName, { expectedTotalKg: 0, deliveredKg: 0, lotAnimalDays: 0 });
          }
          const agg = retiroAggregates.get(d.retiroName)!;
-         agg.expected += d.expectedGcabDay;
-         agg.delivered += d.deliveredGcabDay;
-         agg.count += 1;
+         agg.expectedTotalKg += d.expectedTotalKg;
+         agg.deliveredKg += d.deliveredKg;
+         agg.lotAnimalDays += d.lotAnimalDays;
       });
 
       const retiroChartData = Array.from(retiroAggregates.entries()).map(([name, agg]) => ({
          label: name.length > 10 ? name.substring(0, 8) + '...' : name,
-         expected: agg.expected / agg.count,
-         delivered: agg.delivered / agg.count
+         expected: agg.lotAnimalDays > 0 ? (agg.expectedTotalKg * 1000) / agg.lotAnimalDays : 0,
+         delivered: agg.lotAnimalDays > 0 ? (agg.deliveredKg * 1000) / agg.lotAnimalDays : 0
       }));
 
       const formatChartValue = (val: number) => Math.round(val).toString();
@@ -918,7 +969,8 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         return [
           d.retiroName,
           d.pastureName,
-          d.animalCount.toString(),
+          d.lotName,
+          Math.round(d.lotAnimalDays / d.daysInPeriod).toString(),
           d.daysInPeriod.toString(),
           Math.round(d.expectedGcabDay).toString() + 'g',
           Math.round(d.deliveredGcabDay).toString() + 'g',
@@ -928,7 +980,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       autoTable(doc, {
         startY: 128,
-        head: [['Retiro', 'Pasto', 'Cab', 'Dias', 'Esp. (g/cab/d)', 'Real. (g/cab/d)', 'Desvio (%)']],
+        head: [['Retiro', 'Pasto', 'Lote', 'Cab', 'Dias', 'Esp. (g/cab/d)', 'Real. (g/cab/d)', 'Desvio (%)']],
         body: tableData,
         theme: 'grid',
         headStyles: {
@@ -939,9 +991,9 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
           halign: 'center'
         },
         styles: { fontSize: 7, cellPadding: 3, halign: 'center' },
-        columnStyles: { 0: { halign: 'left' }, 1: { halign: 'left', fontStyle: 'bold' } },
+        columnStyles: { 0: { halign: 'left' }, 1: { halign: 'left' }, 2: { halign: 'left', fontStyle: 'bold' } },
         didParseCell: function(data: any) {
-           if (data.section === 'body' && data.column.index === 6) {
+           if (data.section === 'body' && data.column.index === 7) {
               const val = parseFloat(data.cell.raw.replace('%','').replace('+',''));
               if (val > 10) {
                  data.cell.styles.textColor = [180, 50, 50] as any; // Red
@@ -993,7 +1045,8 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         profiles,
         farm,
         startDate,
-        endDate
+        endDate,
+        transfers
       });
       showToast('Relatório Excel gerado com sucesso!', 'success');
     } catch (err) {
