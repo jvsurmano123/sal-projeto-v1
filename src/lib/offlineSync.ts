@@ -20,6 +20,9 @@ export interface PendingDistribution {
   reservoir_bags_before?: number;
   reservoir_bags_added?: number;
   cocho_bags_added?: number;
+
+  // Observação opcional do campo
+  notes?: string | null;
   
   // Legacy fields (deprecated)
   had_salt?: boolean;
@@ -195,6 +198,9 @@ async function syncSingleItem(item: PendingDistribution, userId: string): Promis
       reservoir_bags_before: item.reservoir_bags_before,
       reservoir_bags_added: item.reservoir_bags_added,
       cocho_bags_added: item.cocho_bags_added,
+
+      // Observação opcional
+      notes: item.notes ?? null,
       
       // Legacy fields (for backward compatibility)
       had_salt: item.had_salt ?? false,

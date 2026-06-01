@@ -45,6 +45,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [reservoirBagsBefore, setReservoirBagsBefore] = useState<number>(0);
   const [reservoirBagsAdded, setReservoirBagsAdded] = useState<number>(0);
   const [cochoBagsAdded, setCochoBagsAdded] = useState<number>(0);
+  const [notes, setNotes] = useState<string>('');
   
   // Retroactive Mode (Admin only)
   const [isRetroactive, setIsRetroactive] = useState(false);
@@ -240,6 +241,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     setReservoirBagsBefore(0);
     setReservoirBagsAdded(0);
     setCochoBagsAdded(0);
+    setNotes('');
   };
 
   const handleSelectLot = (lot: Lot) => {
@@ -308,6 +310,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         reservoir_bags_before: hasReservoir ? reservoirBagsBefore : undefined,
         reservoir_bags_added: hasReservoir ? reservoirBagsAdded : undefined,
         cocho_bags_added: cochoBagsAdded,
+        notes: notes.trim() || null,
         latitude: lat ?? undefined,
         longitude: lng ?? undefined
       });
@@ -908,6 +911,42 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                <Plus size={20} />
              </button>
            </div>
+        </div>
+
+        {/* Observação */}
+        <div style={{ marginBottom: '32px' }}>
+          <label style={styles.sectionLabel}>OBSERVAÇÃO (OPCIONAL)</label>
+          <textarea
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder="Ex: cocho danificado, animal doente, falta de acesso..."
+            maxLength={500}
+            rows={3}
+            style={{
+              width: '100%',
+              background: 'var(--main-bg)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '12px',
+              padding: '16px',
+              color: 'var(--text-primary)',
+              fontSize: '0.9rem',
+              fontFamily: 'var(--font-body)',
+              fontWeight: 600,
+              resize: 'vertical',
+              minHeight: '80px',
+              outline: 'none',
+              lineHeight: '1.5',
+              boxSizing: 'border-box',
+              transition: 'border-color 0.2s'
+            }}
+            onFocus={e => { e.target.style.borderColor = 'var(--primary-neon)'; }}
+            onBlur={e => { e.target.style.borderColor = 'var(--glass-border)'; }}
+          />
+          {notes.length > 0 && (
+            <div style={{ fontSize: '0.6rem', color: 'var(--text-secondary)', textAlign: 'right', marginTop: '4px', fontWeight: 700 }}>
+              {notes.length}/500
+            </div>
+          )}
         </div>
 
         {/* Save Button */}

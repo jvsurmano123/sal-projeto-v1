@@ -79,6 +79,9 @@ export interface DistributionLog {
   reservoir_bags_before?: number;
   reservoir_bags_added?: number;
   cocho_bags_added?: number;
+
+  // Observação opcional do usuário no campo
+  notes?: string | null;
   
   // Legacy fields (deprecated - kept for historical data)
   had_salt?: boolean;

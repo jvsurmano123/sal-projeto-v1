@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement } from '../types';
-import { MapPin, Package, AlertCircle, CheckCircle2, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity, CloudOff, RefreshCw, Warehouse } from 'lucide-react';
+import { MapPin, Package, AlertCircle, CheckCircle2, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity, CloudOff, RefreshCw, Warehouse, MessageSquare } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '../hooks/useToast';
@@ -1378,6 +1378,25 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                       </div>
                     )}
                  </div>
+
+                  {/* Observação do campo */}
+                  {record.notes && (
+                    <div style={{
+                      display: 'flex',
+                      gap: '10px',
+                      padding: '12px',
+                      background: 'rgba(179,128,83,0.06)',
+                      border: '1px solid rgba(179,128,83,0.2)',
+                      borderRadius: '12px',
+                      marginTop: '4px'
+                    }}>
+                      <MessageSquare size={16} color="var(--accent-brown)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <div style={{ fontSize: '0.6rem', fontWeight: 900, color: 'var(--accent-brown)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>Observação</div>
+                        <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600, lineHeight: '1.4', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{record.notes}</div>
+                      </div>
+                    </div>
+                  )}
 
                   {record.latitude && record.longitude && (
                     <a 
