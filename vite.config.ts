@@ -1,3 +1,5 @@
+import path from "path"
+import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import dyadComponentTagger from '@dyad-sh/react-vite-component-tagger';
@@ -6,6 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     dyadComponentTagger(),
     react(),
     VitePWA({
@@ -111,4 +114,9 @@ export default defineConfig({
       }
     })
   ],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
 })
