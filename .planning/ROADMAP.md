@@ -65,12 +65,12 @@ Plans:
   3. Sonner exibe toasts de notificação; Spinner/Separator renderizam em loading states
   4. SyncStatus mostra status da sincronização offline com classes Tailwind
   5. OfflineBanner exibe aviso quando offline; ErrorBoundary mostra erro estilizado
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 03-01: Instalar componentes de tabela e formulário (Table, Select, Checkbox, Switch, Tabs, Accordion)
-- [ ] 03-02: Instalar componentes de overlay avançados (Tooltip, Popover, DropdownMenu, NavigationMenu)
-- [ ] 03-03: Instalar componentes utilitários (Sonner, Avatar, Separator) e criar componentes customizados
+- [ ] 03-01-PLAN.md — Instalar 14 componentes shadcn avançados via CLI (Table, Select, Tabs, Tooltip, Sonner, etc.)
+- [ ] 03-02-PLAN.md — Substituir Toast pelo Sonner + reescrever SyncStatus, OfflineFallback com Tailwind
+- [ ] 03-03-PLAN.md — Migrar 6 componentes dangerouslySetInnerHTML para Tailwind + remover Toast.tsx/useToast.tsx
 
 ### Phase 4: Arquitetura Feature-Sliced + Layout
 **Goal**: Estrutura feature-first organizada, layouts (Sidebar + BottomNav) migrados para shadcn, barrel exports configurados
@@ -165,7 +165,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infraestrutura Base | 3/3 | Complete | 2026-06-09 |
-| 2. Componentes Shadcn Base | 0/2 | Not started | - |
+| 2. Componentes Shadcn Base | 2/2 | Complete | 2026-06-09 |
 | 3. Componentes Avançados + Customizados | 0/3 | Not started | - |
 | 4. Arquitetura Feature-Sliced + Layout | 0/3 | Not started | - |
 | 5. Features Simples | 0/3 | Not started | - |
