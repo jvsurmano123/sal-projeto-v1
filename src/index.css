@@ -145,8 +145,8 @@
   --popover-foreground: #fafafa;
 
   /* ── Semantic Colors (dark) ── */
-  --primary: #c1e64d;             /* Greener lime for shadcn primary */
-  --primary-foreground: #13110e;
+  --primary: #18181a;             /* Button primary bg — same as light per DESIGN.md */
+  --primary-foreground: #fafafa;
   --secondary: #1c1a16;           /* Muted warm brown-black */
   --secondary-foreground: #fafafa;
   --muted: #1c1a16;
