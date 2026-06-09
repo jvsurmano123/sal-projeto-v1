@@ -16,6 +16,9 @@ import {
   History,
   ShieldCheck
 } from 'lucide-react';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { Separator } from './ui/separator';
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
 import { supabase } from '../lib/supabase';
@@ -72,7 +75,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     window.addEventListener('sync-status-change', handleStatusChange);
     window.addEventListener('sync-completed', update);
     window.addEventListener('update-approvals-count', updateApprovals);
-    
+
     return () => {
       window.removeEventListener('sync-status-change', handleStatusChange);
       window.removeEventListener('sync-completed', update);
@@ -96,10 +99,10 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'cowboy', 'supplementer'] },
     { to: '/historico',    icon: Archive,         label: 'Histórico', roles: ['admin', 'controller'], badge: pendingCount > 0 ? pendingCount : null },
     { to: '/transferencias', icon: History,       label: 'Transf.',   roles: ['admin', 'controller', 'foreman'] },
-    { 
-      to: '/aprovacoes',     
-      icon: ShieldCheck,      
-      label: 'Aprovar',    
+    {
+      to: '/aprovacoes',
+      icon: ShieldCheck,
+      label: 'Aprovar',
       roles: ['foreman'],
       badge: pendingApprovals > 0 ? pendingApprovals : null
     },
@@ -108,87 +111,64 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   ];
 
   return (
-    <nav className="bottom-nav">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t bg-background px-1 py-1 md:hidden">
       {menuItems.map((item) => {
         if (item.roles && profile && !item.roles.includes(profile.role)) return null;
         return (
-          <NavLink 
+          <NavLink
             key={item.to}
-            to={item.to} 
+            to={item.to}
             end={item.to === '/'}
-            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
           >
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {isSyncing && item.to === '/historico' ? (
-                <RefreshCw size={20} className="spin" />
-              ) : (
-                <item.icon size={20} />
-              )}
-              {item.badge && (
-                <span style={{ 
-                  position: 'absolute',
-                  top: '-5px',
-                  right: '-8px',
-                  background: 'var(--accent-brown)',
-                  color: 'white',
-                  fontSize: '10px',
-                  fontWeight: 900,
-                  padding: '1px 5px',
-                  borderRadius: '10px',
-                  border: '2px solid var(--sidebar-bg)',
-                  minWidth: '18px',
-                  textAlign: 'center'
-                }}>
-                  {item.badge}
-                </span>
-              )}
-            </div>
-            <span style={theme === 'dark' && item.to === '/transferencia' ? { color: '#ffffff' } : undefined}>
-              {item.label}
-            </span>
+            {({ isActive }) => (
+              <Button
+                variant={isActive ? 'secondary' : 'ghost'}
+                size="sm"
+                className="flex flex-col items-center gap-1 h-auto px-2 py-2 text-[10px]"
+              >
+                <div className="relative">
+                  {isSyncing && item.to === '/historico' ? (
+                    <RefreshCw className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <item.icon className="h-5 w-5" />
+                  )}
+                  {item.badge && (
+                    <Badge
+                      variant="destructive"
+                      className="absolute -right-2 -top-1.5 h-4 min-w-4 justify-center rounded-full p-0 text-[9px]"
+                    >
+                      {item.badge}
+                    </Badge>
+                  )}
+                </div>
+                <span>{item.label}</span>
+              </Button>
+            )}
           </NavLink>
         );
       })}
 
-      <button
+      <Separator orientation="vertical" className="h-8" />
+
+      <Button
+        variant="ghost"
+        size="sm"
+        className="flex flex-col items-center gap-1 h-auto px-2 py-2 text-[10px]"
         onClick={toggleTheme}
-        className="nav-item"
-        style={{
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          color: 'var(--text-secondary)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '4px',
-          padding: '8px 12px',
-          transition: 'all 0.2s ease'
-        }}
       >
-        {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+        {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         <span>Tema</span>
-      </button>
-      
-      <button
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        className="flex flex-col items-center gap-1 h-auto px-2 py-2 text-[10px] text-destructive hover:text-destructive"
         onClick={handleLogout}
-        className="nav-item"
-        style={{
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          color: '#d05050',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '4px',
-          padding: '8px 12px',
-          transition: 'all 0.2s ease'
-        }}
       >
-        <LogOut size={20} />
+        <LogOut className="h-5 w-5" />
         <span>Sair</span>
-      </button>
+      </Button>
     </nav>
   );
 };

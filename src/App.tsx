@@ -2,9 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import type { Profile } from './types';
-import Logo from './components/Logo';
-import SyncStatusIndicator from './components/transfers/SyncStatusIndicator';
-// SyncStatusIndicator is used via PendingSyncModal and TransferPage
+import { AppLayout } from './features/layout';
 
 // Pages
 import Login from './pages/Login';
@@ -32,8 +30,6 @@ const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 // Pages - Dev (Lazy Loaded)
 const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 
-import Sidebar from './components/Sidebar';
-import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -43,8 +39,6 @@ const AppContent: React.FC = () => {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
 
   useEffect(() => {
@@ -114,7 +108,7 @@ const AppContent: React.FC = () => {
         .select('*, farms(name), retiro_capatazes(retiro_id)')
         .eq('id', uid)
         .single();
-      
+
       if (error) throw error;
 
       if (data) {
@@ -124,7 +118,7 @@ const AppContent: React.FC = () => {
           retiro_ids: (data.retiro_capatazes as any[])?.map(rc => rc.retiro_id) || []
         };
         setProfile(profileData as any);
-        
+
         // Agora que temos o perfil, podemos tentar sincronizar e pré-carregar
         if (navigator.onLine) {
           syncPendingData();
@@ -144,7 +138,7 @@ const AppContent: React.FC = () => {
           .select('*, farms(name)')
           .eq('id', uid)
           .single();
-        
+
         if (simpleError) throw simpleError;
         setProfile(simpleData as any);
       } catch (err) {
@@ -181,7 +175,7 @@ const AppContent: React.FC = () => {
           {session ? (
             <>
               <Route path="/" element={
-                <div className="app-container">
+                <AppLayout profile={profile}>
                   {/* ── Offline Banner ── */}
                   {isGlobalOffline && (
                     <div style={{
@@ -206,57 +200,19 @@ const AppContent: React.FC = () => {
                     </div>
                   )}
 
-                  {/* ── Mobile Header ── */}
-                  <header className="mobile-header">
-                    <div className="logo-container">
-                      <Logo className="mobile-logo" style={{ height: '32px', width: 'auto' }} />
-                    </div>
-                    <SyncStatusIndicator />
-                  </header>
-
-                  <Sidebar
-                    profile={profile}
-                    isOpen={isMobileMenuOpen}
-                    isCollapsed={isSidebarCollapsed}
-                    onClose={() => setIsMobileMenuOpen(false)}
-                    onToggleCollapse={() => setIsSidebarCollapsed(v => !v)}
-                  />
-
-                  {/* ── Bottom Navigation (Mobile/Tablet Only) ── */}
-                  <BottomNav profile={profile} />
-
-                  {/* ── Background accent ── */}
-                  <div className="bg-grafismo-m" />
-
-                  {/* ── Main Content ── */}
-                  <main className={`main-content ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-                    <ErrorBoundary>
-                      <React.Suspense fallback={
-                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
-                          Carregando módulo...
-                        </div>
-                      }>
-                        <Dashboard profile={profile} />
-                      </React.Suspense>
-                    </ErrorBoundary>
-                  </main>
-
-                  {/* ── Mobile overlay backdrop ── */}
-                  {isMobileMenuOpen && (
-                    <div
-                      style={{
-                        position: 'fixed', inset: 0,
-                        background: 'rgba(10, 20, 14, 0.45)',
-                        backdropFilter: 'blur(3px)',
-                        zIndex: 950,
-                      }}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    />
-                  )}
+                  <ErrorBoundary>
+                    <React.Suspense fallback={
+                      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
+                        Carregando módulo...
+                      </div>
+                    }>
+                      <Dashboard profile={profile} />
+                    </React.Suspense>
+                  </ErrorBoundary>
 
                   {/* ── PWA Update Toast ── */}
                   <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
-                </div>
+                </AppLayout>
               } />
               <Route path="/pastos" element={<PasturesLayout />}>
                 <Route index element={<Pastures profile={profile} />} />
