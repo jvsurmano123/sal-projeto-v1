@@ -13,7 +13,7 @@ Migração incremental de CSS customizado para shadcn/ui + Tailwind CSS v4 em 8 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infraestrutura Base** - Configurar shadcn/ui + Tailwind v4, resolver armadilhas críticas (dark mode, SW loop, Leaflet)
-- [ ] **Phase 2: Componentes Shadcn Base** - Instalar e configurar primitivos essenciais (Button, Input, Card, Dialog, Sheet)
+- [x] **Phase 2: Componentes Shadcn Base** - Instalar e configurar primitivos essenciais (Button, Input, Card, Dialog, Sheet)
 - [ ] **Phase 3: Componentes Avançados + Customizados** - Componentes avançados (Table, Select, Tabs) e componentes customizados (SyncStatus, OfflineBanner)
 - [ ] **Phase 4: Arquitetura Feature-Sliced + Layout** - Criar estrutura feature-first, mover Sidebar/BottomNav, configurar barrel exports
 - [ ] **Phase 5: Features Simples** - Migrar Auth, Supplements, Users, Approvals para padrão feature-first
@@ -52,8 +52,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Instalar 9 componentes shadcn base via CLI + verificar build
-- [ ] 02-02-PLAN.md — Criar rota /dev/components para validação visual nos dois temas
+- [x] 02-01-PLAN.md — Instalar 9 componentes shadcn base via CLI + verificar build
+- [x] 02-02-PLAN.md — Criar rota /dev/components para validação visual nos dois temas
 
 ### Phase 3: Componentes Avançados + Customizados
 **Goal**: Componentes avançados shadcn e componentes customizados (SyncStatus, OfflineBanner, ErrorBoundary) funcionais
