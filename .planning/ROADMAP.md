@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infraestrutura Base** - Configurar shadcn/ui + Tailwind v4, resolver armadilhas críticas (dark mode, SW loop, Leaflet)
 - [x] **Phase 2: Componentes Shadcn Base** - Instalar e configurar primitivos essenciais (Button, Input, Card, Dialog, Sheet)
-- [ ] **Phase 3: Componentes Avançados + Customizados** - Componentes avançados (Table, Select, Tabs) e componentes customizados (SyncStatus, OfflineBanner)
+- [x] **Phase 3: Componentes Avançados + Customizados** - Componentes avançados (Table, Select, Tabs) e componentes customizados (SyncStatus, OfflineBanner)
 - [ ] **Phase 4: Arquitetura Feature-Sliced + Layout** - Criar estrutura feature-first, mover Sidebar/BottomNav, configurar barrel exports
 - [ ] **Phase 5: Features Simples** - Migrar Auth, Supplements, Users, Approvals para padrão feature-first
 - [ ] **Phase 6: Features Médias** - Migrar Herd/Lotes, Field/FieldMode, Relatórios, Configurações
@@ -68,9 +68,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Instalar 14 componentes shadcn avançados via CLI (Table, Select, Tabs, Tooltip, Sonner, etc.)
-- [ ] 03-02-PLAN.md — Substituir Toast pelo Sonner + reescrever SyncStatus, OfflineFallback com Tailwind
-- [ ] 03-03-PLAN.md — Migrar 6 componentes dangerouslySetInnerHTML para Tailwind + remover Toast.tsx/useToast.tsx
+- [x] 03-01-PLAN.md — Instalar 14 componentes shadcn avançados via CLI (Table, Select, Tabs, Tooltip, Sonner, etc.)
+- [x] 03-02-PLAN.md — Substituir Toast pelo Sonner + reescrever SyncStatus, OfflineFallback com Tailwind
+- [x] 03-03-PLAN.md — Migrar 6 componentes dangerouslySetInnerHTML para Tailwind + remover Toast.tsx/useToast.tsx
 
 ### Phase 4: Arquitetura Feature-Sliced + Layout
 **Goal**: Estrutura feature-first organizada, layouts (Sidebar + BottomNav) migrados para shadcn, barrel exports configurados
@@ -166,7 +166,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Infraestrutura Base | 3/3 | Complete | 2026-06-09 |
 | 2. Componentes Shadcn Base | 2/2 | Complete | 2026-06-09 |
-| 3. Componentes Avançados + Customizados | 0/3 | Not started | - |
+| 3. Componentes Avançados + Customizados | 3/3 | Complete | 2026-06-09 |
 | 4. Arquitetura Feature-Sliced + Layout | 0/3 | Not started | - |
 | 5. Features Simples | 0/3 | Not started | - |
 | 6. Features Médias | 0/3 | Not started | - |

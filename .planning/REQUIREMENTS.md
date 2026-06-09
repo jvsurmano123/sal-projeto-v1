@@ -7,21 +7,21 @@
 
 ### Setup (CONFIG)
 
-- [ ] **CONFIG-01**: Instalar shadcn/ui + Tailwind CSS v4 + @tailwindcss/vite
-- [ ] **CONFIG-02**: Configurar vite.config.ts com alias `@/` para src/
-- [ ] **CONFIG-03**: Criar components.json e src/lib/utils.ts (cn helper)
-- [ ] **CONFIG-04**: Configurar tema OKLCH (light/dark) com CSS variables
-- [ ] **CONFIG-05**: Configurar `@custom-variant dark` para data-theme
-- [ ] **CONFIG-06**: Proteger tiles do Leaflet do Preflight do Tailwind
+- [x] **CONFIG-01**: Instalar shadcn/ui + Tailwind CSS v4 + @tailwindcss/vite
+- [x] **CONFIG-02**: Configurar vite.config.ts com alias `@/` para src/
+- [x] **CONFIG-03**: Criar components.json e src/lib/utils.ts (cn helper)
+- [x] **CONFIG-04**: Configurar tema OKLCH (light/dark) com CSS variables
+- [x] **CONFIG-05**: Configurar `@custom-variant dark` para data-theme
+- [x] **CONFIG-06**: Proteger tiles do Leaflet do Preflight do Tailwind
 
 ### Componentes Shadcn (COMP)
 
-- [ ] **COMP-01**: Instalar e configurar Button, Input, Card, Badge, Skeleton
-- [ ] **COMP-02**: Instalar e configurar Dialog, AlertDialog, Sheet, Drawer
-- [ ] **COMP-03**: Instalar e configurar Table, DataTable, Select, Checkbox, Switch
-- [ ] **COMP-04**: Instalar e configurar Form, Label, Textarea, Tabs, Accordion
-- [ ] **COMP-05**: Instalar e configurar Tooltip, Popover, DropdownMenu, NavigationMenu
-- [ ] **COMP-06**: Instalar e configurar Sonner (toast), Spinner, Avatar, Separator
+- [x] **COMP-01**: Instalar e configurar Button, Input, Card, Badge, Skeleton
+- [x] **COMP-02**: Instalar e configurar Dialog, AlertDialog, Sheet, Drawer
+- [x] **COMP-03**: Instalar e configurar Table, DataTable, Select, Checkbox, Switch
+- [x] **COMP-04**: Instalar e configurar Form, Label, Textarea, Tabs, Accordion
+- [x] **COMP-05**: Instalar e configurar Tooltip, Popover, DropdownMenu, NavigationMenu
+- [x] **COMP-06**: Instalar e configurar Sonner (toast), Spinner, Avatar, Separator
 
 ### Feature-Sliced Architecture (ARCH)
 
@@ -70,11 +70,11 @@
 
 ### Componentes Customizados (CUST)
 
-- [ ] **CUST-01**: Reescrever componentes com dangerouslySetInnerHTML usando Tailwind
-- [ ] **CUST-02**: Criar SyncStatus indicator com classes Tailwind
-- [ ] **CUST-03**: Criar OfflineBanner com classes Tailwind
+- [x] **CUST-01**: Reescrever componentes com dangerouslySetInnerHTML usando Tailwind
+- [x] **CUST-02**: Criar SyncStatus indicator com classes Tailwind
+- [x] **CUST-03**: Criar OfflineBanner com classes Tailwind
 - [ ] **CUST-04**: Criar ErrorBoundary estilizado com shadcn
-- [ ] **CUST-05**: Criar Loading/Spinner pages com shadcn
+- [x] **CUST-05**: Criar Loading/Spinner pages com shadcn
 
 ## v2 Requirements
 
@@ -102,18 +102,18 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CONFIG-01 | Phase 1 | Pending |
-| CONFIG-02 | Phase 1 | Pending |
-| CONFIG-03 | Phase 1 | Pending |
-| CONFIG-04 | Phase 1 | Pending |
-| CONFIG-05 | Phase 1 | Pending |
-| CONFIG-06 | Phase 1 | Pending |
-| COMP-01 | Phase 2 | Pending |
-| COMP-02 | Phase 2 | Pending |
-| COMP-03 | Phase 3 | Pending |
-| COMP-04 | Phase 3 | Pending |
-| COMP-05 | Phase 3 | Pending |
-| COMP-06 | Phase 3 | Pending |
+| CONFIG-01 | Phase 1 | Done |
+| CONFIG-02 | Phase 1 | Done |
+| CONFIG-03 | Phase 1 | Done |
+| CONFIG-04 | Phase 1 | Done |
+| CONFIG-05 | Phase 1 | Done |
+| CONFIG-06 | Phase 1 | Done |
+| COMP-01 | Phase 2 | Done |
+| COMP-02 | Phase 2 | Done |
+| COMP-03 | Phase 3 | Done |
+| COMP-04 | Phase 3 | Done |
+| COMP-05 | Phase 3 | Done |
+| COMP-06 | Phase 3 | Done |
 | ARCH-01 | Phase 4 | Pending |
 | ARCH-02 | Phase 4 | Pending |
 | ARCH-03 | Phase 4 | Pending |
@@ -144,17 +144,18 @@
 | INTG-03 | Phase 8 | Pending |
 | INTG-04 | Phase 8 | Pending |
 | INTG-05 | Phase 8 | Pending |
-| CUST-01 | Phase 3 | Pending |
-| CUST-02 | Phase 3 | Pending |
-| CUST-03 | Phase 3 | Pending |
+| CUST-01 | Phase 3 | Done |
+| CUST-02 | Phase 3 | Done |
+| CUST-03 | Phase 3 | Done |
 | CUST-04 | Phase 3 | Pending |
-| CUST-05 | Phase 3 | Pending |
+| CUST-05 | Phase 3 | Done |
 
 **Coverage:**
 - v1 requirements: 45 total
 - Mapped to phases: 45
+- Completed: 17 (Phase 1: 6, Phase 2: 2, Phase 3: 9 of 10)
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-06-09*
-*Last updated: 2026-06-09 after roadmap creation (8 phases)*
+*Last updated: 2026-06-09 after Phase 3 completion*
