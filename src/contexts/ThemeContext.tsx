@@ -1,6 +1,6 @@
 // src/contexts/ThemeContext.tsx
 
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import type {
   Theme,
   ThemePreference,
@@ -12,6 +12,14 @@ import {
   detectSystemTheme,
   applyTheme,
 } from '../lib/theme';
+
+export function useTheme() {
+  const context = useContext(ThemeContext);
+  if (!context) {
+    throw new Error('useTheme must be used within a ThemeProvider');
+  }
+  return context;
+}
 
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 

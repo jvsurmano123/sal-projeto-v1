@@ -29,6 +29,9 @@ const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory
 const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
 const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 
+// Pages - Dev (Lazy Loaded)
+const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
+
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
@@ -167,6 +170,13 @@ const AppContent: React.FC = () => {
 
   return (
     <BrowserRouter>
+        {/* Rota de desenvolvimento — acessível sem auth */}
+        <React.Suspense fallback={<div>Carregando...</div>}>
+          <Routes>
+            <Route path="/dev/components" element={<DevComponents />} />
+          </Routes>
+        </React.Suspense>
+
         {session ? (
           <div className="app-container">
 
