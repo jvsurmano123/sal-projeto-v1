@@ -3,7 +3,13 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   TAILWIND v4 THEME — Wibify Design System (DESIGN.md)
+   Edit colors/tokens below to rebrand the entire app.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 @theme inline {
+  /* ── Color mappings (CSS vars → Tailwind utility classes) ── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -28,13 +34,36 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* ── Brand-specific tokens (use via bg-signal, text-signal, etc.) ── */
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-bg-elevated: var(--bg-elevated);
+
+  /* ── Border radius scale (DESIGN.md) ── */
+  --radius-none: 0px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-pill: 9999px;
+
+  /* ── Font families (DESIGN.md typography) ── */
+  --font-display: "Switzer", system-ui, sans-serif;
+  --font-body: "Switzer", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* ── Font weights (DESIGN.md) ── */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* ── Sidebar tokens ── */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -45,74 +74,113 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   THEME TOKENS — Edit these to change the entire color palette.
+   
+   Conversion guide: hex → oklch
+   Use https://oklch.com/ or the formula:
+   --variable: oklch(L C H);  where L=lightness, C=chroma, H=hue
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* ── Brand Colors (DESIGN.md §2) ── */
+  --signal: #c9e265;              /* Lime-chartreuse — brand accent */
+  --signal-foreground: #13110e;   /* Dark text on signal */
+  --bg-elevated: #18181b;         /* Cooler elevated surface */
+
+  /* ── Surface Colors ── */
+  --background: #ffffff;          /* Light mode: white */
+  --foreground: #1c1a16;          /* Near-black warm */
+  --card: #ffffff;
+  --card-foreground: #1c1a16;
+  --popover: #ffffff;
+  --popover-foreground: #1c1a16;
+
+  /* ── Semantic Colors ── */
+  --primary: #18181a;             /* Button primary bg */
+  --primary-foreground: #fafafa;
+  --secondary: #e8e2d3;           /* Warm cream */
+  --secondary-foreground: #1c1a16;
+  --muted: #f5f5f4;
+  --muted-foreground: #9a9994;
+  --accent: #c9e265;              /* Signal lime as accent */
+  --accent-foreground: #13110e;
+  --destructive: #f9423d;
+
+  /* ── Border / Input / Ring ── */
+  --border: #e5e5e4;
+  --input: #e5e5e4;
+  --ring: #c1e64d;                /* Focus ring — slightly greener lime */
+
+  /* ── Charts ── */
+  --chart-1: #c9e265;
+  --chart-2: #00c0a5;
+  --chart-3: #b38053;
+  --chart-4: #76ab3d;
+  --chart-5: #283b2f;
+
+  /* ── Sidebar (light mode) ── */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c1a16;
+  --sidebar-primary: #18181a;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f5f5f4;
+  --sidebar-accent-foreground: #1c1a16;
+  --sidebar-border: #e5e5e4;
+  --sidebar-ring: #c1e64d;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* ── Brand Colors (dark — same as light for consistency) ── */
+  --signal: #c9e265;
+  --signal-foreground: #13110e;
+  --bg-elevated: #18181b;
+
+  /* ── Surface Colors (DESIGN.md dark mode) ── */
+  --background: #080706;          /* Warm near-black */
+  --foreground: #fafafa;          /* Near-white */
+  --card: #13110e;                /* Elevated warm dark */
+  --card-foreground: #fafafa;
+  --popover: #0f0d09;             /* Slightly warmer */
+  --popover-foreground: #fafafa;
+
+  /* ── Semantic Colors (dark) ── */
+  --primary: #c1e64d;             /* Greener lime for shadcn primary */
+  --primary-foreground: #13110e;
+  --secondary: #1c1a16;           /* Muted warm brown-black */
+  --secondary-foreground: #fafafa;
+  --muted: #1c1a16;
+  --muted-foreground: #9a9994;
+  --accent: #e8e2d3;              /* Warm cream */
+  --accent-foreground: #13110e;
+  --destructive: #f9423d;
+
+  /* ── Border / Input / Ring (DESIGN.md: transparent white) ── */
+  --border: rgba(255, 255, 255, 0.16);   /* ~16% white */
+  --input: rgba(255, 255, 255, 0.08);    /* ~8% white */
+  --ring: #c1e64d;
+
+  /* ── Charts (dark) ── */
+  --chart-1: #c9e265;
+  --chart-2: #00c0a5;
+  --chart-3: #b38053;
+  --chart-4: #76ab3d;
+  --chart-5: #283b2f;
+
+  /* ── Sidebar (dark) ── */
+  --sidebar: #080706;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #c9e265;
+  --sidebar-primary-foreground: #13110e;
+  --sidebar-accent: #1c1a16;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: rgba(255, 255, 255, 0.16);
+  --sidebar-ring: #c1e64d;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BASE STYLES — Tailwind Preflight overrides
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer base {
   * {
@@ -120,6 +188,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "ss02";
   }
 }
 
@@ -151,7 +220,7 @@
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: var(--radius) !important;
+  border-radius: var(--radius-lg) !important;
   background: var(--card) !important;
   color: var(--card-foreground) !important;
 }
