@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
-**Current focus:** Phase 4 — Arquitetura Feature-Sliced + Layout
+**Current focus:** Phase 5 — Features Simples
 
 ## Current Position
 
-Phase: 4 of 8 (Arquitetura Feature-Sliced + Layout)
-Plan: 3 of 3 in current phase
-Status: Complete
-Last activity: 2026-06-09 — Phase 4 completed
+Phase: 5 of 8 (Features Simples)
+Plan: 1 of 4 in current phase
+Status: In Progress
+Last activity: 2026-06-09 — Plan 05-01 completed (Auth)
 
-Progress: [██████░░░░] 50.0%
+Progress: [█████░░░░░] 56.3%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
-- Average duration: ~15 min/plan
-- Total execution time: 2 hours
+- Total plans completed: 9
+- Average duration: ~13 min/plan
+- Total execution time: ~2 hours
 
 **By Phase:**
 
@@ -31,9 +31,10 @@ Progress: [██████░░░░] 50.0%
 | 2. Componentes Shadcn Base | 2/2 | ~20 min | ~10 min |
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
+| 5. Features Simples | 1/4 | ~5 min | ~5 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-01, 04-02, 04-03 (all complete)
+- Last 5 plans: 04-01, 04-02, 04-03, 05-01 (all complete)
 - Trend: Consistent execution
 
 *Updated after each plan completion*
@@ -49,10 +50,13 @@ Recent decisions affecting current work:
 - **Roadmap**: Pesquisa identificou 3 armadilhas críticas resolvidas na Fase 1 (dark mode, SW loop, Leaflet Preflight)
 - **Roadmap**: 6 componentes com dangerouslySetInnerHTML mapeados para Fase 7
 - **Fase 3**: Toast migrado para Sonner; 6 componentes dangerouslySetInnerHTML migrados para Tailwind; Toast.tsx e useToast.tsx removidos
+- **05-01**: Auth feature-first com authService (objeto literal), useAuth hook, barrel exports
+- **05-01**: Cores DESIGN.md via arbitrary values Tailwind (bg-[#080706], text-[#c9e265])
+- **05-01**: Grafismo decorativo preservado como classe Tailwind (grafismo-m)
 
 ### Pending Todos
 
-- *(nenhum — Fase 4 completa)*
+- *(nenhum — 05-01 completa, próxima: 05-02 Supplements)*
 
 ### Blockers/Concerns
 
@@ -71,5 +75,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-09
-Stopped at: Phase 4 completa — pronta para fase 5
+Stopped at: Plan 05-01 completo (Auth) — próxima: 05-02 (Supplements)
 Resume file: .planning/phases/05-features-simples/

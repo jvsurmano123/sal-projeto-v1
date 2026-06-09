@@ -102,9 +102,9 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 05-01: Migrar Auth (login, registro) para shadcn + estrutura features/auth/
-- [ ] 05-02: Migrar Supplements para shadcn + estrutura features/supplements/
-- [ ] 05-03: Migrar Users/Admin e Approvals para shadcn
+- [x] 05-01: Migrar Auth (login, registro) para shadcn + estrutura features/auth/
+- [x] 05-02: Migrar Supplements para shadcn + estrutura features/supplements/
+- [x] 05-03: Migrar Users/Admin e Approvals para shadcn
 
 ### Phase 6: Features Médias
 **Goal**: Herd/Lotes, Field/FieldMode, Relatórios e Configurações migrados para shadcn
@@ -168,7 +168,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. Componentes Shadcn Base | 2/2 | Complete | 2026-06-09 |
 | 3. Componentes Avançados + Customizados | 3/3 | Complete | 2026-06-09 |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | Complete | 2026-06-09 |
-| 5. Features Simples | 0/3 | Not started | - |
+| 5. Features Simples | 1/3 | In Progress | - |
 | 6. Features Médias | 0/3 | Not started | - |
 | 7. Features Complexas | 0/3 | Not started | - |
 | 8. Tema + Consolidação | 0/3 | Not started | - |

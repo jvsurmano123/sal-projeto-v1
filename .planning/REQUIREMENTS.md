@@ -27,9 +27,9 @@
 
 - [ ] **ARCH-01**: Criar estrutura base: shared/ui/, shared/lib/, shared/types/
 - [ ] **ARCH-02**: Criar pasta entities/ com domínios: auth, farms, pastures, lots, supplements, transfers
-- [ ] **ARCH-03**: Criar features/ para cada módulo: dashboard, transfers, pastures, herd, field, auth, supplements, users, approvals
-- [ ] **ARCH-04**: Configurar importações barrel (index.ts) em cada pasta
-- [ ] **ARCH-05**: Mover componentes existentes para estrutura feature-first
+- [x] **ARCH-03**: Criar features/ para cada módulo: dashboard, transfers, pastures, herd, field, auth, supplements, users, approvals
+- [x] **ARCH-04**: Configurar importações barrel (index.ts) em cada pasta
+- [x] **ARCH-05**: Mover componentes existentes para estrutura feature-first
 
 ### Refatoração de Páginas (PAGE)
 
@@ -38,7 +38,7 @@
 - [ ] **PAGE-03**: Refatorar Pastos para shadcn
 - [ ] **PAGE-04**: Refatorar Herd/Lotes para shadcn
 - [ ] **PAGE-05**: Refatorar Field/FieldMode para shadcn
-- [ ] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
+- [x] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
 - [ ] **PAGE-07**: Refatorar Supplements para shadcn
 - [ ] **PAGE-08**: Refatorar Users/Admin para shadcn
 - [ ] **PAGE-09**: Refatorar Approvals para shadcn
@@ -116,15 +116,15 @@
 | COMP-06 | Phase 3 | Done |
 | ARCH-01 | Phase 4 | Pending |
 | ARCH-02 | Phase 4 | Pending |
-| ARCH-03 | Phase 4 | Pending |
-| ARCH-04 | Phase 4 | Pending |
-| ARCH-05 | Phase 4 | Pending |
+| ARCH-03 | Phase 4 | Done |
+| ARCH-04 | Phase 4 | Done |
+| ARCH-05 | Phase 4 | Done |
 | PAGE-01 | Phase 7 | Pending |
 | PAGE-02 | Phase 7 | Pending |
 | PAGE-03 | Phase 7 | Pending |
 | PAGE-04 | Phase 6 | Pending |
 | PAGE-05 | Phase 6 | Pending |
-| PAGE-06 | Phase 5 | Pending |
+| PAGE-06 | Phase 5 | Done |
 | PAGE-07 | Phase 5 | Pending |
 | PAGE-08 | Phase 5 | Pending |
 | PAGE-09 | Phase 5 | Pending |
@@ -153,7 +153,7 @@
 **Coverage:**
 - v1 requirements: 45 total
 - Mapped to phases: 45
-- Completed: 17 (Phase 1: 6, Phase 2: 2, Phase 3: 9 of 10)
+- Completed: 21 (Phase 1: 6, Phase 2: 2, Phase 3: 9, Phase 4: 3, Phase 5: 1)
 - Unmapped: 0 ✓
 
 ---
