@@ -10,17 +10,17 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 5 of 8 (Features Simples)
-Plan: 1 of 4 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-06-09 — Plan 05-01 completed (Auth)
+Last activity: 2026-06-09 — Plan 05-02 completed (Supplements)
 
 Progress: [█████░░░░░] 56.3%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: ~13 min/plan
+- Total plans completed: 10
+- Average duration: ~12 min/plan
 - Total execution time: ~2 hours
 
 **By Phase:**
@@ -31,10 +31,10 @@ Progress: [█████░░░░░] 56.3%
 | 2. Componentes Shadcn Base | 2/2 | ~20 min | ~10 min |
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
-| 5. Features Simples | 1/4 | ~5 min | ~5 min |
+| 5. Features Simples | 2/4 | ~10 min | ~5 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-01, 04-02, 04-03, 05-01 (all complete)
+- Last 5 plans: 04-02, 04-03, 05-01, 05-02 (all complete)
 - Trend: Consistent execution
 
 *Updated after each plan completion*
@@ -53,10 +53,13 @@ Recent decisions affecting current work:
 - **05-01**: Auth feature-first com authService (objeto literal), useAuth hook, barrel exports
 - **05-01**: Cores DESIGN.md via arbitrary values Tailwind (bg-[#080706], text-[#c9e265])
 - **05-01**: Grafismo decorativo preservado como classe Tailwind (grafismo-m)
+- **05-02**: Supplements feature-first com supplementsService, useSupplements hook, barrel exports
+- **05-02**: AlertDialog shadcn substitui window.confirm() para exclusão de suplemento
+- **05-02**: 257 linhas de CSS inline removidas — zero `<style>` block na página
 
 ### Pending Todos
 
-- *(nenhum — 05-01 completa, próxima: 05-02 Supplements)*
+- *(próxima: 05-03 Users/Admin + Approvals)*
 
 ### Blockers/Concerns
 
@@ -75,5 +78,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-09
-Stopped at: Plan 05-01 completo (Auth) — próxima: 05-02 (Supplements)
+Stopped at: Plan 05-02 completo (Supplements) — próxima: 05-03 (Users/Admin + Approvals)
 Resume file: .planning/phases/05-features-simples/

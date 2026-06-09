@@ -39,7 +39,7 @@
 - [ ] **PAGE-04**: Refatorar Herd/Lotes para shadcn
 - [ ] **PAGE-05**: Refatorar Field/FieldMode para shadcn
 - [x] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
-- [ ] **PAGE-07**: Refatorar Supplements para shadcn
+- [x] **PAGE-07**: Refatorar Supplements para shadcn
 - [ ] **PAGE-08**: Refatorar Users/Admin para shadcn
 - [ ] **PAGE-09**: Refatorar Approvals para shadcn
 - [ ] **PAGE-10**: Refatorar Relatórios/Export para shadcn
@@ -125,7 +125,7 @@
 | PAGE-04 | Phase 6 | Pending |
 | PAGE-05 | Phase 6 | Pending |
 | PAGE-06 | Phase 5 | Done |
-| PAGE-07 | Phase 5 | Pending |
+| PAGE-07 | Phase 5 | Done |
 | PAGE-08 | Phase 5 | Pending |
 | PAGE-09 | Phase 5 | Pending |
 | PAGE-10 | Phase 6 | Pending |
@@ -153,7 +153,7 @@
 **Coverage:**
 - v1 requirements: 45 total
 - Mapped to phases: 45
-- Completed: 21 (Phase 1: 6, Phase 2: 2, Phase 3: 9, Phase 4: 3, Phase 5: 1)
+- Completed: 22 (Phase 1: 6, Phase 2: 2, Phase 3: 9, Phase 4: 3, Phase 5: 2)
 - Unmapped: 0 ✓
 
 ---
