@@ -76,7 +76,7 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════
    THEME TOKENS — Edit these to change the entire color palette.
-   
+
    Conversion guide: hex → oklch
    Use https://oklch.com/ or the formula:
    --variable: oklch(L C H);  where L=lightness, C=chroma, H=hue
@@ -227,4 +227,15 @@
 
 .leaflet-popup-tip {
   background: var(--card) !important;
+}
+
+.dark {
+  --sidebar: hsl(240 5.9% 10%);
+  --sidebar-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-primary: hsl(224.3 76.3% 48%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(240 3.7% 15.9%);
+  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-border: hsl(240 3.7% 15.9%);
+  --sidebar-ring: hsl(217.2 91.2% 59.8%);
 }
