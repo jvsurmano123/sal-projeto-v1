@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../src");
 @import "tw-animate-css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -121,4 +121,41 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LEAFLET MAP PROTECTION — prevent Tailwind Preflight from breaking maps
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.leaflet-container img {
+  max-width: none !important;
+  border-radius: 0 !important;
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+.leaflet-container h1,
+.leaflet-container h2,
+.leaflet-container h3,
+.leaflet-container h4,
+.leaflet-container h5,
+.leaflet-container h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.leaflet-control {
+  border-color: var(--border) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius) !important;
+  background: var(--card) !important;
+  color: var(--card-foreground) !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--card) !important;
 }
