@@ -12,7 +12,7 @@ Migração incremental de CSS customizado para shadcn/ui + Tailwind CSS v4 em 8 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Infraestrutura Base** - Configurar shadcn/ui + Tailwind v4, resolver armadilhas críticas (dark mode, SW loop, Leaflet)
+- [x] **Phase 1: Infraestrutura Base** - Configurar shadcn/ui + Tailwind v4, resolver armadilhas críticas (dark mode, SW loop, Leaflet)
 - [ ] **Phase 2: Componentes Shadcn Base** - Instalar e configurar primitivos essenciais (Button, Input, Card, Dialog, Sheet)
 - [ ] **Phase 3: Componentes Avançados + Customizados** - Componentes avançados (Table, Select, Tabs) e componentes customizados (SyncStatus, OfflineBanner)
 - [ ] **Phase 4: Arquitetura Feature-Sliced + Layout** - Criar estrutura feature-first, mover Sidebar/BottomNav, configurar barrel exports
@@ -36,9 +36,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Instalar shadcn/ui + Tailwind v4 + @tailwindcss/vite e configurar vite.config.ts
-- [ ] 01-02-PLAN.md — Configurar tema OKLCH (light/dark) com @custom-variant dark para data-theme
-- [ ] 01-03-PLAN.md — Proteger tiles do Leaflet do Preflight e limitar @source a src/
+- [x] 01-01-PLAN.md — Instalar shadcn/ui + Tailwind v4 + @tailwindcss/vite e configurar vite.config.ts
+- [x] 01-02-PLAN.md — Configurar tema OKLCH (light/dark) com @custom-variant dark para data-theme
+- [x] 01-03-PLAN.md — Proteger tiles do Leaflet do Preflight e limitar @source a src/
 
 ### Phase 2: Componentes Shadcn Base
 **Goal**: Componentes primitivos shadcn disponíveis e funcionais para uso em todas as features
@@ -164,7 +164,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infraestrutura Base | 0/3 | Planned | - |
+| 1. Infraestrutura Base | 3/3 | Complete | 2026-06-09 |
 | 2. Componentes Shadcn Base | 0/2 | Not started | - |
 | 3. Componentes Avançados + Customizados | 0/3 | Not started | - |
 | 4. Arquitetura Feature-Sliced + Layout | 0/3 | Not started | - |

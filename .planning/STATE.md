@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
-**Current focus:** Phase 1 — Infraestrutura Base
+**Current focus:** Phase 2 — Componentes Shadcn Base
 
 ## Current Position
 
-Phase: 1 of 8 (Infraestrutura Base)
-Plan: 0 of 3 in current phase
-Status: Ready to execute
-Last activity: 2026-06-09 — Phase 1 planned (3 plans: 01-01 deps, 01-02 theme, 01-03 Leaflet+SW)
+Phase: 2 of 8 (Componentes Shadcn Base)
+Plan: 0 of 2 in current phase
+Status: Ready to plan
+Last activity: 2026-06-09 — Phase 1 complete (3/3 plans: deps, theme OKLCH, Leaflet protection)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 12.5%
 
 ## Performance Metrics
 
