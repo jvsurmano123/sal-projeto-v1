@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
-**Current focus:** Phase 2 — Componentes Shadcn Base (planos criados, aguardando execução)
+**Current focus:** Phase 3 — Componentes Avançados + Customizados (contexto capturado, aguardando planejamento)
 
 ## Current Position
 
@@ -67,5 +67,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-09
-Stopped at: Phase 2 context gathered — ready to plan Phase 2
-Resume file: .planning/phases/02-componentes-shadcn-base/02-CONTEXT.md
+Stopped at: Phase 3 context gathered — ready to plan Phase 3
+Resume file: .planning/phases/03-componentes-avancados-customizados/03-CONTEXT.md
