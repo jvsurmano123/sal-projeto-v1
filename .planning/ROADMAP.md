@@ -49,11 +49,11 @@ Plans:
   2. `npx shadcn@latest add dialog alert-dialog sheet drawer` completa e Dialog abre/fecha
   3. Todos os componentes renderizam em tema claro E escuro
   4. Nenhum componente shadcn quebra funcionalidade existente (navegação, rotas, autenticação)
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: Instalar componentes de entrada (Button, Input, Card, Badge, Skeleton)
-- [ ] 02-02: Instalar componentes de overlay (Dialog, AlertDialog, Sheet, Drawer)
+- [ ] 02-01-PLAN.md — Instalar 9 componentes shadcn base via CLI + verificar build
+- [ ] 02-02-PLAN.md — Criar rota /dev/components para validação visual nos dois temas
 
 ### Phase 3: Componentes Avançados + Customizados
 **Goal**: Componentes avançados shadcn e componentes customizados (SyncStatus, OfflineBanner, ErrorBoundary) funcionais

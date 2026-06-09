@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
-**Current focus:** Phase 2 — Componentes Shadcn Base
+**Current focus:** Phase 2 — Componentes Shadcn Base (planos criados, aguardando execução)
 
 ## Current Position
 
