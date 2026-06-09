@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 5 of 8 (Features Simples)
-Plan: 2 of 3 in current phase
-Status: In Progress
-Last activity: 2026-06-09 — Plan 05-02 completed (Supplements)
+Plan: 3 of 3 in current phase
+Status: Complete
+Last activity: 2026-06-09 — Plan 05-03 completed (Users/Admin + Approvals)
 
-Progress: [█████░░░░░] 56.3%
+Progress: [██████░░░░] 62.5%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
-- Average duration: ~12 min/plan
-- Total execution time: ~2 hours
+- Total plans completed: 14
+- Average duration: ~11 min/plan
+- Total execution time: ~2.5 hours
 
 **By Phase:**
 
@@ -31,11 +31,11 @@ Progress: [█████░░░░░] 56.3%
 | 2. Componentes Shadcn Base | 2/2 | ~20 min | ~10 min |
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
-| 5. Features Simples | 2/4 | ~10 min | ~5 min |
+| 5. Features Simples | 3/3 | ~18 min | ~6 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-02, 04-03, 05-01, 05-02 (all complete)
-- Trend: Consistent execution
+- Last 5 plans: 04-03, 05-01, 05-02, 05-03 (all complete)
+- Trend: Phase 5 complete — all 3 plans done
 
 *Updated after each plan completion*
 
@@ -56,10 +56,15 @@ Recent decisions affecting current work:
 - **05-02**: Supplements feature-first com supplementsService, useSupplements hook, barrel exports
 - **05-02**: AlertDialog shadcn substitui window.confirm() para exclusão de suplemento
 - **05-02**: 257 linhas de CSS inline removidas — zero `<style>` block na página
+- **05-03**: Users feature-first com DataTable @tanstack/react-table (desktop) + cards (mobile)
+- **05-03**: DropdownMenu shadcn substitui <select> nativo para roles; AlertDialog substitui window.confirm()
+- **05-03**: 582 linhas de Users.tsx reduzidas para thin wrapper de 13 linhas
+- **05-03**: @tanstack/react-table instalado com --legacy-peer-deps (conflito vite@8 vs @dyad-sh)
+- **05-03**: Viewer role adicionado ao RoleBadge (existia no type mas não no plano)
 
 ### Pending Todos
 
-- *(próxima: 05-03 Users/Admin + Approvals)*
+- *(próxima: Phase 6 — Features Médias: Herd/Lotes, Field/FieldMode, Relatórios)*
 
 ### Blockers/Concerns
 
@@ -78,5 +83,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-09
-Stopped at: Plan 05-02 completo (Supplements) — próxima: 05-03 (Users/Admin + Approvals)
-Resume file: .planning/phases/05-features-simples/
+Stopped at: Plan 05-03 completo (Users/Admin + Approvals) — Phase 5 completa!
+Resume file: .planning/phases/06-features-medias/

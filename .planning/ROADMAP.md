@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Componentes Shadcn Base** - Instalar e configurar primitivos essenciais (Button, Input, Card, Dialog, Sheet)
 - [x] **Phase 3: Componentes Avançados + Customizados** - Componentes avançados (Table, Select, Tabs) e componentes customizados (SyncStatus, OfflineBanner)
 - [x] **Phase 4: Arquitetura Feature-Sliced + Layout** - Criar estrutura feature-first, mover Sidebar/BottomNav, configurar barrel exports
-- [ ] **Phase 5: Features Simples** - Migrar Auth, Supplements, Users, Approvals para padrão feature-first
+- [x] **Phase 5: Features Simples** - Migrar Auth, Supplements, Users, Approvals para padrão feature-first
 - [ ] **Phase 6: Features Médias** - Migrar Herd/Lotes, Field/FieldMode, Relatórios, Configurações
 - [ ] **Phase 7: Features Complexas** - Migrar Dashboard, Transferências (wizard), Pastos (Leaflet), páginas restantes
 - [ ] **Phase 8: Tema + Consolidação** - Migrar tema OKLCH, remover 3146 linhas CSS, validar integrações (PWA, offline, sync)
@@ -168,7 +168,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. Componentes Shadcn Base | 2/2 | Complete | 2026-06-09 |
 | 3. Componentes Avançados + Customizados | 3/3 | Complete | 2026-06-09 |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | Complete | 2026-06-09 |
-| 5. Features Simples | 2/3 | In Progress | - |
+| 5. Features Simples | 3/3 | Complete | 2026-06-09 |
 | 6. Features Médias | 0/3 | Not started | - |
 | 7. Features Complexas | 0/3 | Not started | - |
 | 8. Tema + Consolidação | 0/3 | Not started | - |

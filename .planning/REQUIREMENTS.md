@@ -40,8 +40,8 @@
 - [ ] **PAGE-05**: Refatorar Field/FieldMode para shadcn
 - [x] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
 - [x] **PAGE-07**: Refatorar Supplements para shadcn
-- [ ] **PAGE-08**: Refatorar Users/Admin para shadcn
-- [ ] **PAGE-09**: Refatorar Approvals para shadcn
+- [x] **PAGE-08**: Refatorar Users/Admin para shadcn
+- [x] **PAGE-09**: Refatorar Approvals para shadcn
 - [ ] **PAGE-10**: Refatorar Relatórios/Export para shadcn
 - [ ] **PAGE-11**: Refatorar Configurações/Perfil para shadcn
 - [ ] **PAGE-12**: Refatorar todas as páginas restantes para shadcn
@@ -126,8 +126,8 @@
 | PAGE-05 | Phase 6 | Pending |
 | PAGE-06 | Phase 5 | Done |
 | PAGE-07 | Phase 5 | Done |
-| PAGE-08 | Phase 5 | Pending |
-| PAGE-09 | Phase 5 | Pending |
+| PAGE-08 | Phase 5 | Done |
+| PAGE-09 | Phase 5 | Done |
 | PAGE-10 | Phase 6 | Pending |
 | PAGE-11 | Phase 6 | Pending |
 | PAGE-12 | Phase 7 | Pending |
