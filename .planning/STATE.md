@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 Phase: 2 of 8 (Componentes Shadcn Base)
 Plan: 0 of 2 in current phase
 Status: Ready to plan
-Last activity: 2026-06-09 — Phase 1 complete (3/3 plans: deps, theme OKLCH, Leaflet protection)
+Last activity: 2026-06-09 — Phase 2 context gathered
 
 Progress: [██░░░░░░░░] 12.5%
 
@@ -67,5 +67,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-09
-Stopped at: Phase 1 context gathered — ready to plan Phase 1
-Resume file: .planning/phases/01-infraestrutura-base/01-CONTEXT.md
+Stopped at: Phase 2 context gathered — ready to plan Phase 2
+Resume file: .planning/phases/02-componentes-shadcn-base/02-CONTEXT.md
