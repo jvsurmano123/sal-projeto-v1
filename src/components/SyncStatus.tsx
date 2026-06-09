@@ -51,80 +51,65 @@ const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
 
   if (pendingCount === 0 && !showSuccess) return null;
 
+  const isSyncing = status === 'syncing';
+  const isSuccess = showSuccess;
+  const stateColor = isSyncing || isSuccess ? 'text-green-400' : 'text-amber-400';
+  const borderColor = isSyncing ? 'border-green-500/20' : 'border-amber-500/20';
+  const bgColor = isSyncing ? 'bg-green-500/5' : 'bg-amber-500/5';
+
   return (
-    <div 
-      className={`sync-status-container ${isCollapsed ? 'collapsed' : ''}`}
-      style={{
-        padding: isCollapsed ? '8px 0' : '12px',
-        background: status === 'syncing' ? 'rgba(118, 171, 61, 0.05)' : 'rgba(255, 171, 0, 0.05)',
-        border: `1px solid ${status === 'syncing' ? 'rgba(118, 171, 61, 0.2)' : 'rgba(255, 171, 0, 0.2)'}`,
-        borderRadius: '12px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: isCollapsed ? 'center' : 'stretch',
-        gap: '4px',
-        marginTop: '12px',
-        transition: 'all 0.3s ease',
-        cursor: 'default'
-      }}
+    <div
+      className={`flex flex-col gap-1 mt-3 rounded-xl border p-3 transition-all duration-300 cursor-default ${
+        isCollapsed ? 'items-center px-0' : ''
+      } ${borderColor} ${bgColor}`}
     >
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: isCollapsed ? 'center' : 'space-between',
-        gap: '8px'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {status === 'syncing' ? (
-            <RefreshCw size={14} className="spin" color="var(--primary-neon)" />
-          ) : showSuccess ? (
-            <CheckCircle2 size={14} color="var(--primary-neon)" />
+      <div
+        className={`flex items-center gap-2 ${
+          isCollapsed ? 'justify-center' : 'justify-between'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          {isSyncing ? (
+            <RefreshCw size={14} className="animate-spin text-green-400" />
+          ) : isSuccess ? (
+            <CheckCircle2 size={14} className="text-green-400" />
           ) : !isOnline ? (
-            <WifiOff size={14} color="var(--accent-brown)" />
+            <WifiOff size={14} className="text-amber-400" />
           ) : (
-            <Clock size={14} color="var(--accent-brown)" />
+            <Clock size={14} className="text-amber-400" />
           )}
-          
+
           {!isCollapsed && (
-            <span style={{ 
-              fontSize: '0.7rem', 
-              fontWeight: 800, 
-              color: status === 'syncing' || showSuccess ? 'var(--primary-neon)' : 'var(--accent-brown)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em'
-            }}>
-              {status === 'syncing' ? 'Sincronizando' : 
-               showSuccess ? 'Sincronizado' : 
-               !isOnline ? 'Aguardando Rede' : 'Pendente'}
+            <span
+              className={`text-[0.7rem] font-extrabold uppercase tracking-wider ${stateColor}`}
+            >
+              {isSyncing
+                ? 'Sincronizando'
+                : isSuccess
+                ? 'Sincronizado'
+                : !isOnline
+                ? 'Aguardando Rede'
+                : 'Pendente'}
             </span>
           )}
         </div>
-        
+
         {!isCollapsed && pendingCount > 0 && (
-          <span style={{ 
-            fontSize: '0.65rem', 
-            fontWeight: 900, 
-            background: 'rgba(0,0,0,0.05)', 
-            padding: '2px 6px', 
-            borderRadius: '4px',
-            color: 'var(--primary-dark)'
-          }}>
+          <span className="text-[0.65rem] font-black bg-black/5 px-1.5 py-0.5 rounded text-[var(--primary-dark)]">
             {pendingCount}
           </span>
         )}
       </div>
-      
+
       {!isCollapsed && (
-        <p style={{ 
-          fontSize: '0.6rem', 
-          color: 'var(--support-green-light)', 
-          margin: 0,
-          fontWeight: 600
-        }}>
-          {status === 'syncing' ? 'Enviando dados para nuvem...' : 
-           showSuccess ? 'Tudo atualizado!' :
-           !isOnline ? 'Dados salvos localmente.' :
-           'Tentando reconectar...'}
+        <p className="text-[0.6rem] font-semibold text-[var(--support-green-light)] m-0">
+          {isSyncing
+            ? 'Enviando dados para nuvem...'
+            : isSuccess
+            ? 'Tudo atualizado!'
+            : !isOnline
+            ? 'Dados salvos localmente.'
+            : 'Tentando reconectar...'}
         </p>
       )}
     </div>

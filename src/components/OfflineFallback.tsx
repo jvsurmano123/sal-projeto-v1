@@ -7,122 +7,47 @@ interface OfflineFallbackProps {
   error?: any;
 }
 
-const OfflineFallback: React.FC<OfflineFallbackProps> = ({ 
+const OfflineFallback: React.FC<OfflineFallbackProps> = ({
   moduleName = 'este módulo',
   error
 }) => {
   const navigate = useNavigate();
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      width: '100%',
-      background: 'radial-gradient(circle at top right, #1a1c1e, #0a0b0c)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '24px',
-      color: '#fff',
-      fontFamily: 'var(--font-display, "Inter", sans-serif)'
-    }}>
-      <div style={{
-        maxWidth: '480px',
-        width: '100%',
-        background: 'rgba(255, 255, 255, 0.03)',
-        backdropFilter: 'blur(20px)',
-        borderRadius: '32px',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        padding: '48px 32px',
-        textAlign: 'center',
-        boxShadow: '0 40px 100px rgba(0,0,0,0.5)',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
+    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] text-white">
+      <div className="max-w-md w-full rounded-3xl border border-white/[0.08] p-12 text-center backdrop-blur-xl bg-white/[0.03] shadow-[0_40px_100px_rgba(0,0,0,0.5)] relative overflow-hidden">
         {/* Glow effect */}
-        <div style={{
-          position: 'absolute',
-          top: '-50px',
-          right: '-50px',
-          width: '150px',
-          height: '150px',
-          background: 'var(--primary-neon, #00ff88)',
-          filter: 'blur(100px)',
-          opacity: 0.1,
-          pointerEvents: 'none'
-        }} />
+        <div className="absolute -top-12 -right-12 w-[150px] h-[150px] rounded-full opacity-10 pointer-events-none bg-[var(--primary-neon,#00ff88)] blur-[100px]" />
 
-        <div style={{
-          width: '80px',
-          height: '80px',
-          background: 'rgba(255, 59, 48, 0.1)',
-          borderRadius: '24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          margin: '0 auto 24px',
-          border: '1px solid rgba(255, 59, 48, 0.2)'
-        }}>
-          <WifiOff size={40} color="#ff3b30" />
+        <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-red-500/20 bg-red-500/10">
+          <WifiOff size={40} className="text-red-500" />
         </div>
 
-        <h1 style={{
-          fontSize: '32px',
-          fontWeight: 800,
-          marginBottom: '16px',
-          letterSpacing: '-1px',
-          color: '#fff'
-        }}>
+        <h1 className="text-3xl font-extrabold mb-4 tracking-tight text-white">
           Modulo Offline
         </h1>
 
-        <p style={{
-          fontSize: '17px',
-          color: 'rgba(255, 255, 255, 0.6)',
-          lineHeight: '1.6',
-          marginBottom: '32px'
-        }}>
-          O acesso a <span style={{ color: '#fff', fontWeight: 600 }}>{moduleName}</span> requer uma conexão ativa no momento para carregar novos dados.
+        <p className="text-[17px] text-white/60 leading-relaxed mb-8">
+          O acesso a <span className="text-white font-semibold">{moduleName}</span> requer uma
+          conexão ativa no momento para carregar novos dados.
         </p>
 
         {error && (
-          <div style={{
-            background: 'rgba(255, 59, 48, 0.05)',
-            borderRadius: '16px',
-            padding: '16px',
-            marginBottom: '32px',
-            border: '1px solid rgba(255, 59, 48, 0.1)',
-            display: 'flex',
-            alignItems: 'start',
-            gap: '12px',
-            textAlign: 'left'
-          }}>
-            <ShieldAlert size={18} color="#ff3b30" style={{ marginTop: '2px', flexShrink: 0 }} />
-            <p style={{ fontSize: '14px', color: 'rgba(255, 59, 48, 0.8)', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+          <div className="bg-red-500/5 rounded-2xl p-4 mb-8 border border-red-500/10 flex items-start gap-3 text-left">
+            <ShieldAlert
+              size={18}
+              className="text-red-500 mt-0.5 shrink-0"
+            />
+            <p className="text-sm text-red-500/80 font-mono break-all">
               {error.message || String(error)}
             </p>
           </div>
         )}
 
-        <div style={{ display: 'grid', gap: '12px' }}>
+        <div className="grid gap-3">
           <button
             onClick={() => window.location.reload()}
-            style={{
-              padding: '18px',
-              borderRadius: '16px',
-              background: 'var(--card-bg)',
-              color: 'var(--text-primary, var(--primary-dark))',
-              border: 'none',
-              fontWeight: 700,
-              fontSize: '16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '10px',
-              cursor: 'pointer',
-              transition: 'transform 0.2s cubic-bezier(0.2, 0, 0, 1)'
-            }}
-            onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
-            onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+            className="w-full py-4 rounded-2xl bg-[var(--card-bg,#13110e)] text-[var(--text-primary,#fafafa)] font-bold text-base flex items-center justify-center gap-2.5 cursor-pointer transition-transform hover:scale-[1.02] border-none"
           >
             <RefreshCcw size={20} />
             Tentar Reconectar
@@ -130,32 +55,14 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
 
           <button
             onClick={() => navigate('/')}
-            style={{
-              padding: '16px',
-              borderRadius: '16px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              color: '#fff',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              fontWeight: 600,
-              fontSize: '15px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '10px',
-              cursor: 'pointer'
-            }}
+            className="w-full py-4 rounded-2xl bg-white/5 text-white border border-white/10 font-semibold text-[15px] flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <Home size={18} />
             Ir para Dashboard
           </button>
         </div>
 
-        <p style={{
-          marginTop: '32px',
-          fontSize: '13px',
-          color: 'rgba(255, 255, 255, 0.3)',
-          fontWeight: 500
-        }}>
+        <p className="mt-8 text-[13px] text-white/30 font-medium">
           Máxima Agronegócios • Plataforma de Inteligência
         </p>
       </div>
