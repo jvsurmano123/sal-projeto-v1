@@ -29,163 +29,48 @@ const PastoCard: React.FC<PastoCardProps> = ({
     <button
       onClick={() => !disabled && !isBloqueado && onSelect(pasto)}
       disabled={disabled || isBloqueado}
-      className={`pasto-card-modern ${selected ? 'selected' : ''} ${isBloqueado ? 'locked' : ''}`}
+      className={`flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative overflow-hidden rounded-[18px] border ${
+        selected
+          ? 'border-[#c9e265] bg-green-500/5 shadow-[0_0_0_1px_var(--primary-neon)]'
+          : isBloqueado
+          ? 'opacity-60 cursor-not-allowed bg-[var(--main-bg)] border-white/[0.16]'
+          : 'bg-white dark:bg-white/[0.03] border-[var(--glass-border)] hover:-translate-y-0.5 hover:shadow-lg hover:border-[#c9e265]'
+      }`}
     >
-      <div className="card-top-modern">
-        <span className="pasto-name-modern">{pasto.nome}</span>
+      <div className="flex justify-between items-center">
+        <span className="font-extrabold text-[0.95rem] text-white">{pasto.nome}</span>
         {selected ? (
-          <div className="status-indicator-modern selected">
+          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#c9e265] text-white">
             <CheckCircle size={18} />
           </div>
         ) : isBloqueado ? (
-          <div className="status-indicator-modern locked">
+          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-red-500/10 text-[#ff4757]">
             <Lock size={16} />
           </div>
         ) : null}
       </div>
 
-      <div className="card-body-modern">
+      <div className="flex flex-col gap-1">
         {hasLote ? (
           <>
-            <div className="qty-group-modern">
-              <span className="qty-number-modern">{pasto.lote_quantidade}</span>
-              <span className="qty-label-modern">ANIMAIS</span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-black text-[#c9e265]">{pasto.lote_quantidade}</span>
+              <span className="text-[0.6rem] font-bold text-[#c8c7c2] opacity-80">ANIMAIS</span>
             </div>
-            <span className="type-badge-modern">{pasto.lote_tipo_animal}</span>
+            <span className="text-[0.7rem] font-semibold text-[#c8c7c2] bg-[var(--glass-border)] px-2 py-0.5 rounded-md inline-block w-fit">
+              {pasto.lote_tipo_animal}
+            </span>
           </>
         ) : (
-          <span className="empty-pasto-text">Vazio</span>
+          <span className="text-[0.8rem] text-white italic font-semibold">Vazio</span>
         )}
       </div>
 
       {isBloqueado && (
-        <div className="lock-footer-modern">
+        <div className="text-[0.7rem] font-bold text-[#ff4757] border-t border-red-500/10 pt-2 mt-1">
           Bloqueado até {expiraFormatada}
         </div>
       )}
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .pasto-card-modern {
-          background: var(--white);
-          border: 1px solid var(--glass-border);
-          border-radius: 18px;
-          padding: 16px;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          text-align: left;
-          cursor: pointer;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-          overflow: hidden;
-          box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-        }
-
-        [data-theme="dark"] .pasto-card-modern {
-          background: rgba(255,255,255,0.03);
-        }
-
-        .pasto-card-modern:hover:not(:disabled) {
-          transform: translateY(-2px);
-          box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
-          border-color: var(--primary-neon);
-        }
-
-        .pasto-card-modern.selected {
-          border-color: var(--primary-neon);
-          background: rgba(118, 171, 61, 0.05);
-          box-shadow: 0 0 0 1px var(--primary-neon);
-        }
-
-        .pasto-card-modern.locked {
-          opacity: 0.6;
-          cursor: not-allowed;
-          background: var(--main-bg);
-        }
-
-        .card-top-modern {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .pasto-name-modern {
-          font-weight: 800;
-          font-size: 0.95rem;
-          color: var(--text-primary);
-        }
-
-        .status-indicator-modern {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-        }
-
-        .status-indicator-modern.selected {
-          background: var(--primary-neon);
-          color: white;
-        }
-
-        .status-indicator-modern.locked {
-          background: rgba(255, 71, 87, 0.1);
-          color: #ff4757;
-        }
-
-        .card-body-modern {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-
-        .qty-group-modern {
-          display: flex;
-          align-items: baseline;
-          gap: 4px;
-        }
-
-        .qty-number-modern {
-          font-size: 1.25rem;
-          font-weight: 900;
-          color: var(--primary-neon);
-        }
-
-        .qty-label-modern {
-          font-size: 0.6rem;
-          font-weight: 700;
-          color: var(--text-secondary);
-          opacity: 0.8;
-        }
-
-        .type-badge-modern {
-          font-size: 0.7rem;
-          font-weight: 600;
-          color: var(--text-secondary);
-          background: var(--glass-border);
-          padding: 2px 8px;
-          border-radius: 6px;
-          display: inline-block;
-          width: fit-content;
-        }
-
-        .empty-pasto-text {
-          font-size: 0.8rem;
-          color: var(--text-primary);
-          font-style: italic;
-          font-weight: 600;
-        }
-
-        .lock-footer-modern {
-          font-size: 0.7rem;
-          font-weight: 700;
-          color: #ff4757;
-          border-top: 1px solid rgba(255, 71, 87, 0.1);
-          padding-top: 8px;
-          margin-top: 4px;
-        }
-      `}} />
     </button>
   );
 };

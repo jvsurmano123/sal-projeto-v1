@@ -27,7 +27,6 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Debounce search (T063)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
@@ -43,7 +42,6 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
     PastoService.listarDisponiveis(farmId || undefined)
       .then((data) => {
         if (!cancelled) {
-          // Deduplicate by ID to prevent duplicate key warnings
           const uniquePastos = Array.from(
             new Map(data.map(p => [p.id, p])).values()
           );
@@ -53,7 +51,6 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
       })
       .catch(() => {
         if (!cancelled) {
-          // Tentar carregar do cache offline em caso de erro
           PastoService.listarDisponiveisOffline(farmId || undefined)
             .then((cachedData) => {
               if (!cancelled && cachedData.length > 0) {
@@ -103,36 +100,40 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
 
     return result;
   }, [pastos, excludedPastoIds, retiroId, onlyWithLote, debouncedSearch]);
+
   return (
-    <div className="pasto-selector-modern">
-      <div className="search-wrapper-modern">
-        <Search size={18} className="search-icon-modern" />
+    <div className="flex flex-col gap-4">
+      <div className="relative flex items-center">
+        <Search size={18} className="absolute left-4 text-[#c8c7c2] opacity-60" />
         <input
           type="text"
           placeholder="Buscar pasto..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="search-input-modern"
+          className="w-full h-12 pl-11 pr-4 bg-white dark:bg-white/[0.05] border border-[var(--glass-border)] rounded-xl text-[0.95rem] text-white transition-all duration-200 focus:outline-none focus:border-[#c9e265] focus:shadow-[0_0_0_4px_rgba(118,171,61,0.1)]"
         />
       </div>
 
       {loading ? (
-        <div className="loading-grid-modern">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="skeleton-pasto-card" />
+            <div
+              key={i}
+              className="h-[100px] bg-[var(--glass-border)] rounded-xl animate-pulse"
+            />
           ))}
         </div>
       ) : error ? (
-        <div className="error-badge-modern">
+        <div className="p-3 bg-red-500/10 text-[#ff4757] rounded-[10px] text-center text-[0.85rem] font-semibold">
           {error}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="empty-state-selector">
-          <div className="empty-icon">🌱</div>
+        <div className="text-center py-8 px-4 text-[#c8c7c2]">
+          <div className="text-2xl mb-2">🌱</div>
           <p>Nenhum pasto disponível</p>
         </div>
       ) : (
-        <div className="pastos-grid-modern">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
           {filtered.map((pasto) => (
             <PastoCard
               key={pasto.id}
@@ -143,107 +144,6 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           ))}
         </div>
       )}
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .pasto-selector-modern {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
-
-        .search-wrapper-modern {
-          position: relative;
-          display: flex;
-          align-items: center;
-        }
-
-        .search-icon-modern {
-          position: absolute;
-          left: 16px;
-          color: var(--text-secondary);
-          opacity: 0.6;
-        }
-
-        .search-input-modern {
-          width: 100%;
-          height: 48px;
-          padding: 0 16px 0 44px;
-          background: var(--white);
-          border: 1px solid var(--glass-border);
-          border-radius: 12px;
-          font-size: 0.95rem;
-          color: var(--text-primary);
-          transition: all 0.2s ease;
-        }
-
-        [data-theme="dark"] .search-input-modern {
-          background: rgba(255,255,255,0.05);
-        }
-
-        .search-input-modern:focus {
-          outline: none;
-          border-color: var(--primary-neon);
-          box-shadow: 0 0 0 4px rgba(118, 171, 61, 0.1);
-        }
-
-        .pastos-grid-modern {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-          gap: 12px;
-          max-height: 300px;
-          overflow-y: auto;
-          padding-right: 4px;
-        }
-
-        .pastos-grid-modern::-webkit-scrollbar {
-          width: 4px;
-        }
-
-        .pastos-grid-modern::-webkit-scrollbar-thumb {
-          background: var(--glass-border);
-          border-radius: 4px;
-        }
-
-        .loading-grid-modern {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-          gap: 12px;
-        }
-
-        .skeleton-pasto-card {
-          height: 100px;
-          background: var(--glass-border);
-          border-radius: 12px;
-          animation: pulse 1.5s ease-in-out infinite;
-        }
-
-        .error-badge-modern {
-          padding: 12px;
-          background: rgba(255, 71, 87, 0.1);
-          color: #ff4757;
-          border-radius: 10px;
-          text-align: center;
-          font-size: 0.85rem;
-          font-weight: 600;
-        }
-
-        .empty-state-selector {
-          text-align: center;
-          padding: 32px 16px;
-          color: var(--text-secondary);
-        }
-
-        .empty-icon {
-          font-size: 2rem;
-          margin-bottom: 8px;
-        }
-
-        @keyframes pulse {
-          0% { opacity: 0.6; }
-          50% { opacity: 0.3; }
-          100% { opacity: 0.6; }
-        }
-      `}} />
     </div>
   );
 };

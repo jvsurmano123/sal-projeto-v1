@@ -9,162 +9,35 @@ interface ApprovalsPageProps {
 
 const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
   return (
-    <div className="approvals-page-wrapper">
+    <div className="w-full relative">
       <div className="bg-grafismo-m" />
-      
-      <div className="page-container">
-        <header className="approvals-header">
-          <div className="header-text-group">
-            <h1 className="header-title-modern">
-              <div className="icon-badge-modern">
-                <ShieldCheck size={24} />
+
+      <div className="max-w-[1400px] mx-auto relative z-[1]">
+        <header className="flex items-center gap-6 mb-8 animate-[slideDownFade_0.6s_cubic-bezier(0.16,1,0.3,1)] max-md:flex-col max-md:items-center max-md:gap-4 max-md:text-center">
+          <div className="flex-1 max-md:w-full max-md:text-center">
+            <h1 className="flex items-center gap-3 text-2rem font-extrabold text-white m-0 tracking-tight max-md:justify-center max-md:text-1.5rem max-md:gap-2">
+              <div className="bg-[#c9e265] text-white w-11 h-11 flex items-center justify-center rounded-xl shadow-lg shadow-green-500/20 max-sm:w-9 max-sm:h-9">
+                <ShieldCheck size={24} className="max-sm:w-[18px] max-sm:h-[18px]" />
               </div>
               Aprovações
             </h1>
-            <p className="header-subtitle-modern">
+            <p className="text-[#c8c7c2] mt-1.5 m-0 text-base font-medium leading-relaxed max-w-[600px] max-md:text-[0.9rem] max-md:mx-auto max-md:max-w-[680px]">
               Gerencie pedidos de transferência entre seus retiros
             </p>
           </div>
         </header>
-  
-        <main className="approvals-content-modern">
+
+        <main>
           {profile ? (
             <TransferApprovals profile={profile} />
           ) : (
-            <div className="loading-state-card">
-              <div className="spinner-modern" />
+            <div className="bg-[var(--card-bg)] border border-[var(--glass-border)] rounded-[20px] py-[60px] text-center flex flex-col items-center gap-5">
+              <div className="w-12 h-12 border-4 border-[var(--glass-border)] border-t-[#c9e265] rounded-full animate-spin" />
               <p>Carregando perfil do usuário...</p>
             </div>
           )}
         </main>
       </div>
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .approvals-page-wrapper {
-          width: 100%;
-          position: relative;
-        }
-
-        .page-container {
-          max-width: 1400px; /* Alinhado com o padrão do App */
-          margin: 0 auto;
-          position: relative;
-          z-index: 1;
-        }
-
-        .approvals-header {
-          display: flex;
-          align-items: center;
-          gap: 24px;
-          margin-bottom: 32px;
-          animation: slideDownFade 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .header-text-group {
-          flex: 1;
-        }
-
-        .header-title-modern {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 2rem;
-          font-weight: 800;
-          color: var(--text-primary);
-          margin: 0;
-          letter-spacing: -0.02em;
-        }
-
-        .icon-badge-modern {
-          background: var(--primary-neon);
-          color: white;
-          width: 44px;
-          height: 44px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 12px;
-          box-shadow: 0 4px 12px rgba(118, 171, 61, 0.2);
-        }
-
-        .header-subtitle-modern {
-          color: var(--text-secondary);
-          margin: 6px 0 0 0;
-          font-size: 1rem;
-          font-weight: 500;
-          line-height: 1.4;
-          max-width: 600px;
-        }
-
-        .loading-state-card {
-          background: var(--card-bg);
-          border: 1px solid var(--glass-border);
-          border-radius: 20px;
-          padding: 60px;
-          text-align: center;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 20px;
-        }
-
-        @keyframes slideDownFade {
-          from { opacity: 0; transform: translateY(-10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @media (max-width: 1024px) {
-          .approvals-header {
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
-            text-align: center;
-          }
-          .header-text-group {
-            width: 100%;
-            text-align: center;
-          }
-          .header-title-modern {
-            justify-content: center;
-            font-size: 1.5rem;
-          }
-          .header-subtitle-modern {
-            font-size: 0.9rem;
-            margin-left: auto;
-            margin-right: auto;
-            max-width: 680px;
-          }
-        }
-
-        @media (max-width: 640px) {
-          .approvals-header {
-            align-items: center;
-            gap: 16px;
-          }
-          
-          .header-title-modern {
-            font-size: 1.25rem;
-            gap: 8px;
-            justify-content: center;
-          }
-
-          .icon-badge-modern {
-            width: 36px;
-            height: 36px;
-          }
-
-          .icon-badge-modern svg {
-            width: 18px;
-            height: 18px;
-          }
-
-          .header-subtitle-modern {
-            text-align: center;
-          }
-        }
-
-      `}} />
     </div>
   );
 };
