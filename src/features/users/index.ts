@@ -1,1 +1,9 @@
 // Users feature — barrel exports
+export { UsersPage } from './components/UsersPage';
+export { TeamTable } from './components/TeamTable';
+export { TeamCard } from './components/TeamCard';
+export { RoleBadge } from './components/RoleBadge';
+export { RetiroManager } from './components/RetiroManager';
+export { InviteSection } from './components/InviteSection';
+export { useTeam } from './hooks/useTeam';
+export { usersService } from './services/usersService';
