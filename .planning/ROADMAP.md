@@ -33,12 +33,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Service Worker não entra em loop infinito (fontes apontadas para `src/`, não `public/`)
   4. Mapas Leaflet renderizam sem distorções de CSS (tiles carregam, zoom funciona)
   5. `vite dev` inicia limpo com plugin Tailwind ANTES de React no vite.config.ts
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: Instalar shadcn/ui + Tailwind v4 + @tailwindcss/vite e configurar vite.config.ts
-- [ ] 01-02: Configurar tema OKLCH (light/dark) com @custom-variant dark para data-theme
-- [ ] 01-03: Proteger tiles do Leaflet do Preflight e limitar @source a src/
+- [ ] 01-01-PLAN.md — Instalar shadcn/ui + Tailwind v4 + @tailwindcss/vite e configurar vite.config.ts
+- [ ] 01-02-PLAN.md — Configurar tema OKLCH (light/dark) com @custom-variant dark para data-theme
+- [ ] 01-03-PLAN.md — Proteger tiles do Leaflet do Preflight e limitar @source a src/
 
 ### Phase 2: Componentes Shadcn Base
 **Goal**: Componentes primitivos shadcn disponíveis e funcionais para uso em todas as features
@@ -164,7 +164,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infraestrutura Base | 0/3 | Not started | - |
+| 1. Infraestrutura Base | 0/3 | Planned | - |
 | 2. Componentes Shadcn Base | 0/2 | Not started | - |
 | 3. Componentes Avançados + Customizados | 0/3 | Not started | - |
 | 4. Arquitetura Feature-Sliced + Layout | 0/3 | Not started | - |

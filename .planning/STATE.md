@@ -11,8 +11,8 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 
 Phase: 1 of 8 (Infraestrutura Base)
 Plan: 0 of 3 in current phase
-Status: Ready to plan
-Last activity: 2026-06-09 — Roadmap created (8 phases, 45 requirements mapped)
+Status: Ready to execute
+Last activity: 2026-06-09 — Phase 1 planned (3 plans: 01-01 deps, 01-02 theme, 01-03 Leaflet+SW)
 
 Progress: [░░░░░░░░░░] 0%
 
