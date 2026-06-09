@@ -1,0 +1,20 @@
+// Tipos de domínio — barrel exports
+export type {
+  Farm,
+  Profile,
+  Retiro,
+  Pasture,
+  Supplement,
+  Lot,
+  Reservoir,
+  DistributionLog,
+  DeliverySchedule,
+  DeliveryStop,
+  DeliveryChecklist,
+  Transferencia,
+  TransferenciaDestino,
+  TransferenciaAprovacao,
+  SyncQueueItem,
+  PastureBloqueio,
+  PastureDisponivel,
+} from '../../types';

@@ -1,0 +1,25 @@
+// Componentes shadcn/ui — barrel exports
+export { Button } from '../../components/ui/button';
+export { Badge } from '../../components/ui/badge';
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/card';
+export { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../../components/ui/dialog';
+export { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '../../components/ui/sheet';
+export { Separator } from '../../components/ui/separator';
+export { Skeleton } from '../../components/ui/skeleton';
+export { Switch } from '../../components/ui/switch';
+export { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
+export { Tabs, TabsList, TabsTrigger, TabsContent } from '../../components/ui/tabs';
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '../../components/ui/tooltip';
+export { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../../components/ui/select';
+export { Input } from '../../components/ui/input';
+export { Label } from '../../components/ui/label';
+export { Textarea } from '../../components/ui/textarea';
+export { Checkbox } from '../../components/ui/checkbox';
+export { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../../components/ui/accordion';
+export { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from '../../components/ui/alert-dialog';
+export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from '../../components/ui/dropdown-menu';
+export { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink } from '../../components/ui/navigation-menu';
+export { Popover, PopoverTrigger, PopoverContent } from '../../components/ui/popover';
+export { Avatar, AvatarImage, AvatarFallback } from '../../components/ui/avatar';
+export { Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from '../../components/ui/drawer';
+export { Toaster } from '../../components/ui/sonner';
