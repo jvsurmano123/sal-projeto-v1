@@ -35,7 +35,7 @@ const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
-import { ToastProvider } from './hooks/useToast';
+import { Toaster } from 'sonner';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 
@@ -289,9 +289,21 @@ const AppContent: React.FC = () => {
 const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <AppContent />
-      </ToastProvider>
+      <AppContent />
+      <Toaster
+        theme="dark"
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: '#13110e',
+            border: '1px solid rgba(255,255,255,0.16)',
+            color: '#fafafa',
+            borderRadius: '12px',
+            fontFamily: 'Switzer, system-ui, sans-serif',
+            fontSize: '0.875rem',
+          },
+        }}
+      />
     </ThemeProvider>
   );
 };

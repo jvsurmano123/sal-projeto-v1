@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Supplement, Profile } from '../types';
 import { Plus, Trash2, Tag, Info } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 
 interface SupplementsProps {
@@ -13,7 +13,6 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
   const [newName, setNewName] = useState('');
   const [newConsumption, setNewConsumption] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { showToast } = useToast();
 
   const { 
     data: supplements, 
@@ -42,10 +41,10 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
       
       setNewName('');
       setNewConsumption('');
-      showToast('Suplemento configurado com sucesso!', 'success');
+      toast.success('Suplemento configurado com sucesso!');
       await refreshSupplements();
     } catch (error: any) {
-      showToast('Erro ao criar suplemento: ' + error.message, 'error');
+      toast.error('Erro ao criar suplemento: ' + error.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -58,10 +57,10 @@ const Supplements: React.FC<SupplementsProps> = ({ profile }) => {
       const { error } = await supabase.from('supplements').delete().eq('id', id);
       if (error) throw error;
       
-      showToast('Suplemento removido do catálogo.', 'info');
+      toast.info('Suplemento removido do catálogo.');
       await refreshSupplements();
     } catch (error: any) {
-      showToast('Erro ao excluir: ' + error.message, 'error');
+      toast.error('Erro ao excluir: ' + error.message);
     } finally {
       setIsSubmitting(false);
     }

@@ -5,7 +5,7 @@ import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement } from 
 import { MapPin, Package, AlertCircle, CheckCircle2, Trash2, Calendar, Filter, ChevronRight, BarChart3, FileText, Activity, CloudOff, RefreshCw, Warehouse, MessageSquare } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { supabase } from '../lib/supabase';
 import { exportToExcel } from '../utils/excelExport';
 import { Table } from 'lucide-react';
@@ -20,7 +20,6 @@ interface FarmConfig {
 }
 
 const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
-  const { showToast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -146,10 +145,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         return next;
       });
       await refreshDistributions();
-      showToast('Lançamento excluído com sucesso!', 'success');
+      toast.success('Lançamento excluído com sucesso!');
     } catch (err) {
       console.error('Error deleting record:', err);
-      showToast('Erro ao excluir lançamento.', 'error');
+      toast.error('Erro ao excluir lançamento.');
     } finally {
       setIsSubmitting(false);
     }
@@ -166,10 +165,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       
       setSelectedIds(new Set());
       await refreshDistributions();
-      showToast('Lançamentos excluídos com sucesso.', 'success');
+      toast.success('Lançamentos excluídos com sucesso.');
     } catch (err) {
       console.error(err);
-      showToast('Erro ao realizar exclusão em massa.', 'error');
+      toast.error('Erro ao realizar exclusão em massa.');
     } finally {
       setIsSubmitting(false);
     }
@@ -673,10 +672,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       }
 
       doc.save(`relatorio_maxima_${startDate}_${endDate}.pdf`);
-      showToast('Relatório PDF gerado com sucesso!', 'success');
+      toast.success('Relatório PDF gerado com sucesso!');
     } catch (err) {
       console.error('Error generating PDF:', err);
-      showToast('Erro ao gerar relatório PDF profissional.', 'error');
+      toast.error('Erro ao gerar relatório PDF profissional.');
     } finally {
       setIsExporting(false);
     }
@@ -1018,10 +1017,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
       }
 
       doc.save(`desvios_consumo_${startDate}_${endDate}.pdf`);
-      showToast('Relatório de Desvios gerado com sucesso!', 'success');
+      toast.success('Relatório de Desvios gerado com sucesso!');
     } catch (err) {
       console.error('Error generating PDF:', err);
-      showToast('Erro ao gerar relatório de desvios.', 'error');
+      toast.error('Erro ao gerar relatório de desvios.');
     } finally {
       setIsExporting(false);
     }
@@ -1048,10 +1047,10 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         endDate,
         transfers
       });
-      showToast('Relatório Excel gerado com sucesso!', 'success');
+      toast.success('Relatório Excel gerado com sucesso!');
     } catch (err) {
       console.error('Error generating Excel:', err);
-      showToast('Erro ao gerar relatório Excel.', 'error');
+      toast.error('Erro ao gerar relatório Excel.');
     } finally {
       setIsExportingExcel(false);
     }
@@ -1082,7 +1081,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
                 <CloudOff size={14} color="var(--accent-brown)" />
                 <span style={{ fontSize: '0.75rem', color: 'var(--accent-brown)', fontWeight: '700' }}>Dados desatualizados</span>
                 <button
-                  onClick={() => { refreshDistributions(); showToast('Histórico atualizado!', 'success'); }}
+                  onClick={() => { refreshDistributions(); toast.success('Histórico atualizado!'); }}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px' }}
                   title="Atualizar dados"
                 >

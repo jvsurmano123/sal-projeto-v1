@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Profile, Retiro } from '../types';
 import { Plus, MapPin, MapPinPlus, Pencil, Trash2, Check, X } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 
 interface Props {
@@ -14,7 +14,6 @@ const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
   const [editingRetiroId, setEditingRetiroId] = useState<string | null>(null);
   const [editingRetiroName, setEditingRetiroName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { showToast } = useToast();
 
   const contextKey =
     profile?.role === 'foreman'
@@ -55,10 +54,10 @@ const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
 
       await refreshRetiros();
       setNewRetiroName('');
-      showToast('Retiro criado com sucesso', 'success');
+      toast.success('Retiro criado com sucesso');
     } catch (error) {
       console.error('Error creating retiro:', error);
-      showToast('Erro ao criar retiro', 'error');
+      toast.error('Erro ao criar retiro');
     } finally {
       setIsSubmitting(false);
     }
@@ -74,10 +73,10 @@ const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
 
       await refreshRetiros();
       setEditingRetiroId(null);
-      showToast('Retiro atualizado com sucesso', 'success');
+      toast.success('Retiro atualizado com sucesso');
     } catch (error) {
       console.error('Error updating retiro:', error);
-      showToast('Erro ao atualizar retiro', 'error');
+      toast.error('Erro ao atualizar retiro');
     } finally {
       setIsSubmitting(false);
     }
@@ -92,10 +91,10 @@ const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
       return;
     const { error } = await supabase.from('retiros').delete().eq('id', id);
     if (error) {
-      showToast('Erro ao excluir (Pode haver pastos ligados): ' + error.message, 'error');
+      toast.error('Erro ao excluir (Pode haver pastos ligados): ' + error.message);
     } else {
       await refreshRetiros();
-      showToast('Retiro removido.', 'info');
+      toast.info('Retiro removido.');
     }
   };
 

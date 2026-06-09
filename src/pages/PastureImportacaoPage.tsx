@@ -5,7 +5,7 @@ import type { Pasture, Profile, Retiro } from '../types';
 import PastureMap from '../components/PastureMap';
 import toGeoJSON from 'togeojson';
 import { Upload, Layers, Map as MapIcon, X, Monitor } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { sanitizeCoordinates } from '../utils/pastureGeo';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -28,7 +28,6 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
   const [showPrefixModal, setShowPrefixModal] = useState(false);
   const [defaultRetiroForImport, setDefaultRetiroForImport] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { showToast } = useToast();
 
   const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
@@ -189,10 +188,10 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
           }
           setShowPrefixModal(true);
         } else {
-          showToast('Nenhum polígono válido encontrado.', 'error');
+          toast.error('Nenhum polígono válido encontrado.');
         }
       } catch {
-        showToast('Erro ao processar KML. Verifique o arquivo.', 'error');
+        toast.error('Erro ao processar KML. Verifique o arquivo.');
       } finally {
         setIsSubmitting(false);
         e.target.value = '';
@@ -232,9 +231,9 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
 
       setPendingPastures(updatedPending);
       setShowPrefixModal(false);
-      showToast('Retiros vinculados aos polígonos.', 'success');
+      toast.success('Retiros vinculados aos polígonos.');
     } catch (e: any) {
-      showToast('Erro ao aplicar retiros: ' + e.message, 'error');
+      toast.error('Erro ao aplicar retiros: ' + e.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -245,7 +244,7 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
 
     const unassigned = pendingPastures.some((p) => !p.retiro_id);
     if (unassigned) {
-      showToast('Atribua todos os pastos a um retiro primeiro.', 'info');
+      toast.info('Atribua todos os pastos a um retiro primeiro.');
       return;
     }
 
@@ -260,12 +259,12 @@ const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
     const { error } = await supabase.from('pastures').insert(toInsert);
 
     if (error) {
-      showToast('Erro ao salvar pastos: ' + error.message, 'error');
+      toast.error('Erro ao salvar pastos: ' + error.message);
     } else {
       setPendingPastures([]);
       setSelectedPendingId(null);
       await fetchPasturesAfterImport();
-      showToast('Importação geográfica concluída!', 'success');
+      toast.success('Importação geográfica concluída!');
     }
     setIsSubmitting(false);
   };

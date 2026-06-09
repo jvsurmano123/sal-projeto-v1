@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import type { Pasture, Profile, Retiro } from '../types';
 import { Plus, MapPin, LandPlot, Gauge } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 
 interface Props {
@@ -15,7 +15,6 @@ const PastureCadastroPage: React.FC<Props> = ({ profile }) => {
   const [newPastureRetiroId, setNewPastureRetiroId] = useState('');
   const [newPastureCapacity, setNewPastureCapacity] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { showToast } = useToast();
 
   const contextKey =
     profile?.role === 'foreman'
@@ -69,12 +68,12 @@ const PastureCadastroPage: React.FC<Props> = ({ profile }) => {
     });
 
     if (error) {
-      showToast('Erro ao criar pasto: ' + error.message, 'error');
+      toast.error('Erro ao criar pasto: ' + error.message);
     } else {
       setNewPastureName('');
       setNewPastureRetiroId('');
       setNewPastureCapacity('');
-      showToast('Pasto cadastrado manualmente.', 'success');
+      toast.success('Pasto cadastrado manualmente.');
       await Promise.all([refreshPastures(), refreshRetiros()]);
     }
     setIsSubmitting(false);

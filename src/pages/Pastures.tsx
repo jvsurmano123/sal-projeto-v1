@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import type { Retiro, Pasture, Profile, Lot, Reservoir, Supplement } from '../types';
 import PastureMap from '../components/PastureMap';
 import { Plus, Pencil, Trash2, X, Layers, Droplet, Map as MapIcon, MoveRight, Search, Monitor } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 import { useNavigate } from 'react-router-dom';
 import { sanitizeCoordinates } from '../utils/pastureGeo';
@@ -30,7 +30,6 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
   const [pastureListSearch, setPastureListSearch] = useState('');
   const [selectedPastureIds, setSelectedPastureIds] = useState<Set<string>>(() => new Set());
   const selectAllVisibleRef = useRef<HTMLInputElement>(null);
-  const { showToast } = useToast();
   const navigate = useNavigate();
 
   /** Mapa Leaflet só em viewport larga (PC); mobile/tablet usam só a lista. */
@@ -210,11 +209,11 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
         setEditingLotId('');
       }
       await fetchData();
-      showToast(`${ids.length} pasto(s) excluído(s).`, 'success');
+      toast.success(`${ids.length} pasto(s) excluído(s).`);
     } catch (error: unknown) {
       console.error(error);
       const msg = error instanceof Error ? error.message : String(error);
-      showToast('Erro ao excluir pastos: ' + msg, 'error');
+      toast.error('Erro ao excluir pastos: ' + msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -243,7 +242,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       .eq('id', editingPasture.id);
     
     if (error) {
-      showToast('Erro ao atualizar: ' + error.message, 'error');
+      toast.error('Erro ao atualizar: ' + error.message);
     } else {
       const oldLot = lots.find(l => l.pasture_id === editingPasture.id);
       if (oldLot && oldLot.id !== editingLotId) {
@@ -256,7 +255,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       await fetchData();
       setEditingPasture(null);
       setEditingLotId('');
-      showToast('Configurações do pasto salvas.', 'success');
+      toast.success('Configurações do pasto salvas.');
     }
     setIsSubmitting(false);
   };
@@ -268,7 +267,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     const { error } = await supabase.from('pastures').delete().eq('id', editingPasture.id);
     
     if (error) {
-      showToast('Erro ao excluir: ' + error.message, 'error');
+      toast.error('Erro ao excluir: ' + error.message);
     } else {
       const oldLot = lots.find(l => l.pasture_id === editingPasture.id);
       if (oldLot) await supabase.from('lots').update({ pasture_id: null }).eq('id', oldLot.id);
@@ -289,7 +288,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       capacity_kg: Number(newReservoirCapacity) || 10
     });
     if (error) {
-      showToast('Erro ao criar cocho: ' + error.message, 'error');
+      toast.error('Erro ao criar cocho: ' + error.message);
     } else {
       await fetchData();
       setNewReservoirName('');
@@ -311,7 +310,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     }).select().single();
 
     if (error) {
-      showToast('Erro ao criar lote: ' + error.message, 'error');
+      toast.error('Erro ao criar lote: ' + error.message);
     } else if (data) {
       await fetchData();
       setEditingLotId(data.id);
@@ -319,7 +318,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
       setNewLotName('');
       setNewLotCount('');
       setNewLotSupplementId('');
-      showToast('Lote criado e associado.', 'success');
+      toast.success('Lote criado e associado.');
     }
     setIsSubmitting(false);
   };
@@ -329,7 +328,7 @@ const Pastures: React.FC<PasturesProps> = ({ profile }) => {
     setIsSubmitting(true);
     const { error } = await supabase.from('reservoirs').delete().eq('id', id);
     if (!error) {
-      showToast('Infraestrutura removida.', 'info');
+      toast.info('Infraestrutura removida.');
       await fetchData();
     }
     setIsSubmitting(false);

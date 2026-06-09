@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Lot, Pasture, Supplement, Profile, Retiro } from '../types';
 import { Trash2, Plus, X, Package, Activity, MapPin, Droplet, Check, Edit2, TrendingUp, Filter } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 
 interface HerdProps {
@@ -11,7 +11,6 @@ interface HerdProps {
 
 const Herd: React.FC<HerdProps> = ({ profile }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { showToast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -119,12 +118,12 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
 
       if (error) throw error;
       
-      showToast(editingLot.id ? 'Lote atualizado.' : 'Lote criado com sucesso!', 'success');
+      toast.success(editingLot.id ? 'Lote atualizado.' : 'Lote criado com sucesso!');
       setIsModalOpen(false);
       setEditingLot(null);
       await refreshLots();
     } catch (error: any) {
-      showToast('Erro ao salvar lote: ' + error.message, 'error');
+      toast.error('Erro ao salvar lote: ' + error.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -135,7 +134,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     
     const validLots = bulkLots.filter(l => l.name && l.pasture_id && l.animal_count && l.animal_count > 0);
     if (validLots.length === 0) {
-      showToast('Preencha os dados básicos (Nome, Pasto e Qtd) de pelo menos um lote.', 'info');
+      toast.info('Preencha os dados básicos (Nome, Pasto e Qtd) de pelo menos um lote.');
       return;
     }
 
@@ -150,11 +149,11 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     const { error } = await supabase.from('lots').insert(lotsToInsert);
     
     if (error) {
-      showToast('Erro ao salvar lotes: ' + error.message, 'error');
+      toast.error('Erro ao salvar lotes: ' + error.message);
     } else {
       setIsBulkModalOpen(false);
       setBulkLots([{ name: '', animal_count: 0, pasture_id: '', supplement_id: '' }]);
-      showToast('Lotes criados em massa!', 'success');
+      toast.success('Lotes criados em massa!');
       await refreshLots();
     }
     setIsSubmitting(false);
@@ -165,9 +164,9 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
     setIsSubmitting(true);
     const { error } = await supabase.from('lots').delete().eq('id', id);
     if (error) {
-       showToast('Erro ao excluir: ' + error.message, 'error');
+       toast.error('Erro ao excluir: ' + error.message);
     } else {
-       showToast('Lote removido do rebanho.', 'info');
+       toast.info('Lote removido do rebanho.');
        await refreshLots();
     }
     setIsSubmitting(false);

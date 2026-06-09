@@ -20,7 +20,7 @@ import TransferApprovals from '../components/transfers/TransferApprovals';
 import { TransferService } from '../services/transferService';
 import { Link } from 'react-router-dom';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 
 interface DashboardProps {
@@ -33,7 +33,6 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   const [showReportModal, setShowReportModal] = useState(false);
   const [editBagWeight, setEditBagWeight] = useState(30);
   const [editVehicleCapacity, setEditVehicleCapacity] = useState(1000);
-  const { showToast } = useToast();
   
   // Chave de contexto para particionamento de cache offline
   const contextKey = profile?.role === 'foreman' 
@@ -186,12 +185,12 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
         .eq('id', farm.id);
 
       if (error) throw error;
-      showToast('Configurações atualizadas!', 'success');
+      toast.success('Configurações atualizadas!');
       await refreshFarm();
       setShowSettings(false);
     } catch (err) {
       console.error(err);
-      showToast('Erro ao atualizar configurações', 'error');
+      toast.error('Erro ao atualizar configurações');
     } finally {
       setIsSubmitting(false);
     }
@@ -218,11 +217,11 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
 
       if (profileError) throw profileError;
 
-      showToast('Fazenda criada com sucesso!', 'success');
+      toast.success('Fazenda criada com sucesso!');
       window.location.reload(); 
     } catch (err) {
       console.error(err);
-      showToast('Erro ao criar fazenda', 'error');
+      toast.error('Erro ao criar fazenda');
     } finally {
       setIsSubmitting(false);
     }

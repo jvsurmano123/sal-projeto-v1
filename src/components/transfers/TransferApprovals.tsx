@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TransferService } from '../../services/transferService';
 import type { TransferenciaAprovacao, Profile } from '../../types';
 import { Check, X, Clock, ChevronRight } from 'lucide-react';
-import { useToast } from '../../hooks/useToast';
+import { toast } from 'sonner';
 import AllocationModal from './AllocationModal';
 import type { TransferenciaDestino } from '../../types';
 
@@ -17,7 +17,6 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [allocationApproval, setAllocationApproval] = useState<TransferenciaAprovacao | null>(null);
   const [motivo, setMotivo] = useState('');
-  const { showToast } = useToast();
 
   const carregarAprovacoes = async () => {
     try {
@@ -80,10 +79,10 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
         window.dispatchEvent(new CustomEvent('update-approvals-count'));
         carregarAprovacoes();
       } else {
-        showToast(result.message || 'Erro ao processar resposta', 'error');
+        toast.error(result.message || 'Erro ao processar resposta');
       }
     } catch (err: any) {
-      showToast(err.message || 'Erro inesperado', 'error');
+      toast.error(err.message || 'Erro inesperado');
     } finally {
       setRespondingId(null);
     }
@@ -103,15 +102,15 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
       );
       
       if (result.success) {
-        showToast('Transferência aprovada e alocada com sucesso!', 'success');
+        toast.success('Transferência aprovada e alocada com sucesso!');
         window.dispatchEvent(new CustomEvent('update-approvals-count'));
         setAllocationApproval(null);
         carregarAprovacoes();
       } else {
-        showToast(result.message || 'Erro ao processar alocação', 'error');
+        toast.error(result.message || 'Erro ao processar alocação');
       }
     } catch (err: any) {
-      showToast(err.message || 'Erro inesperado', 'error');
+      toast.error(err.message || 'Erro inesperado');
     } finally {
       setRespondingId(null);
     }

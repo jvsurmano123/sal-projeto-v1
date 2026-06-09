@@ -19,7 +19,7 @@ import {
   History,
   Calendar
 } from 'lucide-react';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '../types';
 
 interface FieldModeProps {
@@ -37,7 +37,6 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isRouteActive, setIsRouteActive] = useState(false);
   const [selectedLot, setSelectedLot] = useState<Lot | null>(null);
-  const { showToast } = useToast();
   
   // Fulfillment Form State (New simplified fields)
   const [cochoQuality, setCochoQuality] = useState<'good' | 'bad' | null>(null);
@@ -208,7 +207,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       }
     } catch (err) {
       console.error('Error loading offline data:', err);
-      showToast('Erro ao carregar dados offline.', 'error');
+      toast.error('Erro ao carregar dados offline.');
     }
   };
 
@@ -256,19 +255,19 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
     // Validation
     if (!cochoQuality) {
-      showToast('Selecione a qualidade do cocho.', 'error');
+      toast.error('Selecione a qualidade do cocho.');
       return;
     }
     if (cochoBagsAdded < 0) {
-      showToast('Quantidade no cocho não pode ser negativa.', 'error');
+      toast.error('Quantidade no cocho não pode ser negativa.');
       return;
     }
     if (cochoBagsAdded === 0 && (!hasReservoir || reservoirBagsAdded === 0)) {
-      showToast('Adicione pelo menos algum saco no cocho ou no reservatório.', 'error');
+      toast.error('Adicione pelo menos algum saco no cocho ou no reservatório.');
       return;
     }
     if (hasReservoir && (reservoirBagsBefore === undefined || reservoirBagsBefore === null || Number.isNaN(reservoirBagsBefore) || reservoirBagsAdded === undefined || reservoirBagsAdded === null || Number.isNaN(reservoirBagsAdded) || reservoirBagsBefore < 0 || reservoirBagsAdded < 0)) {
-      showToast('Preencha as quantidades do reservatório com valores válidos.', 'error');
+      toast.error('Preencha as quantidades do reservatório com valores válidos.');
       return;
     }
 
@@ -276,7 +275,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     const operationId = crypto.randomUUID();
 
     if (!navigator.geolocation) {
-      showToast('GPS não suportado. Salvando sem localização.', 'info');
+      toast.info('GPS não suportado. Salvando sem localização.');
       await finalizeSaving(selectedLot.id, null, null, operationId);
       return;
     }
@@ -284,7 +283,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     navigator.geolocation.getCurrentPosition(
       async (p) => { await finalizeSaving(selectedLot.id, p.coords.latitude, p.coords.longitude, operationId); },
       () => {
-        showToast('GPS indisponível. Salvando sem localização para auditoria.', 'info');
+        toast.info('GPS indisponível. Salvando sem localização para auditoria.');
         finalizeSaving(selectedLot.id, null, null, operationId);
       },
       { enableHighAccuracy: true, timeout: 15000 }
@@ -324,10 +323,10 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       
       await loadCompletions(isRetroactive ? retroactiveDate : undefined);
       setIsSaving(false); 
-      showToast('Abastecimento salvo com sucesso!', 'success');
+      toast.success('Abastecimento salvo com sucesso!');
     } catch (err) {
       console.error('Error saving distribution:', err);
-      showToast('Erro ao salvar no dispositivo. Tente novamente.', 'error');
+      toast.error('Erro ao salvar no dispositivo. Tente novamente.');
       setIsSaving(false);
     }
   };
@@ -520,9 +519,9 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
               <button
                 onClick={async () => {
                   const result = await forceSyncPendingData();
-                  if (result.synced > 0) showToast(`${result.synced} registros sincronizados!`, 'success');
-                  else if (result.total > 0) showToast('Nenhum registro pronto para sincronizar.', 'info');
-                  else showToast('Nenhum registro pendente.', 'info');
+                  if (result.synced > 0) toast.success(`${result.synced} registros sincronizados!`);
+                  else if (result.total > 0) toast.info('Nenhum registro pronto para sincronizar.');
+                  else toast.info('Nenhum registro pendente.');
                 }}
                 style={{
                   background: 'rgba(118,171,61,0.1)',

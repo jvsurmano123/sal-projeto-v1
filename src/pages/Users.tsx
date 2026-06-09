@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { useToast } from '../hooks/useToast';
+import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
 import type { Profile } from '../types';
 import { 
@@ -14,7 +14,6 @@ interface UsersProps {
 }
 
 const Users: React.FC<UsersProps> = ({ profile }) => {
-  const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -50,14 +49,14 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
 
   const handleCopyLink = () => {
     if (!profile?.farm_id) {
-      showToast('Erro ao identificar fazenda.', 'error');
+      toast.error('Erro ao identificar fazenda.');
       return;
     }
     const farmName = (profile as any)?.farms?.name || 'Fazenda';
     const link = `${window.location.origin}/signup?invite=${profile.farm_id}&name=${encodeURIComponent(farmName)}`;
     navigator.clipboard.writeText(link);
     setCopied(true);
-    showToast('Link de convite copiado!', 'success');
+    toast.success('Link de convite copiado!');
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -79,7 +78,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
 
   const handleRoleUpdate = async (userId: string, newRole: Profile['role']) => {
     if (userId === profile?.id) {
-      showToast('Você não pode alterar seu próprio cargo.', 'error');
+      toast.error('Você não pode alterar seu próprio cargo.');
       return;
     }
 
@@ -89,16 +88,16 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     });
 
     if (error || (data && !data.success)) {
-      showToast(data?.message || 'Erro ao atualizar cargo.', 'error');
+      toast.error(data?.message || 'Erro ao atualizar cargo.');
     } else {
-      showToast('Cargo atualizado com sucesso!', 'success');
+      toast.success('Cargo atualizado com sucesso!');
       refreshTeam();
     }
   };
 
   const handleRemoveMember = async (userId: string, userName: string) => {
     if (userId === profile?.id) {
-      showToast('Você não pode se remover da equipe.', 'error');
+      toast.error('Você não pode se remover da equipe.');
       return;
     }
 
@@ -109,9 +108,9 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
     });
 
     if (error || (data && !data.success)) {
-      showToast(data?.message || 'Erro ao remover membro.', 'error');
+      toast.error(data?.message || 'Erro ao remover membro.');
     } else {
-      showToast('Membro removido com sucesso!', 'success');
+      toast.success('Membro removido com sucesso!');
       refreshTeam();
     }
   };
@@ -122,9 +121,9 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       .insert([{ profile_id: profileId, retiro_id: retiroId }]);
 
     if (error) {
-      showToast('Erro ao vincular retiro.', 'error');
+      toast.error('Erro ao vincular retiro.');
     } else {
-      showToast('Retiro vinculado com sucesso!', 'success');
+      toast.success('Retiro vinculado com sucesso!');
       refreshTeam();
     }
   };
@@ -136,9 +135,9 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
       .eq('id', id);
 
     if (error) {
-      showToast('Erro ao remover vínculo.', 'error');
+      toast.error('Erro ao remover vínculo.');
     } else {
-      showToast('Vínculo removido!', 'success');
+      toast.success('Vínculo removido!');
       refreshTeam();
     }
   };
@@ -204,7 +203,7 @@ const Users: React.FC<UsersProps> = ({ profile }) => {
         </div>
 
         <button
-          onClick={() => { refreshTeam(); showToast('Sincronizando equipe...', 'success'); }}
+          onClick={() => { refreshTeam(); toast.success('Sincronizando equipe...'); }}
           style={{
             display: 'flex', alignItems: 'center', gap: '8px', padding: '0 20px',
             background: isStale ? 'rgba(118, 171, 61, 0.1)' : 'white',
