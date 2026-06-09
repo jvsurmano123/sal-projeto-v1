@@ -30,9 +30,10 @@ Progress: [██████░░░░] 50.0%
 | 1. Infraestrutura Base | 3/3 | ~30 min | ~10 min |
 | 2. Componentes Shadcn Base | 2/2 | ~20 min | ~10 min |
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
+| 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02, 03-01, 03-02, 03-03 (all complete)
+- Last 5 plans: 04-01, 04-02, 04-03 (all complete)
 - Trend: Consistent execution
 
 *Updated after each plan completion*
@@ -51,8 +52,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- **Fase 4**: Criar estrutura feature-first (shared/, entities/, features/)
-- **Fase 4**: Migrar Sidebar + BottomNav para shadcn
+- *(nenhum — Fase 4 completa)*
 
 ### Blockers/Concerns
 
@@ -71,5 +71,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-09
-Stopped at: Phase 3 completa — pronta para fase 4
-Resume file: .planning/phases/04-arquitetura-feature-sliced/
+Stopped at: Phase 4 completa — pronta para fase 5
+Resume file: .planning/phases/05-features-simples/
