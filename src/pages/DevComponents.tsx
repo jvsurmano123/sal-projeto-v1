@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { toast } from 'sonner';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -510,6 +511,24 @@ export default function DevComponents() {
         <section className="space-y-4">
           <h2 className="text-lg font-semibold border-b border-border pb-2">Textarea</h2>
           <Textarea placeholder="Digite suas observações aqui..." className="min-h-[100px]" />
+        </section>
+
+        {/* Loading States Section */}
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold border-b border-border pb-2">Loading States</h2>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-[250px]" />
+              <Skeleton className="h-4 w-[200px]" />
+              <Skeleton className="h-4 w-[300px]" />
+            </div>
+            <Skeleton className="h-[120px] w-full rounded-xl" />
+            <Separator />
+            <div className="flex items-center gap-3">
+              <RefreshCw className="animate-spin text-muted-foreground" size={20} />
+              <span className="text-sm text-muted-foreground">Carregando...</span>
+            </div>
+          </div>
         </section>
 
         {/* Footer */}
