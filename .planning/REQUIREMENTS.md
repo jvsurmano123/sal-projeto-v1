@@ -110,45 +110,45 @@
 | CONFIG-06 | Phase 1 | Pending |
 | COMP-01 | Phase 2 | Pending |
 | COMP-02 | Phase 2 | Pending |
-| COMP-03 | Phase 2 | Pending |
-| COMP-04 | Phase 2 | Pending |
-| COMP-05 | Phase 2 | Pending |
-| COMP-06 | Phase 2 | Pending |
-| ARCH-01 | Phase 3 | Pending |
-| ARCH-02 | Phase 3 | Pending |
-| ARCH-03 | Phase 3 | Pending |
-| ARCH-04 | Phase 3 | Pending |
-| ARCH-05 | Phase 3 | Pending |
-| PAGE-01 | Phase 4 | Pending |
-| PAGE-02 | Phase 5 | Pending |
-| PAGE-03 | Phase 6 | Pending |
-| PAGE-04 | Phase 7 | Pending |
-| PAGE-05 | Phase 8 | Pending |
-| PAGE-06 | Phase 9 | Pending |
-| PAGE-07 | Phase 10 | Pending |
-| PAGE-08 | Phase 11 | Pending |
-| PAGE-09 | Phase 12 | Pending |
-| PAGE-10 | Phase 13 | Pending |
-| PAGE-11 | Phase 14 | Pending |
-| PAGE-12 | Phase 15 | Pending |
-| LAYT-01 | Phase 16 | Pending |
-| LAYT-02 | Phase 16 | Pending |
-| LAYT-03 | Phase 16 | Pending |
-| LAYT-04 | Phase 16 | Pending |
-| THME-01 | Phase 17 | Pending |
-| THME-02 | Phase 17 | Pending |
-| THME-03 | Phase 17 | Pending |
-| THME-04 | Phase 17 | Pending |
-| INTG-01 | Phase 18 | Pending |
-| INTG-02 | Phase 18 | Pending |
-| INTG-03 | Phase 18 | Pending |
-| INTG-04 | Phase 18 | Pending |
-| INTG-05 | Phase 18 | Pending |
-| CUST-01 | Phase 19 | Pending |
-| CUST-02 | Phase 19 | Pending |
-| CUST-03 | Phase 19 | Pending |
-| CUST-04 | Phase 19 | Pending |
-| CUST-05 | Phase 19 | Pending |
+| COMP-03 | Phase 3 | Pending |
+| COMP-04 | Phase 3 | Pending |
+| COMP-05 | Phase 3 | Pending |
+| COMP-06 | Phase 3 | Pending |
+| ARCH-01 | Phase 4 | Pending |
+| ARCH-02 | Phase 4 | Pending |
+| ARCH-03 | Phase 4 | Pending |
+| ARCH-04 | Phase 4 | Pending |
+| ARCH-05 | Phase 4 | Pending |
+| PAGE-01 | Phase 7 | Pending |
+| PAGE-02 | Phase 7 | Pending |
+| PAGE-03 | Phase 7 | Pending |
+| PAGE-04 | Phase 6 | Pending |
+| PAGE-05 | Phase 6 | Pending |
+| PAGE-06 | Phase 5 | Pending |
+| PAGE-07 | Phase 5 | Pending |
+| PAGE-08 | Phase 5 | Pending |
+| PAGE-09 | Phase 5 | Pending |
+| PAGE-10 | Phase 6 | Pending |
+| PAGE-11 | Phase 6 | Pending |
+| PAGE-12 | Phase 7 | Pending |
+| LAYT-01 | Phase 4 | Pending |
+| LAYT-02 | Phase 4 | Pending |
+| LAYT-03 | Phase 4 | Pending |
+| LAYT-04 | Phase 4 | Pending |
+| THME-01 | Phase 8 | Pending |
+| THME-02 | Phase 8 | Pending |
+| THME-03 | Phase 8 | Pending |
+| THME-04 | Phase 8 | Pending |
+| INTG-01 | Phase 8 | Pending |
+| INTG-02 | Phase 8 | Pending |
+| INTG-03 | Phase 8 | Pending |
+| INTG-04 | Phase 8 | Pending |
+| INTG-05 | Phase 8 | Pending |
+| CUST-01 | Phase 3 | Pending |
+| CUST-02 | Phase 3 | Pending |
+| CUST-03 | Phase 3 | Pending |
+| CUST-04 | Phase 3 | Pending |
+| CUST-05 | Phase 3 | Pending |
 
 **Coverage:**
 - v1 requirements: 45 total
@@ -157,4 +157,4 @@
 
 ---
 *Requirements defined: 2026-06-09*
-*Last updated: 2026-06-09 after initial definition*
+*Last updated: 2026-06-09 after roadmap creation (8 phases)*
