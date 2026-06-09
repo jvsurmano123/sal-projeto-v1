@@ -13,6 +13,8 @@ import {
   applyTheme,
 } from '../lib/theme';
 
+export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {
@@ -20,8 +22,6 @@ export function useTheme() {
   }
   return context;
 }
-
-export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 interface ThemeProviderProps {
   children: React.ReactNode;
