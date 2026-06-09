@@ -130,7 +130,7 @@
   --sidebar-ring: #c1e64d;
 }
 
-.dark {
+[data-theme="dark"] {
   /* ── Brand Colors (dark — same as light for consistency) ── */
   --signal: #c9e265;
   --signal-foreground: #13110e;
