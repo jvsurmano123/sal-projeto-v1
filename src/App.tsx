@@ -16,7 +16,6 @@ import PasturesLayout from './pages/PasturesLayout';
 import PastureRetirosPage from './pages/PastureRetirosPage';
 import PastureCadastroPage from './pages/PastureCadastroPage';
 import PastureImportacaoPage from './pages/PastureImportacaoPage';
-import Herd from './pages/Herd';
 import FieldMode from './pages/FieldMode';
 import TransferPage from './pages/TransferPage';
 
@@ -34,6 +33,7 @@ import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
+import { HerdPage } from './features/herd';
 
 const AppContent: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -220,7 +220,7 @@ const AppContent: React.FC = () => {
                 <Route path="cadastro" element={<PastureCadastroPage profile={profile} />} />
                 <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
               </Route>
-              <Route path="/rebanho" element={<Herd profile={profile} />} />
+              <Route path="/rebanho" element={<HerdPage profile={profile} />} />
               <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldMode profile={profile} />} />
               <Route path="/historico" element={<DistributionHistory profile={profile} />} />
               <Route path="/suplementos" element={<Supplements profile={profile} />} />
