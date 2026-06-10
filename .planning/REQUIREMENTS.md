@@ -42,8 +42,8 @@
 - [x] **PAGE-07**: Refatorar Supplements para shadcn
 - [x] **PAGE-08**: Refatorar Users/Admin para shadcn
 - [x] **PAGE-09**: Refatorar Approvals para shadcn
-- [ ] **PAGE-10**: Refatorar Relatórios/Export para shadcn
-- [ ] **PAGE-11**: Refatorar Configurações/Perfil para shadcn
+- [x] **PAGE-10**: Refatorar Relatórios/Export para shadcn
+- [x] **PAGE-11**: Refatorar Configurações/Perfil para shadcn
 - [ ] **PAGE-12**: Refatorar todas as páginas restantes para shadcn
 
 ### Layout e Navegação (LAYT)
@@ -128,8 +128,8 @@
 | PAGE-07 | Phase 5 | Done |
 | PAGE-08 | Phase 5 | Done |
 | PAGE-09 | Phase 5 | Done |
-| PAGE-10 | Phase 6 | Pending |
-| PAGE-11 | Phase 6 | Pending |
+| PAGE-10 | Phase 6 | Done |
+| PAGE-11 | Phase 6 | Done |
 | PAGE-12 | Phase 7 | Pending |
 | LAYT-01 | Phase 4 | Pending |
 | LAYT-02 | Phase 4 | Pending |

@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 6 of 8 (Features Médias)
-Plan: 2 of 3 in current phase
-Status: In Progress
-Last activity: 2026-06-10 — Plan 06-02 completed (Field/FieldMode feature-first migration)
+Plan: 3 of 3 in current phase
+Status: Complete
+Last activity: 2026-06-10 — Plan 06-03 completed (Reports + Settings feature-first migration)
 
-Progress: [███████░░░] 75%
+Progress: [████████░░] 88%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
+- Total plans completed: 17
 - Average duration: ~11 min/plan
-- Total execution time: ~2.9 hours
+- Total execution time: ~3.3 hours
 
 **By Phase:**
 
@@ -32,11 +32,11 @@ Progress: [███████░░░] 75%
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
 | 5. Features Simples | 3/3 | ~18 min | ~6 min |
-| 6. Features Médias | 2/3 | ~26 min | ~13 min |
+| 6. Features Médias | 3/3 | ~51 min | ~17 min |
 
 **Recent Trend:**
-- Last 5 plans: 05-03, 06-01, 06-02 (all complete)
-- Trend: Phase 6 progressing — Field/FieldMode migrated to feature-first with 7 components
+- Last 5 plans: 05-03, 06-01, 06-02, 06-03 (all complete)
+- Trend: Phase 6 COMPLETE — Reports/Settings migrated to feature-first with 16 new files
 
 *Updated after each plan completion*
 
@@ -71,10 +71,16 @@ Recent decisions affecting current work:
 - **06-02**: Hook useFieldMode com padrão { state, actions, computed } para features complexas
 - **06-02**: RadioGroup shadcn com labels customizados substitui toggle buttons inline
 - **06-02**: Dialog shadcn substitui modal customizado para confirmação "INICIAR ROTA?"
+- **06-03**: Reports feature-first com 7 componentes (ReportsPage, StatCards, DistributionFilters, PastureStatus, ExportPanel, DistributionCard, DistributionTable)
+- **06-03**: exportService unificado: generateAuditPDF + generateDeviationsPDF + exportToExcel em um único service
+- **06-03**: useReports hook com 8 useOfflineData calls + derived data (records, filteredRecords, pastureStatus, KPIs)
+- **06-03**: Settings feature-first com Tabs shadcn (Fazenda + Perfil) e onboarding de criação de fazenda
+- **06-03**: Dashboard modal de configurações removido — botão navega para /configuracoes
+- **06-03**: excelExport.ts movido para features/reports/services/ com re-export de compatibilidade
 
 ### Pending Todos
 
-- *(próximo: Plan 06-03 — DistributionHistory/Relatórios feature-first + extrair Settings do Dashboard)*
+- *(próximo: Phase 7 — Componentes Avançados / CSS Cleanup / PWA)*
 
 ### Blockers/Concerns
 
@@ -93,5 +99,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-10
-Stopped at: Plan 06-02 completo (Field/FieldMode feature-first migration)
-Resume file: .planning/phases/06-features-medias/
+Stopped at: Plan 06-03 completo (Reports + Settings feature-first migration — Phase 6 COMPLETE)
+Resume file: .planning/phases/
