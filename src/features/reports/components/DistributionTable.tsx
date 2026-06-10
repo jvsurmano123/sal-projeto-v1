@@ -1,0 +1,155 @@
+import React, { useState } from 'react';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Checkbox } from '../../../components/ui/checkbox';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../../components/ui/table';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../../../components/ui/alert-dialog';
+import { Trash2, MapPin, CheckCircle2, AlertCircle, Warehouse } from 'lucide-react';
+import type { Farm } from '../../../types';
+
+interface DistributionTableProps {
+  records: any[];
+  selectedIds: Set<string>;
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
+  isAdmin: boolean;
+  farm: Farm | null;
+}
+
+export const DistributionTable: React.FC<DistributionTableProps> = ({
+  records,
+  selectedIds,
+  onToggle,
+  onDelete,
+  isAdmin,
+  farm,
+}) => {
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  return (
+    <>
+      <div className="rounded-xl border border-border/40 overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-card hover:bg-card">
+              {isAdmin && <TableHead className="w-10" />}
+              <TableHead className="font-bold">Data</TableHead>
+              <TableHead className="font-bold">Pasto</TableHead>
+              <TableHead className="font-bold">Retiro</TableHead>
+              <TableHead className="font-bold text-right">Sacos</TableHead>
+              <TableHead className="font-bold">Qualidade</TableHead>
+              <TableHead className="font-bold">Reservatório</TableHead>
+              {isAdmin && <TableHead className="w-10" />}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {records.map((record) => {
+              const deliveryDate = new Date(record.delivery_date);
+              const isSelected = selectedIds.has(record.id);
+
+              return (
+                <TableRow key={record.id} className={isSelected ? 'bg-primary/5' : ''}>
+                  {isAdmin && (
+                    <TableCell>
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => onToggle(record.id)}
+                        className="h-4 w-4"
+                      />
+                    </TableCell>
+                  )}
+                  <TableCell className="font-semibold">
+                    <div>{deliveryDate.toLocaleDateString()}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {deliveryDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                  </TableCell>
+                  <TableCell className="font-bold text-foreground">
+                    {record.pastureInfo?.name || 'N/A'}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {record.retiroInfo?.name || 'N/A'}
+                  </TableCell>
+                  <TableCell className="text-right font-bold">
+                    {record.cocho_bags_added || 0}
+                  </TableCell>
+                  <TableCell>
+                    {record.cocho_quality === 'good' ? (
+                      <Badge variant="secondary" className="bg-primary/10 text-primary gap-1">
+                        <CheckCircle2 size={12} /> BOA
+                      </Badge>
+                    ) : record.cocho_quality === 'bad' ? (
+                      <Badge variant="secondary" className="bg-[#b38053]/10 text-[#b38053] gap-1">
+                        <AlertCircle size={12} /> RUIM
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">N/A</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {record.has_reservoir ? (
+                      <Badge variant="secondary" className="bg-primary/10 text-primary gap-1">
+                        <Warehouse size={12} /> SIM
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Não</span>
+                    )}
+                  </TableCell>
+                  {isAdmin && (
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-[#b38053] hover:text-[#b38053] hover:bg-[#b38053]/10"
+                        onClick={() => setDeleteId(record.id)}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir Lançamento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir este lançamento permanentemente? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (deleteId) onDelete(deleteId); setDeleteId(null); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};
