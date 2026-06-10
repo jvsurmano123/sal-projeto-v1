@@ -1,1 +1,10 @@
 // Herd feature — barrel exports
+export { HerdPage } from './components/HerdPage';
+export { LotCard } from './components/LotCard';
+export { LotForm } from './components/LotForm';
+export { BulkLotForm } from './components/BulkLotForm';
+export { LotFilters } from './components/LotFilters';
+export { StatCards } from './components/StatCards';
+export { useHerd } from './hooks/useHerd';
+export { useLotFilters } from './hooks/useLotFilters';
+export { herdService } from './services/herdService';
