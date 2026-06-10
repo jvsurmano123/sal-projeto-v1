@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 6 of 8 (Features Médias)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-06-10 — Plan 06-01 completed (Herd/Lotes feature-first migration)
+Last activity: 2026-06-10 — Plan 06-02 completed (Field/FieldMode feature-first migration)
 
-Progress: [███████░░░] 68.75%
+Progress: [███████░░░] 75%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
+- Total plans completed: 16
 - Average duration: ~11 min/plan
-- Total execution time: ~2.75 hours
+- Total execution time: ~2.9 hours
 
 **By Phase:**
 
@@ -32,11 +32,11 @@ Progress: [███████░░░] 68.75%
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
 | 5. Features Simples | 3/3 | ~18 min | ~6 min |
-| 6. Features Médias | 1/3 | ~13 min | ~13 min |
+| 6. Features Médias | 2/3 | ~26 min | ~13 min |
 
 **Recent Trend:**
-- Last 5 plans: 05-02, 05-03, 06-01 (all complete)
-- Trend: Phase 6 started — Herd/Lotes migrated to feature-first
+- Last 5 plans: 05-03, 06-01, 06-02 (all complete)
+- Trend: Phase 6 progressing — Field/FieldMode migrated to feature-first with 7 components
 
 *Updated after each plan completion*
 
@@ -67,10 +67,14 @@ Recent decisions affecting current work:
 - **06-01**: DatePicker reutilizável (Calendar + Popover) com formatação pt-BR via date-fns
 - **06-01**: AlertDialog shadcn substitui window.confirm() para exclusão de lote
 - **06-01**: react-hook-form + zod + @hookform/resolvers instalados para formulários futuros
+- **06-02**: Field feature-first com 7 componentes (FieldModePage, RetiroSelector, LotSelector, FulfillmentForm, RouteProgress, RetroactivePanel, CacheStatus)
+- **06-02**: Hook useFieldMode com padrão { state, actions, computed } para features complexas
+- **06-02**: RadioGroup shadcn com labels customizados substitui toggle buttons inline
+- **06-02**: Dialog shadcn substitui modal customizado para confirmação "INICIAR ROTA?"
 
 ### Pending Todos
 
-- *(próximo: Plan 06-02 — Field/FieldMode feature-first migration)*
+- *(próximo: Plan 06-03 — DistributionHistory/Relatórios feature-first + extrair Settings do Dashboard)*
 
 ### Blockers/Concerns
 
@@ -89,5 +93,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-10
-Stopped at: Plan 06-01 completo (Herd/Lotes feature-first migration)
+Stopped at: Plan 06-02 completo (Field/FieldMode feature-first migration)
 Resume file: .planning/phases/06-features-medias/

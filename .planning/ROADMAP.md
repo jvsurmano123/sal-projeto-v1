@@ -120,7 +120,7 @@ Plans:
 
 Plans:
 - [x] 06-01-PLAN.md — Instalar Command/Calendar/RadioGroup + migrar Herd/Lotes para feature-first
-- [ ] 06-02-PLAN.md — Migrar FieldMode para feature-first com lógica offline-first
+- [x] 06-02-PLAN.md — Migrar FieldMode para feature-first com lógica offline-first
 - [ ] 06-03-PLAN.md — Migrar DistributionHistory/Relatórios + extrair Settings do Dashboard
 
 ### Phase 7: Features Complexas
@@ -169,6 +169,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 3. Componentes Avançados + Customizados | 3/3 | Complete | 2026-06-09 |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | Complete | 2026-06-09 |
 | 5. Features Simples | 3/3 | Complete | 2026-06-09 |
-| 6. Features Médias | 1/3 | In Progress | - |
+| 6. Features Médias | 2/3 | In Progress | - |
 | 7. Features Complexas | 0/3 | Not started | - |
 | 8. Tema + Consolidação | 0/3 | Not started | - |

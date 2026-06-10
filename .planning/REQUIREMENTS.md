@@ -37,7 +37,7 @@
 - [ ] **PAGE-02**: Refatorar Transferências (wizard multi-etapa) para shadcn
 - [ ] **PAGE-03**: Refatorar Pastos para shadcn
 - [x] **PAGE-04**: Refatorar Herd/Lotes para shadcn
-- [ ] **PAGE-05**: Refatorar Field/FieldMode para shadcn
+- [x] **PAGE-05**: Refatorar Field/FieldMode para shadcn
 - [x] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
 - [x] **PAGE-07**: Refatorar Supplements para shadcn
 - [x] **PAGE-08**: Refatorar Users/Admin para shadcn
@@ -123,7 +123,7 @@
 | PAGE-02 | Phase 7 | Pending |
 | PAGE-03 | Phase 7 | Pending |
 | PAGE-04 | Phase 6 | Done |
-| PAGE-05 | Phase 6 | Pending |
+| PAGE-05 | Phase 6 | Done |
 | PAGE-06 | Phase 5 | Done |
 | PAGE-07 | Phase 5 | Done |
 | PAGE-08 | Phase 5 | Done |
@@ -153,9 +153,9 @@
 **Coverage:**
 - v1 requirements: 45 total
 - Mapped to phases: 45
-- Completed: 22 (Phase 1: 6, Phase 2: 2, Phase 3: 9, Phase 4: 3, Phase 5: 2)
+- Completed: 23 (Phase 1: 6, Phase 2: 2, Phase 3: 9, Phase 4: 3, Phase 5: 2, Phase 6: 1)
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-06-09*
-*Last updated: 2026-06-09 after Phase 3 completion*
+*Last updated: 2026-06-10 after Plan 06-02 completion*
