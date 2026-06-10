@@ -33,7 +33,7 @@
 
 ### Refatoração de Páginas (PAGE)
 
-- [ ] **PAGE-01**: Refatorar Dashboard para shadcn + Tailwind
+- [x] **PAGE-01**: Refatorar Dashboard para shadcn + Tailwind
 - [ ] **PAGE-02**: Refatorar Transferências (wizard multi-etapa) para shadcn
 - [ ] **PAGE-03**: Refatorar Pastos para shadcn
 - [x] **PAGE-04**: Refatorar Herd/Lotes para shadcn
@@ -119,7 +119,7 @@
 | ARCH-03 | Phase 4 | Done |
 | ARCH-04 | Phase 4 | Done |
 | ARCH-05 | Phase 4 | Done |
-| PAGE-01 | Phase 7 | Pending |
+| PAGE-01 | Phase 7 | Done |
 | PAGE-02 | Phase 7 | Pending |
 | PAGE-03 | Phase 7 | Pending |
 | PAGE-04 | Phase 6 | Done |
