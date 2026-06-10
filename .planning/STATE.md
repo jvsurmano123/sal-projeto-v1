@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
-**Current focus:** Phase 6 — Features Médias
+**Current focus:** Phase 7 — Features Complexas
 
 ## Current Position
 
-Phase: 6 of 8 (Features Médias)
-Plan: 3 of 3 in current phase
-Status: Complete
-Last activity: 2026-06-10 — Plan 06-03 completed (Reports + Settings feature-first migration)
+Phase: 7 of 8 (Features Complexas)
+Plan: 0 of 3 in current phase
+Status: Not started
+Last activity: 2026-06-10 — Phase 6 complete (all 3 plans verified and passed)
 
 Progress: [████████░░] 88%
 
@@ -80,7 +80,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- *(próximo: Phase 7 — Componentes Avançados / CSS Cleanup / PWA)*
+- *(próximo: Phase 7 — Features Complexas: Dashboard, Transferências, Pastos/Leaflet)*
 
 ### Blockers/Concerns
 
