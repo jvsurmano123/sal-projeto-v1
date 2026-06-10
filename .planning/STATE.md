@@ -99,5 +99,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-10
-Stopped at: Plan 06-03 completo (Reports + Settings feature-first migration — Phase 6 COMPLETE)
-Resume file: .planning/phases/
+Stopped at: Phase 7 context gathered (Features Complexas — Dashboard, Transferências, Pastos)
+Resume file: .planning/phases/07-features-complexas/07-CONTEXT.md
