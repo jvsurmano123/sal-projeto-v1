@@ -11,8 +11,8 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 
 Phase: 7 of 8 (Features Complexas)
 Plan: 0 of 3 in current phase
-Status: Not started
-Last activity: 2026-06-10 — Phase 6 complete (all 3 plans verified and passed)
+Status: Planned — ready to execute
+Last activity: 2026-06-10 — Phase 7 planned (3 plans: Dashboard, Transferências, Pastos)
 
 Progress: [████████░░] 88%
 
@@ -80,7 +80,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- *(próximo: Phase 7 — Features Complexas: Dashboard, Transferências, Pastos/Leaflet)*
+- *(próximo: Executar Phase 7 — Plan 07-01: Dashboard + DeliverySchedule)*
 
 ### Blockers/Concerns
 

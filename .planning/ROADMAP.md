@@ -133,12 +133,12 @@ Plans:
   3. Pastos exibem mapas Leaflet com UI shadcn (Card, Badge, Dialog)
   4. 6 componentes com `dangerouslySetInnerHTML` migrados para classes Tailwind
   5. Páginas restantes (16/16) usam shadcn — zero CSS customizado visível
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 07-01: Migrar Dashboard para shadcn (Cards, métricas, Skeleton loading)
-- [ ] 07-02: Migrar Transferências (wizard multi-etapa) — 6 componentes dangerouslySetInnerHTML
-- [ ] 07-03: Migrar Pastos (Leaflet) + páginas restantes
+- [ ] 07-01-PLAN.md — Migrar Dashboard + DeliverySchedule para feature-first com Skeleton, Dialog shadcn
+- [ ] 07-02-PLAN.md — Migrar Transferências (wizard multi-etapa) com Stepper Tailwind, RadioGroup shadcn
+- [ ] 07-03-PLAN.md — Migrar Pastos (Leaflet) + sub-páginas com Tabs shadcn + TransferHistory
 
 ### Phase 8: Tema + Consolidação
 **Goal**: Tema OKLCH funcionando perfeitamente, 3146 linhas CSS removidas, todas as integrações validadas
