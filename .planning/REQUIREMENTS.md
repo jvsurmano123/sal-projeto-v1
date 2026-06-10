@@ -36,7 +36,7 @@
 - [ ] **PAGE-01**: Refatorar Dashboard para shadcn + Tailwind
 - [ ] **PAGE-02**: Refatorar Transferências (wizard multi-etapa) para shadcn
 - [ ] **PAGE-03**: Refatorar Pastos para shadcn
-- [ ] **PAGE-04**: Refatorar Herd/Lotes para shadcn
+- [x] **PAGE-04**: Refatorar Herd/Lotes para shadcn
 - [ ] **PAGE-05**: Refatorar Field/FieldMode para shadcn
 - [x] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
 - [x] **PAGE-07**: Refatorar Supplements para shadcn
@@ -122,7 +122,7 @@
 | PAGE-01 | Phase 7 | Pending |
 | PAGE-02 | Phase 7 | Pending |
 | PAGE-03 | Phase 7 | Pending |
-| PAGE-04 | Phase 6 | Pending |
+| PAGE-04 | Phase 6 | Done |
 | PAGE-05 | Phase 6 | Pending |
 | PAGE-06 | Phase 5 | Done |
 | PAGE-07 | Phase 5 | Done |

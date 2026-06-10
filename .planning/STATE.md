@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 
 ## Current Position
 
-Phase: 5 of 8 (Features Simples)
-Plan: 3 of 3 in current phase
-Status: Complete
-Last activity: 2026-06-09 — Plan 05-03 completed (Users/Admin + Approvals)
+Phase: 6 of 8 (Features Médias)
+Plan: 1 of 3 in current phase
+Status: In Progress
+Last activity: 2026-06-10 — Plan 06-01 completed (Herd/Lotes feature-first migration)
 
-Progress: [██████░░░░] 62.5%
+Progress: [███████░░░] 68.75%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
+- Total plans completed: 15
 - Average duration: ~11 min/plan
-- Total execution time: ~2.5 hours
+- Total execution time: ~2.75 hours
 
 **By Phase:**
 
@@ -32,10 +32,11 @@ Progress: [██████░░░░] 62.5%
 | 3. Componentes Avançados + Customizados | 3/3 | ~45 min | ~15 min |
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
 | 5. Features Simples | 3/3 | ~18 min | ~6 min |
+| 6. Features Médias | 1/3 | ~13 min | ~13 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-03, 05-01, 05-02, 05-03 (all complete)
-- Trend: Phase 5 complete — all 3 plans done
+- Last 5 plans: 05-02, 05-03, 06-01 (all complete)
+- Trend: Phase 6 started — Herd/Lotes migrated to feature-first
 
 *Updated after each plan completion*
 
@@ -61,10 +62,15 @@ Recent decisions affecting current work:
 - **05-03**: 582 linhas de Users.tsx reduzidas para thin wrapper de 13 linhas
 - **05-03**: @tanstack/react-table instalado com --legacy-peer-deps (conflito vite@8 vs @dyad-sh)
 - **05-03**: Viewer role adicionado ao RoleBadge (existia no type mas não no plano)
+- **06-01**: Herd feature-first com herdService (CRUD), useHerd (4 useOfflineData calls), useLotFilters
+- **06-01**: Combobox shadcn (Command + Popover) substitui dropdown customizado para seleção de pasto
+- **06-01**: DatePicker reutilizável (Calendar + Popover) com formatação pt-BR via date-fns
+- **06-01**: AlertDialog shadcn substitui window.confirm() para exclusão de lote
+- **06-01**: react-hook-form + zod + @hookform/resolvers instalados para formulários futuros
 
 ### Pending Todos
 
-- *(próxima: Phase 6 — Features Médias: Herd/Lotes, Field/FieldMode, Relatórios)*
+- *(próximo: Plan 06-02 — Field/FieldMode feature-first migration)*
 
 ### Blockers/Concerns
 
@@ -82,6 +88,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-09
-Stopped at: Plan 05-03 completo (Users/Admin + Approvals) — Phase 5 completa!
+Last session: 2026-06-10
+Stopped at: Plan 06-01 completo (Herd/Lotes feature-first migration)
 Resume file: .planning/phases/06-features-medias/
