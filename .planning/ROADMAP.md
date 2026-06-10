@@ -116,12 +116,12 @@ Plans:
   3. Relatórios/Export usa Button, Card para geração de PDF/Excel
   4. Configurações/Perfil usa Form, Select, Switch do shadcn
   5. Nenhuma funcionalidade quebrada (offline, sync, exportação)
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 06-01: Migrar Herd/Lotes para shadcn + estrutura features/herd/
-- [ ] 06-02: Migrar Field/FieldMode para shadcn (982 linhas — decompor antes de mover)
-- [ ] 06-03: Migrar Relatórios/Export e Configurações/Perfil
+- [ ] 06-01-PLAN.md — Instalar Command/Calendar/RadioGroup + migrar Herd/Lotes para feature-first
+- [ ] 06-02-PLAN.md — Migrar FieldMode para feature-first com lógica offline-first
+- [ ] 06-03-PLAN.md — Migrar DistributionHistory/Relatórios + extrair Settings do Dashboard
 
 ### Phase 7: Features Complexas
 **Goal**: Dashboard, Transferências (wizard multi-etapa), Pastos (Leaflet) e páginas restantes migrados para shadcn
