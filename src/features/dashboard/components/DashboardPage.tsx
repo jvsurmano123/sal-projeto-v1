@@ -1,0 +1,233 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Settings, Activity } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { TransferService } from '@/services/transferService';
+import { toast } from 'sonner';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import type { Profile } from '@/types';
+
+import { useDashboard } from '../hooks/useDashboard';
+import { DashboardSkeleton } from './DashboardSkeleton';
+import { StatCards } from './StatCards';
+import { QuickActions } from './QuickActions';
+import { OperationalInsights } from './OperationalInsights';
+import { FarmOnboarding } from './FarmOnboarding';
+import { DeliveryReportModal } from './DeliveryReportModal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// Lazy import do TransferApprovals para code-splitting
+const TransferApprovals = React.lazy(
+  () => import('@/components/transfers/TransferApprovals'),
+);
+
+interface DashboardPageProps {
+  profile: Profile | null;
+}
+
+/**
+ * DashboardPage — Página principal do Dashboard.
+ *
+ * Integra: useDashboard hook, StatCards, QuickActions, OperationalInsights,
+ * FarmOnboarding, DeliveryReportModal, TransferApprovals, Pull-to-refresh.
+ *
+ * Loading state: DashboardSkeleton (shadcn).
+ * Farm onboarding: FarmOnboarding quando profile.farm_id é null.
+ */
+export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
+  const [newFarmName, setNewFarmName] = useState('');
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
+
+  const { state, actions, computed } = useDashboard(profile);
+
+  // ─── Realtime: inscrições de aprovações pendentes (foreman) ─────────────
+  useEffect(() => {
+    const fetchCount = async () => {
+      if (profile?.id && profile.role === 'foreman') {
+        await TransferService.contarAprovacoesPendentes(
+          profile.id,
+          profile.retiro_ids,
+        );
+      }
+    };
+    fetchCount();
+
+    let subscription: any;
+    if (profile?.id && profile.role === 'foreman') {
+      subscription = TransferService.subscribeApprovals(
+        profile.id,
+        profile.retiro_ids,
+        () => {
+          fetchCount();
+          window.dispatchEvent(new CustomEvent('update-approvals-count'));
+        },
+      );
+    }
+
+    const handleUpdate = () => fetchCount();
+    window.addEventListener('update-approvals-count', handleUpdate);
+
+    return () => {
+      window.removeEventListener('update-approvals-count', handleUpdate);
+      if (subscription) subscription.unsubscribe();
+    };
+  }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
+
+  // ─── Pull-to-refresh ────────────────────────────────────────────────────
+  const pulling = usePullToRefresh(async () => {
+    await Promise.all([actions.refreshLots(), actions.refreshFarm()]);
+  });
+
+  // ─── Farm onboarding ────────────────────────────────────────────────────
+  const handleCreateFarm = async () => {
+    if (!profile?.id || !newFarmName.trim()) return;
+    setIsSubmitting(true);
+    try {
+      const { data: newFarm, error: farmError } = await supabase
+        .from('farms')
+        .insert([{ name: newFarmName.trim(), owner_id: profile.id }])
+        .select()
+        .single();
+
+      if (farmError) throw farmError;
+
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ farm_id: newFarm.id, role: 'admin' })
+        .eq('id', profile.id);
+
+      if (profileError) throw profileError;
+
+      toast.success('Fazenda criada com sucesso!');
+      window.location.reload();
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao criar fazenda');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // ─── Auto-link se convite pendente ──────────────────────────────────────
+  useEffect(() => {
+    const autoLinkIfInvited = async () => {
+      const storedInvite = localStorage.getItem('pending_invite');
+      if (profile && !profile.farm_id && storedInvite) {
+        setIsSubmitting(true);
+        console.log('Detectado convite pendente. Tentando vínculo automático...');
+
+        try {
+          const { error } = await supabase
+            .from('profiles')
+            .update({ farm_id: storedInvite, role: 'cowboy' })
+            .eq('id', profile.id);
+
+          if (!error) {
+            localStorage.removeItem('pending_invite');
+            window.location.reload();
+          }
+        } catch (err) {
+          console.error('Falha no auto-vínculo:', err);
+        } finally {
+          setIsSubmitting(false);
+        }
+      }
+    };
+
+    autoLinkIfInvited();
+  }, [profile]);
+
+  // ─── Loading state ──────────────────────────────────────────────────────
+  if (state.loading) {
+    return <DashboardSkeleton />;
+  }
+
+  // ─── Farm onboarding (farm_id null) ─────────────────────────────────────
+  if (!profile?.farm_id) {
+    return (
+      <FarmOnboarding
+        newFarmName={newFarmName}
+        setNewFarmName={setNewFarmName}
+        onSubmit={handleCreateFarm}
+        isSubmitting={isSubmitting}
+      />
+    );
+  }
+
+  // ─── Render principal ───────────────────────────────────────────────────
+  return (
+    <div className="space-y-6 p-4 md:p-6 reveal">
+      {/* Pull-to-refresh indicator */}
+      {pulling && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+          <Activity className="animate-spin" size={20} />
+          <span>Sincronizando...</span>
+        </div>
+      )}
+
+      {/* Header */}
+      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <Badge
+            variant="outline"
+            className="bg-green-500/10 text-green-500 gap-1.5 mb-3 border-green-500/20"
+          >
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            OPERAÇÃO ATIVA
+          </Badge>
+          <h1 className="text-2xl font-bold text-foreground">{state.farm?.name}</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Ecossistema digital de inteligência pecuária e gestão de alta precisão.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => navigate('/configuracoes')}
+          className="gap-2 shrink-0"
+        >
+          <Settings size={18} />
+          Configurações
+        </Button>
+      </header>
+
+      {/* TransferApprovals (foreman only) */}
+      {profile?.role === 'foreman' && (
+        <React.Suspense fallback={<Skeleton className="h-36 w-full rounded-xl" />}>
+          <div className="mb-2">
+            <TransferApprovals profile={profile} />
+          </div>
+        </React.Suspense>
+      )}
+
+      {/* StatCards */}
+      <StatCards
+        totalAnimals={computed.totalAnimals}
+        totalWeeklyKg={computed.totalWeeklyKg}
+        totalBags={computed.totalBags}
+        totalTrips={computed.totalTrips}
+        bagWeightKg={state.farm?.bag_weight_kg || 30}
+      />
+
+      {/* Main grid: QuickActions + OperationalInsights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <QuickActions onGenerateReport={() => setShowReportModal(true)} />
+        <OperationalInsights />
+      </div>
+
+      {/* DeliveryReportModal */}
+      <DeliveryReportModal
+        open={showReportModal}
+        onOpenChange={setShowReportModal}
+        profile={profile}
+        farm={state.farm}
+        retiros={state.retiros}
+        lots={state.enrichedLots}
+        pastures={state.pastures}
+      />
+    </div>
+  );
+};
