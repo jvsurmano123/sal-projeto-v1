@@ -10,11 +10,10 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 7 of 8 (Features Complexas)
-Plan: 1 of 3 in current phase
-Status: In Progress — Plan 07-01 complete
-Last activity: 2026-06-10 — Plan 07-01 executed (Dashboard + DeliverySchedule feature-first)
+Plan: 2 of 3 in current phase
+Status: In Progress — Plan 07-02 complete
 
-Progress: [████████░░] 88%
+Progress: [█████████░] 91%
 
 ## Performance Metrics
 
@@ -33,11 +32,11 @@ Progress: [████████░░] 88%
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
 | 5. Features Simples | 3/3 | ~18 min | ~6 min |
 | 6. Features Médias | 3/3 | ~51 min | ~17 min |
-| 7. Features Complexas | 1/3 | ~11 min | ~11 min |
+| 7. Features Complexas | 2/3 | ~29 min | ~15 min |
 
 **Recent Trend:**
-- Last 5 plans: 06-01, 06-02, 06-03, 07-01 (all complete)
-- Trend: Phase 7 started — Dashboard migrated to feature-first (9 files, 514→12 linhas)
+- Last 5 plans: 06-01, 06-02, 06-03, 07-01, 07-02 (all complete)
+- Trend: Phase 7 progressing — Transferências wizard migrado para feature-first (16 arquivos, 113→19 linhas thin wrapper)
 
 *Updated after each plan completion*
 
@@ -83,10 +82,16 @@ Recent decisions affecting current work:
 - **07-01**: Dashboard.tsx (514 linhas) reduzido para thin wrapper de 12 linhas
 - **07-01**: DeliverySchedule (326 linhas) movido de src/components/ para features/dashboard/components/
 - **07-01**: Zero inline styles em todos os componentes — tudo Tailwind com cores da marca
+- **07-02**: Transferências feature-first com 16 arquivos: TransferStepper visual Tailwind, 3 steps, 5 componentes base + 5 auxiliares shadcn
+- **07-02**: useTransferWizard hook preservado em src/hooks/ — importado, não reescrito
+- **07-02**: TransferWizardPage (328 linhas) integra stepper, steps, navegação Button shadcn e resultado
+- **07-02**: TransferPage reduzido de 113 para 19 linhas (thin wrapper)
+- **07-02**: ValidationMessage substituído por divs Tailwind inline (evita dependência de componente legacy com inline styles)
+- **07-02**: Radio cards custom com Tailwind para tipo de transferência (total/parcial/retiro)
 
 ### Pending Todos
 
-- *(próximo: Executar Phase 7 — Plan 07-02: Transferências wizard)*
+- *(próximo: Executar Phase 7 — Plan 07-03: Pastos (Leaflet) + páginas restantes + TransferHistory)*
 
 ### Blockers/Concerns
 
@@ -105,5 +110,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-10
-Stopped at: Phase 7 Plan 01 complete (Dashboard feature-first)
+Stopped at: Phase 7 Plan 02 complete (Transferências feature-first)
 Resume file: .planning/phases/07-features-complexas/07-CONTEXT.md

@@ -137,7 +137,7 @@ Plans:
 
 Plans:
 - [x] 07-01-PLAN.md — Migrar Dashboard + DeliverySchedule para feature-first com Skeleton, Dialog shadcn
-- [ ] 07-02-PLAN.md — Migrar Transferências (wizard multi-etapa) com Stepper Tailwind, RadioGroup shadcn
+- [x] 07-02-PLAN.md — Migrar Transferências (wizard multi-etapa) com Stepper Tailwind, RadioGroup shadcn
 - [ ] 07-03-PLAN.md — Migrar Pastos (Leaflet) + sub-páginas com Tabs shadcn + TransferHistory
 
 ### Phase 8: Tema + Consolidação
@@ -170,5 +170,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | Complete | 2026-06-09 |
 | 5. Features Simples | 3/3 | Complete | 2026-06-09 |
 | 6. Features Médias | 3/3 | Complete | 2026-06-10 |
-| 7. Features Complexas | 1/3 | In Progress | 2026-06-10 |
+| 7. Features Complexas | 2/3 | In Progress | 2026-06-10 |
 | 8. Tema + Consolidação | 0/3 | Not started | - |
