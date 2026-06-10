@@ -20,7 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 // Lazy import do TransferApprovals para code-splitting
 const TransferApprovals = React.lazy(
-  () => import('@/components/transfers/TransferApprovals'),
+  () => import('@/features/transfers/components/TransferApprovals'),
 );
 
 interface DashboardPageProps {

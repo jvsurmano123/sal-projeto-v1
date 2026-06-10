@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldCheck } from 'lucide-react';
-import TransferApprovals from '@/components/transfers/TransferApprovals';
+import TransferApprovals from '@/features/transfers/components/TransferApprovals';
 import type { Profile } from '@/types';
 
 interface ApprovalsPageProps {
