@@ -1,0 +1,151 @@
+import { useMemo } from 'react';
+import { useOfflineData } from '@/hooks/useOfflineData';
+import type { Lot, Farm, Profile } from '@/types';
+
+/**
+ * Hook useDashboard — encapsula toda a lógica de dados do Dashboard.
+ *
+ * Pattern: { state, actions, computed }
+ * - 5 useOfflineData calls (lots, retiros, pastures, farms, supplements)
+ * - enrichedLots: lotes com pastures e supplements relacionados (useMemo)
+ * - computed: totalAnimals, totalWeeklyKg, totalBags, totalTrips
+ */
+export function useDashboard(profile: Profile | null) {
+  // Chave de contexto para particionamento de cache offline
+  const contextKey =
+    profile?.role === 'foreman'
+      ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
+      : profile?.role || 'guest';
+
+  // ─── 1. Lots ────────────────────────────────────────────────────────────────
+  const {
+    data: lots,
+    loading: lotsLoading,
+    refresh: refreshLots,
+  } = useOfflineData<Lot>({
+    key: `lots_${profile?.farm_id}_${contextKey}`,
+    tableName: 'lots',
+    select: '*',
+    filter: (q) => {
+      // O RLS já cuida de filtrar os lotes pelos retiros permitidos para o Capataz.
+      // Adicionamos apenas o filtro de farm_id para garantir consistência.
+      return q.eq('farm_id', profile?.farm_id);
+    },
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id,
+  });
+
+  // ─── 2. Retiros ─────────────────────────────────────────────────────────────
+  const { data: retiros, loading: retirosLoading } = useOfflineData<any>({
+    key: `retiros_${profile?.farm_id}_${contextKey}`,
+    tableName: 'retiros',
+    filter: (q) => {
+      let query = q.eq('farm_id', profile?.farm_id).order('name');
+      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
+        query = query.in('id', profile.retiro_ids);
+      }
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id,
+  });
+
+  // ─── 3. Pastures ────────────────────────────────────────────────────────────
+  const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
+    key: `pastures_${profile?.farm_id}_${contextKey}`,
+    tableName: 'pastures',
+    filter: (q) => {
+      let query = q
+        .select('*, retiros!inner(*)')
+        .eq('retiros.farm_id', profile?.farm_id);
+      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
+        query = query.in('retiro_id', profile.retiro_ids);
+      }
+      return query;
+    },
+    dependencies: [profile?.farm_id, contextKey],
+    enabled: !!profile?.farm_id,
+  });
+
+  // ─── 4. Farms ───────────────────────────────────────────────────────────────
+  const {
+    data: farms,
+    loading: farmLoading,
+    refresh: refreshFarm,
+  } = useOfflineData<Farm>({
+    key: `farm_${profile?.farm_id}`,
+    tableName: 'farms',
+    filter: (q) => q.eq('id', profile?.farm_id),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
+
+  // ─── 5. Supplements ─────────────────────────────────────────────────────────
+  const { data: supplements, loading: supplementsLoading } = useOfflineData<any>({
+    key: `supplements_${profile?.farm_id}`,
+    tableName: 'supplements',
+    filter: (q) => q.eq('farm_id', profile?.farm_id),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
+
+  // ─── Derived data ───────────────────────────────────────────────────────────
+  const farm = farms.length > 0 ? farms[0] : null;
+  const loading =
+    lotsLoading || farmLoading || retirosLoading || pasturesLoading || supplementsLoading;
+
+  // Enriquecemos os dados dos lotes com os dados das tabelas relacionadas.
+  // Isso resolve problemas de RLS em junções (joins) e garante consistência offline.
+  const enrichedLots = useMemo(() => {
+    return lots.map((l) => {
+      const pasture = pastures.find((p) => p.id === l.pasture_id);
+      const suppl = supplements.find((s) => s.id === l.supplement_id);
+      return {
+        ...l,
+        pastures: pasture || null,
+        supplements: suppl || null,
+      };
+    });
+  }, [lots, pastures, supplements]);
+
+  // ─── Computed values ────────────────────────────────────────────────────────
+  const totalAnimals = enrichedLots.reduce(
+    (acc, l) => acc + (l.animal_count || 0),
+    0,
+  );
+
+  const totalWeeklyKg = enrichedLots.reduce((acc, l) => {
+    const consumption = (l as any).supplements?.consumption_g_day || 0;
+    return acc + ((l.animal_count || 0) * consumption * 7) / 1000;
+  }, 0);
+
+  const bagWeight = farm?.bag_weight_kg || 30;
+  const vehicleCapacity = farm?.vehicle_capacity_kg || 1000;
+
+  const totalBags = Math.ceil(totalWeeklyKg / bagWeight);
+  const totalTrips = Math.ceil(totalWeeklyKg / vehicleCapacity);
+
+  // ─── Return pattern { state, actions, computed } ────────────────────────────
+  return {
+    state: {
+      lots,
+      retiros,
+      pastures,
+      farms,
+      supplements,
+      enrichedLots,
+      farm,
+      loading,
+    },
+    actions: {
+      refreshLots,
+      refreshFarm,
+    },
+    computed: {
+      totalAnimals,
+      totalWeeklyKg,
+      totalBags,
+      totalTrips,
+    },
+  };
+}
