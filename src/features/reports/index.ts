@@ -1,1 +1,11 @@
 // Reports feature — barrel exports
+export { ReportsPage } from './components/ReportsPage';
+export { DistributionTable } from './components/DistributionTable';
+export { DistributionCard } from './components/DistributionCard';
+export { DistributionFilters } from './components/DistributionFilters';
+export { ExportPanel } from './components/ExportPanel';
+export { StatCards } from './components/StatCards';
+export { PastureStatus } from './components/PastureStatus';
+export { useReports } from './hooks/useReports';
+export { useDistributionExport } from './hooks/useDistributionExport';
+export { exportService } from './services/exportService';
