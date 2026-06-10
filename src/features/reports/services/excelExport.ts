@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
-import type { Retiro, Pasture, Lot, Supplement, Profile } from '../types';
+import type { Retiro, Pasture, Lot, Supplement, Profile } from '../../../types';
 
 interface ExportData {
   records: any[];

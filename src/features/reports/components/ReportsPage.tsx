@@ -203,7 +203,6 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
               onToggle={reports.toggleSelection}
               onDelete={handleDeleteRecord}
               isAdmin={isAdmin}
-              farm={reports.farm}
             />
           </div>
         </>

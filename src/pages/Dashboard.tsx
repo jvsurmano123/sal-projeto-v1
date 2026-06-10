@@ -18,7 +18,7 @@ import {
 import DeliverySchedule from '../components/DeliverySchedule';
 import TransferApprovals from '../components/transfers/TransferApprovals';
 import { TransferService } from '../services/transferService';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { toast } from 'sonner';
 import { useOfflineData } from '../hooks/useOfflineData';
@@ -29,10 +29,8 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
   const [newFarmName, setNewFarmName] = useState('');
-  const [showSettings, setShowSettings] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
-  const [editBagWeight, setEditBagWeight] = useState(30);
-  const [editVehicleCapacity, setEditVehicleCapacity] = useState(1000);
+  const navigate = useNavigate();
   
   // Chave de contexto para particionamento de cache offline
   const contextKey = profile?.role === 'foreman' 
@@ -161,40 +159,9 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
     };
   }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
 
-  useEffect(() => {
-    if (farm) {
-      setEditBagWeight(farm.bag_weight_kg || 30);
-      setEditVehicleCapacity(farm.vehicle_capacity_kg || 1000);
-    }
-  }, [farm]);
-
   const pulling = usePullToRefresh(async () => {
     await Promise.all([refreshLots(), refreshFarm()]);
   });
-
-  const handleUpdateSettings = async () => {
-    if (!farm) return;
-    setIsSubmitting(true);
-    try {
-      const { error } = await supabase
-        .from('farms')
-        .update({
-          bag_weight_kg: editBagWeight,
-          vehicle_capacity_kg: editVehicleCapacity
-        })
-        .eq('id', farm.id);
-
-      if (error) throw error;
-      toast.success('Configurações atualizadas!');
-      await refreshFarm();
-      setShowSettings(false);
-    } catch (err) {
-      console.error(err);
-      toast.error('Erro ao atualizar configurações');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleCreateFarm = async () => {
     if (!profile?.id || !newFarmName.trim()) return;
@@ -329,7 +296,7 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
           </p>
         </div>
         <button 
-          onClick={() => setShowSettings(true)} 
+          onClick={() => navigate('/configuracoes')} 
           className="btn-secondary settings-btn" 
         >
           <Settings size={18} />
@@ -537,50 +504,6 @@ const Dashboard: React.FC<DashboardProps> = ({ profile }) => {
                 pastures={pastures}
               />
             </div>
-          </div>
-        </div>
-      )}
-
-      {showSettings && (
-        <div className="modal-overlay" onClick={() => setShowSettings(false)}>
-          <div className="modal-box reveal" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
-               <div>
-                 <h3 style={{ fontSize: '1.2rem', marginBottom: '4px' }}>Configurações Logísticas</h3>
-                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Ajuste os parâmetros da frota e embalagem.</p>
-               </div>
-               <button onClick={() => setShowSettings(false)} className="menu-toggle"><X size={20} /></button>
-            </div>
-            
-            <div style={{ marginBottom: '24px' }}>
-              <label className="text-overline" style={{ display: 'block', marginBottom: '10px' }}>
-                Peso Padrão do Saco (KG)
-              </label>
-              <input 
-                type="number" 
-                className="input-field"
-                value={editBagWeight}
-                onChange={e => setEditBagWeight(Number(e.target.value))}
-                style={{ fontSize: '1rem', padding: '14px 16px' }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '36px' }}>
-              <label className="text-overline" style={{ display: 'block', marginBottom: '10px' }}>
-                Capacidade do Veículo (KG)
-              </label>
-              <input 
-                type="number" 
-                className="input-field"
-                value={editVehicleCapacity}
-                onChange={e => setEditVehicleCapacity(Number(e.target.value))}
-                style={{ fontSize: '1rem', padding: '14px 16px' }}
-              />
-            </div>
-
-            <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '16px' }} onClick={handleUpdateSettings}>
-              SALVAR CONFIGURAÇÕES
-            </button>
           </div>
         </div>
       )}

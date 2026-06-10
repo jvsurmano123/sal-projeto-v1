@@ -4,7 +4,7 @@ import { Badge } from '../../../components/ui/badge';
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '../../../components/ui/sidebar';
 import {
   LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
-  MoveRight, History, ShieldCheck, Package, CircleUser
+  MoveRight, History, ShieldCheck, Package, CircleUser, Settings
 } from 'lucide-react';
 import type { Profile } from '../../../types';
 
@@ -27,6 +27,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ profile, isCollapsed, pe
     { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
     { to: '/suplementos', icon: Package, label: 'Suplementos', roles: ['admin', 'controller'] },
     { to: '/usuarios', icon: CircleUser, label: 'Equipe', roles: ['admin'] },
+    { to: '/configuracoes', icon: Settings, label: 'Configurações', roles: ['admin'] },
   ];
 
   return (

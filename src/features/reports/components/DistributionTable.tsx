@@ -20,8 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../../../components/ui/alert-dialog';
-import { Trash2, MapPin, CheckCircle2, AlertCircle, Warehouse } from 'lucide-react';
-import type { Farm } from '../../../types';
+import { Trash2, CheckCircle2, AlertCircle, Warehouse } from 'lucide-react';
 
 interface DistributionTableProps {
   records: any[];
@@ -29,7 +28,6 @@ interface DistributionTableProps {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   isAdmin: boolean;
-  farm: Farm | null;
 }
 
 export const DistributionTable: React.FC<DistributionTableProps> = ({
@@ -38,7 +36,6 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
   onToggle,
   onDelete,
   isAdmin,
-  farm,
 }) => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
 

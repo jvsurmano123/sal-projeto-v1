@@ -22,7 +22,6 @@ import TransferPage from './pages/TransferPage';
 // Pages - Management & History (Lazy Loaded)
 const Supplements         = React.lazy(() => import('./pages/Supplements'));
 const Users               = React.lazy(() => import('./pages/Users'));
-const DistributionHistory = React.lazy(() => import('./pages/DistributionHistory'));
 const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
 const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 
@@ -34,6 +33,8 @@ import { Toaster } from 'sonner';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
+import { ReportsPage } from './features/reports';
+import { SettingsPage } from './features/settings';
 
 const AppContent: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -222,12 +223,13 @@ const AppContent: React.FC = () => {
               </Route>
               <Route path="/rebanho" element={<HerdPage profile={profile} />} />
               <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldModePage profile={profile} />} />
-              <Route path="/historico" element={<DistributionHistory profile={profile} />} />
+              <Route path="/historico" element={<ReportsPage profile={profile} />} />
               <Route path="/suplementos" element={<Supplements profile={profile} />} />
               <Route path="/usuarios" element={<Users profile={profile} />} />
               <Route path="/transferencia" element={<TransferPage profile={profile} />} />
               <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
               <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
+              <Route path="/configuracoes" element={<SettingsPage profile={profile} />} />
               <Route path="*" element={<Navigate to="/" />} />
             </>
           ) : (
