@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Arquitetura Feature-Sliced + Layout** - Criar estrutura feature-first, mover Sidebar/BottomNav, configurar barrel exports
 - [x] **Phase 5: Features Simples** - Migrar Auth, Supplements, Users, Approvals para padrão feature-first
 - [x] **Phase 6: Features Médias** - Migrar Herd/Lotes, Field/FieldMode, Relatórios, Configurações
-- [ ] **Phase 7: Features Complexas** - Migrar Dashboard, Transferências (wizard), Pastos (Leaflet), páginas restantes
+- [x] **Phase 7: Features Complexas** - Migrar Dashboard, Transferências (wizard), Pastos (Leaflet), páginas restantes
 - [ ] **Phase 8: Tema + Consolidação** - Migrar tema OKLCH, remover 3146 linhas CSS, validar integrações (PWA, offline, sync)
 
 ## Phase Details
@@ -138,7 +138,7 @@ Plans:
 Plans:
 - [x] 07-01-PLAN.md — Migrar Dashboard + DeliverySchedule para feature-first com Skeleton, Dialog shadcn
 - [x] 07-02-PLAN.md — Migrar Transferências (wizard multi-etapa) com Stepper Tailwind, RadioGroup shadcn
-- [ ] 07-03-PLAN.md — Migrar Pastos (Leaflet) + sub-páginas com Tabs shadcn + TransferHistory
+- [x] 07-03-PLAN.md — Migrar Pastos (Leaflet) + sub-páginas com Tabs shadcn + TransferHistory
 
 ### Phase 8: Tema + Consolidação
 **Goal**: Tema OKLCH funcionando perfeitamente, 3146 linhas CSS removidas, todas as integrações validadas

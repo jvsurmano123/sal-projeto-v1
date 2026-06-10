@@ -10,17 +10,17 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 7 of 8 (Features Complexas)
-Plan: 2 of 3 in current phase
-Status: In Progress — Plan 07-02 complete
+Plan: 3 of 3 in current phase
+Status: Complete — Phase 7 finished (all 3 plans)
 
-Progress: [█████████░] 91%
+Progress: [█████████░] 94%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 18
+- Total plans completed: 21
 - Average duration: ~11 min/plan
-- Total execution time: ~3.5 hours
+- Total execution time: ~3.8 hours
 
 **By Phase:**
 
@@ -32,11 +32,11 @@ Progress: [█████████░] 91%
 | 4. Arquitetura Feature-Sliced + Layout | 3/3 | ~45 min | ~15 min |
 | 5. Features Simples | 3/3 | ~18 min | ~6 min |
 | 6. Features Médias | 3/3 | ~51 min | ~17 min |
-| 7. Features Complexas | 2/3 | ~29 min | ~15 min |
+| 7. Features Complexas | 3/3 | ~48 min | ~16 min |
 
 **Recent Trend:**
-- Last 5 plans: 06-01, 06-02, 06-03, 07-01, 07-02 (all complete)
-- Trend: Phase 7 progressing — Transferências wizard migrado para feature-first (16 arquivos, 113→19 linhas thin wrapper)
+- Last 5 plans: 06-02, 06-03, 07-01, 07-02, 07-03 (all complete)
+- Trend: Phase 7 complete — Pastos (Leaflet) + TransferHistory migrados para feature-first (20 arquivos, 5 thin wrappers de 8 linhas)
 
 *Updated after each plan completion*
 
@@ -88,10 +88,15 @@ Recent decisions affecting current work:
 - **07-02**: TransferPage reduzido de 113 para 19 linhas (thin wrapper)
 - **07-02**: ValidationMessage substituído por divs Tailwind inline (evita dependência de componente legacy com inline styles)
 - **07-02**: Radio cards custom com Tailwind para tipo de transferência (total/parcial/retiro)
+- **07-03**: Pastos feature-first com 11 arquivos: usePastures (5 useOfflineData calls), PastureMap com Card+Dialog shadcn
+- **07-03**: Tabs shadcn substitui PasturesSubNav para sub-navegação (Mapa, Cadastro, Retiros, Importação)
+- **07-03**: PastureDetail com Dialog + AlertDialog shadcn para edição/exclusão de pasto
+- **07-03**: Transfer History feature-first com 4 arquivos: TransferHistoryPage com AlertDialog para exclusão/reversão
+- **07-03**: Pastures.tsx (888 linhas) + 3 sub-páginas (1008 linhas) + TransferHistory (614 linhas) → 5 thin wrappers de 8 linhas
 
 ### Pending Todos
 
-- *(próximo: Executar Phase 7 — Plan 07-03: Pastos (Leaflet) + páginas restantes + TransferHistory)*
+- *(próximo: Executar Phase 8 — Tema + Consolidação)*
 
 ### Blockers/Concerns
 
@@ -110,5 +115,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-10
-Stopped at: Phase 7 Plan 02 complete (Transferências feature-first)
+Stopped at: Phase 7 Plan 03 complete (Pastos + TransferHistory feature-first)
 Resume file: .planning/phases/07-features-complexas/07-CONTEXT.md
