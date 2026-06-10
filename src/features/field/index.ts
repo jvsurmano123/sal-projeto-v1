@@ -1,3 +1,10 @@
 // Field feature — barrel exports
+export { FieldModePage } from './components/FieldModePage';
+export { RetiroSelector } from './components/RetiroSelector';
+export { LotSelector } from './components/LotSelector';
+export { FulfillmentForm } from './components/FulfillmentForm';
+export { RouteProgress } from './components/RouteProgress';
+export { RetroactivePanel } from './components/RetroactivePanel';
+export { CacheStatus } from './components/CacheStatus';
 export { useFieldMode } from './hooks/useFieldMode';
 export { fieldService } from './services/fieldService';

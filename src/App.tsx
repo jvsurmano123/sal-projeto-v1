@@ -16,7 +16,7 @@ import PasturesLayout from './pages/PasturesLayout';
 import PastureRetirosPage from './pages/PastureRetirosPage';
 import PastureCadastroPage from './pages/PastureCadastroPage';
 import PastureImportacaoPage from './pages/PastureImportacaoPage';
-import FieldMode from './pages/FieldMode';
+import { FieldModePage } from './features/field';
 import TransferPage from './pages/TransferPage';
 
 // Pages - Management & History (Lazy Loaded)
@@ -221,7 +221,7 @@ const AppContent: React.FC = () => {
                 <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
               </Route>
               <Route path="/rebanho" element={<HerdPage profile={profile} />} />
-              <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldMode profile={profile} />} />
+              <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldModePage profile={profile} />} />
               <Route path="/historico" element={<DistributionHistory profile={profile} />} />
               <Route path="/suplementos" element={<Supplements profile={profile} />} />
               <Route path="/usuarios" element={<Users profile={profile} />} />
