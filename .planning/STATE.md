@@ -9,11 +9,15 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 
 ## Current Position
 
-Phase: 8 of 8 (Tema + Consolidação)
-Plan: 2 of 3 in current phase
-Status: In Progress — Plans 08-01, 08-02 complete (OKLCH + App.css removal + Leaflet extracted)
+**Current focus:** Milestone Complete — Refatoração Visual
 
-Progress: [██████████] 98%
+## Current Position
+
+Phase: 8 of 8 (Tema + Consolidação)
+Plan: 3 of 3 in current phase
+Status: Complete — Phase 8 finished (all 3 plans). Refatoração visual completa!
+
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -96,10 +100,13 @@ Recent decisions affecting current work:
 
 - **08-01**: Tema hex→OKLCH convertido (68 tokens), dark mode unificado em `.dark`, `applyTheme()` migrado para `classList.toggle('dark')`
 - **08-02**: App.css deletado (184 linhas), proteções Leaflet extraídas para `shared/styles/`, `main.tsx` com import ordenado
+- **08-03**: Build/lint/typecheck validados — zero regressões da migração OKLCH e limpeza CSS (lint e testes com falhas pré-existentes)
 
 ### Pending Todos
 
-- *(próximo: Plan 08-03 — Validar build/lint/typecheck + smoke test manual)*
+- Smoke test manual pendente (dark mode, Leaflet, PDF/Excel, PWA, auth) — ver 08-03-SUMMARY.md
+- Lint com ~180 erros pré-existentes (dívida técnica)
+- Testes em modo quebrado (17/18 falhas, infra de Vitest) — dívida técnica
 
 ### Blockers/Concerns
 

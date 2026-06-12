@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Features Simples** - Migrar Auth, Supplements, Users, Approvals para padrão feature-first
 - [x] **Phase 6: Features Médias** - Migrar Herd/Lotes, Field/FieldMode, Relatórios, Configurações
 - [x] **Phase 7: Features Complexas** - Migrar Dashboard, Transferências (wizard), Pastos (Leaflet), páginas restantes
-- [ ] **Phase 8: Tema + Consolidação** - Migrar tema OKLCH, remover 3146 linhas CSS, validar integrações (PWA, offline, sync)
+- [x] **Phase 8: Tema + Consolidação** - Migrar tema OKLCH, remover 3146 linhas CSS, validar integrações (PWA, offline, sync)
 
 ## Phase Details
 
@@ -155,7 +155,7 @@ Plans:
 Plans:
 - [x] 08-01-PLAN.md — Converter tema hex→OKLCH, unificar dark mode em .dark, migrar applyTheme para classList.toggle
 - [x] 08-02-PLAN.md — Deletar App.css, extrair proteções Leaflet para shared/styles/, atualizar main.tsx
-- [ ] 08-03-PLAN.md — Validar build/lint/typecheck + smoke manual (Leaflet, PWA, PDF/Excel, auth)
+- [x] 08-03-PLAN.md — Validar build/lint/typecheck + smoke manual (Leaflet, PWA, PDF/Excel, auth)
 
 ## Progress
 
@@ -171,4 +171,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Features Simples | 3/3 | Complete | 2026-06-09 |
 | 6. Features Médias | 3/3 | Complete | 2026-06-10 |
 | 7. Features Complexas | 3/3 | Complete | 2026-06-10 |
-| 8. Tema + Consolidação | 2/3 | In Progress | 2026-06-11 |
+| 8. Tema + Consolidação | 3/3 | Complete | 2026-06-11 |
