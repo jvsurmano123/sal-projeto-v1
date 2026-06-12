@@ -5,15 +5,15 @@
 See: .planning/PROJECT.md (updated 2026-06-09)
 
 **Core value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
-**Current focus:** Phase 7 — Features Complexas
+**Current focus:** Phase 8 — Tema + Consolidação
 
 ## Current Position
 
-Phase: 7 of 8 (Features Complexas)
-Plan: 3 of 3 in current phase
-Status: Complete — Phase 7 finished (all 3 plans)
+Phase: 8 of 8 (Tema + Consolidação)
+Plan: 1 of 3 in current phase
+Status: In Progress — Plan 08-01 complete (OKLCH + .dark unification)
 
-Progress: [█████████░] 94%
+Progress: [█████████░] 96%
 
 ## Performance Metrics
 
@@ -94,9 +94,11 @@ Recent decisions affecting current work:
 - **07-03**: Transfer History feature-first com 4 arquivos: TransferHistoryPage com AlertDialog para exclusão/reversão
 - **07-03**: Pastures.tsx (888 linhas) + 3 sub-páginas (1008 linhas) + TransferHistory (614 linhas) → 5 thin wrappers de 8 linhas
 
+- **08-01**: Tema hex→OKLCH convertido (68 tokens), dark mode unificado em `.dark`, `applyTheme()` migrado para `classList.toggle('dark')`
+
 ### Pending Todos
 
-- *(próximo: Executar Phase 8 — Tema + Consolidação)*
+- *(próximo: Plan 08-02 — Deletar App.css + extrair proteções Leaflet)*
 
 ### Blockers/Concerns
 
