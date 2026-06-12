@@ -1,524 +1,724 @@
-# Armadilhas de Migração: shadcn/ui + Tailwind CSS v4
+# Armadilhas de Design & Layout Fix: React + Tailwind v4 + shadcn/ui
 
-**Domínio:** PWA offline-first com React 19 + Vite 8 + Leaflet maps
-**Pesquisado:** 2026-06-09
-**Confiança:** ALTA (baseada em documentação oficial + issues abertas + problemas reportados)
+**Domínio:** Correção de design/layout em PWA existente com React 19 + Tailwind v4 + shadcn/ui + DESIGN.md (Wibify)
+**Pesquisado:** 2026-06-12
+**Confiança:** ALTA (baseada em análise do código-fonte + documentação oficial + DESIGN.md)
 
 ---
 
 ## Resumo Executivo
 
-A migração de um CSS customizado de 3146 linhas para shadcn/ui + Tailwind v4 em uma PWA offline-first apresenta armadilhas que vão muito além da troca de classes CSS. Os problemas mais críticos são: (1) o sistema de tema `data-theme` colide com o padrão do Tailwind v4, (2) o Service Worker do Workbox pode entrar em loop infinito com a detecção automática do Tailwind, (3) o Leaflet maps quebra silenciosamente com o Preflight do Tailwind, e (4) a substituição de CSS inline em componentes de transferência requer cuidado para não quebrar a sincronização offline.
+A correção de design/layout em um app React + Tailwind v4 + shadcn/ui com DESIGN.md (Wibify) como fonte de verdade apresenta armadilhas únicas que vão além da migração inicial. As três categorias mais perigosas são: (1) **valores hardcoded vs. tokens de design** — o codebase tem 292+ cores arbitrárias (`bg-[#080706]`, `text-[#c9e265]`) e 448+ inline styles que precisam ser substituídos por tokens semânticos, (2) **shadcn/ui defaults vs. DESIGN.md specs** — os componentes shadcn vêm com border-radius, sombras e cores que diferem radicalmente do Wibify (ex: cards shadcn usam `rounded-xl`/12px, DESIGN.md exige `24px`; botões shadcn usam `rounded-md`/8px, DESIGN.md exige `9999px`/pill), e (3) **dark-only enforcement** — o DESIGN.md especifica sistema exclusivamente dark (#080706), mas o CSS tem variáveis `:root` light completas e o ThemeContext permite toggle light/dark.
 
 ---
 
 ## Armadilhas Críticas
 
-### 1. Dark Mode quebra silenciosamente com `@theme inline`
+### 1. Cores arbitrárias (`bg-[#hex]`) em vez de tokens semânticos
 
-**O que acontece:** Usar `@theme inline` (recomendado em muitos tutoriais) resolve variáveis CSS no build time, substituindo-as por valores hex literais. No runtime, quando o tema muda para dark, as variáveis atualizam corretamente no DOM, mas as classes do Tailwind já estão usando os valores hardcoded do light mode. Resultado: o dark mode simplesmente não funciona, sem erro nenhum no console.
+**O que acontece:** O codebase tem 292+ instâncias de cores hardcoded como `bg-[#080706]`, `text-[#c9e265]`, `border-[#3a3a3a]`. Essas cores "parecem corretas" visualmente mas violam o sistema de tokens do DESIGN.md. Quando o design system evolui (ex: o signal lime muda de `#c9e265` para outro tom), cada uma dessas 292 instâncias precisa ser atualizada manualmente.
 
-**Por que acontece:** `@theme inline` faz resolução estática — ele "imprime" os valores CSS diretamente nas regras do Tailwind. As variáveis CSS no `:root` e `[data-theme="dark"]` ainda mudam, mas as utility classes já não referenciam mais essas variáveis.
+**Por que acontece:** Durante a migração, desenvolvedores copiaram valores hex diretamente do DESIGN.md em vez de usar as variáveis CSS mapeadas no `@theme inline`. O Tailwind v4 permite arbitrary values (`bg-[#hex]`), o que cria a ilusão de estar "usando Tailwind" sem estar usando o sistema de design.
 
-**Consequências:** Toda a página fica presa no tema claro. A troca de tema existe mas não afeta nenhum componente renderizado pelo Tailwind.
-
-**Prevenção:**
-- Usar `@theme` (sem `inline`) para variáveis que precisam mudar com o tema
-- Usar `@theme inline` apenas para variáveis que NÃO mudam entre temas (ex: border-radius base)
-- Verificar que `--color-*` e `--radius-*` estão em `@theme` normal, não inline
-
-**Detecção precoce:** Trocar o tema no navegador e inspecionar se as utility classes do Tailwind referenciam variáveis CSS ou valores hardcoded.
-
-**Impacto PWA:** Alto — usuários offline não conseguem forçar reload; ficam presos no tema errado.
-
-**Fase recomendada:** Fase 1 (Configuração base) — resolver antes de qualquer componente.
-
----
-
-### 2. Seletor `data-theme` vs `.dark` — incompatibilidade total
-
-**O que acontece:** O Tailwind v4 usa `prefers-color-scheme` (media query do SO) como padrão para dark mode, ou a classe `.dark` no `<html>`. O sistema atual usa `data-theme="dark"` no `<html>`. Sem configuração explícita, o dark mode do Tailwind ignora completamente o `data-theme`.
-
-**Por que acontece:** O v4 mudou a configuração de dark mode de JavaScript (`darkMode: 'class'`) para CSS (`@custom-variant dark`). O padrão é `prefers-color-scheme`, e para usar classe é preciso declarar explicitamente.
-
-**Consequências:** Todos os componentes shadcn/ui ficam no tema claro independente do toggle do usuário. O toggle do tema (que já funciona) perde efeito nos novos componentes.
+**Consequências:**
+- Impossível fazer rebranding ou ajuste de cor global
+- Inconsistência sutil entre valores (ex: `#c9e265` vs `#c1e64d` — signal vs primary)
+- Code review não detecta desvios do DESIGN.md
+- 292 pontos de falha para qualquer mudança de cor
 
 **Prevenção:**
-```css
-/* No globals.css — DEVE estar ANTES de qualquer @theme */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+Substituir TODAS as cores arbitrárias por tokens semânticos do `@theme inline`:
+```tsx
+// ❌ ERRADO — cor arbitrária
+<div className="bg-[#080706] text-[#c9e265]">
+
+// ✅ CORRETO — token semântico
+<div className="bg-background text-signal">
+
+// ❌ ERRADO — hex hardcoded
+<span className="text-[#9a9994]">
+
+// ✅ CORRETO — token semântico
+<span className="text-muted-foreground">
 ```
-Isso diz ao Tailwind para ativar dark mode quando `data-theme="dark"` está presente.
 
-**Detecção precoce:** Após instalar shadcn/ui, verificar se componentes como Dialog ou Card respondem ao toggle de tema.
+**Mapeamento de referência (DESIGN.md → token Tailwind):**
+| Hex no código | Token correto | Variável CSS |
+|---|---|---|
+| `#080706` | `bg-background` | `--background` |
+| `#13110e` | `bg-card` | `--card` |
+| `#18181a` / `#18181b` | `bg-bg-elevated` | `--bg-elevated` |
+| `#1c1a16` | `bg-secondary` | `--secondary` |
+| `#c9e265` | `text-signal` | `--signal` |
+| `#fafafa` | `text-foreground` | `--foreground` |
+| `#c8c7c2` | `text-[var(--text-soft)]` | `--text-soft` (adicionar ao theme) |
+| `#9a9994` | `text-muted-foreground` | `--muted-foreground` |
+| `#7a7a76` | `text-[var(--text-faint)]` | `--text-faint` (adicionar ao theme) |
+| `#e8e2d3` | `text-accent` / `bg-accent` | `--accent` |
+| `#f9423d` | `text-destructive` | `--destructive` |
+| `#00c0a5` | `text-[var(--chart-2)]` | `--chart-2` |
 
-**Impacto PWA:** Crítico — o tema é uma funcionalidade core que já funciona; regression aqui é inaceitável.
+**Detecção:** `grep -r 'bg-\[#\|text-\[#\|border-\[#' src/` — encontrar todas as instâncias.
 
-**Fase recomendada:** Fase 1 (Configuração base) — resolver ANTES de adicionar qualquer componente shadcn.
+**Fase recomendada:** Fase 1 (Tokens e CSS base) — adicionar tokens faltantes (`--text-soft`, `--text-faint`) ao `@theme inline` e depois substituir em cada componente.
 
 ---
 
-### 3. Service Worker entra em loop infinito de compilação
+### 2. shadcn/ui border-radius padrão vs. DESIGN.md
 
-**O que acontece:** O Tailwind v4 escaneia automaticamente o projeto para detectar classes CSS. O `vite-plugin-pwa` gera arquivos JS na pasta `public/` durante cada compilação. Como `public/` não está no `.gitignore`, o Tailwind detecta esses novos arquivos como "mudanças", recompila, que gera mais arquivos em `public/`, que o Tailwind detecta novamente — loop infinito.
+**O que acontece:** Os componentes shadcn/ui vêm com border-radius padrão que **não correspondem** ao DESIGN.md:
 
-**Por que acontece:** A detecção automática do v4 (que substituiu o `content` do v3) usa o grafo de dependências do projeto. Arquivos gerados em `public/` estão fora do `.gitignore` e são escaneados.
+| Componente | shadcn padrão | DESIGN.md exige | Diferença |
+|---|---|---|---|
+| Card | `rounded-xl` (12px) | `24px` | 12px menor |
+| Button (primary) | `rounded-md` (8px) | `9999px` (pill) | Radicalmente diferente |
+| Input | `rounded-md` (8px) | `0px` (flat) | Oposto |
+| Badge | `rounded-full` (9999px) | `9999px` (pill) | ✅ Correto |
+| Dialog/Sheet | `rounded-lg` (12px) | `24px` | 12px menor |
 
-**Consequências:** Build nunca completa, terminal trava, CPU a 100%.
+**Por que acontece:** shadcn/ui usa um sistema de radius baseado em `--radius` (0.625rem = 10px) com multiplicadores (`calc(var(--radius) * 0.8)`, etc.). O DESIGN.md usa valores fixos específicos por componente (24px cards, 9999px botões, 0px inputs).
+
+**Consequências:**
+- Cards ficam "quadrados" demais — perdem o visual premium Wibify
+- Botões primary ficam retangulares em vez de pill-shaped — perdem identidade
+- Inputs ficam arredondados em vez de flat — quebram o contraste intencional pill/flat/rounded
 
 **Prevenção:**
+1. Override o sistema de radius no `@theme inline`:
 ```css
-/* No globals.css — limitar escaneamento ao diretório src */
-@import "tailwindcss" source("../src");
-```
-Ou adicionar `public/*.js` ao `.gitignore` (se os arquivos gerados são sempre rebuildados).
-
-**Detecção precoce:** Rodar `npm run build` e observar se o build completa ou fica em loop.
-
-**Impacto PWA:** Bloqueante — impossível fazer deploy sem resolver.
-
-**Fase recomendada:** Fase 1 (Configuração base) — primeira coisa a testar após setup.
-
----
-
-### 4. PostCSS plugin errado — build quebra silenciosamente
-
-**O que acontece:** O v4 extraiu o plugin PostCSS para um pacote separado (`@tailwindcss/postcss`). Usar `tailwindcss` como plugin PostCSS (como no v3) causa erro de build ou comportamento inesperado. Além disso, o `autoprefixer` não é mais necessário (o Lightning CSS do v4 faz vendor prefixing).
-
-**Por que acontece:** O pacote `tailwindcss` v4 não exporta mais uma função de plugin PostCSS — ele exporta o engine.
-
-**Consequências:** Erro `Failed to load PostCSS config` ou builds que funcionam mas geram CSS incompleto.
-
-**Prevenção:**
-```js
-// postcss.config.mjs (v4)
-export default {
-  plugins: {
-    '@tailwindcss/postcss': {},
-    // autoprefixer removido — Lightning CSS cuida disso
-  },
+@theme inline {
+  /* DESIGN.md §5 — radius por componente, não por escala */
+  --radius-sm: 8px;    /* sm: elementos pequenos */
+  --radius-md: 12px;   /* md: --radius default */
+  --radius-lg: 16px;   /* lg: containers médios */
+  --radius-xl: 24px;   /* xl: cards (DESIGN.md card radius) */
+  --radius-2xl: 32px;  /* 2xl: hero cards */
+  --radius-pill: 9999px; /* pill: nav, CTAs, badges */
 }
 ```
 
-**Detecção precoce:** Verificar se `npm run dev` inicia sem erros de PostCSS.
+2. Customizar os componentes shadcn diretamente:
+```tsx
+// card.tsx — alterar rounded-xl para rounded-xl (24px via theme)
+// ou usar classe custom: rounded-[24px]
 
-**Impacto PWA:** Bloqueante — build não funciona.
+// button.tsx — alterar rounded-md para rounded-pill
+// variant default: "rounded-pill" para primary
 
-**Fase recomendada:** Fase 1 (Configuração base).
+// input.tsx — alterar rounded-md para rounded-none
+// DESIGN.md §4: "inputs are intentionally flat (0px)"
+```
+
+**Detecção:** Inspecionar cards, botões e inputs no DevTools — verificar `border-radius` computado vs. DESIGN.md.
+
+**Fase recomendada:** Fase 1 (Tokens e CSS base) — ajustar radius no theme e nos componentes shadcn base.
 
 ---
 
-### 5. Leaflet maps quebram com Preflight do Tailwind
+### 3. Inline styles residuais (448+ instâncias)
 
-**O que acontece:** O Preflight do Tailwind v4 reseta estilos padrão do navegador. Isso afeta diretamente o Leaflet:
-- `img` genérico ganha `max-width: 100%` — quebra os tiles do mapa
-- `*` ganha `border-color: currentColor` — quebra bordas dos controles
-- `h1-h6` perdem tamanhos padrão — afeta popups do Leaflet
-- Containers sem height explícito colapsam
+**O que acontece:** O codebase tem 448+ usos de `style={{...}}` inline, especialmente concentrados em:
+- `pages/Herd.tsx` (~90+ instâncias) — página inteira com inline styles
+- `features/transfers/` (~40+ instâncias) — componentes de transferência
+- `features/layout/AppLayout.tsx` — offline banner e loading states
+- `App.tsx` — loading screen
 
-**Por que acontece:** O Leaflet depende de estilos CSS do navegador que o Preflight remove.
+**Por que acontece:** Esses estilos são remanescentes do CSS customizado anterior à migração. Foram mantidos "para não quebrar" durante a refatoração, mas agora conflitam com o sistema Tailwind/shadcn.
 
-**Consequências:** Tiles do mapa aparecem como círculos, controles somem, popups ficam sem estilo, mapa não renderiza.
+**Consequências:**
+- Inline styles têm especificidade mais alta que classes Tailwind — overrides não funcionam
+- Impossível aplicar dark mode via Tailwind em elementos com inline styles
+- Impossível aplicar responsividade (breakpoints) em inline styles
+- Variáveis CSS antigas referenciadas (`--primary-dark`, `--main-bg`, `--text-primary`) podem não existir mais
+- Codebase fica com duas abordagens de styling competindo
 
 **Prevenção:**
-1. Manter o import `import 'leaflet/dist/leaflet.css'` no componente do mapa
-2. Adicionar CSS específico para proteger estilos do Leaflet:
-```css
-/* Proteger estilos do Leaflet do Preflight */
-.leaflet-container img {
-  max-width: none !important;
-  border-radius: 0 !important;
-}
+1. Priorizar páginas por concentração de inline styles:
+   - `pages/Herd.tsx` — MAIOR concentração, reescrever primeiro
+   - `features/transfers/` — segundo maior, componente por componente
+   - `AppLayout.tsx` e `App.tsx` — loading/offline states
+
+2. Para cada inline style, converter para classe Tailwind equivalente:
+```tsx
+// ❌ ERRADO
+<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+
+// ✅ CORRETO
+<div className="flex items-center gap-3">
+
+// ❌ ERRADO — variável CSS antiga
+<div style={{ color: 'var(--text-primary)', background: 'var(--main-bg)' }}>
+
+// ✅ CORRETO — token Tailwind
+<div className="text-foreground bg-background">
 ```
-3. Verificar que `.leaflet-container` tem height explícito (já existe no CSS atual)
-4. Os overrides dark mode do Leaflet (linhas 326-366 do index.css) precisam ser migrados para Tailwind ou mantidos como CSS custom
 
-**Detecção precoce:** Após instalar Tailwind, navegar até a página de Pastos e verificar se o mapa renderiza corretamente.
+3. Para estilos dinâmicos (ex: `width: ${percentage}%`), usar Tailwind arbitrary values ou CSS variables:
+```tsx
+// OK para valores dinâmicos
+<div style={{ width: `${percentage}%` }}>
+// Ou com Tailwind JIT:
+<div className={`w-[${percentage}%]`}> // ⚠️ NÃO funciona — JIT não detecta dinâmicos
+// Melhor: usar CSS variable
+<div style={{ '--progress': `${percentage}%` } as React.CSSProperties}
+     className="w-[var(--progress)]">
+```
 
-**Impacto PWA:** Funcionalidade core quebrada — mapas são essenciais para gestão de pastos.
+**Detecção:** `grep -r 'style={{' src/ | wc -l` — contar instâncias restantes.
 
-**Fase recomendada:** Fase 2 (Componentes de UI) — testar imediatamente após configurar Tailwind.
-
----
-
-### 6. CSS `* { transition }` conflita com utility classes
-
-**O que acontece:** O index.css atual tem uma regra global `* { transition: background-color 250ms, color 250ms, border-color 250ms }`. Isso aplica transição a TODOS os elementos, incluindo componentes shadcn/ui que usam suas próprias transições (Hover, Focus, Animate).
-
-**Por que acontece:** A regra `*` tem especificidade baixa mas afeta tudo. Componentes shadcn usam `transition-all` ou `transition-colors` que conflitam com essa regra global.
-
-**Consequências:** Animações ficam erradas, transições duram o dobro, efeitos de hover parecem "laggy".
-
-**Prevenção:** Mover a regra de transição para uma classe específica (ex: `.theme-transition`) e aplicar apenas nos containers que precisam de transição de tema, não globalmente.
-
-**Detecção precoce:** Após migrar Sidebar ou BottomNav, verificar se hover/active states funcionam suavemente.
-
-**Impacto PWA:** Baixo — afeta UX mas não funcionalidade.
-
-**Fase recomendada:** Fase 1 (Configuração base) — limpar antes de migrar componentes.
+**Fase recomendada:** Fase 2-4 (página por página) — converter inline styles junto com a correção de layout de cada página.
 
 ---
 
-### 7. Variáveis CSS do tema precisam mapeamento `@theme`
+### 4. Dark-only não enforced — light mode fantasma
 
-**O que acontece:** As variáveis CSS atuais (`--primary-dark`, `--primary-neon`, `--accent-brown`, etc.) não são automaticamente reconhecidas pelo Tailwind v4. Sem o mapeamento correto, classes como `bg-primary-neon` simplesmente não existem no CSS gerado.
+**O que acontece:** O DESIGN.md §2 declara explicitamente: *"The entire site is a dark-mode surface. There is no light theme variant — the `:root` and `.dark` selectors share the same values."* Porém o CSS atual tem:
+- `:root` com variáveis light completas (background `#ffffff`, foreground `#1c1a16`)
+- `.dark` com variáveis dark corretas
+- `ThemeContext.tsx` permite toggle light/dark
+- `BottomNav.tsx` tem botão de toggle tema (Sun/Moon)
+- `ThemeToggle.tsx` existe como componente
 
-**Por que acontece:** O Tailwind v4 precisa que variáveis CSS sejam declaradas no bloco `@theme` para gerar utility classes correspondentes.
+**Por que acontece:** O sistema de tema foi implementado antes da decisão de dark-only, e a infraestrutura de toggle não foi removida.
 
-**Consequências:** Componentes shadcn aparecem sem cores, botões invisíveis, cards sem fundo.
+**Consequências:**
+- Se o usuário clica "Tema" no BottomNav, o app vai para light mode — que tem cores completamente erradas (fundo branco, cards brancos)
+- O `:root` light mode tem `--background: oklch(1 0 0)` (#ffffff) que destrói o visual Wibify
+- Componentes shadcn em light mode ficam com aparência genérica, não Wibify
+- Testes visuais podem passar em dark mode mas falhar em light mode
 
 **Prevenção:**
+1. **Unificar `:root` e `.dark`** com os mesmos valores dark (conforme DESIGN.md):
 ```css
-@theme {
-  --color-primary-dark: var(--primary-dark);
-  --color-primary-neon: var(--primary-neon);
-  --color-accent-brown: var(--accent-brown);
-  /* ... mapear todas as variáveis de marca */
+:root {
+  /* Mesmos valores do .dark — DESIGN.md §2: "no light theme variant" */
+  --background: oklch(0.05 0.004 63);  /* #080706 */
+  --foreground: oklch(0.985 0.002 106); /* #fafafa */
+  /* ... todos os outros tokens dark ... */
+}
+.dark {
+  /* Pode ser removido ou mantido como alias */
 }
 ```
-Ou melhor: converter as variáveis para o formato OKLCH do shadcn e mapear para `--primary`, `--secondary`, `--accent`, etc.
 
-**Detecção precoce:** Após `npx shadcn@latest init`, verificar se `bg-primary` gera CSS válido no DevTools.
+2. **Remover toggle de tema** do BottomNav e ThemeContext:
+```tsx
+// BottomNav.tsx — remover botão Sun/Moon
+// ThemeContext.tsx — simplificar para dark-only
+// ThemeToggle.tsx — remover componente
+```
 
-**Impacto PWA:** Visual — a app funciona mas fica sem estilo.
+3. **Forçar classe `dark`** no `<html>` permanentemente:
+```tsx
+// main.tsx ou App.tsx
+document.documentElement.classList.add('dark');
+```
 
-**Fase recomendada:** Fase 1 (Configuração base) — mapear tokens antes de componentes.
+**Detecção:** Abrir o app, clicar em "Tema" no BottomNav — se mudar para light, o problema existe.
+
+**Fase recomendada:** Fase 1 (Tokens e CSS base) — resolver ANTES de corrigir qualquer página.
 
 ---
 
-### 8. Border default muda silenciosamente
+### 5. Border com cor sólida em vez de transparent-white alpha
 
-**O que acontece:** No v3, `border` usava `gray-200` como cor padrão. No v4, usa `currentColor`. Qualquer componente que usava `border` sem cor explícita agora herda a cor do texto.
+**O que acontece:** O DESIGN.md §2 especifica que bordas usam **transparent white** para o efeito glass:
+- `--border`: `#ffffff29` (white at ~16% opacity)
+- `--input`: `#ffffff14` (white at ~8% opacity)
 
-**Por que acontece:** Mudança de default no Tailwind v4 para ser mais consistente com CSS nativo.
+Porém o CSS atual converteu esses valores para **OKLCH sólido**:
+```css
+/* index.css atual — ERRADO */
+.dark {
+  --border: oklch(0.269 0 0);  /* sólido, não transparente */
+  --input: oklch(0.20 0 0);    /* sólido, não transparente */
+}
+```
 
-**Consequências:** Bordas em cards, inputs e tabelas ficam com cor de texto (verde-escuro no tema claro), parecendo quebradas visualmente.
+**Por que acontece:** Na conversão hex→OKLCH, a transparência (alpha channel) foi perdida. `#ffffff29` tem alpha `0x29/0xFF = 41/255 ≈ 16%`, mas a conversão para OKLCH descartou o alpha e usou apenas a luminância equivalente.
 
-**Prevenção:** Adicionar uma regra base no CSS:
+**Consequências:**
+- Bordas aparecem como linhas cinza sólidas em vez de "glass edge" sutil
+- O efeito glass/frosted do Wibify depende de bordas transparentes — com bordas sólidas, cards parecem "caixas" em vez de "camadas de vidro"
+- Inputs ficam com borda visível demais, quebrando a hierarquia visual
+
+**Prevenção:**
+Usar OKLCH com alpha channel:
+```css
+.dark {
+  --border: oklch(1 0 0 / 16%);   /* white at 16% opacity */
+  --input: oklch(1 0 0 / 8%);     /* white at 8% opacity */
+  --border-strong: oklch(1 0 0 / 18%);
+}
+```
+Ou usar o formato do shadcn/ui padrão:
+```css
+.dark {
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+}
+```
+
+**Detecção:** Inspecionar borda de card no DevTools — se `border-color` é um cinza sólido (não transparente), o problema existe.
+
+**Fase recomendada:** Fase 1 (Tokens e CSS base) — corrigir valores de border/input no CSS.
+
+---
+
+### 6. `font-feature-settings: "ss01", "ss02"` não aplicado globalmente
+
+**O que acontece:** O DESIGN.md §3 declara que OpenType features `"ss01"` e `"ss02"` são **non-negotiable** — devem estar em TODO elemento de texto. Atualmente, está aplicado apenas no `body` via `index.css`:
+```css
+body {
+  font-feature-settings: "ss01", "ss02";
+}
+```
+Mas componentes que renderizam texto fora do flow normal do body (tooltips, portals, modals renderizados via Radix Portal) **não herdam** essa propriedade.
+
+**Por que acontece:** `font-feature-settings` é herdado, mas Portals do React renderizam fora da árvore DOM do body — eles são filhos diretos de `<html>` ou de containers específicos.
+
+**Consequências:**
+- Tooltips, dropdowns, dialogs e sheets do shadcn/ui renderizam texto sem ss01/ss02
+- Switzer sem ss01/ss02 é "um grotesk genérico" (DESIGN.md §3) — perde a identidade Wibify
+- Inconsistência tipográfica entre conteúdo inline e conteúdo em portal
+
+**Prevenção:**
+Aplicar no `*` selector ou no `@layer base`:
 ```css
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-ring/50;
+    font-feature-settings: "ss01", "ss02";
   }
 }
 ```
-Ou adicionar `border-border` explicitamente em componentes shadcn (já é padrão nos componentes gerados).
-
-**Detecção precoce:** Verificar bordas de cards e inputs após migração.
-
-**Impacto PWA:** Visual — afeta aparência mas não funcionalidade.
-
-**Fase recomendada:** Fase 1 (Configuração base).
-
----
-
-### 9. Shadow scale renomeado — sombras ficam erradas
-
-**O que acontece:** No v4, `shadow-sm` agora é o que era `shadow` no v3, e `shadow-xs` é o que era `shadow-sm`. Sem atualizar, componentes com `shadow-sm` ficam com sombra maior que o esperado.
-
-**Por que acontece:** Tailwind v4 renomeou a escala de sombras para ter um valor base nomeado.
-
-**Consequências:** Cards ficam com sombra mais pesada, efeitos de elevação ficam desproporcionais.
-
-**Prevenção:** Buscar e substituir no código:
-- `shadow-sm` → `shadow-xs`
-- `shadow` → `shadow-sm`
-- Verificar se há `shadow-md` ou `shadow-lg` que também precisam de ajuste
-
-**Detecção precoce:** Comparar visualmente cards do Dashboard antes e depois.
-
-**Impacto PWA:** Baixo — afeta estética.
-
-**Fase recomendada:** Fase 2 (Componentes de UI).
-
----
-
-### 10. Ring width muda de 3px para 1px
-
-**O que acontece:** O `ring` no v4 tem 1px de espessura (era 3px no v3). Focus states em inputs e botões ficam com anel muito fino.
-
-**Por que acontece:** Consistência com `border` e `outline` no v4.
-
-**Consequências:** Indicadores de foco ficam quase invisíveis, prejudicando acessibilidade.
-
-**Prevenção:** Usar `ring-3` explicitamente onde 3px era o comportamento esperado, ou atualizar o CSS base:
+Ou aplicar no `html` element:
 ```css
-@layer base {
-  * {
-    @apply outline-ring/50;
-  }
+html {
+  font-feature-settings: "ss01", "ss02";
 }
 ```
 
-**Detecção precoce:** Testar navegação por Tab em formulários.
+**Detecção:** Abrir um Dialog ou Tooltip, inspecionar o texto — se `font-feature-settings` não está presente, o problema existe.
 
-**Impacto PWA:** Acessibilidade — afeta usuários com deficiência visual.
-
-**Fase recomendada:** Fase 2 (Componentes de UI).
+**Fase recomendada:** Fase 1 (Tokens e CSS base) — mover para `*` selector.
 
 ---
 
-### 11. `dangerouslySetInnerHTML` em componentes de transferência
+### 7. shadcn Card com shadow e padding errados
 
-**O que acontece:** 6 componentes de transferência usam `dangerouslySetInnerHTML` para injetar `<style>` tags dinâmicas (PastoSelector, TransferApprovals, PastoCard, QuantityInput, AllocationModal, ApprovalsPage). Ao migrar para shadcn, esses estilos inline podem conflitar ou ser perdidos.
+**O que acontece:** O Card shadcn atual tem:
+```tsx
+// card.tsx atual
+"flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm"
+```
 
-**Por que acontece:** CSS inline injetado via JS não passa pelo pipeline do Tailwind e pode ser sobrescrito pelo Preflight ou pelo cascade order do v4.
+O DESIGN.md §4 especifica:
+- **Shadow:** `inset 0 1px #ffffff0a, 0 24px 48px -32px #000c` (glass edge + deep dark)
+- **Padding:** `2rem 1.75rem` (32px vertical, 28px horizontal)
+- **Radius:** `24px`
+- **Border:** transparent white at ~4%
 
-**Consequências:** Estilos de componentes de transferência somem ou ficam errados, mas a lógica offline continua funcionando.
+O shadcn Card usa `shadow-sm` (sombra genérica Tailwind), `py-6` (24px, não 32px), `rounded-xl` (12px, não 24px), e `border` (que usa `--border` que pode estar sólido).
 
-**Prevenção:** Migrar esses estilos para classes Tailwind ou CSS modules. NÃO remover `dangerouslySetInnerHTML` sem substituir os estilos. Testar cada componente de transferência individualmente.
+**Consequências:**
+- Cards ficam com aparência "shadcn genérico" em vez de Wibify glass
+- Padding insuficiente — conteúdo fica apertado
+- Shadow errada — sem o inset white highlight que cria o efeito glass
 
-**Detecção precoce:** Verificar visualmente PastoSelector, QuantityInput e AllocationModal após migração.
+**Prevenção:**
+Customizar o Card component:
+```tsx
+function Card({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card"
+      className={cn(
+        "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground",
+        "shadow-[inset_0_1px_#ffffff0a,_0_24px_48px_-32px_#000000cc]",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+```
+Ou definir uma utility class customizada no CSS:
+```css
+@utility card-glass {
+  box-shadow: inset 0 1px #ffffff0a, 0 24px 48px -32px #000c;
+}
+```
 
-**Impacto PWA:** Funcionalidade visual quebrada em fluxo de transferências — core do app.
+**Detecção:** Comparar visualmente Card renderizado vs. DESIGN.md §4 card spec.
 
-**Fase recomendada:** Fase 3 (Componentes de transferência) — componente por componente.
-
----
-
-### 12. CSS inline em componentes não é substituído automaticamente
-
-**O que acontece:** O CONCERNS.md documenta que "nearly all components use inline `style={{...}}` objects". O shadcn/ui espera classes CSS, não styles inline. Substituir um `<Card style={{padding: '20px'}}>` por `<Card className="p-5">` requer refatoração manual de CADA componente.
-
-**Por que acontece:** shadcn é baseado em Tailwind — ele funciona com classes, não com objetos de estilo.
-
-**Consequências:** Componentes ficam visivelmente quebrados se os estilos inline forem removidos sem adicionar classes equivalentes.
-
-**Prevenção:** Migrar componente por componente, verificando que cada `style={{...}}` é substituído por classes Tailwind equivalentes. Usar o plugin `prettier-plugin-tailwindcss` para manter classes organizadas.
-
-**Detecção precoce:** Contar quantos `style={{` existem no codebase e estimar esforço.
-
-**Impacto PWA:** Alto — afeta todos os componentes, mas não a lógica offline.
-
-**Fase recomendada:** Fase 2-4 (migração incremental por página).
-
----
-
-### 13. Variant stacking order invertida
-
-**O que acontece:** No v3, variantes empilhadas eram aplicadas da direita para a esquerda. No v4, são aplicadas da esquerda para a direita. Classes como `hover:dark:bg-primary` funcionam differently.
-
-**Por que acontece:** Mudança de consistência com sintaxe CSS.
-
-**Consequências:** Estados hover/focus em dark mode podem não funcionar como esperado.
-
-**Prevenção:** Verificar todas as variantes empilhadas no código e testar em ambos os temas.
-
-**Detecção precoce:** Testar hover em dark mode em Sidebar e BottomNav.
-
-**Impacto PWA:** Baixo — afeta microinterações.
-
-**Fase recomendada:** Fase 2 (Componentes de UI).
+**Fase recomendada:** Fase 1 (Componentes base) — customizar Card, Button, Input no theme.
 
 ---
 
-### 14. `hover` variant não funciona em touch devices
+### 8. Botão primary sem pill-shape e sem shiny CTA effect
 
-**O que acontece:** No v4, `hover` só aplica quando o dispositivo suporta hover (`@media (hover: hover)`). Em mobile, estados hover simplesmente não existem mais.
+**O que acontece:** O Button shadcn usa `rounded-md` (8px radius) para todos os variants. O DESIGN.md §4 especifica:
+- **Primary CTA:** `radius: 9999px` (pill), com gradient animation (shiny CTA border effect)
+- **Secondary:** `radius: 9999px` (pill), border `#3a3a3a`
+- **Ghost:** `radius: 0px` (flat)
 
-**Por que acontece:** Comportamento correto do v4 — touch devices não têm hover.
+O button.tsx atual usa `rounded-md` para TODOS os variants, e não implementa o shiny CTA effect.
 
-**Consequências:** Cards que tinham efeito hover no mobile (que já era suprimido no CSS atual via `@media (max-width: 1024px)`) agora são tratados pelo Tailwind naturalmente. Mas se alguém dependia de hover para efeitos visuais, eles desaparecem.
+**Consequências:**
+- Botões primary ficam retangulares — o Wibify é reconhecido pelo pill-shape
+- Sem o gradient animation, botões primary parecem estáticos e genéricos
+- Ghost buttons com `rounded-md` em vez de `0px` — quebram o contraste pill/flat
 
-**Prevenção:** Usar `active` states para feedback em mobile. Já existe `button:active` no CSS atual.
+**Prevenção:**
+1. Adicionar variant-specific radius:
+```tsx
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 text-sm font-medium ...",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 rounded-pill",
+        secondary: "bg-transparent border border-[#3a3a3a] text-foreground rounded-pill",
+        ghost: "hover:bg-accent hover:text-accent-foreground rounded-none",
+        // ...
+      },
+    },
+  }
+)
+```
 
-**Detecção precoce:** Testar em dispositivo real ou DevTools mobile.
+2. Para o shiny CTA effect, implementar como variant `shiny` ou `cta`:
+```tsx
+cta: "bg-[#18181a] text-[#fafafa] rounded-pill relative overflow-hidden before:absolute before:inset-0 before:rounded-pill before:bg-[conic-gradient(from_0deg,transparent_5%,#c9e265_10%,transparent_15%)] before:animate-spin-slow"
+```
 
-**Impacto PWA:** Baixo — o CSS atual já suprime hover em mobile.
+**Detecção:** Verificar border-radius de botões primary — deve ser 9999px (pill).
 
-**Fase recomendada:** Fase 2 (Componentes de UI).
-
----
-
-### 15. `@source` paths são relativos ao CSS, não ao projeto
-
-**O que acontece:** Se o `globals.css` está em `src/index.css` e se adiciona `@source "../components/**/*.tsx"`, o caminho é relativo a `src/`, não à raiz do projeto. Paths errados geram CSS vazio sem erro.
-
-**Por que acontece:** Mudança de comportamento do v4 — o `content` do v3 era relativo ao projeto.
-
-**Consequências:** Build funciona, mas utility classes não são geradas. Componentes aparecem sem estilo.
-
-**Prevenção:** Verificar que `@source` aponta para o diretório correto. Se `globals.css` está em `src/`, usar `@source "./components/**/*.tsx"`.
-
-**Detecção precoce:** Rodar build e verificar tamanho do CSS gerado. Se for muito pequeno, algo está errado.
-
-**Impacto PWA:** Bloqueante — app fica sem estilo.
-
-**Fase recomendada:** Fase 1 (Configuração base).
+**Fase recomendada:** Fase 1 (Componentes base) — customizar Button variants.
 
 ---
 
 ## Armadilhas Moderadas
 
-### 16. `tailwindcss-animate` deprecado → `tw-animate-css`
+### 9. Variáveis CSS antigas ainda referenciadas
 
-**O que acontece:** shadcn/ui v2.3+ usa `tw-animate-css` em vez de `tailwindcss-animate`. Se o projeto já usa o antigo, classes como `animate-in` param de funcionar.
+**O que acontece:** Inline styles e alguns componentes ainda referenciam variáveis CSS do sistema antigo:
+- `var(--primary-dark)` — não existe no novo CSS
+- `var(--main-bg)` — não existe
+- `var(--text-primary)` — não existe (é `--foreground`)
+- `var(--text-secondary)` — não existe (é `--muted-foreground`)
+- `var(--accent-brown)` — não existe
+- `var(--primary-neon)` — não existe (é `--signal`)
+- `var(--glass-border)` — não existe (é `--border`)
+- `var(--bg-beige-light)` — não existe
+- `var(--white)` — não existe no contexto dark
 
-**Prevenção:** Instalar `tw-animate-css` e remover `tailwindcss-animate`.
+**Consequências:** Elementos com essas variáveis ficam com `unset` (valor inicial do CSS) — geralmente preto ou transparente.
 
-**Fase recomendada:** Fase 1 (Configuração base).
+**Prevenção:** Buscar e substituir todas as variáveis antigas:
+```bash
+grep -rn 'var(--primary-dark)\|var(--main-bg)\|var(--text-primary)\|var(--text-secondary)\|var(--accent-brown)\|var(--primary-neon)\|var(--glass-border)' src/
+```
 
----
-
-### 17. React 19 compatibilidade com dependências shadcn
-
-**O que acontece:** Algumas dependências shadcn (especialmente Radix UI) podem ter issues com React 19. O shadcn/ui 2.3+ resolve isso para a maioria dos casos, mas components.json precisa apontar para a versão correta.
-
-**Prevenção:** Usar `npx shadcn@latest init` que detecta a versão do React automaticamente.
-
-**Fase recomendada:** Fase 1 (Configuração base).
-
----
-
-### 18. `forwardRef` deprecated no React 19
-
-**O que acontece:** shadcn/ui v2.3+ já migrou de `forwardRef` para `React.ComponentProps`, mas se houver componentes customizados usando `forwardRef`, eles precisam de atualização.
-
-**Prevenção:** Usar o codemod `remove-forward-ref` do shadcn ou atualizar manualmente.
-
-**Fase recomendada:** Fase 2 (Componentes de UI).
+**Fase recomendada:** Fase 2-4 (junto com conversão de inline styles).
 
 ---
 
-### 19. OKLCH vs HSL — mistura causa cores inconsistentes
+### 10. Input com `rounded-md` em vez de `rounded-none`
 
-**O que acontece:** O shadcn/ui v4 usa OKLCH para cores. Se o projeto tem variáveis HSL, misturar os dois formatos causa transições e hovers com cores "estranhas" porque os espaços de cor interpolam differently.
+**O que acontece:** O DESIGN.md §4 é explícito: *"Don't set border-radius on inputs — inputs are intentionally flat (0px) to contrast with pill-shaped CTAs and rounded cards."* O input.tsx atual usa `rounded-md`.
 
-**Prevenção:** Converter TODA a paleta para OKLCH de uma vez. Não misturar formatos.
+**Prevenção:** Alterar input.tsx:
+```tsx
+// De: "h-9 w-full min-w-0 rounded-md border ..."
+// Para: "h-9 w-full min-w-0 rounded-none border ..."
+```
 
-**Fase recomendada:** Fase 1 (Configuração base).
+**Fase recomendada:** Fase 1 (Componentes base).
 
 ---
 
-### 20. `@apply` em arquivos externos não funciona no v4
+### 11. Glass effect (backdrop-blur) não implementado em nav e elevated surfaces
 
-**O que acontece:** No v4, `@apply` só funciona no arquivo CSS principal (onde `@import "tailwindcss"` está). CSS modules, Svelte blocks, e outros arquivos bundlados separadamente não têm acesso a utility classes via `@apply`.
+**O que acontece:** O DESIGN.md §1 especifica que *"glass treatment is a material choice, not decoration"* — nav header, cards elevados e CTAs usam `backdrop-filter: blur(24px) saturate(140%)`. O codebase não implementa isso consistentemente.
 
-**Por que acontece:** Mudança de escopo do v4 — themes e utilities são scoped ao CSS entry point.
+**Prevenção:** Adicionar utility class para glass treatment:
+```css
+@utility glass {
+  backdrop-filter: blur(24px) saturate(140%);
+}
+```
+E aplicar em nav, modals, dropdowns, e elevated cards.
 
-**Consequências:** Se o projeto usa `@apply` em CSS modules, essas regras param de funcionar.
+**Fase recomendada:** Fase 1 (CSS base) — criar utility, Fase 2+ aplicar em componentes.
 
-**Prevenção:** Usar `@reference` para referenciar o CSS principal em arquivos externos, ou mover `@apply` para o arquivo principal.
+---
 
-**Detecção precoce:** Buscar por `@apply` em arquivos fora de `src/index.css`.
+### 12. Inset white highlight shadow ausente em elevated surfaces
 
-**Impacto PWA:** Baixo — o projeto atual não usa CSS modules.
+**O que acontece:** O DESIGN.md §6 define que TODA elevated surface tem um par de sombras: inset white highlight + offset dark shadow. O inset highlight (`inset 0 1px #ffffff0a`) é a "assinatura" do Wibify — é o que faz surfaces parecerem glass em vez de paper.
 
-**Fase recomendada:** Fase 2 (Componentes de UI).
+**Consequências:** Sem o inset highlight, cards e nav parecem "flat" em vez de "glassy". A diferença é sutil mas define o character do design.
+
+**Prevenção:** Sempre que adicionar `shadow-*` a um componente elevated, incluir o inset:
+```css
+/* Padrão Wibify para elevated surfaces */
+box-shadow: inset 0 1px #ffffff0a, 0 24px 48px -32px #000c;
+```
+
+**Fase recomendada:** Fase 1 (Componentes base) — definir shadow padrão para Card, Dialog, Sheet.
+
+---
+
+### 13. Responsividade: BottomNav com itens demais para mobile
+
+**O que acontece:** O BottomNav.tsx renderiza até 10+ itens de navegação + Separator + Theme toggle + Logout em uma única barra fixa na parte inferior. Em telas mobile (< 375px), os itens ficam espremidos com texto truncado e touch targets menores que 40px.
+
+**Por que acontece:** O BottomNav renderiza TODOS os menu items filtrados por role, sem limite de quantidade.
+
+**Prevenção:**
+- Limitar BottomNav a 5-6 itens principais (padrão iOS/Android)
+- Mover itens secundários para um "More" menu ou para a Sidebar mobile
+- Garantir touch targets mínimos de 44px (DESIGN.md §8: 40px)
+
+**Fase recomendada:** Fase 2 (Layout e responsividade).
+
+---
+
+### 14. Sidebar shadcn com styling genérico
+
+**O que acontece:** O `sidebar.tsx` do shadcn/ui tem seu próprio sistema de styling (sidebar tokens no CSS). Esses tokens (`--sidebar`, `--sidebar-foreground`, etc.) estão definidos no CSS mas com valores que não correspondem ao Wibify (ex: `--sidebar-primary: oklch(0.53 0.21 264)` — um azul, não o signal lime).
+
+**Prevenção:**
+Revisar e alinhar sidebar tokens com DESIGN.md:
+```css
+.dark {
+  --sidebar: oklch(0.08 0.005 60);         /* #13110e — card surface */
+  --sidebar-foreground: oklch(0.985 0.002 106); /* #fafafa */
+  --sidebar-primary: oklch(0.89 0.18 120);  /* #c9e265 — signal */
+  --sidebar-primary-foreground: oklch(0.08 0.005 60); /* #13110e */
+  --sidebar-accent: oklch(0.12 0.009 71);   /* #1c1a16 — secondary */
+  --sidebar-border: oklch(1 0 0 / 16%);     /* transparent white */
+  --sidebar-ring: oklch(0.88 0.19 121);     /* #c1e64d — ring */
+}
+```
+
+**Fase recomendada:** Fase 2 (Layout e responsividade).
+
+---
+
+### 15. Typography weight hierarchy inconsistente
+
+**O que acontece:** O DESIGN.md §3 define uma hierarquia de peso clara:
+- Weight 800 = headline (display hero)
+- Weight 700 = section heading
+- Weight 600 = subhead/nav/link
+- Weight 500 = button
+- Weight 400 = body
+
+Mas o codebase usa `font-black` (900), `font-extrabold` (800), `font-bold` (700), `font-semibold` (600), `font-medium` (500) de forma inconsistente. Ex: StatCards usa `font-black` (900) para números, mas DESIGN.md não menciona weight 900.
+
+**Prevenção:**
+Mapear DESIGN.md weights para classes Tailwind:
+| DESIGN.md | Tailwind class |
+|---|---|
+| Weight 800 | `font-extrabold` |
+| Weight 700 | `font-bold` |
+| Weight 600 | `font-semibold` |
+| Weight 500 | `font-medium` |
+| Weight 400 | `font-normal` |
+
+E evitar `font-black` (900) — não faz parte do Wibify.
+
+**Fase recomendada:** Fase 2+ (durante correção de cada página).
+
+---
+
+### 16. `@theme inline` vs `@theme` — resolução estática vs. dinâmica
+
+**O que acontece:** O CSS atual usa `@theme inline` para TODOS os tokens. No Tailwind v4, `@theme inline` resolve variáveis CSS no **build time** — os valores são "impressos" no CSS gerado. Se as variáveis CSS mudam no runtime (ex: dark mode toggle), as classes Tailwind NÃO refletem a mudança.
+
+**Por que é relevante agora:** Como o sistema é dark-only (Pitfall #4), isso não deveria ser um problema — as variáveis não mudam no runtime. MAS se o `:root` e `.dark` tiverem valores diferentes (como atualmente), `@theme inline` vai usar os valores de `:root` (light) no build, e o dark mode não funciona.
+
+**Prevenção:**
+- Se dark-only for enforced (`:root` = `.dark`), `@theme inline` é seguro
+- Se houver qualquer diferença entre `:root` e `.dark`, usar `@theme` (sem inline) para tokens que diferem
+
+**Fase recomendada:** Fase 1 (Tokens e CSS base) — decidir e documentar.
+
+---
+
+### 17. Loading states e fallback screens com inline styles
+
+**O que acontece:** Loading screens em `App.tsx`, `AppLayout.tsx`, e `pages/Herd.tsx` usam inline styles com variáveis CSS antigas:
+```tsx
+// App.tsx line 153
+<div style={{ background: 'var(--primary-dark)', color: 'white', fontFamily: 'var(--font-display)' }}>
+
+// AppLayout.tsx line 79
+<div style={{ color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
+
+// Herd.tsx line 221
+<div style={{ background: 'var(--main-bg)' }}>
+```
+
+**Consequências:** Loading screens ficam com fundo branco ou cores erradas porque as variáveis não existem.
+
+**Prevenção:** Converter para componentes shadcn com tokens:
+```tsx
+// Loading screen padrão
+<div className="flex items-center justify-center h-screen bg-background">
+  <span className="text-foreground font-extrabold font-display">Carregando...</span>
+</div>
+```
+
+**Fase recomendada:** Fase 2 (junto com correção de páginas).
+
+---
+
+### 18. PWA theme_color desatualizado no manifest
+
+**O que acontece:** O `vite.config.ts` define `theme_color: '#0A140E'` e `background_color: '#0A140E'` no PWA manifest. O DESIGN.md especifica background `#080706`.
+
+**Consequências:** A status bar do PWA instalado e a splash screen usam cor diferente do app.
+
+**Prevenção:** Atualizar no vite.config.ts:
+```ts
+theme_color: '#080706',
+background_color: '#080706',
+```
+
+**Fase recomendada:** Fase 1 (CSS base e config) — quick fix.
 
 ---
 
 ## Armadilhas Menores
 
-### 21. Border color default afeta tabelas
+### 19. Toaster (Sonner) com estilos inline hardcoded
 
-**O que acontece:** Tabelas do Dashboard e DistributionHistory usam bordas que dependem do default `gray-200`. Com `currentColor`, bordas ficam com cor de texto.
+**O que acontece:** `App.tsx` configura o Toaster com inline styles:
+```tsx
+<Toaster theme="dark" toastOptions={{ style: { background: '#13110e', border: '1px solid rgba(255,255,255,0.16)', ... } }} />
+```
 
-**Prevenção:** Adicionar `border-border` explicitamente nas tabelas ou definir cor de borda padrão.
+**Prevenção:** Usar CSS variables ou classes Tailwind via `classNames` do Sonner em vez de `style`.
 
-**Fase recomendada:** Fase 2 (Componentes de UI).
-
----
-
-### 22. Container config removida no v4
-
-**O que acontece:** A configuração `container: { center: true, padding: '2rem' }` do v3 não existe mais no v4. Se o projeto usava, precisa migrar para utility classes.
-
-**Prevenção:** Usar `mx-auto max-w-7xl px-4` em vez de `container`.
-
-**Fase recomendada:** Fase 2 (Componentes de UI).
+**Fase recomendada:** Fase 2.
 
 ---
 
-### 23. `important` modifier muda de posição
+### 20. `font-display` Tailwind utility vs. CSS variable `--font-display`
 
-**O que acontece:** No v3, `!` ia antes do nome (`!text-red-500`). No v4, vai no final (`text-red-500!`).
+**O que acontece:** O Tailwind v4 gera `font-display` como utility class a partir de `--font-display` no `@theme inline`. Mas alguns componentes usam `fontFamily: 'var(--font-display)'` em inline styles, que funciona mas é inconsistente.
 
-**Prevenção:** Buscar e substituir todas as ocorrências de `!` antes do nome de utility.
+**Prevenção:** Usar `className="font-display"` em vez de inline style.
 
-**Fase recomendada:** Fase 1 (Configuração base).
+**Fase recomendada:** Fase 2+.
 
 ---
 
-### 24. Leaflet tile cache pode servir tiles obsoletos
+### 21. Skeleton component com cor errada
 
-**O que acontece:** O Workbox configura `CacheFirst` para tiles do OpenStreetMap com 30 dias de expiração. Se o app migra e os tiles precisam de invalidação, usuários offline veem tiles antigos.
+**O que acontece:** O Skeleton shadcn usa `bg-muted` como cor padrão. No dark mode Wibify, `--muted` é `#1c1a16`. Mas alguns componentes usam `bg-[#1c1a16]` explicitamente em Skeletons.
 
-**Prevenção:** Adicionar versão ao cache name do Leaflet tiles (ex: `leaflet-tiles-cache-v2`) para forçar invalidação no deploy.
+**Prevenção:** Usar `bg-muted` ou `bg-secondary` — já mapeados no theme.
 
-**Fase recomendada:** Fora do escopo da refatoração visual, mas considerar para futuros deploys.
+**Fase recomendada:** Fase 2.
+
+---
+
+### 22. CSS utility classes customizadas (`page-header`, `page-title`, etc.) no index.css
+
+**O que acontece:** O `index.css` define classes CSS customizadas fora do sistema Tailwind:
+```css
+.page-header { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; }
+.page-title { font-family: var(--font-display); font-size: 1.875rem; font-weight: 800; }
+.page-subtitle { font-size: 0.875rem; color: var(--muted-foreground); }
+```
+
+**Por que é problema:** Essas classes não são purged pelo Tailwind e criam um "segundo sistema" de styling paralelo.
+
+**Prevenção:** Migrar para `@utility` do Tailwind v4 ou substituir por classes Tailwind inline nos componentes.
+
+**Fase recomendada:** Fase 5 (Limpeza) — baixo risco.
+
+---
+
+### 23. Letter-spacing negativo em display sizes não aplicado
+
+**O que acontece:** O DESIGN.md §3 especifica tracking negativo para display sizes:
+- Display Hero: `-0.05em`
+- Display Large: `-0.03em`
+- Section Heading: `-0.03em`
+- Subheading: `-0.025em`
+
+Mas os componentes usam `tracking-tight` ou `tracking-tighter` do Tailwind (que são `-0.025em` e `-0.05em` respectivamente) sem correspondência exata.
+
+**Prevenção:** Usar arbitrary values quando o valor exato importa:
+```tsx
+<h1 className="text-4xl font-extrabold tracking-[-0.05em]">
+```
+
+**Fase recomendada:** Fase 2+.
 
 ---
 
 ## Mapa de Impacto por Fase
 
-| Fase | Armadilhas Críticas | Armadilhas Moderadas | Risco |
-|------|---------------------|----------------------|-------|
-| **Fase 1: Setup** | #1, #2, #3, #4, #15, #16, #17, #19, #23 | #10, #20 | **ALTO** — erro aqui bloqueia tudo |
-| **Fase 2: UI Base** | #5, #6, #8, #9, #11, #12, #13, #14 | #18, #21, #22 | **MÉDIO** — visual quebra, funcionalidade ok |
-| **Fase 3: Transferências** | #11 | — | **ALTO** — fluxo core afetado |
-| **Fase 4: Páginas** | #12 | — | **MÉDIO** — trabalho manual intensivo |
-| **Fase 5: Limpeza** | — | #7, #24 | **BAIXO** — otimizações |
+| Fase | Armadilhas Críticas | Moderadas | Menores | Risco |
+|------|---------------------|-----------|---------|-------|
+| **Fase 1: Tokens/CSS base** | #1, #2, #4, #5, #6, #7, #8, #16 | #10, #11, #12, #18 | #22 | **ALTO** — base errada propaga erros |
+| **Fase 2: Layout/Responsividade** | #3 | #9, #13, #14, #15, #17 | #19, #20, #21, #23 | **MÉDIO** — visual inconsistente |
+| **Fase 3: Páginas (Dashboard, Pastos)** | #3 | #9, #15 | #23 | **MÉDIO** — trabalho manual intensivo |
+| **Fase 4: Páginas (Transferências, Herd)** | #3 | #9 | — | **ALTO** — Herd.tsx é o maior offender |
+| **Fase 5: Limpeza/Polish** | — | — | #22 | **BAIXO** — otimizações finais |
 
 ---
 
-## Checklist de Validação
+## Checklist de Validação por Fase
 
-Antes de avançar de cada fase, verificar:
+### Fase 1 (Tokens e CSS base)
+- [ ] `:root` e `.dark` unificados com valores dark (DESIGN.md §2)
+- [ ] `--border` e `--input` usam OKLCH com alpha (não sólido)
+- [ ] `font-feature-settings: "ss01", "ss02"` aplicado no `*` selector
+- [ ] Card component customizado: `rounded-xl` (24px), glass shadow
+- [ ] Button component: primary `rounded-pill`, ghost `rounded-none`
+- [ ] Input component: `rounded-none` (0px, flat)
+- [ ] Theme toggle removido (dark-only enforced)
+- [ ] PWA manifest `theme_color` e `background_color` = `#080706`
+- [ ] Tokens `--text-soft` e `--text-faint` adicionados ao `@theme inline`
+- [ ] `@theme inline` vs `@theme` decidido corretamente
 
-### Fase 1 (Setup)
-- [ ] `npm run build` completa sem erros
-- [ ] `npm run dev` inicia sem loop infinito
-- [ ] Dark mode toggle funciona em todos os componentes shadcn
-- [ ] `@theme` (não `@theme inline`) usado para variáveis de tema
-- [ ] `@custom-variant dark` configurado com `data-theme`
-- [ ] `@source` aponta para diretório correto
-- [ ] PostCSS usa `@tailwindcss/postcss`, não `tailwindcss`
-- [ ] `autoprefixer` removido
+### Fase 2 (Layout e responsividade)
+- [ ] Sidebar tokens alinhados com DESIGN.md (signal lime, não azul)
+- [ ] BottomNav limitado a 5-6 itens, touch targets ≥ 44px
+- [ ] Glass effect (backdrop-blur) aplicado em nav e elevated surfaces
+- [ ] Inset white highlight em todas as elevated surfaces
+- [ ] Loading screens convertidas de inline styles para Tailwind
+- [ ] Variáveis CSS antigas substituídas (buscar `var(--primary-dark)` etc.)
 
-### Fase 2 (UI Base)
-- [ ] Leaflet mapa renderiza corretamente
-- [ ] Bordas de cards e inputs usam cor correta
-- [ ] Sombras estão proporcionais
-- [ ] Focus ring tem espessura adequada
-- [ ] Hover funciona em desktop, não em mobile
-- [ ] Sidebar e BottomNav respondem a hover/active corretamente
-- [ ] Tema claro/escuro muda visualmente em TODOS os componentes
-
-### Fase 3 (Transferências)
-- [ ] PastoSelector renderiza com estilos corretos
-- [ ] QuantityInput funciona visualmente
-- [ ] AllocationModal aparece corretamente
-- [ ] TransferWizard multi-step funciona
-- [ ] Offline mode funciona (criar transferência offline)
-- [ ] Sincronização não é afetada
-
-### Fase 4 (Páginas)
-- [ ] Dashboard renderiza com métricas
-- [ ] DistributionHistory renderiza tabela
-- [ ] FieldMode renderiza formulário
-- [ ] Pastures renderiza mapa + lista
-- [ ] Herd renderiza cards de lotes
-- [ ] Todas as páginas respondem a tema
+### Fase 3-4 (Páginas)
+- [ ] `pages/Herd.tsx` — TODOS os inline styles convertidos (~90+)
+- [ ] `features/transfers/` — inline styles convertidos (~40+)
+- [ ] Todas as cores arbitrárias (`bg-[#hex]`) substituídas por tokens
+- [ ] Typography weight hierarchy consistente (800/700/600/500/400)
+- [ ] Letter-spacing negativo em display sizes
 
 ### Geral
-- [ ] PWA instalável (manifest funciona)
-- [ ] Service Worker registra sem erros
-- [ ] Offline: app carrega e funciona sem rede
-- [ ] Sync: dados pendentes sincronizam ao voltar online
-- [ ] Responsividade: BottomNav aparece em mobile
-- [ ] Acessibilidade: navegação por Tab funciona
+- [ ] Zero `style={{...}}` com variáveis CSS antigas
+- [ ] Zero cores arbitrárias `bg-[#hex]` / `text-[#hex]` / `border-[#hex]`
+- [ ] Todos os componentes shadcn seguem DESIGN.md border-radius
+- [ ] Dark mode funciona em todos os componentes (incluindo portals)
+- [ ] Responsividade: mobile (375px), tablet (768px), desktop (1280px)
 
 ---
 
 ## Fontes
 
-- Documentação oficial Tailwind CSS v4: https://tailwindcss.com/docs/upgrade-guide
-- shadcn/ui + Tailwind v4: https://ui.shadcn.com/docs/tailwind-v4
-- shadcn/ui migration guide: https://github.com/shadcn-ui/ui/discussions/9562
-- Troubleshooting shadcn/ui: https://eastondev.com/blog/en/posts/dev/20260402-shadcn-ui-troubleshooting/
-- Tailwind v4 migration what actually broke: https://blog.7onic.design/tailwind-v4-migration-what-actually-changed/
-- Service Worker infinite compile loop: https://github.com/tailwindlabs/tailwindcss/discussions/16776
-- Leaflet CSS conflicts: https://bnolan.org/2022/02/14/css-breaking-leaflet-map-rendering/
-- PWA cache behavior: https://iinteractive.com/resources/blog/taming-pwa-cache-behavior
-- shadcn/ui 2.3.0 + Tailwind v4: https://crea.mba/en/blog/shadcn-2-3-0-tailwind-v4-support
+- DESIGN.md (Wibify) — fonte de verdade para este projeto
+- Tailwind CSS v4 docs: https://tailwindcss.com/docs/upgrade-guide (Context7 — HIGH confidence)
+- shadcn/ui v4 theming: https://ui.shadcn.com/docs/theming (Context7 — HIGH confidence)
+- shadcn/ui + Tailwind v4 CSS setup: https://github.com/shadcn-ui/ui/blob/main/src/index.css (Context7 — HIGH confidence)
+- OKLCH color space: https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch (MDN — HIGH confidence)
+- Análise direta do código-fonte: `grep` de inline styles (448), arbitrary colors (292), font-feature-settings (1)

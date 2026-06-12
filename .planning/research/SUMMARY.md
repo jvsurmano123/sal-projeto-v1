@@ -1,207 +1,189 @@
-# Research Summary — SAL Distribuição
+# Resumo da Pesquisa — Design & Layout Fix
 
-**Projeto:** SAL Distribuição (PWA de Gestão Pecuária)
-**Domínio:** PWA offline-first com React 19 + Supabase + Leaflet maps
-**Pesquisado:** 2026-06-09
-**Confiança:** ALTA
+**Projeto:** SAL Distribuição (Máxima Agronegócios)
+**Domínio:** PWA de gestão de distribuição de suplementos em fazendas — correção visual pós-migração shadcn/ui + Tailwind v4
+**Pesquisado:** 2026-06-12
+**Confiança:** HIGH (todos os achados verificados com código-fonte e docs oficiais)
+**Milestone:** v1.1 Design & Layout Fix
 
 ---
 
 ## Resumo Executivo
 
-O SAL Distribuição é uma PWA de gestão pecuária com 16 páginas, ~30 componentes customizados e 3146 linhas de CSS customizado. A refatoração visa migrar de CSS manual para shadcn/ui + Tailwind CSS v4, mantendo toda a funcionalidade existente (offline-first, sync, Leaflet maps, rotas por permissões). A stack escolhida (shadcn/ui 4.9.0+ + Tailwind v4 + Vite plugin) é o padrão oficial documentado, com alta confiança em todas as fontes.
+O SAL Distribuição é um PWA offline-first (React 19 + shadcn/ui + Tailwind v4) que passou por uma migração de design system no milestone v1.0, mas o resultado visual ficou quebrado. A pesquisa identificou que **o stack base está correto e não precisa mudar** — os problemas são puramente de **integração de styling**: tokens CSS divergentes do DESIGN.md (Wibify), componentes shadcn/ui sem customização visual, 292+ cores hardcoded, 448+ inline styles residuais, e dark mode não enforced apesar do design ser exclusivamente dark.
 
-A abordagem recomendada é uma migração incremental em 5 fases, organizando o código por feature (Feature-Sliced Design adaptado para brownfield), com componentes shadcn como primitivos compartilhados em `shared/ui/`. Cada feature (transfers, pastures, herd, etc.) vira uma pasta autocontida com `ui/`, `model/`, `api/`, `hooks/` e `index.ts` como API pública. A regra de ouro: features NÃO importam de outras features diretamente.
+A abordagem recomendada é uma **correção em camadas bottom-up** em 5 fases: (1) tokens CSS globais + fontes self-hosted, (2) customização dos componentes shadcn/ui base, (3) criação de componentes Wibify shared + layout global, (4) correção feature-por-feature dos ~66 componentes, e (5) polish e diferenciadores. Esta ordem garante que cada camada superior herda correções da inferior sem retrabalho. O esforço total estimado é de ~90 minutos para a foundation (fase 1) + trabalho manual intensivo nas fases 2-5 para converter cores arbitrárias, inline styles e aplicar o Wibify consistentemente.
 
-Os riscos mais críticos são: (1) dark mode quebra silenciosamente com `@theme inline` — resolver na Fase 1 com `@custom-variant dark` customizado para `data-theme`, (2) Service Worker entra em loop infinito com detecção automática do Tailwind — limitar `@source` ao diretório `src/`, e (3) Leaflet maps quebram com o Preflight do Tailwind — proteger estilos CSS do Leaflet. Todos são preveníveis com configuração correta na Fase 1.
+Os riscos principais são: (1) tentar corrigir de cima para baixo (pages → features → ui) causaria retrabalho massivo, (2) `Herd.tsx` sozinho concentra ~90+ inline styles e é o maior offender, (3) borders com cor sólida em vez de transparent-white alpha destroem o efeito glass que é a assinatura do Wibify, e (4) o toggle de tema ainda existe e pode quebrar todo o visual se ativado. Nenhum risco requer mudança arquitetural — são todos de execução disciplinada.
 
 ---
 
-## Key Findings
+## Principais Achados
 
-### Stack Recomendada
+### Stack Recomendado
 
-A stack segue o padrão oficial shadcn/ui para Vite, com integração nativa via `@tailwindcss/vite` (não PostCSS). Configuração CSS-first sem `tailwind.config.js`.
+O stack base está **validado e não precisa de mudanças**. Nenhum pacote novo é necessário. As correções são de configuração, assets e overrides.
 
-**Tecnologias Core:**
-- **shadcn/ui 4.9.0+**: Ecossistema rico, acessível, Tailwind-native — componentes são copiados para o projeto
-- **Tailwind CSS v4.3.0**: CSS-first config, zero-config, melhor performance com Vite
-- **@tailwindcss/vite 4.3.0**: Plugin Vite nativo — mais rápido que PostCSS
-- **tw-animate-css**: Substitui `tailwindcss-animate` depreciado
-- **clsx + tailwind-merge**: Utility `cn()` padrão do shadcn/ui
-- **radix-ui ^1.4.3**: Primitivas acessíveis (já embutido no shadcn)
-- **lucide-react ^1.8.0**: Ícones (já instalado no projeto)
+**Tecnologias base (não re-pesquisar):**
+- **React 19.2 + TypeScript 6 + Vite 8** — framework principal, estável e atualizado
+- **shadcn/ui (new-york style)** — biblioteca de componentes, base para customização Wibify
+- **Tailwind CSS v4.3** — sistema de styling, suporta `@theme inline` e `font-feature-settings` por font-family
+- **Supabase + Workbox (PWA)** — backend e service worker, não afetados pelas correções visuais
+- **tw-animate-css** — animações, substituto correto de `tailwindcss-animate`
 
-**Infraestrutura mantida (sem alteração):**
-- React 19.2.4, Vite 8.0.4, TypeScript 6.0.2, React Router 7.14.0
-- Supabase JS 2.103.0, vite-plugin-pwa 1.2.0
+**Correções stack-level necessárias:**
+- **Fontes self-hosted** (Switzer, Instrument Serif, JetBrains Mono) — download de woff2 para `public/fonts/`, sem dependência de CDN (PWA offline-first requer fonts no cache)
+- **Remover `next-themes`** — nunca configurado, conflita com ThemeContext custom, `sonner.tsx` precisa de fix
+- **Atualizar `lucide-react`** — de ^1.8.0 para 1.18.0 (minor/patch safe)
 
-**Configurações críticas:**
-1. Plugin `tailwindcss()` DEVE vir ANTES de `react()` no `vite.config.ts`
-2. Alias `@` deve ser configurado em `vite.config.ts` E `tsconfig.app.json`
-3. `components.json` com `style: "new-york"`, `baseColor: "neutral"`, `rsc: false`
-4. CSS variables do tema mapeadas em bloco `@theme` (não `@theme inline` para variáveis de tema)
-
-**O que NÃO usar:**
-- `tailwindcss-animate` (depreciado, usar `tw-animate-css`)
-- `@tailwindcss/postcss` (mais lento que `@tailwindcss/vite`)
-- `tailwind.config.js` (Tailwind v4 é CSS-first)
-- `autoprefixer` (Lightning CSS do v4 cuida disso)
-- `@radix-ui/*` packages separados (shadcn re-exporta via `radix-ui`)
-- `Form` do shadcn (adiciona React Hook Form + Zod desnecessariamente)
-
-**Fontes:** [shadcn/ui Vite Installation](https://ui.shadcn.com/docs/installation/vite), [Tailwind CSS v4 Vite Plugin](https://tailwindcss.com/docs/installation/using-vite), [shadcn/ui Tailwind v4 Migration](https://ui.shadcn.com/docs/tailwind-v4) — ALTA confiança
+**O que NÃO adicionar:**
+- CSS-in-JS (styled-components, emotion) — Tailwind v4 + CSS variables já resolve tudo
+- `@fontsource/switzer` — não existe no npm
+- `@tailwindcss/forms` / `@tailwindcss/typography` — shadcn/ui + DESIGN.md têm tipografia própria
+- `postcss` / `autoprefixer` — Tailwind v4 usa Lightning CSS nativamente
 
 ### Funcionalidades Esperadas
 
-Refatoração visual sem alteração de funcionalidade. O mapeamento cobre ~30 componentes existentes.
+**Obrigatórias (table stakes) — sem elas, o app está visualmente quebrado:**
+- Tokens CSS alinhados ao DESIGN.md — fundação de tudo, `:root` = `.dark` (dark-only)
+- Card radius 24px + Button pill (9999px) + Input flat (0px) — os 3 componentes mais visíveis
+- Border transparent-white alpha (`oklch(1 0 0 / 16%)`) — sem isso, efeito glass não funciona
+- Dark mode exclusivo — remover light mode, forçar classe `dark` no `<html>`
+- Responsividade Sidebar/BottomNav — Sidebar hidden < md, BottomNav hidden ≥ md
+- Glass treatment em superfícies elevadas — `backdrop-blur(24px) saturate(140%)` + inset highlights
+- Shadow system correto — inset white highlight + offset dark shadow
+- Tipografia Switzer com `font-feature-settings: "ss01", "ss02"` global (inclusive portals)
+- Espaçamentos consistentes seguindo escala do DESIGN.md §5
+- Conversão de 448+ inline styles para Tailwind utilities
+- Background `#080706` (warm near-black) — nunca pure black `#000000`
 
-**Obrigatórios (table stakes):**
-- Substituir CSS customizado por componentes shadcn (Button, Input, Card, Dialog, etc.)
-- Manter dark mode existente (detecção via `data-theme`, não `prefers-color-scheme`)
-- Manter PWA offline-first (Service Worker, cache, sync)
-- Manter Leaflet maps funcionais
-- Manter navegação por permissões (Sidebar + BottomNav)
+**Desejáveis (diferenciadores) — elevam de "funcional" para "profissional":**
+- Hover states com lime glow nos cards — feedback visual premium
+- Tracking negativo em display sizes — tightening tipográfico (`-0.05em` a `-0.03em`)
+- clamp() para fluid typography — headlines que escalam sem breakpoint jumps
+- Selection styling com signal lime — detalhe polido
+- Weight-modulated hierarchy — 800=display, 700=section, 600=subhead, 500=button, 400=body
+- Instrument Serif italic para emphasis dentro de headings Switzer
 
-**Diferenciadores:**
-- Sidebar shadcn com colapso (`collapsible="icon"`)
-- AlertDialog acessível substituindo `window.confirm()` nativo
-- Toast via Sonner (mais consistente que toast custom)
-- Skeleton states padronizados
-- Spinner nativo do shadcn
+**Deferir (v2+) — complexidade alta, valor incremental:**
+- Shiny CTA animation — pseudo-elements e keyframes complexos
+- Brand mark pulse — detalhe visual, dot lime estático já comunica
+- Nav glass pill completo — tratamento glass complexo, nav funcional sem polish completo
 
-**Deferir para v2+:**
-- Calendar/DatePicker (app usa inputs nativos)
-- Charts (Dashboard só tem métricas numéricas)
-- Command palette (PWA mobile não se beneficia)
-- Pagination (offline-first carrega tudo)
-- i18n (app é PT-BR only)
-- React Hook Form + Zod (validação custom existente)
-- Framer Motion (PWA deve ser leve)
+**Anti-features (NÃO fazer):**
+- Adicionar light mode — DESIGN.md §2: "There is no light theme variant"
+- Usar pure black (#000000) — Wibify usa warm near-black #080706
+- Segundo accent color — single lime `#c9e265` é toda a estratégia cromática
+- Borders opacas — glass aesthetic depende de transparent-white borders
+- Border-radius em inputs — intencionalmente flat (0px)
+- Instrument Serif como heading font — é spice font, não workhorse
+- Mudar lógica de negócio — escopo é visual apenas
 
-**Componentes que precisam de customização:**
-- Sidebar (417 linhas) — adaptar com Badge, Switch, SyncStatus
-- BottomNav — não existe no shadcn, criar com primitivos (Button ghost + Badge)
-- Toast/Notificações — adaptar hook `useToast` existente para API do Sonner
-- Dialog/Modal — tamanhos variados, conteúdo complexo
+### Abordagem Arquitetural
 
-**Fontes:** [Catálogo oficial shadcn/ui](https://github.com/shadcn-ui/ui/blob/main/apps/v4/lib/components.ts), [Documentação shadcn/ui](https://ui.shadcn.com/docs/components) — ALTA confiança
+A arquitetura feature-first existente (13 features, 30 componentes shadcn/ui, 17 páginas thin) **está correta e não precisa de reestruturação**. O problema é exclusivamente de styling integration. A correção segue 5 fases bottom-up.
 
-### Abordagem de Arquitetura
+**Componentes principais e responsabilidades:**
+1. **CSS Tokens Layer** (`index.css`) — fundação: tokens Wibify, dark-only, border alpha, glass/shadow tokens, font-feature-settings global
+2. **shadcn/ui Base** (`components/ui/`) — 6 componentes a customizar: button (pill), card (24px + glass shadow), badge (Wibify), input (flat), sidebar (warm-dark tokens), dialog/sheet/popover (glass treatment)
+3. **Wibify Shared Components** (`components/wibify/`) — 3-5 novos: GlassSurface, PageHeader, SignalBadge, StatCard, SectionNumber
+4. **Feature Components** (`features/*/components/`) — ~66 componentes em 13 features, correção de styling apenas (sem lógica)
+5. **Layout Global** (AppLayout, Sidebar, BottomNav, MobileHeader) — shell de todas as páginas, responsividade, glass nav
 
-Estrutura **feature-first com camadas** (Feature-Sliced Design adaptado para brownfield). Cada feature é uma pasta autocontida. shadcn/ui components ficam em `shared/ui/` como primitivos compartilhados.
+**Padrões-chave a seguir:**
+- **Token-first styling** — zero cores hardcoded, tudo via CSS tokens (`bg-background`, `text-signal`, nunca `bg-[#080706]`)
+- **shadcn/ui como base, Wibify como customização** — não forkar componentes, customizar via className + tokens
+- **Glass surface composition** — translucent bg + backdrop-blur + inset highlight + offset shadow
+- **Weight-modulated typography** — hierarquia via peso (800/700/600/500/400), não tamanho
 
-**Camadas principais:**
-1. **`app/`** — Configuração global (providers, rotas, layout)
-2. **`pages/`** — Composição de rotas (thin — só monta features)
-3. **`features/`** — Capacidades de negócio (auth, dashboard, pastures, herd, transfers, field, supplements, users, approvals)
-4. **`entities/`** — Modelos de domínio (farm, profile, pasture, lot, supplement, transfer, distribution)
-5. **`shared/`** — Código reutilizável sem lógica de negócio (ui, hooks, utils, lib, types)
-
-**Regras de dependência:**
-```
-app → features → entities → shared
-app → shared
-features → shared
-features → lib
-```
-
-**Regra de ouro:** Features NÃO importam de outras features diretamente. Código compartilhado vai para `shared/` ou `entities/`.
-
-**Mapeamento de arquivos existentes:**
-- `components/transfers/*` (15 arquivos) → `features/transfers/ui/` (já organizado)
-- `Sidebar.tsx` (417 linhas) → `app/layouts/Sidebar.tsx` (layout global)
-- `BottomNav.tsx` (196 linhas) → `app/layouts/BottomNav.tsx` (layout global)
-- `types/index.ts` (223 linhas) → dividir em `entities/*/types.ts`
-- `index.css` (3146 linhas) → `styles/globals.css` (Tailwind)
-
-**Padrões a seguir:**
-- Feature Module: cada feature com `ui/`, `model/`, `api/`, `hooks/`, `index.ts`
-- Shared UI Primitives: shadcn em `shared/ui/` com nomes genéricos
-- Thin Pages: páginas em `pages/` são finas — só orquestram features
-- Entity Types: tipos de domínio em `entities/` por conceito de negócio
-
-**Fontes:** [Feature-Sliced Design](https://feature-sliced.design/), [shadcn/ui documentation](https://ui.shadcn.com/) — MÉDIA/ALTA confiança
+**Arquivos que NÃO devem ser modificados:**
+- `src/services/*.ts`, `src/hooks/*.ts`, `src/lib/*.ts` — lógica de negócio
+- `src/entities/*`, `src/types/*`, `src/utils/*` — modelos e infraestrutura
+- `src/contexts/*` (exceto ThemeContext), `vite.config.ts`, `components.json`
 
 ### Armadilhas Críticas
 
-1. **Dark mode quebra silenciosamente com `@theme inline`** — Usar `@theme` (sem inline) para variáveis que mudam com o tema. `@theme inline` faz resolução estática, "imprimindo" valores CSS diretamente. Verificar que `--color-*` e `--radius-*` estão em `@theme` normal. **Fase 1.**
+1. **292+ cores arbitrárias (`bg-[#hex]`)** — substituir TODAS por tokens semânticos (`bg-background`, `text-signal`). Sem isso, rebranding é impossível e inconsistências persistem. Detectar: `grep -r 'bg-\[#\|text-\[#\|border-\[#' src/`
 
-2. **Seletor `data-theme` vs `.dark` — incompatibilidade total** — Configurar `@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));` ANTES de qualquer `@theme`. Sem isso, componentes shadcn ignoram o toggle de tema. **Fase 1.**
+2. **shadcn/ui radius padrão vs. DESIGN.md** — cards usam 12px (precisa 24px), botões usam 8px (precisa 9999px pill), inputs usam 8px (precisa 0px flat). Override no `@theme inline` + customização direta nos componentes.
 
-3. **Service Worker entra em loop infinito** — Tailwind v4 escaneia automaticamente. Arquivos gerados em `public/` pelo `vite-plugin-pwa` causam recompilação em cascade. Solução: `@import "tailwindcss" source("../src");` no CSS. **Fase 1.**
+3. **448+ inline styles residuais** — `Herd.tsx` sozinho tem ~90+. Inline styles têm especificidade mais alta que Tailwind, bloqueiam dark mode e responsividade. Converter junto com correção de cada página.
 
-4. **Leaflet maps quebram com Preflight** — Preflight reseta estilos padrão do navegador (`img { max-width: 100% }`, `* { border-color: currentColor }`). Proteger com overrides CSS específicos para `.leaflet-container`. Manter `import 'leaflet/dist/leaflet.css'`. **Fase 2.**
+4. **Dark mode não enforced** — `:root` tem variáveis light completas, ThemeContext permite toggle, BottomNav tem botão de tema. Unificar `:root` = `.dark`, remover toggle, forçar classe `dark`.
 
-5. **CSS `* { transition }` conflita com utility classes** — Regra global aplica transição a TODOS os elementos, incluindo componentes shadcn. Mover para classe específica `.theme-transition`. **Fase 1.**
+5. **Borders sólidas em vez de alpha** — `--border: oklch(0.269 0 0)` (sólido) em vez de `oklch(1 0 0 / 16%)` (transparent white). O alpha foi perdido na conversão hex→OKLCH. Sem alpha, efeito glass parece "caixa" em vez de "vidro".
 
-**Outras armadilhas moderadas:**
-- Variáveis CSS do tema precisam mapeamento `@theme` (bg-primary não existe sem mapeamento)
-- Border default muda de `gray-200` para `currentColor` no v4
-- Shadow scale renomeado (`shadow-sm` → `shadow-xs`)
-- Ring width muda de 3px para 1px (afeta acessibilidade)
-- `dangerouslySetInnerHTML` em 6 componentes de transferência — migrar para classes Tailwind
-- CSS inline em componentes não é substituído automaticamente
-
-**Fontes:** [Tailwind CSS v4 upgrade guide](https://tailwindcss.com/docs/upgrade-guide), [shadcn/ui Tailwind v4](https://ui.shadcn.com/docs/tailwind-v4), [Service Worker infinite loop](https://github.com/tailwindlabs/tailwindcss/discussions/16776) — ALTA confiança
+**Armadilhas moderadas adicionais:**
+- `font-feature-settings: "ss01", "ss02"` não aplicado em portals (tooltips, dropdowns, dialogs)
+- Variáveis CSS antigas ainda referenciadas (`--primary-dark`, `--main-bg`, `--text-primary`)
+- Glass effect (backdrop-blur) não implementado em nav e elevated surfaces
+- Inset white highlight shadow ausente — a "assinatura" do Wibify
+- BottomNav com itens demais para mobile (limitar a 5-6, touch targets ≥ 44px)
+- Sidebar tokens com azul em vez de warm-dark + signal lime
+- Typography weight hierarchy inconsistente (`font-black` não faz parte do Wibify)
+- PWA `theme_color` desatualizado no manifest (`#0A140E` → `#080706`)
 
 ---
 
 ## Implicações para o Roadmap
 
-### Fase 1: Infraestrutura Base (Setup)
-**Racional:** Toda feature depende de `shared/` e `app/`. Sem isso, nada funciona. As armadilhas #1-#4 e #7 devem ser resolvidas aqui.
-**Entrega:** shadcn/ui instalado, Tailwind v4 configurado, `shared/ui/` com componentes primitivos, providers movidos, aliases configurados.
-**Endereça:** Instalar shadcn/ui + Tailwind v4, criar `shared/ui/`, criar `shared/utils/`, criar `shared/hooks/`, criar `app/providers/`.
-**Evita:** Dark mode quebra (#1), SW loop (#3), PostCSS errado (#4), variáveis sem mapeamento (#7).
-**Risco:** ALTO — erro aqui bloqueia tudo.
+Baseado na pesquisa combinada, a estrutura de fases sugerida:
 
-### Fase 2: Entidades de Domínio + UI Base
-**Racional:** Entidades são usadas por todas as features. UI base (Card, Input, Button, etc.) permite validar o padrão visual antes de migrar features complexas.
-**Entrega:** Tipos por domínio (`entities/`), componentes shadcn funcionais, Leaflet maps protegidos, CSS customizado parcialmente removido.
-**Endereça:** Criar `entities/` com tipos, instalar componentes shadcn (button, input, card, badge, separator, skeleton, select, checkbox, switch, table, scroll-area), proteger Leaflet, remover regra `* { transition }`.
-**Evita:** Leaflet quebra (#5), conflito de transições (#6), bordas com cor errada (#8), sombras desproporcionais (#9).
-**Risco:** MÉDIO — visual quebra, funcionalidade ok.
+### Fase 1: Foundation — CSS Tokens, Fontes & Theme
+**Racional:** É a base de tudo. Sem tokens corretos, nenhum componente renderiza Wibify. Todas as outras fases dependem desta.
+**Entrega:** `index.css` completamente reescrito com tokens Wibify, fontes self-hosted instaladas (8 woff2), dark mode enforced, `next-themes` removido, PWA manifest corrigido, `font-feature-settings` global no `*` selector.
+**Aborda (FEATURES.md):** Tokens CSS, dark mode exclusivo, border alpha, font-feature-settings global, typography Switzer, shadow system, signal color, background warm near-black.
+**Evita (PITFALLS.md):** #1 cores arbitrárias (tokens faltantes), #2 radius mismatch (theme override), #4 dark mode fantasma, #5 borders sólidas, #6 font-feature-settings em portals, #16 @theme inline vs @theme, #18 PWA theme_color.
+**Esforço estimado:** ~90 minutos.
 
-### Fase 3: Features Simples (Auth, Supplements, Users, Dashboard)
-**Racional:** Features isoladas, sem dependências entre si. Validam o padrão de feature module antes de migrar features complexas.
-**Entrega:** 4 features migradas para estrutura `features/`, páginas thin em `pages/`, layouts movidos para `app/layouts/`.
-**Endereça:** `features/auth/`, `features/supplements/`, `features/users/`, `features/dashboard/`, `app/layouts/` (Sidebar + BottomNav).
-**Evita:** Import cycles (regra de features não importam de outras), shared vira dumping ground.
-**Risco:** MÉDIO — trabalho manual intensivo, mas padrão validado.
+### Fase 2: shadcn/ui Base — Customização Wibify
+**Racional:** Os 6 componentes shadcn base (button, card, badge, input, sidebar, dialog) são usados por 80%+ das features. Customizá-los aqui impacta automaticamente todos os consumidores.
+**Entrega:** button (pill para primary/secondary, flat para ghost), card (24px radius + glass shadow), badge (Wibify styling), input (flat 0px), sidebar (warm-dark tokens + signal lime), dialog/sheet/popover (glass treatment).
+**Usa (STACK.md):** Tailwind v4 `@theme inline`, class-variance-authority, CSS variables.
+**Implementa (ARCHITECTURE.md):** Camada 2 — shadcn/ui base customização.
+**Evita (PITFALLS.md):** #7 Card shadow/padding errado, #8 Button sem pill-shape, #10 Input com rounded-md, #14 Sidebar tokens genéricos.
+**Esforço estimado:** ~60 minutos.
 
-### Fase 4: Features Complexas (Pastures, Herd, Field, Transfers, Approvals)
-**Racional:** Features com mais dependências internas e lógica complexa. Precisam do padrão validado nas fases anteriores.
-**Entrega:** 5 features complexas migradas, incluindo TransferWizard multi-etapa, FieldMode offline, PastureMap com Leaflet.
-**Endereça:** `features/pastures/`, `features/herd/`, `features/field/`, `features/transfers/`, `features/approvals/`.
-**Evita:** `dangerouslySetInnerHTML` em transferências (#11), CSS inline não substituído (#12).
-**Risco:** ALTO — fluxo core afetado (transfers, field).
+### Fase 3: Wibify Shared Components + Layout Global
+**Racional:** Criar componentes reutilizáveis Wibify (GlassSurface, PageHeader, etc.) antes de corrigir features evita duplicação. Layout global (AppLayout, Sidebar, BottomNav, MobileHeader) é o shell de todas as páginas e precisa estar correto antes da correção página-por-página.
+**Entrega:** 3-5 componentes Wibify shared (GlassSurface, PageHeader, SignalBadge, StatCard, SectionNumber) + AppLayout sem inline styles + Sidebar Wibify + BottomNav glass (5-6 itens, touch targets ≥ 44px) + MobileHeader glass + responsividade breakpoints.
+**Aborda (FEATURES.md):** Glass treatment, responsividade mobile-first, Sidebar/BottomNav layout, inline styles correction, espaçamentos consistentes.
+**Evita (PITFALLS.md):** #3 inline styles residuais (AppLayout), #11 glass effect ausente, #12 inset highlight ausente, #13 BottomNav overflow, #17 loading screens com inline styles.
 
-### Fase 5: Limpeza e Consolidação
-**Racional:** Remover CSS customizado restante, atualizar imports, rodar testes, validar PWA completa.
-**Entrega:** `index.css` (3146 linhas) totalmente substituído por Tailwind, diretórios antigos removidos, app funcionando offline.
-**Endereça:** Remover `index.css` → `styles/globals.css`, remover diretórios `components/transfers/`, `components/pastures/`, etc., atualizar imports, testes.
-**Evita:** CSS remanescente, imports quebrados, PWA não instalável.
-**Risco:** BAIXO — otimizações e limpeza.
+### Fase 4: Feature Components — Correção por Feature (13 features, ~66 componentes)
+**Racional:** Com a foundation (fases 1-3) pronta, cada feature herda tokens e componentes Wibify. A correção é mecânica: substituir cores hardcoded, converter inline styles, aplicar Wibify patterns.
+**Entrega:** Todos os ~66 componentes de feature com styling Wibify consistente, zero cores arbitrárias, zero inline styles com variáveis antigas.
+**Ordem recomendada:** auth → dashboard → pastures → transfers → herd → field → reports → settings → supplements → users → approvals → transfer-history.
+**Aborda (FEATURES.md):** Todas as 17 páginas corrigidas, 12 componentes shadcn auditados.
+**Evita (PITFALLS.md):** #1 cores arbitrárias (substituição massiva), #3 inline styles (conversão), #9 variáveis CSS antigas, #15 typography weight hierarchy.
+**Nota:** `Herd.tsx` (~90+ inline styles) e `features/transfers/` (~40+ inline styles) são os maiores offenders — considerar sub-fases dedicadas.
 
-### Racional de Ordenação
+### Fase 5: Polish & Differentiators
+**Racional:** Com o app funcional e visualmente correto, aplicar os diferenciadores que elevam de "funcional" para "profissional".
+**Entrega:** Hover lime glow, tracking negativo em display, clamp() fluid typography, selection styling, page transitions, CSS utility classes custom migradas para `@utility`.
+**Aborda (FEATURES.md):** Differentiators (hover states, tracking, clamp, selection, transitions).
+**Evita (PITFALLS.md):** #22 CSS utility classes customizadas, #23 letter-spacing negativo.
+**Opcional:** Shiny CTA animation e brand mark pulse podem entrar aqui se houver tempo.
 
-- **Dependências:** `shared/` e `app/` são dependências de TODAS as features — devem vir primeiro.
-- **Validação incremental:** Features simples validam o padrão antes de features complexas.
-- **Agrupamento por arquitetura:** Features seguem a mesma estrutura (`ui/`, `model/`, `api/`, `hooks/`, `index.ts`).
-- **Armadilhas:** Configurações críticas (dark mode, SW loop, PostCSS) são resolvidas na Fase 1 para evitar retrabalho.
+### Racional da Ordem das Fases
 
-### Flags de Pesquisa
+- **Bottom-up obrigatório:** Corrigir de cima para baixo (pages → features → ui) causaria retrabalho massivo — cada feature corrigida teria que ser re-corrigida quando os tokens base mudassem.
+- **Tokens antes de componentes:** Sem tokens corretos no `@theme inline`, nenhum componente shadcn renderiza com valores Wibify.
+- **shadcn/ui base antes de features:** 80% das features importam button/card/input — customizar a base propaga correções automaticamente.
+- **Layout global antes de páginas:** AppLayout é o shell de todas as páginas autenticadas — corrigi-lo primeiro garante consistência.
+- **Polish por último:** Diferenciadores visuais só fazem sentido quando a base está sólida.
+- **Uma feature por vez:** Corrigir todas as 13 features simultaneamente é impossível de validar e alto risco de regressão.
 
-**Fases que precisam de pesquisa adicional:**
-- **Fase 4 (Transfers):** Mapeamento de `dangerouslySetInnerHTML` em 6 componentes — precisa de análise detalhada de cada componente
-- **Fase 4 (Field):** FieldMode.tsx tem 982 linhas — precisa de decomposição antes de mover
-- **Fase 5 (CSS):** index.css com 3146 linhas — mapeamento de todas as variáveis para tokens shadcn
+### Research Flags
 
-**Fases com padrões documentados (pular pesquisa):**
-- **Fase 1:** Configuração shadcn/ui + Tailwind v4 — documentação oficial completa
-- **Fase 2:** Componentes shadcn primitivos — catálogo oficial verificado
-- **Fase 3:** Feature module pattern — padrão bem documentado (FSD)
+**Fases que provavelmente precisam de `/gsd-research-phase` durante planning:**
+- **Fase 3 (Layout Global):** Responsividade de 17+ páginas com breakpoints diferentes — pode precisar de pesquisa específica sobre padrões de layout para PWA pecuário (uso em campo, sob sol, com luvas).
+- **Fase 4 (Transferências + Herd):** Wizard multi-etapa (TransferWizard com 12 componentes) e Herd.tsx (~90+ inline styles) são complexos — podem precisar de pesquisa sobre padrões de wizard com shadcn/ui + Tailwind v4.
+
+**Fases com padrões bem documentados (skip research-phase):**
+- **Fase 1 (Foundation):** Tailwind v4 `@theme inline`, `@font-face`, OKLCH com alpha — tudo documentado via Context7.
+- **Fase 2 (shadcn/ui Base):** Customização de button/card/input/badge — padrão shadcn bem estabelecido.
+- **Fase 5 (Polish):** Hover states, tracking, clamp() — padrões CSS/Tailwind triviais.
 
 ---
 
@@ -209,41 +191,40 @@ features → lib
 
 | Área | Confiança | Notas |
 |------|-----------|-------|
-| Stack | ALTA | Todas as fontes são documentação oficial (shadcn, Tailwind, Vite) |
-| Funcionalidades | ALTA | Catálogo oficial verificado via GitHub source + análise do codebase |
-| Arquitetura | ALTA | Padrões bem documentados (FSD), ecosystem maduro |
-| Armadilhas | ALTA | Baseada em documentação oficial + issues abertas + problemas reportados |
+| Stack | **HIGH** | Verificado com Context7 (Tailwind v4, shadcn/ui), npm registry, análise direta do código. Todas as versões confirmadas compatíveis. |
+| Features | **HIGH** | Baseado em DESIGN.md (fonte de verdade) + análise direta do código. Divergências são objetivas e mensuráveis (radius values, color tokens). Anti-features explícitas no DESIGN.md §7. |
+| Architecture | **HIGH** | Código-fonte analisado diretamente. Feature-first architecture estabelecida com 13 features mapeadas, ~66 componentes catalogados, dependências rastreadas. |
+| Pitfalls | **HIGH** | 23 armadilhas identificadas via grep no código (292 cores arbitrárias, 448 inline styles). Mapa de impacto por fase validado. Checklists de validação por fase disponíveis. |
 
-**Confiança geral:** ALTA
+**Confiança geral:** HIGH
 
-### Lacunas a Endereçar
+### Gaps a Resolver
 
-- **Mapeamento de tokens de tema:** Conversão de variáveis HSL atuais (`--primary-neon`, `--accent-brown`, etc.) para formato OKLCH do shadcn — precisa de validação visual após Fase 1
-- **Componentes com `dangerouslySetInnerHTML`:** 6 componentes de transferência precisam de análise individual — mapear quais estilos inline são críticos
-- **FieldMode decomposição:** 982 linhas em um componente — precisa de análise para extrair lógica de negócio antes de mover
-- **Testes visuais:** Não há testes automatizados de UI — validação manual necessária após cada fase
-- **Compatibilidade PWA:** Testar que Service Worker, cache e sync funcionam após cada fase de migração
+- **Download das fontes woff2:** Switzer não existe no @fontsource nem no Google Fonts — precisa download manual do Fontshare (fontshare.com/fonts/switzer). Verificar disponibilidade e licença OFL durante implementação.
+- **Shiny CTA animation:** DESIGN.md §4 descreve gradient animation com conic-gradient rotacionando — implementação exata não foi pesquisada em detalhe. Deferir ou pesquisar durante Fase 5.
+- **Leaflet map integration:** `PastureMap.tsx` usa Leaflet — verificar se CSS protection (`leaflet-protection.css`) é suficiente após mudanças de tokens globais.
+- **Validação visual cross-browser:** `backdrop-filter` (glass effect) tem suporte variável — testar em Safari iOS (PWA principal use case).
+- **Testes visuais:** Não há testes automatizados de UI — validação manual necessária após cada fase em mobile (375px), tablet (768px) e desktop (1280px).
 
 ---
 
 ## Fontes
 
-### Primárias (ALTA confiança)
-- [shadcn/ui Vite Installation](https://ui.shadcn.com/docs/installation/vite) — Setup oficial
-- [Tailwind CSS v4 Vite Plugin](https://tailwindcss.com/docs/installation/using-vite) — Plugin Vite
-- [shadcn/ui Tailwind v4 Migration](https://ui.shadcn.com/docs/tailwind-v4) — Migração v3→v4
-- [shadcn/ui GitHub releases](https://github.com/shadcn-ui/ui/releases) — Novos componentes
-- [Tailwind CSS v4 upgrade guide](https://tailwindcss.com/docs/upgrade-guide) — Armadilhas v3→v4
-- [shadcn/ui documentation](https://ui.shadcn.com/) — Catálogo completo
-- [Feature-Sliced Design](https://feature-sliced.design/) — Metodologia de arquitetura
+### Primárias (HIGH confiança)
+- **Context7** `/tailwindlabs/tailwindcss.com` — Tailwind v4 `@theme inline`, `--font-*--font-feature-settings`, `@font-face` placement, `@utility` directive
+- **Context7** `/shadcn-ui/ui` — shadcn/ui theming OKLCH, `components.json` v4, CSS variables, component customization
+- **DESIGN.md** (Wibify Design System) — fonte de verdade para todas as decisões visuais do projeto
+- **PROJECT.md** — contexto do milestone v1.1, constraints, out of scope
+- **Análise de código-fonte** — `index.html`, `index.css`, `ThemeContext.tsx`, `App.tsx`, `AppLayout.tsx`, `card.tsx`, `button.tsx`, `input.tsx`, `sonner.tsx`, `BottomNav.tsx`, `Sidebar.tsx` + grep de 292 cores arbitrárias e 448 inline styles
 
-### Secundárias (MÉDIA confiança)
-- [Service Worker infinite loop](https://github.com/tailwindlabs/tailwindcss/discussions/16776) — Issue reportada
-- [Leaflet CSS conflicts](https://bnolan.org/2022/02/14/css-breaking-leaflet-map-rendering/) — Conflitos conhecidos
-- "Code in React: Folder Structure That Scales" (wolf-tech.io, 2026-04) — Blog post
-- "Feature-Based Architecture in React" (DEV Community, 2026-04) — Blog post
+### Secundárias (MEDIUM confiança)
+- **npm registry** — disponibilidade: `@fontsource/switzer` (NÃO EXISTE), `@fontsource/instrument-serif@5.2.8`, `next-themes@0.4.6`
+- **Fontshare.com** — Switzer disponível gratuitamente (OFL) para self-hosting (webfetch limitado)
+
+### Terciárias (LOW confiança)
+- **MDN OKLCH docs** — referência para alpha channel em OKLCH (`oklch(1 0 0 / 16%)`)
 
 ---
 
-*Pesquisa concluída: 2026-06-09*
+*Pesquisa completa: 2026-06-12*
 *Pronto para roadmap: sim*

@@ -1,381 +1,183 @@
-# Paisagem de Funcionalidades — Componentes shadcn/ui
+# Paisagem de Funcionalidades — Design & Layout Fix
 
-**Domínio:** Refatoração visual de PWA offline-first para shadcn/ui
-**Pesquisado:** 2026-06-09
-**Confiança:** ALTA (catálogo oficial verificado via GitHub source)
-
-## Resumo
-
-O SAL Distribuição é uma PWA de gestão pecuária com 16 páginas, ~30 componentes customizados e 3146 linhas de CSS. A refatoração para shadcn/ui visa substituir o CSS manual por componentes acessíveis e padronizados, sem alterar funcionalidade.
+**Domínio:** Correção de design/layout em app React + Tailwind v4 + shadcn/ui
+**Pesquisado:** 2026-06-12
+**Contexto:** SAL Distribuição — PWA de gestão de distribuição de suplementos em fazendas. Após migração para shadcn/ui + Tailwind CSS v4 (milestone v1.0), o design ficou quebrado. Este documento cobre o que é necessário para o milestone v1.1 (correção visual).
 
 ---
 
-## 1. Componentes Stock shadcn/ui (Uso Direto, Sem Customização)
+## Table Stakes
 
-Estes componentes existem no shadcn/ui e podem ser instalados via CLI e usados quase diretamente. Complexidade: **Baixa**.
+Correções obrigatórias. Sem elas, o app continua visualmente quebrado e não segue o DESIGN.md (Wibify).
 
-### 1.1 Primitivos de Formulário
+| Feature | Por que é obrigatório | Complexidade | Notas |
+|---------|----------------------|--------------|-------|
+| **Tokens CSS alinhados ao DESIGN.md** | Os tokens atuais (`index.css`) divergem do DESIGN.md — borders são sólidas (`oklch(0.269 0 0)`) em vez de transparent-white-alpha (`#ffffff29` ≈ 16% opacity), sidebar tokens usam azul (`oklch(0.53 0.21 264)`) em vez de warm-dark, light mode existe mas DESIGN.md §2 é dark-only | Média | Reescrita completa de `:root` e `.dark` em `index.css`. Igualar `:root` = `.dark` (dark-only). |
+| **Card radius 24px** | `card.tsx` usa `rounded-xl` (12px) mas DESIGN.md §4 especifica `24px` para cards — é o raio mais visível do app | Baixa | Alterar `rounded-xl` → `rounded-[24px]` ou mapear `--radius-xl: 24px` no @theme |
+| **Button pill (9999px)** | `button.tsx` usa `rounded-md` (8px) mas DESIGN.md §4 especifica `9999px` para CTAs primários e secundários — botões são o elemento mais clicado | Baixa | Alterar CVA: `default`/`secondary` = `rounded-full` (pill), `ghost` = `rounded-none` |
+| **Input flat (0px)** | `input.tsx` usa radius padrão mas DESIGN.md §4 especifica `0px` — contraste intencional com pill CTAs e rounded cards | Baixa | `rounded-none` em todos os inputs |
+| **Glass treatment em superfícies elevadas** | DESIGN.md §6 especifica `backdrop-filter: blur(24px) saturate(140%)` + inset white highlights — é a assinatura visual do Wibify. Sem isso, superfícies parecem flat/opacas em vez de glass | Média | Aplicar em nav, cards em hover, modais, dropdowns. Classes: `backdrop-blur-[24px] backdrop-saturate-[140%]` + shadow custom |
+| **Border transparente (alpha)** | DESIGN.md §2 especifica borders como `#ffffff` em 8-18% alpha, não cores sólidas — é o que cria o efeito glass nas superfícies dark | Média | `--border: oklch(1 0 0 / 16%)` em vez de `oklch(0.269 0 0)`. `--input: oklch(1 0 0 / 8%)` |
+| **Dark mode exclusivo** | DESIGN.md §2: "The entire site is a dark-mode surface. There is no light theme variant" — `:root` e `.dark` devem ter os mesmos valores. Atualmente existem dois sets de tokens diferentes | Baixa | Remover light mode variables ou igualar `:root` = `.dark`. Forçar classe `dark` no `<html>` |
+| **Responsividade mobile-first** | 17+ páginas com layouts quebrados em mobile — Sidebar visível em mobile (não deveria), BottomNav overflow em telas pequenas, grids sem breakpoints | Alta | Revisar cada página com breakpoints sm(640)/md(768)/lg(1024)/xl(1280). BottomNav visível só < md, Sidebar visível só ≥ md |
+| **Sidebar/BottomNav layout correto** | AppLayout.tsx tem inline styles (offline banner, loading), Sidebar tokens incorretos (azul em vez de warm-dark), BottomNav com overflow | Alta | Sidebar: `--sidebar: oklch(0.05 0.004 63)` (#080706). BottomNav: max 5 itens visíveis. AppLayout: converter inline → Tailwind |
+| **Typography Switzer + ss01/ss02** | DESIGN.md §3: OpenType features `"ss01", "ss02"` são "non-negotiable" — sem elas, Switzer perde a identidade. Atualmente aplicado só no `body` via `font-feature-settings` | Baixa | Verificar se componentes com `font-family` custom respeitam. Garantir que `font-display` e `font-body` herdam as features |
+| **Espaçamentos consistentes** | DESIGN.md §5 define escala xs(4px)→3xl(48px). Páginas usam espaçamentos arbitrários (`p-4`, `p-6`, `gap-2`, `gap-4` sem padrão) | Média | Padronizar: container = `p-4 md:p-6`, card = `p-6 md:p-8` (≈2rem), section gap = `gap-6 md:gap-8` |
+| **Correção de inline styles** | AppLayout.tsx tem 3 blocos de inline styles (offline banner, loading, container) — violam Tailwind utility-first e PROJECT.md constraint | Baixa | Converter para classes Tailwind. Offline banner: `fixed top-0 inset-x-0 z-[9999] bg-[#b38053] text-white text-center py-1.5 px-4` |
+| **Shadow system correto** | DESIGN.md §6: inset white highlight (`inset 0 1px #ffffff0a`) + offset dark shadow (`0 24px 48px -32px #000c`). Cards atuais usam `shadow-sm` padrão (sem inset highlight, sem glass effect) | Média | Custom shadow no @theme ou inline: `shadow-[inset_0_1px_#ffffff0a,0_24px_48px_-32px_#000c]` |
+| **Signal color (#c9e265) como único accent** | DESIGN.md §2: "single-accent strategy" — lime-chartreuse é a única cor cromática. Atualmente `--accent` no dark mode está como warm cream (#e8e2d3) em vez de signal | Baixa | `--accent` = cream para superfícies secundárias, `--signal` para brand moments (links, badges, focus). Não confundir os dois |
+| **Background #080706 (warm near-black)** | DESIGN.md §7: "Don't use pure black #000000" — Wibify usa warm near-black `#080706` com undertones vermelhos. Atualmente `--background` no dark mode está correto (`oklch(0.05 0.004 63)`) mas precisa ser verificado em todas as superfícies | Baixa | Auditar: nenhum `bg-black`, `bg-[#000]`, ou `bg-gray-900` no código. Sempre `bg-background` |
 
-| Componente shadcn | Substitui no Projeto | Onde Usado | Notas |
-|---|---|---|---|
-| `Button` | `btn-primary`, `btn-secondary`, classes CSS de botão | Todo o app — Login, Dashboard, Pastures, Herd, Users, TransferWizard | Usar variantes: `default`, `secondary`, `destructive`, `outline`, `ghost` |
-| `Input` | `input-field` class | Login, Dashboard (settings), Pastures (edição), Herd, Users, Supplements | Inclui suporte a `type`, `placeholder`, `disabled` |
-| `Label` | `<label>` inline com estilos manuais | Todo formulário — Login, Dashboard, Pastures, Users | Substitui os `<label>` com `text-overline` |
-| `Select` | `<select>` nativo com classe `input-field` | Pastures (filtro retiro, retiro vinculado), Herd (suplemento), Users (cargo), TransferWizard | shadcn Select é Radix-based, acessível por padrão |
-| `Checkbox` | `<input type="checkbox">` manual | Pastures (seleção em lote) | shadcn Checkbox tem melhor acessibilidade |
-| `Switch` | `theme-switch` custom class | Sidebar (toggle tema) | shadcn Switch já inclui animação e ARIA |
-| `Textarea` | Não usado atualmente | — | Disponível se necessário para FieldMode (notes) |
-| `RadioGroup` | Não usado explicitamente | — | Útil para TransferWizard (tipo total/parcial) |
+## Differentiators
 
-### 1.2 Navegação & Layout
+Correções que elevam o app de "funcional" para "profissional e polido". Não são obrigatórias para o MVP, mas fazem diferença visual significativa.
 
-| Componente shadcn | Substitui no Projeto | Onde Usado | Notas |
-|---|---|---|---|
-| `Tabs` | Não implementado explicitamente | — | Útil para Pastures (mapa/lista), Users (equipe/convites) |
-| `Separator` | Bordas `border-top` manuais | Sidebar footer, card headers | Substitui `<div style={{ borderTop: '1px solid...' }}>` |
-| `ScrollArea` | `custom-scrollbar` class | TransferWizard, modais | shadcn usa Radix ScrollArea, mais acessível |
-| `Badge` | `badge`, `badge-success`, badges inline no Sidebar/BottomNav | Dashboard (status), Sidebar (notificações), BottomNav (badges) | Variantes: `default`, `secondary`, `destructive`, `outline` |
-| `Card` | `.card` class genérica | Dashboard (stats, actions), Pastures (lista), Users (tabela), Herd, Supplements | Inclui `CardHeader`, `CardContent`, `CardFooter` |
-| `Skeleton` | `skeleton` class, loading states inline | Dashboard (loading), Herd (loading) | Substitui `<div className="skeleton" style={{ height: '150px' }} />` |
+| Feature | Proposta de valor | Complexidade | Notas |
+|---------|-------------------|--------------|-------|
+| **Hover states com lime glow** | DESIGN.md §4: cards em hover ganham `0 0 0 1px #c9e26524` (lime-tinted border glow) + background deepens to `#141416d1` — feedback visual premium | Média | `hover:shadow-[0_0_0_1px_rgba(201,226,101,0.14)]` + `hover:bg-[#141416d1]` nos cards |
+| **Shiny CTA animation** | DESIGN.md §4: botão primário tem gradient animation no hover — conic gradient rotaciona na borda criando shimmer effect | Alta | Requer `::before`/`::after` pseudo-elements com `@keyframes`. Pode ser simplificado ou deferido |
+| **Brand mark pulse** | DESIGN.md §4: dot lime de 8px com `::before` pseudo-element pulsando (pulse 2.4s, opacity 0.35, 3px inset ring) — identidade visual Wibify | Média | Animação CSS custom. Aplicar no logo/dot do SidebarHeader |
+| **Nav glass pill** | DESIGN.md §4: nav header com `backdrop-filter: blur(24px) saturate(140%)`, radius 9999px, shadow complexo — efeito frosted glass | Média | MobileHeader e SidebarHeader devem usar este tratamento glass |
+| **Instrument Serif italic para emphasis** | DESIGN.md §3: Instrument Serif italic dentro de headings Switzer cria "two-voice" effect — sofisticação editorial | Baixa | Usar `<em className="font-serif italic">` dentro de headings. Nunca como heading font standalone |
+| **Weight-modulated hierarchy** | DESIGN.md §3: hierarchy via weight (800=display, 700=section, 600=subhead, 500=button, 400=body) não via size — tipografia mais sofisticada | Baixa | Auditar headings: `font-extrabold` (800) para display, `font-bold` (700) para section, `font-semibold` (600) para subheads |
+| **Tracking negativo em display sizes** | DESIGN.md §3: `-0.05em` a `-0.03em` em headlines — Switzer precisa de tightening em tamanhos grandes para não parecer genérico | Baixa | `tracking-[-0.05em]` para display hero, `tracking-[-0.03em]` para section headings |
+| **clamp() para fluid typography** | DESIGN.md §3: headings usam `clamp()` para escalar continuamente entre mobile e desktop sem breakpoint jumps | Média | `text-[clamp(2.5rem,9vw,7rem)]` para hero, `text-[clamp(2.15rem,11vw,3.25rem)]` para section headings |
+| **Selection styling** | DESIGN.md §2: `::selection` com signal lime background e accent-deep text — detalhe polido | Baixa | `::selection { background: var(--signal); color: var(--signal-foreground); }` em `@layer base` |
+| **Page transition animations** | `index.css` já tem `fadeIn` animation e `.reveal` class — estender para page transitions suaves entre rotas | Baixa | Aplicar `.reveal` em page containers. Já existe infra, só falta uso consistente |
 
-### 1.3 Feedback & Status
+## Anti-Features
 
-| Componente shadcn | Substitui no Projeto | Onde Usado | Notas |
-|---|---|---|---|
-| `Toast` (Sonner) | `Toast.tsx` custom + `useToast` hook | Todo o app — notificações de sucesso/erro | shadcn usa Sonner como provider. O hook `useToast` atual pode ser adaptado |
-| `Alert` | Erros inline, estados vazios | Login (error msg), Users (error), Herd (error) | Pode substituir `<p style={{ color: '#e74c3c' }}>` |
-| `Progress` | Não usado atualmente | — | Útil para sync status, upload de KML |
-| `Spinner` | `RefreshCw` com `className="spin"` | Sidebar (sync), BottomNav (syncing), Users (loading) | Componente nativo do shadcn (novo, out/2025) |
+O que explicitamente NÃO fazer ao corrigir o design. Violações aqui quebram o DESIGN.md ou o PROJECT.md.
 
-### 1.4 Dados & Tabelas
+| Anti-Feature | Por que evitar | O que fazer em vez disso |
+|--------------|---------------|-------------------------|
+| **Adicionar light mode** | DESIGN.md §2: "There is no light theme variant" — sistema é exclusivamente dark. Light mode quebra a glass depth illusion. PROJECT.md: "Dark mode only" | Manter `:root` = `.dark` com mesmos valores. Forçar `dark` class no `<html>`. Remover light mode variables do `index.css` |
+| **Usar pure black (#000000)** | DESIGN.md §7: "Don't use pure black" — Wibify usa warm near-black `#080706` com undertones vermelhos. Pure black parece frio e sem vida | Usar `bg-background` (sempre `oklch(0.05 0.004 63)`). Auditar e remover qualquer `bg-black` ou `bg-[#000]` |
+| **Segundo accent color** | DESIGN.md §7: "Don't add a second accent color" — single lime `#c9e265` é toda a estratégia cromática. Adicionar azul, roxo ou laranja dilui a marca | Usar warm grayscale para tudo exceto signal moments. `--signal` aparece como link hover, badge glow, ou brand mark dot — nunca como background fill |
+| **Borders opacas** | DESIGN.md §7: "Don't use opaque borders" — glass aesthetic depende de transparent-white borders (`#ffffff` em 8-18% alpha). Borders opacas parecem sólidas/paper | `border-white/16` ou `border-[#ffffff29]`. Nunca `border-gray-600` ou similar |
+| **Border-radius em inputs** | DESIGN.md §7: "Don't set border-radius on inputs" — inputs são intencionalmente flat (0px) para contrastar com pill CTAs e rounded cards | `rounded-none` em todos os inputs. O contraste flat-input/pill-button/rounded-card é intencional |
+| **Instrument Serif como heading font** | DESIGN.md §7: "Don't use Instrument Serif as a heading font" — existe só para italic emphasis dentro de Switzer headings. É spice font, não workhorse | Usar `<em className="font-serif italic">` dentro de headings Switzer. Nunca `<h1 className="font-serif">` |
+| **Weight 400 para headlines** | DESIGN.md §7: "Don't use weight 400 for headlines" — 400-weight Switzer em display sizes lê como body text, não brand voice | Weight 800 (`font-extrabold`) para display, 700 (`font-bold`) para section headings. Weight modulates hierarchy |
+| **Positive tracking em display** | DESIGN.md §7: "Don't use positive letter-spacing at display sizes" — Wibify tracks tight at scale. Positive tracking lê como genérico | `tracking-[-0.05em]` a `tracking-[-0.03em]` em display sizes. Nunca `tracking-wide` em headlines |
+| **Light gray backgrounds** | DESIGN.md §7: "Don't use light gray backgrounds (#f5f5f5, #fafafa)" — design system é exclusivamente dark-mode. Light surfaces quebram glass depth | Sempre partir de `#080706` como foundation. Cards usam `#13110e` (elevated warm dark) |
+| **CSS custom em vez de Tailwind utilities** | PROJECT.md constraint: "Tailwind utilities sobre CSS custom". `index.css` tem `.page-header`, `.page-title`, `.page-subtitle` que são CSS custom | Converter para utility classes ou `@apply`. Manter só `@theme`, `@layer base`, e animações custom |
+| **Mudar lógica de negócio** | PROJECT.md out of scope: "Alterar lógica de negócio (services, hooks, utils) — refatoração é visual apenas" | Focar exclusivamente em classes, tokens, layout, espaçamento. Não tocar em services, hooks, utils, types |
+| **Over-engineering com CSS-in-JS** | Stack já tem Tailwind v4 + shadcn/ui — adicionar styled-components, emotion ou vanilla-extract é redundante e aumenta bundle | Usar Tailwind utilities + CSS variables. shadcn/ui components já são customizáveis via className prop |
+| **Instalar novos componentes shadcn** | Milestone v1.1 é correção visual, não adição de funcionalidades. shadcn/ui já está instalado (v1.0) | Customizar componentes existentes via className. Não `npx shadcn add` novos componentes |
 
-| Componente shadcn | Substitui no Projeto | Onde Usado | Notas |
-|---|---|---|---|
-| `Table` | `<table className="responsive-table">` | Users (tabela de equipe), History pages | Inclui `TableHeader`, `TableBody`, `TableRow`, `TableCell` |
-| `DataTable` | Não usado (seria útil) | — | shadcn DataTable é wrapper do TanStack Table. Útil para DistributionHistory, TransferHistory |
-
-### 1.5 Overlay & Modais
-
-| Componente shadcn | Substitui no Projeto | Onde Usado | Notas |
-|---|---|---|---|
-| `Dialog` | `.modal-overlay` + `.modal-box` manual | Dashboard (settings, report), Pastures (edição), Herd (edição), Users (manage) | shadcn Dialog usa Radix — acessível, trap de foco, ESC para fechar |
-| `AlertDialog` | `confirm()` nativo do browser | Pastures (delete), Users (remove member), Herd (delete) | Melhor UX que `window.confirm()` — modal acessível |
-| `Sheet` | Não usado explicitamente | — | Útil para sidebar mobile (alternativa ao Drawer) |
-| `Drawer` | Não usado explicitamente | — | Mobile-friendly overlay, bom para FieldMode |
-| `Popover` | Não usado explicitamente | — | Útil para filtros, date pickers |
-
-### 1.6 Utilitários
-
-| Componente shadcn | Substitui no Projeto | Onde Usado | Notas |
-|---|---|---|---|
-| `Tooltip` | `title` attributes manuais | Botões de ação, Sidebar collapsed | shadcn Tooltip é Radix-based, acessível |
-| `Kbd` | Não usado | — | Útil para atalhos de teclado em FieldMode |
-| `Empty` | Estados vazios inline | Pastures (empty), Users (empty) | Componente novo do shadcn (out/2025) |
-
----
-
-## 2. Componentes que Precisam de Customização para Esta PWA
-
-Estes componentes shadcn existem mas precisam de adaptação significativa para atender necessidades específicas do SAL Distribuição. Complexidade: **Média a Alta**.
-
-### 2.1 Sidebar (shadcn `Sidebar`)
-
-**Substitui:** `Sidebar.tsx` (417 linhas) + CSS `sidebar-*`
-
-**O que o shadcn oferece:**
-- Componente `Sidebar` com `SidebarHeader`, `SidebarContent`, `SidebarFooter`, `SidebarGroup`, `SidebarMenu`, `SidebarMenuItem`, `SidebarMenuButton`
-- Suporte a colapso (`collapsible="icon"`)
-- Variante `inset` para layout com header
-
-**O que precisa de customização:**
-- Menu items com roles (filtragem por permissão) — lógica existente mantém
-- Badge de notificações no item "Aprovações" — precisa de badge custom no `SidebarMenuButton`
-- Toggle de tema (Switch) no footer — integrar shadcn Switch
-- Status de sincronização (SyncStatus) — componente existente mantido dentro do Sidebar
-- Botão de logout — adaptar para variant `ghost` ou `destructive`
-- User info no footer — layout custom com Avatar + nome + role
-
-**Estrutura proposta:**
-```tsx
-<Sidebar collapsible="icon">
-  <SidebarHeader>
-    <Logo />
-    <SidebarTrigger /> {/* toggle collapse */}
-  </SidebarHeader>
-  <SidebarContent>
-    <SidebarGroup>
-      <SidebarMenu>
-        {menuItems.map(item => (
-          <SidebarMenuItem key={item.to}>
-            <SidebarMenuButton asChild isActive={isActive}>
-              <NavLink to={item.to}>
-                <item.icon />
-                <span>{item.label}</span>
-                {item.badge && <Badge>{item.badge}</Badge>}
-              </NavLink>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        ))}
-      </SidebarMenu>
-    </SidebarGroup>
-    <SyncStatus />
-  </SidebarContent>
-  <SidebarFooter>
-    <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
-    <UserMenu profile={profile} onLogout={handleLogout} />
-  </SidebarFooter>
-</Sidebar>
-```
-
-### 2.2 BottomNav (Navegação Mobile)
-
-**Substitui:** `BottomNav.tsx` (196 linhas) + CSS `bottom-nav`
-
-**O que o shadcn NÃO oferece:**
-- Componente de navegação inferior fixo (não existe no catálogo)
-
-**Abordagem:**
-- Criar componente custom `BottomNav` usando primitivos shadcn:
-  - `Button` (variant `ghost`) para cada item de navegação
-  - `Badge` para contadores pendentes
-  - `Tooltip` para labels em telas pequenas
-- Usar Tailwind CSS para layout fixo no bottom
-- Manter lógica existente (roles, badges, sync status)
-
-### 2.3 Toast/Notificações
-
-**Substitui:** `Toast.tsx` (48 linhas) + `useToast.tsx` hook
-
-**O que o shadcn oferece:**
-- `Sonner` — componente de toast built-in (usa biblioteca Sonner)
-- `Toast` — variante mais simples com Radix Toast
-
-**O que precisa de customização:**
-- O hook `useToast` existente tem API diferente do shadcn
-- Precisa adaptar: `showToast(message, type)` → `toast.success(message)` / `toast.error(message)`
-- Provider `Toaster` precisa ser adicionado ao root (`main.tsx` ou `App.tsx`)
-- Estilo visual dos toasts precisa seguir o tema do app (verde primário, marrom accent)
-
-### 2.4 Dialog/Modal
-
-**Substitui:** `.modal-overlay` + `.modal-box` (usado em 6+ páginas)
-
-**O que o shadcn oferece:**
-- `Dialog` com `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter`
-- Acessibilidade built-in (focus trap, ESC, aria)
-
-**O que precisa de customização:**
-- Tamanhos variados (settings: `max-width: 480px`, report: `max-width: 900px`)
-- Conteúdo complexo dentro dos modais (formulários, listas, tabelas)
-- Alguns modais usam `onClick` no overlay para fechar — manter comportamento
-- TransferWizard usa模态 como container de etapas — pode usar `Dialog` ou manter como página
-
-### 2.5 Formulários Complexos
-
-**Substitui:** Formulários inline em Herd, Pastures, Users, FieldMode
-
-**O que o shadcn oferece:**
-- `Form` (wrapper do React Hook Form + Zod)
-- `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormMessage`
-
-**Decisão:**
-- **NÃO instalar `Form` do shadcn** — o projeto não usa React Hook Form nem Zod
-- Usar primitivos soltos: `Input`, `Label`, `Select`, `Button`
-- Validação existente em `utils/validation.ts` continua funcionando
-- Evitar dependência desnecessária de React Hook Form
-
----
-
-## 3. Anti-Features (NÃO Construir)
-
-Funcionalidades que o shadcn não fornece e que **não devem ser forçadas** a entrar no escopo da refatoração visual.
-
-### 3.1 Componentes Não Relevantes
-
-| Anti-Feature | Por que Evitar | O que Fazer em Vez |
-|---|---|---|
-| `Calendar` / `DatePicker` | App não tem seleção de datas complexas | FieldMode usa inputs `<input type="date">` nativos — manter |
-| `Carousel` | Nenhum carrossel no app atual | Não adicionar |
-| `Chart` | Dashboard não tem gráficos (apenas métricas numéricas) | Se necessário no futuro, usar recharts + shadcn Chart wrapper |
-| `Combobox` | Busca existente usa `<input type="search">` + filtro manual | Manter abordagem atual, é suficiente |
-| `Command` | App não tem paleta de comandos (Cmd+K) | Não adicionar — PWA mobile não se beneficia |
-| `Context Menu` | Nenhum menu de contexto (botão direito) no app | Não adicionar |
-| `Menubar` | App não tem barra de menus tipo desktop | Não adicionar |
-| `NavigationMenu` | Navegação já é Sidebar + BottomNav | Não substituir por NavigationMenu |
-| `Pagination` | Listas são carregadas de uma vez (offline-first) | Não adicionar — quebra modelo offline |
-| `Resizable` | App não tem painéis redimensionáveis | Não adicionar |
-| `InputOTP` | App não usa OTP/2FA via código | Não adicionar |
-| `HoverCard` | App é mobile-first, hover não existe em touch | Não adicionar |
-
-### 3.2 Funcionalidades Fora de Escopo
-
-| Anti-Feature | Por que Evitar | Status |
-|---|---|---|
-| React Hook Form + Zod | Projeto tem validação custom em `utils/validation.ts` | Manter validação existente |
-| State management (Redux/Zustand) | App usa React hooks + Context API | Manter arquitetura atual |
-| i18n/internacionalização | App é PT-BR only | Não adicionar |
-| Animações complexas (Framer Motion) | PWA deve ser leve, offline-first | Usar apenas CSS transitions existentes |
-| Server Components / RSC | App é SPA client-only com Vite | Não aplicável |
-| New York style (shadcn dark) | App já tem tema claro/escuro custom | Adaptar tokens shadcn ao tema existente |
-
----
-
-## 4. Mapeamento: Componentes Existentes → shadcn
-
-### 4.1 Componentes Raiz (src/components/)
-
-| Componente Atual | Substituição shadcn | Complexidade | Dependências |
-|---|---|---|---|
-| `Sidebar.tsx` | `Sidebar` (shadcn) + customização | Alta | Badge, Switch, NavLink, SyncStatus |
-| `BottomNav.tsx` | Custom `BottomNav` com primitivos shadcn | Média | Button (ghost), Badge |
-| `Toast.tsx` + `useToast.tsx` | `Sonner` (shadcn) + hook adaptado | Média | Toaster provider |
-| `ThemeToggle.tsx` | `Switch` (shadcn) | Baixa | useTheme hook |
-| `SyncStatus.tsx` | Custom com Spinner + Badge | Baixa | shadcn Spinner, Badge |
-| `ErrorBoundary.tsx` | Manter (não é UI component) | Nenhuma | — |
-| `OfflineFallback.tsx` | Custom com Alert + Button | Baixa | shadcn Alert, Button |
-| `PWAUpdateToast.tsx` | Adaptar para Sonner toast | Baixa | Sonner |
-| `Logo.tsx` | Manter (asset SVG) | Nenhuma | — |
-| `DeliverySchedule.tsx` | Custom com Card, Table, Button | Média | shadcn Card, Table |
-| `PastureMap.tsx` | Manter (Leaflet integration) | Nenhuma | leaflet |
-
-### 4.2 Transferências (src/components/transfers/)
-
-| Componente Atual | Substituição shadcn | Complexidade | Dependências |
-|---|---|---|---|
-| `TransferWizard.tsx` | Custom com Card, Button, Steps | Alta | Card, Button, Badge |
-| `OriginStep.tsx` | Custom com Card, RadioGroup | Média | shadcn Card, RadioGroup |
-| `DestinationStep.tsx` | Custom com Card, Input, Select | Média | shadcn Card, Input, Select |
-| `ReviewStep.tsx` | Custom com Card, Table | Média | shadcn Card, Table |
-| `TransferResult.tsx` | Custom com Alert, Button | Baixa | shadcn Alert, Button |
-| `TransferApprovals.tsx` | Custom com Card, Badge, Button | Média | shadcn Card, Badge |
-| `AllocationModal.tsx` | `Dialog` (shadcn) + form | Média | shadcn Dialog, Input, Button |
-| `PendingSyncModal.tsx` | `Dialog` (shadcn) + lista | Média | shadcn Dialog, Badge |
-| `PastoSelector.tsx` | Custom com Popover + Command | Média | shadcn Popover, Command (ou Input + filtro) |
-| `PastoCard.tsx` | `Card` (shadcn) | Baixa | shadcn Card |
-| `QuantityInput.tsx` | `Input` (shadcn) + validação | Baixa | shadcn Input |
-| `RetiroSelector.tsx` | `Select` (shadcn) | Baixa | shadcn Select |
-| `DestinationRow.tsx` | Custom com Input, Button | Baixa | shadcn Input, Button |
-| `PastoListSkeleton.tsx` | `Skeleton` (shadcn) | Baixa | shadcn Skeleton |
-| `OfflineIndicator.tsx` | Custom com Badge + Icon | Baixa | shadcn Badge |
-| `SyncStatusIndicator.tsx` | Custom com Spinner + Badge | Baixa | shadcn Spinner |
-| `TransferSummary.tsx` | Custom com Card | Baixa | shadcn Card |
-
-### 4.3 Páginas (src/pages/)
-
-| Página | Componentes shadcn Necessários | Complexidade |
-|---|---|---|
-| `Login.tsx` | Card, Input, Label, Button | Baixa |
-| `Signup.tsx` | Card, Input, Label, Button | Baixa |
-| `Dashboard.tsx` | Card, Button, Badge, Dialog, Alert, Skeleton | Média |
-| `Pastures.tsx` | Card, Input, Select, Button, Dialog, AlertDialog, Checkbox, Badge | Alta |
-| `PastureCadastroPage.tsx` | Card, Input, Select, Button | Média |
-| `PastureImportacaoPage.tsx` | Card, Button, Alert, Progress | Média |
-| `PastureRetirosPage.tsx` | Card, Table, Button | Média |
-| `PasturesLayout.tsx` | Tabs (alternativa ao layout atual) | Baixa |
-| `Herd.tsx` | Card, Input, Select, Button, Dialog, AlertDialog, Badge, Table | Alta |
-| `FieldMode.tsx` | Card, Button, Input, Select, Badge, Alert | Alta |
-| `TransferPage.tsx` | Card, Button, Badge | Média |
-| `TransferHistory.tsx` | Table, Card, Badge, Button | Média |
-| `DistributionHistory.tsx` | Table, Card, Badge, Button | Média |
-| `ApprovalsPage.tsx` | Card, Button, Badge, Dialog | Média |
-| `Supplements.tsx` | Card, Input, Button, AlertDialog | Média |
-| `Users.tsx` | Table, Card, Input, Select, Button, Badge, Avatar, AlertDialog | Alta |
-
----
-
-## 5. Dependências Entre Componentes
+## Feature Dependencies
 
 ```
-ThemeToggle → useTheme (Context)
-Toast → useToast (Context) → Sonner provider
-Sidebar → NavLink, Badge, Switch, SyncStatus, Logo, useTheme
-BottomNav → NavLink, Badge, useTheme
-Dialog → pode ser usado por: Dashboard, Pastures, Herd, Users, TransferApprovals
-AlertDialog → pode ser usado por: Pastures (delete), Herd (delete), Users (remove)
-Table → pode ser usado por: Users, TransferHistory, DistributionHistory
-Card → pode ser usado por: Todas as páginas
-Skeleton → pode ser usado por: Dashboard, Herd, Pastures (loading states)
-Badge → pode ser usado por: Sidebar, BottomNav, Dashboard, TransferApprovals
-Select → pode ser usado por: Pastures, Herd, Users, TransferWizard
-Input → pode ser usado por: Login, Dashboard, Pastures, Herd, Users, Supplements
-Button → pode ser usado por: Todas as páginas
-Spinner → pode ser usado por: SyncStatus, loading states globais
+Tokens CSS corrigidos (index.css) → TODOS os componentes
+  ├── Border alpha → Glass treatment (glass depende de borders transparentes)
+  ├── Radius tokens → Card (24px) / Button (pill) / Input (0px)
+  ├── Dark mode tokens → Sidebar/BottomNav (warm-dark em vez de azul)
+  └── Signal color → Brand moments (links, badges, focus rings)
+
+Dark mode exclusivo → Sidebar/BottomNav tokens
+  └── Sidebar tokens → Sidebar component (cores incorretas sem tokens corretos)
+
+Responsividade → Cada página individualmente (não existe "fix global")
+  └── AppLayout (shell) → Sidebar/BottomNav visibility (hidden/shown por breakpoint)
+
+Typography (Switzer + ss01/ss02) → Todos os componentes de texto
+  └── Weight hierarchy → Headings (800=display, 700=section, 600=subhead, 500=button, 400=body)
+
+Shadow system → Cards, Nav, Modals, Dropdowns
+  └── Inset highlights → Glass effect (inset white é o que faz superfície parecer vidro)
+
+AppLayout correto → Todas as páginas (é o shell que contém tudo)
+  └── Inline styles removidos → Tailwind consistency
 ```
 
----
+## MVP Recommendation
 
-## 6. Recomendação MVP — Ordem de Instalação
+### Prioridade máxima (correção visual básica — sem isso, app está quebrado):
 
-### Fase 1: Fundação (Primitivos Core)
-1. `button` — usado em todo lugar
-2. `input` — usado em todo formulário
-3. `label` — usado em todo formulário
-4. `card` — container de todas as páginas
-5. `badge` — status, contadores, notificações
-6. `separator` — divisores visuais
-7. `skeleton` — loading states
+1. **Tokens CSS alinhados ao DESIGN.md** — fundação de tudo. Sem tokens corretos, nenhum componente renderiza corretamente. Reescrever `:root` e `.dark` em `index.css`.
+2. **Dark mode exclusivo** — remover light mode, igualar `:root` = `.dark`. Forçar `dark` class no `<html>`.
+3. **Card radius 24px + Button pill + Input flat** — os 3 componentes mais visíveis do app. Alterar `card.tsx`, `button.tsx`, `input.tsx`.
+4. **Border alpha (transparent white)** — sem isso, o efeito glass não funciona. `--border: oklch(1 0 0 / 16%)`.
+5. **Responsividade Sidebar/BottomNav** — AppLayout é o shell de todas as páginas. Sidebar hidden < md, BottomNav hidden ≥ md.
 
-### Fase 2: Formulários & Dados
-8. `select` — dropdowns (retiro, cargo, suplemento)
-9. `checkbox` — seleção em lote (pastures)
-10. `switch` — toggle tema
-11. `table` — Users, histories
-12. `scroll-area` — listas longas, modais
+### Prioridade alta (correção visual completa):
 
-### Fase 3: Overlays & Feedback
-13. `dialog` — modais (settings, edição, relatório)
-14. `alert-dialog` — confirmações de delete
-15. `sonner` (toast) — notificações globais
-16. `spinner` — loading indicator
-17. `alert` — erros, estados vazios
-18. `tooltip` — botões com title
+6. **Glass treatment em superfícies elevadas** — backdrop-blur + saturate + inset highlights em nav, cards hover, modais.
+7. **Shadow system correto** — inset white highlight + offset dark shadow em cards e containers.
+8. **Espaçamentos consistentes** — padronizar padding/gap em todas as páginas seguindo DESIGN.md §5.
+9. **Correção de inline styles** — converter AppLayout.tsx inline styles para Tailwind utilities.
+10. **Typography weight hierarchy** — auditar e corrigir weights em headings (800/700/600/500/400).
 
-### Fase 4: Componentes Customizados
-19. `sidebar` (shadcn) — adaptar Sidebar existente
-20. Custom `BottomNav` — com primitivos shadcn
-21. Custom `SyncStatus` — com Spinner + Badge
-22. Custom `TransferWizard` — com Card + steps
+### Prioridade média (polish visual):
 
----
+11. **Hover states com lime glow** — feedback visual premium em cards.
+12. **Tracking negativo em display** — tightening tipográfico em headlines.
+13. **clamp() para fluid typography** — headlines que escalam sem breakpoint jumps.
+14. **Selection styling** — `::selection` com signal lime.
+15. **Page transition animations** — aplicar `.reveal` consistentemente.
 
-## 7. Tokens de Tema (Mapeamento para CSS Variables shadcn)
+### Defer (complexidade alta, valor incremental — pode ir para milestone futuro):
 
-O shadcn usa CSS variables (`--background`, `--foreground`, `--primary`, etc.). Mapeamento:
+- **Shiny CTA animation**: Requer pseudo-elements e keyframes complexos. Botão primário funciona sem a animação.
+- **Brand mark pulse**: Detalhe visual. O dot lime estático já comunica a marca.
+- **Nav glass pill completo**: O tratamento glass é complexo (múltiplas shadows + backdrop-filter). Nav funcional sem o polish completo.
 
-| Token shadcn | Token Atual | Valor Claro | Valor Escuro |
-|---|---|---|---|
-| `--background` | `--main-bg` | `#f4f6f3` | `#1a2620` |
-| `--foreground` | `--text-primary` | `#283b2f` | `#ffffff` |
-| `--card` | `--card-bg` | `#ffffff` | `#243028` |
-| `--card-foreground` | `--text-primary` | `#283b2f` | `#ffffff` |
-| `--primary` | `--primary-neon` | `#76ab3d` | `#76ab3d` |
-| `--primary-foreground` | — | `#ffffff` | `#ffffff` |
-| `--secondary` | `--accent-brown` | `#b38053` | `#b38053` |
-| `--secondary-foreground` | — | `#ffffff` | `#ffffff` |
-| `--muted` | `--bg-beige-light` | `#fdfbf7` | `#1e2a22` |
-| `--muted-foreground` | `--text-secondary` | `#5e7b68` | `#c5d4ca` |
-| `--destructive` | `--error` | `#c62828` | `#ff4d4f` |
-| `--border` | `--glass-border` | `rgba(40,59,47,0.08)` | `rgba(118,171,61,0.15)` |
-| `--ring` | `--primary-neon` | `#76ab3d` | `#76ab3d` |
-| `--radius` | `--radius-md` | `12px` | `12px` |
+## Páginas a Corrigir (17 páginas)
 
----
+| Página | Componente principal | Prioridade | Notas específicas |
+|--------|---------------------|------------|-------------------|
+| Dashboard | `DashboardPage.tsx` + `StatCards.tsx` + `QuickActions.tsx` + `OperationalInsights.tsx` | **Alta** | Página mais acessada. StatCards precisam de glass treatment e radius 24px. |
+| Field Mode | `FieldMode.tsx` | **Alta** | Interface de campo — precisa ser legível em sunlight (contrast alto). Cards e botões grandes. |
+| Transferências | `TransferPage.tsx` + `TransferWizard.tsx` | **Alta** | Wizard multi-etapa — steps precisam de layout consistente. Cards e formulários. |
+| Pastos (lista) | `PasturesPage.tsx` + `PastureList.tsx` + `PastureCard.tsx` | **Alta** | Grid de cards com filtros — responsividade crítica (1 col mobile, 2+ col desktop). |
+| Login | `LoginForm.tsx` + `AuthLayout.tsx` | **Alta** | Primeira impressão — precisa estar polido. Inputs flat, button pill, card glass. |
+| Signup | `SignupForm.tsx` + `AuthLayout.tsx` | **Alta** | Mesma razão que Login. Compartilha AuthLayout. |
+| Herd (rebanho) | `HerdPage.tsx` + `LotCard.tsx` + `StatCards.tsx` + `LotFilters.tsx` | **Alta** | Cards de lotes + filtros + stat cards. Muitos componentes na mesma página. |
+| Pastos (cadastro) | `PastureCadastroPage.tsx` | **Média** | Formulário — inputs flat, labels corretos, espaçamentos consistentes. |
+| Pastos (retiros) | `PastureRetirosPage.tsx` | **Média** | Lista de retiros para transferências. Cards e botões. |
+| Pastos (mapa) | `PastureMap.tsx` | **Média** | Leaflet map — proteção CSS já existe (`leaflet-protection.css`). Verificar integração. |
+| Reports | `ReportsPage.tsx` + `DistributionTable.tsx` + `ExportPanel.tsx` | **Média** | Tabelas + filtros + export panel. Table component precisa de borders corretas. |
+| Approvals | `ApprovalsPage.tsx` | **Média** | Lista de aprovações pendentes. Cards e badges. |
+| Distribution History | `DistributionHistory.tsx` | **Média** | Histórico de distribuições — tabela/filtros. Responsividade de tabelas. |
+| Transfer History | `TransferHistory.tsx` + `TransferCard.tsx` | **Média** | Histórico de transferências. Cards responsivos. |
+| Users | `Users.tsx` | **Baixa** | Gestão de usuários — tabela simples. Poucos componentes. |
+| Supplements | `Supplements.tsx` | **Baixa** | Catálogo de suplementos. Interface simples. |
+| Pastos (importação) | `PastureImportacaoPage.tsx` | **Baixa** | Upload de arquivo — interface simples. Poucos componentes. |
 
-## 8. Anti-Patterns a Evitar
+## Componentes shadcn/ui a Auditar e Corrigir
 
-| Anti-Pattern | Por que É Ruim | O que Fazer |
-|---|---|---|
-| Manter CSS customizado junto com shadcn | Conflitos de especificidade, manutenção dupla | Remover todo o CSS do `index.css` e `App.css` gradualmente |
-| Usar `style={{}}` inline | Shadcn funciona com Tailwind classes | Migrar inline styles → classes Tailwind |
-| Pular etapa de validação visual | Regressões visuais passam despercebidas | Testar cada página após substituição |
-| Instalar `Form` do shadcn | Adiciona React Hook Form + Zod desnecessariamente | Usar primitivos soltos (`Input`, `Label`, `Select`) |
-| Substituir toda a navegação por um componente shadcn | BottomNav não existe no shadcn | Criar custom com primitivos |
-
----
+| Componente | Arquivo | Problema provável | Correção |
+|------------|---------|-------------------|----------|
+| `button.tsx` | `components/ui/button.tsx` | `rounded-md` em vez de `rounded-full` para primary/secondary | Alterar CVA: `default`/`secondary`/`outline` → `rounded-full`, `ghost` → `rounded-none` |
+| `card.tsx` | `components/ui/card.tsx` | `rounded-xl` (12px) em vez de 24px, `shadow-sm` em vez de glass shadow | `rounded-[24px]` + `shadow-[inset_0_1px_#ffffff0a,0_24px_48px_-32px_#000c]` |
+| `input.tsx` | `components/ui/input.tsx` | Radius padrão em vez de `rounded-none` | `rounded-none` em todas as variantes |
+| `badge.tsx` | `components/ui/badge.tsx` | Radius e cores podem não seguir DESIGN.md (badge-default: `#1c1a16` bg, `#c8c7c2` text, pill) | Auditar cores e radius contra DESIGN.md §4 |
+| `sidebar.tsx` | `components/ui/sidebar.tsx` | Tokens de sidebar incorretos (azul em vez de warm-dark) | Corrigir tokens em `index.css`: `--sidebar: oklch(0.05 0.004 63)` |
+| `dialog.tsx` | `components/ui/dialog.tsx` | Pode precisar de glass treatment (backdrop-blur + inset highlights) | Adicionar glass treatment ao DialogContent |
+| `sheet.tsx` | `components/ui/sheet.tsx` | Pode precisar de glass treatment | Adicionar glass treatment ao SheetContent |
+| `dropdown-menu.tsx` | `components/ui/dropdown-menu.tsx` | Pode precisar de glass treatment | Adicionar glass treatment ao DropdownMenuContent |
+| `select.tsx` | `components/ui/select.tsx` | Radius e border podem não seguir DESIGN.md | Auditar radius (flat) e border (alpha) |
+| `table.tsx` | `components/ui/table.tsx` | Borders e espaçamentos podem não seguir DESIGN.md | Auditar borders (alpha) e padding |
+| `popover.tsx` | `components/ui/popover.tsx` | Pode precisar de glass treatment | Adicionar glass treatment ao PopoverContent |
+| `tabs.tsx` | `components/ui/tabs.tsx` | Pode não seguir DESIGN.md tokens | Auditar cores e radius |
 
 ## Fontes
 
-- Catálogo oficial: `github.com/shadcn-ui/ui/blob/main/apps/v4/lib/components.ts` (HIGH)
-- Documentação: `ui.shadcn.com/docs/components` (HIGH)
-- Release notes: `releases.sh/shadcn/shadcn-ui` — novos componentes: Spinner, Kbd, Button Group, Input Group, Field, Item, Empty (out/2025) (HIGH)
-- Análise do codebase: `src/components/`, `src/pages/`, `src/index.css` (HIGH)
+- **DESIGN.md** (Wibify design system) — fonte de verdade para todas as decisões visuais. **HIGH confidence**.
+- **PROJECT.md** — contexto do projeto, constraints, out of scope. **HIGH confidence**.
+- **Tailwind CSS v4 docs** (Context7: `/tailwindlabs/tailwindcss.com`) — @theme directive, CSS variables, responsive breakpoints. **HIGH confidence**.
+- **shadcn/ui docs** (Context7: `/shadcn-ui/ui`) — theming com CSS variables, component customization pattern. **HIGH confidence**.
+- **Código fonte** — análise direta de `index.css`, `card.tsx`, `button.tsx`, `input.tsx`, `AppLayout.tsx`, `Sidebar.tsx`, `BottomNav.tsx`, `DashboardPage.tsx`. **HIGH confidence**.
+
+---
+
+## Confiança por Área
+
+| Área | Confiança | Razão |
+|------|-----------|-------|
+| Table stakes | **HIGH** | Baseado em DESIGN.md (fonte de verdade) + análise direta do código. Divergências são objetivas e mensuráveis (radius values, color tokens, border styles). |
+| Differentiators | **MEDIUM** | Baseado em DESIGN.md §4 (componentes) e §6 (depth). Alguns requerem CSS custom complexo (shiny CTA animation). Valor é subjetivo. |
+| Anti-features | **HIGH** | DESIGN.md §7 (Do's and Don'ts) é explícito e inequívoco. PROJECT.md constraints reforçam. |
+| Dependencies | **HIGH** | Análise direta do código mostra dependências claras (tokens → components → pages). Arquitetura feature-first facilita rastreamento. |
+| MVP priority | **MEDIUM** | Priorização baseada em impacto visual e complexidade estimada. Pode ser ajustada pelo orchestrator conforme necessidade do product owner. |
+| Páginas a corrigir | **HIGH** | Lista completa baseada em glob de `src/pages/` e `src/features/*/components/`. Prioridades baseadas em frequência de uso e complexidade visual. |

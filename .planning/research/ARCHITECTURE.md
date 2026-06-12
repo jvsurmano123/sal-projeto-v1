@@ -1,481 +1,632 @@
-# Arquitetura: Organização por Feature com shadcn/ui
+# Arquitetura: Integração de Correções de Design na Estrutura Feature-First
 
-**Data da Pesquisa:** 2026-06-09
-**Modo:** Brownfield — migração de estrutura flat para feature-based
-**Confiança:** ALTA (padrões bem documentados, ecosystem maduro)
+**Domínio:** PWA de gestão pecuária (React 19 + shadcn/ui + Tailwind CSS v4)
+**Pesquisado:** 2026-06-12
+**Confiança:** ALTA (código-fonte analisado diretamente, DESIGN.md como fonte de verdade, docs oficiais shadcn/Tailwind v4)
+**Contexto:** Milestone v1.1 — Design & Layout Fix após migração para shadcn/ui + Tailwind CSS v4
 
 ---
 
 ## Resumo Executivo
 
-O SAL Distribuição já possui uma组织 semi-por-feature em `src/components/transfers/` (15 arquivos), mas a maioria das features está espalhada entre `src/pages/`, `src/hooks/`, `src/services/` e componentes soltos na raiz de `src/components/`. A recomendação é adotar uma estrutura **feature-first com camadas**, inspirada no Feature-Sliced Design (FSD), adaptada para um projeto brownfield com React 19 + shadcn/ui + Tailwind v4.
+O SAL Distribuição possui uma arquitetura feature-first estabelecida (13 features em `src/features/`, 30 componentes shadcn/ui em `src/components/ui/`, páginas thin em `src/pages/`). A migração para shadcn/ui + Tailwind v4 foi concluída no v1.0, mas o design ficou quebrado: tokens CSS inconsistentes com o DESIGN.md, classes Tailwind genéricas em vez de Wibify, inline styles residuais, e componentes shadcn sem customização visual adequada.
 
-A mudança principal é: **cada feature (transfers, pastures, dashboard, etc.) vira uma pasta autocontida** com seus próprios componentes, hooks, services, tipos e um `index.ts` como API pública. Componentes shadcn/ui ficam em `src/components/ui/` como primitivos compartilhados.
+A correção de design **não exige reestruturação arquitetural**. A arquitetura feature-first já está correta — o problema é puramente de **styling integration**: os tokens CSS no `index.css` não refletem o Wibify, os componentes shadcn/ui base (`button.tsx`, `card.tsx`, `badge.tsx`) usam classes genéricas em vez de Wibify, e componentes de feature usam inline styles ou classes hardcoded inconsistentes.
+
+A abordagem recomendada é uma **correção em camadas bottom-up**: (1) corrigir tokens CSS globais, (2) customizar componentes shadcn/ui base, (3) criar componentes Wibify shared, (4) corrigir componentes de feature por feature, (5) corrigir layout global. Esta ordem garante que cada camada superior herda correções da inferior sem retrabalho.
 
 ---
 
-## Estrutura Recomendada
-
-### Mapa de Camadas
+## Sistema Atual — Visão Geral
 
 ```
-src/
-├── app/                          # Configuração global (providers, rotas, layout)
-│   ├── providers/                 # ThemeProvider, ToastProvider
-│   ├── layouts/                   # Layout component (sidebar + bottomnav)
-│   ├── routes.tsx                 # Configuração de rotas
-│   └── bootstrap.tsx              # Inicialização (main.tsx)
-│
-├── pages/                        # Composição de rotas (thin — só monta features)
-│   ├── DashboardPage.tsx          # Monta widgets/dashboard
-│   ├── PasturesPage.tsx           # Monta features/pastures
-│   ├── TransferPage.tsx           # Monta features/transfers
-│   ├── HerdPage.tsx               # Monta features/herd
-│   ├── FieldModePage.tsx          # Monta features/field
-│   ├── AuthPage.tsx               # Monta features/auth
-│   └── ...
-│
-├── features/                     # Capacidades de negócio (cada uma autocontida)
-│   ├── auth/                      # Login, Signup, sessão
-│   ├── dashboard/                 # KPIs, métricas, gráficos
-│   ├── pastures/                  # Gestão de pastos, mapa, bloqueio
-│   ├── herd/                      # Gestão de rebanho/lotes
-│   ├── transfers/                 # Transferência de lotes (wizard + histórico)
-│   ├── field/                     # Modo campo (distribuição offline)
-│   ├── supplements/               # Gestão de suplementos
-│   ├── users/                     # Gestão de equipe (admin)
-│   └── approvals/                 # Aprovações de transferências
-│
-├── entities/                     # Modelos de domínio (tipos, invariantes)
-│   ├── farm/
-│   ├── profile/
-│   ├── pasture/
-│   ├── lot/
-│   ├── supplement/
-│   ├── transfer/
-│   └── distribution/
-│
-├── shared/                       # Código reutilizável sem lógica de negócio
-│   ├── ui/                        # shadcn/ui components (Button, Card, Dialog...)
-│   ├── hooks/                     # Hooks genéricos (useMediaQuery, usePullToRefresh)
-│   ├── utils/                     # Funções puras (validation, formatting)
-│   ├── lib/                       # Infraestrutura (supabase client, offlineSync)
-│   └── types/                     # Tipos compartilhados (API response types)
-│
-├── lib/                          # Client de infraestrutura (manter como está)
-│   ├── supabase.ts
-│   ├── offlineSync.ts
-│   ├── offlineCache.ts
-│   └── theme.ts
-│
-└── styles/                       # Tailwind config + CSS variables globais
-    └── globals.css                # Substitui index.css (3146 linhas → Tailwind)
-```
-
-### Estrutura Interna de uma Feature
-
-Cada feature segue o mesmo padrão:
-
-```
-features/transfers/
-├── index.ts                       # API pública — exporta o que outros precisam
-├── ui/                            # Componentes UI da feature
-│   ├── TransferWizard.tsx
-│   ├── TransferPage.tsx
-│   ├── TransferHistory.tsx
-│   ├── steps/
-│   │   ├── OriginStep.tsx
-│   │   ├── DestinationStep.tsx
-│   │   └── ReviewStep.tsx
-│   ├── TransferSummary.tsx
-│   ├── TransferResult.tsx
-│   ├── AllocationModal.tsx
-│   ├── PendingSyncModal.tsx
-│   ├── PastoCard.tsx
-│   ├── PastoSelector.tsx
-│   ├── RetiroSelector.tsx
-│   ├── QuantityInput.tsx
-│   ├── DestinationRow.tsx
-│   └── OfflineIndicator.tsx
-├── model/                         # Lógica de negócio, tipos, schemas
-│   ├── types.ts                   # Tipos específicos da feature
-│   └── validation.ts              # Validações da feature
-├── api/                           # Serviços e chamadas API
-│   ├── transferService.ts
-│   ├── syncService.ts
-│   └── useTransferWizard.ts       # Hook de estado do wizard
-├── hooks/                         # Hooks específicos da feature
-│   ├── useTransferOffline.ts
-│   └── useTransferSync.ts
-└── __tests__/                     # Testes da feature
-    ├── TransferWizard.test.tsx
-    └── transferService.test.ts
+┌─────────────────────────────────────────────────────────────────────┐
+│                         APP LAYER (App.tsx)                          │
+│  ThemeProvider → BrowserRouter → Routes → AppLayout                  │
+├─────────────────────────────────────────────────────────────────────┤
+│                       LAYOUT LAYER                                   │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │
+│  │   Sidebar    │  │ MobileHeader │  │  BottomNav   │               │
+│  │ (features/   │  │ (features/   │  │ (components/ │               │
+│  │  layout/)    │  │  layout/)    │  │  BottomNav)  │               │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘               │
+├─────────┴──────────────────┴──────────────────┴─────────────────────┤
+│                       PAGES LAYER (src/pages/)                       │
+│  17 páginas thin → delegam para features                            │
+├─────────────────────────────────────────────────────────────────────┤
+│                    FEATURES LAYER (src/features/)                    │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ │
+│  │dashboard │ │ pastures │ │transfers │ │   herd   │ │  field   │ │
+│  │ 8 comps  │ │ 9 comps  │ │12 comps  │ │ 6 comps  │ │ 7 comps  │ │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘ │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ │
+│  │ reports  │ │  users   │ │settings  │ │  auth    │ │approvals │ │
+│  │ 6 comps  │ │ 6 comps  │ │ 3 comps  │ │ 3 comps  │ │ 1 comp   │ │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘ │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐                           │
+│  │  layout  │ │supplements│ │transfer- │                           │
+│  │ 6 comps  │ │ 3 comps  │ │ history  │                           │
+│  └──────────┘ └──────────┘ └──────────┘                           │
+├─────────────────────────────────────────────────────────────────────┤
+│                   SHARED UI LAYER (components/ui/)                   │
+│  30 componentes shadcn/ui: button, card, badge, input, dialog,      │
+│  table, tabs, select, sidebar, sheet, skeleton, etc.                │
+├─────────────────────────────────────────────────────────────────────┤
+│                   CSS TOKENS LAYER (index.css)                       │
+│  @theme inline → :root (light) → .dark → @layer base               │
+│  OKLCH color tokens + Tailwind v4 theme mapping                     │
+└─────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Regras de Dependência
+## Diagnóstico: Onde o Design Está Quebrado
 
-### Direção Obrigatória
+### Camada 1: CSS Tokens (`src/index.css`)
 
-```
-app → features → entities → shared
-app → shared
-features → shared
-features → lib
-```
+| Problema | Localização | DESIGN.md Espera | Atual |
+|----------|-------------|-------------------|-------|
+| Light theme desnecessário | `:root` (linhas 65-106) | Dark-only (DESIGN.md §2: "no light theme variant") | Light theme completo com valores `#ffffff` |
+| Border usa OKLCH sólido | `.dark --border` (linha 131) | `#ffffff29` (white ~16% alpha) | `oklch(0.269 0 0)` — cor sólida, sem transparência |
+| Input usa OKLCH sólido | `.dark --input` (linha 132) | `#ffffff14` (white ~8% alpha) | `oklch(0.20 0 0)` — cor sólida |
+| Sidebar tokens não-Wibify | `.dark --sidebar*` (linhas 141-148) | Valores Wibify warm-dark | Valores HSL genéricos convertidos para OKLCH |
+| Falta token `--text-soft` | Não definido | `#c8c7c2` para badges, texto secundário | Não existe |
+| Falta token `--text-faint` | Não definido | `#7a7a76` para labels de-emphasized | Não existe |
+| Falta tokens de glass | Não definidos | `backdrop-filter: blur(24px) saturate(140%)` | Não existe |
+| Falta `--shadow-*` tokens | Não definidos | Inset highlights + offset shadows | Não existe |
 
-### Regras de Importação
+### Camada 2: Componentes shadcn/ui Base (`src/components/ui/`)
 
-| Camada | Pode importar de | NÃO pode importar de | Por quê |
-|--------|-----------------|---------------------|---------|
-| `shared/` | Apenas `shared/` | `features/`, `entities/`, `app/` | Camada genérica, sem lógica de negócio |
-| `entities/` | `shared/`, outros `entities/` (com cuidado) | `features/`, `app/` | Modelos puros, sem UI |
-| `features/` | `shared/`, `entities/`, `lib/` | Outros `features/` (por padrão) | Isolamento entre features |
-| `pages/` | `features/`, `entities/`, `shared/` | Nada acima (é o topo) | Composição — pode orquestrar tudo |
-| `app/` | Tudo | Nada | Inicialização global |
+| Componente | Problema | DESIGN.md Espera | Atual |
+|------------|----------|-------------------|-------|
+| `button.tsx` | Radius `rounded-md` | `9999px` (pill) para primary/secondary | `rounded-md` (6px) |
+| `button.tsx` | Sem glass treatment | Inset white highlight + offset dark shadow | `shadow-xs` genérico |
+| `button.tsx` | Sem font-feature-settings | `"ss01", "ss02"` em todo texto | Herda do body (OK) |
+| `card.tsx` | Radius `rounded-xl` | `24px` (rounded-xl no tema) | `rounded-xl` (12px no Tailwind default, não no tema) |
+| `card.tsx` | Shadow genérico | `inset 0 1px #ffffff0a, 0 24px 48px -32px #000c` | `shadow-sm` genérico |
+| `card.tsx` | Sem glass border | Border transparent white ~4% | `border` (usa `--border` token) |
+| `badge.tsx` | Radius e cor genéricos | `9999px`, bg `#1c1a16`, text `#c8c7c2` | Varia por variante |
+| `input.tsx` | Radius genérico | `0px` (flat) | Default shadcn |
+| `sidebar.tsx` | Tokens não-Wibify | Warm dark com glass treatment | Tokens shadcn genéricos |
 
-### Regra de Ouro
+### Camada 3: Componentes de Feature
 
-> **Features NÃO importam de outras features diretamente.** Se um pedaço de código é compartilhado entre duas features, ele vai para `shared/` ou `entities/`.
+| Feature | Problema | Exemplo |
+|---------|----------|---------|
+| `dashboard/StatCards.tsx` | Cores hardcoded `bg-[#080706]`, `text-[#c9e265]` | Deveria usar `bg-background`, `text-signal` |
+| `dashboard/DashboardPage.tsx` | Badge com `bg-green-500/10` em vez de Wibify | Deveria usar tokens Wibify |
+| `layout/AppLayout.tsx` | Inline styles no offline banner, loading | Deveria usar Tailwind classes |
+| `layout/MobileHeader.tsx` | Sem glass treatment | DESIGN.md exige glass nav com backdrop-blur |
+| `BottomNav.tsx` | Classes hardcoded, sem Wibify tokens | `border-t bg-background` genérico |
+| `Sidebar.tsx` | Sem glass treatment, tokens genéricos | DESIGN.md exige warm dark glass |
+| Múltiplos | `rounded-xl` inconsistente | Alguns usam 12px, outros 24px, outros 16px |
+
+### Camada 4: Layout Global
+
+| Componente | Problema | Impacto |
+|------------|----------|---------|
+| `AppLayout.tsx` | Main content `p-4 md:p-6` genérico | Não segue spacing Wibify (xl=24px, 2xl=32px) |
+| `AppLayout.tsx` | Offline banner com inline styles | Quebra consistência Tailwind |
+| `MobileHeader.tsx` | Header sem glass effect | DESIGN.md §4: glass nav com backdrop-blur |
+| `BottomNav.tsx` | BottomNav sem Wibify styling | Itens com `text-[10px]` hardcoded |
 
 ---
 
-## Como shadcn/ui se Encaixa
+## Estratégia de Correção: Abordagem em Camadas Bottom-Up
 
-### Componentes UI (Primitivos)
-
-shadcn/ui é instalado via CLI e os componentes ficam em `src/components/ui/` (ou `src/shared/ui/` na nova estrutura):
+### Por que Bottom-Up
 
 ```
-shared/ui/
-├── button.tsx          # shadcn Button
-├── card.tsx            # shadcn Card
-├── dialog.tsx          # shadcn Dialog
-├── input.tsx           # shadcn Input
-├── select.tsx          # shadcn Select
-├── table.tsx           # shadcn Table
-├── toast.tsx           # shadcn Toast
-├── badge.tsx           # shadcn Badge
-├── tabs.tsx            # shadcn Tabs
-├── dropdown-menu.tsx   # shadcn DropdownMenu
-├── sheet.tsx           # shadcn Sheet (para mobile)
-├── skeleton.tsx        # shadcn Skeleton
-├── separator.tsx       # shadcn Separator
-├── scroll-area.tsx     # shadcn ScrollArea
-└── utils.ts            # cn() helper do shadcn
+CSS Tokens (index.css)
+    ↓  todas as camadas dependem destes tokens
+shadcn/ui Base (components/ui/*.tsx)
+    ↓  features importam estes componentes
+Wibify Shared Components (components/wibify/)
+    ↓  componentes de marca reutilizáveis
+Feature Components (features/*/components/)
+    ↓  cada feature usa shared + ui
+Layout Global (features/layout/, BottomNav, Sidebar)
+    ↓  layout usa tudo acima
+Pages (pages/*.tsx)
+    →  thin wrappers, correção mínima
 ```
 
-### Regra de Nomenclatura
+Corrigir de cima para baixo (pages → features → ui) causaria retrabalho: cada feature corrigida teria que ser re-corrigida quando os tokens base mudassem. Bottom-up garante que cada camada herda correções da anterior.
 
-- **shadcn/ui components**: nomes genéricos (`button.tsx`, `card.tsx`, `dialog.tsx`)
-- **Componentes de feature**: nomes de negócio (`TransferWizard.tsx`, `PastoCard.tsx`)
-- **Se um componente shadcn precisa de customização**: criar um wrapper em `shared/ui/` com nome genérico, ou estender inline na feature
+---
 
-### Exemplo de Uso
+## Ordem de Build (5 Fases)
 
-```tsx
-// features/transfers/ui/TransferWizard.tsx
-import { Button } from '@/shared/ui/button'
-import { Card, CardContent, CardHeader } from '@/shared/ui/card'
-import { Dialog } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
+### Fase 1: Foundation — CSS Tokens & Theme
 
-export function TransferWizard({ profile }: { profile: Profile }) {
-  // Lógica da feature...
-  return (
-    <Card>
-      <CardHeader>Transferência de Lotes</CardHeader>
-      <CardContent>
-        <Input placeholder="Quantidade" />
-        <Button>Próximo</Button>
-      </CardContent>
-    </Card>
-  )
+**O que modificar:** `src/index.css`
+**Arquivos novos:** Nenhum
+**Dependências:** Nenhuma (é a base)
+
+#### 1.1 Remover light theme (DESIGN.md: dark-only)
+
+O DESIGN.md §2 diz explicitamente: "The entire site is a dark-mode surface. There is no light theme variant — the `:root` and `.dark` selectors share the same values."
+
+Ação: Unificar `:root` e `.dark` em um único bloco com valores Wibify dark.
+
+#### 1.2 Corrigir border/input para alpha
+
+```css
+/* ANTES (sólido) */
+--border: oklch(0.269 0 0);
+--input: oklch(0.20 0 0);
+
+/* DEPOIS (alpha — glass effect) */
+--border: oklch(1 0 0 / 16%);    /* #ffffff29 */
+--input: oklch(1 0 0 / 8%);      /* #ffffff14 */
+```
+
+#### 1.3 Adicionar tokens Wibify faltantes
+
+```css
+/* Text hierarchy (DESIGN.md §2) */
+--text-soft: oklch(0.82 0.005 93);     /* #c8c7c2 */
+--text-faint: oklch(0.52 0.005 93);    /* #7a7a76 */
+
+/* Glass tokens (DESIGN.md §4, §6) */
+--glass-bg: oklch(0.06 0.003 264 / 60%);  /* rgba(10,10,11,0.6) */
+--glass-blur: blur(24px) saturate(140%);
+
+/* Shadow tokens (DESIGN.md §6) */
+--shadow-card: inset 0 1px oklch(1 0 0 / 4%), 0 24px 48px -32px oklch(0 0 0 / 80%);
+--shadow-nav: inset 0 1px oklch(1 0 0 / 8%), inset 0 -1px oklch(0 0 0 / 40%), 0 32px 48px -24px oklch(0 0 0 / 60%);
+--shadow-elevated: inset 0 1px oklch(1 0 0 / 6%), 0 40px 80px -24px oklch(0 0 0 / 70%);
+
+/* Sidebar Wibify (DESIGN.md §2) */
+--sidebar: oklch(0.08 0.005 60);          /* #13110e */
+--sidebar-foreground: oklch(0.985 0.002 106); /* #fafafa */
+--sidebar-accent: oklch(0.12 0.009 71);   /* #1c1a16 */
+--sidebar-border: oklch(1 0 0 / 16%);     /* transparent white */
+```
+
+#### 1.4 Adicionar tokens ao `@theme inline`
+
+Mapear novos tokens CSS para Tailwind utilities:
+
+```css
+@theme inline {
+  /* ... existentes ... */
+  --color-text-soft: var(--text-soft);
+  --color-text-faint: var(--text-faint);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
 }
 ```
 
----
-
-## Estrutura Atual vs Recomendada
-
-### Mapeamento de Arquivos
-
-| Arquivo Atual | Destino Recomendado | Notas |
-|---------------|---------------------|-------|
-| `components/transfers/*` (15 arquivos) | `features/transfers/ui/` | Já organizado, só mover |
-| `components/transfers/steps/*` | `features/transfers/ui/steps/` | Manter subpasta |
-| `components/pastures/PasturesSubNav.tsx` | `features/pastures/ui/` | Só 1 arquivo |
-| `components/common/ValidationMessage.tsx` | `shared/ui/ValidationMessage.tsx` | Genérico |
-| `components/Sidebar.tsx` | `app/layouts/Sidebar.tsx` | Layout global |
-| `components/BottomNav.tsx` | `app/layouts/BottomNav.tsx` | Layout global |
-| `components/Logo.tsx` | `shared/ui/Logo.tsx` | Genérico |
-| `components/ErrorBoundary.tsx` | `app/providers/ErrorBoundary.tsx` | Provider global |
-| `components/OfflineFallback.tsx` | `app/providers/OfflineFallback.tsx` | Provider global |
-| `components/PWAUpdateToast.tsx` | `app/providers/PWAUpdateToast.tsx` | Provider global |
-| `components/SyncStatus.tsx` | `shared/ui/SyncStatus.tsx` | Genérico |
-| `components/ThemeToggle.tsx` | `shared/ui/ThemeToggle.tsx` | Genérico |
-| `components/Toast.tsx` | `shared/ui/Toast.tsx` | Genérico |
-| `components/PastureMap.tsx` | `features/pastures/ui/PastureMap.tsx` | Específico de pastures |
-| `components/DeliverySchedule.tsx` | `features/field/ui/DeliverySchedule.tsx` | Específico de field |
-| `pages/Dashboard.tsx` | `features/dashboard/ui/Dashboard.tsx` + `pages/DashboardPage.tsx` | Separar composição |
-| `pages/Pastures.tsx` | `features/pastures/ui/Pastures.tsx` + `pages/PasturesPage.tsx` | Separar composição |
-| `pages/TransferPage.tsx` | `features/transfers/ui/TransferPage.tsx` + `pages/TransferPage.tsx` | Separar composição |
-| `pages/Herd.tsx` | `features/herd/ui/Herd.tsx` + `pages/HerdPage.tsx` | Separar composição |
-| `pages/FieldMode.tsx` | `features/field/ui/FieldMode.tsx` + `pages/FieldModePage.tsx` | Separar composição |
-| `pages/Login.tsx` | `features/auth/ui/Login.tsx` + `pages/AuthPage.tsx` | Separar composição |
-| `pages/Signup.tsx` | `features/auth/ui/Signup.tsx` + `pages/AuthPage.tsx` | Separar composição |
-| `pages/Supplements.tsx` | `features/supplements/ui/Supplements.tsx` + `pages/SupplementsPage.tsx` | Separar composição |
-| `pages/Users.tsx` | `features/users/ui/Users.tsx` + `pages/UsersPage.tsx` | Separar composição |
-| `pages/ApprovalsPage.tsx` | `features/approvals/ui/Approvals.tsx` + `pages/ApprovalsPage.tsx` | Separar composição |
-| `pages/TransferHistory.tsx` | `features/transfers/ui/TransferHistory.tsx` + `pages/TransferHistoryPage.tsx` | Separar composição |
-| `pages/DistributionHistory.tsx` | `features/field/ui/DistributionHistory.tsx` + `pages/DistributionHistoryPage.tsx` | Separar composição |
-| `pages/PasturesLayout.tsx` | `features/pastures/ui/PasturesLayout.tsx` + `pages/PasturesLayoutPage.tsx` | Separar composição |
-| `pages/PastureCadastroPage.tsx` | `features/pastures/ui/PastureCadastro.tsx` + `pages/PastureCadastroPage.tsx` | Separar composição |
-| `pages/PastureRetirosPage.tsx` | `features/pastures/ui/PastureRetiros.tsx` + `pages/PastureRetirosPage.tsx` | Separar composição |
-| `pages/PastureImportacaoPage.tsx` | `features/pastures/ui/PastureImportacao.tsx` + `pages/PastureImportacaoPage.tsx` | Separar composição |
-| `services/pastoService.ts` | `features/pastures/api/pastoService.ts` | Service da feature |
-| `services/transferService.ts` | `features/transfers/api/transferService.ts` | Service da feature |
-| `services/syncService.ts` | `features/transfers/api/syncService.ts` | Service da feature |
-| `hooks/useOfflineData.ts` | `shared/hooks/useOfflineData.ts` | Hook genérico |
-| `hooks/useOfflineSync.ts` | `shared/hooks/useOfflineSync.ts` | Hook genérico |
-| `hooks/useTransferWizard.ts` | `features/transfers/api/useTransferWizard.ts` | Hook da feature |
-| `hooks/useTheme.ts` | `shared/hooks/useTheme.ts` | Hook genérico |
-| `hooks/useToast.tsx` | `shared/hooks/useToast.tsx` | Hook genérico |
-| `hooks/usePastoValidation.ts` | `features/pastures/hooks/usePastoValidation.ts` | Hook da feature |
-| `hooks/usePullToRefresh.ts` | `shared/hooks/usePullToRefresh.ts` | Hook genérico |
-| `hooks/useMediaQuery.ts` | `shared/hooks/useMediaQuery.ts` | Hook genérico |
-| `hooks/useTransferOffline.ts` | `features/transfers/hooks/useTransferOffline.ts` | Hook da feature |
-| `contexts/ThemeContext.tsx` | `app/providers/ThemeContext.tsx` | Provider global |
-| `types/index.ts` | `entities/*/types.ts` + `shared/types/api.ts` | Dividir por domínio |
-| `utils/validation.ts` | `shared/utils/validation.ts` | Genérico |
-| `utils/offline.ts` | `shared/utils/offline.ts` | Genérico |
-| `utils/routeCalculator.ts` | `features/field/utils/routeCalculator.ts` | Específico de field |
-| `utils/pdfGenerator.ts` | `shared/utils/pdfGenerator.ts` | Genérico (relatórios) |
-| `utils/excelExport.ts` | `shared/utils/excelExport.ts` | Genérico (relatórios) |
-| `utils/pastureGeo.ts` | `features/pastures/utils/pastureGeo.ts` | Específico de pastures |
-| `utils/feedback.ts` | `shared/utils/feedback.ts` | Genérico |
-| `lib/supabase.ts` | `lib/supabase.ts` | Manter — infraestrutura |
-| `lib/offlineSync.ts` | `lib/offlineSync.ts` | Manter — infraestrutura |
-| `lib/offlineCache.ts` | `lib/offlineCache.ts` | Manter — infraestrutura |
-| `lib/theme.ts` | `lib/theme.ts` | Manter — infraestrutura |
+**Impacto:** Todas as 13 features e 30 componentes ui herdam os tokens corrigidos automaticamente.
 
 ---
 
-## API Pública de Features
+### Fase 2: shadcn/ui Base — Customização Wibify
 
-Cada feature expõe um `index.ts` mínimo. Exemplo para `features/transfers/`:
+**O que modificar:** 6 componentes em `src/components/ui/`
+**Arquivos novos:** Nenhum
+**Dependências:** Fase 1 (tokens CSS)
 
-```typescript
-// features/transfers/index.ts
-export { TransferWizard } from './ui/TransferWizard'
-export { TransferPage } from './ui/TransferPage'
-export { TransferHistory } from './ui/TransferHistory'
-export { TransferResult } from './ui/TransferResult'
-export { TransferSummary } from './ui/TransferSummary'
+#### 2.1 `button.tsx` — Pill radius + Wibify variants
 
-// Hooks que outras features podem precisar
-export { useOfflineSync } from './hooks/useTransferSync'
+| Variante shadcn | Mapeamento Wibify | Radius | Notas |
+|-----------------|-------------------|--------|-------|
+| `default` | button-primary | `rounded-pill` (9999px) | bg `#18181a`, shadow glass |
+| `outline` | button-secondary | `rounded-pill` (9999px) | border `#3a3a3a`, transparent bg |
+| `ghost` | button-ghost | `rounded-none` (0px) | text `#9a9994`, padding mínimo |
+| `destructive` | manter | `rounded-pill` | cor `#f9423d` |
+| `secondary` | manter | `rounded-pill` | bg `#1c1a16` |
+| `link` | manter | N/A | text `#c9e265` (signal) |
 
-// Types
-export type { Transferencia, TransferenciaDestino, TransferenciaAprovacao } from './model/types'
-```
+#### 2.2 `card.tsx` — Wibify card surface
 
-### Regra de Importação
-
-```typescript
-// ✅ CORRETO — importar da feature
-import { TransferWizard } from '@/features/transfers'
-import type { Transferencia } from '@/features/transfers'
-
-// ❌ ERRADO — importar direto do arquivo interno
-import { TransferWizard } from '@/features/transfers/ui/TransferWizard'
-```
-
----
-
-## Diretórios Vazios (Criar na Migração)
-
-| Diretório | Conteúdo Atual | Ação |
-|-----------|---------------|------|
-| `components/dashboard/` | Vazio | Criar `features/dashboard/` |
-| `components/field/` | Vazio | Criar `features/field/` |
-| `components/herd/` | Vazio | Criar `features/herd/` |
-| `components/mapeamento/` | Vazio | Remover (não usado) |
-| `components/ui/` | Vazio | Criar `shared/ui/` (shadcn components) |
-
----
-
-## Ordem de Migração (Build Order)
-
-### Fase 1: Infraestrutura Base
-1. Instalar shadcn/ui + Tailwind CSS v4
-2. Criar `src/shared/ui/` com componentes shadcn (Button, Card, Input, etc.)
-3. Criar `src/shared/utils/` e mover `utils/validation.ts`, `utils/feedback.ts`
-4. Criar `src/shared/hooks/` e mover hooks genéricos (`useMediaQuery`, `usePullToRefresh`, `useOfflineData`, `useOfflineSync`, `useTheme`, `useToast`)
-5. Criar `src/shared/types/` com tipos de API compartilhados
-6. Criar `src/app/providers/` e mover `ThemeContext.tsx`, `ErrorBoundary.tsx`, `PWAUpdateToast.tsx`, `OfflineFallback.tsx`
-
-**Por quê primeiro:** Toda feature depende de `shared/` e `app/`. Sem isso, nada funciona.
-
-### Fase 2: Entidades de Domínio
-1. Criar `src/entities/` com tipos por domínio (`farm/`, `profile/`, `pasture/`, `lot/`, `supplement/`, `transfer/`, `distribution/`)
-2. Dividir `types/index.ts` em arquivos por entidade
-
-**Por quê:** Entidades são usadas por todas as features. Precisam existir antes.
-
-### Fase 3: Features Simples (sem dependências cruzadas)
-1. `features/auth/` — Login, Signup (simples, isolado)
-2. `features/supplements/` — CRUD básico
-3. `features/users/` — CRUD básico
-4. `features/dashboard/` — KPIs e gráficos (usa shared/hooks)
-
-**Por quê:** Features isoladas, sem dependências entre si. Valida o padrão.
-
-### Fase 4: Features Complexas
-1. `features/pastures/` — Mapa, bloqueio, cadastro, retiros, importação (maior complexidade)
-2. `features/herd/` — Gestão de rebanho
-3. `features/field/` — Modo campo, distribuição offline
-4. `features/transfers/` — Wizard multi-etapa, sincronização offline
-5. `features/approvals/` — Aprovações de transferências
-
-**Por quê:** Features com mais dependências internas e lógica complexa. Precisam do padrão validado.
-
-### Fase 5: Layout e Navegação
-1. Criar `src/app/layouts/` e mover `Sidebar.tsx`, `BottomNav.tsx`
-2. Criar `src/app/routes.tsx` e extrair rotas do `App.tsx`
-3. Refatorar `App.tsx` para usar nova estrutura
-4. Criar páginas thin em `src/pages/`
-
-**Por quê:** Layout é o "cola" que conecta tudo. Precisa das features prontas.
-
-### Fase 6: Limpeza
-1. Remover CSS customizado (`index.css` → Tailwind)
-2. Remover diretórios antigos (`components/transfers/`, `components/pastures/`, etc.)
-3. Atualizar imports em todos os arquivos
-4. Rodar testes para validar
-
----
-
-## Implicações para o Roadmap
-
-### O que facilita
-- `transfers/` já tem 15 arquivos organizados — é a feature mais madura
-- shadcn/ui é "copy-paste" — não precisa de configuração complexa
-- A estrutura atual já tem some separação (services/, hooks/) — só precisa reorganizar
-
-### O que complica
-- `FieldMode.tsx` tem 982 linhas — precisa ser decomposto antes de mover
-- `Sidebar.tsx` tem 417 linhas — é layout global, não feature
-- `types/index.ts` com 223 linhas — precisa ser dividido em entidades
-- `index.css` com 3146 linhas — migração para Tailwind é o trabalho mais pesado
-
-### Riscos
-- **Import cycles**: Se features importam umas das outras, cria dependências circulares. A regra de "features não importam de outras features" previne isso.
-- **Shared vira dumping ground**: Se muita coisa vai para `shared/`, perde a organização. A regra é: se é específico de negócio, fica na feature.
-- **Migração quebrada**: Se mover arquivos sem atualizar imports, o app quebra. Usar rename automático (VS Code / TypeScript) para seguros.
-
----
-
-## Padrões a Seguir
-
-### Pattern 1: Feature Module
-**O quê:** Cada feature é uma pasta autocontida com `ui/`, `model/`, `api/`, `hooks/`, `index.ts`
-**Quando:** Sempre que existe uma capacidade de negócio distinta
-**Exemplo:**
-```
-features/transfers/
-├── index.ts          # API pública
-├── ui/               # Componentes
-├── model/            # Tipos e validações
-├── api/              # Serviços e hooks de dados
-├── hooks/            # Hooks específicos
-└── __tests__/        # Testes
-```
-
-### Pattern 2: Shared UI Primitives
-**O quê:** shadcn/ui components ficam em `shared/ui/` com nomes genéricos
-**Quando:** Componente é genérico, sem lógica de negócio
-**Exemplo:**
 ```tsx
-import { Button } from '@/shared/ui/button'
-import { Card, CardContent } from '@/shared/ui/card'
+// ANTES
+"flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm"
+
+// DEPOIS (Wibify §4)
+"flex flex-col gap-6 rounded-[24px] border bg-card py-6 text-card-foreground shadow-[var(--shadow-card)]"
 ```
 
-### Pattern 3: Thin Pages
-**O quê:** Páginas em `pages/` são finas — só orquestram features
-**Quando:** Sempre. Páginas não devem ter lógica de negócio.
-**Exemplo:**
-```tsx
-// pages/DashboardPage.tsx
-import { Dashboard } from '@/features/dashboard'
+#### 2.3 `badge.tsx` — Wibify badge
 
-export default function DashboardPage({ profile }: { profile: Profile }) {
-  return <Dashboard profile={profile} />
+```tsx
+// Wibify §4: bg #1c1a16, text #c8c7c2, radius 9999px, font 0.74rem weight 600
+default: "rounded-pill bg-secondary text-text-soft border-transparent ..."
+```
+
+#### 2.4 `input.tsx` — Flat (0px radius)
+
+```tsx
+// Wibify §4: radius 0px, border transparent white, focus ring #c1e64d
+"rounded-none border bg-transparent ... focus-visible:border-ring"
+```
+
+#### 2.5 `sidebar.tsx` — Wibify sidebar tokens
+
+Customizar para usar tokens Wibify warm-dark em vez de valores genéricos.
+
+#### 2.6 `dialog.tsx`, `sheet.tsx`, `popover.tsx` — Glass treatment
+
+Adicionar `backdrop-filter: blur(24px) saturate(140%)` e bg translúcido.
+
+**Impacto:** Todos os ~66 componentes de feature que usam estes primitivos herdam a customização Wibify automaticamente.
+
+---
+
+### Fase 3: Wibify Shared Components
+
+**O que criar:** 3-5 componentes novos em `src/components/wibify/` (ou `src/components/common/`)
+**Arquivos novos:** Sim
+**Dependências:** Fase 1 + Fase 2
+
+#### Componentes Novos
+
+| Componente | Propósito | DESIGN.md Ref |
+|------------|-----------|---------------|
+| `GlassSurface.tsx` | Wrapper com glass treatment reutilizável | §4, §6 |
+| `PageHeader.tsx` | Header padrão de página (title + subtitle + actions) | §3, §5 |
+| `SignalBadge.tsx` | Badge com signal lime dot/glow | §4 |
+| `StatCard.tsx` | Card de métrica padrão Wibify | §4 |
+| `SectionNumber.tsx` | Decoração `[01]`, `[02]` estilo magazine | §4 |
+
+#### `GlassSurface.tsx`
+
+```tsx
+interface GlassSurfaceProps {
+  level?: 'ambient' | 'standard' | 'elevated';
+  className?: string;
+  children: React.ReactNode;
+}
+
+// Mapeia para DESIGN.md §6 depth levels
+const shadows = {
+  ambient: 'var(--shadow-card)',
+  standard: 'var(--shadow-nav)',
+  elevated: 'var(--shadow-elevated)',
+};
+```
+
+#### `PageHeader.tsx`
+
+```tsx
+// Substitui .page-header, .page-title, .page-subtitle do index.css
+// com componentes React tipados e responsivos
+interface PageHeaderProps {
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  badge?: React.ReactNode;
 }
 ```
 
-### Pattern 4: Entity Types
-**O quê:** Tipos de domínio ficam em `entities/` por conceito de negócio
-**Quando:** Tipo é usado por múltiplas features
+**Impacto:** Features passam a usar componentes Wibify em vez de construir styling ad-hoc.
+
+---
+
+### Fase 4: Feature Components — Correção por Feature
+
+**O que modificar:** ~66 componentes em 13 features
+**Arquivos novos:** Nenhum (apenas modificações)
+**Dependências:** Fase 1 + 2 + 3
+
+#### Ordem de Correção por Feature
+
+| Ordem | Feature | Componentes | Complexidade | Rationale |
+|-------|---------|-------------|--------------|-----------|
+| 1 | `auth/` | 3 (LoginForm, SignupForm, AuthLayout) | Baixa | Isolada, sem dependências cruzadas, valida o padrão |
+| 2 | `dashboard/` | 8 (DashboardPage, StatCards, QuickActions, etc.) | Média | Mais visível, alto impacto visual |
+| 3 | `layout/` | 6 (AppLayout, SidebarNav, MobileHeader, etc.) | Alta | Layout global, afeta todas as páginas |
+| 4 | `pastures/` | 9 (PasturesPage, PastureCard, PastureMap, etc.) | Alta | Maior feature, inclui mapa Leaflet |
+| 5 | `transfers/` | 12 (TransferWizard, steps, modals, etc.) | Alta | Wizard multi-etapa complexo |
+| 6 | `herd/` | 6 (HerdPage, LotCard, LotForm, etc.) | Média | CRUD com formulários |
+| 7 | `field/` | 7 (FieldModePage, FulfillmentForm, etc.) | Alta | Modo offline, UI específica |
+| 8 | `reports/` | 6 (ReportsPage, DistributionTable, etc.) | Média | Tabelas e filtros |
+| 9 | `settings/` | 3 (SettingsPage, ProfileInfo, FarmSettingsForm) | Baixa | Formulários simples |
+| 10 | `supplements/` | 3 (SupplementsPage, SupplementCard, SupplementForm) | Baixa | CRUD simples |
+| 11 | `users/` | 6 (UsersPage, TeamCard, TeamTable, etc.) | Média | Tabelas e convites |
+| 12 | `approvals/` | 1 (ApprovalsPage) | Baixa | Página simples |
+| 13 | `transfer-history/` | 2 (TransferHistoryPage, TransferCard) | Baixa | Lista simples |
+
+#### Padrão de Correção por Componente
+
+Para cada componente de feature, a correção segue este checklist:
+
+1. **Substituir cores hardcoded** → tokens CSS
+   ```tsx
+   // ANTES
+   className="bg-[#080706] text-[#c9e265]"
+   // DEPOIS
+   className="bg-background text-signal"
+   ```
+
+2. **Substituir inline styles** → Tailwind classes
+   ```tsx
+   // ANTES
+   style={{ background: 'var(--accent-brown)', padding: '6px 16px' }}
+   // DEPOIS
+   className="bg-accent px-4 py-1.5"
+   ```
+
+3. **Corrigir border-radius** → escala Wibify
+   ```tsx
+   // ANTES (inconsistente)
+   className="rounded-lg"  // 8px? 12px? 16px?
+   // DEPOIS (explícito)
+   className="rounded-xl"  // 24px (card) ou rounded-pill (9999px)
+   ```
+
+4. **Aplicar glass treatment** onde aplicável
+   ```tsx
+   // Cards elevados, nav, modals
+   className="bg-card/60 backdrop-blur-[24px] backdrop-saturate-[140%] shadow-[var(--shadow-card)]"
+   ```
+
+5. **Corrigir tipografia** → DESIGN.md §3
+   ```tsx
+   // ANTES
+   className="text-2xl font-bold"
+   // DEPOIS (Wibify: weight 800 para headlines, tracking -0.03em)
+   className="text-2xl font-extrabold tracking-[-0.03em]"
+   ```
+
+---
+
+### Fase 5: Layout Global & Responsividade
+
+**O que modificar:** `AppLayout.tsx`, `BottomNav.tsx`, `Sidebar.tsx`, `MobileHeader.tsx`
+**Arquivos novos:** Nenhum
+**Dependências:** Fases 1-4
+
+#### 5.1 AppLayout
+
+- Remover inline styles do offline banner → Tailwind classes
+- Corrigir padding do main content → `p-6 md:p-8 lg:p-10` (Wibify "very-roomy")
+- Adicionar `pb-20` correto para BottomNav mobile
+
+#### 5.2 Sidebar
+
+- Aplicar glass treatment ao container
+- Corrigir tokens para Wibify warm-dark
+- Nav items com hover signal color
+
+#### 5.3 BottomNav
+
+- Redesenhar para Wibify: glass bottom bar
+- Corrigir touch targets (mínimo 40px)
+- Active state com signal lime
+
+#### 5.4 MobileHeader
+
+- Glass header com `backdrop-filter: blur(24px) saturate(140%)`
+- Background translúcido `rgba(10,10,11,0.6)`
+
+#### 5.5 Responsividade
+
+| Breakpoint | Largura | Ações |
+|------------|--------|-------|
+| Default | < 640px | Single column, BottomNav visível, Sidebar hidden |
+| sm | 640px | Grid 2 col disponível |
+| md | 768px | Sidebar visível, BottomNav hidden, padding aumenta |
+| lg | 1024px | Full layout, max-width containers |
+| xl | 1280px | Padding generoso, grids expandidos |
+
+---
+
+## Componentes: Novos vs Modificados
+
+### Arquivos Novos
+
+| Arquivo | Localização | Propósito |
+|---------|-------------|-----------|
+| `GlassSurface.tsx` | `src/components/wibify/` ou `src/components/common/` | Wrapper glass reutilizável |
+| `PageHeader.tsx` | `src/components/wibify/` ou `src/components/common/` | Header padrão Wibify |
+| `SignalBadge.tsx` | `src/components/wibify/` ou `src/components/common/` | Badge com signal dot |
+| `StatCard.tsx` | `src/components/wibify/` ou `src/components/common/` | Card de métrica Wibify |
+| `index.ts` | `src/components/wibify/` | API pública dos componentes Wibify |
+
+### Arquivos Modificados (por camada)
+
+#### CSS (1 arquivo)
+- `src/index.css` — tokens Wibify, remover light theme, adicionar glass/shadow tokens
+
+#### shadcn/ui Base (6 arquivos)
+- `src/components/ui/button.tsx` — pill radius, Wibify variants
+- `src/components/ui/card.tsx` — 24px radius, glass shadow
+- `src/components/ui/badge.tsx` — Wibify badge styling
+- `src/components/ui/input.tsx` — flat (0px radius)
+- `src/components/ui/sidebar.tsx` — Wibify sidebar tokens
+- `src/components/ui/dialog.tsx` — glass treatment
+
+#### Layout (6 arquivos)
+- `src/features/layout/components/AppLayout.tsx` — remover inline styles, padding Wibify
+- `src/features/layout/components/MobileHeader.tsx` — glass header
+- `src/features/layout/components/SidebarNav.tsx` — Wibify nav items
+- `src/features/layout/components/SidebarHeader.tsx` — Wibify brand
+- `src/features/layout/components/SidebarFooter.tsx` — Wibify styling
+- `src/features/layout/components/SidebarThemeToggle.tsx` — styling
+
+#### Componentes Globais (2 arquivos)
+- `src/components/Sidebar.tsx` — Wibify wrapper
+- `src/components/BottomNav.tsx` — Wibify bottom nav
+
+#### Feature Components (~66 arquivos)
+Todos os componentes listados na Fase 4 — modificações de styling apenas, sem alterar lógica.
+
+#### Páginas (17 arquivos)
+Correções mínimas — a maioria das páginas são thin wrappers que delegam para features.
+
+---
+
+## Pontos de Integração
+
+### Onde Correções Tocam a Arquitetura
+
+| Ponto de Integração | Tipo de Mudança | Risco |
+|---------------------|-----------------|-------|
+| `index.css` → todos os componentes | CSS tokens | **Baixo** — aditivo, não quebra imports |
+| `components/ui/button.tsx` → 66+ feature components | Variant classes | **Médio** — features que usam `variant="default"` herdam novo styling |
+| `components/ui/card.tsx` → 30+ feature components | Default classes | **Médio** — radius/shadow muda visualmente |
+| `AppLayout.tsx` → todas as páginas | Layout structure | **Alto** — mudança no padding afeta todas as páginas |
+| `BottomNav.tsx` → mobile navigation | Navigation | **Médio** — touch targets e active states |
+| `Sidebar.tsx` → desktop navigation | Navigation | **Médio** — collapsible behavior + styling |
+
+### Dependências Cruzadas a Monitorar
+
+```
+index.css tokens
+    ↓
+button.tsx ← usado por TODAS as features
+card.tsx ← usado por 80% das features
+badge.tsx ← usado por dashboard, transfers, approvals
+input.tsx ← usado por forms (auth, transfers, supplements, users, settings)
+sidebar.tsx ← usado por Sidebar.tsx → AppLayout.tsx
+    ↓
+AppLayout.tsx ← wrapper de TODAS as páginas autenticadas
+BottomNav.tsx ← mobile nav para todas as páginas
+```
+
+### Arquivos que NÃO Devem Ser Modificados
+
+| Arquivo | Razão |
+|---------|-------|
+| `src/services/*.ts` | Lógica de negócio — escopo fora do design fix |
+| `src/hooks/*.ts` | Lógica de hooks — escopo fora |
+| `src/lib/*.ts` | Infraestrutura (Supabase, offline) — escopo fora |
+| `src/entities/*` | Modelos de domínio — escopo fora |
+| `src/types/*` | Tipos TypeScript — escopo fora |
+| `src/utils/*` | Funções utilitárias — escopo fora |
+| `src/contexts/*` | Context providers — escopo fora |
+| `vite.config.ts` | Build config — escopo fora |
+| `components.json` | shadcn config — escopo fora |
+
+---
+
+## Padrões Arquiteturais para Design Fix
+
+### Pattern 1: Token-First Styling
+
+**O quê:** Toda cor, espaçamento, radius e shadow vem de CSS tokens — nunca hardcoded.
+**Quando:** Sempre. Sem exceção.
 **Exemplo:**
-```typescript
-// entities/pasture/types.ts
-export interface Pasture {
-  id: string
-  retiro_id: string
-  name: string
-  geometry: any
-  capacity: number
-}
+```tsx
+// ❌ ERRADO — hardcoded
+className="bg-[#080706] text-[#c9e265] rounded-[24px]"
+
+// ✅ CORRETO — tokens
+className="bg-background text-signal rounded-xl"
+```
+
+### Pattern 2: shadcn/ui como Base, Wibify como Customização
+
+**O quê:** Componentes shadcn/ui são customizados via CSS tokens + className overrides, não forkados.
+**Quando:** Sempre que um componente shadcn existe.
+**Trade-off:** Se a customização for muito extensa, considerar criar um wrapper Wibify em vez de override className por className.
+**Exemplo:**
+```tsx
+// ✅ CORRETO — usa shadcn com Wibify tokens via CSS
+<Card className="shadow-[var(--shadow-card)]">
+  <CardHeader>...</CardHeader>
+</Card>
+
+// ❌ ERRADO — fork do componente
+<div className="my-custom-card">...</div>
+```
+
+### Pattern 3: Glass Surface Composition
+
+**O quê:** Superfícies elevadas usam composição de glass tokens.
+**Quando:** Cards, nav, modals, popovers, dropdowns.
+**Exemplo:**
+```tsx
+// Glass surface = translucent bg + backdrop-blur + inset highlight + offset shadow
+<div className="bg-card/60 backdrop-blur-[24px] backdrop-saturate-[140%] 
+                shadow-[inset_0_1px_oklch(1_0_0/4%),0_24px_48px_-32px_oklch(0_0_0/80%)]
+                rounded-[24px] border border-border">
+```
+
+### Pattern 4: Weight-Modulated Typography
+
+**O quê:** Hierarquia tipográfica via weight, não via size. DESIGN.md §3.
+**Quando:** Todo texto.
+**Exemplo:**
+```tsx
+// Headline: weight 800, tracking -0.03em
+<h1 className="text-2xl font-extrabold tracking-[-0.03em]">Título</h1>
+
+// Subhead: weight 600
+<h2 className="text-lg font-semibold tracking-[-0.025em]">Subtítulo</h2>
+
+// Body: weight 400
+<p className="text-base font-normal">Texto</p>
+
+// Button: weight 500
+<Button className="font-medium tracking-[-0.02em]">Ação</Button>
 ```
 
 ---
 
 ## Anti-Patterns a Evitar
 
-### Anti-Pattern 1: Feature Importing Feature
-**O quê:** `features/transfers/` importa de `features/pastures/`
-**Por quê é ruim:** Cria acoplamento oculto, dificulta refatoração, pode causar cycles
-**Em vez disso:** Extrair o código compartilhado para `shared/` ou `entities/`
+### Anti-Pattern 1: CSS Custom em Features
 
-### Anti-Pattern 2: Shared como Lixo
-**O quê:** Colocar código de negócio em `shared/` só porque é "reutilizável"
-**Por quê é ruim:** `shared/` vira uma bagunça sem responsabilidade clara
-**Em vez disso:** Se é lógica de negócio, fica na feature. Se é genérico (Button, formatDate), fica em `shared/`.
+**O que fazem:** Adicionar `<style>` ou CSS modules dentro de features.
+**Por que é errado:** DESIGN.md exige Tailwind utilities. CSS custom quebra consistência.
+**Fazer em vez disso:** Usar Tailwind classes + CSS tokens do `index.css`.
 
-### Anti-Pattern 3: Deep Imports
-**O quê:** `import { X } from '@/features/transfers/ui/steps/OriginStep'`
-**Por qué é ruim:** Quebra encapsulamento, qualquer refatoração interna quebra imports
-**Em vez disso:** `import { TransferWizard } from '@/features/transfers'`
+### Anti-Pattern 2: Cores Hardcoded
 
-### Anti-Pattern 4: Páginas com Lógica
-**O quê:** `Dashboard.tsx` com 500 linhas de lógica de negócio
-**Por quê é ruim:** Página vira um "god component", difícil de testar
-**Em vez disso:** Lógica vai para `features/dashboard/api/` e `features/dashboard/hooks/`, página só compõe
+**O que fazem:** `bg-[#080706]`, `text-[#c9e265]`, `border-[#3a3a3a]`
+**Por que é errado:** Se o token mudar, precisa caçar todas as ocorrências.
+**Fazer em vez disso:** `bg-background`, `text-signal`, `border-border`
+
+### Anti-Pattern 3: Inline Styles
+
+**O que fazem:** `style={{ background: 'var(--primary-dark)', padding: '6px' }}`
+**Por que é errado:** Não responsivo, não usa Tailwind, difícil de manter.
+**Fazer em vez disso:** `className="bg-primary-dark px-4 py-1.5"`
+
+### Anti-Pattern 4: Corrigir Lógica de Negócio
+
+**O que fazem:** "Já que estou aqui, vou melhorar esse hook..."
+**Por que é errado:** Escopo do milestone é visual apenas. Mudar lógica introduz bugs.
+**Fazer em vez disso:** Corrigir APENAS styling. Se encontrar bug de lógica, documentar para próximo milestone.
+
+### Anti-Pattern 5: Corrigir Tudo de Uma Vez
+
+**O que fazem:** Tentar corrigir todas as 13 features simultaneamente.
+**Por que é errado:** Impossível validar, alto risco de regressão.
+**Fazer em vez disso:** Corrigir uma feature por vez, validar visualmente, seguir para próxima.
 
 ---
 
-## Escalabilidade
+## Considerações de Escala
 
-| Concernimento | 100 usuários | 10K usuários | 1M usuários |
-|--------------|--------------|--------------|-------------|
-| Bundle size | Code-split por rota (React.lazy) | Code-split por feature | Code-split por feature + componente |
-| State | useState + Context | Adicionar Zustand por feature | Zustand + React Query |
-| Testes | Unit + E2E básico | Unit + Integration + E2E | Full pyramid + visual regression |
-| Performance | Virtual scrolling para listas longas | Memoização + lazy loading | Streaming SSR + edge caching |
+| Escala | Ajuste Arquitetural |
+|--------|---------------------|
+| 13 features atuais | Correção bottom-up viável em ~5 fases |
+| +5 features futuras | Wibify shared components previnem drift de design |
+| Design system update | Se Wibify mudar, só `index.css` + `components/ui/` precisam atualizar |
+
+### Prioridades de Correção
+
+1. **Primeiro gargalo:** CSS tokens — sem tokens corretos, nenhum componente renderiza Wibify
+2. **Segundo gargalo:** `button.tsx` e `card.tsx` — são os componentes mais usados, corrigi-los impacta 80% das features
+3. **Terceiro gargalo:** `AppLayout.tsx` — define o layout de todas as páginas autenticadas
 
 ---
 
 ## Fontes
 
-- Feature-Sliced Design: https://feature-sliced.design/ (MÉDIA confiança — metodologia madura)
-- "Code in React: Folder Structure That Scales" (wolf-tech.io, 2026-04) (MÉDIA confiança — blog post)
-- "Feature-Based Architecture in React" (DEV Community, 2026-04) (MÉDIA confiança — blog post)
-- "React Folder Structure Best Practices" (robinwieruch.de, 2025-01) (MÉDIA confiança — blog post)
-- shadcn/ui documentation: https://ui.shadcn.com/ (ALTA confiança — documentação oficial)
-- Context7 shadcn/ui docs (ALTA confiança — documentação atualizada)
+- **DESIGN.md** (Wibify Design System) — ALTA confiança — fonte de verdade do projeto
+- **shadcn/ui docs** (ui.shadcn.com) — ALTA confiança — documentação oficial via Context7
+- **Tailwind CSS v4 docs** (tailwindcss.com) — ALTA confiança — documentação oficial via Context7
+- **Código-fonte do projeto** — ALTA confiança — análise direta de todos os arquivos relevantes
+- **`.planning/PROJECT.md`** — ALTA confiança — contexto do milestone v1.1
 
 ---
 
-*Pesquisa de arquitetura: 2026-06-09*
+*Pesquisa de arquitetura: Integração de Design Fix com Feature-First Architecture*
+*Pesquisado: 2026-06-12*
+*Milestone: v1.1 Design & Layout Fix*
