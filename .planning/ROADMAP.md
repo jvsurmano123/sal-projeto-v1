@@ -150,12 +150,12 @@ Plans:
   3. Dark mode funciona corretamente (detecção de SO preservada)
   4. PWA instalável (Service Worker ativo, cache funcionando)
   5. Leaflet, PDF/Excel, offline-first/sync e auth Supabase funcionando normalmente
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 08-01: Migrar tema claro/escuro para OKLCH e remover CSS customizado
-- [ ] 08-02: Validar todas as integrações (PWA, Leaflet, PDF/Excel, offline, auth)
-- [ ] 08-03: Limpeza final — remover diretórios antigos, atualizar imports, testes
+- [ ] 08-01-PLAN.md — Converter tema hex→OKLCH, unificar dark mode em .dark, migrar applyTheme para classList.toggle
+- [ ] 08-02-PLAN.md — Deletar App.css, extrair proteções Leaflet para shared/styles/, atualizar main.tsx
+- [ ] 08-03-PLAN.md — Validar build/lint/typecheck + smoke manual (Leaflet, PWA, PDF/Excel, auth)
 
 ## Progress
 
@@ -171,4 +171,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Features Simples | 3/3 | Complete | 2026-06-09 |
 | 6. Features Médias | 3/3 | Complete | 2026-06-10 |
 | 7. Features Complexas | 2/3 | In Progress | 2026-06-10 |
-| 8. Tema + Consolidação | 0/3 | Not started | - |
+| 8. Tema + Consolidação | 0/3 | Planned | 2026-06-11 |
