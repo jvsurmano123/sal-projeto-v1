@@ -53,5 +53,5 @@ export function detectSystemTheme(): Theme {
 }
 
 export function applyTheme(theme: Theme): void {
-  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.classList.toggle('dark', theme === 'dark');
 }
