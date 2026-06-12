@@ -10,10 +10,10 @@ See: .planning/PROJECT.md (updated 2026-06-09)
 ## Current Position
 
 Phase: 8 of 8 (Tema + Consolidação)
-Plan: 1 of 3 in current phase
-Status: In Progress — Plan 08-01 complete (OKLCH + .dark unification)
+Plan: 2 of 3 in current phase
+Status: In Progress — Plans 08-01, 08-02 complete (OKLCH + App.css removal + Leaflet extracted)
 
-Progress: [█████████░] 96%
+Progress: [██████████] 98%
 
 ## Performance Metrics
 
@@ -95,10 +95,11 @@ Recent decisions affecting current work:
 - **07-03**: Pastures.tsx (888 linhas) + 3 sub-páginas (1008 linhas) + TransferHistory (614 linhas) → 5 thin wrappers de 8 linhas
 
 - **08-01**: Tema hex→OKLCH convertido (68 tokens), dark mode unificado em `.dark`, `applyTheme()` migrado para `classList.toggle('dark')`
+- **08-02**: App.css deletado (184 linhas), proteções Leaflet extraídas para `shared/styles/`, `main.tsx` com import ordenado
 
 ### Pending Todos
 
-- *(próximo: Plan 08-02 — Deletar App.css + extrair proteções Leaflet)*
+- *(próximo: Plan 08-03 — Validar build/lint/typecheck + smoke test manual)*
 
 ### Blockers/Concerns
 

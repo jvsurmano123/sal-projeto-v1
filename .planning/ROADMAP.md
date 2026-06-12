@@ -154,7 +154,7 @@ Plans:
 
 Plans:
 - [x] 08-01-PLAN.md — Converter tema hex→OKLCH, unificar dark mode em .dark, migrar applyTheme para classList.toggle
-- [ ] 08-02-PLAN.md — Deletar App.css, extrair proteções Leaflet para shared/styles/, atualizar main.tsx
+- [x] 08-02-PLAN.md — Deletar App.css, extrair proteções Leaflet para shared/styles/, atualizar main.tsx
 - [ ] 08-03-PLAN.md — Validar build/lint/typecheck + smoke manual (Leaflet, PWA, PDF/Excel, auth)
 
 ## Progress
@@ -171,4 +171,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Features Simples | 3/3 | Complete | 2026-06-09 |
 | 6. Features Médias | 3/3 | Complete | 2026-06-10 |
 | 7. Features Complexas | 3/3 | Complete | 2026-06-10 |
-| 8. Tema + Consolidação | 1/3 | In Progress | 2026-06-11 |
+| 8. Tema + Consolidação | 2/3 | In Progress | 2026-06-11 |
