@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import './shared/styles/leaflet-protection.css' // MUST be before index.css — Preflight overrides
 import './index.css'
 import App from './App.tsx'
 import { registerSW } from 'virtual:pwa-register'
