@@ -1,15 +1,12 @@
 @import "tailwindcss" source("../src");
 @import "tw-animate-css";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   TAILWIND v4 THEME — Wibify Design System (DESIGN.md)
-   Edit colors/tokens below to rebrand the entire app.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══ TAILWIND v4 THEME — Wibify Design System (DESIGN.md) ═══ */
 
 @theme inline {
-  /* ── Color mappings (CSS vars → Tailwind utility classes) ── */
+  /* Color mappings (CSS vars → Tailwind utilities) */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -34,36 +31,22 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-
-  /* ── Brand-specific tokens (use via bg-signal, text-signal, etc.) ── */
+  /* Brand tokens */
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
   --color-bg-elevated: var(--bg-elevated);
-
-  /* ── Border radius scale (DESIGN.md) ── */
-  --radius-none: 0px;
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-2xl: 32px;
-  --radius-pill: 9999px;
-
-  /* ── Font families (DESIGN.md typography) ── */
+  /* Radius (DESIGN.md) */
+  --radius-none: 0px; --radius-xs: 4px; --radius-sm: 8px; --radius-md: 12px;
+  --radius-lg: 16px; --radius-xl: 24px; --radius-2xl: 32px; --radius-pill: 9999px;
+  /* Font families (DESIGN.md) */
   --font-display: "Switzer", system-ui, sans-serif;
   --font-body: "Switzer", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  /* ── Font weights (DESIGN.md) ── */
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
-
-  /* ── Sidebar tokens ── */
+  /* Font weights */
+  --font-weight-normal: 400; --font-weight-medium: 500;
+  --font-weight-semibold: 600; --font-weight-bold: 700; --font-weight-extrabold: 800;
+  /* Sidebar tokens */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -74,113 +57,98 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   THEME TOKENS — Edit these to change the entire color palette.
-
-   Conversion guide: hex → oklch
-   Use https://oklch.com/ or the formula:
-   --variable: oklch(L C H);  where L=lightness, C=chroma, H=hue
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══ Conversion: hex→oklch (DESIGN.md §2) ═══
+   Signal #c9e265→oklch(0.89 0.18 120) | Bg lt #fff→oklch(1 0 0)
+   Bg dk #080706→oklch(0.05 0.004 63)  | Fg lt #1c1a16→oklch(0.15 0.009 71)
+   Fg dk #fafafa→oklch(0.985 0.002 106) | Primary #18181a→oklch(0.13 0.003 264) */
 
 :root {
-  /* ── Brand Colors (DESIGN.md §2) ── */
-  --signal: #c9e265;              /* Lime-chartreuse — brand accent */
-  --signal-foreground: #13110e;   /* Dark text on signal */
-  --bg-elevated: #18181b;         /* Cooler elevated surface */
-
-  /* ── Surface Colors ── */
-  --background: #ffffff;          /* Light mode: white */
-  --foreground: #1c1a16;          /* Near-black warm */
-  --card: #ffffff;
-  --card-foreground: #1c1a16;
-  --popover: #ffffff;
-  --popover-foreground: #1c1a16;
-
-  /* ── Semantic Colors ── */
-  --primary: #18181a;             /* Button primary bg */
-  --primary-foreground: #fafafa;
-  --secondary: #e8e2d3;           /* Warm cream */
-  --secondary-foreground: #1c1a16;
-  --muted: #f5f5f4;
-  --muted-foreground: #9a9994;
-  --accent: #c9e265;              /* Signal lime as accent */
-  --accent-foreground: #13110e;
-  --destructive: #f9423d;
-
-  /* ── Border / Input / Ring ── */
-  --border: #e5e5e4;
-  --input: #e5e5e4;
-  --ring: #c1e64d;                /* Focus ring — slightly greener lime */
-
-  /* ── Charts ── */
-  --chart-1: #c9e265;
-  --chart-2: #00c0a5;
-  --chart-3: #b38053;
-  --chart-4: #76ab3d;
-  --chart-5: #283b2f;
-
-  /* ── Sidebar (light mode) ── */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1c1a16;
-  --sidebar-primary: #18181a;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #f5f5f4;
-  --sidebar-accent-foreground: #1c1a16;
-  --sidebar-border: #e5e5e4;
-  --sidebar-ring: #c1e64d;
+  /* Brand (DESIGN.md §2) */
+  --signal: oklch(0.89 0.18 120);             /* #c9e265 lime-chartreuse */
+  --signal-foreground: oklch(0.08 0.005 60);  /* #13110e */
+  --bg-elevated: oklch(0.13 0.004 264);       /* #18181b */
+  /* Surfaces */
+  --background: oklch(1 0 0);                 /* #ffffff */
+  --foreground: oklch(0.15 0.009 71);         /* #1c1a16 warm near-black */
+  --card: oklch(1 0 0);                       /* #ffffff */
+  --card-foreground: oklch(0.15 0.009 71);    /* #1c1a16 */
+  --popover: oklch(1 0 0);                    /* #ffffff */
+  --popover-foreground: oklch(0.15 0.009 71); /* #1c1a16 */
+  /* Semantic */
+  --primary: oklch(0.13 0.003 264);           /* #18181a */
+  --primary-foreground: oklch(0.985 0.002 106); /* #fafafa near-white */
+  --secondary: oklch(0.90 0.035 92);          /* #e8e2d3 warm cream */
+  --secondary-foreground: oklch(0.15 0.009 71); /* #1c1a16 */
+  --muted: oklch(0.967 0.002 94);             /* #f5f5f4 */
+  --muted-foreground: oklch(0.64 0.008 93);   /* #9a9994 */
+  --accent: oklch(0.89 0.18 120);             /* #c9e265 */
+  --accent-foreground: oklch(0.08 0.005 60);  /* #13110e */
+  --destructive: oklch(0.59 0.23 26);         /* #f9423d */
+  /* Border/Input/Ring */
+  --border: oklch(0.91 0.003 93);             /* #e5e5e4 */
+  --input: oklch(0.91 0.003 93);              /* #e5e5e4 */
+  --ring: oklch(0.88 0.19 121);               /* #c1e64d */
+  /* Charts */
+  --chart-1: oklch(0.89 0.18 120);            /* #c9e265 */
+  --chart-2: oklch(0.70 0.15 183);            /* #00c0a5 */
+  --chart-3: oklch(0.56 0.09 58);             /* #b38053 */
+  --chart-4: oklch(0.62 0.14 133);            /* #76ab3d */
+  --chart-5: oklch(0.23 0.04 154);            /* #283b2f */
+  /* Sidebar (light) */
+  --sidebar: oklch(1 0 0);                    /* #ffffff */
+  --sidebar-foreground: oklch(0.15 0.009 71); /* #1c1a16 */
+  --sidebar-primary: oklch(0.13 0.003 264);   /* #18181a */
+  --sidebar-primary-foreground: oklch(0.985 0.002 106); /* #fafafa */
+  --sidebar-accent: oklch(0.967 0.002 94);    /* #f5f5f4 */
+  --sidebar-accent-foreground: oklch(0.15 0.009 71); /* #1c1a16 */
+  --sidebar-border: oklch(0.91 0.003 93);     /* #e5e5e4 */
+  --sidebar-ring: oklch(0.88 0.19 121);       /* #c1e64d */
 }
 
-[data-theme="dark"] {
-  /* ── Brand Colors (dark — same as light for consistency) ── */
-  --signal: #c9e265;
-  --signal-foreground: #13110e;
-  --bg-elevated: #18181b;
-
-  /* ── Surface Colors (DESIGN.md dark mode) ── */
-  --background: #080706;          /* Warm near-black */
-  --foreground: #fafafa;          /* Near-white */
-  --card: #13110e;                /* Elevated warm dark */
-  --card-foreground: #fafafa;
-  --popover: #0f0d09;             /* Slightly warmer */
-  --popover-foreground: #fafafa;
-
-  /* ── Semantic Colors (dark) ── */
-  --primary: #18181a;             /* Button primary bg — same as light per DESIGN.md */
-  --primary-foreground: #fafafa;
-  --secondary: #1c1a16;           /* Muted warm brown-black */
-  --secondary-foreground: #fafafa;
-  --muted: #1c1a16;
-  --muted-foreground: #9a9994;
-  --accent: #e8e2d3;              /* Warm cream */
-  --accent-foreground: #13110e;
-  --destructive: #f9423d;
-
-  /* ── Border / Input / Ring (DESIGN.md: transparent white) ── */
-  --border: rgba(255, 255, 255, 0.16);   /* ~16% white */
-  --input: rgba(255, 255, 255, 0.08);    /* ~8% white */
-  --ring: #c1e64d;
-
-  /* ── Charts (dark) ── */
-  --chart-1: #c9e265;
-  --chart-2: #00c0a5;
-  --chart-3: #b38053;
-  --chart-4: #76ab3d;
-  --chart-5: #283b2f;
-
-  /* ── Sidebar (dark) ── */
-  --sidebar: #080706;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #c9e265;
-  --sidebar-primary-foreground: #13110e;
-  --sidebar-accent: #1c1a16;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: rgba(255, 255, 255, 0.16);
-  --sidebar-ring: #c1e64d;
+.dark {
+  /* Brand (same as light) */
+  --signal: oklch(0.89 0.18 120);             /* #c9e265 */
+  --signal-foreground: oklch(0.08 0.005 60);  /* #13110e */
+  --bg-elevated: oklch(0.13 0.004 264);       /* #18181b */
+  /* Surfaces (dark mode per DESIGN.md) */
+  --background: oklch(0.05 0.004 63);         /* #080706 warm near-black */
+  --foreground: oklch(0.985 0.002 106);       /* #fafafa near-white */
+  --card: oklch(0.08 0.005 60);               /* #13110e elevated warm dark */
+  --card-foreground: oklch(0.985 0.002 106);  /* #fafafa */
+  --popover: oklch(0.065 0.006 71);           /* #0f0d09 */
+  --popover-foreground: oklch(0.985 0.002 106); /* #fafafa */
+  /* Semantic */
+  --primary: oklch(0.13 0.003 264);           /* #18181a */
+  --primary-foreground: oklch(0.985 0.002 106); /* #fafafa */
+  --secondary: oklch(0.12 0.009 71);          /* #1c1a16 */
+  --secondary-foreground: oklch(0.985 0.002 106); /* #fafafa */
+  --muted: oklch(0.12 0.009 71);              /* #1c1a16 */
+  --muted-foreground: oklch(0.64 0.008 93);   /* #9a9994 */
+  --accent: oklch(0.90 0.035 92);             /* #e8e2d3 warm cream */
+  --accent-foreground: oklch(0.08 0.005 60);  /* #13110e */
+  --destructive: oklch(0.59 0.23 26);         /* #f9423d */
+  /* Border/Input/Ring (solid, per shadcn) */
+  --border: oklch(0.269 0 0);                 /* rgba(255,255,255,0.16)→solid */
+  --input: oklch(0.20 0 0);                   /* rgba(255,255,255,0.08)→solid */
+  --ring: oklch(0.88 0.19 121);               /* #c1e64d */
+  /* Charts (same as light) */
+  --chart-1: oklch(0.89 0.18 120);            /* #c9e265 */
+  --chart-2: oklch(0.70 0.15 183);            /* #00c0a5 */
+  --chart-3: oklch(0.56 0.09 58);             /* #b38053 */
+  --chart-4: oklch(0.62 0.14 133);            /* #76ab3d */
+  --chart-5: oklch(0.23 0.04 154);            /* #283b2f */
+  /* Sidebar (dark mode OKLCH) */
+  --sidebar: oklch(0.13 0.003 264);           /* hsl(240 5.9% 10%)→OKLCH */
+  --sidebar-foreground: oklch(0.965 0.002 264); /* hsl(240 4.8% 95.9%)→OKLCH */
+  --sidebar-primary: oklch(0.53 0.21 264);    /* hsl(224.3 76.3% 48%)→OKLCH */
+  --sidebar-primary-foreground: oklch(1 0 0); /* #ffffff */
+  --sidebar-accent: oklch(0.18 0.002 264);    /* hsl(240 3.7% 15.9%)→OKLCH */
+  --sidebar-accent-foreground: oklch(0.965 0.002 264); /* →OKLCH */
+  --sidebar-border: oklch(0.18 0.002 264);    /* hsl(240 3.7% 15.9%)→OKLCH */
+  --sidebar-ring: oklch(0.58 0.22 264);       /* hsl(217.2 91.2% 59.8%)→OKLCH */
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   BASE STYLES — Tailwind Preflight overrides
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══ BASE STYLES ═══ */
 
 @layer base {
   * {
@@ -192,19 +160,15 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   LEAFLET MAP PROTECTION — prevent Tailwind Preflight from breaking maps
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══ LEAFLET MAP PROTECTION (→ shared/styles/ in Plan 08-02) ═══ */
 
 .leaflet-container img {
   max-width: none !important;
   border-radius: 0 !important;
 }
-
 .leaflet-container {
   font-family: inherit;
 }
-
 .leaflet-container h1,
 .leaflet-container h2,
 .leaflet-container h3,
@@ -214,28 +178,14 @@
   font-size: inherit;
   font-weight: inherit;
 }
-
 .leaflet-control {
   border-color: var(--border) !important;
 }
-
 .leaflet-popup-content-wrapper {
   border-radius: var(--radius-lg) !important;
   background: var(--card) !important;
   color: var(--card-foreground) !important;
 }
-
 .leaflet-popup-tip {
   background: var(--card) !important;
-}
-
-.dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
 }
