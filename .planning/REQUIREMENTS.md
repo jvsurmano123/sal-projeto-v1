@@ -1,161 +1,121 @@
-# Requirements: SAL Distribuição — Refatoração Visual
+# Requirements: SAL Distribuição — v1.1 Design & Layout Fix
 
-**Defined:** 2026-06-09
-**Core Value:** Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — a refatoração é puramente visual e de organização de código.
+**Defined:** 2026-06-12
+**Core Value:** Todas as páginas visualmente corretas, responsivas e seguindo o DESIGN.md (Wibify) — layout profissional, classes Tailwind consistentes, tema aplicado corretamente.
 
-## v1 Requirements
+## v1.0 Completed (Reference)
 
-### Setup (CONFIG)
+See MILESTONES.md for full v1.0 completion history. All CONFIG, COMP, ARCH, PAGE, LAYT, THME, INTG, CUST requirements from v1.0 are validated.
 
-- [x] **CONFIG-01**: Instalar shadcn/ui + Tailwind CSS v4 + @tailwindcss/vite
-- [x] **CONFIG-02**: Configurar vite.config.ts com alias `@/` para src/
-- [x] **CONFIG-03**: Criar components.json e src/lib/utils.ts (cn helper)
-- [x] **CONFIG-04**: Configurar tema OKLCH (light/dark) com CSS variables
-- [x] **CONFIG-05**: Configurar `@custom-variant dark` para data-theme
-- [x] **CONFIG-06**: Proteger tiles do Leaflet do Preflight do Tailwind
+## v1.1 Requirements
 
-### Componentes Shadcn (COMP)
+### Foundation — CSS Tokens, Fontes & Theme
 
-- [x] **COMP-01**: Instalar e configurar Button, Input, Card, Badge, Skeleton
-- [x] **COMP-02**: Instalar e configurar Dialog, AlertDialog, Sheet, Drawer
-- [x] **COMP-03**: Instalar e configurar Table, DataTable, Select, Checkbox, Switch
-- [x] **COMP-04**: Instalar e configurar Form, Label, Textarea, Tabs, Accordion
-- [x] **COMP-05**: Instalar e configurar Tooltip, Popover, DropdownMenu, NavigationMenu
-- [x] **COMP-06**: Instalar e configurar Sonner (toast), Spinner, Avatar, Separator
+- [ ] **FONT-01**: Fontes Switzer, Instrument Serif e JetBrains Mono instaladas (woff2 self-hosted), @font-face configurado, font-feature-settings "ss01" "ss02" aplicado globalmente (incluindo portals Radix)
+- [ ] **TOKEN-01**: CSS tokens unificados com DESIGN.md — dark-only (:root = .dark), border alpha (transparent white ~16%), tokens faltantes adicionados (--text-soft #c8c7c2, --text-faint #7a7a76, glass shadows), cores arbitrárias eliminadas
+- [ ] **THEME-01**: Dark mode forçado (toggle removido do ThemeContext e BottomNav), index.html corrigido (background #080706, theme-color Wibify), next-themes removido
 
-### Feature-Sliced Architecture (ARCH)
+### shadcn/ui Base — Customização Wibify
 
-- [ ] **ARCH-01**: Criar estrutura base: shared/ui/, shared/lib/, shared/types/
-- [ ] **ARCH-02**: Criar pasta entities/ com domínios: auth, farms, pastures, lots, supplements, transfers
-- [x] **ARCH-03**: Criar features/ para cada módulo: dashboard, transfers, pastures, herd, field, auth, supplements, users, approvals
-- [x] **ARCH-04**: Configurar importações barrel (index.ts) em cada pasta
-- [x] **ARCH-05**: Mover componentes existentes para estrutura feature-first
+- [ ] **COMP-01**: Card com radius 24px, shadow glass (inset 0 1px #ffffff0a + 0 24px 48px -32px #000c), hover com lime glow border (0 0 0 1px #c9e26524)
+- [ ] **COMP-02**: Button pill (9999px radius), primary com bg #18181a + text #fafafa, secondary outlined (border #3a3a3a), ghost flat (0px radius, text #9a9994)
+- [ ] **COMP-03**: Input flat (0px radius), border alpha (#ffffff14), focus ring #c1e64d, font Switzer 0.7rem weight 400
+- [ ] **COMP-04**: Badge pill (9999px, bg #1c1a16, text #c8c7c2), SignalBadge variant com lime glow shadow (0 0 8px #c9e265b3)
 
-### Refatoração de Páginas (PAGE)
+### Layout Global + Componentes Shared
 
-- [x] **PAGE-01**: Refatorar Dashboard para shadcn + Tailwind
-- [x] **PAGE-02**: Refatorar Transferências (wizard multi-etapa) para shadcn
-- [ ] **PAGE-03**: Refatorar Pastos para shadcn
-- [x] **PAGE-04**: Refatorar Herd/Lotes para shadcn
-- [x] **PAGE-05**: Refatorar Field/FieldMode para shadcn
-- [x] **PAGE-06**: Refatorar Auth (login, registro) para shadcn
-- [x] **PAGE-07**: Refatorar Supplements para shadcn
-- [x] **PAGE-08**: Refatorar Users/Admin para shadcn
-- [x] **PAGE-09**: Refatorar Approvals para shadcn
-- [x] **PAGE-10**: Refatorar Relatórios/Export para shadcn
-- [x] **PAGE-11**: Refatorar Configurações/Perfil para shadcn
-- [ ] **PAGE-12**: Refatorar todas as páginas restantes para shadcn
+- [ ] **SHARED-01**: Componentes Wibify reutilizáveis criados — GlassSurface (backdrop-blur + saturate + glass shadow), PageHeader (weight 800 + tracking -0.05em), StatCard (glass card + signal accent) com barrel exports
+- [ ] **LAYOUT-01**: Sidebar com glass treatment Wibify (bg #0a0a0b/60%, backdrop-blur(24px) saturate(140%)), responsiva, colapsável, sem toggle de tema
+- [ ] **LAYOUT-02**: BottomNav mobile com glass treatment Wibify, responsiva, sem toggle de tema, touch targets 40px+
+- [ ] **LAYOUT-03**: AppLayout com background #080706, padding responsivo (xl:24px desktop, sm:8px mobile), mobile/desktop layouts funcionais
 
-### Layout e Navegação (LAYT)
+### Feature Pages — Auth
 
-- [ ] **LAYT-01**: Refatorar Sidebar com componentes shadcn Sidebar
-- [ ] **LAYT-02**: Criar BottomNav mobile customizado com shadcn
-- [ ] **LAYT-03**: Refatorar layout principal (App.tsx) com shadcn
-- [ ] **LAYT-04**: Manter responsividade mobile (BottomNav + Sidebar)
+- [ ] **FEAT-01**: Auth pages (Login, Signup) com Wibify — background #080706, flat inputs, pill buttons, glass card, sem cores arbitrárias ou inline styles
 
-### Tema e Estilo (THME)
+### Feature Pages — Dashboard
 
-- [ ] **THME-01**: Migrar tema claro/escuro para CSS variables OKLCH do shadcn
-- [ ] **THME-02**: Remover todas as 3146 linhas de CSS customizado (index.css)
-- [ ] **THME-03**: Remover App.css
-- [ ] **THME-04**: Validar dark mode funciona corretamente
+- [ ] **FEAT-02**: Dashboard com Wibify stat cards (glass card + signal accent), skeleton loading, gráficos com cores Wibify, delivery schedule corrigido
 
-### Integrações (INTG)
+### Feature Pages — FieldMode
 
-- [ ] **INTG-01**: Manter Leaflet maps funcionando com Tailwind (proteger do Preflight)
-- [ ] **INTG-02**: Manter PWA/service worker funcionando (excluir public/ do escaneamento)
-- [ ] **INTG-03**: Manter exportação PDF/Excel funcionando
-- [ ] **INTG-04**: Manter offline-first/sync funcionando
-- [ ] **INTG-05**: Manter auth Supabase funcionando
+- [ ] **FEAT-03**: FieldMode com Wibify — RetiroSelector, LotSelector, formulários com flat inputs, RadioGroup Wibify, route progress, retroactive panel
 
-### Componentes Customizados (CUST)
+### Feature Pages — Transferências
 
-- [x] **CUST-01**: Reescrever componentes com dangerouslySetInnerHTML usando Tailwind
-- [x] **CUST-02**: Criar SyncStatus indicator com classes Tailwind
-- [x] **CUST-03**: Criar OfflineBanner com classes Tailwind
-- [ ] **CUST-04**: Criar ErrorBoundary estilizado com shadcn
-- [x] **CUST-05**: Criar Loading/Spinner pages com shadcn
+- [ ] **FEAT-04**: Transferências wizard multi-etapa com Wibify — stepper visual Tailwind, radio cards custom, PastoSelector, QuantityInput, ReviewStep, todos com tokens Wibify
 
-## v2 Requirements
+### Feature Pages — Pastos
 
-### Melhorias
+- [ ] **FEAT-05**: Pastos com Wibify — Leaflet protegido do Preflight, tabs Wibify, pasture cards (glass 24px), detail dialog, filters, import page
 
-- **IMPR-01**: Adicionar animações de transição entre páginas
-- **IMPR-02**: Melhorar acessibilidade (keyboard nav, focus management)
-- **IMPR-03**: Adicionar loading skeletons nas páginas
-- **IMPR-04**: Criar sistema de design tokens consistente
+### Feature Pages — Herd/Lotes
+
+- [ ] **FEAT-06**: Herd/Lotes com Wibify — stat cards, Table Wibify, lot filters, DatePicker Wibify (Calendar + Popover), bulk form, lot form, ~90 inline styles convertidos
+
+### Feature Pages — Páginas Restantes
+
+- [ ] **FEAT-07**: Reports, Settings, Supplements, Users, Approvals com Wibify — tables, cards, forms, dialogs todos seguindo DESIGN.md, zero cores arbitrárias
+
+### Polish & Diferenciadores
+
+- [ ] **POL-01**: Hover lime glow nos cards (hover:shadow + #c9e26524 border), tracking negativo em headlines (-0.05em display, -0.03em section, -0.025em subheading), clamp() fluid typography para display sizes
+- [ ] **POL-02**: ::selection lime (#c9e265 bg + #18181a text), scrollbar Wibify (track #080706, thumb #1c1a16), focus ring correto (color-mix in oklab, ring 50% transparent)
+- [ ] **POL-03**: Validação final — build/lint/typecheck passando, smoke test manual em todas as 16+ páginas (dark mode, responsividade mobile/desktop, funcionalidades offline/sync/auth)
+
+## Future Requirements
+
+### Deferred to v1.2+
+
+- **SHINY-01**: Shiny CTA animation completa (conic gradient rotation + pseudo-elements + keyframes)
+- **SERIF-01**: Instrument Serif italic usage em headings (editorial emphasis moments within Switzer)
+- **A11Y-01**: Auditoria completa de acessibilidade (WCAG 2.1 AA)
+- **PERF-01**: Otimização de bundle size e code splitting
+- **TEST-01**: Infraestrutura Vitest corrigida + testes de componentes Wibify
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| Alterar lógica de negócio | Refatoração é puramente visual |
-| Mudar autenticação | Auth Supabase não pode ser alterada |
-| Alterar fluxo offline/sync | Funcionalidade crítica não pode quebrar |
-| Mudar rotas | Navegação existente deve permanecer |
-| Alterar integrações Supabase | RPC, Realtime não podem ser alterados |
-| Adicionar funcionalidades | Escopo é refatoração, não novidades |
-| Trocar framework | Manter React + Vite + TypeScript |
-| Alterar testes existentes | Testes devem continuar passando |
+| Light mode | DESIGN.md é exclusivamente dark — light mode quebra a identidade visual Wibify |
+| Alterar lógica de negócio | Milestone é visual apenas — services, hooks, utils permanecem intocados |
+| Novas funcionalidades | Foco em corrigir o que existe, não adicionar |
+| Mudar stack (Vite, PWA, Supabase) | Stack preservada do v1.0 |
+| Shiny CTA animation completa | Complexidade alta (pseudo-elements + keyframes), deferir para polish future |
+| Auditoria de acessibilidade completa | Escopo além da correção visual |
+| Corrigir infra de testes | Dívida técnica herdada, não relacionada ao design |
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CONFIG-01 | Phase 1 | Done |
-| CONFIG-02 | Phase 1 | Done |
-| CONFIG-03 | Phase 1 | Done |
-| CONFIG-04 | Phase 1 | Done |
-| CONFIG-05 | Phase 1 | Done |
-| CONFIG-06 | Phase 1 | Done |
-| COMP-01 | Phase 2 | Done |
-| COMP-02 | Phase 2 | Done |
-| COMP-03 | Phase 3 | Done |
-| COMP-04 | Phase 3 | Done |
-| COMP-05 | Phase 3 | Done |
-| COMP-06 | Phase 3 | Done |
-| ARCH-01 | Phase 4 | Pending |
-| ARCH-02 | Phase 4 | Pending |
-| ARCH-03 | Phase 4 | Done |
-| ARCH-04 | Phase 4 | Done |
-| ARCH-05 | Phase 4 | Done |
-| PAGE-01 | Phase 7 | Done |
-| PAGE-02 | Phase 7 | Done |
-| PAGE-03 | Phase 7 | Pending |
-| PAGE-04 | Phase 6 | Done |
-| PAGE-05 | Phase 6 | Done |
-| PAGE-06 | Phase 5 | Done |
-| PAGE-07 | Phase 5 | Done |
-| PAGE-08 | Phase 5 | Done |
-| PAGE-09 | Phase 5 | Done |
-| PAGE-10 | Phase 6 | Done |
-| PAGE-11 | Phase 6 | Done |
-| PAGE-12 | Phase 7 | Pending |
-| LAYT-01 | Phase 4 | Pending |
-| LAYT-02 | Phase 4 | Pending |
-| LAYT-03 | Phase 4 | Pending |
-| LAYT-04 | Phase 4 | Pending |
-| THME-01 | Phase 8 | Pending |
-| THME-02 | Phase 8 | Pending |
-| THME-03 | Phase 8 | Pending |
-| THME-04 | Phase 8 | Pending |
-| INTG-01 | Phase 8 | Pending |
-| INTG-02 | Phase 8 | Pending |
-| INTG-03 | Phase 8 | Pending |
-| INTG-04 | Phase 8 | Pending |
-| INTG-05 | Phase 8 | Pending |
-| CUST-01 | Phase 3 | Done |
-| CUST-02 | Phase 3 | Done |
-| CUST-03 | Phase 3 | Done |
-| CUST-04 | Phase 3 | Pending |
-| CUST-05 | Phase 3 | Done |
+| FONT-01 | Phase 9 | Pending |
+| TOKEN-01 | Phase 9 | Pending |
+| THEME-01 | Phase 9 | Pending |
+| COMP-01 | Phase 10 | Pending |
+| COMP-02 | Phase 10 | Pending |
+| COMP-03 | Phase 10 | Pending |
+| COMP-04 | Phase 10 | Pending |
+| SHARED-01 | Phase 11 | Pending |
+| LAYOUT-01 | Phase 11 | Pending |
+| LAYOUT-02 | Phase 11 | Pending |
+| LAYOUT-03 | Phase 11 | Pending |
+| FEAT-01 | Phase 12 | Pending |
+| FEAT-02 | Phase 12 | Pending |
+| FEAT-03 | Phase 13 | Pending |
+| FEAT-04 | Phase 13 | Pending |
+| FEAT-05 | Phase 14 | Pending |
+| FEAT-06 | Phase 14 | Pending |
+| FEAT-07 | Phase 15 | Pending |
+| POL-01 | Phase 16 | Pending |
+| POL-02 | Phase 16 | Pending |
+| POL-03 | Phase 16 | Pending |
 
 **Coverage:**
-- v1 requirements: 45 total
-- Mapped to phases: 45
-- Completed: 23 (Phase 1: 6, Phase 2: 2, Phase 3: 9, Phase 4: 3, Phase 5: 2, Phase 6: 1)
+- v1.1 requirements: 21 total
+- Mapped to phases: 21
 - Unmapped: 0 ✓
 
 ---
-*Requirements defined: 2026-06-09*
-*Last updated: 2026-06-10 after Plan 06-02 completion*
+*Requirements defined: 2026-06-12*
+*Last updated: 2026-06-12 after initial definition*
