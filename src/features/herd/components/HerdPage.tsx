@@ -92,7 +92,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           <Button
             variant="outline"
             onClick={() => setIsBulkModalOpen(true)}
-            className="w-full border-[#ffffff29] text-[#fafafa] bg-transparent hover:bg-[#1c1a16] hover:text-[#fafafa] rounded-full text-[0.8rem] font-semibold"
+            className="w-full border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full text-[0.8rem] font-semibold"
           >
             <Activity size={16} className="mr-2" />
             MASSA
@@ -130,12 +130,12 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
       />
 
       {/* Lot Cards Grid */}
-      <div className="bg-[#13110e] border border-[#ffffff29] rounded-[24px] shadow-[inset_0_1px_#ffffff0a,0_24px_48px_-32px_#000c]">
-        <div className="p-6 pb-0 border-b border-[#ffffff29] mb-0">
-          <h3 className="text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-[#c8c7c2]">
+      <div className="bg-card border border-border rounded-[24px] shadow-[inset_0_1px_rgba(255,255,255,0.05),0_24px_48px_-32px_rgba(0,0,0,0.05)]">
+        <div className="p-6 pb-0 border-b border-border mb-0">
+          <h3 className="text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-card-foreground">
             INVENTÁRIO DE LOTES
           </h3>
-          <p className="text-[0.8rem] text-[#9a9994] mt-1">
+          <p className="text-[0.8rem] text-muted-foreground mt-1">
             Listagem detalhada por pasto e categoria
           </p>
         </div>

@@ -42,15 +42,15 @@ export const LotFilters: React.FC<LotFiltersProps> = ({
         <div className="flex flex-wrap items-center gap-3 animate-in fade-in-0">
           {isAdmin && (
             <Select value={selectedRetiroId} onValueChange={onRetiroChange}>
-              <SelectTrigger className="w-[200px] bg-transparent border-[#ffffff29] text-[#fafafa] rounded-none h-9 text-xs">
+              <SelectTrigger className="w-[200px] bg-transparent border-border text-foreground rounded-none h-9 text-xs">
                 <SelectValue placeholder="Todos os Retiros" />
               </SelectTrigger>
-              <SelectContent className="bg-[#13110e] border-[#ffffff29]">
-                <SelectItem value="all" className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+              <SelectContent className="bg-popover border-border">
+                <SelectItem value="all" className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                   Todos os Retiros
                 </SelectItem>
                 {retiros.map((r) => (
-                  <SelectItem key={r.id} value={r.id} className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+                  <SelectItem key={r.id} value={r.id} className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                     {r.name}
                   </SelectItem>
                 ))}
@@ -80,8 +80,8 @@ export const LotFilters: React.FC<LotFiltersProps> = ({
         variant="outline"
         size="sm"
         onClick={onToggleFilters}
-        className={`ml-auto border-[#ffffff29] text-[#fafafa] bg-transparent hover:bg-[#1c1a16] hover:text-[#fafafa] rounded-full text-[0.75rem] font-semibold tracking-wide ${
-          showFilters ? 'border-[#c9e265] text-[#c9e265]' : ''
+        className={`ml-auto border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full text-[0.75rem] font-semibold tracking-wide ${
+          showFilters ? 'border-signal text-signal' : ''
         }`}
       >
         <Filter size={14} className="mr-2" />

@@ -48,8 +48,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         <Button
           variant="outline"
           className={cn(
-            'w-full justify-start text-left font-normal bg-transparent border-[#ffffff29] text-[#fafafa] hover:bg-[#1c1a16] hover:text-[#fafafa] rounded-none h-10 px-3 text-sm',
-            !value && 'text-[#9a9994]',
+            'w-full justify-start text-left font-normal bg-transparent border-border text-foreground hover:bg-accent hover:text-accent-foreground rounded-none h-10 px-3 text-sm',
+            !value && 'text-muted-foreground',
             className
           )}
           disabled={disabled}
@@ -63,7 +63,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-auto p-0 bg-[#13110e] border-[#ffffff29]"
+        className="w-auto p-0 bg-popover border-border"
         align="start"
       >
         <Calendar

@@ -100,12 +100,12 @@ export const LotForm: React.FC<LotFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-[#13110e] border-[#ffffff29] text-[#fafafa] sm:max-w-lg rounded-[24px] shadow-[inset_0_1px_#ffffff0f,0_40px_80px_-24px_#000000b3]">
+      <DialogContent className="bg-background border-border text-foreground sm:max-w-lg rounded-[24px] shadow-[inset_0_1px_rgba(255,255,255,0.05),0_40px_80px_-24px_rgba(0,0,0,0.15)]">
         <DialogHeader>
-          <DialogTitle className="text-[#fafafa] text-xl font-extrabold tracking-tight">
+          <DialogTitle className="text-foreground text-xl font-extrabold tracking-tight">
             {editingLot?.id ? 'AJUSTAR LOTE' : 'NOVO LOTE'}
           </DialogTitle>
-          <DialogDescription className="text-[#9a9994] text-sm">
+          <DialogDescription className="text-muted-foreground text-sm">
             {editingLot?.id
               ? 'Atualize as métricas do rebanho'
               : 'Cadastre um novo agrupamento de animais'}
@@ -115,8 +115,8 @@ export const LotForm: React.FC<LotFormProps> = ({
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           {/* Nome do Lote */}
           <div className="space-y-2">
-            <Label className="text-[0.7rem] font-semibold text-[#c8c7c2] uppercase tracking-[0.06em] flex items-center gap-2">
-              <Package size={14} className="text-[#c9e265]" />
+            <Label className="text-[0.7rem] font-semibold text-card-foreground uppercase tracking-[0.06em] flex items-center gap-2">
+              <Package size={14} className="text-signal" />
               IDENTIFICAÇÃO DO LOTE
             </Label>
             <Input
@@ -125,15 +125,15 @@ export const LotForm: React.FC<LotFormProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex: Lote 01 - Novilhas"
               required
-              className="bg-transparent border-[#ffffff14] text-[#fafafa] rounded-none h-10 text-sm focus-visible:border-[#c1e64d] focus-visible:ring-0 placeholder:text-[#9a9994]"
+              className="bg-transparent border-input text-foreground rounded-none h-10 text-sm focus-visible:border-ring focus-visible:ring-0 placeholder:text-muted-foreground"
             />
           </div>
 
           {/* Quantidade + Pasto */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[0.7rem] font-semibold text-[#c8c7c2] uppercase tracking-[0.06em] flex items-center gap-2">
-                <Activity size={14} className="text-[#c9e265]" />
+              <Label className="text-[0.7rem] font-semibold text-card-foreground uppercase tracking-[0.06em] flex items-center gap-2">
+                <Activity size={14} className="text-signal" />
                 QUANTIDADE
               </Label>
               <Input
@@ -142,13 +142,13 @@ export const LotForm: React.FC<LotFormProps> = ({
                 onChange={(e) => setAnimalCount(parseInt(e.target.value) || 0)}
                 required
                 min={0}
-                className="bg-transparent border-[#ffffff14] text-[#fafafa] rounded-none h-10 text-sm focus-visible:border-[#c1e64d] focus-visible:ring-0"
+                className="bg-transparent border-input text-foreground rounded-none h-10 text-sm focus-visible:border-ring focus-visible:ring-0"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[0.7rem] font-semibold text-[#c8c7c2] uppercase tracking-[0.06em] flex items-center gap-2">
-                <MapPin size={14} className="text-[#c9e265]" />
+              <Label className="text-[0.7rem] font-semibold text-card-foreground uppercase tracking-[0.06em] flex items-center gap-2">
+                <MapPin size={14} className="text-signal" />
                 LOCALIZAÇÃO
               </Label>
               <Combobox
@@ -164,20 +164,20 @@ export const LotForm: React.FC<LotFormProps> = ({
 
           {/* Suplemento */}
           <div className="space-y-2">
-            <Label className="text-[0.7rem] font-semibold text-[#c8c7c2] uppercase tracking-[0.06em] flex items-center gap-2">
-              <Droplet size={14} className="text-[#c9e265]" />
+            <Label className="text-[0.7rem] font-semibold text-card-foreground uppercase tracking-[0.06em] flex items-center gap-2">
+              <Droplet size={14} className="text-signal" />
               SUPLEMENTO / NUTRIÇÃO
             </Label>
             <Select value={supplementId} onValueChange={setSupplementId}>
-              <SelectTrigger className="bg-transparent border-[#ffffff29] text-[#fafafa] rounded-none h-10 text-sm">
+              <SelectTrigger className="bg-transparent border-border text-foreground rounded-none h-10 text-sm">
                 <SelectValue placeholder="Selecione o Suplemento..." />
               </SelectTrigger>
-              <SelectContent className="bg-[#13110e] border-[#ffffff29]">
-                <SelectItem value="none" className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+              <SelectContent className="bg-popover border-border">
+                <SelectItem value="none" className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                   Nenhum suplemento
                 </SelectItem>
                 {supplements.map((s) => (
-                  <SelectItem key={s.id} value={s.id} className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+                  <SelectItem key={s.id} value={s.id} className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                     {s.name} ({s.consumption_g_day}g/dia)
                   </SelectItem>
                 ))}
@@ -189,7 +189,7 @@ export const LotForm: React.FC<LotFormProps> = ({
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#18181a] text-[#fafafa] hover:bg-[#18181a]/80 rounded-full h-12 text-[0.875rem] font-medium tracking-tight"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-full h-12 text-[0.875rem] font-medium tracking-tight"
           >
             <Check size={20} className="mr-2" />
             {editingLot?.id ? 'ATUALIZAR DADOS' : 'CONFIRMAR E CRIAR LOTE'}

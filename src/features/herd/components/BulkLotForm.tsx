@@ -112,30 +112,30 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-[#13110e] border-[#ffffff29] text-[#fafafa] sm:max-w-4xl rounded-[24px] shadow-[inset_0_1px_#ffffff0f,0_40px_80px_-24px_#000000b3]">
+      <DialogContent className="bg-background border-border text-foreground sm:max-w-4xl rounded-[24px] shadow-[inset_0_1px_rgba(255,255,255,0.05),0_40px_80px_-24px_rgba(0,0,0,0.15)]">
         <DialogHeader>
-          <DialogTitle className="text-[#fafafa] text-xl font-extrabold tracking-tight">
+          <DialogTitle className="text-foreground text-xl font-extrabold tracking-tight">
             REGISTRO EM MASSA
           </DialogTitle>
-          <DialogDescription className="text-[#9a9994] text-sm">
+          <DialogDescription className="text-muted-foreground text-sm">
             Cadastre múltiplos lotes simultaneamente
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-x-auto rounded-[16px] border border-[#ffffff29] my-6">
+        <div className="overflow-x-auto rounded-[16px] border border-border my-6">
           <Table>
             <TableHeader>
-              <TableRow className="bg-[#080706] border-[#ffffff29] hover:bg-[#080706]">
-                <TableHead className="text-[0.7rem] font-semibold text-[#9a9994] uppercase tracking-[0.06em]">
+              <TableRow className="bg-secondary border-border hover:bg-secondary">
+                <TableHead className="text-[0.7rem] font-semibold text-muted-foreground uppercase tracking-[0.06em]">
                   Nome do Lote
                 </TableHead>
-                <TableHead className="text-[0.7rem] font-semibold text-[#9a9994] uppercase tracking-[0.06em] w-[120px]">
+                <TableHead className="text-[0.7rem] font-semibold text-muted-foreground uppercase tracking-[0.06em] w-[120px]">
                   Qtd Animais
                 </TableHead>
-                <TableHead className="text-[0.7rem] font-semibold text-[#9a9994] uppercase tracking-[0.06em] min-w-[200px]">
+                <TableHead className="text-[0.7rem] font-semibold text-muted-foreground uppercase tracking-[0.06em] min-w-[200px]">
                   Pasto
                 </TableHead>
-                <TableHead className="text-[0.7rem] font-semibold text-[#9a9994] uppercase tracking-[0.06em] min-w-[200px]">
+                <TableHead className="text-[0.7rem] font-semibold text-muted-foreground uppercase tracking-[0.06em] min-w-[200px]">
                   Suplemento
                 </TableHead>
                 <TableHead className="w-[50px]" />
@@ -143,14 +143,14 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
             </TableHeader>
             <TableBody>
               {rows.map((row, index) => (
-                <TableRow key={index} className="border-[#ffffff29] hover:bg-[#1c1a16]/50">
+                <TableRow key={index} className="border-border hover:bg-accent/50">
                   <TableCell className="p-3">
                     <Input
                       type="text"
                       value={row.name}
                       onChange={(e) => updateRow(index, 'name', e.target.value)}
                       placeholder="Ex: Lote A"
-                      className="bg-transparent border-[#ffffff14] text-[#fafafa] rounded-none h-9 text-sm placeholder:text-[#9a9994] focus-visible:border-[#c1e64d] focus-visible:ring-0"
+                      className="bg-transparent border-input text-foreground rounded-none h-9 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-0"
                     />
                   </TableCell>
                   <TableCell className="p-3">
@@ -159,7 +159,7 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
                       value={row.animal_count || ''}
                       onChange={(e) => updateRow(index, 'animal_count', parseInt(e.target.value) || 0)}
                       min={0}
-                      className="bg-transparent border-[#ffffff14] text-[#fafafa] rounded-none h-9 text-sm focus-visible:border-[#c1e64d] focus-visible:ring-0"
+                      className="bg-transparent border-input text-foreground rounded-none h-9 text-sm focus-visible:border-ring focus-visible:ring-0"
                     />
                   </TableCell>
                   <TableCell className="p-3">
@@ -167,12 +167,12 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
                       value={row.pasture_id}
                       onValueChange={(val) => updateRow(index, 'pasture_id', val)}
                     >
-                      <SelectTrigger className="bg-transparent border-[#ffffff14] text-[#fafafa] rounded-none h-9 text-sm">
+                      <SelectTrigger className="bg-transparent border-input text-foreground rounded-none h-9 text-sm">
                         <SelectValue placeholder="Pasto..." />
                       </SelectTrigger>
-                      <SelectContent className="bg-[#13110e] border-[#ffffff29]">
+                      <SelectContent className="bg-popover border-border">
                         {pastures.map((p) => (
-                          <SelectItem key={p.id} value={p.id} className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+                          <SelectItem key={p.id} value={p.id} className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                             {p.name}
                           </SelectItem>
                         ))}
@@ -184,15 +184,15 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
                       value={row.supplement_id}
                       onValueChange={(val) => updateRow(index, 'supplement_id', val)}
                     >
-                      <SelectTrigger className="bg-transparent border-[#ffffff14] text-[#fafafa] rounded-none h-9 text-sm">
+                      <SelectTrigger className="bg-transparent border-input text-foreground rounded-none h-9 text-sm">
                         <SelectValue placeholder="Suplemento..." />
                       </SelectTrigger>
-                      <SelectContent className="bg-[#13110e] border-[#ffffff29]">
-                        <SelectItem value="none" className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+                      <SelectContent className="bg-popover border-border">
+                        <SelectItem value="none" className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                           Nenhum
                         </SelectItem>
                         {supplements.map((s) => (
-                          <SelectItem key={s.id} value={s.id} className="text-[#fafafa] focus:bg-[#1c1a16] focus:text-[#c9e265]">
+                          <SelectItem key={s.id} value={s.id} className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                             {s.name}
                           </SelectItem>
                         ))}
@@ -205,7 +205,7 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
                       size="icon"
                       onClick={() => removeRow(index)}
                       disabled={rows.length === 1}
-                      className="h-8 w-8 text-[#f9423d] hover:text-[#f9423d] hover:bg-[#f9423d]/10"
+                      className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                     >
                       <Trash2 size={16} />
                     </Button>
@@ -214,11 +214,11 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
               ))}
             </TableBody>
           </Table>
-          <div className="p-4 bg-[#080706] flex justify-center border-t border-[#ffffff29]">
+          <div className="p-4 bg-secondary flex justify-center border-t border-border">
             <Button
               variant="outline"
               onClick={addRow}
-              className="w-full border-dashed border-[#ffffff29] text-[#fafafa] bg-transparent hover:bg-[#1c1a16] hover:text-[#fafafa] rounded-full"
+              className="w-full border-dashed border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full"
             >
               <Plus size={16} className="mr-2" />
               ADICIONAR MAIS UMA LINHA
@@ -230,14 +230,14 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
           <Button
             variant="outline"
             onClick={onClose}
-            className="flex-1 border-[#ffffff29] text-[#fafafa] bg-transparent hover:bg-[#1c1a16] hover:text-[#fafafa] rounded-full"
+            className="flex-1 border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full"
           >
             CANCELAR
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="flex-[2] bg-[#18181a] text-[#fafafa] hover:bg-[#18181a]/80 rounded-full"
+            className="flex-[2] bg-primary text-primary-foreground hover:bg-primary/90 rounded-full"
           >
             <Check size={20} className="mr-2" />
             SALVAR TODOS OS LOTES ({validCount})

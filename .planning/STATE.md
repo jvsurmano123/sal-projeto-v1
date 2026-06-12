@@ -107,6 +107,7 @@ Recent decisions affecting current work:
 | Task Slug | Date | Status | Description |
 |-----------|------|--------|-------------|
 | css-quebrado | 2026-06-12 | complete ✓ | Corrige cor de texto do card de Confiabilidade Máxima que estava ilegível no tema claro |
+| css-lotes-quebrado | 2026-06-12 | complete ✓ | Ajusta a tela de Gestão de Lotes, cards de estatísticas, filtros, date-picker e modais para usarem cores semânticas de tema |
 
 ### Pending Todos
 
