@@ -102,6 +102,12 @@ Recent decisions affecting current work:
 - **08-02**: App.css deletado (184 linhas), proteções Leaflet extraídas para `shared/styles/`, `main.tsx` com import ordenado
 - **08-03**: Build/lint/typecheck validados — zero regressões da migração OKLCH e limpeza CSS (lint e testes com falhas pré-existentes)
 
+### Quick Tasks Completed
+
+| Task Slug | Date | Status | Description |
+|-----------|------|--------|-------------|
+| css-quebrado | 2026-06-12 | complete ✓ | Corrige cor de texto do card de Confiabilidade Máxima que estava ilegível no tema claro |
+
 ### Pending Todos
 
 - Smoke test manual pendente (dark mode, Leaflet, PDF/Excel, PWA, auth) — ver 08-03-SUMMARY.md

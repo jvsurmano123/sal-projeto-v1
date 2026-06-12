@@ -26,10 +26,10 @@ export const OperationalInsights: React.FC = () => {
             <CheckCircle size={22} className="text-[#c9e265]" />
           </div>
           <div>
-            <p className="text-[0.95rem] font-extrabold text-foreground mb-1">
+            <p className="text-[0.95rem] font-extrabold text-[#fafafa] mb-1">
               Confiabilidade Máxima
             </p>
-            <p className="text-[0.85rem] text-muted-foreground font-medium leading-relaxed">
+            <p className="text-[0.85rem] text-[#9a9994] font-medium leading-relaxed">
               Dados validados e sincronizados para a operação atual.
             </p>
           </div>
