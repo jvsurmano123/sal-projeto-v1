@@ -4,15 +4,32 @@
 
 See: .planning/PROJECT.md (updated 2026-06-12)
 
-**Core value:** Todas as páginas devem estar visualmente corretas, responsivas e seguindo o DESIGN.md — layout profissional, classes Tailwind consistentes, tema aplicado corretamente.
-**Current focus:** Milestone v1.1 — Design & Layout Fix
+**Core value:** Todas as páginas visualmente corretas, responsivas e seguindo o DESIGN.md (Wibify) — layout profissional, classes Tailwind consistentes, tema aplicado corretamente.
+**Current focus:** Milestone v1.1 — Design & Layout Fix (roadmap criado, pronto para planejar Phase 9)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-06-12 — Milestone v1.1 started
+Phase: 9 of 16 (Foundation — CSS Tokens, Fontes & Theme)
+Plan: — (not yet planned)
+Status: Ready to plan
+Last activity: 2026-06-12 — Roadmap v1.1 created (8 phases, 21 requirements mapped)
+
+Progress: [░░░░░░░░░░░░░░░░░░░░] 0% (v1.1)
+
+## Performance Metrics
+
+**Velocity (v1.0):**
+- Total plans completed: 21
+- Total execution time: ~3.8 hours
+- Average duration: ~11 min/plan
+
+**By Phase (v1.1):**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+*Updated after each plan completion*
 
 ## Accumulated Context
 
@@ -21,9 +38,9 @@ Last activity: 2026-06-12 — Milestone v1.1 started
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- **Milestone v1.1**: Foco em corrigir design/layout quebrado aplicando DESIGN.md
-- **Milestone v1.1**: Escopo = todas as páginas (16+)
-- **Milestone v1.1**: Dark mode only (conforme DESIGN.md)
+- **v1.1 Roadmap**: Abordagem bottom-up obrigatória — tokens → componentes base → layout → features → polish
+- **v1.1 Roadmap**: 8 fases (9-16) derivadas dos 21 requisitos, sem imposição arbitrária
+- **v1.1 Roadmap**: Todas as fases têm UI hint (milestone 100% visual)
 
 ### Pending Todos
 
@@ -32,8 +49,6 @@ Recent decisions affecting current work:
 - Testes em modo quebrado (17/18 falhas, infra de Vitest) — dívida técnica
 
 ### Blockers/Concerns
-
-[Issues that affect future work]
 
 None yet.
 
@@ -49,5 +64,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-06-12
-Stopped at: Milestone v1.1 requirements definition
-Resume file: —
+Stopped at: Roadmap v1.1 created — ready to plan Phase 9
+Resume file: None
