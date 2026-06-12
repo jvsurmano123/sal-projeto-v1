@@ -22,9 +22,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({ profile, isCollaps
   };
 
   return (
-    <div className="border-t p-4">
+    <div className={`border-t ${isCollapsed ? 'p-2' : 'p-4'}`}>
       <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
-        <Avatar className="h-9 w-9">
+        <Avatar className={isCollapsed ? 'h-8 w-8' : 'h-9 w-9'}>
           <AvatarFallback className="bg-primary text-primary-foreground text-sm font-bold">
             {profile?.full_name?.charAt(0) || 'U'}
           </AvatarFallback>
@@ -38,7 +38,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({ profile, isCollaps
       </div>
       <Button
         variant="ghost"
-        className={`mt-3 w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 ${isCollapsed ? 'justify-center px-0' : ''}`}
+        className={`w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 ${isCollapsed ? 'justify-center px-0 mt-2' : 'mt-3'}`}
         onClick={handleLogout}
       >
         <LogOut className="h-4 w-4" />

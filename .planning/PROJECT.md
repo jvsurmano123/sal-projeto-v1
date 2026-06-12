@@ -1,76 +1,90 @@
-# SAL Distribuição — Refatoração Visual
+# SAL Distribuição — Design & Layout Fix
 
 ## What This Is
 
-Refatoração visual completa do aplicativo SAL Distribuição (gestão de distribuição de suplementos em fazendas) para usar shadcn/ui + Tailwind CSS v4. O objetivo é modernizar o visual seguindo boas práticas de frontend, sem alterar nenhuma funcionalidade existente. O app é uma PWA offline-first com React 19, TypeScript 6, Vite 8 e Supabase.
+Aplicativo de gestão de distribuição de suplementos em fazendas (PWA offline-first) com React 19, TypeScript, Vite e Supabase. Após a refatoração visual para shadcn/ui + Tailwind CSS v4, o design ficou quebrado — layouts desformatados, responsividade inconsistente, classes incorretas e tema não aplicado corretamente. Este milestone foca em corrigir todos os problemas visuais seguindo o DESIGN.md (Wibify) como fonte de verdade.
 
 ## Core Value
 
-Todas as funcionalidades existentes devem continuar funcionando exatamente como antes — offline-first, sincronização, auth, rotas, mapas, relatórios. A refatoração é puramente visual e de organização de código.
+Todas as páginas devem estar visualmente corretas, responsivas e seguindo o DESIGN.md — layout profissional, classes Tailwind consistentes, tema aplicado corretamente, e todas as funcionalidades preservadas.
+
+## Current Milestone: v1.1 Design & Layout Fix
+
+**Goal:** Corrigir o design/layout quebrado de todas as páginas, aplicando corretamente o DESIGN.md (Wibify) para um app profissional e responsivo.
+
+**Target features:**
+- Corrigir layout desformatado de todas as páginas (cards, espaçamentos, fontes, quebras)
+- Corrigir responsividade (mobile, tablet, desktop) — Sidebar, BottomNav, grids
+- Corrigir tema/visual (dark mode consistente, cores DESIGN.md, aparência profissional)
+- Corrigir funcionalidades quebradas após a refatoração visual
 
 ## Requirements
 
 ### Validated
 
-- ✓ App funcional com React 19 + TypeScript 6 + Vite 8 — existing
-- ✓ PWA offline-first com Workbox — existing
-- ✓ Autenticação Supabase com perfis e roles — existing
-- ✓ Sincronização offline (distribuições e transferências) — existing
-- ✓ Dashboard com métricas e gráficos — existing
-- ✓ Gestão de pastos com bloqueio e mapas Leaflet — existing
-- ✓ Sistema de transferências com wizard multi-etapa — existing
-- ✓ Exportação PDF/Excel — existing
-- ✓ Tema claro/escuro — existing
-- ✓ Navegação mobile (BottomNav + Sidebar) — existing
+- ✓ App funcional com React 19 + TypeScript + Vite — v1.0
+- ✓ PWA offline-first com Workbox — v1.0
+- ✓ Autenticação Supabase com perfis e roles — v1.0
+- ✓ Sincronização offline (distribuições e transferências) — v1.0
+- ✓ Dashboard com métricas e gráficos — v1.0
+- ✓ Gestão de pastos com bloqueio e mapas Leaflet — v1.0
+- ✓ Sistema de transferências com wizard multi-etapa — v1.0
+- ✓ Exportação PDF/Excel — v1.0
+- ✓ Tema claro/escuro — v1.0
+- ✓ Navegação mobile (BottomNav + Sidebar) — v1.0
+- ✓ shadcn/ui instalado e configurado — v1.0
+- ✓ Tailwind CSS v4 configurado — v1.0
+- ✓ Estrutura feature-first implementada — v1.0
+- ✓ Tema OKLCH implementado — v1.0
+- ✓ CSS customizado removido — v1.0
 
 ### Active
 
-- [ ] Instalar e configurar shadcn/ui + Tailwind CSS v4
-- [ ] Substituir todos os componentes UI por equivalentes shadcn (Button, Input, Card, Dialog, Table, Select, etc.)
-- [ ] Refatorar todas as páginas para usar componentes shadcn
-- [ ] Remover todo CSS customizado (index.css, App.css)
-- [ ] Reorganizar estrutura de pastas por feature
-- [ ] Manter todas as funcionalidades intactas (offline, sync, auth, rotas, mapas, relatórios)
-- [ ] Manter tema claro/escuro funcional com shadcn
-- [ ] Manter responsividade mobile (BottomNav + Sidebar)
+- [ ] Corrigir layout de todas as páginas seguindo DESIGN.md
+- [ ] Corrigir responsividade em todas as páginas (mobile/tablet/desktop)
+- [ ] Corrigir tema dark mode consistente com DESIGN.md
+- [ ] Corrigir funcionalidades quebradas após refatoração
+- [ ] Aplicar tokens de cor do DESIGN.md em todos os componentes
+- [ ] Corrigir Sidebar/BottomNav para layout correto
+- [ ] Corrigir espaçamentos, fontes e border-radius conforme DESIGN.md
 
 ### Out of Scope
 
-- Alterar lógica de negócio (services, hooks, utils)
-- Mudar autenticação ou perfil de usuários
-- Alterar fluxo offline/sync
-- Mudar rotas ou navegação
-- Alterar integrações Supabase (RPC, Realtime)
-- Adicionar novas funcionalidades
-- Mudar infraestrutura (Vite, PWA, Workbox)
+- Alterar lógica de negócio (services, hooks, utils) — refatoração é visual apenas
+- Mudar autenticação ou perfil de usuários — funcionalidade preservada
+- Alterar fluxo offline/sync — funcionalidade preservada
+- Adicionar novas funcionalidades — foco em corrigir o que existe
+- Mudar infraestrutura (Vite, PWA, Workbox) — stack preservada
 
 ## Context
 
-- **Stack atual:** React 19 + TypeScript 6 + Vite 8 + Supabase + Workbox (PWA)
-- **CSS atual:** 3146 linhas de CSS customizado em index.css + App.css
-- **Componentes:** Mix de componentes customizados com CSS próprio
-- **Organização atual:** components/, pages/, hooks/, services/, contexts/, utils/, lib/, types/
-- **Tema:** CSS custom properties para claro/escuro com detecção de SO
-- **Mobile:** BottomNav + Sidebar responsiva, PWA instalável
-- **Testes:** Vitest + Playwright (E2E) + @testing-library/react
+- **Stack:** React 19 + TypeScript + Vite 8 + Supabase + Workbox (PWA)
+- **UI:** shadcn/ui + Tailwind CSS v4 (instalado no milestone v1.0)
+- **Design System:** DESIGN.md (Wibify) — fonte de verdade para cores, fontes, espaçamentos, componentes
+- **Problema atual:** Após migração para shadcn/Tailwind, páginas ficaram com layout quebrado, classes incorretas, responsividade inconsistente
+- **Estrutura:** feature-first (features/, entities/, shared/)
+- **Lint:** ~180 erros pré-existentes (dívida técnica)
+- **Testes:** Vitest + Playwright (infra quebrada, 17/18 falhas)
+- **Temas:** Apenas dark mode (conforme DESIGN.md — sistema é dark-only)
 
 ## Constraints
 
-- **Tech Stack**: Manter React 19 + TypeScript 6 + Vite 8 + Supabase — não trocar framework
-- **Funcionalidade**: Zero quebra de funcionalidade existente — refatoração é puramente visual
-- **Performance**: App deve manter tempo de carregamento e performance offline
-- **Compatibilidade**: Manter compatibilidade com PWA (service worker, cache, manifest)
-- **Acessibilidade**: Seguir padrões de acessibilidade do shadcn (aria labels, keyboard nav)
+- **DESIGN.md como fonte de verdade** — todas as decisões visuais seguem o Wibify design system
+- **Dark mode only** — DESIGN.md especifica sistema exclusivamente dark (#080706 background)
+- **Zero quebra de funcionalidade** — correção é visual apenas, lógica preservada
+- **Tailwind CSS v4** — usar utility classes, não CSS custom
+- **shadcn/ui** — componentes base, customizados via DESIGN.md tokens
+- **Responsividade** — mobile-first, breakpoints sm/md/lg/xl
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| shadcn/ui como base de componentes |生态系统 rico, acessível, Tailwind-native, sem bundle desnecessário | — Pending |
-| Tailwind CSS v4 | Versão mais recente, melhor performance, CSS-first config | — Pending |
-| Organização por feature | Facilita manutenção e localização de código relacionado | — Pending |
-| Remover CSS customizado | shadcn+Tailwind substitui todo o CSS manual, reduz manutenção | — Pending |
-| Fase a fase | Reduz risco, permite validação incremental | — Pending |
+| DESIGN.md como fonte de verdade | Sistema de design consistente, profissional | — Pending |
+| Dark mode only | DESIGN.md especifica sistema exclusivamente dark | — Pending |
+| Correção página por página | Reduz risco, permite validação incremental | — Pending |
+| Preservar estrutura feature-first | Organização estabelecida no v1.0 | — Pending |
+| Tailwind utilities sobre CSS custom | Consistência com Tailwind v4 | — Pending |
 
 ## Evolution
 
@@ -90,4 +104,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-09 after initialization*
+*Last updated: 2026-06-12 after milestone v1.1 started*

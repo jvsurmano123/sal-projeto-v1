@@ -7,8 +7,6 @@ import { AppLayout } from './features/layout';
 // Pages
 import Login from './pages/Login';
 import Signup from './pages/Signup';
-import ErrorBoundary from './components/ErrorBoundary';
-import PWAUpdateToast from './components/PWAUpdateToast';
 // Pages - Core (Eagerly Loaded for Offline Reliability)
 import Dashboard from './pages/Dashboard';
 import Pastures from './pages/Pastures';
@@ -175,62 +173,25 @@ const AppContent: React.FC = () => {
 
           {session ? (
             <>
-              <Route path="/" element={
-                <AppLayout profile={profile}>
-                  {/* ── Offline Banner ── */}
-                  {isGlobalOffline && (
-                    <div style={{
-                      position: 'fixed',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      zIndex: 9999,
-                      background: 'var(--accent-brown)',
-                      color: '#fff',
-                      textAlign: 'center',
-                      padding: '6px 16px',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      letterSpacing: '0.05em',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px'
-                    }}>
-                      <span>MODO OFFLINE — Dados salvos localmente serão sincronizados quando reconectar</span>
-                    </div>
-                  )}
-
-                  <ErrorBoundary>
-                    <React.Suspense fallback={
-                      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
-                        Carregando módulo...
-                      </div>
-                    }>
-                      <Dashboard profile={profile} />
-                    </React.Suspense>
-                  </ErrorBoundary>
-
-                  {/* ── PWA Update Toast ── */}
-                  <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
-                </AppLayout>
-              } />
-              <Route path="/pastos" element={<PasturesLayout />}>
-                <Route index element={<Pastures profile={profile} />} />
-                <Route path="retiros" element={<PastureRetirosPage profile={profile} />} />
-                <Route path="cadastro" element={<PastureCadastroPage profile={profile} />} />
-                <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
+              <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
+                <Route path="/" element={<Dashboard profile={profile} />} />
+                <Route path="/pastos" element={<PasturesLayout />}>
+                  <Route index element={<Pastures profile={profile} />} />
+                  <Route path="retiros" element={<PastureRetirosPage profile={profile} />} />
+                  <Route path="cadastro" element={<PastureCadastroPage profile={profile} />} />
+                  <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
+                </Route>
+                <Route path="/rebanho" element={<HerdPage profile={profile} />} />
+                <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldModePage profile={profile} />} />
+                <Route path="/historico" element={<ReportsPage profile={profile} />} />
+                <Route path="/suplementos" element={<Supplements profile={profile} />} />
+                <Route path="/usuarios" element={<Users profile={profile} />} />
+                <Route path="/transferencia" element={<TransferPage profile={profile} />} />
+                <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
+                <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
+                <Route path="/configuracoes" element={<SettingsPage profile={profile} />} />
+                <Route path="*" element={<Navigate to="/" />} />
               </Route>
-              <Route path="/rebanho" element={<HerdPage profile={profile} />} />
-              <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldModePage profile={profile} />} />
-              <Route path="/historico" element={<ReportsPage profile={profile} />} />
-              <Route path="/suplementos" element={<Supplements profile={profile} />} />
-              <Route path="/usuarios" element={<Users profile={profile} />} />
-              <Route path="/transferencia" element={<TransferPage profile={profile} />} />
-              <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
-              <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
-              <Route path="/configuracoes" element={<SettingsPage profile={profile} />} />
-              <Route path="*" element={<Navigate to="/" />} />
             </>
           ) : (
             <>

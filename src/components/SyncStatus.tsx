@@ -59,8 +59,8 @@ const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
 
   return (
     <div
-      className={`flex flex-col gap-1 mt-3 rounded-xl border p-3 transition-all duration-300 cursor-default ${
-        isCollapsed ? 'items-center px-0' : ''
+      className={`flex flex-col gap-1 mt-3 rounded-xl border transition-all duration-300 cursor-default ${
+        isCollapsed ? 'items-center p-1.5' : 'p-3'
       } ${borderColor} ${bgColor}`}
     >
       <div
