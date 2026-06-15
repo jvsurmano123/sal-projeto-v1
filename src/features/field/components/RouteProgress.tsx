@@ -18,11 +18,11 @@ export const RouteProgress: React.FC<RouteProgressProps> = ({
       <CardContent className="p-4">
         <div className="mb-2 flex items-center justify-between text-[0.7rem] font-bold uppercase tracking-wider">
           <span className="text-muted-foreground">Progresso da Rota</span>
-          <span className="text-primary">{percentage}%</span>
+          <span className="text-signal">{percentage}%</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-secondary">
+        <div className="h-2 overflow-hidden rounded-none bg-secondary">
           <div
-            className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
+            className="h-full rounded-none bg-signal transition-all duration-500 ease-out"
             style={{ width: `${percentage}%` }}
           />
         </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Plus, CheckCircle2, RefreshCw, Info } from 'lucide-react';
+import { Minus, Plus, CheckCircle2, RefreshCw, Info, ChevronLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -56,7 +56,7 @@ const NumberStepper: React.FC<{
         value={value}
         onChange={(e) => onChange(parseInt(e.target.value) || 0)}
         min={min}
-        className="h-14 flex-1 border border-border bg-secondary text-center text-2xl font-black text-foreground outline-none focus:border-primary"
+        className="h-14 flex-1 min-w-0 border border-border bg-secondary text-center text-xl sm:text-2xl font-black text-foreground outline-none focus:border-primary"
       />
       <Button
         type="button"
@@ -98,35 +98,23 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
   return (
     <div className="flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <Button
           variant="outline"
           size="icon"
           onClick={onBack}
-          className="border-border"
+          className="min-h-11 min-w-11 border-border shrink-0"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
+          <ChevronLeft size={20} />
         </Button>
-        <div className="text-right">
-          <h1 className="text-xl font-black uppercase tracking-wider">
+        <div className="text-right min-w-0">
+          <h1 className="text-xl font-black uppercase tracking-wider truncate">
             {pastureName}
           </h1>
-          <p className="text-[0.7rem] font-bold text-muted-foreground">
+          <p className="text-[0.7rem] font-bold text-muted-foreground truncate">
             {lot.name}
           </p>
-          <span className="text-[0.7rem] font-black uppercase tracking-widest text-primary">
+          <span className="text-[0.7rem] font-black uppercase tracking-widest text-signal">
             Abastecimento
           </span>
         </div>
@@ -139,7 +127,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
             <span className="text-[0.6rem] font-black uppercase text-muted-foreground">
               Meta Calculada
             </span>
-            <p className="text-3xl font-black text-primary">
+            <p className="text-3xl font-black text-signal">
               {lotTarget.bags}{' '}
               <small className="text-sm font-bold">SC</small>
             </p>
@@ -152,7 +140,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
             </span>
             <p
               className={`text-3xl font-black ${
-                bagsMatch ? 'text-primary' : 'text-destructive'
+                bagsMatch ? 'text-signal' : 'text-destructive'
               }`}
             >
               {cochoBagsAdded}{' '}
@@ -189,7 +177,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
         <CardContent className="space-y-6 p-6">
           {/* Cocho Quality */}
           <div>
-            <Label className="mb-3 block text-[0.7rem] font-black uppercase tracking-wider text-primary">
+            <Label className="mb-3 block text-[0.7rem] font-black uppercase tracking-wider text-signal">
               Qualidade do Cocho
             </Label>
             <RadioGroup
@@ -207,7 +195,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
                 />
                 <Label
                   htmlFor="quality-good"
-                  className={`flex cursor-pointer items-center justify-center rounded-xl border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary ${
+                  className={`flex cursor-pointer items-center justify-center rounded-none border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-signal ${
                     cochoQuality !== 'good'
                       ? 'border-border text-muted-foreground hover:border-primary/40'
                       : ''
@@ -224,7 +212,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
                 />
                 <Label
                   htmlFor="quality-bad"
-                  className={`flex cursor-pointer items-center justify-center rounded-xl border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-destructive peer-data-[state=checked]:bg-destructive/10 peer-data-[state=checked]:text-destructive ${
+                  className={`flex cursor-pointer items-center justify-center rounded-none border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-destructive peer-data-[state=checked]:bg-destructive/10 peer-data-[state=checked]:text-destructive ${
                     cochoQuality !== 'bad'
                       ? 'border-border text-muted-foreground hover:border-destructive/40'
                       : ''
@@ -238,7 +226,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
 
           {/* Has Reservoir */}
           <div>
-            <Label className="mb-3 block text-[0.7rem] font-black uppercase tracking-wider text-primary">
+            <Label className="mb-3 block text-[0.7rem] font-black uppercase tracking-wider text-signal">
               Tem Reservatório?
             </Label>
             <RadioGroup
@@ -254,7 +242,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
                 />
                 <Label
                   htmlFor="reservoir-yes"
-                  className={`flex cursor-pointer items-center justify-center rounded-xl border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary ${
+                  className={`flex cursor-pointer items-center justify-center rounded-none border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-signal ${
                     hasReservoir
                       ? ''
                       : 'border-border text-muted-foreground hover:border-primary/40'
@@ -271,7 +259,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
                 />
                 <Label
                   htmlFor="reservoir-no"
-                  className={`flex cursor-pointer items-center justify-center rounded-xl border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-muted-foreground peer-data-[state=checked]:bg-muted peer-data-[state=checked]:text-foreground ${
+                  className={`flex cursor-pointer items-center justify-center rounded-none border-2 p-4 font-extrabold uppercase tracking-wider transition-all peer-data-[state=checked]:border-muted-foreground peer-data-[state=checked]:bg-muted peer-data-[state=checked]:text-foreground ${
                     !hasReservoir
                       ? ''
                       : 'border-border text-muted-foreground hover:border-muted-foreground/40'
@@ -285,7 +273,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
 
           {/* Reservoir Fields (Conditional) */}
           {hasReservoir && (
-            <div className="rounded-xl border border-border bg-secondary p-5">
+            <div className="rounded-none border border-border bg-secondary p-5">
               <Label className="mb-4 block text-[0.7rem] font-black uppercase tracking-wider">
                 Sacos no Reservatório
               </Label>
@@ -304,14 +292,14 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
 
           {/* Cocho Bags Added */}
           <NumberStepper
-            label="Quantidade no Cocho (Sacoss)"
+            label="Quantidade no Cocho (Sacos)"
             value={cochoBagsAdded}
             onChange={onCochoBagsAddedChange}
           />
 
           {/* Notes */}
           <div>
-            <Label className="mb-2 block text-[0.7rem] font-black uppercase tracking-wider text-primary">
+            <Label className="mb-2 block text-[0.7rem] font-black uppercase tracking-wider text-signal">
               Observação (Opcional)
             </Label>
             <Textarea
@@ -333,7 +321,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
           <Button
             onClick={onSave}
             disabled={isSaving}
-            className="h-14 w-full bg-primary text-primary-foreground font-black uppercase tracking-wider text-lg hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
+            className="h-14 w-full bg-primary text-signal-foreground font-black uppercase tracking-wider text-lg hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSaving ? (
               <>
@@ -351,8 +339,8 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
       </Card>
 
       {/* GPS Info */}
-      <div className="flex items-start gap-3 rounded-xl bg-primary/5 p-4 text-sm text-muted-foreground">
-        <Info size={16} className="mt-0.5 shrink-0 text-primary" />
+      <div className="flex items-start gap-3 rounded-none bg-primary/5 p-4 text-sm text-muted-foreground">
+        <Info size={16} className="mt-0.5 shrink-0 text-signal" />
         <p>
           <strong className="text-foreground">GPS Auditoria:</strong>{' '}
           Localização capturada automaticamente no salvamento. Certifique-se de

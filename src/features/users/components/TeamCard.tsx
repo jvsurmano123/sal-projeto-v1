@@ -40,22 +40,22 @@ export const TeamCard: React.FC<TeamCardProps> = ({
   onRoleUpdate, onRemoveMember, onAddRetiro, onRemoveRetiro, isSubmitting
 }) => {
   return (
-    <Card className="bg-[#13110e] border border-[#ffffff29] rounded-[16px] overflow-hidden">
+    <Card className="bg-card border border rounded-none overflow-hidden">
       <CardContent className="p-4 space-y-4">
         {/* Colaborador */}
         <div className="space-y-1">
-          <p className="text-[0.65rem] font-extrabold text-[#c8c7c2] uppercase tracking-[0.06em] mb-2.5">
+          <p className="text-[0.65rem] font-extrabold text-muted-foreground uppercase tracking-[0.06em] mb-2.5">
             Colaborador
           </p>
           <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-[#e8e2d3] border border-[#ffffff29] flex items-center justify-center shrink-0">
-              <UserCircle size={24} className="text-[#13110e]" />
+            <div className="w-11 h-11 rounded-none bg-accent border border flex items-center justify-center shrink-0">
+              <UserCircle size={24} className="text-card-foreground" />
             </div>
             <div>
-              <p className="font-extrabold text-[#fafafa] text-base">
+              <p className="font-extrabold text-card-foreground text-base truncate max-w-full">
                 {member.full_name} {member.id === currentUserId ? '(Você)' : ''}
               </p>
-              <p className="text-[0.75rem] text-[#9a9994] font-semibold">
+              <p className="text-[0.75rem] text-muted-foreground font-semibold">
                 {new Date(member.created_at).toLocaleDateString('pt-BR')}
               </p>
             </div>
@@ -64,7 +64,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 
         {/* Cargo */}
         <div className="space-y-1">
-          <p className="text-[0.65rem] font-extrabold text-[#c8c7c2] uppercase tracking-[0.06em] mb-2.5">
+          <p className="text-[0.65rem] font-extrabold text-muted-foreground uppercase tracking-[0.06em] mb-2.5">
             Cargo e acesso
           </p>
           {member.id === currentUserId ? (
@@ -72,18 +72,18 @@ export const TeamCard: React.FC<TeamCardProps> = ({
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="w-full h-[44px] text-[0.85rem] font-bold text-[#fafafa] bg-[#13110e] border border-[#ffffff29] hover:bg-[#1c1a16] rounded-[12px]">
+                <Button variant="outline" className="w-full h-[44px] text-[0.85rem] font-bold text-card-foreground bg-card border border hover:bg-secondary rounded-none">
                   <RoleBadge role={member.role} />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-[#13110e] border border-[#ffffff29] rounded-[12px]">
+              <DropdownMenuContent className="bg-card border border rounded-none">
                 {Object.entries(roleLabels).map(([val, label]) => (
                   <DropdownMenuItem
                     key={val}
-                    className="text-[#fafafa] hover:bg-[#1c1a16] cursor-pointer"
+                    className="text-card-foreground hover:bg-secondary cursor-pointer"
                     onClick={() => onRoleUpdate(member.id, val as Profile['role'])}
                   >
-                    <div className="w-2 h-2 rounded-full mr-2" style={{ backgroundColor: roleColors[val] }} />
+                    <div className="w-2 h-2 rounded-none mr-2" style={{ backgroundColor: roleColors[val] }} />
                     {label}
                   </DropdownMenuItem>
                 ))}
@@ -104,46 +104,46 @@ export const TeamCard: React.FC<TeamCardProps> = ({
 
         {/* Status */}
         <div className="space-y-1">
-          <p className="text-[0.65rem] font-extrabold text-[#c8c7c2] uppercase tracking-[0.06em] mb-2.5">
+          <p className="text-[0.65rem] font-extrabold text-muted-foreground uppercase tracking-[0.06em] mb-2.5">
             Status
           </p>
           <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-[#c9e265]" />
-            <span className="text-[0.75rem] text-[#c9e265] font-extrabold">ATIVO</span>
+            <div className="w-2 h-2 rounded-none bg-signal" />
+            <span className="text-[0.75rem] text-signal font-extrabold">ATIVO</span>
           </div>
         </div>
 
         {/* Gerenciar */}
         {member.id !== currentUserId && (
-          <div className="flex justify-end pt-2 border-t border-[#ffffff29]">
+          <div className="flex justify-end pt-2 border-t border">
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-[#f9423d] hover:bg-[rgba(249,66,61,0.12)] rounded-lg"
+                  className="min-h-11 min-w-11 text-destructive hover:bg-destructive/10 rounded-lg"
                   title="Remover da fazenda"
                 >
                   <Trash2 size={18} />
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent className="bg-[#13110e] border border-[#ffffff29] rounded-[24px]">
+              <AlertDialogContent className="bg-card border border rounded-none">
                 <AlertDialogHeader>
-                  <AlertDialogTitle className="text-[#fafafa] text-lg font-bold">
+                  <AlertDialogTitle className="text-card-foreground text-lg font-bold">
                     Remover colaborador?
                   </AlertDialogTitle>
-                  <AlertDialogDescription className="text-[#9a9994]">
+                  <AlertDialogDescription className="text-muted-foreground">
                     Deseja realmente remover <strong>{member.full_name}</strong> da equipe?
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel className="bg-transparent border border-[#ffffff29] text-[#fafafa] rounded-[9999px] hover:bg-[#1c1a16]">
+                  <AlertDialogCancel className="min-h-11 bg-transparent border border text-card-foreground rounded-none hover:bg-secondary">
                     Cancelar
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => onRemoveMember(member.id, member.full_name)}
                     disabled={isSubmitting}
-                    className="bg-[#f9423d] text-white rounded-[9999px] hover:bg-[#d32f2f]"
+                    className="min-h-11 bg-destructive text-primary-foreground rounded-none hover:bg-destructive"
                   >
                     {isSubmitting ? 'Removendo...' : 'Remover'}
                   </AlertDialogAction>

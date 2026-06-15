@@ -251,6 +251,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
   return (
     <div>
       <TransferStepper currentStep={wizard.currentStep} />
+      <div className="mb-8" />
 
       <div key={wizard.currentStep}>
         {wizard.currentStep === 'origin' && (
@@ -302,12 +303,12 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
 
       {/* Navigation buttons */}
       {(wizard.currentStep === 'origin' || wizard.currentStep === 'destination') && (
-        <div className="flex gap-3 pt-4">
+        <div className="flex flex-wrap gap-3 pt-4">
           {wizard.canGoPrev && (
             <Button
               variant="outline"
               onClick={wizard.actions.prevStep}
-              className="flex-1 py-3 rounded-xl font-bold"
+              className="flex-1 py-3 rounded-none font-bold"
             >
               Voltar
             </Button>
@@ -315,7 +316,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
           <Button
             onClick={handleNextStep}
             disabled={isNextDisabled}
-            className="flex-[2] py-3 rounded-xl font-bold bg-[#c9e265] text-[#080706] hover:bg-[#c9e265]/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-[2] py-3 rounded-none font-bold bg-primary text-primary-foreground hover:bg-signal/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {wizard.currentStep === 'origin' ? 'Continuar' : 'Revisar Transferência'}
           </Button>

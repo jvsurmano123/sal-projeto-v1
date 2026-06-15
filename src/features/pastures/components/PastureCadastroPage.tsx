@@ -128,7 +128,7 @@ export const PastureCadastroPage: React.FC<Props> = ({ profile }) => {
       ) : (
         <Card className="max-w-lg mx-auto">
           <CardHeader>
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#c9e265]">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-signal">
               Cadastro Manual
             </CardTitle>
           </CardHeader>
@@ -169,7 +169,6 @@ export const PastureCadastroPage: React.FC<Props> = ({ profile }) => {
                     <SelectValue placeholder="Selecionar retiro..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Selecionar retiro...</SelectItem>
                     {retiros.map((r) => (
                       <SelectItem key={r.id} value={r.id}>
                         {r.name}

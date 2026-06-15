@@ -69,7 +69,7 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
         <Button
           onClick={onConfirm}
           disabled={isSubmitting}
-          className="w-full py-4.5 rounded-xl bg-[#c9e265] text-[#080706] text-lg font-bold min-h-[60px] hover:bg-[#c9e265]/90 disabled:opacity-70 disabled:cursor-not-allowed"
+          className="w-full py-4.5 rounded-none bg-signal text-primary-foreground text-lg font-bold min-h-[60px] hover:bg-signal/90 disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {isSubmitting ? 'Transferindo Gado...' : 'Confirmar e Transferir'}
         </Button>

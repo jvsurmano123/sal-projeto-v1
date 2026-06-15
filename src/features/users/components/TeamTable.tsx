@@ -66,7 +66,7 @@ export const TeamTable: React.FC<TeamTableProps> = ({
     {
       accessorKey: 'full_name',
       header: ({ column }) => (
-        <Button variant="ghost" className="text-[0.65rem] font-extrabold text-[#c8c7c2] uppercase tracking-[0.06em] hover:bg-transparent hover:text-[#fafafa]" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+        <Button variant="ghost" className="text-[0.65rem] font-extrabold text-muted-foreground uppercase tracking-[0.06em] hover:bg-transparent hover:text-card-foreground" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
           Colaborador
           <ArrowUpDown size={14} className="ml-1" />
         </Button>
@@ -75,14 +75,14 @@ export const TeamTable: React.FC<TeamTableProps> = ({
         const member = row.original;
         return (
           <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-[#e8e2d3] border border-[#ffffff29] flex items-center justify-center shrink-0">
-              <UserCircle size={24} className="text-[#13110e]" />
+            <div className="w-11 h-11 rounded-none bg-accent border border flex items-center justify-center shrink-0">
+              <UserCircle size={24} className="text-card-foreground" />
             </div>
             <div>
-              <p className="font-extrabold text-[#fafafa] text-base">
+              <p className="font-extrabold text-card-foreground text-base">
                 {member.full_name} {member.id === currentUserId ? '(Você)' : ''}
               </p>
-              <p className="text-[0.75rem] text-[#9a9994] font-semibold">
+              <p className="text-[0.75rem] text-muted-foreground font-semibold">
                 ENTROU EM {new Date(member.created_at).toLocaleDateString('pt-BR')}
               </p>
             </div>
@@ -102,18 +102,18 @@ export const TeamTable: React.FC<TeamTableProps> = ({
             ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full max-w-[320px] h-[44px] text-[0.85rem] font-bold text-[#fafafa] bg-[#13110e] border border-[#ffffff29] hover:bg-[#1c1a16] rounded-[12px]">
+                  <Button variant="outline" className="w-full max-w-[320px] h-[44px] text-[0.85rem] font-bold text-card-foreground bg-card border border hover:bg-secondary rounded-none">
                     <RoleBadge role={member.role} />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="bg-[#13110e] border border-[#ffffff29] rounded-[12px]">
+                <DropdownMenuContent className="bg-card border border rounded-none">
                   {Object.entries(roleLabels).map(([val, label]) => (
                     <DropdownMenuItem
                       key={val}
-                      className="text-[#fafafa] hover:bg-[#1c1a16] cursor-pointer"
+                      className="text-card-foreground hover:bg-secondary cursor-pointer"
                       onClick={() => onRoleUpdate(member.id, val as Profile['role'])}
                     >
-                      <div className="w-2 h-2 rounded-full mr-2" style={{ backgroundColor: roleColors[val] }} />
+                      <div className="w-2 h-2 rounded-none mr-2" style={{ backgroundColor: roleColors[val] }} />
                       {label}
                     </DropdownMenuItem>
                   ))}
@@ -139,8 +139,8 @@ export const TeamTable: React.FC<TeamTableProps> = ({
       header: 'Status',
       cell: () => (
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[#c9e265]" />
-          <span className="text-[0.75rem] text-[#c9e265] font-extrabold">ATIVO</span>
+          <div className="w-2 h-2 rounded-none bg-signal" />
+          <span className="text-[0.75rem] text-signal font-extrabold">ATIVO</span>
         </div>
       ),
     },
@@ -156,29 +156,29 @@ export const TeamTable: React.FC<TeamTableProps> = ({
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-[#f9423d] hover:bg-[rgba(249,66,61,0.12)] rounded-lg"
+                className="text-destructive hover:bg-destructive/10 rounded-lg"
                 title="Remover da fazenda"
               >
                 <Trash2 size={18} />
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-[#13110e] border border-[#ffffff29] rounded-[24px]">
+            <AlertDialogContent className="bg-card border border rounded-none">
               <AlertDialogHeader>
-                <AlertDialogTitle className="text-[#fafafa] text-lg font-bold">
+                <AlertDialogTitle className="text-card-foreground text-lg font-bold">
                   Remover colaborador?
                 </AlertDialogTitle>
-                <AlertDialogDescription className="text-[#9a9994]">
+                <AlertDialogDescription className="text-muted-foreground">
                   Deseja realmente remover <strong>{member.full_name}</strong> da equipe? Esta ação é imediata.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="bg-transparent border border-[#ffffff29] text-[#fafafa] rounded-[9999px] hover:bg-[#1c1a16]">
+                <AlertDialogCancel className="bg-transparent border border text-card-foreground rounded-none hover:bg-secondary">
                   Cancelar
                 </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => onRemoveMember(member.id, member.full_name)}
                   disabled={isSubmitting}
-                  className="bg-[#f9423d] text-white rounded-[9999px] hover:bg-[#d32f2f]"
+                  className="bg-destructive text-primary-foreground rounded-none hover:bg-destructive"
                 >
                   {isSubmitting ? 'Removendo...' : 'Remover'}
                 </AlertDialogAction>
@@ -205,23 +205,23 @@ export const TeamTable: React.FC<TeamTableProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-4">
         <div className="relative flex-1 min-w-[300px]">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9a9994]" />
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Buscar por nome ou cargo..."
             value={(table.getColumn('full_name')?.getFilterValue() as string) ?? ''}
             onChange={(e) => table.getColumn('full_name')?.setFilterValue(e.target.value)}
-            className="pl-12 h-[48px] bg-[#13110e] border border-[#ffffff29] text-[#fafafa] rounded-[16px] text-base font-medium placeholder:text-[#7a7a76] focus:border-[#c1e64d] focus:ring-1 focus:ring-[#c1e64d]"
+            className="pl-12 h-[48px] bg-card border border text-card-foreground rounded-none text-base font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
           />
         </div>
       </div>
 
-      <div className="rounded-[20px] border border-[#ffffff29] bg-[#13110e] overflow-hidden">
+      <div className="rounded-none border border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="border-b border-[#ffffff29] hover:bg-transparent">
+              <TableRow key={headerGroup.id} className="border-b border hover:bg-transparent">
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="text-[0.65rem] font-extrabold text-[#c8c7c2] uppercase tracking-[0.06em] py-5 px-8">
+                  <TableHead key={header.id} className="text-[0.65rem] font-extrabold text-muted-foreground uppercase tracking-[0.06em] py-5 px-8">
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
@@ -231,7 +231,7 @@ export const TeamTable: React.FC<TeamTableProps> = ({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="border-b border-[#ffffff29] hover:bg-[#1c1a16] transition-colors">
+                <TableRow key={row.id} className="border-b border hover:bg-secondary transition-colors">
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} className="py-6 px-8">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -241,7 +241,7 @@ export const TeamTable: React.FC<TeamTableProps> = ({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center text-[#9a9994]">
+                <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
                   Nenhum colaborador encontrado.
                 </TableCell>
               </TableRow>

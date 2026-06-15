@@ -42,7 +42,7 @@ export const CacheStatus: React.FC<CacheStatusProps> = ({
           variant="outline"
           size="sm"
           onClick={onForceSync}
-          className="h-6 gap-1 border-primary/40 bg-primary/10 px-2 text-[0.6rem] font-bold text-primary hover:bg-primary/20"
+          className="h-6 gap-1 border-primary/40 bg-primary/10 px-2 text-[0.6rem] font-bold text-signal hover:bg-primary/20"
         >
           <RefreshCw size={10} />
           FORÇAR SYNC

@@ -17,7 +17,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-      <Card className="bg-card border-border rounded-[24px] p-6 shadow-[inset_0_1px_rgba(255,255,255,0.05),0_24px_48px_-32px_rgba(0,0,0,0.05)]">
+      <Card className="bg-card border-border rounded-none p-6 ;">
         <div className="text-[0.66rem] font-extrabold uppercase tracking-[1.5px] text-muted-foreground mb-3">
           TOTAL DE ANIMAIS
         </div>
@@ -33,7 +33,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
         </div>
       </Card>
 
-      <Card className="bg-card border-border rounded-[24px] p-6 shadow-[inset_0_1px_rgba(255,255,255,0.05),0_24px_48px_-32px_rgba(0,0,0,0.05)]">
+      <Card className="bg-card border-border rounded-none p-6 ;">
         <div className="text-[0.66rem] font-extrabold uppercase tracking-[1.5px] text-muted-foreground mb-3">
           CONSUMO MÉDIO/ANIMAL
         </div>
@@ -49,7 +49,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
         </div>
       </Card>
 
-      <Card className="bg-card border-border rounded-[24px] p-6 shadow-[inset_0_1px_rgba(255,255,255,0.05),0_24px_48px_-32px_rgba(0,0,0,0.05)]">
+      <Card className="bg-card border-border rounded-none p-6 ;">
         <div className="text-[0.66rem] font-extrabold uppercase tracking-[1.5px] text-muted-foreground mb-3">
           CONSUMO TOTAL DIÁRIO
         </div>

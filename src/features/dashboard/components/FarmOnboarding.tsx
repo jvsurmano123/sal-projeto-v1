@@ -16,7 +16,7 @@ interface FarmOnboardingProps {
  * FarmOnboarding — Formulário de criação de fazenda quando profile.farm_id é null.
  *
  * Usa Card, Input, Button e Label shadcn.
- * Cores: bg-[#080706] para icon-box, text-[#c9e265] para ícone.
+ * Cores: bg-card para icon-box, text-signal para ícone.
  * Zero inline styles — tudo Tailwind.
  */
 export const FarmOnboarding: React.FC<FarmOnboardingProps> = ({
@@ -29,8 +29,8 @@ export const FarmOnboarding: React.FC<FarmOnboardingProps> = ({
     <div className="min-h-[80vh] flex items-center justify-center p-4 md:p-6">
       <Card className="max-w-[480px] w-full text-center rounded-3xl border border-border bg-card p-8">
         {/* Ícone */}
-        <div className="flex items-center justify-center w-20 h-20 mx-auto mb-8 rounded-3xl bg-[#080706]">
-          <MapIcon size={40} className="text-[#c9e265]" />
+        <div className="flex items-center justify-center w-20 h-20 mx-auto mb-8 rounded-3xl bg-card">
+          <MapIcon size={40} className="text-signal" />
         </div>
 
         {/* Título */}

@@ -14,31 +14,31 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] text-white">
-      <div className="max-w-md w-full rounded-3xl border border-white/[0.08] p-12 text-center backdrop-blur-xl bg-white/[0.03] shadow-[0_40px_100px_rgba(0,0,0,0.5)] relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] text-primary-foreground">
+      <div className="max-w-md w-full rounded-3xl border border-white/[0.08] p-12 text-center backdrop-blur-xl bg-background/[0.03] shadow-[0_40px_100px_rgba(0,0,0,0.5)] relative overflow-hidden">
         {/* Glow effect */}
         <div className="absolute -top-12 -right-12 w-[150px] h-[150px] rounded-full opacity-10 pointer-events-none bg-[var(--primary-neon,#00ff88)] blur-[100px]" />
 
-        <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-red-500/20 bg-red-500/10">
-          <WifiOff size={40} className="text-red-500" />
+        <div className="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-destructive/20 bg-destructive/10">
+          <WifiOff size={40} className="text-destructive" />
         </div>
 
-        <h1 className="text-3xl font-extrabold mb-4 tracking-tight text-white">
+        <h1 className="text-3xl font-extrabold mb-4 tracking-tight text-primary-foreground">
           Modulo Offline
         </h1>
 
         <p className="text-[17px] text-white/60 leading-relaxed mb-8">
-          O acesso a <span className="text-white font-semibold">{moduleName}</span> requer uma
+          O acesso a <span className="text-primary-foreground font-semibold">{moduleName}</span> requer uma
           conexão ativa no momento para carregar novos dados.
         </p>
 
         {error && (
-          <div className="bg-red-500/5 rounded-2xl p-4 mb-8 border border-red-500/10 flex items-start gap-3 text-left">
+          <div className="bg-destructive/5 rounded-2xl p-4 mb-8 border border-destructive/10 flex items-start gap-3 text-left">
             <ShieldAlert
               size={18}
-              className="text-red-500 mt-0.5 shrink-0"
+              className="text-destructive mt-0.5 shrink-0"
             />
-            <p className="text-sm text-red-500/80 font-mono break-all">
+            <p className="text-sm text-destructive/80 font-mono break-all">
               {error.message || String(error)}
             </p>
           </div>
@@ -55,7 +55,7 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
 
           <button
             onClick={() => navigate('/')}
-            className="w-full py-4 rounded-2xl bg-white/5 text-white border border-white/10 font-semibold text-[15px] flex items-center justify-center gap-2.5 cursor-pointer"
+            className="w-full py-4 rounded-2xl bg-background/5 text-primary-foreground border border-white/10 font-semibold text-[15px] flex items-center justify-center gap-2.5 cursor-pointer"
           >
             <Home size={18} />
             Ir para Dashboard

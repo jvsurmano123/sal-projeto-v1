@@ -33,7 +33,7 @@ export const TransferStepper: React.FC<TransferStepperProps> = ({ currentStep })
 
   return (
     <div className="flex flex-col items-center gap-2 py-4">
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex items-center justify-center gap-2 flex-wrap">
         {STEPS.map((step, i) => {
           const isActive = i === currentIndex;
           const isComplete = i < currentIndex;
@@ -44,16 +44,16 @@ export const TransferStepper: React.FC<TransferStepperProps> = ({ currentStep })
                 <div
                   className={cn(
                     'h-0.5 w-8 transition-colors duration-300',
-                    isComplete ? 'bg-[#c9e265]' : 'bg-border'
+                    isComplete ? 'bg-signal' : 'bg-border'
                   )}
                   aria-hidden="true"
                 />
               )}
               <div
                 className={cn(
-                  'flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300',
-                  isActive && 'bg-[#080706] text-[#c9e265] shadow-sm',
-                  isComplete && 'bg-[#c9e265]/10 text-[#c9e265]',
+                  'flex items-center gap-2 px-3 py-1.5 rounded-none text-sm font-medium transition-all duration-300',
+                  isActive && 'bg-card text-signal shadow-sm',
+                  isComplete && 'bg-signal/10 text-signal',
                   !isActive && !isComplete && 'text-muted-foreground'
                 )}
                 aria-current={isActive ? 'step' : undefined}

@@ -1,24 +1,11 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Map as MapIcon,
-  Users,
-  Tractor,
-  Archive,
-  Package,
-  CircleUser,
-  RefreshCw,
-  LogOut,
-  Sun,
-  Moon,
-  ArrowRightLeft,
-  History,
-  ShieldCheck
+  LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
+  Package, CircleUser, LogOut, Sun, Moon, ArrowRightLeft,
+  History, ShieldCheck
 } from 'lucide-react';
-import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Separator } from './ui/separator';
 import type { Profile } from '../types';
 import { getPendingCount } from '../lib/offlineSync';
 import { supabase } from '../lib/supabase';
@@ -34,50 +21,30 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   const { theme, toggleTheme } = useTheme();
   const [pendingCount, setPendingCount] = React.useState(0);
   const [pendingApprovals, setPendingApprovals] = React.useState(0);
-  const [isSyncing, setIsSyncing] = React.useState(false);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const touchStartX = React.useRef(0);
+  const scrollStartX = React.useRef(0);
 
   React.useEffect(() => {
     const update = async () => {
       const count = await getPendingCount();
       setPendingCount(count);
     };
-
-    const handleStatusChange = (e: any) => {
-      setIsSyncing(e.detail?.status === 'syncing');
-      update();
-    };
-
     const updateApprovals = async () => {
       if (profile?.id && profile.role === 'foreman') {
-        const count = await TransferService.contarAprovacoesPendentes(
-          profile.id,
-          profile.retiro_ids
-        );
+        const count = await TransferService.contarAprovacoesPendentes(profile.id, profile.retiro_ids);
         setPendingApprovals(count);
       }
     };
-
     update();
     updateApprovals();
-
-    // Sincronização em Tempo Real (Realtime)
     let subscription: any;
     if (profile?.id && profile.role === 'foreman') {
-      subscription = TransferService.subscribeApprovals(
-        profile.id,
-        profile.retiro_ids,
-        () => {
-          updateApprovals();
-        }
-      );
+      subscription = TransferService.subscribeApprovals(profile.id, profile.retiro_ids, updateApprovals);
     }
-
-    window.addEventListener('sync-status-change', handleStatusChange);
     window.addEventListener('sync-completed', update);
     window.addEventListener('update-approvals-count', updateApprovals);
-
     return () => {
-      window.removeEventListener('sync-status-change', handleStatusChange);
       window.removeEventListener('sync-completed', update);
       window.removeEventListener('update-approvals-count', updateApprovals);
       if (subscription) subscription.unsubscribe();
@@ -91,84 +58,76 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     }
   };
 
+  /* Touch swipe scroll */
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    scrollStartX.current = scrollRef.current?.scrollLeft || 0;
+  };
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!scrollRef.current) return;
+    const delta = touchStartX.current - e.touches[0].clientX;
+    scrollRef.current.scrollLeft = scrollStartX.current + delta;
+  };
+
   const menuItems = [
-    { to: '/',             icon: LayoutDashboard, label: 'Início',    roles: ['admin', 'controller', 'foreman'] },
-    { to: '/pastos',       icon: MapIcon,         label: 'Pastos',    roles: ['admin', 'controller', 'foreman', 'cowboy'] },
-    { to: '/rebanho',      icon: Users,           label: 'Gado',      roles: ['admin', 'controller', 'foreman', 'cowboy'] },
-    { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', roles: ['admin', 'controller', 'foreman', 'cowboy'] },
-    { to: '/campo',        icon: Tractor,         label: 'Campo',     roles: ['admin', 'controller', 'cowboy', 'supplementer'] },
-    { to: '/historico',    icon: Archive,         label: 'Histórico', roles: ['admin', 'controller'], badge: pendingCount > 0 ? pendingCount : null },
-    { to: '/transferencias', icon: History,       label: 'Transf.',   roles: ['admin', 'controller', 'foreman'] },
-    {
-      to: '/aprovacoes',
-      icon: ShieldCheck,
-      label: 'Aprovar',
-      roles: ['foreman'],
-      badge: pendingApprovals > 0 ? pendingApprovals : null
-    },
-    { to: '/suplementos',  icon: Package,         label: 'Produtos',  roles: ['admin', 'controller'] },
-    { to: '/usuarios',     icon: CircleUser,      label: 'Equipe',    roles: ['admin'] },
+    { to: '/',               icon: LayoutDashboard, label: 'Início',      roles: ['admin','controller','foreman'] },
+    { to: '/pastos',         icon: MapIcon,         label: 'Pastos',      roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/rebanho',        icon: Users,           label: 'Rebanho',     roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transferir',  roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/campo',          icon: Tractor,         label: 'Campo',       roles: ['admin','controller','cowboy','supplementer'] },
+    { to: '/historico',      icon: Archive,         label: 'Histórico',   roles: ['admin','controller'] },
+    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',     roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t bg-background px-1 py-1 md:hidden">
-      {menuItems.map((item) => {
-        if (item.roles && profile && !item.roles.includes(profile.role)) return null;
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/'}
-          >
-            {({ isActive }) => (
-              <Button
-                variant={isActive ? 'secondary' : 'ghost'}
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto px-2 py-2 text-[10px]"
-              >
-                <div className="relative">
-                  {isSyncing && item.to === '/historico' ? (
-                    <RefreshCw className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <item.icon className="h-5 w-5" />
-                  )}
-                  {item.badge && (
-                    <Badge
-                      variant="destructive"
-                      className="absolute -right-2 -top-1.5 h-4 min-w-4 justify-center rounded-full p-0 text-[9px]"
-                    >
-                      {item.badge}
-                    </Badge>
-                  )}
+    <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-border bg-background">
+      <div
+        ref={scrollRef}
+        className="flex items-center gap-1 overflow-x-auto px-1 py-1.5 no-scrollbar scroll-smooth"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        style={{ scrollSnapType: 'x mandatory' }}
+      >
+        {menuItems.map(item => {
+          if (item.roles && profile && !item.roles.includes(profile.role)) return null;
+          return (
+            <NavLink key={item.to} to={item.to} end={item.to === '/'}
+              style={{ scrollSnapAlign: 'center' }} className="shrink-0">
+              {({ isActive }) => (
+                <div className={`flex flex-col items-center justify-center gap-0.5 w-[4.25rem] h-14 transition-colors ${
+                  isActive ? 'text-signal' : 'text-muted-foreground hover:text-foreground'
+                }`}>
+                  <div className="relative">
+                    {isActive && <div className="absolute -inset-1 bg-signal/10" />}
+                    <item.icon size={20} className="relative" />
+                    {item.badge && (
+                      <span className="absolute -top-1.5 -right-3 flex h-4 min-w-4 items-center justify-center bg-destructive text-primary-foreground px-1">
+                        <span className="text-[9px] font-black">{item.badge}</span>
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+                  {isActive && <div className="h-0.5 w-5 bg-signal mt-0.5" />}
                 </div>
-                <span>{item.label}</span>
-              </Button>
-            )}
-          </NavLink>
-        );
-      })}
+              )}
+            </NavLink>
+          );
+        })}
 
-      <Separator orientation="vertical" className="h-8" />
+        <div className="w-px h-8 bg-border mx-0.5 shrink-0" />
 
-      <Button
-        variant="ghost"
-        size="sm"
-        className="flex flex-col items-center gap-1 h-auto px-2 py-2 text-[10px]"
-        onClick={toggleTheme}
-      >
-        {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-        <span>Tema</span>
-      </Button>
+        <button onClick={toggleTheme}
+          className="shrink-0 flex flex-col items-center justify-center gap-0.5 w-[4.25rem] h-14 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          <span className="text-[10px] font-semibold leading-none">Tema</span>
+        </button>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        className="flex flex-col items-center gap-1 h-auto px-2 py-2 text-[10px] text-destructive hover:text-destructive"
-        onClick={handleLogout}
-      >
-        <LogOut className="h-5 w-5" />
-        <span>Sair</span>
-      </Button>
+        <button onClick={handleLogout}
+          className="shrink-0 flex flex-col items-center justify-center gap-0.5 w-[4.25rem] h-14 text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
+          <LogOut size={20} />
+          <span className="text-[10px] font-semibold leading-none">Sair</span>
+        </button>
+      </div>
     </nav>
   );
 };

@@ -70,7 +70,7 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
   };
 
   const btnBase =
-    'w-[52px] h-full bg-card border border-border rounded-xl text-foreground text-2xl font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-[#c9e265] hover:text-[#c9e265] active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-sm';
+    'w-[52px] h-full bg-card border border-border rounded-none text-foreground text-2xl font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-sm';
 
   return (
     <div className="flex flex-col gap-2 select-none">
@@ -79,7 +79,7 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
           {label}
         </label>
       )}
-      <div className="flex items-center bg-secondary border border-border rounded-2xl p-1 h-[60px] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
+      <div className="flex items-center bg-secondary border border-border rounded-none p-1 h-[60px] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
         <button
           type="button"
           onClick={() => {

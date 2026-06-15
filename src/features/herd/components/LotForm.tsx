@@ -100,7 +100,7 @@ export const LotForm: React.FC<LotFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-background border-border text-foreground sm:max-w-lg rounded-[24px] shadow-[inset_0_1px_rgba(255,255,255,0.05),0_40px_80px_-24px_rgba(0,0,0,0.15)]">
+      <DialogContent className="bg-background border-border text-foreground sm:max-w-lg rounded-none ;">
         <DialogHeader>
           <DialogTitle className="text-foreground text-xl font-extrabold tracking-tight">
             {editingLot?.id ? 'AJUSTAR LOTE' : 'NOVO LOTE'}
@@ -189,7 +189,7 @@ export const LotForm: React.FC<LotFormProps> = ({
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-full h-12 text-[0.875rem] font-medium tracking-tight"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-none h-12 text-[0.875rem] font-medium tracking-tight"
           >
             <Check size={20} className="mr-2" />
             {editingLot?.id ? 'ATUALIZAR DADOS' : 'CONFIRMAR E CRIAR LOTE'}

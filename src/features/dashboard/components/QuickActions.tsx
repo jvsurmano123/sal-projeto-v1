@@ -15,7 +15,7 @@ interface QuickActionsProps {
  */
 export const QuickActions: React.FC<QuickActionsProps> = ({ onGenerateReport }) => {
   return (
-    <Card className="rounded-xl border border-border bg-card overflow-hidden p-0">
+    <Card className="rounded-none border border-border bg-card overflow-hidden p-0">
       <CardHeader className="px-6 pt-6 pb-0">
         <CardTitle className="flex items-center gap-2 text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-muted-foreground">
           <BarChart3 size={16} />
@@ -30,15 +30,15 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onGenerateReport }) 
           className="flex items-center justify-between p-4 rounded-lg hover:bg-accent/50 transition-colors group"
         >
           <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#080706]">
-              <MapIcon size={24} className="text-[#c9e265]" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+              <MapIcon size={24} className="text-signal" />
             </div>
             <div>
               <span className="block text-sm font-bold text-foreground">Mapeamento</span>
               <span className="block text-xs text-muted-foreground">Limites via KML</span>
             </div>
           </div>
-          <ArrowRight size={20} className="text-muted-foreground group-hover:text-[#c9e265] transition-colors" />
+          <ArrowRight size={20} className="text-muted-foreground group-hover:text-signal transition-colors" />
         </Link>
 
         {/* Gerar Escala */}
@@ -47,15 +47,15 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onGenerateReport }) 
           className="flex items-center justify-between p-4 rounded-lg hover:bg-accent/50 transition-colors group w-full text-left bg-transparent border-none cursor-pointer"
         >
           <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#080706]">
-              <FileText size={24} className="text-[#c9e265]" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+              <FileText size={24} className="text-signal" />
             </div>
             <div>
               <span className="block text-sm font-bold text-foreground">Gerar Escala</span>
               <span className="block text-xs text-muted-foreground">Relatório em PDF</span>
             </div>
           </div>
-          <ArrowRight size={20} className="text-muted-foreground group-hover:text-[#c9e265] transition-colors" />
+          <ArrowRight size={20} className="text-muted-foreground group-hover:text-signal transition-colors" />
         </button>
 
         {/* Lotes */}
@@ -64,15 +64,15 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onGenerateReport }) 
           className="flex items-center justify-between p-4 rounded-lg hover:bg-accent/50 transition-colors group"
         >
           <div className="flex items-center gap-4">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#080706]">
-              <Users size={24} className="text-[#c9e265]" />
+            <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+              <Users size={24} className="text-signal" />
             </div>
             <div>
               <span className="block text-sm font-bold text-foreground">Lotes</span>
               <span className="block text-xs text-muted-foreground">Nutrição animal</span>
             </div>
           </div>
-          <ArrowRight size={20} className="text-muted-foreground group-hover:text-[#c9e265] transition-colors" />
+          <ArrowRight size={20} className="text-muted-foreground group-hover:text-signal transition-colors" />
         </Link>
       </div>
     </Card>

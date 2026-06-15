@@ -357,7 +357,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
         <Card>
           <CardHeader className="pb-3">
             <div className="flex justify-between items-center flex-wrap gap-3">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#c9e265]">
+              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-signal">
                 Importação Geográfica
               </CardTitle>
               <Label
@@ -379,14 +379,14 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
           <CardContent className="space-y-4">
             {/* Retiro padrão */}
             <Select
-              value={defaultRetiroForImport}
-              onValueChange={setDefaultRetiroForImport}
+              value={defaultRetiroForImport || 'none'}
+              onValueChange={(val) => setDefaultRetiroForImport(val === 'none' ? '' : val)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Retiro padrão (opcional)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Retiro padrão (opcional)</SelectItem>
+                <SelectItem value="none">Retiro padrão (opcional)</SelectItem>
                 {retiros.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
                     {r.name}
@@ -415,7 +415,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
                     <Layers size={12} /> Separar
                   </Button>
                 </div>
-                <div className="max-h-[300px] overflow-y-auto border rounded-xl p-2 space-y-2">
+                <div className="max-h-[300px] overflow-y-auto border rounded-none p-2 space-y-2">
                   {pendingPastures.map((p) => (
                     <div
                       key={p.tempId}
@@ -450,10 +450,10 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
                       />
                       <div className="flex gap-2">
                         <Select
-                          value={p.retiro_id}
+                          value={p.retiro_id || 'none'}
                           onValueChange={(v) =>
                             updatePendingPasture(p.tempId, {
-                              retiro_id: v,
+                              retiro_id: v === 'none' ? '' : v,
                             })
                           }
                         >
@@ -461,7 +461,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
                             <SelectValue placeholder="Retiro..." />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">Retiro...</SelectItem>
+                            <SelectItem value="none">Retiro...</SelectItem>
                             {retiros.map((r) => (
                               <SelectItem key={r.id} value={r.id}>
                                 {r.name}
@@ -535,7 +535,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
             <Monitor
               size={40}
               strokeWidth={1.75}
-              className="text-[#c9e265] mb-4"
+              className="text-signal mb-4"
               aria-hidden
             />
             <h3 className="text-lg font-bold mb-2">
@@ -567,7 +567,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
             {prefixGroups.map((group, index) => (
               <div
                 key={index}
-                className="p-4 rounded-xl border-l-4 border-l-[#c9e265] bg-muted/30"
+                className="p-4 rounded-none border-l-4 border-l-[#c9e265] bg-muted/30"
               >
                 <div className="flex justify-between items-center mb-3">
                   <div>
@@ -594,14 +594,15 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
                       Selecionar Retiro Existente
                     </Label>
                     <Select
-                      value={group.assignedRetiroId}
+                      value={group.assignedRetiroId || 'none'}
                       onValueChange={(val) => {
+                        const actualVal = val === 'none' ? '' : val;
                         setPrefixGroups((prev) =>
                           prev.map((g, i) =>
                             i === index
                               ? {
                                   ...g,
-                                  assignedRetiroId: val,
+                                  assignedRetiroId: actualVal,
                                   newRetiroName: '',
                                 }
                               : g
@@ -613,7 +614,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
                         <SelectValue placeholder="Selecione..." />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Selecione...</SelectItem>
+                        <SelectItem value="none">Selecione...</SelectItem>
                         {retiros.map((r) => (
                           <SelectItem key={r.id} value={r.id}>
                             {r.name}

@@ -53,13 +53,13 @@ const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
 
   const isSyncing = status === 'syncing';
   const isSuccess = showSuccess;
-  const stateColor = isSyncing || isSuccess ? 'text-green-400' : 'text-amber-400';
-  const borderColor = isSyncing ? 'border-green-500/20' : 'border-amber-500/20';
-  const bgColor = isSyncing ? 'bg-green-500/5' : 'bg-amber-500/5';
+  const stateColor = isSyncing || isSuccess ? 'text-signal' : 'text-signal';
+  const borderColor = isSyncing ? 'border-signal/20' : 'border';
+  const bgColor = isSyncing ? 'bg-signal/5' : 'bg-muted/5';
 
   return (
     <div
-      className={`flex flex-col gap-1 mt-3 rounded-xl border transition-all duration-300 cursor-default ${
+      className={`flex flex-col gap-1 mx-2 rounded-xl border transition-all duration-300 cursor-default ${
         isCollapsed ? 'items-center p-1.5' : 'p-3'
       } ${borderColor} ${bgColor}`}
     >
@@ -70,13 +70,13 @@ const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
       >
         <div className="flex items-center gap-2">
           {isSyncing ? (
-            <RefreshCw size={14} className="animate-spin text-green-400" />
+            <RefreshCw size={14} className="animate-spin text-signal" />
           ) : isSuccess ? (
-            <CheckCircle2 size={14} className="text-green-400" />
+            <CheckCircle2 size={14} className="text-signal" />
           ) : !isOnline ? (
-            <WifiOff size={14} className="text-amber-400" />
+            <WifiOff size={14} className="text-signal" />
           ) : (
-            <Clock size={14} className="text-amber-400" />
+            <Clock size={14} className="text-signal" />
           )}
 
           {!isCollapsed && (
@@ -95,14 +95,14 @@ const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
         </div>
 
         {!isCollapsed && pendingCount > 0 && (
-          <span className="text-[0.65rem] font-black bg-black/5 px-1.5 py-0.5 rounded text-[var(--primary-dark)]">
+          <span className="text-[0.65rem] font-black bg-sidebar-accent px-1.5 py-0.5 rounded text-sidebar-accent-foreground">
             {pendingCount}
           </span>
         )}
       </div>
 
       {!isCollapsed && (
-        <p className="text-[0.6rem] font-semibold text-[var(--support-green-light)] m-0">
+        <p className="text-[0.6rem] font-semibold text-muted-foreground m-0">
           {isSyncing
             ? 'Enviando dados para nuvem...'
             : isSuccess

@@ -84,7 +84,7 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
   // Loading skeleton
   if (loading) {
     return (
-      <div className="space-y-6 p-4 md:p-6">
+      <div className="space-y-6">
         <div className="space-y-2">
           <Skeleton className="h-8 w-72" />
           <Skeleton className="h-4 w-48" />
@@ -101,20 +101,18 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
   // Error state
   if (error) {
     return (
-      <div className="p-4 md:p-6">
-        <Card className="max-w-lg mx-auto p-8 text-center border-red-500/30">
-          <XCircle size={32} className="mx-auto mb-3 text-red-500" />
-          <p className="text-sm font-semibold text-red-500 mb-4">{error}</p>
+      <Card className="max-w-lg mx-auto p-8 text-center border-destructive/30">
+          <XCircle size={32} className="mx-auto mb-3 text-destructive" />
+          <p className="text-sm font-semibold text-destructive mb-4">{error}</p>
           <Button onClick={refresh}>Tentar novamente</Button>
         </Card>
-      </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
+      <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
             Histórico de Transferências
@@ -133,7 +131,7 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
 
       {/* Lista */}
       {transferencias.length === 0 ? (
-        <Card className="p-12 text-center">
+        <Card className="p-8 text-center">
           <MoveRight
             size={48}
             className="mx-auto mb-4 opacity-30 text-muted-foreground"

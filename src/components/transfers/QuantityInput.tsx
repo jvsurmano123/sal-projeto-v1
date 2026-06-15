@@ -72,11 +72,11 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
   return (
     <div className="flex flex-col gap-2 select-none">
       {label && (
-        <label className="text-[0.7rem] font-extrabold text-[#c8c7c2] uppercase tracking-widest">
+        <label className="text-[0.7rem] font-extrabold text-muted-foreground uppercase tracking-widest">
           {label}
         </label>
       )}
-      <div className="flex items-center bg-[var(--main-bg)] dark:bg-black/20 border border-[var(--glass-border)] rounded-2xl p-1 h-[60px] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
+      <div className="flex items-center bg-background dark:bg-black/20 border border rounded-2xl p-1 h-[60px] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
         <button
           type="button"
           onClick={() => {
@@ -87,7 +87,7 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
             }
           }}
           disabled={disabled || value <= 0}
-          className="w-[52px] h-full bg-white dark:bg-[var(--card-bg)] dark:text-white border border-[var(--glass-border)] rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-[#c9e265] hover:text-[#c9e265] active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+          className="w-[52px] h-full bg-background dark:bg-[var(--card-bg)] dark:text-white border border rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
         >
           -
         </button>
@@ -102,11 +102,11 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
             onBlur={handleBlur}
             disabled={disabled}
             autoFocus={autoFocus}
-            className={`w-full bg-transparent border-none text-center text-1.5rem font-black text-white p-0 font-[var(--font-display)] focus:outline-none ${
-              validation?.valid === false ? 'text-[#ff4757]' : ''
+            className={`w-full bg-transparent border-none text-center text-1.5rem font-black text-primary-foreground p-0 font-[var(--font-display)] focus:outline-none ${
+              validation?.valid === false ? 'text-destructive' : ''
             }`}
           />
-          <div className="text-[0.65rem] font-extrabold text-[#c8c7c2] opacity-70 -mt-1">
+          <div className="text-[0.65rem] font-extrabold text-muted-foreground opacity-70 -mt-1">
             / {maxAvailable}
           </div>
         </div>
@@ -121,14 +121,14 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
             }
           }}
           disabled={disabled || value >= maxAvailable}
-          className="w-[52px] h-full bg-white dark:bg-[var(--card-bg)] dark:text-white border border-[var(--glass-border)] rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-[#c9e265] hover:text-[#c9e265] active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+          className="w-[52px] h-full bg-background dark:bg-[var(--card-bg)] dark:text-white border border rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
         >
           +
         </button>
       </div>
 
       {validation && validation.errors.length > 0 && (
-        <div className="text-[0.75rem] text-[#ff4757] font-semibold text-center animate-[shake_0.4s_ease-in-out]">
+        <div className="text-[0.75rem] text-destructive font-semibold text-center animate-[shake_0.4s_ease-in-out]">
           {validation.errors[0]}
         </div>
       )}

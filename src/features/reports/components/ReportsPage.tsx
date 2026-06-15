@@ -78,10 +78,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto">
       {/* Pull-to-refresh indicator */}
       {reports.pulling && (
-        <div className="flex items-center gap-2 justify-center py-2 text-primary text-sm font-semibold animate-pulse">
+        <div className="flex items-center gap-2 justify-center py-2 text-signal text-sm font-semibold animate-pulse">
           <Activity className="animate-spin" size={20} />
           <span>Sincronizando...</span>
         </div>
@@ -95,15 +95,15 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
         </div>
         <div className="flex items-center gap-3">
           {reports.distStale && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#b38053]/10 rounded-xl border border-[#b38053]/30">
-              <CloudOff size={14} className="text-[#b38053]" />
-              <span className="text-xs text-[#b38053] font-bold">Dados desatualizados</span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted/10 rounded-none border border/30">
+              <CloudOff size={14} className="text-muted-foreground" />
+              <span className="text-xs text-muted-foreground font-bold">Dados desatualizados</span>
               <button
                 onClick={() => { reports.refreshDistributions(); toast.success('Histórico atualizado!'); }}
                 className="bg-transparent border-none cursor-pointer flex items-center p-0.5"
                 title="Atualizar dados"
               >
-                <RefreshCw size={14} className="text-[#b38053]" />
+                <RefreshCw size={14} className="text-muted-foreground" />
               </button>
             </div>
           )}
@@ -147,25 +147,26 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
 
       {/* Bulk Actions Toolbar (admin only) */}
       {reports.filteredRecords.length > 0 && isAdmin && (
-        <div className="flex justify-between items-center bg-card px-5 py-3 rounded-xl border border-border/40 mb-4 gap-3 flex-wrap">
+        <div className="flex justify-between items-center bg-card px-5 py-3 rounded-none border border-border/40 mb-4 gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <Checkbox
-              checked={reports.selectedIds.size > 0 && reports.selectedIds.size === reports.filteredRecords.length}
-              onCheckedChange={reports.toggleSelectAll}
-              className="h-[18px] w-[18px]"
-            />
-            <span className="text-xs font-extrabold text-foreground">
-              {reports.selectedIds.size > 0
-                ? `${reports.selectedIds.size} SELECIONADOS`
-                : 'SELECIONAR TUDO NO FILTRO'}
-            </span>
+            <label className="flex items-center gap-2 cursor-pointer min-h-[44px]">
+              <Checkbox
+                checked={reports.selectedIds.size > 0 && reports.selectedIds.size === reports.filteredRecords.length}
+                onCheckedChange={reports.toggleSelectAll}
+                className="h-[18px] w-[18px]"
+              />
+              <span className="text-xs font-extrabold text-foreground">
+                {reports.selectedIds.size > 0
+                  ? `${reports.selectedIds.size} SELECIONADOS`
+                  : 'SELECIONAR TUDO NO FILTRO'}
+              </span>
+            </label>
           </div>
           {reports.selectedIds.size > 0 && (
             <Button
               variant="destructive"
-              size="sm"
               onClick={handleBulkDelete}
-              className="gap-1.5 text-xs font-bold"
+              className="min-h-11 gap-1.5 text-xs font-bold"
             >
               <Trash2 size={14} /> EXCLUIR SELECIONADOS
             </Button>

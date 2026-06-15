@@ -25,7 +25,7 @@ export const RetiroSelector: React.FC<RetiroSelectorProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-bold uppercase tracking-widest text-primary">
+      <h3 className="text-sm font-bold uppercase tracking-widest text-signal">
         Selecione o Setor de Operação
       </h3>
 
@@ -35,14 +35,14 @@ export const RetiroSelector: React.FC<RetiroSelectorProps> = ({
           className="cursor-pointer border-border bg-card transition-all hover:border-primary/40 hover:shadow-md active:scale-[0.99]"
           onClick={() => onSelect(r)}
         >
-          <CardContent className="flex items-center justify-between p-5">
-            <div>
-              <h2 className="text-lg font-extrabold">{r.name}</h2>
+            <CardContent className="flex items-center justify-between p-5 gap-3">
+            <div className="min-w-0">
+              <h2 className="text-lg font-extrabold truncate">{r.name}</h2>
               <span className="text-[0.7rem] font-extrabold text-muted-foreground">
                 {getTargetCount(r.id)} ALVOS DISPONÍVEIS
               </span>
             </div>
-            <Play size={24} className="text-primary" />
+            <Play size={24} className="text-signal shrink-0" />
           </CardContent>
         </Card>
       ))}

@@ -39,8 +39,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile }) => {
       <div className="flex items-center justify-center min-h-[80vh] p-4">
         <Card className="max-w-md w-full text-center border-border/40 bg-card">
           <CardContent className="p-8">
-            <div className="w-20 h-20 mx-auto mb-8 rounded-3xl bg-[#18181b] flex items-center justify-center">
-              <MapIcon size={40} className="text-primary" />
+            <div className="w-20 h-20 mx-auto mb-8 rounded-3xl bg-secondary flex items-center justify-center">
+              <MapIcon size={40} className="text-signal" />
             </div>
             <h2 className="text-2xl font-black text-foreground mb-3 tracking-tight">Excelência Máxima</h2>
             <p className="text-muted-foreground mb-8 text-base leading-relaxed">
@@ -61,7 +61,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile }) => {
             <Button
               onClick={settings.handleCreateFarm}
               disabled={settings.isSubmitting}
-              className="w-full rounded-full font-bold py-5 text-sm"
+              className="w-full rounded-none font-bold py-5 text-sm"
             >
               {settings.isSubmitting ? 'PROCESSANDO...' : 'INICIAR GESTÃO ESTRATÉGICA'}
             </Button>
@@ -73,12 +73,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile }) => {
 
   // Settings page with Tabs
   return (
-    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+    <div className="max-w-3xl mx-auto">
       {/* Header */}
       <header className="mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-xl bg-[#18181b] flex items-center justify-center">
-            <SettingsIcon size={20} className="text-primary" />
+          <div className="w-10 h-10 rounded-none bg-secondary flex items-center justify-center">
+            <SettingsIcon size={20} className="text-signal" />
           </div>
           <div>
             <h1 className="text-2xl font-black tracking-tight text-foreground">Configurações</h1>

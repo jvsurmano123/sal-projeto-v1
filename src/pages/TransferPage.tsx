@@ -10,7 +10,7 @@ interface TransferPageProps {
 const TransferPage: React.FC<TransferPageProps> = ({ profile }) => {
   const navigate = useNavigate();
   return (
-    <div className="p-4 md:p-6">
+    <div>
       <TransferWizardPage profile={profile} onComplete={() => navigate('/pastos')} />
     </div>
   );

@@ -111,7 +111,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           placeholder="Buscar pasto..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full h-12 pl-10 pr-4 bg-card border-border rounded-xl text-[0.95rem] text-foreground placeholder:text-muted-foreground focus:border-[#c9e265] focus:ring-1 focus:ring-[#c9e265]/20"
+          className="w-full h-12 pl-10 pr-4 bg-card border-border rounded-none text-[0.95rem] text-foreground placeholder:text-muted-foreground focus:border-signal focus:ring-1 focus:ring-signal/20"
         />
       </div>
 
@@ -120,12 +120,12 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-[100px] bg-muted rounded-xl animate-pulse"
+              className="h-[100px] bg-muted rounded-none animate-pulse"
             />
           ))}
         </div>
       ) : error ? (
-        <div className="p-3 bg-destructive/10 text-destructive rounded-[10px] text-center text-[0.85rem] font-semibold">
+        <div className="p-3 bg-destructive/10 text-destructive rounded-none text-center text-[0.85rem] font-semibold">
           {error}
         </div>
       ) : filtered.length === 0 ? (

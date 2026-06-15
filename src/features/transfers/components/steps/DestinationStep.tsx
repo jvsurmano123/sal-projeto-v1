@@ -151,9 +151,9 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 
   const radioCardClass = (isActive: boolean) =>
     cn(
-      'flex items-center gap-3.5 p-4.5 rounded-xl border-2 cursor-pointer min-h-[64px] transition-all duration-200',
+      'flex items-center gap-3.5 p-4.5 rounded-none border-2 cursor-pointer min-h-[64px] transition-all duration-200',
       isActive
-        ? 'border-[#c9e265] bg-card text-[#c9e265] shadow-[0_2px_8px_rgba(201,226,101,0.15)]'
+        ? 'border-signal bg-card text-signal shadow-[0_2px_8px_rgba(201,226,101,0.15)]'
         : 'border-border bg-transparent text-foreground hover:border-border/80'
     );
 
@@ -176,7 +176,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             name="tipo-transferencia"
             checked={tipo === 'total'}
             onChange={() => handleTipoChange('total')}
-            className="w-[22px] h-[22px] flex-shrink-0 accent-[#c9e265]"
+            className="w-[22px] h-[22px] flex-shrink-0 accent-signal"
           />
           <div>
             <div className="font-bold text-[15px]">Transferir tudo</div>
@@ -192,7 +192,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             name="tipo-transferencia"
             checked={tipo === 'parcial'}
             onChange={() => handleTipoChange('parcial')}
-            className="w-[22px] h-[22px] flex-shrink-0 accent-[#c9e265]"
+            className="w-[22px] h-[22px] flex-shrink-0 accent-signal"
           />
           <div>
             <div className="font-bold text-[15px]">Dividir o lote</div>
@@ -213,12 +213,12 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           <span
             aria-hidden
             className={cn(
-              'w-[22px] h-[22px] flex-shrink-0 rounded-full border-2 flex items-center justify-center box-border',
-              retiroCardActive ? 'border-[#c9e265]' : 'border-border'
+              'w-[22px] h-[22px] flex-shrink-0 rounded-none border-2 flex items-center justify-center box-border',
+              retiroCardActive ? 'border-signal' : 'border-border'
             )}
           >
             {retiroCardActive && (
-              <span className="w-3 h-3 rounded-full bg-[#c9e265]" />
+              <span className="w-3 h-3 rounded-none bg-signal" />
             )}
           </span>
           <div>
@@ -254,7 +254,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           <span
             className={cn(
               'font-bold text-base',
-              somaQuantidades > quantidadeDisponivel ? 'text-destructive' : 'text-[#c9e265]'
+              somaQuantidades > quantidadeDisponivel ? 'text-destructive' : 'text-signal'
             )}
           >
             {somaQuantidades}/{quantidadeDisponivel}
@@ -264,10 +264,10 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
 
       {/* Retiro destination selected */}
       {retiroDestinoId && (
-        <div className="mb-6 p-4 rounded-xl bg-card border border-border">
+        <div className="mb-6 p-4 rounded-none bg-card border border-border">
           <div className="flex justify-between items-center mb-3">
             <span className="font-bold text-foreground">Retiro Destino: {retiroDestinoNome}</span>
-            <Button variant="ghost" size="sm" onClick={clearRetiroSelection} className="text-[#c9e265] font-semibold">
+            <Button variant="ghost" size="sm" onClick={clearRetiroSelection} className="text-signal font-semibold">
               Trocar
             </Button>
           </div>
@@ -324,7 +324,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           {!showAddDestino && destinos.length < quantidadeDisponivel && (
             <Button
               variant="outline"
-              className="w-full mt-3 py-3.5 border-2 border-dashed border-border text-[#c9e265] font-bold text-sm min-h-[56px] hover:bg-[#c9e265]/5 hover:border-[#c9e265]"
+              className="w-full mt-3 py-3.5 border-2 border-dashed border-border text-signal font-bold text-sm min-h-[56px] hover:bg-signal/5 hover:border-signal"
               onClick={() => setShowAddDestino(true)}
             >
               + Adicionar outro pasto

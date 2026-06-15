@@ -51,13 +51,13 @@ const TransferResult: React.FC<TransferResultProps> = ({
       <div className="flex flex-col sm:flex-row gap-3 w-full max-w-[400px]">
         <Button
           variant="outline"
-          className="flex-1 gap-2 py-3 rounded-xl font-bold"
+          className="flex-1 gap-2 py-3 rounded-none font-bold"
           onClick={onNewTransfer}
         >
           <span>Nova Transferência</span>
         </Button>
         <Button
-          className="flex-1 gap-2 py-3 rounded-xl font-bold bg-[#c9e265] text-[#080706] hover:bg-[#c9e265]/90"
+          className="flex-1 gap-2 py-3 rounded-none font-bold bg-primary text-primary-foreground hover:bg-signal/90"
           onClick={onBackToPastures}
         >
           <span>Voltar para Pastos</span>

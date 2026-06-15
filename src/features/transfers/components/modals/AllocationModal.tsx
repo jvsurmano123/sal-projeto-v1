@@ -68,7 +68,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
         </DialogHeader>
 
         {/* Totals bar */}
-        <div className="mx-8 mb-6 bg-[#080706] rounded-[20px] p-5 flex items-center text-foreground shadow-lg max-sm:mx-5 max-sm:mr-5">
+        <div className="mx-8 mb-6 bg-card rounded-none p-5 flex items-center text-foreground shadow-lg max-sm:mx-5 max-sm:mr-5">
           <div className="flex-1 flex flex-col gap-1">
             <span className="text-[0.65rem] font-extrabold tracking-widest opacity-70">
               TOTAL A RECEBER
@@ -78,7 +78,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
               <span className="text-[0.7rem] font-bold opacity-80">ANIMAIS</span>
             </div>
           </div>
-          <div className="w-px h-10 bg-white/10 mx-5" />
+          <div className="w-px h-10 bg-background/10 mx-5" />
           <div className="flex-1 flex flex-col gap-1">
             <span className="text-[0.65rem] font-extrabold tracking-widest opacity-70">
               RESTANTE
@@ -87,7 +87,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
               <span
                 className={`text-[1.75rem] font-black leading-none ${
                   restaAlocar === 0
-                    ? 'text-[#c9e265]'
+                    ? 'text-signal'
                     : restaAlocar < 0
                     ? 'text-destructive'
                     : ''
@@ -126,7 +126,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
           {!showAddPasto && (
             <Button
               variant="outline"
-              className="w-full p-4 rounded-2xl border-2 border-dashed border-border text-[#c9e265] font-bold text-[0.95rem] gap-3 hover:bg-[#c9e265]/5 hover:border-[#c9e265]"
+              className="w-full p-4 rounded-none border-2 border-dashed border-border text-signal font-bold text-[0.95rem] gap-3 hover:bg-signal/5 hover:border-signal"
               onClick={() => setShowAddPasto(true)}
             >
               <span className="text-xl font-bold">+</span>
@@ -135,7 +135,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
           )}
 
           {showAddPasto && (
-            <div className="bg-secondary border border-border rounded-[20px] p-5 max-h-[min(50vh,360px)] overflow-auto">
+            <div className="bg-secondary border border-border rounded-none p-5 max-h-[min(50vh,360px)] overflow-auto">
               <div className="flex justify-between mb-3">
                 <span className="text-[0.7rem] font-extrabold text-muted-foreground">
                   SELECIONE O PASTO
@@ -144,7 +144,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowAddPasto(false)}
-                  className="text-[#c9e265] font-bold text-[0.85rem]"
+                  className="text-signal font-bold text-[0.85rem]"
                 >
                   Cancelar
                 </Button>
@@ -161,7 +161,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
 
         {/* Warning */}
         {somaAlocada !== totalReceber && destinos.length > 0 && (
-          <div className="mx-8 mb-6 py-3.5 px-5 bg-destructive/8 rounded-[14px] text-destructive flex items-center gap-3 text-[0.85rem] font-semibold max-sm:mx-5 max-sm:mr-5">
+          <div className="mx-8 mb-6 py-3.5 px-5 bg-destructive/8 rounded-none text-destructive flex items-center gap-3 text-[0.85rem] font-semibold max-sm:mx-5 max-sm:mr-5">
             <AlertTriangle size={18} />
             <span>A soma deve ser igual a {totalReceber} ({somaAlocada} alocados)</span>
           </div>
@@ -171,18 +171,18 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
         <div className="p-6 px-8 pb-8 bg-secondary flex gap-3 border-t border-border max-sm:px-5">
           <Button
             variant="outline"
-            className="flex-1 h-14 rounded-2xl text-muted-foreground font-bold"
+            className="flex-1 h-14 rounded-none text-muted-foreground font-bold"
             onClick={onCancel}
           >
             Voltar
           </Button>
           <Button
-            className="flex-[2] h-14 bg-[#c9e265] text-[#080706] rounded-2xl font-extrabold text-base gap-2.5 shadow-lg shadow-[#c9e265]/25 hover:bg-[#c9e265]/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-[2] h-14 bg-signal text-primary-foreground rounded-none font-extrabold text-base gap-2.5 shadow-lg shadow-signal/25 hover:bg-signal/90 disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={!canConfirm || isSubmitting}
             onClick={() => onConfirm(destinos)}
           >
             {isSubmitting ? (
-              <div className="w-6 h-6 border-[3px] border-[#080706]/30 border-t-[#080706] rounded-full animate-spin" />
+              <div className="w-6 h-6 border-[3px] border-primary-foreground/30 border-t-primary-foreground rounded-none animate-spin" />
             ) : (
               <>
                 <Check size={20} />

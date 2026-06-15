@@ -160,7 +160,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
 
   // ─── Render principal ───────────────────────────────────────────────────
   return (
-    <div className="space-y-6 p-4 md:p-6 reveal">
+    <div className="space-y-6 reveal">
       {/* Pull-to-refresh indicator */}
       {pulling && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
@@ -174,12 +174,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
         <div>
           <Badge
             variant="outline"
-            className="bg-green-500/10 text-green-500 gap-1.5 mb-3 border-green-500/20"
+            className="bg-signal/10 text-signal gap-1.5 mb-3 border-signal/20"
           >
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-none bg-signal animate-pulse" />
             OPERAÇÃO ATIVA
           </Badge>
-          <h1 className="text-2xl font-bold text-foreground">{state.farm?.name}</h1>
+          <h1 className="text-2xl font-bold text-foreground truncate max-w-full">{state.farm?.name}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Ecossistema digital de inteligência pecuária e gestão de alta precisão.
           </p>
@@ -187,7 +187,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
         <Button
           variant="outline"
           onClick={() => navigate('/configuracoes')}
-          className="gap-2 shrink-0"
+          className="min-h-11 gap-2 shrink-0"
         >
           <Settings size={18} />
           Configurações
@@ -196,8 +196,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
 
       {/* TransferApprovals (foreman only) */}
       {profile?.role === 'foreman' && (
-        <React.Suspense fallback={<Skeleton className="h-36 w-full rounded-xl" />}>
-          <div className="mb-2">
+        <React.Suspense fallback={<Skeleton className="h-36 w-full rounded-none" />}>
+          <div className="mb-6">
             <TransferApprovals profile={profile} />
           </div>
         </React.Suspense>

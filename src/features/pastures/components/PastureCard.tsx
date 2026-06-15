@@ -29,7 +29,7 @@ export const PastureCard: React.FC<PastureCardProps> = ({
     <Card
       className={cn(
         'p-4 cursor-pointer transition-colors hover:bg-accent/50',
-        isSelected && 'ring-2 ring-[#c9e265]'
+        isSelected && 'ring-2 ring-signal'
       )}
       role="button"
       tabIndex={0}
@@ -54,7 +54,7 @@ export const PastureCard: React.FC<PastureCardProps> = ({
               aria-label={`Selecionar pasto ${pasture.name} para exclusão em lote`}
             />
           </div>
-          <div className="h-2 w-2 rounded-full bg-[#c9e265] shrink-0" />
+          <div className="h-2 w-2 rounded-none bg-signal shrink-0" />
           <span className="font-bold text-sm text-foreground break-words">
             {pasture.name}
           </span>
@@ -91,7 +91,7 @@ export const PastureCard: React.FC<PastureCardProps> = ({
           </dt>
           <dd className="m-0">
             {lot ? (
-              <span className="text-sm font-semibold text-[#c9e265]">
+              <span className="text-sm font-semibold text-signal">
                 {lot.name} ({lot.animal_count} cab.)
               </span>
             ) : (

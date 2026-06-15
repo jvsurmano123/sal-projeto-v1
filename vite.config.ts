@@ -16,6 +16,9 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
+      injectManifest: {
+        maximumFileSizeToCacheInBytes: 10000000,
+      },
       devOptions: {
         enabled: true,
         type: 'module'
@@ -27,8 +30,8 @@ export default defineConfig({
         short_name: 'Máxima',
         description: 'Gestão Inteligente Pecuária',
         lang: 'pt-BR',
-        theme_color: '#0A140E',
-        background_color: '#0A140E',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
         orientation: 'any',

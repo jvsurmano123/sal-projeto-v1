@@ -14,7 +14,7 @@ interface StatCardsProps {
  * StatCards — 3 cards de métricas do Dashboard:
  * Rebanho Total, Demanda Semanal, Logística.
  *
- * Cores da marca: bg-[#080706] para icon-box, text-[#c9e265] para ícones.
+ * Cores da marca: bg-primary-foreground para icon-box, text-signal para ícones.
  * Zero inline styles — tudo Tailwind.
  */
 export const StatCards: React.FC<StatCardsProps> = ({
@@ -26,7 +26,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* Card 1: Rebanho Total */}
-      <Card className="relative overflow-hidden rounded-xl border border-border bg-card p-6">
+      <Card className="relative overflow-hidden rounded-none border border-border bg-card p-6">
         {/* Ícone decorativo de fundo */}
         <Users
           size={140}
@@ -34,8 +34,8 @@ export const StatCards: React.FC<StatCardsProps> = ({
         />
 
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#080706]">
-            <Users size={24} className="text-[#c9e265]" />
+          <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+            <Users size={24} className="text-signal" />
           </div>
           <span className="text-[0.65rem] font-extrabold uppercase tracking-widest text-muted-foreground">
             REBANHO TOTAL
@@ -46,15 +46,15 @@ export const StatCards: React.FC<StatCardsProps> = ({
           {totalAnimals.toLocaleString('pt-BR')}
         </div>
         <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-          <span className="text-[#c9e265] text-xs">●</span> Cabeças sob gestão direta
+          <span className="text-signal text-xs">●</span> Cabeças sob gestão direta
         </p>
       </Card>
 
       {/* Card 2: Demanda Semanal */}
-      <Card className="rounded-xl border border-border bg-card p-6">
+      <Card className="rounded-none border border-border bg-card p-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#080706]">
-            <Package size={24} className="text-[#c9e265]" />
+          <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+            <Package size={24} className="text-signal" />
           </div>
           <span className="text-[0.65rem] font-extrabold uppercase tracking-widest text-muted-foreground">
             DEMANDA SEMANAL
@@ -64,16 +64,16 @@ export const StatCards: React.FC<StatCardsProps> = ({
         <div className="text-3xl font-black text-foreground mb-2">
           {totalWeeklyKg.toFixed(0)}
         </div>
-        <p className="text-sm text-[#c9e265] font-medium">
+        <p className="text-sm text-signal font-medium">
           kg de suplemento necessário
         </p>
       </Card>
 
       {/* Card 3: Logística */}
-      <Card className="rounded-xl border border-border bg-card p-6">
+      <Card className="rounded-none border border-border bg-card p-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#080706]">
-            <Truck size={24} className="text-[#c9e265]" />
+          <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+            <Truck size={24} className="text-signal" />
           </div>
           <span className="text-[0.65rem] font-extrabold uppercase tracking-widest text-muted-foreground">
             LOGÍSTICA

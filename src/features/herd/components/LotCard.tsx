@@ -37,7 +37,7 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
 
   return (
     <>
-      <Card className="bg-card border-border rounded-[24px] p-5 shadow-[inset_0_1px_rgba(255,255,255,0.05),0_24px_48px_-32px_rgba(0,0,0,0.05)] hover:shadow-[inset_0_1px_rgba(255,255,255,0.1),0_40px_80px_-24px_rgba(0,0,0,0.15)] transition-shadow duration-300">
+      <Card className="bg-card border-border rounded-none p-5 ; hover:; transition-shadow duration-300">
         {/* Header: Nome + Ações */}
         <div className="flex justify-between items-start gap-3 mb-4">
           <h4 className="text-[0.95rem] font-extrabold text-foreground leading-tight break-words">
@@ -48,7 +48,7 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
               variant="ghost"
               size="icon"
               onClick={() => onEdit(lot)}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-accent rounded-[10px]"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-accent rounded-none"
               title="Editar"
             >
               <Edit2 size={16} />
@@ -58,7 +58,7 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-[10px]"
+                  className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 rounded-none"
                   title="Excluir"
                 >
                   <Trash2 size={16} />
@@ -74,12 +74,12 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel className="border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full">
+                  <AlertDialogCancel className="border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none">
                     Cancelar
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleDelete}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-none"
                   >
                     Excluir
                   </AlertDialogAction>
@@ -97,7 +97,7 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
               Localização
             </dt>
             <dd className="flex items-center gap-2 m-0">
-              <div className="w-1.5 h-1.5 rounded-full bg-signal shrink-0" />
+              <div className="w-1.5 h-1.5 rounded-none bg-signal shrink-0" />
               <span className="font-semibold text-foreground text-[0.9rem]">
                 {pasture?.name || '---'}
               </span>
@@ -141,7 +141,7 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
               Estratégia
             </dt>
             <dd className="m-0">
-              <Badge className="bg-secondary text-secondary-foreground border-transparent rounded-full px-2.5 py-0.5 text-[0.75rem] font-bold shadow-xs">
+              <Badge className="bg-secondary text-secondary-foreground border-transparent rounded-none px-2.5 py-0.5 text-[0.75rem] font-bold shadow-xs">
                 {supplement?.name || 'Não definido'}
               </Badge>
             </dd>

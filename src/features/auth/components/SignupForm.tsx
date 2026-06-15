@@ -69,13 +69,13 @@ export const SignupForm: React.FC = () => {
   };
 
   return (
-    <Card className="bg-[#13110e] border border-[#ffffff29] rounded-[24px] shadow-[inset_0_1px_#ffffff0a,0_24px_48px_-32px_#000c] text-center w-full max-w-[460px]">
+    <Card className="bg-card border border rounded-none shadow-[inset_0_1px_#ffffff0a,0_24px_48px_-32px_#000c] text-center w-full max-w-[460px]">
       <CardContent className="p-8">
         <div className="mb-8">
           <div className="flex justify-center mb-3">
             <Logo className="w-full max-w-[200px]" />
           </div>
-          <h2 className="text-sm font-extrabold text-[#c9e265] tracking-[2px] uppercase">
+          <h2 className="text-sm font-extrabold text-signal tracking-[2px] uppercase">
             {inviteFarmId ? 'ACESSO DE COLABORADOR' : 'CADASTRO DE OPERAÇÃO'}
           </h2>
         </div>
@@ -83,7 +83,7 @@ export const SignupForm: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4 text-left">
           <div className={cn("grid gap-4", inviteFarmId ? "grid-cols-1" : "grid-cols-2 max-md:grid-cols-1")}>
             <div>
-              <Label className="text-[0.65rem] font-extrabold text-[#c9e265] uppercase tracking-[1px] block mb-1.5">
+              <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
                 NOME COMPLETO
               </Label>
               <Input
@@ -92,12 +92,12 @@ export const SignupForm: React.FC = () => {
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Seu Nome"
                 required
-                className="bg-transparent border-[#ffffff29] text-[#fafafa] rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-[#7a7a76] focus:border-[#c1e64d] focus:ring-1 focus:ring-[#c1e64d]"
+                className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
               />
             </div>
             {!inviteFarmId && (
               <div>
-                <Label className="text-[0.65rem] font-extrabold text-[#c9e265] uppercase tracking-[1px] block mb-1.5">
+                <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
                   NOME DA FAZENDA
                 </Label>
                 <Input
@@ -106,14 +106,14 @@ export const SignupForm: React.FC = () => {
                   onChange={(e) => setFarmName(e.target.value)}
                   placeholder="Ex: Fazenda Santa Maria"
                   required
-                  className="bg-transparent border-[#ffffff29] text-[#fafafa] rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-[#7a7a76] focus:border-[#c1e64d] focus:ring-1 focus:ring-[#c1e64d]"
+                  className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
                 />
               </div>
             )}
           </div>
 
           <div>
-            <Label className="text-[0.65rem] font-extrabold text-[#c9e265] uppercase tracking-[1px] block mb-1.5">
+            <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
               E-MAIL CORPORATIVO
             </Label>
             <Input
@@ -122,12 +122,12 @@ export const SignupForm: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seu@email.com"
               required
-              className="bg-transparent border-[#ffffff29] text-[#fafafa] rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-[#7a7a76] focus:border-[#c1e64d] focus:ring-1 focus:ring-[#c1e64d]"
+              className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <div>
-            <Label className="text-[0.65rem] font-extrabold text-[#c9e265] uppercase tracking-[1px] block mb-1.5">
+            <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
               SENHA DE ACESSO
             </Label>
             <Input
@@ -137,17 +137,17 @@ export const SignupForm: React.FC = () => {
               placeholder="••••••••"
               required
               minLength={6}
-              className="bg-transparent border-[#ffffff29] text-[#fafafa] rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-[#7a7a76] focus:border-[#c1e64d] focus:ring-1 focus:ring-[#c1e64d]"
+              className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
             />
           </div>
 
-          {error && <p className="text-[#f9423d] text-[0.8rem] font-semibold">{error}</p>}
+          {error && <p className="text-destructive text-[0.8rem] font-semibold">{error}</p>}
 
           {inviteFarmId && (
-            <div className="p-3 rounded-xl border border-[#c9e265] bg-[rgba(118,171,61,0.05)] text-left">
-              <p className="text-[#c9e265] font-extrabold text-[0.65rem] uppercase mb-1">CONVITE CONFIRMADO</p>
-              <p className="text-[0.8rem] text-[#fafafa] font-semibold">Você está entrando para a equipe da:</p>
-              <p className="text-base font-black text-[#fafafa] mt-0.5">
+            <div className="p-3 rounded-none border border-signal bg-signal/5 text-left">
+              <p className="text-signal font-extrabold text-[0.65rem] uppercase mb-1">CONVITE CONFIRMADO</p>
+              <p className="text-[0.8rem] text-card-foreground font-semibold">Você está entrando para a equipe da:</p>
+              <p className="text-base font-black text-card-foreground mt-0.5">
                 {invitedFarm?.name || 'Fazenda Parceira'}
               </p>
             </div>
@@ -156,16 +156,16 @@ export const SignupForm: React.FC = () => {
           <Button
             type="submit"
             disabled={loading}
-            className="w-full h-[54px] bg-[#18181a] text-[#fafafa] border-transparent rounded-[9999px] font-medium text-[0.875rem] hover:bg-[#1c1a16] transition-all active:scale-[0.97]"
+            className="w-full h-[54px] bg-primary text-card-foreground border-transparent rounded-none font-medium text-[0.875rem] hover:bg-secondary transition-all active:scale-[0.97]"
           >
             {loading ? 'Configurando...' : (inviteFarmId ? 'FINALIZAR REGISTRO' : 'CRIAR CONTA E FAZENDA')}
           </Button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-[#ffffff29]">
-          <p className="text-[0.85rem] text-[#9a9994]">
+        <div className="mt-6 pt-5 border-t border">
+          <p className="text-[0.85rem] text-muted-foreground">
             {inviteFarmId ? 'Pertence a outra fazenda?' : 'Já possui acesso?'}
-            <Link to={inviteFarmId ? '/signup' : '/login'} className="text-[#c9e265] font-extrabold no-underline hover:translate-x-1 transition-transform ml-1">
+            <Link to={inviteFarmId ? '/signup' : '/login'} className="text-signal font-extrabold no-underline hover:translate-x-1 transition-transform ml-1">
               {inviteFarmId ? 'Criar minha própria fazenda' : 'Fazer Login'}
             </Link>
           </p>

@@ -34,7 +34,7 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
 
   if (loading) {
     return (
-      <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+      <div style={{ padding: '20px', textAlign: 'center', color: 'var(--muted-foreground)' }}>
         Carregando retiros...
       </div>
     );
@@ -42,7 +42,7 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
 
   if (error) {
     return (
-      <div style={{ padding: '20px', color: 'var(--error, #D32F2F)', fontSize: '14px' }}>
+      <div style={{ padding: '20px', color: 'var(--destructive)', fontSize: '14px' }}>
         {error}
       </div>
     );
@@ -50,7 +50,7 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
 
   if (retiros.length === 0) {
     return (
-      <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+      <div style={{ padding: '20px', textAlign: 'center', color: 'var(--muted-foreground)' }}>
         Nenhum outro retiro encontrado.
       </div>
     );

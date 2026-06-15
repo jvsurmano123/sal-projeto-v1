@@ -1,11 +1,22 @@
 import React from 'react';
-import { Outlet } from 'react-router-dom';
-import SidebarComponent from '../../../components/Sidebar';
+import { Outlet, NavLink } from 'react-router-dom';
+import {
+  ChevronsLeft, LogOut,
+  LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
+  MoveRight, History, ShieldCheck, Package, CircleUser, Settings,
+  Sun, Moon
+} from 'lucide-react';
+import { Badge } from '../../../components/ui/badge';
+import { Avatar, AvatarFallback } from '../../../components/ui/avatar';
+import { Switch } from '../../../components/ui/switch';
 import BottomNav from '../../../components/BottomNav';
-import { MobileHeader } from './MobileHeader';
-import { SidebarProvider } from '../../../components/ui/sidebar';
 import ErrorBoundary from '../../../components/ErrorBoundary';
 import PWAUpdateToast from '../../../components/PWAUpdateToast';
+import Logo from '../../../components/Logo';
+import SyncStatusIndicator from '../../../components/transfers/SyncStatusIndicator';
+import { supabase } from '../../../lib/supabase';
+import { TransferService } from '../../../services/transferService';
+import { useTheme } from '../../../hooks/useTheme';
 import type { Profile } from '../../../types';
 
 interface AppLayoutProps {
@@ -15,85 +26,163 @@ interface AppLayoutProps {
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffline }) => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [pendingApprovals, setPendingApprovals] = React.useState(0);
+  const { theme, toggleTheme } = useTheme();
+
+  React.useEffect(() => {
+    if (!profile?.id || profile.role !== 'foreman') return;
+    const fetchCount = async () => {
+      try {
+        const count = await TransferService.contarAprovacoesPendentes(profile.id, profile.retiro_ids);
+        setPendingApprovals(count);
+      } catch {}
+    };
+    fetchCount();
+    const sub = TransferService.subscribeApprovals(profile.id, profile.retiro_ids, fetchCount);
+    return () => { sub?.unsubscribe?.(); };
+  }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    window.location.href = '/login';
+  };
+
+  const menuItems = [
+    { to: '/', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin','controller','foreman'] },
+    { to: '/pastos', icon: MapIcon, label: 'Pastos & Mapa', roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/rebanho', icon: Users, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: ['admin','controller','cowboy','supplementer'] },
+    { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller'] },
+    { to: '/transferencia', icon: MoveRight, label: 'Transferir', roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/transferencias', icon: History, label: 'Transferências', roles: ['admin','controller','foreman'] },
+    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
+    { to: '/suplementos', icon: Package, label: 'Suplementos', roles: ['admin','controller'] },
+    { to: '/usuarios', icon: CircleUser, label: 'Equipe', roles: ['admin'] },
+    { to: '/configuracoes', icon: Settings, label: 'Configurações', roles: ['admin'] },
+  ];
+
+  const firstName = profile?.full_name?.split(' ')[0] || 'Usuário';
+  const userInitial = profile?.full_name?.charAt(0) || 'U';
 
   return (
-    <SidebarProvider>
-      {/* ── Offline Banner ── */}
+    <div className="flex h-screen overflow-hidden bg-background">
       {isOffline && (
         <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 9999,
-          background: 'var(--accent-brown, #b38053)',
-          color: '#fff',
-          textAlign: 'center',
-          padding: '6px 16px',
-          fontSize: '0.75rem',
-          fontWeight: 700,
-          letterSpacing: '0.05em',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '8px'
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999,
+          background: '#b38053', color: 'var(--primary-foreground, #fff)', textAlign: 'center',
+          padding: '6px 16px', fontSize: '0.75rem', fontWeight: 700,
+          letterSpacing: '0.05em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
         }}>
           <span>MODO OFFLINE — Dados salvos localmente serão sincronizados quando reconectar</span>
         </div>
       )}
 
-      <div className={`flex h-screen overflow-hidden bg-background ${isOffline ? 'pt-[30px]' : ''}`}>
-        {/* Sidebar — desktop only */}
-        <div className="hidden md:block">
-          <SidebarComponent
-            profile={profile}
-            isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={() => setIsSidebarCollapsed(v => !v)}
-          />
-        </div>
-
-        {/* Mobile header */}
-        <MobileHeader onMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
-
-        {/* Mobile sidebar overlay */}
-        {isMobileMenuOpen && (
-          <>
-            <div
-              className="fixed inset-0 z-50 bg-black/45 backdrop-blur-sm md:hidden"
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
-            <div className="fixed inset-y-0 left-0 z-50 w-72 md:hidden">
-              <SidebarComponent
-                profile={profile}
-                isOpen={isMobileMenuOpen}
-                onClose={() => setIsMobileMenuOpen(false)}
-              />
+      {/* Desktop Sidebar */}
+      <aside className={`hidden md:flex flex-col shrink-0 border-r border-border bg-sidebar transition-all duration-300 ${
+        collapsed ? 'w-[4rem]' : 'w-[16.5rem]'
+      } ${isOffline ? 'pt-[30px]' : ''}`}>
+        <div className="flex h-full flex-col select-none">
+          {collapsed ? (
+            <div className="flex items-center justify-center h-14 shrink-0">
+              <button onClick={() => setCollapsed(false)}
+                className="flex items-center justify-center w-9 h-9 bg-signal/10 text-signal hover:bg-signal/20 transition-all cursor-pointer"
+                title="Expandir"><span className="text-base font-black">M</span></button>
             </div>
-          </>
-        )}
-
-        {/* Main content */}
-        <main className={`flex-1 overflow-y-auto pb-20 md:pb-0 ${isSidebarCollapsed ? 'md:ml-16' : 'md:ml-64'}`}>
-          <ErrorBoundary>
-            <React.Suspense fallback={
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh', color: 'var(--primary-dark)', fontFamily: 'var(--font-display)', fontWeight: 800 }}>
-                Carregando módulo...
+          ) : (
+            <div className="flex items-center gap-3 px-5 h-14 shrink-0 border-b border-border">
+              <Logo style={{ height: '32px', width: 'auto' }} />
+              <button onClick={() => setCollapsed(true)}
+                className="ml-auto flex items-center justify-center w-8 h-8 border border-border hover:bg-muted transition-all cursor-pointer"
+                title="Recolher"><ChevronsLeft size={16} className="text-muted-foreground" /></button>
+            </div>
+          )}
+          <nav className="flex-1 overflow-y-auto px-3 py-3">
+            {!collapsed && <p className="px-3 mb-2 text-[0.65rem] font-bold uppercase tracking-[0.12em] text-muted-foreground/85">Módulos</p>}
+            <ul className="flex flex-col gap-0.5">
+              {menuItems.map(item => {
+                if (item.roles && profile && !item.roles.includes(profile.role)) return null;
+                return (
+                  <li key={item.to}>
+                    <NavLink to={item.to} end={item.to === '/'}
+                      className={({ isActive }) => `relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-colors ${
+                        isActive ? 'bg-signal/10 text-signal' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                      } ${collapsed ? 'justify-center' : ''}`}
+                      title={collapsed ? item.label : undefined}>
+                      {({ isActive }) => (<>
+                        <item.icon size={20} className={`shrink-0 ${isActive ? 'text-signal' : 'text-sidebar-foreground/60'}`} />
+                        {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                        {!collapsed && item.badge != null && (
+                          <Badge variant="destructive" className="h-5 min-w-5 justify-center px-1 text-[0.65rem]">{item.badge}</Badge>
+                        )}
+                        {collapsed && item.badge != null && (
+                          <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center bg-destructive text-primary-foreground"><span className="text-[8px] font-black">{item.badge}</span></span>
+                        )}
+                      </>)}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="shrink-0 border-t border-border">
+            {collapsed ? (
+              <div className="flex justify-center py-3">
+                <button onClick={toggleTheme} className="flex items-center justify-center w-8 h-8 border border-border hover:bg-muted transition-all cursor-pointer"
+                  title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}>
+                  {theme === 'dark' ? <Sun size={15} className="text-muted-foreground" /> : <Moon size={15} className="text-muted-foreground" />}
+                </button>
               </div>
-            }>
+            ) : (
+              <div className="flex items-center justify-between px-5 py-3">
+                <span className="text-sm text-sidebar-foreground/80">Modo escuro</span>
+                <Switch checked={theme === 'dark'} onCheckedChange={toggleTheme} />
+              </div>
+            )}
+            {collapsed ? (
+              <div className="flex justify-center pb-3">
+                <button onClick={handleLogout} className="flex items-center justify-center w-8 h-8 border border-border hover:bg-destructive/10 transition-all cursor-pointer" title="Sair">
+                  <LogOut size={15} className="text-muted-foreground hover:text-destructive" />
+                </button>
+              </div>
+            ) : (
+              <div className="pb-3">
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <Avatar className="h-9 w-9 shrink-0 ring-1 ring-border">
+                    <AvatarFallback className="bg-signal/10 text-signal text-sm font-bold">{userInitial}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold leading-tight truncate text-sidebar-foreground">{firstName}</p>
+                    <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground mt-0.5">{profile?.role || '—'}</p>
+                  </div>
+                </div>
+                <div className="px-3">
+                  <button onClick={handleLogout} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-all cursor-pointer">
+                    <LogOut size={16} /><span>Sair do Sistema</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Area */}
+      <div className={`flex flex-1 flex-col min-w-0 ${isOffline ? 'pt-[30px]' : ''}`}>
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 py-3 md:hidden">
+          <Logo style={{ height: '26px', width: 'auto' }} />
+          <SyncStatusIndicator />
+        </header>
+        <div className="flex-1 overflow-y-auto pb-20 md:pb-0 p-4 md:p-6">
+          <ErrorBoundary>
+            <React.Suspense fallback={<div className="flex items-center justify-center h-[60vh] text-foreground font-bold" style={{ fontFamily: 'var(--font-display)' }}>Carregando módulo...</div>}>
               {children || <Outlet />}
             </React.Suspense>
           </ErrorBoundary>
-        </main>
-
-        {/* Bottom nav — mobile only */}
+        </div>
         <BottomNav profile={profile} />
-
-        {/* ── PWA Update Toast ── */}
-        <PWAUpdateToast onRefresh={() => window.__pwaUpdateSW?.()} />
+        <PWAUpdateToast onRefresh={() => (window as any).__pwaUpdateSW?.()} />
       </div>
-    </SidebarProvider>
+    </div>
   );
 };
-

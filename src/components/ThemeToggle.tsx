@@ -10,8 +10,8 @@ export function ThemeToggle() {
     <button
       onClick={toggleTheme}
       style={{
-        backgroundColor: 'var(--main-bg)',
-        color: 'var(--text-primary)',
+        backgroundColor: 'var(--background)',
+        color: 'var(--foreground)',
         border: '1px solid var(--glass-border)',
         borderRadius: '12px',
         padding: '12px 16px',

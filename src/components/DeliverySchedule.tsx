@@ -64,7 +64,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
       {/* Configuração da Escala */}
       <section className="card">
         <div className="card-header" style={{ marginBottom: '20px' }}>
-          <h3 className="text-overline" style={{ color: 'var(--support-green)' }}>CONFIGURAÇÃO DA ESCALA</h3>
+          <h3 className="text-overline" style={{ color: 'var(--signal)' }}>CONFIGURAÇÃO DA ESCALA</h3>
         </div>
         
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
@@ -105,11 +105,11 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          background: 'var(--main-bg)'
+          background: 'var(--background)'
         }}>
           <div>
-            <h3 className="text-overline" style={{ color: 'var(--support-green-light)' }}>ESCALA DE DISTRIBUIÇÃO</h3>
-            <p style={{ fontSize: '0.8rem', color: '#999', margin: 0, marginTop: '2px' }}>
+            <h3 className="text-overline" style={{ color: 'var(--signal)' }}>ESCALA DE DISTRIBUIÇÃO</h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', margin: 0, marginTop: '2px' }}>
               {deliveryPlans.length} retiros com distribuição programada
             </p>
           </div>
@@ -130,7 +130,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                     border: '1px solid var(--glass-border)',
                     borderRadius: '16px',
                     overflow: 'hidden',
-                    background: 'var(--white)'
+                    background: 'var(--background)'
                   }}
                 >
                   {/* Cabeçalho do Retiro */}
@@ -152,12 +152,12 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                         width: '48px',
                         height: '48px',
                         borderRadius: '12px',
-                        background: selectedPlan?.retiro_id === plan.retiro_id ? 'rgba(255,255,255,0.1)' : 'var(--white)',
+                        background: selectedPlan?.retiro_id === plan.retiro_id ? 'rgba(255,255,255,0.1)' : 'var(--background)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center'
                       }}>
-                        <MapPin size={24} color={selectedPlan?.retiro_id === plan.retiro_id ? 'var(--primary-neon)' : 'var(--primary-dark)'} />
+                        <MapPin size={24} color={selectedPlan?.retiro_id === plan.retiro_id ? 'var(--signal)' : 'var(--primary-dark)'} />
                       </div>
                       <div>
                         <h4 style={{ fontSize: '1.1rem', fontWeight: '800', marginBottom: '4px' }}>{plan.retiro_name}</h4>
@@ -200,7 +200,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
 
                   {/* Detalhes das Viagens */}
                   {selectedPlan?.retiro_id === plan.retiro_id && (
-                    <div style={{ padding: '24px', background: 'var(--white)' }}>
+                    <div style={{ padding: '24px', background: 'var(--background)' }}>
                       {plan.routes.map((route, routeIndex) => (
                         <div
                           key={routeIndex}
@@ -233,7 +233,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                                 <h5 style={{ fontSize: '0.95rem', fontWeight: '800', color: 'var(--primary-dark)', marginBottom: '2px' }}>
                                   Viagem {route.trip_number}
                                 </h5>
-                                <p style={{ fontSize: '0.75rem', color: 'var(--support-green-light)', margin: 0 }}>
+                                <p style={{ fontSize: '0.75rem', color: 'var(--signal)', margin: 0 }}>
                                   {route.total_weight_kg.toFixed(0)} kg • {route.total_bags} sacos • {route.stops.length} paradas
                                 </p>
                               </div>
@@ -256,7 +256,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                                 key={stopIndex}
                                 style={{
                                   padding: '14px 16px',
-                                  background: 'var(--white)',
+                                  background: 'var(--background)',
                                   borderRadius: '10px',
                                   border: '1px solid var(--glass-border)',
                                   display: 'flex',
@@ -291,7 +291,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                                 
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                                   <div style={{ textAlign: 'right' }}>
-                                    <p style={{ fontSize: '0.7rem', color: '#999', marginBottom: '2px' }}>Quantidade</p>
+                                    <p style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', marginBottom: '2px' }}>Quantidade</p>
                                     <p style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--primary-dark)' }}>
                                       {stop.planned_amount_kg.toFixed(0)} kg
                                     </p>

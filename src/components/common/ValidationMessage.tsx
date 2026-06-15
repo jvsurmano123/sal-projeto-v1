@@ -94,7 +94,7 @@ const ValidationMessage: React.FC<ValidationMessageProps> = ({
           <p
             style={{
               fontSize: '0.8rem',
-              color: 'var(--text-secondary)',
+              color: 'var(--muted-foreground)',
               margin: '0 0 4px 0',
               lineHeight: 1.4,
             }}

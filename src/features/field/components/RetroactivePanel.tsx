@@ -30,9 +30,9 @@ export const RetroactivePanel: React.FC<RetroactivePanelProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div
-              className={`flex h-9 w-9 items-center justify-center rounded-full ${
+              className={`flex h-9 w-9 items-center justify-center rounded-none ${
                 isRetroactive ? 'bg-destructive' : 'bg-primary'
-              } text-white`}
+              } text-primary-foreground`}
             >
               <History size={18} />
             </div>

@@ -84,7 +84,7 @@ const PastureMap: React.FC<PastureMapProps> = ({
         layer.setStyle({
           fillOpacity: 0.7,
           weight: 3,
-          color: 'var(--primary-neon)'
+          color: 'var(--signal)'
         });
       },
       mouseout: (e: any) => {
@@ -92,7 +92,7 @@ const PastureMap: React.FC<PastureMapProps> = ({
         layer.setStyle({
           fillOpacity: isSelected ? 0.8 : 0.3,
           weight: isSelected ? 4 : 2,
-          color: isSelected ? 'var(--primary-neon)' : 'var(--primary-dark)'
+          color: isSelected ? 'var(--signal)' : 'var(--primary-dark)'
         });
       }
     });
@@ -105,8 +105,8 @@ const PastureMap: React.FC<PastureMapProps> = ({
       layer.setStyle({
         fillOpacity: 0.8,
         weight: 4,
-        color: 'var(--primary-neon)',
-        fillColor: 'var(--primary-neon)'
+        color: 'var(--signal)',
+        fillColor: 'var(--signal)'
       });
     }
   };
@@ -151,7 +151,7 @@ const PastureMap: React.FC<PastureMapProps> = ({
               data={geojsonData} 
               onEachFeature={onEachFeature}
               style={{
-                fillColor: 'var(--primary-neon)',
+                fillColor: 'var(--signal)',
                 weight: 2,
                 opacity: 1,
                 color: 'var(--primary-dark)',
@@ -171,7 +171,7 @@ const PastureMap: React.FC<PastureMapProps> = ({
                 weight: 2,
                 opacity: 1,
                 dashArray: '5, 5',
-                color: 'var(--primary-neon)',
+                color: 'var(--signal)',
                 fillOpacity: 0.4
               }}
             />

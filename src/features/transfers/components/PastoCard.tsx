@@ -34,16 +34,16 @@ const PastoCard: React.FC<PastoCardProps> = ({
       className={[
         'flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative overflow-hidden rounded-[18px] border',
         selected
-          ? 'border-[#c9e265] bg-[#c9e265]/5 shadow-[0_0_0_1px_#c9e265]'
+          ? 'border-signal bg-signal/5 shadow-[0_0_0_1px_#c9e265]'
           : isBloqueado
           ? 'opacity-60 cursor-not-allowed bg-secondary border-border'
-          : 'bg-card border-border hover:-translate-y-0.5 hover:shadow-lg hover:border-[#c9e265]',
+          : 'bg-card border-border hover:-translate-y-0.5 hover:shadow-lg hover:border-signal',
       ].join(' ')}
     >
       <div className="flex justify-between items-center">
         <span className="font-extrabold text-[0.95rem] text-foreground">{pasto.nome}</span>
         {selected ? (
-          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#c9e265] text-white">
+          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-signal text-primary-foreground">
             <CheckCircle size={18} />
           </div>
         ) : isBloqueado ? (
@@ -57,7 +57,7 @@ const PastoCard: React.FC<PastoCardProps> = ({
         {hasLote ? (
           <>
             <div className="flex items-baseline gap-1">
-              <span className="text-xl font-black text-[#c9e265]">{pasto.lote_quantidade}</span>
+              <span className="text-xl font-black text-signal">{pasto.lote_quantidade}</span>
               <span className="text-[0.6rem] font-bold text-muted-foreground opacity-80">ANIMAIS</span>
             </div>
             <Badge variant="secondary" className="w-fit text-[0.7rem] font-semibold">

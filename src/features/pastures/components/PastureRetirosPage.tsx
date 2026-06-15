@@ -144,7 +144,7 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
 
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#c9e265]">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-signal">
             Retiros Operacionais
           </CardTitle>
         </CardHeader>
@@ -186,7 +186,7 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
             {retiros.map((r) => (
               <div
                 key={r.id}
-                className="flex justify-between items-center p-3 rounded-xl border bg-muted/30 min-h-[52px] transition-colors hover:bg-muted/50"
+                className="flex justify-between items-center p-3 rounded-none border bg-muted/30 min-h-[52px] transition-colors hover:bg-muted/50"
               >
                 {editingRetiroId === r.id ? (
                   <div className="flex gap-2 w-full items-center">
@@ -199,7 +199,7 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-[#c9e265]"
+                      className="h-8 w-8 text-signal"
                       onClick={() => handleUpdateRetiro(r.id)}
                     >
                       <Check size={16} />
@@ -216,7 +216,7 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
                 ) : (
                   <>
                     <div className="flex items-center gap-2.5 flex-1">
-                      <MapPin size={16} className="text-[#c9e265]" />
+                      <MapPin size={16} className="text-signal" />
                       <span className="font-semibold text-sm text-foreground">
                         {r.name}
                       </span>

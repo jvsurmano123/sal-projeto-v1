@@ -1,8 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import type { Pasture, Profile } from '@/types';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Card,
   CardContent,
@@ -25,7 +23,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Trash2,
-  MoveRight,
   Monitor,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -65,7 +62,6 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     setPastureListSearch,
   } = actions;
 
-  const navigate = useNavigate();
   const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
   // Estados locais para edição
@@ -377,181 +373,138 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
         </p>
       </div>
 
-      {/* Tabs para sub-navegação */}
-      <Tabs defaultValue="mapa" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="mapa">Mapa</TabsTrigger>
-          <TabsTrigger value="cadastro">Cadastro</TabsTrigger>
-          <TabsTrigger value="retiros">Retiros</TabsTrigger>
-          <TabsTrigger value="importacao">Importação</TabsTrigger>
-        </TabsList>
+      <PastureFilters
+        retiros={retiros}
+        selectedRetiro={selectedRetiro}
+        onRetiroChange={(v) => setSelectedRetiro(v === 'all' ? '' : v)}
+        search={pastureListSearch}
+        onSearchChange={setPastureListSearch}
+      />
 
-        {/* ── TAB: MAPA ── */}
-        <TabsContent value="mapa" className="space-y-4">
-          <PastureFilters
-            retiros={retiros}
-            selectedRetiro={selectedRetiro}
-            onRetiroChange={(v) => setSelectedRetiro(v === 'all' ? '' : v)}
-            search={pastureListSearch}
-            onSearchChange={setPastureListSearch}
+      {/* Mapa + Lista */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {showPastureMap ? (
+          <PastureMap
+            geojsonData={combinedGeoJSON}
+            pendingGeoJSON={emptyPendingGeoJSON}
+            selectedFeatureId={editingPasture?.id || undefined}
+            onFeatureSelect={(f) => {
+              const saved = pastures.find((p) => p.id === f.id);
+              if (saved) openEditor(saved);
+            }}
+            title="Mapa de Pastos"
+            showBadge
           />
+        ) : (
+          <Card className="p-8 flex flex-col items-center justify-center text-center">
+            <Monitor size={40} strokeWidth={1.75} className="text-signal mb-4" aria-hidden />
+            <h2 className="text-lg font-bold mb-2">Mapa no computador</h2>
+            <p className="text-sm text-muted-foreground max-w-sm">
+              A visualização em mapa com polígonos está disponível apenas em
+              telas largas (navegador no PC). Use a lista de pastos para
+              buscar, filtrar e editar.
+            </p>
+          </Card>
+        )}
 
-          {/* Mapa + Lista */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {showPastureMap ? (
-              <PastureMap
-                geojsonData={combinedGeoJSON}
-                pendingGeoJSON={emptyPendingGeoJSON}
-                selectedFeatureId={editingPasture?.id || undefined}
-                onFeatureSelect={(f) => {
-                  const saved = pastures.find((p) => p.id === f.id);
-                  if (saved) openEditor(saved);
-                }}
-                title="Mapa de Pastos"
-                showBadge
-              />
-            ) : (
-              <Card className="p-8 flex flex-col items-center justify-center text-center">
-                <Monitor
-                  size={40}
-                  strokeWidth={1.75}
-                  className="text-[#c9e265] mb-4"
-                  aria-hidden
-                />
-                <h2 className="text-lg font-bold mb-2">Mapa no computador</h2>
-                <p className="text-sm text-muted-foreground max-w-sm">
-                  A visualização em mapa com polígonos está disponível apenas em
-                  telas largas (navegador no PC). Use a lista de pastos para
-                  buscar, filtrar e editar.
+        {/* Lista de pastos */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+              <div>
+                <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Pastos Cadastrados
+                </CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {pastureListSearch.trim() ? (
+                    <>
+                      <strong className="text-foreground">
+                        {pasturesDisplayedInList.length}
+                      </strong>{' '}
+                      {pasturesDisplayedInList.length === 1
+                        ? 'resultado'
+                        : 'resultados'}{' '}
+                      · {pasturesBaseForList.length} no
+                      {selectedRetiro ? ' retiro' : ' total'}
+                    </>
+                  ) : selectedRetiro ? (
+                    `${pasturesBaseForList.length} pastos no retiro filtrado`
+                  ) : (
+                    `${pastures.length} pastos no total`
+                  )}
                 </p>
-              </Card>
-            )}
+              </div>
+              <span className="text-xs text-muted-foreground font-semibold shrink-0">
+                Clique no card para editar
+              </span>
+            </div>
 
-            {/* Lista de pastos */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                  <div>
-                    <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                      Pastos Cadastrados
-                    </CardTitle>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {pastureListSearch.trim() ? (
-                        <>
-                          <strong className="text-foreground">
-                            {pasturesDisplayedInList.length}
-                          </strong>{' '}
-                          {pasturesDisplayedInList.length === 1
-                            ? 'resultado'
-                            : 'resultados'}{' '}
-                          · {pasturesBaseForList.length} no
-                          {selectedRetiro ? ' retiro' : ' total'}
-                        </>
-                      ) : selectedRetiro ? (
-                        `${pasturesBaseForList.length} pastos no retiro filtrado`
-                      ) : (
-                        `${pastures.length} pastos no total`
-                      )}
-                    </p>
-                  </div>
-                  <span className="text-xs text-muted-foreground font-semibold shrink-0">
-                    Clique no card para editar
-                  </span>
-                </div>
-
-                {/* Bulk actions */}
-                {pasturesDisplayedInList.length > 0 && (
-                  <div className="flex items-center gap-3 mt-3 flex-wrap">
-                    <label className="flex items-center gap-2 text-xs cursor-pointer">
-                      <input
-                        ref={selectAllVisibleRef}
-                        type="checkbox"
-                        className="sr-only"
-                        checked={allVisibleSelected}
-                        onChange={handleToggleSelectAllVisible}
-                        aria-label={`Selecionar todos os ${pasturesDisplayedInList.length} pastos visíveis`}
-                      />
-                      <Checkbox
-                        checked={allVisibleSelected}
-                        onCheckedChange={handleToggleSelectAllVisible}
-                      />
-                      <span>
-                        Selecionar todos ({pasturesDisplayedInList.length})
-                      </span>
-                    </label>
-                    {selectedPastureIds.size > 0 && (
-                      <>
-                        <Badge variant="secondary">
-                          {selectedPastureIds.size} selecionado(s)
-                        </Badge>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-xs"
-                          onClick={() => setSelectedPastureIds(new Set())}
-                        >
-                          Limpar
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          className="text-xs gap-1.5"
-                          onClick={() => setShowBulkDeleteDialog(true)}
-                          disabled={isLoading}
-                        >
-                          <Trash2 size={14} /> Excluir selecionados
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                )}
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="max-h-[60vh] overflow-y-auto">
-                  <PastureList
-                    pastures={pasturesDisplayedInList}
-                    retiros={retiros}
-                    lots={lots}
-                    reservoirsByPasture={reservoirsByPasture}
-                    selectedIds={selectedPastureIds}
-                    onToggleSelect={togglePastureSelection}
-                    onSelectPasture={openEditor}
-                    totalPastures={pasturesBaseForList.length}
-                    selectedRetiro={selectedRetiro}
-                    searchQuery={pastureListSearch}
-                    onClearSearch={() => setPastureListSearch('')}
+            {/* Bulk actions */}
+            {pasturesDisplayedInList.length > 0 && (
+              <div className="flex items-center gap-3 mt-3 flex-wrap">
+                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    ref={selectAllVisibleRef}
+                    type="checkbox"
+                    className="sr-only"
+                    checked={allVisibleSelected}
+                    onChange={handleToggleSelectAllVisible}
+                    aria-label={`Selecionar todos os ${pasturesDisplayedInList.length} pastos visíveis`}
                   />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* ── TAB: CADASTRO ── */}
-        <TabsContent value="cadastro">
-          <PastureCadastroTab profile={profile} />
-        </TabsContent>
-
-        {/* ── TAB: RETIROS ── */}
-        <TabsContent value="retiros">
-          <PastureRetirosTab profile={profile} />
-        </TabsContent>
-
-        {/* ── TAB: IMPORTAÇÃO ── */}
-        <TabsContent value="importacao">
-          <PastureImportacaoTab profile={profile} />
-        </TabsContent>
-      </Tabs>
-
-      {/* FAB - Transferência rápida */}
-      <Button
-        onClick={() => navigate('/transferir')}
-        aria-label="Transferir lotes entre pastos"
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-2xl bg-[#2E7D32] hover:bg-[#2E7D32]/90 text-white shadow-lg z-50"
-        size="icon"
-      >
-        <MoveRight size={24} />
-      </Button>
+                  <Checkbox
+                    checked={allVisibleSelected}
+                    onCheckedChange={handleToggleSelectAllVisible}
+                  />
+                  <span>
+                    Selecionar todos ({pasturesDisplayedInList.length})
+                  </span>
+                </label>
+                {selectedPastureIds.size > 0 && (
+                  <>
+                    <Badge variant="secondary">
+                      {selectedPastureIds.size} selecionado(s)
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs"
+                      onClick={() => setSelectedPastureIds(new Set())}
+                    >
+                      Limpar
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="text-xs gap-1.5"
+                      onClick={() => setShowBulkDeleteDialog(true)}
+                      disabled={isLoading}
+                    >
+                      <Trash2 size={14} /> Excluir selecionados
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="max-h-[60vh] overflow-y-auto">
+              <PastureList
+                pastures={pasturesDisplayedInList}
+                retiros={retiros}
+                lots={lots}
+                reservoirsByPasture={reservoirsByPasture}
+                selectedIds={selectedPastureIds}
+                onToggleSelect={togglePastureSelection}
+                onSelectPasture={openEditor}
+                totalPastures={pasturesBaseForList.length}
+                selectedRetiro={selectedRetiro}
+                searchQuery={pastureListSearch}
+                onClearSearch={() => setPastureListSearch('')}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Dialog de edição do pasto */}
       {editingPasture && (
@@ -620,22 +573,3 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     </div>
   );
 };
-
-/* ── Sub-components para as Tabs ── */
-/* Estes serão substituídos pelas sub-páginas migradas na Task 3 */
-
-import { PastureCadastroPage } from './PastureCadastroPage';
-import { PastureRetirosPage } from './PastureRetirosPage';
-import { PastureImportacaoPage } from './PastureImportacaoPage';
-
-const PastureCadastroTab: React.FC<{ profile: Profile | null }> = ({
-  profile,
-}) => <PastureCadastroPage profile={profile} />;
-
-const PastureRetirosTab: React.FC<{ profile: Profile | null }> = ({
-  profile,
-}) => <PastureRetirosPage profile={profile} />;
-
-const PastureImportacaoTab: React.FC<{ profile: Profile | null }> = ({
-  profile,
-}) => <PastureImportacaoPage profile={profile} />;

@@ -131,7 +131,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
             {/* Header */}
             <div className="flex justify-between items-start mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-warning text-white rounded-xl flex items-center justify-center font-extrabold text-lg">
+                <div className="w-10 h-10 bg-warning text-primary-foreground rounded-xl flex items-center justify-center font-extrabold text-lg">
                   {aprovacao.transferencia?.usuario_nome?.charAt(0) || 'U'}
                 </div>
                 <div>
@@ -152,7 +152,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
             {/* Route info */}
             <div className="flex items-center gap-5 bg-secondary p-5 rounded-[20px] mb-6 max-sm:flex-col max-sm:gap-4 max-sm:items-start">
               <div className="flex-1">
-                <span className="text-[0.65rem] font-extrabold text-[#c9e265] block mb-1">
+                <span className="text-[0.65rem] font-extrabold text-signal block mb-1">
                   ORIGEM
                 </span>
                 <p className="text-lg font-extrabold text-foreground m-0 leading-tight">
@@ -165,9 +165,9 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
 
               <div className="flex flex-col items-center gap-2.5 min-w-[100px] max-sm:w-full max-sm:min-w-0 max-sm:flex-row max-sm:justify-center">
                 <div className="w-full h-0.5 bg-gradient-to-r from-[#c9e265]/50 to-[#c9e265] relative flex items-center justify-center max-sm:hidden">
-                  <ChevronRight className="absolute -right-2 text-[#c9e265]" />
+                  <ChevronRight className="absolute -right-2 text-signal" />
                 </div>
-                <div className="bg-[#c9e265] text-[#080706] px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-[#c9e265]/30 max-sm:px-3 max-sm:py-1">
+                <div className="bg-signal text-primary-foreground px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-[#c9e265]/30 max-sm:px-3 max-sm:py-1">
                   <span className="text-xl font-black leading-none">
                     {aprovacao.transferencia?.quantidade_total}
                   </span>
@@ -176,7 +176,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
               </div>
 
               <div className="flex-1 max-sm:text-center">
-                <span className="text-[0.65rem] font-extrabold text-[#c9e265] block mb-1">
+                <span className="text-[0.65rem] font-extrabold text-signal block mb-1">
                   DESTINO
                 </span>
                 <p className="text-lg font-extrabold text-foreground m-0 leading-tight">
@@ -199,12 +199,12 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
               </Button>
 
               <Button
-                className="h-14 rounded-[18px] bg-[#c9e265] text-[#080706] font-extrabold text-base gap-2.5 shadow-lg shadow-[#c9e265]/25 hover:bg-[#c9e265]/90"
+                className="h-14 rounded-[18px] bg-signal text-primary-foreground font-extrabold text-base gap-2.5 shadow-lg shadow-[#c9e265]/25 hover:bg-signal/90"
                 onClick={() => handleResponder(aprovacao.id, 'aprovada')}
                 disabled={respondingId !== null}
               >
                 {respondingId === aprovacao.id ? (
-                  <div className="w-6 h-6 border-[3px] border-[#080706]/30 border-t-[#080706] rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-[3px] border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                 ) : (
                   <>
                     <Check size={20} />

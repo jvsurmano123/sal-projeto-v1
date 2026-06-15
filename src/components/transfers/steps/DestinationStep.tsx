@@ -210,7 +210,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             name="tipo-transferencia"
             checked={tipo === 'total'}
             onChange={() => handleTipoChange('total')}
-            style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--primary-neon, #76ab3d)' }}
+            style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--signal)' }}
           />
           <div>
             <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
@@ -231,7 +231,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             name="tipo-transferencia"
             checked={tipo === 'parcial'}
             onChange={() => handleTipoChange('parcial')}
-            style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--primary-neon, #76ab3d)' }}
+            style={{ width: '22px', height: '22px', flexShrink: 0, accentColor: 'var(--signal)' }}
           />
           <div>
             <div className="tipo-radio-title" style={{ fontWeight: 700, fontSize: '15px' }}>
@@ -315,7 +315,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
       {/* Visual counter for allocated */}
       {emFluxoPasto && tipo === 'parcial' && destinos.length > 0 && (
         <div className="allocation-counter" style={{ padding: '12px', borderRadius: '8px', background: 'var(--card-bg)', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="allocation-counter-label" style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+          <span className="allocation-counter-label" style={{ fontSize: '14px', color: 'var(--muted-foreground)' }}>
             Distribuídos
           </span>
           <span
@@ -331,13 +331,13 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
       {retiroDestinoId && (
         <div style={{ marginBottom: '24px', padding: '16px', borderRadius: '12px', background: 'var(--card-bg)', border: '1px solid var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Retiro Destino: {retiroDestinoNome}</span>
-                <button onClick={clearRetiroSelection} style={{ background: 'none', border: 'none', color: 'var(--primary-neon, #76ab3d)', fontWeight: 600, cursor: 'pointer' }}>Trocar</button>
+                <span style={{ fontWeight: 700, color: 'var(--foreground)' }}>Retiro Destino: {retiroDestinoNome}</span>
+                <button onClick={clearRetiroSelection} style={{ background: 'none', border: 'none', color: 'var(--signal)', fontWeight: 600, cursor: 'pointer' }}>Trocar</button>
             </div>
             
             {tipo === 'parcial' && (
                 <div style={{ marginTop: '16px' }}>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>Quantidade a transferir:</label>
+                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '8px', color: 'var(--foreground)' }}>Quantidade a transferir:</label>
                     <input 
                         type="number"
                         min="1"
@@ -349,7 +349,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                             borderRadius: '8px',
                             border: '1px solid var(--border)',
                            background: 'var(--bg-input, #2A2A2A)',
-                            color: 'var(--text-primary)',
+                            color: 'var(--foreground)',
                             fontSize: '16px'
                         }}
                         placeholder={`Máx: ${quantidadeDisponivel}`}
@@ -358,7 +358,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             )}
             
             {tipo === 'total' && (
-                <div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: '14px', color: 'var(--muted-foreground)' }}>
                     Serão transferidos todos os {quantidadeDisponivel} animais para o {retiroDestinoNome}.
                 </div>
             )}
@@ -405,7 +405,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 borderRadius: '8px',
                 border: '2px dashed var(--border, #404040)',
                 background: 'transparent',
-                color: 'var(--primary-neon, #76ab3d)',
+                color: 'var(--signal)',
                 fontSize: '14px',
                 fontWeight: 700,
                 cursor: 'pointer',

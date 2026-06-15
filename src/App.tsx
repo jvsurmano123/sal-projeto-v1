@@ -152,8 +152,8 @@ const AppContent: React.FC = () => {
     return (
       <div style={{
         display: 'flex', justifyContent: 'center', alignItems: 'center',
-        height: '100vh', background: 'var(--primary-dark)',
-        color: 'white', fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 600,
+        height: '100vh', background: 'var(--background)',
+        color: 'var(--foreground)', fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 600,
         gap: '12px'
       }}>
         <div className="reveal">Carregando Máxima...</div>
@@ -214,11 +214,11 @@ const App: React.FC = () => {
         position="bottom-right"
         toastOptions={{
           style: {
-            background: '#13110e',
-            border: '1px solid rgba(255,255,255,0.16)',
-            color: '#fafafa',
-            borderRadius: '12px',
-            fontFamily: 'Switzer, system-ui, sans-serif',
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
+            color: 'var(--card-foreground)',
+            borderRadius: '8px',
+            fontFamily: 'var(--font-body)',
             fontSize: '0.875rem',
           },
         }}

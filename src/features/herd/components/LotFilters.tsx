@@ -65,7 +65,7 @@ export const LotFilters: React.FC<LotFiltersProps> = ({
               placeholder="De"
               className="w-[160px] h-9 text-xs"
             />
-            <span className="text-[0.7rem] text-[#9a9994]">até</span>
+            <span className="text-[0.7rem] text-muted-foreground">até</span>
             <DatePicker
               value={endDate}
               onChange={onEndDateChange}
@@ -80,7 +80,7 @@ export const LotFilters: React.FC<LotFiltersProps> = ({
         variant="outline"
         size="sm"
         onClick={onToggleFilters}
-        className={`ml-auto border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full text-[0.75rem] font-semibold tracking-wide ${
+        className={`ml-auto border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none text-[0.75rem] font-semibold tracking-wide ${
           showFilters ? 'border-signal text-signal' : ''
         }`}
       >

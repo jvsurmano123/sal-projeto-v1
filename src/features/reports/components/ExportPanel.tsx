@@ -29,7 +29,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="gap-2 rounded-full" disabled={!hasRecords || isExporting || isExportingExcel}>
+        <Button variant="outline" className="min-h-11 gap-2 rounded-none" disabled={!hasRecords || isExporting || isExportingExcel}>
           {isExporting || isExportingExcel ? (
             <Activity size={16} className="animate-spin" />
           ) : (

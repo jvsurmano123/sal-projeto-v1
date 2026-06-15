@@ -67,10 +67,10 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
             type="button"
             onClick={() => onSelect(retiro)}
             className={[
-              'flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer text-left transition-all duration-200',
+              'flex items-center justify-between p-4 rounded-none border-2 cursor-pointer text-left transition-all duration-200',
               isSelected
-                ? 'border-[#c9e265] bg-[#c9e265] text-white shadow-[0_4px_12px_rgba(201,226,101,0.3)]'
-                : 'border-border bg-card text-foreground hover:border-[#c9e265]/50',
+                ? 'border-signal bg-signal text-primary-foreground shadow-[0_4px_12px_rgba(201,226,101,0.3)]'
+                : 'border-border bg-card text-foreground hover:border-signal/50',
             ].join(' ')}
           >
             <div className="font-bold text-[15px]">

@@ -112,7 +112,7 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-background border-border text-foreground sm:max-w-4xl rounded-[24px] shadow-[inset_0_1px_rgba(255,255,255,0.05),0_40px_80px_-24px_rgba(0,0,0,0.15)]">
+      <DialogContent className="bg-background border-border text-foreground sm:max-w-4xl rounded-none ;">
         <DialogHeader>
           <DialogTitle className="text-foreground text-xl font-extrabold tracking-tight">
             REGISTRO EM MASSA
@@ -122,7 +122,7 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-x-auto rounded-[16px] border border-border my-6">
+        <div className="overflow-x-auto rounded-none border border-border my-6">
           <Table>
             <TableHeader>
               <TableRow className="bg-secondary border-border hover:bg-secondary">
@@ -218,7 +218,7 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
             <Button
               variant="outline"
               onClick={addRow}
-              className="w-full border-dashed border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full"
+              className="w-full border-dashed border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none"
             >
               <Plus size={16} className="mr-2" />
               ADICIONAR MAIS UMA LINHA
@@ -230,14 +230,14 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
           <Button
             variant="outline"
             onClick={onClose}
-            className="flex-1 border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full"
+            className="flex-1 border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none"
           >
             CANCELAR
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="flex-[2] bg-primary text-primary-foreground hover:bg-primary/90 rounded-full"
+            className="flex-[2] bg-primary text-primary-foreground hover:bg-primary/90 rounded-none"
           >
             <Check size={20} className="mr-2" />
             SALVAR TODOS OS LOTES ({validCount})

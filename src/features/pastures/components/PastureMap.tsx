@@ -110,7 +110,7 @@ export const PastureMap: React.FC<PastureMapProps> = ({
         l.setStyle({
           fillOpacity: 0.7,
           weight: 3,
-          color: 'var(--primary-neon)',
+          color: 'var(--signal)',
         });
       },
       mouseout: (e: any) => {
@@ -118,7 +118,7 @@ export const PastureMap: React.FC<PastureMapProps> = ({
         l.setStyle({
           fillOpacity: isSelected ? 0.8 : 0.3,
           weight: isSelected ? 4 : 2,
-          color: isSelected ? 'var(--primary-neon)' : 'var(--primary-dark)',
+          color: isSelected ? 'var(--signal)' : 'var(--primary-dark)',
         });
       },
     });
@@ -134,8 +134,8 @@ export const PastureMap: React.FC<PastureMapProps> = ({
       layer.setStyle({
         fillOpacity: 0.8,
         weight: 4,
-        color: 'var(--primary-neon)',
-        fillColor: 'var(--primary-neon)',
+        color: 'var(--signal)',
+        fillColor: 'var(--signal)',
       });
     }
   };
@@ -145,7 +145,7 @@ export const PastureMap: React.FC<PastureMapProps> = ({
       <CardHeader className="pb-3">
         <div className="flex justify-between items-center">
           <CardTitle className="text-lg flex items-center gap-2">
-            <MapIcon size={18} className="text-[#c9e265]" />
+            <MapIcon size={18} className="text-signal" />
             {title}
           </CardTitle>
           {showBadge && <Badge variant="secondary">interativo</Badge>}
@@ -180,7 +180,7 @@ export const PastureMap: React.FC<PastureMapProps> = ({
                     data={geojsonData}
                     onEachFeature={onEachFeature}
                     style={{
-                      fillColor: 'var(--primary-neon)',
+                      fillColor: 'var(--signal)',
                       weight: 2,
                       opacity: 1,
                       color: 'var(--primary-dark)',
@@ -202,7 +202,7 @@ export const PastureMap: React.FC<PastureMapProps> = ({
                       weight: 2,
                       opacity: 1,
                       dashArray: '5, 5',
-                      color: 'var(--primary-neon)',
+                      color: 'var(--signal)',
                       fillOpacity: 0.4,
                     }}
                   />

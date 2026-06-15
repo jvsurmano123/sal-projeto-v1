@@ -54,8 +54,8 @@ export const Combobox: React.FC<ComboboxProps> = ({
           aria-expanded={open}
           aria-haspopup="listbox"
           className={cn(
-            'w-full justify-between font-normal bg-transparent border-[#ffffff29] text-[#fafafa] hover:bg-[#1c1a16] hover:text-[#fafafa] rounded-none h-10 px-3 text-sm',
-            !selectedLabel && 'text-[#9a9994]',
+            'w-full justify-between font-normal bg-transparent border text-foreground hover:bg-muted hover:text-foreground rounded-none h-10 px-3 text-sm',
+            !selectedLabel && 'text-muted-foreground',
             className
           )}
           disabled={disabled}
@@ -65,13 +65,13 @@ export const Combobox: React.FC<ComboboxProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-0 bg-[#13110e] border-[#ffffff29]"
+        className="w-[--radix-popover-trigger-width] p-0 bg-card border"
         align="start"
       >
         <Command className="bg-transparent">
-          <CommandInput placeholder={searchPlaceholder} className="text-[#fafafa]" />
+          <CommandInput placeholder={searchPlaceholder} className="text-foreground" />
           <CommandList>
-            <CommandEmpty className="text-[#9a9994]">{emptyText}</CommandEmpty>
+            <CommandEmpty className="text-muted-foreground">{emptyText}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
@@ -81,12 +81,12 @@ export const Combobox: React.FC<ComboboxProps> = ({
                     onChange(currentValue === value ? '' : currentValue);
                     setOpen(false);
                   }}
-                  className="text-[#fafafa] hover:bg-[#1c1a16] hover:text-[#fafafa] data-[selected=true]:bg-[#1c1a16] data-[selected=true]:text-[#c9e265]"
+                  className="text-foreground hover:bg-muted hover:text-foreground data-[selected=true]:bg-muted data-[selected=true]:text-signal"
                 >
                   <Check
                     className={cn(
                       'mr-2 h-4 w-4',
-                      value === option.value ? 'opacity-100 text-[#c9e265]' : 'opacity-0'
+                      value === option.value ? 'opacity-100 text-signal' : 'opacity-0'
                     )}
                   />
                   {option.label}

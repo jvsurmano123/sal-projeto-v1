@@ -1,519 +1,629 @@
 ---
-name: "Wibify"
+name: Datashake
 colors:
-  primary: "#c9e265"
-  secondary: "#1c1a16"
-  tertiary: "#e8e2d3"
-  neutral: "#18181b"
-  surface: "#080706"
-  text: "#fafafa"
-  text-muted: "#9a9994"
-  border: "#ffffff"
-  error: "#f9423d"
-  success: "#00c0a5"
+  primary: "#3fe844"
+  secondary: "#0d0d0d"
+  tertiary: "#3981ff"
+  neutral: "#d9d9d9"
+  surface: "#ffffff"
+  text: "#0d0d0d"
+  text-muted: "#666666"
+  border: "#d9d9d9"
+  error: "#c0392b"
+  success: "#207422"
+  orange: "#ff930f"
+  yellow: "#ffd521"
+  purple: "#a72bff"
+  light-orange: "#fff4e7"
+  light-green: "#ecfdec"
+  light-blue: "#ebf2ff"
+  light-purple: "#f6eaff"
+  light-yellow: "#fffbe9"
+  grey-light: "#fafafa"
+  dark-green: "#103a11"
+  focus-ring: "#4d65ff"
+  link: "#2d62ff"
+  # Dark mode
+  dark-surface: "#0d0d0d"
+  dark-surface-raised: "#1a1a1a"
+  dark-surface-sunken: "#111111"
+  dark-text: "#ffffff"
+  dark-text-muted: "#a0a0a0"
+  dark-border: "#333333"
+  dark-focus-ring: "#6b8aff"
+  dark-blue-link: "#5b8cff"
+  dark-error: "#e74c3c"
+  dark-success: "#2ecc71"
+animation:
+  duration-instant: 100ms
+  duration-fast: 200ms
+  duration-normal: 300ms
+  duration-slow: 500ms
+  duration-deliberate: 800ms
+  easing-default: "cubic-bezier(0.4, 0, 0.2, 1)"
+  easing-in: "cubic-bezier(0.4, 0, 1, 1)"
+  easing-out: "cubic-bezier(0, 0, 0.2, 1)"
+  easing-spring: "cubic-bezier(0.34, 1.56, 0.64, 1)"
+accessibility:
+  min-touch-target: 44px
+  min-button-height: 48px
+  focus-ring: "0.125rem solid #4d65ff"
+  focus-ring-offset: 0.125rem
+  wcag-target: "AA"
+  contrast-ratio-body: "18.86:1"
+  contrast-ratio-muted: "5.74:1"
 typography:
   display-hero:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 9vw, 7rem)"
-    fontWeight: 800
-    lineHeight: 1.1
-    letterSpacing: "-0.05em"
-    features: "'ss01', 'ss02'"
-  display-large:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "clamp(2.25rem, 5vw, 4rem)"
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 4rem
     fontWeight: 700
     lineHeight: 1.1
-    letterSpacing: "-0.03em"
-    features: "'ss01', 'ss02'"
-  section-heading:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "clamp(2.15rem, 11vw, 3.25rem)"
+    letterSpacing: 0em
+    features: null
+  display-large:
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 3rem
     fontWeight: 700
     lineHeight: 1.2
-    letterSpacing: "-0.03em"
-    features: "'ss01', 'ss02'"
+    letterSpacing: 0em
+    features: null
+  section-heading:
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 2rem
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: 0em
+    features: null
   subheading-large:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "-0.025em"
-    features: "'ss01', 'ss02'"
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 1.5rem
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: 0em
+    features: null
   subheading:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: 1.4
-    letterSpacing: "-0.025em"
-    features: "'ss01', 'ss02'"
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 1.25rem
+    fontWeight: 700
+    lineHeight: 1.5
+    letterSpacing: 0em
+    features: null
   body-large:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1.125rem
     fontWeight: 400
-    lineHeight: 1.625
-    letterSpacing: "0em"
-    features: "'ss01', 'ss02'"
+    lineHeight: 1.5
+    letterSpacing: "-0.015em"
+    features: null
   body:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: "0em"
-    features: "'ss01', 'ss02'"
+    letterSpacing: "-0.015em"
+    features: null
   body-small:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.4
-    letterSpacing: "0em"
-    features: "'ss01', 'ss02'"
+    lineHeight: 1.42857
+    letterSpacing: 0em
+    features: null
   button:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1.125rem
     fontWeight: 500
-    lineHeight: 1.5
+    lineHeight: 1
     letterSpacing: "-0.02em"
-    features: "'ss01', 'ss02'"
+    features: null
   button-small:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "0.7rem"
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1rem
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: "-0.02em"
+    features: null
+  link:
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1rem
     fontWeight: 500
     lineHeight: 1.5
-    letterSpacing: "0em"
-    features: "'ss01', 'ss02'"
-  link:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 600
-    lineHeight: 1.5
-    letterSpacing: "0em"
-    features: "'ss01', 'ss02'"
+    letterSpacing: 0em
+    features: null
   caption:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 400
-    lineHeight: 1.3
-    letterSpacing: "0.012em"
-    features: "'ss01', 'ss02'"
-  caption-small:
-    fontFamily: "Switzer, system-ui, sans-serif"
-    fontSize: "0.66rem"
-    fontWeight: 400
-    lineHeight: 1.3
-    letterSpacing: "0.035em"
-    features: "'ss01', 'ss02'"
-  code-body:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
-    fontSize: "0.875rem"
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: "0em"
-    features: "'ss01', 'ss02'"
-  serif-accent:
-    fontFamily: "Instrument Serif, Georgia, serif"
-    fontSize: "inherit"
+    letterSpacing: 0em
+    features: null
+  caption-small:
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 0.625rem
     fontWeight: 400
-    lineHeight: "inherit"
-    letterSpacing: "-0.025em"
-    features: none
+    lineHeight: 1.2
+    letterSpacing: 0em
+    features: null
+  label:
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 0.875rem
+    fontWeight: 500
+    lineHeight: 1.5
+    letterSpacing: 0em
+    features: null
+  # Legacy aliases
+  h1:
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 4rem
+    fontWeight: 700
+    lineHeight: 1.1
+    letterSpacing: 0em
+    features: null
+  h2:
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 3rem
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: 0em
+    features: null
+  h3:
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 2rem
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: 0em
+    features: null
+  h4:
+    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
+    fontSize: 1.5rem
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: 0em
+    features: null
+  body-lg:
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1.125rem
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "-0.015em"
+    features: null
+  body-md:
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 1rem
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "-0.015em"
+    features: null
+  body-sm:
+    fontFamily: "Inter, Arial, sans-serif"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.42857
+    letterSpacing: 0em
+    features: null
 rounded:
-  none: "0px"
-  sm: "4px"
-  md: "8px"
-  lg: "12px"
-  xl: "16px"
-  "2xl": "24px"
-  full: "9999px"
+  none: 0px
+  sm: 3px
+  md: 3px
+  lg: 3px
+  full: 9999px
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "24px"
-  "2xl": "32px"
-  "3xl": "48px"
+  xs: 4px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  xxl: 48px
 preview_tokens:
-  button_primary_bg: "#18181a"
-  button_primary_text: "#fafafa"
-  button_primary_border: "#18181a"
+  button_primary_bg: "#3fe844"
+  button_primary_text: "#0d0d0d"
+  button_primary_border: "transparent"
   button_secondary_bg: "transparent"
-  button_secondary_text: "#fafafa"
-  button_secondary_border: "#3a3a3a"
-  button_tertiary_text: "#c9e265"
-  surface_bg: "#080706"
-  card_bg: "#13110e"
-  text: "#fafafa"
-  text_muted: "#9a9994"
-  border: "#3a3a3a"
-  accent: "#c9e265"
-  button_radius: "9999px"
-  card_radius: "24px"
-  input_radius: "0px"
+  button_secondary_text: "#666666"
+  button_secondary_border: "transparent"
+  button_tertiary_text: "#0d0d0d"
+  surface_bg: "#ffffff"
+  card_bg: "#ffffff"
+  text: "#0d0d0d"
+  text_muted: "#666666"
+  border: "#d9d9d9"
+  accent: "#3fe844"
+  button_radius: 0px
+  card_radius: 0px
+  input_radius: 0px
 components:
   button-primary:
-    bg: "#18181a"
-    text: "#fafafa"
+    bg: "#3fe844"
+    text: "#0d0d0d"
     border: "transparent"
-    radius: "9999px"
-    padding: "0.85rem 1.4rem"
-    font: "0.875rem Switzer weight 500, 'ss01'"
-    hover_bg: "#18181a"
+    radius: 0px
+    padding: 12px 24px
+    font: "18px Inter weight 500"
   button-primary-hover:
-    bg: "#18181a"
-    text: "#fafafa"
+    bg: "#2FAE33"
+    text: "#0d0d0d"
+    border: "transparent"
+    radius: 0px
+    padding: 12px 24px
+    font: "18px Inter weight 500"
   button-secondary:
     bg: "transparent"
-    text: "#fafafa"
-    border: "#3a3a3a"
-    radius: "9999px"
-    padding: "1rem 1.85rem"
-    font: "0.875rem Switzer weight 500, 'ss01'"
-  button-ghost:
-    bg: "transparent"
-    text: "#9a9994"
+    text: "#666666"
     border: "transparent"
-    radius: "0px"
-    padding: "0.05rem 0.15rem"
-    font: "0.7rem Switzer weight 400, 'ss01'"
+    radius: 0px
+    padding: 12px 24px
+    font: "18px Inter weight 500"
+  button-secondary-black:
+    bg: "#0d0d0d"
+    text: "#ffffff"
+    border: "transparent"
+    radius: 0px
+    padding: 16px 16px
+    font: "16px Inter weight 500"
+  button-secondary-green:
+    bg: "#3fe844"
+    text: "#0d0d0d"
+    border: "transparent"
+    radius: 0px
+    padding: 16px 16px
+    font: "16px Inter weight 500"
+  button-text:
+    bg: "transparent"
+    text: "#0d0d0d"
+    border: "transparent"
+    radius: 0px
+    padding: 12px 24px
+    font: "18px Inter weight 500"
   card:
-    bg: "#13110e"
-    border: "#ffffff"
-    radius: "24px"
-    shadow: "inset 0 1px #ffffff0a, 0 24px 48px -32px #000c"
-    padding: "2rem 1.75rem"
+    bg: "#ffffff"
+    border: "#d9d9d9"
+    radius: 0px
+    shadow: "none"
+    padding: 48px 24px
   input-text:
-    bg: "transparent"
-    text: "#fafafa"
-    border: "#ffffff"
-    radius: "0px"
-    padding: "0.75rem 0.9rem"
-    focus_border: "#c1e64d"
-    font: "0.7rem Switzer weight 400, 'ss01'"
+    bg: "#ffffff"
+    text: "#0d0d0d"
+    border: "#d9d9d9"
+    radius: 0px
+    padding: 8px 12px
+    focus_border: "#4d65ff"
   badge-default:
-    bg: "#1c1a16"
-    text: "#c8c7c2"
+    bg: "#ffffff"
+    text: "#aaadb0"
     border: "transparent"
-    radius: "9999px"
-    padding: "0.32rem 0.6rem"
-    font: "0.74rem Switzer weight 600, 'ss01'"
+    radius: 3px
+    padding: 6px 12px
+    font: "12px Inter weight 400"
   nav-header:
-    bg: "#0a0a0b"
-    text: "#fafafa"
-    border_bottom: "#ffffff"
-    backdrop_filter: "blur(24px) saturate(140%)"
+    bg: "#ffffff"
+    text: "#0d0d0d"
+    border_bottom: "#d9d9d9"
+    backdrop_filter: "none"
     height: "auto"
 ---
 
 ## 1. Visual Theme & Atmosphere
 
-Wibify is a digital design studio from Bocholt, Germany, and its website embodies the studio's own aesthetic philosophy: dark, glassy, and meticulously crafted. The site renders in a deep dark mode — a near-black warm base (`#080706`) that reads as charcoal rather than pure black, giving every surface a tactile, warm underglow. Against this darkness, the brand's signature lime-chartreuse signal color (`#c9e265`) acts as the single point of chromatic energy: it appears in the brand mark, link hovers, badges, and interactive accents, never dominating but always anchoring.
+Datashake presents a confident, data-infrastructure brand voice through a deliberately restrained palette anchored by a singular electric green (`#3fe844`). The green acts as a beacon — deployed sparingly on primary CTAs and brand moments — against an expansive white canvas. This is a system that understands signal-to-noise ratio: nearly every surface defaults to white or near-white (`#fafafa`), letting the green carry all the attention it needs without competing with decorative chroma.
 
-The typographic voice is Swiss-modernist via Switzer, a neo-grotesk with geometric precision. Every text block carries OpenType features `"ss01"` and `"ss02"` — stylistic alternates that refine the grotesk geometry with humanist warmth. Italic emphasis uses Instrument Serif, a high-contrast Didone serif that injects editorial sophistication into section subheads and pull quotes. The pairing of Switzer's rational clarity with Instrument Serif's calligraphic flourish is the brand's single most distinctive visual choice.
+The typographic pairing is the system's most distinctive design choice. Headlines are set in Altriviera, a custom condensed serif with architectural letterforms that evoke precision engineering. At weight 700 and tight line-heights (1.1–1.2), headlines feel dense and declarative — a data company's voice rendered as typography. Body and UI text fall back to Inter at weights 400–600, chosen for its neutral, highly readable grotesk skeleton that disappears into the content. The weight jump from Altriviera 700 to Inter 400 creates a dramatic hierarchy without needing size alone.
 
-Surface treatment is unapologetically glassy. The navigation pill, cards, and CTAs all carry `backdrop-filter: blur()` with saturate boosts, translucent backgrounds (`rgba` or hex-with-alpha), and inset white highlight shadows that simulate light catching the edge of frosted glass. The entire interface reads as layers of dark glass stacked on a dark base, with the lime signal color as the light source bleeding through.
+Surface treatment is flat and unapologetically so. Buttons are square (0px radius), cards are sharp-edged, borders are hairline 0.5px dashes or solid `#d9d9d9` lines. There is no glassmorphism, no backdrop blur, no layered shadow system — depth comes from border contrast and generous whitespace, not from z-axis tricks. The apple-glass archetype classification is earned through the roomy spacing, low color saturation, and clean surface treatment, not through literal translucency.
 
-Typography personality is weight-modulated rather than size-modulated: headlines are set at weight 800 (extra-bold) with tight negative tracking (`-0.05em`), body at weight 400, and links at weight 600. Weight, not color, carries the hierarchy. The tracking philosophy is tight-and-loose: display sizes track negative, body tracks neutral, and tiny labels track slightly positive for legibility.
+The single most distinctive visual choice is the square button. In an ecosystem where rounded CTAs are the default, Datashake's sharp-cornered green buttons (`border-radius: 0`) make the brand feel architectural and uncompromising — a deliberate rejection of soft SaaS convention in favor of a data-engineering aesthetic.
 
 **Key Characteristics:**
-- Dark glass surfaces with backdrop-blur and saturate on every elevated layer
-- Lime-chartreuse (`#c9e265`) as the sole chromatic accent — everything else is warm grayscale
-- Switzer neo-grotesk with ss01/ss02 OpenType features enabled globally
-- Instrument Serif italic for editorial contrast moments
-- Pill-shaped navigation and primary CTAs (9999px radius)
-- Inset white highlights on card and button shadows — the "glass edge" effect
-- Very roomy spacing with generous padding across all component surfaces
-- Transparency-as-material: borders, backgrounds, and shadows all use alpha rather than opaque hex
-- Single-developer studio voice — the site feels personal, not corporate
-- High radius on cards (24px) but flat (0px) on inputs — intentional surface contrast
+- Electric green (`#3fe844`) as the sole brand accent, used sparingly on CTAs
+- Altriviera condensed serif for headlines — weight 700, tight tracking, architectural letterforms
+- Inter grotesk for body/UI — weight 400–600, neutral and highly readable
+- Square buttons (0px radius) — sharp, architectural, anti-SaaS convention
+- Hairline 0.5px borders throughout, often dashed, creating a blueprint/engineering feel
+- Generous whitespace and roomy padding — content breathes
+- No glassmorphism, no heavy shadows — depth via contrast, not elevation
+- Webflow-built, with GSAP/Lottie animation for interactive moments
 
 ## 2. Color Palette & Roles
 
 ### Primary
 
-Wibify's brand identity color is lime-chartreuse, not the shadcn primary. The CSS variable `--signal` holds the canonical brand lime:
+The Datashake brand identity is green. The primary brand color `#3fe844` (`--green`) is an electric, almost neon green that signals growth, data flow, and action. It is deployed on primary CTA buttons, brand accent moments, and the logo mark — and almost nowhere else. This restraint is the brand's color philosophy: green anchors, it does not dominate.
 
-- **Signal / Brand Lime** (`#c9e265`): `--signal`. The brand's visual signature. Appears in the brand mark dot (nav), link hover states, interactive badges, selection highlight, and decorative dot shadows. Used sparingly as an accent — never as a background fill. 76 references, the highest non-structural token.
-- **Primary (shadcn)** (`#c1e64d`): `--primary`. shadcn/ui component primary slot — slightly greener than the brand signal. Used for Radix primitive states (focus rings, checked states, progress). 7 direct references, plus inherited via `--ring`.
-- **Primary Foreground** (`#13110e`): `--primary-foreground`. Dark text that sits on the primary fill — inverted from the brand lime.
+- **Primary Green** (`#3fe844`): `--green`. Primary CTA background, brand accent, logo mark. Used on `.button` background.
+- **Primary Hover** (`#2FAE33`): No CSS var. Darker green for button hover state, 200ms ease transition.
 
 ### Brand & Dark
 
-The entire site is a dark-mode surface. There is no light theme variant — the `:root` and `.dark` selectors share the same values.
+Dark moments use the near-black `#0d0d0d` (`--black`) rather than pure `#000`. This slight warmth keeps dark sections from feeling sterile. Secondary buttons and dark-section CTAs use black backgrounds with white text.
 
-- **Background** (`#080706`): `--background`. Near-black with warm red undertones. This is the deepest surface. 22 references.
-- **Card** (`#13110e`): `--card`. Slightly elevated warm dark. 0 direct references (used via shadcn component primitives).
-- **Popover** (`#0f0d09`): `--popover`. Slightly warmer than background, for floating UI.
-- **Secondary** (`#1c1a16`): `--secondary`. Muted warm brown-black for secondary surfaces and muted backgrounds.
-- **Bg Elevated** (`#18181b`): `--bg-elev`. Cooler elevated surface — used for shiny-cta background and other raised containers. 2 references.
+- **Black** (`#0d0d0d`): `--black`. Primary text color, dark section backgrounds, secondary button fill.
+- **Dark Green** (`#103a11`): `--dark-green`. Deep green for status labels, data highlights, badge text.
+- **White** (`#ffffff`): `--color` (resolves to `white`). Text on dark backgrounds, surface default.
 
 ### Accent Colors
 
-- **Warm Cream** (`#e8e2d3`): `--accent`. A warm off-white with yellow undertones. Used as a decorative contrast against the dark background — appears in subtle gradient stops and highlight edges. 4 references.
-- **Deep Dark** (`#18181a`): `--accent-deep`. Very dark, near-black surfaced used for tertiary UI elements and as background for the shiny CTA. 8 references.
-- **Shadcn Accent** (`#211f1a`): `--accent-shad`. Dark warm brown for shadcn accent slots. 5 references.
+Four accent hues provide semantic color-coding for tabs, badges, and data visualization without competing with the primary green.
+
+- **Blue** (`#3981ff`): `--blue`. Link accent, tertiary button fill, data highlight.
+- **Orange** (`#ff930f`): `--orange`. Warning/attention accent, testimonial card background.
+- **Purple** (`#a72bff`): `--purple`. Decorative accent, testimonial card background.
+- **Yellow** (`#ffd521`): `--yellow`. Highlight accent, testimonial card background.
+
+### Light Accent Backgrounds
+
+Each accent has a desaturated pastel companion for background washes — used in tab content areas, feature cards, and section backdrops.
+
+- **Light Orange** (`#fff4e7`): `--light-orange`. Warm section background, tab content.
+- **Light Green** (`#ecfdec`): `--light-green`. Success-state background, green section wash.
+- **Light Blue** (`#ebf2ff`): `--light-blue`. Info-state background, tab content.
+- **Light Purple** (`#f6eaff`): `--light-purple`. Decorative section background, tab content.
+- **Light Yellow** (`#fffbe9`): `--light-yellow`. Highlight background, tab content.
 
 ### Interactive
 
-- **Hover Signal**: Links transition from `var(--text)` (`#fafafa`) to `var(--signal)` (`#c9e265`) on hover, with a 2-4px diagonal translate for spatial feedback.
-- **Focus Ring** (`#c1e64d`): `--ring`. Same as shadcn primary. 5 references. Applied at 50% opacity via `color-mix(in oklab, var(--ring) 50%, transparent)`.
-- **Active Scale**: Buttons scale to 97% on active press (`scale(.97)`).
-- **Shiny CTA Hover**: Gradient angle shifts from 0deg to 95deg, gradient percent expands from 5% to 20%, and the shine color changes to the subtle variant. Background stays `#18181a` but the animated gradient border creates the hover feedback.
-- **Selection** (`#c9e265`): `::selection` uses the signal lime as highlight background with `--accent-deep` text.
+- **Hover Green** (`#2FAE33`): Button primary hover background. 200–300ms ease transition.
+- **Focus Ring** (`#4d65ff`): Input focus-visible outline, 0.125rem solid, offset 0.125rem.
+- **Link Default** (`#2d62ff`): `--base-color-brand--blue` (deleted Webflow var, still referenced). Default link color.
 
 ### Neutral Scale
 
-The text hierarchy uses four levels of warm white-to-gray, creating depth without color:
-
-- **Text** (`#fafafa`): `--text`. Primary body and heading text — near-white with slight warmth. 40 references.
-- **Text Soft** (`#c8c7c2`): `--text-soft`. Secondary text — warm light gray with beige undertones. Used for badges, secondary UI text. 35 references.
-- **Text Muted** (`#9a9994`): `--text-muted`. Tertiary text — mid warm gray. Used for less prominent labels, card body text. 32 references.
-- **Text Faint** (`#7a7a76`): `--text-faint`. Subtlest text — dark warm gray. 7 references. Used for the most de-emphasized labels.
+- **Text Primary** (`#0d0d0d`): `--black`. Headings, body text, labels.
+- **Text Secondary** (`#666666`): `--grey-v2`. Muted body text, secondary button text, placeholder copy.
+- **Surface Light** (`#fafafa`): `--grey-v1`. Alternate section background, card background variant.
+- **Border** (`#d9d9d9`): `--border`. Hairline borders, dividers, table rules.
 
 ### Surface & Borders
 
-Borders use transparent white for their glass effect — they're alpha channels, not opaque colors:
-
-- **Border** (`#ffffff29`): `--border`. White at ~16% opacity. Used for card edges, input borders, nav outline. Renders as a subtle hairline glow on dark surfaces. 52 references.
-- **Border Strong** (`#ffffff29`): `--border-strong`. Same white-alpha value as border but semantically stronger. 3 references.
-- **Border (shadcn)** (`#ffffff29`): `--border-shad`. shadcn slot. Same transparent white. 15 references.
-- **Input** (`#ffffff14`): `--input`. White at ~8% opacity. Very subtle input field border. 9 references.
+- **Surface Default** (`#ffffff`): Page background, card fill, input fill.
+- **Border Default** (`#d9d9d9`): `--border`. 0.5px solid or dashed borders throughout.
+- **Border Dashed**: The newsletter form uses `0.5px dashed #d9d9d9` for input borders — a blueprint/data-schematic motif.
 
 ### Shadow Colors
 
-Shadows carry color — warm darks and lime glows:
-
-- **Card Shadows**: Offset dark with warm undertones — `#000c`, `#000000b3`, `#0000004d` — creating depth against the already-dark background.
-- **Inset Highlights**: `#ffffff0a`, `#ffffff0f`, `#ffffff0d` — white at 4-6% opacity creates the frosted-glass edge illusion.
-- **Brand Glow**: `#c9e26573`, `#c9e26599`, `#c9e265b3` — lime signal at 45-70% opacity used for dot/indicator glows.
-- **Shiny CTA Shadow**: `inset 0 1px #ffffff8c, inset 0 -1px #00000014, 0 12px 32px -10px #e8e2d340` — cream-tinted ambient shadow + white inset highlight.
+Shadows are minimal and neutral. The badge component uses a subtle `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)` for a hairline + soft drop. Navigation elements use `0 0 3px rgba(51,51,51,0.4)`. No colored shadows, no heavy elevation — the system is intentionally low-elevation.
 
 ### Color Philosophy
 
-Wibify's palette is a study in restraint. The entire chromatic budget is spent on a single color — `#c9e265`, a lime-chartreuse that sits at the warm-green/cool-yellow threshold. Everything else is warm grayscale: near-blacks with red-brown undertones, off-whites with beige warmth, and transparent whites for glass edges. The system communicates sophistication through absence: no blues, no purples, no secondary accent colors beyond the single lime. This single-accent strategy makes every appearance of the signal color meaningful — it's always a deliberate brand moment, never decorative noise. Shadows reinforce this: they carry warmth (cream-tinted ambient shadows, not cool grays) and occasionally the lime glow itself.
+Datashake's palette follows a "one accent, everything else serves it" model. Green is the only color with brand permission to dominate; every other hue (blue, orange, purple, yellow) is a utility accent used for semantic coding in tabs, badges, and data displays. The neutral scale is deliberately narrow — `#0d0d0d` to `#ffffff` with only two grey stops (`#666666` and `#d9d9d9`). This compression forces contrast through typography and spacing rather than through color gradation, producing a system that feels precise and uncluttered — appropriate for a data infrastructure company whose product is clean, normalized data.
 
 ## 3. Typography Rules
 
 ### Font Family
 
-- **Primary Sans**: Switzer (self-hosted, woff2). Weights: 400, 500, 600, 700, 800. Used for display, body, UI, captions. Declared as `--font-display` and `--font-body`. A neo-grotesk with geometric precision and humanist alternates via OpenType features.
-- **Serif Accent**: Instrument Serif (self-hosted, woff2). Weight 400 only (normal + italic). Declared as `--font-serif`. A high-contrast Didone used exclusively for italic emphasis moments.
-- **Monospace**: JetBrains Mono (self-hosted, woff2). Weights: 400, 500. Declared as `--font-mono`. A developer-friendly mono with ligatures, used for code snippets and technical labels.
-- **Fallbacks**: System-ui sans-serif stack for Switzer, Georgia for Instrument Serif, ui-monospace for JetBrains Mono. Each font has a size-adjusted fallback declared via `@font-face` with `size-adjust`, `ascent-override`, and `descent-override`.
-- **OpenType Features**: `font-feature-settings: "ss01", "ss02"` applied globally on `body`. ss01 enables alternate 'a' (single-storey), ss02 enables alternate 'l' and 't' with curved terminals — these are Switzer's brand-alternate glyphs that differentiate it from generic grotesks.
+- **Display**: "Altriviera Bf 6527666 De 181 E" — a custom condensed serif with architectural, precision-engineered letterforms. Self-hosted woff2, weight 400 (used at 700 via CSS `font-weight`). Used exclusively for headlines and hero text.
+- **Body/UI**: Inter — a neutral grotesk in weights 400, 500, 600. Self-hosted woff2 with Google Fonts fallback. Used for body text, buttons, labels, navigation, and all UI elements.
+- **System Fallback**: `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif` — applied to `body` as the base stack.
+- **Icon**: webflow-icons — base64-encoded TTF for Webflow's native icon set.
+- **OpenType Features**: None explicitly enabled via `font-feature-settings`. Inter's `tnum` and `ss01` are not activated in the source CSS.
 
 ### Hierarchy
 
 | Role | Font | Size | Weight | Line Height | Letter Spacing | Features | Notes |
 |------|------|------|--------|-------------|----------------|----------|-------|
-| Display Hero | Switzer | clamp(2.5rem, 9vw, 7rem) | 800 | 1.1 | -0.05em | ss01, ss02 | Hero headline — fluid viewport scaling |
-| Display Large | Switzer | clamp(2.25rem, 5vw, 4rem) | 700 | 1.1 | -0.03em | ss01, ss02 | Section-start display text |
-| Section Heading | Switzer | clamp(2.15rem, 11vw, 3.25rem) | 700 | 1.2 | -0.03em | ss01, ss02 | `h2`-level section titles |
-| Subheading Large | Switzer | 1.5rem | 600 | 1.3 | -0.025em | ss01, ss02 | `h3`-level subheads |
-| Subheading | Switzer | 1.25rem | 600 | 1.4 | -0.025em | ss01, ss02 | `h4`-level, card titles |
-| Body Large | Switzer | 1.125rem | 400 | 1.625 | 0em | ss01, ss02 | Lead paragraphs, testimonials |
-| Body | Switzer | 1rem | 400 | 1.5 | 0em | ss01, ss02 | Default prose |
-| Body Small | Switzer | 0.875rem | 400 | 1.4 | 0em | ss01, ss02 | Secondary prose, list items |
-| Button | Switzer | 0.875rem | 500 | 1.5 | -0.02em | ss01, ss02 | Primary button label |
-| Button Small | Switzer | 0.7rem | 500 | 1.5 | 0em | ss01, ss02 | Compact button, nav controls |
-| Link | Switzer | 0.875rem | 600 | 1.5 | 0em | ss01, ss02 | Inline and standalone links |
-| Caption | Switzer | 0.75rem | 400 | 1.3 | 0.012em | ss01, ss02 | Image captions, metadata |
-| Caption Small | Switzer | 0.66rem | 400 | 1.3 | 0.035em | ss01, ss02 | Card labels, eyebrow text |
-| Code Body | JetBrains Mono | 0.875rem | 400 | 1.5 | 0em | ss01, ss02 | Inline code, code blocks |
-| Serif Accent | Instrument Serif | inherit | 400 | inherit | -0.025em | none | Italic emphasis spans within headings |
+| Display Hero | Altriviera | 4rem (64px) | 700 | 1.1 | 0em | — | Hero headlines, max 2 lines |
+| Display Large | Altriviera | 3rem (48px) | 700 | 1.2 | 0em | — | Section-opening headlines |
+| Section Heading | Altriviera | 2rem (32px) | 700 | 1.2 | 0em | — | Major section titles |
+| Subheading Large | Altriviera | 1.5rem (24px) | 700 | 1.4 | 0em | — | Card titles, feature headings |
+| Subheading | Altriviera | 1.25rem (20px) | 700 | 1.5 | 0em | — | Minor headings, testimonial names |
+| Body Large | Inter | 1.125rem (18px) | 400 | 1.5 | -0.015em | — | Lead paragraphs, feature descriptions |
+| Body | Inter | 1rem (16px) | 400 | 1.5 | -0.015em | — | Default body text |
+| Body Small | Inter | 0.875rem (14px) | 400 | 1.42857 | 0em | — | Table text, secondary content |
+| Button | Inter | 1.125rem (18px) | 500 | 1 | -0.02em | — | Primary CTA text |
+| Button Small | Inter | 1rem (16px) | 500 | 1 | -0.02em | — | Secondary/small button text |
+| Link | Inter | 1rem (16px) | 500 | 1.5 | 0em | — | Inline text links |
+| Caption | Inter | 0.75rem (12px) | 400 | 1.5 | 0em | — | Image captions, metadata |
+| Caption Small | Inter | 0.625rem (10px) | 400 | 1.2 | 0em | — | Legal footnotes, micro copy |
+| Label | Inter | 0.875rem (14px) | 500 | 1.5 | 0em | — | Form labels, field headers |
 
 ### Principles
 
-- Weight 800 is Wibify's headline voice — not 700, not 900. The extra-bold weight on Switzer creates the compressed, urgent energy that defines the hero section.
-- Tracking at display sizes is always negative (`-0.05em` to `-0.03em`). Switzer's geometric letterforms benefit from tightening at large sizes — loose tracking reads as generic sans-serif.
-- Instrument Serif italic is never used as a heading font — it appears exclusively as inline `<em>` or `<i>` within Switzer headings. This creates a "two-voice" effect: rational structure (Switzer) punctuated by editorial flourish (Instrument Serif).
-- OpenType features `"ss01"` and `"ss02"` are non-negotiable. Without them, Switzer defaults to its standard grotesk glyphs and loses the brand's typographic DNA. Always enable them on any text element.
-- Line height compresses as size increases: 1.1 at display, 1.5 at body, 1.3 at caption. The tighter display line-height creates the striking, poster-like hero impression.
-- JetBrains Mono is weight 400 only for code — never use weight 500 in code contexts. The lighter weight preserves readability at small sizes against the dark background.
+- Altriviera is for declaration, Inter is for explanation — never swap these roles
+- Weight 700 on Altriviera headlines is non-negotiable; 400-weight Altriviera would lose the font's architectural character
+- Body text sits at 16px with `-0.015em` letter-spacing — a subtle tightening that signals precision without feeling cramped
+- Inter weight 500 is the UI workhorse (buttons, labels, links); weight 400 is for reading (body, captions); weight 600 is reserved for emphasis only
+- Button text at 18px weight 500 with `-0.02em` letter-spacing and `line-height: 1` creates a compact, confident CTA that feels engineered, not decorative
+- Line-heights tighten as sizes increase: 1.5 at body size → 1.1 at display — this is a premium-brand pattern that creates density at scale
 
 ## 4. Components
 
 ### Buttons
 
-The system uses three button styles: the shiny CTA (primary), a secondary outlined variant, and ghost text-only buttons. All three are available; button radius varies by context — primary CTAs are pill-shaped, ghost buttons are flat.
-
-**Primary (Shiny CTA)** (`button-primary`)
-- Background: `#18181a`
-- Text: `#fafafa`
-- Padding: 0.85rem 1.4rem
-- Radius: 9999px (pill)
-- Font: 0.875rem Switzer weight 500, `"ss01"`
-- Border: transparent (visual edge via inset shadow)
-- Hover: gradient animation shifts angle from 0deg to 95deg, shine expands; background unchanged
-- Use: Primary CTA ("Start a project", "Send request")
+**Primary Green** (`button-primary`)
+- Background: `#3fe844`
+- Text: `#0d0d0d`
+- Border: transparent
+- Padding: 12px 24px
+- Radius: 0px (square)
+- Font: 18px Inter weight 500, letter-spacing -0.02em
+- Hover: `#2FAE33` background, 200ms ease transition
+- Use: Primary CTA ("Book a demo", "Start free trial", "Get started")
 
 **Secondary** (`button-secondary`)
 - Background: transparent
-- Text: `#fafafa`
-- Border: `#3a3a3a` (dark hairline)
-- Radius: 9999px
-- Padding: 1rem 1.85rem
-- Font: 0.875rem Switzer weight 500, `"ss01"`
-- Use: Secondary actions alongside primary CTAs
-
-**Ghost** (`button-ghost`)
-- Background: transparent
-- Text: `#9a9994`
+- Text: `#666666`
 - Border: transparent
-- Radius: 0px
-- Padding: 0.05rem 0.15rem
-- Font: 0.7rem Switzer weight 400, `"ss01"`
-- Use: De-emphasized actions, inline controls
+- Padding: 12px 24px
+- Radius: 0px (square)
+- Font: 18px Inter weight 500
+- Min Height: 56px
+- Use: De-emphasized actions, navigation CTAs
+
+**Secondary Black** (`button-secondary-black`)
+- Background: `#0d0d0d`
+- Text: `#ffffff`
+- Border: transparent
+- Padding: 16px 16px
+- Radius: 0px (square)
+- Font: 16px Inter weight 500
+- Use: Dark-section CTAs, footer CTAs
+
+**Secondary Green** (`button-secondary-green`)
+- Background: `#3fe844`
+- Text: `#0d0d0d`
+- Border: transparent
+- Padding: 16px 16px
+- Radius: 0px (square)
+- Font: 16px Inter weight 500
+- Use: Compact green CTA variant
+
+**Text Button** (`button-text`)
+- Background: transparent
+- Text: `#0d0d0d`
+- Border: 2px transparent
+- Padding: 12px 24px
+- Radius: 0px (square)
+- Font: 18px Inter weight 500
+- Use: Inline actions, "Explore the platform" style links
+
+**Button Sizes:**
+- Small (`.is-small`): padding 8px 20px
+- Large (`.is-large`): padding 16px 32px
 
 ### Cards & Containers
 
-**Card** (`card`)
-- Background: `#13110e`
-- Border: transparent white at ~4% (glass edge)
-- Radius: 24px
-- Shadow: `inset 0 1px #ffffff0a, 0 24px 48px -32px #000c`
-- Padding: 2rem 1.75rem (varies by context — portfolio cards are larger)
-- Font: body text at `var(--text-muted)`, headings at 0.66rem weight 800
-- Hover: background deepens to `#141416d1`, shadow intensifies with lime-tinted border glow `0 0 0 1px #c9e26524`
+**Default Card** (`card`)
+- Background: `#ffffff`
+- Border: `#d9d9d9` (hairline, 0.5px)
+- Radius: 0px
+- Shadow: none
+- Padding: 48px 24px (3rem 1.5rem)
+- The system uses generous internal padding with no external ornament — cards are distinguished by border and whitespace, not by elevation or radius.
+
+**Testimonial Cards** use colored backgrounds from the light accent palette: `#fff4e7` (orange), `#f6eaff` (purple), `#fffbe9` (yellow), `#ecfdec` (green).
 
 ### Inputs & Forms
 
 **Text Input** (`input-text`)
-- Background: transparent
-- Text: `#fafafa` (inherited)
-- Border: transparent white at ~8%
-- Radius: 0px (flat)
-- Padding: 0.75rem 0.9rem
-- Font: 0.7rem Switzer weight 400, `"ss01"`
-- Focus: border transitions to `#c1e64d` (ring color)
-- The system uses flat inputs intentionally — cards and buttons carry the radius, inputs stay crisp
-
-**Error Text** (`error_text`)
-- Background: transparent
-- Text: `#ffb4b4`
-- Radius: 8px
-- Padding: 0.65rem 0.85rem
-- Font: 0.78rem
+- Background: `#ffffff`
+- Text: `#0d0d0d` (inherited)
+- Border: 0.5px dashed `#d9d9d9`
+- Radius: 0px
+- Padding: 8px 12px
+- Font: 14px, weight 400
+- Focus: outline `0.125rem solid #4d65ff`, offset `0.125rem`
+- The dashed border is a deliberate blueprint/data-schematic motif unique to Datashake's form aesthetic.
 
 ### Badges / Tags / Pills
 
 **Default Badge** (`badge-default`)
-- Background: `#1c1a16`
-- Text: `#c8c7c2`
+- Background: `#ffffff`
+- Text: `#aaadb0`
 - Border: transparent
-- Radius: 9999px (pill)
-- Padding: 0.32rem 0.6rem
-- Font: 0.74rem Switzer weight 600, `"ss01"`
-- Shadow: `0 8px 24px -8px #0009`
-- Status dot variant: radius 50%, shadow `0 0 8px #c9e265b3` (lime glow)
+- Radius: 3px
+- Padding: 6px 12px
+- Font: 12px Inter weight 400
+- Shadow: `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)`
+
+The system does not define color-coded badge variants (success, error, warning) in the core CSS. Colored tags are achieved by applying the light-accent background palette directly.
 
 ### Navigation
 
-**Nav Header** (`nav-header`)
-- Background: `#0a0a0b` at 60% opacity (glass)
-- Text: `#fafafa`
-- Border bottom: transparent white at ~18%
-- Backdrop filter: `blur(24px) saturate(140%)`
-- Radius: 9999px (pill container)
-- Padding: 0.85rem 0.85rem 0.85rem 2.25rem
-- Shadow: `inset 0 1px #ffffff14, inset 0 -1px #0006, 0 32px 48px -24px #0009`
-- Brand mark: 8px dot with `#c9e265` fill and pulsing glow
+**Header Nav** (`nav-header`)
+- Background: `#ffffff`
+- Text: `#0d0d0d`
+- Border bottom: 0.5px solid `#d9d9d9`
+- Navigation items use a circular hover state (border-radius: 100%) for icon buttons
+- Dropdown menus use `rgba(34,34,34,0.4)` background with white text
 
-**Nav Brand** (`nav-brand`)
-- Font: 0.95rem Switzer weight 700, `"ss01"`
-- Letter spacing: -0.02em
-- Color: `#fafafa`
+### Tab System
 
-**Nav CTA** (`nav-cta`)
-- Background: transparent
-- Text: `#c9e265` (signal)
-- Radius: 50% (circular icon button)
-- Padding: 0.45rem 0.45rem 0.45rem 1.1rem
-- Font: 0.82rem
+Tabs use a content-area variant system with colored backgrounds:
+- Tab menu items: 1.25rem Inter weight 400, color `#0d0d0d`
+- Tab content areas: light accent backgrounds (`#ebf2ff`, `#fff4e7`, `#f6eaff`, `#fffbe9`)
+- Tab progress bars: light accent backgrounds with 0.5px borders
+- Tab transitions: `height .8s, width .8s` for accordion-style reveals
+
+### Tables
+
+The comparison table uses alternating row styles with colored text:
+- Datashake rows: green text (`var(--green)`)
+- Competitor rows: red text (`var(--red)` or `#c0392b`)
+- Neutral rows: grey text (`var(--grey-v2)`)
+- Row borders: 0.5px solid `#d9d9d9`
 
 ### Decorative Elements
 
-- **Brand Mark Pulse**: The 8px lime dot in the nav has a `::before` pseudo-element with `opacity: 0.35` and an expanding pulse animation (`pulse 2.4s var(--easing) infinite`) — a 3px inset ring that breathes.
-- **Shiny CTA Border Effect**: The primary CTA uses a complex `::before` + `::after` gradient border animation. A conic gradient rotates around the button perimeter, creating an animated shimmer effect that intensifies on hover. The gradient uses `--signal` as highlight and `--shiny-cta-highlight-subtle` (`#dcec93`) as the subtle variant.
-- **Section Numbering**: Sections use bracketed numbers like `[01]`, `[02]` in `var(--text-faint)` — a magazine-inspired navigational motif.
-- **Gradient Overlays**: Multiple sections use gradient fades (`from-background to-transparent`) to create depth transitions between content blocks.
+- Section dividers use SVG line illustrations rather than CSS borders — an organic brand motif
+- Eyebrow icons (small SVG markers flanking section labels like "The Problem" / "The Solution") use green accent color
+- Background illustrations use green square patterns (`Squares-Background-Green.svg`) for brand texture
+- Dashed border motif on inputs creates a blueprint/schematic aesthetic unique to the brand
 
 ## 5. Layout Principles
 
 ### Spacing System
 
-Base unit: 4px (`--spacing: .25rem`). The system uses Tailwind's spacing scale:
+Base unit: 8px. The scale follows a compressed geometric progression:
 
-- **xs**: 4px — icon padding, tight inline gaps
-- **sm**: 8px — component internal gap, list item spacing
-- **md**: 12px — section padding, card internal margins
-- **lg**: 16px — container padding, component gap
-- **xl**: 24px — section spacing, card grid gap
-- **2xl**: 32px — large section separators
-- **3xl**: 48px — hero-to-section spacing
+| Token | Value | Use |
+|-------|-------|-----|
+| xs | 4px | Icon padding, tight gaps |
+| sm | 8px | Internal component padding, list gaps |
+| md | 16px | Standard section padding, card gutters |
+| lg | 24px | Section margins, component separation |
+| xl | 32px | Large section spacing |
+| xxl | 48px | Hero padding, major section divisions |
+
+Additional values (64px, 80px, 96px, 128px, 160px) appear for hero sections and large feature blocks.
 
 ### Grid & Container
 
-- **Max Width**: 1440px (`--max`). Content is centered with generous side padding that collapses on mobile.
-- **Hero Pattern**: Full-viewport hero with background image, large fluid headline, and CTA row. Section numbering in brackets precedes each major section.
-- **Portfolio Grid**: 2-column grid on desktop, single column on mobile. Cards span full grid width with overlapping image/text layers.
-- **Content Sections**: Alternating full-width dark backgrounds with contained content. No sidebars — single-column content flow.
+- Webflow's native grid system with a max-width content container
+- Hero sections use full-bleed layouts with centered text blocks
+- Feature sections alternate between two-column (text + illustration) and single-column centered layouts
+- Comparison tables span full width with sticky column behavior
+- Multi-column card grids for use-case sections (3-4 cards per row)
 
 ### Whitespace Philosophy
 
-Wibify treats whitespace as a luxury material. Section spacing is "very-roomy" by the style archetype classification — 10vh+ gaps between sections, 9rem+ padding on hero areas, and generous internal card padding (2rem+). The dark background makes whitespace invisible, which paradoxically makes it feel more expansive: content floats on darkness rather than being boxed in by visible containers. This is the Apple Glass influence: surfaces feel suspended, not contained.
+Datashake treats whitespace as a structural material, not an absence. Section padding is generous (3rem–5rem), hero areas breathe with 4rem+ vertical space, and card interiors use 3rem padding. This roominess is the primary depth cue in a system that otherwise avoids shadows — objects separate through distance, not through elevation. The effect is premium and unhurried, appropriate for a company selling data reliability rather than urgency.
 
 ### Border Radius Scale
 
-- **none**: 0px — inputs, flat buttons, divider lines
-- **sm**: 4px — small UI elements, checkbox corners
-- **md**: 8px — compact cards, dropdown panels
-- **lg**: 12px — `--radius`, default component radius
-- **xl**: 16px — `--radius-2xl`, larger cards
-- **2xl**: 24px — `--radius-3xl`, portfolio cards, main card surface
-- **3xl**: 32px — `--radius-4xl`, hero cards
-- **full**: 9999px — navigation pill, primary CTAs, badges, brand mark dot
+The system is intentionally sharp. There are effectively three radius values:
 
-The radius contrast is intentional: navigation and CTAs are fully pill-shaped (approachable, friendly), cards are generously rounded (premium, tactile), and inputs are flat (functional, precise).
+- **None** (`0px`): Buttons, inputs, cards, containers — the default. Square corners signal engineering precision.
+- **Subtle** (`3px`): Badges and small labels. The only concession to softness.
+- **Full** (`9999px`): Navigation icon buttons, circular avatars. Used exclusively for circular elements.
+
+The 3px badge radius is the only rounding in the entire component system. This is a deliberate anti-SaaS posture — most B2B products default to 4–8px radius, but Datashake's squareness communicates "we build infrastructure, not interfaces."
 
 ## 6. Depth & Elevation
 
 | Level | Treatment | Use |
 |-------|-----------|-----|
-| Flat | No shadow, transparent bg | Inputs, ghost buttons, body text |
-| Ambient | `inset 0 1px #ffffff0a, 0 24px 48px -32px #000c` | Default card state |
-| Standard | `inset 0 1px #ffffff0f, inset 0 -1px #0006, 0 32px 48px -24px #0009` | Navigation pill |
-| Elevated | `inset 0 1px #ffffff0f, 0 40px 80px -24px #000000b3` | Hovered card, modal content |
-| Deep | `0 44px 90px -32px #000000f2, 0 0 0 1px #c9e26524` | Active/hovered card (lime-tinted) |
-| Ring | 0 0 0 3px `color-mix(in oklab, var(--ring) 50%, transparent)` | Focus-visible ring |
+| Flat | No shadow, hairline border | Cards, inputs, sections — default state |
+| Ambient | `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)` | Badges — subtle elevation for small UI |
+| Standard | `0 0 3px rgba(51,51,51,0.4)` | Navigation elements, dropdown toggles |
+| Elevated | Not defined | — |
+| Deep | Not defined | — |
+| Ring (focus) | `0.125rem solid #4d65ff`, offset `0.125rem` | Input focus-visible |
 
 ### Shadow Philosophy
 
-Wibify's shadow system uses warm-toned darks (not neutral grays) with inset white highlights that simulate light hitting frosted glass. Every shadow pair has two components: an inset white glow at the top edge (`inset 0 1px #ffffff0a`) and a deep dark offset shadow. The inset highlight is the brand's shadow signature — it's what makes surfaces read as glass rather than paper. Lime-tinted borders (`#c9e26524`) appear at the highest elevation level, pulling the brand color into the depth system. The system is intentionally limited to ~5 elevation levels — enough to create clear surface hierarchy without the complexity of a full Material-style elevation ramp.
+The system is intentionally low-elevation. Depth is communicated through border contrast and generous whitespace, not through layered shadows. The only shadow in the component library is a subtle badge treatment (`rgba(0,0,0,0.1)` hairline + soft 3px drop). This flatness aligns with the brand's data-engineering identity — shadows imply UI decoration, and Datashake is selling infrastructure, not ornament. If your context requires modal dialogs or dropdowns, use the badge shadow formula at increased blur and spread, but never introduce colored or multi-layered shadows.
 
 ## 7. Do's and Don'ts
 
 **Do's:**
-- Do use Switzer weight 800 for display headlines — weight 800 is Wibify's headline voice, not 700 or 900
-- Do enable `font-feature-settings: "ss01", "ss02"` on every text element — these OpenType alternates are Wibify's typographic DNA
-- Do use `#c9e265` as the single chromatic accent — the lime-chartreuse signal color anchors every brand moment
-- Do use backdrop-blur with saturate(140%) on elevated surfaces — glass treatment is a material choice, not decoration
-- Do pair inset white highlights (`inset 0 1px #ffffff0a`) with offset dark shadows — the glass-edge effect requires both
-- Do use Instrument Serif italic exclusively within Switzer headings — the two-font voice is intentional, not a fallback
-- Do set the page background to `#080706` — this warm near-black is the foundation of every surface
-- Do use pill-shaped radius (9999px) for navigation and primary CTAs — the rounded/pill contrast with flat inputs is a deliberate system choice
-- Do track negative at display sizes (`-0.05em` to `-0.03em`) — Switzer's geometry needs tightening at scale
+- Do use Altriviera at weight 700 for all headlines — the font's architectural character depends on bold weight
+- Do use `#3fe844` green exclusively for primary CTAs and brand moments — it loses impact when overused
+- Do set body text at 16px Inter weight 400 with `-0.015em` letter-spacing — this is the reading baseline
+- Do keep buttons square (0px border-radius) — round buttons break the architectural brand posture
+- Do use 0.5px dashed `#d9d9d9` borders for input fields — the blueprint motif is brand-specific
+- Do pair generous whitespace (3rem+ section padding) with hairline borders for depth — space is the elevation system
+- Do use the light accent backgrounds (`#ebf2ff`, `#fff4e7`, `#f6eaff`, `#fffbe9`) for tab content and colored card sections
+- Do set link text at Inter weight 500 — weight 400 links feel too passive for clickable text
 
 **Don'ts:**
-- Don't use pure black `#000000` for backgrounds — Wibify uses warm near-black `#080706` with red undertones
-- Don't use weight 400 for headlines — 400-weight Switzer at display sizes reads as body text, not brand voice
-- Don't add a second accent color — the single lime `#c9e265` accent is the entire chromatic strategy; adding blue, purple, or orange dilutes the brand
-- Don't use opaque borders — Wibify's glass aesthetic depends on transparent-white borders (`#ffffff` at 8-18% alpha)
-- Don't set border-radius on inputs — inputs are intentionally flat (0px) to contrast with pill-shaped CTAs and rounded cards
-- Don't use Instrument Serif as a heading font — it exists only for italic emphasis within Switzer headings
-- Don't disable OpenType features on body text — `"ss01"` and `"ss02"` are not optional; Switzer without them is a different typeface
-- Don't use light gray backgrounds (`#f5f5f5`, `#fafafa`) — the design system is exclusively dark-mode; light surfaces break the glass depth illusion
-- Don't use positive letter-spacing at display sizes — Wibify tracks tight at scale; positive tracking reads as generic at large sizes
+- Don't round buttons beyond 0px — Datashake's square buttons are a deliberate anti-SaaS brand choice
+- Don't use Altriviera for body text or UI labels — it is a display-only font and becomes illegible below 20px
+- Don't add `backdrop-filter: blur()` or glassmorphism effects — the visual language relies on solid, opaque surfaces
+- Don't use `#3fe844` green for body links — green is brand-presence, `#2d62ff` blue is for links
+- Don't add layered box-shadows to cards — depth comes from borders and whitespace, not z-axis tricks
+- Don't set Inter below weight 400 for body text — the font becomes too fragile at weight 300
+- Don't use pure black `#000000` for text — `#0d0d0d` (`--black`) is the designated text color with slight warmth
+- Don't apply positive letter-spacing to headlines — Altriviera's condensed forms are already wide enough
+- Don't use colored shadows — the shadow system uses neutral `rgba(0,0,0,x)` exclusively
+- Don't increase border-radius beyond 3px on any non-circular element — the system is intentionally sharp
 
 ## 8. Responsive Behavior
 
@@ -521,71 +631,341 @@ Wibify's shadow system uses warm-toned darks (not neutral grays) with inset whit
 
 | Name | Width | Key Changes |
 |------|-------|-------------|
-| Default | < 640px | Single column, hamburger menu, stacked cards, reduced headline scale (clamp floors) |
-| sm | 640px | Two-column grid available, nav items inline |
-| md | 768px | Portfolio grid expands, section padding increases |
-| lg | 1024px | Full nav with CTA visible, multi-column layouts, max content width active |
-| xl | 1280px | Maximum container width (1440px), generous side margins |
+| Desktop | 1440px+ | Full layout, 4rem headings, multi-column grids |
+| Desktop Small | 960px–1440px | Font scaling via fluid `clamp()` / viewport units, reduced padding |
+| Tablet | 479px–960px | Stacked layouts, reduced heading sizes, hamburger navigation |
+| Mobile | < 479px | Single-column, minimum 12px body, compact padding |
+
+The site uses a custom fluid typography system with CSS variables (`--font-from`, `--font-to`, `--vw-from`, `--vw-to`, `--coefficient`, `--base`) that scale font sizes linearly between breakpoints. This produces a `clamp()`-like effect: fonts scale from 13px→16px at 960px–1440px viewport, and 12px→16px at 479px–960px viewport.
 
 ### Touch Targets
 
-- Navigation controls: minimum 40px (`--nav-control-size: 2.5rem`)
-- Buttons: minimum 0.85rem vertical padding (~13.6px at base, larger on primary)
-- Links in lists: 1rem+ vertical padding for tappable rows
+- Buttons maintain a minimum 56px height on secondary variants for touch accessibility
+- Navigation links use `.2em .5em` padding with generous hit areas
+- Form inputs target 50px height for newsletter forms
 
 ### Collapsing Strategy
 
-- Typography uses `clamp()` for all major headings — headlines scale continuously between mobile and desktop without breakpoint jumps
-- Navigation collapses to a hamburger menu below `lg`, with the CTA moving into the mobile menu
-- Portfolio cards stack from 2-column to single column
-- Section padding compresses from 9rem+ to ~4rem on mobile
-- The glass nav pill maintains its shape but reduces internal padding
+- Multi-column grids collapse to single-column at tablet breakpoint (960px)
+- Hero headlines downscale from 4rem to proportionally smaller sizes via fluid typography
+- Navigation converts to hamburger at mobile widths
+- Tab content padding reduces from `3rem 5rem 3rem 8rem` to more compact values
+- Card padding reduces from `3rem 1.5rem` to `2rem 1rem` then `1.5rem 1.25rem`
 
 ### Image Behavior
 
-- Hero background image fills viewport with object-fit cover
-- Portfolio card images use Next.js Image with responsive srcSet
-- Process/illustration images scale to container width with aspect-ratio preservation
+- Hero and illustration images use `max-width: 100%` for fluid scaling
+- Logo grids in the partner section maintain fixed aspect ratios with SVG sources
+- Decorative background illustrations (squares pattern) are positioned absolutely within containers
 
-## 9. Agent Prompt Guide
+## 9. Accessibility
+
+### WCAG Compliance Target
+
+Target **WCAG 2.1 AA** compliance across all components and pages.
+
+### Color Contrast
+
+| Element | Foreground | Background | Ratio | Pass |
+|---------|-----------|------------|-------|------|
+| Body text | `#0d0d0d` | `#ffffff` | 18.86:1 | AAA |
+| Muted text | `#666666` | `#ffffff` | 5.74:1 | AA |
+| Green CTA text | `#0d0d0d` | `#3fe844` | 13.84:1 | AAA |
+| Blue link | `#2d62ff` | `#ffffff` | 4.68:1 | AA |
+| Focus ring | `#4d65ff` | `#ffffff` | 4.02:1 | AA |
+| Error text | `#c0392b` | `#ffffff` | 4.97:1 | AA |
+| Badge text | `#aaadb0` | `#ffffff` | 2.92:1 | Fail — decorative only |
+
+### Focus Management
+
+- **Focus ring**: `0.125rem solid #4d65ff` with `0.125rem` offset on all interactive elements
+- **Focus-visible only**: Use `:focus-visible` to avoid showing rings on mouse click
+- **Skip link**: Include a visually hidden "Skip to main content" link as the first focusable element
+- **Focus trap**: Trap focus within modals and mobile navigation when open
+- **Return focus**: On modal close, return focus to the triggering element
+
+### Keyboard Navigation
+
+- All interactive elements must be reachable via `Tab`/`Shift+Tab`
+- `Enter`/`Space` activates buttons and links
+- `Escape` closes modals, dropdowns, and mobile navigation
+- Arrow keys navigate within tab lists and menu items
+- No keyboard traps — users can always navigate away from any component
+
+### Semantic HTML
+
+- Use `<main>`, `<nav>`, `<header>`, `<footer>`, `<section>`, `<article>` landmarks
+- Use `<h1>`–`<h6>` in hierarchical order (no skipped levels)
+- Use `<button>` for actions, `<a>` for navigation — never `<div>` with click handlers
+- Use `<label>` paired with `<input>` via `for`/`id` — never placeholder-only inputs
+- Use `aria-label` or `aria-labelledby` on elements without visible text labels
+- Use `aria-expanded`, `aria-controls` on disclosure widgets (hamburger menus, accordions)
+- Use `aria-hidden="true"` on decorative SVGs and icons
+- Use `role="menubar"` / `role="menuitem"` on navigation menus
+
+### Touch Targets
+
+- Minimum touch target: **44×44px** (WCAG 2.5.5)
+- Button minimum height: **48px** for primary CTAs
+- Navigation links: padding `.2em .5em` for generous hit areas
+- Form inputs: minimum **44px** height on mobile
+
+### Reduced Motion
+
+Respect `prefers-reduced-motion: reduce` — disable or simplify all animations:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+```
+
+### Screen Reader Considerations
+
+- Visible labels on all form fields (not placeholder-only)
+- Error messages associated via `aria-describedby`
+- Status messages use `aria-live="polite"` for non-urgent updates
+- Decorative images use `alt=""`; informative images use descriptive `alt` text
+- Data tables use `<th>` with `scope` attributes
+
+## 10. Animation & Motion
+
+### Duration Scale
+
+| Token | Value | Use |
+|-------|-------|-----|
+| instant | 100ms | Micro-interactions (color changes, opacity) |
+| fast | 200ms | Button hover, focus transitions, small state changes |
+| normal | 300ms | Panel opens, navigation transitions, form feedback |
+| slow | 500ms | Page-level transitions, hero entrance animations |
+| deliberate | 800ms | Complex orchestrated sequences, scroll-triggered reveals |
+
+### Easing
+
+| Token | Value | Use |
+|-------|-------|-----|
+| ease-default | `cubic-bezier(0.4, 0, 0.2, 1)` | General-purpose transitions |
+| ease-in | `cubic-bezier(0.4, 0, 1, 1)` | Exiting elements |
+| ease-out | `cubic-bezier(0, 0, 0.2, 1)` | Entering elements |
+| ease-spring | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Playful bounces (use sparingly) |
+
+### Animation Principles
+
+- **Purposeful**: Every animation must communicate a state change, spatial relationship, or hierarchy
+- **Subtle**: Animations should be felt, not seen — avoid distracting spectacle
+- **Consistent**: Use the same duration/easing for the same type of interaction across the product
+- **Accessible**: All animations respect `prefers-reduced-motion`
+
+### Approved Patterns
+
+| Pattern | Duration | Easing | Use |
+|---------|----------|--------|-----|
+| Button hover | 200ms | ease-default | Background color shift |
+| Focus ring | 100ms | ease-default | Outline appearance |
+| Dropdown open | 300ms | ease-out | Panel slide-down |
+| Mobile nav | 300ms | ease-default | Menu slide-in |
+| Card entrance | 500ms | ease-out | Scroll-triggered fade-up |
+| Hero text | 800ms | ease-out | Staggered letter reveal |
+| Tab content | 300ms | ease-default | Content crossfade |
+| Tooltip | 100ms | ease-default | Appear/disappear |
+
+###禁止 Patterns
+
+- No infinite animations (except loading spinners)
+- No parallax scrolling (accessibility concern)
+- No animations on `color` alone — pair with opacity or transform
+- No bounce/spring on premium-brand surfaces (reserved for playful micro-moments only)
+- No entrance animations on above-the-fold content (hinders LCP)
+
+## 11. Iconography
+
+### Style
+
+- **Stroke-based**: 1.5px stroke weight, round line caps and joins
+- **Size grid**: 16×16, 20×20, 24×24, 32×32
+- **Color**: inherit from parent (default `#0d0d0d`)
+- **Optical alignment**: Icons align to a 24px bounding box with 2px breathing room
+
+### Usage Rules
+
+- Icons paired with text use 20×20 size
+- Standalone icons use 24×24 or 32×32
+- Icon-only buttons require `aria-label`
+- Decorative icons use `aria-hidden="true"`
+- Never use icons as the sole indicator of meaning — always pair with text or `aria-label`
+
+### Approved Icon Sources
+
+- Phosphor Icons (MIT license) — primary set
+- Heroicons (MIT license) — alternate set
+- Custom SVGs for brand-specific marks (logo, data icons)
+
+## 12. Form States
+
+### Input States
+
+| State | Border | Background | Text | Focus Ring |
+|-------|--------|------------|------|------------|
+| Default | 0.5px dashed `#d9d9d9` | `#ffffff` | `#0d0d0d` | none |
+| Focus | 0.5px dashed `#d9d9d9` | `#ffffff` | `#0d0d0d` | `0.125rem solid #4d65ff` |
+| Error | 1px solid `#c0392b` | `#ffffff` | `#0d0d0d` | `0.125rem solid #c0392b` |
+| Success | 1px solid `#207422` | `#ffffff` | `#0d0d0d` | `0.125rem solid #207422` |
+| Disabled | 0.5px dashed `#d9d9d9` | `#fafafa` | `#666666` (50% opacity) | none |
+| Loading | 0.5px dashed `#d9d9d9` | `#ffffff` | `#0d0d0d` | none |
+
+### Error Handling
+
+- Error message appears below the input, not in a tooltip
+- Error message: 14px Inter weight 400, color `#c0392b`
+- Error state switches border from dashed to solid `#c0392b`
+- Error message uses `aria-describedby` for screen reader association
+- Error icon (optional): 16×16, color `#c0392b`, positioned inside input right edge
+
+### Validation Timing
+
+- Validate on blur (not on every keystroke)
+- Show success state after error is corrected
+- Inline validation message appears immediately below the field
+- Form-level error summary at the top of the form for multiple errors
+
+### Button States
+
+| State | Background | Text | Cursor | Opacity |
+|-------|------------|------|--------|---------|
+| Default | `#3fe844` | `#0d0d0d` | pointer | 100% |
+| Hover | `#2FAE33` | `#0d0d0d` | pointer | 100% |
+| Active/Pressed | `#2FAE33` | `#0d0d0d` | pointer | 95% (scale 0.98) |
+| Focus-visible | `#3fe844` | `#0d0d0d` | pointer | 100% + ring |
+| Disabled | `#d9d9d9` | `#666666` | not-allowed | 50% |
+| Loading | `#3fe844` | `#0d0d0d` | wait | 80% |
+
+## 13. Loading & Empty States
+
+### Loading Indicators
+
+- **Inline loading**: Spinner (20×20, 2px stroke, color `#0d0d0d`) inside buttons
+- **Page loading**: Skeleton screens with `#fafafa` background and `#d9d9d9` shimmer
+- **Content loading**: Pulse animation on placeholder blocks (opacity 0.4 → 1 → 0.4, 1.5s loop)
+- **Data fetch**: Progress bar at top of page (2px height, color `#3fe844`)
+
+### Skeleton Patterns
+
+| Element | Skeleton Shape | Size |
+|---------|---------------|------|
+| Heading | Rectangle | 60% width × 32px height |
+| Body text | Rectangle | 100% width × 16px height × 3 lines |
+| Avatar | Circle | 40×40px |
+| Button | Rectangle | 120×48px |
+| Card | Rectangle | 100% × 200px |
+| Image | Rectangle | 100% × aspect-ratio |
+
+### Empty States
+
+- Illustration: line-art style, color `#d9d9d9`, max 120×120px
+- Heading: 1.25rem Altriviera weight 700, color `#0d0d0d`
+- Description: 1rem Inter weight 400, color `#666666`
+- Action: primary CTA button to resolve the empty state
+- Example: "No projects yet — create your first one"
+
+### Error States
+
+- Illustration: line-art style, color `#c0392b`, max 120×120px
+- Heading: "Something went wrong"
+- Description: 1rem Inter weight 400, color `#666666`, include error context
+- Action: "Try again" button (primary) + "Contact support" link (secondary)
+
+## 14. Dark Mode
+
+### Color Palette (Dark)
+
+| Token | Light Value | Dark Value | Notes |
+|-------|-------------|------------|-------|
+| `--surface` | `#ffffff` | `#0d0d0d` | Page background |
+| `--surface-raised` | `#ffffff` | `#1a1a1a` | Cards, panels |
+| `--surface-sunken` | `#fafafa` | `#111111` | Alternate sections |
+| `--text-primary` | `#0d0d0d` | `#ffffff` | Headings, body |
+| `--text-muted` | `#666666` | `#a0a0a0` | Secondary text |
+| `--border` | `#d9d9d9` | `#333333` | Hairline borders |
+| `--border-focus` | `#4d65ff` | `#6b8aff` | Focus rings (brightened) |
+| `--green` | `#3fe844` | `#3fe844` | Primary CTA (unchanged) |
+| `--green-hover` | `#2FAE33` | `#2FAE33` | CTA hover (unchanged) |
+| `--blue-link` | `#2d62ff` | `#5b8cff` | Links (brightened) |
+| `--error` | `#c0392b` | `#e74c3c` | Error (brightened) |
+| `--success` | `#207422` | `#2ecc71` | Success (brightened) |
+
+### Dark Mode Rules
+
+- Green `#3fe844` remains unchanged in dark mode — it is the brand constant
+- Text switches from `#0d0d0d` to `#ffffff` — maintain contrast ratios
+- Borders switch from `#d9d9d9` to `#333333` — reduced but still visible
+- Shadows become more subtle or replaced with border-based depth
+- Light accent backgrounds (`#ebf2ff`, etc.) darken to desaturated equivalents
+- Focus ring brightens to `#6b8aff` for visibility on dark surfaces
+- Skeleton loading uses `#1a1a1a` → `#2a2a2a` shimmer
+
+### Implementation
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #0d0d0d;
+    --surface-raised: #1a1a1a;
+    --text-primary: #ffffff;
+    --text-muted: #a0a0a0;
+    --border: #333333;
+    /* ... */
+  }
+}
+```
+
+Also support manual toggle via `data-theme="dark"` on `<html>` for user preference persistence.
+
+## 15. Agent Prompt Guide
 
 ### Quick Color Reference
 
-- Primary CTA bg: `#18181a`
-- Primary CTA text: `#fafafa`
-- Brand accent (signal): Wibify Lime (`#c9e265`)
-- Page background: Warm near-black (`#080706`)
-- Card surface: `#13110e`
-- Heading text: `#fafafa`
-- Body text: `#c8c7c2`
-- Muted text: `#9a9994`
-- Faint text: `#7a7a76`
-- Border: transparent white (~18% on dark)
-- Focus ring: `#c1e64d` at 50% opacity
-- Error: `#f9423d`
-- Success: `#00c0a5`
+- Primary CTA: Datashake Green (`#3fe844`)
+- CTA Hover: Dark Green (`#2FAE33`)
+- CTA Text: Near-Black (`#0d0d0d`)
+- Background: Pure White (`#ffffff`)
+- Alternate Background: Light Grey (`#fafafa`)
+- Heading Text: Near-Black (`#0d0d0d`)
+- Body Text: Near-Black (`#0d0d0d`)
+- Muted Text: Grey (`#666666`)
+- Border: Light Grey (`#d9d9d9`)
+- Link: Blue (`#2d62ff`)
+- Focus Ring: Blue (`#4d65ff`)
+- Error: Red (`#c0392b`)
+- Success: Dark Green (`#207422`)
 
 ### Example Component Prompts
 
-> "Create a hero section on warm near-black background (#080706). Headline at clamp(2.5rem, 9vw, 7rem) Switzer weight 800, line-height 1.1, letter-spacing -0.05em, color #fafafa, font-feature-settings 'ss01' 'ss02'. Subtitle at 1.125rem Switzer weight 400, line-height 1.625, color #c8c7c2. Primary CTA as a pill-shaped button (9999px radius) with background #18181a, text #fafafa, padding 0.85rem 1.4rem, font 0.875rem Switzer weight 500. Add a glass navigation pill at the top: background rgba(10,10,11,0.6), backdrop-filter blur(24px) saturate(140%), radius 9999px, shadow inset 0 1px rgba(255,255,255,0.08), inset 0 -1px rgba(0,0,0,0.4), 0 32px 48px -24px rgba(0,0,0,0.6)."
+> "Create a hero section on white (`#ffffff`) background. Headline at 4rem Altriviera Bf 6527666 De 181 E weight 700, line-height 1.1, color `#0d0d0d`. Subtitle at 1.125rem Inter weight 400, line-height 1.5, letter-spacing -0.015em, color `#0d0d0d`. Green CTA button: background `#3fe844`, text `#0d0d0d`, 0px border-radius, 12px 24px padding, 18px Inter weight 500, letter-spacing -0.02em, line-height 1. Hover transitions to `#2FAE33` background over 200ms ease. Below the CTA, a secondary text link at 18px Inter weight 500, color `#0d0d0d`, with transparent background."
 
-> "Create a portfolio card with background #13110e, border-radius 24px, shadow inset 0 1px rgba(255,255,255,0.04) and 0 24px 48px -32px rgba(0,0,0,0.8). Card title at 0.66rem Switzer weight 800, letter-spacing 0.035em, color #9a9994 (uppercase eyebrow). Card body text at 0.875rem Switzer weight 400, color #9a9994. On hover: background deepens to rgba(20,20,22,0.82), shadow adds 0 0 0 1px rgba(201,226,101,0.14) (lime-tinted border glow), and content shifts translate(-4px)."
+> "Create a feature card on white (`#ffffff`) background with 0.5px solid `#d9d9d9` border, 0px border-radius, 48px 24px padding. Card title at 1.5rem Altriviera weight 700, color `#0d0d0d`. Body text at 1rem Inter weight 400, line-height 1.5, letter-spacing -0.015em, color `#0d0d0d`. No shadow. Vertical spacing between title and body: 16px."
 
-> "Create a lime signal badge with pill shape (9999px radius), text #c8c7c2, background #1c1a16, padding 0.32rem 0.6rem, font 0.74rem Switzer weight 600 with 'ss01' 'ss02'. Add a status dot variant: 50% radius circle with background #c9e265 and box-shadow 0 0 8px rgba(201,226,101,0.7)."
+> "Create a badge on white (`#ffffff`) background with subtle shadow: `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)`. 3px border-radius, 6px 12px padding. Text at 12px Inter weight 400, color `#aaadb0`. No border."
 
-> "Create a form with flat inputs: background transparent, border 1px solid rgba(255,255,255,0.08), border-radius 0px, padding 0.75rem 0.9rem, text color #fafafa, font 0.7rem Switzer weight 400. On focus: border color transitions to #c1e64d. Labels at 0.875rem Switzer weight 500, color #c8c7c2, letter-spacing -0.02em. Error state: text color #ffb4b4 with bg transparent, border-radius 0.5rem, padding 0.65rem 0.85rem."
+> "Create a dark-section CTA block with `#0d0d0d` background. Headline at 2rem Altriviera weight 700, color `#ffffff`. Body at 1rem Inter weight 400, color `#ffffff` with 0.85 opacity. CTA button: background `#3fe844`, text `#0d0d0d`, 0px border-radius, 16px 16px padding, 16px Inter weight 500. Section padding: 80px 48px."
 
-> "Create a dark immersive section with background #080706, a centered heading at clamp(2.15rem, 11vw, 3.25rem) Switzer weight 700, line-height 1.2, letter-spacing -0.03em, color #fafafa. Use Instrument Serif italic at weight 400 for emphasized words within the heading. Add a gradient overlay at the bottom: linear-gradient(to bottom, transparent, #080706) to create a fade-out transition."
+> "Create a navigation header with white (`#ffffff`) background, 0.5px solid `#d9d9d9` bottom border. Nav links at 1rem Inter weight 500, color `#0d0d0d`, with 200ms ease color transition to `#666666` on hover. CTA button in header: background `#0d0d0d`, text `#ffffff`, 0px border-radius, 16px 16px padding."
 
-> "Create a navigation pill matching Wibify's style: a single rounded container (9999px radius) with background rgba(10,10,11,0.6), backdrop-filter blur(24px) saturate(140%), border 1px solid rgba(255,255,255,0.16). Inside: brand name at 0.95rem Switzer weight 700, letter-spacing -0.02em, color #fafafa, preceded by an 8px circular brand mark in #c9e265 with a pulsing glow ring (box-shadow: 0 0 10px rgba(201,226,101,0.5), with a ::before pseudo expanding and fading). Right side: a circular icon CTA button (50% radius) with color #c9e265."
+> "Create a text input field with white (`#ffffff`) background, 0.5px dashed `#d9d9d9` border, 0px border-radius, 8px 12px padding, 14px Inter weight 400 text in `#0d0d0d`. Focus state: 0.125rem solid `#4d65ff` outline with 0.125rem offset. Label above at 14px Inter weight 500, color `#0d0d0d`."
+
+> "Create a comparison table with 0.5px solid `#d9d9d9` borders between rows. Header row: 14px Inter weight 500, color `#0d0d0d`. Datashake row cells: 14px Inter weight 400, color `#3fe844`. Competitor row cells: 14px Inter weight 400, color `#c0392b`. Neutral row cells: 14px Inter weight 400, color `#666666`. Cell padding: 16px."
 
 ### Iteration Guide
 
-1. Always enable `font-feature-settings: "ss01", "ss02"` on any Switzer text element. These OpenType alternates transform Switzer from a generic grotesk into Wibify's branded typeface — skip them and the typography loses its identity.
-2. Start every surface from `#080706` (warm near-black). Never use `#000000` — the red undertones in `#080706` are the foundation of the warm-dark palette.
-3. Apply the glass treatment formula to any elevated surface: translucent dark background + `backdrop-filter: blur(24px) saturate(140%)` + inset white highlight shadow (`inset 0 1px rgba(255,255,255,0.04-0.08)`) + offset dark shadow.
-4. Use `#c9e265` exactly once per section — as a link hover, a badge glow, or the brand mark dot. The lime signal is a spice, not a sauce. Overusing it defeats the single-accent strategy.
-5. For typographic hierarchy, modulate weight before size. Weight 800 = headline, weight 600 = subhead/nav/link, weight 500 = button, weight 400 = body. Only change size when weight alone isn't enough.
-6. Set border-radius to 0px on inputs and text fields — the flat/crisp input + pill CTA + rounded card contrast is a deliberate system choice. Do not round inputs.
-7. For shadows, always pair an inset white top edge (`inset 0 1px rgba(255,255,255,0.04-0.10)`) with the offset dark shadow. The inset highlight is what makes surfaces read as glass — without it, shadows look like paper elevation.
-8. Use Instrument Serif italic only inside Switzer heading tags as `<em>` or `<i>`. Do not set Instrument Serif as the primary font for any heading or body block — it's a spice font, not a workhorse.
+1. Always set `border-radius: 0` on buttons and cards — square corners are Datashake's most distinctive anti-convention
+2. Use Altriviera at weight 700 only for headlines at 20px and above — the condensed serif loses legibility at smaller sizes
+3. The primary green `#3fe844` should appear on CTAs and brand moments only — if more than 5% of the visible UI is green, you're overusing it
+4. Body text defaults to Inter weight 400 with `-0.015em` letter-spacing — this creates the brand's precise, data-oriented reading texture
+5. Border hierarchy: 0.5px solid for containers, 0.5px dashed for inputs — the dashed convention is distinctively Datashake
+6. Whitespace is the depth system — use 48px+ padding to separate sections rather than adding shadows or elevation
+7. The accent palette (blue `#3981ff`, orange `#ff930f`, purple `#a72bff`, yellow `#ffd521`) is for semantic color-coding only — tabs, status indicators, data visualization — never for decorative gradients
+8. Link color is `#2d62ff` blue, not green — green is reserved for brand presence; blue is the action affordance

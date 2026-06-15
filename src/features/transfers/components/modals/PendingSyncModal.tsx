@@ -94,7 +94,7 @@ const PendingSyncModal: React.FC<PendingSyncModalProps> = ({ isOpen, onClose }) 
             </div>
 
             <Button
-              className="w-full mt-4 py-3.5 rounded-lg bg-[#c9e265] text-[#080706] font-bold text-sm min-h-[56px] hover:bg-[#c9e265]/90"
+              className="w-full mt-4 py-3.5 rounded-lg bg-signal text-primary-foreground font-bold text-sm min-h-[56px] hover:bg-signal/90"
               onClick={forceSync}
             >
               Sincronizar Agora

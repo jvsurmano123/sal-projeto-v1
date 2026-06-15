@@ -97,10 +97,10 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
   return (
     <>
       <Dialog open={!!pasture} onOpenChange={() => onClose()}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto z-[1100]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Pencil size={18} className="text-[#c9e265]" />
+              <Pencil size={18} className="text-signal" />
               Editar Pasto Salvo
             </DialogTitle>
           </DialogHeader>
@@ -131,7 +131,6 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                   <SelectValue placeholder="Selecione o Retiro..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Selecione o Retiro...</SelectItem>
                   {retiros.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {r.name}
@@ -165,7 +164,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-[#c9e265] text-xs font-bold"
+                    className="text-signal text-xs font-bold"
                     onClick={onToggleCreateLot}
                   >
                     <Plus size={12} className="mr-1" /> Novo Lote
@@ -174,7 +173,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
               </div>
 
               {isCreatingLot ? (
-                <div className="space-y-2 p-3 border border-dashed border-[#c9e265] rounded-lg">
+                <div className="space-y-2 p-3 border border-dashed border-signal rounded-lg">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold">Criar Novo Lote</span>
                     <Button
@@ -200,14 +199,14 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                     className="text-sm"
                   />
                   <Select
-                    value={newLotSupplementId}
-                    onValueChange={onNewLotSupplementIdChange}
+                    value={newLotSupplementId || 'none'}
+                    onValueChange={(v) => onNewLotSupplementIdChange(v === 'none' ? '' : v)}
                   >
                     <SelectTrigger className="text-sm">
                       <SelectValue placeholder="Selecione o Suplemento (Opcional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">
+                      <SelectItem value="none">
                         Selecione o Suplemento (Opcional)
                       </SelectItem>
                       {supplements.map((s) => (
@@ -228,12 +227,12 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                 </div>
               ) : (
                 <>
-                  <Select value={editingLotId} onValueChange={onLotChange}>
+                  <Select value={editingLotId || 'none'} onValueChange={(v) => onLotChange(v === 'none' ? '' : v)}>
                     <SelectTrigger>
                       <SelectValue placeholder="Nenhum lote associado" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Nenhum lote associado</SelectItem>
+                      <SelectItem value="none">Nenhum lote associado</SelectItem>
                       {lots.map((l) => (
                         <SelectItem key={l.id} value={l.id}>
                           {l.name} ({l.animal_count} cabeças)

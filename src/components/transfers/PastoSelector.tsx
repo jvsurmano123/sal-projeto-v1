@@ -104,13 +104,13 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   return (
     <div className="flex flex-col gap-4">
       <div className="relative flex items-center">
-        <Search size={18} className="absolute left-4 text-[#c8c7c2] opacity-60" />
+        <Search size={18} className="absolute left-4 text-muted-foreground opacity-60" />
         <input
           type="text"
           placeholder="Buscar pasto..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full h-12 pl-11 pr-4 bg-white dark:bg-white/[0.05] border border-[var(--glass-border)] rounded-xl text-[0.95rem] text-white transition-all duration-200 focus:outline-none focus:border-[#c9e265] focus:shadow-[0_0_0_4px_rgba(118,171,61,0.1)]"
+          className="w-full h-12 pl-11 pr-4 bg-background dark:bg-white/[0.05] border border rounded-xl text-[0.95rem] text-primary-foreground transition-all duration-200 focus:outline-none focus:border-signal focus:shadow-[0_0_0_4px_rgba(118,171,61,0.1)]"
         />
       </div>
 
@@ -119,16 +119,16 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-[100px] bg-[var(--glass-border)] rounded-xl animate-pulse"
+              className="h-[100px] bg-border/20 rounded-xl animate-pulse"
             />
           ))}
         </div>
       ) : error ? (
-        <div className="p-3 bg-red-500/10 text-[#ff4757] rounded-[10px] text-center text-[0.85rem] font-semibold">
+        <div className="p-3 bg-destructive/10 text-destructive rounded-[10px] text-center text-[0.85rem] font-semibold">
           {error}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-8 px-4 text-[#c8c7c2]">
+        <div className="text-center py-8 px-4 text-muted-foreground">
           <div className="text-2xl mb-2">🌱</div>
           <p>Nenhum pasto disponível</p>
         </div>

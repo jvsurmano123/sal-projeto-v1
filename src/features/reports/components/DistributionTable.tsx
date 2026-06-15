@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../../../components/ui/alert-dialog';
-import { Trash2, CheckCircle2, AlertCircle, Warehouse } from 'lucide-react';
+import { Trash2, CheckCircle2, AlertCircle, Warehouse, MapPin } from 'lucide-react';
 
 interface DistributionTableProps {
   records: any[];
@@ -41,7 +41,7 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
 
   return (
     <>
-      <div className="rounded-xl border border-border/40 overflow-hidden">
+      <div className="rounded-none border border-border/40 overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow className="bg-card hover:bg-card">
@@ -52,6 +52,7 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
               <TableHead className="font-bold text-right">Sacos</TableHead>
               <TableHead className="font-bold">Qualidade</TableHead>
               <TableHead className="font-bold">Reservatório</TableHead>
+              <TableHead className="font-bold text-center">Localização</TableHead>
               {isAdmin && <TableHead className="w-10" />}
             </TableRow>
           </TableHeader>
@@ -88,11 +89,11 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
                   </TableCell>
                   <TableCell>
                     {record.cocho_quality === 'good' ? (
-                      <Badge variant="secondary" className="bg-primary/10 text-primary gap-1">
+                      <Badge variant="secondary" className="bg-signal/10 text-signal gap-1">
                         <CheckCircle2 size={12} /> BOA
                       </Badge>
                     ) : record.cocho_quality === 'bad' ? (
-                      <Badge variant="secondary" className="bg-[#b38053]/10 text-[#b38053] gap-1">
+                      <Badge variant="secondary" className="bg-muted/10 text-muted-foreground gap-1">
                         <AlertCircle size={12} /> RUIM
                       </Badge>
                     ) : (
@@ -101,11 +102,25 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
                   </TableCell>
                   <TableCell>
                     {record.has_reservoir ? (
-                      <Badge variant="secondary" className="bg-primary/10 text-primary gap-1">
+                      <Badge variant="secondary" className="bg-signal/10 text-signal gap-1">
                         <Warehouse size={12} /> SIM
                       </Badge>
                     ) : (
                       <span className="text-xs text-muted-foreground">Não</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {record.latitude && record.longitude ? (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-none bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 transition-colors no-underline"
+                      >
+                        <MapPin size={12} /> Mapa
+                      </a>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
                     )}
                   </TableCell>
                   {isAdmin && (
@@ -113,7 +128,7 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-[#b38053] hover:text-[#b38053] hover:bg-[#b38053]/10"
+                        className="h-7 w-7 text-muted-foreground hover:text-muted-foreground hover:bg-muted/10"
                         onClick={() => setDeleteId(record.id)}
                       >
                         <Trash2 size={14} />

@@ -10,7 +10,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, className }) =
   return (
     <div className={cn(
       "min-h-screen flex items-center justify-center relative",
-      "bg-[#080706] grafismo-m",
+      "bg-card grafismo-m",
       "px-5 py-5",
       className
     )}>

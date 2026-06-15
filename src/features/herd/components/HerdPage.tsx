@@ -71,10 +71,10 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
   // Loading state
   if (loading && lots.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#080706]">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-4">
-          <Skeleton className="w-8 h-8 rounded-full bg-[#1c1a16]" />
-          <span className="text-[#fafafa] font-bold">Carregando dados da pecuária...</span>
+          <Skeleton className="w-8 h-8 rounded-none" />
+          <span className="text-foreground font-bold">Carregando dados da pecuária...</span>
         </div>
       </div>
     );
@@ -83,23 +83,23 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
   return (
     <div className="reveal">
       {/* Header */}
-      <header className="page-header mb-8">
+      <header className="page-header">
         <div className="header-main">
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 w-full max-w-[400px]">
+        <div className="grid grid-cols-2 gap-3 w-full sm:max-w-[400px] max-w-full">
           <Button
             variant="outline"
             onClick={() => setIsBulkModalOpen(true)}
-            className="w-full border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-full text-[0.8rem] font-semibold"
+            className="min-h-11 w-full border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none text-[0.8rem] font-semibold"
           >
             <Activity size={16} className="mr-2" />
             MASSA
           </Button>
           <Button
             onClick={handleNewLot}
-            className="w-full bg-[#18181a] text-[#fafafa] hover:bg-[#18181a]/80 rounded-full text-[0.8rem] font-semibold"
+            className="min-h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-none text-[0.8rem] font-semibold"
           >
             <Plus size={16} className="mr-2" />
             NOVO LOTE
@@ -130,7 +130,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
       />
 
       {/* Lot Cards Grid */}
-      <div className="bg-card border border-border rounded-[24px] shadow-[inset_0_1px_rgba(255,255,255,0.05),0_24px_48px_-32px_rgba(0,0,0,0.05)]">
+      <div className="bg-card border border-border rounded-none ;">
         <div className="p-6 pb-0 border-b border-border mb-0">
           <h3 className="text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-card-foreground">
             INVENTÁRIO DE LOTES
@@ -142,7 +142,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
 
         <div className="p-6">
           {filteredLots.length === 0 ? (
-            <div className="py-16 px-6 text-center text-[#9a9994]">
+            <div className="py-16 px-6 text-center text-muted-foreground">
               <Package size={40} className="mx-auto mb-4 opacity-20" />
               <p className="text-sm">Nenhum lote registrado para os filtros selecionados.</p>
             </div>

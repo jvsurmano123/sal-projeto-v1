@@ -85,7 +85,7 @@ export const FarmSettingsForm: React.FC<FarmSettingsFormProps> = ({
         <Button
           onClick={onSave}
           disabled={isSubmitting}
-          className="w-full rounded-full font-bold py-5"
+          className="w-full rounded-none font-bold py-5"
         >
           {isSubmitting ? 'SALVANDO...' : 'SALVAR CONFIGURAÇÕES'}
         </Button>

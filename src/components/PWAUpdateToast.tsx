@@ -23,7 +23,7 @@ const PWAUpdateToast: React.FC<PWAUpdateToastProps> = ({ onRefresh }) => {
       left: '50%',
       transform: 'translateX(-50%)',
       background: 'var(--primary-dark)',
-      color: '#fff',
+      color: 'var(--primary-foreground)',
       padding: '12px 20px',
       borderRadius: '12px',
       boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
@@ -31,19 +31,19 @@ const PWAUpdateToast: React.FC<PWAUpdateToastProps> = ({ onRefresh }) => {
       display: 'flex',
       alignItems: 'center',
       gap: '12px',
-      border: '1px solid var(--primary-neon)',
+      border: '1px solid var(--signal)',
       maxWidth: '90vw',
       animation: 'slideUp 0.3s ease-out'
     }}>
-      <RefreshCw size={16} className="spin" style={{ color: 'var(--primary-neon)' }} />
+      <RefreshCw size={16} className="spin" style={{ color: 'var(--signal)' }} />
       <span style={{ fontSize: '0.85rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
         Nova versão disponível
       </span>
       <button
         onClick={() => { onRefresh(); setVisible(false); }}
         style={{
-          background: 'var(--primary-neon)',
-          color: '#000',
+          background: 'var(--signal)',
+          color: 'var(--foreground)',
           border: 'none',
           padding: '6px 16px',
           borderRadius: '6px',

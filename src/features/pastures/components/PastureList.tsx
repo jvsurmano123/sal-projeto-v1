@@ -44,14 +44,14 @@ export const PastureList: React.FC<PastureListProps> = ({
               Nenhum pasto cadastrado. Use{' '}
               <Link
                 to="/pastos/importacao"
-                className="text-[#c9e265] font-bold hover:underline"
+                className="text-signal font-bold hover:underline"
               >
                 importação KML
               </Link>{' '}
               ou{' '}
               <Link
                 to="/pastos/cadastro"
-                className="text-[#c9e265] font-bold hover:underline"
+                className="text-signal font-bold hover:underline"
               >
                 cadastro manual
               </Link>
@@ -73,7 +73,7 @@ export const PastureList: React.FC<PastureListProps> = ({
         <Button
           variant="link"
           size="sm"
-          className="mt-3 text-[#c9e265] font-bold"
+          className="mt-3 text-signal font-bold"
           onClick={onClearSearch}
         >
           Limpar busca

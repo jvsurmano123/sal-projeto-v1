@@ -74,20 +74,20 @@ export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-        <Skeleton className="w-8 h-8 rounded-full bg-[#1c1a16] animate-spin" />
-        <span className="text-[#fafafa] font-bold">Sincronizando equipe...</span>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <Skeleton className="w-8 h-8 rounded-none" />
+        <span className="text-foreground font-bold">Sincronizando equipe...</span>
       </div>
     );
   }
 
   if (teamError) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-center px-4">
-        <AlertCircle size={48} className="text-[#f9423d] mb-4" />
-        <h2 className="text-[#fafafa] text-xl font-bold">Erro ao carregar equipe</h2>
-        <p className="text-[#9a9994] mb-5">{teamError.message || 'Erro desconhecido'}</p>
-        <Button onClick={refreshTeam} className="bg-[#18181a] text-[#fafafa] rounded-[9999px] hover:bg-[#1c1a16]">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
+        <AlertCircle size={48} className="text-destructive mb-4" />
+        <h2 className="text-foreground text-xl font-bold">Erro ao carregar equipe</h2>
+        <p className="text-muted-foreground mb-5">{teamError.message || 'Erro desconhecido'}</p>
+        <Button onClick={refreshTeam} variant="default">
           Tentar Novamente
         </Button>
       </div>
@@ -103,8 +103,8 @@ export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
             <p className="page-subtitle">Gerencie acessos, cargos e permissões da fazenda.</p>
           </div>
           <div className="header-actions">
-            <Badge variant="outline" className="px-5 py-2.5 rounded-[16px] border border-[#ffffff29] bg-[#e8e2d3] text-[#fafafa] font-extrabold text-[0.9rem] flex items-center gap-2.5">
-              <span className="text-[#c9e265]">●</span>
+            <Badge variant="outline" className="px-5 py-2.5 rounded-none border font-extrabold text-[0.9rem] flex items-center gap-2.5">
+              <span className="text-signal">●</span>
               {team.length} Autorizados
             </Badge>
           </div>
@@ -114,11 +114,9 @@ export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
       <div className="mb-6 flex flex-wrap gap-4 items-center">
         <Button
           onClick={() => { refreshTeam(); toast.success('Sincronizando equipe...'); }}
-          variant="outline"
-          className={`h-[48px] px-5 rounded-[16px] border font-bold flex items-center gap-2 ${
-            isStale 
-              ? 'bg-[rgba(118,171,61,0.1)] border-[#c9e265] text-[#c9e265]' 
-              : 'bg-[#13110e] border-[#ffffff29] text-[#fafafa]'
+          variant={isStale ? 'default' : 'secondary'}
+          className={`h-[48px] px-5 rounded-none font-bold flex items-center gap-2 ${
+            isStale ? '' : ''
           }`}
         >
           <RefreshCw size={16} className={teamLoading ? 'animate-spin' : ''} />
@@ -126,14 +124,13 @@ export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
         </Button>
 
         {isOffline && (
-          <Badge variant="outline" className="h-[48px] px-5 rounded-[16px] border border-[rgba(166,123,91,0.3)] bg-[rgba(166,123,91,0.1)] text-[#a67b5b] font-bold flex items-center gap-2">
+          <Badge variant="secondary" className="h-[48px] px-5 rounded-none font-bold flex items-center gap-2">
             <CloudOff size={16} />
             <span>Modo Offline</span>
           </Badge>
         )}
       </div>
 
-      {/* Desktop: DataTable */}
       <div className="hidden lg:block">
         <TeamTable
           members={team}
@@ -148,7 +145,6 @@ export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
         />
       </div>
 
-      {/* Mobile: Cards */}
       <div className="lg:hidden space-y-4">
         {team.map((member) => (
           <TeamCard
@@ -168,9 +164,9 @@ export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
 
       {team.length === 0 && (
         <div className="py-20 text-center">
-          <AlertCircle size={64} className="text-[#ffffff29] mx-auto mb-6" />
-          <h3 className="text-[#fafafa] text-lg font-bold mb-2">Nenhum colaborador encontrado</h3>
-          <p className="text-[#9a9994] max-w-[400px] mx-auto text-[0.9rem] leading-relaxed">
+          <AlertCircle size={64} className="text-border mx-auto mb-6" />
+          <h3 className="text-foreground text-lg font-bold mb-2">Nenhum colaborador encontrado</h3>
+          <p className="text-muted-foreground max-w-[400px] mx-auto text-[0.9rem] leading-relaxed">
             Sua equipe parece estar vazia. Verifique as políticas de RLS no Supabase.
           </p>
         </div>

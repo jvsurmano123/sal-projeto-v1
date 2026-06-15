@@ -56,7 +56,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ profile }) => {
 
         {/* Email */}
         {profile.email && (
-          <div className="flex items-center gap-3 p-3 bg-background rounded-xl border border-border/40">
+          <div className="flex items-center gap-3 p-3 bg-background rounded-none border border-border/40">
             <Mail size={16} className="text-muted-foreground shrink-0" />
             <div>
               <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">Email</p>
@@ -66,7 +66,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ profile }) => {
         )}
 
         {/* Role */}
-        <div className="flex items-center gap-3 p-3 bg-background rounded-xl border border-border/40">
+        <div className="flex items-center gap-3 p-3 bg-background rounded-none border border-border/40">
           <Shield size={16} className="text-muted-foreground shrink-0" />
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">Função</p>

@@ -51,10 +51,10 @@ export const SupplementsPage: React.FC<SupplementsPageProps> = ({ profile }) => 
 
   if (loading && supplements.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#080706]">
+      <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-4">
-          <Skeleton className="w-8 h-8 rounded-full bg-[#1c1a16]" />
-          <span className="text-[#fafafa] font-bold">Catalogando nutrição...</span>
+          <Skeleton className="w-8 h-8 rounded-none" />
+          <span className="text-foreground font-bold">Catalogando nutrição...</span>
         </div>
       </div>
     );
@@ -62,7 +62,7 @@ export const SupplementsPage: React.FC<SupplementsPageProps> = ({ profile }) => 
 
   return (
     <div className="reveal">
-      <header className="page-header mb-8">
+      <header className="page-header">
         <div className="header-main">
           <h1 className="page-title">Nutrição</h1>
           <p className="page-subtitle">Ecossistema de produtos e metas estratégicas para alta produtividade.</p>
@@ -79,13 +79,13 @@ export const SupplementsPage: React.FC<SupplementsPageProps> = ({ profile }) => 
           isSubmitting={isSubmitting}
         />
 
-        <div className="bg-[#13110e] border border-[#ffffff29] rounded-[24px] p-6">
-          <div className="flex items-center gap-2 mb-6 pb-6 border-b border-[#ffffff29]">
-            <h3 className="text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-[#c8c7c2] flex items-center gap-2">
+        <div className="rounded-none border bg-card text-card-foreground p-6 shadow-sm">
+          <div className="flex items-center gap-2 mb-6 pb-6 border-b">
+            <h3 className="text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-muted-foreground flex items-center gap-2">
               <span className="inline-block">Portfólio Nutricional Ativo</span>
             </h3>
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
             {supplements.map((s) => (
               <SupplementCard

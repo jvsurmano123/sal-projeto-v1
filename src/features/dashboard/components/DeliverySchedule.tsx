@@ -83,9 +83,9 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({
   return (
     <div className="flex flex-col gap-6">
       {/* ─── Configuração da Escala ──────────────────────────────────────── */}
-      <Card className="rounded-2xl border border-border bg-card p-6">
+      <Card className="rounded-none border border-border bg-card p-6">
         <div className="mb-5">
-          <h3 className="text-[0.7rem] font-extrabold uppercase tracking-widest text-[#c9e265]">
+          <h3 className="text-[0.7rem] font-extrabold uppercase tracking-widest text-signal">
             CONFIGURAÇÃO DA ESCALA
           </h3>
         </div>
@@ -127,11 +127,11 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({
       </Card>
 
       {/* ─── Lista de Planos por Retiro ──────────────────────────────────── */}
-      <Card className="rounded-2xl border border-border bg-card p-0 overflow-hidden">
+      <Card className="rounded-none border border-border bg-card p-0 overflow-hidden">
         {/* Header da seção */}
-        <div className="px-7 py-5 border-b border-border flex justify-between items-center bg-[#080706]">
+        <div className="px-7 py-5 border-b border-border flex justify-between items-center bg-card">
           <div>
-            <h3 className="text-[0.7rem] font-extrabold uppercase tracking-widest text-[#c9e265]">
+            <h3 className="text-[0.7rem] font-extrabold uppercase tracking-widest text-signal">
               ESCALA DE DISTRIBUIÇÃO
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -156,13 +156,13 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({
                 return (
                   <div
                     key={plan.retiro_id}
-                    className="border border-border rounded-2xl overflow-hidden bg-card"
+                    className="border border-border rounded-none overflow-hidden bg-card"
                   >
                     {/* ─── Cabeçalho do Retiro ─────────────────────────────── */}
                     <div
                       className={`px-6 py-5 flex justify-between items-center cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-[#080706] text-white'
+                          ? 'bg-card text-primary-foreground'
                           : 'bg-secondary text-foreground'
                       }`}
                       onClick={() =>
@@ -171,15 +171,15 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({
                     >
                       <div className="flex items-center gap-4">
                         <div
-                          className={`flex items-center justify-center w-12 h-12 rounded-xl ${
+                          className={`flex items-center justify-center w-12 h-12 rounded-none ${
                             isSelected
-                              ? 'bg-white/10'
+                              ? 'bg-background/10'
                               : 'bg-card'
                           }`}
                         >
                           <MapPin
                             size={24}
-                            className={isSelected ? 'text-[#c9e265]' : 'text-foreground'}
+                            className={isSelected ? 'text-signal' : 'text-foreground'}
                           />
                         </div>
                         <div>
@@ -236,21 +236,21 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({
                         {plan.routes.map((route, routeIndex) => (
                           <div
                             key={routeIndex}
-                            className={`p-5 bg-secondary rounded-xl border border-border ${
+                            className={`p-5 bg-secondary rounded-none border border-border ${
                               routeIndex < plan.routes.length - 1 ? 'mb-6' : ''
                             }`}
                           >
                             {/* Cabeçalho da Viagem */}
                             <div className="flex justify-between items-center mb-4">
                               <div className="flex items-center gap-3">
-                                <div className="flex items-center justify-center w-10 h-10 rounded-[10px] bg-[#080706] text-white font-black text-lg">
+                                <div className="flex items-center justify-center w-10 h-10 rounded-none bg-card text-primary-foreground font-black text-lg">
                                   {route.trip_number}
                                 </div>
                                 <div>
                                   <h5 className="text-sm font-extrabold text-foreground mb-0.5">
                                     Viagem {route.trip_number}
                                   </h5>
-                                  <p className="text-xs text-[#c9e265]">
+                                  <p className="text-xs text-signal">
                                     {route.total_weight_kg.toFixed(0)} kg •{' '}
                                     {route.total_bags} sacos •{' '}
                                     {route.stops.length} paradas
@@ -275,7 +275,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({
                               {route.stops.map((stop, stopIndex) => (
                                 <div
                                   key={stopIndex}
-                                  className="px-4 py-3.5 bg-card rounded-[10px] border border-border flex justify-between items-center"
+                                  className="px-4 py-3.5 bg-card rounded-none border border-border flex justify-between items-center"
                                 >
                                   <div className="flex items-center gap-3">
                                     <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-secondary font-extrabold text-sm text-foreground">

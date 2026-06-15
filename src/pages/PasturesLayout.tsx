@@ -2,14 +2,13 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import PasturesSubNav from '../components/pastures/PasturesSubNav';
 
-/**
- * Layout do módulo Pastos: sub-navegação entre mapa, retiros, cadastro e importação.
- */
 const PasturesLayout: React.FC = () => {
   return (
-    <div className="pastures-module">
+    <div className="pastures-module -mx-4 md:-mx-6">
       <PasturesSubNav />
-      <Outlet />
+      <div className="px-4 md:px-6">
+        <Outlet />
+      </div>
     </div>
   );
 };

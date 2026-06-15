@@ -54,14 +54,14 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
   // ── View 1: Select Retiro ──
   if (!selectedRetiro || !isRouteActive) {
     return (
-      <div className="min-h-screen bg-background p-4 pb-28 text-foreground">
+      <div className="min-h-screen bg-background p-4 md:p-6 pb-20 text-foreground">
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-3">
-          <div className="min-w-[200px] flex-1">
-            <h1 className="text-xl font-black uppercase tracking-widest">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl font-black uppercase tracking-widest truncate">
               LOGÍSTICA
             </h1>
-            <span className="text-[0.7rem] font-bold opacity-60">
+            <span className="text-[0.7rem] font-bold opacity-60 truncate block">
               MÁXIMA AGRONEGÓCIOS • SISTEMA HUD
             </span>
           </div>
@@ -95,7 +95,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
         <Dialog open={showConfirmModal} onOpenChange={(open) => !open && actions.handleCancelRetiro()}>
           <DialogContent className="max-w-sm border-primary/40 bg-card text-center">
             <DialogHeader>
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-secondary">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-none border border-border bg-secondary">
                 <Navigation size={32} className="text-primary" />
               </div>
               <DialogTitle className="text-xl font-black uppercase">
@@ -120,7 +120,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
               <Button
                 variant="ghost"
                 onClick={actions.handleCancelRetiro}
-                className="font-bold text-muted-foreground"
+                className="min-h-11 font-bold text-muted-foreground"
               >
                 CANCELAR
               </Button>
@@ -134,19 +134,19 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
   // ── View 2: Active Route (Lots List) ──
   if (!selectedLot) {
     return (
-      <div className="min-h-screen bg-background p-4 pb-28 text-foreground">
+      <div className="min-h-screen bg-background p-4 md:p-6 pb-20 text-foreground">
         {/* Header */}
         <div className="mb-6 flex items-center gap-3">
           <Button
             variant="outline"
             size="icon"
             onClick={actions.handleBackToRoute}
-            className="border-border"
+            className="min-h-11 min-w-11 border-border"
           >
             <ChevronLeft size={20} />
           </Button>
           <div>
-            <h1 className="text-xl font-black uppercase tracking-widest">
+            <h1 className="text-xl font-black uppercase tracking-widest truncate">
               {selectedRetiro.name}
             </h1>
             <p className="text-[0.65rem] font-black uppercase tracking-wider text-primary">
@@ -193,7 +193,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
   );
 
   return (
-    <div className="min-h-screen bg-background p-4 pb-28 text-foreground">
+    <div className="min-h-screen bg-background p-4 md:p-6 pb-20 text-foreground">
       <FulfillmentForm
         lot={selectedLot}
         pasture={pasture}

@@ -76,7 +76,7 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-[#b38053] hover:text-[#b38053] hover:bg-[#b38053]/10"
+                      className="h-8 w-8 text-muted-foreground hover:text-muted-foreground hover:bg-muted/10"
                     >
                       <Trash2 size={16} />
                     </Button>
@@ -107,7 +107,7 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
           <div className="flex gap-3 mt-4">
             <div className="flex-1 bg-background p-3 rounded-xl flex items-center gap-3 border border-border/40">
               <div className="w-8 h-8 bg-gradient-to-br from-[#76ab3d] to-[#5a8a2d] rounded-lg flex items-center justify-center">
-                <Package size={16} className="text-white" />
+                <Package size={16} className="text-primary-foreground" />
               </div>
               <div>
                 <p className="text-[0.6rem] font-extrabold uppercase text-foreground tracking-[0.05em]">Abastecido</p>
@@ -125,7 +125,7 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
               <span className="text-sm font-semibold text-foreground">Qualidade do Cocho</span>
               <div className={`flex items-center gap-1 text-xs font-extrabold ${
                 record.cocho_quality === 'good' ? 'text-primary' :
-                record.cocho_quality === 'bad' ? 'text-[#b38053]' : 'text-muted-foreground'
+                record.cocho_quality === 'bad' ? 'text-muted-foreground' : 'text-muted-foreground'
               }`}>
                 {record.cocho_quality === 'good' ? <><CheckCircle2 size={14} /> BOA</> :
                  record.cocho_quality === 'bad' ? <><AlertCircle size={14} /> RUIM</> :
@@ -167,10 +167,10 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
 
           {/* Observação */}
           {record.notes && (
-            <div className="flex gap-2.5 p-3 bg-[#b38053]/5 border border-[#b38053]/20 rounded-xl mt-3">
-              <MessageSquare size={16} className="text-[#b38053] shrink-0 mt-0.5" />
+            <div className="flex gap-2.5 p-3 bg-muted/5 border border rounded-xl mt-3">
+              <MessageSquare size={16} className="text-muted-foreground shrink-0 mt-0.5" />
               <div>
-                <div className="text-[0.6rem] font-black text-[#b38053] uppercase tracking-[0.08em] mb-1">Observação</div>
+                <div className="text-[0.6rem] font-black text-muted-foreground uppercase tracking-[0.08em] mb-1">Observação</div>
                 <div className="text-sm text-foreground font-semibold leading-relaxed whitespace-pre-wrap break-words">{record.notes}</div>
               </div>
             </div>
@@ -182,7 +182,7 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
               href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 flex items-center justify-center gap-2 w-full rounded-full bg-gradient-to-r from-[#76ab3d] to-[#5a8a2d] px-4 py-3 text-sm font-black text-white tracking-[0.05em] hover:opacity-90 transition-opacity no-underline"
+              className="mt-3 flex items-center justify-center gap-2 w-full rounded-full bg-gradient-to-r from-[#76ab3d] to-[#5a8a2d] px-4 py-3 text-sm font-black text-primary-foreground tracking-[0.05em] hover:opacity-90 transition-opacity no-underline"
             >
               <MapPin size={16} /> Ver no Mapa GPS
             </a>

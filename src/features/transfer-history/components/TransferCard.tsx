@@ -32,15 +32,15 @@ const getStatusIcon = (status: string) => {
   switch (status) {
     case 'concluida':
     case 'aprovada':
-      return <CheckCircle2 size={20} className="text-green-500" />;
+      return <CheckCircle2 size={20} className="text-signal" />;
     case 'falha':
     case 'rejeitada':
-      return <XCircle size={20} className="text-red-500" />;
+      return <XCircle size={20} className="text-destructive" />;
     case 'pendente':
-      return <Clock size={20} className="text-yellow-500" />;
+      return <Clock size={20} className="text-muted-foreground" />;
     case 'aguardando_aprovacao':
     case 'parcialmente_aprovada':
-      return <Clock size={20} className="text-orange-500" />;
+      return <Clock size={20} className="text-muted-foreground" />;
     default:
       return <Clock size={20} className="text-muted-foreground" />;
   }
@@ -105,7 +105,7 @@ export const TransferCard: React.FC<TransferCardProps> = ({
   return (
     <Card
       className={`overflow-hidden transition-all ${
-        isExpanded ? 'ring-1 ring-[#c9e265]' : ''
+        isExpanded ? 'ring-1 ring-signal' : ''
       }`}
     >
       {/* Header clicável */}
@@ -165,7 +165,7 @@ export const TransferCard: React.FC<TransferCardProps> = ({
                 {transferencia.quantidade_total === 1 ? 'animal' : 'animais'}
               </span>
               <span
-                className={`flex items-center gap-1.5 font-semibold text-[#c9e265]`}
+                className={`flex items-center gap-1.5 font-semibold text-signal`}
               >
                 {transferencia.retiro_origem_nome
                   ? `${transferencia.retiro_origem_nome} (${transferencia.pasture_origem_nome})`
@@ -186,7 +186,7 @@ export const TransferCard: React.FC<TransferCardProps> = ({
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 border-[#c9e265] text-[#c9e265]"
+              className="h-8 w-8 border-signal text-signal"
               onClick={(e) => {
                 e.stopPropagation();
                 onUndo();
@@ -201,7 +201,7 @@ export const TransferCard: React.FC<TransferCardProps> = ({
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 border-red-500 text-red-500"
+              className="h-8 w-8 border-destructive text-destructive"
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();
@@ -240,7 +240,7 @@ export const TransferCard: React.FC<TransferCardProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="text-sm font-bold text-red-500">
+                <span className="text-sm font-bold text-destructive">
                   -{transferencia.quantidade_total}{' '}
                   {transferencia.quantidade_total === 1 ? 'animal' : 'animais'}
                 </span>
@@ -261,13 +261,13 @@ export const TransferCard: React.FC<TransferCardProps> = ({
                     <div className="flex items-center gap-2">
                       <MoveRight
                         size={16}
-                        className="text-[#c9e265]"
+                        className="text-signal"
                       />
                       <span className="text-sm font-semibold">
                         {destino.pasture_destino_nome}
                       </span>
                     </div>
-                    <span className="text-sm font-bold text-green-500">
+                    <span className="text-sm font-bold text-signal">
                       +{destino.quantidade}{' '}
                       {destino.quantidade === 1 ? 'animal' : 'animais'}
                     </span>
@@ -278,7 +278,7 @@ export const TransferCard: React.FC<TransferCardProps> = ({
 
             {/* Mensagem de erro */}
             {transferencia.erro_mensagem && (
-              <div className="p-3 border border-red-500 rounded-lg bg-red-500/10 text-red-500 text-sm">
+              <div className="p-3 border border-destructive rounded-lg bg-destructive/10 text-destructive text-sm">
                 <strong>Erro:</strong> {transferencia.erro_mensagem}
               </div>
             )}

@@ -20,7 +20,7 @@ const DestinationRow: React.FC<DestinationRowProps> = ({
   canRemove,
 }) => {
   return (
-    <div className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
+    <div className="bg-card border border-border rounded-none p-4 flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <span className="font-bold text-[15px] text-foreground">
           {destino.pasture_destino_nome}

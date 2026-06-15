@@ -32,7 +32,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({ role, isCurrentUser }) => 
   return (
     <Badge
       variant="outline"
-      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[10px] text-[0.8rem] font-extrabold border"
+      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-none text-[0.8rem] font-extrabold border"
       style={{
         backgroundColor: `${color}20`,
         color: color,

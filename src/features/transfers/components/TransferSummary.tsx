@@ -40,9 +40,9 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
       </div>
 
       {/* Route */}
-      <div className="flex items-center gap-2 py-3 px-4 bg-secondary rounded-xl mb-3">
+      <div className="flex items-center gap-2 py-3 px-4 bg-secondary rounded-none mb-3">
         <span className="font-bold text-foreground text-sm">{origemNome}</span>
-        <ArrowRight size={22} className="text-[#c9e265] flex-shrink-0" />
+        <ArrowRight size={22} className="text-signal flex-shrink-0" />
         <span className="font-bold text-foreground text-sm truncate">
           {retiroDestinoNome || destinos.map((d) => d.pasture_destino_nome).join(', ')}
         </span>
@@ -64,7 +64,7 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
             ? 'Lote inteiro'
             : 'Quantidade'}
         </Badge>
-        <span className="text-2xl font-black text-[#c9e265]">{quantidadeTotal}</span>
+        <span className="text-2xl font-black text-signal">{quantidadeTotal}</span>
       </div>
 
       {/* Remaining for parcial */}

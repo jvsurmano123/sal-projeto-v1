@@ -37,7 +37,7 @@ export const LotSelector: React.FC<LotSelectorProps> = ({
           >
             <CardContent className="flex flex-col items-center gap-2 p-4 text-center">
               <div
-                className={`flex h-12 w-12 items-center justify-center rounded-xl border ${
+                className={`flex h-12 w-12 items-center justify-center rounded-none border ${
                   isDone
                     ? 'border-success/30 bg-success/10'
                     : 'border-border bg-secondary'
