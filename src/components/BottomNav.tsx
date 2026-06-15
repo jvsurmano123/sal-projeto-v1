@@ -2,7 +2,8 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
-  LogOut, Sun, Moon, ArrowRightLeft, ShieldCheck
+  LogOut, Sun, Moon, ArrowRightLeft, ShieldCheck,
+  Package, CircleUser, Settings, History
 } from 'lucide-react';
 import type { Profile } from '../types';
 import { supabase } from '../lib/supabase';
@@ -64,13 +65,17 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   };
 
   const menuItems = [
-    { to: '/',               icon: LayoutDashboard, label: 'Início',      roles: ['admin','controller','foreman'] },
-    { to: '/pastos',         icon: MapIcon,         label: 'Pastos',      roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho',        icon: Users,           label: 'Rebanho',     roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transferir',  roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/campo',          icon: Tractor,         label: 'Campo',       roles: ['admin','controller','cowboy','supplementer'] },
-    { to: '/historico',      icon: Archive,         label: 'Histórico',   roles: ['admin','controller'] },
-    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',     roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
+    { to: '/',               icon: LayoutDashboard, label: 'Início',       roles: ['admin','controller','foreman'] },
+    { to: '/pastos',         icon: MapIcon,         label: 'Pastos',       roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/rebanho',        icon: Users,           label: 'Rebanho',      roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transf.',      roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/campo',          icon: Tractor,         label: 'Campo',        roles: ['admin','controller','cowboy','supplementer'] },
+    { to: '/historico',      icon: Archive,         label: 'Hist.',        roles: ['admin','controller'] },
+    { to: '/transferencias', icon: History,         label: 'Transf. Hist.',roles: ['admin','controller','foreman'] },
+    { to: '/suplementos',    icon: Package,         label: 'Suplem.',      roles: ['admin','controller'] },
+    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',      roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
+    { to: '/usuarios',       icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
+    { to: '/configuracoes',  icon: Settings,        label: 'Config.',      roles: ['admin'] },
   ];
 
   return (
