@@ -1,10 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Activity, Package } from 'lucide-react';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+import { Card, CardContent } from '@/components/ui/card';
+import { Plus, Activity, Package, Edit2, Trash2 } from 'lucide-react';
 import { StatCards } from './StatCards';
 import { LotFilters } from './LotFilters';
-import { LotCard } from './LotCard';
 import { LotForm } from './LotForm';
 import { BulkLotForm } from './BulkLotForm';
 import { useHerd } from '../hooks/useHerd';
@@ -129,48 +133,71 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         isAdmin={profile?.role === 'admin'}
       />
 
-      {/* Lot Cards Grid */}
-      <div className="bg-card border border-border rounded-none ;">
-        <div className="p-6 pb-0 border-b border-border mb-0">
-          <h3 className="text-[0.75rem] font-extrabold uppercase tracking-[1.5px] text-card-foreground">
-            INVENTÁRIO DE LOTES
-          </h3>
-          <p className="text-[0.8rem] text-muted-foreground mt-1">
-            Listagem detalhada por pasto e categoria
-          </p>
-        </div>
+      {/* Lot Table */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="px-5 py-4 border-b border-border">
+            <h3 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
+              Inventário de Lotes
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              Listagem detalhada por pasto e categoria
+            </p>
+          </div>
 
-        <div className="p-6">
           {filteredLots.length === 0 ? (
-            <div className="py-16 px-6 text-center text-muted-foreground">
+            <div className="py-16 text-center text-muted-foreground">
               <Package size={40} className="mx-auto mb-4 opacity-20" />
               <p className="text-sm">Nenhum lote registrado para os filtros selecionados.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filteredLots.map((lot) => (
-                <LotCard
-                  key={lot.id}
-                  lot={lot}
-                  onEdit={handleEdit}
-                  onDelete={async (lotId) => {
-                    const { herdService } = await import('../services/herdService');
-                    try {
-                      await herdService.delete(lotId);
-                      const { toast } = await import('sonner');
-                      toast.info('Lote removido do rebanho.');
-                      await refreshLots();
-                    } catch (error: any) {
-                      const { toast } = await import('sonner');
-                      toast.error('Erro ao excluir: ' + error.message);
-                    }
-                  }}
-                />
-              ))}
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="font-bold pl-5">Lote</TableHead>
+                    <TableHead className="font-bold">Pasto</TableHead>
+                    <TableHead className="font-bold text-right w-24">Cabeças</TableHead>
+                    <TableHead className="font-bold">Suplemento</TableHead>
+                    <TableHead className="font-bold text-right w-28">Meta g/dia</TableHead>
+                    <TableHead className="w-16 pr-3"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredLots.map((lot: any) => {
+                    const pasture = lot.pastures;
+                    const supplement = lot.supplements;
+                    return (
+                      <TableRow key={lot.id} className="hover:bg-muted/50">
+                        <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
+                        <TableCell className="text-right py-3">
+                          <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>
+                        </TableCell>
+                        <TableCell className="text-sm py-3">{supplement?.name || '—'}</TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground py-3">
+                          {supplement ? `${supplement.consumption_g_day}g` : '—'}
+                        </TableCell>
+                        <TableCell className="py-3 pr-3">
+                          <div className="flex gap-0.5 justify-end">
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(lot)}><Edit2 size={14} /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
+                              onClick={async () => {
+                                const { herdService } = await import('../services/herdService');
+                                try { await herdService.delete(lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
+                                catch (error: any) { const { toast } = await import('sonner'); toast.error(error.message); }
+                              }}><Trash2 size={14} /></Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </div>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Lot Form Modal */}
       <LotForm
