@@ -209,7 +209,7 @@ const PieChart_: React.FC<{ data: { name: string; value: number; fill: string }[
 /* ─── Bar Chart ─── */
 const Bar_: React.FC<{
   data: any[];   dataKey: string; fill: string; xKey?: string; layout?: 'horizontal' | 'vertical';
-}> = ({ data, dataKey, fill, xKey = 'name', unit = '', layout = 'horizontal' }) => {
+}> = ({ data, dataKey, fill, xKey = 'name', layout = 'horizontal' }) => {
   const isV = layout === 'vertical';
   return (
     <ResponsiveContainer width="100%" height={280}>
