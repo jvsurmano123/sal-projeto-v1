@@ -142,7 +142,6 @@ export function useDistributionCharts(profile: Profile | null): ChartDataResult 
 
         let runningCount = lot.animal_count || 0;
         let lotAnimalDays = 0;
-        let expectedTotalKg = 0;
         let transferIdx = 0;
 
         for (let i = daysList.length - 1; i >= 0; i--) {
