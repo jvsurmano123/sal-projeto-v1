@@ -75,7 +75,7 @@ export const TeamTable: React.FC<TeamTableProps> = ({
         const member = row.original;
         return (
           <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-none bg-accent border border flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 bg-signal/10 border border-border flex items-center justify-center shrink-0">
               <UserCircle size={24} className="text-card-foreground" />
             </div>
             <div>
