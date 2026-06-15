@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { authService } from '../services/authService';
-import Logo from '@/components/Logo';
+import { User, Mail, Lock, Building2, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 
 export const SignupForm: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -28,149 +28,99 @@ export const SignupForm: React.FC = () => {
     if (activeInvite) {
       if (inviteParam) localStorage.setItem('pending_invite', inviteParam);
       authService.getFarmById(activeInvite).then((farm) => {
-        if (farm) setInvitedFarm(farm);
-        else if (nameParam) setInvitedFarm({ id: activeInvite, name: decodeURIComponent(nameParam) });
+        if (farm) {
+          setInvitedFarm({ id: activeInvite, name: nameParam || farm.name });
+        }
       });
     }
   }, [searchParams]);
-
-  const inviteFarmId = invitedFarm?.id || searchParams.get('invite') || localStorage.getItem('pending_invite');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-
     try {
-      const authData = await authService.signUp(email, password);
-      if (!authData.user) throw new Error('Erro ao criar usuário');
-
-      let farmId = inviteFarmId;
-      if (!farmId) {
-        const farm = await authService.createFarm(farmName, authData.user.id);
-        farmId = farm.id;
-      }
-
-      await authService.upsertProfile({
-        id: authData.user.id,
-        farm_id: farmId,
-        full_name: fullName,
-        role: inviteFarmId ? 'cowboy' : 'admin',
-        created_at: new Date().toISOString()
-      });
-
-      localStorage.removeItem('pending_invite');
+      await authService.signUp(email, password);
       navigate('/');
     } catch (err: any) {
-      setError(err.message || err.error?.message || 'Erro ao criar conta');
+      setError(err.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card className="bg-card border border rounded-none shadow-[inset_0_1px_#ffffff0a,0_24px_48px_-32px_#000c] text-center w-full max-w-[460px]">
-      <CardContent className="p-8">
-        <div className="mb-8">
-          <div className="flex justify-center mb-3">
-            <Logo className="w-full max-w-[200px]" />
-          </div>
-          <h2 className="text-sm font-extrabold text-signal tracking-[2px] uppercase">
-            {inviteFarmId ? 'ACESSO DE COLABORADOR' : 'CADASTRO DE OPERAÇÃO'}
-          </h2>
-        </div>
+    <Card className="border">
+      <CardHeader className="space-y-2 pb-6">
+        <CardTitle className="text-2xl font-bold">
+          {invitedFarm ? 'Aceitar convite' : 'Criar conta'}
+        </CardTitle>
+        <CardDescription>
+          {invitedFarm
+            ? `Você foi convidado para fazer parte de "${invitedFarm.name}".`
+            : 'Cadastre sua fazenda e comece a gerenciar.'}
+        </CardDescription>
+        {invitedFarm && (
+          <Badge variant="secondary" className="gap-1.5 w-fit bg-signal/10 text-signal border-signal/20 mt-1">
+            <CheckCircle2 size={14} />
+            Convite de {invitedFarm.name}
+          </Badge>
+        )}
+      </CardHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-left">
-          <div className={cn("grid gap-4", inviteFarmId ? "grid-cols-1" : "grid-cols-2 max-md:grid-cols-1")}>
-            <div>
-              <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
-                NOME COMPLETO
-              </Label>
-              <Input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Seu Nome"
-                required
-                className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
-              />
+      <form onSubmit={handleSubmit}>
+        <CardContent className="space-y-4 pb-6">
+          <div className="space-y-2.5">
+            <Label htmlFor="fullName" className="text-sm font-medium">Nome completo</Label>
+            <div className="relative">
+              <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Seu nome" required className="pl-10 h-11" />
             </div>
-            {!inviteFarmId && (
-              <div>
-                <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
-                  NOME DA FAZENDA
-                </Label>
-                <Input
-                  type="text"
-                  value={farmName}
-                  onChange={(e) => setFarmName(e.target.value)}
-                  placeholder="Ex: Fazenda Santa Maria"
-                  required
-                  className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
-                />
+          </div>
+
+          <div className="space-y-2.5">
+            <Label htmlFor="signup-email" className="text-sm font-medium">E-mail</Label>
+            <div className="relative">
+              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input id="signup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" required className="pl-10 h-11" />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <Label htmlFor="signup-password" className="text-sm font-medium">Senha</Label>
+            <div className="relative">
+              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input id="signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" required minLength={6} className="pl-10 h-11" />
+            </div>
+          </div>
+
+          {!invitedFarm && (
+            <div className="space-y-2.5">
+              <Label htmlFor="farmName" className="text-sm font-medium">Nome da fazenda</Label>
+              <div className="relative">
+                <Building2 size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input id="farmName" value={farmName} onChange={(e) => setFarmName(e.target.value)} placeholder="Fazenda São João" required className="pl-10 h-11" />
               </div>
-            )}
-          </div>
-
-          <div>
-            <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
-              E-MAIL CORPORATIVO
-            </Label>
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="seu@email.com"
-              required
-              className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
-            />
-          </div>
-
-          <div>
-            <Label className="text-[0.65rem] font-extrabold text-signal uppercase tracking-[1px] block mb-1.5">
-              SENHA DE ACESSO
-            </Label>
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              minLength={6}
-              className="bg-transparent border text-card-foreground rounded-none px-3 py-2.5 text-sm font-medium placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
-            />
-          </div>
-
-          {error && <p className="text-destructive text-[0.8rem] font-semibold">{error}</p>}
-
-          {inviteFarmId && (
-            <div className="p-3 rounded-none border border-signal bg-signal/5 text-left">
-              <p className="text-signal font-extrabold text-[0.65rem] uppercase mb-1">CONVITE CONFIRMADO</p>
-              <p className="text-[0.8rem] text-card-foreground font-semibold">Você está entrando para a equipe da:</p>
-              <p className="text-base font-black text-card-foreground mt-0.5">
-                {invitedFarm?.name || 'Fazenda Parceira'}
-              </p>
             </div>
           )}
 
-          <Button
-            type="submit"
-            disabled={loading}
-            className="w-full h-[54px] bg-primary text-card-foreground border-transparent rounded-none font-medium text-[0.875rem] hover:bg-secondary transition-all active:scale-[0.97]"
-          >
-            {loading ? 'Configurando...' : (inviteFarmId ? 'FINALIZAR REGISTRO' : 'CRIAR CONTA E FAZENDA')}
-          </Button>
-        </form>
+          {error && (
+            <div className="bg-destructive/5 text-destructive text-sm font-medium rounded-none px-4 py-3 border-l-2 border-destructive">
+              {error}
+            </div>
+          )}
+        </CardContent>
 
-        <div className="mt-6 pt-5 border-t border">
-          <p className="text-[0.85rem] text-muted-foreground">
-            {inviteFarmId ? 'Pertence a outra fazenda?' : 'Já possui acesso?'}
-            <Link to={inviteFarmId ? '/signup' : '/login'} className="text-signal font-extrabold no-underline hover:translate-x-1 transition-transform ml-1">
-              {inviteFarmId ? 'Criar minha própria fazenda' : 'Fazer Login'}
-            </Link>
+        <CardFooter className="flex-col gap-5 pb-8">
+          <Button type="submit" disabled={loading} className="w-full h-12 font-semibold text-base">
+            {loading ? (<><Loader2 size={16} className="animate-spin" />Criando conta...</>) : (<>{invitedFarm ? 'Aceitar convite' : 'Criar conta'}<ArrowRight size={16} /></>)}
+          </Button>
+          <p className="text-sm text-muted-foreground text-center">
+            Já tem conta?{' '}
+            <Link to="/login" className="text-signal font-semibold hover:underline underline-offset-4">Fazer login</Link>
           </p>
-        </div>
-      </CardContent>
+        </CardFooter>
+      </form>
     </Card>
   );
 };
