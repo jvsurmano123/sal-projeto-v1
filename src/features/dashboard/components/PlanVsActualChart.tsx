@@ -19,7 +19,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
       <p className="text-xs font-bold text-foreground mb-1">{label}</p>
       {payload.map((p: any) => (
         <p key={p.dataKey} className="text-xs text-muted-foreground">
-          {p.dataKey === 'meta' ? 'Meta' : 'Realizado'} (sc/dia):{' '}
+          {p.dataKey === 'meta' ? 'Meta' : 'Realizado'} (g/cab/dia):{' '}
           <span className="font-bold text-foreground">{p.value.toLocaleString()}</span>
         </p>
       ))}
@@ -42,7 +42,7 @@ export const PlanVsActualChart: React.FC<PlanVsActualChartProps> = ({ data, load
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
           <Target size={16} />
-          Meta × Realizado (Sacos/Dia)
+          Meta × Realizado (g/cab/dia)
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0">
