@@ -5,6 +5,9 @@ interface LotInput {
   animal_count: number;
   pasture_id: string | null;
   supplement_id: string | null;
+  animal_category?: string;
+  animal_sex?: string;
+  average_weight_kg?: number;
   farm_id: string;
 }
 

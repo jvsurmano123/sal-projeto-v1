@@ -144,7 +144,7 @@ export const PastureAnalyticsPage: React.FC<{ profile: Profile | null }> = ({ pr
         </ChartCard>
 
         <ChartCard title="Área por Retiro" subtitle="Hectares totais">
-          <Bar_ data={charts.area} dataKey="value" fill={CLR.green} unit=" ha" />
+          <Bar_ data={charts.area} dataKey="value" fill={CLR.green} />
         </ChartCard>
 
         <ChartCard title="Perfil de Crescimento" subtitle="Hábito vegetativo">
@@ -152,11 +152,11 @@ export const PastureAnalyticsPage: React.FC<{ profile: Profile | null }> = ({ pr
         </ChartCard>
 
         <ChartCard title="Distribuição de AEE" subtitle="Área efetivamente empastada">
-          <Bar_ data={charts.aee} dataKey="value" fill={CLR.gold} unit=" pastos" />
+          <Bar_ data={charts.aee} dataKey="value" fill={CLR.gold} />
         </ChartCard>
 
         <ChartCard title={<><Bug size={14} className="inline mr-1.5 text-signal" />Nível de Infestação</>} subtitle="Escala 1–5">
-          <Bar_ data={charts.infestation} dataKey="pastos" fill={CLR.rust} xKey="nivel" unit=" pastos" />
+          <Bar_ data={charts.infestation} dataKey="pastos" fill={CLR.rust} xKey="nivel" />
         </ChartCard>
 
         <ChartCard title="Perfil de Invasoras" subtitle="Tipo predominante">
@@ -168,7 +168,7 @@ export const PastureAnalyticsPage: React.FC<{ profile: Profile | null }> = ({ pr
         </ChartCard>
 
         <ChartCard title="Tipo de Cerca" subtitle="Estrutura de divisão">
-          <Bar_ data={charts.fence} dataKey="value" fill={CLR.earth} layout="vertical" unit=" pastos" />
+          <Bar_ data={charts.fence} dataKey="value" fill={CLR.earth} layout="vertical" />
         </ChartCard>
       </div>
     </div>
@@ -208,7 +208,7 @@ const PieChart_: React.FC<{ data: { name: string; value: number; fill: string }[
 
 /* ─── Bar Chart ─── */
 const Bar_: React.FC<{
-  data: any[]; dataKey: string; fill: string; xKey?: string; unit?: string; layout?: 'horizontal' | 'vertical';
+  data: any[];   dataKey: string; fill: string; xKey?: string; layout?: 'horizontal' | 'vertical';
 }> = ({ data, dataKey, fill, xKey = 'name', unit = '', layout = 'horizontal' }) => {
   const isV = layout === 'vertical';
   return (
