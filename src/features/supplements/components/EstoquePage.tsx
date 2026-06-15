@@ -1,0 +1,298 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend,
+} from 'recharts';
+import { supabase } from '@/lib/supabase';
+import { toast } from 'sonner';
+import {
+  ArrowLeft, Plus, Package, DollarSign, Warehouse, Factory, Loader2, TrendingDown, Trash2
+} from 'lucide-react';
+import type { Profile } from '@/types';
+
+interface Ingredient {
+  id: string; name: string; unit: string; unit_cost: number; current_stock: number; min_stock: number;
+}
+interface Batch {
+  id: string; batch_name: string; batch_date: string; total_cost: number; bags_produced: number;
+  bag_weight_kg: number; supplement_name: string;
+  batch_ingredients: { ingredient_name: string; quantity_used: number; unit_cost_at_time: number }[];
+}
+
+const COLORS = ['#4a7c3f','#c4943a','#a83a2a','#6b5e4f','#d4a84b','#5c9a4a','#d4cec2','#3d6b35','#8b6914','#2a4a22'];
+
+export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<'batches' | 'ingredients'>('batches');
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [chartMonth, setChartMonth] = useState(new Date().getMonth() + 1);
+  const [chartYear, setChartYear] = useState(new Date().getFullYear());
+
+  const fetchData = async () => {
+    if (!profile?.farm_id) return;
+    setLoading(true);
+    try {
+      const [{ data: ing }, { data: batch }] = await Promise.all([
+        supabase.from('supplement_ingredients').select('*').eq('farm_id', profile.farm_id).order('name'),
+        supabase.from('supplement_batches').select('*, supplement:supplement_id(name)').eq('farm_id', profile.farm_id).order('batch_date', { ascending: false }).limit(100),
+      ]);
+      setIngredients(ing || []);
+
+      const enriched = await Promise.all((batch || []).map(async (b: any) => {
+        const { data: bis } = await supabase.from('supplement_batch_ingredients').select('quantity_used, unit_cost_at_time, ingredient:ingredient_id(name)').eq('batch_id', b.id);
+        return { ...b, supplement_name: b.supplement?.name || '—', batch_ingredients: (bis || []).map((bi: any) => ({ ingredient_name: bi.ingredient?.name || '—', quantity_used: bi.quantity_used, unit_cost_at_time: bi.unit_cost_at_time })) };
+      }));
+      setBatches(enriched);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { fetchData(); }, [profile?.farm_id]);
+
+  /* ── Charts Data ── */
+  const chartData = useMemo(() => {
+    // Monthly consumption by ingredient
+    const filteredBatches = batches.filter(b => {
+      const d = new Date(b.batch_date);
+      return d.getMonth() + 1 === chartMonth && d.getFullYear() === chartYear;
+    });
+
+    // Ingredient consumption
+    const ingMap = new Map<string, number>();
+    filteredBatches.forEach(b => {
+      b.batch_ingredients?.forEach(bi => {
+        ingMap.set(bi.ingredient_name, (ingMap.get(bi.ingredient_name) || 0) + bi.quantity_used);
+      });
+    });
+    const consumptionData = Array.from(ingMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([name, kg], i) => ({ name, kg, fill: COLORS[i % COLORS.length] }));
+
+    // Batches per month (last 6 months)
+    const now = new Date();
+    const last6: { month: string; batidas: number; sacos: number; custo: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+      const monthBatches = batches.filter(b => {
+        const bd = new Date(b.batch_date);
+        return bd.getMonth() === d.getMonth() && bd.getFullYear() === d.getFullYear();
+      });
+      last6.push({
+        month: label,
+        batidas: monthBatches.length,
+        sacos: monthBatches.reduce((s, b) => s + (b.bags_produced || 0), 0),
+        custo: monthBatches.reduce((s, b) => s + (b.total_cost || 0), 0),
+      });
+    }
+    return { consumptionData, last6Batches: last6 };
+  }, [batches, chartMonth, chartYear]);
+
+  const totalProduced = batches.reduce((s, b) => s + (b.bags_produced || 0), 0);
+  const totalSpent = batches.reduce((s, b) => s + (b.total_cost || 0), 0);
+  const totalStock = ingredients.reduce((s, i) => s + i.current_stock, 0);
+
+  const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+  if (loading) {
+    return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 size={32} className="animate-spin text-signal" /></div>;
+  }
+
+  return (
+    <div className="reveal space-y-6 pb-8">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" onClick={() => navigate('/suplementos')} className="min-h-11 min-w-11 shrink-0"><ArrowLeft size={20} /></Button>
+          <div><h1 className="text-xl font-black uppercase tracking-wider text-foreground">Estoque & Fabricação</h1><p className="text-sm text-muted-foreground">Dashboard, batidas e controle de produção.</p></div>
+        </div>
+        <Button onClick={() => navigate('/suplementos/fabricacao')} className="gap-2"><Factory size={16} /> Nova Batida</Button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[{ icon: Package, v: totalProduced, l: 'Sacos' },{ icon: DollarSign, v: `R$ ${totalSpent.toFixed(0)}`, l: 'Custo total' },{ icon: Warehouse, v: totalStock, l: 'Ton estoque' },{ icon: Factory, v: batches.length, l: 'Batidas' }].map(s => (
+          <Card key={s.l}><CardContent className="p-4 flex items-center gap-3"><s.icon size={22} className="text-signal shrink-0" /><div><p className="text-lg font-black">{s.v}</p><p className="text-[0.6rem] font-bold uppercase text-muted-foreground">{s.l}</p></div></CardContent></Card>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Monthly consumption */}
+        <Card className="lg:col-span-2">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold uppercase tracking-wide">Consumo de Insumos (ton)</h3>
+              <div className="flex gap-2">
+                <select value={chartMonth} onChange={(e) => setChartMonth(parseInt(e.target.value))} className="text-xs bg-transparent border border-border px-2 py-1">
+                  {months.map((m, i) => <option key={m} value={i+1}>{m}</option>)}
+                </select>
+                <select value={chartYear} onChange={(e) => setChartYear(parseInt(e.target.value))} className="text-xs bg-transparent border border-border px-2 py-1">
+                  {[2025,2026,2027].map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+            </div>
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={chartData.consumptionData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 0, fontSize: 12 }} />
+                <Bar dataKey="kg" name="Ton consumidas" radius={[4,4,0,0]} maxBarSize={40}>
+                  {chartData.consumptionData.map((entry, idx) => <rect key={idx} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Monthly trend */}
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="text-sm font-bold uppercase tracking-wide mb-3">Tendência (6 meses)</h3>
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={chartData.last6Batches} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
+                <XAxis dataKey="month" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="left" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 0, fontSize: 11 }} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Line yAxisId="left" type="monotone" dataKey="sacos" name="Sacos" stroke="var(--primary)" strokeWidth={2} dot />
+                <Line yAxisId="right" type="monotone" dataKey="batidas" name="Batidas" stroke="var(--chart-2)" strokeWidth={2} dot />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 bg-muted p-1 w-fit">
+        {['batches','ingredients'].map(tab => (
+          <button key={tab} onClick={() => setActiveTab(tab as any)}
+            className={`px-4 py-2 text-sm font-semibold transition-colors ${activeTab === tab ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+            {tab === 'batches' ? 'Histórico de Batidas' : 'Insumos'}
+          </button>
+        ))}
+      </div>
+
+      {/* Batches Table */}
+      {activeTab === 'batches' && (
+        <Card>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="font-bold">Data</TableHead><TableHead className="font-bold">Batida</TableHead><TableHead className="font-bold">Suplemento</TableHead>
+                  <TableHead className="font-bold text-right">Sacos</TableHead><TableHead className="font-bold text-right">Peso/saco</TableHead>
+                  <TableHead className="font-bold text-right">Custo</TableHead><TableHead className="font-bold">Ingredientes</TableHead><TableHead className="w-10" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {batches.map(b => (
+                  <TableRow key={b.id}>
+                    <TableCell className="text-xs font-medium">{new Date(b.batch_date).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell className="font-bold text-sm">{b.batch_name || '—'}</TableCell>
+                    <TableCell className="text-sm">{b.supplement_name}</TableCell>
+                    <TableCell className="text-right font-bold text-sm">{b.bags_produced}</TableCell>
+                    <TableCell className="text-right text-sm text-muted-foreground">{b.bag_weight_kg} kg</TableCell>
+                    <TableCell className="text-right text-sm">R$ {b.total_cost?.toFixed(2)}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{b.batch_ingredients?.map((bi, i) => <span key={i} className="block">{bi.ingredient_name}: {bi.quantity_used} ton</span>)}</TableCell>
+                    <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { const fn = async () => { await supabase.from('supplement_batches').delete().eq('id', b.id); fetchData(); toast.success('Removido'); }; fn(); }}><Trash2 size={14} /></Button></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
+
+      {/* Ingredients Table */}
+      {activeTab === 'ingredients' && <IngredientsTab ingredients={ingredients} profile={profile} fetchData={fetchData} />}
+    </div>
+  );
+};
+
+/* ── Ingredients Tab (separate component for clarity) ── */
+const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | null; fetchData: () => void }> = ({ ingredients, profile, fetchData }) => {
+  const [show, setShow] = useState(false);
+  const [edit, setEdit] = useState<any>({});
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (!edit.name) { toast.error('Nome é obrigatório'); return; }
+    setSaving(true);
+    try {
+      if (edit.id) {
+        const { error } = await supabase.from('supplement_ingredients').update({ name: edit.name, unit: edit.unit || 'ton', unit_cost: edit.unit_cost || 0, min_stock: edit.min_stock || 0, updated_at: new Date().toISOString() }).eq('id', edit.id);
+        if (error) throw error;
+        toast.success('Atualizado');
+      } else {
+        const { error } = await supabase.from('supplement_ingredients').insert({ farm_id: profile!.farm_id, name: edit.name, unit: edit.unit || 'ton', unit_cost: edit.unit_cost || 0, current_stock: edit.current_stock || 0, min_stock: edit.min_stock || 0 });
+        if (error) { console.error(error); throw error; }
+        toast.success('Cadastrado');
+      }
+      setShow(false); setEdit({}); fetchData();
+    } catch (err: any) { toast.error(err.message || 'Erro'); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between p-4 border-b border-border">
+        <p className="text-sm font-bold">Insumos</p>
+        <Button size="sm" onClick={() => { setEdit({}); setShow(true); }} className="gap-1.5"><Plus size={14} /> Novo</Button>
+      </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead className="font-bold">Insumo</TableHead><TableHead className="font-bold">Unidade</TableHead><TableHead className="font-bold text-right">Custo/ton</TableHead><TableHead className="font-bold text-right">Estoque</TableHead><TableHead className="font-bold text-right">Mínimo</TableHead><TableHead className="font-bold">Status</TableHead><TableHead className="w-10" /></TableRow>
+          </TableHeader>
+          <TableBody>
+            {ingredients.map(ing => (
+              <TableRow key={ing.id} className="cursor-pointer hover:bg-muted/50" onClick={() => { setEdit(ing); setShow(true); }}>
+                <TableCell className="font-bold text-sm">{ing.name}</TableCell>
+                <TableCell className="text-sm">{ing.unit}</TableCell>
+                <TableCell className="text-right text-sm">R$ {ing.unit_cost?.toFixed(2)}/ton</TableCell>
+                <TableCell className="text-right font-bold text-sm">{ing.current_stock} ton</TableCell>
+                <TableCell className="text-right text-sm text-muted-foreground">{ing.min_stock}</TableCell>
+                <TableCell>{ing.current_stock <= ing.min_stock && ing.current_stock > 0 ? <Badge variant="secondary" className="gap-1 bg-yellow-500/10 text-yellow-500 border-yellow-500/20">Baixo</Badge> : ing.current_stock <= 0 ? <Badge variant="destructive" className="gap-1"><TrendingDown size={12} /> Esgotado</Badge> : <Badge variant="secondary" className="gap-1 bg-signal/10 text-signal border-signal/20">OK</Badge>}</TableCell>
+                <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async (e) => { e.stopPropagation(); if (!confirm('Apagar?')) return; await supabase.from('supplement_ingredients').delete().eq('id', ing.id); fetchData(); }}><Trash2 size={14} /></Button></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={show} onOpenChange={setShow}>
+        <DialogContent className="z-[1100]">
+          <DialogHeader><DialogTitle>{edit.id ? 'Editar Insumo' : 'Novo Insumo'}</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2"><Label>Nome</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Ex: Farelo de Soja (ton)" className="h-11" /></div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-2"><Label>Unidade</Label><Input value={edit.unit || 'ton'} onChange={e => setEdit({ ...edit, unit: e.target.value })} className="h-11" /></div>
+              <div className="space-y-2"><Label>Custo/ton (R$)</Label><Input type="number" value={edit.unit_cost || ''} onChange={e => setEdit({ ...edit, unit_cost: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
+              <div className="space-y-2"><Label>Est. Mínimo</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseInt(e.target.value) || 0 })} className="h-11" min="0" /></div>
+            </div>
+            {!edit.id && (<div className="space-y-2"><Label>Estoque Inicial (ton)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseInt(e.target.value) || 0 })} className="h-11" min="0" /></div>)}
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => setShow(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? <Loader2 size={14} className="animate-spin" /> : 'Salvar'}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+};

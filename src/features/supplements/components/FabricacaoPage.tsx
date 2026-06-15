@@ -1,0 +1,418 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
+import { supabase } from '@/lib/supabase';
+import { toast } from 'sonner';
+import {
+  ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
+  Package, Calculator, Clock, Factory
+} from 'lucide-react';
+import type { Profile } from '@/types';
+
+interface IngredientLine {
+  ingredient_id: string;
+  name: string;
+  quantity: number;
+  unit: string;
+  unit_cost: number;
+}
+
+interface Ingredient {
+  id: string;
+  name: string;
+  unit: string;
+  unit_cost: number;
+  current_stock: number;
+}
+
+interface Supplement {
+  id: string;
+  name: string;
+}
+
+export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
+  const navigate = useNavigate();
+  const [supplements, setSupplements] = useState<Supplement[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [selectedSupplement, setSelectedSupplement] = useState('');
+  const [batchName, setBatchName] = useState('');
+  const [bagWeight, setBagWeight] = useState('30');
+  const [targetKg, setTargetKg] = useState('');
+  const [formulaPcts, setFormulaPcts] = useState<Map<string, number>>(new Map());
+  const [lines, setLines] = useState<IngredientLine[]>([]);
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!profile?.farm_id) return;
+    Promise.all([
+      supabase.from('supplements').select('id, name').eq('farm_id', profile.farm_id),
+      supabase.from('supplement_ingredients').select('*').eq('farm_id', profile.farm_id),
+    ]).then(([{ data: s }, { data: i }]) => {
+      setSupplements(s || []);
+      setIngredients(i || []);
+      setLoading(false);
+    });
+  }, [profile?.farm_id]);
+
+  // Auto-fill formula when supplement changes
+  useEffect(() => {
+    if (!selectedSupplement) return;
+    supabase
+      .from('supplement_formulas')
+      .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
+      .eq('supplement_id', selectedSupplement)
+      .then(({ data }) => {
+        if (!data?.length) return;
+        const formulaLines = data.map((f: any) => ({
+          ingredient_id: f.ingredient_id,
+          name: f.ingredient?.name || '',
+          quantity: 0,
+          unit: f.ingredient?.unit || 'ton',
+          unit_cost: f.ingredient?.unit_cost || 0,
+        }));
+        setLines(formulaLines);
+        // Store formula percentages for auto-calc
+        const pctMap = new Map<string, number>();
+        data.forEach((f: any) => pctMap.set(f.ingredient_id, f.inclusion_pct));
+        setFormulaPcts(pctMap);
+        toast.success('Fórmula carregada — ajuste os kgs desejados');
+      });
+  }, [selectedSupplement]);
+
+  // Auto-calculate ingredients from target kg using formula percentages
+  const calculateFromKg = (kg: number) => {
+    if (!kg || formulaPcts.size === 0) return;
+    const updated = lines.map(l => {
+      const pct = formulaPcts.get(l.ingredient_id) || 0;
+      return { ...l, quantity: Math.round((pct / 100) * kg) };
+    });
+    setLines(updated);
+  };
+
+  const addLine = (ing: Ingredient) => {
+    if (lines.find(l => l.ingredient_id === ing.id)) {
+      toast.error('Ingrediente já adicionado');
+      return;
+    }
+    setLines([...lines, {
+      ingredient_id: ing.id,
+      name: ing.name,
+      quantity: 0,
+      unit: ing.unit,
+      unit_cost: ing.unit_cost,
+    }]);
+  };
+
+  const removeLine = (index: number) => {
+    setLines(lines.filter((_, i) => i !== index));
+  };
+
+  const updateLine = (index: number, field: keyof IngredientLine, value: string) => {
+    const updated = [...lines];
+    (updated[index] as any)[field] = field === 'quantity' ? parseFloat(value) || 0 : value;
+    setLines(updated);
+  };
+
+  const totalCost = lines.reduce((sum, l) => sum + ((l.quantity / 1000) * l.unit_cost), 0);
+  const totalKg = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const bagsEstimate = Math.floor(totalKg / (parseFloat(bagWeight) || 30));
+
+  const handleSubmit = async () => {
+    if (!selectedSupplement) { toast.error('Selecione o suplemento'); return; }
+    if (lines.length === 0) { toast.error('Adicione pelo menos 1 ingrediente'); return; }
+    if (lines.some(l => l.quantity <= 0)) { toast.error('Todos os ingredientes precisam de quantidade > 0'); return; }
+
+    setSubmitting(true);
+    try {
+      // 1. Create batch
+      const { data: batch, error: batchErr } = await supabase
+        .from('supplement_batches')
+        .insert({
+          farm_id: profile!.farm_id,
+          supplement_id: selectedSupplement,
+          batch_name: batchName || `Batida ${new Date().toLocaleDateString()}`,
+          batch_date: new Date().toISOString().split('T')[0],
+          total_cost: totalCost,
+          bags_produced: bagsEstimate,
+          bag_weight_kg: parseInt(bagWeight) || 30,
+          notes: notes || null,
+          created_by: profile!.id,
+        })
+        .select('id')
+        .single();
+
+      if (batchErr) throw batchErr;
+
+      // 2. Insert batch ingredients
+      const batchIngredients = lines.map(l => ({
+        batch_id: batch.id,
+        ingredient_id: l.ingredient_id,
+        quantity_used: l.quantity,
+        unit_cost_at_time: l.unit_cost,
+      }));
+
+      const { error: ingErr } = await supabase
+        .from('supplement_batch_ingredients')
+        .insert(batchIngredients);
+
+      if (ingErr) throw ingErr;
+
+      // 3. Update ingredient stock
+      for (const l of lines) {
+        const ing = ingredients.find(i => i.id === l.ingredient_id);
+        if (ing) {
+          await supabase
+            .from('supplement_ingredients')
+            .update({ current_stock: ing.current_stock - l.quantity, updated_at: new Date().toISOString() })
+            .eq('id', l.ingredient_id);
+        }
+      }
+
+      toast.success(`${bagsEstimate} sacos produzidos!`);
+      setLines([]);
+      setBatchName('');
+      setNotes('');
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao salvar batida');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 size={32} className="animate-spin text-signal" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="reveal space-y-6 pb-8">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" onClick={() => navigate('/suplementos')} className="min-h-11 min-w-11 shrink-0">
+          <ArrowLeft size={20} />
+        </Button>
+        <div className="min-w-0">
+          <h1 className="text-xl font-black uppercase tracking-wider text-foreground">Controle de Fabricação</h1>
+          <p className="text-sm text-muted-foreground">Registre a batida de suplemento com consumo de insumos.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left: Form */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Batch Info */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2">
+                <Factory size={16} className="text-signal" /> Dados da Batida
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-wide">Suplemento*</Label>
+                  <select
+                    value={selectedSupplement}
+                    onChange={(e) => setSelectedSupplement(e.target.value)}
+                    className="w-full h-11 bg-transparent border border-border rounded-none px-3 text-sm text-foreground focus:border-ring focus:ring-1 focus:ring-ring outline-none"
+                  >
+                    <option value="">Selecionar...</option>
+                    {supplements.map(s => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-wide">Nome da Batida</Label>
+                  <Input value={batchName} onChange={(e) => setBatchName(e.target.value)} placeholder="Batida #1" className="h-11" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-wide">Peso por Saco (kg)</Label>
+                  <Input type="number" value={bagWeight} onChange={(e) => setBagWeight(e.target.value)} className="h-11" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-wide">Data</Label>
+                  <Input type="date" defaultValue={new Date().toISOString().split('T')[0]} className="h-11" readOnly />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-wide">Kgs Desejados</Label>
+                  <Input
+                    type="number"
+                    value={targetKg}
+                    onChange={(e) => { setTargetKg(e.target.value); calculateFromKg(parseInt(e.target.value) || 0); }}
+                    placeholder="Auto-calcular pela fórmula"
+                    className="h-11"
+                    min="0"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Ingredients */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2">
+                <Beaker size={16} className="text-signal" /> Ingredientes da Batida
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Add ingredient selector */}
+              <div className="flex flex-wrap gap-2 mb-4">
+                {ingredients.filter(i => !lines.find(l => l.ingredient_id === i.id)).map(ing => (
+                  <Badge
+                    key={ing.id}
+                    variant="secondary"
+                    className="cursor-pointer hover:bg-signal/10 hover:text-signal transition-colors gap-1.5 px-3 py-2 text-xs"
+                    onClick={() => addLine(ing)}
+                  >
+                    <Plus size={14} />
+                    {ing.name} (R${ing.unit_cost}/ton)
+                  </Badge>
+                ))}
+                {ingredients.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Nenhum insumo cadastrado. Vá em Estoque para cadastrar.</p>
+                )}
+              </div>
+
+              {/* Ingredient lines */}
+              {lines.length > 0 && (
+                <div className="space-y-3">
+                  {lines.map((line, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3 bg-muted/50 rounded-none">
+                      <span className="text-sm font-bold flex-1 truncate">{line.name}</span>
+                      <div className="flex items-center gap-1.5">
+                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-none"
+                          onClick={() => updateLine(i, 'quantity', String(Math.max(0, line.quantity - 1)))}>
+                          <Minus size={14} />
+                        </Button>
+                        <Input
+                          type="number"
+                          value={line.quantity || ''}
+                          onChange={(e) => updateLine(i, 'quantity', e.target.value)}
+                          className="w-20 h-8 text-center text-sm"
+                          min="0"
+                        />
+                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-none"
+                          onClick={() => updateLine(i, 'quantity', String(line.quantity + 1))}>
+                          <Plus size={14} />
+                        </Button>
+                        <span className="text-xs text-muted-foreground w-12 text-right">ton</span>
+                        <span className="text-xs text-muted-foreground w-20 text-right">
+                          R$ {((line.quantity / 1000) * line.unit_cost).toFixed(2)}
+                        </span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
+                        onClick={() => removeLine(i)}>
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Notes */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2">
+                <Clock size={16} className="text-signal" /> Observações
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Detalhes sobre a batida, ajustes, etc."
+                className="min-h-[80px]"
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right: Summary */}
+        <div className="space-y-4">
+          <Card className="bg-signal/5 border-signal/20">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2 text-signal">
+                <Calculator size={16} /> Resumo da Batida
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Total Kg</span>
+                <span className="font-bold text-foreground">{totalKg.toLocaleString()} kg</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Peso por saco</span>
+                <span className="font-bold">{bagWeight} kg</span>
+              </div>
+              <Separator />
+              <div className="flex justify-between text-lg">
+                <span className="text-muted-foreground">Sacos Estimados</span>
+                <span className="font-black text-signal text-2xl">{bagsEstimate}</span>
+              </div>
+              <Separator />
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Custo Total</span>
+                <span className="font-bold">R$ {totalCost.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Custo/saco</span>
+                <span className="font-bold">R$ {bagsEstimate > 0 ? (totalCost / bagsEstimate).toFixed(2) : '0.00'}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button
+            onClick={handleSubmit}
+            disabled={submitting || lines.length === 0}
+            className="w-full h-12 font-bold text-base"
+          >
+            {submitting ? (
+              <><Loader2 size={16} className="animate-spin" /> Registrando batida...</>
+            ) : (
+              <><Package size={16} /> Registrar {bagsEstimate} Sacos</>
+            )}
+          </Button>
+
+          {/* Stock status */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Estoque Atual</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {ingredients.map(ing => (
+                <div key={ing.id} className="flex justify-between text-xs">
+                  <span className="text-muted-foreground truncate max-w-[60%]">{ing.name}</span>
+                  <span className={`font-bold ${ing.current_stock <= ing.min_stock ? 'text-destructive' : 'text-foreground'}`}>
+                    {ing.current_stock} {ing.unit}
+                  </span>
+                </div>
+              ))}
+              {ingredients.length === 0 && (
+                <p className="text-xs text-muted-foreground">Nenhum insumo cadastrado.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
