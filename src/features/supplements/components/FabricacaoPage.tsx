@@ -7,11 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { jsPDF } from 'jspdf';
+import logoMPng from '@/assets/logo-m.png';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
-  Package, Calculator, Clock, Factory
+  Package, Calculator, Clock, Factory, FileDown
 } from 'lucide-react';
 import type { Profile } from '@/types';
 
@@ -124,6 +126,95 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const totalCost = lines.reduce((sum, l) => sum + ((l.quantity / 1000) * l.unit_cost), 0);
   const totalKg = lines.reduce((sum, l) => sum + l.quantity, 0);
   const bagsEstimate = Math.floor(totalKg / (parseFloat(bagWeight) || 30));
+
+  const generatePDF = async () => {
+    const doc = new jsPDF();
+    const supl = supplements.find(s => s.id === selectedSupplement);
+    const M = 20;
+    let y = 20;
+
+    const GREEN = '#4a7c3f';
+    const DARK = '#2b1f14';
+    const MUTED = '#6b5e4f';
+    const LIGHT = '#fafaf5';
+
+    // Logo
+    doc.addImage(logoMPng, 'PNG', M, 12, 16, 16);
+
+    // Title
+    doc.setFontSize(22);
+    doc.setTextColor(DARK);
+    doc.text('Receita de Batida', M, 42);
+
+    // Divider
+    doc.setDrawColor(GREEN);
+    doc.setLineWidth(0.8);
+    doc.line(M, 47, 190, 47);
+
+    y = 56;
+
+    // Info line
+    doc.setFontSize(11);
+    doc.setTextColor(MUTED);
+    const info = [
+      supl?.name || '—',
+      batchName || '—',
+      new Date().toLocaleDateString('pt-BR'),
+    ].filter(Boolean).join('  •  ');
+    doc.text(info, M, y);
+    y += 14;
+
+    // Recipe table
+    const colName = M;
+    const colKg = 100;
+    const colPct = 140;
+
+    // Header bg
+    doc.setFillColor(LIGHT);
+    doc.rect(M - 2, y - 5, 172, 8, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(GREEN);
+    doc.text('INGREDIENTE', colName, y);
+    doc.text('KG', colKg, y);
+    doc.text('%', colPct, y);
+    y += 3;
+    doc.setDrawColor(LIGHT);
+    doc.line(M - 2, y, 188, y);
+    y += 8;
+
+    lines.forEach((l, i) => {
+      if (l.quantity <= 0) return;
+      const pct = totalKg > 0 ? ((l.quantity / totalKg) * 100).toFixed(1) : '0.0';
+      doc.setFontSize(12);
+      doc.setTextColor(DARK);
+      doc.text(l.name, colName, y, { maxWidth: 75 });
+      doc.text(`${l.quantity.toLocaleString()}`, colKg, y);
+      doc.text(`${pct}%`, colPct, y);
+      // Stripe
+      if (i > 0) {
+        doc.setDrawColor(LIGHT);
+        doc.line(M - 2, y + 2, 188, y + 2);
+      }
+      y += 10;
+    });
+
+    // Total
+    y += 6;
+    doc.setDrawColor(GREEN);
+    doc.setLineWidth(0.8);
+    doc.line(M, y, 188, y);
+    y += 10;
+    doc.setFontSize(14);
+    doc.setTextColor(DARK);
+    doc.text(`Total: ${totalKg.toLocaleString()} kg  •  ${bagsEstimate} sacos (${bagWeight}kg)`, M, y);
+
+    // Footer
+    doc.setFontSize(7);
+    doc.setTextColor(MUTED);
+    doc.text(`Máxima Agronegócios  •  ${new Date().toLocaleDateString('pt-BR')}`, M, 285);
+
+    doc.save(`receita-batida-${batchName || 'batida'}.pdf`);
+  };
 
   const handleSubmit = async () => {
     if (!selectedSupplement) { toast.error('Selecione o suplemento'); return; }
@@ -390,6 +481,15 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
             ) : (
               <><Package size={16} /> Registrar {bagsEstimate} Sacos</>
             )}
+          </Button>
+
+          <Button
+            variant="outline"
+            onClick={generatePDF}
+            disabled={lines.length === 0}
+            className="w-full min-h-11 font-bold text-sm gap-2"
+          >
+            <FileDown size={16} /> Exportar Ficha PDF
           </Button>
 
           {/* Stock status */}
