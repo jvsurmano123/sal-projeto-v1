@@ -22,6 +22,8 @@ const Supplements         = React.lazy(() => import('./pages/Supplements'));
 const Users               = React.lazy(() => import('./pages/Users'));
 const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
 const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
+const Confinement        = React.lazy(() => import('./pages/Confinement'));
+const Replacement        = React.lazy(() => import('./pages/Replacement'));
 
 // Pages - Dev (Lazy Loaded)
 const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
@@ -185,6 +187,8 @@ const AppContent: React.FC = () => {
                 <Route path="/rebanho" element={<HerdPage profile={profile} />} />
                 <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldModePage profile={profile} />} />
                 <Route path="/historico" element={<ReportsPage profile={profile} />} />
+                <Route path="/confinamento" element={<Confinement profile={profile} />} />
+                <Route path="/reposicao" element={<Replacement profile={profile} />} />
                 <Route path="/suplementos" element={<Supplements profile={profile} />} />
                 <Route path="/suplementos/fabricacao" element={<Supplements profile={profile} />} />
                 <Route path="/suplementos/estoque" element={<Supplements profile={profile} />} />

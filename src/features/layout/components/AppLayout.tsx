@@ -4,7 +4,7 @@ import {
   ChevronsLeft, LogOut,
   LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
   MoveRight, History, ShieldCheck, Package, CircleUser, Settings,
-  Sun, Moon
+  Sun, Moon, Warehouse, RefreshCw
 } from 'lucide-react';
 import { Badge } from '../../../components/ui/badge';
 import { Avatar, AvatarFallback } from '../../../components/ui/avatar';
@@ -55,6 +55,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
     { to: '/rebanho', icon: Users, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
     { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: ['admin','controller','cowboy','supplementer'] },
     { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller'] },
+    { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: ['admin','controller','foreman'] },
+    { to: '/reposicao', icon: RefreshCw, label: 'Reposição', roles: ['admin','controller','foreman'] },
     { to: '/transferencia', icon: MoveRight, label: 'Transferir', roles: ['admin','controller','foreman','cowboy'] },
     { to: '/transferencias', icon: History, label: 'Transferências', roles: ['admin','controller','foreman'] },
     { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },

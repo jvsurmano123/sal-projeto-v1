@@ -35,12 +35,20 @@ export interface Pasture {
   total_area_ha?: number;
   effective_area_pct?: number;
   grass_type?: string;
+  grass_species?: string;
   grass_growth_profile?: string;
+  pasture_height_cm?: number;
   trough_area_m2?: number;
+  trough_quality?: string;
   water_source_type?: string;
   infestation_level?: number;
   weed_profile?: string;
   fence_type?: string;
+  fence_condition?: string;
+  is_agriculture?: boolean;
+  crop_type?: string;
+  animal_category?: string;
+  animal_sex?: string;
 }
 
 export interface Supplement {
@@ -144,6 +152,58 @@ export interface DeliveryChecklist {
   notes?: string;
   checked_at: string;
   checked_by: string;
+}
+
+export interface ConfinementData {
+  id: string;
+  farm_id: string;
+  retiro_id: string;
+  year: number;
+  month: number;
+  num_animals: number;
+  avg_entry_weight_kg?: number;
+  avg_entry_weight_arroba?: number;
+  entry_price_arroba?: number;
+  acquisition_cost?: number;
+  avg_consumption_days?: number;
+  exit_weight_kg?: number;
+  exit_weight_arroba?: number;
+  carcass_weight_kg?: number;
+  carcass_weight?: number;
+  carcass_yield_percentage?: number;
+  carcass_yield_pct?: number;
+  gmd?: number;
+  gdc?: number;
+  ms_consumption_percentage?: number;
+  ms_consumption_pct?: number;
+  feed_conversion?: number;
+  feed_efficiency?: number;
+  nutrition_cost?: number;
+  operational_cost?: number;
+  daily_cost?: number;
+  total_avg_cost?: number;
+  avg_sale_price_arroba?: number;
+  avg_sale_price_head?: number;
+  cost_arroba_produced?: number;
+  profit?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ReplacementData {
+  id: string;
+  farm_id: string;
+  retiro_id: string;
+  year: number;
+  month: number;
+  num_animals: number;
+  avg_price_arroba?: number;
+  avg_weight_kg?: number;
+  price_per_kg?: number;
+  freight_cost?: number;
+  commission_cost?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // Transferencia de Lotes entre Pastos
