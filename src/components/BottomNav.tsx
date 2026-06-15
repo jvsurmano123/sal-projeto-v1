@@ -23,7 +23,6 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
 
   React.useEffect(() => {
     const update = async () => {
-      setPendingCount(count);
     };
     const updateApprovals = async () => {
       if (profile?.id && profile.role === 'foreman') {
