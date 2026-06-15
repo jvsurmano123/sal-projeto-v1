@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ═══ DATASHAKE Design System (DESIGN.md) ═══ */
+/* ═══ TERRA Design System (Agronegócio) ═══ */
 
 @theme inline {
   --color-background: var(--background);
@@ -34,19 +34,19 @@
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
   --color-success: var(--success);
-  /* Radius — Datashake: sharp (0px) as default */
-  --radius: 0px;
+  /* Radius — agronegócio: levemente arredondado (4px) */
+  --radius: 4px;
   --radius-none: 0px;
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-pill: 3px;
-  /* Fonts — Datashake: Altriviera display + Inter body */
-  --font-display: "Altriviera Bf 6527666 De 181 E", Arial, sans-serif;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --radius-pill: 4px;
+  /* Fonts — Inter para tudo (Newsreader como display opcional) */
+  --font-display: "Newsreader", Georgia, serif;
   --font-body: "Inter", Arial, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: ui-monospace, monospace;
@@ -68,11 +68,9 @@
 
 /* ═══ LIGHT MODE ═══ */
 :root {
-  /* Brand (DESIGN.md) */
-  --signal: #3fe844;
-  --signal-foreground: #0d0d0d;
-  --success: #207422;
-  /* Legacy aliases */
+  --signal: #4a7c3f;
+  --signal-foreground: #fafaf5;
+  --success: #3d6b35;
   --primary-dark: var(--foreground);
   --primary-neon: var(--signal);
   --support-green: var(--success);
@@ -81,49 +79,49 @@
   --glass-border: var(--border);
   --bg-beige-light: var(--secondary);
   /* Surfaces */
-  --background: #ffffff;
-  --foreground: #0d0d0d;
+  --background: #fafaf5;
+  --foreground: #2b1f14;
   --card: #ffffff;
-  --card-foreground: #0d0d0d;
+  --card-foreground: #2b1f14;
   --popover: #ffffff;
-  --popover-foreground: #0d0d0d;
+  --popover-foreground: #2b1f14;
   /* Semantic */
-  --primary: #3fe844;
-  --primary-foreground: #0d0d0d;
-  --secondary: #fafafa;
-  --secondary-foreground: #0d0d0d;
-  --muted: #fafafa;
-  --muted-foreground: #666666;
-  --accent: #ebf2ff;
-  --accent-foreground: #0d0d0d;
-  --destructive: #c0392b;
+  --primary: #4a7c3f;
+  --primary-foreground: #ffffff;
+  --secondary: #f0ede6;
+  --secondary-foreground: #2b1f14;
+  --muted: #f0ede6;
+  --muted-foreground: #6b5e4f;
+  --accent: #c4943a;
+  --accent-foreground: #ffffff;
+  --destructive: #a83a2a;
   --destructive-foreground: #ffffff;
   /* Border/Input/Ring */
-  --border: #d9d9d9;
-  --input: #d9d9d9;
-  --ring: #4d65ff;
+  --border: #d4cec2;
+  --input: #d4cec2;
+  --ring: #4a7c3f;
   /* Sidebar */
-  --sidebar: #fafafa;
-  --sidebar-foreground: #0d0d0d;
-  --sidebar-primary: #3fe844;
-  --sidebar-primary-foreground: #0d0d0d;
+  --sidebar: #f0ede6;
+  --sidebar-foreground: #2b1f14;
+  --sidebar-primary: #4a7c3f;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ffffff;
-  --sidebar-accent-foreground: #0d0d0d;
-  --sidebar-border: #d9d9d9;
-  --sidebar-ring: #4d65ff;
+  --sidebar-accent-foreground: #2b1f14;
+  --sidebar-border: #d4cec2;
+  --sidebar-ring: #4a7c3f;
   /* Charts */
-  --chart-1: #3fe844;
-  --chart-2: #3981ff;
-  --chart-3: #ff930f;
-  --chart-4: #a72bff;
-  --chart-5: #ffd521;
+  --chart-1: #4a7c3f;
+  --chart-2: #c4943a;
+  --chart-3: #a83a2a;
+  --chart-4: #6b5e4f;
+  --chart-5: #d4cec2;
 }
 
 /* ═══ DARK MODE ═══ */
 .dark {
-  --signal: #3fe844;
-  --signal-foreground: #0d0d0d;
-  --success: #2ecc71;
+  --signal: #5c9a4a;
+  --signal-foreground: #1a1814;
+  --success: #4a8a3f;
   --primary-dark: var(--foreground);
   --primary-neon: var(--signal);
   --support-green: var(--success);
@@ -132,42 +130,42 @@
   --glass-border: var(--border);
   --bg-beige-light: var(--secondary);
   /* Surfaces */
-  --background: #0d0d0d;
-  --foreground: #ffffff;
-  --card: #1a1a1a;
-  --card-foreground: #ffffff;
-  --popover: #1a1a1a;
-  --popover-foreground: #ffffff;
+  --background: #1a1814;
+  --foreground: #fafaf5;
+  --card: #24211c;
+  --card-foreground: #fafaf5;
+  --popover: #24211c;
+  --popover-foreground: #fafaf5;
   /* Semantic */
-  --primary: #3fe844;
-  --primary-foreground: #0d0d0d;
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ffffff;
-  --muted: #1a1a1a;
-  --muted-foreground: #a0a0a0;
-  --accent: #1a1a1a;
-  --accent-foreground: #ffffff;
-  --destructive: #e74c3c;
-  --destructive-foreground: #ffffff;
+  --primary: #5c9a4a;
+  --primary-foreground: #1a1814;
+  --secondary: #24211c;
+  --secondary-foreground: #fafaf5;
+  --muted: #24211c;
+  --muted-foreground: #a09888;
+  --accent: #c4943a;
+  --accent-foreground: #1a1814;
+  --destructive: #d4654f;
+  --destructive-foreground: #fafaf5;
   /* Border/Input/Ring */
-  --border: #333333;
-  --input: #333333;
-  --ring: #6b8aff;
+  --border: #3a3630;
+  --input: #3a3630;
+  --ring: #5c9a4a;
   /* Sidebar */
-  --sidebar: #111111;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #3fe844;
-  --sidebar-primary-foreground: #0d0d0d;
-  --sidebar-accent: #1a1a1a;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #333333;
-  --sidebar-ring: #6b8aff;
+  --sidebar: #1a1814;
+  --sidebar-foreground: #fafaf5;
+  --sidebar-primary: #5c9a4a;
+  --sidebar-primary-foreground: #1a1814;
+  --sidebar-accent: #24211c;
+  --sidebar-accent-foreground: #fafaf5;
+  --sidebar-border: #3a3630;
+  --sidebar-ring: #5c9a4a;
   /* Charts */
-  --chart-1: #3fe844;
-  --chart-2: #3981ff;
-  --chart-3: #ff930f;
-  --chart-4: #a72bff;
-  --chart-5: #ffd521;
+  --chart-1: #5c9a4a;
+  --chart-2: #c4943a;
+  --chart-3: #d4654f;
+  --chart-4: #a09888;
+  --chart-5: #3a3630;
 }
 
 /* ═══ BASE STYLES ═══ */
@@ -182,7 +180,6 @@
   z-index: 1100;
 }
 
-/* Select portal: ensure it renders above dialogs */
 [data-radix-popper-content-wrapper] {
   z-index: 1200;
 }
@@ -235,11 +232,11 @@
 }
 
 .page-title {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: clamp(1.5rem, 5vw, 2rem);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0em;
+  letter-spacing: -0.01em;
   color: var(--foreground);
 }
 

@@ -13,6 +13,11 @@ const Logo: React.FC<LogoProps> = ({ className = '', style = {} }) => {
       className={className}
       style={style}
     >
+      <style>{`
+        .logo-accent  { fill: var(--accent, #c4943a); }
+        .logo-text    { fill: var(--foreground, #2b1f14); }
+        .logo-icon    { fill: var(--signal, #4a7c3f); }
+      `}</style>
       {/* Retângulo marrom - elemento de destaque */}
       <rect className="logo-accent" x="25.3" y="113.7" width="169" height="49.1" />
 

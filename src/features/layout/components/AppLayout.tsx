@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../../components/ui/badge';
 import { Avatar, AvatarFallback } from '../../../components/ui/avatar';
+import logoMPng from '../../../assets/logo-m.png';
 import { Switch } from '../../../components/ui/switch';
 import BottomNav from '../../../components/BottomNav';
 import ErrorBoundary from '../../../components/ErrorBoundary';
@@ -86,8 +87,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
           {collapsed ? (
             <div className="flex items-center justify-center h-14 shrink-0">
               <button onClick={() => setCollapsed(false)}
-                className="flex items-center justify-center w-9 h-9 bg-signal/10 text-signal hover:bg-signal/20 transition-all cursor-pointer"
-                title="Expandir"><span className="text-base font-black">M</span></button>
+                className="flex items-center justify-center w-9 h-9 transition-all cursor-pointer"
+                title="Expandir">
+                <img src={logoMPng} alt="Máxima" className="w-12 h-12 object-contain" />
+              </button>
             </div>
           ) : (
             <div className="flex items-center gap-3 px-5 h-14 shrink-0 border-b border-border">

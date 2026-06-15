@@ -2,12 +2,9 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
-  Package, CircleUser, LogOut, Sun, Moon, ArrowRightLeft,
-  History, ShieldCheck
+  LogOut, Sun, Moon, ArrowRightLeft, ShieldCheck
 } from 'lucide-react';
-import { Badge } from './ui/badge';
 import type { Profile } from '../types';
-import { getPendingCount } from '../lib/offlineSync';
 import { supabase } from '../lib/supabase';
 import { TransferService } from '../services/transferService';
 import { useTheme } from '../hooks/useTheme';
@@ -19,7 +16,6 @@ interface BottomNavProps {
 const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const [pendingCount, setPendingCount] = React.useState(0);
   const [pendingApprovals, setPendingApprovals] = React.useState(0);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const touchStartX = React.useRef(0);
@@ -27,7 +23,6 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
 
   React.useEffect(() => {
     const update = async () => {
-      const count = await getPendingCount();
       setPendingCount(count);
     };
     const updateApprovals = async () => {

@@ -10,13 +10,15 @@ import type { Profile } from '@/types';
 import { useDashboard } from '../hooks/useDashboard';
 import { DashboardSkeleton } from './DashboardSkeleton';
 import { StatCards } from './StatCards';
-import { QuickActions } from './QuickActions';
-import { OperationalInsights } from './OperationalInsights';
 import { FarmOnboarding } from './FarmOnboarding';
-import { DeliveryReportModal } from './DeliveryReportModal';
+import { ConsumptionChart } from './ConsumptionChart';
+import { HeadcountChart } from './HeadcountChart';
+import { PlanVsActualChart } from './PlanVsActualChart';
+import { useDistributionCharts } from '../hooks/useDistributionCharts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 // Lazy import do TransferApprovals para code-splitting
 const TransferApprovals = React.lazy(
@@ -38,11 +40,11 @@ interface DashboardPageProps {
  */
 export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
   const [newFarmName, setNewFarmName] = useState('');
-  const [showReportModal, setShowReportModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const { state, actions, computed } = useDashboard(profile);
+  const charts = useDistributionCharts(profile);
 
   // ─── Realtime: inscrições de aprovações pendentes (foreman) ─────────────
   useEffect(() => {
@@ -212,22 +214,58 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
         bagWeightKg={state.farm?.bag_weight_kg || 30}
       />
 
-      {/* Main grid: QuickActions + OperationalInsights */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <QuickActions onGenerateReport={() => setShowReportModal(true)} />
-        <OperationalInsights />
-      </div>
-
-      {/* DeliveryReportModal */}
-      <DeliveryReportModal
-        open={showReportModal}
-        onOpenChange={setShowReportModal}
-        profile={profile}
-        farm={state.farm}
-        retiros={state.retiros}
-        lots={state.enrichedLots}
-        pastures={state.pastures}
-      />
+      {/* Charts: Recharts */}
+      <section className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <ConsumptionChart data={charts.consumption} loading={charts.loading} />
+          <HeadcountChart data={charts.headcount} loading={charts.loading} />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <PlanVsActualChart data={charts.planVsActual} loading={charts.loading} />
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                Distribuição por Retiro (Kg)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {charts.loading ? (
+                <Skeleton className="h-[260px] w-full" />
+              ) : (
+                <div className="space-y-3">
+                  {charts.retiroDistribution.slice(0, 7).map((item) => {
+                    const max = charts.retiroDistribution[0]?.kg || 1;
+                    const pct = Math.round((item.kg / max) * 100);
+                    return (
+                      <div key={item.nome} className="space-y-1">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-foreground font-medium truncate max-w-[60%]">
+                            {item.nome}
+                          </span>
+                          <span className="text-sm text-muted-foreground font-bold">
+                            {item.kg.toLocaleString()} kg
+                          </span>
+                        </div>
+                        <div className="h-2 bg-muted overflow-hidden">
+                          <div
+                            className="h-full transition-all duration-500"
+                            style={{ width: `${pct}%`, backgroundColor: item.fill }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {charts.retiroDistribution.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-8">
+                      Sem dados de distribuição no período.
+                    </p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </section>
     </div>
   );
 };
