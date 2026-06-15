@@ -31,6 +31,7 @@ interface Ingredient {
   unit: string;
   unit_cost: number;
   current_stock: number;
+  min_stock: number;
 }
 
 interface Supplement {
