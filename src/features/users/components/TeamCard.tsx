@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { RoleBadge, roleLabels, roleColors } from './RoleBadge';
+import { RoleBadge, roleLabels } from './RoleBadge';
 import { RetiroManager } from './RetiroManager';
 import {
   DropdownMenu,
@@ -83,7 +83,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
                     className="text-card-foreground hover:bg-secondary cursor-pointer"
                     onClick={() => onRoleUpdate(member.id, val as Profile['role'])}
                   >
-                    <div className="w-2 h-2 rounded-none mr-2" style={{ backgroundColor: roleColors[val] }} />
+                    <div className="w-2 h-2 rounded-none mr-2" style={{ backgroundColor: 'var(--signal)' }} />
                     {label}
                   </DropdownMenuItem>
                 ))}

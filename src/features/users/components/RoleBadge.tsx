@@ -11,13 +11,13 @@ export const roleLabels: Record<string, string> = {
   viewer: 'Visualizador'
 };
 
-export const roleColors: Record<string, string> = {
-  admin: '#76ab3d',
-  controller: '#2e7d32',
-  foreman: '#a67b5b',
-  cowboy: '#5d4037',
-  supplementer: '#1b5e20',
-  viewer: '#607d8b'
+const roleClass: Record<string, string> = {
+  admin: 'bg-signal/10 text-signal border-signal/20',
+  controller: 'bg-primary/10 text-primary border-primary/20',
+  foreman: 'bg-chart-2/10 text-chart-2 border-chart-2/20',
+  cowboy: 'bg-chart-4/10 text-chart-4 border-chart-4/20',
+  supplementer: 'bg-chart-3/10 text-chart-3 border-chart-3/20',
+  viewer: 'bg-muted text-muted-foreground border-border',
 };
 
 interface RoleBadgeProps {
@@ -26,22 +26,15 @@ interface RoleBadgeProps {
 }
 
 export const RoleBadge: React.FC<RoleBadgeProps> = ({ role, isCurrentUser }) => {
-  const color = roleColors[role] || '#9a9994';
+  const colors = roleClass[role] || 'bg-muted text-muted-foreground border-border';
   const label = roleLabels[role] || role;
 
   return (
-    <Badge
-      variant="outline"
-      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-none text-[0.8rem] font-extrabold border"
-      style={{
-        backgroundColor: `${color}20`,
-        color: color,
-        borderColor: `${color}30`
-      }}
-    >
-      <ShieldCheck size={14} />
+    <Badge variant="outline"
+      className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold border ${colors}`}>
+      <ShieldCheck size={13} />
       {label}
-      {isCurrentUser && <span className="text-[0.65rem] opacity-60">(Você)</span>}
+      {isCurrentUser && <span className="text-[0.6rem] opacity-60">(Você)</span>}
     </Badge>
   );
 };

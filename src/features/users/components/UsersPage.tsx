@@ -1,175 +1,86 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, CloudOff, AlertCircle } from 'lucide-react';
+import { RefreshCw, CloudOff, AlertCircle, Users } from 'lucide-react';
 import { TeamTable } from './TeamTable';
-import { TeamCard } from './TeamCard';
 import { InviteSection } from './InviteSection';
 import { useTeam } from '../hooks/useTeam';
 import { usersService } from '../services/usersService';
 import type { Profile } from '@/types';
 
-interface UsersPageProps {
-  profile: Profile | null;
-}
-
-export const UsersPage: React.FC<UsersPageProps> = ({ profile }) => {
+export const UsersPage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { team, teamLoading, teamError, isOffline, isStale, refreshTeam, retiros } = useTeam(profile);
-
   const loading = teamLoading || !profile;
 
   const handleRoleUpdate = async (userId: string, newRole: Profile['role']) => {
-    if (userId === profile?.id) {
-      toast.error('Você não pode alterar seu próprio cargo.');
-      return;
-    }
-    try {
-      await usersService.updateRole(userId, newRole);
-      toast.success('Cargo atualizado com sucesso!');
-      refreshTeam();
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao atualizar cargo.');
-    }
+    if (userId === profile?.id) { toast.error('Você não pode alterar seu próprio cargo.'); return; }
+    try { await usersService.updateRole(userId, newRole); toast.success('Cargo atualizado!'); refreshTeam(); }
+    catch (error: any) { toast.error(error.message); }
   };
-
   const handleRemoveMember = async (userId: string, _userName: string) => {
-    if (userId === profile?.id) {
-      toast.error('Você não pode se remover da equipe.');
-      return;
-    }
+    if (userId === profile?.id) { toast.error('Você não pode se remover.'); return; }
     setIsSubmitting(true);
-    try {
-      await usersService.removeMember(userId);
-      toast.success('Membro removido com sucesso!');
-      refreshTeam();
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao remover membro.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    try { await usersService.removeMember(userId); toast.success('Membro removido!'); refreshTeam(); }
+    catch (error: any) { toast.error(error.message); } finally { setIsSubmitting(false); }
   };
-
   const handleAddRetiro = async (profileId: string, retiroId: string) => {
-    try {
-      await usersService.addRetiro(profileId, retiroId);
-      toast.success('Retiro vinculado com sucesso!');
-      refreshTeam();
-    } catch (error: any) {
-      toast.error('Erro ao vincular retiro.');
-    }
+    try { await usersService.addRetiro(profileId, retiroId); toast.success('Retiro vinculado!'); refreshTeam(); }
+    catch (error: any) { toast.error('Erro ao vincular retiro.'); }
   };
-
   const handleRemoveRetiro = async (id: string) => {
-    try {
-      await usersService.removeRetiro(id);
-      toast.success('Vínculo removido!');
-      refreshTeam();
-    } catch (error: any) {
-      toast.error('Erro ao remover vínculo.');
-    }
+    try { await usersService.removeRetiro(id); toast.success('Vínculo removido!'); refreshTeam(); }
+    catch (error: any) { toast.error('Erro ao remover vínculo.'); }
   };
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <Skeleton className="w-8 h-8 rounded-none" />
-        <span className="text-foreground font-bold">Sincronizando equipe...</span>
-      </div>
-    );
+    return <div className="flex items-center justify-center min-h-[60vh] gap-4"><Skeleton className="w-8 h-8" /><span className="text-foreground font-bold">Sincronizando equipe...</span></div>;
   }
-
   if (teamError) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4">
-        <AlertCircle size={48} className="text-destructive mb-4" />
-        <h2 className="text-foreground text-xl font-bold">Erro ao carregar equipe</h2>
-        <p className="text-muted-foreground mb-5">{teamError.message || 'Erro desconhecido'}</p>
-        <Button onClick={refreshTeam} variant="default">
-          Tentar Novamente
-        </Button>
-      </div>
-    );
+    return <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-center px-4"><AlertCircle size={48} className="text-destructive mb-4" /><h2 className="text-foreground text-xl font-bold">Erro ao carregar equipe</h2><p className="text-muted-foreground mb-5">{teamError.message}</p><Button onClick={refreshTeam}>Tentar Novamente</Button></div>;
   }
 
   return (
-    <div className="reveal">
+    <div className="reveal space-y-6">
       <header className="page-header">
         <div className="responsive-header">
           <div>
-            <h1 className="page-title">Configurações de Equipe</h1>
+            <h1 className="page-title flex items-center gap-2"><Users size={24} className="text-signal" /> Equipe</h1>
             <p className="page-subtitle">Gerencie acessos, cargos e permissões da fazenda.</p>
           </div>
           <div className="header-actions">
-            <Badge variant="outline" className="px-5 py-2.5 rounded-none border font-extrabold text-[0.9rem] flex items-center gap-2.5">
-              <span className="text-signal">●</span>
-              {team.length} Autorizados
+            <Badge variant="outline" className="px-4 py-2.5 font-extrabold text-sm flex items-center gap-2">
+              <span className="text-signal">●</span> {team.length} autorizados
             </Badge>
+            <Button onClick={() => { refreshTeam(); toast.success('Sincronizando...'); }}
+              variant={isStale ? 'default' : 'secondary'} className="min-h-11 px-4 font-bold gap-2">
+              <RefreshCw size={14} className={teamLoading ? 'animate-spin' : ''} />
+              <span className="hidden sm:inline">{isStale ? 'Sincronizar' : 'Atualizar'}</span>
+            </Button>
+            {isOffline && <Badge variant="secondary" className="min-h-11 px-4 font-bold gap-2"><CloudOff size={14} /> Offline</Badge>}
           </div>
         </div>
       </header>
 
-      <div className="mb-6 flex flex-wrap gap-4 items-center">
-        <Button
-          onClick={() => { refreshTeam(); toast.success('Sincronizando equipe...'); }}
-          variant={isStale ? 'default' : 'secondary'}
-          className={`h-[48px] px-5 rounded-none font-bold flex items-center gap-2 ${
-            isStale ? '' : ''
-          }`}
-        >
-          <RefreshCw size={16} className={teamLoading ? 'animate-spin' : ''} />
-          <span>{isStale ? 'Sincronizar' : 'Atualizar'}</span>
-        </Button>
-
-        {isOffline && (
-          <Badge variant="secondary" className="h-[48px] px-5 rounded-none font-bold flex items-center gap-2">
-            <CloudOff size={16} />
-            <span>Modo Offline</span>
-          </Badge>
-        )}
-      </div>
-
-      <div className="hidden lg:block">
-        <TeamTable
-          members={team}
-          currentUserId={profile?.id}
-          profile={profile}
-          retiros={retiros}
-          onRoleUpdate={handleRoleUpdate}
-          onRemoveMember={handleRemoveMember}
-          onAddRetiro={handleAddRetiro}
-          onRemoveRetiro={handleRemoveRetiro}
-          isSubmitting={isSubmitting}
-        />
-      </div>
-
-      <div className="lg:hidden space-y-4">
-        {team.map((member) => (
-          <TeamCard
-            key={member.id}
-            member={member}
-            currentUserId={profile?.id}
-            profile={profile}
-            retiros={retiros}
-            onRoleUpdate={handleRoleUpdate}
-            onRemoveMember={handleRemoveMember}
-            onAddRetiro={handleAddRetiro}
-            onRemoveRetiro={handleRemoveRetiro}
-            isSubmitting={isSubmitting}
-          />
-        ))}
-      </div>
-
-      {team.length === 0 && (
-        <div className="py-20 text-center">
-          <AlertCircle size={64} className="text-border mx-auto mb-6" />
-          <h3 className="text-foreground text-lg font-bold mb-2">Nenhum colaborador encontrado</h3>
-          <p className="text-muted-foreground max-w-[400px] mx-auto text-[0.9rem] leading-relaxed">
-            Sua equipe parece estar vazia. Verifique as políticas de RLS no Supabase.
-          </p>
-        </div>
+      {team.length === 0 ? (
+        <Card>
+          <CardContent className="py-20 text-center">
+            <AlertCircle size={64} className="text-border mx-auto mb-6" />
+            <h3 className="text-foreground text-lg font-bold mb-2">Nenhum colaborador encontrado</h3>
+            <p className="text-muted-foreground max-w-[400px] mx-auto leading-relaxed">Sua equipe parece estar vazia. Convide membros abaixo.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <TeamTable members={team} currentUserId={profile?.id} profile={profile} retiros={retiros}
+              onRoleUpdate={handleRoleUpdate} onRemoveMember={handleRemoveMember}
+              onAddRetiro={handleAddRetiro} onRemoveRetiro={handleRemoveRetiro} isSubmitting={isSubmitting} />
+          </CardContent>
+        </Card>
       )}
 
       <InviteSection profile={profile} />

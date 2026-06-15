@@ -31,7 +31,7 @@ export const RetiroManager: React.FC<RetiroManagerProps> = ({
         {retiroCapatazes?.map((rc: any) => (
           <div
             key={rc.retiro_id}
-            className="flex items-center gap-2 px-2.5 py-2 rounded-none bg-accent border border text-[0.75rem] font-bold text-muted-foreground flex-1 min-w-[200px]"
+            className="flex items-center gap-2 px-2.5 py-2 border border bg-muted text-[0.75rem] font-bold text-muted-foreground flex-1 min-w-[200px]"
           >
             <Map size={12} className="shrink-0" />
             <span className="flex-1 min-w-0 break-words">{rc.retiros?.name}</span>
