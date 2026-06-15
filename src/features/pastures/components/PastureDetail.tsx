@@ -143,17 +143,106 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
             {/* Capacidade */}
             <div className="space-y-2">
               <Label>Quantidade de Cabeças / Cap. (UA)</Label>
-              <Input
-                type="number"
-                placeholder="Cap. Média (UA)"
-                value={pasture.capacity}
-                onChange={(e) =>
-                  onPastureChange({
-                    ...pasture,
-                    capacity: Number(e.target.value),
-                  })
-                }
-              />
+              <Input type="number" placeholder="Cap. Média (UA)" value={pasture.capacity} onChange={(e) => onPastureChange({...pasture, capacity: Number(e.target.value)})} />
+            </div>
+
+            {/* ── Agronomic Fields ── */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Área Total (ha)</Label>
+                <Input type="number" step="0.01" value={pasture.total_area_ha || ''} onChange={(e) => onPastureChange({...pasture, total_area_ha: parseFloat(e.target.value) || undefined})} className="h-10 text-sm" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">AEE (%)</Label>
+                <Input type="number" min="0" max="100" value={pasture.effective_area_pct ?? ''} onChange={(e) => onPastureChange({...pasture, effective_area_pct: parseFloat(e.target.value) || undefined})} className="h-10 text-sm" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Espécie de Capim</Label>
+                <select value={pasture.grass_type || ''} onChange={(e) => onPastureChange({...pasture, grass_type: e.target.value})}
+                  className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                  <option value="">Selecionar...</option>
+                  <optgroup label="Cespitoso (touceira)">
+                    <option value="brachiaria_brizantha">Brachiaria brizantha (Marandu)</option>
+                    <option value="brachiaria_decumbens">Brachiaria decumbens</option>
+                    <option value="panicum_maximum">Panicum maximum (Mombaça)</option>
+                    <option value="panicum_maximum_tanzania">Panicum maximum (Tanzânia)</option>
+                    <option value="andropogon_gayanus">Andropogon gayanus</option>
+                  </optgroup>
+                  <optgroup label="Decumbente">
+                    <option value="brachiaria_humidicola">Brachiaria humidicola</option>
+                    <option value="brachiaria_ruziziensis">Brachiaria ruziziensis</option>
+                    <option value="cynodon_dactylon">Cynodon dactylon (Tifton 85)</option>
+                    <option value="cynodon_nlemfuensis">Cynodon nlemfuensis (Estrela)</option>
+                  </optgroup>
+                  <optgroup label="Estolonífero">
+                    <option value="paspalum_notatum">Paspalum notatum (Pensacola)</option>
+                    <option value="axonopus_compressus">Axonopus compressus (Grama missioneira)</option>
+                    <option value="stenotaphrum_secundatum">Stenotaphrum secundatum (Santo Agostinho)</option>
+                  </optgroup>
+                  <optgroup label="Misto">
+                    <option value="misto_brachiaria_panicum">Brachiaria + Panicum</option>
+                    <option value="misto_nativas">Campo nativo / diverso</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Perfil de Crescimento</Label>
+                <select value={pasture.grass_growth_profile || ''} onChange={(e) => onPastureChange({...pasture, grass_growth_profile: e.target.value})}
+                  className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                  <option value="">Selecionar...</option>
+                  <option value="cespitoso">Cespitoso (touceira)</option>
+                  <option value="decumbente">Decumbente (rasteiro)</option>
+                  <option value="estolonifero">Estolonífero</option>
+                  <option value="misto">Misto</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Área de Cocho (m²)</Label>
+                <Input type="number" step="0.1" value={pasture.trough_area_m2 || ''} onChange={(e) => onPastureChange({...pasture, trough_area_m2: parseFloat(e.target.value) || undefined})} className="h-10 text-sm" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Tipo de Aguada</Label>
+                <select value={pasture.water_source_type || ''} onChange={(e) => onPastureChange({...pasture, water_source_type: e.target.value})}
+                  className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                  <option value="">Selecionar...</option>
+                  <option value="natural">Natural (rio/açude)</option>
+                  <option value="poco">Poço artesiano</option>
+                  <option value="bebedouro">Bebedouro artificial</option>
+                  <option value="caixa">Caixa d'água</option>
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Nível de Infestação (1-5)</Label>
+                <Input type="number" min="1" max="5" value={pasture.infestation_level ?? ''} onChange={(e) => onPastureChange({...pasture, infestation_level: parseInt(e.target.value) || undefined})} className="h-10 text-sm" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Perfil de Invasoras</Label>
+                <select value={pasture.weed_profile || ''} onChange={(e) => onPastureChange({...pasture, weed_profile: e.target.value})}
+                  className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                  <option value="">Selecionar...</option>
+                  <option value="mole">Mole (folha larga)</option>
+                  <option value="dura">Dura (gramínea invasora)</option>
+                  <option value="mista">Mista (mole + dura)</option>
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Tipo de Cerca</Label>
+              <select value={pasture.fence_type || ''} onChange={(e) => onPastureChange({...pasture, fence_type: e.target.value})}
+                className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                <option value="">Selecionar...</option>
+                <option value="arame_liso">Arame liso</option>
+                <option value="arame_farpado">Arame farpado</option>
+                <option value="eletrica">Cerca elétrica</option>
+                <option value="mista">Mista (liso + elétrica)</option>
+                <option value="sem_cerca">Sem cerca</option>
+              </select>
             </div>
 
             {/* Lote associado */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, Activity } from 'lucide-react';
+import { Settings, Activity, Map as MapIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { TransferService } from '@/services/transferService';
 import { toast } from 'sonner';
@@ -186,14 +186,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
             Ecossistema digital de inteligência pecuária e gestão de alta precisão.
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => navigate('/configuracoes')}
-          className="min-h-11 gap-2 shrink-0"
-        >
-          <Settings size={18} />
-          Configurações
-        </Button>
+        <div className="flex gap-2 items-center">
+          <Button variant="outline" onClick={() => navigate('/pastagens-analytics')} className="min-h-11 gap-2 shrink-0">
+            <MapIcon size={18} /> Analytics Pastagens
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/configuracoes')} className="min-h-11 gap-2 shrink-0">
+            <Settings size={18} /> Configurações
+          </Button>
+        </div>
       </header>
 
       {/* TransferApprovals (foreman only) */}

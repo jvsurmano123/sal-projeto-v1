@@ -270,7 +270,7 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
                 <TableCell className="text-right text-sm">R$ {ing.unit_cost?.toFixed(2)}/ton</TableCell>
                 <TableCell className="text-right font-bold text-sm">{ing.current_stock} ton</TableCell>
                 <TableCell className="text-right text-sm text-muted-foreground">{ing.min_stock}</TableCell>
-                <TableCell>{ing.current_stock <= ing.min_stock && ing.current_stock > 0 ? <Badge variant="secondary" className="gap-1 bg-yellow-500/10 text-yellow-500 border-yellow-500/20">Baixo</Badge> : ing.current_stock <= 0 ? <Badge variant="destructive" className="gap-1"><TrendingDown size={12} /> Esgotado</Badge> : <Badge variant="secondary" className="gap-1 bg-signal/10 text-signal border-signal/20">OK</Badge>}</TableCell>
+                <TableCell>{ing.current_stock <= ing.min_stock && ing.current_stock > 0 ? <Badge variant="secondary" className="gap-1 bg-chart-2/10 text-chart-2 border-chart-2/20">Baixo</Badge> : ing.current_stock <= 0 ? <Badge variant="destructive" className="gap-1"><TrendingDown size={12} /> Esgotado</Badge> : <Badge variant="secondary" className="gap-1 bg-signal/10 text-signal border-signal/20">OK</Badge>}</TableCell>
                 <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async (e) => { e.stopPropagation(); if (!confirm('Apagar?')) return; await supabase.from('supplement_ingredients').delete().eq('id', ing.id); fetchData(); }}><Trash2 size={14} /></Button></TableCell>
               </TableRow>
             ))}

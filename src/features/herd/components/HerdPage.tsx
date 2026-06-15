@@ -157,7 +157,8 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                   <TableRow>
                     <TableHead className="font-bold pl-5">Lote</TableHead>
                     <TableHead className="font-bold">Pasto</TableHead>
-                    <TableHead className="font-bold text-right w-24">Cabeças</TableHead>
+                    <TableHead className="font-bold text-right w-20">Cabeças</TableHead>
+                    <TableHead className="font-bold text-right w-16">Peso (kg)</TableHead>
                     <TableHead className="font-bold">Suplemento</TableHead>
                     <TableHead className="font-bold text-right w-28">Meta g/dia</TableHead>
                     <TableHead className="w-16 pr-3"></TableHead>
@@ -174,6 +175,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                         <TableCell className="text-right py-3">
                           <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>
                         </TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground py-3">{lot.average_weight_kg || '—'}</TableCell>
                         <TableCell className="text-sm py-3">{supplement?.name || '—'}</TableCell>
                         <TableCell className="text-right text-sm text-muted-foreground py-3">
                           {supplement ? `${supplement.consumption_g_day}g` : '—'}

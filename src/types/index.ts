@@ -31,6 +31,16 @@ export interface Pasture {
   name: string;
   geometry: any; // GeoJSON
   capacity: number;
+  // Agronomic fields
+  total_area_ha?: number;
+  effective_area_pct?: number;
+  grass_type?: string;
+  grass_growth_profile?: string;
+  trough_area_m2?: number;
+  water_source_type?: string;
+  infestation_level?: number;
+  weed_profile?: string;
+  fence_type?: string;
 }
 
 export interface Supplement {
@@ -53,6 +63,9 @@ export interface Lot {
   pasture_id: string | null;
   supplement_id: string | null;
   animal_count: number;
+  animal_category?: string;
+  animal_sex?: 'macho' | 'femea';
+  average_weight_kg?: number;
   created_at?: string;
   // Computed field
   weekly_consumption_kg?: number;

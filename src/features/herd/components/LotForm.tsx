@@ -43,6 +43,9 @@ export const LotForm: React.FC<LotFormProps> = ({
 }) => {
   const [name, setName] = useState('');
   const [animalCount, setAnimalCount] = useState<number>(0);
+  const [animalCategory, setAnimalCategory] = useState('');
+  const [animalSex, setAnimalSex] = useState<'macho' | 'femea' | ''>('');
+  const [averageWeight, setAverageWeight] = useState<number>(0);
   const [pastureId, setPastureId] = useState('');
   const [supplementId, setSupplementId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,6 +54,9 @@ export const LotForm: React.FC<LotFormProps> = ({
     if (editingLot) {
       setName(editingLot.name || '');
       setAnimalCount(editingLot.animal_count || 0);
+      setAnimalCategory(editingLot.animal_category || '');
+      setAnimalSex(editingLot.animal_sex || '');
+      setAverageWeight(editingLot.average_weight_kg || 0);
       setPastureId(editingLot.pasture_id || '');
       setSupplementId(editingLot.supplement_id || '');
     } else {
@@ -74,18 +80,14 @@ export const LotForm: React.FC<LotFormProps> = ({
     try {
       if (editingLot?.id) {
         await herdService.update(editingLot.id, {
-          name,
-          animal_count: animalCount,
-          pasture_id: pastureId,
-          supplement_id: supplementId,
+          name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
+          animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
         });
         toast.success('Lote atualizado.');
       } else {
         await herdService.create(farmId, {
-          name,
-          animal_count: animalCount,
-          pasture_id: pastureId,
-          supplement_id: supplementId,
+          name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
+          animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
         });
         toast.success('Lote criado com sucesso!');
       }
@@ -159,6 +161,36 @@ export const LotForm: React.FC<LotFormProps> = ({
                 searchPlaceholder="Buscar pasto..."
                 emptyText="Nenhum pasto encontrado."
               />
+            </div>
+          </div>
+
+          {/* Animal Category, Sex, Weight */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Categoria</Label>
+              <select value={animalCategory} onChange={(e) => setAnimalCategory(e.target.value)}
+                className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                <option value="">—</option>
+                <option value="vaca">Vaca</option>
+                <option value="novilha">Novilha</option>
+                <option value="garrote">Garrote</option>
+                <option value="touro">Touro</option>
+                <option value="bezerro">Bezerro(a)</option>
+                <option value="boi_magro">Boi Magro</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Sexo</Label>
+              <select value={animalSex} onChange={(e) => setAnimalSex(e.target.value as any)}
+                className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
+                <option value="">—</option>
+                <option value="macho">Macho</option>
+                <option value="femea">Fêmea</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Peso Méd. (kg)</Label>
+              <Input type="number" value={averageWeight || ''} onChange={(e) => setAverageWeight(parseInt(e.target.value) || 0)} min={0} className="h-10 text-sm" />
             </div>
           </div>
 

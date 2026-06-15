@@ -106,7 +106,7 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
           {/* Sacos */}
           <div className="flex gap-3 mt-4">
             <div className="flex-1 bg-background p-3 rounded-xl flex items-center gap-3 border border-border/40">
-              <div className="w-8 h-8 bg-gradient-to-br from-[#76ab3d] to-[#5a8a2d] rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-br from-signal to-signal rounded-lg flex items-center justify-center">
                 <Package size={16} className="text-primary-foreground" />
               </div>
               <div>
@@ -182,7 +182,7 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
               href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 flex items-center justify-center gap-2 w-full rounded-full bg-gradient-to-r from-[#76ab3d] to-[#5a8a2d] px-4 py-3 text-sm font-black text-primary-foreground tracking-[0.05em] hover:opacity-90 transition-opacity no-underline"
+              className="mt-3 flex items-center justify-center gap-2 w-full rounded-full bg-gradient-to-r from-signal to-signal px-4 py-3 text-sm font-black text-primary-foreground tracking-[0.05em] hover:opacity-90 transition-opacity no-underline"
             >
               <MapPin size={16} /> Ver no Mapa GPS
             </a>

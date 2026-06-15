@@ -58,9 +58,9 @@ export const PastureList: React.FC<PastureListProps> = ({
             <TableHead className="w-10"><Checkbox checked={pastures.length > 0 && pastures.every(p => selectedIds.has(p.id))} onCheckedChange={() => pastures.forEach(p => onToggleSelect(p.id))} /></TableHead>
             <TableHead className="font-bold">Pasto</TableHead>
             <TableHead className="font-bold">Retiro</TableHead>
+            <TableHead className="font-bold text-right">Área (ha)</TableHead>
+            <TableHead className="font-bold">Capim</TableHead>
             <TableHead className="font-bold text-right">Cabeças</TableHead>
-            <TableHead className="font-bold text-right">Capacidade</TableHead>
-            <TableHead className="font-bold text-right">Reservatórios</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -79,6 +79,8 @@ export const PastureList: React.FC<PastureListProps> = ({
                   </div>
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{retiro?.name || '—'}</TableCell>
+                <TableCell className="text-right text-sm text-muted-foreground">{p.effective_area_pct != null ? `${p.effective_area_pct}%` : '—'}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">{p.grass_type || '—'}</TableCell>
                 <TableCell className="text-right">
                   {lot?.animal_count != null ? (
                     <Badge variant="secondary" className="text-xs font-bold">{lot.animal_count}</Badge>

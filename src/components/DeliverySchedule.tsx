@@ -117,7 +117,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
 
         <div style={{ padding: '24px' }}>
           {deliveryPlans.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px', color: '#bbb' }}>
+            <div style={{ textAlign: 'center', padding: '48px', color: 'var(--muted-foreground)' }}>
               <Truck size={48} style={{ marginBottom: '16px', opacity: 0.3 }} />
               <p style={{ fontSize: '0.9rem' }}>Nenhum lote com suplemento configurado para distribuição.</p>
             </div>

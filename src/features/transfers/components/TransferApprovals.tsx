@@ -150,7 +150,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
             </div>
 
             {/* Route info */}
-            <div className="flex items-center gap-5 bg-secondary p-5 rounded-[20px] mb-6 max-sm:flex-col max-sm:gap-4 max-sm:items-start">
+            <div className="flex items-center gap-5 bg-secondary p-5 rounded-none mb-6 max-sm:flex-col max-sm:gap-4 max-sm:items-start">
               <div className="flex-1">
                 <span className="text-[0.65rem] font-extrabold text-signal block mb-1">
                   ORIGEM
@@ -164,7 +164,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
               </div>
 
               <div className="flex flex-col items-center gap-2.5 min-w-[100px] max-sm:w-full max-sm:min-w-0 max-sm:flex-row max-sm:justify-center">
-                <div className="w-full h-0.5 bg-gradient-to-r from-[#c9e265]/50 to-[#c9e265] relative flex items-center justify-center max-sm:hidden">
+                <div className="w-full h-0.5 bg-gradient-to-r from-signal to-signal relative flex items-center justify-center max-sm:hidden">
                   <ChevronRight className="absolute -right-2 text-signal" />
                 </div>
                 <div className="bg-signal text-primary-foreground px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-[#c9e265]/30 max-sm:px-3 max-sm:py-1">
@@ -190,7 +190,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
             <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
               <Button
                 variant="outline"
-                className="h-14 rounded-[18px] font-extrabold text-base gap-2.5 hover:bg-destructive hover:text-white hover:border-destructive"
+                className="h-14 rounded-none font-extrabold text-base gap-2.5 hover:bg-destructive hover:text-primary-foreground hover:border-destructive"
                 onClick={() => setRejectId(aprovacao.id)}
                 disabled={respondingId !== null}
               >
@@ -199,7 +199,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
               </Button>
 
               <Button
-                className="h-14 rounded-[18px] bg-signal text-primary-foreground font-extrabold text-base gap-2.5 shadow-lg shadow-[#c9e265]/25 hover:bg-signal/90"
+                className="h-14 rounded-none bg-signal text-primary-foreground font-extrabold text-base gap-2.5 shadow-lg shadow-[#c9e265]/25 hover:bg-signal/90"
                 onClick={() => handleResponder(aprovacao.id, 'aprovada')}
                 disabled={respondingId !== null}
               >

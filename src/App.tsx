@@ -175,6 +175,7 @@ const AppContent: React.FC = () => {
             <>
               <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
                 <Route path="/" element={<Dashboard profile={profile} />} />
+                <Route path="/pastagens-analytics" element={<Dashboard profile={profile} />} />
                 <Route path="/pastos" element={<PasturesLayout />}>
                   <Route index element={<Pastures profile={profile} />} />
                   <Route path="retiros" element={<PastureRetirosPage profile={profile} />} />

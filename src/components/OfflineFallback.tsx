@@ -14,8 +14,8 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-gradient-to-br from-[#1a1c1e] to-[#0a0b0c] text-primary-foreground">
-      <div className="max-w-md w-full rounded-3xl border border-white/[0.08] p-12 text-center backdrop-blur-xl bg-background/[0.03] shadow-[0_40px_100px_rgba(0,0,0,0.5)] relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-gradient-to-br from-secondary to-background text-primary-foreground">
+      <div className="max-w-md w-full rounded-3xl border border p-12 text-center backdrop-blur-xl bg-background/[0.03] shadow-[0_40px_100px_rgba(0,0,0,0.5)] relative overflow-hidden">
         {/* Glow effect */}
         <div className="absolute -top-12 -right-12 w-[150px] h-[150px] rounded-full opacity-10 pointer-events-none bg-[var(--primary-neon,#00ff88)] blur-[100px]" />
 
@@ -27,7 +27,7 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
           Modulo Offline
         </h1>
 
-        <p className="text-[17px] text-white/60 leading-relaxed mb-8">
+        <p className="text-[17px] text-primary-foreground/60 leading-relaxed mb-8">
           O acesso a <span className="text-primary-foreground font-semibold">{moduleName}</span> requer uma
           conexão ativa no momento para carregar novos dados.
         </p>
@@ -62,7 +62,7 @@ const OfflineFallback: React.FC<OfflineFallbackProps> = ({
           </button>
         </div>
 
-        <p className="mt-8 text-[13px] text-white/30 font-medium">
+        <p className="mt-8 text-[13px] text-primary-foreground/30 font-medium">
           Máxima Agronegócios • Plataforma de Inteligência
         </p>
       </div>

@@ -13,7 +13,7 @@ export const StatCards: React.FC<StatCardsProps> = ({ totalBags, totalKg, unique
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
       {/* Carga Distribuída (Mês) — gradiente */}
-      <Card className="border-0 bg-gradient-to-br from-[#76ab3d] to-[#5a8a2d] text-primary-foreground">
+      <Card className="border-0 bg-gradient-to-br from-signal to-signal text-primary-foreground">
         <CardContent className="p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[0.7rem] font-black uppercase tracking-[0.1em] opacity-90">

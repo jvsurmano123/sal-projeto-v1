@@ -230,6 +230,15 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
         name: pasture.name,
         retiro_id: pasture.retiro_id,
         capacity: Number(pasture.capacity) || 0,
+        total_area_ha: pasture.total_area_ha || null,
+        effective_area_pct: pasture.effective_area_pct || null,
+        grass_type: pasture.grass_type || null,
+        grass_growth_profile: pasture.grass_growth_profile || null,
+        trough_area_m2: pasture.trough_area_m2 || null,
+        water_source_type: pasture.water_source_type || null,
+        infestation_level: pasture.infestation_level || null,
+        weed_profile: pasture.weed_profile || null,
+        fence_type: pasture.fence_type || null,
       })
       .eq('id', pasture.id);
 

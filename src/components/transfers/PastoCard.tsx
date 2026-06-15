@@ -29,12 +29,12 @@ const PastoCard: React.FC<PastoCardProps> = ({
     <button
       onClick={() => !disabled && !isBloqueado && onSelect(pasto)}
       disabled={disabled || isBloqueado}
-      className={`flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative overflow-hidden rounded-[18px] border ${
+      className={`flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative overflow-hidden rounded-none border ${
         selected
           ? 'border-signal bg-signal/5 shadow-[0_0_0_1px_var(--primary-neon)]'
           : isBloqueado
-          ? 'opacity-60 cursor-not-allowed bg-background border-white/[0.16]'
-          : 'bg-background dark:bg-white/[0.03] border hover:-translate-y-0.5 hover:shadow-lg hover:border-signal'
+          ? 'opacity-60 cursor-not-allowed bg-background border'
+          : 'bg-background dark:bg-muted/5 border hover:-translate-y-0.5 hover:shadow-lg hover:border-signal'
       }`}
     >
       <div className="flex justify-between items-center">

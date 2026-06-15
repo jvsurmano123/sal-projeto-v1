@@ -87,7 +87,7 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
             }
           }}
           disabled={disabled || value <= 0}
-          className="w-[52px] h-full bg-background dark:bg-[var(--card-bg)] dark:text-white border border rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+          className="w-[52px] h-full bg-background dark:bg-[var(--card-bg)] dark:text-foreground border border rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
         >
           -
         </button>
@@ -121,7 +121,7 @@ const QuantityInput: React.FC<QuantityInputProps> = ({
             }
           }}
           disabled={disabled || value >= maxAvailable}
-          className="w-[52px] h-full bg-background dark:bg-[var(--card-bg)] dark:text-white border border rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
+          className="w-[52px] h-full bg-background dark:bg-[var(--card-bg)] dark:text-foreground border border rounded-xl text-[var(--primary-dark)] text-1.5rem font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 hover:border-signal hover:text-signal active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:grayscale shadow-[0_2px_8px_rgba(0,0,0,0.05)]"
         >
           +
         </button>
