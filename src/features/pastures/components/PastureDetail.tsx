@@ -130,7 +130,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o Retiro..." />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="z-[1200]">
                   {retiros.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
                       {r.name}
@@ -294,7 +294,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                     <SelectTrigger className="text-sm">
                       <SelectValue placeholder="Selecione o Suplemento (Opcional)" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="z-[1200]">
                       <SelectItem value="none">
                         Selecione o Suplemento (Opcional)
                       </SelectItem>
@@ -320,7 +320,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                     <SelectTrigger>
                       <SelectValue placeholder="Nenhum lote associado" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="z-[1200]">
                       <SelectItem value="none">Nenhum lote associado</SelectItem>
                       {lots.map((l) => (
                         <SelectItem key={l.id} value={l.id}>

@@ -65,7 +65,7 @@ export const Combobox: React.FC<ComboboxProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-0 bg-card border"
+        className="w-[--radix-popover-trigger-width] p-0 bg-card border z-[1100]"
         align="start"
       >
         <Command className="bg-transparent">
