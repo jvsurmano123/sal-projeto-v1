@@ -65,8 +65,10 @@ export const Combobox: React.FC<ComboboxProps> = ({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-0 bg-card border z-[1100]"
+        className="w-[--radix-popover-trigger-width] p-0 bg-card border z-[1100] max-h-[min(400px,80vh)] overflow-y-auto"
         align="start"
+        onWheel={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
       >
         <Command className="bg-transparent">
           <CommandInput placeholder={searchPlaceholder} className="text-foreground" />
@@ -76,9 +78,10 @@ export const Combobox: React.FC<ComboboxProps> = ({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  value={option.value}
-                  onSelect={(currentValue) => {
-                    onChange(currentValue === value ? '' : currentValue);
+                  value={option.label}
+                  keywords={[option.label]}
+                  onSelect={() => {
+                    onChange(option.value === value ? '' : option.value);
                     setOpen(false);
                   }}
                   className="text-foreground hover:bg-muted hover:text-foreground data-[selected=true]:bg-muted data-[selected=true]:text-signal"
