@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import type { Pasture, Profile, Retiro } from '@/types';
 import { PastureMap } from './PastureMap';
-import toGeoJSON from 'togeojson';
 import { Upload, Layers, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineData } from '@/hooks/useOfflineData';
-import { sanitizeCoordinates } from '@/utils/pastureGeo';
+import { sanitizeCoordinates, parseKmlToPastures } from '@/utils/pastureGeo';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -49,6 +48,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
   const [showPrefixModal, setShowPrefixModal] = useState(false);
   const [defaultRetiroForImport, setDefaultRetiroForImport] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
@@ -154,32 +154,23 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
         const kmlText = event.target?.result as string;
         const parser = new DOMParser();
         const kmlDom = parser.parseFromString(kmlText, 'text/xml');
-        const geojson = toGeoJSON.kml(kmlDom);
 
-        const imported = (geojson.features as any[])
-          .map((feature: any, index: number) => {
-            if (!feature?.geometry) return null;
-            const { type, coordinates } = feature.geometry;
-            if (type !== 'Polygon' && type !== 'MultiPolygon') return null;
+        // Validação robusta de XML malformado ou binário enviado (ex: .kmz)
+        const parserError = kmlDom.getElementsByTagName('parsererror');
+        if (parserError.length > 0) {
+          toast.error('Erro ao ler o arquivo. Verifique se não é um arquivo .kmz ou se o KML está malformado.');
+          setIsSubmitting(false);
+          return;
+        }
 
-            const cleanCoords = sanitizeCoordinates(coordinates);
-            if (!cleanCoords) return null;
+        const parsedPastures = parseKmlToPastures(kmlDom);
 
-            return {
-              tempId: `pending-${index}`,
-              name: feature.properties?.name || `Pasto ${index + 1}`,
-              geometry: {
-                ...feature,
-                geometry: {
-                  ...feature.geometry,
-                  coordinates: cleanCoords,
-                },
-              },
-              retiro_id: defaultRetiroForImport || '',
-              capacity: '',
-            };
-          })
-          .filter(Boolean);
+        // Mapear propriedades adicionais que a UI exige
+        const imported = parsedPastures.map((p) => ({
+          ...p,
+          retiro_id: defaultRetiroForImport || '',
+          capacity: '',
+        }));
 
         if (imported.length > 0) {
           const groupsMap = new Map<string, any[]>();
@@ -360,20 +351,24 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
               <CardTitle className="text-xs font-semibold uppercase tracking-wider text-signal">
                 Importação Geográfica
               </CardTitle>
-              <Label
-                className={`gap-2 cursor-pointer ${loading ? 'opacity-50' : ''}`}
-              >
-                <Button size="sm" className="gap-2" disabled={loading}>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  className="gap-2"
+                  disabled={loading}
+                  onClick={() => fileInputRef.current?.click()}
+                >
                   <Upload size={16} /> Importar KML
                 </Button>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".kml"
                   onChange={handleKmlUpload}
-                  className="sr-only"
+                  className="hidden"
                   disabled={loading}
                 />
-              </Label>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
