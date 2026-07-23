@@ -30,6 +30,8 @@ const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { mortalityService } from './features/mortality/services/mortalityService';
+import { isOfflineReady } from './utils/offline-ready';
+import { toast } from 'sonner';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
@@ -42,6 +44,25 @@ const AppContent: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
+  const [offlineReadyShown, setOfflineReadyShown] = useState(false);
+
+  useEffect(() => {
+    if (profile && !offlineReadyShown) {
+      const timer = setTimeout(async () => {
+        try {
+          const status = await isOfflineReady();
+          if (status.ready) {
+            setOfflineReadyShown(true);
+            toast.success('Dados sincronizados! App pronto para uso offline.', {
+              description: `${status.cachedKeys} conjuntos de dados em cache.`,
+              duration: 5000,
+            });
+          }
+        } catch { /* silent */ }
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [profile, offlineReadyShown]);
 
   useEffect(() => {
     const handleOnline = () => {
