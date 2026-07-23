@@ -6,13 +6,16 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Activity, Package, Edit2, Trash2 } from 'lucide-react';
+import { Plus, Activity, Package, Edit2, Trash2, Skull } from 'lucide-react';
 import { StatCards } from './StatCards';
 import { LotFilters } from './LotFilters';
 import { LotForm } from './LotForm';
 import { BulkLotForm } from './BulkLotForm';
 import { useHerd } from '../hooks/useHerd';
 import { useLotFilters } from '../hooks/useLotFilters';
+import { DeathFormModal } from '../../mortality/components/DeathFormModal';
+import { DeathHistoryTab } from '../../mortality/components/DeathHistoryTab';
+import { useMortality } from '../../mortality/hooks/useMortality';
 import type { Lot, Profile } from '@/types';
 
 interface HerdPageProps {
@@ -36,6 +39,10 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [editingLot, setEditingLot] = useState<Partial<Lot> | null>(null);
+  const [isDeathModalOpen, setIsDeathModalOpen] = useState(false);
+  const [selectedDeathLotId, setSelectedDeathLotId] = useState<string>('');
+
+  const { deaths, loading: deathsLoading, error: deathsError, isSubmitting: isDeathSubmitting, registerDeath, revertDeath } = useMortality({ profile });
 
   // Apply filters to lots
   const filteredLots = useMemo(
@@ -70,6 +77,27 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
 
   const handleRetiroChange = (value: string) => {
     setSelectedRetiroId(value === 'all' ? '' : value);
+  };
+
+  const handleRegisterDeath = (lotId: string) => {
+    setSelectedDeathLotId(lotId);
+    setIsDeathModalOpen(true);
+  };
+
+  const handleDeathRegistered = async (input: any) => {
+    const success = await registerDeath(input);
+    if (success) {
+      refreshLots();
+    }
+    return success;
+  };
+
+  const handleRevertDeath = async (deathId: string) => {
+    const success = await revertDeath(deathId);
+    if (success) {
+      refreshLots();
+    }
+    return success;
   };
 
   // Loading state
@@ -182,6 +210,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                         </TableCell>
                         <TableCell className="py-3 pr-3">
                           <div className="flex gap-0.5 justify-end">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleRegisterDeath(lot.id)} title="Registrar morte"><Skull size={14} /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(lot)}><Edit2 size={14} /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
                               onClick={async () => {
@@ -224,6 +253,28 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         farmId={profile?.farm_id || ''}
         onSave={refreshLots}
       />
+
+      {/* Death Form Modal */}
+      <DeathFormModal
+        isOpen={isDeathModalOpen}
+        onClose={() => { setIsDeathModalOpen(false); setSelectedDeathLotId(''); }}
+        lots={lots}
+        preselectedLotId={selectedDeathLotId}
+        onRegister={handleDeathRegistered}
+        isSubmitting={isDeathSubmitting}
+      />
+
+      {/* Death History */}
+      <div className="mt-8">
+        <DeathHistoryTab
+          deaths={deaths}
+          loading={deathsLoading}
+          error={deathsError}
+          profile={profile}
+          onRevert={handleRevertDeath}
+          isSubmitting={isDeathSubmitting}
+        />
+      </div>
     </div>
   );
 };

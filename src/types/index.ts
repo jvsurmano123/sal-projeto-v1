@@ -271,6 +271,48 @@ export interface SyncQueueItem {
   updated_at: string;
 }
 
+// Mortes (baixas de animais)
+
+export type DeathCause = 'doenca' | 'acidente' | 'predador' | 'desnutricao' | 'velhice' | 'outros';
+
+export const DEATH_CAUSE_LABELS: Record<DeathCause, string> = {
+  doenca: 'Doença',
+  acidente: 'Acidente',
+  predador: 'Predador',
+  desnutricao: 'Desnutrição',
+  velhice: 'Velhice',
+  outros: 'Outros',
+};
+
+export interface DeathRecord {
+  id: string;
+  farm_id: string;
+  lot_id: string;
+  quantity: number;
+  death_date: string;
+  cause: DeathCause;
+  cause_details?: string | null;
+  notes?: string | null;
+  registered_by: string;
+  registered_by_name: string;
+  created_at: string;
+  synced_at?: string | null;
+  // Join fields
+  lots?: {
+    name: string;
+    pasture_id: string;
+  } | null;
+}
+
+export interface DeathInput {
+  lot_id: string;
+  quantity: number;
+  death_date: string;
+  cause: DeathCause;
+  cause_details?: string;
+  notes?: string;
+}
+
 export interface PastureBloqueio {
   pasture_id: string;
   usuario_id: string;
