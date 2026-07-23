@@ -71,7 +71,11 @@ export function useOfflineData<T>({
           query = filter(query);
         }
         
-        const { data: remoteData, error: remoteError } = await query;
+        const abortController = new AbortController();
+        const timeoutId = setTimeout(() => abortController.abort(), 15000);
+        
+        const { data: remoteData, error: remoteError } = await query.abortSignal(abortController.signal);
+        clearTimeout(timeoutId);
         
         if (remoteError) throw remoteError;
         
@@ -81,12 +85,17 @@ export function useOfflineData<T>({
             cachedAt: Date.now(),
             version: 1
           };
-          await set(cacheKey, cacheEntry);
+          try {
+            await set(cacheKey, cacheEntry);
+          } catch (cacheErr) {
+            console.warn('Failed to cache data:', cacheErr);
+          }
           setData(remoteData as T[]);
           setIsStale(false);
         }
       }
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       console.error(`Error fetching ${tableName}:`, err);
       setError(err);
       
@@ -105,14 +114,7 @@ export function useOfflineData<T>({
     if (enabled) {
       fetchData();
     }
-  }, dependencies);
-
-  // Always fetch from network on mount to ensure fresh data
-  useEffect(() => {
-    if (enabled && navigator.onLine) {
-      fetchData(true);
-    }
-  }, [enabled]);
+  }, [key, enabled, ...dependencies]);
 
   return { data, loading, error, isOffline, isStale, refresh: () => fetchData(true) };
 }

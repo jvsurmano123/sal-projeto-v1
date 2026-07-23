@@ -29,6 +29,7 @@ const Replacement        = React.lazy(() => import('./pages/Replacement'));
 const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
+import { mortalityService } from './features/mortality/services/mortalityService';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
@@ -46,6 +47,7 @@ const AppContent: React.FC = () => {
     const handleOnline = () => {
       setIsGlobalOffline(false);
       syncPendingData();
+      mortalityService.syncPendingDeaths().catch(console.error);
     };
     const handleOffline = () => setIsGlobalOffline(true);
     window.addEventListener('online', handleOnline);
@@ -59,6 +61,7 @@ const AppContent: React.FC = () => {
         if (event.data?.type === 'BACKGROUND_SYNC_TRIGGER') {
           if (navigator.onLine) {
             syncPendingData();
+            mortalityService.syncPendingDeaths().catch(console.error);
           }
         }
       });
@@ -123,6 +126,7 @@ const AppContent: React.FC = () => {
         // Agora que temos o perfil, podemos tentar sincronizar e pré-carregar
         if (navigator.onLine) {
           syncPendingData();
+          mortalityService.syncPendingDeaths().catch(console.error);
           if (profileData.farm_id) {
             PastoService.listarDisponiveis(profileData.farm_id).catch(err =>
               console.warn('Erro ao pré-carregar cache de pastos:', err)

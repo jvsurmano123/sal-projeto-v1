@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { mortalitySync } from './mortalitySync';
 import type { DeathRecord, DeathInput } from '../../../types';
 
 export const mortalityService = {
@@ -8,20 +9,30 @@ export const mortalityService = {
     registeredBy: string,
     registeredByName: string,
   ): Promise<{ success: boolean; code: string; message: string }> {
-    const { data, error } = await supabase.rpc('registrar_morte', {
-      p_farm_id: farmId,
-      p_lot_id: input.lot_id,
-      p_quantity: input.quantity,
-      p_death_date: input.death_date,
-      p_cause: input.cause,
-      p_cause_details: input.cause_details || null,
-      p_notes: input.notes || null,
-      p_registered_by: registeredBy,
-      p_registered_by_name: registeredByName,
-    });
+    if (!navigator.onLine) {
+      await mortalitySync.addPendingDeath(farmId, input, registeredBy, registeredByName);
+      return { success: true, code: 'MORTE_ENFILEIRADA', message: 'Morte salva localmente. Sera sincronizada quando houver conexao.' };
+    }
 
-    if (error) throw error;
-    return data as any;
+    try {
+      const { data, error } = await supabase.rpc('registrar_morte', {
+        p_farm_id: farmId,
+        p_lot_id: input.lot_id,
+        p_quantity: input.quantity,
+        p_death_date: input.death_date,
+        p_cause: input.cause,
+        p_cause_details: input.cause_details || null,
+        p_notes: input.notes || null,
+        p_registered_by: registeredBy,
+        p_registered_by_name: registeredByName,
+      });
+
+      if (error) throw error;
+      return data as any;
+    } catch (err: any) {
+      await mortalitySync.addPendingDeath(farmId, input, registeredBy, registeredByName);
+      return { success: true, code: 'MORTE_ENFILEIRADA', message: 'Morte salva localmente. Sera sincronizada quando houver conexao.' };
+    }
   },
 
   async listDeaths(farmId: string): Promise<DeathRecord[]> {
@@ -60,4 +71,7 @@ export const mortalityService = {
     if (error) throw error;
     return data as any;
   },
+
+  syncPendingDeaths: () => mortalitySync.syncPendingDeaths(),
+  getPendingDeathsCount: () => mortalitySync.getPendingCount(),
 };

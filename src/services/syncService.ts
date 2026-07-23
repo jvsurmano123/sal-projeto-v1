@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { SyncQueueItem } from '../types';
 
 const SYNC_QUEUE_KEY = 'transfer_sync_queue';
-const BASE_RETRY_DELAY_MS = 1000;
+const BASE_RETRY_DELAY_MS = 30000; // 30 segundos (alinhado com offlineSync)
 const MAX_QUEUE_SIZE = 100;
 let isSyncing = false;
 
@@ -82,12 +82,14 @@ export const SyncService = {
       };
 
       const itensProntos = fila.filter((item) => this._deveRetry(item));
+      let filaModificada = false;
 
       for (const item of itensProntos) {
         try {
           await this._sincronizarItem(item, session.user.id);
           await this.removerDaFila(item.id);
           resultados.sucesso++;
+          filaModificada = true;
         } catch (error: any) {
           item.tentativas++;
           item.proximo_retry_em = this._calcularProximoRetry(item.tentativas);
@@ -97,8 +99,13 @@ export const SyncService = {
             error: error.message || String(error),
           });
           resultados.falha++;
+          filaModificada = true;
         }
         resultados.processados++;
+      }
+
+      if (filaModificada) {
+        await this._persistirFila(fila);
       }
 
       window.dispatchEvent(
@@ -118,6 +125,10 @@ export const SyncService = {
     } finally {
       isSyncing = false;
     }
+  },
+
+  async _persistirFila(fila: SyncQueueItem[]): Promise<void> {
+    await set(SYNC_QUEUE_KEY, fila);
   },
 
   async removerDaFila(id: string): Promise<void> {
