@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Badge } from '../../../components/ui/badge';
 import { Avatar, AvatarFallback } from '../../../components/ui/avatar';
-import { Mail, Shield } from 'lucide-react';
+import { Input } from '../../../components/ui/input';
+import { Button } from '../../../components/ui/button';
+import { Mail, Shield, Pencil } from 'lucide-react';
 import type { Profile } from '../../../types';
 
 interface ProfileInfoProps {
   profile: Profile | null;
+  onUpdateProfile: (fullName: string) => Promise<void>;
+  isSubmitting: boolean;
 }
 
 const roleLabels: Record<string, string> = {
@@ -18,22 +22,60 @@ const roleLabels: Record<string, string> = {
   viewer: 'Visualizador',
 };
 
-export const ProfileInfo: React.FC<ProfileInfoProps> = ({ profile }) => {
+export const ProfileInfo: React.FC<ProfileInfoProps> = ({ profile, onUpdateProfile, isSubmitting }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState('');
+
   if (!profile) return null;
 
   const initials = profile.full_name
     ? profile.full_name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
     : 'U';
 
+  const handleStartEdit = () => {
+    setEditName(profile.full_name || '');
+    setIsEditing(true);
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setEditName('');
+  };
+
+  const handleSave = async () => {
+    if (!editName.trim() || editName.trim().length < 2) return;
+    try {
+      await onUpdateProfile(editName.trim());
+      setIsEditing(false);
+    } catch {
+      // Erro já tratado no hook
+    }
+  };
+
   return (
     <Card className="border-border/40 bg-card">
       <CardHeader>
-        <CardTitle className="text-lg font-bold text-foreground">
-          Informações do Perfil
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Dados da sua conta no sistema.
-        </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-lg font-bold text-foreground">
+              Informações do Perfil
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Dados da sua conta no sistema.
+            </p>
+          </div>
+          {!isEditing && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleStartEdit}
+              className="font-bold text-xs rounded-none"
+            >
+              <Pencil size={14} className="mr-1.5" />
+              EDITAR
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Avatar + Nome */}
@@ -43,14 +85,46 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ profile }) => {
               {initials}
             </AvatarFallback>
           </Avatar>
-          <div>
-            <h3 className="text-lg font-bold text-foreground">{profile.full_name || 'Usuário'}</h3>
-            <div className="flex items-center gap-2 mt-1">
-              <Shield size={14} className="text-muted-foreground" />
-              <Badge variant="secondary" className="font-bold text-xs">
-                {roleLabels[profile.role] || profile.role}
-              </Badge>
-            </div>
+          <div className="flex-1">
+            {isEditing ? (
+              <div className="space-y-2">
+                <Input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Seu nome completo"
+                  className="font-semibold rounded-none"
+                />
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={handleSave}
+                    disabled={isSubmitting || !editName.trim() || editName.trim().length < 2}
+                    className="font-bold text-xs rounded-none"
+                  >
+                    {isSubmitting ? 'SALVANDO...' : 'SALVAR'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCancel}
+                    disabled={isSubmitting}
+                    className="font-bold text-xs rounded-none"
+                  >
+                    CANCELAR
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <h3 className="text-lg font-bold text-foreground">{profile.full_name || 'Usuário'}</h3>
+                <div className="flex items-center gap-2 mt-1">
+                  <Shield size={14} className="text-muted-foreground" />
+                  <Badge variant="secondary" className="font-bold text-xs">
+                    {roleLabels[profile.role] || profile.role}
+                  </Badge>
+                </div>
+              </>
+            )}
           </div>
         </div>
 

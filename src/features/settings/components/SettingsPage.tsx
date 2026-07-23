@@ -13,10 +13,12 @@ import { ProfileInfo } from './ProfileInfo';
 
 interface SettingsPageProps {
   profile: Profile | null;
+  onProfileUpdate?: (profile: Profile) => void;
 }
 
-export const SettingsPage: React.FC<SettingsPageProps> = ({ profile }) => {
-  const settings = useSettings({ profile });
+export const SettingsPage: React.FC<SettingsPageProps> = ({ profile, onProfileUpdate }) => {
+  const settings = useSettings({ profile, onProfileUpdate });
+  const isAdmin = profile?.role === 'admin';
 
   // Auto-link invite (from Dashboard)
   useEffect(() => {
@@ -87,31 +89,39 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile }) => {
         </div>
       </header>
 
-      {/* Tabs: Fazenda + Perfil */}
-      <Tabs defaultValue="fazenda" className="space-y-6">
-        <TabsList className="w-full grid grid-cols-2">
-          <TabsTrigger value="fazenda" className="font-bold text-sm">
-            Fazenda
-          </TabsTrigger>
+      {/* Tabs: Fazenda (admin only) + Perfil */}
+      <Tabs defaultValue={isAdmin ? 'fazenda' : 'perfil'} className="space-y-6">
+        <TabsList className={isAdmin ? 'w-full grid grid-cols-2' : 'w-full'}>
+          {isAdmin && (
+            <TabsTrigger value="fazenda" className="font-bold text-sm">
+              Fazenda
+            </TabsTrigger>
+          )}
           <TabsTrigger value="perfil" className="font-bold text-sm">
             Perfil
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="fazenda">
-          <FarmSettingsForm
-            farm={settings.farm}
-            editBagWeight={settings.editBagWeight}
-            setEditBagWeight={settings.setEditBagWeight}
-            editVehicleCapacity={settings.editVehicleCapacity}
-            setEditVehicleCapacity={settings.setEditVehicleCapacity}
-            onSave={settings.handleUpdateSettings}
-            isSubmitting={settings.isSubmitting}
-          />
-        </TabsContent>
+        {isAdmin && (
+          <TabsContent value="fazenda">
+            <FarmSettingsForm
+              farm={settings.farm}
+              editBagWeight={settings.editBagWeight}
+              setEditBagWeight={settings.setEditBagWeight}
+              editVehicleCapacity={settings.editVehicleCapacity}
+              setEditVehicleCapacity={settings.setEditVehicleCapacity}
+              onSave={settings.handleUpdateSettings}
+              isSubmitting={settings.isSubmitting}
+            />
+          </TabsContent>
+        )}
 
         <TabsContent value="perfil">
-          <ProfileInfo profile={profile} />
+          <ProfileInfo
+            profile={profile}
+            onUpdateProfile={settings.handleUpdateProfile}
+            isSubmitting={settings.isSubmitting}
+          />
         </TabsContent>
       </Tabs>
     </div>

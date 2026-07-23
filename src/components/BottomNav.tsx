@@ -77,7 +77,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/suplementos',    icon: Package,         label: 'Suplem.',      roles: ['admin','controller'] },
     { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',      roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
     { to: '/usuarios',       icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
-    { to: '/configuracoes',  icon: Settings,        label: 'Config.',      roles: ['admin'] },
+    { to: '/configuracoes',  icon: Settings,        label: 'Config.',      roles: ['admin','controller','foreman','cowboy','supplementer','viewer'] },
   ];
 
   return (

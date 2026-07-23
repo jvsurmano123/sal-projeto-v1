@@ -6,9 +6,10 @@ import type { Profile, Farm } from '../../../types';
 
 interface UseSettingsOptions {
   profile: Profile | null;
+  onProfileUpdate?: (profile: Profile) => void;
 }
 
-export function useSettings({ profile }: UseSettingsOptions) {
+export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
   // Farm data
   const {
     data: farms,
@@ -79,6 +80,23 @@ export function useSettings({ profile }: UseSettingsOptions) {
     }
   };
 
+  const handleUpdateProfile = async (fullName: string) => {
+    if (!profile?.id) return;
+    setIsSubmitting(true);
+    try {
+      await settingsService.updateProfile(profile.id, { full_name: fullName });
+      const updated = { ...profile, full_name: fullName.trim() };
+      onProfileUpdate?.(updated);
+      toast.success('Perfil atualizado com sucesso!');
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao atualizar perfil');
+      throw err;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return {
     farm,
     farmLoading,
@@ -92,5 +110,6 @@ export function useSettings({ profile }: UseSettingsOptions) {
     isSubmitting,
     handleUpdateSettings,
     handleCreateFarm,
+    handleUpdateProfile,
   };
 }

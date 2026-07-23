@@ -150,6 +150,10 @@ const AppContent: React.FC = () => {
     }
   };
 
+  const handleProfileUpdate = (updated: Profile) => {
+    setProfile(updated);
+  };
+
   if (loading) {
     return (
       <div style={{
@@ -196,7 +200,7 @@ const AppContent: React.FC = () => {
                 <Route path="/transferencia" element={<TransferPage profile={profile} />} />
                 <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
                 <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
-                <Route path="/configuracoes" element={<SettingsPage profile={profile} />} />
+                <Route path="/configuracoes" element={<SettingsPage profile={profile} onProfileUpdate={handleProfileUpdate} />} />
                 <Route path="*" element={<Navigate to="/" />} />
               </Route>
             </>

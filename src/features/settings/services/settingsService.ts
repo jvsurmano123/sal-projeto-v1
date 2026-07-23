@@ -5,6 +5,10 @@ interface FarmSettingsData {
   vehicle_capacity_kg: number;
 }
 
+interface ProfileUpdateData {
+  full_name: string;
+}
+
 /**
  * Service com operações CRUD de configurações da fazenda e perfil.
  */
@@ -63,5 +67,14 @@ export const settingsService = {
       return true;
     }
     return false;
+  },
+
+  async updateProfile(profileId: string, data: ProfileUpdateData): Promise<void> {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ full_name: data.full_name.trim() })
+      .eq('id', profileId);
+
+    if (error) throw error;
   },
 };
