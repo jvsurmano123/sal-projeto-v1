@@ -33,6 +33,7 @@ import { mortalityService } from './features/mortality/services/mortalityService
 import { isOfflineReady } from './utils/offline-ready';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
+import { get, set } from 'idb-keyval';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
@@ -127,24 +128,59 @@ const AppContent: React.FC = () => {
   }, []);
 
   const fetchProfile = async (uid: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*, farms(name), retiro_capatazes(retiro_id)')
-        .eq('id', uid)
-        .single();
+    const CACHE_KEY = 'offline_data_profile';
+    let profileLoaded = false;
 
-      if (error) throw error;
+    const tryLoadFromCache = async (): Promise<boolean> => {
+      try {
+        const cached = await get<any>(CACHE_KEY);
+        if (cached && cached.data && cached.data.id === uid) {
+          setProfile(cached.data as any);
+          return true;
+        }
+      } catch {}
+      return false;
+    };
+
+    const tryFetchNetwork = async (query: any): Promise<any> => {
+      try {
+        const { data, error } = await query;
+        if (error) throw error;
+        return data;
+      } catch {
+        return null;
+      }
+    };
+
+    if (!navigator.onLine) {
+      const fromCache = await tryLoadFromCache();
+      if (fromCache) {
+        setLoading(false);
+        return;
+      }
+    }
+
+    try {
+      const data = await tryFetchNetwork(
+        supabase
+          .from('profiles')
+          .select('*, farms(name), retiro_capatazes(retiro_id)')
+          .eq('id', uid)
+          .single()
+      );
 
       if (data) {
-        // Mapear os IDs de retiros para facilitar o acesso
         const profileData = {
           ...data,
           retiro_ids: (data.retiro_capatazes as any[])?.map(rc => rc.retiro_id) || []
         };
         setProfile(profileData as any);
+        profileLoaded = true;
 
-        // Agora que temos o perfil, podemos tentar sincronizar e pré-carregar
+        try {
+          await set(CACHE_KEY, { data: profileData, cachedAt: Date.now() });
+        } catch {}
+
         if (navigator.onLine) {
           syncPendingData();
           mortalityService.syncPendingDeaths().catch(console.error);
@@ -154,21 +190,32 @@ const AppContent: React.FC = () => {
             );
           }
         }
+      } else if (!profileLoaded) {
+        const fromCache = await tryLoadFromCache();
+        if (fromCache) return;
       }
-    } catch (error) {
-      console.error('Error fetching profile:', error);
-      // Se der erro ao carregar retiro_capatazes (ex: 403), tenta sem o join
-      try {
-        const { data: simpleData, error: simpleError } = await supabase
-          .from('profiles')
-          .select('*, farms(name)')
-          .eq('id', uid)
-          .single();
-
-        if (simpleError) throw simpleError;
-        setProfile(simpleData as any);
-      } catch (err) {
-        console.error('Critical profile fetch error:', err);
+    } catch {
+      if (!profileLoaded) {
+        const fromCache = await tryLoadFromCache();
+        if (!fromCache) {
+          try {
+            const { data: simpleData } = await supabase
+              .from('profiles')
+              .select('*, farms(name)')
+              .eq('id', uid)
+              .single();
+            if (simpleData) {
+              setProfile(simpleData as any);
+              profileLoaded = true;
+              try { await set(CACHE_KEY, { data: simpleData, cachedAt: Date.now() }); } catch {}
+            }
+          } catch {
+            const fromCache2 = await tryLoadFromCache();
+            if (!fromCache2) {
+              console.error('Critical profile fetch error');
+            }
+          }
+        }
       }
     } finally {
       setLoading(false);

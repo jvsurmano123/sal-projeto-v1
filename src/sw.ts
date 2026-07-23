@@ -48,7 +48,7 @@ registerRoute(
   /^https:\/\/.*\.supabase\.co\/.*/i,
   new NetworkFirst({
     cacheName: 'supabase-api-cache',
-    networkTimeoutSeconds: 10,
+    networkTimeoutSeconds: 3,
     plugins: [
       new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 }),
       new CacheableResponsePlugin({ statuses: [200] }),
