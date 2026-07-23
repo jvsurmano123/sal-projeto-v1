@@ -32,7 +32,7 @@ const PastoCard: React.FC<PastoCardProps> = ({
       onClick={() => !disabled && !isBloqueado && onSelect(pasto)}
       disabled={disabled || isBloqueado}
       className={[
-        'flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative overflow-hidden rounded-none border',
+        'flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative rounded-none border',
         selected
           ? 'border-signal bg-signal/5 shadow-[0_0_0_1px_#c9e265]'
           : isBloqueado

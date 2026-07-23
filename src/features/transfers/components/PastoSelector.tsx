@@ -134,7 +134,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
           <p>Nenhum pasto disponível</p>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 max-h-[300px] overflow-y-auto pr-1 scrollbar-thin">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 max-sm:max-h-none max-h-[400px] overflow-y-auto pr-1 scrollbar-thin">
           {filtered.map((pasto) => (
             <PastoCard
               key={pasto.id}
