@@ -1,5 +1,4 @@
 import { get, set } from 'idb-keyval';
-import { supabase } from '../lib/supabase';
 
 const CONNECTIVITY_KEY = 'transfer_connectivity_state';
 
@@ -12,18 +11,20 @@ export async function checkConnectivity(): Promise<boolean> {
   if (!navigator.onLine) return false;
 
   try {
-    const { data, error } = await supabase
-      .from('_supabase_keepalive')
-      .select('id')
-      .limit(1)
-      .abortSignal(AbortSignal.timeout(3000));
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
 
-    const isOnline = !error && data !== null;
+    await fetch('/manifest.webmanifest?t=' + Date.now(), {
+      method: 'HEAD',
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeout);
     await set(CONNECTIVITY_KEY, {
-      isOnline,
+      isOnline: true,
       lastCheck: new Date().toISOString(),
     } as ConnectivityState);
-    return isOnline;
+    return true;
   } catch {
     await set(CONNECTIVITY_KEY, {
       isOnline: false,
