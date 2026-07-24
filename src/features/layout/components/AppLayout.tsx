@@ -2,7 +2,7 @@ import React from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import {
   ChevronsLeft, LogOut,
-  LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
+  LayoutDashboard, Map as MapIcon, Beef, Tractor, Archive,
   MoveRight, History, ShieldCheck, Package, CircleUser, Settings,
   Sun, Moon, Warehouse, RefreshCw
 } from 'lucide-react';
@@ -52,7 +52,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
   const menuItems = [
     { to: '/', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin','controller','foreman'] },
     { to: '/pastos', icon: MapIcon, label: 'Pastos & Mapa', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho', icon: Users, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/rebanho', icon: Beef, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
     { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: ['admin','controller','foreman','cowboy','supplementer'] },
     { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller','foreman'] },
     { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: ['admin'] },

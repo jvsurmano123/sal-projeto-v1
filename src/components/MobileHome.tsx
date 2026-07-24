@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
+  LayoutDashboard, Map as MapIcon, Beef, Tractor, Archive,
   ArrowRightLeft, ShieldCheck, Package, CircleUser, Settings,
   Warehouse, RefreshCw, History,
 } from 'lucide-react';
@@ -23,7 +23,7 @@ interface MenuItem {
 const ITEMS: MenuItem[] = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', desc: 'Indicadores e gráficos', roles: ['admin','controller','foreman'] },
   { to: '/pastos', icon: MapIcon, label: 'Pastos', desc: 'Mapa e gestão', roles: ['admin','controller','foreman','cowboy'] },
-  { to: '/rebanho', icon: Users, label: 'Rebanho', desc: 'Lotes e nascimentos', roles: ['admin','controller','foreman','cowboy'] },
+  { to: '/rebanho', icon: Beef, label: 'Rebanho', desc: 'Lotes e nascimentos', roles: ['admin','controller','foreman','cowboy'] },
   { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', desc: 'Movimentação', roles: ['admin','controller','foreman','cowboy'] },
   { to: '/campo', icon: Tractor, label: 'Modo Campo', desc: 'Suplementação', roles: ['admin','controller','foreman','cowboy','supplementer'] },
   { to: '/confinamento', icon: Warehouse, label: 'Confinamento', desc: 'Desempenho e custos', roles: ['admin'] },

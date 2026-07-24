@@ -6,7 +6,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Activity, Package, Edit2, Trash2, Skull, Baby } from 'lucide-react';
+import { Plus, Activity, Package, Edit2, Trash2, Skull, Sprout } from 'lucide-react';
 import { StatCards } from './StatCards';
 import { LotFilters } from './LotFilters';
 import { LotForm } from './LotForm';
@@ -142,7 +142,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
             onClick={() => setIsBirthModalOpen(true)}
             className="min-h-11 w-full border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none text-[0.8rem] font-semibold"
           >
-            <Baby size={16} className="mr-2" />
+            <Sprout size={16} className="mr-2" />
             NASCIMENTOS
           </Button>
           <Button

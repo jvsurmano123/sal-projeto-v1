@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Map as MapIcon, Users, Tractor, Archive,
+  LayoutDashboard, Map as MapIcon, Beef, Tractor, Archive,
   LogOut, Sun, Moon, ArrowRightLeft, ShieldCheck,
   Package, CircleUser, Settings, History, Warehouse, RefreshCw
 } from 'lucide-react';
@@ -101,7 +101,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
   const menuItems = [
     { to: '/',               icon: LayoutDashboard, label: 'Início',       roles: ['admin','controller','foreman'] },
     { to: '/pastos',         icon: MapIcon,         label: 'Pastos',       roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho',        icon: Users,           label: 'Rebanho',      roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/rebanho',        icon: Beef,           label: 'Rebanho',      roles: ['admin','controller','foreman','cowboy'] },
     { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transf.',      roles: ['admin','controller','foreman','cowboy'] },
     { to: '/campo',          icon: Tractor,         label: 'Campo',        roles: ['admin','controller','foreman','cowboy','supplementer'] },
     { to: '/historico',      icon: Archive,         label: 'Hist.',        roles: ['admin','controller','foreman'] },

@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Baby } from 'lucide-react';
+import { Sprout } from 'lucide-react';
 import type { BirthInput } from '@/types';
 
 interface BirthFormModalProps {
@@ -71,7 +71,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-none bg-signal/10 flex items-center justify-center">
-              <Baby size={20} className="text-signal" />
+              <Sprout size={20} className="text-signal" />
             </div>
             <div>
               <DialogTitle className="text-lg font-bold text-foreground">
