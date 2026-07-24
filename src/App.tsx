@@ -31,6 +31,7 @@ const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
 import { mortalityService } from './features/mortality/services/mortalityService';
 import { isOfflineReady } from './utils/offline-ready';
+import { preCacheAllData } from './lib/preCache';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
 import { get, set } from 'idb-keyval';
@@ -184,6 +185,7 @@ const AppContent: React.FC = () => {
         if (navigator.onLine) {
           syncPendingData();
           mortalityService.syncPendingDeaths().catch(console.error);
+          preCacheAllData(profileData.farm_id).catch(console.error);
           if (profileData.farm_id) {
             PastoService.listarDisponiveis(profileData.farm_id).catch(err =>
               console.warn('Erro ao pré-carregar cache de pastos:', err)
