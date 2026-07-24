@@ -31,7 +31,7 @@ const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 import { SyncEngine } from './lib/SyncEngine';
 import { distributionSync } from './services/DistributionSync';
 import { transferSync } from './services/TransferSync';
-import { mortalitySync } from './features/mortality/services/MortalitySync';
+import { mortalitySync } from './features/mortality/services/mortalitySync';
 import { isOfflineReady } from './utils/offline-ready';
 import { preCacheAllData } from './lib/preCache';
 import { toast } from 'sonner';

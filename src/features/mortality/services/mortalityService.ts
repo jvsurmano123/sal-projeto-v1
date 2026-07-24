@@ -1,5 +1,5 @@
 import { supabase } from '../../../lib/supabase';
-import { mortalitySync } from './MortalitySync';
+import { mortalitySync } from './mortalitySync';
 import type { DeathRecord, DeathInput } from '../../../types';
 
 export const mortalityService = {
