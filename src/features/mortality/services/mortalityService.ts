@@ -15,6 +15,7 @@ export const mortalityService = {
     }
 
     try {
+      const idempotencyKey = crypto.randomUUID();
       const { data, error } = await supabase.rpc('registrar_morte', {
         p_farm_id: farmId,
         p_lot_id: input.lot_id,
@@ -25,6 +26,7 @@ export const mortalityService = {
         p_notes: input.notes || null,
         p_registered_by: registeredBy,
         p_registered_by_name: registeredByName,
+        p_idempotency_key: idempotencyKey,
       });
 
       if (error) throw error;

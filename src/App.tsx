@@ -27,6 +27,7 @@ const Replacement        = React.lazy(() => import('./pages/Replacement'));
 // Pages - Dev (Lazy Loaded)
 const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 
+import { checkConnectivity } from './utils/offline';
 import { confinementSync } from './features/confinement/services/confinementSync';
 import { replacementSync } from './features/replacement/services/replacementSync';
 import { batchSync } from './features/supplements/services/batchSync';
@@ -52,6 +53,34 @@ const AppContent: React.FC = () => {
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
   const [offlineReadyShown, setOfflineReadyShown] = useState(false);
   const [needsRichProfile, setNeedsRichProfile] = useState(false);
+
+  // Conectividade real com verificação ativa a cada 30s
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+
+    const check = async () => {
+      const online = await checkConnectivity();
+      setIsGlobalOffline(!online);
+    };
+
+    // Verificação inicial imediata
+    check();
+
+    // Polling a cada 30 segundos
+    interval = setInterval(check, 30000);
+
+    // Eventos de navegador como gatilhos imediatos
+    const handleOnline = () => check();
+    const handleOffline = () => setIsGlobalOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   useEffect(() => {
     if (session && !needsRichProfile && !authLoading) {
@@ -112,7 +141,6 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     const handleOnline = () => {
-      setIsGlobalOffline(false);
       distributionSync.processQueue();
       transferSync.processQueue();
       mortalitySync.processQueue();
@@ -120,9 +148,7 @@ const AppContent: React.FC = () => {
       replacementSync.processQueue();
       batchSync.syncPendingBatches();
     };
-    const handleOffline = () => setIsGlobalOffline(true);
     window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
 
     SyncEngine.setupGlobalListeners(distributionSync, transferSync);
     const stopCleanup = startAutoCleanup();
@@ -160,7 +186,6 @@ const AppContent: React.FC = () => {
 
     return () => {
       window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
       stopCleanup();
       stopQuotaMonitor();
     };
@@ -243,7 +268,7 @@ const App: React.FC = () => {
         closeButton
         position="bottom-center"
         toastOptions={{
-          style: { fontFamily: 'Inter, sans-serif' },
+          style: { fontFamily: 'var(--font-body)' },
         }}
       />
     </ThemeProvider>

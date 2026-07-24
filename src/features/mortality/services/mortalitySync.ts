@@ -7,6 +7,7 @@ export interface PendingDeath extends SyncEngineItem {
   input: DeathInput;
   registered_by: string;
   registered_by_name: string;
+  idempotency_key: string;
 }
 
 export class MortalitySyncEngine extends SyncEngine<PendingDeath> {
@@ -37,12 +38,14 @@ export class MortalitySyncEngine extends SyncEngine<PendingDeath> {
     registeredByName: string,
   ): Promise<string> {
     const id = crypto.randomUUID();
+    const idempotencyKey = crypto.randomUUID();
     const item: PendingDeath = {
       id,
       farm_id: farmId,
       input,
       registered_by: registeredBy,
       registered_by_name: registeredByName,
+      idempotency_key: idempotencyKey,
       retryCount: 0,
       createdAt: new Date().toISOString(),
     };
@@ -61,6 +64,7 @@ export class MortalitySyncEngine extends SyncEngine<PendingDeath> {
       p_notes: item.input.notes || null,
       p_registered_by: item.registered_by,
       p_registered_by_name: item.registered_by_name,
+      p_idempotency_key: item.idempotency_key,
     });
 
     if (error) throw error;

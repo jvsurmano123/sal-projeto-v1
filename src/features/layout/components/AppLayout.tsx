@@ -71,12 +71,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {isOffline && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999,
-          background: '#b38053', color: 'var(--primary-foreground, #fff)', textAlign: 'center',
-          padding: '6px 16px', fontSize: '0.75rem', fontWeight: 700,
-          letterSpacing: '0.05em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
-        }}>
+        <div
+          role="alert"
+          aria-live="polite"
+          className="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-bold tracking-wider text-center bg-destructive text-destructive-foreground border-b border-destructive"
+        >
           <span>MODO OFFLINE — Dados salvos localmente serão sincronizados quando reconectar</span>
         </div>
       )}
