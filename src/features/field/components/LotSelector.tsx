@@ -12,8 +12,8 @@ interface LotSelectorProps {
 }
 
 export const LotSelector: React.FC<LotSelectorProps> = ({
-  lots,
-  pastures,
+  lots = [],
+  pastures = [],
   completedLotIds,
   onSelect,
   getLotTarget,

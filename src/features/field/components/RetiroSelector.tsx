@@ -11,9 +11,9 @@ interface RetiroSelectorProps {
 }
 
 export const RetiroSelector: React.FC<RetiroSelectorProps> = ({
-  retiros,
-  lots,
-  pastures,
+  retiros = [],
+  lots = [],
+  pastures = [],
   onSelect,
 }) => {
   const getTargetCount = (retiroId: string): number => {
