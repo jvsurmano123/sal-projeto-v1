@@ -9,10 +9,7 @@ import {
 import {
   cacheOfflineData,
   getCachedOfflineData,
-  isDataStale,
-  getCacheSummary,
 } from '@/lib/offlineCache';
-import type { OfflineCacheKey } from '@/lib/offlineCache';
 import { toast } from 'sonner';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '@/types';
 
@@ -106,7 +103,7 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
   const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isCacheData, setIsCacheData] = useState(false);
-  const [cacheInfo, setCacheInfo] = useState<string | null>(null);
+  const [cacheInfo] = useState<string | null>(null);
 
   // ── Context Key for cache isolation ──
   const contextKey =
@@ -273,66 +270,33 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
   // ── Load Offline Data ──
   const loadOfflineData = useCallback(
     async (farmId: string) => {
-      const cacheKeys: OfflineCacheKey[] = [
-        'farm',
-        'retiros',
-        'pastures',
-        'supplements',
-        'lots',
-      ];
-      const staleFlags = await Promise.all(
-        cacheKeys.map((k) => {
-          const ck =
-            k === 'farm' || k === 'supplements' ? undefined : contextKey;
-          return isDataStale(k, 48 * 60 * 60 * 1000, ck);
-        })
-      );
-      const allFresh = staleFlags.every((s) => !s);
+      const results = await Promise.allSettled([
+        getCachedOfflineData<Farm>('farm'),
+        getCachedOfflineData<Retiro[]>('retiros', contextKey),
+        getCachedOfflineData<Pasture[]>('pastures', contextKey),
+        getCachedOfflineData<Supplement[]>('supplements', contextKey),
+        getCachedOfflineData<Lot[]>('lots', contextKey),
+      ]);
 
-      if (allFresh && navigator.onLine) {
-        await loadFreshData(farmId);
-        return;
+      const cachedFarm       = results[0].status === 'fulfilled' ? results[0].value : null;
+      const cachedRetiros    = results[1].status === 'fulfilled' ? results[1].value : null;
+      const cachedPastures   = results[2].status === 'fulfilled' ? results[2].value : null;
+      const cachedSupplements= results[3].status === 'fulfilled' ? results[3].value : null;
+      const cachedLots       = results[4].status === 'fulfilled' ? results[4].value : null;
+
+      let hasAnyCache = false;
+      if (cachedFarm) { setFarm(cachedFarm); hasAnyCache = true; }
+      if (cachedRetiros) { setRetiros(cachedRetiros); hasAnyCache = true; }
+      if (cachedPastures) { setPastures(cachedPastures); hasAnyCache = true; }
+      if (cachedSupplements) { setSupplements(cachedSupplements); hasAnyCache = true; }
+      if (cachedLots) { setLots(cachedLots); hasAnyCache = true; }
+
+      if (hasAnyCache) {
+        setIsCacheData(true);
       }
 
-      try {
-        const [
-          cachedFarm,
-          cachedRetiros,
-          cachedPastures,
-          cachedSupplements,
-          cachedLots,
-        ] = await Promise.all([
-          getCachedOfflineData<Farm>('farm'),
-          getCachedOfflineData<Retiro[]>('retiros', contextKey),
-          getCachedOfflineData<Pasture[]>('pastures', contextKey),
-          getCachedOfflineData<Supplement[]>('supplements', contextKey),
-          getCachedOfflineData<Lot[]>('lots', contextKey),
-        ]);
-
-        let hasAnyCache = false;
-        if (cachedFarm) { setFarm(cachedFarm); hasAnyCache = true; }
-        if (cachedRetiros) { setRetiros(cachedRetiros); hasAnyCache = true; }
-        if (cachedPastures) { setPastures(cachedPastures); hasAnyCache = true; }
-        if (cachedSupplements) { setSupplements(cachedSupplements); hasAnyCache = true; }
-        if (cachedLots) { setLots(cachedLots); hasAnyCache = true; }
-
-        if (hasAnyCache) {
-          setIsCacheData(true);
-          const summary = await getCacheSummary();
-          if (summary.length > 0) {
-            const oldest = summary.reduce((min, s) =>
-              s.age < min.age ? s : min, summary[0]
-            );
-            setCacheInfo(`Dados cacheados: ${oldest.age}`);
-          }
-        }
-
-        if (navigator.onLine && !allFresh) {
-          await loadFreshData(farmId);
-        }
-      } catch (err) {
-        console.error('Error loading offline data:', err);
-        toast.error('Erro ao carregar dados offline.');
+      if (navigator.onLine && farmId) {
+        loadFreshData(farmId).catch(() => {});
       }
     },
     [contextKey, loadFreshData]

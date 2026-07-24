@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { get, set } from 'idb-keyval';
 import { mortalityService } from '../services/mortalityService';
 import type { DeathRecord, DeathInput, Profile } from '../../../types';
+
+const DEATHS_CACHE_PREFIX = 'offline_data_mortes_';
 
 interface UseMortalityOptions {
   profile: Profile | null;
@@ -15,25 +18,50 @@ export function useMortality({ profile }: UseMortalityOptions) {
 
   const farmId = profile?.farm_id;
 
-  useEffect(() => {
+  const loadDeaths = async (online: boolean) => {
     if (!farmId) {
       setDeaths([]);
       return;
     }
     setLoading(true);
     setError(null);
-    mortalityService.listDeaths(farmId)
-      .then((data) => {
+
+    const cacheKey = `${DEATHS_CACHE_PREFIX}${farmId}`;
+
+    try {
+      const cached = await get<any>(cacheKey);
+      if (cached && cached.data) {
+        setDeaths(cached.data);
+        if (!online) {
+          setLoading(false);
+          return;
+        }
+      }
+    } catch {}
+
+    if (online) {
+      try {
+        const data = await mortalityService.listDeaths(farmId);
         setDeaths(data);
-      })
-      .catch((err) => {
+        try { await set(cacheKey, { data, cachedAt: Date.now() }); } catch {}
+      } catch (err: any) {
         console.error('Erro ao carregar mortes:', err);
-        setError(err.message || 'Erro ao carregar histórico de mortes');
-        toast.error('Erro ao carregar histórico de mortes');
-      })
-      .finally(() => {
+        const cached = await get<any>(cacheKey).catch(() => null);
+        if (cached && cached.data) {
+          setDeaths(cached.data);
+        } else {
+          setError(err.message || 'Erro ao carregar historico de mortes');
+        }
+      } finally {
         setLoading(false);
-      });
+      }
+    } else {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDeaths(navigator.onLine);
   }, [farmId]);
 
   const registerDeath = async (input: DeathInput): Promise<boolean> => {
@@ -48,16 +76,7 @@ export function useMortality({ profile }: UseMortalityOptions) {
       );
       if (result.success) {
         toast.success('Morte registrada com sucesso!');
-        setLoading(true);
-        setError(null);
-        try {
-          const data = await mortalityService.listDeaths(profile.farm_id);
-          setDeaths(data);
-        } catch (err) {
-          console.error('Erro ao recarregar mortes:', err);
-        } finally {
-          setLoading(false);
-        }
+        await loadDeaths(navigator.onLine);
         return true;
       } else {
         toast.error(result.message);
@@ -78,16 +97,7 @@ export function useMortality({ profile }: UseMortalityOptions) {
       const result = await mortalityService.revertDeath(deathId);
       if (result.success) {
         toast.success('Morte revertida com sucesso!');
-        setLoading(true);
-        setError(null);
-        try {
-          const data = await mortalityService.listDeaths(profile.farm_id);
-          setDeaths(data);
-        } catch (err) {
-          console.error('Erro ao recarregar mortes:', err);
-        } finally {
-          setLoading(false);
-        }
+        await loadDeaths(navigator.onLine);
         return true;
       } else {
         toast.error(result.message);
