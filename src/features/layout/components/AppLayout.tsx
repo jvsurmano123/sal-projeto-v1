@@ -2,10 +2,11 @@ import React from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import {
   ChevronsLeft, LogOut,
-  LayoutDashboard, Map as MapIcon, Beef, Tractor, Archive,
+  LayoutDashboard, Map as MapIcon, Tractor, Archive,
   MoveRight, History, ShieldCheck, Package, CircleUser, Settings,
   Sun, Moon, Warehouse, RefreshCw
 } from 'lucide-react';
+import { CowIcon } from '../../../components/icons/CowIcon';
 import { Badge } from '../../../components/ui/badge';
 import { Avatar, AvatarFallback } from '../../../components/ui/avatar';
 import logoMPng from '../../../assets/logo-m.png';
@@ -52,7 +53,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
   const menuItems = [
     { to: '/', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin','controller','foreman'] },
     { to: '/pastos', icon: MapIcon, label: 'Pastos & Mapa', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho', icon: Beef, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
+    { to: '/rebanho', icon: CowIcon, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
     { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: ['admin','controller','foreman','cowboy','supplementer'] },
     { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller','foreman'] },
     { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: ['admin'] },

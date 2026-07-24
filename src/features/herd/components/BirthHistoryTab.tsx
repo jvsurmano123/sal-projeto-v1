@@ -6,7 +6,8 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sprout, ChevronDown, ChevronRight, Trash2, BarChart3, Calendar } from 'lucide-react';
+import { ChevronDown, ChevronRight, Trash2, BarChart3, Calendar } from 'lucide-react';
+import { CalfIcon } from '@/components/icons/CalfIcon';
 import type { BirthRecord, BirthMonthSummary } from '@/types';
 
 interface BirthHistoryTabProps {
@@ -84,7 +85,7 @@ export const BirthHistoryTab: React.FC<BirthHistoryTabProps> = ({
           <CardContent className="p-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-none bg-signal/10 flex items-center justify-center">
-                <Sprout size={20} className="text-signal" />
+                <CalfIcon size={20} className="text-signal" />
               </div>
               <div>
                 <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
@@ -143,7 +144,7 @@ export const BirthHistoryTab: React.FC<BirthHistoryTabProps> = ({
         <CardContent className="p-0">
           <div className="px-5 py-4 border-b border-border">
             <div className="flex items-center gap-2">
-              <Sprout size={16} className="text-signal" />
+              <CalfIcon size={16} className="text-signal" />
               <h3 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
                 Histórico de Nascimentos
               </h3>
@@ -155,7 +156,7 @@ export const BirthHistoryTab: React.FC<BirthHistoryTabProps> = ({
 
           {births.length === 0 ? (
             <div className="py-16 text-center text-muted-foreground">
-              <Sprout size={40} className="mx-auto mb-4 opacity-20" />
+              <CalfIcon size={40} className="mx-auto mb-4 opacity-20" />
               <p className="text-sm">Nenhum nascimento registrado.</p>
             </div>
           ) : (
