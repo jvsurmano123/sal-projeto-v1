@@ -5,7 +5,7 @@ export async function preCacheAllData(farmId: string): Promise<void> {
   if (!farmId || !navigator.onLine) return;
 
   let cached = 0;
-  const total = 12;
+  const total = 13;
 
   const run = async (fn: () => Promise<void>) => {
     try { await fn(); cached++; } catch {}
@@ -114,6 +114,11 @@ export async function preCacheAllData(farmId: string): Promise<void> {
         distributions,
         cachedAt: Date.now(),
       }, { contextKey: farmId });
+    }),
+    // ─── Births ──────────────────────────────
+    run(async () => {
+      const { data } = await supabase.from('births').select('*').eq('farm_id', farmId).order('birth_date', { ascending: false });
+      await cacheOfflineData('births', { data: Array.isArray(data) ? data : [data], cachedAt: Date.now() });
     }),
   ]);
 

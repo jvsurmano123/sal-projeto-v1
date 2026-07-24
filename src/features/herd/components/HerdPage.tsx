@@ -6,7 +6,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Activity, Package, Edit2, Trash2, Skull } from 'lucide-react';
+import { Plus, Activity, Package, Edit2, Trash2, Skull, Baby } from 'lucide-react';
 import { StatCards } from './StatCards';
 import { LotFilters } from './LotFilters';
 import { LotForm } from './LotForm';
@@ -16,6 +16,9 @@ import { useLotFilters } from '../hooks/useLotFilters';
 import { DeathFormModal } from '../../mortality/components/DeathFormModal';
 import { DeathHistoryTab } from '../../mortality/components/DeathHistoryTab';
 import { useMortality } from '../../mortality/hooks/useMortality';
+import { BirthFormModal } from './BirthFormModal';
+import { BirthHistoryTab } from './BirthHistoryTab';
+import { useBirths } from '../hooks/useBirths';
 import type { Lot, Profile } from '@/types';
 
 interface HerdPageProps {
@@ -43,6 +46,11 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
   const [selectedDeathLotId, setSelectedDeathLotId] = useState<string>('');
 
   const { deaths, loading: deathsLoading, error: deathsError, isSubmitting: isDeathSubmitting, registerDeath, revertDeath } = useMortality({ profile });
+
+  const [activeTab, setActiveTab] = useState<'lots' | 'births'>('lots');
+  const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
+
+  const { births, birthMonths, totalBirths, loading: birthsLoading, registerBirth, revertBirth, isOffline } = useBirths(profile);
 
   // Apply filters to lots
   const filteredLots = useMemo(
@@ -120,7 +128,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 w-full sm:max-w-[400px] max-w-full">
+        <div className="grid grid-cols-3 gap-3 w-full sm:max-w-[600px] max-w-full">
           <Button
             variant="outline"
             onClick={() => setIsBulkModalOpen(true)}
@@ -128,6 +136,14 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           >
             <Activity size={16} className="mr-2" />
             MASSA
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setIsBirthModalOpen(true)}
+            className="min-h-11 w-full border-border text-foreground bg-transparent hover:bg-accent hover:text-accent-foreground rounded-none text-[0.8rem] font-semibold"
+          >
+            <Baby size={16} className="mr-2" />
+            NASCIMENTOS
           </Button>
           <Button
             onClick={handleNewLot}
@@ -139,96 +155,150 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         </div>
       </header>
 
-      {/* Stat Cards */}
-      <StatCards
-        totalAnimals={totalAnimals}
-        avgConsumptionPerAnimal={avgConsumptionPerAnimal}
-        totalDailyConsumption={totalDailyConsumption}
-        lotsCount={filteredLots.length}
-      />
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-border mb-6">
+        <button
+          onClick={() => setActiveTab('lots')}
+          className={`px-4 py-2 text-xs font-extrabold uppercase tracking-[1px] transition-colors ${
+            activeTab === 'lots'
+              ? 'text-foreground border-b-2 border-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Lotes
+        </button>
+        <button
+          onClick={() => setActiveTab('births')}
+          className={`px-4 py-2 text-xs font-extrabold uppercase tracking-[1px] transition-colors ${
+            activeTab === 'births'
+              ? 'text-foreground border-b-2 border-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Nascimentos
+        </button>
+      </div>
 
-      {/* Filters */}
-      <LotFilters
-        retiros={retiros}
-        selectedRetiroId={selectedRetiroId}
-        onRetiroChange={handleRetiroChange}
-        startDate={filterStartDate}
-        endDate={filterEndDate}
-        onStartDateChange={setFilterStartDate}
-        onEndDateChange={setFilterEndDate}
-        showFilters={showFilters}
-        onToggleFilters={toggleFilters}
-        isAdmin={profile?.role === 'admin'}
-      />
+      {/* Lots Tab Content */}
+      {activeTab === 'lots' && (
+        <>
+          {/* Stat Cards */}
+          <StatCards
+            totalAnimals={totalAnimals}
+            avgConsumptionPerAnimal={avgConsumptionPerAnimal}
+            totalDailyConsumption={totalDailyConsumption}
+            lotsCount={filteredLots.length}
+          />
 
-      {/* Lot Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="px-5 py-4 border-b border-border">
-            <h3 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
-              Inventário de Lotes
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              Listagem detalhada por pasto e categoria
-            </p>
-          </div>
+          {/* Filters */}
+          <LotFilters
+            retiros={retiros}
+            selectedRetiroId={selectedRetiroId}
+            onRetiroChange={handleRetiroChange}
+            startDate={filterStartDate}
+            endDate={filterEndDate}
+            onStartDateChange={setFilterStartDate}
+            onEndDateChange={setFilterEndDate}
+            showFilters={showFilters}
+            onToggleFilters={toggleFilters}
+            isAdmin={profile?.role === 'admin'}
+          />
 
-          {filteredLots.length === 0 ? (
-            <div className="py-16 text-center text-muted-foreground">
-              <Package size={40} className="mx-auto mb-4 opacity-20" />
-              <p className="text-sm">Nenhum lote registrado para os filtros selecionados.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="font-bold pl-5">Lote</TableHead>
-                    <TableHead className="font-bold">Pasto</TableHead>
-                    <TableHead className="font-bold text-right w-20">Cabeças</TableHead>
-                    <TableHead className="font-bold text-right w-16">Peso (kg)</TableHead>
-                    <TableHead className="font-bold">Suplemento</TableHead>
-                    <TableHead className="font-bold text-right w-28">Meta g/dia</TableHead>
-                    <TableHead className="w-16 pr-3"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredLots.map((lot: any) => {
-                    const pasture = lot.pastures;
-                    const supplement = lot.supplements;
-                    return (
-                      <TableRow key={lot.id} className="hover:bg-muted/50">
-                        <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
-                        <TableCell className="text-right py-3">
-                          <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>
-                        </TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground py-3">{lot.average_weight_kg || '—'}</TableCell>
-                        <TableCell className="text-sm py-3">{supplement?.name || '—'}</TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground py-3">
-                          {supplement ? `${supplement.consumption_g_day}g` : '—'}
-                        </TableCell>
-                        <TableCell className="py-3 pr-3">
-                          <div className="flex gap-0.5 justify-end">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleRegisterDeath(lot.id)} title="Registrar morte"><Skull size={14} /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(lot)}><Edit2 size={14} /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
-                              onClick={async () => {
-                                const { herdService } = await import('../services/herdService');
-                                try { await herdService.delete(lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
-                                catch (error: any) { const { toast } = await import('sonner'); toast.error(error.message); }
-                              }}><Trash2 size={14} /></Button>
-                          </div>
-                        </TableCell>
+          {/* Lot Table */}
+          <Card>
+            <CardContent className="p-0">
+              <div className="px-5 py-4 border-b border-border">
+                <h3 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
+                  Inventário de Lotes
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Listagem detalhada por pasto e categoria
+                </p>
+              </div>
+
+              {filteredLots.length === 0 ? (
+                <div className="py-16 text-center text-muted-foreground">
+                  <Package size={40} className="mx-auto mb-4 opacity-20" />
+                  <p className="text-sm">Nenhum lote registrado para os filtros selecionados.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="font-bold pl-5">Lote</TableHead>
+                        <TableHead className="font-bold">Pasto</TableHead>
+                        <TableHead className="font-bold text-right w-20">Cabeças</TableHead>
+                        <TableHead className="font-bold text-right w-16">Peso (kg)</TableHead>
+                        <TableHead className="font-bold">Suplemento</TableHead>
+                        <TableHead className="font-bold text-right w-28">Meta g/dia</TableHead>
+                        <TableHead className="w-16 pr-3"></TableHead>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredLots.map((lot: any) => {
+                        const pasture = lot.pastures;
+                        const supplement = lot.supplements;
+                        return (
+                          <TableRow key={lot.id} className="hover:bg-muted/50">
+                            <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
+                            <TableCell className="text-right py-3">
+                              <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>
+                            </TableCell>
+                            <TableCell className="text-right text-sm text-muted-foreground py-3">{lot.average_weight_kg || '—'}</TableCell>
+                            <TableCell className="text-sm py-3">{supplement?.name || '—'}</TableCell>
+                            <TableCell className="text-right text-sm text-muted-foreground py-3">
+                              {supplement ? `${supplement.consumption_g_day}g` : '—'}
+                            </TableCell>
+                            <TableCell className="py-3 pr-3">
+                              <div className="flex gap-0.5 justify-end">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleRegisterDeath(lot.id)} title="Registrar morte"><Skull size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(lot)}><Edit2 size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
+                                  onClick={async () => {
+                                    const { herdService } = await import('../services/herdService');
+                                    try { await herdService.delete(lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
+                                    catch (error: any) { const { toast } = await import('sonner'); toast.error(error.message); }
+                                  }}><Trash2 size={14} /></Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Death History */}
+          <div className="mt-8">
+            <DeathHistoryTab
+              deaths={deaths}
+              loading={deathsLoading}
+              error={deathsError}
+              profile={profile}
+              onRevert={handleRevertDeath}
+              isSubmitting={isDeathSubmitting}
+            />
+          </div>
+        </>
+      )}
+
+      {/* Births Tab Content */}
+      {activeTab === 'births' && (
+        <BirthHistoryTab
+          births={births}
+          birthMonths={birthMonths}
+          totalBirths={totalBirths}
+          loading={birthsLoading}
+          onRevert={(id) => revertBirth(id)}
+          isOffline={isOffline}
+          pastures={pastures}
+        />
+      )}
 
       {/* Lot Form Modal */}
       <LotForm
@@ -264,17 +334,14 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         isSubmitting={isDeathSubmitting}
       />
 
-      {/* Death History */}
-      <div className="mt-8">
-        <DeathHistoryTab
-          deaths={deaths}
-          loading={deathsLoading}
-          error={deathsError}
-          profile={profile}
-          onRevert={handleRevertDeath}
-          isSubmitting={isDeathSubmitting}
-        />
-      </div>
+      {/* Birth Form Modal */}
+      <BirthFormModal
+        isOpen={isBirthModalOpen}
+        onClose={() => setIsBirthModalOpen(false)}
+        onSubmit={registerBirth}
+        pastures={pastures}
+        isSubmitting={birthsLoading}
+      />
     </div>
   );
 };

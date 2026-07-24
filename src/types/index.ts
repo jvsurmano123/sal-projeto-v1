@@ -337,3 +337,36 @@ export interface PastureDisponivel {
   retiro_id: string | null;
   farm_id: string | null;
 }
+
+// Nascimentos (registro de nascimentos)
+export interface BirthRecord {
+  id: string;
+  farm_id: string;
+  /** Pasto onde ocorreu o nascimento */
+  pasture_id: string | null;
+  /** Lote de bezerros criado automaticamente */
+  lot_id: string | null;
+  birth_date: string;
+  quantity: number;
+  notes?: string | null;
+  registered_by: string;
+  registered_by_name: string;
+  created_at: string;
+  synced_at?: string | null;
+}
+
+export interface BirthInput {
+  /** ID do pasto onde ocorreu o nascimento (obrigatório) */
+  pasture_id: string;
+  birth_date: string;
+  quantity: number;
+  notes?: string;
+}
+
+export interface BirthMonthSummary {
+  month: string;
+  year: number;
+  monthLabel: string;
+  total: number;
+  records: BirthRecord[];
+}

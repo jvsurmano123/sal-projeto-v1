@@ -7,4 +7,7 @@ export { LotFilters } from './components/LotFilters';
 export { StatCards } from './components/StatCards';
 export { useHerd } from './hooks/useHerd';
 export { useLotFilters } from './hooks/useLotFilters';
+export { useBirths } from './hooks/useBirths';
 export { herdService } from './services/herdService';
+export { BirthFormModal } from './components/BirthFormModal';
+export { BirthHistoryTab } from './components/BirthHistoryTab';
