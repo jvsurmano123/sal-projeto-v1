@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,8 +14,10 @@ import {
 import { SupplementForm } from './SupplementForm';
 import { useSupplements } from '../hooks/useSupplements';
 import { supplementsService } from '../services/supplementsService';
+import { useOfflineData } from '@/hooks/useOfflineData';
 import { supabase } from '@/lib/supabase';
 import { Tag, Trash2, Factory, Warehouse, Beaker, Plus, Minus, Pencil } from 'lucide-react';
+import { getCachedData } from '@/lib/CacheEngine';
 import type { Profile } from '@/types';
 
 interface FormulaIngredient {
@@ -34,7 +36,6 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [formulaSupplement, setFormulaSupplement] = useState<any>(null);
   const [formulaIngredients, setFormulaIngredients] = useState<FormulaIngredient[]>([]);
-  const [availableIngredients, setAvailableIngredients] = useState<{ id: string; name: string }[]>([]);
   const [formulaSaving, setFormulaSaving] = useState(false);
 
   // Edit dialog
@@ -45,20 +46,56 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [allLots, setAllLots] = useState<any[]>([]);
   const [selectedLotIds, setSelectedLotIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    supabase.from('supplement_ingredients').select('id, name').eq('farm_id', profile?.farm_id)
-      .then(({ data }) => setAvailableIngredients(data || []));
-  }, [profile?.farm_id]);
+  // Insumos do cache offline primeiro
+  const { data: availableIngredients } = useOfflineData<any>({
+    key: `ingredients_list_${profile?.farm_id}`,
+    tableName: 'supplement_ingredients',
+    select: 'id, name',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).select('id, name'),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
 
   const openFormula = async (s: any) => {
     setFormulaSupplement(s);
-    const { data } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
-    setFormulaIngredients((data || []).map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: '', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
-    if (data?.length) {
-      const ids = data.map((f: any) => f.ingredient_id);
-      const { data: names } = await supabase.from('supplement_ingredients').select('id, name').in('id', ids);
-      const map = new Map((names || []).map((n: any) => [n.id, n.name]));
-      setFormulaIngredients(data.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: map.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
+
+    // Tenta cache offline primeiro, fallback para Supabase
+    const cacheKey = `formula_${s.id}`;
+    const cached = await getCachedData<any[]>(cacheKey);
+    
+    let formulaData: any[] | null = null;
+    if (cached) {
+      formulaData = cached;
+    } else {
+      const { data } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
+      formulaData = data || [];
+      if (formulaData.length > 0) {
+        const { cacheOfflineData } = await import('@/lib/CacheEngine');
+        await cacheOfflineData(cacheKey, formulaData);
+      }
+    }
+
+    setFormulaIngredients((formulaData || []).map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: '', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
+    if (formulaData?.length) {
+      const ids = formulaData.map((f: any) => f.ingredient_id);
+
+      // Tenta cache para nomes de ingredientes
+      const namesCacheKey = `ingredient_names_${profile?.farm_id}`;
+      const namesCached = await getCachedData<any[]>(namesCacheKey);
+      let nameMap: Map<string, string>;
+
+      if (namesCached) {
+        nameMap = new Map(namesCached.map((n: any) => [n.id, n.name]));
+      } else {
+        const { data: names } = await supabase.from('supplement_ingredients').select('id, name').in('id', ids);
+        nameMap = new Map((names || []).map((n: any) => [n.id, n.name]));
+        if (names) {
+          const { cacheOfflineData } = await import('@/lib/CacheEngine');
+          await cacheOfflineData(namesCacheKey, names);
+        }
+      }
+
+      setFormulaIngredients(formulaData.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: nameMap.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
     }
     setFormulaOpen(true);
   };
@@ -97,9 +134,23 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     setEditSupplement(s);
     setEditName(s.name);
     setEditConsumption(String(s.consumption_g_day || ''));
-    const { data: lots } = await supabase.from('lots').select('id, name, supplement_id').eq('farm_id', profile?.farm_id);
-    setAllLots(lots || []);
-    setSelectedLotIds(new Set((lots || []).filter((l: any) => l.supplement_id === s.id).map((l: any) => l.id)));
+
+    // Tenta cache offline primeiro para lotes
+    const cacheKeyLots = `edit_lots_${profile?.farm_id}`;
+    const cachedLots = await getCachedData<any[]>(cacheKeyLots);
+    let lots: any[];
+    if (cachedLots) {
+      lots = cachedLots;
+    } else {
+      const { data } = await supabase.from('lots').select('id, name, supplement_id').eq('farm_id', profile?.farm_id);
+      lots = data || [];
+      if (lots.length > 0) {
+        const { cacheOfflineData } = await import('@/lib/CacheEngine');
+        await cacheOfflineData(cacheKeyLots, lots);
+      }
+    }
+    setAllLots(lots);
+    setSelectedLotIds(new Set(lots.filter((l: any) => l.supplement_id === s.id).map((l: any) => l.id)));
     setEditOpen(true);
   };
   const toggleLot = (id: string) => {

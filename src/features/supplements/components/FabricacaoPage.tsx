@@ -10,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { jsPDF } from 'jspdf';
 import logoMPng from '@/assets/logo-m.png';
 import { supabase } from '@/lib/supabase';
+import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
+import { useOfflineData } from '@/hooks/useOfflineData';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
@@ -42,8 +44,6 @@ interface Supplement {
 
 export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
   const navigate = useNavigate();
-  const [supplements, setSupplements] = useState<Supplement[]>([]);
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [selectedSupplement, setSelectedSupplement] = useState('');
   const [batchName, setBatchName] = useState('');
   const [bagWeight, setBagWeight] = useState('30');
@@ -52,44 +52,64 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const [lines, setLines] = useState<IngredientLine[]>([]);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState<BatchStatus | null>(null);
 
-  useEffect(() => {
-    if (!profile?.farm_id) return;
-    Promise.all([
-      supabase.from('supplements').select('id, name').eq('farm_id', profile.farm_id),
-      supabase.from('supplement_ingredients').select('*').eq('farm_id', profile.farm_id),
-    ]).then(([{ data: s }, { data: i }]) => {
-      setSupplements(s || []);
-      setIngredients(i || []);
-      setLoading(false);
-    });
-  }, [profile?.farm_id]);
+  // Suplementos e ingredientes via cache offline primeiro
+  const { data: supplements } = useOfflineData<Supplement>({
+    key: `fab_supplements_${profile?.farm_id}`,
+    tableName: 'supplements',
+    select: 'id, name',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).select('id, name').order('name'),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
 
-  // Auto-fill formula when supplement changes
+  const { data: ingredients, loading: ingredientsLoading } = useOfflineData<Ingredient>({
+    key: `fab_ingredients_${profile?.farm_id}`,
+    tableName: 'supplement_ingredients',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
+
+  const loading = ingredientsLoading;
+
+  // Auto-fill formula when supplement changes (cache offline primeiro)
   useEffect(() => {
     if (!selectedSupplement) return;
-    supabase
-      .from('supplement_formulas')
-      .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
-      .eq('supplement_id', selectedSupplement)
-      .then(({ data }) => {
-        if (!data?.length) return;
-        const formulaLines = data.map((f: any) => ({
-          ingredient_id: f.ingredient_id,
-          name: f.ingredient?.name || '',
-          quantity: 0,
-          unit: f.ingredient?.unit || 'ton',
-          unit_cost: f.ingredient?.unit_cost || 0,
-        }));
-        setLines(formulaLines);
-        // Store formula percentages for auto-calc
-        const pctMap = new Map<string, number>();
-        data.forEach((f: any) => pctMap.set(f.ingredient_id, f.inclusion_pct));
-        setFormulaPcts(pctMap);
-        toast.success('Fórmula carregada — ajuste os kgs desejados');
-      });
+    const loadFormula = async () => {
+      const cacheKey = `fab_formula_${selectedSupplement}`;
+      const cached = await getCachedData<any[]>(cacheKey);
+      
+      let data: any[] | null = null;
+      if (cached) {
+        data = cached;
+      } else {
+        const { data: fresh } = await supabase
+          .from('supplement_formulas')
+          .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
+          .eq('supplement_id', selectedSupplement);
+        data = fresh || null;
+        if (data?.length) {
+          await cacheOfflineData(cacheKey, data);
+        }
+      }
+
+      if (!data?.length) return;
+      const formulaLines = data.map((f: any) => ({
+        ingredient_id: f.ingredient_id,
+        name: f.ingredient?.name || '',
+        quantity: 0,
+        unit: f.ingredient?.unit || 'ton',
+        unit_cost: f.ingredient?.unit_cost || 0,
+      }));
+      setLines(formulaLines);
+      const pctMap = new Map<string, number>();
+      data.forEach((f: any) => pctMap.set(f.ingredient_id, f.inclusion_pct));
+      setFormulaPcts(pctMap);
+      toast.success('Fórmula carregada — ajuste os kgs desejados');
+    };
+    loadFormula();
   }, [selectedSupplement]);
 
   // Auto-calculate ingredients from target kg using formula percentages

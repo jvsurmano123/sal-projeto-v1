@@ -1,6 +1,12 @@
 import { useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import {
+  addToQueue,
+  processQueue,
+  type QueuedOperation,
+  type QueueResult,
+} from '@/lib/offlineQueue';
 import { mergeConfinementRowsByPeriod, type MergedConfinementRow, sumBy } from '@/lib/aggregation';
 import type { ConfinementData, Profile } from '@/types';
 
@@ -72,11 +78,18 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
   const submitEntry = useCallback(async (entry: Partial<ConfinementData>) => {
     if (!farmId) throw new Error('Fazenda não identificada');
 
-    const payload = {
+    const payload: Partial<ConfinementData> & { farm_id: string } = {
       ...entry,
       farm_id: farmId,
     };
 
+    // Offline: enfileira para sincronização posterior
+    if (!navigator.onLine) {
+      await addToQueue('confinement', 'upsert', payload as Record<string, unknown>);
+      return { id: payload.id || crypto.randomUUID(), offline: true } as any;
+    }
+
+    // Online: salva diretamente no Supabase
     const { data, error } = await supabase
       .from('confinement_data')
       .upsert(payload, { onConflict: 'farm_id, retiro_id, year, month' })
@@ -89,6 +102,13 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
   }, [farmId, refresh]);
 
   const deleteEntry = useCallback(async (id: string) => {
+    // Offline: enfileira a exclusão para sincronização posterior
+    if (!navigator.onLine) {
+      await addToQueue('confinement', 'delete', { id });
+      return;
+    }
+
+    // Online: deleta diretamente no Supabase
     const { error } = await supabase
       .from('confinement_data')
       .delete()
@@ -98,9 +118,42 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
     await refresh();
   }, [refresh]);
 
+  /**
+   * Sincroniza todas as operações pendentes de confinamento da fila offline.
+   * Percorre a fila e executa upsert/delete no Supabase para cada item.
+   */
+  const syncOfflineQueue = useCallback(async (): Promise<QueueResult> => {
+    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
+      // Processa apenas operações de confinamento
+      if (op.entity !== 'confinement') return false;
+
+      if (op.action === 'upsert') {
+        const { error } = await supabase
+          .from('confinement_data')
+          .upsert(op.payload, { onConflict: 'farm_id, retiro_id, year, month' });
+
+        if (error) throw error;
+        return true;
+      }
+
+      if (op.action === 'delete') {
+        const id = op.payload.id as string;
+        const { error } = await supabase
+          .from('confinement_data')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+        return true;
+      }
+
+      return false;
+    });
+  }, []);
+
   return {
     state: { data: rawData, merged, loading, error, isOffline, isStale },
-    actions: { refresh, submitEntry, deleteEntry },
+    actions: { refresh, submitEntry, deleteEntry, syncOfflineQueue },
     computed: { metrics },
   };
 }

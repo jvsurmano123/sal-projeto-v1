@@ -83,12 +83,23 @@ export const PastoService = {
   },
 
   async obterPasto(id: string): Promise<Pasture | null> {
+    // Tenta cache offline primeiro
+    const cached = await getCachedData<Pasture>('pasture_by_id', id);
+    if (cached) return cached;
+
+    // Fallback para Supabase
     const { data, error } = await supabase
       .from('pastures')
       .select('*')
       .eq('id', id)
       .single();
     if (error) throw error;
+
+    // Cacheia para uso offline futuro
+    if (data) {
+      await cacheOfflineData('pasture_by_id', data, { contextKey: id });
+    }
+
     return data as Pasture | null;
   },
 
@@ -135,12 +146,23 @@ export const PastoService = {
   },
 
   async listarRetiros(farmId: string): Promise<Retiro[]> {
+    // Tenta cache offline primeiro
+    const cached = await getCachedData<Retiro[]>('retiros_list', farmId);
+    if (cached) return cached;
+
+    // Fallback para Supabase
     const { data, error } = await supabase
       .from('retiros')
       .select('*')
       .eq('farm_id', farmId)
       .order('name');
     if (error) throw error;
+
+    // Cacheia para uso offline futuro
+    if (data) {
+      await cacheOfflineData('retiros_list', data, { contextKey: farmId });
+    }
+
     return data as Retiro[];
   },
 };

@@ -1,8 +1,14 @@
 import { useMemo, useCallback, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import {
+  addToQueue,
+  processQueue,
+  getQueueCount,
+  type QueuedOperation,
+  type QueueResult,
+} from '@/lib/offlineQueue';
 import { mergeReplacementRowsByPeriod, type MergedReplacementRow, sumBy } from '@/lib/aggregation';
-import { replacementSync, type PendingReplacement } from '../services/replacementSync';
 import type { ReplacementData, Profile } from '@/types';
 
 interface UseReplacementOptions {
@@ -35,21 +41,21 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
   // Atualiza pendingCount sempre que um evento de fila é disparado
   useEffect(() => {
     const refreshPendingCount = async () => {
-      const count = await replacementSync.getPendingCount();
+      const count = await getQueueCount();
       setPendingCount(count);
     };
 
     refreshPendingCount();
 
     const handleQueued = () => refreshPendingCount();
-    const handleSyncCompleted = () => refreshPendingCount();
+    const handleCompleted = () => refreshPendingCount();
 
-    window.addEventListener('sync:queued', handleQueued);
-    window.addEventListener('sync:completed', handleSyncCompleted);
+    window.addEventListener('offline-queue:changed', handleQueued);
+    window.addEventListener('offline-queue:completed', handleCompleted);
 
     return () => {
-      window.removeEventListener('sync:queued', handleQueued);
-      window.removeEventListener('sync:completed', handleSyncCompleted);
+      window.removeEventListener('offline-queue:changed', handleQueued);
+      window.removeEventListener('offline-queue:completed', handleCompleted);
     };
   }, []);
 
@@ -111,10 +117,10 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
       farm_id: farmId,
     };
 
-    // Se estiver offline, enfileira para sincronização posterior
-    if (!isOnline) {
-      const queueId = await replacementSync.addItem(payload as PendingReplacement, ['farm_id', 'retiro_id', 'year', 'month']);
-      return { id: queueId, offline: true } as any;
+    // Offline: enfileira para sincronização posterior
+    if (!navigator.onLine) {
+      await addToQueue('replacement', 'upsert', payload as Record<string, unknown>);
+      return { id: payload.id, offline: true } as any;
     }
 
     // Online: salva diretamente no Supabase
@@ -127,9 +133,16 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     if (error) throw error;
     await refresh();
     return data;
-  }, [farmId, isOnline, refresh]);
+  }, [farmId, refresh]);
 
   const deleteEntry = useCallback(async (id: string) => {
+    // Offline: enfileira a exclusão para sincronização posterior
+    if (!navigator.onLine) {
+      await addToQueue('replacement', 'delete', { id });
+      return;
+    }
+
+    // Online: deleta diretamente no Supabase
     const { error } = await supabase
       .from('replacement_data')
       .delete()
@@ -139,9 +152,42 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     await refresh();
   }, [refresh]);
 
+  /**
+   * Sincroniza todas as operações pendentes de reposição (replacement) da fila offline.
+   * Percorre a fila e executa upsert/delete no Supabase para cada item.
+   */
+  const syncOfflineQueue = useCallback(async (): Promise<QueueResult> => {
+    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
+      // Processa apenas operações de replacement
+      if (op.entity !== 'replacement') return false;
+
+      if (op.action === 'upsert') {
+        const { error } = await supabase
+          .from('replacement_data')
+          .upsert(op.payload, { onConflict: 'farm_id, retiro_id, year, month' });
+
+        if (error) throw error;
+        return true;
+      }
+
+      if (op.action === 'delete') {
+        const id = op.payload.id as string;
+        const { error } = await supabase
+          .from('replacement_data')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+        return true;
+      }
+
+      return false;
+    });
+  }, []);
+
   return {
     state: { data: rawData, merged, loading, error, isOffline, isStale },
-    actions: { refresh, submitEntry, deleteEntry },
+    actions: { refresh, submitEntry, deleteEntry, syncOfflineQueue },
     computed: { metrics, isOnline, pendingCount },
   };
 }

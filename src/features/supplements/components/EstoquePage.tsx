@@ -15,6 +15,8 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend,
 } from 'recharts';
 import { supabase } from '@/lib/supabase';
+import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
+import { useOfflineData } from '@/hooks/useOfflineData';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Plus, Package, DollarSign, Warehouse, Factory, Loader2, TrendingDown, Trash2
@@ -36,31 +38,82 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'batches' | 'ingredients'>('batches');
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [loading, setLoading] = useState(true);
   const [chartMonth, setChartMonth] = useState(new Date().getMonth() + 1);
   const [chartYear, setChartYear] = useState(new Date().getFullYear());
 
-  const fetchData = async () => {
-    if (!profile?.farm_id) return;
-    setLoading(true);
-    try {
-      const [{ data: ing }, { data: batch }] = await Promise.all([
-        supabase.from('supplement_ingredients').select('*').eq('farm_id', profile.farm_id).order('name'),
-        supabase.from('supplement_batches').select('*, supplement:supplement_id(name)').eq('farm_id', profile.farm_id).order('batch_date', { ascending: false }).limit(100),
-      ]);
-      setIngredients(ing || []);
+  // ── Insumos via cache offline primeiro ──
+  const {
+    data: ingredients,
+    loading: ingredientsLoading,
+    refresh: refreshIngredients,
+  } = useOfflineData<Ingredient>({
+    key: `estoque_ingredients_${profile?.farm_id}`,
+    tableName: 'supplement_ingredients',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
 
-      const enriched = await Promise.all((batch || []).map(async (b: any) => {
-        const { data: bis } = await supabase.from('supplement_batch_ingredients').select('quantity_used, unit_cost_at_time, ingredient:ingredient_id(name)').eq('batch_id', b.id);
-        return { ...b, supplement_name: b.supplement?.name || '—', batch_ingredients: (bis || []).map((bi: any) => ({ ingredient_name: bi.ingredient?.name || '—', quantity_used: bi.quantity_used, unit_cost_at_time: bi.unit_cost_at_time })) };
+  // ── Batidas base (com suplemento) via cache offline primeiro ──
+  const {
+    data: baseBatches,
+    loading: batchesLoading,
+    refresh: refreshBaseBatches,
+  } = useOfflineData<any>({
+    key: `estoque_batches_${profile?.farm_id}`,
+    tableName: 'supplement_batches',
+    select: '*, supplement:supplement_id(name)',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('batch_date', { ascending: false }).limit(100),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
+
+  const loading = ingredientsLoading || batchesLoading;
+
+  // ── Enriquecimento dos lotes com batch_ingredients (cache + fallback Supabase) ──
+  useEffect(() => {
+    if (!baseBatches?.length) {
+      setBatches([]);
+      return;
+    }
+    const enrichBatches = async () => {
+      const enriched = await Promise.all((baseBatches || []).map(async (b: any) => {
+        const bisCacheKey = `estoque_batch_ingredients_${b.id}`;
+        const bisCached = await getCachedData<any[]>(bisCacheKey);
+        let bis: any[];
+        if (bisCached) {
+          bis = bisCached;
+        } else {
+          const { data: fresh } = await supabase
+            .from('supplement_batch_ingredients')
+            .select('quantity_used, unit_cost_at_time, ingredient:ingredient_id(name)')
+            .eq('batch_id', b.id);
+          bis = fresh || [];
+          if (bis.length > 0) {
+            await cacheOfflineData(bisCacheKey, bis);
+          }
+        }
+        return {
+          ...b,
+          supplement_name: b.supplement?.name || '—',
+          batch_ingredients: bis.map((bi: any) => ({
+            ingredient_name: bi.ingredient?.name || '—',
+            quantity_used: bi.quantity_used,
+            unit_cost_at_time: bi.unit_cost_at_time,
+          })),
+        };
       }));
       setBatches(enriched);
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  };
+    };
+    enrichBatches();
+  }, [baseBatches]);
 
-  useEffect(() => { fetchData(); }, [profile?.farm_id]);
+  const fetchData = async () => {
+    // Invalida cache e força refresh de ingredientes e batidas
+    await removeCacheEntry(`estoque_ingredients_${profile?.farm_id}`, undefined);
+    await removeCacheEntry(`estoque_batches_${profile?.farm_id}`, undefined);
+    await Promise.all([refreshIngredients(), refreshBaseBatches()]);
+  };
 
   /* ── Charts Data ── */
   const chartData = useMemo(() => {
