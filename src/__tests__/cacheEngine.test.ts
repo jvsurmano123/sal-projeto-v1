@@ -1,0 +1,241 @@
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { resetIdbStore } from './setup';
+
+// =============================================================================
+// CacheEngine Tests
+// =============================================================================
+
+import {
+  cacheOfflineData,
+  getCachedData,
+  clearCache,
+  cleanupExpiredEntries,
+  getCacheSize,
+  checkQuota,
+  startQuotaMonitor,
+  startAutoCleanup,
+  getAllCachedMetadata,
+  isDataStale,
+  removeCacheEntry,
+} from '@/lib/CacheEngine';
+
+describe('CacheEngine', () => {
+  beforeEach(() => {
+    resetIdbStore();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-24T12:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('Roundtrip: cache + retrieve', () => {
+    it('deve armazenar e recuperar dados', async () => {
+      await cacheOfflineData('farm', { name: 'Fazenda Teste', id: '1' });
+      
+      const data = await getCachedData<{ name: string; id: string }>('farm');
+      expect(data).toEqual({ name: 'Fazenda Teste', id: '1' });
+    });
+
+    it('deve retornar null para cache inexistente', async () => {
+      const data = await getCachedData('inexistente');
+      expect(data).toBeNull();
+    });
+
+    it('deve suportar contextKey para isolamento', async () => {
+      await cacheOfflineData('farm', { name: 'Fazenda A' }, { contextKey: 'ctx-1' });
+      await cacheOfflineData('farm', { name: 'Fazenda B' }, { contextKey: 'ctx-2' });
+
+      const a = await getCachedData<{ name: string }>('farm', 'ctx-1');
+      const b = await getCachedData<{ name: string }>('farm', 'ctx-2');
+
+      expect(a).toEqual({ name: 'Fazenda A' });
+      expect(b).toEqual({ name: 'Fazenda B' });
+    });
+
+    it('deve atualizar entry com nova versão', async () => {
+      await cacheOfflineData('farm', { name: 'v1' });
+      await cacheOfflineData('farm', { name: 'v2' });
+
+      const data = await getCachedData<{ name: string }>('farm');
+      expect(data).toEqual({ name: 'v2' });
+
+      const meta = await getAllCachedMetadata();
+      expect(meta).toHaveLength(1);
+      expect(meta[0].version).toBe(2);
+    });
+  });
+
+  describe('TTL — Expiração', () => {
+    it('deve retornar null para dados expirados', async () => {
+      // Cache with TTL of 100ms
+      await cacheOfflineData('farm', { name: 'Test' }, { ttl: 100 });
+
+      // Advance time past TTL
+      vi.advanceTimersByTime(200);
+
+      const data = await getCachedData<{ name: string }>('farm');
+      expect(data).toBeNull();
+    });
+
+    it('deve retornar dados frescos dentro do TTL', async () => {
+      // Cache with TTL of 3600000ms (1 hour)
+      await cacheOfflineData('farm', { name: 'Test' }, { ttl: 3_600_000 });
+
+      // Advance less than TTL
+      vi.advanceTimersByTime(1_800_000); // 30 minutes
+
+      const data = await getCachedData<{ name: string }>('farm');
+      expect(data).toEqual({ name: 'Test' });
+    });
+
+    it('isDataStale deve retornar true quando expirado', async () => {
+      await cacheOfflineData('farm', { name: 'Test' }, { ttl: 100 });
+      vi.advanceTimersByTime(200);
+
+      const stale = await isDataStale('farm', 100);
+      expect(stale).toBe(true);
+    });
+
+    it('isDataStale deve retornar false para dados frescos', async () => {
+      await cacheOfflineData('farm', { name: 'Test' });
+
+      const stale = await isDataStale('farm', 24 * 60 * 60 * 1000);
+      expect(stale).toBe(false);
+    });
+
+    it('isDataStale deve retornar true para chave inexistente', async () => {
+      const stale = await isDataStale('inexistente');
+      expect(stale).toBe(true);
+    });
+  });
+
+  describe('LRU Eviction', () => {
+    it('deve remover entrada mais antiga ao exceder maxEntries', async () => {
+      // Cache with maxEntries = 3
+      await cacheOfflineData('key1', { data: 'value1' }, { maxEntries: 3 });
+      await cacheOfflineData('key2', { data: 'value2' }, { maxEntries: 3 });
+      await cacheOfflineData('key3', { data: 'value3' }, { maxEntries: 3 });
+
+      // All 3 should exist
+      expect(await getCachedData('key1')).not.toBeNull();
+      expect(await getCachedData('key2')).not.toBeNull();
+      expect(await getCachedData('key3')).not.toBeNull();
+
+      // Add 4th — should evict the oldest (key1)
+      await cacheOfflineData('key4', { data: 'value4' }, { maxEntries: 3 });
+
+      expect(await getCachedData('key1')).toBeNull(); // Evicted
+      expect(await getCachedData('key2')).not.toBeNull();
+      expect(await getCachedData('key3')).not.toBeNull();
+      expect(await getCachedData('key4')).not.toBeNull();
+    });
+
+    it('deve atualizar LRU ao ler entrada (access order)', async () => {
+      await cacheOfflineData('key1', { data: 'v1' }, { maxEntries: 2 });
+      await cacheOfflineData('key2', { data: 'v2' }, { maxEntries: 2 });
+
+      // Read key1 (updates access order)
+      await getCachedData('key1');
+
+      // Add key3 — should evict key2 (now oldest by access)
+      await cacheOfflineData('key3', { data: 'v3' }, { maxEntries: 2 });
+
+      expect(await getCachedData('key1')).not.toBeNull(); // Recently read, kept
+      expect(await getCachedData('key2')).toBeNull(); // Evicted
+      expect(await getCachedData('key3')).not.toBeNull(); // New entry, kept
+    });
+  });
+
+  describe('Quota Monitor', () => {
+    it('checkQuota deve retornar métricas de uso', async () => {
+      const quota = await checkQuota();
+      expect(quota).toHaveProperty('usageBytes');
+      expect(quota).toHaveProperty('usagePct');
+      expect(quota).toHaveProperty('isNearLimit');
+      expect(quota.usageBytes).toBe(0); // Empty cache
+    });
+
+    it('checkQuota deve reportar isNearLimit=false quando abaixo de 80%', async () => {
+      // Cache a small amount
+      await cacheOfflineData('farm', { name: 'Fazenda' });
+      
+      const quota = await checkQuota();
+      expect(quota.isNearLimit).toBe(false);
+    });
+
+    it('startQuotaMonitor deve retornar função stop()', () => {
+      const stop = startQuotaMonitor(1000);
+      expect(typeof stop).toBe('function');
+      stop(); // Clean up the interval
+    });
+  });
+
+  describe('Auto Cleanup', () => {
+    it('cleanupExpiredEntries deve remover entradas expiradas', async () => {
+      // Cache with short TTL
+      await cacheOfflineData('key1', { data: 'v1' }, { ttl: 100 });
+      await cacheOfflineData('key2', { data: 'v2' }, { ttl: 10_000_000 }); // Long TTL
+
+      // Advance past key1's TTL
+      vi.advanceTimersByTime(200);
+
+      const removed = await cleanupExpiredEntries();
+      expect(removed).toBe(1);
+
+      // key1 should be gone, key2 should remain
+      expect(await getCachedData('key1')).toBeNull();
+      expect(await getCachedData<{ data: string }>('key2')).toEqual({ data: 'v2' });
+    });
+
+    it('startAutoCleanup deve retornar função stop()', () => {
+      const stop = startAutoCleanup();
+      expect(typeof stop).toBe('function');
+      stop(); // Clean up the interval
+    });
+  });
+
+  describe('Cache Management', () => {
+    it('clearCache deve remover todas as entradas', async () => {
+      await cacheOfflineData('farm', { name: 'Test' });
+      await cacheOfflineData('retiros', [{ id: 1 }]);
+      await cacheOfflineData('lots', [{ id: 2 }]);
+
+      expect(await getCacheSize()).toBeGreaterThan(0);
+
+      await clearCache();
+
+      expect(await getCacheSize()).toBe(0);
+      expect(await getCachedData('farm')).toBeNull();
+      expect(await getCachedData('retiros')).toBeNull();
+      expect(await getCachedData('lots')).toBeNull();
+    });
+
+    it('removeCacheEntry deve remover entrada específica', async () => {
+      await cacheOfflineData('farm', { name: 'A' });
+      await cacheOfflineData('retiros', { name: 'B' });
+
+      await removeCacheEntry('farm');
+
+      expect(await getCachedData('farm')).toBeNull();
+      expect(await getCachedData('retiros')).not.toBeNull();
+    });
+
+    it('getAllCachedMetadata deve retornar metadados de entradas não expiradas', async () => {
+      await cacheOfflineData('farm', { name: 'Test' });
+      await cacheOfflineData('retiros', [{ id: 1 }]);
+
+      const meta = await getAllCachedMetadata();
+      expect(meta).toHaveLength(2);
+      expect(meta.map((m) => m.compoundKey)).toContain('farm');
+      expect(meta.map((m) => m.compoundKey)).toContain('retiros');
+      expect(meta[0].version).toBeGreaterThanOrEqual(1);
+      expect(meta[0].ttl).toBeGreaterThan(0);
+    });
+
+    it('getCacheSize deve retornar 0 para cache vazio', async () => {
+      expect(await getCacheSize()).toBe(0);
+    });
+  });
+});

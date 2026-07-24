@@ -34,12 +34,14 @@ vi.mock('idb-keyval', () => ({
   }),
 }));
 
-// Mock crypto.randomUUID
+// Mock crypto.randomUUID — preserve other crypto APIs (React 19 needs getRandomValues)
+const origCrypto = (globalThis as any).crypto;
 vi.stubGlobal('crypto', {
+  ...(origCrypto || {}),
   randomUUID: vi.fn(() => 'test-uuid-' + Math.random().toString(36).slice(2, 9)),
 });
 
-// Mock window events
+// Mock window events — don't replace entirely, augment
 const eventListeners = new Map<string, EventListener[]>();
 vi.stubGlobal('addEventListener', vi.fn((event: string, handler: EventListener) => {
   if (!eventListeners.has(event)) eventListeners.set(event, []);
@@ -48,10 +50,16 @@ vi.stubGlobal('addEventListener', vi.fn((event: string, handler: EventListener) 
 vi.stubGlobal('removeEventListener', vi.fn());
 vi.stubGlobal('dispatchEvent', vi.fn());
 
-// Mock navigator
-vi.stubGlobal('navigator', {
-  onLine: true,
-  serviceWorker: undefined,
+// Patch navigator onLine and serviceWorker without replacing entire object
+// React 19 needs navigator.userAgent, platform, etc.
+const nav = navigator as any;
+Object.defineProperty(nav, 'onLine', {
+  get: () => true,
+  configurable: true,
+});
+Object.defineProperty(nav, 'serviceWorker', {
+  get: () => undefined,
+  configurable: true,
 });
 
 // Mock Supabase
