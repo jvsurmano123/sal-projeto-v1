@@ -129,7 +129,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
         </div>
-        <div className="grid grid-cols-3 gap-3 w-full sm:max-w-[600px] max-w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:max-w-[600px] max-w-full">
           <Button
             variant="outline"
             onClick={() => setIsBulkModalOpen(true)}
