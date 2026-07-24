@@ -272,7 +272,14 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     async (farmId: string) => {
       const load = async <T>(key: string, ctx: string | undefined, setter: (v: T) => void): Promise<boolean> => {
         const data = await getCachedOfflineData<T>(key as any, ctx);
-        if (data) { setter(data); return true; }
+        if (data) {
+          // Suporte a ambos os formatos: array puro OU { data: [...], cachedAt: ... }
+          const value = ((data as any)?.data !== undefined && !Array.isArray(data))
+            ? (data as any).data as T
+            : data;
+          setter(value);
+          return true;
+        }
         return false;
       };
 

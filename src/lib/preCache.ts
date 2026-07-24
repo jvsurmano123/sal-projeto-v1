@@ -14,23 +14,23 @@ export async function preCacheAllData(farmId: string): Promise<void> {
   await Promise.allSettled([
     run(async () => {
       const { data } = await supabase.from('lots').select('*, pastures(name, retiro_id), supplements(name, consumption_g_day)').eq('farm_id', farmId).order('name');
-      await cacheOfflineData('lots', { data: Array.isArray(data) ? data : [data], cachedAt: Date.now() });
+      await cacheOfflineData('lots', Array.isArray(data) ? data : [data]);
     }),
     run(async () => {
       const { data } = await supabase.from('retiros').select('*').eq('farm_id', farmId).order('name');
-      await cacheOfflineData('retiros', { data: Array.isArray(data) ? data : [data], cachedAt: Date.now() });
+      await cacheOfflineData('retiros', Array.isArray(data) ? data : [data]);
     }),
     run(async () => {
       const { data } = await supabase.from('pastures').select('*, retiros!inner(*)').eq('retiros.farm_id', farmId).order('name');
-      await cacheOfflineData('pastures', { data: Array.isArray(data) ? data : [data], cachedAt: Date.now() });
+      await cacheOfflineData('pastures', Array.isArray(data) ? data : [data]);
     }),
     run(async () => {
       const { data } = await supabase.from('supplements').select('*').eq('farm_id', farmId).order('name');
-      await cacheOfflineData('supplements', { data: Array.isArray(data) ? data : [data], cachedAt: Date.now() });
+      await cacheOfflineData('supplements', Array.isArray(data) ? data : [data]);
     }),
     run(async () => {
       const { data } = await supabase.from('farms').select('*').eq('id', farmId).single();
-      await cacheOfflineData('farm', { data: data ? [data] : [], cachedAt: Date.now() });
+      await cacheOfflineData('farm', data || {});
     }),
     run(async () => {
       const { data } = await supabase.from('profiles').select('*').eq('farm_id', farmId);
@@ -118,7 +118,7 @@ export async function preCacheAllData(farmId: string): Promise<void> {
     // ─── Births ──────────────────────────────
     run(async () => {
       const { data } = await supabase.from('births').select('*').eq('farm_id', farmId).order('birth_date', { ascending: false });
-      await cacheOfflineData('births', { data: Array.isArray(data) ? data : [data], cachedAt: Date.now() });
+      await cacheOfflineData('births', Array.isArray(data) ? data : [data]);
     }),
   ]);
 
