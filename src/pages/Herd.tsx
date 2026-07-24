@@ -290,7 +290,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
         <div className="card-header responsive-header">
            <div>
              <h3 className="text-overline" style={{ margin: 0 }}>INVENTÁRIO DE LOTES</h3>
-             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #999)', margin: 0 }}>Listagem detalhada por pasto e categoria</p>
+             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>Listagem detalhada por pasto e categoria</p>
            </div>
            
            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -351,7 +351,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
           {filteredLots.length === 0 ? (
             <div
               className="herd-lots-card-grid__empty"
-              style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-secondary, #999)' }}
+              style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}
             >
               <Package size={40} style={{ opacity: 0.2, marginBottom: '16px' }} />
               <p style={{ margin: 0 }}>Nenhum lote registrado para os filtros selecionados.</p>
@@ -697,7 +697,7 @@ const Herd: React.FC<HerdProps> = ({ profile }) => {
                         <button 
                           disabled={bulkLots.length === 1}
                           onClick={() => setBulkLots(bulkLots.filter((_, i) => i !== index))}
-                          style={{ background: 'none', border: 'none', color: '#ff4444', cursor: 'pointer', opacity: bulkLots.length === 1 ? 0.3 : 1 }}
+                          style={{ background: 'none', border: 'none', color: 'var(--destructive)', cursor: 'pointer', opacity: bulkLots.length === 1 ? 0.3 : 1 }}
                         >
                           <Trash2 size={18} />
                         </button>

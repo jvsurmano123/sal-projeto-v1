@@ -157,7 +157,7 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
                 <div className="w-full h-0.5 bg-gradient-to-r from-signal to-signal relative flex items-center justify-center max-sm:hidden">
                   <ChevronRight className="absolute -right-2 text-signal drop-shadow-[0_0_8px_var(--primary-neon)]" />
                 </div>
-                <div className="bg-signal text-primary-foreground px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-green-500/30 max-sm:px-3 max-sm:py-1">
+                <div className="bg-signal text-primary-foreground px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-signal/30 max-sm:px-3 max-sm:py-1">
                   <span className="text-1.25rem font-black leading-none">{aprovacao.transferencia?.quantidade_total}</span>
                   <span className="text-[0.55rem] font-extrabold tracking-widest">CABEÇAS</span>
                 </div>
@@ -183,7 +183,7 @@ const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
               <button
                 onClick={() => handleResponder(aprovacao.id, 'aprovada')}
                 disabled={respondingId !== null}
-                className="h-14 border-none rounded-none bg-signal text-primary-foreground font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer transition-all duration-300 shadow-lg shadow-green-500/25 hover:-translate-y-1 hover:shadow-xl active:scale-95 max-sm:h-[52px]"
+                className="h-14 border-none rounded-none bg-signal text-primary-foreground font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer transition-all duration-300 shadow-lg shadow-signal/25 hover:-translate-y-1 hover:shadow-xl active:scale-95 max-sm:h-[52px]"
               >
                 {respondingId === aprovacao.id ? (
                   <div className="w-6 h-6 border-[3px] border border-t-primary-foreground rounded-full animate-spin" />

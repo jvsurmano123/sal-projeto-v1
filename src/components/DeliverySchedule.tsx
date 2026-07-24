@@ -138,7 +138,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                     style={{
                       padding: '20px 24px',
                       background: selectedPlan?.retiro_id === plan.retiro_id ? 'var(--primary-dark)' : 'var(--bg-beige-light)',
-                      color: selectedPlan?.retiro_id === plan.retiro_id ? 'white' : 'var(--primary-dark)',
+                      color: selectedPlan?.retiro_id === plan.retiro_id ? 'var(--primary-foreground)' : 'var(--foreground)',
                       cursor: 'pointer',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -220,7 +220,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                                 height: '40px',
                                 borderRadius: '10px',
                                 background: 'var(--primary-dark)',
-                                color: 'white',
+                                color: 'var(--primary-foreground)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -283,7 +283,7 @@ const DeliverySchedule: React.FC<DeliveryScheduleProps> = ({ profile, farm, reti
                                     <p style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--primary-dark)', marginBottom: '2px' }}>
                                       {stop.pasture_name}
                                     </p>
-                                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary, #888)', margin: 0 }}>
+                                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0 }}>
                                       Lote: {stop.lot_name} • {stop.animal_count} cabeças
                                     </p>
                                   </div>

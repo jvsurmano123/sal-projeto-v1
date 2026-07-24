@@ -1095,7 +1095,7 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
 
       {/* KPI Cards Section */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px', marginBottom: '32px' }}>
-        <div className="card" style={{ background: 'var(--brand-gradient)', color: '#fff', border: 'none' }}>
+        <div className="card" style={{ background: 'var(--brand-gradient)', color: 'var(--primary-foreground)', border: 'none' }}>
            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
              <span style={{ fontSize: '0.75rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', opacity: 0.9 }}>Carga Distribulda (Mês)</span>
              <BarChart3 size={20} opacity={0.8} />

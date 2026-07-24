@@ -320,7 +320,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           </span>
           <span
             className={`allocation-counter-value ${somaQuantidades > quantidadeDisponivel ? 'allocation-counter-value-error' : ''}`}
-            style={{ fontWeight: 700, fontSize: '16px', color: somaQuantidades > quantidadeDisponivel ? 'var(--error, #D32F2F)' : 'var(--primary-neon, #76ab3d)' }}
+            style={{ fontWeight: 700, fontSize: '16px', color: somaQuantidades > quantidadeDisponivel ? 'var(--error)' : 'var(--primary-neon)' }}
           >
             {somaQuantidades}/{quantidadeDisponivel}
           </span>
@@ -437,7 +437,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 }}
               >
                 <span
-                  style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary, #FFFFFF)' }}
+                  style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}
                 >
                   Selecione o novo destino:
                 </span>

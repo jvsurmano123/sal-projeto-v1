@@ -167,7 +167,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
                 <div className="w-full h-0.5 bg-gradient-to-r from-signal to-signal relative flex items-center justify-center max-sm:hidden">
                   <ChevronRight className="absolute -right-2 text-signal" />
                 </div>
-                <div className="bg-signal text-primary-foreground px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-[#c9e265]/30 max-sm:px-3 max-sm:py-1">
+                <div className="bg-signal text-primary-foreground px-3.5 py-1.5 rounded-full flex flex-col items-center shadow-lg shadow-signal/30 max-sm:px-3 max-sm:py-1">
                   <span className="text-xl font-black leading-none">
                     {aprovacao.transferencia?.quantidade_total}
                   </span>
@@ -199,7 +199,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
               </Button>
 
               <Button
-                className="h-14 rounded-none bg-signal text-primary-foreground font-extrabold text-base gap-2.5 shadow-lg shadow-[#c9e265]/25 hover:bg-signal/90"
+                className="h-14 rounded-none bg-signal text-primary-foreground font-extrabold text-base gap-2.5 shadow-lg shadow-signal/25 hover:bg-signal/90"
                 onClick={() => handleResponder(aprovacao.id, 'aprovada')}
                 disabled={respondingId !== null}
               >

@@ -59,7 +59,7 @@ export const ReplacementHistoryTable: React.FC<ReplacementHistoryTableProps> = (
       <CardHeader className="pb-2 flex flex-row items-center justify-between">
         <CardTitle className="text-xs font-bold uppercase tracking-[0.08em] text-foreground">Histórico de Reposição</CardTitle>
         <Button variant="outline" size="sm" onClick={handleCopy} className="h-8 text-xs gap-1.5 rounded-none">
-          {copied ? <Check size={14} className="text-green-600" /> : <Copy size={14} />}
+          {copied ? <Check size={14} className="text-signal" /> : <Copy size={14} />}
           {copied ? 'Copiado' : 'Copiar dados'}
         </Button>
       </CardHeader>

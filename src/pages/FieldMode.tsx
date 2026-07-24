@@ -403,7 +403,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     },
     btnStart: {
       background: 'var(--brand-gradient)',
-      color: '#ffffff',
+      color: 'var(--primary-foreground)',
       border: 'none',
       padding: '16px 32px',
       borderRadius: '8px',
@@ -565,7 +565,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#fff'
+                  color: 'var(--primary-foreground)'
                 }}>
                   <History size={18} />
                 </div>
@@ -580,7 +580,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                 onClick={() => setIsRetroactive(!isRetroactive)}
                 style={{
                   background: isRetroactive ? 'var(--accent-brown)' : 'transparent',
-                  color: isRetroactive ? '#fff' : 'var(--text-secondary)',
+                  color: isRetroactive ? 'var(--primary-foreground)' : 'var(--text-secondary)',
                   border: isRetroactive ? 'none' : '1px solid var(--glass-border)',
                   padding: '6px 16px',
                   borderRadius: '20px',
@@ -640,7 +640,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
                    {lots.filter(l => pastures.find(p => p.id === l.pasture_id)?.retiro_id === r.id).length} ALVOS DISPONÍVEIS
                  </span>
               </div>
-              <Play size={24} color="#76ab3d" />
+              <Play size={24} color="var(--signal)" />
             </div>
           </div>
         ))}
@@ -649,17 +649,17 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           <div style={styles.modalOverlay}>
             <div style={styles.modal}>
                <div style={{ background: 'var(--main-bg)', width: '60px', height: '60px', borderRadius: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', border: '1px solid var(--glass-border)' }}>
-                <Navigation size={32} color="#76ab3d" />
+                <Navigation size={32} color="var(--signal)" />
               </div>
               <h2 style={{ margin: 0, fontSize: '1.4rem' }}>INICIAR ROTA?</h2>
                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '12px', fontWeight: 600 }}>
                 Você está prestes a iniciar os lançamentos no setor <strong>{selectedRetiro.name}</strong>.
               </p>
               <button style={styles.btnStart} onClick={handleStartRoute}>
-                CONFIRMAR INÍCIO <Play size={20} fill="#000" />
+                CONFIRMAR INÍCIO <Play size={20} fill="var(--foreground)" />
               </button>
               <button
-                style={{ background: 'none', border: 'none', color: 'var(--text-secondary, #888)', marginTop: '16px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', marginTop: '16px', fontWeight: 700, cursor: 'pointer' }}
                 onClick={() => { setShowConfirmModal(false); setSelectedRetiro(null); }}
               >
                 CANCELAR
@@ -720,7 +720,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             return (
               <div key={l.id} style={styles.pastureNode(!!isDone)} onClick={() => handleSelectLot(l)}>
                  <div style={{ background: isDone ? 'rgba(118,171,61,0.1)' : 'var(--main-bg)', padding: '12px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                  {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="#888" />}
+                  {isDone ? <CheckCircle2 size={24} color="var(--primary-neon)" /> : <BarChart3 size={24} color="var(--muted-foreground)" />}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: '0.9rem', textAlign: 'center' }}>
                   <div style={{ color: 'var(--text-primary)', fontSize: '1.1rem' }}>{p?.name || 'PASTO'}</div>
@@ -951,8 +951,8 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
           onClick={handleSaveFulfillment}
           disabled={isSaving}
           style={{ 
-            width: '100%', padding: '20px', borderRadius: '12px', background: '#76ab3d', 
-            color: '#000', border: 'none', fontWeight: 900, fontSize: '1.1rem', 
+            width: '100%', padding: '20px', borderRadius: '12px', background: 'var(--signal)', 
+            color: 'var(--foreground)', border: 'none', fontWeight: 900, fontSize: '1.1rem', 
             cursor: isSaving ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', 
             justifyContent: 'center', gap: '12px', opacity: isSaving ? 0.7 : 1,
             fontFamily: 'var(--font-display)',
@@ -966,7 +966,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       </div>
 
       {/* GPS Info */}
-      <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(118,171,61,0.05)', borderRadius: '12px', fontSize: '0.75rem', color: 'var(--text-secondary, #888)', display: 'flex', gap: '12px' }}>
+      <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(118,171,61,0.05)', borderRadius: '12px', fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', gap: '12px' }}>
         <Info size={16} />
         <div>
           <strong>GPS Auditoria:</strong> Localização capturada automaticamente no salvamento. Certifique-se de estar próximo ao cocho.

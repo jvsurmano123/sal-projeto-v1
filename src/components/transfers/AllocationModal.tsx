@@ -138,7 +138,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
           <button
             onClick={() => onConfirm(destinos)}
             disabled={!canConfirm || isSubmitting}
-            className="flex-[2] h-14 bg-signal text-primary-foreground border-none rounded-2xl font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg shadow-green-500/25 transition-all hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+            className="flex-[2] h-14 bg-signal text-primary-foreground border-none rounded-2xl font-extrabold text-base flex items-center justify-center gap-2.5 cursor-pointer shadow-lg shadow-signal/25 transition-all hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
           >
             {isSubmitting ? (
               <div className="w-6 h-6 border-[3px] border border-t-primary-foreground rounded-full animate-spin" />

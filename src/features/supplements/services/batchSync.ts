@@ -326,25 +326,22 @@ export const batchSync = {
       }
     }
 
-    // Persiste contadores de retry atualizados, removendo items syncados
-    // Filter out items that were successfully synced or permanently failed
-    const remainingItems = queue.filter((item) => {
-      // Items that were synced already got removed from storage via removeFromQueue
-      // We rebuild the queue from what's still in storage
-      return item.retryCount !== undefined && item.retryCount < MAX_RETRIES;
-    });
-    // Re-read actual queue state and persist retry counters for remaining items
-    const actualQueue = await listPending();
-    // Update retry counters for items still in queue
-    for (const item of actualQueue) {
-      const matchingItem = queue.find((q) => q.id === item.id);
-      if (matchingItem) {
-        item.retryCount = matchingItem.retryCount || 0;
-        item.lastAttempt = matchingItem.lastAttempt;
-        item.syncError = matchingItem.syncError;
+    // Reler a fila atualizada do storage (removeFromQueue já removeu os itens processados)
+    const remaining = await listPending();
+    if (remaining.length === 0) {
+      await del(PENDING_BATCHES_KEY);
+    } else {
+      // Copiar contadores de retry do snapshot (atualizados no catch do loop) para os itens reais
+      for (const item of remaining) {
+        const matchingItem = queue.find((q) => q.id === item.id);
+        if (matchingItem) {
+          item.retryCount = matchingItem.retryCount || 0;
+          item.lastAttempt = matchingItem.lastAttempt;
+          item.syncError = matchingItem.syncError;
+        }
       }
+      await update(PENDING_BATCHES_KEY, () => remaining);
     }
-    await update(PENDING_BATCHES_KEY, () => actualQueue);
 
     window.dispatchEvent(
       new CustomEvent('batch:sync-completed', {

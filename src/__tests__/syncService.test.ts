@@ -143,10 +143,7 @@ describe('SyncService — Processamento', () => {
   });
 
   it('deve contar como falha quando RPC retorna error', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: null,
-      error: { message: 'RPC error' },
-    });
+    mockSupabase.rpc.mockRejectedValue(new Error('RPC error'));
     await SyncService.adicionarFila(createSyncItem());
     const result = await SyncService.processarFila();
     expect(result.falha).toBe(1);

@@ -28,5 +28,5 @@
     }
   },
   "include": ["src"],
-  "exclude": ["src/sw.ts"]
+  "exclude": ["src/sw.ts", "src/__tests__"]
 }
