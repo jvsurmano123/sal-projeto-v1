@@ -234,8 +234,8 @@ const AppContent: React.FC = () => {
                 <Route path="/rebanho" element={<HerdPage profile={profile} />} />
                 <Route path="/campo" element={<FieldModePage profile={profile} />} />
                 <Route path="/historico" element={<ReportsPage profile={profile} />} />
-                <Route path="/confinamento" element={<Confinement profile={profile} />} />
-                <Route path="/reposicao" element={<Replacement profile={profile} />} />
+                <Route path="/confinamento" element={profile?.role !== 'admin' ? <Navigate to="/" /> : <Confinement profile={profile} />} />
+                <Route path="/reposicao" element={profile?.role !== 'admin' ? <Navigate to="/" /> : <Replacement profile={profile} />} />
                 <Route path="/suplementos" element={<Supplements profile={profile} />} />
                 <Route path="/suplementos/fabricacao" element={<Supplements profile={profile} />} />
                 <Route path="/suplementos/estoque" element={<Supplements profile={profile} />} />
