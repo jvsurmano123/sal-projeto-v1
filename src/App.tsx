@@ -46,6 +46,7 @@ import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
 import { ReportsPage } from './features/reports';
 import { SettingsPage } from './features/settings';
+import { DashboardPage } from './features/dashboard';
 
 const AppContent: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -277,6 +278,7 @@ const AppContent: React.FC = () => {
             <>
               <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
                 <Route path="/" element={<Dashboard profile={profile} />} />
+                <Route path="/dashboard" element={<DashboardPage profile={profile} />} />
                 <Route path="/pastagens-analytics" element={<Dashboard profile={profile} />} />
                 <Route path="/pastos" element={<PasturesLayout />}>
                   <Route index element={<Pastures profile={profile} />} />
