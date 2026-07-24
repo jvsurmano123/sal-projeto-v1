@@ -28,7 +28,7 @@ const ITEMS: MenuItem[] = [
   { to: '/campo', icon: Tractor, label: 'Modo Campo', desc: 'Suplementação', roles: ['admin','controller','foreman','cowboy','supplementer'] },
   { to: '/confinamento', icon: Warehouse, label: 'Confinamento', desc: 'Desempenho e custos', roles: ['admin'] },
   { to: '/reposicao', icon: RefreshCw, label: 'Reposição', desc: 'Compra de animais', roles: ['admin'] },
-  { to: '/historico', icon: Archive, label: 'Histórico', desc: 'Relatórios', roles: ['admin','controller'] },
+  { to: '/historico', icon: Archive, label: 'Histórico', desc: 'Relatórios', roles: ['admin','controller','foreman'] },
   { to: '/transferencias', icon: History, label: 'Transferências', desc: 'Histórico', roles: ['admin','controller','foreman'] },
   { to: '/suplementos', icon: Package, label: 'Suplementos', desc: 'Fábrica e estoque', roles: ['admin','controller'] },
   { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', desc: 'Transferências pendentes', roles: ['foreman'] },

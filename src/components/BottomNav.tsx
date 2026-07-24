@@ -104,7 +104,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
     { to: '/rebanho',        icon: Users,           label: 'Rebanho',      roles: ['admin','controller','foreman','cowboy'] },
     { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transf.',      roles: ['admin','controller','foreman','cowboy'] },
     { to: '/campo',          icon: Tractor,         label: 'Campo',        roles: ['admin','controller','foreman','cowboy','supplementer'] },
-    { to: '/historico',      icon: Archive,         label: 'Hist.',        roles: ['admin','controller'] },
+    { to: '/historico',      icon: Archive,         label: 'Hist.',        roles: ['admin','controller','foreman'] },
     { to: '/confinamento',   icon: Warehouse,       label: 'Confin.',      roles: ['admin'] },
     { to: '/reposicao',      icon: RefreshCw,       label: 'Repos.',       roles: ['admin'] },
     { to: '/transferencias', icon: History,         label: 'Transf. Hist.',roles: ['admin','controller','foreman'] },

@@ -54,7 +54,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
     { to: '/pastos', icon: MapIcon, label: 'Pastos & Mapa', roles: ['admin','controller','foreman','cowboy'] },
     { to: '/rebanho', icon: Users, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
     { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: ['admin','controller','foreman','cowboy','supplementer'] },
-    { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller'] },
+    { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller','foreman'] },
     { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: ['admin'] },
     { to: '/reposicao', icon: RefreshCw, label: 'Reposição', roles: ['admin'] },
     { to: '/transferencia', icon: MoveRight, label: 'Transferir', roles: ['admin','controller','foreman','cowboy'] },
