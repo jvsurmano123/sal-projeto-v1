@@ -25,7 +25,7 @@ const ITEMS: MenuItem[] = [
   { to: '/pastos', icon: MapIcon, label: 'Pastos', desc: 'Mapa e gestão', roles: ['admin','controller','foreman','cowboy'] },
   { to: '/rebanho', icon: Users, label: 'Rebanho', desc: 'Lotes e nascimentos', roles: ['admin','controller','foreman','cowboy'] },
   { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', desc: 'Movimentação', roles: ['admin','controller','foreman','cowboy'] },
-  { to: '/campo', icon: Tractor, label: 'Modo Campo', desc: 'Suplementação', roles: ['admin','controller','cowboy','supplementer'] },
+  { to: '/campo', icon: Tractor, label: 'Modo Campo', desc: 'Suplementação', roles: ['admin','controller','foreman','cowboy','supplementer'] },
   { to: '/confinamento', icon: Warehouse, label: 'Confinamento', desc: 'Desempenho e custos', roles: ['admin','controller','foreman'] },
   { to: '/reposicao', icon: RefreshCw, label: 'Reposição', desc: 'Compra de animais', roles: ['admin','controller','foreman'] },
   { to: '/historico', icon: Archive, label: 'Histórico', desc: 'Relatórios', roles: ['admin','controller'] },

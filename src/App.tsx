@@ -232,7 +232,7 @@ const AppContent: React.FC = () => {
                   <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
                 </Route>
                 <Route path="/rebanho" element={<HerdPage profile={profile} />} />
-                <Route path="/campo" element={profile?.role === 'foreman' ? <Navigate to="/" /> : <FieldModePage profile={profile} />} />
+                <Route path="/campo" element={<FieldModePage profile={profile} />} />
                 <Route path="/historico" element={<ReportsPage profile={profile} />} />
                 <Route path="/confinamento" element={<Confinement profile={profile} />} />
                 <Route path="/reposicao" element={<Replacement profile={profile} />} />
