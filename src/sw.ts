@@ -86,14 +86,24 @@ registerRoute(
   })
 );
 
+const SYNC_TAGS = [
+  'sync-distributions',
+  'sync-mortality',
+  'sync-confinement',
+  'sync-replacement',
+  'sync-batch',
+  'sync-transfer',
+] as const;
+
 self.addEventListener('sync', (event: any) => {
-  if (event.tag === 'sync-distributions') {
+  if (SYNC_TAGS.includes(event.tag)) {
     event.waitUntil(
       self.clients.matchAll().then(clients => {
         clients.forEach(client => {
           client.postMessage({
             type: 'BACKGROUND_SYNC_TRIGGER',
-            message: 'Background sync requested - app should sync pending data'
+            message: `Background sync requested for ${event.tag}`,
+            tag: event.tag,
           });
         });
       })

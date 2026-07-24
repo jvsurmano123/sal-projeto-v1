@@ -61,7 +61,7 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
   const handleManualSync = async () => {
     setSyncing(true);
     try {
-      const { synced, failed } = await replacementSync.syncPendingReplacements();
+      const { synced, failed } = await replacementSync.processQueue();
       if (synced > 0 && failed === 0) {
         toast.success(`${synced} registro(s) sincronizado(s)!`);
         setRefreshKey(k => k + 1);

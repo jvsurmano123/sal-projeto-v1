@@ -17,6 +17,8 @@ import {
   getAllCachedMetadata as engineAllMeta,
   cleanupExpiredEntries,
   startAutoCleanup,
+  checkQuota,
+  startQuotaMonitor,
 } from './CacheEngine';
 
 import { supabase } from '../lib/supabase';
@@ -155,4 +157,4 @@ function formatAge(ms: number): string {
 }
 
 // Re-exportar utilitários do CacheEngine para quem quiser usar diretamente
-export { cleanupExpiredEntries, startAutoCleanup };
+export { cleanupExpiredEntries, startAutoCleanup, checkQuota, startQuotaMonitor };

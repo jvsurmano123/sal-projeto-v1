@@ -2,7 +2,7 @@ import { useMemo, useCallback, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { mergeReplacementRowsByPeriod, type MergedReplacementRow, sumBy } from '@/lib/aggregation';
-import { replacementSync } from '../services/replacementSync';
+import { replacementSync, type PendingReplacement } from '../services/replacementSync';
 import type { ReplacementData, Profile } from '@/types';
 
 interface UseReplacementOptions {
@@ -44,12 +44,12 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     const handleQueued = () => refreshPendingCount();
     const handleSyncCompleted = () => refreshPendingCount();
 
-    window.addEventListener('replacement:queued', handleQueued);
-    window.addEventListener('replacement:sync-completed', handleSyncCompleted);
+    window.addEventListener('sync:queued', handleQueued);
+    window.addEventListener('sync:completed', handleSyncCompleted);
 
     return () => {
-      window.removeEventListener('replacement:queued', handleQueued);
-      window.removeEventListener('replacement:sync-completed', handleSyncCompleted);
+      window.removeEventListener('sync:queued', handleQueued);
+      window.removeEventListener('sync:completed', handleSyncCompleted);
     };
   }, []);
 
@@ -113,7 +113,7 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
 
     // Se estiver offline, enfileira para sincronização posterior
     if (!isOnline) {
-      const queueId = await replacementSync.addPendingReplacement(payload);
+      const queueId = await replacementSync.addItem(payload as PendingReplacement, ['farm_id', 'retiro_id', 'year', 'month']);
       return { id: queueId, offline: true } as any;
     }
 

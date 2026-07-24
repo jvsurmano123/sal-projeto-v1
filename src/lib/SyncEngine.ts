@@ -1,4 +1,4 @@
-import { get, update, del } from 'idb-keyval';
+import { get, set, update, del } from 'idb-keyval';
 
 // ─── Events ────────────────────────────────────────────────────────────────
 
@@ -192,6 +192,53 @@ export abstract class SyncEngine<T extends SyncEngineItem> {
     this.dispatchCompleted({ synced: 0, failed: 0, total: 0 });
   }
 
+  // ─── Backup / recovery ──────────────────────────────────────────────────
+
+  /**
+   * Recover items from a backup snapshot taken before processQueue() ran.
+   * Only restores items that are not already present in the current queue.
+   * Only considers backups less than 1 hour old.
+   * @returns Number of items restored
+   */
+  async recoverFromBackup(): Promise<number> {
+    try {
+      const backup = await get<{ snapshot: T[]; timestamp: number } | undefined>(
+        `${this.storageKey}_backup`,
+      );
+      if (!backup) return 0;
+
+      const age = Date.now() - backup.timestamp;
+      if (age > 3_600_000) {
+        // Older than 1h — discard stale backup
+        await del(`${this.storageKey}_backup`);
+        return 0;
+      }
+
+      const current = await this.getQueue();
+      const currentIds = new Set(current.map((i) => i.id));
+      const toRestore = backup.snapshot.filter((item) => !currentIds.has(item.id));
+
+      if (toRestore.length === 0) return 0;
+
+      // Merge restored items into current queue
+      const merged = [...current, ...toRestore];
+      await this.persistQueue(merged);
+
+      return toRestore.length;
+    } catch {
+      return 0;
+    }
+  }
+
+  async hasBackup(): Promise<boolean> {
+    try {
+      const backup = await get<unknown>(`${this.storageKey}_backup`);
+      return backup !== undefined && backup !== null;
+    } catch {
+      return false;
+    }
+  }
+
   async getPendingCount(): Promise<number> {
     const q = await this.getQueue();
     return q.length;
@@ -314,6 +361,10 @@ export abstract class SyncEngine<T extends SyncEngineItem> {
       }
 
       this.dispatchStatus('syncing');
+
+      // Save backup snapshot before processing
+      await set(`${this.storageKey}_backup`, { snapshot: queue, timestamp: Date.now() });
+
       let synced = 0;
       let failed = 0;
       let permanentlyFailed = 0;
@@ -386,6 +437,8 @@ export abstract class SyncEngine<T extends SyncEngineItem> {
         }
       } else {
         await this.clearScheduledRetry();
+        // All items processed — clean up backup
+        await del(`${this.storageKey}_backup`);
       }
 
       return result;

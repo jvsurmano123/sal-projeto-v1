@@ -28,6 +28,9 @@ const Replacement        = React.lazy(() => import('./pages/Replacement'));
 // Pages - Dev (Lazy Loaded)
 const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 
+import { confinementSync } from './features/confinement/services/confinementSync';
+import { replacementSync } from './features/replacement/services/replacementSync';
+import { batchSync } from './features/supplements/services/batchSync';
 import { SyncEngine } from './lib/SyncEngine';
 import { distributionSync } from './services/DistributionSync';
 import { transferSync } from './services/TransferSync';
@@ -36,7 +39,7 @@ import { isOfflineReady } from './utils/offline-ready';
 import { preCacheAllData } from './lib/preCache';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
-import { startAutoCleanup } from './lib/CacheEngine';
+import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
 import { cacheOfflineData, getCachedData } from './lib/CacheEngine';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
@@ -75,6 +78,9 @@ const AppContent: React.FC = () => {
       distributionSync.processQueue();
       transferSync.processQueue();
       mortalitySync.processQueue();
+      confinementSync.processQueue();
+      replacementSync.processQueue();
+      batchSync.syncPendingBatches();
     };
     const handleOffline = () => setIsGlobalOffline(true);
     window.addEventListener('online', handleOnline);
@@ -82,6 +88,7 @@ const AppContent: React.FC = () => {
 
     SyncEngine.setupGlobalListeners(distributionSync, transferSync);
     const stopCleanup = startAutoCleanup();
+    const stopQuotaMonitor = startQuotaMonitor();
 
     // Listen for background sync messages from service worker
     if ('serviceWorker' in navigator && navigator.serviceWorker) {
@@ -91,6 +98,9 @@ const AppContent: React.FC = () => {
             distributionSync.processQueue();
             transferSync.processQueue();
             mortalitySync.processQueue();
+            confinementSync.processQueue();
+            replacementSync.processQueue();
+            batchSync.syncPendingBatches();
           }
         }
       });
@@ -132,6 +142,7 @@ const AppContent: React.FC = () => {
       window.removeEventListener('offline', handleOffline);
       clearInterval(updateInterval);
       stopCleanup();
+      stopQuotaMonitor();
     };
   }, []);
 
@@ -193,6 +204,9 @@ const AppContent: React.FC = () => {
           distributionSync.processQueue();
           transferSync.processQueue();
           mortalitySync.processQueue();
+          confinementSync.processQueue();
+          replacementSync.processQueue();
+          batchSync.syncPendingBatches();
           preCacheAllData(profileData.farm_id).catch(console.error);
           if (profileData.farm_id) {
             PastoService.listarDisponiveis(profileData.farm_id).catch(err =>

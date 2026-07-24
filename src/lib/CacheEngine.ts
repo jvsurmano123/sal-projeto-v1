@@ -6,6 +6,10 @@ const METADATA_KEY = 'cache_metadata';
 const DEFAULT_TTL = 24 * 60 * 60 * 1000; // 24 horas
 const CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos
 
+// ─── Constantes de cota IndexedDB ────────────────────────────
+const QUOTA_WARN_THRESHOLD = 0.8; // 80%
+const QUOTA_ESTIMATED_MAX = 50 * 1024 * 1024; // 50MB (estimativa conservadora)
+
 let nextAccessOrder = Date.now();
 let cleanupTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -262,9 +266,20 @@ export async function isDataStale(
 // ─── Auto-cleanup periódico ────────────────────────────────────
 
 /**
- * Remove entradas expiradas do cache.
- * @returns Número de entradas removidas
+ * Verifica a cota atual do IndexedDB em relação ao máximo estimado.
+ * @returns Uso em bytes, percentual e flag se está próximo do limite
  */
+export async function checkQuota(): Promise<{
+  usageBytes: number;
+  usagePct: number;
+  isNearLimit: boolean;
+}> {
+  const usageBytes = await getCacheSize();
+  const usagePct = usageBytes / QUOTA_ESTIMATED_MAX;
+  const isNearLimit = usagePct >= QUOTA_WARN_THRESHOLD;
+  return { usageBytes, usagePct, isNearLimit };
+}
+
 export async function cleanupExpiredEntries(): Promise<number> {
   const meta = await loadMeta();
   const now = Date.now();
@@ -285,6 +300,16 @@ export async function cleanupExpiredEntries(): Promise<number> {
   if (removed > 0) {
     await saveMeta(meta);
     console.log(`[CacheEngine] Cleanup: ${removed} entrada(s) expirada(s) removida(s)`);
+  }
+
+  // ─ Verifica cota após limpeza ──────────────────────────────
+  const { usageBytes, usagePct, isNearLimit } = await checkQuota();
+  if (isNearLimit) {
+    console.warn(
+      `[CacheEngine] Cota ainda elevada após cleanup: ` +
+        `${(usageBytes / 1024 / 1024).toFixed(1)}MB / ${(QUOTA_ESTIMATED_MAX / 1024 / 1024).toFixed(0)}MB ` +
+        `(${(usagePct * 100).toFixed(0)}%) — considere limpar cache manualmente.`,
+    );
   }
 
   return removed;
@@ -312,4 +337,54 @@ export function startAutoCleanup(): () => void {
       cleanupTimer = null;
     }
   };
+}
+
+// ─── Monitor de cota IndexedDB ─────────────────────────────────
+
+const QUOTA_MONITOR_DEFAULT_MS = 5 * 60 * 1000; // 5 minutos
+
+/**
+ * Inicia monitoramento periódico da cota IndexedDB.
+ * Dispara um evento custom 'cache:quota-warning' com detalhes
+ * quando a cota atinge 80% ou mais.
+ *
+ * @param intervalMs - Intervalo entre verificações (default: 5 min)
+ * @returns Função stop() para cancelar o monitoramento
+ */
+export function startQuotaMonitor(intervalMs?: number): () => void {
+  const ms = intervalMs ?? QUOTA_MONITOR_DEFAULT_MS;
+
+  const id = setInterval(async () => {
+    try {
+      const quota = await checkQuota();
+      if (quota.isNearLimit) {
+        const usageMb = (quota.usageBytes / 1024 / 1024).toFixed(1);
+        const maxMb = (QUOTA_ESTIMATED_MAX / 1024 / 1024).toFixed(0);
+        const pct = (quota.usagePct * 100).toFixed(0);
+
+        console.warn(
+          `[CacheEngine] Cota IndexedDB em ${pct}% (${usageMb}MB / ${maxMb}MB). ` +
+            `Considere executar cleanupExpiredEntries() ou clearCache().`,
+        );
+
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('cache:quota-warning', {
+              detail: {
+                usageBytes: quota.usageBytes,
+                usagePct: quota.usagePct,
+                usageMB: Number(usageMb),
+                maxMB: Number(maxMb),
+                isNearLimit: true,
+              },
+            }),
+          );
+        }
+      }
+    } catch (err) {
+      console.error('[CacheEngine] Erro no monitor de cota:', err);
+    }
+  }, ms);
+
+  return () => clearInterval(id);
 }

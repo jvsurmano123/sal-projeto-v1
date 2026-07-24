@@ -1,53 +1,87 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { RefreshCw, CheckCircle2, Clock, WifiOff } from 'lucide-react';
 import { distributionSync } from '../services/DistributionSync';
+import { mortalitySync } from '../features/mortality/services/mortalitySync';
+import { confinementSync } from '../features/confinement/services/confinementSync';
+import { transferSync } from '../services/TransferSync';
+import { batchSync } from '../features/supplements/services/batchSync';
+import { SYNC_EVENTS } from '@/lib/SyncEngine';
+
+const engines = [distributionSync, mortalitySync, confinementSync, transferSync] as const;
 
 const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
   const [status, setStatus] = useState<'idle' | 'syncing' | 'backoff'>('idle');
   const [pendingCount, setPendingCount] = useState(0);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [showSuccess, setShowSuccess] = useState(false);
+  const syncingCountRef = useRef(0);
+
+  const updateAllPending = async () => {
+    const counts = await Promise.all([
+      ...engines.map((e) => e.getPendingCount()),
+      batchSync.getPendingCount(),
+    ]);
+    const total = counts.reduce((sum, c) => sum + c, 0);
+    setPendingCount(total);
+  };
 
   useEffect(() => {
-    const updatePending = async () => {
-      const count = await distributionSync.getPendingCount();
-      setPendingCount(count);
-    };
-
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleStatusChange = (e: any) => {
-      const newStatus = e.detail?.status;
-      if (newStatus) {
-        setStatus(newStatus);
-        if (newStatus === 'idle' && status === 'syncing') {
+      const newStatus = e.detail?.status as 'idle' | 'syncing' | 'backoff' | undefined;
+      if (!newStatus) return;
+
+      if (newStatus === 'syncing') {
+        syncingCountRef.current++;
+        setStatus('syncing');
+      } else {
+        syncingCountRef.current = Math.max(0, syncingCountRef.current - 1);
+        if (syncingCountRef.current === 0) {
           setShowSuccess(true);
           setTimeout(() => setShowSuccess(false), 3000);
+          setStatus(newStatus);
         }
       }
-      updatePending();
+      updateAllPending();
     };
 
-    const handleSyncCompleted = () => {
-      updatePending();
+    const handleSyncEvent = () => {
+      updateAllPending();
     };
 
     const handleConnectivity = () => {
       setIsOnline(navigator.onLine);
-      updatePending();
+      updateAllPending();
     };
 
-    updatePending();
-    window.addEventListener('sync-status-change', handleStatusChange);
-    window.addEventListener('sync-completed', handleSyncCompleted);
+    // Initial fetch — deferred to avoid cascading renders in the effect body
+    queueMicrotask(updateAllPending);
+
+    // SyncEngine events (distributionSync, mortalitySync, confinementSync, transferSync)
+    for (const event of [SYNC_EVENTS.QUEUED, SYNC_EVENTS.COMPLETED]) {
+      window.addEventListener(event, handleSyncEvent);
+    }
+    window.addEventListener(SYNC_EVENTS.STATUS_CHANGE, handleStatusChange);
+
+    // batchSync custom events
+    window.addEventListener('batch:queued', handleSyncEvent);
+    window.addEventListener('batch:sync-completed', handleSyncEvent);
+
+    // Connectivity
     window.addEventListener('online', handleConnectivity);
     window.addEventListener('offline', handleConnectivity);
 
     return () => {
-      window.removeEventListener('sync-status-change', handleStatusChange);
-      window.removeEventListener('sync-completed', handleSyncCompleted);
+      for (const event of [SYNC_EVENTS.QUEUED, SYNC_EVENTS.COMPLETED]) {
+        window.removeEventListener(event, handleSyncEvent);
+      }
+      window.removeEventListener(SYNC_EVENTS.STATUS_CHANGE, handleStatusChange);
+      window.removeEventListener('batch:queued', handleSyncEvent);
+      window.removeEventListener('batch:sync-completed', handleSyncEvent);
       window.removeEventListener('online', handleConnectivity);
       window.removeEventListener('offline', handleConnectivity);
     };
-  }, [status]);
+  }, []);
 
   if (pendingCount === 0 && !showSuccess) return null;
 

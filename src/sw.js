@@ -54,13 +54,22 @@ registerRoute(/^https:\/\/.*\.tile\.openstreetmap\.org\//i, new CacheFirst({
         new ExpirationPlugin({ maxEntries: 500, maxAgeSeconds: 30 * 24 * 60 * 60 }),
     ],
 }));
+const SYNC_TAGS = [
+    'sync-distributions',
+    'sync-mortality',
+    'sync-confinement',
+    'sync-replacement',
+    'sync-batch',
+    'sync-transfer',
+];
 self.addEventListener('sync', (event) => {
-    if (event.tag === 'sync-distributions') {
+    if (SYNC_TAGS.includes(event.tag)) {
         event.waitUntil(self.clients.matchAll().then(clients => {
             clients.forEach(client => {
                 client.postMessage({
                     type: 'BACKGROUND_SYNC_TRIGGER',
-                    message: 'Background sync requested - app should sync pending data'
+                    message: `Background sync requested for ${event.tag}`,
+                    tag: event.tag,
                 });
             });
         }));
