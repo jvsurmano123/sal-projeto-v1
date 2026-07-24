@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, CheckCircle2, Clock, WifiOff } from 'lucide-react';
-import { getPendingCount } from '../lib/offlineSync';
+import { distributionSync } from '../services/DistributionSync';
 
 const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
   const [status, setStatus] = useState<'idle' | 'syncing' | 'backoff'>('idle');
@@ -10,7 +10,7 @@ const SyncStatus: React.FC<{ isCollapsed?: boolean }> = ({ isCollapsed }) => {
 
   useEffect(() => {
     const updatePending = async () => {
-      const count = await getPendingCount();
+      const count = await distributionSync.getPendingCount();
       setPendingCount(count);
     };
 

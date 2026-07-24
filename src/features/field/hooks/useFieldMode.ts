@@ -270,26 +270,23 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
   // ── Load Offline Data ──
   const loadOfflineData = useCallback(
     async (farmId: string) => {
-      const results = await Promise.allSettled([
-        getCachedOfflineData<Farm>('farm'),
-        getCachedOfflineData<Retiro[]>('retiros', contextKey),
-        getCachedOfflineData<Pasture[]>('pastures', contextKey),
-        getCachedOfflineData<Supplement[]>('supplements', contextKey),
-        getCachedOfflineData<Lot[]>('lots', contextKey),
-      ]);
-
-      const cachedFarm       = results[0].status === 'fulfilled' ? results[0].value : null;
-      const cachedRetiros    = results[1].status === 'fulfilled' ? results[1].value : null;
-      const cachedPastures   = results[2].status === 'fulfilled' ? results[2].value : null;
-      const cachedSupplements= results[3].status === 'fulfilled' ? results[3].value : null;
-      const cachedLots       = results[4].status === 'fulfilled' ? results[4].value : null;
+      const load = async <T>(key: string, ctx: string | undefined, setter: (v: T) => void): Promise<boolean> => {
+        const data = await getCachedOfflineData<T>(key as any, ctx);
+        if (data) { setter(data); return true; }
+        return false;
+      };
 
       let hasAnyCache = false;
-      if (cachedFarm) { setFarm(cachedFarm); hasAnyCache = true; }
-      if (cachedRetiros) { setRetiros(cachedRetiros); hasAnyCache = true; }
-      if (cachedPastures) { setPastures(cachedPastures); hasAnyCache = true; }
-      if (cachedSupplements) { setSupplements(cachedSupplements); hasAnyCache = true; }
-      if (cachedLots) { setLots(cachedLots); hasAnyCache = true; }
+
+      hasAnyCache = await load<Farm>('farm', undefined, setFarm) || hasAnyCache;
+      hasAnyCache = await load<Retiro[]>('retiros', contextKey, setRetiros) ||
+                    await load<Retiro[]>('retiros', undefined, setRetiros) || hasAnyCache;
+      hasAnyCache = await load<Pasture[]>('pastures', contextKey, setPastures) ||
+                    await load<Pasture[]>('pastures', undefined, setPastures) || hasAnyCache;
+      hasAnyCache = await load<Supplement[]>('supplements', contextKey, setSupplements) ||
+                    await load<Supplement[]>('supplements', undefined, setSupplements) || hasAnyCache;
+      hasAnyCache = await load<Lot[]>('lots', contextKey, setLots) ||
+                    await load<Lot[]>('lots', undefined, setLots) || hasAnyCache;
 
       if (hasAnyCache) {
         setIsCacheData(true);
@@ -413,11 +410,10 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     }
 
     setIsSaving(true);
-    const operationId = crypto.randomUUID();
 
     if (!navigator.geolocation) {
       toast.info('GPS não suportado. Salvando sem localização.');
-      await finalizeSaving(selectedLot.id, null, null, operationId);
+      await finalizeSaving(selectedLot.id, null, null);
       return;
     }
 
@@ -427,14 +423,13 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
           selectedLot.id,
           p.coords.latitude,
           p.coords.longitude,
-          operationId
         );
       },
       () => {
         toast.info(
           'GPS indisponível. Salvando sem localização para auditoria.'
         );
-        finalizeSaving(selectedLot.id, null, null, operationId);
+        finalizeSaving(selectedLot.id, null, null);
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -444,7 +439,6 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     lotId: string,
     lat: number | null,
     lng: number | null,
-    id: string
   ) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
@@ -456,7 +450,6 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
         : new Date().toISOString();
 
       await addPendingDistribution({
-        id,
         lot_id: lotId,
         amount_delivered_kg: totalKg,
         delivery_date: deliveryDate,

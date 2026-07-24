@@ -1,11 +1,16 @@
-import { get, update, set } from 'idb-keyval';
-import { supabase } from '../lib/supabase';
-import type { SyncQueueItem } from '../types';
+/**
+ * Proxy module — delegates to the unified TransferSync engine.
+ * Kept for backward compatibility. All new code should import from
+ * '@/services/TransferSync' directly.
+ */
+import { transferSync } from '@/services/TransferSync';
+import type { SyncQueueItem } from '@/types';
 
-const SYNC_QUEUE_KEY = 'transfer_sync_queue';
-const BASE_RETRY_DELAY_MS = 30000; // 30 segundos (alinhado com offlineSync)
-const MAX_QUEUE_SIZE = 100;
-let isSyncing = false;
+export type { SyncQueueItem };
+
+export const SYNC_QUEUE_KEY = 'transfer_sync_queue';
+export const BASE_RETRY_DELAY_MS = 30000;
+export const MAX_QUEUE_SIZE = 100;
 
 export interface ProcessarFilaOutput {
   processados: number;
@@ -14,175 +19,104 @@ export interface ProcessarFilaOutput {
   erros: { item_id: string; error: string }[];
 }
 
+/**
+ * Retry delay with multiplicative symmetric jitter (same algo as SyncEngine).
+ * @deprecated Use TransferSync directly.
+ */
+function getRetryDelay(tentativas: number): number {
+  const exp = Math.min(tentativas, 5);
+  const baseDelay = BASE_RETRY_DELAY_MS * Math.pow(2, exp);
+  const halfJitter = baseDelay * 0.25;
+  const jitter = halfJitter * (Math.random() * 2 - 1);
+  return Math.min(baseDelay + jitter, 3_600_000); // 1h cap
+}
+
+/**
+ * @deprecated Use TransferSync directly.
+ */
+function deveRetry(item: SyncQueueItem): boolean {
+  if (item.tentativas >= item.max_tentativas) return false;
+  if (item.proximo_retry_em) {
+    const retryTime = new Date(item.proximo_retry_em).getTime();
+    if (Date.now() < retryTime) return false;
+  }
+  return true;
+}
+
 export const SyncService = {
   async adicionarFila(item: SyncQueueItem): Promise<void> {
-    const fila = await this.listarPendentes();
-    if (fila.length >= MAX_QUEUE_SIZE) {
-      throw new Error(
-        `Fila de sincronização cheia (${MAX_QUEUE_SIZE} itens). Sincronize antes de adicionar mais.`
-      );
-    }
-    const novaFila = [...fila, item];
-    await set(SYNC_QUEUE_KEY, novaFila);
-    window.dispatchEvent(new CustomEvent('transfer-sync-queued'));
+    await transferSync.addTransfer(item);
   },
 
   async listarPendentes(): Promise<SyncQueueItem[]> {
-    try {
-      const fila = await get<SyncQueueItem[]>(SYNC_QUEUE_KEY);
-      return Array.isArray(fila) ? fila : [];
-    } catch {
-      return [];
-    }
+    return transferSync.listarPendentes();
   },
 
   async getPendingCount(): Promise<number> {
-    const fila = await this.listarPendentes();
-    return fila.length;
+    return transferSync.getPendingCount();
   },
 
   async processarFila(): Promise<ProcessarFilaOutput> {
-    if (isSyncing) {
-      return { processados: 0, sucesso: 0, falha: 0, erros: [] };
-    }
-
     const fila = await this.listarPendentes();
     if (fila.length === 0) {
-      window.dispatchEvent(
-        new CustomEvent('transfer-sync-status-change', {
-          detail: { status: 'idle' },
-        })
-      );
       return { processados: 0, sucesso: 0, falha: 0, erros: [] };
     }
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-      return {
-        processados: 0,
-        sucesso: 0,
-        falha: fila.length,
-        erros: [{ item_id: 'auth', error: 'Sem sessão ativa' }],
-      };
+    // Snapshot of IDs before processing so we can identify which items failed
+    const idToErrorBefore = new Map<string, string>();
+    for (const item of fila) {
+      if ((item as any).syncError) idToErrorBefore.set(item.id, (item as any).syncError);
     }
 
-    try {
-      isSyncing = true;
-      window.dispatchEvent(
-        new CustomEvent('transfer-sync-status-change', {
-          detail: { status: 'syncing' },
-        })
-      );
+    const result = await transferSync.processQueue();
 
-      const resultados: ProcessarFilaOutput = {
-        processados: 0,
-        sucesso: 0,
-        falha: 0,
-        erros: [],
-      };
+    // Items that were successfully synced are removed from the queue.
+    // Items that failed permanently also get removed.
+    // Remaining items = retryable failures. Read their syncError.
+    const remaining = await this.listarPendentes();
+    const erros: { item_id: string; error: string }[] = [];
 
-      const itensProntos = fila.filter((item) => this._deveRetry(item));
-      let filaModificada = false;
-
-      for (const item of itensProntos) {
-        try {
-          await this._sincronizarItem(item, session.user.id);
-          await this.removerDaFila(item.id);
-          resultados.sucesso++;
-          filaModificada = true;
-        } catch (error: any) {
-          item.tentativas++;
-          item.proximo_retry_em = this._calcularProximoRetry(item.tentativas);
-          item.updated_at = new Date().toISOString();
-          resultados.erros.push({
-            item_id: item.id,
-            error: error.message || String(error),
-          });
-          resultados.falha++;
-          filaModificada = true;
-        }
-        resultados.processados++;
+    // Items that failed permanently were removed — use the pre-sync snapshot
+    const newFailedIds = new Set(remaining.map((r) => r.id));
+    for (const [filaId, filaError] of idToErrorBefore) {
+      if (newFailedIds.has(filaId)) {
+        erros.push({ item_id: filaId, error: filaError });
       }
-
-      if (filaModificada) {
-        await this._persistirFila(fila);
-      }
-
-      window.dispatchEvent(
-        new CustomEvent('transfer-sync-completed', {
-          detail: { synced: resultados.sucesso, failed: resultados.falha },
-        })
-      );
-
-      const remaining = await this.getPendingCount();
-      window.dispatchEvent(
-        new CustomEvent('transfer-sync-status-change', {
-          detail: { status: remaining > 0 ? 'backoff' : 'idle' },
-        })
-      );
-
-      return resultados;
-    } finally {
-      isSyncing = false;
     }
-  },
 
-  async _persistirFila(fila: SyncQueueItem[]): Promise<void> {
-    await set(SYNC_QUEUE_KEY, fila);
+    // Items remaining now still have errors — collect them
+    for (const item of remaining) {
+      if (item.syncError) {
+        erros.push({ item_id: item.id, error: item.syncError });
+      }
+    }
+
+    return {
+      processados: result.synced + result.failed,
+      sucesso: result.synced,
+      falha: result.failed,
+      erros,
+    };
   },
 
   async removerDaFila(id: string): Promise<void> {
-    await update(SYNC_QUEUE_KEY, (val: any) => {
-      const fila = Array.isArray(val) ? val : [];
-      return fila.filter((item: SyncQueueItem) => item.id !== id);
-    });
-    window.dispatchEvent(
-      new CustomEvent('transfer-sync-completed', { detail: { id } })
-    );
+    return transferSync.removerDaFila(id);
   },
 
   _deveRetry(item: SyncQueueItem): boolean {
-    if (item.tentativas >= item.max_tentativas) return false;
-    if (item.proximo_retry_em) {
-      const retryTime = new Date(item.proximo_retry_em).getTime();
-      if (Date.now() < retryTime) return false;
-    }
-    return true;
-  },
-
-  async _sincronizarItem(
-    item: SyncQueueItem,
-    userId: string
-  ): Promise<void> {
-    const t = item.payload;
-    const { data, error } = await supabase.rpc('executar_transferencia', {
-      p_transferencia_id: t.id,
-      p_pasture_origem_id: t.pasture_origem_id,
-      p_tipo: t.tipo,
-      p_quantidade_total: t.quantidade_total,
-      p_destinos: t.destinos as unknown as any[],
-      p_usuario_id: userId,
-      p_usuario_nome: t.usuario_nome,
-      p_farm_id: t.farm_id,
-      p_retiro_origem_nome: t.retiro_origem_nome,
-      p_pasture_origem_nome: t.pasture_origem_nome,
-      p_retiro_destino_id: t.retiro_destino_id,
-      p_retiro_destino_nome: t.retiro_destino_nome,
-    });
-
-    if (error) throw error;
-    if (!data?.success) {
-      throw new Error(data?.message || 'Falha na sincronização');
-    }
+    return deveRetry(item);
   },
 
   _calcularProximoRetry(tentativas: number): string {
-    const baseDelay = Math.min(
-      Math.pow(2, tentativas - 1) * BASE_RETRY_DELAY_MS,
-      60000
-    );
-    const jitter = baseDelay * 0.25 * (Math.random() * 2 - 1);
-    const delay = baseDelay + jitter;
+    const delay = getRetryDelay(tentativas);
     return new Date(Date.now() + delay).toISOString();
+  },
+
+  async _persistirFila(fila: SyncQueueItem[]): Promise<void> {
+    // Delegate to TransferSync: clear + re-add all items
+    await transferSync.clearQueue();
+    for (const item of fila) {
+      await transferSync.addTransfer(item);
+    }
   },
 };

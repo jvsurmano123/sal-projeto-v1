@@ -1,7 +1,8 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { mergeReplacementRowsByPeriod, type MergedReplacementRow, sumBy } from '@/lib/aggregation';
+import { replacementSync } from '../services/replacementSync';
 import type { ReplacementData, Profile } from '@/types';
 
 interface UseReplacementOptions {
@@ -13,6 +14,44 @@ interface UseReplacementOptions {
 
 export function useReplacement({ profile, retiroId, startDate, endDate }: UseReplacementOptions) {
   const farmId = profile?.farm_id ?? '';
+
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  // Monitora status de conexão
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // Atualiza pendingCount sempre que um evento de fila é disparado
+  useEffect(() => {
+    const refreshPendingCount = async () => {
+      const count = await replacementSync.getPendingCount();
+      setPendingCount(count);
+    };
+
+    refreshPendingCount();
+
+    const handleQueued = () => refreshPendingCount();
+    const handleSyncCompleted = () => refreshPendingCount();
+
+    window.addEventListener('replacement:queued', handleQueued);
+    window.addEventListener('replacement:sync-completed', handleSyncCompleted);
+
+    return () => {
+      window.removeEventListener('replacement:queued', handleQueued);
+      window.removeEventListener('replacement:sync-completed', handleSyncCompleted);
+    };
+  }, []);
 
   const contextKey = profile?.role === 'foreman'
     ? `fmn_${profile.id}_${profile.retiro_ids?.join('-') ?? ''}`
@@ -66,11 +105,19 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
   const submitEntry = useCallback(async (entry: Partial<ReplacementData>) => {
     if (!farmId) throw new Error('Fazenda não identificada');
 
-    const payload = {
+    const payload: Partial<ReplacementData> & { farm_id: string } = {
+      id: entry.id || crypto.randomUUID(),
       ...entry,
       farm_id: farmId,
     };
 
+    // Se estiver offline, enfileira para sincronização posterior
+    if (!isOnline) {
+      const queueId = await replacementSync.addPendingReplacement(payload);
+      return { id: queueId, offline: true } as any;
+    }
+
+    // Online: salva diretamente no Supabase
     const { data, error } = await supabase
       .from('replacement_data')
       .upsert(payload, { onConflict: 'farm_id, retiro_id, year, month' })
@@ -80,7 +127,7 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     if (error) throw error;
     await refresh();
     return data;
-  }, [farmId, refresh]);
+  }, [farmId, isOnline, refresh]);
 
   const deleteEntry = useCallback(async (id: string) => {
     const { error } = await supabase
@@ -95,7 +142,7 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
   return {
     state: { data: rawData, merged, loading, error, isOffline, isStale },
     actions: { refresh, submitEntry, deleteEntry },
-    computed: { metrics },
+    computed: { metrics, isOnline, pendingCount },
   };
 }
 

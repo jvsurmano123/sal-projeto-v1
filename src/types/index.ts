@@ -267,6 +267,7 @@ export interface SyncQueueItem {
   tentativas: number;
   max_tentativas: number;
   proximo_retry_em?: string;
+  syncError?: string;
   created_at: string;
   updated_at: string;
 }

@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { Pasture, PastureDisponivel, Retiro } from '../types';
 import { checkConnectivity } from '../utils/offline';
-import { get, set } from 'idb-keyval';
+import { cacheOfflineData, getCachedData, isDataStale } from '../lib/CacheEngine';
 
 export interface PastoBloqueadoInfo {
   bloqueado: boolean;
@@ -9,7 +9,7 @@ export interface PastoBloqueadoInfo {
   expiraEm?: string;
 }
 
-const PASTOS_CACHE_KEY = 'pastos_disponiveis_cache';
+const PASTOS_CACHE_KEY = 'pastos_disponiveis';
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
 interface PastosCacheData {
@@ -24,17 +24,17 @@ export const PastoService = {
     if (isOnline) {
       try {
         const { data, error } = await supabase.rpc('listar_pastures_disponiveis', {
-          p_farm_id: farmId || null
+          p_farm_id: farmId || null,
         });
         if (error) throw error;
 
         const pastos = (data || []) as PastureDisponivel[];
 
-        // Salvar no cache para uso offline
-        await set(PASTOS_CACHE_KEY, {
+        // Salvar no cache via CacheEngine unificado
+        await cacheOfflineData(PASTOS_CACHE_KEY, {
           pastos,
           cachedAt: new Date().toISOString(),
-        } as PastosCacheData);
+        } as PastosCacheData, { ttl: CACHE_TTL_MS });
 
         return pastos;
       } catch (err) {
@@ -48,7 +48,7 @@ export const PastoService = {
 
   async listarDisponiveisOffline(farmId?: string): Promise<PastureDisponivel[]> {
     try {
-      const cached = await get<PastosCacheData>(PASTOS_CACHE_KEY);
+      const cached = await getCachedData<PastosCacheData>(PASTOS_CACHE_KEY);
       if (cached && cached.pastos) {
         let pastos = cached.pastos;
         if (farmId) {
@@ -65,20 +65,21 @@ export const PastoService = {
 
   async getCacheAge(): Promise<number | null> {
     try {
-      const cached = await get<PastosCacheData>(PASTOS_CACHE_KEY);
-      if (cached && cached.cachedAt) {
-        return Date.now() - new Date(cached.cachedAt).getTime();
-      }
-      return null;
+      const entries = await (await import('../lib/CacheEngine')).getAllCachedMetadata();
+      const meta = entries.find((e) => e.compoundKey === PASTOS_CACHE_KEY);
+      if (!meta) return null;
+      return Date.now() - meta.cachedAt;
     } catch {
       return null;
     }
   },
 
   async isCacheStale(): Promise<boolean> {
-    const age = await this.getCacheAge();
-    if (age === null) return true;
-    return age > CACHE_TTL_MS;
+    try {
+      return await isDataStale(PASTOS_CACHE_KEY, CACHE_TTL_MS);
+    } catch {
+      return true;
+    }
   },
 
   async obterPasto(id: string): Promise<Pasture | null> {
@@ -110,7 +111,7 @@ export const PastoService = {
   async criarBloqueio(
     pastureId: string,
     usuarioId: string,
-    usuarioNome: string
+    usuarioNome: string,
   ): Promise<{ success: boolean; code?: string; message?: string }> {
     const { data, error } = await supabase.rpc('criar_bloqueio_pasture', {
       p_pasture_id: pastureId,
@@ -123,7 +124,7 @@ export const PastoService = {
 
   async removerBloqueio(
     pastureId: string,
-    usuarioId: string
+    usuarioId: string,
   ): Promise<void> {
     const { data, error } = await supabase.rpc('remover_bloqueio_pasture', {
       p_pasture_id: pastureId,
@@ -132,7 +133,7 @@ export const PastoService = {
     if (error) throw error;
     return data;
   },
-  
+
   async listarRetiros(farmId: string): Promise<Retiro[]> {
     const { data, error } = await supabase
       .from('retiros')

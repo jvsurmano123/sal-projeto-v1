@@ -28,13 +28,16 @@ const Replacement        = React.lazy(() => import('./pages/Replacement'));
 // Pages - Dev (Lazy Loaded)
 const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
 
-import { setupOfflineSyncListeners, syncPendingData } from './lib/offlineSync';
-import { mortalityService } from './features/mortality/services/mortalityService';
+import { SyncEngine } from './lib/SyncEngine';
+import { distributionSync } from './services/DistributionSync';
+import { transferSync } from './services/TransferSync';
+import { mortalitySync } from './features/mortality/services/MortalitySync';
 import { isOfflineReady } from './utils/offline-ready';
 import { preCacheAllData } from './lib/preCache';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
-import { get, set } from 'idb-keyval';
+import { startAutoCleanup } from './lib/CacheEngine';
+import { cacheOfflineData, getCachedData } from './lib/CacheEngine';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
@@ -69,22 +72,25 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     const handleOnline = () => {
       setIsGlobalOffline(false);
-      syncPendingData();
-      mortalityService.syncPendingDeaths().catch(console.error);
+      distributionSync.processQueue();
+      transferSync.processQueue();
+      mortalitySync.processQueue();
     };
     const handleOffline = () => setIsGlobalOffline(true);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    setupOfflineSyncListeners();
+    SyncEngine.setupGlobalListeners(distributionSync, transferSync);
+    const stopCleanup = startAutoCleanup();
 
     // Listen for background sync messages from service worker
     if ('serviceWorker' in navigator && navigator.serviceWorker) {
       navigator.serviceWorker.addEventListener('message', (event) => {
         if (event.data?.type === 'BACKGROUND_SYNC_TRIGGER') {
           if (navigator.onLine) {
-            syncPendingData();
-            mortalityService.syncPendingDeaths().catch(console.error);
+            distributionSync.processQueue();
+            transferSync.processQueue();
+            mortalitySync.processQueue();
           }
         }
       });
@@ -125,16 +131,17 @@ const AppContent: React.FC = () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       clearInterval(updateInterval);
+      stopCleanup();
     };
   }, []);
 
   const fetchProfile = async (uid: string) => {
-    const CACHE_KEY = 'offline_data_profile';
+    const CACHE_KEY = 'profile';
     let profileLoaded = false;
 
     const tryLoadFromCache = async (): Promise<boolean> => {
       try {
-        const cached = await get<any>(CACHE_KEY);
+        const cached = await getCachedData<any>(CACHE_KEY);
         if (cached && cached.data && cached.data.id === uid) {
           setProfile(cached.data as any);
           return true;
@@ -179,12 +186,13 @@ const AppContent: React.FC = () => {
         profileLoaded = true;
 
         try {
-          await set(CACHE_KEY, { data: profileData, cachedAt: Date.now() });
+          await cacheOfflineData(CACHE_KEY, { data: profileData, cachedAt: Date.now() });
         } catch {}
 
         if (navigator.onLine) {
-          syncPendingData();
-          mortalityService.syncPendingDeaths().catch(console.error);
+          distributionSync.processQueue();
+          transferSync.processQueue();
+          mortalitySync.processQueue();
           preCacheAllData(profileData.farm_id).catch(console.error);
           if (profileData.farm_id) {
             PastoService.listarDisponiveis(profileData.farm_id).catch(err =>
@@ -209,7 +217,7 @@ const AppContent: React.FC = () => {
             if (simpleData) {
               setProfile(simpleData as any);
               profileLoaded = true;
-              try { await set(CACHE_KEY, { data: simpleData, cachedAt: Date.now() }); } catch {}
+              try { await cacheOfflineData(CACHE_KEY, { data: simpleData, cachedAt: Date.now() }); } catch {}
             }
           } catch {
             const fromCache2 = await tryLoadFromCache();

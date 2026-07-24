@@ -11,7 +11,7 @@ export async function isOfflineReady(): Promise<{ ready: boolean; cachedKeys: nu
   try {
     const allKeys = await keys();
     const dataKeys = allKeys.filter(
-      k => typeof k === 'string' && k.startsWith('offline_data_')
+      k => typeof k === 'string' && k.startsWith('cache_')
     );
     cachedKeys = dataKeys.length;
   } catch {

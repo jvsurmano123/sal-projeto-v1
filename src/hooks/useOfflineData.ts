@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { get, set } from 'idb-keyval';
+import { cacheOfflineData, getCachedData } from '../lib/CacheEngine';
 
 interface UseOfflineDataOptions {
   key: string;
@@ -14,26 +14,24 @@ interface UseOfflineDataOptions {
 
 const DEFAULT_STALE_TIME = 24 * 60 * 60 * 1000; // 24 hours
 
-interface CachedData<T> {
-  data: T[];
-  cachedAt: number;
-  version: number;
-}
-
-export function useOfflineData<T>({ 
-  key, 
-  tableName, 
-  select = '*', 
-  filter, 
+export function useOfflineData<T>({
+  key,
+  tableName,
+  select = '*',
+  filter,
   dependencies = [],
   staleTime = DEFAULT_STALE_TIME,
-  enabled = true
+  enabled = true,
 }: UseOfflineDataOptions) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [isStale, setIsStale] = useState(false);
+  const [cacheAge, setCacheAge] = useState<number | null>(null);
+  const [cacheVersion, setCacheVersion] = useState<number>(0);
+  const staleTimeRef = useRef(staleTime);
+  staleTimeRef.current = staleTime;
 
   useEffect(() => {
     const handleStatusChange = () => {
@@ -53,16 +51,24 @@ export function useOfflineData<T>({
     if (!isRefreshing) setLoading(true);
     setError(null);
     try {
-      const cacheKey = `offline_data_${key}`;
-      const cached: CachedData<T> | null = await get(cacheKey) ?? null;
-      
+      // Usa CacheEngine unificado em vez de prefixo próprio
+      const cached = await getCachedData<{ data: T[]; cachedAt: number }>(key);
+
       if (cached && cached.data) {
         setData(cached.data);
         const age = Date.now() - cached.cachedAt;
-        setIsStale(age > staleTime);
+        setCacheAge(age);
+        setIsStale(age > staleTimeRef.current);
+        if (isRefreshing) {
+          // Atualiza version a partir do metadata do CacheEngine
+          const allMeta = await (await import('../lib/CacheEngine')).getAllCachedMetadata();
+          const meta = allMeta.find((m) => m.compoundKey === key);
+          if (meta) setCacheVersion(meta.version);
+        }
         if (!isRefreshing) setLoading(false);
       } else {
         setIsStale(true);
+        setCacheAge(null);
       }
 
       if (navigator.onLine) {
@@ -70,37 +76,42 @@ export function useOfflineData<T>({
         if (filter) {
           query = filter(query);
         }
-        
+
         const abortController = new AbortController();
         const timeoutId = setTimeout(() => abortController.abort(), 15000);
-        
+
         const { data: remoteData, error: remoteError } = await query.abortSignal(abortController.signal);
         clearTimeout(timeoutId);
-        
+
         if (remoteError) throw remoteError;
-        
+
         if (remoteData) {
-          const cacheEntry: CachedData<T> = {
+          const cacheEntry = {
             data: remoteData as T[],
             cachedAt: Date.now(),
-            version: 1
           };
           try {
-            await set(cacheKey, cacheEntry);
+            // CacheEngine gerencia version incrementando automaticamente
+            await cacheOfflineData(key, cacheEntry, { ttl: staleTimeRef.current });
+            // Pega version atualizada
+            const allMeta = await (await import('../lib/CacheEngine')).getAllCachedMetadata();
+            const meta = allMeta.find((m) => m.compoundKey === key);
+            if (meta) setCacheVersion(meta.version);
           } catch (cacheErr) {
             console.warn('Failed to cache data:', cacheErr);
           }
           setData(remoteData as T[]);
           setIsStale(false);
+          setCacheAge(0);
         }
       }
     } catch (err: any) {
       if (err?.name === 'AbortError') return;
       console.error(`Error fetching ${tableName}:`, err);
       setError(err);
-      
-      const cacheKey = `offline_data_${key}`;
-      const cached: CachedData<T> | null = await get(cacheKey) ?? null;
+
+      // Fallback: tenta cache novamente depois do erro
+      const cached = await getCachedData<{ data: T[] }>(key);
       if (cached?.data) {
         setData(cached.data);
         setIsStale(true);
@@ -116,5 +127,14 @@ export function useOfflineData<T>({
     }
   }, [key, enabled, ...dependencies]);
 
-  return { data, loading, error, isOffline, isStale, refresh: () => fetchData(true) };
+  return {
+    data,
+    loading,
+    error,
+    isOffline,
+    isStale,
+    cacheAge,
+    cacheVersion,
+    refresh: () => fetchData(true),
+  };
 }

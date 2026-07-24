@@ -1,5 +1,5 @@
 import { supabase } from '../../../lib/supabase';
-import { mortalitySync } from './mortalitySync';
+import { mortalitySync } from './MortalitySync';
 import type { DeathRecord, DeathInput } from '../../../types';
 
 export const mortalityService = {
@@ -72,6 +72,6 @@ export const mortalityService = {
     return data as any;
   },
 
-  syncPendingDeaths: () => mortalitySync.syncPendingDeaths(),
+  syncPendingDeaths: () => mortalitySync.processQueue(),
   getPendingDeathsCount: () => mortalitySync.getPendingCount(),
 };

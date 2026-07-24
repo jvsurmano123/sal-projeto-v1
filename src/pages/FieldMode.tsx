@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { addPendingDistribution, syncPendingData, getPendingDistributions, forceSyncPendingData } from '../lib/offlineSync';
+import { distributionSync } from '../services/DistributionSync';
 import { cacheOfflineData, getCachedOfflineData, isDataStale, getCacheSummary } from '../lib/offlineCache';
 import type { OfflineCacheKey } from '../lib/offlineCache';
 import { 
@@ -63,7 +63,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
 
   const loadCompletions = async (targetDate?: string) => {
     if (!profile) return;
-    const pending = await getPendingDistributions();
+    const pending = await distributionSync.getQueue();
     const completedSet = new Set<string>();
     
     // Filtra registros pendentes pela data alvo para não misturar progresso de dias diferentes
@@ -101,13 +101,13 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      syncPendingData();
+      distributionSync.processQueue();
       if (profile?.farm_id) loadFreshData(profile.farm_id);
     };
     const handleOffline = () => setIsOnline(false);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    if (navigator.onLine) syncPendingData();
+    if (navigator.onLine) distributionSync.processQueue();
     loadCompletions(isRetroactive ? retroactiveDate : undefined);
     if (profile?.farm_id) loadOfflineData(profile.farm_id);
     return () => {
@@ -272,25 +272,24 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
     }
 
     setIsSaving(true);
-    const operationId = crypto.randomUUID();
 
     if (!navigator.geolocation) {
       toast.info('GPS não suportado. Salvando sem localização.');
-      await finalizeSaving(selectedLot.id, null, null, operationId);
+      await finalizeSaving(selectedLot.id, null, null);
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
-      async (p) => { await finalizeSaving(selectedLot.id, p.coords.latitude, p.coords.longitude, operationId); },
+      async (p) => { await finalizeSaving(selectedLot.id, p.coords.latitude, p.coords.longitude); },
       () => {
         toast.info('GPS indisponível. Salvando sem localização para auditoria.');
-        finalizeSaving(selectedLot.id, null, null, operationId);
+        finalizeSaving(selectedLot.id, null, null);
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
   };
 
-  const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null, id: string) => {
+  const finalizeSaving = async (lotId: string, lat: number | null, lng: number | null) => {
     try {
       const bagWeight = farm?.bag_weight_kg || 30;
       const totalKg = (cochoBagsAdded + (hasReservoir ? reservoirBagsAdded : 0)) * bagWeight;
@@ -299,8 +298,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
         ? new Date(`${retroactiveDate}T12:00:00`).toISOString() 
         : new Date().toISOString();
 
-      await addPendingDistribution({
-        id,
+      await distributionSync.addDistribution({
         lot_id: lotId,
         amount_delivered_kg: totalKg,
         delivery_date: deliveryDate,
@@ -315,7 +313,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
       });
 
       if (navigator.onLine) {
-        syncPendingData().catch(err => console.error('Background sync failed:', err));
+        distributionSync.processQueue().catch(err => console.error('Background sync failed:', err));
       }
       
       resetForm();
@@ -518,7 +516,7 @@ const FieldMode: React.FC<FieldModeProps> = ({ profile }) => {
             {!isOnline && (
               <button
                 onClick={async () => {
-                  const result = await forceSyncPendingData();
+                  const result = await distributionSync.forceSyncAll();
                   if (result.synced > 0) toast.success(`${result.synced} registros sincronizados!`);
                   else if (result.total > 0) toast.info('Nenhum registro pronto para sincronizar.');
                   else toast.info('Nenhum registro pendente.');

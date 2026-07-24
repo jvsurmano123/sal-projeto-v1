@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ReplacementDashboard } from './ReplacementDashboard';
 import { ReplacementEntryForm } from './ReplacementEntryForm';
-import { Loader2, Plus } from 'lucide-react';
+import { replacementSync } from '../services/replacementSync';
+import { Loader2, Plus, CloudOff, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Profile, ReplacementData } from '@/types';
 
@@ -20,8 +21,10 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
   const [formOpen, setFormOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<ReplacementData | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [syncing, setSyncing] = useState(false);
 
-  const { actions } = useReplacement({ profile, retiroId });
+  const { actions, computed } = useReplacement({ profile, retiroId });
+  const { isOnline, pendingCount } = computed;
 
   useEffect(() => {
     if (!profile?.farm_id) return;
@@ -43,12 +46,34 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
 
   const handleFormSubmit = async (data: Partial<ReplacementData>) => {
     try {
-      await actions.submitEntry(data);
-      toast.success('Registro salvo com sucesso!');
+      const result = await actions.submitEntry(data);
+      // Se o resultado tem a flag offline, o toast já foi exibido no formulário
+      if (result && !(result as any).offline) {
+        toast.success('Registro salvo com sucesso!');
+      }
       setRefreshKey(k => k + 1);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao salvar');
       throw err;
+    }
+  };
+
+  const handleManualSync = async () => {
+    setSyncing(true);
+    try {
+      const { synced, failed } = await replacementSync.syncPendingReplacements();
+      if (synced > 0 && failed === 0) {
+        toast.success(`${synced} registro(s) sincronizado(s)!`);
+        setRefreshKey(k => k + 1);
+      } else if (failed > 0) {
+        toast.warning(`${synced} sincronizado(s), ${failed} falha(s)`);
+      } else {
+        toast.info('Nada para sincronizar');
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao sincronizar');
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -62,6 +87,29 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
 
   return (
     <div className="reveal space-y-6 pb-8">
+      {/** Indicador de status offline / fila pendente */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {!isOnline && (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-destructive/10 text-destructive border border-destructive/30 text-[10px] font-bold uppercase tracking-wider">
+            <CloudOff size={12} />
+            Offline
+          </div>
+        )}
+        {pendingCount > 0 && (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-accent/10 text-accent border border-accent/30 text-[10px] font-bold uppercase tracking-wider">
+            <RefreshCw size={12} />
+            {pendingCount} pendente{pendingCount !== 1 ? 's' : ''}
+            <button
+              onClick={handleManualSync}
+              disabled={syncing || !isOnline}
+              className="ml-1 px-1.5 py-0.5 bg-accent text-accent-foreground hover:bg-accent/80 transition-colors text-[9px] font-bold uppercase disabled:opacity-50 cursor-pointer"
+            >
+              {syncing ? '...' : 'Sinc'}
+            </button>
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-black uppercase tracking-wider text-foreground">Reposição</h1>

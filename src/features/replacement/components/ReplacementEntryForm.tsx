@@ -11,7 +11,7 @@ import type { ReplacementData } from '@/types';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: Partial<ReplacementData>) => Promise<void>;
+  onSubmit: (data: Partial<ReplacementData>) => Promise<any>;
   retiros: { id: string; name: string }[];
   initialData?: ReplacementData | null;
 }
@@ -61,7 +61,7 @@ export const ReplacementEntryForm: React.FC<Props> = ({ open, onOpenChange, onSu
     if (!retiros.length) return;
     setLoading(true);
     try {
-      await onSubmit({
+      const result = await onSubmit({
         retiro_id: form.retiro_id,
         month: form.month,
         year: form.year,
@@ -72,6 +72,10 @@ export const ReplacementEntryForm: React.FC<Props> = ({ open, onOpenChange, onSu
         freight_cost: form.freight_cost,
         commission_cost: form.commission_cost,
       });
+      // Se salvou offline, exibe toast específico
+      if (result && (result as any).offline) {
+        toast.success('Registro salvo offline — será sincronizado quando houver conexão');
+      }
       onOpenChange(false);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao salvar');

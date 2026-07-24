@@ -1,10 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import {
-  addPendingDistribution,
-  syncPendingData,
-  getPendingDistributions,
-  forceSyncPendingData,
-} from '@/lib/offlineSync';
+import { distributionSync } from '@/services/DistributionSync';
 import type { Lot, Supplement, Farm } from '@/types';
 
 interface FulfillmentData {
@@ -45,9 +40,9 @@ export const fieldService = {
    * Salva um abastecimento na fila offline e tenta sincronizar.
    */
   async saveFulfillment(data: FulfillmentData): Promise<void> {
-    await addPendingDistribution(data);
+    await distributionSync.addDistribution(data);
     if (navigator.onLine) {
-      syncPendingData().catch((err) =>
+      distributionSync.processQueue().catch((err) =>
         console.error('Background sync failed:', err)
       );
     }
@@ -57,7 +52,7 @@ export const fieldService = {
    * Retorna um Set de lot_id que já tiveram distribuição na data alvo.
    */
   async getCompletedLots(targetDate?: string, userId?: string): Promise<Set<string>> {
-    const pending = await getPendingDistributions();
+    const pending = await distributionSync.getQueue();
     const completedSet = new Set<string>();
     const targetISO = targetDate || new Date().toISOString().split('T')[0];
 
@@ -96,6 +91,6 @@ export const fieldService = {
    * Força sincronização de todos os dados pendentes.
    */
   async forceSync(): Promise<{ synced: number; failed: number; total: number }> {
-    return forceSyncPendingData();
+    return distributionSync.forceSyncAll();
   },
 };

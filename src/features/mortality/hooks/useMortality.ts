@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { get, set } from 'idb-keyval';
+import { cacheOfflineData, getCachedData } from '../../../lib/CacheEngine';
 import { mortalityService } from '../services/mortalityService';
 import type { DeathRecord, DeathInput, Profile } from '../../../types';
 
-const DEATHS_CACHE_PREFIX = 'offline_data_mortes_';
+const DEATHS_CACHE_KEY = 'mortes';
 
 interface UseMortalityOptions {
   profile: Profile | null;
@@ -26,10 +26,10 @@ export function useMortality({ profile }: UseMortalityOptions) {
     setLoading(true);
     setError(null);
 
-    const cacheKey = `${DEATHS_CACHE_PREFIX}${farmId}`;
+    const cacheKey = DEATHS_CACHE_KEY;
 
     try {
-      const cached = await get<any>(cacheKey);
+      const cached = await getCachedData<{ data: DeathRecord[] }>(cacheKey);
       if (cached && cached.data) {
         setDeaths(cached.data);
         if (!online) {
@@ -43,10 +43,12 @@ export function useMortality({ profile }: UseMortalityOptions) {
       try {
         const data = await mortalityService.listDeaths(farmId);
         setDeaths(data);
-        try { await set(cacheKey, { data, cachedAt: Date.now() }); } catch {}
+        try {
+          await cacheOfflineData(cacheKey, { data, cachedAt: Date.now() });
+        } catch {}
       } catch (err: any) {
         console.error('Erro ao carregar mortes:', err);
-        const cached = await get<any>(cacheKey).catch(() => null);
+        const cached = await getCachedData<{ data: DeathRecord[] }>(cacheKey);
         if (cached && cached.data) {
           setDeaths(cached.data);
         } else {

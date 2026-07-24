@@ -15,6 +15,7 @@ import {
   ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
   Package, Calculator, Clock, Factory, FileDown
 } from 'lucide-react';
+import { batchSync, type BatchStatus } from '../services/batchSync';
 import type { Profile } from '@/types';
 
 interface IngredientLine {
@@ -52,6 +53,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [syncStatus, setSyncStatus] = useState<BatchStatus | null>(null);
 
   useEffect(() => {
     if (!profile?.farm_id) return;
@@ -223,60 +225,56 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     if (lines.some(l => l.quantity <= 0)) { toast.error('Todos os ingredientes precisam de quantidade > 0'); return; }
 
     setSubmitting(true);
+    setSyncStatus(null);
+
     try {
-      // 1. Create batch
-      const { data: batch, error: batchErr } = await supabase
-        .from('supplement_batches')
-        .insert({
-          farm_id: profile!.farm_id,
-          supplement_id: selectedSupplement,
-          batch_name: batchName || `Batida ${new Date().toLocaleDateString()}`,
-          batch_date: new Date().toISOString().split('T')[0],
-          total_cost: totalCost,
-          bags_produced: bagsEstimate,
-          bag_weight_kg: parseInt(bagWeight) || 30,
-          notes: notes || null,
-          created_by: profile!.id,
-        })
-        .select('id')
-        .single();
+      const result = await batchSync.createBatch({
+        farm_id: profile!.farm_id!,
+        supplement_id: selectedSupplement,
+        batch_name: batchName || `Batida ${new Date().toLocaleDateString()}`,
+        batch_date: new Date().toISOString().split('T')[0],
+        total_cost: totalCost,
+        bags_produced: bagsEstimate,
+        bag_weight_kg: parseInt(bagWeight) || 30,
+        notes: notes || null,
+        created_by: profile!.id,
+        ingredients: lines.map(l => ({
+          ingredient_id: l.ingredient_id,
+          quantity_used: l.quantity,
+          unit_cost_at_time: l.unit_cost,
+        })),
+      });
 
-      if (batchErr) throw batchErr;
+      setSyncStatus(result.status);
 
-      // 2. Insert batch ingredients
-      const batchIngredients = lines.map(l => ({
-        batch_id: batch.id,
-        ingredient_id: l.ingredient_id,
-        quantity_used: l.quantity,
-        unit_cost_at_time: l.unit_cost,
-      }));
-
-      const { error: ingErr } = await supabase
-        .from('supplement_batch_ingredients')
-        .insert(batchIngredients);
-
-      if (ingErr) throw ingErr;
-
-      // 3. Update ingredient stock
-      for (const l of lines) {
-        const ing = ingredients.find(i => i.id === l.ingredient_id);
-        if (ing) {
-          await supabase
-            .from('supplement_ingredients')
-            .update({ current_stock: ing.current_stock - l.quantity, updated_at: new Date().toISOString() })
-            .eq('id', l.ingredient_id);
-        }
+      if (result.status === 'saved') {
+        toast.success(`${bagsEstimate} sacos produzidos!`);
+        setLines([]);
+        setBatchName('');
+        setNotes('');
+        setTargetKg('');
+      } else if (result.status === 'pending') {
+        toast.warning('Batida enfileirada — será sincronizada automaticamente');
+      } else {
+        toast.error(result.message || 'Erro ao salvar batida');
       }
-
-      toast.success(`${bagsEstimate} sacos produzidos!`);
-      setLines([]);
-      setBatchName('');
-      setNotes('');
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao salvar batida');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setSyncStatus('failed');
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  /** Se houver registros pendentes, tenta sincronizar */
+  const syncPending = async () => {
+    const count = await batchSync.getPendingCount();
+    if (count === 0) { toast.info('Nenhuma batida pendente'); return; }
+    toast.info(`Sincronizando ${count} batida(s) pendente(s)...`);
+    const { synced, failed } = await batchSync.syncPendingBatches();
+    if (synced > 0) toast.success(`${synced} batida(s) sincronizada(s)`);
+    if (failed > 0) toast.error(`${failed} falha(s) na sincronização`);
   };
 
   if (loading) {
@@ -491,6 +489,28 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
             className="w-full min-h-11 font-bold text-sm gap-2"
           >
             <FileDown size={16} /> Exportar Ficha PDF
+          </Button>
+
+          {/* Sync status badge */}
+          {syncStatus && (
+            <div className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider ${
+              syncStatus === 'saved' ? 'text-signal' :
+              syncStatus === 'pending' ? 'text-accent' :
+              'text-destructive'
+            }`}>
+              {syncStatus === 'saved' && <><Package size={14} /> Salvo no servidor</>}
+              {syncStatus === 'pending' && <><Loader2 size={14} className="animate-spin" /> Aguardando sincronização</>}
+              {syncStatus === 'failed' && <><Loader2 size={14} /> Falha ao salvar</>}
+            </div>
+          )}
+
+          {/* Sync pending button */}
+          <Button
+            variant="outline"
+            onClick={syncPending}
+            className="w-full min-h-11 font-bold text-xs gap-2 text-muted-foreground"
+          >
+            <Package size={14} /> Sincronizar Batidas Pendentes
           </Button>
 
           {/* Stock status */}
