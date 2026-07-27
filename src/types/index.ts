@@ -7,6 +7,13 @@ export interface Farm {
   created_at: string;
 }
 
+export interface Breed {
+  id: string;
+  farm_id: string;
+  name: string;
+  created_at?: string;
+}
+
 export interface Profile {
   id: string;
   farm_id: string | null;
@@ -74,6 +81,7 @@ export interface Lot {
   animal_category?: string;
   animal_sex?: 'macho' | 'femea';
   average_weight_kg?: number;
+  breed_ids?: string[];
   created_at?: string;
   // Computed field
   weekly_consumption_kg?: number;
@@ -339,6 +347,21 @@ export interface PastureDisponivel {
 }
 
 // Nascimentos (registro de nascimentos)
+export interface BirthDetail {
+  id: string;
+  birth_id: string;
+  breed_id: string;
+  sex: 'macho' | 'femea';
+  quantity: number;
+  created_at?: string;
+}
+
+export interface BirthDetailInput {
+  breed_id: string;
+  sex: 'macho' | 'femea';
+  quantity: number;
+}
+
 export interface BirthRecord {
   id: string;
   farm_id: string;
@@ -348,6 +371,7 @@ export interface BirthRecord {
   lot_id: string | null;
   birth_date: string;
   quantity: number;
+  details?: BirthDetail[];
   notes?: string | null;
   registered_by: string;
   registered_by_name: string;
@@ -359,7 +383,7 @@ export interface BirthInput {
   /** ID do pasto onde ocorreu o nascimento (obrigatório) */
   pasture_id: string;
   birth_date: string;
-  quantity: number;
+  details: BirthDetailInput[];
   notes?: string;
 }
 
