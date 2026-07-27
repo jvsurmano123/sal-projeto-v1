@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings, Activity, Map as MapIcon, Skull } from 'lucide-react';
+import { Settings, Activity, Map as MapIcon } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { TransferService } from '@/services/transferService';
 import { toast } from 'sonner';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import type { Profile, Breed } from '@/types';
+import type { Profile } from '@/types';
 
 import { useDashboard } from '../hooks/useDashboard';
 import { DashboardSkeleton } from './DashboardSkeleton';
@@ -19,11 +19,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CowIcon } from '@/components/icons/CowIcon';
-import { BirthFormModal } from '@/features/herd/components/BirthFormModal';
-import { DeathFormModal } from '@/features/mortality/components/DeathFormModal';
-import { useBirths } from '@/features/herd/hooks/useBirths';
-import { useMortality } from '@/features/mortality/hooks/useMortality';
 
 // Lazy import do TransferApprovals para code-splitting
 const TransferApprovals = React.lazy(
@@ -50,26 +45,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
 
   const { state, actions, computed } = useDashboard(profile);
   const charts = useDistributionCharts(profile);
-
-  const { loading: birthsLoading, registerBirth } = useBirths(profile);
-  const { isSubmitting: isDeathSubmitting, registerDeath } = useMortality({ profile });
-
-  const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
-  const [isDeathModalOpen, setIsDeathModalOpen] = useState(false);
-  const [breeds, setBreeds] = useState<Breed[]>([]);
-
-  useEffect(() => {
-    const loadBreeds = async () => {
-      if (!profile?.farm_id) return;
-      const { data } = await supabase
-        .from('breeds')
-        .select('*')
-        .eq('farm_id', profile.farm_id)
-        .order('name');
-      if (data) setBreeds(data as Breed[]);
-    };
-    loadBreeds();
-  }, [profile?.farm_id]);
 
   // ─── Realtime: inscrições de aprovações pendentes (foreman) ─────────────
   useEffect(() => {
@@ -211,15 +186,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
             Ecossistema digital de inteligência pecuária e gestão de alta precisão.
           </p>
         </div>
-        <div className="flex gap-2 items-center flex-wrap">
+        <div className="flex gap-2 items-center">
           <Button variant="outline" onClick={() => navigate('/pastagens-analytics')} className="min-h-11 gap-2 shrink-0">
             <MapIcon size={18} /> Analytics Pastagens
-          </Button>
-          <Button variant="outline" onClick={() => setIsBirthModalOpen(true)} className="min-h-11 gap-2 shrink-0">
-            <CowIcon size={18} /> Nascimentos
-          </Button>
-          <Button variant="outline" onClick={() => setIsDeathModalOpen(true)} className="min-h-11 gap-2 shrink-0">
-            <Skull size={18} /> Mortes
           </Button>
           <Button variant="outline" onClick={() => navigate('/configuracoes')} className="min-h-11 gap-2 shrink-0">
             <Settings size={18} /> Configurações
@@ -297,25 +266,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
           </Card>
         </div>
       </section>
-
-      {/* Birth Form Modal */}
-      <BirthFormModal
-        isOpen={isBirthModalOpen}
-        onClose={() => setIsBirthModalOpen(false)}
-        onSubmit={registerBirth}
-        pastures={state.pastures?.map((p: any) => ({ id: p.id, name: p.name })) || []}
-        breeds={breeds}
-        isSubmitting={birthsLoading}
-      />
-
-      {/* Death Form Modal */}
-      <DeathFormModal
-        isOpen={isDeathModalOpen}
-        onClose={() => setIsDeathModalOpen(false)}
-        lots={state.enrichedLots}
-        onRegister={registerDeath}
-        isSubmitting={isDeathSubmitting}
-      />
     </div>
   );
 };
