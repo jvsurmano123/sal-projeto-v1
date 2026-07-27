@@ -18,12 +18,13 @@ export function useBirths(profile: Profile | null) {
   });
 
   const registerBirth = useCallback(async (input: BirthInput) => {
-    // Validação: pasto é obrigatório
     if (!profile) throw new Error('Usuário não autenticado');
     if (!input.pasture_id) throw new Error('Pasto é obrigatório');
+    if (!input.details || input.details.length === 0) throw new Error('Pelo menos uma raça deve ser informada');
     setIsSubmitting(true);
     try {
-      // 1. Buscar nome do pasto para criar nome do lote de bezerros
+      const totalQuantity = input.details.reduce((sum, d) => sum + d.quantity, 0);
+
       const { data: pasture } = await supabase
         .from('pastures')
         .select('name')
@@ -31,51 +32,71 @@ export function useBirths(profile: Profile | null) {
         .single();
       const lotName = `Bezerros - ${pasture?.name || 'Desconhecido'}`;
 
-      // 2. Encontrar ou criar lote de bezerros no pasto
-      let { data: existingLot } = await supabase
+      const inputBreedIds = [...new Set(input.details.map(d => d.breed_id))];
+
+      const { data: foundLot } = await supabase
         .from('lots')
-        .select('id, animal_count')
+        .select('id, animal_count, breed_ids')
         .eq('pasture_id', input.pasture_id)
         .eq('name', lotName)
         .maybeSingle();
 
-      if (!existingLot) {
-        // Criar novo lote de bezerros
+      let lotId: string;
+
+      if (!foundLot) {
         const { data: newLot, error: createError } = await supabase
           .from('lots')
           .insert({
             name: lotName,
             pasture_id: input.pasture_id,
             farm_id: farmId,
-            animal_count: input.quantity,
+            animal_count: totalQuantity,
             animal_category: 'bezerro',
+            breed_ids: inputBreedIds,
           })
           .select()
           .single();
         if (createError) throw createError;
-        existingLot = newLot as { id: string; animal_count: number };
+        lotId = newLot.id;
       } else {
-        // Incrementar quantidade do lote existente
-        const novaQuantidade = (existingLot.animal_count || 0) + input.quantity;
+        const novaQuantidade = (foundLot.animal_count || 0) + totalQuantity;
+        const existingBreedIds = foundLot.breed_ids || [];
+        const mergedBreedIds = [...new Set([...existingBreedIds, ...inputBreedIds])];
         const { error: updateError } = await supabase
           .from('lots')
-          .update({ animal_count: novaQuantidade })
-          .eq('id', existingLot.id);
+          .update({ animal_count: novaQuantidade, breed_ids: mergedBreedIds })
+          .eq('id', foundLot.id);
         if (updateError) throw updateError;
+        lotId = foundLot.id;
       }
 
-      // 3. Registrar nascimento vinculado ao pasto e ao lote
-      const { error } = await supabase.from('births').insert({
-        pasture_id: input.pasture_id,
-        lot_id: existingLot.id,
-        birth_date: input.birth_date,
-        quantity: input.quantity,
-        notes: input.notes || null,
-        farm_id: farmId,
-        registered_by: profile.id,
-        registered_by_name: profile.full_name,
-      });
+      const { data: birth, error } = await supabase
+        .from('births')
+        .insert({
+          pasture_id: input.pasture_id,
+          lot_id: lotId,
+          birth_date: input.birth_date,
+          quantity: totalQuantity,
+          notes: input.notes || null,
+          farm_id: farmId,
+          registered_by: profile.id,
+          registered_by_name: profile.full_name,
+        })
+        .select()
+        .single();
       if (error) throw error;
+
+      const detailInserts = input.details.map(d => ({
+        birth_id: birth.id,
+        breed_id: d.breed_id,
+        sex: d.sex,
+        quantity: d.quantity,
+      }));
+
+      const { error: detailsError } = await supabase
+        .from('birth_details')
+        .insert(detailInserts);
+      if (detailsError) throw detailsError;
 
       await refresh();
     } finally {
@@ -86,8 +107,40 @@ export function useBirths(profile: Profile | null) {
   const revertBirth = useCallback(async (id: string) => {
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.from('births').delete().eq('id', id);
+      const { data: birth } = await supabase
+        .from('births')
+        .select('lot_id, quantity')
+        .eq('id', id)
+        .single();
+
+      const { error: detailsError } = await supabase
+        .from('birth_details')
+        .delete()
+        .eq('birth_id', id);
+      if (detailsError) throw detailsError;
+
+      const { error } = await supabase
+        .from('births')
+        .delete()
+        .eq('id', id);
       if (error) throw error;
+
+      if (birth?.lot_id) {
+        const { data: lot } = await supabase
+          .from('lots')
+          .select('animal_count')
+          .eq('id', birth.lot_id)
+          .single();
+
+        if (lot) {
+          const newCount = Math.max(0, (lot.animal_count || 0) - (birth.quantity || 0));
+          await supabase
+            .from('lots')
+            .update({ animal_count: newCount })
+            .eq('id', birth.lot_id);
+        }
+      }
+
       await refresh();
     } finally {
       setIsSubmitting(false);
