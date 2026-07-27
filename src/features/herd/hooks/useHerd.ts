@@ -1,5 +1,5 @@
 import { useOfflineData } from '@/hooks/useOfflineData';
-import type { Lot, Pasture, Supplement, Profile, Retiro } from '@/types';
+import type { Lot, Pasture, Supplement, Profile, Retiro, Breed } from '@/types';
 
 export function useHerd(profile: Profile | null) {
   // Chave de contexto para particionamento de cache offline
@@ -62,13 +62,25 @@ export function useHerd(profile: Profile | null) {
     enabled: !!profile?.farm_id,
   });
 
-  const loading = lotsLoading || pasturesLoading || supplementsLoading || (profile?.role === 'admin' && retirosLoading);
+  const {
+    data: breeds,
+    loading: breedsLoading,
+  } = useOfflineData<Breed>({
+    key: `breeds_${profile?.farm_id}`,
+    tableName: 'breeds',
+    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
+    dependencies: [profile?.farm_id],
+    enabled: !!profile?.farm_id,
+  });
+
+  const loading = lotsLoading || pasturesLoading || supplementsLoading || breedsLoading || (profile?.role === 'admin' && retirosLoading);
 
   return {
     lots,
     pastures,
     supplements,
     retiros,
+    breeds,
     loading,
     refreshLots,
   };

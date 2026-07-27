@@ -27,7 +27,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
-  const { lots, pastures, supplements, retiros, loading, refreshLots } = useHerd(profile);
+  const { lots, pastures, supplements, retiros, breeds, loading, refreshLots } = useHerd(profile);
   const {
     selectedRetiroId,
     setSelectedRetiroId,
@@ -341,6 +341,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         onClose={() => setIsBirthModalOpen(false)}
         onSubmit={registerBirth}
         pastures={pastures}
+        breeds={breeds || []}
         isSubmitting={birthsLoading}
       />
     </div>

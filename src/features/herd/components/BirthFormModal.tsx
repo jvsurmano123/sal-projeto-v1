@@ -18,44 +18,90 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { CalfIcon } from '@/components/icons/CalfIcon';
-import type { BirthInput } from '@/types';
+import { Plus, Trash2 } from 'lucide-react';
+import type { BirthInput, BirthDetailInput, Breed } from '@/types';
 
 interface BirthFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (input: BirthInput) => Promise<void>;
   pastures: { id: string; name: string }[];
+  breeds: Breed[];
   isSubmitting: boolean;
 }
+
+interface DetailRow {
+  key: string;
+  breed_id: string;
+  sex: 'macho' | 'femea';
+  quantity: number;
+}
+
+let rowCounter = 0;
+const newRow = (): DetailRow => ({
+  key: String(++rowCounter),
+  breed_id: '',
+  sex: 'macho',
+  quantity: 0,
+});
 
 export const BirthFormModal: React.FC<BirthFormModalProps> = ({
   isOpen,
   onClose,
   onSubmit,
   pastures,
+  breeds,
   isSubmitting,
 }) => {
   const [birthDate, setBirthDate] = useState('');
-  const [quantity, setQuantity] = useState<number>(0);
   const [pastureId, setPastureId] = useState('');
   const [notes, setNotes] = useState('');
+  const [details, setDetails] = useState<DetailRow[]>([newRow()]);
 
   useEffect(() => {
     if (isOpen) {
       setBirthDate(new Date().toISOString().split('T')[0]);
-      setQuantity(0);
       setPastureId('');
       setNotes('');
+      setDetails([newRow()]);
     }
   }, [isOpen]);
 
+  const updateDetail = (index: number, field: keyof DetailRow, value: string | number) => {
+    setDetails((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  };
+
+  const removeDetail = (index: number) => {
+    if (details.length === 1) return;
+    setDetails((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const addDetail = () => {
+    setDetails((prev) => [...prev, newRow()]);
+  };
+
+  const totalQuantity = details.reduce((sum, d) => sum + (d.quantity || 0), 0);
+  const isValid = birthDate && pastureId && details.length > 0 &&
+    details.every(d => d.breed_id && d.quantity > 0) &&
+    new Date(birthDate) <= new Date();
+
   const handleSubmit = async () => {
-    if (quantity <= 0 || !birthDate || !pastureId) return;
+    if (!isValid) return;
+
+    const detailInputs: BirthDetailInput[] = details.map(d => ({
+      breed_id: d.breed_id,
+      sex: d.sex,
+      quantity: d.quantity,
+    }));
 
     const input: BirthInput = {
       birth_date: birthDate,
-      quantity,
       pasture_id: pastureId,
+      details: detailInputs,
       notes: notes || undefined,
     };
 
@@ -67,7 +113,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-md border-border bg-card">
+      <DialogContent className="sm:max-w-lg border-border bg-card">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-none bg-signal/10 flex items-center justify-center">
@@ -78,7 +124,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
                 Registrar Nascimento
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
-                Registre um nascimento de bezerros na fazenda.
+                Registre nascimentos com detalhamento por raça e sexo.
               </DialogDescription>
             </div>
           </div>
@@ -103,22 +149,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
             )}
           </div>
 
-          {/* Quantidade de bezerros */}
-          <div>
-            <Label className="text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-foreground mb-2 block">
-              QUANTIDADE DE BEZERROS
-            </Label>
-            <Input
-              type="number"
-              min={1}
-              value={quantity || ''}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              placeholder="Número de bezerros nascidos"
-              className="rounded-none"
-            />
-          </div>
-
-          {/* Pasto (obrigatório) */}
+          {/* Pasto */}
           <div>
             <Label className="text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-foreground mb-2 block">
               PASTO
@@ -135,6 +166,81 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Detalhes: Raça + Sexo + Quantidade */}
+          <div>
+            <Label className="text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-foreground mb-2 block">
+              DETALHAMENTO RAÇA + SEXO
+            </Label>
+
+            <div className="space-y-2">
+              {details.map((row, index) => (
+                <div key={row.key} className="flex items-center gap-2">
+                  <Select
+                    value={row.breed_id}
+                    onValueChange={(v) => updateDetail(index, 'breed_id', v)}
+                  >
+                    <SelectTrigger className="flex-1 rounded-none h-9 text-sm">
+                      <SelectValue placeholder="Raça" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {breeds.map(b => (
+                        <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={row.sex}
+                    onValueChange={(v) => updateDetail(index, 'sex', v as 'macho' | 'femea')}
+                  >
+                    <SelectTrigger className="w-[110px] rounded-none h-9 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="macho">Macho</SelectItem>
+                      <SelectItem value="femea">Fêmea</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Input
+                    type="number"
+                    min={1}
+                    value={row.quantity || ''}
+                    onChange={(e) => updateDetail(index, 'quantity', Number(e.target.value))}
+                    placeholder="Qtd"
+                    className="w-[70px] rounded-none h-9 text-sm text-center"
+                  />
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeDetail(index)}
+                    disabled={details.length === 1}
+                    className="h-9 w-9 text-destructive shrink-0"
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                </div>
+              ))}
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={addDetail}
+              className="mt-2 w-full border-dashed border-border text-foreground rounded-none font-bold text-xs"
+            >
+              <Plus size={14} className="mr-1" />
+              ADICIONAR RAÇA
+            </Button>
+
+            {totalQuantity > 0 && (
+              <p className="text-sm font-bold text-signal mt-2">
+                Total: {totalQuantity} {totalQuantity === 1 ? 'bezerro' : 'bezerros'}
+              </p>
+            )}
           </div>
 
           {/* Observações */}
@@ -162,12 +268,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={
-              isSubmitting ||
-              quantity <= 0 ||
-              !birthDate ||
-              isDateInvalid
-            }
+            disabled={isSubmitting || !isValid}
             className="font-bold text-xs rounded-none"
           >
             {isSubmitting ? 'REGISTRANDO...' : 'REGISTRAR NASCIMENTO'}
