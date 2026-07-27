@@ -195,6 +195,7 @@ export const BirthHistoryTab: React.FC<BirthHistoryTabProps> = ({
                             <TableRow>
                               <TableHead className="font-bold pl-8">Data</TableHead>
                               <TableHead className="font-bold text-right w-20">Qtd</TableHead>
+                              <TableHead className="font-bold">Detalhes</TableHead>
                               <TableHead className="font-bold">Pasto</TableHead>
                               <TableHead className="font-bold">Observações</TableHead>
                               <TableHead className="w-16 pr-3"></TableHead>
@@ -208,6 +209,15 @@ export const BirthHistoryTab: React.FC<BirthHistoryTabProps> = ({
                                 </TableCell>
                                 <TableCell className="text-right py-3">
                                   <span className="text-sm font-bold text-signal">{record.quantity}</span>
+                                </TableCell>
+                                <TableCell className="text-sm text-muted-foreground py-3">
+                                  {record.details && record.details.length > 0
+                                    ? record.details.map((d, i) => (
+                                        <span key={i} className="inline-block mr-2">
+                                          {d.quantity}x {d.sex === 'macho' ? 'M' : 'F'}
+                                        </span>
+                                      ))
+                                    : '—'}
                                 </TableCell>
                                 <TableCell className="text-sm text-muted-foreground py-3">
                                   {record.pasture_id
