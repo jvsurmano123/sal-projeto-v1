@@ -9,6 +9,7 @@ interface LotInput {
   animal_sex?: string;
   average_weight_kg?: number;
   farm_id: string;
+  breed_ids?: string[];
 }
 
 export const herdService = {
