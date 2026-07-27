@@ -311,6 +311,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         editingLot={editingLot}
         pastures={pastures}
         supplements={supplements}
+        breeds={breeds}
         farmId={profile?.farm_id || ''}
         onSave={refreshLots}
       />

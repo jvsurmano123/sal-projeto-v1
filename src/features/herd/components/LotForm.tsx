@@ -20,7 +20,7 @@ import {
 import { Combobox } from '@/components/ui/combobox';
 import { Package, Activity, MapPin, Droplet, Check } from 'lucide-react';
 import { herdService } from '../services/herdService';
-import type { Lot, Pasture, Supplement } from '@/types';
+import type { Lot, Pasture, Supplement, Breed } from '@/types';
 
 interface LotFormProps {
   isOpen: boolean;
@@ -28,6 +28,7 @@ interface LotFormProps {
   editingLot: Partial<Lot> | null;
   pastures: Pasture[];
   supplements: Supplement[];
+  breeds: Breed[];
   farmId: string;
   onSave: () => Promise<void>;
 }
@@ -38,6 +39,7 @@ export const LotForm: React.FC<LotFormProps> = ({
   editingLot,
   pastures,
   supplements,
+  breeds,
   farmId,
   onSave,
 }) => {
@@ -48,6 +50,7 @@ export const LotForm: React.FC<LotFormProps> = ({
   const [averageWeight, setAverageWeight] = useState<number>(0);
   const [pastureId, setPastureId] = useState('');
   const [supplementId, setSupplementId] = useState('');
+  const [breedIds, setBreedIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -59,11 +62,13 @@ export const LotForm: React.FC<LotFormProps> = ({
       setAverageWeight(editingLot.average_weight_kg || 0);
       setPastureId(editingLot.pasture_id || '');
       setSupplementId(editingLot.supplement_id || '');
+      setBreedIds(editingLot.breed_ids || []);
     } else {
       setName('');
       setAnimalCount(0);
       setPastureId('');
       setSupplementId('');
+      setBreedIds([]);
     }
   }, [editingLot, isOpen]);
 
@@ -71,6 +76,12 @@ export const LotForm: React.FC<LotFormProps> = ({
     value: p.id,
     label: p.name,
   }));
+
+  const toggleBreed = (breedId: string) => {
+    setBreedIds((prev) =>
+      prev.includes(breedId) ? prev.filter((id) => id !== breedId) : [...prev, breedId]
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,12 +93,14 @@ export const LotForm: React.FC<LotFormProps> = ({
         await herdService.update(editingLot.id, {
           name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
           animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
+          breed_ids: breedIds.length > 0 ? breedIds : undefined,
         });
         toast.success('Lote atualizado.');
       } else {
         await herdService.create(farmId, {
           name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
           animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
+          breed_ids: breedIds.length > 0 ? breedIds : undefined,
         });
         toast.success('Lote criado com sucesso!');
       }
@@ -215,6 +228,33 @@ export const LotForm: React.FC<LotFormProps> = ({
                 ))}
               </SelectContent>
             </Select>
+
+          {/* Raças */}
+          <div className="space-y-2">
+            <Label className="text-[0.7rem] font-semibold text-card-foreground uppercase tracking-[0.06em] flex items-center gap-2">
+              <Activity size={14} className="text-signal" />
+              RAÇAS
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {breeds.map((breed) => (
+                <button
+                  key={breed.id}
+                  type="button"
+                  onClick={() => toggleBreed(breed.id)}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-[3px] border transition-colors ${
+                    breedIds.includes(breed.id)
+                      ? 'bg-signal text-primary-foreground border-signal'
+                      : 'bg-transparent text-foreground border-border hover:bg-secondary'
+                  }`}
+                >
+                  {breed.name}
+                </button>
+              ))}
+              {breeds.length === 0 && (
+                <p className="text-sm text-muted-foreground">Nenhuma raça cadastrada.</p>
+              )}
+            </div>
+          </div>
           </div>
 
           {/* Submit */}
