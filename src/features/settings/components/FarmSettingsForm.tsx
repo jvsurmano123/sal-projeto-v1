@@ -4,6 +4,8 @@ import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
 import { Button } from '../../../components/ui/button';
 import { Package, Truck } from 'lucide-react';
+import { useBreeds } from '../hooks/useBreeds';
+import { X } from 'lucide-react';
 import type { Farm } from '../../../types';
 
 interface FarmSettingsFormProps {
@@ -25,6 +27,9 @@ export const FarmSettingsForm: React.FC<FarmSettingsFormProps> = ({
   onSave,
   isSubmitting,
 }) => {
+  const [newBreedName, setNewBreedName] = React.useState('');
+  const { breeds, loading: breedsLoading, createBreed, deleteBreed } = useBreeds(farm?.id || '');
+
   return (
     <Card className="border-border/40 bg-card">
       <CardHeader>
@@ -81,6 +86,63 @@ export const FarmSettingsForm: React.FC<FarmSettingsFormProps> = ({
             <p className="text-sm font-semibold text-foreground py-2">{farm.name}</p>
           </div>
         )}
+
+        {/* Raças cadastradas */}
+        <div className="space-y-3">
+          <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Raças da Fazenda
+          </Label>
+
+          {breeds.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {breeds.map((breed) => (
+                <span
+                  key={breed.id}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-secondary text-foreground text-sm font-medium rounded-[3px] border border-border"
+                >
+                  {breed.name}
+                  <button
+                    onClick={() => deleteBreed(breed.id)}
+                    className="text-muted-foreground hover:text-destructive transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {!breedsLoading && breeds.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhuma raça cadastrada.</p>
+          )}
+
+          <div className="flex gap-2">
+            <Input
+              type="text"
+              value={newBreedName}
+              onChange={(e) => setNewBreedName(e.target.value)}
+              placeholder="Nome da raça (ex: Nelore)"
+              className="text-sm"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && newBreedName.trim()) {
+                  createBreed(newBreedName).then(() => setNewBreedName(''));
+                }
+              }}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!newBreedName.trim()}
+              onClick={async () => {
+                await createBreed(newBreedName);
+                setNewBreedName('');
+              }}
+              className="shrink-0 font-bold text-xs"
+            >
+              ADICIONAR
+            </Button>
+          </div>
+        </div>
 
         <Button
           onClick={onSave}
