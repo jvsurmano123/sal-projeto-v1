@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Package, Truck } from 'lucide-react';
+import { Users, Package, Truck, Scale } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 interface StatCardsProps {
@@ -8,6 +8,12 @@ interface StatCardsProps {
   totalBags: number;
   totalTrips: number;
   bagWeightKg: number;
+  /** Consumo real médio (g/cab/dia) do mês atual */
+  monthlyActualGrams?: number;
+  /** Consumo esperado médio (g/cab/dia) conforme suplementos */
+  monthlyExpectedGrams?: number;
+  /** Loading do consumo mensal */
+  monthlyLoading?: boolean;
 }
 
 /**
@@ -22,9 +28,12 @@ export const StatCards: React.FC<StatCardsProps> = ({
   totalWeeklyKg,
   totalBags,
   totalTrips,
+  monthlyActualGrams,
+  monthlyExpectedGrams,
+  monthlyLoading,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
       {/* Card 1: Rebanho Total */}
       <Card className="relative overflow-hidden rounded-none border border-border bg-card p-6">
         {/* Ícone decorativo de fundo */}
@@ -87,6 +96,33 @@ export const StatCards: React.FC<StatCardsProps> = ({
         <p className="text-sm text-muted-foreground">
           ~{totalTrips} {totalTrips === 1 ? 'viagem' : 'viagens'} previstas
         </p>
+      </Card>
+      {/* Card 4: Média de Consumo Mensal */}
+      <Card className="rounded-none border border-border bg-card p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center justify-center w-10 h-10 rounded-none bg-primary-foreground">
+            <Scale size={24} className="text-signal" />
+          </div>
+          <span className="text-[0.65rem] font-extrabold uppercase tracking-widest text-muted-foreground">
+            MÉDIA DE CONSUMO
+          </span>
+        </div>
+
+        {monthlyLoading ? (
+          <div className="text-3xl font-black text-foreground mb-2">—</div>
+        ) : (
+          <>
+            <div className="flex items-baseline gap-1 mb-2">
+              <span className="text-3xl font-black text-foreground">
+                {monthlyActualGrams != null ? monthlyActualGrams.toLocaleString('pt-BR') : '—'}
+              </span>
+              <span className="text-sm font-medium text-muted-foreground">g/cab/dia</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Meta: {monthlyExpectedGrams != null ? monthlyExpectedGrams.toLocaleString('pt-BR') : '—'} g/cab/dia
+            </p>
+          </>
+        )}
       </Card>
     </div>
   );

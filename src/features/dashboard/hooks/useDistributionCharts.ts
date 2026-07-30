@@ -106,6 +106,7 @@ async function loadFromServer(profile: Profile | null): Promise<DashboardData | 
     supabase.from('transferencias')
       .select('pasture_origem_id, quantidade_total, destinos, created_at')
       .eq('farm_id', profile.farm_id)
+      .eq('status', 'concluida')
       .gte('created_at', `${currentYear - 1}-01-01`),
   ]);
 
