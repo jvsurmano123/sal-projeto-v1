@@ -16,6 +16,7 @@ import { HeadcountChart } from './HeadcountChart';
 import { PlanVsActualChart } from './PlanVsActualChart';
 import { useDistributionCharts } from '../hooks/useDistributionCharts';
 import { useMonthlyConsumption } from '../hooks/useMonthlyConsumption';
+import type { MonthlyConsumptionRange } from '../hooks/useMonthlyConsumption';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -46,7 +47,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
 
   const { state, actions, computed } = useDashboard(profile);
   const charts = useDistributionCharts(profile);
-  const monthlyConsumption = useMonthlyConsumption(profile);
+
+  const now = new Date();
+  const [consumptionRange, setConsumptionRange] = useState<MonthlyConsumptionRange>({
+    startDay: 1,
+    endDay: now.getDate(),
+  });
+  const monthlyConsumption = useMonthlyConsumption(profile, consumptionRange);
 
   // ─── Realtime: inscrições de aprovações pendentes (foreman) ─────────────
   useEffect(() => {
@@ -217,6 +224,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
         monthlyActualGrams={monthlyConsumption.actualGramsPerHeadDay}
         monthlyExpectedGrams={monthlyConsumption.expectedGramsPerHeadDay}
         monthlyLoading={monthlyConsumption.loading}
+        onRangeChange={(start, end) => setConsumptionRange({ startDay: start, endDay: end })}
       />
 
       {/* Charts: Recharts */}

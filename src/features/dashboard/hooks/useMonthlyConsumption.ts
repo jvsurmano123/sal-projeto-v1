@@ -8,14 +8,21 @@ export interface MonthlyConsumptionAvg {
   actualGramsPerHeadDay: number;
   /** Consumo esperado médio (g/cab/dia) conforme suplementos */
   expectedGramsPerHeadDay: number;
-  /** Total de kg entregues no mês */
+  /** Total de kg entregues no período */
   totalDeliveredKg: number;
-  /** Total de animal-days no mês */
+  /** Total de animal-days no período */
   totalAnimalDays: number;
   /** Erro, se houver */
   error: string | null;
   /** Loading state */
   loading: boolean;
+}
+
+export interface MonthlyConsumptionRange {
+  /** Dia inicial do mês (1-31, default: 1) */
+  startDay: number;
+  /** Dia final do mês (1-31, default: hoje) */
+  endDay: number;
 }
 
 const CACHE_KEY_PREFIX = 'monthly_consumption_v3';
@@ -29,9 +36,11 @@ interface DashboardCache {
 }
 
 /**
- * Hook useMonthlyConsumption — média de consumo geral (g/cab/dia) do mês atual.
+ * Hook useMonthlyConsumption — média de consumo geral (g/cab/dia).
  *
- * MESMA lógica do relatório de desvios e do PlanVsActualChart:
+ * Aceita intervalo de dias (startDay-endDay). Default: dia 1 até hoje.
+ *
+ * MESMA lógica do relatório de desvios:
  *   1. Para cada lote, obtém expectedGcabDay do suplemento
  *   2. Reconstrói histórico de animais por dia (ajustado por transferências)
  *   3. lotAnimalDays = soma de (animais × dias)
@@ -39,6 +48,7 @@ interface DashboardCache {
  */
 export function useMonthlyConsumption(
   profile: Profile | null,
+  range?: MonthlyConsumptionRange,
 ): MonthlyConsumptionAvg & { refresh: () => Promise<void> } {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +66,11 @@ export function useMonthlyConsumption(
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth(); // 0-11
-    const day = now.getDate();
+    const todayDate = now.getDate();
+
+    // Usa o range se fornecido, senão default dia 1 até hoje
+    const startDay = range?.startDay || 1;
+    const endDay = range?.endDay || todayDate;
 
     const cacheKey = `${CACHE_KEY_PREFIX}_${profile.farm_id}_${year}_${month}`;
 
@@ -65,7 +79,7 @@ export function useMonthlyConsumption(
     try {
       const cached = await getCachedData<DashboardCache>(cacheKey);
       if (cached?.lots?.length) {
-        computeFromData(cached, year, month, day);
+        computeFromData(cached, year, month, startDay, endDay);
         setLoading(false);
         usedCache = true;
       }
@@ -118,7 +132,7 @@ export function useMonthlyConsumption(
         cachedAt: Date.now(),
       };
 
-      computeFromData(cachePayload, year, month, day);
+      computeFromData(cachePayload, year, month, startDay, endDay);
       setError(null);
 
       // Cachear em background
@@ -139,12 +153,13 @@ export function useMonthlyConsumption(
       data: DashboardCache,
       year: number,
       month: number,
-      day: number,
+      startDay: number,
+      endDay: number,
     ) {
       const { lots, supplements, distributions, transfers } = data;
 
-      const startPeriod = new Date(year, month, 1);
-      const endPeriod = new Date(year, month, day, 23, 59, 59);
+      const startPeriod = new Date(year, month, startDay);
+      const endPeriod = new Date(year, month, endDay, 23, 59, 59);
 
       const daysList: Date[] = [];
       const tmp = new Date(startPeriod);
@@ -242,7 +257,7 @@ export function useMonthlyConsumption(
       setTotalDeliveredKg(farmTotalDeliveredKg);
       setTotalAnimalDays(farmTotalAnimalDays);
     }
-  }, [profile?.farm_id]);
+  }, [profile?.farm_id, range?.startDay, range?.endDay]);
 
   useEffect(() => {
     fetchData();
