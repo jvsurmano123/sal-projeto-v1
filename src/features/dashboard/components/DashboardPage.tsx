@@ -12,7 +12,6 @@ import { DashboardSkeleton } from './DashboardSkeleton';
 import { StatCards } from './StatCards';
 import { FarmOnboarding } from './FarmOnboarding';
 import { ConsumptionChart } from './ConsumptionChart';
-import { HeadcountChart } from './HeadcountChart';
 import { PlanVsActualChart } from './PlanVsActualChart';
 import { useDistributionCharts } from '../hooks/useDistributionCharts';
 import { useMonthlyConsumption } from '../hooks/useMonthlyConsumption';
@@ -231,10 +230,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
       <section className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ConsumptionChart data={charts.consumption} loading={charts.loading} />
-          <HeadcountChart data={charts.headcount} loading={charts.loading} />
+          <PlanVsActualChart data={charts.planVsActual} loading={charts.loading} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <PlanVsActualChart data={charts.planVsActual} loading={charts.loading} />
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
