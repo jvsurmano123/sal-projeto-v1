@@ -42,20 +42,6 @@ export const StatCards: React.FC<StatCardsProps> = ({
   const [startDay, setStartDay] = useState(1);
   const [endDay, setEndDay] = useState(todayDate);
 
-  const handleStartChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = Math.max(1, Math.min(daysInMonth, parseInt(e.target.value) || 1));
-    setStartDay(v);
-    const newEnd = Math.max(v, endDay);
-    setEndDay(newEnd);
-    onRangeChange?.(v, newEnd);
-  };
-
-  const handleEndChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = Math.max(startDay, Math.min(daysInMonth, parseInt(e.target.value) || todayDate));
-    setEndDay(v);
-    onRangeChange?.(startDay, v);
-  };
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
       {/* Card 1: Rebanho Total */}
@@ -145,27 +131,39 @@ export const StatCards: React.FC<StatCardsProps> = ({
         )}
 
         {/* Filtro de intervalo de dias */}
-        <div className="flex items-center gap-1.5 pt-2 border-t border-border">
+        <div className="flex items-center gap-1 pt-2 border-t border-border">
           <label className="text-[0.6rem] font-bold uppercase tracking-wider text-muted-foreground shrink-0">
             Dias
           </label>
-          <input
-            type="number"
-            min={1}
-            max={daysInMonth}
+          <select
             value={startDay}
-            onChange={handleStartChange}
-            className="w-11 h-7 text-xs text-center rounded-none border border-border bg-background text-foreground font-medium focus:outline-none focus:border-signal [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-          />
+            onChange={(e) => {
+              const v = parseInt(e.target.value);
+              setStartDay(v);
+              const newEnd = Math.max(v, endDay);
+              setEndDay(newEnd);
+              onRangeChange?.(v, newEnd);
+            }}
+            className="h-7 text-xs rounded-none border border-border bg-background text-foreground font-medium px-1.5 focus:outline-none focus:border-signal appearance-none cursor-pointer"
+          >
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
           <span className="text-xs text-muted-foreground">a</span>
-          <input
-            type="number"
-            min={startDay}
-            max={daysInMonth}
+          <select
             value={endDay}
-            onChange={handleEndChange}
-            className="w-11 h-7 text-xs text-center rounded-none border border-border bg-background text-foreground font-medium focus:outline-none focus:border-signal [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-          />
+            onChange={(e) => {
+              const v = parseInt(e.target.value);
+              setEndDay(v);
+              onRangeChange?.(startDay, v);
+            }}
+            className="h-7 text-xs rounded-none border border-border bg-background text-foreground font-medium px-1.5 focus:outline-none focus:border-signal appearance-none cursor-pointer"
+          >
+            {Array.from({ length: daysInMonth - startDay + 1 }, (_, i) => startDay + i).map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
         </div>
       </Card>
     </div>
