@@ -178,7 +178,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
           <Logo style={{ height: '26px', width: 'auto' }} />
           <SyncStatusIndicator />
         </header>
-        <div className="flex-1 overflow-y-auto pb-20 md:pb-0 p-4 md:p-6">
+        <div className="flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 p-4 md:p-6">
           <ErrorBoundary>
             <React.Suspense fallback={<div className="flex items-center justify-center h-[60vh] text-foreground font-bold" style={{ fontFamily: 'var(--font-display)' }}>Carregando módulo...</div>}>
               {children || <Outlet />}
