@@ -97,8 +97,10 @@ export const BulkLotForm: React.FC<BulkLotFormProps> = ({
 
     setIsSubmitting(true);
     try {
-      await herdService.createBulk(farmId, validRows);
-      toast.success('Lotes criados em massa!');
+      const result = await herdService.createBulk(farmId, validRows);
+      toast.success(result.offline
+        ? 'Lotes salvos localmente. Serão sincronizados quando houver conexão.'
+        : 'Lotes criados em massa!');
       await onSave();
       onClose();
     } catch (error: any) {

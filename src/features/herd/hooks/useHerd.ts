@@ -1,11 +1,12 @@
+import { useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useOfflineQueue } from '@/hooks/useOfflineQueue';
+import { getHerdContextKey } from '@/lib/offlineContext';
 import type { Lot, Pasture, Supplement, Profile, Retiro, Breed } from '@/types';
 
 export function useHerd(profile: Profile | null) {
   // Chave de contexto para particionamento de cache offline
-  const contextKey = profile?.role === 'foreman'
-    ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
-    : (profile?.role || 'guest');
+  const contextKey = getHerdContextKey(profile);
 
   const {
     data: lots,
@@ -73,12 +74,63 @@ export function useHerd(profile: Profile | null) {
     enabled: !!profile?.farm_id,
   });
 
+  // ─── Merge de operações offline pendentes (localStorage) ───
+  // Suplementos/lotes criados offline aparecem imediatamente na UI.
+  const pendingLotOps = useOfflineQueue('lot', profile?.farm_id ?? undefined);
+  const pendingSuppOps = useOfflineQueue('supplement', profile?.farm_id ?? undefined);
+
+  const mergedSupplements = useMemo(() => {
+    const upserts = pendingSuppOps
+      .filter((op) => op.action === 'upsert')
+      .map((op) => op.payload as unknown as Supplement);
+    const deleteIds = new Set(
+      pendingSuppOps
+        .filter((op) => op.action === 'delete')
+        .map((op) => op.payload.id as string),
+    );
+    const upsertIds = new Set(upserts.map((u) => u.id));
+    const base = supplements.filter((s) => !deleteIds.has(s.id) && !upsertIds.has(s.id));
+    return [...base, ...upserts];
+  }, [supplements, pendingSuppOps]);
+
+  const mergedLots = useMemo(() => {
+    const upserts = pendingLotOps
+      .filter((op) => op.action === 'upsert')
+      .map((op) => {
+        const p = op.payload;
+        const pastureId = p.pasture_id as string | null;
+        const supplementId = p.supplement_id as string | null;
+        return {
+          id: p.id as string,
+          farm_id: p.farm_id as string,
+          name: p.name as string,
+          animal_count: p.animal_count as number,
+          pasture_id: pastureId ?? null,
+          supplement_id: supplementId ?? null,
+          animal_category: p.animal_category as string | undefined,
+          animal_sex: p.animal_sex as Lot['animal_sex'],
+          average_weight_kg: p.average_weight_kg as number | undefined,
+          breed_ids: p.breed_ids as string[] | undefined,
+          pastures: pastureId ? pastures.find((pa) => pa.id === pastureId) ?? null : null,
+          supplements: supplementId ? mergedSupplements.find((s) => s.id === supplementId) ?? null : null,
+        } as Lot;
+      });
+    const deleteIds = new Set(
+      pendingLotOps
+        .filter((op) => op.action === 'delete')
+        .map((op) => op.payload.id as string),
+    );
+    const upsertIds = new Set(upserts.map((u) => u.id));
+    const base = lots.filter((l) => !deleteIds.has(l.id) && !upsertIds.has(l.id));
+    return [...base, ...upserts];
+  }, [lots, pastures, mergedSupplements, pendingLotOps]);
+
   const loading = lotsLoading || pasturesLoading || supplementsLoading || breedsLoading || (profile?.role === 'admin' && retirosLoading);
 
   return {
-    lots,
+    lots: mergedLots,
     pastures,
-    supplements,
+    supplements: mergedSupplements,
     retiros,
     breeds,
     loading,

@@ -148,7 +148,7 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
       }
 
       return false;
-    });
+    }, 'confinement');
   }, []);
 
   return {

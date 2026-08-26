@@ -31,12 +31,15 @@ import { checkConnectivity } from './utils/offline';
 import { confinementSync } from './features/confinement/services/confinementSync';
 import { replacementSync } from './features/replacement/services/replacementSync';
 import { batchSync } from './features/supplements/services/batchSync';
+import { supplementsService } from './features/supplements/services/supplementsService';
+import { herdService } from './features/herd/services/herdService';
 import { SyncEngine } from './lib/SyncEngine';
 import { distributionSync } from './services/DistributionSync';
 import { transferSync } from './services/TransferSync';
 import { mortalitySync } from './features/mortality/services/mortalitySync';
 import { isOfflineReady } from './utils/offline-ready';
 import { preCacheAllData } from './lib/preCache';
+import { getHerdContextKey } from './lib/offlineContext';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
 import { startAutoCleanup, startQuotaMonitor, getCachedData, cacheOfflineData } from './lib/CacheEngine';
@@ -47,6 +50,12 @@ import { ReportsPage } from './features/reports';
 import { SettingsPage } from './features/settings';
 import { DashboardPage } from './features/dashboard';
 import { useAuth } from './features/auth/hooks/useAuth';
+
+// Sincroniza a fila offline genérica (localStorage) de lotes e suplementos.
+const syncOfflineQueues = () => {
+  herdService.syncOfflineQueue().catch(() => {});
+  supplementsService.syncOfflineQueue().catch(() => {});
+};
 
 const AppContent: React.FC = () => {
   const { session, profile, loading: authLoading, fetchProfile } = useAuth();
@@ -147,6 +156,7 @@ const AppContent: React.FC = () => {
       confinementSync.processQueue();
       replacementSync.processQueue();
       batchSync.syncPendingBatches();
+      syncOfflineQueues();
     };
     window.addEventListener('online', handleOnline);
 
@@ -165,6 +175,7 @@ const AppContent: React.FC = () => {
             confinementSync.processQueue();
             replacementSync.processQueue();
             batchSync.syncPendingBatches();
+            syncOfflineQueues();
           }
         }
       });
@@ -178,7 +189,8 @@ const AppContent: React.FC = () => {
       confinementSync.processQueue();
       replacementSync.processQueue();
       batchSync.syncPendingBatches();
-      preCacheAllData(profile.farm_id).catch(console.error);
+      syncOfflineQueues();
+      preCacheAllData(profile.farm_id, getHerdContextKey(profile)).catch(console.error);
       PastoService.listarDisponiveis(profile.farm_id).catch(err =>
         console.warn('Erro ao pré-carregar cache de pastos:', err)
       );

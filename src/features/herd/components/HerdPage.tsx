@@ -259,7 +259,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
                                   onClick={async () => {
                                     const { herdService } = await import('../services/herdService');
-                                    try { await herdService.delete(lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
+                                    try { await herdService.delete(profile?.farm_id || '', lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
                                     catch (error: any) { const { toast } = await import('sonner'); toast.error(error.message); }
                                   }}><Trash2 size={14} /></Button>
                               </div>

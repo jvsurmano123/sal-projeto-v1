@@ -172,7 +172,11 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const handleCreate = async () => {
     if (!newName.trim()) { toast.error('Nome obrigatório'); return; }
     setIsSubmitting(true);
-    try { await supplementsService.create(profile?.farm_id!, newName, parseFloat(newConsumption) || 0); toast.success('Cadastrado!'); setNewName(''); setNewConsumption(''); refresh(); }
+    try {
+      const result = await supplementsService.create(profile?.farm_id!, newName, parseFloat(newConsumption) || 0);
+      toast.success((result as any).offline ? 'Cadastrado localmente. Será sincronizado quando houver conexão.' : 'Cadastrado!');
+      setNewName(''); setNewConsumption(''); refresh();
+    }
     catch (error: any) { toast.error(error.message); } finally { setIsSubmitting(false); }
   };
   const handleDelete = async (id: string) => {

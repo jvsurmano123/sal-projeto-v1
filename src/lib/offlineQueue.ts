@@ -149,31 +149,44 @@ export async function removeFromQueue(id: string): Promise<void> {
 }
 
 /**
- * Processa toda a fila de operações pendentes.
+ * Processa a fila de operações pendentes (opcionalmente filtrada por entidade).
  *
  * Para cada operação, chama a função `syncFn` fornecida.
  * Se `syncFn` retornar `true`, a operação é removida da fila.
- * Se lançar exceção, incrementa `retryCount` e mantém na fila.
+ * Se lançar exceção ou retornar `false`, incrementa `retryCount` e mantém na fila.
  *
- * @param syncFn - Função assíncrona que executa a operação no servidor.
- *                 Deve retornar `true` em caso de sucesso.
- * @returns Resumo com quantos foram sincronizados, falharam e total.
+ * @param syncFn       - Função assíncrona que executa a operação no servidor.
+ *                       Deve retornar `true` em caso de sucesso.
+ * @param entityFilter - (opcional) Processa apenas operações desta entidade.
+ *                       As demais permanecem intactas na fila, sem incremento de retry.
+ * @returns Resumo com quantos foram sincronizados, falharam e total processado.
  */
 export async function processQueue(
   syncFn: (op: QueuedOperation) => Promise<boolean>,
+  entityFilter?: string,
 ): Promise<QueueResult> {
   const queue = readQueue();
   const total = queue.length;
   if (total === 0) return { synced: 0, failed: 0, total: 0 };
 
+  // Separa alvos (a processar) dos demais (mantidos intactos)
+  const target = entityFilter
+    ? queue.filter((op) => op.entity === entityFilter)
+    : queue;
+  const others = entityFilter
+    ? queue.filter((op) => op.entity !== entityFilter)
+    : [];
+
+  if (target.length === 0) {
+    return { synced: 0, failed: 0, total: 0 };
+  }
+
   const failedIds: string[] = [];
 
-  for (const op of queue) {
+  for (const op of target) {
     try {
       const success = await syncFn(op);
-      if (success) {
-        // Sucesso: não adiciona ao failedIds → será removido
-      } else {
+      if (!success) {
         op.retryCount++;
         failedIds.push(op.id);
       }
@@ -184,12 +197,13 @@ export async function processQueue(
     }
   }
 
-  // Remove operações bem-sucedidas, mantém as que falharam
+  // Mantém as operações que falharam + as que não eram alvo deste processamento
   const failedSet = new Set(failedIds);
-  const newQueue = queue.filter((op) => failedSet.has(op.id));
+  const remainingTarget = target.filter((op) => failedSet.has(op.id));
+  const newQueue = [...others, ...remainingTarget];
   writeQueue(newQueue);
 
-  const synced = total - failedIds.length;
+  const synced = target.length - failedIds.length;
   const failed = failedIds.length;
 
   if (failed > 0) {
@@ -200,12 +214,12 @@ export async function processQueue(
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent('offline-queue:completed', {
-        detail: { synced, failed, total },
+        detail: { synced, failed, total: target.length },
       }),
     );
   }
 
-  return { synced, failed, total };
+  return { synced, failed, total: target.length };
 }
 
 /**

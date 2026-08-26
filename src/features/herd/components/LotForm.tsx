@@ -90,19 +90,23 @@ export const LotForm: React.FC<LotFormProps> = ({
     setIsSubmitting(true);
     try {
       if (editingLot?.id) {
-        await herdService.update(editingLot.id, {
+        const result = await herdService.update(farmId, editingLot.id, {
           name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
           animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
           breed_ids: breedIds.length > 0 ? breedIds : undefined,
         });
-        toast.success('Lote atualizado.');
+        toast.success(result.offline
+          ? 'Lote salvo localmente. Será sincronizado quando houver conexão.'
+          : 'Lote atualizado.');
       } else {
-        await herdService.create(farmId, {
+        const result = await herdService.create(farmId, {
           name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
           animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
           breed_ids: breedIds.length > 0 ? breedIds : undefined,
         });
-        toast.success('Lote criado com sucesso!');
+        toast.success(result.offline
+          ? 'Lote salvo localmente. Será sincronizado quando houver conexão.'
+          : 'Lote criado com sucesso!');
       }
       await onSave();
       onClose();
