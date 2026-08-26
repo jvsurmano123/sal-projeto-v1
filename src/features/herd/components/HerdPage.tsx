@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,7 +20,14 @@ import { useMortality } from '../../mortality/hooks/useMortality';
 import { BirthFormModal } from './BirthFormModal';
 import { BirthHistoryTab } from './BirthHistoryTab';
 import { useBirths } from '../hooks/useBirths';
-import type { Lot, Profile } from '@/types';
+import type { Lot, Profile, Pasture, Retiro } from '@/types';
+
+type LotWithJoins = Lot & {
+  pastures?: { name?: string; retiro_id?: string } | null;
+  supplements?: { name?: string; consumption_g_day?: number } | null;
+};
+
+type PastureWithRetiro = Pasture & { retiros?: Retiro | null };
 
 interface HerdPageProps {
   profile: Profile | null;
@@ -53,10 +60,33 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
 
   const { births, birthMonths, totalBirths, loading: birthsLoading, registerBirth, revertBirth, isOffline } = useBirths(profile);
 
-  // Apply filters to lots
+  // Resolve o nome do retiro a partir do join do pasto (ou da lista de retiros)
+  const getRetiroName = useCallback((pastureId: string | null): string => {
+    if (!pastureId) return '';
+    const pasture = pastures.find((p) => p.id === pastureId) as PastureWithRetiro | undefined;
+    if (pasture?.retiros?.name) return pasture.retiros.name;
+    return retiros.find((r) => r.id === pasture?.retiro_id)?.name || '';
+  }, [pastures, retiros]);
+
+  // Apply filters to lots, ordenando por retiro → pasto → nome do lote (alfabético)
   const filteredLots = useMemo(
-    () => applyFilters(lots, pastures),
-    [lots, pastures, applyFilters]
+    () => {
+      const filtered = applyFilters(lots, pastures);
+      return [...filtered].sort((a, b) => {
+        const retiroA = getRetiroName(a.pasture_id);
+        const retiroB = getRetiroName(b.pasture_id);
+        const cmpRetiro = retiroA.localeCompare(retiroB, 'pt-BR');
+        if (cmpRetiro !== 0) return cmpRetiro;
+
+        const pastureA = (a as LotWithJoins).pastures?.name || '';
+        const pastureB = (b as LotWithJoins).pastures?.name || '';
+        const cmpPasture = pastureA.localeCompare(pastureB, 'pt-BR');
+        if (cmpPasture !== 0) return cmpPasture;
+
+        return (a.name || '').localeCompare(b.name || '', 'pt-BR');
+      });
+    },
+    [lots, pastures, applyFilters, getRetiroName]
   );
 
   // Calculate statistics from filtered lots
