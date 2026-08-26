@@ -33,6 +33,7 @@ import { replacementSync } from './features/replacement/services/replacementSync
 import { batchSync } from './features/supplements/services/batchSync';
 import { supplementsService } from './features/supplements/services/supplementsService';
 import { herdService } from './features/herd/services/herdService';
+import { birthService } from './features/herd/services/birthService';
 import { SyncEngine } from './lib/SyncEngine';
 import { distributionSync } from './services/DistributionSync';
 import { transferSync } from './services/TransferSync';
@@ -51,10 +52,21 @@ import { SettingsPage } from './features/settings';
 import { DashboardPage } from './features/dashboard';
 import { useAuth } from './features/auth/hooks/useAuth';
 
-// Sincroniza a fila offline genérica (localStorage) de lotes e suplementos.
+// Sincroniza a fila offline genérica (localStorage) de lotes, suplementos e nascimentos.
 const syncOfflineQueues = () => {
-  herdService.syncOfflineQueue().catch(() => {});
-  supplementsService.syncOfflineQueue().catch(() => {});
+  Promise.allSettled([
+    herdService.syncOfflineQueue(),
+    supplementsService.syncOfflineQueue(),
+    birthService.syncOfflineQueue(),
+  ]).then((results) => {
+    const hasSynced = results.some(
+      (r) => r.status === 'fulfilled' && r.value.synced > 0,
+    );
+    if (hasSynced) {
+      // Avisa os hooks useOfflineData para re-buscar os dados recém-sincronizados.
+      window.dispatchEvent(new CustomEvent('app:data-synced'));
+    }
+  });
 };
 
 const AppContent: React.FC = () => {

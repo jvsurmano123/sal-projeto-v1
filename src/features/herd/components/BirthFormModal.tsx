@@ -105,8 +105,12 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
       notes: notes || undefined,
     };
 
-    await onSubmit(input);
-    onClose();
+    try {
+      await onSubmit(input);
+      onClose();
+    } catch {
+      // erro já exibido via toast no hook (mantém o modal aberto)
+    }
   };
 
   const isDateInvalid = birthDate ? new Date(birthDate) > new Date() : false;

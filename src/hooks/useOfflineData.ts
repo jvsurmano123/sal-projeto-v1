@@ -32,18 +32,30 @@ export function useOfflineData<T>({
   const [cacheVersion, setCacheVersion] = useState<number>(0);
   const staleTimeRef = useRef(staleTime);
   staleTimeRef.current = staleTime;
+  const fetchDataRef = useRef<((isRefreshing?: boolean) => Promise<void>) | undefined>(undefined);
 
   useEffect(() => {
-    const handleStatusChange = () => {
-      const offline = !navigator.onLine;
-      setIsOffline(offline);
-      if (offline) setIsStale(true);
+    const handleOnline = () => {
+      setIsOffline(false);
+      // Reconectou: busca dados frescos do servidor
+      fetchDataRef.current?.(true);
     };
-    window.addEventListener('online', handleStatusChange);
-    window.addEventListener('offline', handleStatusChange);
+    const handleOffline = () => {
+      setIsOffline(true);
+      setIsStale(true);
+    };
+    // Após a fila offline ser sincronizada, re-busca para exibir os dados
+    // recém-enviados ao servidor (evita "sumir" da UI).
+    const handleDataSynced = () => {
+      if (navigator.onLine) fetchDataRef.current?.(true);
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('app:data-synced', handleDataSynced);
     return () => {
-      window.removeEventListener('online', handleStatusChange);
-      window.removeEventListener('offline', handleStatusChange);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('app:data-synced', handleDataSynced);
     };
   }, []);
 
@@ -120,6 +132,8 @@ export function useOfflineData<T>({
       setLoading(false);
     }
   };
+
+  fetchDataRef.current = fetchData;
 
   useEffect(() => {
     if (enabled) {

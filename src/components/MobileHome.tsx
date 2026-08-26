@@ -51,6 +51,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
   const { data: pastures } = useOfflineData<{ id: string; name: string }>({
     key: `pastures_${profile?.farm_id}`,
     tableName: 'pastures',
+    select: '*, retiros!inner(*)',
     filter: (q: any) => q.eq('retiros.farm_id', profile?.farm_id).order('name'),
     dependencies: [profile?.farm_id],
     enabled: !!profile?.farm_id,
