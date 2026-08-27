@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import {
   addToQueue,
   processQueue,
@@ -165,6 +166,77 @@ export function pendingBirthToRecord(payload: PendingBirthPayload): BirthRecord 
   };
 }
 
+export interface LotBirthBreakdownItem {
+  breed_id: string;
+  breed_name: string;
+  sex: 'macho' | 'femea';
+  quantity: number;
+}
+
+/**
+ * Agrega os nascimentos de um lote por raça + sexo (ex: "15 Fêmeas Angus").
+ * Usa cache (CacheEngine) para funcionar offline.
+ */
+async function getLotBirthBreakdown(lotId: string): Promise<LotBirthBreakdownItem[]> {
+  if (!lotId) return [];
+  const cacheKey = `lot_births_breakdown_${lotId}`;
+
+  const cached = await getCachedData<LotBirthBreakdownItem[]>(cacheKey);
+  if (!navigator.onLine) return cached ?? [];
+
+  try {
+    const { data, error } = await supabase
+      .from('birth_details')
+      .select('sex, quantity, breed_id, births!inner(lot_id), breeds(name)')
+      .eq('births.lot_id', lotId);
+
+    if (error) throw error;
+
+    type RawRow = {
+      sex: 'macho' | 'femea';
+      quantity: number;
+      breed_id: string;
+      breeds?: { name: string } | { name: string }[] | null;
+    };
+
+    const breedNameOf = (b: RawRow['breeds']): string => {
+      if (!b) return 'Desconhecida';
+      if (Array.isArray(b)) return b[0]?.name || 'Desconhecida';
+      return b.name || 'Desconhecida';
+    };
+
+    const rows = (data || []) as unknown as RawRow[];
+
+    const map = new Map<string, LotBirthBreakdownItem>();
+    for (const d of rows) {
+      const key = `${d.breed_id}:${d.sex}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.quantity += d.quantity;
+      } else {
+        map.set(key, {
+          breed_id: d.breed_id,
+          breed_name: breedNameOf(d.breeds),
+          sex: d.sex,
+          quantity: d.quantity,
+        });
+      }
+    }
+
+    const aggregated = Array.from(map.values()).sort(
+      (a, b) =>
+        a.breed_name.localeCompare(b.breed_name, 'pt-BR') ||
+        a.sex.localeCompare(b.sex, 'pt-BR'),
+    );
+
+    await cacheOfflineData(cacheKey, aggregated);
+    return aggregated;
+  } catch (err) {
+    console.error('Error fetching birth breakdown:', err);
+    return cached ?? [];
+  }
+}
+
 export const birthService = {
   /**
    * Registra um nascimento.
@@ -204,6 +276,13 @@ export const birthService = {
       return;
     }
     await revertBirthOnServer(id);
+  },
+
+  /**
+   * Retorna o detalhamento de nascimentos do lote agregado por raça + sexo.
+   */
+  async getLotBirthBreakdown(lotId: string): Promise<LotBirthBreakdownItem[]> {
+    return getLotBirthBreakdown(lotId);
   },
 
   /**

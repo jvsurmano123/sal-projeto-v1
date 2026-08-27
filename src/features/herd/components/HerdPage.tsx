@@ -19,6 +19,7 @@ import { DeathHistoryTab } from '../../mortality/components/DeathHistoryTab';
 import { useMortality } from '../../mortality/hooks/useMortality';
 import { BirthFormModal } from './BirthFormModal';
 import { BirthHistoryTab } from './BirthHistoryTab';
+import { LotDetailsModal } from './LotDetailsModal';
 import { useBirths } from '../hooks/useBirths';
 import type { Lot, Profile, Pasture, Retiro } from '@/types';
 
@@ -52,6 +53,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
   const [editingLot, setEditingLot] = useState<Partial<Lot> | null>(null);
   const [isDeathModalOpen, setIsDeathModalOpen] = useState(false);
   const [selectedDeathLotId, setSelectedDeathLotId] = useState<string>('');
+  const [selectedLot, setSelectedLot] = useState<LotWithJoins | null>(null);
 
   const { deaths, loading: deathsLoading, error: deathsError, isSubmitting: isDeathSubmitting, registerDeath, revertDeath } = useMortality({ profile });
 
@@ -271,7 +273,11 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                         const pasture = lot.pastures;
                         const supplement = lot.supplements;
                         return (
-                          <TableRow key={lot.id} className="hover:bg-muted/50">
+                          <TableRow
+                            key={lot.id}
+                            className="hover:bg-muted/50 cursor-pointer"
+                            onClick={() => setSelectedLot(lot as LotWithJoins)}
+                          >
                             <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}</TableCell>
                             <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
                             <TableCell className="text-right py-3">
@@ -284,10 +290,11 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                             </TableCell>
                             <TableCell className="py-3 pr-3">
                               <div className="flex gap-0.5 justify-end">
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleRegisterDeath(lot.id)} title="Registrar morte"><Skull size={14} /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEdit(lot)}><Edit2 size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={(e) => { e.stopPropagation(); handleRegisterDeath(lot.id); }} title="Registrar morte"><Skull size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); handleEdit(lot); }}><Edit2 size={14} /></Button>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
-                                  onClick={async () => {
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
                                     const { herdService } = await import('../services/herdService');
                                     try { await herdService.delete(profile?.farm_id || '', lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
                                     catch (error: any) { const { toast } = await import('sonner'); toast.error(error.message); }
@@ -374,6 +381,13 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         pastures={pastures}
         breeds={breeds || []}
         isSubmitting={birthsLoading}
+      />
+
+      {/* Lot Details Modal */}
+      <LotDetailsModal
+        isOpen={!!selectedLot}
+        onClose={() => setSelectedLot(null)}
+        lot={selectedLot}
       />
     </div>
   );
