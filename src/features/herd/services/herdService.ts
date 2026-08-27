@@ -132,8 +132,7 @@ export const herdService = {
 
       if (op.action === 'delete') {
         const id = op.payload.id as string;
-        const { error } = await supabase.from('lots').delete().eq('id', id);
-        if (error) throw error;
+        await excluirLote(id);
         return true;
       }
 
