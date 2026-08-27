@@ -1,11 +1,12 @@
 import { supabase } from './supabase';
 import { cacheOfflineData } from './CacheEngine';
+import { preCacheBirthBreakdowns } from '@/features/herd/services/birthService';
 
 export async function preCacheAllData(farmId: string, contextKey?: string): Promise<void> {
   if (!farmId || !navigator.onLine) return;
 
   let cached = 0;
-  const total = 14;
+  const total = 15;
 
   const run = async (fn: () => Promise<void>) => {
     try { await fn(); cached++; } catch {}
@@ -138,6 +139,10 @@ export async function preCacheAllData(farmId: string, contextKey?: string): Prom
       const arr = Array.isArray(data) ? data : [data];
       await cacheOfflineData('breeds', arr);
       await cacheOfflineData(`breeds_${farmId}`, { data: arr, cachedAt: Date.now() });
+    }),
+    // ─── Nascimentos por raça + sexo (por lote) ──
+    run(async () => {
+      await preCacheBirthBreakdowns(farmId);
     }),
   ]);
 

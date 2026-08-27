@@ -173,6 +173,43 @@ export interface LotBirthBreakdownItem {
   quantity: number;
 }
 
+type BirthDetailRow = {
+  sex: 'macho' | 'femea';
+  quantity: number;
+  breed_id: string;
+  births?: { lot_id: string; farm_id: string } | { lot_id: string; farm_id: string }[] | null;
+  breeds?: { name: string } | { name: string }[] | null;
+};
+
+function breedNameOf(b: BirthDetailRow['breeds']): string {
+  if (!b) return 'Desconhecida';
+  if (Array.isArray(b)) return b[0]?.name || 'Desconhecida';
+  return b.name || 'Desconhecida';
+}
+
+function aggregateBirthBreakdown(rows: BirthDetailRow[]): LotBirthBreakdownItem[] {
+  const map = new Map<string, LotBirthBreakdownItem>();
+  for (const d of rows) {
+    const key = `${d.breed_id}:${d.sex}`;
+    const existing = map.get(key);
+    if (existing) {
+      existing.quantity += d.quantity;
+    } else {
+      map.set(key, {
+        breed_id: d.breed_id,
+        breed_name: breedNameOf(d.breeds),
+        sex: d.sex,
+        quantity: d.quantity,
+      });
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) =>
+      a.breed_name.localeCompare(b.breed_name, 'pt-BR') ||
+      a.sex.localeCompare(b.sex, 'pt-BR'),
+  );
+}
+
 /**
  * Agrega os nascimentos de um lote por raça + sexo (ex: "15 Fêmeas Angus").
  * Usa cache (CacheEngine) para funcionar offline.
@@ -192,48 +229,40 @@ async function getLotBirthBreakdown(lotId: string): Promise<LotBirthBreakdownIte
 
     if (error) throw error;
 
-    type RawRow = {
-      sex: 'macho' | 'femea';
-      quantity: number;
-      breed_id: string;
-      breeds?: { name: string } | { name: string }[] | null;
-    };
-
-    const breedNameOf = (b: RawRow['breeds']): string => {
-      if (!b) return 'Desconhecida';
-      if (Array.isArray(b)) return b[0]?.name || 'Desconhecida';
-      return b.name || 'Desconhecida';
-    };
-
-    const rows = (data || []) as unknown as RawRow[];
-
-    const map = new Map<string, LotBirthBreakdownItem>();
-    for (const d of rows) {
-      const key = `${d.breed_id}:${d.sex}`;
-      const existing = map.get(key);
-      if (existing) {
-        existing.quantity += d.quantity;
-      } else {
-        map.set(key, {
-          breed_id: d.breed_id,
-          breed_name: breedNameOf(d.breeds),
-          sex: d.sex,
-          quantity: d.quantity,
-        });
-      }
-    }
-
-    const aggregated = Array.from(map.values()).sort(
-      (a, b) =>
-        a.breed_name.localeCompare(b.breed_name, 'pt-BR') ||
-        a.sex.localeCompare(b.sex, 'pt-BR'),
-    );
-
+    const aggregated = aggregateBirthBreakdown((data || []) as unknown as BirthDetailRow[]);
     await cacheOfflineData(cacheKey, aggregated);
     return aggregated;
   } catch (err) {
     console.error('Error fetching birth breakdown:', err);
     return cached ?? [];
+  }
+}
+
+/**
+ * Pré-cacheia o detalhamento (raça + sexo) de nascimentos de TODOS os lotes
+ * da fazenda, para que funcione offline sem precisar ter aberto cada lote antes.
+ */
+export async function preCacheBirthBreakdowns(farmId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('birth_details')
+    .select('sex, quantity, breed_id, births!inner(lot_id, farm_id), breeds(name)')
+    .eq('births.farm_id', farmId);
+
+  if (error) throw error;
+
+  const rows = (data || []) as unknown as BirthDetailRow[];
+
+  const byLot = new Map<string, BirthDetailRow[]>();
+  for (const r of rows) {
+    const lotId = Array.isArray(r.births) ? r.births[0]?.lot_id : r.births?.lot_id;
+    if (!lotId) continue;
+    const group = byLot.get(lotId);
+    if (group) group.push(r);
+    else byLot.set(lotId, [r]);
+  }
+
+  for (const [lotId, lotRows] of byLot) {
+    await cacheOfflineData(`lot_births_breakdown_${lotId}`, aggregateBirthBreakdown(lotRows));
   }
 }
 
