@@ -306,6 +306,8 @@ export interface DeathRecord {
   registered_by_name: string;
   created_at: string;
   synced_at?: string | null;
+  breed_id?: string | null;
+  sex?: 'macho' | 'femea' | null;
   // Join fields
   lots?: {
     name: string;
@@ -320,6 +322,8 @@ export interface DeathInput {
   cause: DeathCause;
   cause_details?: string;
   notes?: string;
+  breed_id?: string;
+  sex?: 'macho' | 'femea';
 }
 
 export interface PastureBloqueio {

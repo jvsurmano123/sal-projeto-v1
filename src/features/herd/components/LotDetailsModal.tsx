@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CowIcon } from '@/components/icons/CowIcon';
 import { Activity, Package, Users, Weight } from 'lucide-react';
 import { useLotBirthBreakdown } from '../hooks/useLotBirthBreakdown';
+import type { DeathRecord } from '@/types';
 
 const CATEGORY_LABELS: Record<string, string> = {
   vaca: 'Vaca',
@@ -42,6 +43,7 @@ interface LotDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   lot: LotDetails | null;
+  deaths?: DeathRecord[];
 }
 
 const InfoCard: React.FC<{
@@ -57,10 +59,32 @@ const InfoCard: React.FC<{
   </div>
 );
 
-export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({ isOpen, onClose, lot }) => {
+export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
+  isOpen,
+  onClose,
+  lot,
+  deaths = [],
+}) => {
   const { breakdown, loading } = useLotBirthBreakdown(lot?.id ?? null);
 
-  const totalBorn = breakdown.reduce((s, b) => s + b.quantity, 0);
+  // Mortes do lote com raça/sexo, para descontar do detalhamento de nascimentos
+  const netBreakdown = useMemo(() => {
+    const deathMap = new Map<string, number>();
+    for (const d of deaths) {
+      if (!d.breed_id || d.lot_id !== lot?.id) continue;
+      const key = `${d.breed_id}:${d.sex ?? ''}`;
+      deathMap.set(key, (deathMap.get(key) || 0) + d.quantity);
+    }
+
+    return breakdown
+      .map((b) => {
+        const dead = deathMap.get(`${b.breed_id}:${b.sex}`) || 0;
+        return { ...b, quantity: Math.max(0, b.quantity - dead) };
+      })
+      .filter((b) => b.quantity > 0);
+  }, [breakdown, deaths, lot?.id]);
+
+  const totalHead = netBreakdown.reduce((s, b) => s + b.quantity, 0);
 
   const categoryLabel = lot?.animal_category
     ? CATEGORY_LABELS[lot.animal_category] || lot.animal_category
@@ -93,15 +117,15 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({ isOpen, onClos
           <InfoCard label="Cabeças" value={String(lot?.animal_count ?? 0)} icon={<Activity size={12} className="text-signal" />} />
         </div>
 
-        {/* Detalhamento de nascimentos */}
+        {/* Composição por raça + sexo (nascimentos - mortes) */}
         <div className="mt-4">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
-              Nascimentos por Raça e Sexo
+              Composição por Raça e Sexo
             </h4>
-            {totalBorn > 0 && (
+            {totalHead > 0 && (
               <Badge variant="secondary" className="font-bold rounded-[3px]">
-                {totalBorn} {totalBorn === 1 ? 'cabeça' : 'cabeças'}
+                {totalHead} {totalHead === 1 ? 'cabeça' : 'cabeças'}
               </Badge>
             )}
           </div>
@@ -111,13 +135,13 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({ isOpen, onClos
               <Skeleton className="h-9 w-full rounded-none" />
               <Skeleton className="h-9 w-full rounded-none" />
             </div>
-          ) : breakdown.length === 0 ? (
+          ) : netBreakdown.length === 0 ? (
             <p className="text-sm text-muted-foreground py-4 text-center">
               Nenhum nascimento registrado neste lote.
             </p>
           ) : (
             <div className="divide-y divide-border border border-border">
-              {breakdown.map((item) => (
+              {netBreakdown.map((item) => (
                 <div
                   key={`${item.breed_id}-${item.sex}`}
                   className="flex items-center justify-between px-3 py-2"

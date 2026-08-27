@@ -27,6 +27,8 @@ export const mortalityService = {
         p_registered_by: registeredBy,
         p_registered_by_name: registeredByName,
         p_idempotency_key: idempotencyKey,
+        p_breed_id: input.breed_id || null,
+        p_sex: input.sex || null,
       });
 
       if (error) throw error;
@@ -58,6 +60,8 @@ export const mortalityService = {
       registered_by_name: row.registered_by_name,
       created_at: row.created_at,
       synced_at: row.synced_at,
+      breed_id: row.breed_id,
+      sex: row.sex,
       lots: row.lot_name ? {
         name: row.lot_name,
         pasture_id: row.lot_pasture_id,

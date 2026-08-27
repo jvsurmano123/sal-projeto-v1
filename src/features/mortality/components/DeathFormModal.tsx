@@ -18,13 +18,14 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Skull } from 'lucide-react';
-import type { Lot, DeathCause, DeathInput } from '@/types';
+import type { Lot, DeathCause, DeathInput, Breed } from '@/types';
 import { DEATH_CAUSE_LABELS } from '@/types';
 
 interface DeathFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   lots: Lot[];
+  breeds?: Breed[];
   preselectedLotId?: string;
   onRegister: (input: DeathInput) => Promise<boolean>;
   isSubmitting: boolean;
@@ -36,6 +37,7 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
   isOpen,
   onClose,
   lots,
+  breeds,
   preselectedLotId,
   onRegister,
   isSubmitting,
@@ -46,6 +48,8 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
   const [cause, setCause] = useState<DeathCause>('doenca');
   const [causeDetails, setCauseDetails] = useState('');
   const [notes, setNotes] = useState('');
+  const [breedId, setBreedId] = useState('');
+  const [sex, setSex] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -55,10 +59,16 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
       setCause('doenca');
       setCauseDetails('');
       setNotes('');
+      setBreedId('');
+      setSex('');
     }
   }, [isOpen, preselectedLotId]);
 
   const selectedLot = lots.find(l => l.id === lotId);
+
+  const lotBreeds = (selectedLot?.breed_ids || [])
+    .map(id => breeds?.find(b => b.id === id))
+    .filter((b): b is Breed => !!b);
 
   const handleSubmit = async () => {
     if (!lotId || quantity <= 0 || !deathDate) return;
@@ -70,6 +80,8 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
       cause,
       cause_details: cause === 'outros' ? causeDetails : undefined,
       notes: notes || undefined,
+      breed_id: breedId && breedId !== 'none' ? breedId : undefined,
+      sex: sex && sex !== 'none' ? (sex as 'macho' | 'femea') : undefined,
     };
 
     const success = await onRegister(input);
@@ -118,6 +130,43 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
               </SelectContent>
             </Select>
           </div>
+
+          {/* Raça + Sexo (quando o lote tem raças) */}
+          {lotBreeds.length > 0 && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-foreground mb-2 block">
+                  RAÇA
+                </Label>
+                <Select value={breedId} onValueChange={setBreedId}>
+                  <SelectTrigger className="w-full rounded-none">
+                    <SelectValue placeholder="Não informar" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Não informar</SelectItem>
+                    {lotBreeds.map(b => (
+                      <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-foreground mb-2 block">
+                  SEXO
+                </Label>
+                <Select value={sex} onValueChange={setSex}>
+                  <SelectTrigger className="w-full rounded-none">
+                    <SelectValue placeholder="Não informar" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Não informar</SelectItem>
+                    <SelectItem value="macho">Macho</SelectItem>
+                    <SelectItem value="femea">Fêmea</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
 
           {/* Quantidade */}
           <div>

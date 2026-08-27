@@ -13,6 +13,23 @@ interface LotInput {
   breed_ids?: string[];
 }
 
+/**
+ * Exclui um lote via RPC, removendo os vínculos dependentes
+ * (nascimentos, detalhes e mortes). Lança erro amigável se bloqueado.
+ */
+async function excluirLote(lotId: string): Promise<void> {
+  const { data, error } = await supabase.rpc('excluir_lote', {
+    p_lot_id: lotId,
+  });
+
+  if (error) throw error;
+
+  const result = data as { success: boolean; code: string; message: string } | null;
+  if (!result?.success) {
+    throw new Error(result?.message || 'Não foi possível excluir o lote.');
+  }
+}
+
 export const herdService = {
   async create(farmId: string, lotData: Omit<LotInput, 'farm_id'>) {
     const cleanData = {
@@ -62,9 +79,8 @@ export const herdService = {
       return;
     }
 
-    // Online: deleta diretamente no Supabase
-    const { error } = await supabase.from('lots').delete().eq('id', lotId);
-    if (error) throw error;
+    // Online: usa RPC que remove vínculos dependentes (nascimentos/mortes)
+    await excluirLote(lotId);
   },
 
   async createBulk(farmId: string, lotsData: Omit<LotInput, 'farm_id'>[]) {

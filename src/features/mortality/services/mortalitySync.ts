@@ -65,6 +65,8 @@ export class MortalitySyncEngine extends SyncEngine<PendingDeath> {
       p_registered_by: item.registered_by,
       p_registered_by_name: item.registered_by_name,
       p_idempotency_key: item.idempotency_key,
+      p_breed_id: item.input.breed_id || null,
+      p_sex: item.input.sex || null,
     });
 
     if (error) throw error;

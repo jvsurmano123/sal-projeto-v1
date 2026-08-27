@@ -368,6 +368,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         isOpen={isDeathModalOpen}
         onClose={() => { setIsDeathModalOpen(false); setSelectedDeathLotId(''); }}
         lots={lots}
+        breeds={breeds}
         preselectedLotId={selectedDeathLotId}
         onRegister={handleDeathRegistered}
         isSubmitting={isDeathSubmitting}
@@ -388,6 +389,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         isOpen={!!selectedLot}
         onClose={() => setSelectedLot(null)}
         lot={selectedLot}
+        deaths={deaths}
       />
     </div>
   );
