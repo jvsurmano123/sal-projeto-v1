@@ -1,6 +1,6 @@
 # ADR 0001 — Arquivar lotes em vez de apagar
 
-- **Status:** aceito e em produção
+- **Status:** aceito e em produção. Complementado pelo [ADR 0003](0003-arquivar-lote-com-animais.md): lote com animais pode ser arquivado com a quantidade zerada
 - **Data:** 2026-11-11
 - **Migração:** [`supabase/migrations/0028_arquivamento_de_lotes.sql`](../../supabase/migrations/0028_arquivamento_de_lotes.sql)
 - **Testes:** [`supabase/tests/arquivamento_de_lotes.sql`](../../supabase/tests/arquivamento_de_lotes.sql) (banco) e [`src/__tests__/arquivamentoLotes.test.tsx`](../../src/__tests__/arquivamentoLotes.test.tsx) (front)
@@ -21,7 +21,7 @@ Situação medida no banco em 11/11/2026, antes da mudança:
 1. "Excluir lote" passa a ser decidido pelo banco, na função `excluir_lote(p_lot_id, p_motivo)`:
    - **sem histórico** (nenhuma distribuição, morte ou nascimento): o lote é apagado;
    - **com histórico e 0 animais**: o lote é **arquivado**. A função preenche `arquivado_em`, `arquivado_por` e `motivo_arquivamento`, e o lote mantém o pasto;
-   - **com histórico e animais**: a exclusão é recusada (`LOTE_COM_ANIMAIS`). Antes, é preciso transferir os animais ou registrar a saída.
+   - **com histórico e animais**: a exclusão é recusada (`LOTE_COM_ANIMAIS`). Antes, é preciso transferir os animais ou registrar a saída. *(Mudou no ADR 0003: com a confirmação `p_zerar_animais`, o lote é arquivado com a quantidade zerada. Lote com animais também deixou de ser apagado quando não tem histórico.)*
 2. A função `desarquivar_lote(p_lot_id)` devolve o lote às listas. Só o admin da fazenda pode usar.
 3. **Blindagem do histórico:**
    - as chaves de `distributions` e `mortes` para o lote passam a `ON DELETE RESTRICT`;
@@ -55,5 +55,5 @@ Os relatórios descobrem o pasto e o retiro da distribuição pelo lote ([`useRe
 
 ## Como verificar
 
-- **Banco:** rodar `supabase/tests/arquivamento_de_lotes.sql` no SQL Editor ou pelo MCP. O teste roda numa transação com `ROLLBACK` e não grava nada. Em 11/11/2026, as 23 checagens deram `ok = true`.
-- **Front:** `pnpm exec vitest run src/__tests__/arquivamentoLotes.test.tsx`, com 23 testes.
+- **Banco:** rodar `supabase/tests/arquivamento_de_lotes.sql` no SQL Editor ou pelo MCP. O teste roda numa transação com `ROLLBACK` e não grava nada. Em 11/11/2026, as 23 checagens desta decisão deram `ok = true`. Depois, o arquivo passou a cobrir também a 0030 (ver ADR 0003).
+- **Front:** `pnpm exec vitest run src/__tests__/arquivamentoLotes.test.tsx`. Eram 23 testes nesta decisão; o arquivo foi ampliado no ADR 0003.

@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm } from '../../../types';
+import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 
 // ── Types ──
 
@@ -550,9 +551,11 @@ async function generateDeviationsPDF(data: DeviationsPDFData): Promise<void> {
     let tempDate = new Date(startPeriod);
     while (tempDate <= endPeriod) { daysList.push(new Date(tempDate)); tempDate.setDate(tempDate.getDate() + 1); }
 
-    const lotTransfers = (transfers || [])
+    const transferenciasDoPasto = (transfers || [])
       .filter((t: any) => t.pasture_origem_id === lot.pasture_id || (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
       .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    // Lote arquivado: os animais zerados contam até a data do arquivamento
+    const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
 
     let runningCount = lot.animal_count || 0;
     let lotAnimalDays = 0;
@@ -910,9 +913,11 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
     let tempDate = new Date(startP);
     while (tempDate <= endP) { daysList.push(new Date(tempDate)); tempDate.setDate(tempDate.getDate() + 1); }
 
-    const lotTransfers = (transfers || [])
+    const transferenciasDoPasto = (transfers || [])
       .filter((t: any) => t.pasture_origem_id === lot.pasture_id || (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
       .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    // Lote arquivado: os animais zerados contam até a data do arquivamento
+    const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
 
     let runningCount = lot.animal_count || 0;
     let lotAnimalDays = 0;

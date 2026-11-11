@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
-import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lotesAtivos, comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 import type { Profile } from '@/types';
 
 export interface MonthlyConsumption { month: string; kg: number; bags: number; }
@@ -99,7 +99,7 @@ async function loadFromServer(profile: Profile | null): Promise<DashboardData | 
   const retiroIds = retRes.data?.map((r: any) => r.id) || [];
 
   const [lotRes, suppRes, pastRes, transRes] = await Promise.all([
-    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em').eq('farm_id', profile.farm_id),
+    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar').eq('farm_id', profile.farm_id),
     supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', profile.farm_id),
     retiroIds.length > 0
       ? supabase.from('pastures').select('id, name, retiro_id').in('retiro_id', retiroIds)
@@ -258,12 +258,14 @@ export function useDistributionCharts(profile: Profile | null): ChartDataResult 
         }
         if (!expectedGcabDay) return;
 
-        const lotTransfers = transfers
+        const transferenciasDoPasto = transfers
           .filter((t: any) =>
             t.pasture_origem_id === lot.pasture_id ||
             (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id))
           )
           .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        // Lote arquivado: os animais zerados contam até a data do arquivamento
+        const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
 
         let runningCount = lot.animal_count || 0;
         let lotAnimalDays = 0;

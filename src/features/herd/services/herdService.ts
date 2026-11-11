@@ -18,15 +18,26 @@ interface RespostaRpcLote {
   code: string;
   message: string;
   arquivado?: boolean;
+  animais_zerados?: number;
+  animais_restaurados?: number;
 }
 
 export interface ResultadoExclusaoLote {
   /** LOTE_EXCLUIDO, LOTE_ARQUIVADO, LOTE_JA_ARQUIVADO ou PENDENTE_OFFLINE */
   code: string;
   message: string;
-  /** true quando o lote tinha histórico e foi arquivado em vez de apagado */
+  /** true quando o lote foi arquivado (tinha histórico ou animais) em vez de apagado */
   arquivado: boolean;
+  /** Animais zerados no arquivamento (guardados no lote arquivado) */
+  animaisZerados: number;
   offline: boolean;
+}
+
+export interface ResultadoDesarquivamento {
+  code: string;
+  message: string;
+  /** Animais devolvidos ao lote (os que foram zerados ao arquivar) */
+  animaisRestaurados: number;
 }
 
 /** Recusa de regra vinda do banco (ex.: lote ainda tem animais). */
@@ -45,12 +56,19 @@ const RECUSAS_DEFINITIVAS = new Set(['LOTE_COM_ANIMAIS', 'PERMISSAO_NEGADA', 'LO
 
 /**
  * Exclui um lote pela RPC `excluir_lote`. O banco decide:
- * sem histórico → apaga; com histórico e 0 animais → arquiva; com animais → recusa.
+ * sem animais e sem histórico → apaga; com histórico → arquiva;
+ * com animais → só arquiva (zerando a quantidade) se `zerarAnimais` vier true,
+ * que é a confirmação explícita do usuário. Sem ela, recusa (LOTE_COM_ANIMAIS).
  */
-async function excluirLote(lotId: string, motivo?: string | null): Promise<ResultadoExclusaoLote> {
+async function excluirLote(
+  lotId: string,
+  motivo?: string | null,
+  zerarAnimais = false,
+): Promise<ResultadoExclusaoLote> {
   const { data, error } = await supabase.rpc('excluir_lote', {
     p_lot_id: lotId,
     p_motivo: motivo?.trim() || null,
+    p_zerar_animais: zerarAnimais,
   });
 
   if (error) throw error;
@@ -60,10 +78,16 @@ async function excluirLote(lotId: string, motivo?: string | null): Promise<Resul
     throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível excluir o lote.');
   }
 
-  return { code: result.code, message: result.message, arquivado: !!result.arquivado, offline: false };
+  return {
+    code: result.code,
+    message: result.message,
+    arquivado: !!result.arquivado,
+    animaisZerados: result.animais_zerados ?? 0,
+    offline: false,
+  };
 }
 
-async function desarquivarLote(lotId: string): Promise<{ code: string; message: string }> {
+async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento> {
   const { data, error } = await supabase.rpc('desarquivar_lote', { p_lot_id: lotId });
 
   if (error) throw error;
@@ -73,7 +97,7 @@ async function desarquivarLote(lotId: string): Promise<{ code: string; message: 
     throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível desarquivar o lote.');
   }
 
-  return { code: result.code, message: result.message };
+  return { code: result.code, message: result.message, animaisRestaurados: result.animais_restaurados ?? 0 };
 }
 
 export const herdService = {
@@ -118,23 +142,38 @@ export const herdService = {
     return { id: lotId, offline: false };
   },
 
-  async delete(farmId: string, lotId: string, motivo?: string | null): Promise<ResultadoExclusaoLote> {
+  /**
+   * `zerarAnimais`: o usuário confirmou que a quantidade do lote será zerada
+   * para arquivá-lo. Sem essa confirmação, o banco recusa lote com animais.
+   */
+  async delete(
+    farmId: string,
+    lotId: string,
+    motivo?: string | null,
+    zerarAnimais = false,
+  ): Promise<ResultadoExclusaoLote> {
     // Offline: enfileira a exclusão; o banco decide (apagar/arquivar) ao sincronizar
     if (!navigator.onLine) {
-      await addToQueue('lot', 'delete', { id: lotId, farm_id: farmId, motivo: motivo?.trim() || null });
+      await addToQueue('lot', 'delete', {
+        id: lotId,
+        farm_id: farmId,
+        motivo: motivo?.trim() || null,
+        zerar_animais: zerarAnimais,
+      });
       return {
         code: 'PENDENTE_OFFLINE',
         message: 'Exclusão salva offline. Ela será enviada quando a conexão voltar.',
         arquivado: false,
+        animaisZerados: 0,
         offline: true,
       };
     }
 
-    return excluirLote(lotId, motivo);
+    return excluirLote(lotId, motivo, zerarAnimais);
   },
 
-  /** Devolve um lote arquivado às listas (só admin; exige conexão). */
-  async desarquivar(lotId: string) {
+  /** Devolve um lote arquivado às listas, com os animais guardados (só admin; exige conexão). */
+  async desarquivar(lotId: string): Promise<ResultadoDesarquivamento> {
     if (!navigator.onLine) {
       throw new Error('Conecte-se à internet para desarquivar o lote.');
     }
@@ -191,8 +230,10 @@ export const herdService = {
       if (op.action === 'delete') {
         const id = op.payload.id as string;
         const motivo = (op.payload.motivo as string | null | undefined) ?? null;
+        // Operações enfileiradas antes da 0030 não têm o campo: sem confirmação
+        const zerarAnimais = op.payload.zerar_animais === true;
         try {
-          await excluirLote(id, motivo);
+          await excluirLote(id, motivo, zerarAnimais);
         } catch (err) {
           // Recusa de regra não muda numa nova tentativa: tira da fila e avisa.
           if (err instanceof LoteRecusadoError && RECUSAS_DEFINITIVAS.has(err.code)) {

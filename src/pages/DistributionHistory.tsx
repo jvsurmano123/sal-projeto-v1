@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '../lib/supabase';
 import { exportToExcel } from '../utils/excelExport';
 import { Table } from 'lucide-react';
+import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 
 interface HistoryProps {
   profile: Profile | null;
@@ -708,10 +709,12 @@ const DistributionHistory: React.FC<HistoryProps> = ({ profile }) => {
         }
 
         // Filtrar transferências concluídas deste pasto no período
-        const lotTransfers = (transfers || [])
+        const transferenciasDoPasto = (transfers || [])
           .filter(t => t.pasture_origem_id === lot.pasture_id || 
                        (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        // Lote arquivado: os animais zerados contam até a data do arquivamento
+        const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
 
         let runningCount = lot.animal_count || 0;
         let lotAnimalDays = 0;

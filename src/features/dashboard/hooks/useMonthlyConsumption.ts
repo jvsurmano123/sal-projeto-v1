@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import type { Profile } from '@/types';
+import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 
 export interface MonthlyConsumptionAvg {
   /** Consumo real médio (g/cab/dia) */
@@ -91,7 +92,7 @@ export function useMonthlyConsumption(
     try {
       const [lotRes, suppRes, transRes] = await Promise.all([
         supabase.from('lots')
-          .select('id, animal_count, pasture_id, supplement_id, created_at')
+          .select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar')
           .eq('farm_id', profile.farm_id),
         supabase.from('supplements')
           .select('id, consumption_g_day')
@@ -182,7 +183,7 @@ export function useMonthlyConsumption(
         if (!expectedGcabDay) return;
 
         // Transferências relevantes para este pasto
-        const lotTransfers = transfers
+        const transferenciasDoPasto = transfers
           .filter((t: any) =>
             t.pasture_origem_id === lot.pasture_id ||
             (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)),
@@ -190,6 +191,8 @@ export function useMonthlyConsumption(
           .sort((a: any, b: any) =>
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
           );
+        // Lote arquivado: os animais zerados contam até a data do arquivamento
+        const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
 
         let runningCount = lot.animal_count || 0;
         let lotAnimalDays = 0;

@@ -87,6 +87,8 @@ export interface Lot {
   arquivado_em?: string | null;
   arquivado_por?: string | null;
   motivo_arquivamento?: string | null;
+  /** Animais que o lote tinha ao ser arquivado (o arquivamento zera animal_count). 0 para lote ativo. */
+  animais_ao_arquivar?: number | null;
   // Computed field
   weekly_consumption_kg?: number;
 }

@@ -148,12 +148,13 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
     return success;
   };
 
-  // Excluir: o banco apaga lote sem histórico e arquiva lote com histórico
-  const handleConfirmDeleteLot = async (motivo: string) => {
+  // Excluir: o banco apaga lote sem animais e sem histórico e arquiva o resto;
+  // lote com animais só é arquivado (zerado) com a confirmação do diálogo
+  const handleConfirmDeleteLot = async (motivo: string, zerarAnimais: boolean) => {
     if (!lotToDelete) return;
     setIsDeletingLot(true);
     try {
-      const result = await herdService.delete(profile?.farm_id || '', lotToDelete.id, motivo);
+      const result = await herdService.delete(profile?.farm_id || '', lotToDelete.id, motivo, zerarAnimais);
       if (result.offline) toast.info(result.message);
       else toast.success(result.message);
       await refreshLots();
@@ -394,6 +395,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
       <DeleteLotDialog
         lot={lotToDelete}
         isSubmitting={isDeletingLot}
+        podeZerarAnimais={profile?.role === 'admin' || profile?.role === 'foreman'}
         onCancel={() => setLotToDelete(null)}
         onConfirm={handleConfirmDeleteLot}
       />

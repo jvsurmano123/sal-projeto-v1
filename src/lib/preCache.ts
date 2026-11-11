@@ -94,7 +94,7 @@ export async function preCacheAllData(farmId: string, contextKey?: string): Prom
 
       // 2. Lots, supplements, pastures, transferencias em paralelo
       const [lotRes, suppRes, pastRes, transRes] = await Promise.all([
-        supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em').eq('farm_id', farmId),
+        supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar').eq('farm_id', farmId),
         supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', farmId),
         retiroIds.length > 0
           ? supabase.from('pastures').select('id, name, retiro_id').in('retiro_id', retiroIds)
