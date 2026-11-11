@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Profile } from '@/types';
 
 export interface MonthlyConsumption { month: string; kg: number; bags: number; }
@@ -98,7 +99,7 @@ async function loadFromServer(profile: Profile | null): Promise<DashboardData | 
   const retiroIds = retRes.data?.map((r: any) => r.id) || [];
 
   const [lotRes, suppRes, pastRes, transRes] = await Promise.all([
-    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at').eq('farm_id', profile.farm_id),
+    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em').eq('farm_id', profile.farm_id),
     supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', profile.farm_id),
     retiroIds.length > 0
       ? supabase.from('pastures').select('id, name, retiro_id').in('retiro_id', retiroIds)
@@ -224,7 +225,8 @@ export function useDistributionCharts(profile: Profile | null): ChartDataResult 
 
     const consumption: MonthlyConsumption[] = months.map(m => ({ month: m, ...(cMap.get(m) || { kg: 0, bags: 0 }) }));
     const totalAnimais = lots.reduce((s, l) => s + (l.animal_count || 0), 0);
-    const headcount: MonthlyHeadcount[] = months.map(m => ({ month: m, animais: totalAnimais, lotes: lots.length }));
+    // Contagem de lotes do rebanho atual: arquivados ficam de fora (o histórico de consumo usa todos)
+    const headcount: MonthlyHeadcount[] = months.map(m => ({ month: m, animais: totalAnimais, lotes: lotesAtivos(lots).length }));
 
     // Plan vs Actual: EXACT same logic as deviations PDF (per-lot, per-day, transfer-aware)
     const planVsActual: PlanVsActual[] = months.map(m => {

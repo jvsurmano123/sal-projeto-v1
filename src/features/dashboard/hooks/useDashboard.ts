@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Lot, Farm, Profile } from '@/types';
 
 /**
@@ -19,7 +20,7 @@ export function useDashboard(profile: Profile | null) {
 
   // ─── 1. Lots ────────────────────────────────────────────────────────────────
   const {
-    data: lots,
+    data: lotsRaw,
     loading: lotsLoading,
     refresh: refreshLots,
   } = useOfflineData<Lot>({
@@ -34,6 +35,9 @@ export function useDashboard(profile: Profile | null) {
     dependencies: [profile?.farm_id, contextKey],
     enabled: !!profile?.farm_id,
   });
+
+  // Lotes arquivados não entram nos números do rebanho atual
+  const lots = useMemo(() => lotesAtivos(lotsRaw), [lotsRaw]);
 
   // ─── 2. Retiros ─────────────────────────────────────────────────────────────
   const { data: retiros, loading: retirosLoading } = useOfflineData<any>({

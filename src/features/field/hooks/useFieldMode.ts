@@ -11,6 +11,7 @@ import {
   getCachedOfflineData,
 } from '@/lib/offlineCache';
 import { toast } from 'sonner';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '@/types';
 
 interface UseFieldModeReturn {
@@ -256,7 +257,8 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
           await cacheOfflineData('supplements', sd.data as any, contextKey);
         }
         if (ld.data) {
-          setLots(ld.data);
+          // Rota de entrega só com lotes ativos (arquivado não recebe sal)
+          setLots(lotesAtivos(ld.data as Lot[]));
           await cacheOfflineData('lots', ld.data as any, contextKey);
         }
         setIsCacheData(false);
@@ -292,8 +294,9 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
                     await load<Pasture[]>('pastures', undefined, setPastures) || hasAnyCache;
       hasAnyCache = await load<Supplement[]>('supplements', contextKey, setSupplements) ||
                     await load<Supplement[]>('supplements', undefined, setSupplements) || hasAnyCache;
-      hasAnyCache = await load<Lot[]>('lots', contextKey, setLots) ||
-                    await load<Lot[]>('lots', undefined, setLots) || hasAnyCache;
+      const setLotesAtivos = (lista: Lot[]) => setLots(lotesAtivos(lista));
+      hasAnyCache = await load<Lot[]>('lots', contextKey, setLotesAtivos) ||
+                    await load<Lot[]>('lots', undefined, setLotesAtivos) || hasAnyCache;
 
       if (hasAnyCache) {
         setIsCacheData(true);

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Lot, Pasture, Profile, Reservoir, Retiro, Supplement } from '@/types';
 
 interface UsePasturesProps {
@@ -57,7 +58,7 @@ export function usePastures({ profile }: UsePasturesProps) {
   });
 
   const {
-    data: lots,
+    data: lotsRaw,
     loading: lotsLoading,
     refresh: refreshLots,
   } = useOfflineData<Lot>({
@@ -70,6 +71,10 @@ export function usePastures({ profile }: UsePasturesProps) {
     dependencies: [profile?.farm_id, contextKey],
     enabled: !!profile?.farm_id,
   });
+
+  // Pasto mostra e reatribui só lotes ativos: um lote arquivado nunca pode
+  // ser "o lote do pasto" (nem perder o pasto ao editar outro lote).
+  const lots = useMemo(() => lotesAtivos(lotsRaw), [lotsRaw]);
 
   const {
     data: supplements,

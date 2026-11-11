@@ -13,6 +13,7 @@ import { BirthFormModal } from '@/features/herd/components/BirthFormModal';
 import { DeathFormModal } from '@/features/mortality/components/DeathFormModal';
 import { useBirths } from '@/features/herd/hooks/useBirths';
 import { useMortality } from '@/features/mortality/hooks/useMortality';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import { useOfflineData } from '@/hooks/useOfflineData';
 
 interface MobileHomeProps {
@@ -147,7 +148,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
       <DeathFormModal
         isOpen={isDeathModalOpen}
         onClose={() => setIsDeathModalOpen(false)}
-        lots={lots}
+        lots={lotesAtivos(lots)}
         onRegister={registerDeath}
         isSubmitting={isDeathSubmitting}
       />

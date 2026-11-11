@@ -83,6 +83,10 @@ export interface Lot {
   average_weight_kg?: number;
   breed_ids?: string[];
   created_at?: string;
+  /** Preenchido quando o lote foi arquivado (excluído com histórico). Ver entities/lots/arquivamento. */
+  arquivado_em?: string | null;
+  arquivado_por?: string | null;
+  motivo_arquivamento?: string | null;
   // Computed field
   weekly_consumption_kg?: number;
 }

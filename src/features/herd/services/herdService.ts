@@ -13,21 +13,67 @@ interface LotInput {
   breed_ids?: string[];
 }
 
+interface RespostaRpcLote {
+  success: boolean;
+  code: string;
+  message: string;
+  arquivado?: boolean;
+}
+
+export interface ResultadoExclusaoLote {
+  /** LOTE_EXCLUIDO, LOTE_ARQUIVADO, LOTE_JA_ARQUIVADO ou PENDENTE_OFFLINE */
+  code: string;
+  message: string;
+  /** true quando o lote tinha histórico e foi arquivado em vez de apagado */
+  arquivado: boolean;
+  offline: boolean;
+}
+
+/** Recusa de regra vinda do banco (ex.: lote ainda tem animais). */
+export class LoteRecusadoError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'LoteRecusadoError';
+    this.code = code;
+  }
+}
+
+/** Recusas que não mudam numa nova tentativa: a fila offline descarta a operação. */
+const RECUSAS_DEFINITIVAS = new Set(['LOTE_COM_ANIMAIS', 'PERMISSAO_NEGADA', 'LOTE_NAO_ENCONTRADO']);
+
 /**
- * Exclui um lote via RPC, removendo os vínculos dependentes
- * (nascimentos, detalhes e mortes). Lança erro amigável se bloqueado.
+ * Exclui um lote pela RPC `excluir_lote`. O banco decide:
+ * sem histórico → apaga; com histórico e 0 animais → arquiva; com animais → recusa.
  */
-async function excluirLote(lotId: string): Promise<void> {
+async function excluirLote(lotId: string, motivo?: string | null): Promise<ResultadoExclusaoLote> {
   const { data, error } = await supabase.rpc('excluir_lote', {
     p_lot_id: lotId,
+    p_motivo: motivo?.trim() || null,
   });
 
   if (error) throw error;
 
-  const result = data as { success: boolean; code: string; message: string } | null;
+  const result = data as RespostaRpcLote | null;
   if (!result?.success) {
-    throw new Error(result?.message || 'Não foi possível excluir o lote.');
+    throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível excluir o lote.');
   }
+
+  return { code: result.code, message: result.message, arquivado: !!result.arquivado, offline: false };
+}
+
+async function desarquivarLote(lotId: string): Promise<{ code: string; message: string }> {
+  const { data, error } = await supabase.rpc('desarquivar_lote', { p_lot_id: lotId });
+
+  if (error) throw error;
+
+  const result = data as RespostaRpcLote | null;
+  if (!result?.success) {
+    throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível desarquivar o lote.');
+  }
+
+  return { code: result.code, message: result.message };
 }
 
 export const herdService = {
@@ -72,15 +118,27 @@ export const herdService = {
     return { id: lotId, offline: false };
   },
 
-  async delete(farmId: string, lotId: string) {
-    // Offline: enfileira a exclusão para sincronização posterior
+  async delete(farmId: string, lotId: string, motivo?: string | null): Promise<ResultadoExclusaoLote> {
+    // Offline: enfileira a exclusão; o banco decide (apagar/arquivar) ao sincronizar
     if (!navigator.onLine) {
-      await addToQueue('lot', 'delete', { id: lotId, farm_id: farmId });
-      return;
+      await addToQueue('lot', 'delete', { id: lotId, farm_id: farmId, motivo: motivo?.trim() || null });
+      return {
+        code: 'PENDENTE_OFFLINE',
+        message: 'Exclusão salva offline. Ela será enviada quando a conexão voltar.',
+        arquivado: false,
+        offline: true,
+      };
     }
 
-    // Online: usa RPC que remove vínculos dependentes (nascimentos/mortes)
-    await excluirLote(lotId);
+    return excluirLote(lotId, motivo);
+  },
+
+  /** Devolve um lote arquivado às listas (só admin; exige conexão). */
+  async desarquivar(lotId: string) {
+    if (!navigator.onLine) {
+      throw new Error('Conecte-se à internet para desarquivar o lote.');
+    }
+    return desarquivarLote(lotId);
   },
 
   async createBulk(farmId: string, lotsData: Omit<LotInput, 'farm_id'>[]) {
@@ -132,7 +190,20 @@ export const herdService = {
 
       if (op.action === 'delete') {
         const id = op.payload.id as string;
-        await excluirLote(id);
+        const motivo = (op.payload.motivo as string | null | undefined) ?? null;
+        try {
+          await excluirLote(id, motivo);
+        } catch (err) {
+          // Recusa de regra não muda numa nova tentativa: tira da fila e avisa.
+          if (err instanceof LoteRecusadoError && RECUSAS_DEFINITIVAS.has(err.code)) {
+            if (err.code !== 'LOTE_NAO_ENCONTRADO') {
+              const { toast } = await import('sonner');
+              toast.warning(`Exclusão de lote não aplicada: ${err.message}`);
+            }
+            return true;
+          }
+          throw err;
+        }
         return true;
       }
 

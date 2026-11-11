@@ -57,9 +57,11 @@ export async function getCachedPastosDisponiveis(): Promise<PastoCacheEntry[]> {
 
 export async function refreshPastosCache(): Promise<PastoCacheEntry[]> {
   try {
+    // Conta só lotes ativos: pasto com lote arquivado não está ocupado
     const { data } = await supabase
       .from('pastures')
       .select('id, name, lots(count)')
+      .is('lots.arquivado_em', null)
       .order('name');
 
     const pastos = (data || []).map((p: any) => ({

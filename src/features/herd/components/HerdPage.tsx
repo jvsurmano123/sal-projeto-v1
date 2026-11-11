@@ -20,7 +20,11 @@ import { useMortality } from '../../mortality/hooks/useMortality';
 import { BirthFormModal } from './BirthFormModal';
 import { BirthHistoryTab } from './BirthHistoryTab';
 import { LotDetailsModal } from './LotDetailsModal';
+import { DeleteLotDialog } from './DeleteLotDialog';
+import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
+import { herdService } from '../services/herdService';
+import { toast } from 'sonner';
 import type { Lot, Profile, Pasture, Retiro } from '@/types';
 
 type LotWithJoins = Lot & {
@@ -35,7 +39,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
-  const { lots, pastures, supplements, retiros, breeds, loading, refreshLots } = useHerd(profile);
+  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, refreshLots } = useHerd(profile);
   const {
     selectedRetiroId,
     setSelectedRetiroId,
@@ -57,8 +61,11 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
 
   const { deaths, loading: deathsLoading, error: deathsError, isSubmitting: isDeathSubmitting, registerDeath, revertDeath } = useMortality({ profile });
 
-  const [activeTab, setActiveTab] = useState<'lots' | 'births'>('lots');
+  const [activeTab, setActiveTab] = useState<'lots' | 'births' | 'archived'>('lots');
   const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
+  const [lotToDelete, setLotToDelete] = useState<LotWithJoins | null>(null);
+  const [isDeletingLot, setIsDeletingLot] = useState(false);
+  const [restoringLotId, setRestoringLotId] = useState<string | null>(null);
 
   const { births, birthMonths, totalBirths, loading: birthsLoading, registerBirth, revertBirth, isOffline } = useBirths(profile);
 
@@ -141,6 +148,36 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
     return success;
   };
 
+  // Excluir: o banco apaga lote sem histórico e arquiva lote com histórico
+  const handleConfirmDeleteLot = async (motivo: string) => {
+    if (!lotToDelete) return;
+    setIsDeletingLot(true);
+    try {
+      const result = await herdService.delete(profile?.farm_id || '', lotToDelete.id, motivo);
+      if (result.offline) toast.info(result.message);
+      else toast.success(result.message);
+      await refreshLots();
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível excluir o lote.');
+    } finally {
+      setIsDeletingLot(false);
+      setLotToDelete(null);
+    }
+  };
+
+  const handleRestoreLot = async (lot: Lot) => {
+    setRestoringLotId(lot.id);
+    try {
+      const result = await herdService.desarquivar(lot.id);
+      toast.success(result.message);
+      await refreshLots();
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível desarquivar o lote.');
+    } finally {
+      setRestoringLotId(null);
+    }
+  };
+
   // Loading state
   if (loading && lots.length === 0) {
     return (
@@ -209,6 +246,16 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           }`}
         >
           Nascimentos
+        </button>
+        <button
+          onClick={() => setActiveTab('archived')}
+          className={`px-4 py-2 text-xs font-extrabold uppercase tracking-[1px] transition-colors ${
+            activeTab === 'archived'
+              ? 'text-foreground border-b-2 border-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Arquivados{archivedLots.length > 0 ? ` (${archivedLots.length})` : ''}
         </button>
       </div>
 
@@ -292,13 +339,8 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                               <div className="flex gap-0.5 justify-end">
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={(e) => { e.stopPropagation(); handleRegisterDeath(lot.id); }} title="Registrar morte"><Skull size={14} /></Button>
                                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); handleEdit(lot); }}><Edit2 size={14} /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
-                                  onClick={async (e) => {
-                                    e.stopPropagation();
-                                    const { herdService } = await import('../services/herdService');
-                                    try { await herdService.delete(profile?.farm_id || '', lot.id); const { toast } = await import('sonner'); toast.info('Lote removido.'); await refreshLots(); }
-                                    catch (error: any) { const { toast } = await import('sonner'); toast.error(error.message); }
-                                  }}><Trash2 size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Excluir lote"
+                                  onClick={(e) => { e.stopPropagation(); setLotToDelete(lot as LotWithJoins); }}><Trash2 size={14} /></Button>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -337,6 +379,24 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           pastures={pastures}
         />
       )}
+
+      {/* Archived Lots Tab Content */}
+      {activeTab === 'archived' && (
+        <ArchivedLotsTab
+          lots={archivedLots}
+          isAdmin={profile?.role === 'admin'}
+          restoringId={restoringLotId}
+          onRestore={handleRestoreLot}
+        />
+      )}
+
+      {/* Delete Lot Confirmation */}
+      <DeleteLotDialog
+        lot={lotToDelete}
+        isSubmitting={isDeletingLot}
+        onCancel={() => setLotToDelete(null)}
+        onConfirm={handleConfirmDeleteLot}
+      />
 
       {/* Lot Form Modal */}
       <LotForm

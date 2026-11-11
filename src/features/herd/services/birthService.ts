@@ -36,12 +36,14 @@ async function persistBirth(payload: PendingBirthPayload): Promise<void> {
 
   const inputBreedIds = [...new Set(input.details.map((d) => d.breed_id))];
 
-  // 2. Localiza (ou cria) o lote de bezerros do pasto
+  // 2. Localiza (ou cria) o lote de bezerros do pasto — só entre lotes ativos:
+  //    bezerro novo nunca entra num lote arquivado.
   const { data: foundLot } = await supabase
     .from('lots')
     .select('id, animal_count, breed_ids')
     .eq('pasture_id', input.pasture_id)
     .eq('name', lotName)
+    .is('arquivado_em', null)
     .maybeSingle();
 
   let lotId: string;

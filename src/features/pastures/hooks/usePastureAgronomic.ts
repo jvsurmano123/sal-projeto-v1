@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Pasture, Lot, Profile } from '@/types';
 
 interface EnrichedPasture extends Omit<Pasture, 'animal_category' | 'animal_sex'> {
@@ -32,7 +33,7 @@ export function usePastureAgronomic({ profile }: UsePastureAgronomicOptions) {
     enabled: !!farmId,
   });
 
-  const { data: lotsRaw, loading: lLoading } = useOfflineData<Lot>({
+  const { data: lotsAll, loading: lLoading } = useOfflineData<Lot>({
     key: `lots_agro_${contextKey}`,
     tableName: 'lots',
     select: '*',
@@ -49,6 +50,9 @@ export function usePastureAgronomic({ profile }: UsePastureAgronomicOptions) {
     dependencies: [farmId],
     enabled: !!farmId,
   });
+
+  // Ocupação do pasto considera só lotes ativos (arquivado não ocupa pasto)
+  const lotsRaw = useMemo(() => lotesAtivos(lotsAll), [lotsAll]);
 
   const retiroNames = useMemo(() => {
     const m = new Map<string, string>();

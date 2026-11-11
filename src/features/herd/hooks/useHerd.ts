@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { useOfflineQueue } from '@/hooks/useOfflineQueue';
 import { getHerdContextKey } from '@/lib/offlineContext';
+import { lotesAtivos, lotesArquivados } from '@/entities/lots/arquivamento';
 import type { Lot, Pasture, Supplement, Profile, Retiro, Breed } from '@/types';
 
 export function useHerd(profile: Profile | null) {
@@ -125,10 +126,16 @@ export function useHerd(profile: Profile | null) {
     return [...base, ...upserts];
   }, [lots, pastures, mergedSupplements, pendingLotOps]);
 
+  // Lotes arquivados ficam fora das listas operacionais, mas a tela de rebanho
+  // mostra uma aba própria com eles (e o admin pode desarquivar).
+  const activeLots = useMemo(() => lotesAtivos(mergedLots), [mergedLots]);
+  const archivedLots = useMemo(() => lotesArquivados(lots), [lots]);
+
   const loading = lotsLoading || pasturesLoading || supplementsLoading || breedsLoading || (profile?.role === 'admin' && retirosLoading);
 
   return {
-    lots: mergedLots,
+    lots: activeLots,
+    archivedLots,
     pastures,
     supplements: mergedSupplements,
     retiros,

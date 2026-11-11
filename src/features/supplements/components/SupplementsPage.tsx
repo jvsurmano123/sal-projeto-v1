@@ -18,6 +18,7 @@ import { useOfflineData } from '@/hooks/useOfflineData';
 import { supabase } from '@/lib/supabase';
 import { Tag, Trash2, Factory, Warehouse, Beaker, Plus, Minus, Pencil } from 'lucide-react';
 import { getCachedData } from '@/lib/CacheEngine';
+import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Profile } from '@/types';
 
 interface FormulaIngredient {
@@ -142,13 +143,15 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     if (cachedLots) {
       lots = cachedLots;
     } else {
-      const { data } = await supabase.from('lots').select('id, name, supplement_id').eq('farm_id', profile?.farm_id);
+      const { data } = await supabase.from('lots').select('id, name, supplement_id, arquivado_em').eq('farm_id', profile?.farm_id);
       lots = data || [];
       if (lots.length > 0) {
         const { cacheOfflineData } = await import('@/lib/CacheEngine');
         await cacheOfflineData(cacheKeyLots, lots);
       }
     }
+    // Só lotes ativos recebem suplemento (arquivado fica fora da lista)
+    lots = lotesAtivos(lots);
     setAllLots(lots);
     setSelectedLotIds(new Set(lots.filter((l: any) => l.supplement_id === s.id).map((l: any) => l.id)));
     setEditOpen(true);

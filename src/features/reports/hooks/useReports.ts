@@ -115,7 +115,10 @@ export function useReports({ profile }: UseReportsOptions) {
         pastureInfo: pasture as unknown as Pasture,
         retiroInfo: retiro
       };
-    }).filter(d => d.retiroInfo !== undefined);
+    // Mantém também a distribuição de lote que ficou sem pasto (ex.: pasto
+    // excluído): ela é histórico real e aparece como "N/A" em pasto/retiro.
+    // O lote arquivado mantém o pasto, então segue o caminho normal.
+    }).filter(d => d.retiroInfo !== undefined || (d.lotInfo !== undefined && !d.lotInfo.pasture_id));
   }, [distributions, lots, pastures, retiros]);
 
   /** Records filtered by date range and retiro */
