@@ -1,6 +1,6 @@
 # ADR 0003 — Arquivar lote com animais zerando a quantidade
 
-- **Status:** aceito
+- **Status:** aceito e em produção desde 11/11/2026, à noite (horário de Brasília). A migração foi aplicada pelo MCP, e o app foi publicado na Vercel pelo commit `246902f`.
 - **Data:** 2026-11-11
 - **Complementa:** [ADR 0001 — Arquivar lotes em vez de apagar](0001-arquivar-lotes-em-vez-de-apagar.md)
 - **Migração:** [`supabase/migrations/0030_arquivar_lote_com_animais.sql`](../../supabase/migrations/0030_arquivar_lote_com_animais.sql)
@@ -64,5 +64,8 @@ Situação medida no banco em 11/11/2026, com a 0028 em produção:
 
 ## Como verificar
 
-- **Banco:** rodar `supabase/tests/arquivamento_de_lotes.sql` no SQL Editor ou pelo MCP. O teste roda numa transação com `ROLLBACK` e não grava nada. Em 11/11/2026, antes de aplicar, a migração e o teste foram simulados juntos numa transação desfeita em produção: as 39 checagens deram `ok = true`.
+- **Banco:** rodar `supabase/tests/arquivamento_de_lotes.sql` no SQL Editor ou pelo MCP. O teste roda numa transação com `ROLLBACK` e não grava nada. Em 11/11/2026, antes de aplicar, a migração e o teste foram simulados juntos numa transação desfeita em produção: as 39 checagens deram `ok = true`. Depois de aplicada, o teste rodou no banco de produção com o mesmo resultado: 39 de 39.
 - **Front:** `pnpm exec vitest run src/__tests__/arquivamentoLotes.test.tsx`, com 36 testes. O teste de `useMonthlyConsumption` falha se a correção da reconstrução for retirada, ou se as transferências posteriores ao arquivamento não forem descartadas. As duas quebras foram testadas.
+- **API:**
+  - Com a anon key, `excluir_lote` responde 401 (42501, sem permissão), com e sem `p_zerar_animais`. Antes da migração, a chamada com `p_zerar_animais` dava 404 (PGRST202, função não encontrada).
+  - `GET /rest/v1/lots?select=animais_ao_arquivar&limit=0` responde 200.
