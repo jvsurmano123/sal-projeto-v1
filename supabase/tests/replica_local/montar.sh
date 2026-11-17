@@ -88,6 +88,34 @@ else
   echo "   FALHOU: a 0033 não abortou como esperado"; echo "$SAIDA"; exit 1
 fi
 
+echo ">> 0032a junta lotes duplicados, zera estoque negativo e troca ton por kg"
+SAIDA=$("${PSQL[@]}" 2>&1 <<SQL || true
+BEGIN;
+INSERT INTO auth.users (id) VALUES ('99999999-0000-0000-0000-000000000011');
+INSERT INTO farms (id, name) VALUES ('99999999-0000-0000-0000-000000000012', 'F2');
+INSERT INTO retiros (id, farm_id, name) VALUES ('99999999-0000-0000-0000-000000000013', '99999999-0000-0000-0000-000000000012', 'R2');
+INSERT INTO pastures (id, retiro_id, name) VALUES ('99999999-0000-0000-0000-000000000014', '99999999-0000-0000-0000-000000000013', 'Pasto Duplo 2');
+INSERT INTO lots (id, farm_id, pasture_id, name, animal_count, created_at) VALUES
+  ('99999999-0000-0000-0000-000000000015', '99999999-0000-0000-0000-000000000012', '99999999-0000-0000-0000-000000000014', 'Antigo', 5, now() - interval '2 days'),
+  ('99999999-0000-0000-0000-000000000016', '99999999-0000-0000-0000-000000000012', '99999999-0000-0000-0000-000000000014', 'Novo', 7, now() - interval '1 day');
+INSERT INTO supplement_ingredients (id, farm_id, name, unit, current_stock) VALUES
+  ('99999999-0000-0000-0000-000000000017', '99999999-0000-0000-0000-000000000012', 'Milho', 'ton', -30);
+\i $MIG/0032a_preparacao_dados_producao.sql
+\i $MIG/0032a_preparacao_dados_producao.sql
+SELECT 'RESULTADO', (SELECT animal_count FROM lots WHERE id = '99999999-0000-0000-0000-000000000015'),
+       (SELECT arquivado_em IS NOT NULL AND animal_count = 0 FROM lots WHERE id = '99999999-0000-0000-0000-000000000016'),
+       (SELECT current_stock || '/' || unit FROM supplement_ingredients WHERE id = '99999999-0000-0000-0000-000000000017'),
+       (SELECT count(*) FROM (SELECT pasture_id FROM lots WHERE arquivado_em IS NULL AND pasture_id IS NOT NULL GROUP BY 1 HAVING count(*) > 1) d);
+ROLLBACK;
+SQL
+)
+if echo "$SAIDA" | grep -qE 'RESULTADO *\| *12 *\| *t *\| *0\/kg *\| *0'; then
+  echo "   OK: lote antigo ficou com 12, o novo foi arquivado zerado, estoque 0/kg, sem duplicados (idempotente)"
+else
+  echo "   FALHOU: 0032a"; echo "$SAIDA"; exit 1
+fi
+aplica "$MIG/0032a_preparacao_dados_producao.sql"
+
 aplica "$MIG/0033_um_lote_ativo_por_pasto.sql"
 aplica "$MIG/0034_nascimentos_e_lotes.sql"
 aplica "$MIG/0035_seguranca_perfis_convites.sql"
