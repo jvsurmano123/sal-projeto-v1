@@ -31,6 +31,12 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     errorMessage?: string;
   } | null>(null);
   const [origemQuantidade, setOrigemQuantidade] = useState(0);
+  /**
+   * Nome REAL do lote de origem (coluna `lote_nome`). Caches antigos só têm
+   * `lote_tipo_animal` (a categoria, ex. "novilha"): esse valor serve para mostrar,
+   * mas não pode ir como `nome_lote`, senão o servidor renomeia o lote movido.
+   */
+  const [loteOrigemNomeReal, setLoteOrigemNomeReal] = useState('');
 
   const handleSelectOrigem = useCallback(
     (pasto: PastureDisponivel) => {
@@ -38,6 +44,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         id: pasto.lote_id,
         nome: nomeDoLoteDoPasto(pasto),
       });
+      setLoteOrigemNomeReal(pasto.lote_nome?.trim() || '');
       wizard.actions.setValidation('origin', true);
       setStepError(undefined);
       // Sempre atualiza: antes, um pasto sem quantidade mantinha a do pasto escolhido antes.
@@ -55,12 +62,14 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         quantidade: wizard.state.tipo === 'total' ? origemQuantidade : 0,
         pasto_vazio: vazio,
         // Destino vazio: o lote novo (ou movido) leva o nome do lote de origem, editável.
-        nome_lote: vazio ? wizard.state.loteOrigemNome : undefined,
+        // Só pré-preenche com o nome real; sem ele, o campo fica vazio (o servidor usa o
+        // nome atual do lote) e `nome_lote` só vai se o usuário digitar.
+        nome_lote: vazio && loteOrigemNomeReal ? loteOrigemNomeReal : undefined,
         lote_atual_nome: vazio ? null : nomeDoLoteDoPasto(pasto) || null,
       };
       wizard.actions.addDestino(destino);
     },
-    [wizard.actions, wizard.state.tipo, wizard.state.loteOrigemNome, origemQuantidade]
+    [wizard.actions, wizard.state.tipo, loteOrigemNomeReal, origemQuantidade]
   );
 
   // Sync quantidadeTotal when tipo is 'total'
@@ -255,6 +264,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     setSubmitError(undefined);
     setStepError(undefined);
     setOrigemQuantidade(0);
+    setLoteOrigemNomeReal('');
   }, [wizard.actions]);
 
   // Result view

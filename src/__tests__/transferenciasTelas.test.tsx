@@ -1,0 +1,346 @@
+/**
+ * Telas de transferência ponta a ponta (com o serviço real e a RPC simulada):
+ * - assistente: p_lote_origem_id, nome_lote só quando é nome real ou editado, pasto vazio,
+ *   e o estado final de handleConfirm (concluída, aguardando, offline, erro);
+ * - TransferResult nos estados offline e erro;
+ * - aprovações: resposta que encerra o pedido recarrega a lista e fecha o modal.
+ */
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { resetIdbStore, mockSupabase } from './setup';
+
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+  }),
+}));
+
+vi.mock('@/utils/offline', () => ({
+  checkConnectivity: vi.fn(),
+  onConnectivityChanged: vi.fn(() => () => {}),
+}));
+
+import { toast } from 'sonner';
+import { checkConnectivity } from '@/utils/offline';
+import { PastoService } from '@/services/pastoService';
+import { TransferService } from '@/services/transferService';
+import { transferSync } from '@/services/TransferSync';
+import { TransferWizardPage } from '@/features/transfers/components/TransferWizardPage';
+import TransferResult from '@/features/transfers/components/TransferResult';
+import { TransferApprovals } from '@/features/transfers/components/TransferApprovals';
+import type { PastureDisponivel, Profile, TransferenciaAprovacao } from '@/types';
+
+const mockedCheckConnectivity = vi.mocked(checkConnectivity);
+
+const profile: Profile = {
+  id: 'user-1',
+  farm_id: 'farm-1',
+  role: 'admin',
+  full_name: 'Fulano',
+  created_at: '2026-01-01T00:00:00Z',
+};
+
+function pasto(overrides: Partial<PastureDisponivel>): PastureDisponivel {
+  return {
+    id: 'p',
+    nome: 'P',
+    capacidade: null,
+    localizacao: null,
+    lote_id: null,
+    lote_quantidade: null,
+    lote_tipo_animal: null,
+    lote_nome: null,
+    bloqueado_por: null,
+    bloqueado_nome: null,
+    bloqueio_expira: null,
+    retiro_nome: 'Retiro 1',
+    retiro_id: 'r1',
+    farm_id: 'farm-1',
+    ...overrides,
+  };
+}
+
+const origemComNome = pasto({
+  id: 'pasto-a',
+  nome: 'Pasto A',
+  lote_id: 'lote-1',
+  lote_quantidade: 40,
+  lote_nome: 'Recria A',
+  lote_tipo_animal: 'novilha',
+});
+/** Cache antigo: sem `lote_nome`, só a categoria. */
+const origemCacheAntigo = pasto({
+  id: 'pasto-a',
+  nome: 'Pasto A',
+  lote_id: 'lote-1',
+  lote_quantidade: 40,
+  lote_tipo_animal: 'novilha',
+  lote_nome: undefined,
+});
+const destinoVazio = pasto({ id: 'pasto-b', nome: 'Pasto B' });
+
+function chamadaExecutar() {
+  const chamada = mockSupabase.rpc.mock.calls.find(([nome]: [string]) => nome === 'executar_transferencia');
+  return chamada?.[1] as Record<string, unknown> & { p_destinos: Record<string, unknown>[] };
+}
+
+/** Origem → destino vazio (transferência total) → revisão → confirmar. */
+async function fazerTransferenciaTotal(nomeDigitado?: string) {
+  render(<TransferWizardPage profile={profile} onComplete={() => {}} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: /Pasto A/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+  fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
+  const campoNome = await screen.findByLabelText('Nome do lote no destino');
+  if (nomeDigitado !== undefined) {
+    fireEvent.change(campoNome, { target: { value: nomeDigitado } });
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Revisar Transferência' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Confirmar e Transferir/ }));
+  return campoNome as HTMLInputElement;
+}
+
+beforeEach(() => {
+  resetIdbStore();
+  mockedCheckConnectivity.mockReset();
+  mockedCheckConnectivity.mockResolvedValue(true);
+});
+
+// ─── Assistente ──────────────────────────────────────────────────────────────
+
+describe('TransferWizardPage', { timeout: 20_000 }, () => {
+  it('envia p_lote_origem_id e pré-preenche nome_lote com o nome REAL do lote (pasto vazio)', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA', status: 'concluida' },
+      error: null,
+    });
+
+    const campo = await fazerTransferenciaTotal();
+    expect(campo.value).toBe('Recria A');
+
+    expect(await screen.findByRole('heading', { name: 'Transferência Concluída!' })).toBeInTheDocument();
+    const params = chamadaExecutar();
+    expect(params.p_lote_origem_id).toBe('lote-1');
+    expect(params.p_tipo).toBe('total');
+    expect(params.p_quantidade_total).toBe(40);
+    expect(params.p_destinos).toEqual([
+      { pasture_destino_id: 'pasto-b', pasture_destino_nome: 'Pasto B', quantidade: 40, nome_lote: 'Recria A' },
+    ]);
+  });
+
+  it('cache antigo sem lote_nome: NÃO manda a categoria como nome_lote (não renomeia o lote movido)', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemCacheAntigo, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA', status: 'concluida' },
+      error: null,
+    });
+
+    const campo = await fazerTransferenciaTotal();
+    expect(campo.value).toBe('');
+
+    await screen.findByRole('heading', { name: 'Transferência Concluída!' });
+    const [destino] = chamadaExecutar().p_destinos;
+    expect(destino).not.toHaveProperty('nome_lote');
+    expect(chamadaExecutar().p_lote_origem_id).toBe('lote-1');
+  });
+
+  it('cache antigo: manda nome_lote quando o usuário digita o nome', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemCacheAntigo, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA', status: 'concluida' },
+      error: null,
+    });
+
+    await fazerTransferenciaTotal('Recria Nova');
+    await screen.findByRole('heading', { name: 'Transferência Concluída!' });
+    expect(chamadaExecutar().p_destinos[0]).toMatchObject({ nome_lote: 'Recria Nova' });
+  });
+
+  it('mostra "Aguardando aprovação" quando a RPC devolve TRANSFERENCIA_AGUARDANDO_APROVACAO', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_AGUARDANDO_APROVACAO', status: 'aguardando_aprovacao' },
+      error: null,
+    });
+
+    await fazerTransferenciaTotal();
+    expect(await screen.findByRole('heading', { name: 'Aguardando aprovação' })).toBeInTheDocument();
+  });
+
+  it('502 depois do envio: resultado incerto vira "salva offline" com o MESMO id na fila', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: null,
+      error: { message: '<html>Bad Gateway</html>', code: '' },
+      status: 502,
+    });
+
+    await fazerTransferenciaTotal();
+    await waitFor(() =>
+      expect(document.querySelector('[data-status="offline"]')).toBeInTheDocument()
+    );
+
+    const fila = await transferSync.listarPendentes();
+    expect(fila).toHaveLength(1);
+    expect(fila[0].payload.id).toBe(chamadaExecutar().p_transferencia_id);
+  });
+
+  it('recusa do servidor mostra o estado de erro com a mensagem e não enfileira', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Só há 10 animais.' },
+      error: null,
+    });
+
+    await fazerTransferenciaTotal();
+    await waitFor(() =>
+      expect(document.querySelector('[data-status="erro"]')).toBeInTheDocument()
+    );
+    expect(screen.getByText(/Só há 10 animais\./)).toBeInTheDocument();
+    expect(await transferSync.getPendingCount()).toBe(0);
+  });
+});
+
+// ─── TransferResult ──────────────────────────────────────────────────────────
+
+describe('TransferResult (offline e erro)', () => {
+  const noop = () => {};
+
+  it('offline: diz que foi salva e será enviada, sem dizer que concluiu', () => {
+    render(<TransferResult status="offline" onNewTransfer={noop} onBackToPastures={noop} />);
+    const raiz = document.querySelector('[data-status="offline"]');
+    expect(raiz).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Transferência Salva!' })).toBeInTheDocument();
+    expect(raiz?.textContent).toMatch(/enviada automaticamente quando você estiver online/);
+    expect(screen.queryByText(/Concluída/)).not.toBeInTheDocument();
+  });
+
+  it('erro: mostra a mensagem recebida', () => {
+    render(
+      <TransferResult
+        status="erro"
+        errorMessage="O pasto de origem não tem mais animais suficientes."
+        onNewTransfer={noop}
+        onBackToPastures={noop}
+      />
+    );
+    expect(document.querySelector('[data-status="erro"]')).toBeInTheDocument();
+    expect(screen.getByText('O pasto de origem não tem mais animais suficientes.')).toBeInTheDocument();
+    expect(screen.queryByText(/Concluída/)).not.toBeInTheDocument();
+  });
+});
+
+// ─── Aprovações ──────────────────────────────────────────────────────────────
+
+describe('TransferApprovals', { timeout: 20_000 }, () => {
+  const aprovacao = {
+    id: 'aprov-1',
+    transferencia_id: 'tr-1',
+    retiro_destino_id: 'r2',
+    capataz_id: 'user-1',
+    status: 'pendente',
+    created_at: '2026-11-17T10:00:00Z',
+    transferencia: {
+      id: 'tr-1',
+      pasture_origem_id: 'pasto-a',
+      pasture_origem_nome: 'Pasto A',
+      tipo: 'total',
+      quantidade_total: 40,
+      destinos: [],
+      usuario_id: 'user-2',
+      usuario_nome: 'Beltrano',
+      farm_id: 'farm-1',
+      lote_origem_nome: 'Recria A',
+      status: 'aguardando_aprovacao',
+      created_at: '2026-11-17T10:00:00Z',
+    },
+  } as unknown as TransferenciaAprovacao;
+
+  beforeEach(() => {
+    vi.spyOn(TransferService, 'subscribeApprovals').mockReturnValue({
+      unsubscribe: vi.fn(),
+    } as unknown as ReturnType<typeof TransferService.subscribeApprovals>);
+  });
+
+  it('busca só as aprovações da fazenda do usuário', async () => {
+    const listar = vi.spyOn(TransferService, 'listarAprovacoesPendentes').mockResolvedValue([]);
+    render(<TransferApprovals profile={profile} mostrarVazio />);
+    await screen.findByText(/Nenhuma transferência aguardando/);
+    expect(listar).toHaveBeenCalledWith('user-1', undefined, 'farm-1');
+  });
+
+  it('falha na aplicação (status falha) recarrega a lista e fecha o modal de alocação', async () => {
+    const listar = vi
+      .spyOn(TransferService, 'listarAprovacoesPendentes')
+      .mockResolvedValueOnce([aprovacao])
+      .mockResolvedValue([]);
+    const listarPastos = vi
+      .spyOn(PastoService, 'listarDisponiveis')
+      .mockResolvedValue([{ ...destinoVazio, retiro_id: 'r2' }]);
+    const responder = vi.spyOn(TransferService, 'responderAprovacao').mockResolvedValue({
+      success: false,
+      code: 'LOTE_ORIGEM_INVALIDO',
+      status: 'falha',
+      message: 'O lote de origem não está mais ativo neste pasto.',
+    });
+
+    render(<TransferApprovals profile={profile} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Aprovar/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Adicionar Pasto de Destino/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar Alocação/ }));
+
+    // O seletor do modal busca os pastos da fazenda da transferência (nunca com p_farm_id nulo)
+    expect(listarPastos).toHaveBeenCalledWith('farm-1');
+    await waitFor(() => expect(responder).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Confirmar Alocação/ })).not.toBeInTheDocument()
+    );
+    expect(toast.error).toHaveBeenCalledWith('O lote de origem não está mais ativo neste pasto.');
+  });
+
+  it('APROVACAO_JA_RESPONDIDA também recarrega a lista (outro capataz respondeu antes)', async () => {
+    const listar = vi
+      .spyOn(TransferService, 'listarAprovacoesPendentes')
+      .mockResolvedValueOnce([aprovacao])
+      .mockResolvedValue([]);
+    vi.spyOn(TransferService, 'responderAprovacao').mockResolvedValue({
+      success: false,
+      code: 'APROVACAO_JA_RESPONDIDA',
+      message: 'Este pedido de aprovação já foi respondido.',
+    });
+
+    render(<TransferApprovals profile={profile} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Rejeitar/ }));
+    fireEvent.change(screen.getByPlaceholderText(/motivo da rejeição/), { target: { value: 'Sem pasto' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Rejeição' }));
+
+    await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+  });
+
+  it('erro que não encerra o pedido (ex.: DADOS_INVALIDOS) mantém o modal aberto para corrigir', async () => {
+    const listar = vi.spyOn(TransferService, 'listarAprovacoesPendentes').mockResolvedValue([aprovacao]);
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([{ ...destinoVazio, retiro_id: 'r2' }]);
+    vi.spyOn(TransferService, 'responderAprovacao').mockResolvedValue({
+      success: false,
+      code: 'DADOS_INVALIDOS',
+      message: 'Destino com dados inválidos.',
+    });
+
+    render(<TransferApprovals profile={profile} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Aprovar/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Adicionar Pasto de Destino/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar Alocação/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Destino com dados inválidos.'));
+    expect(screen.getByRole('button', { name: /Confirmar Alocação/ })).toBeInTheDocument();
+    expect(listar).toHaveBeenCalledTimes(1);
+  });
+});
