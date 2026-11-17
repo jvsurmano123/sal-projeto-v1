@@ -8,7 +8,6 @@ import OriginStep from './steps/OriginStep';
 import DestinationStep from './steps/DestinationStep';
 import ReviewStep from './steps/ReviewStep';
 import TransferResult, { type TransferResultStatus } from './TransferResult';
-import FalhasSincronizacaoAviso from './FalhasSincronizacaoAviso';
 import { Button } from '@/components/ui/button';
 import { isPastoVazio, nomeDoLoteDoPasto } from '../lib/executarTransferenciaRpc';
 
@@ -333,8 +332,6 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     <div>
       <TransferStepper currentStep={wizard.currentStep} />
       <div className="mb-8" />
-
-      {wizard.currentStep === 'origin' && <FalhasSincronizacaoAviso />}
 
       <div key={wizard.currentStep}>
         {wizard.currentStep === 'origin' && (

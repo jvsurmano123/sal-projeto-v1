@@ -220,7 +220,7 @@ export interface ItemMigrado<P = unknown> {
  * (`limpar`) só depois de gravar todos os itens na outbox.
  */
 export interface MigradorFilaAntiga {
-  /** Nome para log ("IDB pending_mortality_queue"). */
+  /** Nome para log (ex.: "IDB fila de mortes"). */
   nome: string;
   ler(): Promise<ItemMigrado[]>;
   limpar(): Promise<void>;

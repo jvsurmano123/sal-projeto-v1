@@ -2,9 +2,8 @@
  * Executores da outbox para SUPLEMENTOS (cadastro/exclusão), BATIDAS de
  * fabricação, CONFINAMENTO e REPOSIÇÃO.
  *
- * Substituem `batchSync` (fila `pending_batches_queue` + conflitos em
- * `batch_conflicts_queue`), `confinementSync`, `replacementSync` e as entradas
- * `supplement`/`confinement`/`replacement` da fila genérica `hermes_offline_queue`.
+ * Substituíram os envios antigos de batidas, confinamento, reposição e da fila
+ * genérica (o que ainda estiver nelas é trazido por `migracao/`).
  *
  * Idempotência:
  * - suplemento (criar): insert com o id gerado no cliente; 23505 = já existia → sucesso.

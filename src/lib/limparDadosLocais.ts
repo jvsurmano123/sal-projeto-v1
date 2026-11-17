@@ -3,7 +3,7 @@
  *
  * O app guarda dados da fazenda no aparelho para funcionar offline:
  * - IndexedDB: caches de dados (idb-keyval) e a outbox de lançamentos não enviados;
- * - localStorage: sessão, fila offline genérica e convite pendente;
+ * - localStorage: sessão, convite pendente e restos de versões antigas;
  * - Cache Storage do service worker: respostas da API, páginas e imagens.
  *
  * Ao sair, tudo isso é apagado para que o próximo usuário do aparelho não veja

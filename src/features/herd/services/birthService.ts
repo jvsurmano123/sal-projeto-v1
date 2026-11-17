@@ -2,7 +2,6 @@ import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import { descartar, enfileirar, listarPendencias } from '@/lib/outbox';
 import type { PayloadNascimento, PayloadNascimentoReverter } from '@/lib/outbox/executores/rebanho';
-import type { QueueResult } from '@/lib/offlineQueue';
 import type { BirthInput, BirthRecord, BirthDetail, RespostaRpcNascimento } from '@/types';
 
 /** Nascimento ainda na outbox (o id do item é a chave de idempotência). */
@@ -261,15 +260,5 @@ export const birthService = {
    */
   async getLotBirthBreakdown(lotId: string): Promise<LotBirthBreakdownItem[]> {
     return getLotBirthBreakdown(lotId);
-  },
-
-  /**
-   * @deprecated A fila genérica (`hermes_offline_queue`) não é mais usada pelos
-   * nascimentos: as operações pendentes foram migradas para a outbox
-   * (`migradoresRebanho`), que faz o envio. Fica vazio só porque `App.tsx`
-   * ainda chama; a integração remove.
-   */
-  async syncOfflineQueue(): Promise<QueueResult> {
-    return { synced: 0, failed: 0, total: 0 };
   },
 };

@@ -8,13 +8,6 @@ import {
   type PayloadSuplemento,
 } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 
-/** Resultado antigo da fila genérica (mantido só para a assinatura dos métodos obsoletos). */
-export interface ResultadoFilaAntiga {
-  synced: number;
-  failed: number;
-  total: number;
-}
-
 /** Dados editáveis de um insumo. Estoque e mínimo em kg; custo em R$/ton. */
 export interface DadosInsumo {
   name: string;
@@ -124,14 +117,6 @@ export const supplementsService = {
     const invalido = validarBatida(dados);
     if (invalido) throw new Error(invalido);
     return enfileirar('batida', dados, { farmId: dados.farm_id, usuarioId: dados.created_by });
-  },
-
-  /**
-   * @deprecated A outbox única (`@/lib/outbox`) envia sozinha. Mantido vazio só
-   * para o `App.tsx` antigo; a integração remove a chamada.
-   */
-  async syncOfflineQueue(): Promise<ResultadoFilaAntiga> {
-    return { synced: 0, failed: 0, total: 0 };
   },
 
   // ─── Estoque (exige internet) ───────────────────────────────────────────

@@ -8,7 +8,6 @@ import {
   type PayloadLoteEditar,
   type PayloadLoteExcluir,
 } from '@/lib/outbox/executores/rebanho';
-import type { QueueResult } from '@/lib/offlineQueue';
 import { idOuNulo } from '@/entities/lots/campos';
 
 export { sanitizarUpdateDeLote };
@@ -49,11 +48,6 @@ function sanitizarInsertDeLote(farmId: string, dados: Omit<LotInput, 'farm_id'>)
     if (limpo[chave] === undefined) delete limpo[chave];
   }
   return limpo;
-}
-
-export interface ResultadoAjusteQuantidade {
-  code: string;
-  message: string;
 }
 
 interface RespostaRpcLote {
@@ -163,37 +157,6 @@ export const herdService = {
   },
 
   /**
-   * Ajuste manual da contagem pela RPC `ajustar_quantidade_lote` (só admin ou
-   * capataz do retiro; não aceita lote arquivado). Exige conexão: um valor
-   * absoluto aplicado mais tarde desfaria mortes/transferências do meio tempo.
-   */
-  async ajustarQuantidade(lotId: string, novaQuantidade: number, motivo: string): Promise<ResultadoAjusteQuantidade> {
-    if (!navigator.onLine) {
-      throw new Error('Conecte-se à internet para ajustar a quantidade de animais do lote.');
-    }
-    if (!Number.isInteger(novaQuantidade) || novaQuantidade < 0) {
-      throw new LoteRecusadoError('DADOS_INVALIDOS', 'A quantidade precisa ser um número inteiro, zero ou maior.');
-    }
-    const motivoLimpo = motivo.trim();
-    if (!motivoLimpo) {
-      throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
-    }
-
-    const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
-      p_lot_id: lotId,
-      p_nova_quantidade: novaQuantidade,
-      p_motivo: motivoLimpo,
-    });
-    if (error) throw error;
-
-    const result = data as RespostaRpcLote | null;
-    if (!result?.success) {
-      throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível ajustar a quantidade.');
-    }
-    return { code: result.code, message: result.message };
-  },
-
-  /**
    * Exclusão salva na outbox (`lote_excluir`); o executor chama a RPC
    * `excluir_lote` e o banco decide: sem animais e sem histórico → apaga;
    * com histórico → arquiva; com animais → só arquiva (zerando) se
@@ -250,15 +213,5 @@ export const herdService = {
       await enfileirar('lote_criar', { lote } satisfies PayloadLoteCriar, { id: lote.id, farmId });
     }
     return { ids: lotes.map((l) => l.id), offline: !estaOnline() };
-  },
-
-  /**
-   * @deprecated A fila genérica (`hermes_offline_queue`) não é mais usada pelos
-   * lotes: as operações pendentes foram migradas para a outbox
-   * (`migradoresRebanho`), que faz o envio. Fica vazio só porque `App.tsx`
-   * ainda chama; a integração remove.
-   */
-  async syncOfflineQueue(): Promise<QueueResult> {
-    return { synced: 0, failed: 0, total: 0 };
   },
 };

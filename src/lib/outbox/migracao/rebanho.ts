@@ -67,7 +67,7 @@ const PREFIXO_RECUSA = /^\[RECUSADO\]\s*/;
 
 // ─── (a) IDB da mortalitySync ──────────────────────────────────────────────
 
-/** `storageKey` real do MortalitySyncEngine (src/features/mortality/services/mortalitySync.ts). */
+/** `storageKey` do antigo MortalitySyncEngine (já removido). */
 export const CHAVE_IDB_MORTES = 'pending_deaths_queue';
 const BACKUP_VALIDO_MS = 3_600_000;
 

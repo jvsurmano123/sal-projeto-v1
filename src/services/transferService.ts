@@ -210,26 +210,6 @@ export const TransferService = {
     };
   },
 
-  /** Envia agora as pendências da outbox (todos os tipos, em ordem). */
-  async sincronizarPendentes(): Promise<{
-    processados: number;
-    sucesso: number;
-    falha: number;
-  }> {
-    const antes = await listarPendencias();
-    const aguardando = antes.filter((i) => i.estado !== 'falhou');
-    await processarAgora();
-    const depois = new Map((await listarPendencias()).map((i) => [i.id, i]));
-    let sucesso = 0;
-    let falha = 0;
-    for (const i of aguardando) {
-      const agora = depois.get(i.id);
-      if (!agora) sucesso++;
-      else if (agora.estado === 'falhou') falha++;
-    }
-    return { processados: sucesso + falha, sucesso, falha };
-  },
-
   /**
    * Transferências da fazenda, da mais recente para a mais antiga, em páginas.
    * Filtra por `farm_id` explicitamente (além da RLS). Para a próxima página,
@@ -300,11 +280,6 @@ export const TransferService = {
       message?: string;
       code?: string;
     };
-  },
-
-  /** Transferências ainda na outbox (tentando subir ou recusadas). */
-  async getPendingCount(): Promise<number> {
-    return (await listarPendencias()).filter((i) => i.tipo === 'transferencia').length;
   },
 
   /**

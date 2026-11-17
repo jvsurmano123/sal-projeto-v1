@@ -1,8 +1,8 @@
 /**
  * Contrato com a RPC `executar_transferencia` (ver docs/correcoes-revisao-geral/CONTRATO.md, seção 3).
  *
- * Funções puras, compartilhadas entre o envio online (TransferService) e a fila offline (TransferSync),
- * para que os dois caminhos mandem exatamente os mesmos parâmetros.
+ * Funções puras usadas pelo `TransferService` e pelo executor `transferencia` da outbox,
+ * para que a tela e o envio mandem exatamente os mesmos parâmetros.
  */
 import type { Transferencia, TransferenciaDestino } from '@/types';
 
@@ -30,23 +30,6 @@ export interface RespostaExecutarTransferencia {
   status?: StatusResultadoTransferencia | string;
   lote_origem_id?: string | null;
   ja_processada?: boolean;
-}
-
-/**
- * Códigos de regra de negócio: reenviar a mesma transferência não muda o resultado.
- * Na fila offline eles não entram em retry; o usuário é avisado.
- */
-export const CODIGOS_NAO_RETRYAVEIS: readonly string[] = [
-  'QUANTIDADE_INSUFICIENTE',
-  'LOTE_ORIGEM_INVALIDO',
-  'PERMISSAO_NEGADA',
-  'DESTINO_IGUAL_ORIGEM',
-  'DESTINOS_NAO_FORNECIDOS',
-  'DADOS_INVALIDOS',
-];
-
-export function isCodigoNaoRetryavel(code: string | null | undefined): boolean {
-  return !!code && CODIGOS_NAO_RETRYAVEIS.includes(code);
 }
 
 /** Reenvio de algo que o servidor já aplicou: conta como sucesso. */
@@ -131,36 +114,6 @@ export function montarParametrosExecucao(t: Transferencia, usuarioId: string) {
     p_retiro_destino_nome: t.retiro_destino_nome ?? null,
     p_lote_origem_id: t.lote_origem_id ?? null,
   };
-}
-
-/** Erros de rede (fetch falhou, timeout): a transferência pode ser reenviada com o mesmo id. */
-export function isErroDeRede(mensagem: string | null | undefined): boolean {
-  return !!mensagem && /failed to fetch|network|fetch failed|load failed|timeout|timed out|abort/i.test(mensagem);
-}
-
-/** Status HTTP de gateway/timeout: o pedido pode ter sido aplicado antes da resposta se perder. */
-const STATUS_INCERTOS = new Set([0, 408, 502, 503, 504]);
-
-/**
- * O envio pode ter sido aplicado no servidor sem que a resposta chegasse:
- * falha de rede, timeout, 502/503/504 ou cancelamento por tempo (57014).
- * Nesses casos a transferência deve ser reenviada com o MESMO id (o servidor é
- * idempotente por `p_transferencia_id`), nunca refeita com id novo.
- */
-export function isResultadoIncerto(
-  status: number | null | undefined,
-  mensagem: string | null | undefined,
-  codigo?: string | null,
-): boolean {
-  if (codigo === '57014') return true; // statement_timeout
-  if (codigo === 'PGRST301' || codigo === '42501') return false;
-  if (typeof status === 'number' && STATUS_INCERTOS.has(status)) {
-    // status 0 = o fetch nem recebeu resposta; só é incerto se o erro parecer de rede/timeout
-    // ou se não houver mensagem nenhuma.
-    if (status === 0) return !mensagem || isErroDeRede(mensagem);
-    return true;
-  }
-  return isErroDeRede(mensagem);
 }
 
 /**

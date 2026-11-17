@@ -1,8 +1,8 @@
 /**
  * Classificação dos erros de envio da outbox.
  *
- * Cópia de `classificarErroDeSync`/`extrairDadosDoErro`/`motivoAmigavel` de
- * `src/lib/SyncEngine.ts` (que será apagado na integração), acrescida das
+ * Herdada de `classificarErroDeSync`/`extrairDadosDoErro`/`motivoAmigavel` do
+ * antigo `SyncEngine` (já removido), acrescida das
  * classes de erro da outbox (`ErroSemSessao`, `ErroTemporario`, `ErroPermanente`).
  */
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from './erros';

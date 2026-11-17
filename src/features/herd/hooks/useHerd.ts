@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
-import { useOfflineQueue } from '@/hooks/useOfflineQueue';
+import { useSuplementosPendentes } from '@/features/supplements/hooks/useSuplementosPendentes';
 import { useVisaoOtimistaLotes } from './useVisaoOtimistaLotes';
 import { getHerdContextKey } from '@/lib/offlineContext';
 import { lotesAtivos, lotesArquivados } from '@/entities/lots/arquivamento';
@@ -76,23 +76,9 @@ export function useHerd(profile: Profile | null) {
     enabled: !!profile?.farm_id,
   });
 
-  // ─── Suplementos pendentes da fila antiga (localStorage) ───
+  // ─── Suplementos com o que ainda está na outbox ───
   // Suplementos criados offline aparecem imediatamente na UI.
-  const pendingSuppOps = useOfflineQueue('supplement', profile?.farm_id ?? undefined);
-
-  const mergedSupplements = useMemo(() => {
-    const upserts = pendingSuppOps
-      .filter((op) => op.action === 'upsert')
-      .map((op) => op.payload as unknown as Supplement);
-    const deleteIds = new Set(
-      pendingSuppOps
-        .filter((op) => op.action === 'delete')
-        .map((op) => op.payload.id as string),
-    );
-    const upsertIds = new Set(upserts.map((u) => u.id));
-    const base = supplements.filter((s) => !deleteIds.has(s.id) && !upsertIds.has(s.id));
-    return [...base, ...upserts];
-  }, [supplements, pendingSuppOps]);
+  const mergedSupplements = useSuplementosPendentes(supplements, profile?.farm_id ?? undefined);
 
   // ─── Lotes com o que ainda está na outbox (visão otimista) ───
   // Lotes criados/editados/excluídos offline, mortes e nascimentos ainda não
