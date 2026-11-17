@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { cacheOfflineData, getCachedData } from '../lib/CacheEngine';
+import { buscarTodasAsPaginas } from '../lib/buscarTodasAsPaginas';
 
 interface UseOfflineDataOptions {
   key: string;
@@ -84,18 +85,34 @@ export function useOfflineData<T>({
       }
 
       if (navigator.onLine) {
-        let query = supabase.from(tableName).select(select);
-        if (filter) {
-          query = filter(query);
-        }
+        const montarConsulta = () => {
+          let query = supabase.from(tableName).select(select);
+          if (filter) {
+            query = filter(query);
+          }
+          return query;
+        };
 
         const abortController = new AbortController();
         const timeoutId = setTimeout(() => abortController.abort(), 15000);
 
-        const { data: remoteData, error: remoteError } = await query.abortSignal(abortController.signal);
-        clearTimeout(timeoutId);
-
-        if (remoteError) throw remoteError;
+        let remoteData: T[];
+        try {
+          const consultaComLimite = (montarConsulta() as unknown as { url?: URL }).url?.searchParams.has('limit') ?? false;
+          if (consultaComLimite) {
+            // O `filter` já limita (`.limit(n)`): uma requisição só, como antes.
+            const { data, error: remoteError } = await montarConsulta().abortSignal(abortController.signal);
+            if (remoteError) throw remoteError;
+            remoteData = (data ?? []) as T[];
+          } else {
+            // Sem limite explícito: pagina para não perder linhas além das 1000 do PostgREST.
+            remoteData = await buscarTodasAsPaginas<T>((de, ate) =>
+              montarConsulta().order('id', { ascending: true }).range(de, ate).abortSignal(abortController.signal),
+            );
+          }
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         if (remoteData) {
           const cacheEntry = {
