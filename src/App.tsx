@@ -45,6 +45,7 @@ import { getHerdContextKey } from './lib/offlineContext';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
 import { AvisoArmazenamento } from './components/AvisoArmazenamento';
+import PWAUpdateToast from './components/PWAUpdateToast';
 import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
 import { garantirSessaoPronta } from './lib/sessaoPronta';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -311,6 +312,8 @@ const App: React.FC = () => {
     <ThemeProvider>
       <AppContent />
       <AvisoArmazenamento />
+      {/* Fora do layout logado: o aviso de versão nova aparece também na tela de login. */}
+      <PWAUpdateToast />
       <Toaster
         richColors
         closeButton

@@ -16,10 +16,8 @@ export default defineConfig(({ command }) => ({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      // 'prompt': o SW novo fica esperando até o usuário tocar em "Atualizar".
-      // O app só oferece a troca quando não há registros pendentes de envio
-      // (src/lib/atualizacaoPwa.ts). Com 'autoUpdate' o onNeedRefresh nunca
-      // disparava e o sw.ts (que só pula a espera com SKIP_WAITING) não atualizava.
+      // 'prompt': a versão nova espera e o usuário atualiza pelo aviso (src/lib/atualizacaoPwa.ts),
+      // que só aparece sem registros esperando envio (src/lib/podeAtualizar.ts).
       registerType: 'prompt',
       injectManifest: {
         maximumFileSizeToCacheInBytes: 10000000,

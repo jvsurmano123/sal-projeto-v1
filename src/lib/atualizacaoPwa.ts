@@ -1,145 +1,127 @@
 /**
- * Atualização do PWA (registerType 'prompt').
+ * Atualização do PWA com aviso ao usuário (registerType: 'prompt').
  *
- * Quando o service worker novo fica em espera (`onNeedRefresh`), o app mostra
- * UM toast "Nova versão disponível" com a ação "Atualizar" — mas só quando não
- * há registros pendentes de envio (`podeAtualizar()`). Enquanto houver, o toast
- * não aparece; a condição é reavaliada quando a fila sincroniza
- * (evento `app:data-synced`) e periodicamente (1 min).
+ * Como funciona:
+ *   1. O service worker novo é baixado e fica em "waiting" (não assume sozinho).
+ *   2. O vite-plugin-pwa chama `onNeedRefresh` → marcamos a atualização como disponível
+ *      e o componente <AvisoNovaVersao /> aparece.
+ *   3. O usuário toca em "Atualizar" → `aplicarAtualizacao()` manda SKIP_WAITING para o
+ *      SW novo; quando ele assume o controle, o plugin recarrega a página.
  *
- * O clique reavalia as pendências (podem ter surgido depois do toast) e, se
- * estiver tudo enviado, chama `updateSW(true)`: manda SKIP_WAITING ao SW novo,
- * que assume e recarrega a página.
+ * Verificação de versão nova: `registration.update()` a cada hora e sempre que o app
+ * volta para a frente (celular) ou a internet volta. NUNCA chamar `updateSW()` para
+ * "verificar": no modo prompt ele força a troca de versão e recarrega a página.
  */
-import { toast } from 'sonner';
-import { podeAtualizar as podeAtualizarPadrao } from './podeAtualizar';
 
-/** Evento disparado pelo app quando a fila offline foi enviada. */
-export const EVENTO_DADOS_SINCRONIZADOS = 'app:data-synced';
+export type AplicarAtualizacao = (recarregar?: boolean) => Promise<void>;
 
-/** Intervalo para reavaliar as pendências enquanto há versão nova esperando. */
-export const INTERVALO_REAVALIACAO_MS = 60 * 1000;
+type Ouvinte = (disponivel: boolean) => void;
 
-/** Intervalo para perguntar ao servidor se saiu versão nova do SW. */
-export const INTERVALO_VERIFICACAO_UPDATE_MS = 60 * 60 * 1000;
+export const INTERVALO_VERIFICACAO_MS = 60 * 60 * 1000;
+/** Evita verificar de novo toda vez que o usuário alterna de aba rapidamente. */
+export const INTERVALO_MINIMO_ENTRE_VERIFICACOES_MS = 5 * 60 * 1000;
 
-/** id fixo do toast: o sonner substitui em vez de empilhar. */
-const ID_TOAST_ATUALIZACAO = 'pwa-nova-versao';
+let disponivel = false;
+let aplicar: AplicarAtualizacao | undefined;
+const ouvintes = new Set<Ouvinte>();
 
-export interface OpcoesAtualizacaoPwa {
-  /** Função devolvida por `registerSW` (virtual:pwa-register). */
-  updateSW: (recarregar?: boolean) => Promise<void>;
-  /** Permite trocar a regra nos testes. Padrão: `podeAtualizar()` de src/lib/podeAtualizar.ts. */
-  podeAtualizar?: () => Promise<boolean>;
-  intervaloReavaliacaoMs?: number;
+function avisar() {
+  for (const ouvinte of ouvintes) ouvinte(disponivel);
 }
 
-export interface ControleAtualizacaoPwa {
-  /** Chamar no `onNeedRefresh`: há um SW novo esperando. */
-  novaVersaoDisponivel: () => void;
-  /** Ação do botão "Atualizar". */
-  aplicarAtualizacao: () => Promise<void>;
-  /** Remove listeners e timers (testes / HMR). */
-  encerrar: () => void;
+export function atualizacaoDisponivel(): boolean {
+  return disponivel;
 }
 
-export function criarControleAtualizacaoPwa(opcoes: OpcoesAtualizacaoPwa): ControleAtualizacaoPwa {
-  const podeAtualizar = opcoes.podeAtualizar ?? podeAtualizarPadrao;
-  const intervalo = opcoes.intervaloReavaliacaoMs ?? INTERVALO_REAVALIACAO_MS;
+export function marcarAtualizacaoDisponivel(): void {
+  if (disponivel) return;
+  disponivel = true;
+  avisar();
+}
 
-  let versaoEsperando = false;
-  let toastVisivel = false;
-  let avaliando = false;
-  let atualizando = false;
-  let timer: ReturnType<typeof setInterval> | null = null;
-
-  const pararReavaliacao = () => {
-    if (timer !== null) {
-      clearInterval(timer);
-      timer = null;
-    }
+export function ouvirAtualizacao(ouvinte: Ouvinte): () => void {
+  ouvintes.add(ouvinte);
+  return () => {
+    ouvintes.delete(ouvinte);
   };
+}
 
-  const iniciarReavaliacao = () => {
-    if (timer === null) timer = setInterval(() => void reavaliar(), intervalo);
-  };
+export function definirAplicador(fn: AplicarAtualizacao | undefined): void {
+  aplicar = fn;
+}
 
-  const mostrarToast = () => {
-    toastVisivel = true;
-    pararReavaliacao();
-    toast('Nova versão disponível', {
-      id: ID_TOAST_ATUALIZACAO,
-      description: 'Atualize para receber as melhorias mais recentes.',
-      duration: Infinity,
-      action: {
-        label: 'Atualizar',
-        onClick: () => void aplicarAtualizacao(),
-      },
-    });
-  };
+/** Tempo máximo esperando o SW novo assumir antes de recarregar mesmo assim. */
+export const ESPERA_MAXIMA_TROCA_MS = 8_000;
 
-  async function reavaliar(): Promise<void> {
-    if (!versaoEsperando || toastVisivel || avaliando || atualizando) return;
-    avaliando = true;
-    try {
-      if (await podeAtualizar()) mostrarToast();
-      else iniciarReavaliacao();
-    } finally {
-      avaliando = false;
-    }
-  }
-
-  async function aplicarAtualizacao(): Promise<void> {
-    if (atualizando) return;
-    if (!(await podeAtualizar())) {
-      // Surgiram pendências depois do toast: avisa e volta a esperar a fila esvaziar.
-      toastVisivel = false;
-      toast.dismiss(ID_TOAST_ATUALIZACAO);
-      toast.warning('Envie os registros pendentes antes de atualizar', {
-        description: 'A atualização aparece de novo quando tudo for enviado.',
-      });
-      iniciarReavaliacao();
-      return;
-    }
-    atualizando = true;
-    pararReavaliacao();
-    try {
-      await opcoes.updateSW(true);
-    } catch {
-      atualizando = false;
-    }
-  }
-
-  const aoSincronizar = () => void reavaliar();
-  window.addEventListener(EVENTO_DADOS_SINCRONIZADOS, aoSincronizar);
-
-  return {
-    novaVersaoDisponivel: () => {
-      versaoEsperando = true;
-      void reavaliar();
-    },
-    aplicarAtualizacao,
-    encerrar: () => {
-      pararReavaliacao();
-      window.removeEventListener(EVENTO_DADOS_SINCRONIZADOS, aoSincronizar);
-    },
-  };
+let recarregando = false;
+function recarregarUmaVez() {
+  if (recarregando) return;
+  recarregando = true;
+  window.location.reload();
 }
 
 /**
- * Verificação periódica de versão nova: usar no `onRegisteredSW`.
+ * Ativa o service worker novo e recarrega a página quando ele assumir o controle.
  *
- * Usa `registration.update()`. NÃO usar `updateSW()` para isso: no modo
- * 'prompt' ele manda SKIP_WAITING e trocaria a versão sem perguntar.
+ * Não dependemos só do reload do vite-plugin-pwa: ele só recarrega se a aba JÁ era
+ * controlada por um SW quando abriu. No primeiro uso (o SW instalou nesta mesma sessão)
+ * a versão nova assumiria sem recarregar e a tela ficaria na versão antiga.
  */
-export function agendarVerificacaoDeUpdate(
-  registro: ServiceWorkerRegistration | undefined,
-  intervaloMs = INTERVALO_VERIFICACAO_UPDATE_MS,
-): ReturnType<typeof setInterval> | null {
-  if (!registro) return null;
-  return setInterval(() => {
-    // Sem rede o update falha; tenta de novo no próximo ciclo.
+export async function aplicarAtualizacao(): Promise<void> {
+  const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+  if (!aplicar || !sw) {
+    recarregarUmaVez();
+    return;
+  }
+  sw.addEventListener('controllerchange', recarregarUmaVez, { once: true });
+  setTimeout(recarregarUmaVez, ESPERA_MAXIMA_TROCA_MS);
+  await aplicar(true);
+}
+
+interface RegistroMinimo {
+  update: () => Promise<unknown>;
+  installing?: ServiceWorker | null;
+}
+
+/**
+ * Agenda verificações de versão nova. Retorna uma função que cancela tudo (usada nos testes).
+ */
+export function agendarVerificacoes(
+  registro: RegistroMinimo,
+  agora: () => number = () => Date.now(),
+): () => void {
+  let ultima = agora();
+
+  const verificar = (forcar = false) => {
+    if (registro.installing) return; // já está baixando uma versão
+    if (!forcar && agora() - ultima < INTERVALO_MINIMO_ENTRE_VERIFICACOES_MS) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    registro.update().catch(() => {});
-  }, intervaloMs);
+    ultima = agora();
+    registro.update().catch(() => {
+      /* sem rede ou servidor fora: tenta na próxima */
+    });
+  };
+
+  const timer = setInterval(() => verificar(true), INTERVALO_VERIFICACAO_MS);
+  const aoVoltarParaFrente = () => {
+    if (document.visibilityState === 'visible') verificar();
+  };
+  const aoVoltarInternet = () => verificar();
+
+  document.addEventListener('visibilitychange', aoVoltarParaFrente);
+  window.addEventListener('online', aoVoltarInternet);
+
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', aoVoltarParaFrente);
+    window.removeEventListener('online', aoVoltarInternet);
+  };
+}
+
+/** Só para testes. */
+export function __reiniciarAtualizacaoPwa(): void {
+  disponivel = false;
+  recarregando = false;
+  aplicar = undefined;
+  ouvintes.clear();
 }

@@ -1,19 +1,18 @@
 /**
  * Bootstrap da aplicação — Máxima Agronegócios (PWA Offline-First)
  *
- * Ciclo de vida do PWA (registerType 'prompt'):
+ * Atualização do PWA (registerType: 'prompt', ver src/lib/atualizacaoPwa.ts):
  *   1. registerSW() registra o Service Worker via virtual:pwa-register
- *   2. onNeedRefresh → controle de src/lib/atualizacaoPwa.ts: mostra UM toast
- *      "Nova versão disponível" só quando não há registros pendentes de envio
- *      (src/lib/podeAtualizar.ts); reavalia no evento 'app:data-synced' e a cada 1 min
- *   3. "Atualizar" → reavalia pendências e chama updateSW(true) (SKIP_WAITING + reload)
- *   4. onRegisteredSW → registration.update() a cada 60 minutos
- *   5. Storage → pede persist() e captura o beforeinstallprompt
- *      (src/lib/instalacaoPwa.ts); o aviso visual é o <AvisoArmazenamento />
- *   6. Storage estimate → alerta no console se o uso passar de 80%
+ *   2. onNeedRefresh   → versão nova baixada e esperando → mostra <PWAUpdateToast />
+ *   3. "Atualizar"     → updateSW(true) envia SKIP_WAITING; ao assumir, a página recarrega
+ *   4. Verificação     → registration.update() a cada hora, ao voltar para a frente e ao
+ *                        voltar a internet (verificar NUNCA é chamar o updateSW: ele força a troca)
+ *   5. O aviso só aparece sem registros esperando envio (src/lib/podeAtualizar.ts)
+ *   6. Storage         → pede persistência; <AvisoArmazenamento /> avisa se negada ou
+ *                        se o app não está instalado; alerta se uso > 80%
  *
  * Atalho global:
- *   window.__pwaUpdateSW() → força update imediato, sem checar pendências (dev/manual)
+ *   window.__pwaUpdateSW() → aplica a versão nova que estiver esperando
  */
 
 import { StrictMode } from 'react';
@@ -22,51 +21,43 @@ import './shared/styles/leaflet-protection.css'; // MUST be before index.css —
 import './index.css';
 import App from './App.tsx';
 import { registerSW } from 'virtual:pwa-register';
-import { agendarVerificacaoDeUpdate, criarControleAtualizacaoPwa } from './lib/atualizacaoPwa';
+import {
+  agendarVerificacoes,
+  aplicarAtualizacao,
+  definirAplicador,
+  marcarAtualizacaoDisponivel,
+} from './lib/atualizacaoPwa';
 import { iniciarCapturaDoPromptDeInstalacao, pedirArmazenamentoPersistente } from './lib/instalacaoPwa';
 
 // =============================================================================
-// REGISTRO DO SERVICE WORKER + ATUALIZAÇÃO (registerType 'prompt')
+// REGISTRO DO SERVICE WORKER
 // =============================================================================
 
-let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
-
-const controleAtualizacao = criarControleAtualizacaoPwa({
-  updateSW: (recarregar) => updateSW?.(recarregar) ?? Promise.resolve(),
-});
-
 if (typeof registerSW === 'function') {
-  updateSW = registerSW({
+  const updateSW = registerSW({
     onNeedRefresh() {
-      // SW novo em espera: o toast só aparece quando não houver pendências de envio.
-      controleAtualizacao.novaVersaoDisponivel();
+      marcarAtualizacaoDisponivel();
     },
     onOfflineReady() {
       console.log('[PWA] App pronto para funcionar offline');
     },
-    onRegisteredSW(_urlDoSw, registro) {
-      // Verificação periódica (60 min) com registration.update().
-      // Não usar updateSW() aqui: no modo 'prompt' ele manda SKIP_WAITING.
-      agendarVerificacaoDeUpdate(registro);
+    onRegisteredSW(_swUrl, registro) {
+      if (registro) agendarVerificacoes(registro);
     },
   });
+  definirAplicador(updateSW);
 }
 
-// =============================================================================
-// ATALHO GLOBAL PARA FORÇAR UPDATE
-// =============================================================================
-// Troca de versão imediata, sem checar pendências (uso manual/dev).
-
 window.__pwaUpdateSW = () => {
-  if (updateSW) void updateSW(true);
+  void aplicarAtualizacao();
 };
 
 // =============================================================================
-// ARMAZENAMENTO PERSISTENTE + PROMPT DE INSTALAÇÃO
+// STORAGE MONITORING
 // =============================================================================
+
 // O resultado do persist() é reaproveitado pelo <AvisoArmazenamento /> (App.tsx),
 // que avisa quando o armazenamento não é persistente ou o app não está instalado.
-
 iniciarCapturaDoPromptDeInstalacao();
 
 pedirArmazenamentoPersistente().then((persistente) => {
