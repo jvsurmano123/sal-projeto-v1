@@ -43,6 +43,7 @@ vi.mock('@/pages/Confinement', () => ({ default: marcador('Confinamento') }));
 vi.mock('@/pages/Replacement', () => ({ default: marcador('Reposicao') }));
 vi.mock('@/pages/DevComponents', () => ({ default: marcador('Dev') }));
 vi.mock('@/features/field', () => ({ FieldModePage: marcador('Campo') }));
+vi.mock('@/features/field/components/ProntoParaCampoPage', () => ({ default: marcador('ProntoParaCampo') }));
 vi.mock('@/features/herd', () => ({ HerdPage: marcador('Rebanho') }));
 vi.mock('@/features/reports', () => ({ ReportsPage: marcador('Historico') }));
 vi.mock('@/features/settings', () => ({ SettingsPage: marcador('Configuracoes') }));
@@ -196,6 +197,7 @@ const PAGINA_POR_CAMINHO: Record<string, string> = {
   '/pastos/importacao': 'ImportacaoPastos',
   '/rebanho': 'Rebanho',
   '/campo': 'Campo',
+  '/pronto-para-o-campo': 'ProntoParaCampo',
   '/historico': 'Historico',
   '/confinamento': 'Confinamento',
   '/reposicao': 'Reposicao',
