@@ -47,6 +47,7 @@ vi.mock('@/features/herd', () => ({ HerdPage: marcador('Rebanho') }));
 vi.mock('@/features/reports', () => ({ ReportsPage: marcador('Historico') }));
 vi.mock('@/features/settings', () => ({ SettingsPage: marcador('Configuracoes') }));
 vi.mock('@/features/dashboard', () => ({ DashboardPage: marcador('Dashboard') }));
+vi.mock('@/features/pendencias', () => ({ PendenciasPage: marcador('Pendencias') }));
 vi.mock('@/features/dashboard/components/PastureAnalyticsPage', () => ({ PastureAnalyticsPage: marcador('Analytics') }));
 vi.mock('@/features/layout', async () => {
   const { Outlet: Saida } = await import('react-router-dom');
@@ -102,6 +103,7 @@ describe('Tabela de papéis por rota', () => {
     expect(PAPEIS_POR_ROTA['/usuarios']).toEqual(['admin']);
     expect(PAPEIS_POR_ROTA['/confinamento']).toEqual(['admin']);
     expect(PAPEIS_POR_ROTA['/reposicao']).toEqual(['admin']);
+    expect(PAPEIS_POR_ROTA['/pendencias']).toEqual(TODOS_OS_PAPEIS);
   });
 
   it('sub-rotas herdam da rota pai', () => {
@@ -207,6 +209,7 @@ const PAGINA_POR_CAMINHO: Record<string, string> = {
   '/transferencias': 'HistoricoTransferencias',
   '/aprovacoes': 'Aprovacoes',
   '/configuracoes': 'Configuracoes',
+  '/pendencias': 'Pendencias',
 };
 
 function renderizarApp(caminho: string, profile: Profile | null, logado = true) {

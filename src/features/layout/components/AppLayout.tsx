@@ -15,7 +15,7 @@ import BottomNav from '../../../components/BottomNav';
 import ErrorBoundary from '../../../components/ErrorBoundary';
 import PWAUpdateToast from '../../../components/PWAUpdateToast';
 import Logo from '../../../components/Logo';
-import SyncStatusIndicator from '../../../components/transfers/SyncStatusIndicator';
+import { ContadorPendencias } from '../../pendencias/components/ContadorPendencias';
 import { TransferService } from '../../../services/transferService';
 import { useTheme } from '../../../hooks/useTheme';
 import type { Profile } from '../../../types';
@@ -179,8 +179,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
       <div className={`flex flex-1 flex-col min-w-0 ${isOffline ? 'pt-[30px]' : ''}`}>
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 py-3 md:hidden">
           <Logo style={{ height: '26px', width: 'auto' }} />
-          <SyncStatusIndicator />
         </header>
+        {/* Pendências da outbox: "N aguardando envio · N com problema" (some quando não há nada). */}
+        <ContadorPendencias />
         <div className="flex-1 overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 p-4 md:p-6">
           <ErrorBoundary>
             <React.Suspense fallback={<div className="flex items-center justify-center h-[60vh] text-foreground font-bold" style={{ fontFamily: 'var(--font-display)' }}>Carregando módulo...</div>}>

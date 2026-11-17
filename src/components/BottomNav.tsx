@@ -10,7 +10,6 @@ import type { Profile } from '../types';
 import { supabase } from '../lib/supabase';
 import { TransferService } from '../services/transferService';
 import { useTheme } from '../hooks/useTheme';
-import { getPendingCount } from '../lib/offlineSync';
 import { podeAcessar, podeAprovarTransferencias } from '@/features/auth/permissoes';
 
 interface BottomNavProps {
@@ -28,7 +27,6 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
   const { theme, toggleTheme } = useTheme();
   const [pendingApprovals, setPendingApprovals] = React.useState(0);
   const [isOnline, setIsOnline] = React.useState(navigator.onLine);
-  const [syncPendingCount, setSyncPendingCount] = React.useState(0);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const touchStartX = React.useRef(0);
   const scrollStartX = React.useRef(0);
@@ -42,30 +40,6 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
     return () => {
       window.removeEventListener('online', goOnline);
       window.removeEventListener('offline', goOffline);
-    };
-  }, []);
-
-  // Sync pending count
-  React.useEffect(() => {
-    const updateSyncCount = async () => {
-      try {
-        const count = await getPendingCount();
-        setSyncPendingCount(count);
-      } catch {
-        // silencioso — offlineSync pode não estar disponível
-      }
-    };
-    updateSyncCount();
-
-    const handleSyncQueued = () => updateSyncCount();
-    const handleSyncCompleted = () => updateSyncCount();
-
-    window.addEventListener('sync-queued', handleSyncQueued);
-    window.addEventListener('sync-completed', handleSyncCompleted);
-
-    return () => {
-      window.removeEventListener('sync-queued', handleSyncQueued);
-      window.removeEventListener('sync-completed', handleSyncCompleted);
     };
   }, []);
 
@@ -185,23 +159,6 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
             </NavLink>
           );
         })}
-
-        {/* Badge de sync pendente */}
-        {syncPendingCount > 0 && (
-          <div
-            className="shrink-0 flex flex-col items-center justify-center gap-1 w-[4.5rem] h-16 text-muted-foreground"
-            role="status"
-            aria-label={`${syncPendingCount} itens pendentes de sincronização`}
-          >
-            <div className="relative">
-              <RefreshCw size={20} className="animate-spin" style={{ animationDuration: '2s' }} />
-              <span className="absolute -top-1.5 -right-3 flex h-4 min-w-4 items-center justify-center bg-destructive text-primary-foreground px-1">
-                <span className="text-[9px] font-black">{syncPendingCount > 99 ? '99+' : syncPendingCount}</span>
-              </span>
-            </div>
-            <span className="text-[11px] font-semibold leading-none">Sync</span>
-          </div>
-        )}
 
         <div className="w-px h-8 bg-border mx-0.5 shrink-0" />
 

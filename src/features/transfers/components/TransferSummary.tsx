@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { TransferenciaDestino } from '@/types';
-import { useOfflineSync } from '@/hooks/useOfflineSync';
+import { checkConnectivity, onConnectivityChanged } from '@/utils/offline';
 import { ArrowRight, Wifi, WifiOff } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +48,16 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
   quantidadeDisponivel,
   retiroDestinoNome,
 }) => {
-  const { isOnline } = useOfflineSync();
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    let ativo = true;
+    void (async () => {
+      const online = await checkConnectivity();
+      if (ativo && typeof online === 'boolean') setIsOnline(online);
+    })();
+    const parar = onConnectivityChanged(setIsOnline);
+    return () => { ativo = false; parar(); };
+  }, []);
 
   return (
     <Card className="p-4 border-border bg-card">

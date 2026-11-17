@@ -6,4 +6,3 @@ export { TransferApprovals } from './components/TransferApprovals';
 export { default as TransferSummary } from './components/TransferSummary';
 export { default as TransferResult } from './components/TransferResult';
 export { default as AllocationModal } from './components/modals/AllocationModal';
-export { default as PendingSyncModal } from './components/modals/PendingSyncModal';
