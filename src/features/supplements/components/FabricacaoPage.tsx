@@ -82,7 +82,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   });
 
   // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041).
-  const { data: ingredients, loading: ingredientsLoading } = useOfflineData<Ingredient>({
+  const { data: ingredients, loading: ingredientsLoading, refresh: recarregarInsumos } = useOfflineData<Ingredient>({
     key: `fab_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
@@ -300,6 +300,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
       });
 
       // Guardada no aparelho: a outbox envia; recusa do servidor aparece em Pendências.
+      // Offline, o estoque do aparelho já foi baixado (efeito otimista): relê.
+      void recarregarInsumos();
       setSyncStatus('enfileirada');
       setLastError(null);
       setLines([]);

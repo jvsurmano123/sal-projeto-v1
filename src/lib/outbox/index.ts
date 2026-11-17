@@ -4,13 +4,15 @@
  * Os fluxos (abastecimento, transferência, morte…) só usam o que está aqui.
  * As assinaturas abaixo são o contrato entre o núcleo, os executores e a UI.
  * A implementação está em `processador.ts` (fábrica `criarOutbox`); aqui fica
- * a instância única do app: Dexie (`maxima_outbox`) + ambiente do navegador +
- * trava `navigator.locks` + `BroadcastChannel('outbox')`.
+ * a instância única do app: tabelas `outbox`/`outbox_meta` do banco local
+ * `sal-campo` + efeitos otimistas gravados no escopo de cada lançamento +
+ * ambiente do navegador + trava `navigator.locks` + `BroadcastChannel('outbox')`.
  *
  * Modelo, estados e como adicionar executores/migradores: docs/outbox/README.md.
  */
 import type {
   BancoLocalOtimista,
+  BancoLocalPorEscopo,
   EfeitoOtimista,
   Executor,
   ItemOutbox,
@@ -19,15 +21,17 @@ import type {
   ResumoPendencias,
   TipoOperacao,
 } from './tipos';
-import { criarOutbox, type OpcoesEnfileirar, type Outbox } from './processador';
-import { ArmazemDexie, criarBancoOutbox } from './armazemDexie';
+import { criarOutbox, type IdentidadeOutbox, type OpcoesEnfileirar, type Outbox } from './processador';
+import { ArmazemDexiePreguicoso } from './armazemDexie';
+import { bancoLocalPorEscopo, tabelasOutboxDe } from './bancoLocalSalCampo';
+import { bancoLocal } from '@/lib/bancoLocal';
 import { ambienteNavegador } from './ambiente';
 import { criarTravaNavegador } from './trava';
 
 export * from './tipos';
 export * from './erros';
 export { LIMITE_OUTBOX, AVISO_OUTBOX, EVENTO_DADOS_ENVIADOS } from './constantes';
-export type { OpcoesEnfileirar, Outbox } from './processador';
+export type { IdentidadeOutbox, OpcoesEnfileirar, Outbox } from './processador';
 
 let instancia: Outbox | null = null;
 
@@ -35,7 +39,8 @@ let instancia: Outbox | null = null;
 export function obterOutbox(): Outbox {
   if (!instancia) {
     instancia = criarOutbox({
-      armazem: ArmazemDexie.deBanco(criarBancoOutbox()),
+      armazem: new ArmazemDexiePreguicoso(() => tabelasOutboxDe(bancoLocal())),
+      bancoLocal: bancoLocalPorEscopo,
       ambiente: ambienteNavegador,
       trava: criarTravaNavegador('outbox'),
       canal: 'outbox',
@@ -149,19 +154,31 @@ export async function pastosAbastecidosPendentes(data: string): Promise<Set<stri
 }
 
 /**
- * Liga o banco local (frente offline-banco-local) para os efeitos otimistas
- * serem GRAVADOS nas linhas. Sem ele, aplicar/desfazer são no-op e só a visão
- * calculada (`aplicarVisaoOtimista`) funciona.
+ * Troca o banco local onde os efeitos otimistas são GRAVADOS. O app já usa o
+ * `sal-campo` por escopo (`bancoLocalPorEscopo`); `null` desliga (só a visão
+ * calculada, `aplicarVisaoOtimista`, continua).
  */
-export function definirBancoLocalOutbox(banco: BancoLocalOtimista | null): void {
+export function definirBancoLocalOutbox(banco: BancoLocalOtimista | BancoLocalPorEscopo | null): void {
   obterOutbox().definirBancoLocal(banco);
 }
 
 /**
- * Reaplica no banco local os efeitos dos itens não enviados (idempotente).
- * Para usar com `definirReaplicadorOtimista` do banco local, depois que ele
- * regravar linhas com dados do servidor.
+ * Quem está logado (o `App.tsx` atualiza a cada troca de perfil). Completa
+ * fazenda e usuário dos lançamentos cujo fluxo não os passou, para o efeito
+ * otimista cair no escopo certo do banco local.
  */
-export async function reaplicarEfeitosPendentes(banco: BancoLocalOtimista): Promise<void> {
-  return obterOutbox().reaplicarEfeitosPendentes(banco);
+export function definirIdentidadeOutbox(identidade: IdentidadeOutbox | null): void {
+  obterOutbox().definirIdentidade(identidade ? () => identidade : null);
+}
+
+/**
+ * Reaplica no banco local os efeitos dos itens não enviados (idempotente).
+ * Com `banco` (preso a um escopo) e `itens` (os desse escopo), é o que o
+ * pacote de campo chama dentro da sua transação (ver `ligar.ts`).
+ */
+export async function reaplicarEfeitosPendentes(
+  banco?: BancoLocalOtimista | null,
+  itens?: ItemOutbox[],
+): Promise<void> {
+  return obterOutbox().reaplicarEfeitosPendentes(banco, itens);
 }

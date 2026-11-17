@@ -13,7 +13,17 @@
  * - `_desfazer: { [itemId]: campos anteriores }` — para desfazer `lote_alterado`;
  * - `_removido: true` — lote excluído offline (a linha só some quando a
  *   exclusão sobe; até lá as telas devem escondê-la);
- * - `_otimista: true` — linha criada só no aparelho (abastecimento pendente).
+ * - `_otimista: true` — linha criada só no aparelho (lote criado offline).
+ *
+ * Por que `_pendentes` evita contar duas vezes: o pacote de campo troca as
+ * linhas pelas do servidor (sem marcas) e chama o reaplicador, que aplica de
+ * novo só o que não está marcado. Se o pacote NÃO trouxer um conjunto (ex.:
+ * `supplement_ingredients` com o servidor de volta na 0040), as linhas antigas
+ * ficam com as marcas e o reaplicador não desconta outra vez.
+ *
+ * `pasto_abastecido` NÃO grava linha em `distribuicoes`: relatórios e gráficos
+ * leem essa tabela e uma linha incompleta apareceria neles. Os pastos
+ * abastecidos pendentes saem da visão calculada (`calcularPastosAbastecidos`).
  */
 import type { BancoLocalOtimista, EfeitoOtimista, TabelaLocal } from './tipos';
 
@@ -35,6 +45,16 @@ function comPendente(linha: LinhaLocal, itemId: string): string[] {
 
 function semPendente(linha: LinhaLocal, itemId: string): string[] {
   return (linha._pendentes ?? []).filter((id) => id !== itemId);
+}
+
+function numero(valor: unknown): number {
+  const n = typeof valor === 'number' ? valor : Number(valor);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Evita 99.99999999 depois de várias somas em ponto flutuante (gramas bastam). */
+function arredondarKg(kg: number): number {
+  return Math.round(kg * 1000) / 1000;
 }
 
 /** Id da linha sintética de `distribuicoes` criada para um abastecimento pendente. */
@@ -64,15 +84,16 @@ async function aplicarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, item
       });
       return;
     }
-    case 'pasto_abastecido': {
-      const id = idDistribuicaoOtimista(itemId, efeito.pastoId);
-      if (await obterLinha(banco, 'distribuicoes', id)) return;
-      await banco.gravar('distribuicoes', {
-        id,
-        pasture_id: efeito.pastoId,
-        delivery_date: efeito.data,
-        _otimista: true,
-        _pendentes: [itemId],
+    case 'pasto_abastecido':
+      // Só na visão calculada (ver o cabeçalho).
+      return;
+    case 'estoque_insumo': {
+      const insumo = await obterLinha(banco, 'supplement_ingredients', efeito.insumoId);
+      if (!insumo || insumo._pendentes?.includes(itemId)) return;
+      await banco.gravar('supplement_ingredients', {
+        ...insumo,
+        current_stock: arredondarKg(numero(insumo.current_stock) + efeito.deltaKg),
+        _pendentes: comPendente(insumo, itemId),
       });
       return;
     }
@@ -124,7 +145,18 @@ async function desfazerUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, ite
       return;
     }
     case 'pasto_abastecido': {
+      // Limpa a linha que versões anteriores gravavam.
       await banco.remover('distribuicoes', idDistribuicaoOtimista(itemId, efeito.pastoId));
+      return;
+    }
+    case 'estoque_insumo': {
+      const insumo = await obterLinha(banco, 'supplement_ingredients', efeito.insumoId);
+      if (!insumo || !insumo._pendentes?.includes(itemId)) return;
+      await banco.gravar('supplement_ingredients', {
+        ...insumo,
+        current_stock: arredondarKg(numero(insumo.current_stock) - efeito.deltaKg),
+        _pendentes: semPendente(insumo, itemId),
+      });
       return;
     }
     case 'lote_novo': {
@@ -165,6 +197,13 @@ async function confirmarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, it
     case 'lote_removido':
       await banco.remover('lots', efeito.loteId);
       return;
+    case 'estoque_insumo': {
+      // O servidor também baixou: o saldo fica, só a marca sai.
+      const insumo = await obterLinha(banco, 'supplement_ingredients', efeito.insumoId);
+      if (!insumo || !insumo._pendentes?.includes(itemId)) return;
+      await banco.gravar('supplement_ingredients', { ...insumo, _pendentes: semPendente(insumo, itemId) });
+      return;
+    }
     default: {
       const loteId = efeito.tipo === 'lote_novo' ? efeito.lote.id : efeito.loteId;
       const lote = await obterLinha(banco, 'lots', loteId);
@@ -271,6 +310,7 @@ export function calcularVisaoOtimista<L extends LoteVisao>(lotes: L[], efeitos: 
         break;
       }
       case 'pasto_abastecido':
+      case 'estoque_insumo':
         break;
     }
   }

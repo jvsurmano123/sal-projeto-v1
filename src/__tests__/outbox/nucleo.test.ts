@@ -571,7 +571,8 @@ describe('dependência automática e efeito otimista', () => {
     const abast = await outbox.enfileirar('abastecimento', { pastoId: 'P1', data: '2026-11-17' });
     expect(await outbox.pastosAbastecidosPendentes('2026-11-17')).toEqual(new Set(['P1']));
     expect(await outbox.pastosAbastecidosPendentes('2026-11-16')).toEqual(new Set());
-    expect([...banco.tabelas.get('distribuicoes')!.values()]).toHaveLength(1);
+    // Não grava linha incompleta em `distribuicoes` (relatórios leem a tabela).
+    expect(banco.tabelas.get('distribuicoes')?.size ?? 0).toBe(0);
 
     const editar = await outbox.enfileirar('lote_editar', { loteId: 'L1', nome: 'Recria 2' });
     expect(banco.linha('lots', 'L1')).toMatchObject({ name: 'Recria 2' });
@@ -594,7 +595,7 @@ describe('dependência automática e efeito otimista', () => {
     ambiente.internet = true;
     await outbox.processarAgora();
     expect(chamadas.map((c) => c.id)).toEqual([abast.id]);
-    expect([...banco.tabelas.get('distribuicoes')!.values()]).toHaveLength(0);
+    expect(banco.tabelas.get('distribuicoes')?.size ?? 0).toBe(0);
     expect(await outbox.pastosAbastecidosPendentes('2026-11-17')).toEqual(new Set());
   });
 

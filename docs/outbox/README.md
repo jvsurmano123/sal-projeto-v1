@@ -13,7 +13,9 @@ Código: `src/lib/outbox/`. A API pública é só o que `index.ts` exporta.
 | `tipos.ts`, `erros.ts` | Contrato (item, executor, efeito otimista, migrador, erros). |
 | `index.ts` | API pública e a instância única do app. |
 | `processador.ts` | Núcleo: `criarOutbox(...)` com todas as operações. |
-| `armazem*.ts` | Onde os itens ficam (Dexie `maxima_outbox`; memória nos testes). |
+| `armazem*.ts` | Onde os itens ficam (tabelas `outbox`/`outbox_meta` do banco local `sal-campo`; memória nos testes). |
+| `bancoLocalSalCampo.ts` | Liga a fila e os efeitos otimistas ao banco local, por escopo. |
+| `ligar.ts` | Registra executores e migradores, liga o pacote de campo e inicia a outbox (`App.tsx`). |
 | `classificacao.ts` | Classifica erros (sem-sessão, sem-rede, temporário, permanente). |
 | `ambiente.ts` | Há internet? Há sessão? Que horas são? |
 | `trava.ts` | Só uma aba processa por vez (`navigator.locks`). |
@@ -96,19 +98,44 @@ itens), `ErroSemEspaco` (menos de ~1 MB livre) ou tipo sem executor. O mesmo
 
 Os executores **declaram** os efeitos (`efeitos(payload)`, função pura):
 `animais_lote`, `pasto_abastecido`, `lote_novo`, `lote_alterado`,
-`lote_removido`. O núcleo:
+`lote_removido` e `estoque_insumo` (baixa de `current_stock`, em kg, da batida
+de fabricação). O núcleo:
 
 - **calcula a visão** com `aplicarVisaoOtimista(lotes)` e
   `pastosAbastecidosPendentes(data)` a partir dos itens não enviados (inclusive
   `falhou`). Use isso nas telas **e nas validações** (morte, transferência…);
-- **grava no banco local** quando ele estiver ligado
-  (`definirBancoLocalOutbox`): o efeito vai para a linha e o id do item entra
-  em `_pendentes` ("aguardando envio"). A visão ignora itens já presentes em
-  `_pendentes`, então nunca conta duas vezes. Ao subir, o id sai de
-  `_pendentes`; ao descartar, o efeito é desfeito. Depois que o banco local
-  regravar linhas com dados do servidor, chame `reaplicarEfeitosPendentes`.
+- **grava no banco local** `sal-campo` (`src/lib/bancoLocal.ts`), na linha do
+  **escopo de quem lançou** (`${farmId}:${usuarioId}`): o efeito vai para a
+  linha e o id do item entra em `_pendentes` ("aguardando envio"). A visão
+  ignora itens já presentes em `_pendentes`, então nunca conta duas vezes. Ao
+  subir, o id sai de `_pendentes` (o valor fica: o servidor fez o mesmo); ao
+  descartar, o efeito é desfeito.
 
-Sem banco local (hoje), gravar/desfazer são no-op e só a visão calculada vale.
+O escopo vem de `farmId` + `usuarioId` do item. Quando o fluxo não passa o
+usuário, a outbox usa quem está logado (`definirIdentidadeOutbox`, chamado no
+`App.tsx`), desde que seja da mesma fazenda. Item sem escopo não grava efeito
+(só a visão calculada vale para ele).
+
+`pasto_abastecido` **não** grava linha em `distribuicoes`: relatórios e gráficos
+leem essa tabela e uma linha incompleta apareceria neles. Os pastos abastecidos
+pendentes saem só da visão calculada.
+
+### Pacote de campo
+
+`ligarBancoLocal()` (em `ligar.ts`) registra no banco local:
+
+- `definirReaplicadorOtimista`: dentro da transação em que o pacote de campo
+  troca as linhas do escopo pelas do servidor, os efeitos dos itens ainda não
+  enviados desse escopo são aplicados de novo (morte pendente volta a
+  descontar do lote, batida pendente volta a baixar o estoque). Só usa
+  tabelas do próprio banco da transação.
+- `definirContadorDePendencias`: pendências do escopo (`aguardando`,
+  `comProblema`) contadas na fila.
+
+Conjunto que o pacote **não** traz (ex.: `supplement_ingredients` com o
+servidor de volta na 0040) mantém as linhas como estavam, com `_pendentes`; por
+isso o reaplicador não desconta de novo. Sem a linha no aparelho (pacote que
+nunca trouxe o estoque), `estoque_insumo` não faz nada.
 
 ## Como adicionar um executor
 
@@ -164,6 +191,11 @@ const migradorMortes: MigradorFilaAntiga = {
 };
 registrarMigradores([migradorMortes]);
 ```
+
+A fila da primeira versão da outbox (banco próprio `maxima_outbox`) entra por
+um migrador também (`migracao/bancoOutboxAntigo.ts`): mesmos ids, mesmo estado
+("com problema" continua com problema) e as dependências que ainda fazem
+sentido; o banco antigo é apagado no fim.
 
 `ler` NÃO apaga nada. O núcleo lê **todas** as filas, grava na ordem de
 `criadoEm` (itens de fila de falhas, com `falhou`, já entram em `falhou`) e só

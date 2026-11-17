@@ -32,6 +32,7 @@ const DevComponents = import.meta.env.DEV
 
 import { checkConnectivity } from './utils/offline';
 import { ligarOutbox } from './lib/outbox/ligar';
+import { definirIdentidadeOutbox } from './lib/outbox';
 import { PendenciasPage } from './features/pendencias';
 import { isOfflineReady } from './utils/offline-ready';
 import { usePacoteDeCampoAutomatico } from './hooks/usePacoteDeCampo';
@@ -222,6 +223,14 @@ const AppContent: React.FC = () => {
   // Outbox única de escrita: recupera envios interrompidos, migra as filas
   // antigas e envia em ordem (online, app visível, a cada 60 s).
   useEffect(() => ligarOutbox(), []);
+
+  // Quem lança: completa fazenda/usuário dos lançamentos para o efeito
+  // otimista cair no escopo certo do banco local.
+  const usuarioId = profile?.id;
+  const fazendaId = profile?.farm_id ?? undefined;
+  useEffect(() => {
+    definirIdentidadeOutbox(usuarioId ? { usuarioId, farmId: fazendaId } : null);
+  }, [usuarioId, fazendaId]);
 
   // Já dentro de uma fazenda: um convite guardado (ex.: usado no cadastro) não serve mais.
   useEffect(() => {

@@ -11,6 +11,7 @@ import type { AmbienteOutbox } from './ambiente';
 import type { TravaOutbox } from './trava';
 import type {
   BancoLocalOtimista,
+  BancoLocalPorEscopo,
   EfeitoOtimista,
   ErroDoItem,
   Executor,
@@ -58,6 +59,11 @@ export interface OpcoesEnfileirar {
   farmId?: string;
 }
 
+export interface IdentidadeOutbox {
+  farmId?: string;
+  usuarioId?: string;
+}
+
 export interface AlvoDeEventos {
   addEventListener(tipo: string, fn: (evento: Event) => void): void;
   removeEventListener(tipo: string, fn: (evento: Event) => void): void;
@@ -86,8 +92,16 @@ export interface OpcoesOutbox {
   trava: TravaOutbox;
   executores?: Executor[];
   migradores?: MigradorFilaAntiga[];
-  /** Banco local para gravar os efeitos otimistas. Sem ele, só a visão calculada. */
-  bancoLocal?: BancoLocalOtimista | null;
+  /**
+   * Banco local para gravar os efeitos otimistas: um banco só (testes) ou um
+   * que escolhe o escopo de cada item (app). Sem ele, só a visão calculada.
+   */
+  bancoLocal?: BancoLocalOtimista | BancoLocalPorEscopo | null;
+  /**
+   * Quem está logado agora. Completa `farmId`/`usuarioId` do lançamento quando
+   * o fluxo não os passou (o escopo do banco local depende deles).
+   */
+  identidade?: (() => IdentidadeOutbox | null) | null;
   /** Relógio (epoch ms). Padrão: `ambiente.agora`. */
   relogio?: () => number;
   /** Fonte do jitter do backoff, em [0, 1). Padrão: `Math.random`. */
@@ -133,9 +147,16 @@ export interface Outbox {
   ): Promise<L[]>;
   pastosAbastecidosPendentes(data: string): Promise<Set<string>>;
   /** Define (ou tira, com `null`) o banco local dos efeitos otimistas. */
-  definirBancoLocal(banco: BancoLocalOtimista | null): void;
-  /** Reaplica no banco local os efeitos dos itens não enviados (idempotente). */
-  reaplicarEfeitosPendentes(banco?: BancoLocalOtimista | null): Promise<void>;
+  definirBancoLocal(banco: BancoLocalOtimista | BancoLocalPorEscopo | null): void;
+  /** Define (ou tira) a identidade de quem está logado. */
+  definirIdentidade(fn: (() => IdentidadeOutbox | null) | null): void;
+  /**
+   * Reaplica no banco local os efeitos dos itens não enviados (idempotente).
+   * `banco`: aplica tudo nele (já preso a um escopo); sem ele, cada item vai
+   * para o banco do seu escopo. `itens`: só estes (ex.: os do escopo, lidos
+   * dentro da transação do pacote de campo); sem eles, todos os da fila.
+   */
+  reaplicarEfeitosPendentes(banco?: BancoLocalOtimista | null, itens?: ItemOutbox[]): Promise<void>;
   /** Roda a migração das filas antigas (o `iniciar` já chama). */
   migrar(): Promise<void>;
   /** `enviando` → `pendente` (o `iniciar` já chama). */
@@ -243,7 +264,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
 
   const executores = new Map<string, Executor>();
   const migradores: MigradorFilaAntiga[] = [];
-  let bancoLocal: BancoLocalOtimista | null = opcoes.bancoLocal ?? null;
+  let bancoLocal: BancoLocalOtimista | BancoLocalPorEscopo | null = opcoes.bancoLocal ?? null;
+  let identidade: (() => IdentidadeOutbox | null) | null = opcoes.identidade ?? null;
 
   for (const e of opcoes.executores ?? []) executores.set(e.tipo, e);
   migradores.push(...(opcoes.migradores ?? []));
@@ -287,12 +309,40 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     return fila.filter((i) => i.id !== proprioId && intersecta(i.cria, usa)).map((i) => i.id);
   }
 
-  async function comBanco(acao: (banco: BancoLocalOtimista) => Promise<void>, rotulo: string) {
-    if (!bancoLocal) return;
+  /** Banco local do escopo do item (ou o banco único, nos testes). */
+  function bancoDo(item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>): BancoLocalOtimista | null {
+    if (!bancoLocal) return null;
+    if ('doItem' in bancoLocal) {
+      try {
+        return bancoLocal.doItem(item);
+      } catch (erro) {
+        avisar('falha ao escolher o banco local do lançamento', erro);
+        return null;
+      }
+    }
+    return bancoLocal;
+  }
+
+  async function comBanco(
+    item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>,
+    acao: (banco: BancoLocalOtimista) => Promise<void>,
+    rotulo: string,
+  ) {
+    const banco = bancoDo(item);
+    if (!banco) return;
     try {
-      await acao(bancoLocal);
+      await acao(banco);
     } catch (erro) {
       avisar(`falha ao ${rotulo} efeitos otimistas`, erro);
+    }
+  }
+
+  function quemEstaLogado(): IdentidadeOutbox | null {
+    try {
+      return identidade?.() ?? null;
+    } catch (erro) {
+      avisar('falha ao ler quem está logado', erro);
+      return null;
     }
   }
 
@@ -504,6 +554,14 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       if (dependeDe) item.dependeDe = dependeDe;
       if (opcoesItem.usuarioId) item.usuarioId = opcoesItem.usuarioId;
       if (opcoesItem.farmId) item.farmId = opcoesItem.farmId;
+      // O fluxo não disse quem lançou: usa quem está logado (mesma fazenda).
+      const logado = quemEstaLogado();
+      if (logado) {
+        if (!item.farmId && logado.farmId) item.farmId = logado.farmId;
+        if (!item.usuarioId && logado.usuarioId && (!logado.farmId || logado.farmId === item.farmId)) {
+          item.usuarioId = logado.usuarioId;
+        }
+      }
       if (cria) item.cria = cria;
       if (usa) item.usa = usa;
       novo = await armazem.inserirSeAusente(item as ItemOutbox);
@@ -513,7 +571,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
 
     if (novo) {
       const item = gravado as ItemOutbox<P>;
-      await comBanco((banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
+      await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
       notificar();
       void processarAgora();
     }
@@ -612,7 +670,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
 
       await armazem.remover(item.id);
       enviados.add(item.id);
-      await comBanco((banco) => confirmarEfeitos(banco, item.id, efeitosDe(item)), 'confirmar');
+      await comBanco(item, (banco) => confirmarEfeitos(banco, item.id, efeitosDe(item)), 'confirmar');
       notificar();
     }
     return { enviados: enviados.size, parou: false };
@@ -696,7 +754,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     const problema = executor.validarCorrecao(payload);
     if (problema) throw new ErroCorrecaoInvalida(problema);
 
-    await comBanco((banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+    await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     const { cria, usa } = criaEUsa(item.tipo, payload);
     await armazem.transacao(async () => {
       const fila = await armazem.listarPorSeq();
@@ -717,7 +775,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       });
     });
     const corrigido = { ...item, payload };
-    await comBanco((banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
+    await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
     notificar();
     void processarAgora();
   }
@@ -743,7 +801,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     // Desfaz antes de remover: se o app fechar no meio, o item continua na
     // fila e `reaplicarEfeitosPendentes` refaz o efeito.
     for (const item of [...alvos].reverse()) {
-      await comBanco((banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+      await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     }
     const ids = alvos.map((i) => i.id);
     await armazem.remover(ids);
@@ -790,7 +848,10 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
             continue;
           }
           const { cria, usa } = criaEUsa(antigo.tipo, antigo.payload);
-          const dependeDe = semVazios(dependenciasAutomaticas(fila, usa, antigo.id));
+          const dependeDe = semVazios([
+            ...(antigo.dependeDe ?? []).filter((d) => naFila.has(d)),
+            ...dependenciasAutomaticas(fila, usa, antigo.id),
+          ]);
           const item: ItemOutbox = {
             id: antigo.id,
             seq: await armazem.proximoSeq(),
@@ -826,7 +887,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     }
 
     for (const item of inseridos) {
-      await comBanco((banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
+      await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
     }
     if (inseridos.length) notificar();
 
@@ -929,10 +990,22 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     definirBancoLocal(banco) {
       bancoLocal = banco;
     },
-    async reaplicarEfeitosPendentes(banco) {
-      const alvo = banco ?? bancoLocal;
-      if (!alvo) return;
-      await reaplicarEfeitos(alvo, await efeitosPendentes());
+    definirIdentidade(fn) {
+      identidade = fn;
+    },
+    async reaplicarEfeitosPendentes(banco, itens) {
+      const lista = [...(itens ?? (await armazem.listarPorSeq()))].sort((a, b) => a.seq - b.seq);
+      if (banco) {
+        await reaplicarEfeitos(
+          banco,
+          lista.flatMap((item) => efeitosDe(item).map((e) => ({ ...e, itemId: item.id }))),
+        );
+        return;
+      }
+      for (const item of lista) {
+        const alvo = bancoDo(item);
+        if (alvo) await reaplicarEfeitos(alvo, efeitosDe(item).map((e) => ({ ...e, itemId: item.id })));
+      }
     },
     migrar,
     recuperarEnviando,

@@ -134,11 +134,18 @@ export type EfeitoOtimista =
   | { tipo: 'pasto_abastecido'; pastoId: string; data: string /* yyyy-mm-dd */ }
   | { tipo: 'lote_novo'; lote: { id: string; pasture_id?: string | null; animal_count?: number; [k: string]: unknown } }
   | { tipo: 'lote_alterado'; loteId: string; campos: Record<string, unknown> }
-  | { tipo: 'lote_removido'; loteId: string };
+  | { tipo: 'lote_removido'; loteId: string }
+  /**
+   * Baixa (ou entrada) no estoque de um insumo, em kg: `current_stock` de
+   * `supplement_ingredients`. Sem a linha no aparelho (pacote sem a 0041),
+   * não faz nada.
+   */
+  | { tipo: 'estoque_insumo'; insumoId: string; deltaKg: number };
 
 /**
- * Interface mínima do banco local (Dexie da frente `offline-banco-local`).
- * Enquanto ela não chega, os testes usam um banco falso em memória.
+ * Interface mínima do banco local (`sal-campo`, `src/lib/bancoLocal.ts`) já
+ * presa a UM escopo (fazenda + usuário). Os testes usam um banco falso em
+ * memória (`criarBancoLocalFalso`).
  * Registros tocados por efeito otimista recebem `_pendentes: string[]` com os
  * ids dos itens da outbox que ainda não subiram ("aguardando envio").
  */
@@ -148,14 +155,24 @@ export interface BancoLocalOtimista {
   remover(tabela: TabelaLocal, id: string): Promise<void>;
 }
 
-/** Nomes das tabelas do banco local 'sal-campo' (frente offline-banco-local). */
+/**
+ * Banco local do app: escolhe o escopo de cada item (`farmId` + `usuarioId`).
+ * `null` quando o item não tem escopo (ex.: lançamento antigo sem usuário):
+ * aí o efeito não é gravado e só a visão calculada vale.
+ */
+export interface BancoLocalPorEscopo {
+  doItem(item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>): BancoLocalOtimista | null;
+}
+
+/** Nomes das tabelas do banco local 'sal-campo' tocadas pelos efeitos. */
 export type TabelaLocal =
   | 'lots'
   | 'pastures'
   | 'distribuicoes'
   | 'mortes'
   | 'nascimentos'
-  | 'transferencias';
+  | 'transferencias'
+  | 'supplement_ingredients';
 
 // ─── Executor ──────────────────────────────────────────────────────────────
 
@@ -213,6 +230,11 @@ export interface ItemMigrado<P = unknown> {
   farmId?: string;
   /** Se veio de uma fila de falhas: entra direto como `falhou`, com este erro. */
   falhou?: { mensagem: string; codigo?: string };
+  /**
+   * Dependências explícitas que o item já tinha (ids de outros itens). Só as
+   * que estiverem na fila depois da migração são mantidas.
+   */
+  dependeDe?: string[];
 }
 
 /**

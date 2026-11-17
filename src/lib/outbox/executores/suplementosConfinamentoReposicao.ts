@@ -8,7 +8,8 @@
  * Idempotência:
  * - suplemento (criar): insert com o id gerado no cliente; 23505 = já existia → sucesso.
  * - batida: `criar_batida` recebe `idempotency_key = item.id`; reenvio devolve
- *   `IDEMPOTENT` (success: true).
+ *   `IDEMPOTENT` (success: true). Efeito otimista: baixa o estoque dos
+ *   insumos no banco local (`efeitosDaBatida`).
  * - confinamento/reposição (salvar): upsert pelo `id` do registro (gerado no
  *   cliente ao criar). Editar atualiza o MESMO id e nunca sobrescreve outro
  *   período (regra de `src/lib/registrosMensais.ts`); reenviar grava os mesmos
@@ -23,7 +24,7 @@
 import { supabase } from '@/lib/supabase';
 import { PeriodoOcupadoError, ehViolacaoDeUnicidade, type EntidadeMensal } from '@/lib/registrosMensais';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
-import type { Executor, ItemOutbox } from '../tipos';
+import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Tipos dos payloads ────────────────────────────────────────────────────
 
@@ -279,6 +280,22 @@ export function montarDadosBatida(p: PayloadBatida, idempotencyKey: string) {
   };
 }
 
+/**
+ * Baixa otimista do estoque: o que `criar_batida` vai descontar de
+ * `supplement_ingredients.current_stock` (kg), já somando ingredientes
+ * repetidos como o servidor faz. Um efeito por insumo: a marca `_pendentes`
+ * da linha é por item da outbox, então dois efeitos no mesmo insumo virariam um.
+ */
+export function efeitosDaBatida(p: PayloadBatida): EfeitoOtimista[] {
+  const porInsumo = new Map<string, number>();
+  for (const ing of p?.ingredients ?? []) {
+    const kg = Number(ing.quantity_used);
+    if (!ing.ingredient_id || !Number.isFinite(kg) || kg <= 0) continue;
+    porInsumo.set(ing.ingredient_id, (porInsumo.get(ing.ingredient_id) ?? 0) + kg);
+  }
+  return [...porInsumo].map(([insumoId, kg]) => ({ tipo: 'estoque_insumo', insumoId, deltaKg: -kg }));
+}
+
 const executorBatida: Executor<PayloadBatida> = {
   tipo: 'batida',
   rotulo: 'Batida',
@@ -291,6 +308,7 @@ const executorBatida: Executor<PayloadBatida> = {
     return p.supplement_id ? [p.supplement_id] : [];
   },
   validarCorrecao: validarBatida,
+  efeitos: efeitosDaBatida,
   async executar(p, item: ItemOutbox<PayloadBatida>) {
     const { data, error } = await supabase.rpc('criar_batida', {
       p_dados: montarDadosBatida(p, item.id),
