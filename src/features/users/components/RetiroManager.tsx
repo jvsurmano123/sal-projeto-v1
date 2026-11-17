@@ -14,7 +14,7 @@ interface RetiroManagerProps {
   retiros: any[];
   isAdmin: boolean;
   onAddRetiro: (profileId: string, retiroId: string) => void;
-  onRemoveRetiro: (id: string) => void;
+  onRemoveRetiro: (profileId: string, retiroId: string) => void;
 }
 
 export const RetiroManager: React.FC<RetiroManagerProps> = ({
@@ -40,7 +40,7 @@ export const RetiroManager: React.FC<RetiroManagerProps> = ({
                 variant="ghost"
                 size="icon"
                 className="shrink-0 w-8 h-8 rounded-none text-destructive hover:bg-destructive/10"
-                onClick={() => onRemoveRetiro(rc.id)}
+                onClick={() => onRemoveRetiro(memberId, rc.retiro_id)}
                 aria-label="Remover vínculo com retiro"
               >
                 <X size={16} strokeWidth={2.25} />

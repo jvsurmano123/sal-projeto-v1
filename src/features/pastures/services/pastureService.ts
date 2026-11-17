@@ -38,7 +38,55 @@ export function nomesDosPastos(valor: unknown): string[] {
     .filter((nome) => nome.length > 0);
 }
 
+interface RespostaExcluirRetiro {
+  success: boolean;
+  code: string;
+  message: string;
+  /** Pastos com animais que impediram a exclusão (RETIRO_COM_ANIMAIS). */
+  pastos_com_animais?: unknown;
+  /** Lista genérica de pastos, se o banco devolver. */
+  pastos?: unknown;
+}
+
+/** Recusa de `excluir_retiro` (retiro com animais, com histórico, sem permissão…). */
+export class ExclusaoRetiroRecusadaError extends Error {
+  readonly code: string;
+  readonly pastos: string[];
+
+  constructor(code: string, message: string, pastos: string[] = []) {
+    super(message);
+    this.name = 'ExclusaoRetiroRecusadaError';
+    this.code = code;
+    this.pastos = pastos;
+  }
+}
+
 export const pastureService = {
+  /**
+   * Exclui um retiro pela RPC `excluir_retiro` (só admin). O banco recusa se
+   * algum pasto do retiro tiver animais (RETIRO_COM_ANIMAIS) ou histórico
+   * (RETIRO_COM_HISTORICO), devolvendo os nomes em `pastos`. Antes, o app
+   * apagava o retiro direto e o banco levava pastos e cochos em cascata,
+   * deixando lotes sem pasto.
+   */
+  async excluirRetiro(retiroId: string): Promise<{ code: string; message: string }> {
+    if (!navigator.onLine) {
+      throw new Error('Conecte-se à internet para excluir o retiro.');
+    }
+    const { data, error } = await supabase.rpc('excluir_retiro', { p_retiro_id: retiroId });
+    if (error) throw error;
+
+    const resposta = data as RespostaExcluirRetiro | null;
+    if (!resposta?.success) {
+      throw new ExclusaoRetiroRecusadaError(
+        resposta?.code || 'ERRO',
+        resposta?.message || 'Não foi possível excluir o retiro.',
+        nomesDosPastos(resposta?.pastos_com_animais ?? resposta?.pastos),
+      );
+    }
+    return { code: resposta.code, message: resposta.message };
+  },
+
   /**
    * Exclui pastos pela RPC `excluir_pastures`. O banco recusa tudo se algum
    * pasto tiver lote ativo com animais (PASTO_COM_ANIMAIS, com os nomes),
