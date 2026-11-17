@@ -16,7 +16,8 @@ export default defineConfig(({ command }) => ({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
+      // 'prompt': a versão nova espera e o usuário atualiza pelo aviso (src/lib/atualizacaoPwa.ts)
+      registerType: 'prompt',
       injectManifest: {
         maximumFileSizeToCacheInBytes: 10000000,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],

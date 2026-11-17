@@ -44,6 +44,7 @@ import { preCacheAllData } from './lib/preCache';
 import { getHerdContextKey } from './lib/offlineContext';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
+import PWAUpdateToast from './components/PWAUpdateToast';
 import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
@@ -273,6 +274,8 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AppContent />
+      {/* Fora do layout logado: o aviso de versão nova aparece também na tela de login. */}
+      <PWAUpdateToast />
       <Toaster
         richColors
         closeButton
