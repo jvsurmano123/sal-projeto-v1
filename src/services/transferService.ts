@@ -2,6 +2,16 @@ import { supabase } from '../lib/supabase';
 import type { Transferencia, TransferenciaDestino, SyncQueueItem, TransferenciaAprovacao } from '../types';
 import { SyncService } from './syncService';
 import { checkConnectivity } from '../utils/offline';
+import {
+  isJaProcessada,
+  isResultadoIncerto,
+  mensagemPadrao,
+  montarDestinosPayload,
+  montarParametrosExecucao,
+  statusDoResultado,
+  type RespostaExecutarTransferencia,
+  type StatusResultadoTransferencia,
+} from '../features/transfers/lib/executarTransferenciaRpc';
 
 /** Inclui aprovações onde o usuário é o capataz_id OU é capataz do retiro destino (retiro_capatazes). */
 function buildPendingApprovalsOrFilter(
@@ -15,6 +25,9 @@ function buildPendingApprovalsOrFilter(
   return `capataz_id.eq.${profileId}`;
 }
 
+/** Quantas transferências o histórico carrega por vez. */
+export const TAMANHO_PAGINA_TRANSFERENCIAS = 50;
+
 export interface CriarTransferenciaParams {
   pastureOrigemId: string;
   tipo: 'total' | 'parcial';
@@ -27,6 +40,10 @@ export interface CriarTransferenciaParams {
   pastureOrigemNome?: string;
   retiroDestinoId?: string;
   retiroDestinoNome?: string;
+  /** `lote_id` do pasto de origem, vindo de `listar_pastures_disponiveis`. */
+  loteOrigemId?: string | null;
+  /** Nome do lote de origem (para histórico local e telas). */
+  loteOrigemNome?: string | null;
 }
 
 export interface TransferenciaResult {
@@ -35,6 +52,26 @@ export interface TransferenciaResult {
   offline?: boolean;
   error?: string;
   code?: string;
+  /**
+   * O envio pode ou não ter sido aplicado no servidor (rede caiu, timeout, 502/503/504).
+   * Nesse caso a transferência vai para a fila com o MESMO id: o servidor é idempotente
+   * por `p_transferencia_id` e o reenvio volta como TRANSFERENCIA_JA_PROCESSADA.
+   */
+  incerto?: boolean;
+  /**
+   * Situação real quando `success` é true e não é offline.
+   * `aguardando_aprovacao`: foi para os capatazes do retiro de destino; os animais ainda não foram movidos.
+   */
+  status?: StatusResultadoTransferencia;
+}
+
+export interface RespostaAprovacao {
+  success: boolean;
+  message: string;
+  code?: string;
+  error?: string;
+  /** Status da transferência depois da resposta (`falha` quando a aplicação deu errado no servidor). */
+  status?: string;
 }
 
 export const TransferService = {
@@ -56,58 +93,77 @@ export const TransferService = {
       pasture_origem_nome: params.pastureOrigemNome,
       retiro_destino_id: params.retiroDestinoId,
       retiro_destino_nome: params.retiroDestinoNome,
-      status: isOnline ? 'pendente' : 'pendente',
+      lote_origem_id: params.loteOrigemId ?? null,
+      lote_origem_nome: params.loteOrigemNome ?? null,
+      status: 'pendente',
       created_at: new Date().toISOString(),
     };
 
-    if (isOnline) {
-      return this.executarOnline(transferencia);
-    } else {
+    if (!isOnline) {
       return this.salvarOffline(transferencia);
     }
+
+    const resultado = await this.executarOnline(transferencia);
+    // Resultado incerto (rede caiu, timeout, 502/503/504): guarda na fila com o MESMO id.
+    // Se o servidor chegou a aplicar, o reenvio volta como TRANSFERENCIA_JA_PROCESSADA (sucesso).
+    // Refazer pelo assistente geraria um id novo e poderia duplicar a transferência.
+    if (!resultado.success && resultado.incerto) {
+      return this.salvarOffline(transferencia);
+    }
+    return resultado;
   },
 
   async executarOnline(
     transferencia: Transferencia
   ): Promise<TransferenciaResult> {
     try {
-      const { data, error } = await supabase.rpc('executar_transferencia', {
-        p_transferencia_id: transferencia.id,
-        p_pasture_origem_id: transferencia.pasture_origem_id,
-        p_tipo: transferencia.tipo,
-        p_quantidade_total: transferencia.quantidade_total,
-        p_destinos: transferencia.destinos as unknown as any[],
-        p_usuario_id: transferencia.usuario_id,
-        p_usuario_nome: transferencia.usuario_nome,
-        p_farm_id: transferencia.farm_id,
-        p_retiro_origem_nome: transferencia.retiro_origem_nome,
-        p_pasture_origem_nome: transferencia.pasture_origem_nome,
-        p_retiro_destino_id: transferencia.retiro_destino_id,
-        p_retiro_destino_nome: transferencia.retiro_destino_nome,
-      });
+      const { data, error, status } = await supabase.rpc(
+        'executar_transferencia',
+        montarParametrosExecucao(transferencia, transferencia.usuario_id)
+      );
 
-      if (error) throw error;
+      if (error) {
+        const mensagem = error.message || 'Erro ao executar transferência';
+        return {
+          success: false,
+          error: mensagem,
+          code: error.code || undefined,
+          incerto: isResultadoIncerto(status, mensagem, error.code),
+        };
+      }
 
-      if (data?.success) {
+      const resp = data as RespostaExecutarTransferencia | null;
+
+      if (resp?.success || isJaProcessada(resp)) {
+        const status = statusDoResultado(resp!);
         return {
           success: true,
+          code: resp!.code,
+          status,
           transferencia: {
             ...transferencia,
-            status: 'concluida',
+            lote_origem_id: resp!.lote_origem_id ?? transferencia.lote_origem_id,
+            status,
             synced_at: new Date().toISOString(),
           },
         };
-      } else {
-        return {
-          success: false,
-          error: data?.message || 'Falha na transferência',
-          code: data?.code,
-        };
       }
-    } catch (err: any) {
+
       return {
         success: false,
-        error: err.message || 'Erro ao executar transferência',
+        error: resp?.message || mensagemPadrao(resp?.code),
+        code: resp?.code,
+      };
+    } catch (err: unknown) {
+      const message =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : '';
+      return {
+        success: false,
+        error: message || 'Erro ao executar transferência',
+        // Exceção no envio (fetch abortado, timeout etc.): não dá para saber se o servidor aplicou.
+        incerto: isResultadoIncerto(0, message),
       };
     }
   },
@@ -133,10 +189,10 @@ export const TransferService = {
         transferencia,
         offline: true,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         success: false,
-        error: err.message || 'Erro ao salvar offline',
+        error: err instanceof Error && err.message ? err.message : 'Erro ao salvar offline',
       };
     }
   },
@@ -154,16 +210,32 @@ export const TransferService = {
     };
   },
 
-  async listarTransferencias(
-    usuarioId?: string
-  ): Promise<Transferencia[]> {
+  /**
+   * Transferências da fazenda, da mais recente para a mais antiga, em páginas.
+   * Filtra por `farm_id` explicitamente (além da RLS). Para a próxima página,
+   * passe em `antesDe` o `created_at` do último item recebido.
+   */
+  async listarTransferencias(opcoes: {
+    farmId: string;
+    usuarioId?: string;
+    limite?: number;
+    antesDe?: string;
+  }): Promise<Transferencia[]> {
+    const { farmId, usuarioId, limite = TAMANHO_PAGINA_TRANSFERENCIAS, antesDe } = opcoes;
+    if (!farmId) return [];
+
     let query = supabase
       .from('transferencias')
       .select(`*`)
-      .order('created_at', { ascending: false });
+      .eq('farm_id', farmId)
+      .order('created_at', { ascending: false })
+      .limit(limite);
 
     if (usuarioId) {
       query = query.eq('usuario_id', usuarioId);
+    }
+    if (antesDe) {
+      query = query.lt('created_at', antesDe);
     }
 
     const { data, error } = await query;
@@ -214,15 +286,26 @@ export const TransferService = {
     return SyncService.getPendingCount();
   },
 
+  /**
+   * Quantas aprovações estão esperando este usuário. Com `farmId`, conta só as
+   * transferências daquela fazenda (filtro explícito, além da RLS).
+   */
   async contarAprovacoesPendentes(
     profileId: string,
-    retiroIds?: string[] | null
+    retiroIds?: string[] | null,
+    farmId?: string | null
   ): Promise<number> {
-    const { count, error } = await supabase
+    let query = supabase
       .from('transferencias_aprovacoes')
-      .select('*', { count: 'exact', head: true })
+      .select(
+        farmId ? 'id, transferencia:transferencias!inner(farm_id)' : '*',
+        { count: 'exact', head: true }
+      )
       .eq('status', 'pendente')
       .or(buildPendingApprovalsOrFilter(profileId, retiroIds));
+    if (farmId) query = query.eq('transferencia.farm_id', farmId);
+
+    const { count, error } = await query;
 
     if (error) {
       console.error('Erro ao contar aprovações pendentes:', error);
@@ -232,23 +315,28 @@ export const TransferService = {
     return count || 0;
   },
 
+  /** Aprovações pendentes. Com `farmId`, só as transferências daquela fazenda. */
   async listarAprovacoesPendentes(
     profileId: string,
-    retiroIds?: string[] | null
+    retiroIds?: string[] | null,
+    farmId?: string | null
   ): Promise<TransferenciaAprovacao[]> {
-    const { data, error } = await supabase
+    let query = supabase
       .from('transferencias_aprovacoes')
-      .select(`
-        *,
-        transferencia:transferencias(*)
-      `)
+      .select(
+        farmId
+          ? `*, transferencia:transferencias!inner(*)`
+          : `*, transferencia:transferencias(*)`
+      )
       .eq('status', 'pendente')
-      .or(buildPendingApprovalsOrFilter(profileId, retiroIds))
-      .order('created_at', { ascending: false });
+      .or(buildPendingApprovalsOrFilter(profileId, retiroIds));
+    if (farmId) query = query.eq('transferencia.farm_id', farmId);
+
+    const { data, error } = await query.order('created_at', { ascending: false });
 
     if (error) throw error;
-    
-    return (data || []) as TransferenciaAprovacao[];
+
+    return (data || []) as unknown as TransferenciaAprovacao[];
   },
 
   async responderAprovacao(
@@ -257,17 +345,23 @@ export const TransferService = {
     motivo: string,
     usuarioId: string,
     destinosAlocados?: TransferenciaDestino[]
-  ): Promise<{ success: boolean; message: string; error?: string }> {
+  ): Promise<RespostaAprovacao> {
     const { data, error } = await supabase.rpc('responder_aprovacao_transferencia', {
       p_aprovacao_id: aprovacaoId,
       p_status: status,
       p_motivo: motivo,
       p_respondido_por: usuarioId,
-      p_destinos_alocados: destinosAlocados ?? null,
+      p_destinos_alocados: destinosAlocados ? montarDestinosPayload(destinosAlocados) : null,
     });
 
     if (error) throw error;
-    return data;
+    const resp = (data || {}) as Partial<RespostaAprovacao>;
+    return {
+      success: !!resp.success,
+      code: resp.code,
+      status: resp.status,
+      message: resp.message || (resp.success ? '' : mensagemPadrao(resp.code)),
+    };
   },
 
   subscribeApprovals(

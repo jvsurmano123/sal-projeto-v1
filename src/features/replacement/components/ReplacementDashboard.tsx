@@ -4,9 +4,11 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, LineChart, Line, AreaChart, Area,
 } from 'recharts';
-import { Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReplacement } from '../hooks/useReplacement';
+import { mediaPonderadaIgnorandoVazios, numeroOuNulo, precoMedioPorAnimal } from '@/lib/aggregation';
+import { AcoesDoPeriodo } from '@/features/confinement/components/AcoesDoPeriodo';
 import type { Profile, ReplacementData } from '@/types';
 
 interface Props {
@@ -33,7 +35,13 @@ const TooltipFix = ({ active, payload, label }: any) => {
   );
 };
 
-export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros: _retiros, retiroId, onEdit }) => {
+/** Valor formatado, ou "—" quando o campo não foi preenchido (nunca 0 falso). */
+const fx = (v: unknown, casas: number) => {
+  const x = numeroOuNulo(v);
+  return x == null ? '—' : x.toFixed(casas);
+};
+
+export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros, retiroId, onEdit }) => {
   const { state, actions } = useReplacement({ profile, retiroId });
   const rawData = state.data;
   const [selectedMonths, setSelectedMonths] = useState<Set<string>>(new Set());
@@ -65,20 +73,16 @@ export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros: _retir
     }
   };
 
-  const chartData = useMemo(() => filteredData.map((d: any) => {
-    const numAnimals = Number(d.num_animals || 0);
-    const weight = Number(d.avg_weight_kg || 0);
-    const priceKg = Number(d.price_per_kg || 0);
-    const freight = Number(d.freight_cost || 0);
-    const commission = Number(d.commission_cost || 0);
-    const totalPrice = (numAnimals * weight * priceKg) + freight + commission;
-    const pricePerHead = numAnimals > 0 ? totalPrice / numAnimals : 0;
-    return {
-      ...d,
-      name: monthNames[d.month - 1] + '/' + String(d.year).slice(-2),
-      pricePerHead,
-    };
-  }), [filteredData]);
+  // pricePerHead/totalPrice já vêm ponderados de mergeReplacementRowsByPeriod
+  const chartData = useMemo(() => filteredData.map((d: any) => ({
+    ...d,
+    name: monthNames[d.month - 1] + '/' + String(d.year).slice(-2),
+  })), [filteredData]);
+
+  // Lançamentos (linhas do banco) dos meses selecionados
+  const rawFiltrado = useMemo(() => (
+    selectedMonths.size === 0 ? rawData : rawData.filter((r: any) => selectedMonths.has(`${r.year}-${r.month}`))
+  ), [rawData, selectedMonths]);
 
   if (state.loading && !state.data.length) {
     return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 size={32} className="animate-spin text-signal" /></div>;
@@ -87,9 +91,12 @@ export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros: _retir
     return <div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum dado de reposição.</div>;
   }
 
-  const num = (v: any) => { const x = parseFloat(String(v ?? '0')); return Number.isFinite(x) ? x : 0; };
   const totalAnimals = chartData.reduce((s: number, d: any) => s + d.num_animals, 0);
-  const wavg = (k: string) => totalAnimals > 0 ? chartData.reduce((s: number, d: any) => s + num(d[k]) * d.num_animals, 0) / totalAnimals : 0;
+  // Média ponderada por animais só entre os períodos com o campo preenchido
+  const wavg = (k: string) => mediaPonderadaIgnorandoVazios(chartData, (d: any) => numeroOuNulo(d[k]), (d: any) => d.num_animals);
+  // Σ(animais × peso × R$/kg) ÷ Σ animais — não "peso médio × preço médio"
+  const precoMedioAnimal = precoMedioPorAnimal(rawFiltrado);
+  const lancamentosDo = (year: number, month: number) => rawData.filter((r: any) => r.year === year && r.month === month);
 
   const monthFilterBar = availableMonths.length > 0 && (
     <div className="flex flex-wrap gap-1.5">
@@ -113,9 +120,9 @@ export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros: _retir
       {monthFilterBar}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         <MC title="Total Animais (CAB)" value={totalAnimals.toLocaleString()} />
-        <MC title="Peso Médio (KG)" value={`${wavg('avg_weight_kg').toFixed(1)} kg`} />
-        <MC title="Preço Médio/Animal" value={`R$ ${(wavg('avg_weight_kg') * wavg('price_per_kg')).toFixed(2)}`} />
-        <MC title="Preço Médio @" value={`R$ ${wavg('avg_price_arroba').toFixed(2)}`} />
+        <MC title="Peso Médio (KG)" value={`${fx(wavg('avg_weight_kg'), 1)} kg`} />
+        <MC title="Preço Médio/Animal" value={`R$ ${fx(precoMedioAnimal, 2)}`} />
+        <MC title="Preço Médio @" value={`R$ ${fx(wavg('avg_price_arroba'), 2)}`} />
         <MC title="Períodos" value={String(chartData.length)} />
       </div>
 
@@ -166,27 +173,20 @@ export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros: _retir
                   <tr key={i} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-bold text-foreground">{item.name}</td>
                     <td className="px-4 py-3 text-center text-muted-foreground">{item.num_animals}</td>
-                    <td className="px-4 py-3 text-center text-muted-foreground">{num(item.avg_weight_kg).toFixed(1)}</td>
-                    <td className="px-4 py-3 text-center text-muted-foreground">R$ {num(item.avg_price_arroba).toFixed(2)}</td>
-                    <td className="px-4 py-3 text-center text-muted-foreground">R$ {num(item.price_per_kg).toFixed(2)}</td>
-                    <td className="px-4 py-3 text-center text-muted-foreground">R$ {num(item.freight_cost).toFixed(2)}</td>
-                    <td className="px-4 py-3 text-right text-muted-foreground">R$ {num(item.commission_cost).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-center text-muted-foreground">{fx(item.avg_weight_kg, 1)}</td>
+                    <td className="px-4 py-3 text-center text-muted-foreground">R$ {fx(item.avg_price_arroba, 2)}</td>
+                    <td className="px-4 py-3 text-center text-muted-foreground">R$ {fx(item.price_per_kg, 2)}</td>
+                    <td className="px-4 py-3 text-center text-muted-foreground">R$ {fx(item.freight_cost, 2)}</td>
+                    <td className="px-4 py-3 text-right text-muted-foreground">R$ {fx(item.commission_cost, 2)}</td>
                     {onEdit && (
                       <td className="px-2 py-3 text-center">
-                        <div className="flex items-center gap-1.5">
-                          <button onClick={() => {
-                            const orig = rawData.find((r: any) => r.year === item.year && r.month === item.month);
-                            if (orig) onEdit(orig);
-                          }} className="text-muted-foreground hover:text-signal transition-colors cursor-pointer" title="Editar">
-                            <Pencil size={14} />
-                          </button>
-                          <button onClick={() => {
-                            const orig = rawData.find((r: any) => r.year === item.year && r.month === item.month);
-                            if (orig) handleDelete(orig.id, item.name);
-                          }} className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer" title="Excluir">
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+                        <AcoesDoPeriodo
+                          lancamentos={lancamentosDo(item.year, item.month)}
+                          retiros={retiros}
+                          rotuloPeriodo={item.name}
+                          onEdit={onEdit}
+                          onDelete={(l, rotulo) => handleDelete(l.id, rotulo)}
+                        />
                       </td>
                     )}
                   </tr>

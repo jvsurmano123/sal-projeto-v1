@@ -15,6 +15,7 @@ import { useBirths } from '@/features/herd/hooks/useBirths';
 import { useMortality } from '@/features/mortality/hooks/useMortality';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { podeAcessar } from '@/features/auth/permissoes';
 
 interface MobileHomeProps {
   profile: Profile | null;
@@ -22,10 +23,11 @@ interface MobileHomeProps {
 
 interface MenuItem {
   to?: string;
+  /** Rota cuja permissão (PAPEIS_POR_ROTA) decide quem vê o item; padrão: `to`. */
+  rota?: string;
   icon: React.ElementType;
   label: string;
   desc: string;
-  roles: string[];
   action?: () => void;
 }
 
@@ -72,26 +74,28 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
   }, [profile?.farm_id]);
 
   const ITEMS: MenuItem[] = [
-    { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', desc: 'Indicadores e gráficos', roles: ['admin','controller','foreman'] },
-    { to: '/pastos', icon: MapIcon, label: 'Pastos', desc: 'Mapa e gestão', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho', icon: CowIcon, label: 'Rebanho', desc: 'Lotes e nascimentos', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', desc: 'Movimentação', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/campo', icon: Tractor, label: 'Modo Campo', desc: 'Suplementação', roles: ['admin','controller','foreman','cowboy','supplementer'] },
-    { to: '/confinamento', icon: Warehouse, label: 'Confinamento', desc: 'Desempenho e custos', roles: ['admin'] },
-    { to: '/reposicao', icon: RefreshCw, label: 'Reposição', desc: 'Compra de animais', roles: ['admin'] },
-    { to: '/historico', icon: Archive, label: 'Histórico', desc: 'Relatórios', roles: ['admin','controller','foreman'] },
-    { to: '/transferencias', icon: History, label: 'Transferências', desc: 'Histórico', roles: ['admin','controller','foreman'] },
-    { to: '/suplementos', icon: Package, label: 'Suplementos', desc: 'Fábrica e estoque', roles: ['admin','controller'] },
-    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', desc: 'Transferências pendentes', roles: ['foreman'] },
-    { to: '/usuarios', icon: CircleUser, label: 'Equipe', desc: 'Usuários', roles: ['admin'] },
-    { to: '/configuracoes', icon: Settings, label: 'Config.', desc: 'Ajustes do sistema', roles: ['admin','controller','foreman','cowboy','supplementer','viewer'] },
-    { icon: CowIcon, label: 'Nascimento', desc: 'Registrar bezerro', roles: ['admin','controller','foreman','cowboy'], action: () => setIsBirthModalOpen(true) },
-    { icon: Skull, label: 'Morte', desc: 'Registrar baixa', roles: ['admin','controller','foreman','cowboy'], action: () => setIsDeathModalOpen(true) },
+    { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', desc: 'Indicadores e gráficos' },
+    { to: '/pastos', icon: MapIcon, label: 'Pastos', desc: 'Mapa e gestão' },
+    { to: '/rebanho', icon: CowIcon, label: 'Rebanho', desc: 'Lotes e nascimentos' },
+    { to: '/transferencia', icon: ArrowRightLeft, label: 'Transferir', desc: 'Movimentação' },
+    { to: '/campo', icon: Tractor, label: 'Modo Campo', desc: 'Suplementação' },
+    { to: '/confinamento', icon: Warehouse, label: 'Confinamento', desc: 'Desempenho e custos' },
+    { to: '/reposicao', icon: RefreshCw, label: 'Reposição', desc: 'Compra de animais' },
+    { to: '/historico', icon: Archive, label: 'Histórico', desc: 'Relatórios' },
+    { to: '/transferencias', icon: History, label: 'Transferências', desc: 'Histórico' },
+    { to: '/suplementos', icon: Package, label: 'Suplementos', desc: 'Fábrica e estoque' },
+    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', desc: 'Transferências pendentes' },
+    { to: '/usuarios', icon: CircleUser, label: 'Equipe', desc: 'Usuários' },
+    { to: '/configuracoes', icon: Settings, label: 'Config.', desc: 'Ajustes do sistema' },
+    { icon: CowIcon, label: 'Nascimento', desc: 'Registrar bezerro', rota: '/rebanho', action: () => setIsBirthModalOpen(true) },
+    { icon: Skull, label: 'Morte', desc: 'Registrar baixa', rota: '/rebanho', action: () => setIsDeathModalOpen(true) },
   ];
 
-  const visibleItems = ITEMS.filter(
-    (item) => item.roles.some((r) => profile?.role === r)
-  );
+  // Mesma tabela do guard de rotas: nascimento e morte seguem a permissão de /rebanho.
+  const visibleItems = ITEMS.filter((item) => {
+    const rota = item.rota ?? item.to;
+    return !!rota && podeAcessar(rota, profile?.role);
+  });
 
   return (
     <div className="min-h-screen bg-background pb-2">

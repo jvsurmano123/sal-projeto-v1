@@ -95,35 +95,46 @@ export function useHerd(profile: Profile | null) {
   }, [supplements, pendingSuppOps]);
 
   const mergedLots = useMemo(() => {
-    const upserts = pendingLotOps
-      .filter((op) => op.action === 'upsert')
-      .map((op) => {
-        const p = op.payload;
-        const pastureId = p.pasture_id as string | null;
-        const supplementId = p.supplement_id as string | null;
-        return {
-          id: p.id as string,
-          farm_id: p.farm_id as string,
-          name: p.name as string,
-          animal_count: p.animal_count as number,
-          pasture_id: pastureId ?? null,
-          supplement_id: supplementId ?? null,
-          animal_category: p.animal_category as string | undefined,
-          animal_sex: p.animal_sex as Lot['animal_sex'],
-          average_weight_kg: p.average_weight_kg as number | undefined,
-          breed_ids: p.breed_ids as string[] | undefined,
-          pastures: pastureId ? pastures.find((pa) => pa.id === pastureId) ?? null : null,
-          supplements: supplementId ? mergedSupplements.find((s) => s.id === supplementId) ?? null : null,
-        } as Lot;
-      });
+    const pastureById = new Map(pastures.map((pa) => [pa.id, pa]));
+    const supplementById = new Map(mergedSupplements.map((sup) => [sup.id, sup]));
+    const baseById = new Map(lots.map((l) => [l.id, l]));
+
+    const comJoins = (lote: Lot): Lot => {
+      const pasture = lote.pasture_id ? pastureById.get(lote.pasture_id) : undefined;
+      const supplement = lote.supplement_id ? supplementById.get(lote.supplement_id) : undefined;
+      return { ...lote, pastures: pasture ?? null, supplements: supplement ?? null } as Lot;
+    };
+
+    const pendentes = new Map<string, Lot>();
+    for (const op of pendingLotOps) {
+      if (op.action !== 'upsert') continue;
+      const p = op.payload;
+      const id = p.id as string;
+      const campos: Record<string, unknown> = { ...p };
+      delete campos._modo;
+      // Update offline traz só os campos alterados: aplica sobre o lote atual
+      // (a quantidade continua a do servidor; ela só muda por RPC).
+      const atual = pendentes.get(id) ?? baseById.get(id);
+      if (p._modo === 'update') {
+        if (!atual) continue;
+        pendentes.set(id, comJoins({ ...atual, ...campos, animal_count: atual.animal_count } as Lot));
+      } else {
+        pendentes.set(id, comJoins({
+          ...(campos as unknown as Lot),
+          pasture_id: (p.pasture_id as string | null) ?? null,
+          supplement_id: (p.supplement_id as string | null) ?? null,
+          animal_count: Number(p.animal_count) || 0,
+        }));
+      }
+    }
+
     const deleteIds = new Set(
       pendingLotOps
         .filter((op) => op.action === 'delete')
         .map((op) => op.payload.id as string),
     );
-    const upsertIds = new Set(upserts.map((u) => u.id));
-    const base = lots.filter((l) => !deleteIds.has(l.id) && !upsertIds.has(l.id));
-    return [...base, ...upserts];
+    const base = lots.filter((l) => !deleteIds.has(l.id) && !pendentes.has(l.id));
+    return [...base, ...pendentes.values()];
   }, [lots, pastures, mergedSupplements, pendingLotOps]);
 
   // Lotes arquivados ficam fora das listas operacionais, mas a tela de rebanho

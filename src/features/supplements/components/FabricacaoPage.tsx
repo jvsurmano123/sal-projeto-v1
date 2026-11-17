@@ -18,6 +18,9 @@ import {
   Package, Calculator, Clock, Factory, FileDown
 } from 'lucide-react';
 import { batchSync, type BatchStatus } from '../services/batchSync';
+import { arredondar } from '../services/supplementsService';
+import { hojeLocal } from '@/features/herd/utils/dataLocal';
+import { BatidasEmConflito } from './BatidasEmConflito';
 import type { Profile } from '@/types';
 
 interface IngredientLine {
@@ -53,6 +56,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [syncStatus, setSyncStatus] = useState<BatchStatus | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   // Suplementos e ingredientes via cache offline primeiro
   const { data: supplements } = useOfflineData<Supplement>({
@@ -74,42 +78,59 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
 
   const loading = ingredientsLoading;
 
-  // Auto-fill formula when supplement changes (cache offline primeiro)
+  // Auto-fill formula when supplement changes (cache offline primeiro).
+  // A fórmula do suplemento anterior nunca fica na tela: troca de suplemento
+  // sempre limpa as linhas (com ou sem fórmula nova).
   useEffect(() => {
     if (!selectedSupplement) return;
+    let cancelado = false;
+    setLines([]);
+    setFormulaPcts(new Map());
     const loadFormula = async () => {
       const cacheKey = `fab_formula_${selectedSupplement}`;
       const cached = await getCachedData<any[]>(cacheKey);
-      
+
       let data: any[] | null = null;
       if (cached) {
         data = cached;
       } else {
-        const { data: fresh } = await supabase
+        const { data: fresh, error } = await supabase
           .from('supplement_formulas')
           .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
           .eq('supplement_id', selectedSupplement);
+        if (cancelado) return;
+        if (error) {
+          toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
+          return;
+        }
         data = fresh || null;
         if (data?.length) {
           await cacheOfflineData(cacheKey, data);
         }
       }
 
-      if (!data?.length) return;
+      if (cancelado || !data?.length) return;
       const formulaLines = data.map((f: any) => ({
         ingredient_id: f.ingredient_id,
         name: f.ingredient?.name || '',
         quantity: 0,
-        unit: f.ingredient?.unit || 'ton',
+        unit: 'kg',
         unit_cost: f.ingredient?.unit_cost || 0,
       }));
       setLines(formulaLines);
+      // % exata a partir das gramas da fórmula (a inclusion_pct gravada é arredondada).
+      const linhas = data as { ingredient_id: string; grams_per_head_day?: number; inclusion_pct?: number }[];
+      const totalGramas = linhas.reduce((t, f) => t + (Number(f.grams_per_head_day) || 0), 0);
       const pctMap = new Map<string, number>();
-      data.forEach((f: any) => pctMap.set(f.ingredient_id, f.inclusion_pct));
+      linhas.forEach((f) => pctMap.set(
+        f.ingredient_id,
+        totalGramas > 0 ? ((Number(f.grams_per_head_day) || 0) / totalGramas) * 100 : Number(f.inclusion_pct) || 0,
+      ));
       setFormulaPcts(pctMap);
       toast.success('Fórmula carregada — ajuste os kgs desejados');
     };
     loadFormula();
+    return () => { cancelado = true; };
   }, [selectedSupplement]);
 
   // Auto-calculate ingredients from target kg using formula percentages
@@ -117,7 +138,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     if (!kg || formulaPcts.size === 0) return;
     const updated = lines.map(l => {
       const pct = formulaPcts.get(l.ingredient_id) || 0;
-      return { ...l, quantity: Math.round((pct / 100) * kg) };
+      // 2 casas (10 g): arredondar para kg inteiro zerava premix pequeno.
+      return { ...l, quantity: arredondar((pct / 100) * kg, 2) };
     });
     setLines(updated);
   };
@@ -131,7 +153,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
       ingredient_id: ing.id,
       name: ing.name,
       quantity: 0,
-      unit: ing.unit,
+      unit: 'kg',
       unit_cost: ing.unit_cost,
     }]);
   };
@@ -146,6 +168,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     setLines(updated);
   };
 
+  // Quantidades em kg; custo do insumo cadastrado em R$/ton (por isso o / 1000).
   const totalCost = lines.reduce((sum, l) => sum + ((l.quantity / 1000) * l.unit_cost), 0);
   const totalKg = lines.reduce((sum, l) => sum + l.quantity, 0);
   const bagsEstimate = Math.floor(totalKg / (parseFloat(bagWeight) || 30));
@@ -242,22 +265,23 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const handleSubmit = async () => {
     if (!selectedSupplement) { toast.error('Selecione o suplemento'); return; }
     if (lines.length === 0) { toast.error('Adicione pelo menos 1 ingrediente'); return; }
-    if (lines.some(l => l.quantity <= 0)) { toast.error('Todos os ingredientes precisam de quantidade > 0'); return; }
+    if (lines.some(l => !(l.quantity > 0))) { toast.error('Todos os ingredientes precisam de quantidade maior que 0 kg'); return; }
+    if (!profile?.farm_id || !profile.id) { toast.error('Usuário ou fazenda não identificados. Entre novamente.'); return; }
 
     setSubmitting(true);
     setSyncStatus(null);
 
     try {
       const result = await batchSync.createBatch({
-        farm_id: profile!.farm_id!,
+        farm_id: profile.farm_id,
         supplement_id: selectedSupplement,
         batch_name: batchName || `Batida ${new Date().toLocaleDateString()}`,
-        batch_date: new Date().toISOString().split('T')[0],
+        batch_date: hojeLocal(),
         total_cost: totalCost,
         bags_produced: bagsEstimate,
         bag_weight_kg: parseInt(bagWeight) || 30,
         notes: notes || null,
-        created_by: profile!.id,
+        created_by: profile.id,
         ingredients: lines.map(l => ({
           ingredient_id: l.ingredient_id,
           quantity_used: l.quantity,
@@ -266,6 +290,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
       });
 
       setSyncStatus(result.status);
+      setLastError(result.status === 'failed' ? result.message : null);
 
       if (result.status === 'saved') {
         toast.success(`${bagsEstimate} sacos produzidos!`);
@@ -274,13 +299,14 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
         setNotes('');
         setTargetKg('');
       } else if (result.status === 'pending') {
-        toast.warning('Batida enfileirada — será sincronizada automaticamente');
+        toast.warning('Sem internet: a batida será enviada quando a conexão voltar.');
       } else {
         toast.error(result.message || 'Erro ao salvar batida');
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setSyncStatus('failed');
+      setLastError(msg);
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -294,7 +320,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     toast.info(`Sincronizando ${count} batida(s) pendente(s)...`);
     const { synced, failed } = await batchSync.syncPendingBatches();
     if (synced > 0) toast.success(`${synced} batida(s) sincronizada(s)`);
-    if (failed > 0) toast.error(`${failed} falha(s) na sincronização`);
+    if (failed > 0) toast.error(`${failed} batida(s) não sincronizada(s). Veja "Batidas não registradas" se houver.`);
   };
 
   if (loading) {
@@ -317,6 +343,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
           <p className="text-sm text-muted-foreground">Registre a batida de suplemento com consumo de insumos.</p>
         </div>
       </div>
+
+      <BatidasEmConflito />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Form */}
@@ -355,7 +383,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs font-bold uppercase tracking-wide">Data</Label>
-                  <Input type="date" defaultValue={new Date().toISOString().split('T')[0]} className="h-11" readOnly />
+                  <Input type="date" defaultValue={hojeLocal()} className="h-11" readOnly />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -422,7 +450,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
                           onClick={() => updateLine(i, 'quantity', String(line.quantity + 1))}>
                           <Plus size={14} />
                         </Button>
-                        <span className="text-xs text-muted-foreground w-12 text-right">ton</span>
+                        <span className="text-xs text-muted-foreground w-12 text-right">kg</span>
                         <span className="text-xs text-muted-foreground w-20 text-right">
                           R$ {((line.quantity / 1000) * line.unit_cost).toFixed(2)}
                         </span>
@@ -520,7 +548,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
             }`}>
               {syncStatus === 'saved' && <><Package size={14} /> Salvo no servidor</>}
               {syncStatus === 'pending' && <><Loader2 size={14} className="animate-spin" /> Aguardando sincronização</>}
-              {syncStatus === 'failed' && <><Loader2 size={14} /> Falha ao salvar</>}
+              {syncStatus === 'failed' && <><Loader2 size={14} /> Falha ao salvar{lastError ? `: ${lastError}` : ''}</>}
             </div>
           )}
 
@@ -543,7 +571,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
                 <div key={ing.id} className="flex justify-between text-xs">
                   <span className="text-muted-foreground truncate max-w-[60%]">{ing.name}</span>
                   <span className={`font-bold ${ing.current_stock <= ing.min_stock ? 'text-destructive' : 'text-foreground'}`}>
-                    {ing.current_stock} {ing.unit}
+                    {Number(ing.current_stock || 0).toLocaleString('pt-BR')} kg
                   </span>
                 </div>
               ))}

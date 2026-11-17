@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
   addPendingDistribution,
@@ -6,13 +6,32 @@ import {
   getPendingDistributions,
   forceSyncPendingData,
 } from '@/lib/offlineSync';
-import {
-  cacheOfflineData,
-  getCachedOfflineData,
-} from '@/lib/offlineCache';
+import { distributionSync } from '@/services/DistributionSync';
+import { SYNC_EVENTS } from '@/lib/SyncEngine';
 import { toast } from 'sonner';
-import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '@/types';
+import {
+  buscarDadosDoCampo,
+  contextoCacheCampo,
+  lerDadosDoCampoEmCache,
+} from '../services/dadosCampo';
+import type { DadosCampo, PerfilCampo } from '../services/dadosCampo';
+import {
+  calcularMetaDoLote,
+  dataLocalISO,
+  intervaloDoDia,
+  montarStatusEntregas,
+  obterLocalizacao,
+  pesoDoSaco,
+} from '../lib/rotaCampo';
+import type { StatusEntrega } from '../lib/rotaCampo';
+import { contarFalhasDeSync } from '../lib/filasDeSync';
+
+/** Tempo máximo esperando o GPS antes de salvar sem localização. */
+const GPS_TIMEOUT_MS = 10000;
+
+export const AVISO_SEM_PESO_SACO =
+  'O peso do saco desta fazenda ainda não foi carregado. Conecte-se à internet uma vez para baixar os dados da fazenda antes de lançar.';
 
 interface UseFieldModeReturn {
   state: {
@@ -25,13 +44,22 @@ interface UseFieldModeReturn {
     showConfirmModal: boolean;
     isRouteActive: boolean;
     selectedLot: Lot | null;
+    /** Lotes com entrega registrada no dia (enviada OU aguardando envio). */
     completedLotIds: Set<string>;
+    /** Situação da entrega de cada lote no dia: pendente de envio, enviado ou falhou. */
+    statusEntregas: Map<string, StatusEntrega>;
+    /** Abastecimentos guardados no aparelho, ainda não enviados. */
+    pendentesEnvio: number;
+    /** Registros (de qualquer fila) que o servidor recusou e aguardam decisão. */
+    falhasEnvio: number;
     isOnline: boolean;
     isCacheData: boolean;
     cacheInfo: string | null;
     isRetroactive: boolean;
     retroactiveDate: string;
     isSaving: boolean;
+    /** Peso do saco da fazenda; `null` enquanto não carregou. */
+    pesoSaco: number | null;
     // Form state
     cochoQuality: 'good' | 'bad' | null;
     hasReservoir: boolean;
@@ -68,7 +96,15 @@ interface UseFieldModeReturn {
     completedCount: number;
     lotTarget: { bags: number; kg: number } | null;
     pastureName: string;
+    getLotTarget: (lot: Lot) => { bags: number; kg: number };
   };
+}
+
+function formatarSalvoEm(ms: number): string {
+  const d = new Date(ms);
+  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `Dados salvos em ${dia} ${hora}`;
 }
 
 export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
@@ -95,240 +131,252 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
 
   // ── Retroactive Mode (Admin only) ──
   const [isRetroactive, setIsRetroactive] = useState(false);
-  const [retroactiveDate, setRetroactiveDate] = useState(
-    new Date().toISOString().split('T')[0]
-  );
+  const [retroactiveDate, setRetroactiveDate] = useState(() => dataLocalISO());
 
   // ── Sync & Cache State ──
   const [isSaving, setIsSaving] = useState(false);
-  const [completedLotIds, setCompletedLotIds] = useState<Set<string>>(new Set());
+  const [statusEntregas, setStatusEntregas] = useState<Map<string, StatusEntrega>>(new Map());
+  const [pendentesEnvio, setPendentesEnvio] = useState(0);
+  const [falhasEnvio, setFalhasEnvio] = useState(0);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isCacheData, setIsCacheData] = useState(false);
-  const [cacheInfo] = useState<string | null>(null);
+  const [cacheInfo, setCacheInfo] = useState<string | null>(null);
 
-  // ── Context Key for cache isolation ──
-  const contextKey =
-    profile?.role === 'foreman'
-      ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
-      : profile?.role || 'guest';
+  // ── Perfil (só os campos que importam, para os efeitos não rodarem à toa) ──
+  const userId = profile?.id ?? null;
+  const role = profile?.role ?? null;
+  const farmId = profile?.farm_id ?? null;
+  const retiroKey = (profile?.retiro_ids ?? []).join(',');
+  const perfilCampo = useMemo<PerfilCampo | null>(
+    () =>
+      userId && role
+        ? {
+            id: userId,
+            role,
+            farm_id: farmId,
+            retiro_ids: retiroKey ? retiroKey.split(',') : [],
+          }
+        : null,
+    [userId, role, farmId, retiroKey],
+  );
+
+  // ── Context Key: cache isolado por fazenda + usuário ──
+  const contextKey = farmId && userId ? contextoCacheCampo(farmId, userId) : 'guest';
+
+  /** Dia (local) cujas entregas a rota mostra. */
+  const diaAlvo = isRetroactive ? retroactiveDate : undefined;
+
+  // ── Peso do saco: só o da fazenda certa, nunca um chute ──
+  const pesoSaco = farm && (!farmId || farm.id === farmId) ? pesoDoSaco(farm) : null;
+
+  const getLotTarget = useCallback(
+    (lot: Lot) => calcularMetaDoLote(lot, supplements, pesoSaco),
+    [supplements, pesoSaco],
+  );
 
   // ── Computed: Route Lots ──
-  const routeLots =
-    selectedRetiro && isRouteActive
-      ? lots
-          .filter((l) => {
-            const p = pastures.find((p) => p.id === l.pasture_id);
-            return p?.retiro_id === selectedRetiro.id;
-          })
-          .sort((a, b) => {
-            const pastureA =
-              pastures.find((p) => p.id === a.pasture_id)?.name || '';
-            const pastureB =
-              pastures.find((p) => p.id === b.pasture_id)?.name || '';
-            return pastureA.localeCompare(pastureB, undefined, {
-              numeric: true,
-              sensitivity: 'base',
-            });
-          })
-      : [];
+  const routeLots = useMemo(() => {
+    if (!selectedRetiro || !isRouteActive) return [];
+    const pastoPorId = new Map(pastures.map((p) => [p.id, p]));
+    return lots
+      .filter((l) => l.pasture_id && pastoPorId.get(l.pasture_id)?.retiro_id === selectedRetiro.id)
+      .sort((a, b) => {
+        const pastureA = (a.pasture_id && pastoPorId.get(a.pasture_id)?.name) || '';
+        const pastureB = (b.pasture_id && pastoPorId.get(b.pasture_id)?.name) || '';
+        return pastureA.localeCompare(pastureB, undefined, { numeric: true, sensitivity: 'base' });
+      });
+  }, [selectedRetiro, isRouteActive, lots, pastures]);
+
+  const completedLotIds = useMemo(() => {
+    const set = new Set<string>();
+    statusEntregas.forEach((status, lotId) => {
+      if (status === 'pendente' || status === 'enviado') set.add(lotId);
+    });
+    return set;
+  }, [statusEntregas]);
 
   const completedCount = routeLots.filter((l) => completedLotIds.has(l.id)).length;
 
   // ── Computed: Lot Target ──
-  const lotTarget = selectedLot
-    ? getLotTarget(selectedLot)
-    : null;
+  const lotTarget = selectedLot ? getLotTarget(selectedLot) : null;
 
-  const pastureName =
-    selectedLot
-      ? pastures.find((p) => p.id === selectedLot.pasture_id)?.name || 'Pasto'
-      : '';
+  const pastureName = selectedLot
+    ? pastures.find((p) => p.id === selectedLot.pasture_id)?.name || 'Pasto'
+    : '';
 
-  // ── Helper: Calculate lot target ──
-  function getLotTarget(lot: Lot): { bags: number; kg: number } {
-    const supplement = supplements.find((s) => s.id === lot.supplement_id);
-    const consumption = supplement?.consumption_g_day || 0;
-    const dailyKg = (lot.animal_count * consumption) / 1000;
-    const totalTargetKg = dailyKg * 7;
-    const bagWeight = farm?.bag_weight_kg || 30;
-    return {
-      bags: Math.ceil(totalTargetKg / bagWeight),
-      kg: totalTargetKg,
-    };
-  }
+  const aplicarDados = useCallback((dados: Partial<DadosCampo>) => {
+    if (dados.farm !== undefined) setFarm(dados.farm);
+    if (dados.retiros) setRetiros(dados.retiros);
+    if (dados.pastures) setPastures(dados.pastures);
+    if (dados.supplements) setSupplements(dados.supplements);
+    if (dados.lots) setLots(dados.lots);
+  }, []);
 
   // ── Load Completions ──
+  /** Entregas confirmadas no servidor no último dia consultado (para usar offline). */
+  const enviadosRef = useRef<{ dia: string; lotIds: string[] } | null>(null);
+
   const loadCompletions = useCallback(
     async (targetDate?: string) => {
-      if (!profile) return;
-      const pending = await getPendingDistributions();
-      const completedSet = new Set<string>();
-      const targetISO = targetDate || new Date().toISOString().split('T')[0];
+      if (!userId) return;
+      const dia = targetDate || dataLocalISO();
+      try {
+        const [pendentes, falhas] = await Promise.all([
+          getPendingDistributions(),
+          distributionSync.getFailedItems(),
+        ]);
 
-      pending.forEach((p) => {
-        if (p.lot_id && p.delivery_date?.startsWith(targetISO)) {
-          completedSet.add(p.lot_id);
+        let enviados =
+          enviadosRef.current?.dia === dia ? enviadosRef.current.lotIds : [];
+
+        if (navigator.onLine && farmId) {
+          // Entregas de QUALQUER usuário (dois tratadores no mesmo retiro
+          // precisam ver a entrega um do outro), só desta fazenda.
+          const { inicio, fim } = intervaloDoDia(dia);
+          const { data, error } = await supabase
+            .from('distributions')
+            .select('lot_id, lots!inner(farm_id)')
+            .eq('lots.farm_id', farmId)
+            .gte('delivery_date', inicio)
+            .lte('delivery_date', fim);
+          if (error) {
+            console.warn('[Campo] Erro ao consultar entregas do dia:', error);
+            toast.warning('Não foi possível conferir no servidor as entregas do dia.', {
+              id: 'campo-entregas-erro',
+            });
+          } else {
+            enviados = (data ?? [])
+              .map((d: { lot_id: string | null }) => d.lot_id)
+              .filter((id): id is string => !!id);
+            enviadosRef.current = { dia, lotIds: enviados };
+          }
         }
-      });
 
-      if (navigator.onLine) {
-        const d = targetDate
-          ? new Date(targetDate + 'T00:00:00')
-          : new Date();
-        d.setHours(0, 0, 0, 0);
-        const endD = new Date(d);
-        endD.setHours(23, 59, 59, 999);
-
-        let query = supabase
-          .from('distributions')
-          .select('lot_id')
-          .gte('delivery_date', d.toISOString())
-          .lte('delivery_date', endD.toISOString());
-
-        if (!targetDate) {
-          query = query.eq('delivered_by', profile.id);
-        }
-
-        const { data } = await query;
-        if (data) data.forEach((d) => { if (d.lot_id) completedSet.add(d.lot_id); });
+        setStatusEntregas(
+          montarStatusEntregas({
+            diaISO: dia,
+            pendentes,
+            falhas: falhas.map((f) => f.item),
+            enviados,
+          }),
+        );
+        setPendentesEnvio(pendentes.length);
+      } catch (err) {
+        console.error('[Campo] Erro ao carregar entregas do dia:', err);
       }
-      setCompletedLotIds(completedSet);
     },
-    [profile]
+    [userId, farmId],
   );
 
   // ── Load Fresh Data ──
   const loadFreshData = useCallback(
-    async (farmId: string) => {
+    async (targetFarmId: string) => {
+      if (!perfilCampo) return;
       try {
-        const isForeman = profile?.role === 'foreman';
-        const retiroIds = profile?.retiro_ids || [];
-
-        let retirosQuery = supabase
-          .from('retiros')
-          .select('*')
-          .eq('farm_id', farmId)
-          .order('name');
-        let pasturesQuery = supabase
-          .from('pastures')
-          .select('*, retiros!inner(*)')
-          .eq('retiros.farm_id', farmId)
-          .order('name');
-        let lotsQuery = supabase.from('lots').select('*').eq('farm_id', farmId);
-
-        if (isForeman && retiroIds.length > 0) {
-          retirosQuery = retirosQuery.in('id', retiroIds);
-          pasturesQuery = pasturesQuery.in('retiro_id', retiroIds);
-          lotsQuery = lotsQuery.filter(
-            'pasture_id',
-            'in',
-            supabase.from('pastures').select('id').in('retiro_id', retiroIds)
-          );
+        const { dados, erros } = await buscarDadosDoCampo(targetFarmId, perfilCampo);
+        aplicarDados(dados);
+        const chavesComErro = Object.keys(erros);
+        if (chavesComErro.length === 0) {
+          setIsCacheData(false);
+          setCacheInfo(null);
+        } else {
+          console.warn('[Campo] Dados que não atualizaram:', erros);
+          toast.warning('Parte dos dados do campo não atualizou. Usando os dados salvos no aparelho.', {
+            id: 'campo-dados-erro',
+          });
         }
-
-        const [fd, rd, pd, sd, ld] = await Promise.all([
-          supabase.from('farms').select('*').eq('id', farmId).single(),
-          retirosQuery,
-          pasturesQuery,
-          supabase.from('supplements').select('*').eq('farm_id', farmId),
-          lotsQuery,
-        ]);
-
-        if (fd.data) {
-          setFarm(fd.data as unknown as Farm);
-          await cacheOfflineData('farm', fd.data);
-        }
-        if (rd.data) {
-          const sortedRetiros = [...rd.data].sort((a, b) =>
-            a.name.localeCompare(b.name, undefined, {
-              numeric: true,
-              sensitivity: 'base',
-            })
-          );
-          setRetiros(sortedRetiros);
-          await cacheOfflineData('retiros', sortedRetiros as any, contextKey);
-        }
-        if (pd.data) {
-          setPastures(pd.data);
-          await cacheOfflineData('pastures', pd.data as any, contextKey);
-        }
-        if (sd.data) {
-          setSupplements(sd.data);
-          await cacheOfflineData('supplements', sd.data as any, contextKey);
-        }
-        if (ld.data) {
-          // Rota de entrega só com lotes ativos (arquivado não recebe sal)
-          setLots(lotesAtivos(ld.data as Lot[]));
-          await cacheOfflineData('lots', ld.data as any, contextKey);
-        }
-        setIsCacheData(false);
       } catch (err) {
-        console.error('Error loading fresh data:', err);
+        console.error('[Campo] Erro ao carregar dados do servidor:', err);
       }
     },
-    [profile, contextKey]
+    [perfilCampo, aplicarDados],
   );
 
   // ── Load Offline Data ──
   const loadOfflineData = useCallback(
-    async (farmId: string) => {
-      const load = async <T>(key: string, ctx: string | undefined, setter: (v: T) => void): Promise<boolean> => {
-        const data = await getCachedOfflineData<T>(key as any, ctx);
-        if (data) {
-          // Suporte a ambos os formatos: array puro OU { data: [...], cachedAt: ... }
-          const value = ((data as any)?.data !== undefined && !Array.isArray(data))
-            ? (data as any).data as T
-            : data;
-          setter(value);
-          return true;
+    async (targetFarmId: string) => {
+      if (!userId) return;
+      try {
+        const { dados, salvoEm } = await lerDadosDoCampoEmCache(targetFarmId, userId);
+        // Substitui tudo (inclusive o que não está no cache): ao trocar de
+        // fazenda/usuário não pode sobrar rota da anterior na tela.
+        aplicarDados({
+          farm: dados.farm ?? null,
+          retiros: dados.retiros ?? [],
+          pastures: dados.pastures ?? [],
+          supplements: dados.supplements ?? [],
+          lots: dados.lots ?? [],
+        });
+        if (Object.keys(dados).length > 0) {
+          setIsCacheData(true);
+          setCacheInfo(salvoEm ? formatarSalvoEm(salvoEm) : null);
         }
-        return false;
-      };
-
-      let hasAnyCache = false;
-
-      hasAnyCache = await load<Farm>('farm', undefined, setFarm) || hasAnyCache;
-      hasAnyCache = await load<Retiro[]>('retiros', contextKey, setRetiros) ||
-                    await load<Retiro[]>('retiros', undefined, setRetiros) || hasAnyCache;
-      hasAnyCache = await load<Pasture[]>('pastures', contextKey, setPastures) ||
-                    await load<Pasture[]>('pastures', undefined, setPastures) || hasAnyCache;
-      hasAnyCache = await load<Supplement[]>('supplements', contextKey, setSupplements) ||
-                    await load<Supplement[]>('supplements', undefined, setSupplements) || hasAnyCache;
-      const setLotesAtivos = (lista: Lot[]) => setLots(lotesAtivos(lista));
-      hasAnyCache = await load<Lot[]>('lots', contextKey, setLotesAtivos) ||
-                    await load<Lot[]>('lots', undefined, setLotesAtivos) || hasAnyCache;
-
-      if (hasAnyCache) {
-        setIsCacheData(true);
+      } catch (err) {
+        console.error('[Campo] Erro ao ler dados salvos:', err);
       }
 
-      if (navigator.onLine && farmId) {
-        loadFreshData(farmId).catch(() => {});
+      if (navigator.onLine && targetFarmId) {
+        await loadFreshData(targetFarmId);
       }
     },
-    [contextKey, loadFreshData]
+    [userId, aplicarDados, loadFreshData],
   );
 
-  // ── Effects: Online/Offline Listeners + Data Loading ──
+  const atualizarFalhas = useCallback(async () => {
+    try {
+      setFalhasEnvio(await contarFalhasDeSync());
+    } catch {
+      /* silencioso */
+    }
+  }, []);
+
+  // ── Efeito 1: dados da rota (uma vez por fazenda/usuário) ──
+  useEffect(() => {
+    if (farmId) loadOfflineData(farmId);
+  }, [farmId, loadOfflineData]);
+
+  // ── Efeito 2: entregas do dia (só 1 consulta; não recarrega a rota) ──
+  useEffect(() => {
+    loadCompletions(diaAlvo);
+  }, [loadCompletions, diaAlvo]);
+
+  // ── Efeito 3: conectividade. O envio da fila no `online` é feito pelo App;
+  //    aqui só atualizamos a tela. ──
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      syncPendingData();
-      if (profile?.farm_id) loadFreshData(profile.farm_id);
+      if (farmId) loadFreshData(farmId);
+      loadCompletions(diaAlvo);
     };
     const handleOffline = () => setIsOnline(false);
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    if (navigator.onLine) syncPendingData();
-    loadCompletions(isRetroactive ? retroactiveDate : undefined);
-    if (profile?.farm_id) loadOfflineData(profile.farm_id);
-
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [profile, contextKey, isRetroactive, retroactiveDate, loadCompletions, loadFreshData, loadOfflineData]);
+  }, [farmId, diaAlvo, loadFreshData, loadCompletions]);
+
+  // ── Efeito 4: fila mudou (enfileirou, enviou, falhou) → atualiza status ──
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const agendar = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        loadCompletions(diaAlvo);
+        atualizarFalhas();
+      }, 400);
+    };
+    atualizarFalhas();
+    const eventos = [SYNC_EVENTS.QUEUED, SYNC_EVENTS.COMPLETED, SYNC_EVENTS.FAILURES_CHANGED];
+    eventos.forEach((e) => window.addEventListener(e, agendar));
+    return () => {
+      if (timer) clearTimeout(timer);
+      eventos.forEach((e) => window.removeEventListener(e, agendar));
+    };
+  }, [diaAlvo, loadCompletions, atualizarFalhas]);
 
   // ── Actions ──
   const handleSelectRetiro = (retiro: Retiro) => {
@@ -364,21 +412,26 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
   };
 
   const handleSelectLot = (lot: Lot) => {
-    setSelectedLot(lot);
-    const target = getLotTarget(lot);
-    setCochoBagsAdded(target.bags);
+    // Limpa o formulário ANTES de sugerir a meta; na ordem inversa a meta era zerada.
     resetForm();
+    setSelectedLot(lot);
+    setCochoBagsAdded(getLotTarget(lot).bags);
   };
 
   const handleForceSync = async () => {
+    if (!navigator.onLine) {
+      toast.info('Sem internet. Os registros serão enviados quando houver sinal.');
+      return;
+    }
     const result = await forceSyncPendingData();
     if (result.synced > 0) {
       toast.success(`${result.synced} registros sincronizados!`);
     } else if (result.total > 0) {
-      toast.info('Nenhum registro pronto para sincronizar.');
+      toast.info('Nenhum registro foi enviado agora. Eles continuam na fila.');
     } else {
       toast.info('Nenhum registro pendente.');
     }
+    await loadCompletions(diaAlvo);
   };
 
   const handleSaveFulfillment = async () => {
@@ -393,13 +446,8 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       toast.error('Quantidade no cocho não pode ser negativa.');
       return;
     }
-    if (
-      cochoBagsAdded === 0 &&
-      (!hasReservoir || reservoirBagsAdded === 0)
-    ) {
-      toast.error(
-        'Adicione pelo menos algum saco no cocho ou no reservatório.'
-      );
+    if (cochoBagsAdded === 0 && (!hasReservoir || reservoirBagsAdded === 0)) {
+      toast.error('Adicione pelo menos algum saco no cocho ou no reservatório.');
       return;
     }
     if (
@@ -413,47 +461,35 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
         reservoirBagsBefore < 0 ||
         reservoirBagsAdded < 0)
     ) {
-      toast.error(
-        'Preencha as quantidades do reservatório com valores válidos.'
-      );
+      toast.error('Preencha as quantidades do reservatório com valores válidos.');
+      return;
+    }
+    // Sem o peso do saco da fazenda, os kg sairiam errados: bloqueia.
+    if (!pesoSaco) {
+      toast.error(AVISO_SEM_PESO_SACO);
       return;
     }
 
     setIsSaving(true);
-
-    if (!navigator.geolocation) {
-      toast.info('GPS não suportado. Salvando sem localização.');
-      await finalizeSaving(selectedLot.id, null, null);
-      return;
+    try {
+      const local = await obterLocalizacao(GPS_TIMEOUT_MS);
+      if (!local) {
+        toast.info('GPS indisponível. Salvando sem localização.');
+      }
+      await finalizeSaving(selectedLot.id, pesoSaco, local?.latitude ?? null, local?.longitude ?? null);
+    } finally {
+      setIsSaving(false);
     }
-
-    navigator.geolocation.getCurrentPosition(
-      async (p) => {
-        await finalizeSaving(
-          selectedLot.id,
-          p.coords.latitude,
-          p.coords.longitude,
-        );
-      },
-      () => {
-        toast.info(
-          'GPS indisponível. Salvando sem localização para auditoria.'
-        );
-        finalizeSaving(selectedLot.id, null, null);
-      },
-      { enableHighAccuracy: true, timeout: 15000 }
-    );
   };
 
   const finalizeSaving = async (
     lotId: string,
+    bagWeight: number,
     lat: number | null,
     lng: number | null,
   ) => {
     try {
-      const bagWeight = farm?.bag_weight_kg || 30;
-      const totalKg =
-        (cochoBagsAdded + (hasReservoir ? reservoirBagsAdded : 0)) * bagWeight;
+      const totalKg = (cochoBagsAdded + (hasReservoir ? reservoirBagsAdded : 0)) * bagWeight;
 
       const deliveryDate = isRetroactive
         ? new Date(`${retroactiveDate}T12:00:00`).toISOString()
@@ -465,34 +501,34 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
         delivery_date: deliveryDate,
         cocho_quality: cochoQuality!,
         has_reservoir: hasReservoir,
-        reservoir_bags_before: hasReservoir
-          ? reservoirBagsBefore
-          : undefined,
-        reservoir_bags_added: hasReservoir
-          ? reservoirBagsAdded
-          : undefined,
+        reservoir_bags_before: hasReservoir ? reservoirBagsBefore : undefined,
+        reservoir_bags_added: hasReservoir ? reservoirBagsAdded : undefined,
         cocho_bags_added: cochoBagsAdded,
         notes: notes.trim() || null,
         latitude: lat ?? undefined,
         longitude: lng ?? undefined,
+        // Quem registrou é quem entregou — mesmo que o envio aconteça depois, com outra sessão
+        delivered_by: profile?.id ?? null,
+        farm_id: profile?.farm_id ?? null,
       });
 
-      if (navigator.onLine) {
-        syncPendingData().catch((err) =>
-          console.error('Background sync failed:', err)
-        );
+      const online = navigator.onLine;
+      if (online) {
+        syncPendingData().catch((err) => console.error('Background sync failed:', err));
       }
 
       resetForm();
       setSelectedLot(null);
 
-      await loadCompletions(isRetroactive ? retroactiveDate : undefined);
-      setIsSaving(false);
-      toast.success('Abastecimento salvo com sucesso!');
+      await loadCompletions(diaAlvo);
+      toast.success(
+        online
+          ? 'Abastecimento salvo. Enviando para o servidor…'
+          : 'Abastecimento salvo no aparelho. Será enviado quando houver sinal.',
+      );
     } catch (err) {
       console.error('Error saving distribution:', err);
       toast.error('Erro ao salvar no dispositivo. Tente novamente.');
-      setIsSaving(false);
     }
   };
 
@@ -508,12 +544,16 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       isRouteActive,
       selectedLot,
       completedLotIds,
+      statusEntregas,
+      pendentesEnvio,
+      falhasEnvio,
       isOnline,
       isCacheData,
       cacheInfo,
       isRetroactive,
       retroactiveDate,
       isSaving,
+      pesoSaco,
       cochoQuality,
       hasReservoir,
       reservoirBagsBefore,
@@ -549,6 +589,7 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       completedCount,
       lotTarget,
       pastureName,
+      getLotTarget,
     },
   };
 }

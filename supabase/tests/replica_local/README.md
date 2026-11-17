@@ -1,0 +1,42 @@
+# Réplica local do banco (testes das migrations 0031+)
+
+Postgres descartável com o schema `public` de produção (projeto `vyqhrmmhimrrmdufnzdn`,
+lido em 17/11/2026 só com SELECTs) e um `auth` mínimo. Serve para aplicar as migrations
+novas e rodar os testes de `supabase/tests/` sem tocar em produção.
+
+## Rodar
+
+```bash
+supabase/tests/replica_local/montar.sh            # monta, aplica, testa e derruba
+MANTER=1 supabase/tests/replica_local/montar.sh   # deixa o servidor no ar para inspecionar
+```
+
+Precisa do Postgres 16 (`PGBIN`, padrão `/opt/homebrew/opt/postgresql@16/bin`). Porta padrão
+`54329` (`PORTA=...`). O cluster fica num diretório temporário novo e é apagado no fim.
+
+## O que o script faz
+
+1. `00_bootstrap.sql`: roles `anon`/`authenticated`/`service_role`, `pgcrypto`, `uuid-ossp`,
+   `auth.users` e `auth.uid()` (lê o `sub` de `request.jwt.claims`).
+2. `01_tabelas.sql`: tabelas, constraints e índices do `public` (copiados do catálogo).
+3. `02_funcoes_producao.sql` e `02b_funcoes_producao_revisao2.sql`: funções de produção usadas por policies,
+   triggers e testes que não estão na 0031 (conferidas por md5 em `md5_producao*.txt`).
+4. `03_rls_grants_triggers.sql`: RLS, policies, privilégios de tabela e triggers.
+5. `0031` (linha de base) e `04_pos_baseline.sql` (privilégios das funções da 0031 e o
+   trigger de `auth.users`).
+6. Confere por md5 que as funções da 0031 e as de mortes (referência da 0037) são idênticas
+   às de produção (`md5_producao.txt`) e que reaplicar a 0031 não muda nada.
+7. Confere que a 0033 aborta, listando o pasto, quando há dois lotes ativos no mesmo pasto.
+8. Aplica 0032 → 0032a → 0033 … 0037 → 0038 → 0039 (mesma ordem de produção) e roda todos os testes no estado final.
+9. Clona o banco com dados comitados (`dados_comitados.sql`) para rodar `arquivamento_de_lotes.sql` e os cenários de
+   concorrência (dois envios simultâneos do mesmo id/chave e deadlock), que precisam de duas sessões.
+
+## Testes
+
+Cada arquivo em `supabase/tests/` abre uma transação, carrega `fixtures.sql` (duas fazendas,
+usuários de cada cargo, retiros, pastos, raças, ingredientes), simula usuários pelo JWT
+(`SET LOCAL ROLE authenticated` + `request.jwt.claims`) e termina com `fim.sql`, que mostra
+`teste | esperado | obtido | ok`, falha se algum cenário não bateu e faz ROLLBACK.
+
+Para atualizar a réplica depois de mudanças em produção, refaça as consultas de catálogo
+descritas no cabeçalho de cada arquivo (sempre só leitura).

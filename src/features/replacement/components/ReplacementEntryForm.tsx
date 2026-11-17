@@ -58,24 +58,25 @@ export const ReplacementEntryForm: React.FC<Props> = ({ open, onOpenChange, onSu
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!retiros.length) return;
+    if (!retiros.length || !form.retiro_id) {
+      toast.error('Nenhum retiro disponível. Cadastre um retiro (ou reconecte para carregá-los) antes de lançar.');
+      return;
+    }
     setLoading(true);
     try {
-      const result = await onSubmit({
+      // Campo em branco vai como null (não 0): assim não entra nas médias
+      const ouNulo = (v: number) => (v > 0 ? v : null);
+      await onSubmit({
         retiro_id: form.retiro_id,
         month: form.month,
         year: form.year,
         num_animals: form.num_animals,
-        avg_price_arroba: form.avg_price_arroba,
-        avg_weight_kg: form.avg_weight_kg,
-        price_per_kg: form.price_per_kg,
+        avg_price_arroba: ouNulo(form.avg_price_arroba) as number | undefined,
+        avg_weight_kg: ouNulo(form.avg_weight_kg) as number | undefined,
+        price_per_kg: ouNulo(form.price_per_kg) as number | undefined,
         freight_cost: form.freight_cost,
         commission_cost: form.commission_cost,
       });
-      // Se salvou offline, exibe toast específico
-      if (result && (result as any).offline) {
-        toast.success('Registro salvo offline — será sincronizado quando houver conexão');
-      }
       onOpenChange(false);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao salvar');

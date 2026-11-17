@@ -198,6 +198,13 @@ describe('BottomNav', () => {
     renderWithRouter(<BottomNav profile={makeProfile({ role: 'admin' })} />);
     const labels = ['Início', 'Pastos', 'Rebanho', 'Transf.', 'Equipe', 'Config.'];
     labels.forEach((l) => expect(screen.getByLabelText(`Navegar para ${l}`)).toBeInTheDocument());
+    // Admin também aprova: o banco manda a aprovação para os admins quando o
+    // retiro de destino não tem capataz.
+    expect(screen.getByLabelText('Navegar para Aprovar')).toBeInTheDocument();
+  });
+
+  it('cowboy e supplementer não veem Aprovar', () => {
+    renderWithRouter(<BottomNav profile={makeProfile({ role: 'cowboy' })} />);
     expect(screen.queryByLabelText('Navegar para Aprovar')).toBeNull();
   });
 

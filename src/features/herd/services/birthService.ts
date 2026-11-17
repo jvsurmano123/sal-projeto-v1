@@ -2,144 +2,99 @@ import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import {
   addToQueue,
+  getQueue,
   processQueue,
+  removeFromQueue,
   type QueuedOperation,
   type QueueResult,
 } from '@/lib/offlineQueue';
-import type { BirthInput, BirthRecord, BirthDetail } from '@/types';
+import { ehErroDeRede } from '../utils/erroDeRede';
+import type { BirthInput, BirthRecord, BirthDetail, RespostaRpcNascimento } from '@/types';
 
 export interface PendingBirthPayload {
-  id: string; // id do nascimento (UUID v4)
+  id: string; // id local do nascimento pendente (UUID v4)
   farm_id: string;
   input: BirthInput;
+  /**
+   * Chave de idempotência enviada à RPC `registrar_nascimento`. Gerada uma vez
+   * por registro e reaproveitada em todas as tentativas. Operações enfileiradas
+   * antes deste campo usam o `id` local como chave (também estável).
+   */
+  idempotency_key?: string;
   registered_by: string;
   registered_by_name: string;
   createdAt: string;
 }
 
-/**
- * Persiste um nascimento no servidor (usado tanto online quanto no sync).
- * A lógica é idempotente: o `id` local é usado como PK do `births` e os
- * detalhes são recriados (delete + insert) a cada execução.
- */
-async function persistBirth(payload: PendingBirthPayload): Promise<void> {
-  const { id, farm_id, input, registered_by, registered_by_name } = payload;
-  const totalQuantity = input.details.reduce((sum, d) => sum + d.quantity, 0);
+/** Recusa de regra vinda do banco (dado inválido, sem permissão, lote arquivado…). */
+export class NascimentoRecusadoError extends Error {
+  readonly code: string;
 
-  // 1. Descobre o nome do pasto para montar o lote "Bezerros - <pasto>"
-  const { data: pasture } = await supabase
-    .from('pastures')
-    .select('name')
-    .eq('id', input.pasture_id)
-    .single();
-  const lotName = `Bezerros - ${pasture?.name || 'Desconhecido'}`;
-
-  const inputBreedIds = [...new Set(input.details.map((d) => d.breed_id))];
-
-  // 2. Localiza (ou cria) o lote de bezerros do pasto — só entre lotes ativos:
-  //    bezerro novo nunca entra num lote arquivado.
-  const { data: foundLot } = await supabase
-    .from('lots')
-    .select('id, animal_count, breed_ids')
-    .eq('pasture_id', input.pasture_id)
-    .eq('name', lotName)
-    .is('arquivado_em', null)
-    .maybeSingle();
-
-  let lotId: string;
-  if (!foundLot) {
-    const { data: newLot, error } = await supabase
-      .from('lots')
-      .insert({
-        name: lotName,
-        pasture_id: input.pasture_id,
-        farm_id,
-        animal_count: totalQuantity,
-        animal_category: 'bezerro',
-        breed_ids: inputBreedIds,
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    lotId = newLot.id;
-  } else {
-    const novaQuantidade = (foundLot.animal_count || 0) + totalQuantity;
-    const mergedBreedIds = [...new Set([...(foundLot.breed_ids || []), ...inputBreedIds])];
-    const { error } = await supabase
-      .from('lots')
-      .update({ animal_count: novaQuantidade, breed_ids: mergedBreedIds })
-      .eq('id', foundLot.id);
-    if (error) throw error;
-    lotId = foundLot.id;
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'NascimentoRecusadoError';
+    this.code = code;
   }
+}
 
-  // 3. Upsert idempotente do nascimento usando o id local como PK
-  const { error: birthError } = await supabase
-    .from('births')
-    .upsert(
-      {
-        id,
-        pasture_id: input.pasture_id,
-        lot_id: lotId,
-        birth_date: input.birth_date,
-        quantity: totalQuantity,
-        notes: input.notes || null,
-        farm_id,
-        registered_by,
-        registered_by_name,
-      },
-      { onConflict: 'id' },
-    );
-  if (birthError) throw birthError;
+/** Códigos que podem mudar numa nova tentativa (a operação fica na fila). */
+const RECUSAS_TRANSITORIAS = new Set(['NAO_AUTENTICADO']);
 
-  // 4. Recria os detalhes (idempotência)
-  await supabase.from('birth_details').delete().eq('birth_id', id);
-  const detailInserts = input.details.map((d) => ({
-    birth_id: id,
-    breed_id: d.breed_id,
-    sex: d.sex,
-    quantity: d.quantity,
-  }));
-  const { error: detailsError } = await supabase
-    .from('birth_details')
-    .insert(detailInserts);
-  if (detailsError) throw detailsError;
+function chaveDe(payload: PendingBirthPayload): string {
+  return payload.idempotency_key || payload.input.idempotency_key || payload.id;
 }
 
 /**
- * Reverte um nascimento no servidor: remove detalhes + nascimento e
- * devolve a quantidade ao lote de bezerros.
+ * Registra o nascimento pela RPC `registrar_nascimento`: soma os bezerros no
+ * lote ativo do pasto (ou cria "Bezerros - <pasto>" se o pasto estiver vazio)
+ * e grava `births` + `birth_details` na mesma transação. Idempotente pela chave.
  */
-async function revertBirthOnServer(id: string): Promise<void> {
-  const { data: birth } = await supabase
-    .from('births')
-    .select('lot_id, quantity')
-    .eq('id', id)
-    .single();
-
-  const { error: detailsError } = await supabase
-    .from('birth_details')
-    .delete()
-    .eq('birth_id', id);
-  if (detailsError) throw detailsError;
-
-  const { error } = await supabase.from('births').delete().eq('id', id);
+async function registrarNoServidor(payload: PendingBirthPayload): Promise<RespostaRpcNascimento> {
+  const { farm_id, input } = payload;
+  const { data, error } = await supabase.rpc('registrar_nascimento', {
+    p_idempotency_key: chaveDe(payload),
+    p_farm_id: farm_id,
+    p_pasture_id: input.pasture_id,
+    p_birth_date: input.birth_date,
+    p_details: input.details.map((d) => ({ breed_id: d.breed_id, sex: d.sex, quantity: d.quantity })),
+    p_notes: input.notes?.trim() || null,
+  });
   if (error) throw error;
 
-  if (birth?.lot_id) {
-    const { data: lot } = await supabase
-      .from('lots')
-      .select('animal_count')
-      .eq('id', birth.lot_id)
-      .single();
+  const resposta = data as RespostaRpcNascimento | null;
+  if (!resposta) throw new Error('Resposta vazia ao registrar o nascimento.');
+  if (!resposta.success && resposta.code !== 'IDEMPOTENT') {
+    throw new NascimentoRecusadoError(resposta.code || 'ERRO', resposta.message || 'Nascimento não registrado.');
+  }
+  return resposta;
+}
 
-    if (lot) {
-      const newCount = Math.max(0, (lot.animal_count || 0) - (birth.quantity || 0));
-      await supabase
-        .from('lots')
-        .update({ animal_count: newCount })
-        .eq('id', birth.lot_id);
-    }
+/**
+ * Reverte um nascimento pela RPC `reverter_nascimento` (só admin): subtrai do
+ * lote e apaga o registro. Recusa (lote arquivado, animais insuficientes…)
+ * vira NascimentoRecusadoError com a mensagem do banco.
+ */
+async function reverterNoServidor(birthId: string): Promise<RespostaRpcNascimento> {
+  const { data, error } = await supabase.rpc('reverter_nascimento', { p_birth_id: birthId });
+  if (error) throw error;
+
+  const resposta = data as RespostaRpcNascimento | null;
+  if (!resposta) throw new Error('Resposta vazia ao reverter o nascimento.');
+  if (!resposta.success) {
+    throw new NascimentoRecusadoError(resposta.code || 'ERRO', resposta.message || 'Nascimento não revertido.');
+  }
+  return resposta;
+}
+
+/** Avisa o usuário que uma operação offline foi recusada pelo banco (sai da fila). */
+async function avisarRecusa(titulo: string, err: NascimentoRecusadoError): Promise<void> {
+  const { toast } = await import('sonner');
+  toast.error(titulo, { description: err.message, duration: 10000 });
+}
+
+function avisarFilaMudou(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('offline-queue:changed', { detail: { entity: 'birth' } }));
   }
 }
 
@@ -268,45 +223,83 @@ export async function preCacheBirthBreakdowns(farmId: string): Promise<void> {
   }
 }
 
+export interface ResultadoRegistroNascimento {
+  id: string;
+  offline: boolean;
+  /** Lote que recebeu os bezerros (só online) */
+  lotId?: string;
+  /** true quando a RPC já tinha processado esta chave (reenvio) */
+  jaProcessado?: boolean;
+}
+
 export const birthService = {
   /**
    * Registra um nascimento.
-   * Offline: enfileira para sincronização posterior.
-   * @returns o id do nascimento + flag `offline`.
+   * A chave de idempotência vem do formulário (`input.idempotency_key`) ou é
+   * gerada aqui, uma vez; offline ou sem rede, o registro vai para a fila com a
+   * mesma chave. Recusa do banco lança NascimentoRecusadoError (não enfileira).
    */
   async register(
     farmId: string,
     profile: { id: string; full_name: string },
     input: BirthInput,
-  ): Promise<{ id: string; offline: boolean }> {
+  ): Promise<ResultadoRegistroNascimento> {
+    const idempotencyKey = input.idempotency_key || crypto.randomUUID();
     const payload: PendingBirthPayload = {
       id: crypto.randomUUID(),
       farm_id: farmId,
-      input,
+      input: { ...input, idempotency_key: idempotencyKey },
+      idempotency_key: idempotencyKey,
       registered_by: profile.id,
       registered_by_name: profile.full_name,
       createdAt: new Date().toISOString(),
     };
 
-    if (!navigator.onLine) {
+    const enfileirar = async (): Promise<ResultadoRegistroNascimento> => {
       await addToQueue('birth', 'upsert', payload as unknown as Record<string, unknown>);
       return { id: payload.id, offline: true };
-    }
+    };
 
-    await persistBirth(payload);
-    return { id: payload.id, offline: false };
+    if (!navigator.onLine) return enfileirar();
+
+    try {
+      const resposta = await registrarNoServidor(payload);
+      return {
+        id: resposta.birth_id ?? payload.id,
+        offline: false,
+        lotId: resposta.lot_id,
+        jaProcessado: resposta.code === 'IDEMPOTENT',
+      };
+    } catch (err) {
+      // Sem resposta do servidor: guarda com a mesma chave; se o servidor chegou
+      // a gravar, o reenvio volta como IDEMPOTENT e nada é somado de novo.
+      if (!(err instanceof NascimentoRecusadoError) && ehErroDeRede(err)) return enfileirar();
+      throw err;
+    }
   },
 
   /**
    * Reverte um nascimento.
-   * Offline: enfileira a exclusão para sincronização posterior.
+   * Nascimento ainda pendente na fila: só sai da fila. Offline: enfileira a
+   * reversão. Online: RPC `reverter_nascimento`; recusa lança NascimentoRecusadoError.
    */
-  async revert(farmId: string, id: string): Promise<void> {
+  async revert(farmId: string, id: string): Promise<{ offline: boolean; cancelado: boolean }> {
+    const fila = await getQueue();
+    const pendente = fila.find(
+      (op) => op.entity === 'birth' && op.action === 'upsert' && op.payload.id === id,
+    );
+    if (pendente) {
+      await removeFromQueue(pendente.id);
+      avisarFilaMudou();
+      return { offline: true, cancelado: true };
+    }
+
     if (!navigator.onLine) {
       await addToQueue('birth', 'delete', { id, farm_id: farmId });
-      return;
+      return { offline: true, cancelado: false };
     }
-    await revertBirthOnServer(id);
+    await reverterNoServidor(id);
+    return { offline: false, cancelado: false };
   },
 
   /**
@@ -325,14 +318,30 @@ export const birthService = {
       async (op: QueuedOperation): Promise<boolean> => {
         if (op.entity !== 'birth') return false;
 
-        if (op.action === 'upsert') {
-          await persistBirth(op.payload as unknown as PendingBirthPayload);
-          return true;
-        }
+        try {
+          if (op.action === 'upsert') {
+            await registrarNoServidor(op.payload as unknown as PendingBirthPayload);
+            return true;
+          }
 
-        if (op.action === 'delete') {
-          await revertBirthOnServer(op.payload.id as string);
-          return true;
+          if (op.action === 'delete') {
+            await reverterNoServidor(op.payload.id as string);
+            return true;
+          }
+        } catch (err) {
+          // Recusa de regra não muda numa nova tentativa: sai da fila e o
+          // usuário vê o motivo (nada é marcado como sincronizado em silêncio).
+          if (err instanceof NascimentoRecusadoError && !RECUSAS_TRANSITORIAS.has(err.code)) {
+            if (op.action === 'delete' && err.code === 'NAO_ENCONTRADO') return true;
+            await avisarRecusa(
+              op.action === 'upsert'
+                ? 'Nascimento registrado offline não foi aceito'
+                : 'Reversão de nascimento feita offline não foi aceita',
+              err,
+            );
+            return true;
+          }
+          throw err;
         }
 
         return false;

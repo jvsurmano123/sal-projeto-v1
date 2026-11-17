@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,9 +19,13 @@ import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEn
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { toast } from 'sonner';
 import {
-  ArrowLeft, Plus, Package, DollarSign, Warehouse, Factory, Loader2, TrendingDown, Trash2
+  ArrowLeft, Plus, Package, DollarSign, Warehouse, Factory, Loader2, TrendingDown, Trash2, PackagePlus, Scale
 } from 'lucide-react';
 import type { Profile } from '@/types';
+import { supplementsService, UNIDADE_ESTOQUE, podeGerirEstoque, lerQuantidadeKg } from '../services/supplementsService';
+import { BatidasEmConflito } from './BatidasEmConflito';
+import { estaOnline, mensagemDeErro } from '@/lib/acoesOnline';
+import { lerDiaLocal } from '@/features/herd/utils/dataLocal';
 
 interface Ingredient {
   id: string; name: string; unit: string; unit_cost: number; current_stock: number; min_stock: number;
@@ -36,7 +40,13 @@ const COLORS = ['#4a7c3f','#c4943a','#a83a2a','#6b5e4f','#d4a84b','#5c9a4a','#d4
 
 export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'batches' | 'ingredients'>('batches');
+  const isAdmin = profile?.role === 'admin';
+  const [searchParams] = useSearchParams();
+  const [excluindoBatidaId, setExcluindoBatidaId] = useState<string | null>(null);
+  // `?aba=insumos` abre direto na aba de insumos (link das batidas recusadas por estoque).
+  const [activeTab, setActiveTab] = useState<'batches' | 'ingredients'>(
+    searchParams.get('aba') === 'insumos' ? 'ingredients' : 'batches',
+  );
   const [batches, setBatches] = useState<Batch[]>([]);
   const [chartMonth, setChartMonth] = useState(new Date().getMonth() + 1);
   const [chartYear, setChartYear] = useState(new Date().getFullYear());
@@ -118,9 +128,10 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
   /* ── Charts Data ── */
   const chartData = useMemo(() => {
     // Monthly consumption by ingredient
+    // batch_date é AAAA-MM-DD: lido como dia local (new Date('AAAA-MM-DD') seria UTC e cairia no dia anterior).
     const filteredBatches = batches.filter(b => {
-      const d = new Date(b.batch_date);
-      return d.getMonth() + 1 === chartMonth && d.getFullYear() === chartYear;
+      const d = lerDiaLocal(b.batch_date);
+      return !!d && d.getMonth() + 1 === chartMonth && d.getFullYear() === chartYear;
     });
 
     // Ingredient consumption
@@ -142,8 +153,8 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
       const monthBatches = batches.filter(b => {
-        const bd = new Date(b.batch_date);
-        return bd.getMonth() === d.getMonth() && bd.getFullYear() === d.getFullYear();
+        const bd = lerDiaLocal(b.batch_date);
+        return !!bd && bd.getMonth() === d.getMonth() && bd.getFullYear() === d.getFullYear();
       });
       last6.push({
         month: label,
@@ -157,7 +168,23 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
 
   const totalProduced = batches.reduce((s, b) => s + (b.bags_produced || 0), 0);
   const totalSpent = batches.reduce((s, b) => s + (b.total_cost || 0), 0);
-  const totalStock = ingredients.reduce((s, i) => s + i.current_stock, 0);
+  const totalStock = ingredients.reduce((s, i) => s + Number(i.current_stock || 0), 0);
+
+  /** Exclui a batida pelo servidor (RPC `excluir_batida`), que devolve o consumo ao estoque. */
+  const handleExcluirBatida = async (batida: Batch) => {
+    if (!window.confirm(`Excluir a batida "${batida.batch_name || 'sem nome'}"? Os insumos consumidos voltam para o estoque.`)) return;
+    setExcluindoBatidaId(batida.id);
+    try {
+      await supplementsService.excluirBatida(batida.id);
+      await removeCacheEntry(`estoque_batch_ingredients_${batida.id}`, undefined);
+      toast.success('Batida excluída e estoque devolvido.');
+      await fetchData();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível excluir a batida.'));
+    } finally {
+      setExcluindoBatidaId(null);
+    }
+  };
 
   const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
@@ -178,10 +205,12 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[{ icon: Package, v: totalProduced, l: 'Sacos' },{ icon: DollarSign, v: `R$ ${totalSpent.toFixed(0)}`, l: 'Custo total' },{ icon: Warehouse, v: totalStock, l: 'Ton estoque' },{ icon: Factory, v: batches.length, l: 'Batidas' }].map(s => (
+        {[{ icon: Package, v: totalProduced, l: 'Sacos' },{ icon: DollarSign, v: `R$ ${totalSpent.toFixed(0)}`, l: 'Custo total' },{ icon: Warehouse, v: totalStock.toLocaleString('pt-BR'), l: 'kg em estoque' },{ icon: Factory, v: batches.length, l: 'Batidas' }].map(s => (
           <Card key={s.l}><CardContent className="p-4 flex items-center gap-3"><s.icon size={22} className="text-signal shrink-0" /><div><p className="text-lg font-black">{s.v}</p><p className="text-[0.6rem] font-bold uppercase text-muted-foreground">{s.l}</p></div></CardContent></Card>
         ))}
       </div>
+
+      <BatidasEmConflito onReporEstoque={() => setActiveTab('ingredients')} />
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -189,7 +218,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
         <Card className="lg:col-span-2">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold uppercase tracking-wide">Consumo de Insumos (ton)</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wide">Consumo de Insumos (kg)</h3>
               <div className="flex gap-2">
                 <select value={chartMonth} onChange={(e) => setChartMonth(parseInt(e.target.value))} className="text-xs bg-transparent border border-border px-2 py-1">
                   {months.map((m, i) => <option key={m} value={i+1}>{m}</option>)}
@@ -205,7 +234,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 0, fontSize: 12 }} />
-                <Bar dataKey="kg" name="Ton consumidas" radius={[4,4,0,0]} maxBarSize={40}>
+                <Bar dataKey="kg" name="kg consumidos" radius={[4,4,0,0]} maxBarSize={40}>
                   {chartData.consumptionData.map((entry, idx) => <rect key={idx} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
@@ -258,14 +287,21 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
               <TableBody>
                 {batches.map(b => (
                   <TableRow key={b.id}>
-                    <TableCell className="text-xs font-medium">{new Date(b.batch_date).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell className="text-xs font-medium">{lerDiaLocal(b.batch_date)?.toLocaleDateString('pt-BR') ?? '—'}</TableCell>
                     <TableCell className="font-bold text-sm">{b.batch_name || '—'}</TableCell>
                     <TableCell className="text-sm">{b.supplement_name}</TableCell>
                     <TableCell className="text-right font-bold text-sm">{b.bags_produced}</TableCell>
                     <TableCell className="text-right text-sm text-muted-foreground">{b.bag_weight_kg} kg</TableCell>
                     <TableCell className="text-right text-sm">R$ {b.total_cost?.toFixed(2)}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{b.batch_ingredients?.map((bi, i) => <span key={i} className="block">{bi.ingredient_name}: {bi.quantity_used} ton</span>)}</TableCell>
-                    <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { const fn = async () => { await supabase.from('supplement_batches').delete().eq('id', b.id); fetchData(); toast.success('Removido'); }; fn(); }}><Trash2 size={14} /></Button></TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{b.batch_ingredients?.map((bi, i) => <span key={i} className="block">{bi.ingredient_name}: {Number(bi.quantity_used).toLocaleString('pt-BR')} kg</span>)}</TableCell>
+                    <TableCell>
+                      {isAdmin && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Excluir batida"
+                          disabled={excluindoBatidaId === b.id} onClick={() => handleExcluirBatida(b)}>
+                          {excluindoBatidaId === b.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -280,51 +316,132 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
   );
 };
 
+/** Ação de estoque aberta no diálogo de movimentação. */
+type AcaoEstoque = { tipo: 'entrada' | 'ajuste'; insumo: Ingredient };
+
 /* ── Ingredients Tab (separate component for clarity) ── */
 const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | null; fetchData: () => void }> = ({ ingredients, profile, fetchData }) => {
   const [show, setShow] = useState(false);
   const [edit, setEdit] = useState<any>({});
   const [saving, setSaving] = useState(false);
+  const gereEstoque = podeGerirEstoque(profile?.role);
+
+  // Entrada de estoque / ajuste de saldo (só admin/controller, exige internet)
+  const [acao, setAcao] = useState<AcaoEstoque | null>(null);
+  const [quantidade, setQuantidade] = useState('');
+  const [texto, setTexto] = useState('');
+  const [movendo, setMovendo] = useState(false);
+
+  const abrirAcao = (tipo: AcaoEstoque['tipo'], insumo: Ingredient) => {
+    setAcao({ tipo, insumo });
+    setQuantidade(tipo === 'ajuste' ? String(Number(insumo.current_stock || 0)) : '');
+    setTexto('');
+  };
+
+  const confirmarAcao = async () => {
+    if (!acao) return;
+    if (!estaOnline()) { toast.error('Precisa de internet para movimentar o estoque.'); return; }
+    const valor = lerQuantidadeKg(quantidade);
+    if (acao.tipo === 'entrada' && !(Number.isFinite(valor) && valor > 0)) {
+      toast.error('Informe a quantidade da entrada, em kg, maior que zero.');
+      return;
+    }
+    if (acao.tipo === 'ajuste') {
+      if (!(Number.isFinite(valor) && valor >= 0)) { toast.error('Informe o novo saldo, em kg (zero ou mais).'); return; }
+      if (!texto.trim()) { toast.error('Informe o motivo do ajuste.'); return; }
+    }
+    setMovendo(true);
+    try {
+      const resposta = acao.tipo === 'entrada'
+        ? await supplementsService.registrarEntrada(acao.insumo.id, valor, texto)
+        : await supplementsService.ajustarSaldo(acao.insumo.id, valor, texto);
+      const saldo = typeof resposta.current_stock === 'number'
+        ? ` Saldo: ${resposta.current_stock.toLocaleString('pt-BR')} kg.`
+        : '';
+      toast.success(`${resposta.message || (acao.tipo === 'entrada' ? 'Entrada lançada.' : 'Saldo ajustado.')}${saldo}`);
+      setAcao(null);
+      fetchData();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível atualizar o estoque.'));
+    } finally {
+      setMovendo(false);
+    }
+  };
 
   const handleSave = async () => {
-    if (!edit.name) { toast.error('Nome é obrigatório'); return; }
+    if (!edit.name?.trim()) { toast.error('Nome é obrigatório'); return; }
+    if (!profile?.farm_id) { toast.error('Fazenda não identificada.'); return; }
+    const dados = {
+      name: edit.name,
+      unit_cost: Number(edit.unit_cost) || 0,
+      min_stock: Number(edit.min_stock) || 0,
+      current_stock: Number(edit.current_stock) || 0,
+    };
+    if (dados.unit_cost < 0 || dados.min_stock < 0 || dados.current_stock < 0) {
+      toast.error('Valores não podem ser negativos.');
+      return;
+    }
     setSaving(true);
     try {
       if (edit.id) {
-        const { error } = await supabase.from('supplement_ingredients').update({ name: edit.name, unit: edit.unit || 'ton', unit_cost: edit.unit_cost || 0, min_stock: edit.min_stock || 0, updated_at: new Date().toISOString() }).eq('id', edit.id);
-        if (error) throw error;
-        toast.success('Atualizado');
+        await supplementsService.atualizarInsumo(edit.id, dados);
+        toast.success('Insumo atualizado');
       } else {
-        const { error } = await supabase.from('supplement_ingredients').insert({ farm_id: profile!.farm_id, name: edit.name, unit: edit.unit || 'ton', unit_cost: edit.unit_cost || 0, current_stock: edit.current_stock || 0, min_stock: edit.min_stock || 0 });
-        if (error) { console.error(error); throw error; }
-        toast.success('Cadastrado');
+        await supplementsService.criarInsumo(profile.farm_id, dados);
+        toast.success('Insumo cadastrado');
       }
       setShow(false); setEdit({}); fetchData();
-    } catch (err: any) { toast.error(err.message || 'Erro'); }
+    } catch (err) { toast.error(mensagemDeErro(err, 'Não foi possível salvar o insumo.')); }
     finally { setSaving(false); }
+  };
+
+  const handleDelete = async (ing: Ingredient) => {
+    if (!window.confirm(`Excluir o insumo "${ing.name}"?`)) return;
+    try {
+      await supplementsService.excluirInsumo(ing.id);
+      toast.success('Insumo excluído');
+      fetchData();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível excluir o insumo.'));
+    }
   };
 
   return (
     <Card>
       <div className="flex items-center justify-between p-4 border-b border-border">
-        <p className="text-sm font-bold">Insumos</p>
+        <div>
+          <p className="text-sm font-bold">Insumos</p>
+          {gereEstoque && <p className="text-xs text-muted-foreground">Use "Entrada de estoque" ao receber insumo e "Ajustar saldo" depois de um inventário.</p>}
+        </div>
         <Button size="sm" onClick={() => { setEdit({}); setShow(true); }} className="gap-1.5"><Plus size={14} /> Novo</Button>
       </div>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow><TableHead className="font-bold">Insumo</TableHead><TableHead className="font-bold">Unidade</TableHead><TableHead className="font-bold text-right">Custo/ton</TableHead><TableHead className="font-bold text-right">Estoque</TableHead><TableHead className="font-bold text-right">Mínimo</TableHead><TableHead className="font-bold">Status</TableHead><TableHead className="w-10" /></TableRow>
+            <TableRow><TableHead className="font-bold">Insumo</TableHead><TableHead className="font-bold">Unidade</TableHead><TableHead className="font-bold text-right">Custo (R$/ton)</TableHead><TableHead className="font-bold text-right">Estoque (kg)</TableHead><TableHead className="font-bold text-right">Mínimo (kg)</TableHead><TableHead className="font-bold">Status</TableHead><TableHead className="text-right font-bold">Ações</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {ingredients.map(ing => (
               <TableRow key={ing.id} className="cursor-pointer hover:bg-muted/50" onClick={() => { setEdit(ing); setShow(true); }}>
                 <TableCell className="font-bold text-sm">{ing.name}</TableCell>
-                <TableCell className="text-sm">{ing.unit}</TableCell>
+                <TableCell className="text-sm">{UNIDADE_ESTOQUE}</TableCell>
                 <TableCell className="text-right text-sm">R$ {ing.unit_cost?.toFixed(2)}/ton</TableCell>
-                <TableCell className="text-right font-bold text-sm">{ing.current_stock} ton</TableCell>
-                <TableCell className="text-right text-sm text-muted-foreground">{ing.min_stock}</TableCell>
+                <TableCell className="text-right font-bold text-sm">{Number(ing.current_stock || 0).toLocaleString('pt-BR')} kg</TableCell>
+                <TableCell className="text-right text-sm text-muted-foreground">{Number(ing.min_stock || 0).toLocaleString('pt-BR')} kg</TableCell>
                 <TableCell>{ing.current_stock <= ing.min_stock && ing.current_stock > 0 ? <Badge variant="secondary" className="gap-1 bg-chart-2/10 text-chart-2 border-chart-2/20">Baixo</Badge> : ing.current_stock <= 0 ? <Badge variant="destructive" className="gap-1"><TrendingDown size={12} /> Esgotado</Badge> : <Badge variant="secondary" className="gap-1 bg-signal/10 text-signal border-signal/20">OK</Badge>}</TableCell>
-                <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async (e) => { e.stopPropagation(); if (!confirm('Apagar?')) return; await supabase.from('supplement_ingredients').delete().eq('id', ing.id); fetchData(); }}><Trash2 size={14} /></Button></TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-1">
+                    {gereEstoque && (
+                      <>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-signal" aria-label={`Entrada de estoque: ${ing.name}`} title="Entrada de estoque"
+                          onClick={(e) => { e.stopPropagation(); abrirAcao('entrada', ing); }}><PackagePlus size={14} /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={`Ajustar saldo: ${ing.name}`} title="Ajustar saldo"
+                          onClick={(e) => { e.stopPropagation(); abrirAcao('ajuste', ing); }}><Scale size={14} /></Button>
+                      </>
+                    )}
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Excluir insumo" onClick={(e) => { e.stopPropagation(); void handleDelete(ing); }}><Trash2 size={14} /></Button>
+                  </div>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -335,15 +452,47 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
         <DialogContent className="z-[1100]">
           <DialogHeader><DialogTitle>{edit.id ? 'Editar Insumo' : 'Novo Insumo'}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2"><Label>Nome</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Ex: Farelo de Soja (ton)" className="h-11" /></div>
+            <div className="space-y-2"><Label>Nome</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Ex: Farelo de Soja" className="h-11" /></div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2"><Label>Unidade</Label><Input value={edit.unit || 'ton'} onChange={e => setEdit({ ...edit, unit: e.target.value })} className="h-11" /></div>
+              <div className="space-y-2"><Label>Unidade</Label><Input value={UNIDADE_ESTOQUE} readOnly aria-readonly className="h-11 bg-muted" /></div>
               <div className="space-y-2"><Label>Custo/ton (R$)</Label><Input type="number" value={edit.unit_cost || ''} onChange={e => setEdit({ ...edit, unit_cost: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
-              <div className="space-y-2"><Label>Est. Mínimo</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseInt(e.target.value) || 0 })} className="h-11" min="0" /></div>
+              <div className="space-y-2"><Label>Est. mínimo (kg)</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
             </div>
-            {!edit.id && (<div className="space-y-2"><Label>Estoque Inicial (ton)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseInt(e.target.value) || 0 })} className="h-11" min="0" /></div>)}
+            {!edit.id && (<div className="space-y-2"><Label>Estoque inicial (kg)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>)}
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setShow(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? <Loader2 size={14} className="animate-spin" /> : 'Salvar'}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={acao !== null} onOpenChange={(aberto) => { if (!aberto && !movendo) setAcao(null); }}>
+        <DialogContent className="z-[1100]">
+          <DialogHeader>
+            <DialogTitle>{acao?.tipo === 'entrada' ? 'Entrada de estoque' : 'Ajustar saldo'} — {acao?.insumo.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Saldo atual: <strong className="text-foreground">{Number(acao?.insumo.current_stock || 0).toLocaleString('pt-BR')} kg</strong>.
+              {' '}{acao?.tipo === 'entrada'
+                ? 'A quantidade informada é somada ao saldo.'
+                : 'O saldo passa a ser o valor contado no inventário.'}
+              {' '}Precisa de internet.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="estoque-quantidade">{acao?.tipo === 'entrada' ? 'Quantidade recebida (kg)' : 'Novo saldo (kg)'}</Label>
+              <Input id="estoque-quantidade" type="text" inputMode="decimal" value={quantidade} onChange={e => setQuantidade(e.target.value)} className="h-11" placeholder="Ex: 1.250" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="estoque-texto">{acao?.tipo === 'entrada' ? 'Observação (opcional)' : 'Motivo do ajuste'}</Label>
+              <Input id="estoque-texto" value={texto} onChange={e => setTexto(e.target.value)} className="h-11"
+                placeholder={acao?.tipo === 'entrada' ? 'Ex: NF 1234, fornecedor' : 'Ex: inventário de 17/11'} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAcao(null)} disabled={movendo}>Cancelar</Button>
+            <Button onClick={confirmarAcao} disabled={movendo}>
+              {movendo ? <Loader2 size={14} className="animate-spin" /> : acao?.tipo === 'entrada' ? 'Lançar entrada' : 'Ajustar saldo'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>

@@ -2,6 +2,7 @@ import React from 'react';
 import type { PastureDisponivel } from '@/types';
 import { Lock, CheckCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { nomeDoLoteDoPasto } from '../lib/executarTransferenciaRpc';
 
 interface PastoCardProps {
   pasto: PastureDisponivel;
@@ -18,6 +19,9 @@ const PastoCard: React.FC<PastoCardProps> = ({
 }) => {
   const isBloqueado = !!pasto.bloqueado_por;
   const hasLote = !!pasto.lote_id;
+  const nomeLote = nomeDoLoteDoPasto(pasto);
+  const categoria =
+    pasto.lote_tipo_animal && pasto.lote_tipo_animal !== nomeLote ? pasto.lote_tipo_animal : null;
 
   const expiraFormatada = pasto.bloqueio_expira
     ? new Date(pasto.bloqueio_expira).toLocaleTimeString('pt-BR', {
@@ -34,7 +38,7 @@ const PastoCard: React.FC<PastoCardProps> = ({
       className={[
         'flex flex-col gap-3 p-4 text-left cursor-pointer transition-all duration-200 relative rounded-none border',
         selected
-          ? 'border-signal bg-signal/5 shadow-[0_0_0_1px_#c9e265]'
+          ? 'border-signal bg-signal/5 ring-1 ring-signal'
           : isBloqueado
           ? 'opacity-60 cursor-not-allowed bg-secondary border-border'
           : 'bg-card border-border hover:-translate-y-0.5 hover:shadow-lg hover:border-signal',
@@ -60,9 +64,16 @@ const PastoCard: React.FC<PastoCardProps> = ({
               <span className="text-xl font-black text-signal">{pasto.lote_quantidade}</span>
               <span className="text-[0.6rem] font-bold text-muted-foreground opacity-80">ANIMAIS</span>
             </div>
-            <Badge variant="secondary" className="w-fit text-[0.7rem] font-semibold">
-              {pasto.lote_tipo_animal}
-            </Badge>
+            {nomeLote && (
+              <span className="text-[0.8rem] font-bold text-foreground leading-tight break-words">
+                {nomeLote}
+              </span>
+            )}
+            {categoria && (
+              <Badge variant="secondary" className="w-fit text-[0.7rem] font-semibold">
+                {categoria}
+              </Badge>
+            )}
           </>
         ) : (
           <span className="text-[0.8rem] text-foreground italic font-semibold">Vazio</span>

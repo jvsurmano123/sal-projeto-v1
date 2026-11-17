@@ -26,13 +26,16 @@ interface TransferHistoryPageProps {
 export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
   profile,
 }) => {
-  const { transferencias, loading, error, refresh } = useTransferHistory();
+  const { transferencias, loading, error, refresh, temMais, carregandoMais, carregarMais } =
+    useTransferHistory(profile?.farm_id);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [undoingId, setUndoingId] = useState<string | null>(null);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showUndoDialog, setShowUndoDialog] = useState(false);
+  // Id aguardando confirmação no diálogo (separado do id em andamento: cancelar o diálogo
+  // não pode deixar o botão do card travado como "em andamento").
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmUndoId, setConfirmUndoId] = useState<string | null>(null);
 
   const formatarData = (dataISO: string) => {
     const data = new Date(dataISO);
@@ -53,11 +56,11 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
       toast.success('Transferência excluída.');
       await refresh();
       if (expandedId === id) setExpandedId(null);
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao apagar transferência');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error && err.message ? err.message : 'Erro ao apagar transferência');
     } finally {
       setDeletingId(null);
-      setShowDeleteDialog(false);
+      setConfirmDeleteId(null);
     }
   };
 
@@ -73,11 +76,11 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
       toast.success('Transferência desfeita.');
       await refresh();
       if (expandedId === id) setExpandedId(null);
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao desfazer transferência');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error && err.message ? err.message : 'Erro ao desfazer transferência');
     } finally {
       setUndoingId(null);
-      setShowUndoDialog(false);
+      setConfirmUndoId(null);
     }
   };
 
@@ -118,6 +121,7 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
             Histórico de Transferências
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
+            {temMais ? 'Últimas ' : ''}
             {transferencias.length}{' '}
             {transferencias.length === 1
               ? 'transferência registrada'
@@ -153,27 +157,33 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
               onExpand={() =>
                 setExpandedId(expandedId === t.id ? null : t.id)
               }
-              onDelete={() => {
-                setDeletingId(t.id);
-                setShowDeleteDialog(true);
-              }}
-              onUndo={() => {
-                setUndoingId(t.id);
-                setShowUndoDialog(true);
-              }}
+              onDelete={() => setConfirmDeleteId(t.id)}
+              onUndo={() => setConfirmUndoId(t.id)}
               isDeleting={deletingId === t.id}
               isUndoing={undoingId === t.id}
               profileRole={profile?.role}
               formatarData={formatarData}
             />
           ))}
+          {temMais && (
+            <Button
+              variant="outline"
+              onClick={carregarMais}
+              disabled={carregandoMais}
+              className="w-full min-h-11"
+            >
+              {carregandoMais ? 'Carregando…' : 'Carregar mais antigas'}
+            </Button>
+          )}
         </div>
       )}
 
       {/* AlertDialog para exclusão */}
       <AlertDialog
-        open={showDeleteDialog}
-        onOpenChange={setShowDeleteDialog}
+        open={confirmDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDeleteId(null);
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -187,7 +197,7 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={() =>
-                deletingId && handleExcluirTransferencia(deletingId)
+                confirmDeleteId && handleExcluirTransferencia(confirmDeleteId)
               }
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
@@ -198,19 +208,25 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
       </AlertDialog>
 
       {/* AlertDialog para reversão */}
-      <AlertDialog open={showUndoDialog} onOpenChange={setShowUndoDialog}>
+      <AlertDialog
+        open={confirmUndoId !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmUndoId(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Desfazer transferência?</AlertDialogTitle>
             <AlertDialogDescription>
               Os animais voltarão ao pasto de origem e serão retirados dos
-              pastos de destino. Esta ação só pode ser feita uma vez.
+              pastos de destino. Um lote que foi movido volta para o pasto de
+              origem. Esta ação só pode ser feita uma vez.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => undoingId && handleDesfazerTransferencia(undoingId)}
+              onClick={() => confirmUndoId && handleDesfazerTransferencia(confirmUndoId)}
             >
               Desfazer
             </AlertDialogAction>

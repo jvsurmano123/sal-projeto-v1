@@ -51,7 +51,7 @@ interface TeamTableProps {
   onRoleUpdate: (userId: string, role: Profile['role']) => void;
   onRemoveMember: (userId: string, userName: string) => void;
   onAddRetiro: (profileId: string, retiroId: string) => void;
-  onRemoveRetiro: (id: string) => void;
+  onRemoveRetiro: (profileId: string, retiroId: string) => void;
   isSubmitting: boolean;
 }
 

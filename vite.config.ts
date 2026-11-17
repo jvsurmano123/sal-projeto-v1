@@ -6,10 +6,11 @@ import dyadComponentTagger from '@dyad-sh/react-vite-component-tagger';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     tailwindcss(),
-    dyadComponentTagger(),
+    // O tagger do Dyad injeta atributos de depuração nos componentes: só no `vite dev`.
+    ...(command === 'serve' ? [dyadComponentTagger()] : []),
     react(),
     VitePWA({
       strategies: 'injectManifest',
@@ -73,4 +74,4 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-})
+}));

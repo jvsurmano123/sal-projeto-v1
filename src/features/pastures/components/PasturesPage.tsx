@@ -33,6 +33,11 @@ import { PastureList } from './PastureList';
 import { PastureFilters } from './PastureFilters';
 import { PastureDetail } from './PastureDetail';
 import { sanitizeCoordinates } from '@/utils/pastureGeo';
+import { loteAtivoDoPasto, mensagemErroLote, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
+import { idOuNulo, lerPeso, validarNovoLote } from '@/entities/lots/campos';
+import { herdService } from '@/features/herd/services/herdService';
+import { pastureService, ExclusaoPastoRecusadaError } from '../services/pastureService';
+import { novoLoteVazio, type NovoLoteDoPasto } from '../utils/novoLoteDoPasto';
 
 interface PasturesPageProps {
   profile: Profile | null;
@@ -70,9 +75,7 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
   const [newReservoirName, setNewReservoirName] = useState('');
   const [newReservoirCapacity, setNewReservoirCapacity] = useState<string>('500');
   const [isCreatingLot, setIsCreatingLot] = useState(false);
-  const [newLotName, setNewLotName] = useState('');
-  const [newLotCount, setNewLotCount] = useState('');
-  const [newLotSupplementId, setNewLotSupplementId] = useState('');
+  const [novoLote, setNovoLote] = useState<NovoLoteDoPasto>(novoLoteVazio);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Seleção em lote
@@ -183,28 +186,28 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     ]);
   };
 
+  /** Mostra a recusa de excluir_pastures (pastos com animais aparecem pelo nome). */
+  const mostrarErroExclusao = (error: unknown) => {
+    if (error instanceof ExclusaoPastoRecusadaError && error.code === 'PASTO_COM_ANIMAIS') {
+      const nomes = error.pastosComAnimais;
+      toast.error(error.message || 'Há pastos com animais na seleção.', {
+        description: nomes.length > 0
+          ? `Com animais: ${nomes.join(', ')}. Transfira ou arquive os lotes desses pastos antes de excluir.`
+          : 'Transfira ou arquive os lotes com animais antes de excluir.',
+        duration: 10000,
+      });
+      return;
+    }
+    const msg = error instanceof Error ? error.message : String(error);
+    toast.error('Erro ao excluir pastos: ' + msg);
+  };
+
   const handleBulkDeletePastures = async () => {
     const ids = [...selectedPastureIds];
     if (ids.length === 0) return;
     setIsSubmitting(true);
     try {
-      const { error: lotsErr } = await supabase
-        .from('lots')
-        .update({ pasture_id: null })
-        .in('pasture_id', ids);
-      if (lotsErr) throw lotsErr;
-
-      const { error: resErr } = await supabase
-        .from('reservoirs')
-        .delete()
-        .in('pasture_id', ids);
-      if (resErr) throw resErr;
-
-      const { error: pastoErr } = await supabase
-        .from('pastures')
-        .delete()
-        .in('id', ids);
-      if (pastoErr) throw pastoErr;
+      const result = await pastureService.excluirPastures(ids);
 
       setSelectedPastureIds(new Set());
       if (editingPasture && ids.includes(editingPasture.id)) {
@@ -212,84 +215,102 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
         setEditingLotId('');
       }
       await fetchData();
-      toast.success(`${ids.length} pasto(s) excluído(s).`);
+      toast.success(result.message || `${ids.length} pasto(s) excluído(s).`);
     } catch (error: unknown) {
       console.error(error);
-      const msg = error instanceof Error ? error.message : String(error);
-      toast.error('Erro ao excluir pastos: ' + msg);
+      mostrarErroExclusao(error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleUpdatePasture = async (pasture: Pasture) => {
-    setIsSubmitting(true);
-    const { error } = await supabase
-      .from('pastures')
-      .update({
-        name: pasture.name,
-        retiro_id: pasture.retiro_id,
-        capacity: Number(pasture.capacity) || 0,
-        total_area_ha: pasture.total_area_ha || null,
-        effective_area_pct: pasture.effective_area_pct || null,
-        grass_type: pasture.grass_type || null,
-        grass_growth_profile: pasture.grass_growth_profile || null,
-        trough_area_m2: pasture.trough_area_m2 || null,
-        water_source_type: pasture.water_source_type || null,
-        infestation_level: pasture.infestation_level || null,
-        weed_profile: pasture.weed_profile || null,
-        fence_type: pasture.fence_type || null,
-      })
-      .eq('id', pasture.id);
+    const loteAtual = loteAtivoDoPasto(lots, pasture.id);
+    const novoLoteId = idOuNulo(editingLotId);
+    const trocandoLote = (loteAtual?.id ?? null) !== novoLoteId;
 
-    if (error) {
-      toast.error('Erro ao atualizar: ' + error.message);
-    } else {
-      const oldLot = lots.find((l) => l.pasture_id === pasture.id);
-      if (oldLot && oldLot.id !== editingLotId) {
-        await supabase
-          .from('lots')
-          .update({ pasture_id: null })
-          .eq('id', oldLot.id);
+    // Lote com animais não sai do pasto pela edição: isso é transferência/arquivamento
+    if (trocandoLote && loteAtual && (loteAtual.animal_count ?? 0) > 0) {
+      toast.error(`O lote “${loteAtual.name}” tem ${loteAtual.animal_count} animais neste pasto.`, {
+        description: 'Para trocar o lote do pasto, transfira os animais ou arquive o lote atual antes.',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('pastures')
+        .update({
+          name: pasture.name,
+          retiro_id: pasture.retiro_id,
+          capacity: Number(pasture.capacity) || 0,
+          total_area_ha: pasture.total_area_ha || null,
+          effective_area_pct: pasture.effective_area_pct || null,
+          grass_type: pasture.grass_type || null,
+          grass_growth_profile: pasture.grass_growth_profile || null,
+          trough_area_m2: pasture.trough_area_m2 || null,
+          water_source_type: pasture.water_source_type || null,
+          infestation_level: pasture.infestation_level || null,
+          weed_profile: pasture.weed_profile || null,
+          fence_type: pasture.fence_type || null,
+        })
+        .eq('id', pasture.id);
+
+      if (error) {
+        toast.error('Erro ao atualizar: ' + error.message);
+        return;
       }
-      if (editingLotId && (!oldLot || oldLot.id !== editingLotId)) {
-        await supabase
-          .from('lots')
-          .update({ pasture_id: pasture.id })
-          .eq('id', editingLotId);
+
+      if (trocandoLote) {
+        // Só lote sem animais sai do pasto (verificado acima); o usuário foi avisado na tela
+        if (loteAtual) {
+          const { error: errSaida } = await supabase
+            .from('lots')
+            .update({ pasture_id: null })
+            .eq('id', loteAtual.id);
+          if (errSaida) {
+            toast.error('Pasto salvo, mas o lote não foi trocado.', { description: mensagemErroLote(errSaida) });
+            await fetchData();
+            return;
+          }
+        }
+        if (novoLoteId) {
+          const { error: errEntrada } = await supabase
+            .from('lots')
+            .update({ pasture_id: pasture.id })
+            .eq('id', novoLoteId);
+          if (errEntrada) {
+            toast.error('Pasto salvo, mas o lote não foi associado.', { description: mensagemErroLote(errEntrada) });
+            await fetchData();
+            return;
+          }
+        }
       }
 
       await fetchData();
       setEditingPasture(null);
       setEditingLotId('');
       toast.success('Configurações do pasto salvas.');
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const handleDeletePasture = async () => {
     if (!editingPasture) return;
     setIsSubmitting(true);
-    const { error } = await supabase
-      .from('pastures')
-      .delete()
-      .eq('id', editingPasture.id);
-
-    if (error) {
-      toast.error('Erro ao excluir: ' + error.message);
-    } else {
-      const oldLot = lots.find((l) => l.pasture_id === editingPasture.id);
-      if (oldLot)
-        await supabase
-          .from('lots')
-          .update({ pasture_id: null })
-          .eq('id', oldLot.id);
-
+    try {
+      const result = await pastureService.excluirPastures([editingPasture.id]);
       await fetchData();
       setEditingPasture(null);
       setEditingLotId('');
+      toast.success(result.message || 'Pasto excluído.');
+    } catch (error: unknown) {
+      mostrarErroExclusao(error);
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const handleCreateReservoir = async () => {
@@ -311,34 +332,56 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
   };
 
   const handleCreateLotAssociated = async () => {
-    if (!profile?.farm_id || !editingPasture || !newLotName || !newLotCount)
+    if (!profile?.farm_id || !editingPasture) return;
+
+    // Um lote ativo por pasto: só cria em pasto vazio
+    const ocupante = loteAtivoDoPasto(lots, editingPasture.id);
+    if (ocupante) {
+      toast.error(MENSAGEM_PASTO_OCUPADO, { description: `Lote atual: ${ocupante.name}.` });
       return;
-    setIsSubmitting(true);
-
-    const { data, error } = await supabase
-      .from('lots')
-      .insert({
-        farm_id: profile.farm_id,
-        name: newLotName,
-        animal_count: Number(newLotCount),
-        pasture_id: editingPasture.id,
-        supplement_id: newLotSupplementId || null,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      toast.error('Erro ao criar lote: ' + error.message);
-    } else if (data) {
-      await fetchData();
-      setEditingLotId(data.id);
-      setIsCreatingLot(false);
-      setNewLotName('');
-      setNewLotCount('');
-      setNewLotSupplementId('');
-      toast.success('Lote criado e associado.');
     }
-    setIsSubmitting(false);
+
+    const peso = lerPeso(novoLote.averageWeight);
+    const erro = validarNovoLote({
+      name: novoLote.name,
+      pasture_id: editingPasture.id,
+      animal_category: novoLote.animalCategory,
+      animal_sex: novoLote.animalSex,
+      average_weight_kg: peso,
+    });
+    if (erro) {
+      toast.error(erro);
+      return;
+    }
+    const quantidade = parseInt(novoLote.animalCount, 10);
+    if (!(quantidade > 0)) {
+      toast.error('Informe a quantidade de animais.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await herdService.create(profile.farm_id, {
+        name: novoLote.name,
+        animal_count: quantidade,
+        pasture_id: editingPasture.id,
+        supplement_id: idOuNulo(novoLote.supplementId),
+        animal_category: novoLote.animalCategory,
+        animal_sex: novoLote.animalSex,
+        average_weight_kg: peso,
+      });
+      await fetchData();
+      setEditingLotId(result.id);
+      setIsCreatingLot(false);
+      setNovoLote(novoLoteVazio());
+      toast.success(result.offline
+        ? 'Lote salvo no aparelho e associado ao pasto. Será sincronizado quando houver conexão.'
+        : 'Lote criado e associado.');
+    } catch (error: unknown) {
+      toast.error('Erro ao criar lote', { description: mensagemErroLote(error) });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDeleteReservoir = async (id: string) => {
@@ -353,8 +396,9 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
 
   const openEditor = (p: Pasture) => {
     setEditingPasture(p);
-    const sl = lots.find((l) => l.pasture_id === p.id);
-    setEditingLotId(sl ? sl.id : '');
+    setEditingLotId(loteAtivoDoPasto(lots, p.id)?.id ?? '');
+    setIsCreatingLot(false);
+    setNovoLote(novoLoteVazio());
   };
 
   // Loading state
@@ -525,9 +569,7 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
           reservoirs={reservoirs}
           editingLotId={editingLotId}
           isCreatingLot={isCreatingLot}
-          newLotName={newLotName}
-          newLotCount={newLotCount}
-          newLotSupplementId={newLotSupplementId}
+          novoLote={novoLote}
           newReservoirName={newReservoirName}
           newReservoirCapacity={newReservoirCapacity}
           loading={isLoading}
@@ -541,9 +583,7 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
           onPastureChange={setEditingPasture}
           onCreateLot={handleCreateLotAssociated}
           onToggleCreateLot={() => setIsCreatingLot(!isCreatingLot)}
-          onNewLotNameChange={setNewLotName}
-          onNewLotCountChange={setNewLotCount}
-          onNewLotSupplementIdChange={setNewLotSupplementId}
+          onNovoLoteChange={(campos) => setNovoLote((prev) => ({ ...prev, ...campos }))}
           onCreateReservoir={handleCreateReservoir}
           onDeleteReservoir={handleDeleteReservoir}
           onNewReservoirNameChange={setNewReservoirName}
@@ -560,9 +600,10 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir pastos selecionados?</AlertDialogTitle>
             <AlertDialogDescription>
-              Excluir {selectedPastureIds.size} pasto(s)? Lotes associados serão
-              desvinculados. Cochos nestes pastos também serão removidos. Esta
-              ação não pode ser desfeita.
+              Excluir {selectedPastureIds.size} pasto(s)? Pastos com lote ativo
+              com animais impedem a exclusão (transfira ou arquive o lote
+              antes). Lotes sem animais são arquivados e os cochos destes pastos
+              são removidos. Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

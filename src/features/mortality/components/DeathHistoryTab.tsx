@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Skull, Trash2, History, AlertTriangle } from 'lucide-react';
 import type { DeathRecord, Profile } from '@/types';
 import { DEATH_CAUSE_LABELS } from '@/types';
+import { lerDiaLocal } from '@/features/herd/utils/dataLocal';
 
 interface DeathHistoryTabProps {
   deaths: DeathRecord[];
@@ -28,8 +29,9 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
 }) => {
   const isAdmin = profile?.role === 'admin';
 
+  // death_date é AAAA-MM-DD: lido em UTC mostraria o dia anterior no Brasil
   const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
+    const d = lerDiaLocal(dateStr) ?? new Date(dateStr);
     return d.toLocaleDateString('pt-BR');
   };
 

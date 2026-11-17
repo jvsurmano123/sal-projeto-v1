@@ -8,3 +8,23 @@ export {
   comSaidaDoArquivamento,
 } from './arquivamento';
 export type { MovimentoDeRebanho } from './arquivamento';
+export {
+  loteAtivoDoPasto,
+  mapaLoteAtivoPorPasto,
+  mensagemErroLote,
+  ehErroPastoOcupado,
+  MENSAGEM_PASTO_OCUPADO,
+  INDICE_UM_LOTE_ATIVO_POR_PASTO,
+} from './loteDoPasto';
+export {
+  CATEGORIAS_ANIMAIS,
+  SEXOS_ANIMAIS,
+  OPCAO_NENHUM,
+  idOuNulo,
+  textoOuNulo,
+  lerPeso,
+  normalizarNomeLote,
+  loteAtivoComMesmoNome,
+  validarNovoLote,
+} from './campos';
+export type { CamposObrigatoriosLote } from './campos';

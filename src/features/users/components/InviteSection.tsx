@@ -1,57 +1,226 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Check } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Copy, Check, Link2, Loader2, Ban, CloudOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { estaOnline, mensagemDeErro } from '@/lib/acoesOnline';
+import { linkDoConvite } from '@/features/auth/services/conviteService';
 import type { Profile } from '@/types';
+import { usersService, type Convite } from '../services/usersService';
+import { roleLabels } from './RoleBadge';
 
 interface InviteSectionProps {
   profile: Profile | null;
 }
 
-export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
-  const [copied, setCopied] = useState(false);
+/** Papéis que podem ser convidados (o mais comum primeiro). */
+const PAPEIS_CONVITE: Profile['role'][] = ['cowboy', 'supplementer', 'foreman', 'controller', 'admin'];
 
-  const handleCopyLink = () => {
-    if (!profile?.farm_id) {
-      toast.error('Erro ao identificar fazenda.');
-      return;
+const VALIDADES = [
+  { dias: 1, rotulo: '1 dia' },
+  { dias: 7, rotulo: '7 dias' },
+  { dias: 30, rotulo: '30 dias' },
+];
+
+function formatarDataHora(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+async function copiarTexto(texto: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard) return false;
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Convites da fazenda (só admin).
+ *
+ * O admin escolhe o papel e a validade; o servidor gera um token aleatório
+ * (`criar_convite`) e o link fica `/convite/<token>`. Cada convite vale para
+ * uma pessoa. A lista mostra os convites ativos, que podem ser revogados.
+ */
+export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
+  const [papel, setPapel] = useState<Profile['role']>('cowboy');
+  const [validadeDias, setValidadeDias] = useState(7);
+  const [criando, setCriando] = useState(false);
+  const [ultimoConvite, setUltimoConvite] = useState<{ link: string; expiraEm: string; papel: Profile['role'] } | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const [convites, setConvites] = useState<Convite[]>([]);
+  const [carregandoLista, setCarregandoLista] = useState(false);
+  const [revogandoId, setRevogandoId] = useState<string | null>(null);
+  const online = estaOnline();
+  const farmId = profile?.farm_id;
+  const isAdmin = profile?.role === 'admin';
+
+  const carregarConvites = useCallback(async () => {
+    if (!farmId || !isAdmin || !estaOnline()) return;
+    setCarregandoLista(true);
+    try {
+      setConvites(await usersService.listarConvitesAtivos(farmId));
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível carregar os convites.'));
+    } finally {
+      setCarregandoLista(false);
     }
-    const farmName = (profile as any)?.farms?.name || 'Fazenda';
-    const link = `${window.location.origin}/signup?invite=${profile.farm_id}&name=${encodeURIComponent(farmName)}`;
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    toast.success('Link de convite copiado!');
-    setTimeout(() => setCopied(false), 2000);
+  }, [farmId, isAdmin]);
+
+  useEffect(() => {
+    void carregarConvites();
+  }, [carregarConvites]);
+
+  if (!isAdmin) return null;
+
+  const handleCriar = async () => {
+    setCriando(true);
+    try {
+      const resposta = await usersService.criarConvite(papel, validadeDias);
+      const link = linkDoConvite(resposta.token);
+      setUltimoConvite({ link, expiraEm: resposta.expira_em, papel });
+      setCopiado(false);
+      toast.success('Convite criado!');
+      void carregarConvites();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível criar o convite.'));
+    } finally {
+      setCriando(false);
+    }
   };
 
+  const handleCopiar = async (link: string) => {
+    if (await copiarTexto(link)) {
+      setCopiado(true);
+      toast.success('Link copiado!');
+      setTimeout(() => setCopiado(false), 2000);
+    } else {
+      toast.error('Não foi possível copiar. Selecione o link e copie manualmente.');
+    }
+  };
+
+  const handleRevogar = async (convite: Convite) => {
+    setRevogandoId(convite.id);
+    try {
+      await usersService.revogarConvite(convite.id);
+      toast.success('Convite revogado.');
+      if (ultimoConvite?.link === linkDoConvite(convite.token)) setUltimoConvite(null);
+      await carregarConvites();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível revogar o convite.'));
+    } finally {
+      setRevogandoId(null);
+    }
+  };
+
+  const selectClass =
+    'w-full h-11 bg-transparent border border-border rounded-none px-3 text-sm text-foreground focus:border-ring focus:ring-1 focus:ring-ring outline-none';
+
   return (
-    <Card className="mt-10 bg-card border border rounded-none p-8 relative overflow-hidden">
-      <CardContent className="p-0 relative z-10">
-        <div className="absolute -top-2 -right-1 text-[15rem] font-black text-foreground/3 pointer-events-none select-none leading-none">
-          +
+    <Card className="mt-10 bg-card border rounded-none p-6 md:p-8">
+      <CardContent className="p-0 space-y-6">
+        <div>
+          <h3 className="text-[1.4rem] font-bold text-card-foreground mb-2 flex items-center gap-2">
+            <Link2 size={20} className="text-signal" /> Convide novos membros
+          </h3>
+          <p className="text-base text-muted-foreground font-medium leading-relaxed">
+            Gere um link de convite com o cargo da pessoa. Cada link vale para um cadastro e expira no prazo escolhido.
+          </p>
         </div>
-        
-        <div className="flex flex-wrap gap-8 items-center">
-          <div className="flex-[2] min-w-[300px]">
-            <h3 className="text-[1.4rem] font-bold text-card-foreground mb-3">
-              Convide novos membros
-            </h3>
-            <p className="text-base text-muted-foreground font-medium leading-relaxed">
-              Compartilhe o link de acesso exclusivo da sua fazenda. 
-              Os novos colaboradores entrarão automaticamente como <strong>Vaqueiros</strong> e você poderá ajustar o cargo deles após o cadastro.
-            </p>
-          </div>
-          
-          <div className="flex-1 min-w-[200px]">
-            <Button
-              onClick={handleCopyLink}
-              className="w-full h-auto py-4 px-6 bg-card text-card-foreground border-none rounded-none flex items-center justify-center gap-3 font-extrabold text-[0.9rem] hover:bg-secondary transition-all"
+
+        {!online && (
+          <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground" role="status">
+            <CloudOff size={16} /> Precisa de internet para criar ou revogar convites.
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-4 items-end">
+          <div className="space-y-2">
+            <Label htmlFor="convite-papel" className="text-xs font-bold uppercase tracking-wide">Cargo</Label>
+            <select
+              id="convite-papel"
+              value={papel}
+              onChange={(e) => setPapel(e.target.value as Profile['role'])}
+              className={selectClass}
             >
-              {copied ? <Check size={18} className="text-signal" /> : <Copy size={18} />}
-              <span>{copied ? 'LINK COPIADO!' : 'COPIAR LINK DE ACESSO'}</span>
-            </Button>
+              {PAPEIS_CONVITE.map((r) => (
+                <option key={r} value={r}>{roleLabels[r] ?? r}</option>
+              ))}
+            </select>
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="convite-validade" className="text-xs font-bold uppercase tracking-wide">Validade</Label>
+            <select
+              id="convite-validade"
+              value={validadeDias}
+              onChange={(e) => setValidadeDias(Number(e.target.value))}
+              className={selectClass}
+            >
+              {VALIDADES.map((v) => (
+                <option key={v.dias} value={v.dias}>{v.rotulo}</option>
+              ))}
+            </select>
+          </div>
+          <Button onClick={handleCriar} disabled={criando || !online} className="h-11 rounded-none font-bold gap-2">
+            {criando ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />}
+            Gerar convite
+          </Button>
+        </div>
+
+        {ultimoConvite && (
+          <div className="space-y-2 border border-border p-4 bg-background">
+            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Convite para {roleLabels[ultimoConvite.papel] ?? ultimoConvite.papel} — válido até {formatarDataHora(ultimoConvite.expiraEm)}
+            </p>
+            <div className="flex gap-2">
+              <Input readOnly value={ultimoConvite.link} aria-label="Link do convite" className="h-11 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+              <Button variant="outline" onClick={() => handleCopiar(ultimoConvite.link)} className="h-11 rounded-none gap-2 shrink-0">
+                {copiado ? <Check size={16} className="text-signal" /> : <Copy size={16} />}
+                {copiado ? 'Copiado' : 'Copiar'}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Convites ativos</p>
+          {carregandoLista && <p className="text-sm text-muted-foreground">Carregando...</p>}
+          {!carregandoLista && convites.length === 0 && (
+            <p className="text-sm text-muted-foreground">Nenhum convite ativo.</p>
+          )}
+          {convites.length > 0 && (
+            <ul className="divide-y divide-border border border-border">
+              {convites.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-foreground">{roleLabels[c.role] ?? c.role}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Criado em {formatarDataHora(c.created_at)} · expira em {formatarDataHora(c.expira_em)}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="rounded-none gap-1.5" onClick={() => handleCopiar(linkDoConvite(c.token))}>
+                      <Copy size={14} /> Copiar link
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-none gap-1.5 text-destructive hover:text-destructive"
+                      disabled={!online || revogandoId === c.id}
+                      onClick={() => handleRevogar(c)}
+                    >
+                      {revogandoId === c.id ? <Loader2 size={14} className="animate-spin" /> : <Ban size={14} />} Revogar
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </CardContent>
     </Card>

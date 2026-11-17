@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getHerdContextKey } from '@/lib/offlineContext';
 
 interface Props {
   profile: Profile | null;
@@ -28,10 +29,7 @@ export const PastureCadastroPage: React.FC<Props> = ({ profile }) => {
   const [newPastureCapacity, setNewPastureCapacity] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const contextKey =
-    profile?.role === 'foreman'
-      ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
-      : profile?.role || 'guest';
+  const contextKey = getHerdContextKey(profile);
 
   const { refresh: refreshPastures } = useOfflineData<Pasture>({
     key: `pastures_${profile?.farm_id}_${contextKey}`,

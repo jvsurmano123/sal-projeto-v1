@@ -222,10 +222,26 @@ export interface ReplacementData {
 
 // Transferencia de Lotes entre Pastos
 
+/** O que o servidor fez no destino ao aplicar a transferência. */
+export type TransferenciaDestinoAcao = 'somado' | 'criado' | 'movido';
+
 export interface TransferenciaDestino {
   pasture_destino_id: string;
   pasture_destino_nome: string;
   quantidade: number;
+  /**
+   * Nome do lote no destino. Só vale quando o pasto de destino está vazio;
+   * se vier vazio, o servidor usa o nome do lote de origem.
+   */
+  nome_lote?: string;
+  /** Preenchidos pelo servidor em `transferencias.destinos` (registros antigos não têm). */
+  lote_destino_id?: string | null;
+  lote_destino_nome?: string | null;
+  acao?: TransferenciaDestinoAcao | null;
+  /** Só no app (não vai para o RPC): o pasto estava sem lote ativo quando foi escolhido. */
+  pasto_vazio?: boolean;
+  /** Só no app (não vai para o RPC): nome do lote que já está no pasto de destino. */
+  lote_atual_nome?: string | null;
 }
 
 export interface Transferencia {
@@ -250,6 +266,12 @@ export interface Transferencia {
   erro_mensagem?: string;
   retiro_destino_id?: string;
   retiro_destino_nome?: string;
+  /** Lote escolhido na origem (enviado como `p_lote_origem_id`). */
+  lote_origem_id?: string | null;
+  /** Nome do lote de origem no momento da transferência (registros antigos não têm). */
+  lote_origem_nome?: string | null;
+  /** O lote de origem foi arquivado porque ficou zerado. */
+  lote_origem_arquivado?: boolean | null;
   created_at: string;
   synced_at?: string;
   /** Preenchido quando um admin desfaz a transferência (reverte lotes) */
@@ -330,6 +352,12 @@ export interface DeathInput {
   notes?: string;
   breed_id?: string;
   sex?: 'macho' | 'femea';
+  /**
+   * Chave de idempotência do registro (gerada uma vez ao abrir o formulário).
+   * Reaproveitada em toda nova tentativa — online, fila offline e sync — para
+   * a RPC `registrar_morte` nunca debitar os animais duas vezes.
+   */
+  idempotency_key?: string;
 }
 
 export interface PastureBloqueio {
@@ -348,6 +376,8 @@ export interface PastureDisponivel {
   lote_id: string | null;
   lote_quantidade: number | null;
   lote_tipo_animal: string | null;
+  /** Nome do lote ativo (coluna nova; caches antigos podem não ter). */
+  lote_nome?: string | null;
   bloqueado_por: string | null;
   bloqueado_nome: string | null;
   bloqueio_expira: string | null;
@@ -377,7 +407,7 @@ export interface BirthRecord {
   farm_id: string;
   /** Pasto onde ocorreu o nascimento */
   pasture_id: string | null;
-  /** Lote de bezerros criado automaticamente */
+  /** Lote ativo do pasto que recebeu os bezerros (ou o criado pela RPC se o pasto estava vazio) */
   lot_id: string | null;
   birth_date: string;
   quantity: number;
@@ -395,6 +425,31 @@ export interface BirthInput {
   birth_date: string;
   details: BirthDetailInput[];
   notes?: string;
+  /**
+   * Chave de idempotência do registro (gerada uma vez ao abrir o formulário).
+   * Reaproveitada em toda nova tentativa — online, fila offline e sync — para
+   * a RPC `registrar_nascimento` nunca somar os bezerros duas vezes.
+   */
+  idempotency_key?: string;
+}
+
+/** Resposta das RPCs de nascimento (`registrar_nascimento`, `reverter_nascimento`). */
+export interface RespostaRpcNascimento {
+  success: boolean;
+  /** NASCIMENTO_REGISTRADO, IDEMPOTENT, NASCIMENTO_REVERTIDO, QUANTIDADE_INSUFICIENTE, LOTE_ARQUIVADO, DADOS_INVALIDOS… */
+  code: string;
+  message: string;
+  birth_id?: string;
+  lot_id?: string;
+}
+
+/** Resposta da RPC `registrar_morte`. */
+export interface RespostaRpcMorte {
+  success: boolean;
+  /** MORTE_REGISTRADA, IDEMPOTENT, LOT_NOT_FOUND… (ou MORTE_ENFILEIRADA, gerado no app) */
+  code: string;
+  message: string;
+  id?: string;
 }
 
 export interface BirthMonthSummary {

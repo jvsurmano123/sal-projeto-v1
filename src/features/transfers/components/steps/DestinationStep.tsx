@@ -12,12 +12,15 @@ import { cn } from '@/lib/utils';
 interface DestinationStepProps {
   origemId: string;
   origemNome: string;
+  /** Nome do lote que está saindo da origem. */
+  loteOrigemNome?: string;
   quantidadeDisponivel: number;
   tipo: 'total' | 'parcial';
   destinos: TransferenciaDestino[];
   onAddDestino: (pasto: PastureDisponivel) => void;
   onRemoveDestino: (pastureDestinoId: string) => void;
   onQuantidadeChange: (pastureDestinoId: string, quantidade: number) => void;
+  onNomeLoteChange?: (pastureDestinoId: string, nomeLote: string) => void;
   onTipoChange: (tipo: 'total' | 'parcial') => void;
   isValid: boolean;
   error?: string;
@@ -31,12 +34,14 @@ interface DestinationStepProps {
 const DestinationStep: React.FC<DestinationStepProps> = ({
   origemId,
   origemNome,
+  loteOrigemNome,
   quantidadeDisponivel,
   tipo,
   destinos,
   onAddDestino,
   onRemoveDestino,
   onQuantidadeChange,
+  onNomeLoteChange,
   onTipoChange,
   isValid,
   error,
@@ -153,7 +158,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
     cn(
       'flex items-center gap-3.5 p-4.5 rounded-none border-2 cursor-pointer min-h-[64px] transition-all duration-200',
       isActive
-        ? 'border-signal bg-card text-signal shadow-[0_2px_8px_rgba(201,226,101,0.15)]'
+        ? 'border-signal bg-card text-signal shadow-sm'
         : 'border-border bg-transparent text-foreground hover:border-border/80'
     );
 
@@ -164,7 +169,14 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           Para onde vai o gado?
         </h3>
         <p className="text-[15px] text-muted-foreground leading-snug mt-1 mb-5">
-          Escolha como quer transferir os animais do pasto {origemNome}.
+          Escolha como quer transferir os animais do pasto {origemNome}
+          {loteOrigemNome ? (
+            <>
+              {' '}
+              (lote <strong className="text-foreground">{loteOrigemNome}</strong>)
+            </>
+          ) : null}
+          .
         </p>
       </div>
 
@@ -316,6 +328,8 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                   onQuantityChange={handleQuantidadeChange}
                   maxAvailable={quantidadeDisponivel}
                   canRemove={destinos.length > 1}
+                  onNomeLoteChange={onNomeLoteChange}
+                  loteOrigemNome={loteOrigemNome}
                 />
               ))}
             </div>
@@ -367,7 +381,11 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             onRemove={onRemoveDestino}
             onQuantityChange={onQuantidadeChange}
             maxAvailable={quantidadeDisponivel}
-            canRemove={false}
+            canRemove
+            hideQuantity
+            onNomeLoteChange={onNomeLoteChange}
+            loteOrigemNome={loteOrigemNome}
+            loteSeraMovido={destinos[0].pasto_vazio === true}
           />
           <div className="mt-2 text-sm text-muted-foreground">
             Todos os {quantidadeDisponivel} animais serão movidos para {destinos[0].pasture_destino_nome}

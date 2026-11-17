@@ -6,8 +6,10 @@ import { TransferStepper, type TransferWizardPhase } from './TransferStepper';
 import OriginStep from './steps/OriginStep';
 import DestinationStep from './steps/DestinationStep';
 import ReviewStep from './steps/ReviewStep';
-import TransferResult from './TransferResult';
+import TransferResult, { type TransferResultStatus } from './TransferResult';
+import FalhasSincronizacaoAviso from './FalhasSincronizacaoAviso';
 import { Button } from '@/components/ui/button';
+import { isPastoVazio, nomeDoLoteDoPasto } from '../lib/executarTransferenciaRpc';
 
 interface TransferWizardPageProps {
   profile: Profile | null;
@@ -25,34 +27,49 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
   const [submitError, setSubmitError] = useState<string>();
   const [stepError, setStepError] = useState<string>();
   const [result, setResult] = useState<{
-    success: boolean;
-    offline: boolean;
+    status: TransferResultStatus;
     errorMessage?: string;
   } | null>(null);
   const [origemQuantidade, setOrigemQuantidade] = useState(0);
+  /**
+   * Nome REAL do lote de origem (coluna `lote_nome`). Caches antigos só têm
+   * `lote_tipo_animal` (a categoria, ex. "novilha"): esse valor serve para mostrar,
+   * mas não pode ir como `nome_lote`, senão o servidor renomeia o lote movido.
+   */
+  const [loteOrigemNomeReal, setLoteOrigemNomeReal] = useState('');
 
   const handleSelectOrigem = useCallback(
     (pasto: PastureDisponivel) => {
-      wizard.actions.setOrigin(pasto.id, pasto.nome, pasto.retiro_nome || '');
+      wizard.actions.setOrigin(pasto.id, pasto.nome, pasto.retiro_nome || '', {
+        id: pasto.lote_id,
+        nome: nomeDoLoteDoPasto(pasto),
+      });
+      setLoteOrigemNomeReal(pasto.lote_nome?.trim() || '');
       wizard.actions.setValidation('origin', true);
       setStepError(undefined);
-      if (pasto.lote_quantidade != null) {
-        setOrigemQuantidade(pasto.lote_quantidade);
-      }
+      // Sempre atualiza: antes, um pasto sem quantidade mantinha a do pasto escolhido antes.
+      setOrigemQuantidade(pasto.lote_quantidade ?? 0);
     },
     [wizard.actions]
   );
 
   const handleAddDestino = useCallback(
     (pasto: PastureDisponivel) => {
+      const vazio = isPastoVazio(pasto);
       const destino: TransferenciaDestino = {
         pasture_destino_id: pasto.id,
         pasture_destino_nome: pasto.nome,
         quantidade: wizard.state.tipo === 'total' ? origemQuantidade : 0,
+        pasto_vazio: vazio,
+        // Destino vazio: o lote novo (ou movido) leva o nome do lote de origem, editável.
+        // Só pré-preenche com o nome real; sem ele, o campo fica vazio (o servidor usa o
+        // nome atual do lote) e `nome_lote` só vai se o usuário digitar.
+        nome_lote: vazio && loteOrigemNomeReal ? loteOrigemNomeReal : undefined,
+        lote_atual_nome: vazio ? null : nomeDoLoteDoPasto(pasto) || null,
       };
       wizard.actions.addDestino(destino);
     },
-    [wizard.actions, wizard.state.tipo, origemQuantidade]
+    [wizard.actions, wizard.state.tipo, loteOrigemNomeReal, origemQuantidade]
   );
 
   // Sync quantidadeTotal when tipo is 'total'
@@ -89,6 +106,11 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
 
   const validateDestination = useCallback(() => {
     const { destinos, tipo } = wizard.state;
+
+    if (origemQuantidade <= 0) {
+      setStepError('O pasto de origem não tem animais para transferir');
+      return false;
+    }
 
     if (destinos.length === 0) {
       setStepError('Selecione pelo menos um pasto de destino');
@@ -129,6 +151,11 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         return false;
       }
 
+      if (destinos.some((d) => !Number.isInteger(d.quantidade))) {
+        setStepError('As quantidades devem ser números inteiros');
+        return false;
+      }
+
       wizard.actions.setQuantidadeTotal(soma);
       return true;
     }
@@ -139,6 +166,11 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
 
     if (!retiroDestinoId) {
       setStepError('Selecione um retiro de destino');
+      return false;
+    }
+
+    if (origemQuantidade <= 0) {
+      setStepError('O pasto de origem não tem animais para transferir');
       return false;
     }
 
@@ -203,15 +235,24 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         pastureOrigemNome: wizard.state.pastureOrigemNome,
         retiroDestinoId: wizard.state.retiroDestinoId || undefined,
         retiroDestinoNome: wizard.state.retiroDestinoNome || undefined,
+        loteOrigemId: wizard.state.loteOrigemId,
+        loteOrigemNome: wizard.state.loteOrigemNome || null,
       });
 
       setResult({
-        success: result.success,
-        offline: result.offline || false,
+        status: !result.success
+          ? 'erro'
+          : result.offline
+          ? 'offline'
+          : result.status === 'aguardando_aprovacao'
+          ? 'aguardando_aprovacao'
+          : 'concluida',
         errorMessage: result.error,
       });
-    } catch (err: any) {
-      setSubmitError(err.message || 'Erro ao realizar transferência');
+    } catch (err: unknown) {
+      setSubmitError(
+        err instanceof Error && err.message ? err.message : 'Erro ao realizar transferência'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -223,6 +264,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     setSubmitError(undefined);
     setStepError(undefined);
     setOrigemQuantidade(0);
+    setLoteOrigemNomeReal('');
   }, [wizard.actions]);
 
   // Result view
@@ -231,9 +273,9 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       <div>
         <TransferStepper currentStep="result" />
         <TransferResult
-          success={result.success}
-          offline={result.offline}
+          status={result.status}
           errorMessage={result.errorMessage}
+          retiroDestinoNome={wizard.state.retiroDestinoNome || undefined}
           onNewTransfer={handleReset}
           onBackToPastures={onComplete}
         />
@@ -253,10 +295,14 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       <TransferStepper currentStep={wizard.currentStep} />
       <div className="mb-8" />
 
+      {wizard.currentStep === 'origin' && <FalhasSincronizacaoAviso />}
+
       <div key={wizard.currentStep}>
         {wizard.currentStep === 'origin' && (
           <OriginStep
             selectedPastoId={wizard.state.pastureOrigemId}
+            loteOrigemNome={wizard.state.loteOrigemNome}
+            quantidadeOrigem={wizard.state.pastureOrigemId ? origemQuantidade : undefined}
             onSelect={handleSelectOrigem}
             isValid={wizard.state.validation.origin}
             error={stepError}
@@ -268,12 +314,14 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
           <DestinationStep
             origemId={wizard.state.pastureOrigemId || ''}
             origemNome={wizard.state.pastureOrigemNome}
+            loteOrigemNome={wizard.state.loteOrigemNome}
             quantidadeDisponivel={origemQuantidade}
             tipo={wizard.state.tipo}
             destinos={wizard.state.destinos}
             onAddDestino={handleAddDestino}
             onRemoveDestino={wizard.actions.removeDestino}
             onQuantidadeChange={wizard.actions.updateDestinoQuantidade}
+            onNomeLoteChange={wizard.actions.updateDestinoNomeLote}
             onTipoChange={wizard.actions.setTipo}
             onRetiroChange={wizard.actions.setRetiroDestino}
             onQuantidadeTotalChange={wizard.actions.setQuantidadeTotal}
@@ -288,6 +336,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         {wizard.currentStep === 'review' && (
           <ReviewStep
             origemNome={wizard.state.pastureOrigemNome}
+            loteOrigemNome={wizard.state.loteOrigemNome}
             tipo={wizard.state.tipo}
             quantidadeTotal={wizard.state.quantidadeTotal}
             destinos={wizard.state.destinos}

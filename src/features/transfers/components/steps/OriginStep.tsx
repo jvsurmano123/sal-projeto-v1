@@ -4,6 +4,9 @@ import PastoSelector from '../PastoSelector';
 
 interface OriginStepProps {
   selectedPastoId: string | null;
+  /** Nome do lote que está no pasto escolhido (o lote que será transferido). */
+  loteOrigemNome?: string;
+  quantidadeOrigem?: number;
   onSelect: (pasto: PastureDisponivel) => void;
   isValid: boolean;
   error?: string;
@@ -12,6 +15,8 @@ interface OriginStepProps {
 
 const OriginStep: React.FC<OriginStepProps> = ({
   selectedPastoId,
+  loteOrigemNome,
+  quantidadeOrigem,
   onSelect,
   isValid,
   error,
@@ -57,6 +62,23 @@ const OriginStep: React.FC<OriginStepProps> = ({
               Tente novamente em instantes.
             </p>
           </div>
+        </div>
+      )}
+
+      {selectedPastoId && (
+        <div className="p-3.5 bg-card border border-signal rounded-none" aria-live="polite">
+          <span className="block text-[0.65rem] font-extrabold tracking-widest text-muted-foreground uppercase">
+            Lote que será transferido
+          </span>
+          <span className="block text-base font-bold text-foreground mt-0.5">
+            {loteOrigemNome || 'Lote sem nome'}
+            {quantidadeOrigem != null && (
+              <span className="text-muted-foreground font-semibold">
+                {' '}
+                · {quantidadeOrigem} {quantidadeOrigem === 1 ? 'animal' : 'animais'}
+              </span>
+            )}
+          </span>
         </div>
       )}
 
