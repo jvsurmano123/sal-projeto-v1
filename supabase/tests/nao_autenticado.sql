@@ -30,11 +30,17 @@ SELECT pg_temp.guarda('excluir_batida', excluir_batida(gen_random_uuid()));
 SELECT pg_temp.guarda('registrar_morte', registrar_morte(p_farm_id => :'farm_a', p_lot_id => gen_random_uuid(), p_quantity => 1,
   p_death_date => current_date, p_cause => 'x', p_registered_by => :'a1', p_registered_by_name => 'x', p_breed_id => NULL::uuid));
 SELECT pg_temp.guarda('reverter_morte', reverter_morte(gen_random_uuid()));
+-- 0039
+SELECT pg_temp.guarda('registrar_entrada_estoque', registrar_entrada_estoque(:'i1', 1, NULL));
+SELECT pg_temp.guarda('ajustar_estoque', ajustar_estoque(:'i1', 1, 'x'));
+SELECT pg_temp.guarda('excluir_retiro', excluir_retiro(:'r1'));
+SELECT pg_temp.guarda('criar_bloqueio_pasture', criar_bloqueio_pasture(:'p1', :'a1', 'x'));
+SELECT pg_temp.guarda('remover_bloqueio_pasture', remover_bloqueio_pasture(:'p1', :'a1'));
 RESET ROLE;
 
 SELECT pg_temp.confere(chave || ' sem sessão', 'false|NAO_AUTENTICADO', (valor->>'success') || '|' || (valor->>'code'))
 FROM resp ORDER BY chave;
 
-SELECT pg_temp.confere('todas as RPCs foram chamadas', '18', (SELECT count(*)::text FROM resp));
+SELECT pg_temp.confere('todas as RPCs foram chamadas', '23', (SELECT count(*)::text FROM resp));
 
 \ir replica_local/fim.sql

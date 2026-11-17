@@ -1,22 +1,12 @@
--- #############################################################################
--- #                                                                           #
--- #   0038 — OPCIONAL — VALIDAR O PAINEL EXTERNO ANTES DE APLICAR             #
--- #                                                                           #
--- #   Esta migração corta TODA leitura anônima (role anon) das tabelas e da   #
--- #   função listar_pastures_disponiveis. O Painel externo (painel_farm_id /  #
--- #   painel_profile_id) pode depender dessas leituras sem login.             #
--- #                                                                           #
--- #   Antes de aplicar:                                                       #
--- #     1. Confirme com quem mantém o Painel se ele usa a chave anon para     #
--- #        ler distributions, lots, mortes, pastures, retiros, supplements,   #
--- #        transferencias ou chamar listar_pastures_disponiveis.              #
--- #     2. Se usar, migre o Painel para usuário autenticado ou service_role.  #
--- #     3. Só então aplique este arquivo.                                     #
--- #                                                                           #
--- #   Se não for aplicar agora, MOVA este arquivo para fora de                #
--- #   supabase/migrations/ antes de rodar `supabase db push`.                 #
--- #                                                                           #
--- #############################################################################
+-- =============================================================================
+-- 0038 — Remove a leitura anônima (aplicar ANTES da 0039)
+-- =============================================================================
+--
+-- Decisão do dono (17/11/2026): aplicada em produção junto com a 0039.
+-- Corta toda leitura anônima (role anon) das tabelas e da função
+-- listar_pastures_disponiveis. Se o Painel externo (painel_farm_id /
+-- painel_profile_id) lia dados com a chave anon, ele precisa passar a usar
+-- usuário autenticado ou service_role.
 --
 -- Hoje (17/11/2026) qualquer pessoa com a chave anon (que vai no bundle do app)
 -- lê todas as linhas destas tabelas, de todas as fazendas (policies USING true).

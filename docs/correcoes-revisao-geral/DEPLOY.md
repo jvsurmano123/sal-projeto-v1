@@ -39,13 +39,19 @@ Por isso, aplique o banco e publique o front em sequência, num horário sem uso
    Ajuste o estoque real antes.
 3. **Unidade dos ingredientes.** Os 27 ingredientes estão com `unit='ton'`, mas os números são kg. Na `0036` existe um
    `UPDATE ... SET unit='kg'` comentado. Decida se ele roda e descomente antes de aplicar.
-4. **`0038_remover_leitura_anonima.sql` é opcional.** Ela tira a leitura anônima de lotes, pastos, distribuições etc.
-   **Confirme que o Painel externo não depende disso.** Se não for aplicá-la agora, mova o arquivo para fora de
-   `supabase/migrations/` antes do `db push`.
+4. **`0038_remover_leitura_anonima.sql` vai junto com a `0039`** (decisão do dono). Ela tira a leitura anônima de
+   lotes, pastos, distribuições etc. Se o Painel externo lia com a chave anon, ele precisa passar a usar login ou
+   service_role.
 
 ## 2. Aplicar as migrations
 
-Em ordem: `0031` → `0032` → `0033` → `0034` → `0035` → `0036` → `0037` → (`0038`, se aprovada).
+Em ordem: `0031` → `0032` → `0032a` → `0033` → `0034` → `0035` → `0036` → `0037` → `0038` → `0039`.
+
+- A `0039` (revisão 2) traz: RPCs de entrada/ajuste de estoque com histórico (`estoque_movimentos`), alocação de
+  aprovação restrita ao retiro, desfazer de lote movido só sem alterações, respostas jsonb para envios simultâneos e
+  deadlocks, `excluir_retiro`, remoção das funções `_migration_export_*`, `anon` sem escrita em nenhuma tabela e
+  `search_path` fixo. Ela também liga o trigger que **recusa mudar `lots.animal_count` fora das RPCs**: no app antigo,
+  editar a quantidade pelo formulário de lote passa a dar erro (salvar com a mesma quantidade continua funcionando).
 
 - A `0031` é a "fotografia" das funções atuais de produção. Ela não muda nada e serve para o PR mostrar o diff real.
 - A `0035` apaga 12 vínculos órfãos em `retiro_capatazes`: capatazes sem fazenda e 1 admin de outra fazenda.

@@ -176,7 +176,7 @@ Ganha a coluna `lote_nome text`, com o nome do lote ativo. As colunas atuais con
 
 - A policy `System insert notificacoes` (`WITH CHECK true`) é removida. Só as RPCs inserem notificações.
 - A policy de admin em `retiro_capatazes` passa a exigir que o retiro seja da fazenda do admin.
-- **Migração separada e opcional** (`0038_remover_leitura_anonima.sql`): remove as policies `*_anon_select` (`USING true`).
+- **Migração separada** (`0038_remover_leitura_anonima.sql`, aplicada junto com a `0039`): remove as policies `*_anon_select` (`USING true`).
   É preciso **validar antes** se o Painel externo depende delas.
 - **Fica fora do repositório:** apagar a Edge Function `create-user` no painel do Supabase. O app não usa essa função.
   Esse passo manual está descrito no PR.

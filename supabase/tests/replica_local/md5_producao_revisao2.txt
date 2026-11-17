@@ -1,0 +1,10 @@
+_migration_export_lots() 5b5f874f28fde82eccede5d2f6204730
+_migration_export_notificacoes() 893a95077529aad82e242573953b37e1
+_migration_export_transferencias_aprovacoes() eeb26bfb41ff8b20de8669a49ac80139
+criar_bloqueio_pasture(p_pasture_id uuid, p_usuario_id uuid, p_usuario_nome character varying) a25df9a64a5b1e6f93b3f83f12ee63f6
+excluir_lote(p_lot_id uuid, p_motivo text, p_zerar_animais boolean) 6aa02a20785a9515ce2fde516da62386
+get_farm_name(p_farm_id uuid) 7d09908e631fd672fed744365dfdcade
+get_user_farm_id(user_id uuid) 5390ca061825be78338d77038608ef85
+get_user_role(user_id uuid) ac891be48ab0192c1b98fd7b2e7649c2
+listar_mortes(p_farm_id uuid) f9c10771e3ef85399f4c16b57ff4f180
+remover_bloqueio_pasture(p_pasture_id uuid, p_usuario_id uuid) 5a7266f08f8784e9f58942422bd473be
