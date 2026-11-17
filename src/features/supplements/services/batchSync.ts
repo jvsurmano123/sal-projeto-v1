@@ -39,6 +39,22 @@ const CONFLICTS_KEY = 'batch_conflicts_queue';
  */
 const CODIGOS_TEMPORARIOS = new Set(['NAO_AUTENTICADO']);
 
+/**
+ * SQLSTATEs que o `WHEN OTHERS` da `criar_batida` devolve no `code` e que são
+ * passageiros: deadlock, falha de serialização, lock ocupado, timeout de
+ * comando e queda de conexão/recursos do servidor.
+ */
+const SQLSTATES_TEMPORARIOS = new Set(['40001', '40P01', '55P03', '57014', '57P01', '57P02', '57P03']);
+/** Classes inteiras de SQLSTATE temporárias: 08 (conexão) e 53 (recursos insuficientes). */
+const CLASSES_SQLSTATE_TEMPORARIAS = ['08', '53'];
+
+/** O `code` devolvido pela RPC indica falha passageira (tentar de novo depois)? */
+export function ehCodigoTemporario(code: string | null | undefined): boolean {
+  if (!code) return false;
+  if (CODIGOS_TEMPORARIOS.has(code) || SQLSTATES_TEMPORARIOS.has(code)) return true;
+  return /^[0-9A-Z]{5}$/.test(code) && CLASSES_SQLSTATE_TEMPORARIAS.some((c) => code.startsWith(c));
+}
+
 // ============================================================
 // Tipos
 // ============================================================
@@ -269,8 +285,8 @@ async function executarSync(): Promise<{ synced: number; failed: number }> {
         await removeFromQueue(item.id);
         synced++;
         emitir('batch:created', { batch_id: resposta.batch_id, idempotency_key: item.id });
-      } else if (resposta.code && CODIGOS_TEMPORARIOS.has(resposta.code)) {
-        await registrarFalhaTemporaria(item.id, resposta.message || resposta.code);
+      } else if (ehCodigoTemporario(resposta.code)) {
+        await registrarFalhaTemporaria(item.id, resposta.message || resposta.code || 'Falha temporária no servidor');
         failed++;
       } else {
         // Recusa de negócio (ex.: ESTOQUE_INSUFICIENTE): não some, vira conflito.
@@ -285,6 +301,42 @@ async function executarSync(): Promise<{ synced: number; failed: number }> {
 
   emitir('batch:sync-completed', { synced, failed });
   return { synced, failed };
+}
+
+/** Põe a batida na fila local (mesma idempotency_key) para envio automático. */
+async function enfileirar(
+  input: CreateBatchInput,
+  idempotencyKey: string,
+): Promise<{ status: BatchStatus; message: string }> {
+  const queue = await listPending();
+
+  if (queue.length >= MAX_QUEUE_SIZE) {
+    return {
+      status: 'failed',
+      message: `Fila de sincronização cheia (${MAX_QUEUE_SIZE} itens). Sincronize antes de tentar novamente.`,
+    };
+  }
+
+  const pendingItem: PendingBatch = {
+    id: idempotencyKey,
+    data: input,
+    retryCount: 0,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    await addToQueue(pendingItem);
+    emitir('batch:queued', { id: idempotencyKey });
+    return {
+      status: 'pending',
+      message: 'Sem conexão — batida enfileirada para sincronização automática',
+    };
+  } catch {
+    return {
+      status: 'failed',
+      message: 'Erro ao salvar na fila offline: armazenamento local cheio',
+    };
+  }
 }
 
 // ============================================================
@@ -324,6 +376,10 @@ export const batchSync = {
       if (!data || typeof data !== 'object') throw new Error('Resposta vazia do servidor');
 
       const resposta = data as RespostaCriarBatida;
+      if (!resposta.success && resposta.code !== 'NAO_AUTENTICADO' && ehCodigoTemporario(resposta.code)) {
+        // Deadlock/timeout no servidor: nada foi gravado; vai para a fila e tenta de novo.
+        return enfileirar(input, idempotencyKey);
+      }
       if (!resposta.success) {
         return {
           status: 'failed',
@@ -373,36 +429,7 @@ export const batchSync = {
 
       if (isNetworkError) {
         // Enfileira para sincronização posterior
-        const queue = await listPending();
-
-        if (queue.length >= MAX_QUEUE_SIZE) {
-          return {
-            status: 'failed',
-            message: `Fila de sincronização cheia (${MAX_QUEUE_SIZE} itens). Sincronize antes de tentar novamente.`,
-          };
-        }
-
-        const pendingItem: PendingBatch = {
-          id: idempotencyKey,
-          data: input,
-          retryCount: 0,
-          createdAt: new Date().toISOString(),
-        };
-
-        try {
-          await addToQueue(pendingItem);
-          emitir('batch:queued', { id: idempotencyKey });
-
-          return {
-            status: 'pending',
-            message: 'Sem conexão — batida enfileirada para sincronização automática',
-          };
-        } catch {
-          return {
-            status: 'failed',
-            message: 'Erro ao salvar na fila offline: armazenamento local cheio',
-          };
-        }
+        return enfileirar(input, idempotencyKey);
       }
 
       // Outros erros são considerados falha permanente

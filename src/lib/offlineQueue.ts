@@ -114,6 +114,30 @@ function mutateQueue(fn: (queue: QueuedOperation[]) => QueuedOperation[]): void 
  */
 let processingChain: Promise<unknown> = Promise.resolve();
 
+/**
+ * Tempo máximo de uma operação (`syncFn`). Sem isso, uma requisição pendurada
+ * (rede ruim que não cai nem responde) travava a `processingChain` e, com ela,
+ * a fila inteira de todas as entidades. Estourado o prazo, a operação conta
+ * como falha e fica na fila para a próxima rodada (os envios são idempotentes
+ * por id/chave, então uma resposta atrasada não duplica nada).
+ */
+export const TEMPO_MAXIMO_OPERACAO_MS = 30_000;
+
+class TempoEsgotadoError extends Error {
+  constructor(ms: number) {
+    super(`Operação sem resposta em ${Math.round(ms / 1000)}s`);
+    this.name = 'TempoEsgotadoError';
+  }
+}
+
+function comPrazo<T>(promessa: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const prazo = new Promise<never>((_, rejeitar) => {
+    timer = setTimeout(() => rejeitar(new TempoEsgotadoError(ms)), ms);
+  });
+  return Promise.race([promessa, prazo]).finally(() => clearTimeout(timer));
+}
+
 function withProcessingLock<T>(fn: () => Promise<T>): Promise<T> {
   const run = processingChain.then(fn, fn);
   processingChain = run.catch(() => undefined);
@@ -216,7 +240,7 @@ export function processQueue(
     for (const op of target) {
       let success = false;
       try {
-        success = await syncFn(op);
+        success = await comPrazo(Promise.resolve().then(() => syncFn(op)), TEMPO_MAXIMO_OPERACAO_MS);
       } catch (err) {
         console.warn(`[offlineQueue] Falha ao sincronizar ${op.entity}/${op.action} (${op.id}):`, err);
       }

@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { addToQueue, processQueue, type QueuedOperation, type QueueResult } from '@/lib/offlineQueue';
-import { chamarRpc, exigirInternet } from '@/lib/acoesOnline';
+import { chamarRpc, exigirInternet, type RespostaRpc } from '@/lib/acoesOnline';
 
 /** Dados editáveis de um insumo. Estoque e mínimo em kg; custo em R$/ton. */
 export interface DadosInsumo {
@@ -13,6 +13,47 @@ export interface DadosInsumo {
 
 /** Unidade única de estoque e fabricação (contrato, seção 1.6). */
 export const UNIDADE_ESTOQUE = 'kg';
+
+/** Resposta de `registrar_entrada_estoque` e `ajustar_estoque` (migration 0039). */
+export interface RespostaEstoque extends RespostaRpc {
+  /** Saldo do insumo depois da operação, em kg. */
+  current_stock?: number;
+}
+
+/** Papéis que lançam entrada e ajustam o saldo do estoque (o servidor confere de novo). */
+export const PAPEIS_GESTAO_ESTOQUE = ['admin', 'controller'] as const;
+
+/**
+ * Lê uma quantidade digitada em pt-BR ou en ("1.250,5", "1250,5" ou "1250.5").
+ * Vazio ou inválido → NaN.
+ */
+export function lerQuantidadeKg(texto: string): number {
+  const limpo = texto.trim().replace(/\s/g, '');
+  if (!limpo) return Number.NaN;
+  if (limpo.includes(',')) return Number(limpo.replace(/\./g, '').replace(',', '.'));
+  // "1.250" (milhar pt-BR) → 1250; "1250.5" → 1250,5
+  if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) return Number(limpo.replace(/\./g, ''));
+  return Number(limpo);
+}
+
+/** Arredonda para `casas` decimais (evita 0,1 + 0,2 = 0,30000000000000004 na tela). */
+export function arredondar(valor: number, casas = 2): number {
+  const fator = 10 ** casas;
+  return Math.round(valor * fator) / fator;
+}
+
+/**
+ * % de inclusão de cada ingrediente na fórmula, com 2 casas.
+ * (Com 1 casa, três ingredientes iguais somavam 99,9%.)
+ */
+export function percentuaisDeInclusao(gramas: number[]): number[] {
+  const total = gramas.reduce((s, g) => s + g, 0);
+  return gramas.map((g) => (total > 0 ? arredondar((g / total) * 100, 2) : 0));
+}
+
+export function podeGerirEstoque(role: string | null | undefined): boolean {
+  return !!role && (PAPEIS_GESTAO_ESTOQUE as readonly string[]).includes(role);
+}
 
 export const supplementsService = {
   /**
@@ -111,14 +152,20 @@ export const supplementsService = {
     if (error) throw error;
   },
 
-  /** Atualiza nome, custo e mínimo de um insumo (o estoque não é editado aqui). */
+  /**
+   * Atualiza nome, custo e mínimo de um insumo.
+   *
+   * O estoque não é editado aqui (use `registrarEntrada`/`ajustarSaldo`), e a
+   * unidade também não: ela não é editável na tela, e regravá-la em silêncio
+   * mudaria o rótulo de um dado que a equipe não mandou mudar (nota da 0036;
+   * a 0032a já passou os dados de produção de 'ton' para 'kg').
+   */
   async atualizarInsumo(id: string, dados: DadosInsumo) {
     exigirInternet('editar insumos');
     const { data, error } = await supabase
       .from('supplement_ingredients')
       .update({
         name: dados.name.trim(),
-        unit: UNIDADE_ESTOQUE,
         unit_cost: dados.unit_cost,
         min_stock: dados.min_stock,
         updated_at: new Date().toISOString(),
@@ -127,6 +174,31 @@ export const supplementsService = {
       .select('id');
     if (error) throw error;
     if (!data || data.length === 0) throw new Error('Insumo não encontrado ou sem permissão para editá-lo.');
+  },
+
+  /**
+   * Entrada de estoque (compra, recebimento): soma `quantidadeKg` ao saldo.
+   * RPC `registrar_entrada_estoque`, só admin/controller, exige internet.
+   */
+  async registrarEntrada(ingredientId: string, quantidadeKg: number, observacao?: string | null) {
+    const obs = observacao?.trim();
+    return chamarRpc<RespostaEstoque>(
+      'registrar_entrada_estoque',
+      { p_ingredient_id: ingredientId, p_quantidade: quantidadeKg, p_observacao: obs ? obs : null },
+      { acao: 'lançar entrada de estoque', mensagemPadrao: 'Não foi possível lançar a entrada de estoque.' },
+    );
+  },
+
+  /**
+   * Ajuste de saldo (inventário): troca o saldo pelo valor contado, com motivo
+   * obrigatório. RPC `ajustar_estoque`, só admin/controller, exige internet.
+   */
+  async ajustarSaldo(ingredientId: string, novoSaldoKg: number, motivo: string) {
+    return chamarRpc<RespostaEstoque>(
+      'ajustar_estoque',
+      { p_ingredient_id: ingredientId, p_novo_saldo: novoSaldoKg, p_motivo: motivo.trim() },
+      { acao: 'ajustar o saldo do estoque', mensagemPadrao: 'Não foi possível ajustar o saldo.' },
+    );
   },
 
   /** Exclui um insumo. Falha se ele estiver em fórmulas ou batidas. */
