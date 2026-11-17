@@ -1,0 +1,471 @@
+/**
+ * Executores da outbox para o REBANHO: morte, nascimento e lote (criar,
+ * editar, excluir), mais a reversão de nascimento feita offline.
+ *
+ * Cada executor envia UMA operação de forma idempotente:
+ * - morte       → RPC `registrar_morte` com `p_idempotency_key` = id do item;
+ * - nascimento  → RPC `registrar_nascimento` com a mesma chave (IDEMPOTENT = sucesso);
+ * - lote_criar  → insert com o id gerado no cliente e `ignoreDuplicates`
+ *                 (ON CONFLICT (id) DO NOTHING): reenviar nunca regrava a contagem;
+ * - lote_editar → update SEM `animal_count` (o banco recusa mudar a quantidade fora
+ *                 de RPC). Se a edição trouxe ajuste de quantidade, chama
+ *                 `ajustar_quantidade_lote` com o novo saldo ABSOLUTO;
+ * - lote_excluir → RPC `excluir_lote` (o banco decide apagar ou arquivar).
+ *
+ * Respostas `{success:false, code}` das RPCs:
+ * - NAO_AUTENTICADO          → ErroSemSessao (espera a sessão, sem contar tentativa);
+ * - CONFLITO_TENTE_NOVAMENTE → ErroTemporario (e deadlock/serialização do Postgres);
+ * - qualquer outro code       → ErroPermanente com a mensagem do banco.
+ *
+ * Importa só `../erros` e `../tipos` (nunca o índice `@/lib/outbox`), para os
+ * testes dos fluxos poderem simular a API pública sem quebrar os executores.
+ */
+import { supabase } from '@/lib/supabase';
+import { idOuNulo } from '@/entities/lots/campos';
+import { ehErroPastoOcupado, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
+import type { BirthInput, DeathInput } from '@/types';
+import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
+import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
+
+// ─── Payloads ──────────────────────────────────────────────────────────────
+
+export interface PayloadMorte {
+  farm_id: string;
+  /** `input.idempotency_key` é igual ao id do item (é o que vai para a RPC). */
+  input: DeathInput;
+  registered_by: string;
+  registered_by_name: string;
+  /** Só para a descrição na tela de Pendências. */
+  lote_nome?: string;
+}
+
+export interface PayloadNascimento {
+  farm_id: string;
+  /** `input.idempotency_key` é igual ao id do item (é o que vai para a RPC). */
+  input: BirthInput;
+  registered_by: string;
+  registered_by_name: string;
+  /**
+   * Lote ativo do pasto na hora do lançamento (visão otimista), para o efeito
+   * local: `string` = os bezerros somam nesse lote; `null` = o pasto estava
+   * vazio e o servidor vai criar "Bezerros - <pasto>"; ausente = desconhecido
+   * (sem efeito local). O servidor decide de novo ao receber.
+   */
+  lote_previsto_id?: string | null;
+  pasto_nome?: string;
+}
+
+/** Linha de `lots` para insert (sempre com o `id` gerado no cliente). */
+export interface LoteNovo {
+  id: string;
+  farm_id: string;
+  name: string;
+  pasture_id: string | null;
+  animal_count?: number;
+  [campo: string]: unknown;
+}
+
+export interface PayloadLoteCriar {
+  lote: LoteNovo;
+}
+
+export interface AjusteQuantidade {
+  /** Novo saldo ABSOLUTO (a RPC não aceita delta nem chave de idempotência). */
+  nova_quantidade: number;
+  motivo: string;
+}
+
+export interface PayloadLoteEditar {
+  lote_id: string;
+  farm_id?: string;
+  /** Campos do update comum. `animal_count` é descartado antes do envio. */
+  campos: Record<string, unknown>;
+  /** Nome do lote na hora do lançamento (descrição). */
+  nome?: string;
+  ajuste_quantidade?: AjusteQuantidade;
+}
+
+export interface PayloadLoteExcluir {
+  lote_id: string;
+  farm_id?: string;
+  motivo: string | null;
+  /** Confirmação explícita do usuário para zerar os animais e arquivar. */
+  zerar_animais: boolean;
+  nome?: string;
+}
+
+export interface PayloadNascimentoReverter {
+  birth_id: string;
+  farm_id?: string;
+}
+
+// ─── Utilidades ────────────────────────────────────────────────────────────
+
+interface RespostaRpc {
+  success?: boolean;
+  code?: string;
+  message?: string;
+}
+
+/** SQLSTATE de conflito entre transações: vale tentar de novo. */
+const CODIGOS_CONFLITO = new Set(['CONFLITO_TENTE_NOVAMENTE', '40001', '40P01']);
+
+/** Mensagens em pt-BR para SQLSTATEs que `registrar_morte` devolve como `code`. */
+function mensagemDeCodigoPostgres(codigo: string, mensagem: string): string {
+  if (codigo === '23514') return 'O lote não tem animais suficientes para esta baixa.';
+  if (codigo === '23503') return 'O registro aponta para um lote ou pasto que não existe mais.';
+  if (codigo === '42501') return 'Sem permissão para gravar este registro.';
+  return mensagem;
+}
+
+/**
+ * Interpreta a resposta jsonb de uma RPC. Resolve em sucesso (ou nos códigos
+ * de sucesso extra); senão lança o erro que diz ao núcleo o que fazer.
+ */
+function conferirResposta(
+  data: unknown,
+  padrao: string,
+  sucessoExtra: ReadonlySet<string> = new Set(),
+): RespostaRpc {
+  const resposta = data as RespostaRpc | null;
+  if (!resposta || typeof resposta !== 'object') {
+    throw new ErroTemporario('O servidor não confirmou o registro. Vamos tentar de novo.', 'SEM_RESPOSTA');
+  }
+  const codigo = resposta.code ?? '';
+  if (resposta.success || sucessoExtra.has(codigo)) return resposta;
+
+  const mensagem = resposta.message || padrao;
+  if (codigo === 'NAO_AUTENTICADO') throw new ErroSemSessao(mensagem, codigo);
+  if (CODIGOS_CONFLITO.has(codigo)) throw new ErroTemporario(mensagem, codigo);
+  throw new ErroPermanente(mensagemDeCodigoPostgres(codigo, mensagem), codigo || 'ERRO');
+}
+
+function totalDeBezerros(input: BirthInput): number {
+  return (input.details ?? []).reduce((s, d) => s + (Number(d.quantity) || 0), 0);
+}
+
+function plural(n: number, um: string, varios: string): string {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
+function dataCurta(dia: string | undefined): string {
+  if (!dia || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return dia ?? '';
+  const [a, m, d] = dia.split('-');
+  return `${d}/${m}/${a}`;
+}
+
+/**
+ * Tira de um update de lote tudo que ele não pode mandar ao banco: a
+ * quantidade (só muda por RPC; mandar um valor velho desfaria mortes e
+ * transferências), joins, id e farm_id. Pasto/suplemento vazio viram null.
+ */
+export function sanitizarUpdateDeLote(dados: Record<string, unknown>): Record<string, unknown> {
+  const limpo: Record<string, unknown> = { ...dados };
+  delete limpo.animal_count;
+  delete limpo.pastures;
+  delete limpo.supplements;
+  delete limpo.id;
+  delete limpo.farm_id;
+  delete limpo._modo;
+  delete limpo._pendentes;
+  if ('pasture_id' in limpo) limpo.pasture_id = idOuNulo(limpo.pasture_id as string | null);
+  if ('supplement_id' in limpo) limpo.supplement_id = idOuNulo(limpo.supplement_id as string | null);
+  if (typeof limpo.name === 'string') limpo.name = limpo.name.trim();
+  // undefined some no JSON; quem quer limpar o campo manda null
+  for (const chave of Object.keys(limpo)) {
+    if (limpo[chave] === undefined) delete limpo[chave];
+  }
+  return limpo;
+}
+
+/** Linha de insert sem marcas internas da fila antiga nem joins. */
+function linhaDeInsert(lote: LoteNovo): Record<string, unknown> {
+  const linha: Record<string, unknown> = { ...lote };
+  delete linha._modo;
+  delete linha._pendentes;
+  delete linha.pastures;
+  delete linha.supplements;
+  for (const chave of Object.keys(linha)) {
+    if (linha[chave] === undefined) delete linha[chave];
+  }
+  return linha;
+}
+
+interface ErroPostgrest {
+  code?: string;
+  message?: string;
+  details?: string;
+  hint?: string;
+}
+
+/** Erro do Postgres que não muda numa nova tentativa (vira ErroPermanente). */
+const CODIGOS_POSTGRES_PERMANENTES = new Set(['23502', '23503', '23514', '22P02', '22007', '22003', '42501', 'PGRST204']);
+
+/** Traduz erro do PostgREST num insert/update de lote. Erros de rede/5xx passam como estão. */
+function tratarErroDeLote(error: ErroPostgrest, padrao: string): never {
+  const codigo = error.code ?? '';
+  if (ehErroPastoOcupado(error)) throw new ErroPermanente(MENSAGEM_PASTO_OCUPADO, '23505');
+  if (CODIGOS_POSTGRES_PERMANENTES.has(codigo)) {
+    const mensagem =
+      codigo === '42501'
+        ? 'Sem permissão para alterar este lote.'
+        : codigo === '23503'
+          ? 'O lote aponta para um pasto ou suplemento que não existe mais.'
+          : error.message || padrao;
+    throw new ErroPermanente(mensagem, codigo);
+  }
+  if (CODIGOS_CONFLITO.has(codigo)) throw new ErroTemporario(error.message || padrao, codigo);
+  // Rede, sessão, 5xx: o núcleo classifica (classificarErroDeSync)
+  throw error;
+}
+
+// ─── Executores ────────────────────────────────────────────────────────────
+
+const executorMorte: Executor<PayloadMorte> = {
+  tipo: 'morte',
+  rotulo: 'Morte',
+  descrever(p) {
+    const qtd = Number(p.input?.quantity) || 0;
+    const partes = [plural(qtd, 'animal', 'animais')];
+    if (p.lote_nome) partes.push(`Lote ${p.lote_nome}`);
+    if (p.input?.death_date) partes.push(dataCurta(p.input.death_date));
+    return partes.join(' · ');
+  },
+  async executar(p, item) {
+    const input = p.input;
+    const { data, error } = await supabase.rpc('registrar_morte', {
+      p_farm_id: p.farm_id,
+      p_lot_id: input.lot_id,
+      p_quantity: input.quantity,
+      p_death_date: input.death_date,
+      p_cause: input.cause,
+      p_cause_details: input.cause_details || null,
+      p_notes: input.notes || null,
+      p_registered_by: p.registered_by,
+      p_registered_by_name: p.registered_by_name,
+      p_idempotency_key: item.id,
+      p_breed_id: input.breed_id || null,
+      p_sex: input.sex || null,
+    });
+    if (error) throw error;
+    conferirResposta(data, 'O servidor recusou o registro da morte.', new Set(['IDEMPOTENT']));
+  },
+  entidadesUsadas: (p) => (p.input?.lot_id ? [p.input.lot_id] : []),
+  efeitos: (p): EfeitoOtimista[] =>
+    p.input?.lot_id ? [{ tipo: 'animais_lote', loteId: p.input.lot_id, delta: -(Number(p.input.quantity) || 0) }] : [],
+  validarCorrecao(p) {
+    const qtd = Number(p?.input?.quantity);
+    if (!p?.input?.lot_id) return 'Escolha o lote.';
+    if (!Number.isInteger(qtd) || qtd <= 0) return 'A quantidade precisa ser um número inteiro maior que zero.';
+    if (!p.input.death_date) return 'Informe a data da morte.';
+    if (!p.input.cause) return 'Informe a causa da morte.';
+    return null;
+  },
+};
+
+const executorNascimento: Executor<PayloadNascimento> = {
+  tipo: 'nascimento',
+  rotulo: 'Nascimento',
+  descrever(p) {
+    const total = totalDeBezerros(p.input);
+    const partes = [plural(total, 'bezerro', 'bezerros')];
+    if (p.pasto_nome) partes.push(`Pasto ${p.pasto_nome}`);
+    if (p.input?.birth_date) partes.push(dataCurta(p.input.birth_date));
+    return partes.join(' · ');
+  },
+  async executar(p, item) {
+    const input = p.input;
+    const { data, error } = await supabase.rpc('registrar_nascimento', {
+      p_idempotency_key: item.id,
+      p_farm_id: p.farm_id,
+      p_pasture_id: input.pasture_id,
+      p_birth_date: input.birth_date,
+      p_details: (input.details ?? []).map((d) => ({ breed_id: d.breed_id, sex: d.sex, quantity: d.quantity })),
+      p_notes: input.notes?.trim() || null,
+    });
+    if (error) throw error;
+    conferirResposta(data, 'O servidor recusou o registro do nascimento.', new Set(['IDEMPOTENT']));
+  },
+  entidadesUsadas: (p) => (typeof p.lote_previsto_id === 'string' && p.lote_previsto_id ? [p.lote_previsto_id] : []),
+  efeitos(p): EfeitoOtimista[] {
+    const total = totalDeBezerros(p.input);
+    if (typeof p.lote_previsto_id === 'string' && p.lote_previsto_id) {
+      return [{ tipo: 'animais_lote', loteId: p.lote_previsto_id, delta: total }];
+    }
+    if (p.lote_previsto_id === null) {
+      // Pasto vazio: o servidor cria "Bezerros - <pasto>". Até lá, um lote local provisório.
+      const sexos = new Set((p.input.details ?? []).map((d) => d.sex));
+      return [
+        {
+          tipo: 'lote_novo',
+          lote: {
+            id: `nascimento-${p.input.idempotency_key ?? p.input.pasture_id}`,
+            farm_id: p.farm_id,
+            name: p.pasto_nome ? `Bezerros - ${p.pasto_nome}` : 'Bezerros',
+            pasture_id: p.input.pasture_id,
+            animal_count: total,
+            animal_category: 'bezerro',
+            animal_sex: sexos.size === 1 ? [...sexos][0] : null,
+            breed_ids: [...new Set((p.input.details ?? []).map((d) => d.breed_id))],
+          },
+        },
+      ];
+    }
+    return [];
+  },
+  validarCorrecao(p) {
+    if (!p?.input?.pasture_id) return 'Escolha o pasto.';
+    if (!p.input.birth_date) return 'Informe a data do nascimento.';
+    const detalhes = p.input.details ?? [];
+    if (detalhes.length === 0) return 'Informe ao menos uma raça, sexo e quantidade.';
+    for (const d of detalhes) {
+      const qtd = Number(d.quantity);
+      if (!d.breed_id || (d.sex !== 'macho' && d.sex !== 'femea') || !Number.isInteger(qtd) || qtd <= 0) {
+        return 'Cada item precisa de raça, sexo e quantidade inteira maior que zero.';
+      }
+    }
+    return null;
+  },
+};
+
+const executorLoteCriar: Executor<PayloadLoteCriar> = {
+  tipo: 'lote_criar',
+  rotulo: 'Novo lote',
+  descrever(p) {
+    const qtd = Number(p.lote?.animal_count) || 0;
+    return `Lote ${p.lote?.name ?? ''} · ${plural(qtd, 'animal', 'animais')}`;
+  },
+  async executar(p) {
+    const { error } = await supabase
+      .from('lots')
+      .upsert(linhaDeInsert(p.lote), { onConflict: 'id', ignoreDuplicates: true });
+    if (!error) return;
+    const e = error as ErroPostgrest;
+    if (e.code === '23505' && !ehErroPastoOcupado(e)) {
+      // 23505 da própria chave primária: o lote já foi criado num envio anterior
+      return;
+    }
+    tratarErroDeLote(e, 'Não foi possível criar o lote.');
+  },
+  entidadesCriadas: (p) => (p.lote?.id ? [p.lote.id] : []),
+  efeitos: (p): EfeitoOtimista[] => [
+    { tipo: 'lote_novo', lote: { ...p.lote, animal_count: Number(p.lote.animal_count) || 0 } },
+  ],
+  validarCorrecao(p) {
+    if (!p?.lote?.id) return 'Lote sem identificador.';
+    if (!String(p.lote.name ?? '').trim()) return 'Informe o nome do lote.';
+    const qtd = Number(p.lote.animal_count ?? 0);
+    if (!Number.isInteger(qtd) || qtd < 0) return 'A quantidade precisa ser um número inteiro, zero ou maior.';
+    return null;
+  },
+};
+
+const executorLoteEditar: Executor<PayloadLoteEditar> = {
+  tipo: 'lote_editar',
+  rotulo: 'Alteração de lote',
+  descrever(p) {
+    const nome = (typeof p.campos?.name === 'string' && p.campos.name.trim()) || p.nome || '';
+    const base = nome ? `Lote ${nome}` : 'Lote';
+    return p.ajuste_quantidade
+      ? `${base} · quantidade para ${p.ajuste_quantidade.nova_quantidade}`
+      : base;
+  },
+  async executar(p) {
+    const campos = sanitizarUpdateDeLote(p.campos ?? {});
+    if (Object.keys(campos).length > 0) {
+      const { data, error } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
+      if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível alterar o lote.');
+      if (Array.isArray(data) && data.length === 0) {
+        throw new ErroPermanente('O lote não existe mais ou você não tem acesso a ele.', 'NAO_ENCONTRADO');
+      }
+    }
+
+    if (p.ajuste_quantidade) {
+      // RISCO CONHECIDO: `ajustar_quantidade_lote` não tem chave de idempotência
+      // e grava um saldo absoluto. Se a resposta se perder e o reenvio acontecer
+      // depois de uma morte/transferência vinda de OUTRO aparelho, o reenvio
+      // desfaz esse movimento. Por isso nunca mandamos delta (que somaria duas
+      // vezes) e o ajuste só entra na outbox junto da edição do lote.
+      const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
+        p_lot_id: p.lote_id,
+        p_nova_quantidade: p.ajuste_quantidade.nova_quantidade,
+        p_motivo: p.ajuste_quantidade.motivo?.trim() || null,
+      });
+      if (error) throw error;
+      conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
+    }
+  },
+  entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
+  efeitos(p): EfeitoOtimista[] {
+    const campos = sanitizarUpdateDeLote(p.campos ?? {});
+    if (p.ajuste_quantidade) campos.animal_count = p.ajuste_quantidade.nova_quantidade;
+    return Object.keys(campos).length > 0 ? [{ tipo: 'lote_alterado', loteId: p.lote_id, campos }] : [];
+  },
+  validarCorrecao(p) {
+    if (!p?.lote_id) return 'Lote sem identificador.';
+    if ('name' in (p.campos ?? {}) && !String(p.campos.name ?? '').trim()) return 'Informe o nome do lote.';
+    if (p.ajuste_quantidade) {
+      const n = Number(p.ajuste_quantidade.nova_quantidade);
+      if (!Number.isInteger(n) || n < 0) return 'A quantidade precisa ser um número inteiro, zero ou maior.';
+      if (!String(p.ajuste_quantidade.motivo ?? '').trim()) return 'Informe o motivo do ajuste da quantidade.';
+    }
+    return null;
+  },
+};
+
+/** Códigos de `excluir_lote` que contam como feito (o lote já não está ativo). */
+const EXCLUSAO_JA_FEITA = new Set(['LOTE_NAO_ENCONTRADO']);
+
+const executorLoteExcluir: Executor<PayloadLoteExcluir> = {
+  tipo: 'lote_excluir',
+  rotulo: 'Exclusão de lote',
+  descrever(p) {
+    const base = p.nome ? `Lote ${p.nome}` : 'Lote';
+    return p.zerar_animais ? `${base} · arquivar zerando os animais` : base;
+  },
+  async executar(p) {
+    const { data, error } = await supabase.rpc('excluir_lote', {
+      p_lot_id: p.lote_id,
+      p_motivo: p.motivo?.trim() || null,
+      p_zerar_animais: p.zerar_animais === true,
+    });
+    if (error) throw error;
+    conferirResposta(data, 'Não foi possível excluir o lote.', EXCLUSAO_JA_FEITA);
+  },
+  entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
+  efeitos: (p): EfeitoOtimista[] => [{ tipo: 'lote_removido', loteId: p.lote_id }],
+};
+
+/** Reversão de nascimento feita offline (só admin). Não tem efeito local: o lote é desconhecido. */
+const executorNascimentoReverter: Executor<PayloadNascimentoReverter> = {
+  tipo: 'nascimento_reverter',
+  rotulo: 'Reversão de nascimento',
+  descrever: () => 'Desfazer nascimento',
+  async executar(p) {
+    const { data, error } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
+    if (error) throw error;
+    // Já revertido (ou nunca chegou): nada a fazer
+    conferirResposta(data, 'Não foi possível reverter o nascimento.', new Set(['NAO_ENCONTRADO']));
+  },
+};
+
+export const executoresRebanho: Executor[] = [
+  executorMorte,
+  executorNascimento,
+  executorLoteCriar,
+  executorLoteEditar,
+  executorLoteExcluir,
+  executorNascimentoReverter,
+] as Executor[];
+
+/** Tipos de operação deste módulo (os fluxos usam para filtrar pendências). */
+export const TIPOS_REBANHO = {
+  morte: 'morte',
+  nascimento: 'nascimento',
+  loteCriar: 'lote_criar',
+  loteEditar: 'lote_editar',
+  loteExcluir: 'lote_excluir',
+  nascimentoReverter: 'nascimento_reverter',
+} as const;
+
+export type ItemNascimento = ItemOutbox<PayloadNascimento>;

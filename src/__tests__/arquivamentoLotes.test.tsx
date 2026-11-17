@@ -23,6 +23,12 @@ import { ArchivedLotsTab } from '@/features/herd/components/ArchivedLotsTab';
 import { useMonthlyConsumption } from '@/features/dashboard/hooks/useMonthlyConsumption';
 import type { Lot, Profile } from '@/types';
 
+// A outbox (núcleo) é simulada em memória; os executores reais fazem o envio.
+vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
+import { enviarPeloExecutor, itensDoTipo, limparOutboxFalsa } from './outbox/outboxFalsa';
+import { ErroPermanente } from '@/lib/outbox/erros';
+import type { PayloadLoteExcluir } from '@/lib/outbox/executores/rebanho';
+
 vi.mock('sonner', () => ({
   toast: { warning: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
@@ -32,10 +38,6 @@ const QUEUE_KEY = 'hermes_offline_queue';
 
 function definirOnline(valor: boolean) {
   Object.defineProperty(navigator, 'onLine', { get: () => valor, configurable: true });
-}
-
-function filaAtual(): Array<{ entity: string; action: string; payload: Record<string, unknown> }> {
-  return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
 }
 
 function lote(parcial: Partial<Lot>): Lot {
@@ -53,6 +55,7 @@ function lote(parcial: Partial<Lot>): Lot {
 beforeEach(() => {
   resetIdbStore();
   localStorage.clear();
+  limparOutboxFalsa();
   definirOnline(true);
 });
 
@@ -165,167 +168,96 @@ describe('useMonthlyConsumption com lote arquivado com animais', () => {
 // ─── Serviço: excluir_lote / desarquivar_lote ────────────────────────────────
 
 describe('herdService.delete', () => {
-  it('online: envia motivo aparado, sem zerar, e devolve que o lote foi arquivado', async () => {
+  it('salva a exclusão na outbox com motivo aparado e sem zerar; o envio chama excluir_lote', async () => {
+    const resultado = await herdService.delete('fazenda-1', 'lote-1', '  vendido  ', false, { nome: 'Recria' });
+
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+    expect(resultado).toMatchObject({ code: 'PENDENTE_ENVIO', arquivado: false, animaisZerados: 0, offline: false });
+    const [item] = itensDoTipo<PayloadLoteExcluir>('lote_excluir');
+    expect(item.payload).toEqual({ lote_id: 'lote-1', farm_id: 'fazenda-1', motivo: 'vendido', zerar_animais: false, nome: 'Recria' });
+
     mockSupabase.rpc.mockResolvedValue({
-      data: { success: true, code: 'LOTE_ARQUIVADO', message: 'Lote arquivado: saiu das listas, mas o histórico continua nos relatórios.', arquivado: true, animais_zerados: 0 },
+      data: { success: true, code: 'LOTE_ARQUIVADO', message: 'Lote arquivado.', arquivado: true, animais_zerados: 0 },
       error: null,
     });
-
-    const resultado = await herdService.delete('fazenda-1', 'lote-1', '  vendido  ');
-
+    await enviarPeloExecutor(item);
     expect(mockSupabase.rpc).toHaveBeenCalledWith('excluir_lote', { p_lot_id: 'lote-1', p_motivo: 'vendido', p_zerar_animais: false });
-    expect(resultado).toEqual({
-      code: 'LOTE_ARQUIVADO',
-      message: 'Lote arquivado: saiu das listas, mas o histórico continua nos relatórios.',
-      arquivado: true,
-      animaisZerados: 0,
-      offline: false,
-    });
   });
 
-  it('online: com a confirmação, pede para zerar e devolve quantos animais foram zerados', async () => {
+  it('com a confirmação, o envio pede para zerar os animais', async () => {
+    await herdService.delete('fazenda-1', 'lote-1', 'abatido', true);
     mockSupabase.rpc.mockResolvedValue({
-      data: { success: true, code: 'LOTE_ARQUIVADO', message: 'Lote arquivado e quantidade zerada (12 animais). O histórico continua nos relatórios.', arquivado: true, animais_zerados: 12 },
+      data: { success: true, code: 'LOTE_ARQUIVADO', message: 'ok', arquivado: true, animais_zerados: 12 },
       error: null,
     });
 
-    const resultado = await herdService.delete('fazenda-1', 'lote-1', 'abatido', true);
+    await enviarPeloExecutor(itensDoTipo('lote_excluir')[0]);
 
     expect(mockSupabase.rpc).toHaveBeenCalledWith('excluir_lote', { p_lot_id: 'lote-1', p_motivo: 'abatido', p_zerar_animais: true });
-    expect(resultado).toMatchObject({ code: 'LOTE_ARQUIVADO', arquivado: true, animaisZerados: 12, offline: false });
   });
 
-  it('online: lote sem histórico volta como excluído e motivo vazio vira null', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: true, code: 'LOTE_EXCLUIDO', message: 'Lote excluído.', arquivado: false },
-      error: null,
-    });
+  it('motivo vazio vira null; lote sem histórico (LOTE_EXCLUIDO) é sucesso', async () => {
+    await herdService.delete('fazenda-1', 'lote-1', '   ');
+    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'LOTE_EXCLUIDO', message: 'Lote excluído.', arquivado: false }, error: null });
 
-    const resultado = await herdService.delete('fazenda-1', 'lote-1', '   ');
-
+    await expect(enviarPeloExecutor(itensDoTipo('lote_excluir')[0])).resolves.toBeUndefined();
     expect(mockSupabase.rpc).toHaveBeenCalledWith('excluir_lote', { p_lot_id: 'lote-1', p_motivo: null, p_zerar_animais: false });
-    expect(resultado.arquivado).toBe(false);
-    expect(resultado.animaisZerados).toBe(0);
-    expect(resultado.code).toBe('LOTE_EXCLUIDO');
   });
 
-  it('online: recusa do banco vira LoteRecusadoError com a mensagem do banco', async () => {
+  it('recusa do banco (lote com animais) é permanente com a mensagem do banco, sem toast duplicado', async () => {
+    await herdService.delete('fazenda-1', 'lote-1');
     mockSupabase.rpc.mockResolvedValue({
       data: { success: false, code: 'LOTE_COM_ANIMAIS', message: 'O lote ainda tem 12 animais. Para arquivar, confirme que a quantidade será zerada.' },
       error: null,
     });
 
-    const promessa = herdService.delete('fazenda-1', 'lote-1');
+    const erro = await enviarPeloExecutor(itensDoTipo('lote_excluir')[0]).catch((e) => e);
 
-    await expect(promessa).rejects.toBeInstanceOf(LoteRecusadoError);
-    await expect(promessa).rejects.toMatchObject({
-      code: 'LOTE_COM_ANIMAIS',
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro).toMatchObject({
+      codigo: 'LOTE_COM_ANIMAIS',
       message: 'O lote ainda tem 12 animais. Para arquivar, confirme que a quantidade será zerada.',
     });
+    expect(toast.warning).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('online: erro de rede é repassado como está', async () => {
+  it('lote que já não existe conta como feito', async () => {
+    await herdService.delete('fazenda-1', 'lote-1');
+    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'LOTE_NAO_ENCONTRADO', message: 'Lote não encontrado.' }, error: null });
+
+    await expect(enviarPeloExecutor(itensDoTipo('lote_excluir')[0])).resolves.toBeUndefined();
+  });
+
+  it('erro de rede no envio é repassado como está (o núcleo mantém o item e tenta de novo)', async () => {
+    await herdService.delete('fazenda-1', 'lote-1');
     const falha = new Error('Failed to fetch');
     mockSupabase.rpc.mockResolvedValue({ data: null, error: falha });
 
-    await expect(herdService.delete('fazenda-1', 'lote-1')).rejects.toBe(falha);
+    await expect(enviarPeloExecutor(itensDoTipo('lote_excluir')[0])).rejects.toBe(falha);
   });
 
-  it('offline: enfileira a exclusão com o motivo e a confirmação, e avisa que ficou pendente', async () => {
+  it('offline: salva a exclusão com o motivo e a confirmação e avisa que ficou pendente', async () => {
     definirOnline(false);
 
     const resultado = await herdService.delete('fazenda-1', 'lote-1', ' abatido ', true);
 
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
     expect(resultado.offline).toBe(true);
-    expect(resultado.code).toBe('PENDENTE_OFFLINE');
-    expect(filaAtual()).toEqual([
-      expect.objectContaining({
-        entity: 'lot',
-        action: 'delete',
-        payload: { id: 'lote-1', farm_id: 'fazenda-1', motivo: 'abatido', zerar_animais: true },
-      }),
-    ]);
-  });
-});
-
-describe('herdService.syncOfflineQueue (exclusão pendente)', () => {
-  async function enfileirarExclusao(motivo?: string, zerarAnimais?: boolean) {
-    definirOnline(false);
-    await herdService.delete('fazenda-1', 'lote-1', motivo, zerarAnimais);
-    definirOnline(true);
-  }
-
-  it('envia o motivo guardado e tira a operação da fila quando o banco aceita', async () => {
-    await enfileirarExclusao('vendido');
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'LOTE_ARQUIVADO', message: 'ok', arquivado: true }, error: null });
-
-    const resultado = await herdService.syncOfflineQueue();
-
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('excluir_lote', { p_lot_id: 'lote-1', p_motivo: 'vendido', p_zerar_animais: false });
-    expect(resultado).toMatchObject({ synced: 1, failed: 0 });
-    expect(filaAtual()).toEqual([]);
-  });
-
-  it('envia a confirmação de zerar animais dada offline', async () => {
-    await enfileirarExclusao('abatido', true);
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'LOTE_ARQUIVADO', message: 'ok', arquivado: true, animais_zerados: 7 }, error: null });
-
-    await herdService.syncOfflineQueue();
-
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('excluir_lote', { p_lot_id: 'lote-1', p_motivo: 'abatido', p_zerar_animais: true });
-    expect(filaAtual()).toEqual([]);
-  });
-
-  it('operação enfileirada antes da mudança (sem o campo) vai sem confirmação', async () => {
-    await enfileirarExclusao('vendido', true);
-    const fila = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-    delete fila[0].payload.zerar_animais;
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(fila));
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'LOTE_ARQUIVADO', message: 'ok', arquivado: true }, error: null });
-
-    await herdService.syncOfflineQueue();
-
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('excluir_lote', { p_lot_id: 'lote-1', p_motivo: 'vendido', p_zerar_animais: false });
-  });
-
-  it('recusa definitiva (lote com animais) sai da fila e avisa o usuário', async () => {
-    await enfileirarExclusao();
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, code: 'LOTE_COM_ANIMAIS', message: 'O lote ainda tem 3 animais. Para arquivar, confirme que a quantidade será zerada.' },
-      error: null,
+    expect(resultado.code).toBe('PENDENTE_ENVIO');
+    expect(itensDoTipo('lote_excluir')[0].payload).toEqual({
+      lote_id: 'lote-1',
+      farm_id: 'fazenda-1',
+      motivo: 'abatido',
+      zerar_animais: true,
+      nome: undefined,
     });
-
-    const resultado = await herdService.syncOfflineQueue();
-
-    expect(resultado).toMatchObject({ synced: 1, failed: 0 });
-    expect(filaAtual()).toEqual([]);
-    expect(toast.warning).toHaveBeenCalledWith(
-      'Exclusão de lote não aplicada: O lote ainda tem 3 animais. Para arquivar, confirme que a quantidade será zerada.',
-    );
+    expect(localStorage.getItem(QUEUE_KEY)).toBeNull();
   });
 
-  it('lote que já não existe sai da fila sem aviso', async () => {
-    await enfileirarExclusao();
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, code: 'LOTE_NAO_ENCONTRADO', message: 'Lote não encontrado.' },
-      error: null,
-    });
-
-    await herdService.syncOfflineQueue();
-
-    expect(filaAtual()).toEqual([]);
-    expect(toast.warning).not.toHaveBeenCalled();
-  });
-
-  it('falha de rede mantém a operação na fila para tentar de novo', async () => {
-    await enfileirarExclusao();
-    mockSupabase.rpc.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
-
-    const resultado = await herdService.syncOfflineQueue();
-
-    expect(resultado).toMatchObject({ synced: 0, failed: 1 });
-    expect(filaAtual()).toHaveLength(1);
+  it('syncOfflineQueue antigo não faz mais nada (a outbox envia)', async () => {
+    await expect(herdService.syncOfflineQueue()).resolves.toEqual({ synced: 0, failed: 0, total: 0 });
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
   });
 });
 

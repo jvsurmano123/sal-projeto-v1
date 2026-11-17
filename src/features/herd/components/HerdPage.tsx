@@ -25,7 +25,8 @@ import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
 import { herdService, LoteRecusadoError } from '../services/herdService';
 import { toast } from 'sonner';
-import type { DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
+import { loteAtivoDoPasto } from '@/entities/lots/loteDoPasto';
+import type { BirthInput, DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
 
 type LotWithJoins = Lot & {
   pastures?: { name?: string; retiro_id?: string } | null;
@@ -171,7 +172,9 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
     if (!lotToDelete) return;
     setIsDeletingLot(true);
     try {
-      const result = await herdService.delete(profile?.farm_id || '', lotToDelete.id, motivo, zerarAnimais);
+      const result = await herdService.delete(profile?.farm_id || '', lotToDelete.id, motivo, zerarAnimais, {
+        nome: lotToDelete.name,
+      });
       if (result.offline) toast.info(result.message);
       else toast.success(result.message);
       await refreshLots();
@@ -181,6 +184,16 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
       setIsDeletingLot(false);
       setLotToDelete(null);
     }
+  };
+
+  // O efeito local do nascimento precisa saber em qual lote os bezerros caem
+  // (o servidor decide de novo ao receber: soma no lote ativo do pasto).
+  const handleRegisterBirth = async (input: BirthInput) => {
+    const lote = loteAtivoDoPasto(lots, input.pasture_id);
+    await registerBirth(input, {
+      lotePrevistoId: lote ? lote.id : loading ? undefined : null,
+      pastoNome: pastures.find((p) => p.id === input.pasture_id)?.name,
+    });
   };
 
   const handleRestoreLot = async (lot: Lot) => {
@@ -466,7 +479,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
       <BirthFormModal
         isOpen={isBirthModalOpen}
         onClose={() => setIsBirthModalOpen(false)}
-        onSubmit={registerBirth}
+        onSubmit={handleRegisterBirth}
         pastures={pastures}
         breeds={breeds || []}
         isSubmitting={birthsLoading}

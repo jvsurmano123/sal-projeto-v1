@@ -1,10 +1,10 @@
 import { supabase } from '../../../lib/supabase';
-import { mortalitySync, parametrosRegistrarMorte } from './mortalitySync';
-import { ehErroDeRede } from '@/features/herd/utils/erroDeRede';
+import { enfileirar } from '@/lib/outbox';
+import type { PayloadMorte } from '@/lib/outbox/executores/rebanho';
 import type { DeathRecord, DeathInput, RespostaRpcMorte } from '../../../types';
 
 export interface ResultadoRegistroMorte extends RespostaRpcMorte {
-  /** true quando ficou na fila do aparelho (sem conexão); ainda não foi aplicada. */
+  /** true quando foi salva sem conexão; ainda não chegou ao servidor. */
   offline?: boolean;
 }
 
@@ -38,54 +38,39 @@ export function mapearMorte(row: any): DeathRecord {
   } as DeathRecord;
 }
 
-const MENSAGEM_ENFILEIRADA =
-  'Sem conexão: morte salva no aparelho. Ela será enviada quando a conexão voltar.';
+/** Mensagem do lançamento salvo no aparelho (com ou sem conexão). */
+export function mensagemMorteSalva(online: boolean): string {
+  return online
+    ? 'Morte salva. Ela está sendo enviada ao servidor.'
+    : 'Sem conexão: morte salva no aparelho. Ela será enviada quando a conexão voltar.';
+}
 
 export const mortalityService = {
   /**
-   * Registra a morte pela RPC `registrar_morte`.
-   * A chave de idempotência vem do formulário (ou é gerada aqui, uma vez) e é
-   * a mesma em toda tentativa. Só vai para a fila offline sem conexão ou em
-   * falha de rede; recusa do banco volta com `success:false` e a mensagem.
+   * Registra a morte: grava na outbox (no aparelho) e o envio é feito pelo
+   * executor `morte` (RPC `registrar_morte`), com a chave de idempotência do
+   * formulário como id do item — reabrir/reenviar nunca debita duas vezes.
+   * Recusa do banco aparece em "Pendências com problema" (nada some em silêncio).
+   * Só rejeita se não conseguiu salvar (`ErroOutboxCheia`, `ErroSemEspaco`).
    */
   async registerDeath(
     farmId: string,
     input: DeathInput,
     registeredBy: string,
     registeredByName: string,
+    opcoes: { loteNome?: string } = {},
   ): Promise<ResultadoRegistroMorte> {
     const idempotencyKey = input.idempotency_key || crypto.randomUUID();
-    const comChave: DeathInput = { ...input, idempotency_key: idempotencyKey };
-
-    const enfileirar = async (): Promise<ResultadoRegistroMorte> => {
-      await mortalitySync.addPendingDeath(farmId, comChave, registeredBy, registeredByName, idempotencyKey);
-      return { success: true, code: 'MORTE_ENFILEIRADA', message: MENSAGEM_ENFILEIRADA, offline: true };
+    const payload: PayloadMorte = {
+      farm_id: farmId,
+      input: { ...input, idempotency_key: idempotencyKey },
+      registered_by: registeredBy,
+      registered_by_name: registeredByName,
+      lote_nome: opcoes.loteNome,
     };
-
-    if (!navigator.onLine) return enfileirar();
-
-    let resposta: { data: unknown; error: unknown };
-    try {
-      resposta = await supabase.rpc(
-        'registrar_morte',
-        parametrosRegistrarMorte(farmId, comChave, registeredBy, registeredByName, idempotencyKey),
-      );
-    } catch (err) {
-      if (ehErroDeRede(err)) return enfileirar();
-      throw err;
-    }
-
-    if (resposta.error) {
-      if (ehErroDeRede(resposta.error)) return enfileirar();
-      const e = resposta.error as { code?: string; message?: string };
-      return { success: false, code: e.code || 'ERRO', message: e.message || 'Não foi possível registrar a morte.' };
-    }
-
-    const data = resposta.data as RespostaRpcMorte | null;
-    if (!data) {
-      return { success: false, code: 'SEM_RESPOSTA', message: 'O servidor não confirmou o registro da morte.' };
-    }
-    return data;
+    await enfileirar('morte', payload, { id: idempotencyKey, usuarioId: registeredBy, farmId });
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    return { success: true, code: 'MORTE_SALVA', message: mensagemMorteSalva(online), offline: !online };
   },
 
   async listDeaths(farmId: string): Promise<DeathRecord[]> {
@@ -107,7 +92,4 @@ export const mortalityService = {
     if (error) throw error;
     return data as any;
   },
-
-  syncPendingDeaths: () => mortalitySync.processQueue(),
-  getPendingDeathsCount: () => mortalitySync.getPendingCount(),
 };

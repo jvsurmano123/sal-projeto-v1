@@ -163,22 +163,19 @@ export const LotForm: React.FC<LotFormProps> = ({
     setIsSubmitting(true);
     try {
       if (editandoId) {
-        const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form));
-        if (ajustandoQuantidade) {
-          try {
-            const ajuste = await herdService.ajustarQuantidade(editandoId, Math.trunc(form.animalCount), motivoAjuste);
-            toast.success(ajuste.message || 'Quantidade ajustada.');
-          } catch (err) {
-            toast.error('Os dados do lote foram salvos, mas a quantidade não foi ajustada.', {
-              description: mensagemErroLote(err, 'Não foi possível ajustar a quantidade.'),
-            });
-            await onSave();
-            return;
-          }
-        }
+        // Uma operação só na outbox: update dos campos (sem animal_count) e, se
+        // a quantidade mudou, o ajuste pela RPC com o novo saldo absoluto.
+        const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form), {
+          nome: editingLot?.name,
+          ajuste: ajustandoQuantidade
+            ? { nova_quantidade: Math.trunc(form.animalCount), motivo: motivoAjuste }
+            : undefined,
+        });
         toast.success(result.offline
           ? 'Lote salvo no aparelho. Será sincronizado quando houver conexão.'
-          : 'Lote atualizado.');
+          : ajustandoQuantidade
+            ? 'Lote salvo. A alteração e o ajuste da quantidade estão sendo enviados.'
+            : 'Lote atualizado.');
       } else {
         const result = await herdService.create(farmId, montarInsertDeLote(form));
         toast.success(result.offline

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { cacheOfflineData, getCachedData } from '../../../lib/CacheEngine';
 import { mortalityService, mapearMorte } from '../services/mortalityService';
+import { EVENTO_DADOS_ENVIADOS } from '@/lib/outbox';
 import type { DeathRecord, DeathInput, Profile } from '../../../types';
 
 /** Cache por fazenda: trocar de fazenda não pode mostrar as mortes da outra. */
@@ -67,6 +68,14 @@ export function useMortality({ profile }: UseMortalityOptions) {
     loadDeaths(navigator.onLine);
   }, [farmId]);
 
+  // Quando a outbox envia lançamentos (inclusive mortes), recarrega o histórico
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const recarregar = () => loadDeaths(navigator.onLine);
+    window.addEventListener(EVENTO_DADOS_ENVIADOS, recarregar);
+    return () => window.removeEventListener(EVENTO_DADOS_ENVIADOS, recarregar);
+  }, [farmId]);
+
   const registerDeath = async (input: DeathInput): Promise<boolean> => {
     if (!profile?.id || !profile?.farm_id) return false;
     setIsSubmitting(true);
@@ -77,19 +86,12 @@ export function useMortality({ profile }: UseMortalityOptions) {
         profile.id,
         profile.full_name,
       );
-      if (result.offline) {
-        toast.info(result.message);
-        return true;
-      }
-      if (result.success) {
-        toast.success(result.code === 'IDEMPOTENT' ? 'Esta morte já estava registrada.' : 'Morte registrada com sucesso!');
-        await loadDeaths(navigator.onLine);
-        return true;
-      }
-      // Recusa do banco: a morte NÃO foi registrada
-      toast.error('Morte não registrada', { description: result.message });
-      return false;
+      // Salva na outbox: a recusa do banco, se vier, aparece em Pendências.
+      if (result.offline) toast.info(result.message);
+      else toast.success(result.message);
+      return true;
     } catch (err: any) {
+      // Não salvou no aparelho (outbox cheia, sem espaço…): a mensagem diz o que fazer
       toast.error('Morte não registrada', { description: err?.message || 'Erro ao registrar morte' });
       return false;
     } finally {
