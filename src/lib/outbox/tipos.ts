@@ -145,7 +145,14 @@ export interface BancoLocalOtimista {
   remover(tabela: TabelaLocal, id: string): Promise<void>;
 }
 
-export type TabelaLocal = 'lots' | 'pastures';
+/** Nomes das tabelas do banco local 'sal-campo' (frente offline-banco-local). */
+export type TabelaLocal =
+  | 'lots'
+  | 'pastures'
+  | 'distribuicoes'
+  | 'mortes'
+  | 'nascimentos'
+  | 'transferencias';
 
 // ─── Executor ──────────────────────────────────────────────────────────────
 
