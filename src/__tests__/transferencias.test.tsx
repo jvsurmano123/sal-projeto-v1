@@ -1,0 +1,543 @@
+/**
+ * Transferências: contrato novo de `executar_transferencia` (docs/correcoes-revisao-geral/CONTRATO.md, seção 3).
+ * - envio de p_lote_origem_id e nome_lote (online e fila offline);
+ * - resultado "aguardando aprovação" não aparece como concluído;
+ * - fila offline trata TRANSFERENCIA_JA_PROCESSADA como sucesso e códigos de regra de negócio como não-retryáveis;
+ * - aprovação com QUANTIDADE_INSUFICIENTE; histórico com nome dos lotes.
+ */
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { resetIdbStore, mockSupabase } from './setup';
+
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+  }),
+}));
+
+vi.mock('@/utils/offline', () => ({
+  checkConnectivity: vi.fn(),
+  onConnectivityChanged: vi.fn(() => () => {}),
+}));
+
+import { toast } from 'sonner';
+import { checkConnectivity } from '@/utils/offline';
+import {
+  montarDestinosPayload,
+  montarParametrosExecucao,
+  nomeDoLoteDoPasto,
+  statusDoResultado,
+} from '@/features/transfers/lib/executarTransferenciaRpc';
+import { TransferService } from '@/services/transferService';
+import { transferSync, TRANSFER_FALHAS_KEY } from '@/services/TransferSync';
+import { wizardReducer, initialWizardState } from '@/hooks/useTransferWizard';
+import TransferResult from '@/features/transfers/components/TransferResult';
+import { TransferCard } from '@/features/transfer-history/components/TransferCard';
+import type { SyncQueueItem, Transferencia, TransferenciaDestino } from '@/types';
+
+const mockedCheckConnectivity = vi.mocked(checkConnectivity);
+
+function criarTransferencia(overrides: Partial<Transferencia> = {}): Transferencia {
+  return {
+    id: 'tr-1',
+    pasture_origem_id: 'pasto-a',
+    pasture_origem_nome: 'Pasto A',
+    retiro_origem_nome: 'Retiro 1',
+    farm_id: 'farm-1',
+    tipo: 'total',
+    quantidade_total: 40,
+    destinos: [
+      {
+        pasture_destino_id: 'pasto-b',
+        pasture_destino_nome: 'Pasto B',
+        quantidade: 40,
+        pasto_vazio: true,
+        nome_lote: 'Recria A',
+      },
+    ],
+    usuario_id: 'user-1',
+    usuario_nome: 'Fulano',
+    lote_origem_id: 'lote-1',
+    lote_origem_nome: 'Recria A',
+    status: 'pendente',
+    created_at: '2026-11-17T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function criarItemFila(overrides: Partial<Transferencia> = {}): SyncQueueItem {
+  const payload = criarTransferencia(overrides);
+  return {
+    id: payload.id,
+    tipo: 'transferencia',
+    payload,
+    tentativas: 0,
+    max_tentativas: 5,
+    created_at: payload.created_at,
+    updated_at: payload.created_at,
+  };
+}
+
+beforeEach(() => {
+  resetIdbStore();
+  mockedCheckConnectivity.mockReset();
+});
+
+// ─── Montagem dos parâmetros ────────────────────────────────────────────────
+
+describe('montarParametrosExecucao', () => {
+  it('envia p_lote_origem_id e o nome_lote do destino vazio', () => {
+    const params = montarParametrosExecucao(criarTransferencia(), 'auth-user');
+    expect(params.p_lote_origem_id).toBe('lote-1');
+    expect(params.p_usuario_id).toBe('auth-user');
+    expect(params.p_destinos).toEqual([
+      {
+        pasture_destino_id: 'pasto-b',
+        pasture_destino_nome: 'Pasto B',
+        quantidade: 40,
+        nome_lote: 'Recria A',
+      },
+    ]);
+  });
+
+  it('manda p_lote_origem_id nulo quando não há lote (registros antigos da fila)', () => {
+    const params = montarParametrosExecucao(
+      criarTransferencia({ lote_origem_id: undefined }),
+      'auth-user'
+    );
+    expect(params.p_lote_origem_id).toBeNull();
+  });
+
+  it('não manda campos só do app, nem nome_lote para destino ocupado ou em branco', () => {
+    const destinos: TransferenciaDestino[] = [
+      {
+        pasture_destino_id: 'b',
+        pasture_destino_nome: 'B',
+        quantidade: 10,
+        pasto_vazio: false,
+        nome_lote: 'Não deve ir',
+        lote_atual_nome: 'Engorda',
+      },
+      { pasture_destino_id: 'c', pasture_destino_nome: 'C', quantidade: 5, pasto_vazio: true, nome_lote: '   ' },
+      { pasture_destino_id: 'd', pasture_destino_nome: 'D', quantidade: 5, pasto_vazio: true, nome_lote: '  Lote D  ' },
+    ];
+    expect(montarDestinosPayload(destinos)).toEqual([
+      { pasture_destino_id: 'b', pasture_destino_nome: 'B', quantidade: 10 },
+      { pasture_destino_id: 'c', pasture_destino_nome: 'C', quantidade: 5 },
+      { pasture_destino_id: 'd', pasture_destino_nome: 'D', quantidade: 5, nome_lote: 'Lote D' },
+    ]);
+  });
+
+  it('usa lote_nome e cai para lote_tipo_animal em cache antigo', () => {
+    expect(nomeDoLoteDoPasto({ lote_nome: 'Recria A', lote_tipo_animal: 'novilha' })).toBe('Recria A');
+    expect(nomeDoLoteDoPasto({ lote_tipo_animal: 'novilha' })).toBe('novilha');
+    expect(nomeDoLoteDoPasto({})).toBe('');
+  });
+
+  it('identifica o status aguardando aprovação pelo code ou pelo status', () => {
+    expect(statusDoResultado({ success: true, code: 'TRANSFERENCIA_AGUARDANDO_APROVACAO' })).toBe(
+      'aguardando_aprovacao'
+    );
+    expect(statusDoResultado({ success: true, status: 'aguardando_aprovacao' })).toBe(
+      'aguardando_aprovacao'
+    );
+    expect(statusDoResultado({ success: true, code: 'TRANSFERENCIA_CONCLUIDA' })).toBe('concluida');
+  });
+});
+
+// ─── Envio online ───────────────────────────────────────────────────────────
+
+describe('TransferService.criarTransferencia (online)', () => {
+  const params = {
+    pastureOrigemId: 'pasto-a',
+    pastureOrigemNome: 'Pasto A',
+    tipo: 'total' as const,
+    quantidadeTotal: 40,
+    destinos: criarTransferencia().destinos,
+    usuarioId: 'user-1',
+    usuarioNome: 'Fulano',
+    farmId: 'farm-1',
+    loteOrigemId: 'lote-1',
+    loteOrigemNome: 'Recria A',
+  };
+
+  it('chama a RPC com p_lote_origem_id e nome_lote', async () => {
+    mockedCheckConnectivity.mockResolvedValue(true);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA', status: 'concluida' },
+      error: null,
+    });
+
+    const res = await TransferService.criarTransferencia(params);
+
+    expect(mockSupabase.rpc).toHaveBeenCalledWith(
+      'executar_transferencia',
+      expect.objectContaining({
+        p_lote_origem_id: 'lote-1',
+        p_destinos: [expect.objectContaining({ nome_lote: 'Recria A' })],
+      })
+    );
+    expect(res.success).toBe(true);
+    expect(res.status).toBe('concluida');
+    expect(res.transferencia?.status).toBe('concluida');
+    expect(res.transferencia?.lote_origem_nome).toBe('Recria A');
+  });
+
+  it('não marca como concluída quando a RPC devolve TRANSFERENCIA_AGUARDANDO_APROVACAO', async () => {
+    mockedCheckConnectivity.mockResolvedValue(true);
+    mockSupabase.rpc.mockResolvedValue({
+      data: {
+        success: true,
+        code: 'TRANSFERENCIA_AGUARDANDO_APROVACAO',
+        status: 'aguardando_aprovacao',
+        message: 'Aguardando aprovação',
+      },
+      error: null,
+    });
+
+    const res = await TransferService.criarTransferencia({
+      ...params,
+      destinos: [],
+      retiroDestinoId: 'retiro-2',
+      retiroDestinoNome: 'Retiro 2',
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.code).toBe('TRANSFERENCIA_AGUARDANDO_APROVACAO');
+    expect(res.status).toBe('aguardando_aprovacao');
+    expect(res.transferencia?.status).toBe('aguardando_aprovacao');
+  });
+
+  it('devolve code e mensagem do servidor em erro de regra de negócio', async () => {
+    mockedCheckConnectivity.mockResolvedValue(true);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Só há 10 animais.' },
+      error: null,
+    });
+
+    const res = await TransferService.criarTransferencia(params);
+    expect(res.success).toBe(false);
+    expect(res.code).toBe('QUANTIDADE_INSUFICIENTE');
+    expect(res.error).toBe('Só há 10 animais.');
+    expect(await transferSync.getPendingCount()).toBe(0);
+  });
+
+  it('guarda na fila com o mesmo id quando a conexão cai durante o envio', async () => {
+    mockedCheckConnectivity.mockResolvedValue(true);
+    mockSupabase.rpc.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const res = await TransferService.criarTransferencia(params);
+    expect(res.success).toBe(true);
+    expect(res.offline).toBe(true);
+
+    const fila = await transferSync.listarPendentes();
+    expect(fila).toHaveLength(1);
+    expect(fila[0].payload.id).toBe(res.transferencia?.id);
+    expect(fila[0].payload.lote_origem_id).toBe('lote-1');
+  });
+});
+
+// ─── Fila offline ───────────────────────────────────────────────────────────
+
+describe('TransferSync (fila offline)', () => {
+  it('envia p_lote_origem_id e nome_lote no sync', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA' },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    await transferSync.processQueue();
+
+    expect(mockSupabase.rpc).toHaveBeenCalledWith(
+      'executar_transferencia',
+      expect.objectContaining({
+        p_transferencia_id: 'tr-1',
+        p_lote_origem_id: 'lote-1',
+        p_usuario_id: 'test-user-id',
+        p_destinos: [
+          {
+            pasture_destino_id: 'pasto-b',
+            pasture_destino_nome: 'Pasto B',
+            quantidade: 40,
+            nome_lote: 'Recria A',
+          },
+        ],
+      })
+    );
+  });
+
+  it('trata TRANSFERENCIA_JA_PROCESSADA (success true) como sucesso', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_JA_PROCESSADA', ja_processada: true },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    const res = await transferSync.processQueue();
+
+    expect(res.synced).toBe(1);
+    expect(res.failed).toBe(0);
+    expect(await transferSync.getPendingCount()).toBe(0);
+    expect(await transferSync.listarFalhas()).toHaveLength(0);
+  });
+
+  it('trata TRANSFERENCIA_JA_PROCESSADA vindo com success false (servidor antigo) como sucesso, sem retry', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'TRANSFERENCIA_JA_PROCESSADA', message: 'Já processada' },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    const res = await transferSync.processQueue();
+
+    expect(res.synced).toBe(1);
+    expect(await transferSync.getPendingCount()).toBe(0);
+  });
+
+  it.each([
+    'QUANTIDADE_INSUFICIENTE',
+    'LOTE_ORIGEM_INVALIDO',
+    'PERMISSAO_NEGADA',
+    'DESTINO_IGUAL_ORIGEM',
+    'DESTINOS_NAO_FORNECIDOS',
+  ])('não faz retry de %s e registra a falha para o usuário', async (code) => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code, message: `Mensagem do servidor (${code})` },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    const res = await transferSync.processQueue();
+
+    // Sai da fila (não fica em backoff) e não conta como sucesso
+    expect(res.synced).toBe(0);
+    expect(res.failed).toBe(0);
+    expect(await transferSync.getPendingCount()).toBe(0);
+
+    const falhas = await transferSync.listarFalhas();
+    expect(falhas).toHaveLength(1);
+    expect(falhas[0]).toMatchObject({
+      id: 'tr-1',
+      code,
+      message: `Mensagem do servidor (${code})`,
+      pasture_origem_nome: 'Pasto A',
+      lote_origem_nome: 'Recria A',
+      quantidade_total: 40,
+      destinos_nomes: 'Pasto B',
+    });
+    expect(toast.error).toHaveBeenCalledWith(
+      'Transferência offline de Pasto A não foi aplicada',
+      expect.objectContaining({ description: `Mensagem do servidor (${code})` })
+    );
+  });
+
+  it('mantém em retry um erro sem código de regra de negócio', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, message: 'Pasto bloqueado' },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    const res = await transferSync.processQueue();
+
+    expect(res.failed).toBe(1);
+    const fila = await transferSync.getQueue();
+    expect(fila).toHaveLength(1);
+    expect(fila[0].syncError).toBe('Pasto bloqueado');
+    expect(await transferSync.listarFalhas()).toHaveLength(0);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('usa a mensagem do erro do PostgREST em vez de [object Object]', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'Erro interno', code: 'XX000' },
+    });
+    await transferSync.addTransfer(criarItemFila());
+    await transferSync.processQueue();
+
+    const fila = await transferSync.getQueue();
+    expect(fila[0].syncError).toBe('Erro interno');
+  });
+
+  it('permite dispensar a falha registrada', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Sem animais' },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    await transferSync.processQueue();
+    expect(await transferSync.listarFalhas()).toHaveLength(1);
+
+    await transferSync.dispensarFalha('tr-1');
+    expect(await transferSync.listarFalhas()).toHaveLength(0);
+    expect(TRANSFER_FALHAS_KEY).toBe('transfer_sync_falhas');
+  });
+});
+
+// ─── Aprovação ──────────────────────────────────────────────────────────────
+
+describe('TransferService.responderAprovacao', () => {
+  it('devolve o code QUANTIDADE_INSUFICIENTE e envia nome_lote na alocação', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Origem sem animais' },
+      error: null,
+    });
+
+    const res = await TransferService.responderAprovacao('aprov-1', 'aprovada', '', 'user-1', [
+      { pasture_destino_id: 'p', pasture_destino_nome: 'P', quantidade: 5, pasto_vazio: true, nome_lote: 'Recria A' },
+    ]);
+
+    expect(res).toEqual({ success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Origem sem animais' });
+    expect(mockSupabase.rpc).toHaveBeenCalledWith(
+      'responder_aprovacao_transferencia',
+      expect.objectContaining({
+        p_destinos_alocados: [
+          { pasture_destino_id: 'p', pasture_destino_nome: 'P', quantidade: 5, nome_lote: 'Recria A' },
+        ],
+      })
+    );
+  });
+});
+
+// ─── Wizard ─────────────────────────────────────────────────────────────────
+
+describe('wizardReducer', () => {
+  it('guarda o lote de origem e limpa os destinos ao trocar de pasto de origem', () => {
+    let state = wizardReducer(initialWizardState, {
+      type: 'SET_ORIGIN',
+      pastureId: 'pasto-a',
+      pastureNome: 'Pasto A',
+      retiroNome: 'Retiro 1',
+      loteId: 'lote-1',
+      loteNome: 'Recria A',
+    });
+    state = wizardReducer(state, {
+      type: 'ADD_DESTINO',
+      destino: { pasture_destino_id: 'pasto-b', pasture_destino_nome: 'Pasto B', quantidade: 10 },
+    });
+    expect(state.loteOrigemId).toBe('lote-1');
+    expect(state.loteOrigemNome).toBe('Recria A');
+    expect(state.destinos).toHaveLength(1);
+
+    // Mesmo pasto: mantém os destinos
+    state = wizardReducer(state, {
+      type: 'SET_ORIGIN',
+      pastureId: 'pasto-a',
+      pastureNome: 'Pasto A',
+      retiroNome: 'Retiro 1',
+      loteId: 'lote-1',
+      loteNome: 'Recria A',
+    });
+    expect(state.destinos).toHaveLength(1);
+
+    // Outro pasto (que era destino): limpa
+    state = wizardReducer(state, {
+      type: 'SET_ORIGIN',
+      pastureId: 'pasto-b',
+      pastureNome: 'Pasto B',
+      retiroNome: 'Retiro 1',
+      loteId: 'lote-2',
+      loteNome: 'Engorda',
+    });
+    expect(state.destinos).toHaveLength(0);
+    expect(state.loteOrigemId).toBe('lote-2');
+  });
+
+  it('edita o nome do lote de um destino', () => {
+    let state = wizardReducer(initialWizardState, {
+      type: 'ADD_DESTINO',
+      destino: {
+        pasture_destino_id: 'pasto-b',
+        pasture_destino_nome: 'Pasto B',
+        quantidade: 10,
+        pasto_vazio: true,
+        nome_lote: 'Recria A',
+      },
+    });
+    state = wizardReducer(state, {
+      type: 'UPDATE_DESTINO_NOME_LOTE',
+      pastureDestinoId: 'pasto-b',
+      nomeLote: 'Recria B',
+    });
+    expect(state.destinos[0].nome_lote).toBe('Recria B');
+  });
+});
+
+// ─── Telas ──────────────────────────────────────────────────────────────────
+
+describe('TransferResult', () => {
+  const noop = () => {};
+
+  it('mostra "Aguardando aprovação" e avisa que os animais não foram movidos', () => {
+    render(
+      <TransferResult
+        status="aguardando_aprovacao"
+        retiroDestinoNome="Retiro 2"
+        onNewTransfer={noop}
+        onBackToPastures={noop}
+      />
+    );
+    expect(screen.getByRole('heading', { name: 'Aguardando aprovação' })).toBeInTheDocument();
+    expect(screen.getByText(/ainda não foram movidos/)).toBeInTheDocument();
+    expect(screen.getByText(/Retiro 2/)).toBeInTheDocument();
+    expect(screen.queryByText(/Concluída/)).not.toBeInTheDocument();
+  });
+
+  it('mostra "Transferência Concluída!" só quando concluída', () => {
+    render(<TransferResult status="concluida" onNewTransfer={noop} onBackToPastures={noop} />);
+    expect(screen.getByRole('heading', { name: 'Transferência Concluída!' })).toBeInTheDocument();
+  });
+});
+
+describe('TransferCard (histórico)', () => {
+  const base = {
+    onExpand: () => {},
+    onDelete: () => {},
+    onUndo: () => {},
+    isDeleting: false,
+    isUndoing: false,
+    formatarData: (d: string) => d,
+  };
+
+  it('mostra o lote de origem e, por destino, o lote e a ação', () => {
+    render(
+      <TransferCard
+        {...base}
+        isExpanded
+        transferencia={criarTransferencia({
+          status: 'concluida',
+          destinos: [
+            {
+              pasture_destino_id: 'pasto-b',
+              pasture_destino_nome: 'Pasto B',
+              quantidade: 40,
+              lote_destino_id: 'lote-1',
+              lote_destino_nome: 'Recria A',
+              acao: 'movido',
+            },
+          ],
+        })}
+      />
+    );
+    expect(screen.getByText('Concluída')).toBeInTheDocument();
+    expect(screen.getByText('Lote movido')).toBeInTheDocument();
+    expect(screen.getAllByText('Recria A').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('funciona com registros antigos, sem os campos novos', () => {
+    render(
+      <TransferCard
+        {...base}
+        isExpanded
+        transferencia={criarTransferencia({
+          status: 'concluida',
+          lote_origem_id: undefined,
+          lote_origem_nome: undefined,
+          destinos: [{ pasture_destino_id: 'pasto-b', pasture_destino_nome: 'Pasto B', quantidade: 40 }],
+        })}
+      />
+    );
+    expect(screen.getAllByText(/Pasto B/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Lote movido|Lote novo criado|Somado ao lote/)).not.toBeInTheDocument();
+  });
+});

@@ -3,11 +3,15 @@ import type { TransferenciaDestino } from '../types';
 
 export type WizardStep = 'origin' | 'destination' | 'review';
 
-interface WizardState {
+export interface WizardState {
   currentStep: WizardStep;
   pastureOrigemId: string | null;
   pastureOrigemNome: string;
   retiroOrigemNome: string;
+  /** Lote ativo do pasto de origem (enviado como `p_lote_origem_id`). */
+  loteOrigemId: string | null;
+  /** Nome do lote de origem; é o padrão do nome do lote em destino vazio. */
+  loteOrigemNome: string;
   tipo: 'total' | 'parcial';
   quantidadeTotal: number;
   destinos: TransferenciaDestino[];
@@ -20,13 +24,21 @@ interface WizardState {
   };
 }
 
-type WizardAction =
-  | { type: 'SET_ORIGIN'; pastureId: string; pastureNome: string; retiroNome: string }
+export type WizardAction =
+  | {
+      type: 'SET_ORIGIN';
+      pastureId: string;
+      pastureNome: string;
+      retiroNome: string;
+      loteId?: string | null;
+      loteNome?: string;
+    }
   | { type: 'SET_TIPO'; tipo: 'total' | 'parcial' }
   | { type: 'SET_QUANTIDADE_TOTAL'; quantidade: number }
   | { type: 'ADD_DESTINO'; destino: TransferenciaDestino }
   | { type: 'REMOVE_DESTINO'; pastureDestinoId: string }
   | { type: 'UPDATE_DESTINO_QUANTIDADE'; pastureDestinoId: string; quantidade: number }
+  | { type: 'UPDATE_DESTINO_NOME_LOTE'; pastureDestinoId: string; nomeLote: string }
   | { type: 'NEXT_STEP' }
   | { type: 'PREV_STEP' }
   | { type: 'SET_VALIDATION'; step: WizardStep; valid: boolean }
@@ -39,11 +51,13 @@ function getStepIndex(step: WizardStep): number {
   return STEPS_ORDER.indexOf(step);
 }
 
-const initialState: WizardState = {
+export const initialWizardState: WizardState = {
   currentStep: 'origin',
   pastureOrigemId: null,
   pastureOrigemNome: '',
   retiroOrigemNome: '',
+  loteOrigemId: null,
+  loteOrigemNome: '',
   tipo: 'total',
   quantidadeTotal: 0,
   destinos: [],
@@ -52,21 +66,39 @@ const initialState: WizardState = {
   validation: { origin: false, destination: false, review: false },
 };
 
-function wizardReducer(state: WizardState, action: WizardAction): WizardState {
+export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
-    case 'SET_ORIGIN':
+    case 'SET_ORIGIN': {
+      const mudouOrigem = state.pastureOrigemId !== action.pastureId;
       return {
         ...state,
         pastureOrigemId: action.pastureId,
         pastureOrigemNome: action.pastureNome,
         retiroOrigemNome: action.retiroNome,
-        validation: { ...state.validation, origin: true },
+        loteOrigemId: action.loteId ?? null,
+        loteOrigemNome: action.loteNome ?? '',
+        // Trocar a origem invalida os destinos escolhidos (o novo pasto de origem
+        // poderia estar entre eles, e as quantidades eram do lote anterior).
+        ...(mudouOrigem
+          ? {
+              destinos: [],
+              quantidadeTotal: 0,
+              retiroDestinoId: null,
+              retiroDestinoNome: '',
+            }
+          : {}),
+        validation: {
+          ...state.validation,
+          origin: true,
+          ...(mudouOrigem ? { destination: false, review: false } : {}),
+        },
       };
+    }
     case 'SET_TIPO':
       return { ...state, tipo: action.tipo };
     case 'SET_QUANTIDADE_TOTAL':
       return { ...state, quantidadeTotal: action.quantidade };
-    case 'ADD_DESTINO':
+    case 'ADD_DESTINO': {
       // Prevent duplicate destinations
       const exists = state.destinos.some(
         (d) => d.pasture_destino_id === action.destino.pasture_destino_id
@@ -78,6 +110,7 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
         ...state,
         destinos: [...state.destinos, action.destino],
       };
+    }
     case 'REMOVE_DESTINO':
       return {
         ...state,
@@ -91,6 +124,15 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
         destinos: state.destinos.map((d) =>
           d.pasture_destino_id === action.pastureDestinoId
             ? { ...d, quantidade: action.quantidade }
+            : d
+        ),
+      };
+    case 'UPDATE_DESTINO_NOME_LOTE':
+      return {
+        ...state,
+        destinos: state.destinos.map((d) =>
+          d.pasture_destino_id === action.pastureDestinoId
+            ? { ...d, nome_lote: action.nomeLote }
             : d
         ),
       };
@@ -128,18 +170,30 @@ function wizardReducer(state: WizardState, action: WizardAction): WizardState {
         destinos: action.retiroId ? [] : state.destinos,
       };
     case 'RESET':
-      return initialState;
+      return initialWizardState;
     default:
       return state;
   }
 }
 
 export function useTransferWizard() {
-  const [state, dispatch] = useReducer(wizardReducer, initialState);
+  const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
 
   const setOrigin = useCallback(
-    (pastureId: string, pastureNome: string, retiroNome: string) =>
-      dispatch({ type: 'SET_ORIGIN', pastureId, pastureNome, retiroNome }),
+    (
+      pastureId: string,
+      pastureNome: string,
+      retiroNome: string,
+      lote?: { id: string | null; nome: string }
+    ) =>
+      dispatch({
+        type: 'SET_ORIGIN',
+        pastureId,
+        pastureNome,
+        retiroNome,
+        loteId: lote?.id ?? null,
+        loteNome: lote?.nome ?? '',
+      }),
     []
   );
 
@@ -173,6 +227,12 @@ export function useTransferWizard() {
         pastureDestinoId,
         quantidade,
       }),
+    []
+  );
+
+  const updateDestinoNomeLote = useCallback(
+    (pastureDestinoId: string, nomeLote: string) =>
+      dispatch({ type: 'UPDATE_DESTINO_NOME_LOTE', pastureDestinoId, nomeLote }),
     []
   );
 
@@ -210,6 +270,7 @@ export function useTransferWizard() {
       addDestino,
       removeDestino,
       updateDestinoQuantidade,
+      updateDestinoNomeLote,
       nextStep,
       prevStep,
       setValidation,

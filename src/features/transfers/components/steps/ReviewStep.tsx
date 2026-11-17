@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 
 interface ReviewStepProps {
   origemNome: string;
+  loteOrigemNome?: string;
   tipo: 'total' | 'parcial';
   quantidadeTotal: number;
   destinos: TransferenciaDestino[];
@@ -18,6 +19,7 @@ interface ReviewStepProps {
 
 const ReviewStep: React.FC<ReviewStepProps> = ({
   origemNome,
+  loteOrigemNome,
   tipo,
   quantidadeTotal,
   destinos,
@@ -42,6 +44,7 @@ const ReviewStep: React.FC<ReviewStepProps> = ({
       <div className="mb-6">
         <TransferSummary
           origemNome={origemNome}
+          loteOrigemNome={loteOrigemNome}
           tipo={tipo}
           quantidadeTotal={quantidadeTotal}
           destinos={destinos}

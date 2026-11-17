@@ -14,7 +14,14 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
-import type { Transferencia } from '@/types';
+import type { Transferencia, TransferenciaDestinoAcao } from '@/types';
+
+/** Rótulo da ação registrada pelo servidor em cada destino (registros antigos não têm). */
+const ACAO_DESTINO_LABEL: Record<TransferenciaDestinoAcao, string> = {
+  somado: 'Somado ao lote existente',
+  criado: 'Lote novo criado',
+  movido: 'Lote movido',
+};
 
 interface TransferCardProps {
   transferencia: Transferencia;
@@ -50,9 +57,11 @@ const getStatusLabel = (status: string, revertedAt?: string | null) => {
   if (revertedAt) return 'Desfeita';
   switch (status) {
     case 'concluida':
+      return 'Concluída';
     case 'aprovada':
       return 'Aprovada';
     case 'falha':
+      return 'Falhou';
     case 'rejeitada':
       return 'Rejeitada';
     case 'pendente':
@@ -96,6 +105,8 @@ export const TransferCard: React.FC<TransferCardProps> = ({
   profileRole,
   formatarData,
 }) => {
+  const destinos = transferencia.destinos ?? [];
+  const nomesDestinos = destinos.map((d) => d.pasture_destino_nome).join(', ');
   const podeDesfazer =
     profileRole === 'admin' &&
     !transferencia.reverted_at &&
@@ -172,11 +183,16 @@ export const TransferCard: React.FC<TransferCardProps> = ({
                   : transferencia.pasture_origem_nome || 'Origem'}
                 <MoveRight size={12} />
                 {transferencia.retiro_destino_nome
-                  ? `${transferencia.retiro_destino_nome} (${transferencia.destinos.map((d) => d.pasture_destino_nome).join(', ')})`
-                  : transferencia.destinos
-                      .map((d) => d.pasture_destino_nome)
-                      .join(', ') || 'Destino'}
+                  ? nomesDestinos
+                    ? `${transferencia.retiro_destino_nome} (${nomesDestinos})`
+                    : transferencia.retiro_destino_nome
+                  : nomesDestinos || 'Destino'}
               </span>
+              {transferencia.lote_origem_nome && (
+                <span className="font-semibold text-foreground">
+                  Lote {transferencia.lote_origem_nome}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -239,6 +255,16 @@ export const TransferCard: React.FC<TransferCardProps> = ({
                       Retiro: {transferencia.retiro_origem_nome}
                     </span>
                   )}
+                  {transferencia.lote_origem_nome && (
+                    <span className="text-xs text-muted-foreground">
+                      Lote: <strong className="text-foreground">{transferencia.lote_origem_nome}</strong>
+                    </span>
+                  )}
+                  {transferencia.lote_origem_arquivado && (
+                    <span className="text-xs text-muted-foreground">
+                      O lote de origem ficou sem animais e foi arquivado.
+                    </span>
+                  )}
                 </div>
                 <span className="text-sm font-bold text-destructive">
                   -{transferencia.quantidade_total}{' '}
@@ -250,24 +276,43 @@ export const TransferCard: React.FC<TransferCardProps> = ({
             {/* Destinos */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider mb-2">
-                Destinos ({transferencia.destinos.length})
+                Destinos ({destinos.length})
               </h3>
               <div className="space-y-2">
-                {transferencia.destinos.map((destino, index) => (
+                {destinos.length === 0 && (
+                  <p className="text-xs text-muted-foreground m-0">
+                    {transferencia.retiro_destino_nome
+                      ? 'Os pastos de destino são definidos na aprovação.'
+                      : 'Sem destinos registrados.'}
+                  </p>
+                )}
+                {destinos.map((destino, index) => (
                   <div
                     key={index}
-                    className="flex justify-between items-center p-3 border rounded-lg bg-muted/30"
+                    className="flex justify-between items-center gap-3 p-3 border rounded-none bg-muted/30"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start gap-2 min-w-0">
                       <MoveRight
                         size={16}
-                        className="text-signal"
+                        className="text-signal shrink-0 mt-0.5"
                       />
-                      <span className="text-sm font-semibold">
-                        {destino.pasture_destino_nome}
-                      </span>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-sm font-semibold">
+                          {destino.pasture_destino_nome}
+                        </span>
+                        {destino.lote_destino_nome && (
+                          <span className="text-xs text-muted-foreground">
+                            Lote: <strong className="text-foreground">{destino.lote_destino_nome}</strong>
+                          </span>
+                        )}
+                        {destino.acao && ACAO_DESTINO_LABEL[destino.acao] && (
+                          <span className="text-xs text-muted-foreground">
+                            {ACAO_DESTINO_LABEL[destino.acao]}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className="text-sm font-bold text-signal">
+                    <span className="text-sm font-bold text-signal shrink-0">
                       +{destino.quantidade}{' '}
                       {destino.quantidade === 1 ? 'animal' : 'animais'}
                     </span>

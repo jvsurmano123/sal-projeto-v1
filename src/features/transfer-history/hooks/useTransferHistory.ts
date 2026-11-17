@@ -13,8 +13,8 @@ export function useTransferHistory() {
       setError(null);
       const data = await TransferService.listarTransferencias();
       setTransferencias(data);
-    } catch (err: any) {
-      setError(err.message || 'Erro ao carregar transferências');
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : 'Erro ao carregar transferências');
     } finally {
       setLoading(false);
     }

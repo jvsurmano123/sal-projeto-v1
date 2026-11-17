@@ -2,6 +2,16 @@ import { supabase } from '../lib/supabase';
 import type { Transferencia, TransferenciaDestino, SyncQueueItem, TransferenciaAprovacao } from '../types';
 import { SyncService } from './syncService';
 import { checkConnectivity } from '../utils/offline';
+import {
+  isErroDeRede,
+  isJaProcessada,
+  mensagemPadrao,
+  montarDestinosPayload,
+  montarParametrosExecucao,
+  statusDoResultado,
+  type RespostaExecutarTransferencia,
+  type StatusResultadoTransferencia,
+} from '../features/transfers/lib/executarTransferenciaRpc';
 
 /** Inclui aprovações onde o usuário é o capataz_id OU é capataz do retiro destino (retiro_capatazes). */
 function buildPendingApprovalsOrFilter(
@@ -27,6 +37,10 @@ export interface CriarTransferenciaParams {
   pastureOrigemNome?: string;
   retiroDestinoId?: string;
   retiroDestinoNome?: string;
+  /** `lote_id` do pasto de origem, vindo de `listar_pastures_disponiveis`. */
+  loteOrigemId?: string | null;
+  /** Nome do lote de origem (para histórico local e telas). */
+  loteOrigemNome?: string | null;
 }
 
 export interface TransferenciaResult {
@@ -35,6 +49,18 @@ export interface TransferenciaResult {
   offline?: boolean;
   error?: string;
   code?: string;
+  /**
+   * Situação real quando `success` é true e não é offline.
+   * `aguardando_aprovacao`: foi para os capatazes do retiro de destino; os animais ainda não foram movidos.
+   */
+  status?: StatusResultadoTransferencia;
+}
+
+export interface RespostaAprovacao {
+  success: boolean;
+  message: string;
+  code?: string;
+  error?: string;
 }
 
 export const TransferService = {
@@ -56,58 +82,66 @@ export const TransferService = {
       pasture_origem_nome: params.pastureOrigemNome,
       retiro_destino_id: params.retiroDestinoId,
       retiro_destino_nome: params.retiroDestinoNome,
-      status: isOnline ? 'pendente' : 'pendente',
+      lote_origem_id: params.loteOrigemId ?? null,
+      lote_origem_nome: params.loteOrigemNome ?? null,
+      status: 'pendente',
       created_at: new Date().toISOString(),
     };
 
-    if (isOnline) {
-      return this.executarOnline(transferencia);
-    } else {
+    if (!isOnline) {
       return this.salvarOffline(transferencia);
     }
+
+    const resultado = await this.executarOnline(transferencia);
+    // Caiu a conexão no meio do envio: guarda na fila com o MESMO id.
+    // Se o servidor chegou a aplicar, o reenvio volta como TRANSFERENCIA_JA_PROCESSADA (sucesso).
+    if (!resultado.success && !resultado.code && isErroDeRede(resultado.error)) {
+      return this.salvarOffline(transferencia);
+    }
+    return resultado;
   },
 
   async executarOnline(
     transferencia: Transferencia
   ): Promise<TransferenciaResult> {
     try {
-      const { data, error } = await supabase.rpc('executar_transferencia', {
-        p_transferencia_id: transferencia.id,
-        p_pasture_origem_id: transferencia.pasture_origem_id,
-        p_tipo: transferencia.tipo,
-        p_quantidade_total: transferencia.quantidade_total,
-        p_destinos: transferencia.destinos as unknown as any[],
-        p_usuario_id: transferencia.usuario_id,
-        p_usuario_nome: transferencia.usuario_nome,
-        p_farm_id: transferencia.farm_id,
-        p_retiro_origem_nome: transferencia.retiro_origem_nome,
-        p_pasture_origem_nome: transferencia.pasture_origem_nome,
-        p_retiro_destino_id: transferencia.retiro_destino_id,
-        p_retiro_destino_nome: transferencia.retiro_destino_nome,
-      });
+      const { data, error } = await supabase.rpc(
+        'executar_transferencia',
+        montarParametrosExecucao(transferencia, transferencia.usuario_id)
+      );
 
       if (error) throw error;
 
-      if (data?.success) {
+      const resp = data as RespostaExecutarTransferencia | null;
+
+      if (resp?.success || isJaProcessada(resp)) {
+        const status = statusDoResultado(resp!);
         return {
           success: true,
+          code: resp!.code,
+          status,
           transferencia: {
             ...transferencia,
-            status: 'concluida',
+            lote_origem_id: resp!.lote_origem_id ?? transferencia.lote_origem_id,
+            status,
             synced_at: new Date().toISOString(),
           },
         };
-      } else {
-        return {
-          success: false,
-          error: data?.message || 'Falha na transferência',
-          code: data?.code,
-        };
       }
-    } catch (err: any) {
+
       return {
         success: false,
-        error: err.message || 'Erro ao executar transferência',
+        error: resp?.message || mensagemPadrao(resp?.code),
+        code: resp?.code,
+      };
+    } catch (err: unknown) {
+      const message =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : '';
+      return {
+        success: false,
+        error: message || 'Erro ao executar transferência',
       };
     }
   },
@@ -133,10 +167,10 @@ export const TransferService = {
         transferencia,
         offline: true,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         success: false,
-        error: err.message || 'Erro ao salvar offline',
+        error: err instanceof Error && err.message ? err.message : 'Erro ao salvar offline',
       };
     }
   },
@@ -257,17 +291,22 @@ export const TransferService = {
     motivo: string,
     usuarioId: string,
     destinosAlocados?: TransferenciaDestino[]
-  ): Promise<{ success: boolean; message: string; error?: string }> {
+  ): Promise<RespostaAprovacao> {
     const { data, error } = await supabase.rpc('responder_aprovacao_transferencia', {
       p_aprovacao_id: aprovacaoId,
       p_status: status,
       p_motivo: motivo,
       p_respondido_por: usuarioId,
-      p_destinos_alocados: destinosAlocados ?? null,
+      p_destinos_alocados: destinosAlocados ? montarDestinosPayload(destinosAlocados) : null,
     });
 
     if (error) throw error;
-    return data;
+    const resp = (data || {}) as Partial<RespostaAprovacao>;
+    return {
+      success: !!resp.success,
+      code: resp.code,
+      message: resp.message || (resp.success ? '' : mensagemPadrao(resp.code)),
+    };
   },
 
   subscribeApprovals(
