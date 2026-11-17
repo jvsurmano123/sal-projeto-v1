@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Navigation, Play, ChevronLeft } from 'lucide-react';
 import {
   Dialog,
@@ -9,8 +9,9 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Profile } from '@/types';
-import { useFieldMode } from '../hooks/useFieldMode';
+import { useFieldMode, AVISO_SEM_PESO_SACO } from '../hooks/useFieldMode';
 import { CacheStatus } from './CacheStatus';
+import { FalhasDeEnvio } from './FalhasDeEnvio';
 import { RetroactivePanel } from './RetroactivePanel';
 import { RetiroSelector } from './RetiroSelector';
 import { RouteProgress } from './RouteProgress';
@@ -23,9 +24,9 @@ interface FieldModePageProps {
 
 export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
   const { state, actions, computed } = useFieldMode(profile);
+  const [falhasAbertas, setFalhasAbertas] = useState(false);
 
   const {
-    farm,
     retiros,
     pastures,
     supplements,
@@ -35,6 +36,10 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
     isRouteActive,
     selectedLot,
     completedLotIds,
+    statusEntregas,
+    pendentesEnvio,
+    falhasEnvio,
+    pesoSaco,
     isOnline,
     isCacheData,
     cacheInfo,
@@ -49,7 +54,35 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
     notes,
   } = state;
 
-  const { routeLots, completedCount, lotTarget } = computed;
+  const { routeLots, completedCount, lotTarget, getLotTarget } = computed;
+
+  const descreverLote = (lotId: string) => {
+    const lote = lots.find((l) => l.id === lotId);
+    if (!lote) return undefined;
+    const pasto = pastures.find((p) => p.id === lote.pasture_id);
+    return pasto ? `${pasto.name} • ${lote.name}` : lote.name;
+  };
+
+  const statusDeEnvio = (
+    <>
+      <CacheStatus
+        isOnline={isOnline}
+        isCacheData={isCacheData}
+        cacheInfo={cacheInfo}
+        onForceSync={actions.handleForceSync}
+        pendentes={pendentesEnvio}
+        falhas={falhasEnvio}
+        onAbrirFalhas={() => setFalhasAbertas(true)}
+      />
+      <FalhasDeEnvio
+        open={falhasAbertas}
+        onOpenChange={setFalhasAbertas}
+        descreverLote={descreverLote}
+      />
+    </>
+  );
+
+  const aguardandoNaRota = routeLots.filter((l) => statusEntregas.get(l.id) === 'pendente').length;
 
   // ── View 1: Select Retiro ──
   if (!selectedRetiro || !isRouteActive) {
@@ -65,12 +98,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
               MÁXIMA AGRONEGÓCIOS • SISTEMA HUD
             </span>
           </div>
-          <CacheStatus
-            isOnline={isOnline}
-            isCacheData={isCacheData}
-            cacheInfo={cacheInfo}
-            onForceSync={actions.handleForceSync}
-          />
+          {statusDeEnvio}
         </div>
 
         {/* Retroactive Mode (Admin only) */}
@@ -136,7 +164,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
     return (
       <div className="min-h-screen bg-background p-4 md:p-6 pb-20 text-foreground">
         {/* Header */}
-        <div className="mb-6 flex items-center gap-3">
+        <div className="mb-6 flex items-start gap-3">
           <Button
             variant="outline"
             size="icon"
@@ -145,7 +173,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
           >
             <ChevronLeft size={20} />
           </Button>
-          <div>
+          <div className="min-w-0 flex-1">
             <h1 className="text-xl font-black uppercase tracking-widest truncate">
               {selectedRetiro.name}
             </h1>
@@ -153,7 +181,13 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
               Operação em Progresso • {completedCount}/{routeLots.length}{' '}
               Concluídos
             </p>
+            {aguardandoNaRota > 0 && (
+              <p className="text-[0.65rem] font-black uppercase tracking-wider text-accent">
+                {aguardandoNaRota} salvo(s) no aparelho, aguardando envio
+              </p>
+            )}
           </div>
+          {statusDeEnvio}
         </div>
 
         {/* Progress Bar */}
@@ -167,20 +201,9 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
           lots={routeLots}
           pastures={pastures}
           completedLotIds={completedLotIds}
+          statusEntregas={statusEntregas}
           onSelect={actions.handleSelectLot}
-          getLotTarget={(lot) => {
-            const supplement = supplements.find(
-              (s) => s.id === lot.supplement_id
-            );
-            const consumption = supplement?.consumption_g_day || 0;
-            const dailyKg = (lot.animal_count * consumption) / 1000;
-            const totalTargetKg = dailyKg * 7;
-            const bagWeight = farm?.bag_weight_kg || 30;
-            return {
-              bags: Math.ceil(totalTargetKg / bagWeight),
-              kg: totalTargetKg,
-            };
-          }}
+          getLotTarget={getLotTarget}
         />
       </div>
     );
@@ -200,6 +223,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
         supplement={supplement}
         lotTarget={lotTarget!}
         isSaving={isSaving}
+        avisoBloqueio={pesoSaco ? null : AVISO_SEM_PESO_SACO}
         cochoQuality={cochoQuality}
         hasReservoir={hasReservoir}
         reservoirBagsBefore={reservoirBagsBefore}

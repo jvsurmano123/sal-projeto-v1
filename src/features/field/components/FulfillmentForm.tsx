@@ -13,6 +13,8 @@ interface FulfillmentFormProps {
   supplement: Supplement | undefined;
   lotTarget: { bags: number; kg: number };
   isSaving: boolean;
+  /** Aviso que bloqueia o salvamento (ex.: peso do saco da fazenda não carregou). */
+  avisoBloqueio?: string | null;
   // Form state
   cochoQuality: 'good' | 'bad' | null;
   hasReservoir: boolean;
@@ -77,6 +79,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
   supplement,
   lotTarget,
   isSaving,
+  avisoBloqueio,
   cochoQuality,
   hasReservoir,
   reservoirBagsBefore,
@@ -119,6 +122,16 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
           </span>
         </div>
       </div>
+
+      {avisoBloqueio && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border border-destructive/40 bg-destructive/10 p-3 text-xs font-bold text-destructive"
+        >
+          <Info size={16} className="mt-0.5 shrink-0" />
+          <span>{avisoBloqueio}</span>
+        </div>
+      )}
 
       {/* Target vs Current */}
       <div className="grid grid-cols-2 gap-3">
@@ -320,7 +333,7 @@ export const FulfillmentForm: React.FC<FulfillmentFormProps> = ({
           {/* Save Button */}
           <Button
             onClick={onSave}
-            disabled={isSaving}
+            disabled={isSaving || !!avisoBloqueio}
             className="h-14 w-full bg-primary text-signal-foreground font-black uppercase tracking-wider text-lg hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSaving ? (

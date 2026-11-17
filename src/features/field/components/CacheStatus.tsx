@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wifi, CloudOff, RefreshCw, Database } from 'lucide-react';
+import { Wifi, CloudOff, RefreshCw, Database, Clock, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -8,6 +8,11 @@ interface CacheStatusProps {
   isCacheData: boolean;
   cacheInfo: string | null;
   onForceSync: () => void;
+  /** Registros guardados no aparelho aguardando envio. */
+  pendentes?: number;
+  /** Registros que o servidor recusou (lista de falhas). */
+  falhas?: number;
+  onAbrirFalhas?: () => void;
 }
 
 export const CacheStatus: React.FC<CacheStatusProps> = ({
@@ -15,6 +20,9 @@ export const CacheStatus: React.FC<CacheStatusProps> = ({
   isCacheData,
   cacheInfo,
   onForceSync,
+  pendentes = 0,
+  falhas = 0,
+  onAbrirFalhas,
 }) => {
   return (
     <div className="flex flex-col items-end gap-1.5">
@@ -27,7 +35,7 @@ export const CacheStatus: React.FC<CacheStatusProps> = ({
         }`}
       >
         {isOnline ? <Wifi size={12} /> : <CloudOff size={12} />}
-        {isOnline ? 'Online' : 'Offline Mode'}
+        {isOnline ? 'Online' : 'Offline'}
       </Badge>
 
       {isCacheData && cacheInfo && (
@@ -37,7 +45,29 @@ export const CacheStatus: React.FC<CacheStatusProps> = ({
         </div>
       )}
 
-      {!isOnline && (
+      {pendentes > 0 && (
+        <div className="flex items-center gap-1 text-[0.6rem] font-bold uppercase text-accent">
+          <Clock size={10} />
+          <span>
+            {pendentes} aguardando envio
+          </span>
+        </div>
+      )}
+
+      {falhas > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onAbrirFalhas}
+          className="h-6 gap-1 border-destructive/40 bg-destructive/10 px-2 text-[0.6rem] font-bold text-destructive hover:bg-destructive/20"
+        >
+          <AlertTriangle size={10} />
+          {falhas} {falhas === 1 ? 'FALHA NO ENVIO' : 'FALHAS NO ENVIO'}
+        </Button>
+      )}
+
+      {/* Sempre que houver algo na fila, online ou offline */}
+      {pendentes > 0 && (
         <Button
           variant="outline"
           size="sm"

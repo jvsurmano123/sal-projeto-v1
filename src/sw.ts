@@ -4,7 +4,10 @@
  * Estratégia de cache por tipo de recurso:
  *   - Navegação: NetworkFirst com fallback offline (catch handler)
  *   - Google Fonts: CacheFirst (365 dias)
- *   - Supabase API: NetworkFirst com timeout de 3s + cache de 24h
+ *   - Supabase (REST/Auth/RPC): NÃO passa pelo SW. Cache por URL servia dado
+ *     velho em rede lenta e misturava dados de usuários no mesmo aparelho.
+ *     O offline dos dados é responsabilidade do CacheEngine (IndexedDB, por
+ *     fazenda/usuário) e das filas do SyncEngine.
  *   - Imagens locais: StaleWhileRevalidate (30 dias)
  *   - Tiles OSM/Leaflet: CacheFirst (30 dias, 500 entradas)
  *   - Leaflet CDN (unpkg): CacheFirst (90 dias)
@@ -12,17 +15,19 @@
  *
  * Ciclo de vida:
  *   1. install  → precache automático (__WB_MANIFEST)
- *   2. activate → clients.claim() assume controle imediato
+ *   2. activate → apaga o cache antigo do Supabase + clients.claim()
  *   3. fetch    → rotas registradas + catch handler global
  *   4. message  → SKIP_WAITING (acionado pelo main.tsx ao detectar update)
- *   5. sync     → Background Sync (dispara postMessage para SyncEngine)
+ *
+ * Background Sync foi removido: ninguém registrava `sync.register`, e o SW não
+ * consegue enviar a fila sozinho (a sessão e o supabase-js vivem na página).
+ * Com o app aberto, o evento `online` + o backoff do SyncEngine já cobrem.
  */
 
 import { precacheAndRoute } from 'workbox-precaching';
 import { registerRoute, NavigationRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
-import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -100,22 +105,6 @@ registerRoute(
 );
 
 // =============================================================================
-// SUPABASE API — NetworkFirst com timeout de 3s + cache de 24h
-// =============================================================================
-
-registerRoute(
-  /^https:\/\/.*\.supabase\.co\/.*/i,
-  new NetworkFirst({
-    cacheName: 'supabase-api-cache',
-    networkTimeoutSeconds: 3,
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 }),
-      new CacheableResponsePlugin({ statuses: [200] }),
-    ],
-  })
-);
-
-// =============================================================================
 // IMAGENS LOCAIS — StaleWhileRevalidate (30 dias)
 // =============================================================================
 
@@ -171,45 +160,22 @@ registerRoute(
 );
 
 // =============================================================================
-// BACKGROUND SYNC — dispara postMessage para o SyncEngine
-// =============================================================================
-// O SW apenas notifica a UI sobre o evento de sync.
-// O SyncEngine (src/sync/) é responsável por executar a sincronização real
-// dos dados pendentes com o Supabase.
-
-const SYNC_TAGS = [
-  'sync-distributions',
-  'sync-mortality',
-  'sync-confinement',
-  'sync-replacement',
-  'sync-batch',
-  'sync-transfer',
-] as const;
-
-self.addEventListener('sync', ((event: ExtendableEvent & { readonly tag: string }) => {
-  if ((SYNC_TAGS as readonly string[]).includes(event.tag)) {
-    event.waitUntil(
-      self.clients.matchAll().then((clients) => {
-        clients.forEach((client) => {
-          client.postMessage({
-            type: 'BACKGROUND_SYNC_TRIGGER',
-            message: `Background sync requested for ${event.tag}`,
-            tag: event.tag,
-          });
-        });
-      })
-    );
-  }
-}) as EventListener);
-
-// =============================================================================
 // ACTIVATE — assumir controle imediato de todos os clients
 // =============================================================================
 // clients.claim() faz com que o SW novo assuma todas as abas abertas
 // imediatamente, sem esperar reload. Essencial para updates de PWA.
 
+/** Cache da estratégia antiga (NetworkFirst do Supabase), que não deve mais existir. */
+const CACHES_OBSOLETOS = ['supabase-api-cache'];
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    Promise.all(
+      CACHES_OBSOLETOS.map((nome) =>
+        typeof caches !== 'undefined' ? caches.delete(nome).catch(() => false) : false,
+      ),
+    ).then(() => self.clients.claim()),
+  );
 });
 
 // =============================================================================

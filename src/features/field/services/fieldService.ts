@@ -1,6 +1,13 @@
 import { supabase } from '@/lib/supabase';
 import { distributionSync } from '@/services/DistributionSync';
 import type { Lot, Supplement, Farm } from '@/types';
+import {
+  calcularMetaDoLote,
+  dataLocalISO,
+  entregaNoDia,
+  intervaloDoDia,
+  pesoDoSaco,
+} from '../lib/rotaCampo';
 
 interface FulfillmentData {
   id: string;
@@ -26,14 +33,8 @@ export const fieldService = {
     supplement: Supplement | undefined,
     farm: Farm | null
   ): { bags: number; kg: number } {
-    const consumption = supplement?.consumption_g_day || 0;
-    const dailyKg = (lot.animal_count * consumption) / 1000;
-    const totalTargetKg = dailyKg * 7;
-    const bagWeight = farm?.bag_weight_kg || 30;
-    return {
-      bags: Math.ceil(totalTargetKg / bagWeight),
-      kg: totalTargetKg,
-    };
+    // Sem peso do saco carregado, `bags` = 0 (nunca chuta 30 kg)
+    return calcularMetaDoLote(lot, supplement ? [supplement] : [], pesoDoSaco(farm));
   },
 
   /**
@@ -51,37 +52,31 @@ export const fieldService = {
   /**
    * Retorna um Set de lot_id que já tiveram distribuição na data alvo.
    */
-  async getCompletedLots(targetDate?: string, userId?: string): Promise<Set<string>> {
+  async getCompletedLots(targetDate?: string): Promise<Set<string>> {
     const pending = await distributionSync.getQueue();
     const completedSet = new Set<string>();
-    const targetISO = targetDate || new Date().toISOString().split('T')[0];
+    const dia = targetDate || dataLocalISO();
 
     pending.forEach((p) => {
-      if (p.lot_id && p.delivery_date?.startsWith(targetISO)) {
+      if (p.lot_id && entregaNoDia(p.delivery_date, dia)) {
         completedSet.add(p.lot_id);
       }
     });
 
     if (navigator.onLine) {
-      const d = targetDate
-        ? new Date(targetDate + 'T00:00:00')
-        : new Date();
-      d.setHours(0, 0, 0, 0);
-      const endD = new Date(d);
-      endD.setHours(23, 59, 59, 999);
-
-      let query = supabase
+      // Entregas de qualquer usuário: dois tratadores no mesmo retiro precisam
+      // ver a entrega um do outro.
+      const { inicio, fim } = intervaloDoDia(dia);
+      const { data, error } = await supabase
         .from('distributions')
         .select('lot_id')
-        .gte('delivery_date', d.toISOString())
-        .lte('delivery_date', endD.toISOString());
-
-      if (!targetDate && userId) {
-        query = query.eq('delivered_by', userId);
+        .gte('delivery_date', inicio)
+        .lte('delivery_date', fim);
+      if (error) {
+        console.warn('[fieldService] Erro ao consultar entregas do dia:', error);
+      } else if (data) {
+        data.forEach((d) => { if (d.lot_id) completedSet.add(d.lot_id); });
       }
-
-      const { data } = await query;
-      if (data) data.forEach((d) => { if (d.lot_id) completedSet.add(d.lot_id); });
     }
 
     return completedSet;

@@ -140,7 +140,7 @@ describe('DistributionSync', () => {
   });
 
   describe('Retry com backoff', () => {
-    it('deve abandonar item com muitas tentativas (maxRetries=5)', async () => {
+    it('não congela item que passou de maxRetries: continua reenviando com backoff', async () => {
       mockSupabase.from.mockReturnValue({
         insert: vi.fn().mockResolvedValue({
           error: { code: '50000', message: 'server error' },
@@ -155,17 +155,18 @@ describe('DistributionSync', () => {
         cocho_bags_added: 5,
       });
 
-      // Set retryCount to maxRetries (5) via store
+      // Já passou de maxRetries (5) e a última tentativa foi há 2h (> teto de 1h)
       const queue = await distributionSync.getQueue();
       queue[0].retryCount = 5;
+      queue[0].lastAttempt = new Date(Date.now() - 2 * 3_600_000).toISOString();
       await distributionSync['persistQueue'](queue);
 
-      // shouldRetry should be false, so item won't be processed
       const result = await distributionSync.processQueue();
-      // Item with maxRetries reached should still be in queue but not retried
-      // processQueue only processes retryable items
-      expect(result.synced).toBe(0);
-      expect(result.failed).toBe(0);
+      // Antes o item ficava congelado (synced=0, failed=0). Agora é reenviado.
+      expect(result.failed).toBe(1);
+      const after = await distributionSync.getQueue();
+      expect(after).toHaveLength(1);
+      expect(after[0].retryCount).toBe(6);
     });
   });
 
@@ -392,7 +393,7 @@ describe('TransferSync', () => {
       expect(result.failed).toBe(1);
     });
 
-    it('deve incrementar retryCount ao falhar com erro de rede', async () => {
+    it('erro de rede NÃO conta como tentativa (item fica adiado)', async () => {
       mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
 
       await transferSync.addTransfer(createTransferItem());
@@ -400,8 +401,10 @@ describe('TransferSync', () => {
       expect(result.failed).toBe(1);
 
       const queue = await transferSync.getQueue();
-      expect((queue[0] as any).retryCount).toBe(1);
-      expect((queue[0] as any).syncError).toContain('Failed to fetch');
+      const item = queue[0] as SyncQueueItem & { retryCount?: number; adiadoPor?: string; syncError?: string };
+      expect(item.retryCount).toBe(0);
+      expect(item.adiadoPor).toBe('sem-rede');
+      expect(item.syncError).toContain('Failed to fetch');
     });
 
     it('deve processar fila vazia retornando zeros', async () => {
@@ -811,7 +814,7 @@ describe('MortalitySync', () => {
     });
 
     it('deve manter item na fila com retryCount incrementado em falha', async () => {
-      mockSupabase.rpc = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+      mockSupabase.rpc = vi.fn().mockRejectedValue(new Error('Internal Server Error'));
 
       await mortalitySync.addPendingDeath(
         'farm-1',
@@ -825,7 +828,7 @@ describe('MortalitySync', () => {
 
       const queue = await mortalitySync.getQueue();
       expect(queue[0].retryCount).toBe(1);
-      expect(queue[0].syncError).toContain('Failed to fetch');
+      expect(queue[0].syncError).toContain('Internal Server Error');
     });
   });
 });

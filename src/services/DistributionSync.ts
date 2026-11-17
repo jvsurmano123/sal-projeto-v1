@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { SyncEngine } from '@/lib/SyncEngine';
+import type { FalhaDeSync } from '@/lib/SyncEngine';
 
 export interface PendingDistribution {
   id: string;
@@ -17,10 +18,33 @@ export interface PendingDistribution {
   has_cocho?: boolean;
   latitude?: number | null;
   longitude?: number | null;
+  /**
+   * Quem fez a entrega, gravado NO MOMENTO do registro (não a sessão do momento
+   * do envio — o aparelho pode trocar de usuário antes de ter sinal).
+   */
+  delivered_by?: string | null;
+  /** Fazenda do registro. Só para log/diagnóstico; não vai para `distributions`. */
+  farm_id?: string | null;
   retryCount?: number;
   lastAttempt?: string;
   syncError?: string;
   createdAt?: string;
+  adiadoPor?: 'sem-sessao' | 'sem-rede';
+}
+
+const DEVICE_ID_KEY = 'sal_device_id';
+
+function obterDeviceId(): string | null {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -56,6 +80,7 @@ export class DistributionSync extends SyncEngine<PendingDistribution> {
         /23505/, // unique violation — already synced
       ],
       initialSyncOnLoad: true,
+      rotulo: 'abastecimento',
     });
   }
 
@@ -120,7 +145,9 @@ export class DistributionSync extends SyncEngine<PendingDistribution> {
       reservoir_id: item.reservoir_id || null,
       amount_delivered_kg: item.amount_delivered_kg,
       delivery_date: item.delivery_date,
-      delivered_by: session.user.id,
+      // Itens antigos (enfileirados antes desta versão) não têm delivered_by:
+      // aí o melhor que dá para fazer é usar a sessão atual.
+      delivered_by: item.delivered_by || session.user.id,
 
       cocho_quality: item.cocho_quality,
       has_reservoir: item.has_reservoir ?? false,
@@ -146,6 +173,24 @@ export class DistributionSync extends SyncEngine<PendingDistribution> {
     }
 
     return true;
+  }
+
+  /** Best-effort: registra a falha em `sync_logs` sem bloquear a fila. */
+  protected async onPermanentFailure(falha: FalhaDeSync<PendingDistribution>): Promise<void> {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || !falha.item.farm_id) return;
+    await supabase.from('sync_logs').insert({
+      farm_id: falha.item.farm_id,
+      user_id: session.user.id,
+      device_id: obterDeviceId(),
+      operation_type: 'create',
+      table_name: 'distributions',
+      records_synced: 0,
+      success: false,
+      error_message: `${falha.codigo ? `[${falha.codigo}] ` : ''}${falha.erroOriginal}`.slice(0, 1000),
+      duration_ms: null,
+    });
   }
 }
 

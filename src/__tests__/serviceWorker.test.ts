@@ -40,7 +40,8 @@ vi.mock('workbox-cacheable-response', () => ({ CacheableResponsePlugin: class {}
 const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
 // Import SW — triggers all registerRoute, setCatchHandler, addEventListener calls
-import '../sw';
+// Importa o fonte (sw.ts). Sem a extensão, o Vite resolvia src/sw.js, que é a saída do `tsc -b` e pode estar desatualizada.
+import '../sw.ts';
 import { registerRoute, setCatchHandler } from 'workbox-routing';
 
 describe('Service Worker', () => {
@@ -81,15 +82,15 @@ describe('Service Worker', () => {
   });
 
   describe('Cache Strategies', () => {
-    it('deve usar NetworkFirst para API do Supabase', () => {
+    it('não deve cachear REST/Auth do Supabase no SW (offline fica com o CacheEngine)', () => {
       const supabasePattern = /supabase/i;
-      const networkFirstCalls = (registerRoute as any).mock.calls.filter(
+      const supabaseCalls = (registerRoute as any).mock.calls.filter(
         (call: any[]) => {
           const pattern = call[0];
           return pattern instanceof RegExp && supabasePattern.test(pattern.source);
         },
       );
-      expect(networkFirstCalls.length).toBeGreaterThan(0);
+      expect(supabaseCalls).toHaveLength(0);
     });
 
     it('deve usar CacheFirst para OpenStreetMap tiles', () => {
@@ -105,11 +106,11 @@ describe('Service Worker', () => {
   });
 
   describe('Background Sync Tags', () => {
-    it('deve registrar handler para evento sync', () => {
+    it('não deve registrar o listener morto de Background Sync', () => {
       const syncCall = addEventListenerSpy.mock.calls.find(
         (call: any[]) => call[0] === 'sync',
       );
-      expect(syncCall).toBeTruthy();
+      expect(syncCall).toBeUndefined();
     });
   });
 
