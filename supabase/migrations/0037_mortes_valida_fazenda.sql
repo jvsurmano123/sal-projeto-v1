@@ -10,7 +10,8 @@
 --
 -- Agora:
 --   * registrar_morte (10 e 12 parâmetros, mesma assinatura e mesmos códigos):
---       - exige sessão e p_farm_id = get_user_farm_id(auth.uid())  → PERMISSAO_NEGADA
+--       - sem sessão                                                 → NAO_AUTENTICADO
+--       - p_farm_id = get_user_farm_id(auth.uid())                    → senão PERMISSAO_NEGADA
 --       - lote da mesma fazenda (travado com FOR UPDATE)            → LOT_NOT_FOUND
 --       - capataz só registra em lote de pasto do retiro dele       → PERMISSAO_NEGADA
 --       - p_registered_by é ignorado: grava auth.uid() (o nome vem
@@ -316,6 +317,9 @@ DECLARE
   v_lote     record;
   v_death_id uuid;
 BEGIN
+  IF v_uid IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'code', 'NAO_AUTENTICADO', 'message', 'Usuário não autenticado.');
+  END IF;
   SELECT role, farm_id, full_name INTO v_role, v_farm, v_nome FROM profiles WHERE id = v_uid;
 
   IF v_uid IS NULL OR v_farm IS NULL OR p_farm_id IS DISTINCT FROM v_farm THEN
@@ -418,9 +422,12 @@ DECLARE
   v_morte record;
   v_lote  record;
 BEGIN
+  IF v_uid IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'code', 'NAO_AUTENTICADO', 'message', 'Usuário não autenticado.');
+  END IF;
   SELECT role, farm_id INTO v_role, v_farm FROM profiles WHERE id = v_uid;
 
-  IF v_uid IS NULL OR v_role IS DISTINCT FROM 'admin' OR v_farm IS NULL THEN
+  IF v_role IS DISTINCT FROM 'admin' OR v_farm IS NULL THEN
     RETURN jsonb_build_object('success', false, 'code', 'PERMISSAO_NEGADA',
       'message', 'Apenas administradores podem reverter mortes');
   END IF;

@@ -95,7 +95,7 @@ aplica "$MIG/0036_estoque_batidas.sql"
 aplica "$MIG/0037_mortes_valida_fazenda.sql"
 
 echo ">> Testes"
-for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas mortes_valida_fazenda; do
+for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas mortes_valida_fazenda nao_autenticado; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
