@@ -1,12 +1,28 @@
+/**
+ * CacheEngine — cache chave/valor no IndexedDB (idb-keyval).
+ *
+ * SEM PRAZO DE VALIDADE: nenhuma entrada some ou deixa de ser lida por causa
+ * da idade. No campo, dado de dias atrás é melhor que nenhum; a entrada só é
+ * trocada quando chega dado novo da rede. A opção `ttl` continua aceita (e
+ * guardada nos metadados) para não quebrar quem a passa, mas é IGNORADA na
+ * leitura e na limpeza. Quem quiser saber se o dado é velho usa `isDataStale`,
+ * que só responde pela idade e não apaga nada.
+ *
+ * As telas de campo leem do banco local (`src/lib/bancoLocal.ts`); este cache
+ * fica para o perfil do usuário (`profile_<id>`, lido pelo useAuth) e telas
+ * que ainda não migraram.
+ *
+ * Entradas com contexto `campo_` (Modo Campo) nunca são removidas pelo LRU.
+ */
 import { get, set, del, keys, update } from 'idb-keyval';
 
 // ─── Constantes ────────────────────────────────────────────────
 const PREFIX = 'cache_';
 const METADATA_KEY = 'cache_metadata';
+/** Idade padrão que `isDataStale` considera "velha" (não apaga nada). */
 const DEFAULT_TTL = 24 * 60 * 60 * 1000; // 24 horas
 /**
- * TTL para dados que precisam continuar disponíveis offline por tempo indeterminado
- * (ex.: dados do Modo Campo). A entrada só é trocada quando chega dado novo da rede.
+ * Mantido por compatibilidade: hoje toda entrada é "sem expiração".
  */
 export const TTL_SEM_EXPIRACAO = Number.POSITIVE_INFINITY;
 const CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos
@@ -61,13 +77,18 @@ function alterarMeta<R>(alterar: (meta: CacheMetaMap) => R): Promise<R> {
   return execucao;
 }
 
-function expirou(entry: InternalMeta, agora = Date.now()): boolean {
-  return agora - entry.cachedAt > entry.ttl;
+/** Entradas do Modo Campo (`<chave>_campo_<farm>_<user>`): o LRU nunca as remove. */
+function protegidaDoLru(ck: string): boolean {
+  return ck.includes('_campo_') || ck.startsWith('campo_');
 }
 
 // ─── Tipos públicos ────────────────────────────────────────────
 
 export interface CacheOptions {
+  /**
+   * IGNORADO: o cache não expira mais. Continua aceito (e guardado nos
+   * metadados) para não quebrar quem passa.
+   */
   ttl?: number;
   contextKey?: string;
   maxEntries?: number;
@@ -94,14 +115,15 @@ type CacheMetaMap = Record<string, InternalMeta>;
 // ─── API pública ───────────────────────────────────────────────
 
 /**
- * Armazena dados no cache offline com suporte a TTL, LRU e contexto.
+ * Armazena dados no cache offline com suporte a LRU e contexto.
  *
  * @param key   - Identificador principal (ex: 'farm', 'pastures')
  * @param data  - Dados a armazenar
  * @param options
- *   - ttl:      Tempo de vida em ms (default: 24h)
+ *   - ttl:      IGNORADO (o cache não expira); só fica registrado nos metadados
  *   - contextKey: Chave de contexto para isolar por farmId etc.
- *   - maxEntries: Máximo de entradas no cache; atinge → remove a mais antiga (LRU)
+ *   - maxEntries: Máximo de entradas no cache; atinge → remove a menos usada
+ *                 (LRU), nunca uma entrada do Modo Campo (`campo_`)
  */
 export async function cacheOfflineData<T>(
   key: string,
@@ -132,13 +154,16 @@ export async function cacheOfflineData<T>(
       const evicted: string[] = [];
       const maxEntries = options?.maxEntries;
       if (maxEntries && maxEntries > 0) {
-        const entries = Object.entries(meta).sort(
-          (a, b) => a[1].accessOrder - b[1].accessOrder,
-        );
-        while (entries.length > maxEntries) {
-          const [oldestKey] = entries.shift()!;
+        const total = Object.keys(meta).length;
+        const candidatas = Object.entries(meta)
+          .filter(([k]) => k !== ck && !protegidaDoLru(k))
+          .sort((a, b) => a[1].accessOrder - b[1].accessOrder);
+        let excesso = total - maxEntries;
+        while (excesso > 0 && candidatas.length > 0) {
+          const [oldestKey] = candidatas.shift()!;
           delete meta[oldestKey];
           evicted.push(oldestKey);
+          excesso--;
         }
       }
       return evicted;
@@ -161,9 +186,8 @@ export async function cacheOfflineData<T>(
 }
 
 /**
- * Recupera dados do cache.
- * - Se a entrada expirou (TTL), remove e retorna `null`.
- * - Atualiza a ordem de acesso (LRU).
+ * Recupera dados do cache. Nunca devolve `null` por idade: o dado vale até
+ * ser substituído. Atualiza a ordem de acesso (LRU).
  */
 export async function getCachedData<T>(
   key: string,
@@ -175,10 +199,6 @@ export async function getCachedData<T>(
   try {
     const meta = await loadMeta();
     const entry = meta[ck];
-
-    // ─ TTL: expirou → retorna null. A remoção fica com o cleanup periódico,
-    //   para a leitura não apagar dado que ainda pode ser útil offline.
-    if (entry && expirou(entry)) return null;
 
     const data = await get<T>(pk);
 
@@ -197,20 +217,17 @@ export async function getCachedData<T>(
 }
 
 /**
- * Retorna metadados de TODAS as entradas não expiradas, com tamanhos reais.
+ * Retorna metadados de TODAS as entradas (nenhuma expira), com tamanhos reais.
  */
 export async function getAllCachedMetadata(): Promise<CacheEntryMeta[]> {
   const meta = await loadMeta();
-  const now = Date.now();
-  const result: CacheEntryMeta[] = [];
-
-  for (const [ck, entry] of Object.entries(meta)) {
-    if (!expirou(entry, now)) {
-      result.push({ compoundKey: ck, ...entry });
-    }
-  }
-
-  return result;
+  return Object.entries(meta).map(([ck, entry]) => ({
+    compoundKey: ck,
+    cachedAt: entry.cachedAt,
+    version: entry.version,
+    ttl: entry.ttl,
+    size: entry.size,
+  }));
 }
 
 /** Remove TODAS as entradas do cache (dados + metadados). */
@@ -257,8 +274,8 @@ export async function getCacheSize(): Promise<number> {
 }
 
 /**
- * Verifica se uma entrada está obsoleta.
- * Se estiver, DELETA a entrada automaticamente.
+ * Verifica se uma entrada está obsoleta (mais velha que `maxAgeMs`).
+ * Só responde: NÃO apaga a entrada (o dado velho continua legível offline).
  *
  * @param key        - Identificador principal
  * @param maxAgeMs   - Idade máxima aceitável (default: 24h)
@@ -276,19 +293,7 @@ export async function isDataStale(
 
   if (!entry) return true;
 
-  const age = Date.now() - entry.cachedAt;
-  if (age > maxAgeMs) {
-    // Entrada sem expiração (dados do campo) nunca é apagada aqui: só é "velha".
-    if (entry.ttl !== TTL_SEM_EXPIRACAO) {
-      await del(prefixed(ck));
-      await alterarMeta((m) => {
-        delete m[ck];
-      });
-    }
-    return true;
-  }
-
-  return false;
+  return Date.now() - entry.cachedAt > maxAgeMs;
 }
 
 // ─── Auto-cleanup periódico ────────────────────────────────────
@@ -308,38 +313,20 @@ export async function checkQuota(): Promise<{
   return { usageBytes, usagePct, isNearLimit };
 }
 
+/**
+ * Limpeza periódica. O cache não expira mais: nenhuma entrada é removida por
+ * idade (o nome ficou por compatibilidade). Hoje só confere a cota e avisa.
+ *
+ * @returns Quantas entradas foram removidas (sempre 0).
+ */
 export async function cleanupExpiredEntries(): Promise<number> {
-  const now = Date.now();
-  const expiradas = await alterarMeta((meta) => {
-    const lista: string[] = [];
-    for (const [ck, entry] of Object.entries(meta)) {
-      if (expirou(entry, now)) {
-        delete meta[ck];
-        lista.push(ck);
-      }
-    }
-    return lista;
-  });
+  const removed = 0;
 
-  let removed = 0;
-  for (const ck of expiradas) {
-    try {
-      await del(prefixed(ck));
-      removed++;
-    } catch {
-      /* skip */
-    }
-  }
-
-  if (removed > 0) {
-    console.log(`[CacheEngine] Cleanup: ${removed} entrada(s) expirada(s) removida(s)`);
-  }
-
-  // ─ Verifica cota após limpeza ──────────────────────────────
+  // ─ Verifica cota ───────────────────────────────────────────
   const { usageBytes, usagePct, isNearLimit } = await checkQuota();
   if (isNearLimit) {
     console.warn(
-      `[CacheEngine] Cota ainda elevada após cleanup: ` +
+      `[CacheEngine] Cota elevada: ` +
         `${(usageBytes / 1024 / 1024).toFixed(1)}MB / ${(QUOTA_ESTIMATED_MAX / 1024 / 1024).toFixed(0)}MB ` +
         `(${(usagePct * 100).toFixed(0)}%) — considere limpar cache manualmente.`,
     );
@@ -349,7 +336,7 @@ export async function cleanupExpiredEntries(): Promise<number> {
 }
 
 /**
- * Inicia o cleanup automático a cada 30 minutos.
+ * Inicia o cleanup automático (só verificação de cota) a cada 30 minutos.
  * Retorna uma função `stop()` para interromper.
  *
  * Chamar no bootstrap da aplicação (ex: App.tsx useEffect).

@@ -10,6 +10,8 @@ import TransferResult, { type TransferResultStatus } from './TransferResult';
 import FalhasSincronizacaoAviso from './FalhasSincronizacaoAviso';
 import { Button } from '@/components/ui/button';
 import { isPastoVazio, nomeDoLoteDoPasto } from '../lib/executarTransferenciaRpc';
+import { SeloIdadeDados } from '@/components/SeloIdadeDados';
+import { useEscopo } from '@/hooks/useBancoLocal';
 
 interface TransferWizardPageProps {
   profile: Profile | null;
@@ -23,6 +25,8 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
   onPhaseChange,
 }) => {
   const wizard = useTransferWizard();
+  // Pastos e lotes vêm do banco local deste escopo (fazenda + usuário)
+  const escopo = useEscopo(profile);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
   const [stepError, setStepError] = useState<string>();
@@ -292,6 +296,9 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
 
   return (
     <div>
+      <div className="mb-3 flex justify-end">
+        <SeloIdadeDados escopo={escopo} />
+      </div>
       <TransferStepper currentStep={wizard.currentStep} />
       <div className="mb-8" />
 
@@ -307,6 +314,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
             isValid={wizard.state.validation.origin}
             error={stepError}
             farmId={profile?.farm_id}
+            userId={profile?.id}
           />
         )}
 
@@ -328,6 +336,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
             retiroDestinoId={wizard.state.retiroDestinoId}
             retiroDestinoNome={wizard.state.retiroDestinoNome}
             farmId={profile?.farm_id || ''}
+            userId={profile?.id}
             isValid={wizard.state.validation.destination}
             error={stepError}
           />

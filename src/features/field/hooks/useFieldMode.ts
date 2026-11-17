@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
   addPendingDistribution,
@@ -10,15 +10,14 @@ import { distributionSync } from '@/services/DistributionSync';
 import { SYNC_EVENTS } from '@/lib/SyncEngine';
 import { toast } from 'sonner';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '@/types';
-import {
-  buscarDadosDoCampo,
-  contextoCacheCampo,
-  lerDadosDoCampoEmCache,
-} from '../services/dadosCampo';
+import { lerTabela, type Escopo } from '@/lib/bancoLocal';
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { montarDadosDoCampo } from '../services/dadosCampo';
 import type { DadosCampo, PerfilCampo } from '../services/dadosCampo';
 import {
   calcularMetaDoLote,
   dataLocalISO,
+  entregaNoDia,
   intervaloDoDia,
   montarStatusEntregas,
   obterLocalizacao,
@@ -26,6 +25,7 @@ import {
 } from '../lib/rotaCampo';
 import type { StatusEntrega } from '../lib/rotaCampo';
 import { contarFalhasDeSync } from '../lib/filasDeSync';
+import { useDadosDoAparelho } from './useDadosDoAparelho';
 
 /** Tempo máximo esperando o GPS antes de salvar sem localização. */
 const GPS_TIMEOUT_MS = 10000;
@@ -53,8 +53,16 @@ interface UseFieldModeReturn {
     /** Registros (de qualquer fila) que o servidor recusou e aguardam decisão. */
     falhasEnvio: number;
     isOnline: boolean;
+    /** Os dados da rota vêm do banco local (sempre que o aparelho já recebeu o pacote). */
     isCacheData: boolean;
+    /** Texto antigo de "dados salvos em"; a idade agora aparece no `SeloIdadeDados`. */
     cacheInfo: string | null;
+    /** Escopo local (`fazenda:usuário`) para o `SeloIdadeDados`. */
+    escopo: Escopo | null;
+    /** Aparelho sem pacote de campo e sem internet: não há rota para mostrar. */
+    semDadosLocais: boolean;
+    /** Primeira leitura do banco local ainda em andamento. */
+    carregandoDados: boolean;
     isRetroactive: boolean;
     retroactiveDate: string;
     isSaving: boolean;
@@ -69,8 +77,8 @@ interface UseFieldModeReturn {
     notes: string;
   };
   actions: {
-    loadOfflineData: (farmId: string) => Promise<void>;
-    loadFreshData: (farmId: string) => Promise<void>;
+    /** Baixa o pacote de campo de novo (`atualizar({ forcar: true })`). */
+    refresh: () => Promise<void>;
     loadCompletions: (targetDate?: string) => Promise<void>;
     handleSelectRetiro: (retiro: Retiro) => void;
     handleStartRoute: () => void;
@@ -100,20 +108,28 @@ interface UseFieldModeReturn {
   };
 }
 
-function formatarSalvoEm(ms: number): string {
-  const d = new Date(ms);
-  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return `Dados salvos em ${dia} ${hora}`;
+/**
+ * Lotes com entrega no dia que já vieram no pacote (confirmadas no servidor).
+ * Linhas com `_pendentes` são efeito otimista da outbox, ainda não enviadas:
+ * essas a fila local já conta como "pendente".
+ */
+async function entregasDoDiaNoAparelho(escopo: Escopo, dia: string): Promise<string[]> {
+  const linhas = await lerTabela('distribuicoes', escopo);
+  return linhas
+    .filter((d) => {
+      const pendentes = (d as { _pendentes?: unknown })._pendentes;
+      if (Array.isArray(pendentes) && pendentes.length > 0) return false;
+      return entregaNoDia(d.delivery_date, dia);
+    })
+    .map((d) => d.lot_id)
+    .filter((id): id is string => !!id);
 }
 
+const SEM_DADOS: DadosCampo = { farm: null, retiros: [], pastures: [], supplements: [], lots: [] };
+
 export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
-  // ── Data State ──
-  const [farm, setFarm] = useState<Farm | null>(null);
-  const [retiros, setRetiros] = useState<Retiro[]>([]);
-  const [pastures, setPastures] = useState<Pasture[]>([]);
-  const [supplements, setSupplements] = useState<Supplement[]>([]);
-  const [lots, setLots] = useState<Lot[]>([]);
+  // ── Banco local (pacote de campo) ──
+  const { escopo, meta, online: isOnline, semDadosLocais, refresh } = useDadosDoAparelho(profile);
 
   // ── Navigation State ──
   const [selectedRetiro, setSelectedRetiro] = useState<Retiro | null>(null);
@@ -138,9 +154,6 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
   const [statusEntregas, setStatusEntregas] = useState<Map<string, StatusEntrega>>(new Map());
   const [pendentesEnvio, setPendentesEnvio] = useState(0);
   const [falhasEnvio, setFalhasEnvio] = useState(0);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [isCacheData, setIsCacheData] = useState(false);
-  const [cacheInfo, setCacheInfo] = useState<string | null>(null);
 
   // ── Perfil (só os campos que importam, para os efeitos não rodarem à toa) ──
   const userId = profile?.id ?? null;
@@ -160,8 +173,50 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     [userId, role, farmId, retiroKey],
   );
 
-  // ── Context Key: cache isolado por fazenda + usuário ──
-  const contextKey = farmId && userId ? contextoCacheCampo(farmId, userId) : 'guest';
+  // ── Rota: lida do banco local, re-renderiza sozinha quando chega pacote novo ──
+  const farmsLocal = useTabelaLocal('farms', escopo);
+  const retirosLocal = useTabelaLocal('retiros', escopo);
+  const pasturesLocal = useTabelaLocal('pastures', escopo);
+  const supplementsLocal = useTabelaLocal('supplements', escopo);
+  const lotsLocal = useTabelaLocal('lots', escopo);
+  const carregandoDados =
+    farmsLocal.carregando ||
+    retirosLocal.carregando ||
+    pasturesLocal.carregando ||
+    supplementsLocal.carregando ||
+    lotsLocal.carregando;
+
+  const dados = useMemo<DadosCampo>(
+    () =>
+      farmId
+        ? montarDadosDoCampo(
+            {
+              farms: farmsLocal.linhas,
+              retiros: retirosLocal.linhas,
+              pastures: pasturesLocal.linhas,
+              supplements: supplementsLocal.linhas,
+              lots: lotsLocal.linhas,
+            },
+            farmId,
+            perfilCampo,
+          )
+        : SEM_DADOS,
+    [
+      farmId,
+      perfilCampo,
+      farmsLocal.linhas,
+      retirosLocal.linhas,
+      pasturesLocal.linhas,
+      supplementsLocal.linhas,
+      lotsLocal.linhas,
+    ],
+  );
+  const { farm, retiros, pastures, supplements, lots } = dados;
+  const isCacheData = !!meta;
+  const cacheInfo: string | null = null;
+
+  // ── Context Key: escopo local (fazenda + usuário) ──
+  const contextKey = escopo ?? 'guest';
 
   /** Dia (local) cujas entregas a rota mostra. */
   const diaAlvo = isRetroactive ? retroactiveDate : undefined;
@@ -204,18 +259,7 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     ? pastures.find((p) => p.id === selectedLot.pasture_id)?.name || 'Pasto'
     : '';
 
-  const aplicarDados = useCallback((dados: Partial<DadosCampo>) => {
-    if (dados.farm !== undefined) setFarm(dados.farm);
-    if (dados.retiros) setRetiros(dados.retiros);
-    if (dados.pastures) setPastures(dados.pastures);
-    if (dados.supplements) setSupplements(dados.supplements);
-    if (dados.lots) setLots(dados.lots);
-  }, []);
-
   // ── Load Completions ──
-  /** Entregas confirmadas no servidor no último dia consultado (para usar offline). */
-  const enviadosRef = useRef<{ dia: string; lotIds: string[] } | null>(null);
-
   const loadCompletions = useCallback(
     async (targetDate?: string) => {
       if (!userId) return;
@@ -226,30 +270,34 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
           distributionSync.getFailedItems(),
         ]);
 
-        let enviados =
-          enviadosRef.current?.dia === dia ? enviadosRef.current.lotIds : [];
+        let enviados: string[] | null = null;
 
         if (navigator.onLine && farmId) {
           // Entregas de QUALQUER usuário (dois tratadores no mesmo retiro
           // precisam ver a entrega um do outro), só desta fazenda.
-          const { inicio, fim } = intervaloDoDia(dia);
-          const { data, error } = await supabase
-            .from('distributions')
-            .select('lot_id, lots!inner(farm_id)')
-            .eq('lots.farm_id', farmId)
-            .gte('delivery_date', inicio)
-            .lte('delivery_date', fim);
-          if (error) {
-            console.warn('[Campo] Erro ao consultar entregas do dia:', error);
-            toast.warning('Não foi possível conferir no servidor as entregas do dia.', {
-              id: 'campo-entregas-erro',
-            });
-          } else {
+          try {
+            const { inicio, fim } = intervaloDoDia(dia);
+            const { data, error } = await supabase
+              .from('distributions')
+              .select('lot_id, lots!inner(farm_id)')
+              .eq('lots.farm_id', farmId)
+              .gte('delivery_date', inicio)
+              .lte('delivery_date', fim);
+            if (error) throw error;
             enviados = (data ?? [])
               .map((d: { lot_id: string | null }) => d.lot_id)
               .filter((id): id is string => !!id);
-            enviadosRef.current = { dia, lotIds: enviados };
+          } catch (err) {
+            console.warn('[Campo] Erro ao consultar entregas do dia:', err);
+            toast.warning('Não foi possível conferir no servidor as entregas do dia. Usando as salvas no aparelho.', {
+              id: 'campo-entregas-erro',
+            });
           }
+        }
+
+        // Offline (ou servidor com erro): entregas do dia que vieram no pacote.
+        if (enviados === null) {
+          enviados = escopo ? await entregasDoDiaNoAparelho(escopo, dia) : [];
         }
 
         setStatusEntregas(
@@ -265,61 +313,7 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
         console.error('[Campo] Erro ao carregar entregas do dia:', err);
       }
     },
-    [userId, farmId],
-  );
-
-  // ── Load Fresh Data ──
-  const loadFreshData = useCallback(
-    async (targetFarmId: string) => {
-      if (!perfilCampo) return;
-      try {
-        const { dados, erros } = await buscarDadosDoCampo(targetFarmId, perfilCampo);
-        aplicarDados(dados);
-        const chavesComErro = Object.keys(erros);
-        if (chavesComErro.length === 0) {
-          setIsCacheData(false);
-          setCacheInfo(null);
-        } else {
-          console.warn('[Campo] Dados que não atualizaram:', erros);
-          toast.warning('Parte dos dados do campo não atualizou. Usando os dados salvos no aparelho.', {
-            id: 'campo-dados-erro',
-          });
-        }
-      } catch (err) {
-        console.error('[Campo] Erro ao carregar dados do servidor:', err);
-      }
-    },
-    [perfilCampo, aplicarDados],
-  );
-
-  // ── Load Offline Data ──
-  const loadOfflineData = useCallback(
-    async (targetFarmId: string) => {
-      if (!userId) return;
-      try {
-        const { dados, salvoEm } = await lerDadosDoCampoEmCache(targetFarmId, userId);
-        // Substitui tudo (inclusive o que não está no cache): ao trocar de
-        // fazenda/usuário não pode sobrar rota da anterior na tela.
-        aplicarDados({
-          farm: dados.farm ?? null,
-          retiros: dados.retiros ?? [],
-          pastures: dados.pastures ?? [],
-          supplements: dados.supplements ?? [],
-          lots: dados.lots ?? [],
-        });
-        if (Object.keys(dados).length > 0) {
-          setIsCacheData(true);
-          setCacheInfo(salvoEm ? formatarSalvoEm(salvoEm) : null);
-        }
-      } catch (err) {
-        console.error('[Campo] Erro ao ler dados salvos:', err);
-      }
-
-      if (navigator.onLine && targetFarmId) {
-        await loadFreshData(targetFarmId);
-      }
-    },
-    [userId, aplicarDados, loadFreshData],
+    [userId, farmId, escopo],
   );
 
   const atualizarFalhas = useCallback(async () => {
@@ -330,33 +324,13 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     }
   }, []);
 
-  // ── Efeito 1: dados da rota (uma vez por fazenda/usuário) ──
-  useEffect(() => {
-    if (farmId) loadOfflineData(farmId);
-  }, [farmId, loadOfflineData]);
-
-  // ── Efeito 2: entregas do dia (só 1 consulta; não recarrega a rota) ──
+  // ── Efeito 1: entregas do dia. Roda de novo ao voltar a internet (consulta
+  //    o servidor) e ao chegar pacote novo (entregas locais). O envio da fila
+  //    no `online` é feito pelo App. ──
+  const versaoDoPacote = meta?.ultimoPacoteEm ?? 0;
   useEffect(() => {
     loadCompletions(diaAlvo);
-  }, [loadCompletions, diaAlvo]);
-
-  // ── Efeito 3: conectividade. O envio da fila no `online` é feito pelo App;
-  //    aqui só atualizamos a tela. ──
-  useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      if (farmId) loadFreshData(farmId);
-      loadCompletions(diaAlvo);
-    };
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, [farmId, diaAlvo, loadFreshData, loadCompletions]);
+  }, [loadCompletions, diaAlvo, isOnline, versaoDoPacote]);
 
   // ── Efeito 4: fila mudou (enfileirou, enviou, falhou) → atualiza status ──
   useEffect(() => {
@@ -550,6 +524,9 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       isOnline,
       isCacheData,
       cacheInfo,
+      escopo,
+      semDadosLocais,
+      carregandoDados,
       isRetroactive,
       retroactiveDate,
       isSaving,
@@ -562,8 +539,7 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       notes,
     },
     actions: {
-      loadOfflineData,
-      loadFreshData,
+      refresh,
       loadCompletions,
       handleSelectRetiro,
       handleStartRoute,

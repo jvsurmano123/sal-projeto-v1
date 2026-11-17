@@ -1,7 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { Pasture, PastureDisponivel, Retiro } from '../types';
-import { checkConnectivity } from '../utils/offline';
-import { cacheOfflineData, getCachedData, isDataStale } from '../lib/CacheEngine';
+import { escopoDe, lerLinha, lerTabela, ordenarPorNome, temPacote, type Escopo } from '../lib/bancoLocal';
 
 export interface PastoBloqueadoInfo {
   bloqueado: boolean;
@@ -9,97 +8,74 @@ export interface PastoBloqueadoInfo {
   expiraEm?: string;
 }
 
-const PASTOS_CACHE_KEY = 'pastos_disponiveis';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
-
-interface PastosCacheData {
-  pastos: PastureDisponivel[];
-  cachedAt: string;
+/**
+ * Escopo local (`fazenda:usuário`) de quem está usando o app. Sem `userId`,
+ * usa o usuário da sessão salva no aparelho.
+ */
+async function escopoLocal(farmId?: string | null, userId?: string | null): Promise<Escopo | null> {
+  if (!farmId) return null;
+  let uid = userId ?? null;
+  if (!uid) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      uid = data.session?.user?.id ?? null;
+    } catch {
+      uid = null;
+    }
+  }
+  return uid ? escopoDe(farmId, uid) : null;
 }
 
+/** O aparelho ainda não tem pacote deste escopo, mas tem internet: vale ler do servidor. */
+async function semPacoteEOnline(escopo: Escopo): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+  return !(await temPacote(escopo));
+}
+
+function semEscopo<T extends { escopo?: unknown }>(linha: T): Omit<T, 'escopo'> {
+  const copia: Partial<T> = { ...linha };
+  delete copia.escopo;
+  return copia as Omit<T, 'escopo'>;
+}
+
+const comparar = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? '').localeCompare(b ?? '', 'pt-BR', { numeric: true, sensitivity: 'base' });
+
 export const PastoService = {
-  async listarDisponiveis(farmId?: string): Promise<PastureDisponivel[]> {
-    const isOnline = await checkConnectivity();
+  /**
+   * Pastos para escolher na transferência (resultado de
+   * `listar_pastures_disponiveis`), lidos do banco local (pacote de campo).
+   * Funciona offline e nunca mistura fazendas: o escopo é `fazenda:usuário`.
+   * Só vai ao servidor se o aparelho ainda não recebeu o pacote e está online.
+   * O bloqueio e a quantidade são conferidos no servidor na hora de enviar.
+   */
+  async listarDisponiveis(farmId?: string, userId?: string): Promise<PastureDisponivel[]> {
+    const escopo = await escopoLocal(farmId, userId);
+    if (!escopo) return [];
 
-    if (isOnline) {
-      try {
-        const { data, error } = await supabase.rpc('listar_pastures_disponiveis', {
-          p_farm_id: farmId || null,
-        });
-        if (error) throw error;
-
-        const pastos = (data || []) as PastureDisponivel[];
-
-        // Salvar no cache via CacheEngine unificado
-        await cacheOfflineData(PASTOS_CACHE_KEY, {
-          pastos,
-          cachedAt: new Date().toISOString(),
-        } as PastosCacheData, { ttl: CACHE_TTL_MS });
-
-        return pastos;
-      } catch (err) {
-        console.warn('Erro ao buscar pastos online, usando cache:', err);
-        return this.listarDisponiveisOffline(farmId);
-      }
-    } else {
-      return this.listarDisponiveisOffline(farmId);
+    if (await semPacoteEOnline(escopo)) {
+      const { data, error } = await supabase.rpc('listar_pastures_disponiveis', { p_farm_id: farmId });
+      if (error) throw error;
+      return (data || []) as PastureDisponivel[];
     }
+
+    const linhas = await lerTabela('pastos_disponiveis', escopo);
+    return linhas
+      .filter((p) => p.farm_id === farmId)
+      .map((p) => semEscopo(p) as PastureDisponivel)
+      .sort((a, b) => comparar(a.retiro_nome, b.retiro_nome) || comparar(a.nome, b.nome));
   },
 
-  async listarDisponiveisOffline(farmId?: string): Promise<PastureDisponivel[]> {
-    try {
-      const cached = await getCachedData<PastosCacheData>(PASTOS_CACHE_KEY);
-      if (cached && cached.pastos) {
-        let pastos = cached.pastos;
-        if (farmId) {
-          pastos = pastos.filter((p) => p.farm_id === farmId);
-        }
-        return pastos;
-      }
-      return [];
-    } catch (err) {
-      console.error('Erro ao buscar pastos do cache:', err);
-      return [];
+  /** Pasto pelo id: banco local; sem pacote e online, servidor. */
+  async obterPasto(id: string, farmId?: string, userId?: string): Promise<Pasture | null> {
+    const escopo = await escopoLocal(farmId, userId);
+    if (escopo && !(await semPacoteEOnline(escopo))) {
+      const linha = await lerLinha('pastures', escopo, id);
+      return linha ? (semEscopo(linha) as Pasture) : null;
     }
-  },
 
-  async getCacheAge(): Promise<number | null> {
-    try {
-      const entries = await (await import('../lib/CacheEngine')).getAllCachedMetadata();
-      const meta = entries.find((e) => e.compoundKey === PASTOS_CACHE_KEY);
-      if (!meta) return null;
-      return Date.now() - meta.cachedAt;
-    } catch {
-      return null;
-    }
-  },
-
-  async isCacheStale(): Promise<boolean> {
-    try {
-      return await isDataStale(PASTOS_CACHE_KEY, CACHE_TTL_MS);
-    } catch {
-      return true;
-    }
-  },
-
-  async obterPasto(id: string): Promise<Pasture | null> {
-    // Tenta cache offline primeiro
-    const cached = await getCachedData<Pasture>('pasture_by_id', id);
-    if (cached) return cached;
-
-    // Fallback para Supabase
-    const { data, error } = await supabase
-      .from('pastures')
-      .select('*')
-      .eq('id', id)
-      .single();
+    const { data, error } = await supabase.from('pastures').select('*').eq('id', id).single();
     if (error) throw error;
-
-    // Cacheia para uso offline futuro
-    if (data) {
-      await cacheOfflineData('pasture_by_id', data, { contextKey: id });
-    }
-
     return data as Pasture | null;
   },
 
@@ -145,24 +121,18 @@ export const PastoService = {
     return data;
   },
 
-  async listarRetiros(farmId: string): Promise<Retiro[]> {
-    // Tenta cache offline primeiro
-    const cached = await getCachedData<Retiro[]>('retiros_list', farmId);
-    if (cached) return cached;
+  /** Retiros da fazenda, por nome: banco local; sem pacote e online, servidor. */
+  async listarRetiros(farmId: string, userId?: string): Promise<Retiro[]> {
+    const escopo = await escopoLocal(farmId, userId);
+    if (!escopo) return [];
 
-    // Fallback para Supabase
-    const { data, error } = await supabase
-      .from('retiros')
-      .select('*')
-      .eq('farm_id', farmId)
-      .order('name');
-    if (error) throw error;
-
-    // Cacheia para uso offline futuro
-    if (data) {
-      await cacheOfflineData('retiros_list', data, { contextKey: farmId });
+    if (await semPacoteEOnline(escopo)) {
+      const { data, error } = await supabase.from('retiros').select('*').eq('farm_id', farmId).order('name');
+      if (error) throw error;
+      return (data || []) as Retiro[];
     }
 
-    return data as Retiro[];
+    const linhas = await lerTabela('retiros', escopo);
+    return ordenarPorNome(linhas.filter((r) => r.farm_id === farmId).map((r) => semEscopo(r) as Retiro));
   },
 };

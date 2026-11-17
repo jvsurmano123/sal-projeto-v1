@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { podeAprovarTransferencias } from '@/features/auth/permissoes';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
+import { avisoJanelaOffline } from '@/lib/gestaoLocal';
 
 // Lazy import do TransferApprovals para code-splitting
 const TransferApprovals = React.lazy(
@@ -131,6 +133,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
           </Button>
         </div>
       </header>
+
+      {/* Aviso: lendo do banco do aparelho (offline ou servidor fora do ar) */}
+      <AvisoDadosLocais
+        escopo={state.escopo}
+        visivel={state.dadosDoAparelho || charts.dadosDoAparelho || monthlyConsumption.dadosDoAparelho}
+        mensagem={avisoJanelaOffline('distribuicoes')}
+      />
 
       {/* TransferApprovals (capataz, admin e controller) */}
       {podeAprovarTransferencias(profile?.role) && (

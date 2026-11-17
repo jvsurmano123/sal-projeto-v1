@@ -67,35 +67,33 @@ describe('CacheEngine', () => {
     });
   });
 
-  describe('TTL — Expiração', () => {
-    it('deve retornar null para dados expirados', async () => {
-      // Cache with TTL of 100ms
+  describe('Sem prazo de validade (ttl ignorado)', () => {
+    it('continua devolvendo o dado depois do ttl passado', async () => {
       await cacheOfflineData('farm', { name: 'Test' }, { ttl: 100 });
 
-      // Advance time past TTL
       vi.advanceTimersByTime(200);
-
-      const data = await getCachedData<{ name: string }>('farm');
-      expect(data).toBeNull();
-    });
-
-    it('deve retornar dados frescos dentro do TTL', async () => {
-      // Cache with TTL of 3600000ms (1 hour)
-      await cacheOfflineData('farm', { name: 'Test' }, { ttl: 3_600_000 });
-
-      // Advance less than TTL
-      vi.advanceTimersByTime(1_800_000); // 30 minutes
 
       const data = await getCachedData<{ name: string }>('farm');
       expect(data).toEqual({ name: 'Test' });
     });
 
-    it('isDataStale deve retornar true quando expirado', async () => {
+    it('continua devolvendo o dado dias depois (ttl padrão de antes era 24h)', async () => {
+      await cacheOfflineData('farm', { name: 'Test' });
+
+      vi.advanceTimersByTime(10 * 24 * 60 * 60 * 1000); // 10 dias sem sinal
+
+      expect(await getCachedData<{ name: string }>('farm')).toEqual({ name: 'Test' });
+      const meta = await getAllCachedMetadata();
+      expect(meta.map((m) => m.compoundKey)).toContain('farm');
+    });
+
+    it('isDataStale responde true quando passou da idade, mas NÃO apaga o dado', async () => {
       await cacheOfflineData('farm', { name: 'Test' }, { ttl: 100 });
       vi.advanceTimersByTime(200);
 
       const stale = await isDataStale('farm', 100);
       expect(stale).toBe(true);
+      expect(await getCachedData<{ name: string }>('farm')).toEqual({ name: 'Test' });
     });
 
     it('isDataStale deve retornar false para dados frescos', async () => {
@@ -130,6 +128,19 @@ describe('CacheEngine', () => {
       expect(await getCachedData('key2')).not.toBeNull();
       expect(await getCachedData('key3')).not.toBeNull();
       expect(await getCachedData('key4')).not.toBeNull();
+    });
+
+    it('nunca remove entrada do Modo Campo (contexto campo_)', async () => {
+      await cacheOfflineData('lots', [{ id: 'l1' }], { contextKey: 'campo_f1_u1', maxEntries: 2 });
+      await cacheOfflineData('key1', { data: 'v1' }, { maxEntries: 2 });
+      await cacheOfflineData('key2', { data: 'v2' }, { maxEntries: 2 });
+      await cacheOfflineData('key3', { data: 'v3' }, { maxEntries: 2 });
+
+      // A do campo é a mais antiga, mas fica; saem as comuns mais antigas.
+      expect(await getCachedData('lots', 'campo_f1_u1')).toEqual([{ id: 'l1' }]);
+      expect(await getCachedData('key1')).toBeNull();
+      expect(await getCachedData('key2')).toBeNull();
+      expect(await getCachedData('key3')).not.toBeNull();
     });
 
     it('deve atualizar LRU ao ler entrada (access order)', async () => {
@@ -173,20 +184,19 @@ describe('CacheEngine', () => {
   });
 
   describe('Auto Cleanup', () => {
-    it('cleanupExpiredEntries deve remover entradas expiradas', async () => {
-      // Cache with short TTL
+    it('cleanupExpiredEntries não remove nada por idade', async () => {
       await cacheOfflineData('key1', { data: 'v1' }, { ttl: 100 });
-      await cacheOfflineData('key2', { data: 'v2' }, { ttl: 10_000_000 }); // Long TTL
+      await cacheOfflineData('key2', { data: 'v2' }, { ttl: 10_000_000 });
+      await cacheOfflineData('lots', [{ id: 'l1' }], { contextKey: 'campo_f1_u1' });
 
-      // Advance past key1's TTL
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(30 * 24 * 60 * 60 * 1000); // 30 dias
 
       const removed = await cleanupExpiredEntries();
-      expect(removed).toBe(1);
+      expect(removed).toBe(0);
 
-      // key1 should be gone, key2 should remain
-      expect(await getCachedData('key1')).toBeNull();
+      expect(await getCachedData<{ data: string }>('key1')).toEqual({ data: 'v1' });
       expect(await getCachedData<{ data: string }>('key2')).toEqual({ data: 'v2' });
+      expect(await getCachedData('lots', 'campo_f1_u1')).toEqual([{ id: 'l1' }]);
     });
 
     it('startAutoCleanup deve retornar função stop()', () => {
@@ -222,7 +232,7 @@ describe('CacheEngine', () => {
       expect(await getCachedData('retiros')).not.toBeNull();
     });
 
-    it('getAllCachedMetadata deve retornar metadados de entradas não expiradas', async () => {
+    it('getAllCachedMetadata deve retornar metadados de todas as entradas', async () => {
       await cacheOfflineData('farm', { name: 'Test' });
       await cacheOfflineData('retiros', [{ id: 1 }]);
 

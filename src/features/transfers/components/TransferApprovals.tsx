@@ -8,6 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import AllocationModal from './modals/AllocationModal';
 import type { RespostaAprovacao } from '@/services/transferService';
+import { useConectado } from '@/features/field/hooks/useDadosDoAparelho';
+
+/** As aprovações não ficam no aparelho: responder exige o servidor. */
+export const AVISO_APROVACOES_OFFLINE = 'As aprovações precisam de internet. Conecte-se para ver e responder.';
 
 /**
  * Resposta sem sucesso que encerra o pedido: o servidor marcou a transferência como `falha`
@@ -51,6 +55,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [allocationApproval, setAllocationApproval] = useState<TransferenciaAprovacao | null>(null);
   const [motivo, setMotivo] = useState('');
+  const online = useConectado();
 
   const carregarAprovacoes = async () => {
     try {
@@ -70,6 +75,8 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
   };
 
   useEffect(() => {
+    // Offline não há o que buscar (nem assinar): a tela mostra o aviso.
+    if (!online) return;
     carregarAprovacoes();
 
     if (profile?.id) {
@@ -86,7 +93,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
         subscription.unsubscribe();
       };
     }
-  }, [profile?.id, profile?.retiro_ids?.join(',')]);
+  }, [profile?.id, profile?.retiro_ids?.join(','), online]);
 
   const handleResponder = async (id: string, status: 'aprovada' | 'rejeitada') => {
     if (status === 'rejeitada' && !motivo) {
@@ -162,6 +169,18 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
     }
   };
 
+  if (!online) {
+    // No painel (sem `mostrarVazio`) fica oculto; na página, explica o motivo.
+    if (!mostrarVazio) return null;
+    return (
+      <div
+        role="status"
+        className="bg-card border border-border rounded-none py-12 px-6 text-center"
+      >
+        <p className="font-body text-muted-foreground m-0">{AVISO_APROVACOES_OFFLINE}</p>
+      </div>
+    );
+  }
   if (loading) return null;
   if (aprovacoes.length === 0) {
     if (!mostrarVazio) return null;
@@ -313,6 +332,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
           onCancel={() => setAllocationApproval(null)}
           onConfirm={handleConfirmAllocation}
           isSubmitting={respondingId === allocationApproval.id}
+          userId={profile.id}
         />
       )}
     </div>

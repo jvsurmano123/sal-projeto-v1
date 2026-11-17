@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
-import type { Pasture, Profile, Retiro } from '@/types';
+import type { Profile } from '@/types';
 import { PastureMap } from './PastureMap';
 import { Upload, Layers, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
-import { useOfflineData } from '@/hooks/useOfflineData';
+import { useRetirosEPastosLocais } from '../hooks/useRetirosEPastosLocais';
 import {
   sanitizeCoordinates,
   parseKmlToPastures,
@@ -33,7 +33,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getHerdContextKey } from '@/lib/offlineContext';
 
 interface Props {
   profile: Profile | null;
@@ -59,47 +58,10 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
 
   const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
-  const contextKey = getHerdContextKey(profile);
-
-  const {
-    data: retiros,
-    loading: retirosLoading,
-    refresh: refreshRetiros,
-  } = useOfflineData<Retiro>({
-    key: `retiros_${profile?.farm_id}_${contextKey}`,
-    tableName: 'retiros',
-    filter: (q) => {
-      let query = q.eq('farm_id', profile?.farm_id).order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('id', profile.retiro_ids);
-      }
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
-
-  const {
-    data: pastures,
-    loading: pasturesLoading,
-    refresh: refreshPastures,
-  } = useOfflineData<Pasture>({
-    key: `pastures_${profile?.farm_id}_${contextKey}`,
-    tableName: 'pastures',
-    select: '*, retiros!inner(*)',
-    filter: (q) => {
-      let query = q
-        .select('*, retiros!inner(*)')
-        .eq('retiros.farm_id', profile?.farm_id)
-        .order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('retiro_id', profile.retiro_ids);
-      }
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  // Retiros e pastos do banco local; `refresh` baixa o pacote de novo depois de gravar.
+  const { retiros, pastures, retirosLoading, pasturesLoading, refresh } = useRetirosEPastosLocais(profile);
+  const refreshRetiros = refresh;
+  const refreshPastures = refresh;
 
   const loading = retirosLoading || pasturesLoading || isSubmitting;
 

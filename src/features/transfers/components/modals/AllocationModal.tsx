@@ -17,6 +17,8 @@ interface AllocationModalProps {
   onConfirm: (destinos: TransferenciaDestino[]) => void;
   onCancel: () => void;
   isSubmitting: boolean;
+  /** Usuário logado (escopo do banco local de onde vêm os pastos). */
+  userId?: string | null;
 }
 
 const AllocationModal: React.FC<AllocationModalProps> = ({
@@ -24,6 +26,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
   onConfirm,
   onCancel,
   isSubmitting,
+  userId = null,
 }) => {
   const [destinos, setDestinos] = useState<TransferenciaDestino[]>([]);
   const [showAddPasto, setShowAddPasto] = useState(false);
@@ -185,6 +188,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
                 excludedPastoIds={destinos.map((d) => d.pasture_destino_id)}
                 retiroId={aprovacao.retiro_destino_id}
                 farmId={aprovacao.transferencia?.farm_id ?? null}
+                userId={userId}
               />
             </div>
           )}

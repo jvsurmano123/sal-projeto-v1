@@ -3,6 +3,10 @@ import { useOfflineData } from '@/hooks/useOfflineData';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
 import { mapaLoteAtivoPorPasto } from '@/entities/lots/loteDoPasto';
 import { getHerdContextKey } from '@/lib/offlineContext';
+import { ordenarPorNome } from '@/lib/bancoLocal';
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { useDadosDoAparelho } from '@/features/field/hooks/useDadosDoAparelho';
+import { pastosDaFazenda, retirosDaFazenda, semEscopo } from '../lib/leituraLocal';
 import type { Lot, Pasture, Profile, Reservoir, Retiro, Supplement } from '@/types';
 
 interface UsePasturesProps {
@@ -13,79 +17,62 @@ export function usePastures({ profile }: UsePasturesProps) {
   const [selectedRetiro, setSelectedRetiro] = useState<string>('');
   const [pastureListSearch, setPastureListSearch] = useState('');
 
-  // Chave de contexto para particionamento de cache offline (a mesma do pré-cache)
+  // Chave de contexto do cache antigo (só para os cochos, que não vêm no pacote de campo)
   const contextKey = getHerdContextKey(profile);
 
-  const {
-    data: retiros,
-    loading: retirosLoading,
-    refresh: refreshRetiros,
-  } = useOfflineData<Retiro>({
-    key: `retiros_${profile?.farm_id}_${contextKey}`,
-    tableName: 'retiros',
-    filter: (q) => {
-      let query = q.eq('farm_id', profile?.farm_id).order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('id', profile.retiro_ids);
-      }
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  // Retiros, pastos, lotes e suplementos: banco local (pacote de campo)
+  const { escopo, meta, semDadosLocais, atualizando, refresh } = useDadosDoAparelho(profile);
+  const farmId = profile?.farm_id ?? null;
+  const role = profile?.role;
+  const retiroKey = (profile?.retiro_ids ?? []).join(',');
+  const perfilLeitura = useMemo(
+    () => ({ role, retiro_ids: retiroKey ? retiroKey.split(',') : [] }),
+    [role, retiroKey],
+  );
 
-  const {
-    data: pastures,
-    loading: pasturesLoading,
-    refresh: refreshPastures,
-  } = useOfflineData<Pasture>({
-    key: `pastures_${profile?.farm_id}_${contextKey}`,
-    tableName: 'pastures',
-    select: '*, retiros!inner(*)',
-    filter: (q) => {
-      let query = q
-        .select('*, retiros!inner(*)')
-        .eq('retiros.farm_id', profile?.farm_id)
-        .order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('retiro_id', profile.retiro_ids);
-      }
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  const retirosLocal = useTabelaLocal('retiros', escopo);
+  const pasturesLocal = useTabelaLocal('pastures', escopo);
+  const lotsLocal = useTabelaLocal('lots', escopo);
+  const supplementsLocal = useTabelaLocal('supplements', escopo);
 
-  const {
-    data: lotsRaw,
-    loading: lotsLoading,
-    refresh: refreshLots,
-  } = useOfflineData<Lot>({
-    key: `lots_${profile?.farm_id}_${contextKey}`,
-    tableName: 'lots',
-    filter: (q) => {
-      const query = q.eq('farm_id', profile?.farm_id).order('name');
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  const retiros = useMemo<Retiro[]>(
+    () => retirosDaFazenda(retirosLocal.linhas, farmId, perfilLeitura),
+    [retirosLocal.linhas, farmId, perfilLeitura],
+  );
+
+  const pastures = useMemo<Pasture[]>(
+    () => pastosDaFazenda(pasturesLocal.linhas, retirosLocal.linhas, farmId, perfilLeitura),
+    [pasturesLocal.linhas, retirosLocal.linhas, farmId, perfilLeitura],
+  );
 
   // Pasto mostra e reatribui só lotes ativos: um lote arquivado nunca pode
   // ser "o lote do pasto" (nem perder o pasto ao editar outro lote).
-  const lots = useMemo(() => lotesAtivos(lotsRaw), [lotsRaw]);
+  const lots = useMemo<Lot[]>(
+    () =>
+      lotesAtivos(
+        ordenarPorNome(lotsLocal.linhas.filter((l) => l.farm_id === farmId).map((l) => semEscopo(l) as Lot)),
+      ),
+    [lotsLocal.linhas, farmId],
+  );
 
-  const {
-    data: supplements,
-    loading: supplementsLoading,
-    refresh: refreshSupplements,
-  } = useOfflineData<Supplement>({
-    key: `supplements_${profile?.farm_id}`,
-    tableName: 'supplements',
-    filter: (q) => q.eq('farm_id', profile?.farm_id),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id,
-  });
+  const supplements = useMemo<Supplement[]>(
+    () => supplementsLocal.linhas.filter((s) => s.farm_id === farmId).map((s) => semEscopo(s) as Supplement),
+    [supplementsLocal.linhas, farmId],
+  );
+
+  const retirosLoading = retirosLocal.carregando;
+  const pasturesLoading = pasturesLocal.carregando || retirosLocal.carregando;
+  const lotsLoading = lotsLocal.carregando;
+  const supplementsLoading = supplementsLocal.carregando;
+  // Primeiro pacote sendo baixado agora: ainda não há o que mostrar.
+  const baixandoPrimeiroPacote = !meta && atualizando;
+
+  // Depois de gravar no servidor, a tela relê baixando o pacote de novo.
+  // Chamadas simultâneas viram uma só ida ao servidor.
+  const refreshRetiros = refresh;
+  const refreshPastures = refresh;
+  const refreshLots = refresh;
+  const refreshSupplements = refresh;
 
   const {
     data: reservoirs,
@@ -102,6 +89,7 @@ export function usePastures({ profile }: UsePasturesProps) {
   });
 
   const loading =
+    baixandoPrimeiroPacote ||
     retirosLoading ||
     pasturesLoading ||
     lotsLoading ||
@@ -145,6 +133,10 @@ export function usePastures({ profile }: UsePasturesProps) {
       pasturesDisplayedInList,
       selectedRetiro,
       pastureListSearch,
+      /** Escopo local para o `SeloIdadeDados`. */
+      escopo,
+      /** Aparelho sem pacote de campo e sem internet. */
+      semDadosLocais,
     },
     actions: {
       refreshRetiros,

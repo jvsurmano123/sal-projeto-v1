@@ -8,6 +8,7 @@ import {
 } from 'recharts';
 import { ArrowLeft, Map as MapIcon, Sprout, Bug, Droplets, Ruler, Loader2 } from 'lucide-react';
 import { usePastureAgronomic } from '@/features/pastures/hooks/usePastureAgronomic';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { AreaEfficiencyDonut } from '@/features/pastures/components/AreaEfficiencyDonut';
 import { BotanicalInsights } from '@/features/pastures/components/BotanicalInsights';
 import { WeedInfestationCrossChart } from '@/features/pastures/components/WeedInfestationCrossChart';
@@ -111,6 +112,9 @@ export const PastureAnalyticsPage: React.FC<{ profile: Profile | null }> = ({ pr
           <p className="text-sm text-muted-foreground">Agronomia · Ocupação · Infraestrutura</p>
         </div>
       </div>
+
+      {/* Aviso: pastos e lotes lidos do banco do aparelho */}
+      <AvisoDadosLocais escopo={state.escopo} visivel={state.dadosDoAparelho} />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {stats.map(s => (

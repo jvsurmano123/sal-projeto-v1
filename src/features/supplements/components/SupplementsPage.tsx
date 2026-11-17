@@ -20,7 +20,10 @@ import { supabase } from '@/lib/supabase';
 import { Tag, Trash2, Factory, Warehouse, Beaker, Plus, Minus, Pencil } from 'lucide-react';
 import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
-import type { Profile } from '@/types';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
+import { lerLotesLocais } from '@/lib/gestaoLocal';
+import { lerInsumosLocais, lerLocalOuCacheAntigo, lerNomesDosInsumosLocais } from '../lib/estoqueLocal';
+import type { Lot, Profile } from '@/types';
 
 interface FormulaIngredient {
   ingredient_id: string; ingredient_name: string; grams: number; inclusion_pct: number;
@@ -30,7 +33,7 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [newName, setNewName] = useState('');
   const [newConsumption, setNewConsumption] = useState('');
   const navigate = useNavigate();
-  const { data: supplementsData, loading, refresh } = useSupplements(profile);
+  const { data: supplementsData, loading, refresh, dadosDoAparelho, escopo } = useSupplements(profile);
   const supplements = supplementsData || [];
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -50,14 +53,21 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [allLots, setAllLots] = useState<any[]>([]);
   const [selectedLotIds, setSelectedLotIds] = useState<Set<string>>(new Set());
 
-  // Insumos do cache offline primeiro
+  // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041)
   const { data: availableIngredients } = useOfflineData<any>({
     key: `ingredients_list_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     select: 'id, name',
     filter: (q) => q.eq('farm_id', profile?.farm_id).select('id, name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: (e) =>
+        lerLocalOuCacheAntigo(e, 'supplement_ingredients', `ingredients_list_${profile?.farm_id}`, async () =>
+          (await lerInsumosLocais(e, profile?.farm_id)).map((i) => ({ id: i.id, name: i.name })),
+        ),
+    },
   });
 
   const openFormula = async (s: any) => {
@@ -65,32 +75,22 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     setFormulaFalhou(false);
     setFormulaIngredients([]);
 
-    // Tenta cache offline primeiro, fallback para Supabase
-    const cacheKey = `formula_${s.id}`;
-    const cached = await getCachedData<any[]>(cacheKey);
-
-    let formulaData: any[] | null = null;
-    if (cached) {
-      formulaData = cached;
-    } else {
-      const { data, error } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
-      if (error) {
-        // Sem a fórmula atual, "Salvar" apagaria o que está gravado no servidor.
-        setFormulaFalhou(true);
-        toast.error('Não foi possível carregar a fórmula. Verifique a internet e abra de novo.');
-        setFormulaOpen(true);
-        return;
-      }
-      formulaData = data || [];
-      if (formulaData.length > 0) {
-        await cacheOfflineData(cacheKey, formulaData);
-      }
+    // Online: servidor. Offline ou erro: banco do aparelho (pacote, 0041) ou,
+    // sem ele, o cache antigo. Ver supplementsService.lerFormula.
+    const resultado = await supplementsService.lerFormula(s.id, { escopo, chaveCacheAntigo: `formula_${s.id}` });
+    if (!resultado) {
+      // Sem a fórmula atual, "Salvar" apagaria o que está gravado no servidor.
+      setFormulaFalhou(true);
+      toast.error('Não foi possível carregar a fórmula. Verifique a internet e abra de novo.');
+      setFormulaOpen(true);
+      return;
     }
+    const formulaData: any[] = resultado.linhas;
 
     if (formulaData?.length) {
       const ids: string[] = formulaData.map((f: any) => f.ingredient_id);
       const nameMap = await nomesDosIngredientes(ids);
-      setFormulaIngredients(formulaData.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: nameMap.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
+      setFormulaIngredients(formulaData.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: f.ingredient?.name || nameMap.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
     }
     setFormulaOpen(true);
   };
@@ -107,8 +107,13 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     const namesCached = (await getCachedData<NomeIngrediente[]>(namesCacheKey)) || [];
     namesCached.forEach((n) => { if (!nameMap.has(n.id)) nameMap.set(n.id, n.name); });
 
+    // Offline: completa com os insumos do aparelho (pacote, 0041).
+    if (escopo && ids.some((id) => !nameMap.has(id))) {
+      (await lerNomesDosInsumosLocais(escopo, ids)).forEach((nome, id) => { if (!nameMap.has(id)) nameMap.set(id, nome); });
+    }
+
     const faltando = ids.filter((id) => !nameMap.has(id));
-    if (faltando.length > 0) {
+    if (faltando.length > 0 && navigator.onLine) {
       const { data } = await supabase.from('supplement_ingredients').select('id, name').in('id', faltando);
       const names = (data || []) as NomeIngrediente[];
       if (names.length) {
@@ -162,18 +167,19 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     setEditName(s.name);
     setEditConsumption(String(s.consumption_g_day || ''));
 
-    // Tenta cache offline primeiro para lotes
-    const cacheKeyLots = `edit_lots_${profile?.farm_id}`;
-    const cachedLots = await getCachedData<any[]>(cacheKeyLots);
-    let lots: any[];
-    if (cachedLots) {
-      lots = cachedLots;
-    } else {
-      const { data } = await supabase.from('lots').select('id, name, supplement_id, arquivado_em').eq('farm_id', profile?.farm_id);
-      lots = data || [];
-      if (lots.length > 0) {
-        await cacheOfflineData(cacheKeyLots, lots);
+    // Lotes: servidor online; servidor fora do ar ou offline → banco do aparelho
+    // (pacote de campo). O cache antigo `edit_lots_` não é mais lido.
+    let lots: Pick<Lot, 'id' | 'name' | 'supplement_id' | 'arquivado_em'>[] | null = null;
+    if (navigator.onLine) {
+      try {
+        const { data, error } = await supabase.from('lots').select('id, name, supplement_id, arquivado_em').eq('farm_id', profile?.farm_id);
+        if (!error) lots = data || [];
+      } catch {
+        // Rede caiu no meio: segue para o banco do aparelho.
       }
+    }
+    if (lots === null) {
+      lots = escopo ? await lerLotesLocais(escopo, profile?.farm_id) : [];
     }
     // Só lotes ativos recebem suplemento (arquivado fica fora da lista)
     lots = lotesAtivos(lots);
@@ -243,6 +249,8 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
           <Button variant="outline" size="sm" onClick={() => navigate('/suplementos/estoque')} className="gap-1.5"><Warehouse size={14} /> Estoque</Button>
         </div>
       </header>
+
+      <AvisoDadosLocais escopo={escopo} visivel={dadosDoAparelho} className="mb-6" />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <SupplementForm newName={newName} setNewName={setNewName} newConsumption={newConsumption} setNewConsumption={setNewConsumption} onCreate={handleCreate} isSubmitting={isSubmitting} />

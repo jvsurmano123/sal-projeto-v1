@@ -14,6 +14,7 @@ import PastureRetirosPage from './pages/PastureRetirosPage';
 import PastureCadastroPage from './pages/PastureCadastroPage';
 import PastureImportacaoPage from './pages/PastureImportacaoPage';
 import { FieldModePage } from './features/field';
+import ProntoParaCampoPage from './features/field/components/ProntoParaCampoPage';
 import TransferPage from './pages/TransferPage';
 
 // Pages - Management & History (Lazy Loaded)
@@ -40,8 +41,8 @@ import { distributionSync } from './services/DistributionSync';
 import { transferSync } from './services/TransferSync';
 import { mortalitySync } from './features/mortality/services/mortalitySync';
 import { isOfflineReady } from './utils/offline-ready';
-import { preCacheAllData } from './lib/preCache';
-import { getHerdContextKey } from './lib/offlineContext';
+import { usePacoteDeCampoAutomatico } from './hooks/usePacoteDeCampo';
+import { escopoDoPerfil } from './hooks/useBancoLocal';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
 import { AvisoArmazenamento } from './components/AvisoArmazenamento';
@@ -49,7 +50,6 @@ import PWAUpdateToast from './components/PWAUpdateToast';
 import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
 import { garantirSessaoPronta } from './lib/sessaoPronta';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
 import { ReportsPage } from './features/reports';
 import { SettingsPage } from './features/settings';
@@ -137,6 +137,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               </Route>
               <Route path="/rebanho" element={<HerdPage profile={profile} />} />
               <Route path="/campo" element={<FieldModePage profile={profile} />} />
+              <Route path="/pronto-para-o-campo" element={<ProntoParaCampoPage profile={profile} />} />
               <Route path="/historico" element={<ReportsPage profile={profile} />} />
               <Route path="/confinamento" element={<Confinement profile={profile} />} />
               <Route path="/reposicao" element={<Replacement profile={profile} />} />
@@ -176,6 +177,10 @@ const AppContent: React.FC = () => {
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
   const [offlineReadyShown, setOfflineReadyShown] = useState(false);
 
+  // Banco local: baixa o pacote de campo no login, ao voltar a internet e ao
+  // voltar ao app com pacote velho; migra o cache antigo na primeira abertura.
+  usePacoteDeCampoAutomatico(profile);
+
   // Conectividade real com verificação ativa a cada 30s
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
@@ -211,7 +216,7 @@ const AppContent: React.FC = () => {
     if (profile && !offlineReadyShown) {
       const timer = setTimeout(async () => {
         try {
-          const status = await isOfflineReady();
+          const status = await isOfflineReady(escopoDoPerfil(profile));
           if (status.ready) {
             setOfflineReadyShown(true);
             toast.success('Dados sincronizados! App pronto para uso offline.', {
@@ -249,17 +254,11 @@ const AppContent: React.FC = () => {
     const stopCleanup = startAutoCleanup();
     const stopQuotaMonitor = startQuotaMonitor();
 
-    // Sincronização e pré-cache quando estiver online
+    // Envio das filas quando estiver online. Os dados do campo chegam pelo
+    // pacote de campo (usePacoteDeCampoAutomatico), não mais por pré-cache.
     if (navigator.onLine && profile?.farm_id) {
-      const farmId = profile.farm_id;
-      const contextoRebanho = getHerdContextKey(profile);
       garantirSessaoPronta().then((pronta) => {
-        if (!pronta) return;
-        sincronizarFilas();
-        preCacheAllData(farmId, contextoRebanho).catch(console.error);
-        PastoService.listarDisponiveis(farmId).catch(err =>
-          console.warn('Erro ao pré-carregar cache de pastos:', err)
-        );
+        if (pronta) sincronizarFilas();
       });
     }
 
@@ -268,7 +267,6 @@ const AppContent: React.FC = () => {
       stopCleanup();
       stopQuotaMonitor();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.farm_id]);
 
   // Já dentro de uma fazenda: um convite guardado (ex.: usado no cadastro) não serve mais.

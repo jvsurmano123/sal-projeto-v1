@@ -1,7 +1,9 @@
 import { useMemo, useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { useOfflineData } from '@/hooks/useOfflineData';
 import { useOfflineQueue } from '@/hooks/useOfflineQueue';
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { useEstadoDoCampo, useSemConexao } from './useEstadoDoCampo';
+import { semEscopo } from '../utils/lotesLocais';
 import {
   birthService,
   pendingBirthToRecord,
@@ -16,13 +18,21 @@ export function useBirths(profile: Profile | null) {
   const farmId = profile?.farm_id ?? '';
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: births, loading: birthsLoading, error, isOffline, refresh } = useOfflineData<BirthRecord>({
-    key: `births_${farmId}`,
-    tableName: 'births',
-    filter: (q) => q.eq('farm_id', farmId).order('birth_date', { ascending: false }),
-    dependencies: [farmId],
-    enabled: !!farmId,
-  });
+  // Nascimentos do banco local (pacote de campo: últimos 365 dias, com os
+  // detalhes por raça e sexo), do mais recente para o mais antigo.
+  const { escopo, aguardandoPacote, semDadosLocais, recarregar: refresh } = useEstadoDoCampo(profile);
+  const { linhas: nascimentosLocais, carregando: birthsCarregando } = useTabelaLocal('nascimentos', escopo);
+  const isOffline = useSemConexao();
+  const error: string | null = null;
+  const birthsLoading = aguardandoPacote || birthsCarregando;
+
+  const births = useMemo<BirthRecord[]>(
+    () =>
+      nascimentosLocais
+        .map((n) => semEscopo(n) as BirthRecord)
+        .sort((a, b) => b.birth_date.localeCompare(a.birth_date)),
+    [nascimentosLocais],
+  );
 
   // Merge de nascimentos criados/revertidos offline para exibição imediata
   const pendingOps = useOfflineQueue('birth', farmId || undefined);
@@ -110,6 +120,7 @@ export function useBirths(profile: Profile | null) {
     loading: birthsLoading || isSubmitting,
     error,
     isOffline,
+    semDadosLocais,
     registerBirth,
     revertBirth,
     refresh,

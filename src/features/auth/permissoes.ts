@@ -48,6 +48,7 @@ export const PAPEIS_POR_ROTA: Readonly<Record<string, readonly Papel[]>> = {
   '/pastos': OPERACAO,
   '/rebanho': OPERACAO,
   '/campo': CAMPO,
+  '/pronto-para-o-campo': TODOS_OS_PAPEIS,
   '/historico': GESTAO,
   '/confinamento': SO_ADMIN,
   '/reposicao': SO_ADMIN,
