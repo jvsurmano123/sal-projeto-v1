@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -6,15 +6,19 @@ import {
   ArrowRightLeft, ShieldCheck, Package, CircleUser, Settings,
   Warehouse, RefreshCw, History, Skull,
 } from 'lucide-react';
-import type { Profile, Breed, Lot } from '@/types';
+import type { Profile, Breed, Lot, Pasture, Supplement } from '@/types';
 import { CowIcon } from '@/components/icons/CowIcon';
-import { supabase } from '@/lib/supabase';
 import { BirthFormModal } from '@/features/herd/components/BirthFormModal';
 import { DeathFormModal } from '@/features/mortality/components/DeathFormModal';
 import { useBirths } from '@/features/herd/hooks/useBirths';
 import { useMortality } from '@/features/mortality/hooks/useMortality';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
-import { useOfflineData } from '@/hooks/useOfflineData';
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { ordenarPorNome } from '@/lib/bancoLocal';
+import { useEstadoDoCampo } from '@/features/herd/hooks/useEstadoDoCampo';
+import { montarLotes, semEscopo } from '@/features/herd/utils/lotesLocais';
+import { SemDadosDoCampo } from '@/features/herd/components/SemDadosDoCampo';
+import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 import { podeAcessar } from '@/features/auth/permissoes';
 
 interface MobileHomeProps {
@@ -37,41 +41,35 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
 
   const [isBirthModalOpen, setIsBirthModalOpen] = useState(false);
   const [isDeathModalOpen, setIsDeathModalOpen] = useState(false);
-  const [breeds, setBreeds] = useState<Breed[]>([]);
 
   const { loading: birthsLoading, registerBirth } = useBirths(profile);
   const { isSubmitting: isDeathSubmitting, registerDeath } = useMortality({ profile });
 
-  const { data: lots } = useOfflineData<Lot>({
-    key: `lots_${profile?.farm_id}`,
-    tableName: 'lots',
-    select: '*, pastures(name, retiro_id), supplements(name, consumption_g_day)',
-    filter: (q: any) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id,
-  });
+  // Lotes, pastos e raças vêm do banco local (pacote de campo): os modais de
+  // nascimento e morte abrem com dados mesmo offline.
+  const { escopo, semDadosLocais, recarregar } = useEstadoDoCampo(profile);
+  const { linhas: lotesLocais } = useTabelaLocal('lots', escopo);
+  const { linhas: pastosLocais } = useTabelaLocal('pastures', escopo);
+  const { linhas: suplementosLocais } = useTabelaLocal('supplements', escopo);
+  const { linhas: racasLocais } = useTabelaLocal('breeds', escopo);
 
-  const { data: pastures } = useOfflineData<{ id: string; name: string }>({
-    key: `pastures_${profile?.farm_id}`,
-    tableName: 'pastures',
-    select: '*, retiros!inner(*)',
-    filter: (q: any) => q.eq('retiros.farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id,
-  });
-
-  useEffect(() => {
-    const loadBreeds = async () => {
-      if (!profile?.farm_id) return;
-      const { data } = await supabase
-        .from('breeds')
-        .select('*')
-        .eq('farm_id', profile.farm_id)
-        .order('name');
-      if (data) setBreeds(data as Breed[]);
-    };
-    loadBreeds();
-  }, [profile?.farm_id]);
+  const pastures = useMemo(
+    () => ordenarPorNome(pastosLocais.map((p) => ({ id: p.id, name: p.name }))),
+    [pastosLocais],
+  );
+  const lots = useMemo(
+    () =>
+      montarLotes(
+        lotesLocais.map((l) => semEscopo(l) as Lot),
+        pastosLocais.map((p) => semEscopo(p) as Pasture),
+        suplementosLocais.map((s) => semEscopo(s) as Supplement),
+      ),
+    [lotesLocais, pastosLocais, suplementosLocais],
+  );
+  const breeds = useMemo<Breed[]>(
+    () => ordenarPorNome(racasLocais.map((r) => semEscopo(r) as Breed)),
+    [racasLocais],
+  );
 
   const ITEMS: MenuItem[] = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', desc: 'Indicadores e gráficos' },
@@ -107,7 +105,14 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
         <p className="text-xs font-semibold text-muted-foreground mt-1">
           Olá, {firstName}
         </p>
+        <SeloIdadeDados escopo={escopo} className="mt-2" />
       </div>
+
+      {semDadosLocais && (
+        <div className="px-4 mb-5">
+          <SemDadosDoCampo compacto onTentarDeNovo={() => { void recarregar(); }} />
+        </div>
+      )}
 
       {/* Module Grid */}
       <div className="px-4">
@@ -143,7 +148,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
         isOpen={isBirthModalOpen}
         onClose={() => setIsBirthModalOpen(false)}
         onSubmit={registerBirth}
-        pastures={pastures.map((p: any) => ({ id: p.id, name: p.name }))}
+        pastures={pastures}
         breeds={breeds}
         isSubmitting={birthsLoading}
       />

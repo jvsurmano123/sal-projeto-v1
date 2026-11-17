@@ -24,6 +24,8 @@ import { DeleteLotDialog } from './DeleteLotDialog';
 import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
 import { herdService, LoteRecusadoError } from '../services/herdService';
+import { SemDadosDoCampo } from './SemDadosDoCampo';
+import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 import { toast } from 'sonner';
 import type { DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
 
@@ -39,7 +41,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
-  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, refreshLots } = useHerd(profile);
+  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots } = useHerd(profile);
   const {
     selectedRetiroId,
     setSelectedRetiroId,
@@ -215,6 +217,21 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
     );
   }
 
+  // Aparelho sem pacote de campo e sem conseguir baixar: avisa em vez de lista vazia
+  if (semDadosLocais) {
+    return (
+      <div className="reveal">
+        <header className="page-header">
+          <div className="header-main">
+            <h1 className="page-title">Gestão de Lotes</h1>
+            <SeloIdadeDados escopo={escopo} className="mt-2" />
+          </div>
+        </header>
+        <SemDadosDoCampo onTentarDeNovo={() => { void refreshLots(); }} />
+      </div>
+    );
+  }
+
   return (
     <div className="reveal">
       {/* Header */}
@@ -222,6 +239,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         <div className="header-main">
           <h1 className="page-title">Gestão de Lotes</h1>
           <p className="page-subtitle">Monitoramento de animais, lotação por pasto e nutrição operacional.</p>
+          <SeloIdadeDados escopo={escopo} className="mt-2" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:max-w-[600px] max-w-full">
           <Button
@@ -478,6 +496,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         onClose={() => setSelectedLot(null)}
         lot={selectedLot}
         deaths={deaths}
+        escopo={escopo}
       />
     </div>
   );

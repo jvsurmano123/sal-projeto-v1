@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CowIcon } from '@/components/icons/CowIcon';
 import { Activity, Package, Users, Weight } from 'lucide-react';
 import { useLotBirthBreakdown } from '../hooks/useLotBirthBreakdown';
+import type { Escopo } from '@/lib/bancoLocal';
 import type { DeathRecord } from '@/types';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -44,6 +45,8 @@ interface LotDetailsModalProps {
   onClose: () => void;
   lot: LotDetails | null;
   deaths?: DeathRecord[];
+  /** Escopo do banco local (fazenda:usuário) de onde vêm os nascimentos do lote. */
+  escopo?: Escopo | null;
 }
 
 const InfoCard: React.FC<{
@@ -64,8 +67,9 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
   onClose,
   lot,
   deaths = [],
+  escopo = null,
 }) => {
-  const { breakdown, loading } = useLotBirthBreakdown(lot?.id ?? null);
+  const { breakdown, loading } = useLotBirthBreakdown(escopo, lot?.id ?? null);
 
   // Mortes do lote com raça/sexo, para descontar do detalhamento de nascimentos
   const netBreakdown = useMemo(() => {

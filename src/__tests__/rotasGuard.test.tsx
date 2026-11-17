@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mockSupabase } from './setup';
+import { usarBancoLocalDeTeste } from './helpers/bancoLocalDeTeste';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { RequireRole } from '@/features/auth/components/RequireRole';
@@ -260,9 +260,8 @@ const ROTAS_BOTTOMNAV = ['/', '/pastos', '/rebanho', '/transferencia', '/campo',
 
 describe('BottomNav e MobileHome usam PAPEIS_POR_ROTA', () => {
   beforeEach(() => {
-    // MobileHome carrega as raças: from('breeds').select().eq().order()
-    const order = vi.fn().mockResolvedValue({ data: [], error: null });
-    mockSupabase.from.mockReturnValue({ select: vi.fn(() => ({ eq: vi.fn(() => ({ order })) })) });
+    // MobileHome lê lotes, pastos e raças do banco local (IndexedDB em memória)
+    usarBancoLocalDeTeste();
   });
 
   it.each(TODOS_OS_PAPEIS.map((p) => [p]))('BottomNav para %s mostra só rotas permitidas', (papel) => {

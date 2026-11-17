@@ -1,71 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { cacheOfflineData, getCachedData } from '../../../lib/CacheEngine';
-import { mortalityService, mapearMorte } from '../services/mortalityService';
-import type { DeathRecord, DeathInput, Profile } from '../../../types';
-
-/** Cache por fazenda: trocar de fazenda não pode mostrar as mortes da outra. */
-const chaveCacheMortes = (farmId: string) => `mortes_${farmId}`;
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { useEstadoDoCampo } from '@/features/herd/hooks/useEstadoDoCampo';
+import { montarMortes, semEscopo } from '@/features/herd/utils/lotesLocais';
+import { mortalityService } from '../services/mortalityService';
+import type { DeathInput, Lot, Profile } from '../../../types';
 
 interface UseMortalityOptions {
   profile: Profile | null;
 }
 
+function mensagemDe(err: unknown, padrao: string): string {
+  return err instanceof Error && err.message ? err.message : padrao;
+}
+
+/**
+ * Histórico de mortes lido do banco local (pacote de campo: últimos 365 dias),
+ * com o nome e o pasto do lote juntados a partir dos lotes locais. Registrar e
+ * reverter continuam pelas RPCs; depois de uma gravação online o pacote é
+ * baixado de novo e a lista se atualiza sozinha.
+ */
 export function useMortality({ profile }: UseMortalityOptions) {
-  const [deaths, setDeaths] = useState<DeathRecord[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const farmId = profile?.farm_id;
+  const { escopo, aguardandoPacote, semDadosLocais, recarregar } = useEstadoDoCampo(profile);
+  const { linhas: mortesLocais, carregando: mortesCarregando } = useTabelaLocal('mortes', escopo);
+  const { linhas: lotesLocais, carregando: lotesCarregando } = useTabelaLocal('lots', escopo);
 
-  const loadDeaths = async (online: boolean) => {
-    if (!farmId) {
-      setDeaths([]);
-      return;
-    }
-    setLoading(true);
-    setError(null);
+  const deaths = useMemo(
+    () => montarMortes(mortesLocais.map((m) => semEscopo(m)), lotesLocais.map((l) => semEscopo(l) as Lot)),
+    [mortesLocais, lotesLocais],
+  );
 
-    const cacheKey = chaveCacheMortes(farmId);
-
-    try {
-      const cached = await getCachedData<{ data: DeathRecord[] }>(cacheKey);
-      if (cached && Array.isArray(cached.data)) {
-        setDeaths(cached.data.filter(Boolean).map(mapearMorte));
-        if (!online) {
-          setLoading(false);
-          return;
-        }
-      }
-    } catch {}
-
-    if (online) {
-      try {
-        const data = await mortalityService.listDeaths(farmId);
-        setDeaths(data);
-        try {
-          await cacheOfflineData(cacheKey, { data, cachedAt: Date.now() });
-        } catch {}
-      } catch (err: any) {
-        console.error('Erro ao carregar mortes:', err);
-        const cached = await getCachedData<{ data: DeathRecord[] }>(cacheKey);
-        if (cached && Array.isArray(cached.data)) {
-          setDeaths(cached.data.filter(Boolean).map(mapearMorte));
-        } else {
-          setError(err.message || 'Erro ao carregar historico de mortes');
-        }
-      } finally {
-        setLoading(false);
-      }
-    } else {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadDeaths(navigator.onLine);
-  }, [farmId]);
+  const loading = aguardandoPacote || mortesCarregando || lotesCarregando;
+  const error: string | null = null;
 
   const registerDeath = async (input: DeathInput): Promise<boolean> => {
     if (!profile?.id || !profile?.farm_id) return false;
@@ -83,14 +51,14 @@ export function useMortality({ profile }: UseMortalityOptions) {
       }
       if (result.success) {
         toast.success(result.code === 'IDEMPOTENT' ? 'Esta morte já estava registrada.' : 'Morte registrada com sucesso!');
-        await loadDeaths(navigator.onLine);
+        await recarregar();
         return true;
       }
       // Recusa do banco: a morte NÃO foi registrada
       toast.error('Morte não registrada', { description: result.message });
       return false;
-    } catch (err: any) {
-      toast.error('Morte não registrada', { description: err?.message || 'Erro ao registrar morte' });
+    } catch (err: unknown) {
+      toast.error('Morte não registrada', { description: mensagemDe(err, 'Erro ao registrar morte') });
       return false;
     } finally {
       setIsSubmitting(false);
@@ -104,14 +72,14 @@ export function useMortality({ profile }: UseMortalityOptions) {
       const result = await mortalityService.revertDeath(deathId);
       if (result.success) {
         toast.success('Morte revertida com sucesso!');
-        await loadDeaths(navigator.onLine);
+        await recarregar();
         return true;
       } else {
         toast.error(result.message);
         return false;
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao reverter morte');
+    } catch (err: unknown) {
+      toast.error(mensagemDe(err, 'Erro ao reverter morte'));
       return false;
     } finally {
       setIsSubmitting(false);
@@ -122,6 +90,8 @@ export function useMortality({ profile }: UseMortalityOptions) {
     deaths,
     loading,
     error,
+    /** Sem pacote neste aparelho e sem conseguir baixar. */
+    semDadosLocais,
     isSubmitting,
     registerDeath,
     revertDeath,
