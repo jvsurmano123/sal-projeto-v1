@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { Profile, Retiro } from '@/types';
+import type { Profile } from '@/types';
 import {
   Plus,
   MapPin,
@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useOfflineData } from '@/hooks/useOfflineData';
+import { useRetirosEPastosLocais } from '../hooks/useRetirosEPastosLocais';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getHerdContextKey } from '@/lib/offlineContext';
 import { ExclusaoRetiroRecusadaError, pastureService } from '../services/pastureService';
 
 interface Props {
@@ -42,25 +41,8 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
   // `excluir_retiro` é só para admin: os outros papéis nem veem o botão.
   const isAdmin = profile?.role === 'admin';
 
-  const contextKey = getHerdContextKey(profile);
-
-  const {
-    data: retiros,
-    loading: retirosLoading,
-    refresh: refreshRetiros,
-  } = useOfflineData<Retiro>({
-    key: `retiros_${profile?.farm_id}_${contextKey}`,
-    tableName: 'retiros',
-    filter: (q) => {
-      let query = q.eq('farm_id', profile?.farm_id).order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('id', profile.retiro_ids);
-      }
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  // Retiros do banco local; `refresh` baixa o pacote de novo depois de gravar.
+  const { retiros, retirosLoading, refresh: refreshRetiros } = useRetirosEPastosLocais(profile);
 
   const loading = retirosLoading || isSubmitting;
 

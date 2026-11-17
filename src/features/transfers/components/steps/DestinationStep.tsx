@@ -29,6 +29,8 @@ interface DestinationStepProps {
   retiroDestinoId: string | null;
   retiroDestinoNome: string;
   farmId: string;
+  /** Usuário logado (escopo do banco local). */
+  userId?: string | null;
 }
 
 const DestinationStep: React.FC<DestinationStepProps> = ({
@@ -50,6 +52,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
   retiroDestinoId,
   retiroDestinoNome,
   farmId,
+  userId,
 }) => {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [showAddDestino, setShowAddDestino] = useState(false);
@@ -253,6 +256,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           <p className="text-sm font-semibold text-foreground mb-2">Selecione o retiro de destino</p>
           <RetiroSelector
             farmId={farmId}
+            userId={userId}
             selectedRetiroId={retiroDestinoId}
             onSelect={handleRetiroSelect}
           />
@@ -358,6 +362,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
                 excludedPastoIds={[origemId, ...Array.from(destinoIds)]}
                 onSelect={handleAddDestino}
                 farmId={farmId}
+                userId={userId}
               />
             </div>
           )}
@@ -368,6 +373,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
               excludedPastoIds={[origemId]}
               onSelect={handleAddDestino}
               farmId={farmId}
+              userId={userId}
             />
           )}
         </div>
@@ -404,6 +410,7 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
             excludedPastoIds={[origemId, ...destinos.map((d) => d.pasture_destino_id)]}
             onSelect={(pasto) => onAddDestino(pasto)}
             farmId={farmId}
+            userId={userId}
           />
         </div>
       )}

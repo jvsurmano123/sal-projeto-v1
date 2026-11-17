@@ -4,6 +4,10 @@ import { PastoService } from '@/services/pastoService';
 import PastoCard from './PastoCard';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { escopoDe } from '@/lib/bancoLocal';
+import { useMetaPacote } from '@/hooks/useBancoLocal';
+import { useConectado } from '@/features/field/hooks/useDadosDoAparelho';
+import { SemDadosDoCampo } from '@/features/field/components/SemDadosDoCampo';
 
 interface PastoSelectorProps {
   selectedPastoId?: string | null;
@@ -12,6 +16,8 @@ interface PastoSelectorProps {
   onlyWithLote?: boolean;
   retiroId?: string | null;
   farmId?: string | null;
+  /** Usuário logado: com a fazenda, forma o escopo do banco local. */
+  userId?: string | null;
 }
 
 const PastoSelector: React.FC<PastoSelectorProps> = ({
@@ -21,17 +27,26 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   onlyWithLote = false,
   retiroId = null,
   farmId = null,
+  userId = null,
 }) => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pastos, setPastos] = useState<PastureDisponivel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // Recarrega ao trocar de fazenda: reseta o estado durante o render (padrão do React),
+  // Pastos vêm do banco local; relê quando chega pacote novo.
+  const escopo = farmId && userId ? escopoDe(farmId, userId) : null;
+  const { meta, carregando: carregandoMeta } = useMetaPacote(escopo);
+  const versaoDoPacote = meta?.ultimoPacoteEm ?? 0;
+  const online = useConectado();
+  const semDadosLocais = !!escopo && !carregandoMeta && !meta && !online;
+
+  // Recarrega ao trocar de fazenda/usuário: reseta o estado durante o render (padrão do React),
   // em vez de chamar setState dentro do effect.
-  const [farmIdCarregado, setFarmIdCarregado] = useState(farmId);
-  if (farmIdCarregado !== farmId) {
-    setFarmIdCarregado(farmId);
+  const chaveEscopo = `${farmId ?? ''}|${userId ?? ''}`;
+  const [escopoCarregado, setEscopoCarregado] = useState(chaveEscopo);
+  if (escopoCarregado !== chaveEscopo) {
+    setEscopoCarregado(chaveEscopo);
     setLoading(true);
     setError(null);
   }
@@ -46,44 +61,29 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   useEffect(() => {
     let cancelled = false;
 
-    PastoService.listarDisponiveis(farmId || undefined)
+    PastoService.listarDisponiveis(farmId || undefined, userId || undefined)
       .then((data) => {
         if (!cancelled) {
           const uniquePastos = Array.from(
             new Map(data.map(p => [p.id, p])).values()
           );
           setPastos(uniquePastos);
+          setError(null);
           setLoading(false);
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!cancelled) {
-          PastoService.listarDisponiveisOffline(farmId || undefined)
-            .then((cachedData) => {
-              if (!cancelled && cachedData.length > 0) {
-                const uniquePastos = Array.from(
-                  new Map(cachedData.map(p => [p.id, p])).values()
-                );
-                setPastos(uniquePastos);
-                setError('Usando dados salvos (offline)');
-              } else {
-                setError('Sem conexão e sem dados salvos');
-              }
-              setLoading(false);
-            })
-            .catch(() => {
-              if (!cancelled) {
-                setError('Erro ao carregar pastos');
-                setLoading(false);
-              }
-            });
+          console.error('Erro ao carregar pastos:', err);
+          setError('Erro ao carregar pastos');
+          setLoading(false);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [farmId]);
+  }, [farmId, userId, versaoDoPacote]);
 
   const filtered = useMemo(() => {
     let result = pastos;
@@ -122,7 +122,9 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
         />
       </div>
 
-      {loading ? (
+      {semDadosLocais && pastos.length === 0 && !loading ? (
+        <SemDadosDoCampo />
+      ) : loading ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
           {[1, 2, 3, 4].map((i) => (
             <div

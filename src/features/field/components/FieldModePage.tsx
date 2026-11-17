@@ -17,6 +17,8 @@ import { RetiroSelector } from './RetiroSelector';
 import { RouteProgress } from './RouteProgress';
 import { LotSelector } from './LotSelector';
 import { FulfillmentForm } from './FulfillmentForm';
+import { SemDadosDoCampo } from './SemDadosDoCampo';
+import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 
 interface FieldModePageProps {
   profile: Profile | null;
@@ -52,6 +54,8 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
     reservoirBagsAdded,
     cochoBagsAdded,
     notes,
+    escopo,
+    semDadosLocais,
   } = state;
 
   const { routeLots, completedCount, lotTarget, getLotTarget } = computed;
@@ -97,6 +101,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
             <span className="text-[0.7rem] font-bold opacity-60 truncate block">
               MÁXIMA AGRONEGÓCIOS • SISTEMA HUD
             </span>
+            <SeloIdadeDados escopo={escopo} className="mt-2" />
           </div>
           {statusDeEnvio}
         </div>
@@ -112,12 +117,16 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
         )}
 
         {/* Retiro Selector */}
-        <RetiroSelector
-          retiros={retiros}
-          lots={lots}
-          pastures={pastures}
-          onSelect={actions.handleSelectRetiro}
-        />
+        {semDadosLocais ? (
+          <SemDadosDoCampo />
+        ) : (
+          <RetiroSelector
+            retiros={retiros}
+            lots={lots}
+            pastures={pastures}
+            onSelect={actions.handleSelectRetiro}
+          />
+        )}
 
         {/* Confirm Dialog */}
         <Dialog open={showConfirmModal} onOpenChange={(open) => !open && actions.handleCancelRetiro()}>
@@ -181,6 +190,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
               Operação em Progresso • {completedCount}/{routeLots.length}{' '}
               Concluídos
             </p>
+            <SeloIdadeDados escopo={escopo} className="mt-1" />
             {aguardandoNaRota > 0 && (
               <p className="text-[0.65rem] font-black uppercase tracking-wider text-accent">
                 {aguardandoNaRota} salvo(s) no aparelho, aguardando envio

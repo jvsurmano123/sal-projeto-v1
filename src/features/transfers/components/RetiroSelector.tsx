@@ -5,11 +5,13 @@ import { Check } from 'lucide-react';
 
 interface RetiroSelectorProps {
   farmId: string;
+  /** Usuário logado (escopo do banco local). */
+  userId?: string | null;
   selectedRetiroId: string | null;
   onSelect: (retiro: Retiro) => void;
 }
 
-const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroId, onSelect }) => {
+const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, userId, selectedRetiroId, onSelect }) => {
   const [retiros, setRetiros] = useState<Retiro[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,7 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
     async function fetchRetiros() {
       try {
         setLoading(true);
-        const data = await PastoService.listarRetiros(farmId);
+        const data = await PastoService.listarRetiros(farmId, userId ?? undefined);
         setRetiros(data);
       } catch (err) {
         console.error('Erro ao buscar retiros:', err);
@@ -31,7 +33,7 @@ const RetiroSelector: React.FC<RetiroSelectorProps> = ({ farmId, selectedRetiroI
     if (farmId) {
       fetchRetiros();
     }
-  }, [farmId]);
+  }, [farmId, userId]);
 
   if (loading) {
     return (

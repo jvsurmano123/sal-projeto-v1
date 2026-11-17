@@ -295,8 +295,9 @@ describe('TransferApprovals', { timeout: 20_000 }, () => {
     fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
     fireEvent.click(screen.getByRole('button', { name: /Confirmar Alocação/ }));
 
-    // O seletor do modal busca os pastos da fazenda da transferência (nunca com p_farm_id nulo)
-    expect(listarPastos).toHaveBeenCalledWith('farm-1');
+    // O seletor do modal busca os pastos da fazenda da transferência (nunca com p_farm_id nulo),
+    // no escopo local de quem está aprovando
+    expect(listarPastos).toHaveBeenCalledWith('farm-1', 'user-1');
     await waitFor(() => expect(responder).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
     await waitFor(() =>
