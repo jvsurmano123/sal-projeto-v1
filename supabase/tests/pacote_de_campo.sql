@@ -1,9 +1,11 @@
--- Teste de banco: RPC pacote_de_campo (0040). Réplica local, ROLLBACK no fim.
+-- Teste de banco: RPC pacote_de_campo (0040 + 0041). Réplica local, ROLLBACK no fim.
 --
 -- Cenários: admin recebe todos os conjuntos (arrays, lotes arquivados, nascimentos
 -- com details); outra fazenda / sem fazenda → PERMISSAO_NEGADA; capataz só recebe
 -- o retiro dele; anon sem EXECUTE; sem JWT → NAO_AUTENTICADO; janela de 60 dias
 -- das distribuições; usuário de outra fazenda nunca vê linhas da A.
+-- 0041: insumos, fórmulas, batidas (365 dias) com os insumos delas e movimentos
+-- de estoque (90 dias), da fazenda inteira para qualquer papel.
 
 BEGIN;
 \ir replica_local/fixtures.sql
@@ -27,6 +29,18 @@ BEGIN;
 \set t_q1  '50a00000-0000-0000-0000-000000000002'
 \set t_b   '50b00000-0000-0000-0000-000000000001'
 \set f3    'aaaaaaaa-0000-0000-0000-000000000009'
+\set fo_a  '60a00000-0000-0000-0000-000000000001'
+\set fo_b  '60b00000-0000-0000-0000-000000000001'
+\set bt_a  '70a00000-0000-0000-0000-000000000001'
+\set bt_ant '70a00000-0000-0000-0000-000000000002'
+\set bt_b  '70b00000-0000-0000-0000-000000000001'
+\set bi_a  '80a00000-0000-0000-0000-000000000001'
+\set bi_a2 '80a00000-0000-0000-0000-000000000002'
+\set bi_ant '80a00000-0000-0000-0000-000000000003'
+\set bi_b  '80b00000-0000-0000-0000-000000000001'
+\set mv_a  '90a00000-0000-0000-0000-000000000001'
+\set mv_ant '90a00000-0000-0000-0000-000000000002'
+\set mv_b  '90b00000-0000-0000-0000-000000000001'
 
 -- Capataz sem vínculo nenhum
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES (:'f3', 'f3@teste', '{"full_name":"Capataz sem retiro"}');
@@ -69,6 +83,21 @@ INSERT INTO confinement_data (farm_id, retiro_id, year, month) VALUES
 INSERT INTO replacement_data (farm_id, retiro_id, year, month) VALUES
   (:'farm_a', :'r1', 2026, 1), (:'farm_b', :'rb', 2026, 1);
 
+-- Fabricação e estoque (0041)
+INSERT INTO supplement_formulas (id, supplement_id, ingredient_id, grams_per_head_day, inclusion_pct) VALUES
+  (:'fo_a', :'sup_a', :'i1', 80, 80), (:'fo_b', :'sup_b', :'ib', 100, 100);
+INSERT INTO supplement_batches (id, farm_id, supplement_id, batch_name, batch_date) VALUES
+  (:'bt_a',   :'farm_a', :'sup_a', 'Batida recente', current_date - 10),
+  (:'bt_ant', :'farm_a', :'sup_a', 'Batida antiga',  current_date - 400),
+  (:'bt_b',   :'farm_b', :'sup_b', 'Batida B',       current_date - 10);
+INSERT INTO supplement_batch_ingredients (id, batch_id, ingredient_id, quantity_used) VALUES
+  (:'bi_a', :'bt_a', :'i1', 100), (:'bi_a2', :'bt_a', :'i2', 20),
+  (:'bi_ant', :'bt_ant', :'i1', 50), (:'bi_b', :'bt_b', :'ib', 100);
+INSERT INTO estoque_movimentos (id, farm_id, ingredient_id, tipo, quantidade, saldo_apos, batch_id, created_at) VALUES
+  (:'mv_a',   :'farm_a', :'i1', 'batida',  -100, 900,  :'bt_a', now() - interval '10 days'),
+  (:'mv_ant', :'farm_a', :'i1', 'entrada',  500, 1000, NULL,    now() - interval '100 days'),
+  (:'mv_b',   :'farm_b', :'ib', 'batida',  -100, 900,  :'bt_b', now() - interval '10 days');
+
 -- ─── Utilitários deste teste ────────────────────────────────────────────────
 -- Roda um SQL e devolve 'ok' ou 'SQLSTATE|HINT' do erro
 CREATE FUNCTION pg_temp.erro(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
@@ -98,7 +127,9 @@ $$;
 CREATE TEMP TABLE conjuntos (nome text) ON COMMIT DROP;
 INSERT INTO conjuntos VALUES ('farms'), ('lots'), ('pastures'), ('retiros'), ('supplements'), ('breeds'),
   ('profiles'), ('retiro_capatazes'), ('distribuicoes'), ('mortes'), ('nascimentos'), ('transferencias'),
-  ('pastos_disponiveis'), ('pasture_assessments'), ('confinement_data'), ('replacement_data');
+  ('pastos_disponiveis'), ('pasture_assessments'), ('confinement_data'), ('replacement_data'),
+  ('supplement_ingredients'), ('supplement_formulas'), ('supplement_batches'),
+  ('supplement_batch_ingredients'), ('estoque_movimentos');
 
 -- ─── Chamadas ───────────────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
@@ -132,14 +163,15 @@ SELECT pg_temp.guarda('anon', to_jsonb(pg_temp.erro(format('SELECT pacote_de_cam
 RESET ROLE;
 
 -- ─── 1. Admin da fazenda A ──────────────────────────────────────────────────
-SELECT pg_temp.confere('1. admin: os 16 conjuntos vêm como array', '16',
+SELECT pg_temp.confere('1. admin: os 21 conjuntos vêm como array', '21',
   (SELECT count(*)::text FROM conjuntos WHERE jsonb_typeof(pg_temp.r('admin')->nome) = 'array'));
 SELECT pg_temp.confere('1. admin: versao, user_id e farm_id', '1|' || :'a1' || '|' || :'farm_a',
   (pg_temp.r('admin')->>'versao') || '|' || (pg_temp.r('admin')->>'user_id') || '|' || (pg_temp.r('admin')->>'farm_id'));
-SELECT pg_temp.confere('1. admin: gerado_em e as 4 janelas preenchidos', 'true|4',
+SELECT pg_temp.confere('1. admin: gerado_em e as 6 janelas preenchidos', 'true|6',
   ((pg_temp.r('admin')->>'gerado_em') IS NOT NULL)::text || '|' ||
   (SELECT count(*)::text FROM jsonb_each(pg_temp.r('admin')->'janelas') j
-    WHERE j.key IN ('distribuicoes_desde','mortes_desde','nascimentos_desde','transferencias_desde') AND jsonb_typeof(j.value) = 'string'));
+    WHERE j.key IN ('distribuicoes_desde','mortes_desde','nascimentos_desde','transferencias_desde',
+                    'batidas_desde','estoque_movimentos_desde') AND jsonb_typeof(j.value) = 'string'));
 SELECT pg_temp.confere('1. admin: perfil', 'admin|' || :'farm_a' || '|Admin A|[]',
   (pg_temp.r('admin')#>>'{perfil,role}') || '|' || (pg_temp.r('admin')#>>'{perfil,farm_id}') || '|' ||
   (pg_temp.r('admin')#>>'{perfil,full_name}') || '|' || (pg_temp.r('admin')#>>'{perfil,retiro_ids}'));
@@ -228,9 +260,37 @@ SELECT pg_temp.confere('7. admin B recebe os dados da B', :'l_b' || '|' || :'d_b
 -- ingredientes e as linhas criadas acima) aparece em lugar nenhum do pacote da B
 SELECT pg_temp.confere('7. admin B: nenhuma linha da A em nenhum conjunto', '0',
   (SELECT count(*)::text FROM conjuntos c, jsonb_array_elements(pg_temp.r('admin_b')->c.nome) e
-   WHERE e::text ~ '(fa000000|aaaaaaaa|e1000000|e2000000|d1000000|d2000000|5a000000|b1000000|11000000|[1-5]0a00000)-'));
+   WHERE e::text ~ '(fa000000|aaaaaaaa|e1000000|e2000000|d1000000|d2000000|5a000000|b1000000|11000000|[1-9]0a00000)-'));
 SELECT pg_temp.confere('7. admin B: o pacote inteiro não cita a fazenda A', 'false',
   (pg_temp.r('admin_b')::text LIKE '%' || :'farm_a' || '%')::text);
+
+-- ─── 9. Fabricação e estoque (0041) ─────────────────────────────────────────
+SELECT pg_temp.confere('9. admin: insumos e fórmulas da fazenda, completos', :'i1' || ',' || :'i2' || '|' || :'fo_a',
+  pg_temp.ids(pg_temp.r('admin'), 'supplement_ingredients') || '|' || pg_temp.ids(pg_temp.r('admin'), 'supplement_formulas'));
+SELECT pg_temp.confere('9. admin: batida de 400 dias fica de fora', :'bt_a',
+  pg_temp.ids(pg_temp.r('admin'), 'supplement_batches'));
+SELECT pg_temp.confere('9. admin: insumos só das batidas do pacote', :'bi_a' || ',' || :'bi_a2',
+  pg_temp.ids(pg_temp.r('admin'), 'supplement_batch_ingredients'));
+SELECT pg_temp.confere('9. admin: movimento de 100 dias fica de fora', :'mv_a',
+  pg_temp.ids(pg_temp.r('admin'), 'estoque_movimentos'));
+SELECT pg_temp.confere('9. janelas: batidas_desde = hoje - 365 (date); movimentos ~ 90 dias', 'true|true',
+  ((pg_temp.r('admin')#>>'{janelas,batidas_desde}') = ((now() - interval '365 days')::date)::text)::text || '|' ||
+  (abs(extract(epoch FROM (now() - interval '90 days') - (pg_temp.r('admin')#>>'{janelas,estoque_movimentos_desde}')::timestamptz)) < 60)::text);
+SELECT pg_temp.confere('9. linhas com as colunas da tabela', 'true|true|true',
+  (pg_temp.r('admin')->'supplement_ingredients'->0 ? 'current_stock')::text || '|' ||
+  (pg_temp.r('admin')->'supplement_batches'->0 ? 'batch_date')::text || '|' ||
+  (pg_temp.r('admin')->'estoque_movimentos'->0 ? 'saldo_apos')::text);
+SELECT pg_temp.confere('9. capataz (R1, R2 e sem vínculo) e vaqueiro veem o estoque da fazenda inteira', '2|1|1|2|1|2|1|1|2|1',
+  pg_temp.qtd(pg_temp.r('capataz1'), 'supplement_ingredients') || '|' || pg_temp.qtd(pg_temp.r('capataz1'), 'supplement_formulas') || '|' ||
+  pg_temp.qtd(pg_temp.r('capataz1'), 'supplement_batches') || '|' || pg_temp.qtd(pg_temp.r('capataz1'), 'supplement_batch_ingredients') || '|' ||
+  pg_temp.qtd(pg_temp.r('capataz1'), 'estoque_movimentos') || '|' ||
+  pg_temp.qtd(pg_temp.r('capataz2'), 'supplement_ingredients') || '|' || pg_temp.qtd(pg_temp.r('capataz_sem_retiro'), 'supplement_batches') || '|' ||
+  pg_temp.qtd(pg_temp.r('capataz_sem_retiro'), 'estoque_movimentos') || '|' ||
+  pg_temp.qtd(pg_temp.r('vaqueiro'), 'supplement_batch_ingredients') || '|' || pg_temp.qtd(pg_temp.r('vaqueiro'), 'supplement_formulas'));
+SELECT pg_temp.confere('9. admin B: só o estoque da B', :'ib' || '|' || :'fo_b' || '|' || :'bt_b' || '|' || :'bi_b' || '|' || :'mv_b',
+  pg_temp.ids(pg_temp.r('admin_b'), 'supplement_ingredients') || '|' || pg_temp.ids(pg_temp.r('admin_b'), 'supplement_formulas') || '|' ||
+  pg_temp.ids(pg_temp.r('admin_b'), 'supplement_batches') || '|' || pg_temp.ids(pg_temp.r('admin_b'), 'supplement_batch_ingredients') || '|' ||
+  pg_temp.ids(pg_temp.r('admin_b'), 'estoque_movimentos'));
 
 -- ─── 8. Mesma visibilidade do RLS ───────────────────────────────────────────
 -- Para cada usuário, compara os ids de cada conjunto do pacote com um SELECT
@@ -263,7 +323,14 @@ BEGIN
       || pg_temp.igual_rls(p, 'transferencias',      'SELECT id FROM transferencias WHERE created_at >= now() - interval ''90 days''')
       -- pasture_assessments: também sem SELECT para authenticated; coberta nos cenários 1 e 7
       || pg_temp.igual_rls(p, 'confinement_data',    'SELECT id FROM confinement_data')
-      || pg_temp.igual_rls(p, 'replacement_data',    'SELECT id FROM replacement_data');
+      || pg_temp.igual_rls(p, 'replacement_data',    'SELECT id FROM replacement_data')
+      || pg_temp.igual_rls(p, 'supplement_ingredients', 'SELECT id FROM supplement_ingredients')
+      || pg_temp.igual_rls(p, 'supplement_formulas', 'SELECT id FROM supplement_formulas')
+      || pg_temp.igual_rls(p, 'supplement_batches',  'SELECT id FROM supplement_batches WHERE batch_date >= (now() - interval ''365 days'')::date')
+      || pg_temp.igual_rls(p, 'supplement_batch_ingredients', 'SELECT bi.id FROM supplement_batch_ingredients bi
+                                                      JOIN supplement_batches b ON b.id = bi.batch_id
+                                                      WHERE b.batch_date >= (now() - interval ''365 days'')::date')
+      || pg_temp.igual_rls(p, 'estoque_movimentos',  'SELECT id FROM estoque_movimentos WHERE created_at >= now() - interval ''90 days''');
 END $$;
 
 SET LOCAL ROLE authenticated;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Monta uma réplica mínima do banco de produção num Postgres local descartável,
-# aplica as migrations 0031+ (até a 0040) e roda os testes de supabase/tests/.
+# aplica as migrations 0031+ (até a 0041) e roda os testes de supabase/tests/.
 #
 # Uso:
 #   supabase/tests/replica_local/montar.sh            # monta, testa e derruba
@@ -138,8 +138,9 @@ aplica "$MIG/0037_mortes_valida_fazenda.sql"
 aplica "$MIG/0038_remover_leitura_anonima.sql"
 aplica "$MIG/0039_ajustes_revisao_2.sql"
 aplica "$MIG/0040_rpc_pacote_de_campo.sql"
+aplica "$MIG/0041_pacote_de_campo_estoque.sql"
 
-echo ">> Testes (estado final: 0031 → 0040)"
+echo ">> Testes (estado final: 0031 → 0041)"
 for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas \
          mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo; do
   echo "   - $t"
