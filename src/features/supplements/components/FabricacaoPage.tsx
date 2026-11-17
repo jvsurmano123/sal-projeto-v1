@@ -18,6 +18,8 @@ import {
   Package, Calculator, Clock, Factory, FileDown
 } from 'lucide-react';
 import { batchSync, type BatchStatus } from '../services/batchSync';
+import { arredondar } from '../services/supplementsService';
+import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
 import type { Profile } from '@/types';
 
@@ -76,28 +78,38 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
 
   const loading = ingredientsLoading;
 
-  // Auto-fill formula when supplement changes (cache offline primeiro)
+  // Auto-fill formula when supplement changes (cache offline primeiro).
+  // A fórmula do suplemento anterior nunca fica na tela: troca de suplemento
+  // sempre limpa as linhas (com ou sem fórmula nova).
   useEffect(() => {
     if (!selectedSupplement) return;
+    let cancelado = false;
+    setLines([]);
+    setFormulaPcts(new Map());
     const loadFormula = async () => {
       const cacheKey = `fab_formula_${selectedSupplement}`;
       const cached = await getCachedData<any[]>(cacheKey);
-      
+
       let data: any[] | null = null;
       if (cached) {
         data = cached;
       } else {
-        const { data: fresh } = await supabase
+        const { data: fresh, error } = await supabase
           .from('supplement_formulas')
           .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
           .eq('supplement_id', selectedSupplement);
+        if (cancelado) return;
+        if (error) {
+          toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
+          return;
+        }
         data = fresh || null;
         if (data?.length) {
           await cacheOfflineData(cacheKey, data);
         }
       }
 
-      if (!data?.length) return;
+      if (cancelado || !data?.length) return;
       const formulaLines = data.map((f: any) => ({
         ingredient_id: f.ingredient_id,
         name: f.ingredient?.name || '',
@@ -106,12 +118,19 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
         unit_cost: f.ingredient?.unit_cost || 0,
       }));
       setLines(formulaLines);
+      // % exata a partir das gramas da fórmula (a inclusion_pct gravada é arredondada).
+      const linhas = data as { ingredient_id: string; grams_per_head_day?: number; inclusion_pct?: number }[];
+      const totalGramas = linhas.reduce((t, f) => t + (Number(f.grams_per_head_day) || 0), 0);
       const pctMap = new Map<string, number>();
-      data.forEach((f: any) => pctMap.set(f.ingredient_id, f.inclusion_pct));
+      linhas.forEach((f) => pctMap.set(
+        f.ingredient_id,
+        totalGramas > 0 ? ((Number(f.grams_per_head_day) || 0) / totalGramas) * 100 : Number(f.inclusion_pct) || 0,
+      ));
       setFormulaPcts(pctMap);
       toast.success('Fórmula carregada — ajuste os kgs desejados');
     };
     loadFormula();
+    return () => { cancelado = true; };
   }, [selectedSupplement]);
 
   // Auto-calculate ingredients from target kg using formula percentages
@@ -119,7 +138,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     if (!kg || formulaPcts.size === 0) return;
     const updated = lines.map(l => {
       const pct = formulaPcts.get(l.ingredient_id) || 0;
-      return { ...l, quantity: Math.round((pct / 100) * kg) };
+      // 2 casas (10 g): arredondar para kg inteiro zerava premix pequeno.
+      return { ...l, quantity: arredondar((pct / 100) * kg, 2) };
     });
     setLines(updated);
   };
@@ -256,7 +276,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
         farm_id: profile.farm_id,
         supplement_id: selectedSupplement,
         batch_name: batchName || `Batida ${new Date().toLocaleDateString()}`,
-        batch_date: new Date().toISOString().split('T')[0],
+        batch_date: hojeLocal(),
         total_cost: totalCost,
         bags_produced: bagsEstimate,
         bag_weight_kg: parseInt(bagWeight) || 30,
@@ -363,7 +383,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs font-bold uppercase tracking-wide">Data</Label>
-                  <Input type="date" defaultValue={new Date().toISOString().split('T')[0]} className="h-11" readOnly />
+                  <Input type="date" defaultValue={hojeLocal()} className="h-11" readOnly />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">

@@ -172,7 +172,10 @@ export const ConfinementEntryForm: React.FC<Props> = ({ open, onOpenChange, onSu
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!retiros.length) return;
+    if (!retiros.length || !form.retiro_id) {
+      toast.error('Nenhum retiro disponível. Cadastre um retiro (ou reconecte para carregá-los) antes de lançar.');
+      return;
+    }
     setLoading(true);
     try {
       const int = (v: any) => parseInt(String(v || '0')) || 0;

@@ -14,11 +14,11 @@ import {
 } from '@/components/ui/dialog';
 import { SupplementForm } from './SupplementForm';
 import { useSupplements } from '../hooks/useSupplements';
-import { supplementsService } from '../services/supplementsService';
+import { supplementsService, percentuaisDeInclusao } from '../services/supplementsService';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { supabase } from '@/lib/supabase';
 import { Tag, Trash2, Factory, Warehouse, Beaker, Plus, Minus, Pencil } from 'lucide-react';
-import { getCachedData } from '@/lib/CacheEngine';
+import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
 import type { Profile } from '@/types';
 
@@ -39,6 +39,8 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [formulaSupplement, setFormulaSupplement] = useState<any>(null);
   const [formulaIngredients, setFormulaIngredients] = useState<FormulaIngredient[]>([]);
   const [formulaSaving, setFormulaSaving] = useState(false);
+  /** A fórmula atual não pôde ser lida: salvar apagaria a fórmula gravada, então fica bloqueado. */
+  const [formulaFalhou, setFormulaFalhou] = useState(false);
 
   // Edit dialog
   const [editOpen, setEditOpen] = useState(false);
@@ -60,67 +62,85 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
 
   const openFormula = async (s: any) => {
     setFormulaSupplement(s);
+    setFormulaFalhou(false);
+    setFormulaIngredients([]);
 
     // Tenta cache offline primeiro, fallback para Supabase
     const cacheKey = `formula_${s.id}`;
     const cached = await getCachedData<any[]>(cacheKey);
-    
+
     let formulaData: any[] | null = null;
     if (cached) {
       formulaData = cached;
     } else {
-      const { data } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
+      const { data, error } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
+      if (error) {
+        // Sem a fórmula atual, "Salvar" apagaria o que está gravado no servidor.
+        setFormulaFalhou(true);
+        toast.error('Não foi possível carregar a fórmula. Verifique a internet e abra de novo.');
+        setFormulaOpen(true);
+        return;
+      }
       formulaData = data || [];
       if (formulaData.length > 0) {
-        const { cacheOfflineData } = await import('@/lib/CacheEngine');
         await cacheOfflineData(cacheKey, formulaData);
       }
     }
 
-    setFormulaIngredients((formulaData || []).map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: '', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
     if (formulaData?.length) {
-      const ids = formulaData.map((f: any) => f.ingredient_id);
-
-      // Tenta cache para nomes de ingredientes
-      const namesCacheKey = `ingredient_names_${profile?.farm_id}`;
-      const namesCached = await getCachedData<any[]>(namesCacheKey);
-      let nameMap: Map<string, string>;
-
-      if (namesCached) {
-        nameMap = new Map(namesCached.map((n: any) => [n.id, n.name]));
-      } else {
-        const { data: names } = await supabase.from('supplement_ingredients').select('id, name').in('id', ids);
-        nameMap = new Map((names || []).map((n: any) => [n.id, n.name]));
-        if (names) {
-          const { cacheOfflineData } = await import('@/lib/CacheEngine');
-          await cacheOfflineData(namesCacheKey, names);
-        }
-      }
-
+      const ids: string[] = formulaData.map((f: any) => f.ingredient_id);
+      const nameMap = await nomesDosIngredientes(ids);
       setFormulaIngredients(formulaData.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: nameMap.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
     }
     setFormulaOpen(true);
+  };
+
+  /**
+   * Nomes dos ingredientes: lista de insumos da tela + cache `ingredient_names_<fazenda>`.
+   * Se faltar algum id (cache parcial ou antigo), busca os que faltam e atualiza o cache.
+   */
+  const nomesDosIngredientes = async (ids: string[]): Promise<Map<string, string>> => {
+    type NomeIngrediente = { id: string; name: string };
+    const namesCacheKey = `ingredient_names_${profile?.farm_id}`;
+    const nameMap = new Map<string, string>();
+    ((availableIngredients || []) as NomeIngrediente[]).forEach((i) => nameMap.set(i.id, i.name));
+    const namesCached = (await getCachedData<NomeIngrediente[]>(namesCacheKey)) || [];
+    namesCached.forEach((n) => { if (!nameMap.has(n.id)) nameMap.set(n.id, n.name); });
+
+    const faltando = ids.filter((id) => !nameMap.has(id));
+    if (faltando.length > 0) {
+      const { data } = await supabase.from('supplement_ingredients').select('id, name').in('id', faltando);
+      const names = (data || []) as NomeIngrediente[];
+      if (names.length) {
+        const porId = new Map<string, NomeIngrediente>(namesCached.map((n) => [n.id, n]));
+        names.forEach((n) => { nameMap.set(n.id, n.name); porId.set(n.id, n); });
+        await cacheOfflineData(namesCacheKey, Array.from(porId.values()));
+      }
+    }
+    return nameMap;
   };
 
   const addFormulaIngredient = (id: string, name: string) => {
     if (formulaIngredients.find(f => f.ingredient_id === id)) return;
     setFormulaIngredients([...formulaIngredients, { ingredient_id: id, ingredient_name: name, grams: 0, inclusion_pct: 0 }]);
   };
+  /** Recalcula a % de inclusão (2 casas) a partir das gramas. */
+  const comPercentuais = (lista: FormulaIngredient[]): FormulaIngredient[] => {
+    const pcts = percentuaisDeInclusao(lista.map((f) => f.grams));
+    return lista.map((f, i) => ({ ...f, inclusion_pct: pcts[i] }));
+  };
   const updateFormulaIngredient = (index: number, grams: number) => {
-    const updated = [...formulaIngredients];
-    updated[index].grams = grams;
-    const total = updated.reduce((s, f) => s + f.grams, 0);
-    updated.forEach(f => { f.inclusion_pct = total > 0 ? Math.round((f.grams / total) * 1000) / 10 : 0; });
-    setFormulaIngredients(updated);
+    setFormulaIngredients(comPercentuais(formulaIngredients.map((f, i) => (i === index ? { ...f, grams } : f))));
   };
   const removeFormulaIngredient = (index: number) => {
-    const updated = formulaIngredients.filter((_, i) => i !== index);
-    const total = updated.reduce((s, f) => s + f.grams, 0);
-    updated.forEach(f => { f.inclusion_pct = total > 0 ? Math.round((f.grams / total) * 1000) / 10 : 0; });
-    setFormulaIngredients(updated);
+    setFormulaIngredients(comPercentuais(formulaIngredients.filter((_, i) => i !== index)));
   };
   const saveFormula = async () => {
     if (!formulaSupplement) return;
+    if (formulaFalhou) {
+      toast.error('A fórmula atual não foi carregada. Abra de novo com internet antes de salvar.');
+      return;
+    }
     setFormulaSaving(true);
     try {
       exigirInternet('salvar a fórmula');
@@ -130,6 +150,9 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
         supplement_id: formulaSupplement.id, ingredient_id: f.ingredient_id, grams_per_head_day: f.grams, inclusion_pct: f.inclusion_pct,
       }));
       if (insertData.length > 0) { const { error } = await supabase.from('supplement_formulas').insert(insertData); if (error) throw error; }
+      // Atualiza o cache da fórmula (esta tela) e invalida o da Fabricação (que traz o join do ingrediente).
+      await cacheOfflineData(`formula_${formulaSupplement.id}`, insertData);
+      await removeCacheEntry(`fab_formula_${formulaSupplement.id}`);
       toast.success('Fórmula salva!'); setFormulaOpen(false);
     } catch (err) { toast.error(mensagemDeErro(err, 'Não foi possível salvar a fórmula.')); } finally { setFormulaSaving(false); }
   };
@@ -149,7 +172,6 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
       const { data } = await supabase.from('lots').select('id, name, supplement_id, arquivado_em').eq('farm_id', profile?.farm_id);
       lots = data || [];
       if (lots.length > 0) {
-        const { cacheOfflineData } = await import('@/lib/CacheEngine');
         await cacheOfflineData(cacheKeyLots, lots);
       }
     }
@@ -183,6 +205,8 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
           if (error) throw error;
         }
       }
+      // O vínculo lote ↔ suplemento mudou: o cache da lista de lotes desta tela fica velho.
+      await removeCacheEntry(`edit_lots_${profile?.farm_id}`);
       toast.success('Atualizado'); setEditOpen(false); refresh();
     } catch (err) { toast.error(mensagemDeErro(err, 'Não foi possível salvar o suplemento.')); }
   };
@@ -197,7 +221,9 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     }
     catch (error: any) { toast.error(error.message); } finally { setIsSubmitting(false); }
   };
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (s: { id: string; name?: string }) => {
+    if (!window.confirm(`Excluir o suplemento "${s.name || 'sem nome'}"? Esta ação não pode ser desfeita.`)) return;
+    const id = s.id;
     try { setIsSubmitting(true); await supplementsService.delete(id); toast.success('Removido'); refresh(); }
     catch (error: any) { toast.error(error.message); } finally { setIsSubmitting(false); }
   };
@@ -233,7 +259,7 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
                     </div>
                     <div className="flex gap-0.5 shrink-0">
                       <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-signal" onClick={(e) => { e.stopPropagation(); openEdit(s); }}><Pencil size={13} /></Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={(e) => { e.stopPropagation(); handleDelete(s.id); }}><Trash2 size={13} /></Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" aria-label={`Excluir suplemento ${s.name}`} onClick={(e) => { e.stopPropagation(); void handleDelete(s); }}><Trash2 size={13} /></Button>
                     </div>
                   </div>
                   <div className="mt-3 flex items-baseline gap-1"><span className="text-2xl font-black">{s.consumption_g_day}</span><span className="text-[0.7rem] text-muted-foreground font-medium">g/cab/dia</span></div>
@@ -250,6 +276,11 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
         <DialogContent className="max-w-lg z-[1100]">
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Beaker size={18} className="text-signal" />Fórmula — {formulaSupplement?.name}</DialogTitle></DialogHeader>
           <div className="space-y-4">
+            {formulaFalhou && (
+              <p role="alert" className="text-sm text-destructive border-l-2 border-destructive bg-destructive/5 px-3 py-2">
+                Não foi possível carregar a fórmula atual. Para não apagá-la, salvar fica bloqueado até abrir de novo com internet.
+              </p>
+            )}
             <div className="text-sm text-muted-foreground bg-secondary px-3 py-2 border">Meta: <strong className="text-foreground">{formulaSupplement?.consumption_g_day}g/cab/dia</strong>{totalGrams > 0 && totalGrams !== formulaSupplement?.consumption_g_day && <span className="text-destructive ml-2">(fórmula: {totalGrams}g)</span>}{totalGrams > 0 && totalGrams === formulaSupplement?.consumption_g_day && <span className="text-signal ml-2">✓</span>}</div>
             <div className="flex flex-wrap gap-1.5">{availableIngredients.filter(i => !formulaIngredients.find(f => f.ingredient_id === i.id)).map(ing => <Badge key={ing.id} variant="secondary" className="cursor-pointer hover:bg-signal/10 hover:text-signal gap-1 text-xs" onClick={() => addFormulaIngredient(ing.id, ing.name)}><Plus size={12} />{ing.name}</Badge>)}</div>
             {formulaIngredients.length > 0 && (
@@ -268,7 +299,7 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
               </div>
             )}
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setFormulaOpen(false)}>Cancelar</Button><Button onClick={saveFormula} disabled={formulaSaving}>Salvar Fórmula</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setFormulaOpen(false)}>Cancelar</Button><Button onClick={saveFormula} disabled={formulaSaving || formulaFalhou}>Salvar Fórmula</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

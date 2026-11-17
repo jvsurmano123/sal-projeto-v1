@@ -43,7 +43,6 @@ export const StatCards: React.FC<StatCardsProps> = ({
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth(); // 0-11
   const todayDate = now.getDate();
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
   const [startDay, setStartDay] = useState(1);
   const [endDay, setEndDay] = useState(todayDate);
@@ -63,9 +62,9 @@ export const StatCards: React.FC<StatCardsProps> = ({
     const s = Math.min(fromDay, toDay);
     const e = Math.max(fromDay, toDay);
 
-    // Clamp ao mês atual
-    const clampedStart = Math.max(1, Math.min(daysInMonth, s));
-    const clampedEnd = Math.max(clampedStart, Math.min(daysInMonth, e));
+    // Clamp ao mês atual, até hoje (dia futuro ainda não tem consumo realizado)
+    const clampedStart = Math.max(1, Math.min(todayDate, s));
+    const clampedEnd = Math.max(clampedStart, Math.min(todayDate, e));
 
     setStartDay(clampedStart);
     setEndDay(clampedEnd);
@@ -172,7 +171,7 @@ export const StatCards: React.FC<StatCardsProps> = ({
                 defaultMonth={new Date(currentYear, currentMonth)}
                 disabled={{
                   before: new Date(currentYear, currentMonth, 1),
-                  after: new Date(currentYear, currentMonth, daysInMonth),
+                  after: new Date(currentYear, currentMonth, todayDate),
                 }}
                 numberOfMonths={1}
                 showOutsideDays={false}

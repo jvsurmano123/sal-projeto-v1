@@ -9,6 +9,13 @@ import { authService } from '../services/authService';
 import { esquecerConvitePendente, guardarConvitePendente, lerConvitePendente } from '../services/conviteService';
 import { User, Mail, Lock, Building2, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 
+/** O Supabase devolve um usuário sem identidades quando o e-mail já tem conta (com confirmação ligada). */
+function emailJaCadastrado(data: { user?: { identities?: unknown[] | null } | null }): boolean {
+  return Array.isArray(data.user?.identities) && data.user!.identities!.length === 0;
+}
+
+const MSG_EMAIL_EXISTENTE = 'Este e-mail já tem conta. Entre com ele no login';
+
 /** Token vindo de `/signup?convite=<token>` (redirecionado por `/convite/<token>`) ou guardado antes. */
 function tokenInicial(params: URLSearchParams): string | null {
   const daUrl = params.get('convite');
@@ -42,8 +49,18 @@ export const SignupForm: React.FC = () => {
     setError(null);
     try {
       const data = await authService.signUp({ email, password, fullName, farmName, inviteToken });
-      // O convite (se havia) já foi consumido pelo trigger do cadastro.
-      esquecerConvitePendente();
+      if (emailJaCadastrado(data)) {
+        // Nada foi criado. O convite continua guardado e é aceito depois do login.
+        setError(inviteToken ? `${MSG_EMAIL_EXISTENTE}: o convite será aplicado depois.` : `${MSG_EMAIL_EXISTENTE}.`);
+        return;
+      }
+      if (inviteToken && data.session && data.user) {
+        // O trigger só usa o convite se ele for válido. Se a conta nasceu sem
+        // fazenda, o token fica guardado: a tela "sem fazenda" tenta aceitá-lo
+        // e explica por que não vale (expirado, revogado ou já usado).
+        const perfil = await authService.recarregarPerfil(data.user.id);
+        if (perfil?.farm_id) esquecerConvitePendente();
+      }
       if (!data.session) {
         // Projeto exige confirmação de e-mail: não há sessão ainda.
         setAguardandoConfirmacao(true);
@@ -51,7 +68,12 @@ export const SignupForm: React.FC = () => {
       }
       navigate('/');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
+      const msg = err instanceof Error ? err.message : '';
+      if (/already registered|already exists/i.test(msg)) {
+        setError(inviteToken ? `${MSG_EMAIL_EXISTENTE}: o convite será aplicado depois.` : `${MSG_EMAIL_EXISTENTE}.`);
+      } else {
+        setError(msg || 'Não foi possível criar a conta.');
+      }
     } finally {
       setLoading(false);
     }

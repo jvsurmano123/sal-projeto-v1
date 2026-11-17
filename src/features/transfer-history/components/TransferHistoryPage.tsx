@@ -26,7 +26,8 @@ interface TransferHistoryPageProps {
 export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
   profile,
 }) => {
-  const { transferencias, loading, error, refresh } = useTransferHistory();
+  const { transferencias, loading, error, refresh, temMais, carregandoMais, carregarMais } =
+    useTransferHistory(profile?.farm_id);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -120,6 +121,7 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
             Histórico de Transferências
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
+            {temMais ? 'Últimas ' : ''}
             {transferencias.length}{' '}
             {transferencias.length === 1
               ? 'transferência registrada'
@@ -163,6 +165,16 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
               formatarData={formatarData}
             />
           ))}
+          {temMais && (
+            <Button
+              variant="outline"
+              onClick={carregarMais}
+              disabled={carregandoMais}
+              className="w-full min-h-11"
+            >
+              {carregandoMais ? 'Carregando…' : 'Carregar mais antigas'}
+            </Button>
+          )}
         </div>
       )}
 

@@ -304,8 +304,31 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
       return;
     }
 
-    // Não duplica pasto que o retiro já tem (mesmo nome, sem acento/caixa)
-    const { novos, ignorados } = separarPastosDuplicados(pendingPastures, pastures);
+    if (!navigator.onLine) {
+      toast.error('Precisa de internet para salvar os pastos importados.');
+      return;
+    }
+
+    // Não duplica pasto que o retiro já tem (mesmo nome, sem acento/caixa).
+    // Compara com o servidor, não com a lista em cache: ela pode estar velha
+    // (outro aparelho importou o mesmo KML) e, para o capataz, só tem os retiros dele.
+    setIsSubmitting(true);
+    const retiroIds = Array.from(new Set(pendingPastures.map((p) => p.retiro_id as string)));
+    const { data: existentesNoServidor, error: erroExistentes } = await supabase
+      .from('pastures')
+      .select('name, retiro_id')
+      .in('retiro_id', retiroIds);
+    setIsSubmitting(false);
+    if (erroExistentes) {
+      toast.error('Não foi possível conferir os pastos já cadastrados. Tente de novo.', {
+        description: erroExistentes.message,
+      });
+      return;
+    }
+    const { novos, ignorados } = separarPastosDuplicados(pendingPastures, [
+      ...pastures,
+      ...((existentesNoServidor ?? []) as { name: string; retiro_id: string }[]),
+    ]);
     if (ignorados.length > 0) {
       const nomes = ignorados.map((p) => p.name);
       toast.warning(`${ignorados.length} pasto(s) já existem no retiro e foram pulados.`, {

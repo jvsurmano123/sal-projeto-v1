@@ -1,18 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, RotateCcw, Trash2, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, RotateCcw, Trash2, Loader2, PackagePlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { batchSync, type BatidaEmConflito } from '../services/batchSync';
 
+/** Rota da aba de insumos do Estoque, onde ficam "Entrada de estoque" e "Ajustar saldo". */
+export const ROTA_ENTRADA_ESTOQUE = '/suplementos/estoque?aba=insumos';
+
+interface BatidasEmConflitoProps {
+  /**
+   * Abre a ação de entrada de estoque. Na página de Estoque, troca para a aba
+   * de insumos; sem a prop, navega para `ROTA_ENTRADA_ESTOQUE`.
+   */
+  onReporEstoque?: () => void;
+}
+
 /**
  * Batidas feitas offline que o servidor recusou (ex.: estoque insuficiente)
  * ou que não conseguiram ser enviadas. Ficam aqui até o usuário decidir:
- * tentar de novo (depois de repor o estoque, por exemplo) ou descartar.
+ * tentar de novo (depois de lançar a entrada de estoque, por exemplo) ou descartar.
  *
  * Não renderiza nada se não houver conflitos.
  */
-export const BatidasEmConflito: React.FC = () => {
+export const BatidasEmConflito: React.FC<BatidasEmConflitoProps> = ({ onReporEstoque }) => {
+  const navigate = useNavigate();
   const [conflitos, setConflitos] = useState<BatidaEmConflito[]>([]);
   const [ocupadoId, setOcupadoId] = useState<string | null>(null);
 
@@ -32,6 +45,11 @@ export const BatidasEmConflito: React.FC = () => {
   }, [carregar]);
 
   if (conflitos.length === 0) return null;
+
+  const reporEstoque = () => {
+    if (onReporEstoque) onReporEstoque();
+    else navigate(ROTA_ENTRADA_ESTOQUE);
+  };
 
   const reenviar = async (c: BatidaEmConflito) => {
     setOcupadoId(c.id);
@@ -78,8 +96,18 @@ export const BatidasEmConflito: React.FC = () => {
                   {c.data.batch_name || 'Batida'} · {new Date(c.data.batch_date).toLocaleDateString('pt-BR')} · {totalKg.toLocaleString('pt-BR')} kg
                 </p>
                 <p className="text-sm text-destructive">{c.motivo}</p>
+                {c.codigo === 'ESTOQUE_INSUFICIENTE' && (
+                  <p className="text-sm text-muted-foreground">
+                    Lance a entrada do insumo no estoque (admin ou controlador) e toque em "Tentar de novo".
+                  </p>
+                )}
               </div>
-              <div className="flex gap-2 shrink-0">
+              <div className="flex flex-wrap gap-2 shrink-0">
+                {c.codigo === 'ESTOQUE_INSUFICIENTE' && (
+                  <Button variant="outline" size="sm" className="rounded-none gap-1.5" disabled={ocupado} onClick={reporEstoque}>
+                    <PackagePlus size={14} /> Entrada de estoque
+                  </Button>
+                )}
                 <Button variant="outline" size="sm" className="rounded-none gap-1.5" disabled={ocupado} onClick={() => reenviar(c)}>
                   {ocupado ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Tentar de novo
                 </Button>

@@ -14,6 +14,7 @@ import { WeedInfestationCrossChart } from '@/features/pastures/components/WeedIn
 import { StructuralInsights } from '@/features/pastures/components/StructuralInsights';
 import { PastureEvaluationEntryForm } from '@/features/pastures/components/PastureEvaluationEntryForm';
 import type { Profile } from '@/types';
+import { distribuicaoAEE, eficienciaDeArea } from '../utils/calculosPastagem';
 
 const WATER_LABELS: Record<string, string> = { natural: 'Natural', poco: 'Poço', bebedouro: 'Bebedouro', caixa: 'Caixa' };
 const FENCE_LABELS: Record<string, string> = { arame_liso: 'Arame Liso', arame_farpado: 'Arame Farpado', eletrica: 'Elétrica', mista: 'Mista', sem_cerca: 'Sem Cerca' };
@@ -71,8 +72,6 @@ export const PastureAnalyticsPage: React.FC<{ profile: Profile | null }> = ({ pr
       });
     }
 
-    const aeeBuckets = [{ l: '0–25%', min: 0, max: 25 }, { l: '25–50%', min: 25, max: 50 }, { l: '50–75%', min: 50, max: 75 }, { l: '75–100%', min: 75, max: 100 }];
-
     const area = new Map<string, number>();
     pastures.forEach(p => {
       const nm = p.retiro_name || 'NI';
@@ -86,19 +85,14 @@ export const PastureAnalyticsPage: React.FC<{ profile: Profile | null }> = ({ pr
       weed: countByToken(pastures, p => p.weed_profile || 'NI'),
       growth: countByToken(pastures, p => p.grass_growth_profile || 'NI'),
       infestation,
-      aee: aeeBuckets.map(b => ({
-        name: b.l,
-        value: pastures.filter(p => (p.effective_area_pct || 0) >= b.min && (p.effective_area_pct || 0) <= b.max).length,
-      })),
+      // AEE não informada fica fora; faixas sem sobreposição (25% só em 25–50%)
+      aee: distribuicaoAEE(pastures),
       area: Array.from(area.entries()).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v })),
     };
   }, [pastures]);
 
-  const areaEff = useMemo(() => {
-    const total = pastures.reduce((s, p) => s + (p.total_area_ha || 0), 0);
-    const eff = pastures.reduce((s, p) => s + (p.total_area_ha || 0) * (p.effective_area_pct || 0) / 100, 0);
-    return { totalArea: total, effectiveArea: eff };
-  }, [pastures]);
+  // Eficiência só dos pastos com AEE informada (AEE vazia não conta como 0%)
+  const areaEff = useMemo(() => eficienciaDeArea(pastures), [pastures]);
 
   const handleEvalSave = async (id: string, data: any) => {
     await actions.updatePasture(id, data);

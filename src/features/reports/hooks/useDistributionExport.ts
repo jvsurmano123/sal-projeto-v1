@@ -51,6 +51,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
         totalKg,
         totalBags,
         uniquePastures,
+        selectedRetiroId,
       });
       toast.success('Relatório PDF gerado com sucesso!');
     } catch (err) {

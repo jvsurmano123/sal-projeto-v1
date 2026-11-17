@@ -8,6 +8,7 @@ import {
   type QueueResult,
 } from '@/lib/offlineQueue';
 import { mergeConfinementRowsByPeriod, type MergedConfinementRow, sumBy } from '@/lib/aggregation';
+import { PeriodoOcupadoError, ehViolacaoDeUnicidade, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
 import type { ConfinementData, Profile } from '@/types';
 
 interface UseConfinementOptions {
@@ -82,6 +83,12 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
       ...entry,
       farm_id: farmId,
     };
+    if (!payload.id) delete payload.id;
+
+    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro
+    if (outroNoMesmoPeriodo(payload, rawData)) {
+      throw new PeriodoOcupadoError('confinement', Number(payload.month), Number(payload.year));
+    }
 
     // Offline: enfileira para sincronização posterior
     if (!navigator.onLine) {
@@ -89,17 +96,22 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
       return { id: payload.id || crypto.randomUUID(), offline: true } as any;
     }
 
-    // Online: salva diretamente no Supabase
+    // Online: grava pelo ID — editar nunca vira (nem sobrescreve) outro período
     const { data, error } = await supabase
       .from('confinement_data')
-      .upsert(payload, { onConflict: 'farm_id, retiro_id, year, month' })
+      .upsert({ ...payload, id: payload.id || crypto.randomUUID() }, { onConflict: 'id' })
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (ehViolacaoDeUnicidade(error)) {
+        throw new PeriodoOcupadoError('confinement', Number(payload.month), Number(payload.year));
+      }
+      throw error;
+    }
     await refresh();
     return data;
-  }, [farmId, refresh]);
+  }, [farmId, refresh, rawData]);
 
   const deleteEntry = useCallback(async (id: string) => {
     // Offline: enfileira a exclusão para sincronização posterior

@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
-import { lotesAtivos, comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
+import { calcularGraficosDashboard } from '../utils/calculosDashboard';
 import type { Profile } from '@/types';
 
 export interface MonthlyConsumption { month: string; kg: number; bags: number; }
 export interface MonthlyHeadcount { month: string; animais: number; lotes: number; }
-export interface PlanVsActual { month: string; meta: number; realizado: number; }
+/** `null` = mês sem animal-dia (sem lote com suplemento): não há meta nem realizado. */
+export interface PlanVsActual { month: string; meta: number | null; realizado: number | null; }
 export interface RetiroDistribution { nome: string; kg: number; fill: string; }
 export interface ChartDataResult {
   consumption: MonthlyConsumption[]; headcount: MonthlyHeadcount[];
@@ -14,22 +15,6 @@ export interface ChartDataResult {
   loading: boolean; error: string | null; refresh: () => Promise<void>;
 }
 
-const COLORS = ['#4a7c3f','#c4943a','#a83a2a','#6b5e4f','#d4a84b','#5c9a4a','#d4cec2'];
-const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const ABBR: Record<string,number> = { jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12 };
-
-function monthLabels(): string[] {
-  const now = new Date();
-  const r: string[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    r.push(`${MONTHS[d.getMonth()]} '${String(d.getFullYear()).slice(2)}`);
-  }
-  return r;
-}
-function monthKey(date: Date): string {
-  return `${MONTHS[date.getMonth()]} '${String(date.getFullYear()).slice(2)}`;
-}
 
 /** Interface do objeto salvo no cache offline */
 interface DashboardCache {
@@ -157,7 +142,11 @@ async function loadFromServer(profile: Profile | null): Promise<DashboardData | 
   };
 }
 
-export function useDistributionCharts(profile: Profile | null): ChartDataResult {
+/**
+ * @param bagWeightKg peso do saco da fazenda — só para estimar sacos de
+ *   registros antigos sem sacos gravados (os novos usam os sacos gravados).
+ */
+export function useDistributionCharts(profile: Profile | null, bagWeightKg?: number | null): ChartDataResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [distributions, setDistributions] = useState<any[]>([]);
@@ -209,118 +198,12 @@ export function useDistributionCharts(profile: Profile | null): ChartDataResult 
     return () => clearInterval(iv);
   }, [profile?.farm_id]);
 
-  const chartData = useMemo(() => {
-    const months = monthLabels();
-    const bagWeight = 30;
-
-    const cMap = new Map<string, { kg: number; bags: number }>();
-    months.forEach(m => cMap.set(m, { kg: 0, bags: 0 }));
-    distributions.forEach(d => {
-      if (!d.delivery_date) return;
-      const k = monthKey(new Date(d.delivery_date));
-      const kg = d.amount_delivered_kg || 0;
-      const cur = cMap.get(k);
-      if (cur) cMap.set(k, { kg: cur.kg + kg, bags: cur.bags + Math.round(kg / bagWeight) });
-    });
-
-    const consumption: MonthlyConsumption[] = months.map(m => ({ month: m, ...(cMap.get(m) || { kg: 0, bags: 0 }) }));
-    const totalAnimais = lots.reduce((s, l) => s + (l.animal_count || 0), 0);
-    // Contagem de lotes do rebanho atual: arquivados ficam de fora (o histórico de consumo usa todos)
-    const headcount: MonthlyHeadcount[] = months.map(m => ({ month: m, animais: totalAnimais, lotes: lotesAtivos(lots).length }));
-
-    // Plan vs Actual: EXACT same logic as deviations PDF (per-lot, per-day, transfer-aware)
-    const planVsActual: PlanVsActual[] = months.map(m => {
-      const abbr = m.split(' ')[0].toLowerCase();
-      const yr = parseInt(m.split(' ')[1]?.replace("'", '') || '25');
-      const monthNum = ABBR[abbr] || 1;
-      const yearNum = 2000 + yr;
-      const startPeriod = new Date(yearNum, monthNum - 1, 1);
-      // End period: last day of month, OR today for current month
-      const now = new Date();
-      const isCurrentMonth = (monthNum === now.getMonth() + 1 && yearNum === now.getFullYear());
-      const endPeriod = isCurrentMonth
-        ? new Date(yearNum, monthNum - 1, now.getDate(), 23, 59, 59)
-        : new Date(yearNum, monthNum, 0, 23, 59, 59);
-
-      const daysList: Date[] = [];
-      let tmp = new Date(startPeriod);
-      while (tmp <= endPeriod) { daysList.push(new Date(tmp)); tmp.setDate(tmp.getDate() + 1); }
-
-      let totalDeliveredKg = 0;
-      let totalAnimalDays = 0;
-      let totalExpectedKg = 0;
-
-      lots.forEach((lot: any) => {
-        let expectedGcabDay = 0;
-        if (lot.supplement_id) {
-          const supp = supplements.find((s: any) => s.id === lot.supplement_id);
-          if (supp) expectedGcabDay = supp.consumption_g_day || 0;
-        }
-        if (!expectedGcabDay) return;
-
-        const transferenciasDoPasto = transfers
-          .filter((t: any) =>
-            t.pasture_origem_id === lot.pasture_id ||
-            (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id))
-          )
-          .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-        // Lote arquivado: os animais zerados contam até a data do arquivamento
-        const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
-
-        let runningCount = lot.animal_count || 0;
-        let lotAnimalDays = 0;
-        let transferIdx = 0;
-
-        for (let i = daysList.length - 1; i >= 0; i--) {
-          const day = daysList[i];
-          const dayStr = day.toISOString().split('T')[0];
-          const dayEnd = new Date(dayStr + 'T23:59:59');
-
-          while (transferIdx < lotTransfers.length) {
-            const t = lotTransfers[transferIdx];
-            const transferDate = new Date(t.created_at);
-            if (transferDate >= day) {
-              if (t.pasture_origem_id === lot.pasture_id) runningCount += t.quantidade_total;
-              const dest = t.destinos?.find((d: any) => d.pasture_destino_id === lot.pasture_id);
-              if (dest) runningCount -= dest.quantidade;
-              transferIdx++;
-            } else break;
-          }
-
-          const countForDay = Math.max(0, runningCount);
-          const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
-          if (dayEnd >= lotCreatedAt) {
-            lotAnimalDays += countForDay;
-          }
-        }
-
-        if (lotAnimalDays <= 0) return;
-
-        const lotDeliveredKg = distributions
-          .filter((d: any) => d.lot_id === lot.id)
-          .reduce((s: number, d: any) => {
-            const dd = new Date(d.delivery_date);
-            if (dd >= startPeriod && dd <= endPeriod) return s + (d.amount_delivered_kg || 0);
-            return s;
-          }, 0);
-
-        totalDeliveredKg += lotDeliveredKg;
-        totalAnimalDays += lotAnimalDays;
-        totalExpectedKg += (expectedGcabDay * lotAnimalDays) / 1000;
-      });
-
-      const avgExpected = totalAnimalDays > 0 ? Math.round((totalExpectedKg * 1000) / totalAnimalDays) : 250;
-      const actualGrams = totalAnimalDays > 0 ? Math.round((totalDeliveredKg * 1000) / totalAnimalDays) : 0;
-
-      return { month: m, meta: avgExpected, realizado: actualGrams };
-    });
-
-    const retiroMap = new Map<string, number>();
-    distributions.forEach(d => { const n = d.retiro_nome || 'Desconhecido'; retiroMap.set(n, (retiroMap.get(n) || 0) + (d.amount_delivered_kg || 0)); });
-    const retiroDistribution: RetiroDistribution[] = Array.from(retiroMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([nome, kg], i) => ({ nome, kg, fill: COLORS[i % COLORS.length] }));
-
-    return { consumption, headcount, planVsActual, retiroDistribution };
-  }, [distributions, lots, supplements, transfers]);
+  // Cálculo puro (utils/calculosDashboard): janela de 12 meses, efetivo
+  // reconstruído mês a mês, meta só onde há animal-dia, sacos gravados.
+  const chartData = useMemo(
+    () => calcularGraficosDashboard({ lots, supplements, transfers, distributions, bagWeightKg }),
+    [distributions, lots, supplements, transfers, bagWeightKg],
+  );
 
   return { ...chartData, loading, error, refresh: fetchData };
 }

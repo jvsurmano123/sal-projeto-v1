@@ -14,6 +14,7 @@ import {
   esquecerConvitePendente,
   extrairTokenDoConvite,
   lerConvitePendente,
+  mensagemErroConvite,
 } from '../services/conviteService';
 import { useSair } from '../hooks/useSair';
 import { AuthLayout } from './AuthLayout';
@@ -54,11 +55,15 @@ export const SemFazenda: React.FC<SemFazendaProps> = ({ profile }) => {
       toast.success('Convite aceito! Bem-vindo à fazenda.');
       await entrarNaFazenda(profile.id);
     } catch (err) {
-      const msg = mensagemDeErro(err, 'Não foi possível aceitar o convite.');
+      const invalido = (err as { code?: string })?.code === 'CONVITE_INVALIDO';
+      const msg = mensagemErroConvite(err, 'Não foi possível aceitar o convite.');
       setErro(msg);
       toast.error(msg);
       // Convite inválido/expirado não adianta tentar de novo.
-      if ((err as { code?: string })?.code === 'CONVITE_INVALIDO') esquecerConvitePendente();
+      if (invalido) {
+        esquecerConvitePendente();
+        setTextoConvite('');
+      }
     } finally {
       setEnviando(false);
     }

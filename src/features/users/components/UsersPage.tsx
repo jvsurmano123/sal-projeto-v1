@@ -32,8 +32,8 @@ export const UsersPage: React.FC<{ profile: Profile | null }> = ({ profile }) =>
     try { await usersService.addRetiro(profileId, retiroId); toast.success('Retiro vinculado!'); refreshTeam(); }
     catch (error) { toast.error(mensagemDeErro(error, 'Erro ao vincular retiro.')); }
   };
-  const handleRemoveRetiro = async (id: string) => {
-    try { await usersService.removeRetiro(id); toast.success('Vínculo removido!'); refreshTeam(); }
+  const handleRemoveRetiro = async (profileId: string, retiroId: string) => {
+    try { await usersService.removeRetiro(profileId, retiroId); toast.success('Vínculo removido!'); refreshTeam(); }
     catch (error) { toast.error(mensagemDeErro(error, 'Erro ao remover vínculo.')); }
   };
 

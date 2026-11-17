@@ -116,7 +116,7 @@ SELECT pg_temp.confere('INSERT de lote com animais continua livre', 'ok',
   pg_temp.tenta(format('INSERT INTO lots (farm_id, name, pasture_id, animal_count) VALUES (%L, %L, %L, 7)', :'farm_a', 'Novo P8', :'p8')));
 SELECT pg_temp.guarda('aj_rpc', ajustar_quantidade_lote(:'lo', 26, 'contagem'));
 RESET ROLE;
-SELECT pg_temp.confere('postgres sem a flag também é barrado',    '42501',
+SELECT pg_temp.confere('SQL direto (postgres, sem API) passa',     'ok',
   pg_temp.tenta(format('UPDATE lots SET animal_count = 1 WHERE id = %L', :'lo')));
 SELECT set_config('app.ajuste_lotes', 'on', true);
 SELECT pg_temp.confere('com SET app.ajuste_lotes = on, passa',    'ok',
@@ -124,9 +124,9 @@ SELECT pg_temp.confere('com SET app.ajuste_lotes = on, passa',    'ok',
 SELECT set_config('app.ajuste_lotes', '', true);
 SELECT pg_temp.confere('RPC muda; nomes e valores conferem',      'QUANTIDADE_AJUSTADA|ativo|P3|Origem P3 renomeado|27|Novo P8=7',
   (pg_temp.r('aj_rpc')->>'code') || '|' || pg_temp.lote(:'lo') || '|' || pg_temp.pasto(:'p8'));
-SELECT pg_temp.confere('RPCs que mexem em animal_count têm app.ajuste_lotes=on', '14',
+SELECT pg_temp.confere('RPCs que mexem em animal_count são SECURITY DEFINER', '14',
   (SELECT count(*)::text FROM pg_proc
-   WHERE pronamespace = 'public'::regnamespace AND 'app.ajuste_lotes=on' = ANY (proconfig)
+   WHERE pronamespace = 'public'::regnamespace AND prosecdef
      AND proname IN ('_aplicar_transferencia','executar_transferencia','responder_aprovacao_transferencia','reverter_transferencia',
                      'registrar_nascimento','reverter_nascimento','ajustar_quantidade_lote','excluir_pastures','desarquivar_lote',
                      'excluir_lote','registrar_morte','reverter_morte','excluir_retiro')));

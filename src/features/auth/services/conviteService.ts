@@ -57,6 +57,17 @@ export function esquecerConvitePendente(): void {
   }
 }
 
+/** Texto para `CONVITE_INVALIDO` (expirado, revogado ou já usado). */
+export const MENSAGEM_CONVITE_INVALIDO =
+  'Este convite não vale mais: ele expirou, foi revogado ou já foi usado. Peça um novo link ao administrador da fazenda ou crie a sua fazenda.';
+
+/** Mensagem para o erro de aceitar um convite. */
+export function mensagemErroConvite(err: unknown, padrao: string): string {
+  if ((err as { code?: string } | null)?.code === 'CONVITE_INVALIDO') return MENSAGEM_CONVITE_INVALIDO;
+  if (err instanceof Error && err.message) return err.message;
+  return padrao;
+}
+
 export interface RespostaAceitarConvite extends RespostaRpc {
   farm_id?: string;
   role?: Profile['role'];
