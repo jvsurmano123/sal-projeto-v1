@@ -1,13 +1,24 @@
 import { useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useEscopo } from '@/hooks/useBancoLocal';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
-import type { Lot, Farm, Profile } from '@/types';
+import { lerTabela } from '@/lib/bancoLocal';
+import {
+  lerLotesLocais,
+  lerPastosComRetiro,
+  lerRetirosLocais,
+  semEscopo,
+  type PastoComRetiro,
+} from '@/lib/gestaoLocal';
+import type { Lot, Farm, Profile, Retiro, Supplement } from '@/types';
 
 /**
  * Hook useDashboard — encapsula toda a lógica de dados do Dashboard.
  *
  * Pattern: { state, actions, computed }
  * - 5 useOfflineData calls (lots, retiros, pastures, farms, supplements)
+ * - Online lê do servidor; servidor fora do ar ou offline → banco local
+ *   (pacote de campo), e `state.dadosDoAparelho` fica `true`.
  * - enrichedLots: lotes com pastures e supplements relacionados (useMemo)
  * - computed: totalAnimals, totalWeeklyKg, totalBags, totalTrips
  */
@@ -17,12 +28,15 @@ export function useDashboard(profile: Profile | null) {
     profile?.role === 'foreman'
       ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
       : profile?.role || 'guest';
+  const escopo = useEscopo(profile);
+  const farmId = profile?.farm_id;
 
   // ─── 1. Lots ────────────────────────────────────────────────────────────────
   const {
     data: lotsRaw,
     loading: lotsLoading,
     refresh: refreshLots,
+    origem: origemLotes,
   } = useOfflineData<Lot>({
     key: `lots_${profile?.farm_id}_${contextKey}`,
     tableName: 'lots',
@@ -32,15 +46,16 @@ export function useDashboard(profile: Profile | null) {
       // Adicionamos apenas o filtro de farm_id para garantir consistência.
       return q.eq('farm_id', profile?.farm_id);
     },
-    dependencies: [profile?.farm_id, contextKey],
+    dependencies: [profile?.farm_id, contextKey, escopo],
     enabled: !!profile?.farm_id,
+    local: { escopo, ler: (e) => lerLotesLocais(e, farmId) },
   });
 
   // Lotes arquivados não entram nos números do rebanho atual
   const lots = useMemo(() => lotesAtivos(lotsRaw), [lotsRaw]);
 
   // ─── 2. Retiros ─────────────────────────────────────────────────────────────
-  const { data: retiros, loading: retirosLoading } = useOfflineData<any>({
+  const { data: retiros, loading: retirosLoading, origem: origemRetiros } = useOfflineData<Retiro>({
     key: `retiros_${profile?.farm_id}_${contextKey}`,
     tableName: 'retiros',
     filter: (q) => {
@@ -50,12 +65,13 @@ export function useDashboard(profile: Profile | null) {
       }
       return query;
     },
-    dependencies: [profile?.farm_id, contextKey],
+    dependencies: [profile?.farm_id, contextKey, escopo],
     enabled: !!profile?.farm_id,
+    local: { escopo, ler: (e) => lerRetirosLocais(e, profile) },
   });
 
   // ─── 3. Pastures ────────────────────────────────────────────────────────────
-  const { data: pastures, loading: pasturesLoading } = useOfflineData<any>({
+  const { data: pastures, loading: pasturesLoading, origem: origemPastos } = useOfflineData<PastoComRetiro>({
     key: `pastures_${profile?.farm_id}_${contextKey}`,
     tableName: 'pastures',
     filter: (q) => {
@@ -67,8 +83,9 @@ export function useDashboard(profile: Profile | null) {
       }
       return query;
     },
-    dependencies: [profile?.farm_id, contextKey],
+    dependencies: [profile?.farm_id, contextKey, escopo],
     enabled: !!profile?.farm_id,
+    local: { escopo, ler: (e) => lerPastosComRetiro(e, profile) },
   });
 
   // ─── 4. Farms ───────────────────────────────────────────────────────────────
@@ -76,24 +93,35 @@ export function useDashboard(profile: Profile | null) {
     data: farms,
     loading: farmLoading,
     refresh: refreshFarm,
+    origem: origemFazenda,
   } = useOfflineData<Farm>({
     key: `farm_${profile?.farm_id}`,
     tableName: 'farms',
     filter: (q) => q.eq('id', profile?.farm_id),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: async (e) => (await lerTabela('farms', e)).filter((f) => f.id === farmId).map((f) => semEscopo(f) as Farm),
+    },
   });
 
   // ─── 5. Supplements ─────────────────────────────────────────────────────────
-  const { data: supplements, loading: supplementsLoading } = useOfflineData<any>({
+  const { data: supplements, loading: supplementsLoading, origem: origemSuplementos } = useOfflineData<Supplement>({
     key: `supplements_${profile?.farm_id}`,
     tableName: 'supplements',
     filter: (q) => q.eq('farm_id', profile?.farm_id),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: async (e) =>
+        (await lerTabela('supplements', e)).filter((s) => s.farm_id === farmId).map((s) => semEscopo(s) as Supplement),
+    },
   });
 
   // ─── Derived data ───────────────────────────────────────────────────────────
+  const dadosDoAparelho = [origemLotes, origemRetiros, origemPastos, origemFazenda, origemSuplementos].includes('local');
   const farm = farms.length > 0 ? farms[0] : null;
   const loading =
     lotsLoading || farmLoading || retirosLoading || pasturesLoading || supplementsLoading;
@@ -119,7 +147,7 @@ export function useDashboard(profile: Profile | null) {
   );
 
   const totalWeeklyKg = enrichedLots.reduce((acc, l) => {
-    const consumption = (l as any).supplements?.consumption_g_day || 0;
+    const consumption = l.supplements?.consumption_g_day || 0;
     return acc + ((l.animal_count || 0) * consumption * 7) / 1000;
   }, 0);
 
@@ -140,6 +168,9 @@ export function useDashboard(profile: Profile | null) {
       enrichedLots,
       farm,
       loading,
+      /** Algum dado veio do banco do aparelho (servidor fora do ar ou offline). */
+      dadosDoAparelho,
+      escopo,
     },
     actions: {
       refreshLots,

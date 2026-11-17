@@ -90,17 +90,23 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
       const enriched = await Promise.all((baseBatches || []).map(async (b: any) => {
         const bisCacheKey = `estoque_batch_ingredients_${b.id}`;
         const bisCached = await getCachedData<any[]>(bisCacheKey);
-        let bis: any[];
+        let bis: any[] = [];
         if (bisCached) {
           bis = bisCached;
-        } else {
-          const { data: fresh } = await supabase
-            .from('supplement_batch_ingredients')
-            .select('quantity_used, unit_cost_at_time, ingredient:ingredient_id(name)')
-            .eq('batch_id', b.id);
-          bis = fresh || [];
-          if (bis.length > 0) {
-            await cacheOfflineData(bisCacheKey, bis);
+        } else if (navigator.onLine) {
+          // Insumos da batida não vêm no pacote de campo: servidor + cache.
+          // Offline sem cache, a batida aparece sem o detalhe (sem quebrar a tela).
+          try {
+            const { data: fresh } = await supabase
+              .from('supplement_batch_ingredients')
+              .select('quantity_used, unit_cost_at_time, ingredient:ingredient_id(name)')
+              .eq('batch_id', b.id);
+            bis = fresh || [];
+            if (bis.length > 0) {
+              await cacheOfflineData(bisCacheKey, bis);
+            }
+          } catch {
+            bis = [];
           }
         }
         return {

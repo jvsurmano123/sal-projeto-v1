@@ -12,6 +12,8 @@ import logoMPng from '@/assets/logo-m.png';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useEscopo } from '@/hooks/useBancoLocal';
+import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
@@ -58,15 +60,28 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const [syncStatus, setSyncStatus] = useState<BatchStatus | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
-  // Suplementos e ingredientes via cache offline primeiro
+  const escopo = useEscopo(profile);
+
+  // Suplementos: servidor online; servidor fora do ar ou offline → banco do aparelho.
   const { data: supplements } = useOfflineData<Supplement>({
     key: `fab_supplements_${profile?.farm_id}`,
     tableName: 'supplements',
     select: 'id, name',
     filter: (q) => q.eq('farm_id', profile?.farm_id).select('id, name').order('name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: async (e) =>
+        ordenarPorNome(
+          (await lerTabela('supplements', e))
+            .filter((s) => s.farm_id === profile?.farm_id)
+            .map((s) => ({ id: s.id, name: s.name })),
+        ),
+    },
   });
+
+  // Insumos não vêm no pacote de campo: continuam no cache (CacheEngine).
 
   const { data: ingredients, loading: ingredientsLoading } = useOfflineData<Ingredient>({
     key: `fab_ingredients_${profile?.farm_id}`,
@@ -78,7 +93,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
 
   const loading = ingredientsLoading;
 
-  // Auto-fill formula when supplement changes (cache offline primeiro).
+  // Auto-fill formula when supplement changes (servidor primeiro; offline, cache).
   // A fórmula do suplemento anterior nunca fica na tela: troca de suplemento
   // sempre limpa as linhas (com ou sem fórmula nova).
   useEffect(() => {
@@ -87,25 +102,30 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     setLines([]);
     setFormulaPcts(new Map());
     const loadFormula = async () => {
+      // Online: fórmula do servidor (e renova o cache). Offline ou erro: cache.
+      // Antes o cache era lido primeiro e nunca renovado (fórmula velha para sempre).
       const cacheKey = `fab_formula_${selectedSupplement}`;
-      const cached = await getCachedData<any[]>(cacheKey);
-
       let data: any[] | null = null;
-      if (cached) {
-        data = cached;
-      } else {
-        const { data: fresh, error } = await supabase
-          .from('supplement_formulas')
-          .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
-          .eq('supplement_id', selectedSupplement);
+      if (navigator.onLine) {
+        try {
+          const { data: fresh, error } = await supabase
+            .from('supplement_formulas')
+            .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
+            .eq('supplement_id', selectedSupplement);
+          if (error) throw error;
+          data = fresh || [];
+          await cacheOfflineData(cacheKey, data);
+        } catch {
+          // Erro de rede ou do servidor: tenta o cache abaixo.
+        }
+      }
+      if (cancelado) return;
+      if (data === null) {
+        data = (await getCachedData<any[]>(cacheKey)) ?? null;
         if (cancelado) return;
-        if (error) {
+        if (data === null) {
           toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
           return;
-        }
-        data = fresh || null;
-        if (data?.length) {
-          await cacheOfflineData(cacheKey, data);
         }
       }
 

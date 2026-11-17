@@ -20,7 +20,9 @@ import { supabase } from '@/lib/supabase';
 import { Tag, Trash2, Factory, Warehouse, Beaker, Plus, Minus, Pencil } from 'lucide-react';
 import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
-import type { Profile } from '@/types';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
+import { lerLotesLocais } from '@/lib/gestaoLocal';
+import type { Lot, Profile } from '@/types';
 
 interface FormulaIngredient {
   ingredient_id: string; ingredient_name: string; grams: number; inclusion_pct: number;
@@ -30,7 +32,7 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [newName, setNewName] = useState('');
   const [newConsumption, setNewConsumption] = useState('');
   const navigate = useNavigate();
-  const { data: supplementsData, loading, refresh } = useSupplements(profile);
+  const { data: supplementsData, loading, refresh, dadosDoAparelho, escopo } = useSupplements(profile);
   const supplements = supplementsData || [];
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -65,26 +67,32 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     setFormulaFalhou(false);
     setFormulaIngredients([]);
 
-    // Tenta cache offline primeiro, fallback para Supabase
+    // Online: fórmula do servidor (e atualiza o cache). Offline ou erro: cache.
+    // Antes o cache era lido primeiro e nunca mais renovado: uma fórmula
+    // alterada em outro aparelho ficava velha para sempre.
     const cacheKey = `formula_${s.id}`;
-    const cached = await getCachedData<any[]>(cacheKey);
-
     let formulaData: any[] | null = null;
-    if (cached) {
-      formulaData = cached;
-    } else {
-      const { data, error } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
-      if (error) {
+    if (navigator.onLine) {
+      try {
+        const { data, error } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
+        if (!error) {
+          formulaData = data || [];
+          await cacheOfflineData(cacheKey, formulaData);
+        }
+      } catch {
+        // Rede caiu no meio: segue para o cache.
+      }
+    }
+    if (formulaData === null) {
+      const cached = await getCachedData<any[]>(cacheKey);
+      if (!cached) {
         // Sem a fórmula atual, "Salvar" apagaria o que está gravado no servidor.
         setFormulaFalhou(true);
         toast.error('Não foi possível carregar a fórmula. Verifique a internet e abra de novo.');
         setFormulaOpen(true);
         return;
       }
-      formulaData = data || [];
-      if (formulaData.length > 0) {
-        await cacheOfflineData(cacheKey, formulaData);
-      }
+      formulaData = cached;
     }
 
     if (formulaData?.length) {
@@ -162,18 +170,19 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     setEditName(s.name);
     setEditConsumption(String(s.consumption_g_day || ''));
 
-    // Tenta cache offline primeiro para lotes
-    const cacheKeyLots = `edit_lots_${profile?.farm_id}`;
-    const cachedLots = await getCachedData<any[]>(cacheKeyLots);
-    let lots: any[];
-    if (cachedLots) {
-      lots = cachedLots;
-    } else {
-      const { data } = await supabase.from('lots').select('id, name, supplement_id, arquivado_em').eq('farm_id', profile?.farm_id);
-      lots = data || [];
-      if (lots.length > 0) {
-        await cacheOfflineData(cacheKeyLots, lots);
+    // Lotes: servidor online; servidor fora do ar ou offline → banco do aparelho
+    // (pacote de campo). O cache antigo `edit_lots_` não é mais lido.
+    let lots: Pick<Lot, 'id' | 'name' | 'supplement_id' | 'arquivado_em'>[] | null = null;
+    if (navigator.onLine) {
+      try {
+        const { data, error } = await supabase.from('lots').select('id, name, supplement_id, arquivado_em').eq('farm_id', profile?.farm_id);
+        if (!error) lots = data || [];
+      } catch {
+        // Rede caiu no meio: segue para o banco do aparelho.
       }
+    }
+    if (lots === null) {
+      lots = escopo ? await lerLotesLocais(escopo, profile?.farm_id) : [];
     }
     // Só lotes ativos recebem suplemento (arquivado fica fora da lista)
     lots = lotesAtivos(lots);
@@ -243,6 +252,8 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
           <Button variant="outline" size="sm" onClick={() => navigate('/suplementos/estoque')} className="gap-1.5"><Warehouse size={14} /> Estoque</Button>
         </div>
       </header>
+
+      <AvisoDadosLocais escopo={escopo} visivel={dadosDoAparelho} className="mb-6" />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <SupplementForm newName={newName} setNewName={setNewName} newConsumption={newConsumption} setNewConsumption={setNewConsumption} onCreate={handleCreate} isSubmitting={isSubmitting} />

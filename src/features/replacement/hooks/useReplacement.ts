@@ -1,6 +1,9 @@
 import { useMemo, useCallback, useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useEscopo } from '@/hooks/useBancoLocal';
+import { lerTabela } from '@/lib/bancoLocal';
+import { semEscopo } from '@/lib/gestaoLocal';
 import {
   addToQueue,
   processQueue,
@@ -63,25 +66,40 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
   const contextKey = profile?.role === 'foreman'
     ? `fmn_${profile.id}_${profile.retiro_ids?.join('-') ?? ''}`
     : profile?.role ?? 'guest';
+  const escopo = useEscopo(profile);
+  const anoInicial = startDate ? Number(startDate.split('-')[0]) : null;
+  const anoFinal = endDate ? Number(endDate.split('-')[0]) : null;
 
-  const { data: rawData, loading, error, isOffline, isStale, refresh } = useOfflineData<ReplacementData>({
-    key: `replacement_${contextKey}`,
+  // Online: servidor. Servidor fora do ar ou offline: `replacement_data` do banco do
+  // aparelho, pelo escopo do perfil. A chave leva a fazenda: nunca mistura fazendas.
+  const { data: rawData, loading, error, isOffline, isStale, refresh, origem } = useOfflineData<ReplacementData>({
+    key: `replacement_${farmId}_${contextKey}_${retiroId ?? 'todos'}_${anoInicial ?? ''}_${anoFinal ?? ''}`,
     tableName: 'replacement_data',
-    filter: (query: any) => {
+    filter: (query) => {
       let q = query.eq('farm_id', farmId);
       if (retiroId) {
         q = q.eq('retiro_id', retiroId);
       }
-      if (startDate) {
-        q = q.gte('year', Number(startDate.split('-')[0]));
+      if (anoInicial) {
+        q = q.gte('year', anoInicial);
       }
-      if (endDate) {
-        q = q.lte('year', Number(endDate.split('-')[0]));
+      if (anoFinal) {
+        q = q.lte('year', anoFinal);
       }
       return q.order('year', { ascending: false }).order('month', { ascending: false });
     },
-    dependencies: [farmId, retiroId, startDate, endDate],
+    dependencies: [farmId, retiroId, anoInicial, anoFinal, escopo],
     enabled: !!farmId,
+    local: {
+      escopo,
+      ler: async (e) =>
+        (await lerTabela('replacement_data', e))
+          .filter((r) => r.farm_id === farmId)
+          .filter((r) => !retiroId || r.retiro_id === retiroId)
+          .filter((r) => (anoInicial == null || r.year >= anoInicial) && (anoFinal == null || r.year <= anoFinal))
+          .map((r) => semEscopo(r) as ReplacementData)
+          .sort((a, b) => b.year - a.year || b.month - a.month),
+    },
   });
 
   const merged = useMemo(() => mergeReplacementRowsByPeriod(rawData), [rawData]);
@@ -197,7 +215,12 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
   }, []);
 
   return {
-    state: { data: rawData, merged, loading, error, isOffline, isStale },
+    state: {
+      data: rawData, merged, loading, error, isOffline, isStale,
+      /** Lido do banco do aparelho (servidor fora do ar ou offline). */
+      dadosDoAparelho: origem === 'local',
+      escopo,
+    },
     actions: { refresh, submitEntry, deleteEntry, syncOfflineQueue },
     computed: { metrics, isOnline, pendingCount },
   };
