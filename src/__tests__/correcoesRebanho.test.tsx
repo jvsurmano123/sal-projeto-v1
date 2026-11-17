@@ -26,7 +26,6 @@ import { filtrarLotes } from '@/features/herd/hooks/useLotFilters';
 import { validarLinhasEmMassa, type BulkLotRow } from '@/features/herd/utils/linhasEmMassa';
 import { LotForm } from '@/features/herd/components/LotForm';
 import { mortalityService } from '@/features/mortality/services/mortalityService';
-import { mortalitySync } from '@/features/mortality/services/mortalitySync';
 import { pastureService, ExclusaoPastoRecusadaError, nomesDosPastos } from '@/features/pastures/services/pastureService';
 import {
   parseKmlToPastures,
@@ -334,22 +333,6 @@ describe('herdService.update / create', () => {
     vi.mocked(enfileirar).mockRejectedValueOnce(new ErroOutboxCheia(5000));
     await expect(herdService.update('fazenda-1', 'lote-1', { name: 'X' })).rejects.toBeInstanceOf(ErroOutboxCheia);
   });
-
-  it('ajustarQuantidade chama a RPC com motivo e exige conexão', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'QUANTIDADE_AJUSTADA', message: 'Quantidade ajustada.' }, error: null });
-    await herdService.ajustarQuantidade('lote-1', 48, '  contagem no curral ');
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
-      p_lot_id: 'lote-1', p_nova_quantidade: 48, p_motivo: 'contagem no curral',
-    });
-
-    definirOnline(false);
-    await expect(herdService.ajustarQuantidade('lote-1', 48, 'x')).rejects.toThrow(/internet/);
-  });
-
-  it('ajustarQuantidade: recusa (lote arquivado) vira erro com a mensagem do banco', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'LOTE_ARQUIVADO', message: 'Lote arquivado não pode ser ajustado.' }, error: null });
-    await expect(herdService.ajustarQuantidade('lote-1', 3, 'x')).rejects.toMatchObject({ code: 'LOTE_ARQUIVADO' });
-  });
 });
 
 describe('LotForm (edição)', () => {
@@ -432,7 +415,6 @@ describe('mortes', () => {
     const r = await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
     expect(r).toMatchObject({ success: true, code: 'MORTE_SALVA', offline: false });
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
-    expect(await mortalitySync.getPendingCount()).toBe(0);
 
     const [item] = itensDoTipo<PayloadMorte>('morte');
     expect(item.id).toBe('chave-morte-1');
@@ -466,30 +448,6 @@ describe('mortes', () => {
   it('outbox cheia: o erro chega a quem chamou', async () => {
     vi.mocked(enfileirar).mockRejectedValueOnce(new ErroOutboxCheia(5000));
     await expect(mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário')).rejects.toThrow(/aguardando envio/);
-  });
-
-  it('sync: recusa sai da fila, não conta como sincronizada e mostra o motivo', async () => {
-    await mortalitySync.addPendingDeath('fazenda-1', input, 'u1', 'Usuário', 'chave-morte-1');
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'LOT_NOT_FOUND', message: 'Lote nao encontrado nesta fazenda' }, error: null });
-
-    const resultado = await mortalitySync.processQueue();
-
-    expect(resultado.synced).toBe(0);
-    expect(await mortalitySync.getPendingCount()).toBe(0);
-    expect(toast.error).toHaveBeenCalledWith(
-      'Morte registrada offline não foi aceita',
-      expect.objectContaining({ description: expect.stringContaining('Lote nao encontrado') }),
-    );
-  });
-
-  it('sync: NAO_AUTENTICADO fica na fila para tentar de novo', async () => {
-    await mortalitySync.addPendingDeath('fazenda-1', input, 'u1', 'Usuário', 'chave-morte-1');
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'NAO_AUTENTICADO', message: 'Sessão expirada' }, error: null });
-
-    await mortalitySync.processQueue();
-
-    const [item] = await mortalitySync.getQueue();
-    expect(item.retryCount).toBe(1);
   });
 });
 

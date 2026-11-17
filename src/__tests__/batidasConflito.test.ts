@@ -20,7 +20,7 @@ import { enfileirar } from '@/lib/outbox';
 import { supplementsService } from '@/features/supplements/services/supplementsService';
 import { executoresSuplementosConfinamentoReposicao } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { ErroPermanente } from '@/lib/outbox/erros';
-import { classificarErroDeSync } from '@/lib/SyncEngine';
+import { classificarErroDeSync } from '@/lib/outbox/classificacao';
 import type { ItemOutbox } from '@/lib/outbox/tipos';
 
 const entrada = {

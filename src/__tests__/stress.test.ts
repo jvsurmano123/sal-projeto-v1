@@ -1,213 +1,170 @@
 /**
- * Testes de Stress — Edge Cases e Robustez
+ * Testes de stress — robustez da outbox única e do cache.
  *
  * Cenários:
- * 1. Fila massiva (50 itens → todos processados sem erro)
- * 2. Rapid online/offline toggle (20x em 2 segundos → sem crash)
- * 3. Concorrência (5 syncs simultâneos → apenas 1 executa)
- * 4. Backoff saturation (item com 5 retries → removido)
- * 5. Quota simulada (80%+ → verificar aviso)
+ * 1. Fila grande (50 itens → todos sobem, uma vez, em ordem)
+ * 2. Rede oscilando 20x enquanto o peão lança → nada some nem duplica
+ * 3. Concorrência: 5 envios disparados juntos + lançamento durante o envio
+ * 4. Erro temporário seguido: o item não congela nem some; erro permanente fica visível
+ * 5. Quota simulada (80%+ → aviso)
  * 6. Cache overflow (200 entradas → LRU evict)
- * 7. Memory leak (100 sync engines → sem crescimento)
+ * 7. Ciclos de lançar e descartar mantêm a contagem coerente
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { addPendingDistribution, getPendingCount, syncPendingData } from '@/lib/offlineSync';
-import { distributionSync } from '@/services/DistributionSync';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cacheOfflineData, getCachedData, clearCache, getAllCachedMetadata, checkQuota } from '@/lib/CacheEngine';
-import { store, resetIdbStore, mockSupabase } from './setup';
+import { resetIdbStore } from './setup';
+import { abastecimento, montarOutboxDeTeste, simularSupabase } from './outbox/outboxDeTeste';
 
 beforeEach(() => {
   resetIdbStore();
-  Object.defineProperty(navigator, 'onLine', {
-    value: true,
-    writable: true,
-    configurable: true,
-  });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Stress 1: Fila massiva (50 itens)
+   Stress 1: Fila grande (50 itens)
    ─────────────────────────────────────────────────────────────── */
 
-describe('Stress: Fila massiva (50 itens)', () => {
-  it('deve processar 50 itens sem erro e retornar synced=50', async () => {
-    // Configurar mocks para sucesso
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({ error: null }),
-    });
+describe('Stress: fila grande (50 itens)', () => {
+  it('50 abastecimentos sobem todos, uma vez cada, na ordem do lançamento', async () => {
+    const escritas = simularSupabase();
+    const { outbox, ambiente } = montarOutboxDeTeste();
+    ambiente.internet = false;
 
-    // Adicionar 50 itens
+    const ids: string[] = [];
     for (let i = 0; i < 50; i++) {
-      await addPendingDistribution({
-        lot_id: `lot-${i}`,
-        amount_delivered_kg: 100 + i,
-        delivery_date: '2026-07-24',
-        cocho_quality: 'good',
-        cocho_bags_added: 2,
-      });
+      ids.push((await outbox.enfileirar('abastecimento', abastecimento(`lot-${i}`, 100 + i))).id);
     }
+    expect((await outbox.contarPendencias()).aguardando).toBe(50);
 
-    expect(await getPendingCount()).toBe(50);
+    ambiente.internet = true;
+    await outbox.processarAgora();
 
-    const result = await syncPendingData();
-
-    expect(result.synced).toBe(50);
-    expect(result.failed).toBe(0);
-    expect(result.total).toBe(50);
-    expect(await getPendingCount()).toBe(0);
+    expect(escritas.map((e) => e.chave)).toEqual(ids);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Stress 2: Rapid online/offline toggle
+   Stress 2: Rede oscilando
    ─────────────────────────────────────────────────────────────── */
 
-describe('Stress: Rapid online/offline toggle', () => {
-  it('deve alternar navigator.onLine 20x sem crash', async () => {
+describe('Stress: rede oscilando', () => {
+  it('alternar a rede 20x lançando e tentando enviar: nada some nem sobe duas vezes', async () => {
+    const escritas = simularSupabase();
+    const { outbox, ambiente } = montarOutboxDeTeste();
+
+    const ids: string[] = [];
     for (let i = 0; i < 20; i++) {
-      Object.defineProperty(navigator, 'onLine', { value: i % 2 === 0, writable: true, configurable: true });
-
-      // Verificar que navegador reporta o valor correto
-      expect(typeof navigator.onLine).toBe('boolean');
-
-      // Tentar uma operação simples: adicionar quando offline, ler sempre
-      if (!navigator.onLine) {
-        await addPendingDistribution({
-          lot_id: `lot-toggle-${i}`,
-          amount_delivered_kg: 50,
-          delivery_date: '2026-07-24',
-          cocho_quality: 'good',
-          cocho_bags_added: 1,
-        });
-      }
-
-      const count = await getPendingCount();
-      expect(typeof count).toBe('number');
+      ambiente.internet = i % 2 === 0;
+      ids.push((await outbox.enfileirar('abastecimento', abastecimento(`lot-toggle-${i}`, 50))).id);
+      await outbox.processarAgora();
     }
+    ambiente.internet = true;
+    await outbox.processarAgora();
 
-    // Nenhum crash — chegou até aqui
-    expect(true).toBe(true);
+    expect(escritas.map((e) => e.chave)).toEqual(ids);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Stress 3: Concorrência — lock de sincronização
+   Stress 3: Concorrência
    ─────────────────────────────────────────────────────────────── */
 
-describe('Stress: Concorrência — isSyncing lock', () => {
-  it('apenas 1 sync deve executar quando 5 são disparados simultaneamente', async () => {
-    // Adicionar 10 itens
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({ error: null }),
-    });
-
+describe('Stress: concorrência', () => {
+  it('5 envios disparados ao mesmo tempo mandam cada item uma única vez', async () => {
+    const escritas = simularSupabase();
+    const { outbox, ambiente } = montarOutboxDeTeste();
+    ambiente.internet = false;
     for (let i = 0; i < 10; i++) {
-      await addPendingDistribution({
-        lot_id: `lot-conc-${i}`,
-        amount_delivered_kg: 50 + i,
-        delivery_date: '2026-07-24',
-        cocho_quality: 'good',
-        cocho_bags_added: 1,
-      });
+      await outbox.enfileirar('abastecimento', abastecimento(`lot-conc-${i}`, 50 + i));
     }
+    ambiente.internet = true;
 
-    // Disparar 5 syncs simultâneos
-    const results = await Promise.all([
-      syncPendingData(),
-      syncPendingData(),
-      syncPendingData(),
-      syncPendingData(),
-      syncPendingData(),
+    await Promise.all([
+      outbox.processarAgora(),
+      outbox.processarAgora(),
+      outbox.processarAgora(),
+      outbox.processarAgora(),
+      outbox.processarAgora(),
     ]);
+    await outbox.processarAgora();
 
-    // Apenas 1 deve ter processado; os outros devem retornar {0,0,0} ou ter resultado parcial
-    const syncedCounts = results.filter((r) => r.synced > 0);
-    // Pelo menos 1 sync deve ter processado (o primeiro que pegou o lock)
-    expect(syncedCounts.length).toBeGreaterThanOrEqual(1);
-    // Mas não podem todos ter processado 10 (se tivessem, o lock não funcionou)
-    const totalSyncedAll = results.reduce((sum, r) => sum + r.synced, 0);
-    expect(totalSyncedAll).toBeLessThanOrEqual(10); // no máximo 10 no total
+    expect(escritas).toHaveLength(10);
+    expect(new Set(escritas.map((e) => e.chave)).size).toBe(10);
+    expect((await outbox.contarPendencias()).total).toBe(0);
+  });
+
+  it('lançamento feito durante um envio não se perde e sobe depois dos anteriores', async () => {
+    // Enquanto o 1º está subindo (dentro do insert), o peão lança outro.
+    let lancamentoNoMeio: Promise<{ id: string }> | null = null;
+    const escritas = simularSupabase(() => {
+      lancamentoNoMeio ??= outbox.enfileirar('abastecimento', abastecimento('lot-2', 20));
+      return null;
+    });
+    const { outbox } = montarOutboxDeTeste();
+    const primeiro = await outbox.enfileirar('abastecimento', abastecimento('lot-1', 10));
+
+    await outbox.processarAgora();
+    const novo = await lancamentoNoMeio!;
+    await outbox.processarAgora();
+
+    expect(escritas.map((e) => e.chave)).toEqual([primeiro.id, novo.id]);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Stress 4: Backoff saturation (5 retries → removido)
+   Stress 4: Erros seguidos
    ─────────────────────────────────────────────────────────────── */
 
-describe('Stress: Backoff saturation', () => {
-  it('item com 5 retries consecutivos deve ser removido como falha permanente', async () => {
-    // Preencher manualmente o store com um item que já tem retryCount=5
-    const failingItem = {
-      id: 'fail-item-1',
-      lot_id: 'lot-fail',
-      amount_delivered_kg: 100,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good',
-      cocho_bags_added: 2,
-      retryCount: 5,
-      lastAttempt: new Date(Date.now() - 1000).toISOString(),
-      syncError: 'Erro repetido',
-      createdAt: new Date().toISOString(),
-    };
-    store.set('pending_distributions_queue', [failingItem]);
+describe('Stress: erros seguidos', () => {
+  it('10 erros temporários seguidos: o item não congela nem some e sobe quando o servidor volta', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
+    let servidorFora = true;
+    const escritas = simularSupabase((alvo) =>
+      servidorFora && alvo === 'distributions' ? { message: 'Internal server error', code: '50000' } : null,
+    );
+    const { outbox } = montarOutboxDeTeste();
+    const item = await outbox.enfileirar('abastecimento', abastecimento('lot-fail', 100));
 
-    // Configurar mock para sempre falhar
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({
-        error: { code: '50000', message: 'Internal server error' },
-      }),
-    });
+    for (let i = 1; i <= 10; i++) {
+      await outbox.processarAgora();
+      const [atual] = await outbox.listarPendencias();
+      expect(atual.id).toBe(item.id);
+      expect(atual.estado).toBe('pendente');
+      expect(atual.tentativas).toBe(i);
+      // Espera o backoff vencer (teto de 30 min).
+      vi.setSystemTime(Date.now() + 31 * 60_000);
+    }
 
-    // Não deve conseguir retry pois retryCount >= maxRetries (5)
-    const shouldRetry = distributionSync['shouldRetry'](failingItem as any);
-    expect(shouldRetry).toBe(false);
-
-    // Processar fila
-    const result = await syncPendingData();
-
-    // Item não deve ser processado (shouldRetry=false → pula)
-    expect(result.synced).toBe(0);
-    // Mas o item ainda está na fila porque o SyncEngine não remove itens
-    // que já estão com maxRetries atingido automaticamente durante processQueue
-    // (a remoção é feita apenas quando o syncItem lança nonRetryableError)
-    // O item permanece com retryCount=5
+    servidorFora = false;
+    await outbox.processarAgora();
+    expect(escritas.map((e) => e.chave)).toEqual([item.id]);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 
-  it('deve remover item com erro nao-retryable (4xx) imediatamente', async () => {
-    await addPendingDistribution({
-      lot_id: 'lot-4xx',
-      amount_delivered_kg: 100,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good',
-      cocho_bags_added: 2,
-    });
+  it('erro permanente (sem permissão) vai para "com problema" e nunca some sozinho', async () => {
+    simularSupabase((alvo) =>
+      alvo === 'distributions' ? { message: 'new row violates row-level security policy', code: '42501' } : null,
+    );
+    const { outbox } = montarOutboxDeTeste();
+    const item = await outbox.enfileirar('abastecimento', abastecimento('lot-4xx', 100));
 
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    // Simular erro 400 como objeto Error (como supabase realmente retorna)
-    const error400 = new Error('400');
-    (error400 as any).code = '400';
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({
-        error: error400,
-      }),
-    });
+    await outbox.processarAgora();
+    await outbox.processarAgora();
 
-    await syncPendingData();
-
-    // Erro 4xx → nonRetryable → removido permanentemente
-    // O item foi removido da fila pelo SyncEngine
-    expect(await getPendingCount()).toBe(0);
+    const [falhou] = await outbox.listarPendencias();
+    expect(falhou.id).toBe(item.id);
+    expect(falhou.estado).toBe('falhou');
+    expect(falhou.erro?.mensagem).toBeTruthy();
+    expect((await outbox.contarPendencias()).comProblema).toBe(1);
   });
 });
 
@@ -286,65 +243,22 @@ describe('Stress: Cache overflow — LRU eviction', () => {
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Stress 7: Memory leak — criar e destruir engines
+   Stress 7: Ciclos de lançar e descartar
    ─────────────────────────────────────────────────────────────── */
 
-describe('Stress: Memory leak — criar e destruir 100 engines', () => {
-  it('deve criar 100 engines sem crescimento descontrolado', async () => {
-    // Este teste verifica que a criação/destruição de múltiplos engines
-    // não causa vazamento de memória no ambiente de teste
+describe('Stress: ciclos de lançar e descartar', () => {
+  it('10 ciclos de 10 lançamentos + descarte mantêm a contagem coerente', async () => {
+    const { outbox, ambiente } = montarOutboxDeTeste();
+    ambiente.internet = false;
 
-    const engineCounts = [];
-
-    // Criar e medir o estado após cada lote de 10 engines
-    for (let batch = 0; batch < 10; batch++) {
-      // Adicionar itens via distributionSync (singleton, não recria)
+    for (let ciclo = 0; ciclo < 10; ciclo++) {
+      const ids: string[] = [];
       for (let i = 0; i < 10; i++) {
-        await addPendingDistribution({
-          lot_id: `lot-mem-${batch}-${i}`,
-          amount_delivered_kg: 50,
-          delivery_date: '2026-07-24',
-          cocho_quality: 'good',
-          cocho_bags_added: 1,
-        });
+        ids.push((await outbox.enfileirar('abastecimento', abastecimento(`lot-${ciclo}-${i}`, 20))).id);
       }
-
-      engineCounts.push(await getPendingCount());
+      expect((await outbox.contarPendencias()).aguardando).toBe(10);
+      for (const id of ids) await outbox.descartar(id);
+      expect((await outbox.contarPendencias()).total).toBe(0);
     }
-
-    // Verificar que os counts são consistentes
-    expect(engineCounts).toHaveLength(10);
-    for (let i = 1; i < engineCounts.length; i++) {
-      // Cada lote adiciona 10 itens — a fila deve crescer linearmente
-      expect(engineCounts[i]).toBe(engineCounts[i - 1] + 10);
-    }
-
-    // Limpar
-    await distributionSync.clearQueue();
-    expect(await getPendingCount()).toBe(0);
-  });
-
-  it('deve manter estado consistente após 100 operações de add+clear', async () => {
-    for (let cycle = 0; cycle < 10; cycle++) {
-      // Adicionar 10 itens
-      for (let i = 0; i < 10; i++) {
-        await addPendingDistribution({
-          lot_id: `lot-clear-${cycle}-${i}`,
-          amount_delivered_kg: 20,
-          delivery_date: '2026-07-24',
-          cocho_quality: 'good',
-          cocho_bags_added: 1,
-        });
-      }
-
-      expect(await getPendingCount()).toBe(10);
-
-      // Limpar
-      await distributionSync.clearQueue();
-      expect(await getPendingCount()).toBe(0);
-    }
-
-    // Após 10 ciclos de add+clear, a fila deve estar vazia
-    expect(await getPendingCount()).toBe(0);
   });
 });

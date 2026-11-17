@@ -1,100 +1,60 @@
 /**
- * Testes de Integração Offline→Online
- * 
- * Fluxos completos end-to-end simulando cenários reais de campo:
- * - Distribuições offline → online
- * - Mortes com idempotência
- * - Batidas offline → online
- * - Múltiplos engines em paralelo
+ * Testes de integração offline → online pela outbox única.
+ *
+ * Fluxos completos de campo com a outbox de verdade (`criarOutbox`), os
+ * executores reais e o Supabase simulado:
+ * - abastecimentos lançados sem sinal sobem quando a rede volta;
+ * - morte com chave de idempotência (lançar de novo não duplica);
+ * - batida offline → online;
+ * - vários tipos misturados sobem na ordem do lançamento, uma vez cada.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  addPendingDistribution,
-  getPendingCount as getDistPendingCount,
-  syncPendingData,
-} from '@/lib/offlineSync';
-import { mortalitySync } from '@/features/mortality/services/mortalitySync';
 import { executoresSuplementosConfinamentoReposicao } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { ErroPermanente } from '@/lib/outbox/erros';
-import { classificarErroDeSync } from '@/lib/SyncEngine';
-import { replacementSync } from '@/features/replacement/services/replacementSync';
-import { confinementSync } from '@/features/confinement/services/confinementSync';
-import { transferSync } from '@/services/TransferSync';
-import type { DeathInput } from '@/types';
+import { classificarErroDeSync } from '@/lib/outbox/classificacao';
+import type { PayloadMorte } from '@/lib/outbox/executores/rebanho';
 import { resetIdbStore, mockSupabase } from './setup';
+import { abastecimento, montarOutboxDeTeste, simularSupabase } from './outbox/outboxDeTeste';
 
 beforeEach(() => {
   resetIdbStore();
-  // Default: online
-  Object.defineProperty(navigator, 'onLine', {
-    value: true,
-    writable: true,
-    configurable: true,
-  });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Fluxo 1: Distribuição offline → online
+   Fluxo 1: Abastecimento offline → online
    ─────────────────────────────────────────────────────────────── */
 
-describe('Integração: Distribuição offline→online', () => {
-  const makeDist = (lot: string, kg: number) => ({
-    lot_id: lot,
-    amount_delivered_kg: kg,
-    delivery_date: '2026-07-24',
-    cocho_quality: 'good' as const,
-    cocho_bags_added: 3,
+describe('Integração: abastecimento offline → online', () => {
+  it('3 abastecimentos lançados sem sinal ficam guardados e sobem todos quando a rede volta', async () => {
+    const escritas = simularSupabase();
+    const { outbox, ambiente } = montarOutboxDeTeste();
+
+    ambiente.internet = false;
+    await outbox.enfileirar('abastecimento', abastecimento('lote-a', 100));
+    await outbox.enfileirar('abastecimento', abastecimento('lote-b', 200));
+    await outbox.enfileirar('abastecimento', abastecimento('lote-c', 300));
+    await outbox.processarAgora();
+
+    expect(escritas).toHaveLength(0);
+    expect((await outbox.contarPendencias()).aguardando).toBe(3);
+
+    ambiente.internet = true;
+    await outbox.processarAgora();
+
+    expect(escritas.map((e) => e.alvo)).toEqual(['distributions', 'distributions', 'distributions']);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 
-  it('deve enfileirar 3 distribuicoes offline, depois sincronizar todas ao voltar online', async () => {
-    // 1) Ficar offline
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
+  it('o insert leva o id do item como chave (reenviar não duplica a linha)', async () => {
+    simularSupabase();
+    const { outbox } = montarOutboxDeTeste();
 
-    // 2) Adicionar 3 distribuições offline
-    await addPendingDistribution(makeDist('lot-a', 100));
-    await addPendingDistribution(makeDist('lot-b', 200));
-    await addPendingDistribution(makeDist('lot-c', 300));
+    const item = await outbox.enfileirar('abastecimento', abastecimento('lote-a', 100));
+    await outbox.processarAgora();
 
-    // 3) Verificar que 3 estão na fila
-    expect(await getDistPendingCount()).toBe(3);
-
-    // Configurar session mock para sync
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({ error: null }),
-    });
-
-    // 4) Ligar online
-    Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
-
-    // 5) Disparar sync
-    const result = await syncPendingData();
-
-    // 6) Verificar fila limpa
-    expect(result.synced).toBe(3);
-    expect(result.failed).toBe(0);
-    expect(await getDistPendingCount()).toBe(0);
-  });
-
-  it('deve chamar supabase.from("distributions").insert 3x ao sincronizar 3 itens', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
-
-    await addPendingDistribution(makeDist('lot-a', 100));
-    await addPendingDistribution(makeDist('lot-b', 200));
-    await addPendingDistribution(makeDist('lot-c', 300));
-
-    const insertFn = vi.fn().mockResolvedValue({ error: null });
-    mockSupabase.from.mockReturnValue({ insert: insertFn });
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-
-    Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
-    await syncPendingData();
-
-    expect(insertFn).toHaveBeenCalledTimes(3);
+    const insert = mockSupabase.from.mock.results[0].value.insert;
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ id: item.id, lot_id: 'lote-a' }));
   });
 });
 
@@ -102,58 +62,46 @@ describe('Integração: Distribuição offline→online', () => {
    Fluxo 2: Morte offline → online com idempotência
    ─────────────────────────────────────────────────────────────── */
 
-describe('Integração: Morte offline→online com idempotência', () => {
-  const deathInput: DeathInput = {
-    lot_id: 'lot-death-1',
-    quantity: 2,
-    death_date: '2026-07-24',
-    cause: 'doenca',
-    cause_details: 'Febre aftosa',
-  };
+describe('Integração: morte offline → online com idempotência', () => {
+  const morte: PayloadMorte = {
+    farm_id: 'farm-1',
+    input: {
+      lot_id: 'lot-death-1',
+      quantity: 2,
+      death_date: '2026-07-24',
+      cause: 'doenca',
+      cause_details: 'Febre aftosa',
+      idempotency_key: 'chave-morte-1',
+    },
+    registered_by: 'user-1',
+    registered_by_name: 'User One',
+  } as PayloadMorte;
 
-  it('deve enfileirar morte offline com idempotency_key e prevenir duplicata', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
+  it('lançar a mesma morte duas vezes (mesma chave) guarda um item só', async () => {
+    const { outbox, ambiente } = montarOutboxDeTeste();
+    ambiente.internet = false;
 
-    await mortalitySync.addPendingDeath('farm-1', deathInput, 'user-1', 'User One');
-    await mortalitySync.addPendingDeath('farm-1', deathInput, 'user-1', 'User One');
+    await outbox.enfileirar('morte', morte, { id: 'chave-morte-1' });
+    await outbox.enfileirar('morte', morte, { id: 'chave-morte-1' });
 
-    // IDs diferentes (UUIDs diferentes), mas o SyncEngine anti-dup não bloqueia mortes diferentes
-    // porque não tem antiDuplicateFields configurado no addItem.
-    // O importante é que cada morte tem seu próprio idempotency_key
-    const queue = await mortalitySync.getQueue();
-    expect(queue.length).toBeGreaterThanOrEqual(1);
-    // Verificar que cada item tem idempotency_key
-    for (const item of queue) {
-      expect(item.idempotency_key).toBeTruthy();
-    }
+    const itens = await outbox.listarPendencias();
+    expect(itens).toHaveLength(1);
+    expect(itens[0].id).toBe('chave-morte-1');
   });
 
-  it('deve enviar idempotency_key na RPC ao sincronizar morte', async () => {
-    const rpcMock = vi.fn().mockResolvedValue({ data: null, error: null });
-    mockSupabase.rpc = rpcMock;
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
+  it('o envio usa a chave como p_idempotency_key', async () => {
+    const escritas = simularSupabase();
+    const { outbox } = montarOutboxDeTeste();
 
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
+    await outbox.enfileirar('morte', morte, { id: 'chave-morte-1' });
+    await outbox.processarAgora();
 
-    const id = await mortalitySync.addPendingDeath('farm-1', deathInput, 'user-1', 'User One');
-
-    // Buscar o item para confirmar o idempotency_key
-    const queue = await mortalitySync.getQueue();
-    const item = queue.find((i) => i.id === id);
-    expect(item).toBeTruthy();
-    expect(item!.idempotency_key).toBeTruthy();
-
-    Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
-
-    await mortalitySync.processQueue();
-
-    // RPC deve ter sido chamada com p_idempotency_key
-    expect(rpcMock).toHaveBeenCalled();
-    const callArgs = rpcMock.mock.calls[0];
-    expect(callArgs[0]).toBe('registrar_morte');
-    expect(callArgs[1].p_idempotency_key).toBe(item!.idempotency_key);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith(
+      'registrar_morte',
+      expect.objectContaining({ p_idempotency_key: 'chave-morte-1', p_lot_id: 'lot-death-1', p_quantity: 2 }),
+    );
+    expect(escritas).toHaveLength(1);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 });
 
@@ -161,7 +109,7 @@ describe('Integração: Morte offline→online com idempotência', () => {
    Fluxo 3: Batida offline → online
    ─────────────────────────────────────────────────────────────── */
 
-describe('Integração: Batida offline→online', () => {
+describe('Integração: batida offline → online', () => {
   const batchInput = {
     farm_id: 'farm-1',
     supplement_id: 'supp-1',
@@ -178,8 +126,6 @@ describe('Integração: Batida offline→online', () => {
     ],
   };
 
-  // Batidas vão pela outbox única: o item é gravado no aparelho e o executor
-  // `batida` envia com a chave de idempotência do item.
   const executorBatida = executoresSuplementosConfinamentoReposicao.find((e) => e.tipo === 'batida')!;
   const item = {
     id: 'chave-batida-1', seq: 1, tipo: 'batida', payload: batchInput, estado: 'pendente' as const,
@@ -187,7 +133,6 @@ describe('Integração: Batida offline→online', () => {
   };
 
   it('sem rede, o envio da batida não é recusado de vez (a outbox tenta de novo)', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
     mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
 
     const erro = await executorBatida.executar(batchInput, item, { tentativa: 1 }).catch((e: unknown) => e);
@@ -211,112 +156,60 @@ describe('Integração: Batida offline→online', () => {
 });
 
 /* ───────────────────────────────────────────────────────────────
-   Fluxo 4: Múltiplos engines em paralelo
+   Fluxo 4: Vários tipos misturados
    ─────────────────────────────────────────────────────────────── */
 
-describe('Integração: Múltiplos engines em paralelo', () => {
-  it('deve adicionar 1 item em cada engine (5) offline e sincronizar todos simultaneamente', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
+describe('Integração: vários tipos lançados sem sinal', () => {
+  it('abastecimento, morte, reposição, confinamento e transferência sobem na ordem do lançamento, uma vez cada', async () => {
+    const escritas = simularSupabase();
+    const { outbox, ambiente, execucoes } = montarOutboxDeTeste();
+    ambiente.internet = false;
 
-    // Configurar mocks para todos os engines
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({ error: null }),
-      upsert: vi.fn().mockResolvedValue({ error: null }),
-    });
-
-    // 1) Distribution
-    await addPendingDistribution({
-      lot_id: 'lot-parallel-1',
-      amount_delivered_kg: 100,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good',
-      cocho_bags_added: 2,
-    });
-
-    // 2) Mortality
-    await mortalitySync.addPendingDeath(
-      'farm-1',
-      { lot_id: 'lot-p1', quantity: 1, death_date: '2026-07-24', cause: 'doenca' },
-      'user-1',
-      'User One',
-    );
-
-    // 4) Replacement
-    await replacementSync.addPendingReplacement({
+    await outbox.enfileirar('abastecimento', abastecimento('lot-parallel-1', 100));
+    await outbox.enfileirar('morte', {
       farm_id: 'farm-1',
-      retiro_id: 'ret-1',
-      year: 2026,
-      month: 7,
-      num_animals: 50,
+      input: { lot_id: 'lot-p1', quantity: 1, death_date: '2026-07-24', cause: 'doenca' },
+      registered_by: 'user-1',
+      registered_by_name: 'User One',
     });
-
-    // 5) Confinement
-    await confinementSync.addPendingConfinement({
-      farm_id: 'farm-1',
-      retiro_id: 'ret-1',
-      year: 2026,
-      month: 7,
-      num_animals: 100,
+    await outbox.enfileirar('reposicao', {
+      acao: 'salvar',
+      dados: { farm_id: 'farm-1', retiro_id: 'ret-1', year: 2026, month: 7, num_animals: 50 },
     });
-
-    // 6) Transfer (via TransferSync)
-    await transferSync.addTransfer({
+    await outbox.enfileirar('confinamento', {
+      acao: 'salvar',
+      dados: { farm_id: 'farm-1', retiro_id: 'ret-1', year: 2026, month: 7, num_animals: 100 },
+    });
+    await outbox.enfileirar('transferencia', {
       id: 'transfer-p1',
-      tipo: 'transferencia',
-      payload: {
-        id: 'transfer-p1',
-        pasture_origem_id: 'past-1',
-        tipo: 'total',
-        quantidade_total: 50,
-        destinos: [{
-          pasture_destino_id: 'past-2',
-          quantidade: 50,
-          pasture_destino_nome: 'Pasto B',
-        }],
-        usuario_id: 'user-1',
-        usuario_nome: 'User One',
-        farm_id: 'farm-1',
-        retiro_origem_nome: 'Retiro A',
-        pasture_origem_nome: 'Pasto A',
-        retiro_destino_id: 'ret-b',
-        retiro_destino_nome: 'Retiro B',
-        status: 'pendente' as any,
-        created_at: new Date().toISOString(),
-      },
-      tentativas: 0,
-      max_tentativas: 5,
+      pasture_origem_id: 'past-1',
+      pasture_origem_nome: 'Pasto A',
+      retiro_origem_nome: 'Retiro A',
+      tipo: 'total',
+      quantidade_total: 50,
+      destinos: [{ pasture_destino_id: 'past-2', pasture_destino_nome: 'Pasto B', quantidade: 50 }],
+      usuario_id: 'user-1',
+      usuario_nome: 'User One',
+      farm_id: 'farm-1',
+      status: 'pendente',
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
+    }, { id: 'transfer-p1' });
 
-    // Verificar: todos os 5 engines têm 1 item (batidas agora vão pela outbox única)
-    expect(await getDistPendingCount()).toBe(1);
-    expect((await mortalitySync.getQueue()).length).toBe(1);
-    expect((await replacementSync.listPending()).length).toBe(1);
-    expect((await confinementSync.listPending()).length).toBe(1);
-    expect((await transferSync.listarPendentes()).length).toBe(1);
+    expect((await outbox.contarPendencias()).aguardando).toBe(5);
 
-    // Sincronizar online
-    Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
+    ambiente.internet = true;
+    await outbox.processarAgora();
+    await outbox.processarAgora(); // um segundo passe não reenvia nada
 
-    const distResult = await syncPendingData();
-    const mortResult = await mortalitySync.processQueue();
-    const replResult = await replacementSync.processQueue();
-    const confResult = await confinementSync.syncPendingConfinements();
-    const transResult = await transferSync.processarFila();
-
-    // Verificar que todos foram processados (synced ou failed, mas processados)
-    const totalProcessados =
-      distResult.synced + distResult.failed +
-      mortResult.synced + mortResult.failed +
-      replResult.synced + replResult.failed +
-      confResult.synced + confResult.failed +
-      transResult.sucesso + transResult.falha;
-
-    // Pelo menos os 5 itens foram processados
-    expect(totalProcessados).toBeGreaterThanOrEqual(5);
+    expect(execucoes.map((e) => e.tipo)).toEqual(['abastecimento', 'morte', 'reposicao', 'confinamento', 'transferencia']);
+    expect(escritas.map((e) => e.alvo)).toEqual([
+      'distributions',
+      'registrar_morte',
+      'replacement_data',
+      'confinement_data',
+      'executar_transferencia',
+    ]);
+    expect(escritas[4].chave).toBe('transfer-p1');
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 });

@@ -59,7 +59,6 @@ vi.mock('@/hooks/useTheme', () => ({ useTheme: () => ({ theme: 'light', toggleTh
 vi.mock('@/services/transferService', () => ({
   TransferService: { contarAprovacoesPendentes: vi.fn().mockResolvedValue(0), subscribeApprovals: vi.fn(() => ({ unsubscribe: vi.fn() })) },
 }));
-vi.mock('@/lib/offlineSync', () => ({ getPendingCount: vi.fn().mockResolvedValue(0) }));
 vi.mock('@/features/herd/hooks/useBirths', () => ({ useBirths: () => ({ loading: false, registerBirth: vi.fn() }) }));
 vi.mock('@/features/mortality/hooks/useMortality', () => ({ useMortality: () => ({ isSubmitting: false, registerDeath: vi.fn() }) }));
 vi.mock('@/hooks/useOfflineData', () => ({ useOfflineData: () => ({ data: [], loading: false }) }));

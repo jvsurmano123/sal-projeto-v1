@@ -3,8 +3,8 @@
  * - envio de p_lote_origem_id e nome_lote (online e fila offline);
  * - resultado "aguardando aprovação" não aparece como concluído;
  * - criação SEMPRE pela outbox (id da transferência = id do item = p_transferencia_id);
- * - fila offline antiga (TransferSync, só para itens ainda não migrados) trata
- *   TRANSFERENCIA_JA_PROCESSADA como sucesso e códigos de regra de negócio como não-retryáveis;
+ * - reenvio pela outbox com o mesmo id (o executor trata TRANSFERENCIA_JA_PROCESSADA
+ *   como sucesso; ver outbox/executoresCampoETransferencia.test.ts);
  * - aprovação com QUANTIDADE_INSUFICIENTE; histórico com nome dos lotes.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -32,7 +32,6 @@ vi.mock('@/lib/outbox', async (importOriginal) => {
   return { ...original, ...outboxFalsa.api };
 });
 
-import { toast } from 'sonner';
 import { checkConnectivity } from '@/utils/offline';
 import {
   montarDestinosPayload,
@@ -41,13 +40,12 @@ import {
   statusDoResultado,
 } from '@/features/transfers/lib/executarTransferenciaRpc';
 import { TransferService } from '@/services/transferService';
-import { transferSync } from '@/services/TransferSync';
 import { outboxFalsa } from './outbox/outboxFalsaCampoETransferencia';
 import { ErroOutboxCheia, ErroSemEspaco } from '@/lib/outbox/erros';
 import { wizardReducer, initialWizardState } from '@/hooks/useTransferWizard';
 import TransferResult from '@/features/transfers/components/TransferResult';
 import { TransferCard } from '@/features/transfer-history/components/TransferCard';
-import type { SyncQueueItem, Transferencia, TransferenciaDestino } from '@/types';
+import type { Transferencia, TransferenciaDestino } from '@/types';
 
 const mockedCheckConnectivity = vi.mocked(checkConnectivity);
 
@@ -76,23 +74,6 @@ function criarTransferencia(overrides: Partial<Transferencia> = {}): Transferenc
     status: 'pendente',
     created_at: '2026-11-17T10:00:00.000Z',
     ...overrides,
-  };
-}
-
-/**
- * Item da fila com id PRÓPRIO (diferente do id da transferência), como em
- * `TransferService.salvarOffline`. Assim um teste pega se o código trocar os dois.
- */
-function criarItemFila(overrides: Partial<Transferencia> = {}): SyncQueueItem {
-  const payload = criarTransferencia(overrides);
-  return {
-    id: `fila-${payload.id}`,
-    tipo: 'transferencia',
-    payload,
-    tentativas: 0,
-    max_tentativas: 5,
-    created_at: payload.created_at,
-    updated_at: payload.created_at,
   };
 }
 
@@ -280,10 +261,9 @@ describe('TransferService.criarTransferencia (pela outbox)', () => {
       data: { success: true, code: 'TRANSFERENCIA_JA_PROCESSADA', ja_processada: true },
       error: null,
     });
-    const envio = await TransferService.sincronizarPendentes();
+    await outboxFalsa.api.processarAgora();
     expect(mockSupabase.rpc).toHaveBeenCalledTimes(2);
     expect(mockSupabase.rpc.mock.calls[1][1].p_transferencia_id).toBe(idOnline);
-    expect(envio.sucesso).toBe(1);
     expect(outboxFalsa.lista()).toHaveLength(0);
   });
 
@@ -365,217 +345,6 @@ describe('TransferService.criarTransferencia (pela outbox)', () => {
     const res = await TransferService.criarTransferencia(params);
     expect(res).toEqual({ success: false, error: erro.message });
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
-  });
-
-  it('getPendingCount conta só as transferências na outbox', async () => {
-    mockedCheckConnectivity.mockResolvedValue(false);
-    await TransferService.criarTransferencia(params);
-    await outboxFalsa.api.enfileirar('abastecimento', {
-      lot_id: 'l',
-      amount_delivered_kg: 1,
-      delivery_date: '2026-11-17T12:00:00Z',
-      cocho_quality: 'good',
-      cocho_bags_added: 1,
-    });
-    expect(await TransferService.getPendingCount()).toBe(1);
-  });
-});
-
-// ─── Fila offline ───────────────────────────────────────────────────────────
-
-describe('TransferSync (fila offline)', () => {
-  it('envia p_lote_origem_id e nome_lote no sync', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA' },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    await transferSync.processQueue();
-
-    expect(mockSupabase.rpc).toHaveBeenCalledWith(
-      'executar_transferencia',
-      expect.objectContaining({
-        p_transferencia_id: 'tr-1',
-        p_lote_origem_id: 'lote-1',
-        p_usuario_id: 'test-user-id',
-        p_destinos: [
-          {
-            pasture_destino_id: 'pasto-b',
-            pasture_destino_nome: 'Pasto B',
-            quantidade: 40,
-            nome_lote: 'Recria A',
-          },
-        ],
-      })
-    );
-  });
-
-  it('trata TRANSFERENCIA_JA_PROCESSADA (success true) como sucesso', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: true, code: 'TRANSFERENCIA_JA_PROCESSADA', ja_processada: true },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    const res = await transferSync.processQueue();
-
-    expect(res.synced).toBe(1);
-    expect(res.failed).toBe(0);
-    expect(await transferSync.getPendingCount()).toBe(0);
-    expect(await transferSync.listarFalhas()).toHaveLength(0);
-  });
-
-  it('trata TRANSFERENCIA_JA_PROCESSADA vindo com success false (servidor antigo) como sucesso, sem retry', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, code: 'TRANSFERENCIA_JA_PROCESSADA', message: 'Já processada' },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    const res = await transferSync.processQueue();
-
-    expect(res.synced).toBe(1);
-    expect(await transferSync.getPendingCount()).toBe(0);
-  });
-
-  it.each([
-    'QUANTIDADE_INSUFICIENTE',
-    'LOTE_ORIGEM_INVALIDO',
-    'PERMISSAO_NEGADA',
-    'DESTINO_IGUAL_ORIGEM',
-    'DESTINOS_NAO_FORNECIDOS',
-  ])('não faz retry de %s e registra a falha para o usuário', async (code) => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, code, message: `Mensagem do servidor (${code})` },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    const res = await transferSync.processQueue();
-
-    // Sai da fila de envio (não fica em backoff), conta como falha definitiva
-    // e vai para a fila de falhas do SyncEngine, visível ao usuário
-    expect(res.synced).toBe(0);
-    expect(res.failed).toBe(1);
-    expect(await transferSync.getPendingCount()).toBe(0);
-
-    const falhas = await transferSync.listarFalhas();
-    expect(falhas).toHaveLength(1);
-    expect(falhas[0]).toMatchObject({
-      id: 'fila-tr-1',
-      transferencia_id: 'tr-1',
-      code,
-      message: `Mensagem do servidor (${code})`,
-      pasture_origem_nome: 'Pasto A',
-      lote_origem_nome: 'Recria A',
-      quantidade_total: 40,
-      destinos_nomes: 'Pasto B',
-    });
-    expect(toast.error).toHaveBeenCalledWith(
-      'Transferência offline de Pasto A não foi aplicada',
-      expect.objectContaining({ description: `Mensagem do servidor (${code})` })
-    );
-  });
-
-  it('mantém em retry um erro sem código de regra de negócio', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, message: 'Pasto bloqueado' },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    const res = await transferSync.processQueue();
-
-    expect(res.failed).toBe(1);
-    const fila = await transferSync.getQueue();
-    expect(fila).toHaveLength(1);
-    expect(fila[0].syncError).toBe('Pasto bloqueado');
-    expect(await transferSync.listarFalhas()).toHaveLength(0);
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
-  it('usa a mensagem do erro do PostgREST em vez de [object Object]', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: null,
-      error: { message: 'Erro interno', code: 'XX000' },
-    });
-    await transferSync.addTransfer(criarItemFila());
-    await transferSync.processQueue();
-
-    const fila = await transferSync.getQueue();
-    expect(fila[0].syncError).toBe('Erro interno');
-  });
-
-  it.each(['NAO_ENCONTRADO', 'SEM_APROVADOR', 'ERRO'])(
-    'trata qualquer recusa com código (%s) como definitiva, sem retry infinito',
-    async (code) => {
-      mockSupabase.rpc.mockResolvedValue({
-        data: { success: false, code, message: `Recusado (${code})` },
-        error: null,
-      });
-      await transferSync.addTransfer(criarItemFila());
-      const res = await transferSync.processQueue();
-
-      expect(res.failed).toBe(1);
-      expect(await transferSync.getPendingCount()).toBe(0);
-      const falhas = await transferSync.listarFalhas();
-      expect(falhas[0]).toMatchObject({ code, message: `Recusado (${code})` });
-
-      // Lista de falhas do Modo Campo: só o texto amigável; o código fica em campo separado
-      const [falhaGenerica] = await transferSync.getFailedItems();
-      expect(falhaGenerica.motivo).toBe(`Recusado (${code})`);
-      expect(falhaGenerica.codigo).toBe(`RECUSA:${code}`);
-    }
-  );
-
-  it('NAO_AUTENTICADO fica na fila (adiado), sem ir para falhas', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, code: 'NAO_AUTENTICADO', message: 'Faça login' },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    await transferSync.processQueue();
-
-    expect(await transferSync.getPendingCount()).toBe(1);
-    expect(await transferSync.listarFalhas()).toHaveLength(0);
-  });
-
-  it('falha gravada por versão antiga ("CODIGO: texto") continua aparecendo sem o código no texto', async () => {
-    const { set } = await import('idb-keyval');
-    await set('transfer_sync_queue_falhas', [
-      {
-        item: { ...criarItemFila(), syncError: 'QUANTIDADE_INSUFICIENTE: Sem animais' },
-        motivo: 'QUANTIDADE_INSUFICIENTE: Sem animais',
-        erroOriginal: 'QUANTIDADE_INSUFICIENTE: Sem animais',
-        falhouEm: '2026-11-17T10:00:00.000Z',
-      },
-    ]);
-    const [falha] = await transferSync.listarFalhas();
-    expect(falha).toMatchObject({ code: 'QUANTIDADE_INSUFICIENTE', message: 'Sem animais' });
-  });
-
-  it('erro do PostgREST com código (ex.: XX000) continua temporário, sem ir para as falhas', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: null,
-      error: { message: 'Erro interno', code: 'XX000' },
-      status: 500,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    await transferSync.processQueue();
-
-    expect(await transferSync.getPendingCount()).toBe(1);
-    expect(await transferSync.listarFalhas()).toHaveLength(0);
-  });
-
-  it('permite dispensar a falha registrada', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Sem animais' },
-      error: null,
-    });
-    await transferSync.addTransfer(criarItemFila());
-    await transferSync.processQueue();
-    expect(await transferSync.listarFalhas()).toHaveLength(1);
-
-    await transferSync.dispensarFalha('fila-tr-1');
-    expect(await transferSync.listarFalhas()).toHaveLength(0);
-    // A falha fica na fila de falhas genérica do SyncEngine (a mesma do Modo Campo)
-    expect(await transferSync.getFailedCount()).toBe(0);
   });
 });
 

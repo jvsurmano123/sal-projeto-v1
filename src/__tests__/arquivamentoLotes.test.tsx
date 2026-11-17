@@ -254,11 +254,6 @@ describe('herdService.delete', () => {
     });
     expect(localStorage.getItem(QUEUE_KEY)).toBeNull();
   });
-
-  it('syncOfflineQueue antigo não faz mais nada (a outbox envia)', async () => {
-    await expect(herdService.syncOfflineQueue()).resolves.toEqual({ synced: 0, failed: 0, total: 0 });
-    expect(mockSupabase.rpc).not.toHaveBeenCalled();
-  });
 });
 
 describe('herdService.desarquivar', () => {

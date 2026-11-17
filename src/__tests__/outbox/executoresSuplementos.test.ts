@@ -13,7 +13,7 @@ import {
 } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '@/lib/outbox/erros';
 import type { Executor, ItemOutbox } from '@/lib/outbox/tipos';
-import { classificarErroDeSync } from '@/lib/SyncEngine';
+import { classificarErroDeSync } from '@/lib/outbox/classificacao';
 
 function executor(tipo: string): Executor {
   const e = executoresSuplementosConfinamentoReposicao.find((x) => x.tipo === tipo);
