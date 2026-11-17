@@ -7,6 +7,7 @@ import {
   type PayloadConfinamento,
 } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { mergeConfinementRowsByPeriod, type MergedConfinementRow, sumBy } from '@/lib/aggregation';
+import { PeriodoOcupadoError, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
 import type { ConfinementData, Profile } from '@/types';
 
 interface UseConfinementOptions {
@@ -83,19 +84,27 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
   const submitEntry = useCallback(async (entry: Partial<ConfinementData>) => {
     if (!farmId) throw new Error('Fazenda não identificada');
 
-    const { id: _id, created_at: _c, updated_at: _u, ...resto } = entry;
+    // O registro é identificado pelo id: editar atualiza o MESMO id e nunca
+    // sobrescreve outro período (ver src/lib/registrosMensais.ts).
+    const { created_at: _c, updated_at: _u, ...resto } = entry;
     const payload: PayloadConfinamento = {
       acao: 'salvar',
-      dados: { ...resto, farm_id: farmId } as DadosPeriodo,
+      dados: { ...resto, id: entry.id || crypto.randomUUID(), farm_id: farmId } as DadosPeriodo,
     };
     const invalido = validarPeriodo(payload, 1900);
     if (invalido) throw new Error(invalido);
 
+    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro.
+    // Offline o banco tem a palavra final (vai para Pendências como PERIODO_OCUPADO).
+    if (outroNoMesmoPeriodo(payload.dados, rawData)) {
+      throw new PeriodoOcupadoError('confinement', Number(payload.dados.month), Number(payload.dados.year));
+    }
+
     const item = await enfileirar('confinamento', payload, { farmId, usuarioId: profile?.id });
     // A outbox avisa (app:data-synced) quando subir; aqui só reaproveita o cache.
     void refresh();
-    return { id: item.id, offline: typeof navigator !== 'undefined' && !navigator.onLine };
-  }, [farmId, profile?.id, refresh]);
+    return { id: payload.dados.id, itemId: item.id, offline: typeof navigator !== 'undefined' && !navigator.onLine };
+  }, [farmId, profile?.id, refresh, rawData]);
 
   /** Exclui um lançamento pela outbox (apagar de novo não muda nada no servidor). */
   const deleteEntry = useCallback(async (id: string, rotulo?: string) => {

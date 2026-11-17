@@ -7,10 +7,12 @@ import {
 } from 'recharts';
 import {
   Loader2, TrendingUp, Zap, Target, Scale, Calculator, DollarSign, Beef, History,
-  ArrowDownRight, ArrowUpRight, Wallet, BarChart3, Copy, Check, Pencil, Trash2,
+  ArrowDownRight, ArrowUpRight, Wallet, BarChart3, Copy, Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useConfinement } from '../hooks/useConfinement';
+import { mediaPonderadaIgnorandoVazios, numeroOuNulo } from '@/lib/aggregation';
+import { AcoesDoPeriodo } from './AcoesDoPeriodo';
 import type { Profile, ConfinementData } from '@/types';
 
 interface Props {
@@ -37,7 +39,13 @@ const ChartTooltip = ({ active, payload, label, unit, decimals }: any) => {
   );
 };
 
-export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retiros, retiroId, onEdit }) => {
+/** Valor formatado, ou "—" quando o campo não foi preenchido (nunca 0 falso). */
+const fx = (v: unknown, casas: number) => {
+  const x = numeroOuNulo(v);
+  return x == null ? '—' : x.toFixed(casas);
+};
+
+export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros, retiroId, onEdit }) => {
   const { state, actions } = useConfinement({ profile, retiroId });
   const { merged: data, loading } = state;
   const rawData = state.data;
@@ -98,9 +106,13 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retir
   if (!data.length) return <div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum dado de confinamento para os filtros selecionados.</div>;
   if (filteredData.length === 0) return <div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum período selecionado.</div>;
 
-  const num = (v: any) => { const x = parseFloat(String(v ?? '0')); return Number.isFinite(x) ? x : 0; };
   const totalAnimals = filteredData.reduce((s: number, d: any) => s + d.num_animals, 0);
-  const wavg = (key: string) => totalAnimals > 0 ? filteredData.reduce((s: number, d: any) => s + num(d[key]) * d.num_animals, 0) / totalAnimals : 0;
+  // Média ponderada por animais só entre os períodos com o campo preenchido (vazio não vira 0)
+  const wavg = (key: string) => mediaPonderadaIgnorandoVazios(filteredData, (d: any) => numeroOuNulo(d[key]), (d: any) => d.num_animals);
+  const somaOuNulo = (a: number | null, b: number | null) => (a == null && b == null ? null : (a ?? 0) + (b ?? 0));
+  // Lançamentos (linhas do banco) de um período — na visão "Todos os retiros" pode haver vários
+  const lancamentosDo = (year: number, month: number) => rawData.filter((r: any) => r.year === year && r.month === month);
+  const excluir = (l: ConfinementData, rotulo: string) => handleDelete(l.id, rotulo);
 
   // ── Month filter chips ──
   const monthFilterBar = availableMonths.length > 0 && (
@@ -133,42 +145,42 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retir
             <h2 className="text-2xl font-extrabold text-foreground tracking-tight">{d.period}</h2>
           </div>
           {onEdit && (
-            <div className="flex items-center gap-1.5">
-              <Button variant="outline" size="sm" onClick={() => { const orig = rawData.find((r: any) => r.year === d.year && r.month === d.month); if (orig) onEdit(orig); }} className="rounded-none h-9 gap-1.5 text-xs">
-                <Pencil size={14} /> Editar
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => { const orig = rawData.find((r: any) => r.year === d.year && r.month === d.month); if (orig) handleDelete(orig.id, d.period); }} className="rounded-none h-9 gap-1.5 text-xs text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10">
-                <Trash2 size={14} /> Excluir
-              </Button>
-            </div>
+            <AcoesDoPeriodo
+              variante="botao"
+              lancamentos={lancamentosDo(d.year, d.month)}
+              retiros={retiros}
+              rotuloPeriodo={d.period}
+              onEdit={onEdit}
+              onDelete={excluir}
+            />
           )}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <MetricCard title="Animais (CAB)" value={d.num_animals} icon={Target} />
-          <MetricCard title="GMD (KG/dia)" value={num(d.gmd).toFixed(3)} icon={TrendingUp} />
-          <MetricCard title="GDC (KG/dia)" value={num(d.gdc).toFixed(3)} icon={Zap} />
-          <MetricCard title="Preço Venda (R$)" value={num(d.avg_sale_price_arroba).toFixed(2)} icon={DollarSign} />
+          <MetricCard title="GMD (KG/dia)" value={fx(d.gmd, 3)} icon={TrendingUp} />
+          <MetricCard title="GDC (KG/dia)" value={fx(d.gdc, 3)} icon={Zap} />
+          <MetricCard title="Preço Venda (R$)" value={fx(d.avg_sale_price_arroba, 2)} icon={DollarSign} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <DetailBlock icon={Scale} title="Pesagens" rows={[
-            { label: 'Entrada', value: `${num(d.avg_entry_weight_kg).toFixed(0)} kg` },
-            { label: 'Saída', value: `${num(d.exit_weight_kg).toFixed(0)} kg` },
-            { label: 'Dias de Cocho', value: `${d.avg_consumption_days} dias` },
-            { label: 'Consumo MS', value: `${num(d.ms_consumption_percentage).toFixed(2)}% PV` },
+            { label: 'Entrada', value: `${fx(d.avg_entry_weight_kg, 0)} kg` },
+            { label: 'Saída', value: `${fx(d.exit_weight_kg, 0)} kg` },
+            { label: 'Dias de Cocho', value: `${fx(d.avg_consumption_days, 0)} dias` },
+            { label: 'Consumo MS', value: `${fx(d.ms_consumption_percentage, 2)}% PV` },
           ]} />
           <DetailBlock icon={Beef} title="Rendimento & Abate" rows={[
-            { label: 'Rendimento', value: `${num(d.carcass_yield_percentage).toFixed(2)}%` },
-            { label: 'Peso Carcaça', value: `${num(d.carcass_weight).toFixed(2)} @/Cab` },
-            { label: 'Conv. Alimentar', value: `${num(d.feed_conversion).toFixed(2)}` },
-            { label: 'Eficiência Alim.', value: `${num(d.feed_efficiency).toFixed(2)}` },
+            { label: 'Rendimento', value: `${fx(d.carcass_yield_percentage, 2)}%` },
+            { label: 'Peso Carcaça', value: `${fx(d.carcass_weight, 2)} @/Cab` },
+            { label: 'Conv. Alimentar', value: `${fx(d.feed_conversion, 2)}` },
+            { label: 'Eficiência Alim.', value: `${fx(d.feed_efficiency, 2)}` },
             { label: 'Status', value: 'Finalizado', highlight: true },
           ]} />
           <DetailBlock icon={Calculator} title="Custos & Venda" rows={[
-            { label: 'Custo @ Prod.', value: `R$ ${num(d.cost_arroba_produced).toFixed(2)}` },
-            { label: 'Custo Diário Cab.', value: `R$ ${(num(d.nutrition_cost) + num(d.operational_cost)).toFixed(2)}` },
-            { label: 'Preço Venda', value: `R$ ${num(d.avg_sale_price_arroba).toFixed(2)} / @` },
-            { label: 'Venda Cabeça', value: `R$ ${num(d.avg_sale_price_head).toFixed(2)}` },
-            { label: 'Lucro / Cab.', value: `R$ ${num(d.profit).toFixed(2)}`, highlight: true },
+            { label: 'Custo @ Prod.', value: `R$ ${fx(d.cost_arroba_produced, 2)}` },
+            { label: 'Custo Diário Cab.', value: `R$ ${fx(somaOuNulo(numeroOuNulo(d.nutrition_cost), numeroOuNulo(d.operational_cost)), 2)}` },
+            { label: 'Preço Venda', value: `R$ ${fx(d.avg_sale_price_arroba, 2)} / @` },
+            { label: 'Venda Cabeça', value: `R$ ${fx(d.avg_sale_price_head, 2)}` },
+            { label: 'Lucro / Cab.', value: `R$ ${fx(d.profit, 2)}`, highlight: true },
           ]} />
         </div>
       </div>
@@ -192,14 +204,14 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retir
       {/* Performance */}
       <Section title="Performance" subtitle="Eficiência & Ganho de Peso">
         <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-          <MetricCard title="GMD Média (KG/dia)" value={wavg('gmd').toFixed(3)} icon={TrendingUp} />
-          <MetricCard title="GDC Média (KG/dia)" value={wavg('gdc').toFixed(3)} icon={Zap} />
-          <MetricCard title="Rendimento Carcaça (%)" value={wavg('carcass_yield_percentage').toFixed(2)} icon={Scale} />
-          <MetricCard title="Dias Médios Conf." value={wavg('avg_consumption_days').toFixed(0)} icon={History} />
-          <MetricCard title="Conv. Alim (X:1)" value={wavg('feed_conversion').toFixed(2)} icon={Beef} />
-          <MetricCard title="Ef. Alim (X:1)" value={wavg('feed_efficiency').toFixed(2)} icon={Zap} />
-          <MetricCard title="Peso Carcaça (@)" value={wavg('carcass_weight').toFixed(2)} icon={Beef} />
-          <MetricCard title="Carcaça (KG)" value={(wavg('carcass_weight_kg')).toFixed(0)} icon={Scale} />
+          <MetricCard title="GMD Média (KG/dia)" value={fx(wavg('gmd'), 3)} icon={TrendingUp} />
+          <MetricCard title="GDC Média (KG/dia)" value={fx(wavg('gdc'), 3)} icon={Zap} />
+          <MetricCard title="Rendimento Carcaça (%)" value={fx(wavg('carcass_yield_percentage'), 2)} icon={Scale} />
+          <MetricCard title="Dias Médios Conf." value={fx(wavg('avg_consumption_days'), 0)} icon={History} />
+          <MetricCard title="Conv. Alim (X:1)" value={fx(wavg('feed_conversion'), 2)} icon={Beef} />
+          <MetricCard title="Ef. Alim (X:1)" value={fx(wavg('feed_efficiency'), 2)} icon={Zap} />
+          <MetricCard title="Peso Carcaça (@)" value={fx(wavg('carcass_weight'), 2)} icon={Beef} />
+          <MetricCard title="Carcaça (KG)" value={fx(wavg('carcass_weight_kg'), 0)} icon={Scale} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
           <Chart title="Evolução do GMD" unit="KG/DIA" data={chartData} dataKey="gmd" type={chartType} decimals={3} />
@@ -216,8 +228,8 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retir
       <Section title="Rebanho" subtitle="Biometria & Gestão de Animais">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <MetricCard title="Total Animais (CAB)" value={totalAnimals.toLocaleString()} icon={Target} />
-          <MetricCard title="Peso Entrada Médio (KG)" value={wavg('avg_entry_weight_kg').toFixed(0)} icon={ArrowDownRight} />
-          <MetricCard title="Peso Saída Médio (KG)" value={wavg('exit_weight_kg').toFixed(0)} icon={ArrowUpRight} />
+          <MetricCard title="Peso Entrada Médio (KG)" value={fx(wavg('avg_entry_weight_kg'), 0)} icon={ArrowDownRight} />
+          <MetricCard title="Peso Saída Médio (KG)" value={fx(wavg('exit_weight_kg'), 0)} icon={ArrowUpRight} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <Chart title="Animais Totais" unit="CAB" data={chartData} dataKey="num_animals" type={chartType} />
@@ -229,12 +241,12 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retir
       {/* Financeiro */}
       <Section title="Financeiro" subtitle="Gestão de Custos & Lucratividade">
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-          <MetricCard title="Preço @ Médio (R$)" value={wavg('avg_sale_price_arroba').toFixed(2)} icon={DollarSign} />
-          <MetricCard title="Custo @ Prod. (R$)" value={wavg('cost_arroba_produced').toFixed(2)} icon={Calculator} />
-          <MetricCard title="Nutrição (R$/cab/dia)" value={wavg('nutrition_cost').toFixed(2)} icon={Wallet} />
-          <MetricCard title="Operacional (R$/cab/dia)" value={wavg('operational_cost').toFixed(2)} icon={History} />
-          <MetricCard title="Custo Diário Total (R$)" value={(wavg('nutrition_cost') + wavg('operational_cost')).toFixed(2)} icon={Calculator} />
-          <MetricCard title="Lucro Médio (R$/Cab)" value={wavg('profit').toFixed(2)} icon={DollarSign} />
+          <MetricCard title="Preço @ Médio (R$)" value={fx(wavg('avg_sale_price_arroba'), 2)} icon={DollarSign} />
+          <MetricCard title="Custo @ Prod. (R$)" value={fx(wavg('cost_arroba_produced'), 2)} icon={Calculator} />
+          <MetricCard title="Nutrição (R$/cab/dia)" value={fx(wavg('nutrition_cost'), 2)} icon={Wallet} />
+          <MetricCard title="Operacional (R$/cab/dia)" value={fx(wavg('operational_cost'), 2)} icon={History} />
+          <MetricCard title="Custo Diário Total (R$)" value={fx(somaOuNulo(wavg('nutrition_cost'), wavg('operational_cost')), 2)} icon={Calculator} />
+          <MetricCard title="Lucro Médio (R$/Cab)" value={fx(wavg('profit'), 2)} icon={DollarSign} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
           <ComparisonChart data={chartData} title="Comparativo de Preços (@)" unit="R$" dataKeys={[{ key: 'avg_sale_price_arroba', name: 'Preço Venda', color: 'var(--chart-1)' }, { key: 'cost_arroba_produced', name: 'Custo @ Prod', color: 'var(--chart-2)' }]} />
@@ -280,31 +292,24 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros: _retir
                 <tr key={i} className="hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3 font-bold text-foreground whitespace-nowrap">{item.monthName}</td>
                   <td className="px-4 py-3 text-center text-muted-foreground font-medium">{item.num_animals}</td>
-                  <td className="px-4 py-3 text-center text-muted-foreground">{num(item.avg_entry_weight_kg).toFixed(0)} kg</td>
-                  <td className="px-4 py-3 text-center font-bold text-signal">{num(item.gmd).toFixed(3)}</td>
-                  <td className="px-4 py-3 text-center font-bold text-muted-foreground">{num(item.gdc).toFixed(3)}</td>
-                  <td className="px-4 py-3 text-center font-medium text-muted-foreground">{num(item.carcass_yield_percentage).toFixed(1)}%</td>
-                  <td className="px-4 py-3 text-center text-muted-foreground">{num(item.carcass_weight).toFixed(2)} @</td>
-                  <td className="px-4 py-3 text-center text-muted-foreground font-medium">{item.feed_efficiency ? `${num(item.feed_efficiency).toFixed(1)}:1` : '—'}</td>
-                  <td className="px-4 py-3 text-center text-destructive font-medium">R$ {num(item.cost_arroba_produced).toFixed(2)}</td>
-                  <td className="px-4 py-3 text-center text-signal font-semibold">R$ {num(item.avg_sale_price_arroba).toFixed(2)}</td>
-                  <td className="px-4 py-3 text-right"><span className="inline-block px-2.5 py-1 bg-signal/10 text-signal rounded-[3px] font-bold text-[10px]">R$ {num(item.profit).toFixed(2)}</span></td>
+                  <td className="px-4 py-3 text-center text-muted-foreground">{fx(item.avg_entry_weight_kg, 0)} kg</td>
+                  <td className="px-4 py-3 text-center font-bold text-signal">{fx(item.gmd, 3)}</td>
+                  <td className="px-4 py-3 text-center font-bold text-muted-foreground">{fx(item.gdc, 3)}</td>
+                  <td className="px-4 py-3 text-center font-medium text-muted-foreground">{fx(item.carcass_yield_percentage, 1)}%</td>
+                  <td className="px-4 py-3 text-center text-muted-foreground">{fx(item.carcass_weight, 2)} @</td>
+                  <td className="px-4 py-3 text-center text-muted-foreground font-medium">{item.feed_efficiency != null ? `${fx(item.feed_efficiency, 1)}:1` : '—'}</td>
+                  <td className="px-4 py-3 text-center text-destructive font-medium">R$ {fx(item.cost_arroba_produced, 2)}</td>
+                  <td className="px-4 py-3 text-center text-signal font-semibold">R$ {fx(item.avg_sale_price_arroba, 2)}</td>
+                  <td className="px-4 py-3 text-right"><span className="inline-block px-2.5 py-1 bg-signal/10 text-signal rounded-[3px] font-bold text-[10px]">R$ {fx(item.profit, 2)}</span></td>
                   {onEdit && (
                     <td className="px-2 py-3 text-center">
-                      <div className="flex items-center gap-1.5">
-                        <button onClick={() => {
-                          const orig = rawData.find((r: any) => r.year === item.year && r.month === item.month);
-                          if (orig) onEdit(orig);
-                        }} className="text-muted-foreground hover:text-signal transition-colors cursor-pointer" title="Editar lançamento">
-                          <Pencil size={14} />
-                        </button>
-                        <button onClick={() => {
-                          const orig = rawData.find((r: any) => r.year === item.year && r.month === item.month);
-                          if (orig) handleDelete(orig.id, item.monthName);
-                        }} className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer" title="Excluir lançamento">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                      <AcoesDoPeriodo
+                        lancamentos={lancamentosDo(item.year, item.month)}
+                        retiros={retiros}
+                        rotuloPeriodo={item.monthName}
+                        onEdit={onEdit}
+                        onDelete={excluir}
+                      />
                     </td>
                   )}
                 </tr>

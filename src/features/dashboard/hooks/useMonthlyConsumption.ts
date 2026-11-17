@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import type { Profile } from '@/types';
-import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
+import { resumoConsumo } from '../utils/calculosDashboard';
 
 export interface MonthlyConsumptionAvg {
   /** Consumo real médio (g/cab/dia) */
@@ -69,9 +69,10 @@ export function useMonthlyConsumption(
     const month = now.getMonth(); // 0-11
     const todayDate = now.getDate();
 
-    // Usa o range se fornecido, senão default dia 1 até hoje
-    const startDay = range?.startDay || 1;
-    const endDay = range?.endDay || todayDate;
+    // Usa o range se fornecido, senão default dia 1 até hoje. Nunca além de
+    // hoje: dia futuro somaria animal-dia sem consumo e derrubaria o realizado.
+    const startDay = Math.min(Math.max(range?.startDay || 1, 1), todayDate);
+    const endDay = Math.min(Math.max(range?.endDay || todayDate, startDay), todayDate);
 
     const cacheKey = `${CACHE_KEY_PREFIX}_${profile.farm_id}_${year}_${month}`;
 
@@ -148,7 +149,7 @@ export function useMonthlyConsumption(
     }
 
     /**
-     * Lógica de cálculo — IDÊNTICA ao relatório de desvios.
+     * Lógica de cálculo — IDÊNTICA ao relatório de desvios (utils/calculosDashboard).
      */
     function computeFromData(
       data: DashboardCache,
@@ -157,103 +158,15 @@ export function useMonthlyConsumption(
       startDay: number,
       endDay: number,
     ) {
-      const { lots, supplements, distributions, transfers } = data;
-
-      const startPeriod = new Date(year, month, startDay);
-      const endPeriod = new Date(year, month, endDay, 23, 59, 59);
-
-      const daysList: Date[] = [];
-      const tmp = new Date(startPeriod);
-      while (tmp <= endPeriod) {
-        daysList.push(new Date(tmp));
-        tmp.setDate(tmp.getDate() + 1);
-      }
-
-      let farmTotalDeliveredKg = 0;
-      let farmTotalAnimalDays = 0;
-      let farmTotalExpectedKg = 0;
-
-      lots.forEach((lot: any) => {
-        // expectedGcabDay do suplemento
-        let expectedGcabDay = 0;
-        if (lot.supplement_id) {
-          const supp = supplements.find((s: any) => s.id === lot.supplement_id);
-          if (supp) expectedGcabDay = supp.consumption_g_day || 0;
-        }
-        if (!expectedGcabDay) return;
-
-        // Transferências relevantes para este pasto
-        const transferenciasDoPasto = transfers
-          .filter((t: any) =>
-            t.pasture_origem_id === lot.pasture_id ||
-            (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)),
-          )
-          .sort((a: any, b: any) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-          );
-        // Lote arquivado: os animais zerados contam até a data do arquivamento
-        const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
-
-        let runningCount = lot.animal_count || 0;
-        let lotAnimalDays = 0;
-        let transferIdx = 0;
-
-        // Percorre dias de trás para frente reconstruindo histórico
-        // LÓGICA IDÊNTICA a DistributionHistory.tsx (relatório de desvios)
-        for (let i = daysList.length - 1; i >= 0; i--) {
-          const day = daysList[i];
-          const dayStr = day.toISOString().split('T')[0];
-          const dayStart = new Date(dayStr + 'T00:00:00');
-          const dayEnd = new Date(dayStr + 'T23:59:59');
-
-          while (transferIdx < lotTransfers.length) {
-            const t = lotTransfers[transferIdx];
-            const transferDate = new Date(t.created_at);
-            if (transferDate >= dayStart) {
-              if (t.pasture_origem_id === lot.pasture_id) {
-                runningCount += t.quantidade_total;
-              }
-              const dest = t.destinos?.find(
-                (d: any) => d.pasture_destino_id === lot.pasture_id,
-              );
-              if (dest) runningCount -= dest.quantidade;
-              transferIdx++;
-            } else break;
-          }
-
-          const countForDay = Math.max(0, runningCount);
-          const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
-          if (dayEnd >= lotCreatedAt) {
-            lotAnimalDays += countForDay;
-          }
-        }
-
-        if (lotAnimalDays <= 0) return;
-
-        // Kg entregues para este lote no período
-        const lotDeliveredKg = distributions
-          .filter((d: any) => d.lot_id === lot.id)
-          .reduce((s: number, d: any) => {
-            const dd = new Date(d.delivery_date);
-            if (dd >= startPeriod && dd <= endPeriod) {
-              return s + (d.amount_delivered_kg || 0);
-            }
-            return s;
-          }, 0);
-
-        farmTotalDeliveredKg += lotDeliveredKg;
-        farmTotalAnimalDays += lotAnimalDays;
-        farmTotalExpectedKg += (expectedGcabDay * lotAnimalDays) / 1000;
-      });
-
-      const actual =
-        farmTotalAnimalDays > 0
-          ? Math.round((farmTotalDeliveredKg * 1000) / farmTotalAnimalDays)
-          : 0;
-      const expected =
-        farmTotalAnimalDays > 0
-          ? Math.round((farmTotalExpectedKg * 1000) / farmTotalAnimalDays)
-          : 0;
+      const r = resumoConsumo(
+        data,
+        new Date(year, month, startDay),
+        new Date(year, month, endDay, 23, 59, 59),
+      );
+      const actual = r.realizadoG ?? 0;
+      const expected = r.metaG ?? 0;
+      const farmTotalDeliveredKg = r.entregueKg;
+      const farmTotalAnimalDays = r.diasAnimal;
 
       setActualGramsPerHeadDay(actual);
       setExpectedGramsPerHeadDay(expected);

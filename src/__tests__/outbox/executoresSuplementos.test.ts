@@ -240,20 +240,36 @@ describe.each([
     acao: 'salvar',
     dados: {
       farm_id: 'farm-1', retiro_id: 'ret-1', year: 2026, month: 7, num_animals: 50,
-      id: 'nao-mandar', created_at: 'x', campo_estranho: 1,
+      id: 'reg-1', created_at: 'x', campo_estranho: 1,
     },
   };
 
-  it('salvar: upsert pela chave do período, sem id nem campos desconhecidos', async () => {
+  it('salvar: upsert pelo id do registro (editar nunca vira outro período), sem campos desconhecidos', async () => {
     const api = mockTabela({ error: null });
     await executar(tipo, salvar);
     expect(mockSupabase.from).toHaveBeenCalledWith(tabela);
     const [linha, opcoes] = api.upsert.mock.calls[0];
-    expect(opcoes).toEqual({ onConflict: 'farm_id,retiro_id,year,month' });
-    expect(linha).toMatchObject({ farm_id: 'farm-1', retiro_id: 'ret-1', year: 2026, month: 7, num_animals: 50 });
-    expect(linha).not.toHaveProperty('id');
+    expect(opcoes).toEqual({ onConflict: 'id' });
+    expect(linha).toMatchObject({ id: 'reg-1', farm_id: 'farm-1', retiro_id: 'ret-1', year: 2026, month: 7, num_animals: 50 });
     expect(linha).not.toHaveProperty('created_at');
     expect(linha).not.toHaveProperty('campo_estranho');
+  });
+
+  it('item antigo migrado sem id: upsert pela chave do período', async () => {
+    const api = mockTabela({ error: null });
+    const { id: _id, ...semId } = salvar.acao === 'salvar' ? salvar.dados : ({} as never);
+    await executar(tipo, { acao: 'salvar', dados: semId } as PayloadPeriodo);
+    const [linha, opcoes] = api.upsert.mock.calls[0];
+    expect(opcoes).toEqual({ onConflict: 'farm_id,retiro_id,year,month' });
+    expect(linha).not.toHaveProperty('id');
+  });
+
+  it('período de destino ocupado por OUTRO lançamento (23505) → ErroPermanente PERIODO_OCUPADO', async () => {
+    mockTabela({ error: { code: '23505', message: 'duplicate key value violates unique constraint' } });
+    const erro = await executar(tipo, salvar).catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.codigo).toBe('PERIODO_OCUPADO');
+    expect(erro.message).toMatch(/07\/2026/);
   });
 
   it('reenviar o mesmo item faz o mesmo upsert (idempotente)', async () => {

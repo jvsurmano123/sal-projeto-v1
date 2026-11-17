@@ -9,15 +9,19 @@
  * - suplemento (criar): insert com o id gerado no cliente; 23505 = já existia → sucesso.
  * - batida: `criar_batida` recebe `idempotency_key = item.id`; reenvio devolve
  *   `IDEMPOTENT` (success: true).
- * - confinamento/reposição (salvar): upsert pela chave única do período
- *   (farm_id, retiro_id, year, month), sem mandar `id` — reenviar grava os mesmos
- *   valores na mesma linha, nunca duplica. É o mesmo comportamento da tela online.
+ * - confinamento/reposição (salvar): upsert pelo `id` do registro (gerado no
+ *   cliente ao criar). Editar atualiza o MESMO id e nunca sobrescreve outro
+ *   período (regra de `src/lib/registrosMensais.ts`); reenviar grava os mesmos
+ *   valores na mesma linha. 23505 = o período de destino já tem OUTRO
+ *   lançamento → `PERIODO_OCUPADO` (permanente, vai para Pendências).
+ *   Itens antigos migrados sem `id` caem no upsert pela chave do período.
  * - exclusões: `delete ... eq('id')` — apagar de novo não muda nada.
  *
  * Entrada e ajuste de estoque (`registrar_entrada_estoque`, `ajustar_estoque`) e o
  * cadastro de insumo continuam exigindo internet (não há fila para eles).
  */
 import { supabase } from '@/lib/supabase';
+import { PeriodoOcupadoError, ehViolacaoDeUnicidade, type EntidadeMensal } from '@/lib/registrosMensais';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
 import type { Executor, ItemOutbox } from '../tipos';
 
@@ -63,8 +67,9 @@ export interface PayloadBatida {
   ingredients: IngredienteBatida[];
 }
 
-/** Linha de `confinement_data` / `replacement_data` (sem id: a chave é o período). */
+/** Linha de `confinement_data` / `replacement_data`. `id` falta só em itens antigos migrados. */
 export type DadosPeriodo = {
+  id?: string;
   farm_id: string;
   retiro_id: string;
   year: number;
@@ -299,7 +304,7 @@ const executorBatida: Executor<PayloadBatida> = {
 // ─── Confinamento e reposição ──────────────────────────────────────────────
 
 const COLUNAS_CONFINAMENTO = [
-  'farm_id', 'retiro_id', 'year', 'month', 'num_animals',
+  'id', 'farm_id', 'retiro_id', 'year', 'month', 'num_animals',
   'avg_entry_weight_kg', 'avg_entry_weight_arroba', 'entry_price_arroba', 'acquisition_cost',
   'avg_consumption_days', 'exit_weight_kg', 'exit_weight_arroba', 'carcass_weight_kg',
   'carcass_weight', 'carcass_yield_percentage', 'carcass_yield_pct', 'gmd', 'gdc',
@@ -309,11 +314,11 @@ const COLUNAS_CONFINAMENTO = [
 ] as const;
 
 const COLUNAS_REPOSICAO = [
-  'farm_id', 'retiro_id', 'year', 'month', 'num_animals',
+  'id', 'farm_id', 'retiro_id', 'year', 'month', 'num_animals',
   'avg_price_arroba', 'avg_weight_kg', 'price_per_kg', 'freight_cost', 'commission_cost',
 ] as const;
 
-/** Só as colunas conhecidas da tabela (id, created_at e lixo do formulário ficam de fora). */
+/** Só as colunas conhecidas da tabela (created_at e lixo do formulário ficam de fora). */
 export function filtrarColunas(dados: Record<string, unknown>, colunas: readonly string[]) {
   const linha: Record<string, unknown> = {};
   for (const c of colunas) {
@@ -340,6 +345,7 @@ function criarExecutorPeriodo(cfg: {
   tipo: 'confinamento' | 'reposicao';
   rotulo: string;
   tabela: 'confinement_data' | 'replacement_data';
+  entidade: EntidadeMensal;
   colunas: readonly string[];
   anoMinimo: number;
 }): Executor<PayloadPeriodo> {
@@ -353,10 +359,17 @@ function criarExecutorPeriodo(cfg: {
     validarCorrecao: (p) => validarPeriodo(p, cfg.anoMinimo),
     async executar(p) {
       if (p.acao === 'salvar') {
+        const linha = filtrarColunas(p.dados, cfg.colunas);
         const { error } = await supabase
           .from(cfg.tabela)
-          .upsert(filtrarColunas(p.dados, cfg.colunas), { onConflict: 'farm_id,retiro_id,year,month' });
+          .upsert(linha, { onConflict: linha.id ? 'id' : 'farm_id,retiro_id,year,month' });
         if (!error) return;
+        if (ehViolacaoDeUnicidade(error)) {
+          throw new ErroPermanente(
+            new PeriodoOcupadoError(cfg.entidade, Number(p.dados.month), Number(p.dados.year)).message,
+            'PERIODO_OCUPADO',
+          );
+        }
         lancarErroDeTabela(error, 'O retiro ou a fazenda deste lançamento não existe mais.');
       }
       if (p.acao === 'excluir') {
@@ -373,6 +386,7 @@ const executorConfinamento = criarExecutorPeriodo({
   tipo: 'confinamento',
   rotulo: 'Confinamento',
   tabela: 'confinement_data',
+  entidade: 'confinement',
   colunas: COLUNAS_CONFINAMENTO,
   anoMinimo: 1900,
 });
@@ -381,6 +395,7 @@ const executorReposicao = criarExecutorPeriodo({
   tipo: 'reposicao',
   rotulo: 'Reposição',
   tabela: 'replacement_data',
+  entidade: 'replacement',
   colunas: COLUNAS_REPOSICAO,
   anoMinimo: 2000,
 });

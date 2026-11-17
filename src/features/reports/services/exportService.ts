@@ -4,6 +4,8 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm } from '../../../types';
 import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
+import { diaLocal, lerDiaLocal } from '@/features/herd/utils/dataLocal';
+import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
 
 // ── Types ──
 
@@ -27,6 +29,8 @@ interface AuditPDFData {
   totalKg: number;
   totalBags: number;
   uniquePastures: number;
+  /** Retiro filtrado na tela ('all' ou ausente = todos). A meta só soma os lotes dele. */
+  selectedRetiroId?: string;
 }
 
 interface DeviationsPDFData {
@@ -56,6 +60,40 @@ interface ExcelExportData {
 }
 
 // ── Helpers ──
+
+/** Caracteres que o Excel/ExcelJS não aceita em nome de aba. */
+const CARACTERES_PROIBIDOS_ABA = /[\\/?*:[\]]/g;
+const TAMANHO_MAX_ABA = 31;
+
+/**
+ * Nome de aba válido e único: sem / \ ? * : [ ], até 31 caracteres, sem
+ * apóstrofo nas pontas e sem repetir (sem diferenciar maiúsculas) um nome já
+ * usado. Registra o nome escolhido em `usados` (em minúsculas).
+ */
+export function nomeDeAbaUnico(nome: string, usados: Set<string>): string {
+  let base = (nome || '')
+    .replace(CARACTERES_PROIBIDOS_ABA, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^'+|'+$/g, '')
+    .trim()
+    .toUpperCase();
+  if (!base) base = 'RETIRO';
+  base = base.substring(0, TAMANHO_MAX_ABA).trim();
+
+  let candidato = base;
+  for (let n = 2; usados.has(candidato.toLowerCase()); n++) {
+    const sufixo = ` (${n})`;
+    candidato = base.substring(0, TAMANHO_MAX_ABA - sufixo.length).trim() + sufixo;
+  }
+  usados.add(candidato.toLowerCase());
+  return candidato;
+}
+
+/** Lê AAAA-MM-DD como dia local (new Date('AAAA-MM-DD') é meia-noite UTC = dia anterior no Brasil). */
+function dataDoDia(dia: string): Date {
+  return lerDiaLocal(dia) ?? new Date(dia);
+}
 
 const getImageAsBuffer = async (url: string): Promise<ArrayBuffer | null> => {
   try {
@@ -135,7 +173,7 @@ const generateChartImage = (data: { label: string; value: number }[], title: str
 // ── Audit PDF ──
 
 async function generateAuditPDF(data: AuditPDFData): Promise<void> {
-  const { filteredRecords, farm, profile, startDate, endDate, lots, supplements, totalKg, totalBags, uniquePastures } = data;
+  const { filteredRecords, farm, profile, startDate, endDate, lots, supplements, pastures, totalKg, totalBags, uniquePastures, selectedRetiroId } = data;
   if (filteredRecords.length === 0) return;
 
   const doc = new jsPDF();
@@ -233,7 +271,11 @@ async function generateAuditPDF(data: AuditPDFData): Promise<void> {
   const endD = new Date(endDate + 'T23:59:59');
   const numDays = Math.max(1, Math.ceil((endD.getTime() - startD.getTime()) / (1000 * 60 * 60 * 24)));
 
-  const totalExpectedDaily = lots.reduce((acc, l) => {
+  // Meta só dos lotes do retiro filtrado (os entregues já vêm filtrados)
+  const lotsDoFiltro = !selectedRetiroId || selectedRetiroId === 'all'
+    ? lots
+    : lots.filter(l => pastures.find((p) => p.id === l.pasture_id)?.retiro_id === selectedRetiroId);
+  const totalExpectedDaily = lotsDoFiltro.reduce((acc, l) => {
     let weekly = l.weekly_consumption_kg;
     if (!weekly && l.supplement_id) {
       const supp = supplements.find(s => s.id === l.supplement_id);
@@ -244,7 +286,7 @@ async function generateAuditPDF(data: AuditPDFData): Promise<void> {
   const totalExpectedPeriod = totalExpectedDaily * numDays;
 
   const weeksData: { label: string; expected: number; delivered: number }[] = [];
-  let currentDateObj = new Date(startD);
+  const currentDateObj = new Date(startD);
   let weekIndex = 0;
 
   while (currentDateObj <= endD) {
@@ -548,7 +590,7 @@ async function generateDeviationsPDF(data: DeviationsPDFData): Promise<void> {
     if (!expectedGcabDay) return null;
 
     const daysList: Date[] = [];
-    let tempDate = new Date(startPeriod);
+    const tempDate = new Date(startPeriod);
     while (tempDate <= endPeriod) { daysList.push(new Date(tempDate)); tempDate.setDate(tempDate.getDate() + 1); }
 
     const transferenciasDoPasto = (transfers || [])
@@ -564,7 +606,7 @@ async function generateDeviationsPDF(data: DeviationsPDFData): Promise<void> {
 
     for (let i = daysList.length - 1; i >= 0; i--) {
       const day = daysList[i];
-      const dayStr = day.toISOString().split('T')[0];
+      const dayStr = diaLocal(day);
       const dayStart = new Date(dayStr + 'T00:00:00');
       const dayEnd = new Date(dayStr + 'T23:59:59');
 
@@ -802,6 +844,8 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Máxima Agronegócios';
+  // Nomes de aba já usados (minúsculas): as abas por retiro não podem repetir nenhum
+  const abasUsadas = new Set(['resumo executivo', 'logística', 'desvios', 'consumo bomba']);
 
   const colorDark = 'FF283B2F';
   const colorNeon = 'FF76AB3D';
@@ -820,7 +864,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
 
   dashSheet.getCell('D3').value = 'RELATÓRIO DE SUPLEMENTAÇÃO';
   dashSheet.getCell('D3').font = { size: 24, bold: true, color: { argb: colorDark } };
-  dashSheet.getCell('D4').value = `Fazenda: ${farm?.name || 'N/A'} | Período: ${new Date(startDate).toLocaleDateString()} a ${new Date(endDate).toLocaleDateString()}`;
+  dashSheet.getCell('D4').value = `Fazenda: ${farm?.name || 'N/A'} | Período: ${dataDoDia(startDate).toLocaleDateString('pt-BR')} a ${dataDoDia(endDate).toLocaleDateString('pt-BR')}`;
   dashSheet.getCell('D4').font = { size: 12, italic: true, color: { argb: 'FF666666' } };
 
   const startP = new Date(startDate + 'T00:00:00');
@@ -831,8 +875,9 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
     return d >= startP && d <= endP;
   });
 
-  const totalBags = filteredRecords.reduce((acc, curr) => acc + ((curr.cocho_bags_added || 0) + (curr.reservoir_bags_added || 0)), 0);
-  const totalKg = totalBags * bagWeight;
+  const totalBags = filteredRecords.reduce((acc, curr) => acc + sacosDaEntrega(curr, bagWeight), 0);
+  // Kg GRAVADOS em cada entrega (não sacos × peso atual do saco)
+  const totalKg = totalKgEntregue(filteredRecords);
   const uniquePastures = new Set(filteredRecords.map(r => r.lot_id)).size;
   const totalAudits = filteredRecords.length;
 
@@ -859,7 +904,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   const retiroAgg = new Map<string, number>();
   filteredRecords.forEach(r => {
     const name = r.retiroInfo?.name || 'N/A';
-    const amount = (r.cocho_bags_added || 0) + (r.reservoir_bags_added || 0);
+    const amount = sacosDaEntrega(r, bagWeight);
     retiroAgg.set(name, (retiroAgg.get(name) || 0) + amount);
   });
 
@@ -884,8 +929,8 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   ];
   logSheet.getRow(1).eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorDark } }; c.font = { color: { argb: 'FFFFFFFF' }, bold: true }; });
   filteredRecords.forEach(r => {
-    const tb = (r.cocho_bags_added || 0) + (r.reservoir_bags_added || 0);
-    logSheet.addRow({ date: new Date(r.delivery_date).toLocaleString(), retiro: r.retiroInfo?.name || 'N/A', pasture: r.pastureInfo?.name || 'N/A', cocho: r.cocho_bags_added || 0, res: r.reservoir_bags_added || 0, total: tb, kg: tb * bagWeight, user: profiles.find(p => p.id === r.delivered_by)?.full_name || 'N/A' });
+    const tb = sacosDaEntrega(r, bagWeight);
+    logSheet.addRow({ date: new Date(r.delivery_date).toLocaleString(), retiro: r.retiroInfo?.name || 'N/A', pasture: r.pastureInfo?.name || 'N/A', cocho: r.cocho_bags_added || 0, res: r.reservoir_bags_added || 0, total: tb, kg: Number(r.amount_delivered_kg) || 0, user: profiles.find(p => p.id === r.delivered_by)?.full_name || 'N/A' });
   });
 
   // ABA: DESVIOS
@@ -910,7 +955,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
     if (!expG) return;
 
     const daysList: Date[] = [];
-    let tempDate = new Date(startP);
+    const tempDate = new Date(startP);
     while (tempDate <= endP) { daysList.push(new Date(tempDate)); tempDate.setDate(tempDate.getDate() + 1); }
 
     const transferenciasDoPasto = (transfers || [])
@@ -925,7 +970,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
 
     for (let i = daysList.length - 1; i >= 0; i--) {
       const day = daysList[i];
-      const dayStr = day.toISOString().split('T')[0];
+      const dayStr = diaLocal(day);
       const dayStart = new Date(dayStr + 'T00:00:00');
       const dayEnd = new Date(dayStr + 'T23:59:59');
 
@@ -1012,7 +1057,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   retiros.forEach(retiro => {
     const retRecords = filteredRecords.filter(r => r.retiroInfo?.id === retiro.id);
     if (retRecords.length === 0) return;
-    const rs = workbook.addWorksheet(retiro.name.substring(0, 31).toUpperCase(), { views: [{ state: 'frozen', ySplit: 1 }] });
+    const rs = workbook.addWorksheet(nomeDeAbaUnico(retiro.name, abasUsadas), { views: [{ state: 'frozen', ySplit: 1 }] });
     rs.columns = [
       { header: 'DATA', key: 'date', width: 22 },
       { header: 'PASTO', key: 'pasture', width: 20 },
@@ -1022,7 +1067,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
     ];
     rs.getRow(1).eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorNeon } }; c.font = { color: { argb: 'FFFFFFFF' }, bold: true }; });
     retRecords.forEach(r => {
-      rs.addRow({ date: new Date(r.delivery_date).toLocaleString(), pasture: r.pastureInfo?.name || 'N/A', bags: (r.cocho_bags_added || 0) + (r.reservoir_bags_added || 0), qual: r.cocho_quality === 'good' ? 'BOA' : 'RUIM', user: profiles.find(p => p.id === r.delivered_by)?.full_name || 'N/A' });
+      rs.addRow({ date: new Date(r.delivery_date).toLocaleString(), pasture: r.pastureInfo?.name || 'N/A', bags: sacosDaEntrega(r, bagWeight), qual: r.cocho_quality === 'good' ? 'BOA' : 'RUIM', user: profiles.find(p => p.id === r.delivered_by)?.full_name || 'N/A' });
     });
   });
 

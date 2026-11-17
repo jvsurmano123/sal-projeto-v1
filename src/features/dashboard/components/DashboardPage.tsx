@@ -41,7 +41,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
   const navigate = useNavigate();
 
   const { state, actions, computed } = useDashboard(profile);
-  const charts = useDistributionCharts(profile);
+  const charts = useDistributionCharts(profile, state.farm?.bag_weight_kg);
 
   const now = new Date();
   const [consumptionRange, setConsumptionRange] = useState<MonthlyConsumptionRange>({
@@ -156,6 +156,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
 
       {/* Charts: Recharts */}
       <section className="space-y-4">
+        {charts.error && (
+          <p role="alert" className="border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive rounded-none">
+            {charts.error}
+          </p>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ConsumptionChart data={charts.consumption} loading={charts.loading} />
           <PlanVsActualChart data={charts.planVsActual} loading={charts.loading} />

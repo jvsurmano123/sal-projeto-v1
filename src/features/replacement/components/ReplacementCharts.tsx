@@ -43,7 +43,8 @@ export const ReplacementCharts: React.FC<ReplacementChartsProps> = ({ data }) =>
     num_animals: r.num_animals,
     avg_price_arroba: r.avg_price_arroba,
     avg_weight_kg: r.avg_weight_kg,
-    price_per_head: r.avg_weight_kg * r.price_per_kg,
+    // Ponderado por lançamento (não peso médio × preço médio)
+    price_per_head: r.pricePerHead,
   }));
 
   return (

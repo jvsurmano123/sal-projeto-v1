@@ -17,6 +17,8 @@ interface ReplacementPageProps {
 export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => {
   const [retiros, setRetiros] = useState<{ id: string; name: string }[]>([]);
   const [loadingRetiros, setLoadingRetiros] = useState(true);
+  const [erroRetiros, setErroRetiros] = useState<string | null>(null);
+  const [tentativaRetiros, setTentativaRetiros] = useState(0);
   const [retiroId, setRetiroId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editEntry, setEditEntry] = useState<ReplacementData | null>(null);
@@ -28,34 +30,41 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
 
   useEffect(() => {
     if (!profile?.farm_id) return;
+    let ativo = true;
     supabase
       .from('retiros')
       .select('id, name')
       .eq('farm_id', profile.farm_id)
       .order('name')
-      .then(({ data }) => {
-        setRetiros(data || []);
+      .then(({ data, error }) => {
+        if (!ativo) return;
+        // Erro não pode virar "lista vazia" silenciosa: o usuário precisa saber
+        if (error) setErroRetiros(navigator.onLine
+          ? 'Não foi possível carregar os retiros.'
+          : 'Sem conexão: não foi possível carregar os retiros.');
+        else setRetiros(data || []);
+        setLoadingRetiros(false);
+      }, () => {
+        if (!ativo) return;
+        setErroRetiros('Não foi possível carregar os retiros.');
         setLoadingRetiros(false);
       });
-  }, [profile?.farm_id]);
+    return () => { ativo = false; };
+  }, [profile?.farm_id, tentativaRetiros]);
 
   const handleEdit = (entry: ReplacementData) => {
     setEditEntry(entry);
     setFormOpen(true);
   };
 
+  // Erros (ex.: período já ocupado) são mostrados pelo formulário, que fica
+  // aberto; aqui só o sucesso — sem toast duplicado.
   const handleFormSubmit = async (data: Partial<ReplacementData>) => {
-    try {
-      const result = await actions.submitEntry(data);
-      // Se o resultado tem a flag offline, o toast já foi exibido no formulário
-      if (result && !(result as any).offline) {
-        toast.success('Registro salvo com sucesso!');
-      }
-      setRefreshKey(k => k + 1);
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao salvar');
-      throw err;
-    }
+    // Edição é sempre pelo id do lançamento aberto (o id não muda mais)
+    const result = (await actions.submitEntry({ ...data, id: editEntry?.id })) as { offline?: boolean } | null;
+    toast.success(result?.offline ? 'Salvo no aparelho (sem internet).' : 'Registro salvo com sucesso!');
+    setRefreshKey(k => k + 1);
+    return result;
   };
 
   const handleManualSync = async () => {
@@ -104,6 +113,15 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
           </div>
         )}
       </div>
+
+      {erroRetiros && retiros.length === 0 && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive rounded-none">
+          <span>{erroRetiros} Sem eles não dá para lançar reposição.</span>
+          <Button variant="outline" size="sm" className="rounded-none" onClick={() => { setErroRetiros(null); setLoadingRetiros(true); setTentativaRetiros(t => t + 1); }}>
+            Tentar de novo
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
