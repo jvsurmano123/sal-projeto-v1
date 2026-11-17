@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { cacheOfflineData, getCachedData } from '../../../lib/CacheEngine';
-import { mortalityService } from '../services/mortalityService';
+import { mortalityService, mapearMorte } from '../services/mortalityService';
 import type { DeathRecord, DeathInput, Profile } from '../../../types';
 
-const DEATHS_CACHE_KEY = 'mortes';
+/** Cache por fazenda: trocar de fazenda não pode mostrar as mortes da outra. */
+const chaveCacheMortes = (farmId: string) => `mortes_${farmId}`;
 
 interface UseMortalityOptions {
   profile: Profile | null;
@@ -26,12 +27,12 @@ export function useMortality({ profile }: UseMortalityOptions) {
     setLoading(true);
     setError(null);
 
-    const cacheKey = DEATHS_CACHE_KEY;
+    const cacheKey = chaveCacheMortes(farmId);
 
     try {
       const cached = await getCachedData<{ data: DeathRecord[] }>(cacheKey);
-      if (cached && cached.data) {
-        setDeaths(cached.data);
+      if (cached && Array.isArray(cached.data)) {
+        setDeaths(cached.data.filter(Boolean).map(mapearMorte));
         if (!online) {
           setLoading(false);
           return;
@@ -49,8 +50,8 @@ export function useMortality({ profile }: UseMortalityOptions) {
       } catch (err: any) {
         console.error('Erro ao carregar mortes:', err);
         const cached = await getCachedData<{ data: DeathRecord[] }>(cacheKey);
-        if (cached && cached.data) {
-          setDeaths(cached.data);
+        if (cached && Array.isArray(cached.data)) {
+          setDeaths(cached.data.filter(Boolean).map(mapearMorte));
         } else {
           setError(err.message || 'Erro ao carregar historico de mortes');
         }
@@ -76,16 +77,20 @@ export function useMortality({ profile }: UseMortalityOptions) {
         profile.id,
         profile.full_name,
       );
+      if (result.offline) {
+        toast.info(result.message);
+        return true;
+      }
       if (result.success) {
-        toast.success('Morte registrada com sucesso!');
+        toast.success(result.code === 'IDEMPOTENT' ? 'Esta morte já estava registrada.' : 'Morte registrada com sucesso!');
         await loadDeaths(navigator.onLine);
         return true;
-      } else {
-        toast.error(result.message);
-        return false;
       }
+      // Recusa do banco: a morte NÃO foi registrada
+      toast.error('Morte não registrada', { description: result.message });
+      return false;
     } catch (err: any) {
-      toast.error(err.message || 'Erro ao registrar morte');
+      toast.error('Morte não registrada', { description: err?.message || 'Erro ao registrar morte' });
       return false;
     } finally {
       setIsSubmitting(false);

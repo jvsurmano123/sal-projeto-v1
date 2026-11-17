@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -18,8 +18,24 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
-import { Package, Activity, MapPin, Droplet, Check } from 'lucide-react';
+import { Package, Activity, MapPin, Droplet, Check, AlertTriangle } from 'lucide-react';
 import { herdService } from '../services/herdService';
+import {
+  formularioVazio,
+  montarInsertDeLote,
+  montarUpdateDeLote,
+  quantidadeFoiAlterada,
+  type FormularioLote,
+} from '../utils/formularioLote';
+import {
+  CATEGORIAS_ANIMAIS,
+  SEXOS_ANIMAIS,
+  OPCAO_NENHUM,
+  lerPeso,
+  loteAtivoComMesmoNome,
+  validarNovoLote,
+} from '@/entities/lots/campos';
+import { mapaLoteAtivoPorPasto, mensagemErroLote, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import type { Lot, Pasture, Supplement, Breed } from '@/types';
 
 interface LotFormProps {
@@ -29,9 +45,26 @@ interface LotFormProps {
   pastures: Pasture[];
   supplements: Supplement[];
   breeds: Breed[];
+  /** Lotes ativos da fazenda (para nome repetido e pasto ocupado) */
+  lots?: Lot[];
   farmId: string;
   onSave: () => Promise<void>;
 }
+
+function formularioDoLote(lote: Partial<Lot>): FormularioLote {
+  return {
+    name: lote.name || '',
+    animalCount: lote.animal_count || 0,
+    pastureId: lote.pasture_id || '',
+    supplementId: lote.supplement_id || '',
+    animalCategory: lote.animal_category || '',
+    animalSex: lote.animal_sex || '',
+    averageWeight: lote.average_weight_kg != null ? String(lote.average_weight_kg).replace('.', ',') : '',
+    breedIds: lote.breed_ids || [],
+  };
+}
+
+const SEM_LOTES: Lot[] = [];
 
 export const LotForm: React.FC<LotFormProps> = ({
   isOpen,
@@ -40,78 +73,122 @@ export const LotForm: React.FC<LotFormProps> = ({
   pastures,
   supplements,
   breeds,
+  lots = SEM_LOTES,
   farmId,
   onSave,
 }) => {
-  const [name, setName] = useState('');
-  const [animalCount, setAnimalCount] = useState<number>(0);
-  const [animalCategory, setAnimalCategory] = useState('');
-  const [animalSex, setAnimalSex] = useState<'macho' | 'femea' | ''>('');
-  const [averageWeight, setAverageWeight] = useState<number>(0);
-  const [pastureId, setPastureId] = useState('');
-  const [supplementId, setSupplementId] = useState('');
-  const [breedIds, setBreedIds] = useState<string[]>([]);
+  const [form, setForm] = useState<FormularioLote>(formularioVazio);
+  const [motivoAjuste, setMotivoAjuste] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const editandoId = editingLot?.id ?? null;
+  const quantidadeOriginal = editingLot?.animal_count ?? 0;
+
+  // Sempre recomeça ao abrir: "Novo lote" não herda o último lote editado
   useEffect(() => {
-    if (editingLot) {
-      setName(editingLot.name || '');
-      setAnimalCount(editingLot.animal_count || 0);
-      setAnimalCategory(editingLot.animal_category || '');
-      setAnimalSex(editingLot.animal_sex || '');
-      setAverageWeight(editingLot.average_weight_kg || 0);
-      setPastureId(editingLot.pasture_id || '');
-      setSupplementId(editingLot.supplement_id || '');
-      setBreedIds(editingLot.breed_ids || []);
-    } else {
-      setName('');
-      setAnimalCount(0);
-      setPastureId('');
-      setSupplementId('');
-      setBreedIds([]);
-    }
+    if (!isOpen) return;
+    setForm(editingLot?.id ? formularioDoLote(editingLot) : formularioVazio());
+    setMotivoAjuste('');
   }, [editingLot, isOpen]);
 
-  const pastureOptions = pastures.map((p) => ({
-    value: p.id,
-    label: p.name,
-  }));
+  const atualizar = <K extends keyof FormularioLote>(campo: K, valor: FormularioLote[K]) =>
+    setForm((prev) => ({ ...prev, [campo]: valor }));
+
+  const lotePorPasto = useMemo(() => mapaLoteAtivoPorPasto(lots), [lots]);
+
+  const pastureOptions = useMemo(
+    () =>
+      pastures.map((p) => {
+        const ocupante = lotePorPasto.get(p.id);
+        const ocupado = !!ocupante && ocupante.id !== editandoId;
+        return { value: p.id, label: ocupado ? `${p.name} — ocupado (${ocupante.name})` : p.name };
+      }),
+    [pastures, lotePorPasto, editandoId],
+  );
+
+  const ocupanteDoPasto = form.pastureId ? lotePorPasto.get(form.pastureId) : undefined;
+  const pastoOcupado = !!ocupanteDoPasto && ocupanteDoPasto.id !== editandoId;
+  const nomeRepetido = loteAtivoComMesmoNome(lots, form.name, editandoId);
+  const ajustandoQuantidade = !!editandoId && quantidadeFoiAlterada(form, quantidadeOriginal);
 
   const toggleBreed = (breedId: string) => {
-    setBreedIds((prev) =>
-      prev.includes(breedId) ? prev.filter((id) => id !== breedId) : [...prev, breedId]
+    atualizar(
+      'breedIds',
+      form.breedIds.includes(breedId) ? form.breedIds.filter((id) => id !== breedId) : [...form.breedIds, breedId],
     );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !farmId) return;
+    if (!farmId) return;
+
+    const peso = lerPeso(form.averageWeight);
+    if (form.averageWeight.trim() && peso == null) {
+      toast.error('Peso médio inválido. Use apenas números (ex.: 320,5).');
+      return;
+    }
+
+    if (!editandoId) {
+      const erro = validarNovoLote({
+        name: form.name,
+        pasture_id: form.pastureId,
+        animal_category: form.animalCategory,
+        animal_sex: form.animalSex,
+        average_weight_kg: peso,
+      });
+      if (erro) {
+        toast.error(erro);
+        return;
+      }
+    } else {
+      if (!form.name.trim()) {
+        toast.error('Informe o nome do lote.');
+        return;
+      }
+      if (!form.pastureId) {
+        toast.error('Escolha o pasto do lote.');
+        return;
+      }
+      if (ajustandoQuantidade && !motivoAjuste.trim()) {
+        toast.error('Informe o motivo do ajuste da quantidade.');
+        return;
+      }
+    }
+
+    if (pastoOcupado) {
+      toast.error(MENSAGEM_PASTO_OCUPADO);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      if (editingLot?.id) {
-        const result = await herdService.update(farmId, editingLot.id, {
-          name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
-          animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
-          breed_ids: breedIds.length > 0 ? breedIds : undefined,
-        });
+      if (editandoId) {
+        const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form));
+        if (ajustandoQuantidade) {
+          try {
+            const ajuste = await herdService.ajustarQuantidade(editandoId, Math.trunc(form.animalCount), motivoAjuste);
+            toast.success(ajuste.message || 'Quantidade ajustada.');
+          } catch (err) {
+            toast.error('Os dados do lote foram salvos, mas a quantidade não foi ajustada.', {
+              description: mensagemErroLote(err, 'Não foi possível ajustar a quantidade.'),
+            });
+            await onSave();
+            return;
+          }
+        }
         toast.success(result.offline
-          ? 'Lote salvo localmente. Será sincronizado quando houver conexão.'
+          ? 'Lote salvo no aparelho. Será sincronizado quando houver conexão.'
           : 'Lote atualizado.');
       } else {
-        const result = await herdService.create(farmId, {
-          name, animal_count: animalCount, pasture_id: pastureId, supplement_id: supplementId,
-          animal_category: animalCategory || undefined, animal_sex: animalSex || undefined, average_weight_kg: averageWeight || undefined,
-          breed_ids: breedIds.length > 0 ? breedIds : undefined,
-        });
+        const result = await herdService.create(farmId, montarInsertDeLote(form));
         toast.success(result.offline
-          ? 'Lote salvo localmente. Será sincronizado quando houver conexão.'
+          ? 'Lote salvo no aparelho. Será sincronizado quando houver conexão.'
           : 'Lote criado com sucesso!');
       }
       await onSave();
       onClose();
-    } catch (error: any) {
-      toast.error('Erro ao salvar lote: ' + error.message);
+    } catch (error: unknown) {
+      toast.error('Erro ao salvar lote', { description: mensagemErroLote(error) });
     } finally {
       setIsSubmitting(false);
     }
@@ -119,7 +196,7 @@ export const LotForm: React.FC<LotFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-background border-border text-foreground sm:max-w-lg rounded-none ;">
+      <DialogContent className="bg-background border-border text-foreground sm:max-w-lg rounded-none max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-foreground text-xl font-extrabold tracking-tight">
             {editingLot?.id ? 'AJUSTAR LOTE' : 'NOVO LOTE'}
@@ -140,12 +217,18 @@ export const LotForm: React.FC<LotFormProps> = ({
             </Label>
             <Input
               type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={form.name}
+              onChange={(e) => atualizar('name', e.target.value)}
               placeholder="Ex: Lote 01 - Novilhas"
               required
               className="bg-transparent border-input text-foreground rounded-none h-10 text-sm focus-visible:border-ring focus-visible:ring-0 placeholder:text-muted-foreground"
             />
+            {nomeRepetido && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <AlertTriangle size={12} className="text-accent shrink-0" />
+                Já existe um lote ativo chamado “{nomeRepetido.name}”. Você pode salvar mesmo assim.
+              </p>
+            )}
           </div>
 
           {/* Quantidade + Pasto */}
@@ -157,10 +240,10 @@ export const LotForm: React.FC<LotFormProps> = ({
               </Label>
               <Input
                 type="number"
-                value={animalCount || ''}
-                onChange={(e) => setAnimalCount(parseInt(e.target.value) || 0)}
-                required
+                value={form.animalCount || ''}
+                onChange={(e) => atualizar('animalCount', parseInt(e.target.value, 10) || 0)}
                 min={0}
+                step={1}
                 className="bg-transparent border-input text-foreground rounded-none h-10 text-sm focus-visible:border-ring focus-visible:ring-0"
               />
             </div>
@@ -172,42 +255,67 @@ export const LotForm: React.FC<LotFormProps> = ({
               </Label>
               <Combobox
                 options={pastureOptions}
-                value={pastureId}
-                onChange={setPastureId}
+                value={form.pastureId}
+                onChange={(v) => atualizar('pastureId', v)}
                 placeholder="Selecionar Pasto..."
                 searchPlaceholder="Buscar pasto..."
                 emptyText="Nenhum pasto encontrado."
               />
+              {pastoOcupado && (
+                <p className="text-xs text-destructive">{MENSAGEM_PASTO_OCUPADO}</p>
+              )}
             </div>
           </div>
+
+          {/* Ajuste manual da quantidade (só na edição): pede motivo e usa a RPC */}
+          {ajustandoQuantidade && (
+            <div className="space-y-2 border border-border bg-secondary p-3">
+              <Label className="text-[0.7rem] font-semibold text-card-foreground uppercase tracking-[0.06em]">
+                MOTIVO DO AJUSTE ({quantidadeOriginal} → {Math.trunc(form.animalCount || 0)} cabeças)
+              </Label>
+              <Input
+                type="text"
+                value={motivoAjuste}
+                onChange={(e) => setMotivoAjuste(e.target.value)}
+                placeholder="Ex: contagem no curral"
+                maxLength={200}
+                aria-label="Motivo do ajuste"
+                className="bg-transparent border-input text-foreground rounded-none h-10 text-sm focus-visible:border-ring focus-visible:ring-0 placeholder:text-muted-foreground"
+              />
+              <p className="text-xs text-muted-foreground">
+                Mortes, nascimentos e transferências já atualizam a quantidade sozinhos. Use o ajuste só para corrigir a contagem. Exige conexão.
+              </p>
+            </div>
+          )}
 
           {/* Animal Category, Sex, Weight */}
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Categoria</Label>
-              <select value={animalCategory} onChange={(e) => setAnimalCategory(e.target.value)}
+              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Categoria{editandoId ? '' : ' *'}</Label>
+              <select value={form.animalCategory} onChange={(e) => atualizar('animalCategory', e.target.value)}
+                aria-label="Categoria"
                 className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
                 <option value="">—</option>
-                <option value="vaca">Vaca</option>
-                <option value="novilha">Novilha</option>
-                <option value="garrote">Garrote</option>
-                <option value="touro">Touro</option>
-                <option value="bezerro">Bezerro(a)</option>
-                <option value="boi_magro">Boi Magro</option>
+                {CATEGORIAS_ANIMAIS.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Sexo</Label>
-              <select value={animalSex} onChange={(e) => setAnimalSex(e.target.value as any)}
+              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Sexo{editandoId ? '' : ' *'}</Label>
+              <select value={form.animalSex} onChange={(e) => atualizar('animalSex', e.target.value)}
+                aria-label="Sexo"
                 className="w-full h-10 bg-transparent border border-border px-2.5 text-sm text-foreground focus:border-ring outline-none">
                 <option value="">—</option>
-                <option value="macho">Macho</option>
-                <option value="femea">Fêmea</option>
+                {SEXOS_ANIMAIS.map((sx) => (
+                  <option key={sx.value} value={sx.value}>{sx.label}</option>
+                ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Peso Méd. (kg)</Label>
-              <Input type="number" value={averageWeight || ''} onChange={(e) => setAverageWeight(parseInt(e.target.value) || 0)} min={0} className="h-10 text-sm" />
+              <Label className="text-[0.65rem] font-semibold uppercase tracking-wide">Peso Méd. (kg){editandoId ? '' : ' *'}</Label>
+              <Input type="text" inputMode="decimal" aria-label="Peso médio (kg)" value={form.averageWeight}
+                onChange={(e) => atualizar('averageWeight', e.target.value)} placeholder="Ex: 320,5" className="h-10 text-sm" />
             </div>
           </div>
 
@@ -217,12 +325,12 @@ export const LotForm: React.FC<LotFormProps> = ({
               <Droplet size={14} className="text-signal" />
               SUPLEMENTO / NUTRIÇÃO
             </Label>
-            <Select value={supplementId} onValueChange={setSupplementId}>
+            <Select value={form.supplementId || OPCAO_NENHUM} onValueChange={(v) => atualizar('supplementId', v)}>
               <SelectTrigger className="bg-transparent border-border text-foreground rounded-none h-10 text-sm">
                 <SelectValue placeholder="Selecione o Suplemento..." />
               </SelectTrigger>
               <SelectContent className="bg-popover border-border">
-                <SelectItem value="none" className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
+                <SelectItem value={OPCAO_NENHUM} className="text-popover-foreground focus:bg-accent focus:text-accent-foreground">
                   Nenhum suplemento
                 </SelectItem>
                 {supplements.map((s) => (
@@ -246,7 +354,7 @@ export const LotForm: React.FC<LotFormProps> = ({
                   type="button"
                   onClick={() => toggleBreed(breed.id)}
                   className={`px-3 py-1.5 text-sm font-medium rounded-[3px] border transition-colors ${
-                    breedIds.includes(breed.id)
+                    form.breedIds.includes(breed.id)
                       ? 'bg-signal text-primary-foreground border-signal'
                       : 'bg-transparent text-foreground border-border hover:bg-secondary'
                   }`}

@@ -6,7 +6,13 @@ import { PastureMap } from './PastureMap';
 import { Upload, Layers, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineData } from '@/hooks/useOfflineData';
-import { sanitizeCoordinates, parseKmlToPastures } from '@/utils/pastureGeo';
+import {
+  sanitizeCoordinates,
+  parseKmlToPastures,
+  normalizarNomePasto,
+  prefixoDoNomeDoPasto,
+  separarPastosDuplicados,
+} from '@/utils/pastureGeo';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -27,6 +33,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getHerdContextKey } from '@/lib/offlineContext';
 
 interface Props {
   profile: Profile | null;
@@ -52,10 +59,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
 
   const showPastureMap = useMediaQuery('(min-width: 1025px)');
 
-  const contextKey =
-    profile?.role === 'foreman'
-      ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
-      : profile?.role || 'guest';
+  const contextKey = getHerdContextKey(profile);
 
   const {
     data: retiros,
@@ -149,6 +153,13 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
 
     setIsSubmitting(true);
     const reader = new FileReader();
+    // Falha de leitura (arquivo removido, sem permissão…): libera a tela
+    reader.onerror = () => {
+      toast.error('Não foi possível ler o arquivo. Tente selecioná-lo de novo.');
+      setIsSubmitting(false);
+      e.target.value = '';
+    };
+    reader.onabort = reader.onerror;
     reader.onload = async (event) => {
       try {
         const kmlText = event.target?.result as string;
@@ -173,12 +184,11 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
         }));
 
         if (imported.length > 0) {
+          const retiroPorNome = new Map(retiros.map((r) => [normalizarNomePasto(r.name), r]));
           const groupsMap = new Map<string, any[]>();
           imported.forEach((p) => {
             if (!p) return;
-            const exactMatch = retiros.find(
-              (r) => r.name.toLowerCase() === p.name.toLowerCase()
-            );
+            const exactMatch = retiroPorNome.get(normalizarNomePasto(p.name));
             if (exactMatch) {
               p.retiro_id = exactMatch.id;
               const pref = exactMatch.name;
@@ -187,10 +197,8 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
               return;
             }
 
-            const match = p.name.match(/^([a-zA-Z\s-]+?)([\s-]*\d.*)?$/);
-            let prefix = match && match[1].trim() ? match[1].trim() : 'Geral';
-            prefix = prefix.replace(/[-_]$/, '').trim();
-            if (!prefix) prefix = 'Geral';
+            // Prefixo com letras acentuadas ("São José 12" → "São José")
+            const prefix = prefixoDoNomeDoPasto(p.name);
 
             if (!groupsMap.has(prefix)) groupsMap.set(prefix, []);
             groupsMap.get(prefix)!.push(p);
@@ -198,9 +206,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
 
           const groupsArray = Array.from(groupsMap.entries()).map(
             ([prefix, items]) => {
-              const existingRetiro = retiros.find(
-                (r) => r.name.toLowerCase() === prefix.toLowerCase()
-              );
+              const existingRetiro = retiroPorNome.get(normalizarNomePasto(prefix));
               return {
                 prefix,
                 pastures: items,
@@ -233,32 +239,44 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
   const applyPrefixGroups = async () => {
     setIsSubmitting(true);
     let updatedPending = [...pendingPastures];
+    // Retiros criados nesta rodada ficam gravados no grupo: se algo falhar e o
+    // usuário tentar de novo, o retiro é reaproveitado em vez de criado de novo.
+    const grupos = prefixGroups.map((g) => ({ ...g }));
+    const retiroPorNome = new Map(retiros.map((r) => [normalizarNomePasto(r.name), r.id]));
 
     try {
-      for (const group of prefixGroups) {
+      for (const group of grupos) {
         let targetRetiroId = group.assignedRetiroId;
+        const nomeNovo = group.newRetiroName.trim();
 
-        if (!targetRetiroId && group.newRetiroName && profile?.farm_id) {
-          const { data, error } = await supabase
-            .from('retiros')
-            .insert({
-              name: group.newRetiroName,
-              farm_id: profile.farm_id,
-            })
-            .select()
-            .single();
+        if (!targetRetiroId && nomeNovo && profile?.farm_id) {
+          const existente = retiroPorNome.get(normalizarNomePasto(nomeNovo));
+          if (existente) {
+            targetRetiroId = existente;
+          } else {
+            const { data, error } = await supabase
+              .from('retiros')
+              .insert({
+                name: nomeNovo,
+                farm_id: profile.farm_id,
+              })
+              .select()
+              .single();
 
-          if (error) throw error;
-          if (data) {
-            targetRetiroId = data.id;
-            await refreshRetiros();
+            if (error) throw error;
+            if (data) {
+              targetRetiroId = data.id;
+              retiroPorNome.set(normalizarNomePasto(nomeNovo), data.id);
+            }
           }
+          group.assignedRetiroId = targetRetiroId;
+          group.newRetiroName = '';
         }
 
         if (targetRetiroId) {
-          const groupTempIds = group.pastures.map((p) => p.tempId);
+          const groupTempIds = new Set(group.pastures.map((p) => p.tempId));
           updatedPending = updatedPending.map((p) =>
-            groupTempIds.includes(p.tempId)
+            groupTempIds.has(p.tempId)
               ? { ...p, retiro_id: targetRetiroId }
               : p
           );
@@ -271,6 +289,8 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
     } catch (e: any) {
       toast.error('Erro ao aplicar retiros: ' + e.message);
     } finally {
+      setPrefixGroups(grupos);
+      await refreshRetiros();
       setIsSubmitting(false);
     }
   };
@@ -284,9 +304,24 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
       return;
     }
 
+    // Não duplica pasto que o retiro já tem (mesmo nome, sem acento/caixa)
+    const { novos, ignorados } = separarPastosDuplicados(pendingPastures, pastures);
+    if (ignorados.length > 0) {
+      const nomes = ignorados.map((p) => p.name);
+      toast.warning(`${ignorados.length} pasto(s) já existem no retiro e foram pulados.`, {
+        description: nomes.slice(0, 8).join(', ') + (nomes.length > 8 ? '…' : ''),
+        duration: 10000,
+      });
+    }
+    if (novos.length === 0) {
+      setPendingPastures([]);
+      setSelectedPendingId(null);
+      return;
+    }
+
     setIsSubmitting(true);
-    const toInsert = pendingPastures.map((p) => ({
-      name: p.name,
+    const toInsert = novos.map((p) => ({
+      name: String(p.name).trim(),
       geometry: p.geometry,
       retiro_id: p.retiro_id,
       capacity: Number(p.capacity) || 0,
@@ -300,7 +335,7 @@ export const PastureImportacaoPage: React.FC<Props> = ({ profile }) => {
       setPendingPastures([]);
       setSelectedPendingId(null);
       await fetchPasturesAfterImport();
-      toast.success('Importação geográfica concluída!');
+      toast.success(`Importação geográfica concluída: ${novos.length} pasto(s) novo(s).`);
     }
     setIsSubmitting(false);
   };

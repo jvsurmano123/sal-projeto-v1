@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { getHerdContextKey } from '@/lib/offlineContext';
 import type { Pasture, Lot, Profile } from '@/types';
 
 interface EnrichedPasture extends Omit<Pasture, 'animal_category' | 'animal_sex'> {
@@ -20,34 +21,33 @@ interface UsePastureAgronomicOptions {
 export function usePastureAgronomic({ profile }: UsePastureAgronomicOptions) {
   const farmId = profile?.farm_id ?? '';
 
-  const contextKey = profile?.role === 'foreman'
-    ? `fmn_${profile.id}_${profile.retiro_ids?.join('-') ?? ''}`
-    : profile?.role ?? 'guest';
+  // Cache separado por fazenda e por contexto (capataz vê só os retiros dele)
+  const contextKey = getHerdContextKey(profile);
 
   const { data: pasturesRaw, loading: pLoading } = useOfflineData<Pasture>({
-    key: `pastures_agro_${contextKey}`,
+    key: `pastures_agro_${farmId}_${contextKey}`,
     tableName: 'pastures',
     select: '*, retiros!inner(id, name, farm_id)',
     filter: (query: any) => query.eq('retiros.farm_id', farmId).order('name'),
-    dependencies: [farmId],
+    dependencies: [farmId, contextKey],
     enabled: !!farmId,
   });
 
   const { data: lotsAll, loading: lLoading } = useOfflineData<Lot>({
-    key: `lots_agro_${contextKey}`,
+    key: `lots_agro_${farmId}_${contextKey}`,
     tableName: 'lots',
     select: '*',
     filter: (query: any) => query.eq('farm_id', farmId),
-    dependencies: [farmId],
+    dependencies: [farmId, contextKey],
     enabled: !!farmId,
   });
 
   const { data: retirosRaw } = useOfflineData<{ id: string; name: string }>({
-    key: `retiros_agro_${contextKey}`,
+    key: `retiros_agro_${farmId}_${contextKey}`,
     tableName: 'retiros',
     select: 'id, name',
     filter: (query: any) => query.eq('farm_id', farmId).order('name'),
-    dependencies: [farmId],
+    dependencies: [farmId, contextKey],
     enabled: !!farmId,
   });
 

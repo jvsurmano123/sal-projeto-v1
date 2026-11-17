@@ -1,16 +1,70 @@
 import { supabase } from '@/lib/supabase';
-import { addToQueue, processQueue, type QueuedOperation, type QueueResult } from '@/lib/offlineQueue';
+import { addToQueue, getQueue, processQueue, type QueuedOperation, type QueueResult } from '@/lib/offlineQueue';
+import { idOuNulo } from '@/entities/lots/campos';
 
-interface LotInput {
+/** Dados de um lote novo (o insert pode levar a quantidade inicial). */
+export interface LotInput {
   name: string;
   animal_count: number;
   pasture_id: string | null;
   supplement_id: string | null;
-  animal_category?: string;
-  animal_sex?: string;
-  average_weight_kg?: number;
+  /** `null` limpa o campo no banco */
+  animal_category?: string | null;
+  animal_sex?: string | null;
+  average_weight_kg?: number | null;
   farm_id: string;
-  breed_ids?: string[];
+  breed_ids?: string[] | null;
+}
+
+/**
+ * Dados de um update comum de lote. Nunca leva `animal_count`: a quantidade só
+ * muda por RPC (transferência, morte, nascimento ou `ajustar_quantidade_lote`),
+ * senão o update desfaz movimentos concorrentes (ou aplica um valor velho
+ * quando sai da fila offline).
+ */
+export type LotUpdateInput = Partial<Omit<LotInput, 'farm_id' | 'animal_count'>>;
+
+/** Marca, no payload da fila, que a operação é um update parcial (não um insert). */
+const MODO_UPDATE = 'update';
+
+/** Tira do payload tudo que um update comum não pode mandar ao banco. */
+export function sanitizarUpdateDeLote(dados: Record<string, unknown>): Record<string, unknown> {
+  const limpo: Record<string, unknown> = { ...dados };
+  delete limpo.animal_count;
+  delete limpo.pastures;
+  delete limpo.supplements;
+  delete limpo.id;
+  delete limpo.farm_id;
+  delete limpo._modo;
+  if ('pasture_id' in limpo) limpo.pasture_id = idOuNulo(limpo.pasture_id as string | null);
+  if ('supplement_id' in limpo) limpo.supplement_id = idOuNulo(limpo.supplement_id as string | null);
+  if (typeof limpo.name === 'string') limpo.name = limpo.name.trim();
+  // undefined some no JSON; quem quer limpar o campo manda null
+  for (const chave of Object.keys(limpo)) {
+    if (limpo[chave] === undefined) delete limpo[chave];
+  }
+  return limpo;
+}
+
+/** Payload de insert: pasto e suplemento "vazio"/"Nenhum" viram null. */
+function sanitizarInsertDeLote(farmId: string, dados: Omit<LotInput, 'farm_id'>): Record<string, unknown> {
+  const limpo: Record<string, unknown> = {
+    ...dados,
+    id: crypto.randomUUID(),
+    farm_id: farmId,
+    name: dados.name.trim(),
+    pasture_id: idOuNulo(dados.pasture_id),
+    supplement_id: idOuNulo(dados.supplement_id),
+  };
+  for (const chave of Object.keys(limpo)) {
+    if (limpo[chave] === undefined) delete limpo[chave];
+  }
+  return limpo;
+}
+
+export interface ResultadoAjusteQuantidade {
+  code: string;
+  message: string;
 }
 
 interface RespostaRpcLote {
@@ -53,6 +107,21 @@ export class LoteRecusadoError extends Error {
 
 /** Recusas que não mudam numa nova tentativa: a fila offline descarta a operação. */
 const RECUSAS_DEFINITIVAS = new Set(['LOTE_COM_ANIMAIS', 'PERMISSAO_NEGADA', 'LOTE_NAO_ENCONTRADO']);
+
+/**
+ * Erro de gravação na fila que não muda numa nova tentativa (ex.: o pasto já
+ * ganhou outro lote ativo — 23505): sai da fila e o usuário vê o motivo.
+ * Devolve false para erros que valem nova tentativa (rede, sessão).
+ */
+async function recusarOperacaoDeLote(error: unknown, titulo: string): Promise<boolean> {
+  const { ehErroPastoOcupado, mensagemErroLote } = await import('@/entities/lots/loteDoPasto');
+  const codigo = (error as { code?: string } | null)?.code ?? '';
+  const definitivo = ehErroPastoOcupado(error) || /^(23|22)\d{3}$/.test(codigo) || codigo === '42501';
+  if (!definitivo) return false;
+  const { toast } = await import('sonner');
+  toast.error(titulo, { description: mensagemErroLote(error), duration: 10000 });
+  return true;
+}
 
 /**
  * Exclui um lote pela RPC `excluir_lote`. O banco decide:
@@ -102,13 +171,7 @@ async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento>
 
 export const herdService = {
   async create(farmId: string, lotData: Omit<LotInput, 'farm_id'>) {
-    const cleanData = {
-      ...lotData,
-      id: crypto.randomUUID(),
-      farm_id: farmId,
-      pasture_id: lotData.pasture_id === '' ? null : lotData.pasture_id,
-      supplement_id: lotData.supplement_id === '' ? null : lotData.supplement_id,
-    };
+    const cleanData = sanitizarInsertDeLote(farmId, lotData) as Record<string, unknown> & { id: string };
 
     // Offline: enfileira para sincronização posterior
     if (!navigator.onLine) {
@@ -122,17 +185,21 @@ export const herdService = {
     return { id: cleanData.id, offline: false };
   },
 
-  async update(farmId: string, lotId: string, lotData: Partial<Omit<LotInput, 'farm_id'>>) {
-    // Strip joined objects (pastures, supplements) before update
-    const sanitized: Record<string, unknown> = { ...lotData };
-    delete sanitized.pastures;
-    delete sanitized.supplements;
-    if (sanitized.pasture_id === '') sanitized.pasture_id = null;
-    if (sanitized.supplement_id === '') sanitized.supplement_id = null;
+  /**
+   * Update comum do lote (nome, pasto, suplemento, categoria, sexo, peso, raças).
+   * Não envia `animal_count` — para mudar a quantidade use `ajustarQuantidade`.
+   */
+  async update(farmId: string, lotId: string, lotData: LotUpdateInput) {
+    const sanitized = sanitizarUpdateDeLote(lotData as Record<string, unknown>);
 
     // Offline: enfileira para sincronização posterior
     if (!navigator.onLine) {
-      await addToQueue('lot', 'upsert', { ...sanitized, id: lotId, farm_id: farmId });
+      // Lote criado offline e ainda na fila: junta as mudanças no insert
+      // pendente (a fila guarda uma operação por id e trocaria o insert).
+      const fila = await getQueue();
+      const pendente = fila.find((op) => op.entity === 'lot' && op.action === 'upsert' && op.payload.id === lotId);
+      const base = pendente ? pendente.payload : { _modo: MODO_UPDATE };
+      await addToQueue('lot', 'upsert', { ...base, ...sanitized, id: lotId, farm_id: farmId });
       return { id: lotId, offline: true };
     }
 
@@ -140,6 +207,37 @@ export const herdService = {
     const { error } = await supabase.from('lots').update(sanitized).eq('id', lotId);
     if (error) throw error;
     return { id: lotId, offline: false };
+  },
+
+  /**
+   * Ajuste manual da contagem pela RPC `ajustar_quantidade_lote` (só admin ou
+   * capataz do retiro; não aceita lote arquivado). Exige conexão: um valor
+   * absoluto aplicado mais tarde desfaria mortes/transferências do meio tempo.
+   */
+  async ajustarQuantidade(lotId: string, novaQuantidade: number, motivo: string): Promise<ResultadoAjusteQuantidade> {
+    if (!navigator.onLine) {
+      throw new Error('Conecte-se à internet para ajustar a quantidade de animais do lote.');
+    }
+    if (!Number.isInteger(novaQuantidade) || novaQuantidade < 0) {
+      throw new LoteRecusadoError('DADOS_INVALIDOS', 'A quantidade precisa ser um número inteiro, zero ou maior.');
+    }
+    const motivoLimpo = motivo.trim();
+    if (!motivoLimpo) {
+      throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
+    }
+
+    const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
+      p_lot_id: lotId,
+      p_nova_quantidade: novaQuantidade,
+      p_motivo: motivoLimpo,
+    });
+    if (error) throw error;
+
+    const result = data as RespostaRpcLote | null;
+    if (!result?.success) {
+      throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível ajustar a quantidade.');
+    }
+    return { code: result.code, message: result.message };
   },
 
   /**
@@ -189,13 +287,7 @@ export const herdService = {
       throw new Error('Preencha os dados básicos (Nome, Pasto e Qtd) de pelo menos um lote.');
     }
 
-    const lotsToInsert = validLots.map((l) => ({
-      ...l,
-      id: crypto.randomUUID(),
-      farm_id: farmId,
-      pasture_id: l.pasture_id === '' ? null : l.pasture_id,
-      supplement_id: l.supplement_id === '' ? null : l.supplement_id,
-    }));
+    const lotsToInsert = validLots.map((l) => sanitizarInsertDeLote(farmId, l) as Record<string, unknown> & { id: string });
 
     // Offline: enfileira cada lote para sincronização posterior
     if (!navigator.onLine) {
@@ -220,10 +312,30 @@ export const herdService = {
       if (op.entity !== 'lot') return false;
 
       if (op.action === 'upsert') {
+        // Update feito offline: só os campos alterados, nunca animal_count
+        if (op.payload._modo === MODO_UPDATE) {
+          const id = op.payload.id as string;
+          const { error } = await supabase
+            .from('lots')
+            .update(sanitizarUpdateDeLote(op.payload))
+            .eq('id', id);
+          if (error) {
+            if (await recusarOperacaoDeLote(error, 'Alteração de lote feita offline não foi aplicada')) return true;
+            throw error;
+          }
+          return true;
+        }
+
+        // Lote criado offline
+        const payload = { ...op.payload };
+        delete payload._modo;
         const { error } = await supabase
           .from('lots')
-          .upsert(op.payload, { onConflict: 'id' });
-        if (error) throw error;
+          .upsert(payload, { onConflict: 'id' });
+        if (error) {
+          if (await recusarOperacaoDeLote(error, 'Lote criado offline não foi salvo')) return true;
+          throw error;
+        }
         return true;
       }
 

@@ -23,9 +23,9 @@ import { LotDetailsModal } from './LotDetailsModal';
 import { DeleteLotDialog } from './DeleteLotDialog';
 import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
-import { herdService } from '../services/herdService';
+import { herdService, LoteRecusadoError } from '../services/herdService';
 import { toast } from 'sonner';
-import type { Lot, Profile, Pasture, Retiro } from '@/types';
+import type { DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
 
 type LotWithJoins = Lot & {
   pastures?: { name?: string; retiro_id?: string } | null;
@@ -69,27 +69,43 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
 
   const { births, birthMonths, totalBirths, loading: birthsLoading, registerBirth, revertBirth, isOffline } = useBirths(profile);
 
-  // Resolve o nome do retiro a partir do join do pasto (ou da lista de retiros)
+  // Índices por id: evitam `find` dentro da ordenação e das estatísticas
+  const pastureById = useMemo(
+    () => new Map(pastures.map((p) => [p.id, p as PastureWithRetiro])),
+    [pastures],
+  );
+  const retiroNameById = useMemo(() => new Map(retiros.map((r) => [r.id, r.name])), [retiros]);
+  const consumoPorSuplemento = useMemo(
+    () => new Map(supplements.map((s) => [s.id, s.consumption_g_day || 0])),
+    [supplements],
+  );
+
+  // Nome do retiro a partir do join do pasto (ou da lista de retiros)
   const getRetiroName = useCallback((pastureId: string | null): string => {
     if (!pastureId) return '';
-    const pasture = pastures.find((p) => p.id === pastureId) as PastureWithRetiro | undefined;
+    const pasture = pastureById.get(pastureId);
     if (pasture?.retiros?.name) return pasture.retiros.name;
-    return retiros.find((r) => r.id === pasture?.retiro_id)?.name || '';
-  }, [pastures, retiros]);
+    return (pasture?.retiro_id && retiroNameById.get(pasture.retiro_id)) || '';
+  }, [pastureById, retiroNameById]);
 
   // Apply filters to lots, ordenando por retiro → pasto → nome do lote (alfabético)
   const filteredLots = useMemo(
     () => {
       const filtered = applyFilters(lots, pastures);
+      // Chave calculada uma vez por lote, não a cada comparação
+      const chaves = new Map(
+        filtered.map((l) => [
+          l.id,
+          { retiro: getRetiroName(l.pasture_id), pasto: (l as LotWithJoins).pastures?.name || '' },
+        ]),
+      );
       return [...filtered].sort((a, b) => {
-        const retiroA = getRetiroName(a.pasture_id);
-        const retiroB = getRetiroName(b.pasture_id);
-        const cmpRetiro = retiroA.localeCompare(retiroB, 'pt-BR');
+        const ka = chaves.get(a.id)!;
+        const kb = chaves.get(b.id)!;
+        const cmpRetiro = ka.retiro.localeCompare(kb.retiro, 'pt-BR');
         if (cmpRetiro !== 0) return cmpRetiro;
 
-        const pastureA = (a as LotWithJoins).pastures?.name || '';
-        const pastureB = (b as LotWithJoins).pastures?.name || '';
-        const cmpPasture = pastureA.localeCompare(pastureB, 'pt-BR');
+        const cmpPasture = ka.pasto.localeCompare(kb.pasto, 'pt-BR');
         if (cmpPasture !== 0) return cmpPasture;
 
         return (a.name || '').localeCompare(b.name || '', 'pt-BR');
@@ -98,20 +114,21 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
     [lots, pastures, applyFilters, getRetiroName]
   );
 
-  // Calculate statistics from filtered lots
-  const totalAnimals = filteredLots.reduce((acc, curr) => acc + curr.animal_count, 0);
-
-  const avgConsumptionPerAnimal = totalAnimals > 0
-    ? filteredLots.reduce((acc, curr) => {
-        const s = supplements.find((sup) => sup.id === curr.supplement_id);
-        return acc + (curr.animal_count * (s?.consumption_g_day || 0));
-      }, 0) / totalAnimals / 1000
-    : 0;
-
-  const totalDailyConsumption = filteredLots.reduce((acc, curr) => {
-    const s = supplements.find((sup) => sup.id === curr.supplement_id);
-    return acc + (curr.animal_count * (s?.consumption_g_day || 0) / 1000);
-  }, 0);
+  // Estatísticas dos lotes filtrados
+  const { totalAnimals, avgConsumptionPerAnimal, totalDailyConsumption } = useMemo(() => {
+    let animais = 0;
+    let gramasDia = 0;
+    for (const lote of filteredLots) {
+      const qtd = lote.animal_count || 0;
+      animais += qtd;
+      gramasDia += qtd * (lote.supplement_id ? consumoPorSuplemento.get(lote.supplement_id) ?? 0 : 0);
+    }
+    return {
+      totalAnimals: animais,
+      avgConsumptionPerAnimal: animais > 0 ? gramasDia / animais / 1000 : 0,
+      totalDailyConsumption: gramasDia / 1000,
+    };
+  }, [filteredLots, consumoPorSuplemento]);
 
   const handleEdit = (lot: Lot) => {
     setEditingLot(lot);
@@ -132,7 +149,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
     setIsDeathModalOpen(true);
   };
 
-  const handleDeathRegistered = async (input: any) => {
+  const handleDeathRegistered = async (input: DeathInput) => {
     const success = await registerDeath(input);
     if (success) {
       refreshLots();
@@ -173,7 +190,14 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
       toast.success(result.message);
       await refreshLots();
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível desarquivar o lote.');
+      if (error instanceof LoteRecusadoError && error.code === 'PASTO_OCUPADO') {
+        // O pasto do lote já tem outro lote ativo (um lote ativo por pasto)
+        toast.error(error.message || 'O pasto deste lote já tem outro lote ativo.', {
+          description: 'Transfira ou arquive o lote que está no pasto agora e tente desarquivar de novo.',
+        });
+      } else {
+        toast.error(error instanceof Error ? error.message : 'Não foi possível desarquivar o lote.');
+      }
     } finally {
       setRestoringLotId(null);
     }
@@ -317,7 +341,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredLots.map((lot: any) => {
+                      {filteredLots.map((l) => { const lot = l as LotWithJoins;
                         const pasture = lot.pastures;
                         const supplement = lot.supplements;
                         return (
@@ -375,7 +399,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           birthMonths={birthMonths}
           totalBirths={totalBirths}
           loading={birthsLoading}
-          onRevert={(id) => revertBirth(id)}
+          onRevert={(id) => { revertBirth(id).catch(() => { /* erro já mostrado no toast */ }); }}
           isOffline={isOffline}
           pastures={pastures}
         />
@@ -411,6 +435,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         pastures={pastures}
         supplements={supplements}
         breeds={breeds}
+        lots={lots}
         farmId={profile?.farm_id || ''}
         onSave={refreshLots}
       />
@@ -421,6 +446,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
         onClose={() => setIsBulkModalOpen(false)}
         pastures={pastures}
         supplements={supplements}
+        lots={lots}
         farmId={profile?.farm_id || ''}
         onSave={refreshLots}
       />

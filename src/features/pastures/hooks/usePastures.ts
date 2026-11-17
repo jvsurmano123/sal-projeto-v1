@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { mapaLoteAtivoPorPasto } from '@/entities/lots/loteDoPasto';
+import { getHerdContextKey } from '@/lib/offlineContext';
 import type { Lot, Pasture, Profile, Reservoir, Retiro, Supplement } from '@/types';
 
 interface UsePasturesProps {
@@ -11,11 +13,8 @@ export function usePastures({ profile }: UsePasturesProps) {
   const [selectedRetiro, setSelectedRetiro] = useState<string>('');
   const [pastureListSearch, setPastureListSearch] = useState('');
 
-  // Chave de contexto para particionamento de cache offline
-  const contextKey =
-    profile?.role === 'foreman'
-      ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
-      : profile?.role || 'guest';
+  // Chave de contexto para particionamento de cache offline (a mesma do pré-cache)
+  const contextKey = getHerdContextKey(profile);
 
   const {
     data: retiros,
@@ -95,7 +94,9 @@ export function usePastures({ profile }: UsePasturesProps) {
   } = useOfflineData<Reservoir>({
     key: `reservoirs_${profile?.farm_id}_${contextKey}`,
     tableName: 'reservoirs',
-    select: 'id, pasture_id, name, capacity_kg',
+    // Só cochos de pastos desta fazenda (o join permite filtrar pela fazenda do retiro)
+    select: 'id, pasture_id, name, capacity_kg, pastures!inner(retiros!inner(farm_id))',
+    filter: (q) => q.eq('pastures.retiros.farm_id', profile?.farm_id),
     dependencies: [profile?.farm_id, contextKey],
     enabled: !!profile?.farm_id,
   });
@@ -115,19 +116,22 @@ export function usePastures({ profile }: UsePasturesProps) {
     return pastures;
   }, [pastures, selectedRetiro]);
 
+  // Lote ativo de cada pasto (um lote ativo por pasto)
+  const lotePorPasto = useMemo(() => mapaLoteAtivoPorPasto(lots), [lots]);
+
   // Derived: filtra pastos por busca textual
   const pasturesDisplayedInList = useMemo(() => {
     const q = pastureListSearch.trim().toLowerCase();
     if (!q) return pasturesBaseForList;
+    const retiroNames = new Map(retiros.map((r) => [r.id, r.name]));
     return pasturesBaseForList.filter((p) => {
-      const retiroName =
-        retiros.find((r) => r.id === p.retiro_id)?.name ?? '';
-      const lot = lots.find((l) => l.pasture_id === p.id);
+      const retiroName = retiroNames.get(p.retiro_id) ?? '';
+      const lot = lotePorPasto.get(p.id);
       const lotText = lot ? `${lot.name} ${String(lot.animal_count)}` : '';
       const haystack = `${p.name} ${retiroName} ${lotText}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [pasturesBaseForList, pastureListSearch, retiros, lots]);
+  }, [pasturesBaseForList, pastureListSearch, retiros, lotePorPasto]);
 
   return {
     state: {

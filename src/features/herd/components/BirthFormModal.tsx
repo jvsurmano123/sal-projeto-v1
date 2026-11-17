@@ -19,6 +19,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { CowIcon } from '@/components/icons/CowIcon';
 import { Plus, Trash2 } from 'lucide-react';
+import { hojeLocal, ehDiaFuturo } from '../utils/dataLocal';
 import type { BirthInput, BirthDetailInput, Breed } from '@/types';
 
 interface BirthFormModalProps {
@@ -57,10 +58,14 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
   const [pastureId, setPastureId] = useState('');
   const [notes, setNotes] = useState('');
   const [details, setDetails] = useState<DetailRow[]>([newRow()]);
+  // Uma chave por registro: se o envio falhar e o usuário tentar de novo, a
+  // RPC reconhece a mesma chave e não soma os bezerros duas vezes.
+  const [idempotencyKey, setIdempotencyKey] = useState('');
 
   useEffect(() => {
     if (isOpen) {
-      setBirthDate(new Date().toISOString().split('T')[0]);
+      setIdempotencyKey(crypto.randomUUID());
+      setBirthDate(hojeLocal());
       setPastureId('');
       setNotes('');
       setDetails([newRow()]);
@@ -87,7 +92,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
   const totalQuantity = details.reduce((sum, d) => sum + (d.quantity || 0), 0);
   const isValid = birthDate && pastureId && details.length > 0 &&
     details.every(d => d.breed_id && d.quantity > 0) &&
-    new Date(birthDate) <= new Date();
+    !ehDiaFuturo(birthDate);
 
   const handleSubmit = async () => {
     if (!isValid) return;
@@ -103,6 +108,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
       pasture_id: pastureId,
       details: detailInputs,
       notes: notes || undefined,
+      idempotency_key: idempotencyKey || undefined,
     };
 
     try {
@@ -113,7 +119,7 @@ export const BirthFormModal: React.FC<BirthFormModalProps> = ({
     }
   };
 
-  const isDateInvalid = birthDate ? new Date(birthDate) > new Date() : false;
+  const isDateInvalid = ehDiaFuturo(birthDate);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>

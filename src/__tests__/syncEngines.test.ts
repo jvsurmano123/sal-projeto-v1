@@ -744,7 +744,7 @@ describe('MortalitySync', () => {
     });
 
     it('deve enviar idempotency_key via RPC ao sincronizar', async () => {
-      const rpcSpy = vi.fn().mockResolvedValue({ data: null, error: null });
+      const rpcSpy = vi.fn().mockResolvedValue({ data: { success: true, code: 'MORTE_REGISTRADA', message: 'ok' }, error: null });
       mockSupabase.rpc = rpcSpy;
 
       await mortalitySync.addPendingDeath(
@@ -773,7 +773,7 @@ describe('MortalitySync', () => {
     });
 
     it('deve ter idempotency_key única para cada chamada', async () => {
-      mockSupabase.rpc = vi.fn().mockResolvedValue({ data: null, error: null });
+      mockSupabase.rpc = vi.fn().mockResolvedValue({ data: { success: true, code: 'MORTE_REGISTRADA', message: 'ok' }, error: null });
 
       const key1 = await mortalitySync.addPendingDeath(
         'farm-1',
@@ -796,7 +796,7 @@ describe('MortalitySync', () => {
     });
 
     it('deve remover item após sincronização bem-sucedida', async () => {
-      mockSupabase.rpc = vi.fn().mockResolvedValue({ data: null, error: null });
+      mockSupabase.rpc = vi.fn().mockResolvedValue({ data: { success: true, code: 'MORTE_REGISTRADA', message: 'ok' }, error: null });
 
       await mortalitySync.addPendingDeath(
         'farm-1',
