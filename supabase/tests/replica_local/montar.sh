@@ -53,10 +53,11 @@ echo ">> md5 das funções da linha de base (comparar com produção)"
   FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
     AND p.proname IN ('executar_transferencia','responder_aprovacao_transferencia','reverter_transferencia',
                       'solicitar_transferencia','listar_pastures_disponiveis','desarquivar_lote','handle_new_user',
-                      'atualizar_cargo_membro','remover_membro_equipe','criar_batida')
+                      'atualizar_cargo_membro','remover_membro_equipe','criar_batida',
+                      'registrar_morte','reverter_morte')
   ORDER BY 1" > "$DADOS/md5_baseline.txt"
 if diff -u "$AQUI/md5_producao.txt" "$DADOS/md5_baseline.txt"; then
-  echo "   OK: as 10 funções da 0031 são idênticas às de produção (md5_producao.txt, lido em 17/11/2026)"
+  echo "   OK: as funções da 0031 e as de mortes (referência da 0037) são idênticas às de produção (md5_producao.txt)"
 else
   echo "   FALHOU: a 0031 difere de produção"; exit 1
 fi
@@ -91,9 +92,10 @@ aplica "$MIG/0033_um_lote_ativo_por_pasto.sql"
 aplica "$MIG/0034_nascimentos_e_lotes.sql"
 aplica "$MIG/0035_seguranca_perfis_convites.sql"
 aplica "$MIG/0036_estoque_batidas.sql"
+aplica "$MIG/0037_mortes_valida_fazenda.sql"
 
 echo ">> Testes"
-for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas; do
+for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas mortes_valida_fazenda; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
