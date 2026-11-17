@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { resetIdbStore, mockSupabase, store } from './setup';
+import { resetIdbStore, mockSupabase } from './setup';
 
 // =============================================================================
 // DistributionSync
@@ -834,16 +834,18 @@ describe('MortalitySync', () => {
 });
 
 // =============================================================================
-// batchSync (Supplements)
+// Batida (executor da outbox — substitui o antigo batchSync)
+// Fila, limite (5000), backoff e falhas permanentes agora são do núcleo da
+// outbox; aqui fica o envio idempotente e a validação da batida.
 // =============================================================================
-import { batchSync } from '@/features/supplements/services/batchSync';
+import {
+  executoresSuplementosConfinamentoReposicao,
+  validarBatida,
+} from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
+import { ErroPermanente } from '@/lib/outbox/erros';
 
-describe('batchSync', () => {
-  beforeEach(() => {
-    resetIdbStore();
-    // Clear the batch queue manually
-    store.delete('pending_batches_queue');
-  });
+describe('executor batida', () => {
+  const executorBatida = executoresSuplementosConfinamentoReposicao.find((e) => e.tipo === 'batida')!;
 
   const validBatchInput = {
     farm_id: 'farm-1',
@@ -861,188 +863,54 @@ describe('batchSync', () => {
     ],
   };
 
-  describe('Online — Criação', () => {
-    it('deve criar batida online com sucesso', async () => {
-      mockSupabase.rpc.mockResolvedValue({
-        data: { success: true, batch_id: 'batch-uuid-1' },
-        error: null,
-      });
+  const enviar = (id = 'chave-1') =>
+    executorBatida.executar(
+      validBatchInput,
+      { id, seq: 1, tipo: 'batida', payload: validBatchInput, estado: 'enviando', tentativas: 0, proximaTentativa: 0, criadoEm: 0 },
+      { tentativa: 1 },
+    );
 
-      const result = await batchSync.createBatch(validBatchInput);
-      expect(result.status).toBe('saved');
-      expect(result.batch_id).toBe('batch-uuid-1');
-    });
+  beforeEach(() => {
+    mockSupabase.rpc.mockReset();
   });
 
-  describe('Offline — Enfileiramento', () => {
-    it('deve enfileirar batida offline com status pending', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
+  it('envia a batida com sucesso pela RPC, com a chave do item', async () => {
+    mockSupabase.rpc.mockResolvedValue({ data: { success: true, batch_id: 'batch-uuid-1' }, error: null });
+    await expect(enviar('chave-9')).resolves.toBeUndefined();
+    expect(mockSupabase.rpc.mock.calls[0][1].p_dados.idempotency_key).toBe('chave-9');
+  });
 
-      const result = await batchSync.createBatch(validBatchInput);
-      expect(result.status).toBe('pending');
-      expect(result.message).toContain('Sem conexão');
-
-      const pendingCount = await batchSync.getPendingCount();
-      expect(pendingCount).toBe(1);
-    });
-
-    it('deve sincronizar pendentes com sucesso', async () => {
-      // First: fail to create (offline)
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
-      await batchSync.createBatch(validBatchInput);
-
-      // Then: sync succeeds
-      mockSupabase.rpc.mockResolvedValue({
-        data: { success: true, batch_id: 'batch-uuid-2' },
-        error: null,
-      });
-
-      const result = await batchSync.syncPendingBatches();
-      expect(result.synced).toBe(1);
-      expect(await batchSync.getPendingCount()).toBe(0);
-    });
-
-    it('deve remover item da fila após sync bem-sucedido', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
-      await batchSync.createBatch(validBatchInput);
-
-      mockSupabase.rpc.mockResolvedValue({
-        data: { success: true, batch_id: 'batch-uuid-3' },
-        error: null,
-      });
-
-      await batchSync.syncPendingBatches();
-      expect(await batchSync.getPendingCount()).toBe(0);
-    });
+  it.each(['ESTOQUE_INSUFICIENTE', 'INGREDIENTE_NAO_ENCONTRADO'])('%s é definitivo', async (code) => {
+    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code, message: `${code}: detalhe` }, error: null });
+    const erro = await enviar().catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.message).toContain(code);
   });
 
   describe('Validação', () => {
-    it('deve rejeitar ingredientes vazios', async () => {
-      const result = await batchSync.createBatch({
-        ...validBatchInput,
-        ingredients: [],
-      });
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('ingrediente');
+    it('rejeita ingredientes vazios', () => {
+      expect(validarBatida({ ...validBatchInput, ingredients: [] })).toContain('ingrediente');
     });
 
-    it('deve rejeitar quantidade negativa nos ingredientes', async () => {
-      const result = await batchSync.createBatch({
-        ...validBatchInput,
-        ingredients: [
-          { ingredient_id: 'ing-1', quantity_used: -10, unit_cost_at_time: 10 },
-        ],
-      });
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('quantidade');
+    it('rejeita quantidade negativa', () => {
+      expect(
+        validarBatida({ ...validBatchInput, ingredients: [{ ingredient_id: 'ing-1', quantity_used: -10, unit_cost_at_time: 10 }] }),
+      ).toContain('quantidade');
     });
 
-    it('deve rejeitar sem ingredient_id', async () => {
-      const result = await batchSync.createBatch({
-        ...validBatchInput,
-        ingredients: [
-          { ingredient_id: '', quantity_used: 10, unit_cost_at_time: 10 },
-        ],
-      });
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('Ingrediente sem ID');
+    it('rejeita ingrediente sem id', () => {
+      expect(
+        validarBatida({ ...validBatchInput, ingredients: [{ ingredient_id: '', quantity_used: 10, unit_cost_at_time: 10 }] }),
+      ).toContain('ingrediente sem identificação');
     });
 
-    it('deve rejeitar sem farm_id', async () => {
-      const result = await batchSync.createBatch({
-        ...validBatchInput,
-        farm_id: '',
-      });
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('Fazenda não identificada');
+    it('rejeita sem farm_id e sem supplement_id', () => {
+      expect(validarBatida({ ...validBatchInput, farm_id: '' })).toContain('Fazenda não identificada');
+      expect(validarBatida({ ...validBatchInput, supplement_id: '' })).toContain('Escolha o suplemento');
     });
 
-    it('deve rejeitar sem supplement_id', async () => {
-      const result = await batchSync.createBatch({
-        ...validBatchInput,
-        supplement_id: '',
-      });
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('Suplemento é obrigatório');
-    });
-  });
-
-  describe('Fila Cheia', () => {
-    it('deve rejeitar quando fila atinge MAX_QUEUE_SIZE (50)', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
-
-      // Fill queue to 50
-      for (let i = 0; i < 50; i++) {
-        await batchSync.createBatch({
-          ...validBatchInput,
-          batch_name: `Batch ${i}`,
-        });
-      }
-      expect(await batchSync.getPendingCount()).toBe(50);
-
-      // 51st should fail
-      const result = await batchSync.createBatch(validBatchInput);
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('Fila de sincronização cheia');
-    });
-  });
-
-  describe('Retry Logic', () => {
-    it('deve abandonar item com retryCount >= MAX_RETRIES', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
-
-      // Create one pending item
-      await batchSync.createBatch(validBatchInput);
-
-      // Manually set retryCount to MAX_RETRIES
-      const queue = await batchSync.listPending();
-      queue[0].retryCount = 5;
-      store.set('pending_batches_queue', queue);
-
-      // Sync should skip it (shouldRetry returns false)
-      // After sync, it should be removed as permanently failed
-      await batchSync.syncPendingBatches();
-      expect(await batchSync.getPendingCount()).toBe(0);
-    });
-  });
-
-  describe('Erros Definitivos', () => {
-    it('deve retornar failed para ESTOQUE_INSUFICIENTE', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('ESTOQUE_INSUFICIENTE: Ingrediente X sem estoque'));
-
-      const result = await batchSync.createBatch(validBatchInput);
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('ESTOQUE_INSUFICIENTE');
-    });
-
-    it('deve retornar failed para INGREDIENTE_NAO_ENCONTRADO', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('INGREDIENTE_NAO_ENCONTRADO: ID inválido'));
-
-      const result = await batchSync.createBatch(validBatchInput);
-      expect(result.status).toBe('failed');
-      expect(result.message).toContain('INGREDIENTE_NAO_ENCONTRADO');
-    });
-  });
-
-  describe('Queue Management', () => {
-    it('deve limpar toda a fila', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
-      await batchSync.createBatch(validBatchInput);
-      await batchSync.createBatch({ ...validBatchInput, batch_name: 'Batch 2' });
-
-      expect(await batchSync.getPendingCount()).toBe(2);
-      await batchSync.clearQueue();
-      expect(await batchSync.getPendingCount()).toBe(0);
-    });
-
-    it('deve remover item específico da fila', async () => {
-      mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
-      await batchSync.createBatch(validBatchInput);
-      await batchSync.createBatch({ ...validBatchInput, batch_name: 'Batch 2' });
-
-      const queue = await batchSync.listPending();
-      await batchSync.remove(queue[0].id);
-      expect(await batchSync.getPendingCount()).toBe(1);
+    it('aceita a batida válida', () => {
+      expect(validarBatida(validBatchInput)).toBeNull();
     });
   });
 });
