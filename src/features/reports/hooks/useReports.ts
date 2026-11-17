@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useOfflineData } from '../../../hooks/useOfflineData';
 import { usePullToRefresh } from '../../../hooks/usePullToRefresh';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement, Farm } from '../../../types';
+import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
 
 interface UseReportsOptions {
   profile: Profile | null;
@@ -148,8 +149,9 @@ export function useReports({ profile }: UseReportsOptions) {
   // ── KPI Calculations ──
 
   const bagWeight = farm?.bag_weight_kg || 30;
-  const totalBags = filteredRecords.reduce((acc, curr) => acc + Math.ceil(curr.amount_delivered_kg / bagWeight), 0);
-  const totalKg = totalBags * bagWeight;
+  // Sacos e kg GRAVADOS em cada entrega (não sacos × peso atual do saco)
+  const totalBags = filteredRecords.reduce((acc, curr) => acc + sacosDaEntrega(curr, bagWeight), 0);
+  const totalKg = totalKgEntregue(filteredRecords);
   const uniquePastures = new Set(filteredRecords.map(r => r.lot_id)).size;
 
   // ── Selection Actions ──

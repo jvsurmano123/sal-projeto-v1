@@ -20,7 +20,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
       {payload.map((p: any) => (
         <p key={p.dataKey} className="text-xs text-muted-foreground">
           {p.dataKey === 'meta' ? 'Meta' : 'Realizado'} (g/cab/dia):{' '}
-          <span className="font-bold text-foreground">{p.value.toLocaleString()}</span>
+          <span className="font-bold text-foreground">{p.value != null ? p.value.toLocaleString('pt-BR') : 'sem dados'}</span>
         </p>
       ))}
     </div>

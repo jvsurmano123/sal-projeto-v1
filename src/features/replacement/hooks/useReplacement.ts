@@ -9,6 +9,7 @@ import {
   type QueueResult,
 } from '@/lib/offlineQueue';
 import { mergeReplacementRowsByPeriod, type MergedReplacementRow, sumBy } from '@/lib/aggregation';
+import { PeriodoOcupadoError, ehViolacaoDeUnicidade, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
 import type { ReplacementData, Profile } from '@/types';
 
 interface UseReplacementOptions {
@@ -112,10 +113,15 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     if (!farmId) throw new Error('Fazenda não identificada');
 
     const payload: Partial<ReplacementData> & { farm_id: string } = {
-      id: entry.id || crypto.randomUUID(),
       ...entry,
+      id: entry.id || crypto.randomUUID(),
       farm_id: farmId,
     };
+
+    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro
+    if (outroNoMesmoPeriodo(payload, rawData)) {
+      throw new PeriodoOcupadoError('replacement', Number(payload.month), Number(payload.year));
+    }
 
     // Offline: enfileira para sincronização posterior
     if (!navigator.onLine) {
@@ -123,17 +129,22 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
       return { id: payload.id, offline: true } as any;
     }
 
-    // Online: salva diretamente no Supabase
+    // Online: grava pelo ID — editar nunca vira (nem sobrescreve) outro período
     const { data, error } = await supabase
       .from('replacement_data')
-      .upsert(payload, { onConflict: 'farm_id, retiro_id, year, month' })
+      .upsert({ ...payload, id: payload.id || crypto.randomUUID() }, { onConflict: 'id' })
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (ehViolacaoDeUnicidade(error)) {
+        throw new PeriodoOcupadoError('replacement', Number(payload.month), Number(payload.year));
+      }
+      throw error;
+    }
     await refresh();
     return data;
-  }, [farmId, refresh]);
+  }, [farmId, refresh, rawData]);
 
   const deleteEntry = useCallback(async (id: string) => {
     // Offline: enfileira a exclusão para sincronização posterior
