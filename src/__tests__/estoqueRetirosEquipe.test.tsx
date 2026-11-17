@@ -5,17 +5,24 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { resetIdbStore, mockSupabase, store } from './setup';
+import { resetIdbStore, mockSupabase } from './setup';
 import {
   supplementsService,
   lerQuantidadeKg,
   percentuaisDeInclusao,
   podeGerirEstoque,
 } from '@/features/supplements/services/supplementsService';
-import { BatidasEmConflito, ROTA_ENTRADA_ESTOQUE } from '@/features/supplements/components/BatidasEmConflito';
+import { BatidasEmConflito, ROTA_ENTRADA_ESTOQUE, ROTA_PENDENCIAS } from '@/features/supplements/components/BatidasEmConflito';
 import { pastureService, ExclusaoRetiroRecusadaError } from '@/features/pastures/services/pastureService';
 import { usersService } from '@/features/users/services/usersService';
 import { ErroRpc, ErroSemInternet } from '@/lib/acoesOnline';
+
+const pendencias = vi.hoisted(() => ({ itens: [] as unknown[] }));
+vi.mock('@/lib/outbox', () => ({
+  enfileirar: vi.fn(),
+  listarPendencias: vi.fn(async () => pendencias.itens),
+  assinarPendencias: vi.fn(() => () => undefined),
+}));
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -110,21 +117,32 @@ describe('BatidasEmConflito aponta para a entrada de estoque', () => {
     return <p data-testid="local">{l.pathname + l.search}</p>;
   }
 
-  const conflito = (codigo: string) => ({
+  /** Batida que a outbox marcou como `falhou` (o que a tela de Pendências lista). */
+  const conflito = (codigo: string, extra: Record<string, unknown> = {}) => ({
     id: 'b1',
-    data: {
+    seq: 1,
+    tipo: 'batida',
+    estado: 'falhou',
+    tentativas: 1,
+    proximaTentativa: 0,
+    criadoEm: Date.parse('2026-11-17T10:00:00Z'),
+    rotulo: 'Batida',
+    descricao: 'Batida 1 · 300 kg · 17/11/2026',
+    payload: {
       farm_id: 'f1', supplement_id: 's1', batch_name: 'Batida 1', batch_date: '2026-11-17', total_cost: 0,
       bags_produced: 1, bag_weight_kg: 30, notes: null, created_by: 'u1',
       ingredients: [{ ingredient_id: 'i1', quantity_used: 300, unit_cost_at_time: 1 }],
     },
-    motivo: 'Estoque insuficiente de MILHO.',
-    codigo,
-    createdAt: '2026-11-17T10:00:00Z',
-    detectadoEm: '2026-11-17T10:00:00Z',
+    erro: { classe: 'permanente', mensagem: 'Estoque insuficiente de MILHO.', codigo, em: 0 },
+    ...extra,
+  });
+
+  beforeEach(() => {
+    pendencias.itens = [];
   });
 
   it('ESTOQUE_INSUFICIENTE mostra "Entrada de estoque" e leva à aba de insumos', async () => {
-    store.set('batch_conflicts_queue', [conflito('ESTOQUE_INSUFICIENTE')]);
+    pendencias.itens = [conflito('ESTOQUE_INSUFICIENTE')];
     render(
       <MemoryRouter initialEntries={['/suplementos/fabricacao']}>
         <Routes>
@@ -138,17 +156,42 @@ describe('BatidasEmConflito aponta para a entrada de estoque', () => {
   });
 
   it('na página de Estoque usa a ação local; outros códigos não mostram o botão', async () => {
-    store.set('batch_conflicts_queue', [conflito('ESTOQUE_INSUFICIENTE')]);
+    pendencias.itens = [conflito('ESTOQUE_INSUFICIENTE')];
     const onReporEstoque = vi.fn();
     const { unmount } = render(<MemoryRouter><BatidasEmConflito onReporEstoque={onReporEstoque} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: /Entrada de estoque/ }));
     expect(onReporEstoque).toHaveBeenCalledTimes(1);
     unmount();
 
-    store.set('batch_conflicts_queue', [conflito('PERMISSAO_NEGADA')]);
+    pendencias.itens = [conflito('PERMISSAO_NEGADA')];
     render(<MemoryRouter><BatidasEmConflito /></MemoryRouter>);
     expect(await screen.findByText('Estoque insuficiente de MILHO.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Entrada de estoque/ })).toBeNull();
+  });
+
+  it('leva às Pendências, onde se corrige, tenta de novo ou descarta', async () => {
+    pendencias.itens = [conflito('DADOS_INVALIDOS')];
+    render(
+      <MemoryRouter initialEntries={['/suplementos/fabricacao']}>
+        <Routes>
+          <Route path="/suplementos/fabricacao" element={<BatidasEmConflito />} />
+          <Route path="/pendencias" element={<Local />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('link', { name: /Ver pendências/ }));
+    expect(screen.getByTestId('local').textContent).toBe(ROTA_PENDENCIAS);
+  });
+
+  it('não aparece sem batida com problema (pendentes e outros tipos não contam)', async () => {
+    pendencias.itens = [
+      conflito('ESTOQUE_INSUFICIENTE', { estado: 'pendente' }),
+      conflito('PERMISSAO_NEGADA', { id: 'm1', tipo: 'morte' }),
+    ];
+    const { container } = render(<MemoryRouter><BatidasEmConflito /></MemoryRouter>);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

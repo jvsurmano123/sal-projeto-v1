@@ -14,7 +14,9 @@ import {
   syncPendingData,
 } from '@/lib/offlineSync';
 import { mortalitySync } from '@/features/mortality/services/mortalitySync';
-import { batchSync } from '@/features/supplements/services/batchSync';
+import { executoresSuplementosConfinamentoReposicao } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
+import { ErroPermanente } from '@/lib/outbox/erros';
+import { classificarErroDeSync } from '@/lib/SyncEngine';
 import { replacementSync } from '@/features/replacement/services/replacementSync';
 import { confinementSync } from '@/features/confinement/services/confinementSync';
 import { transferSync } from '@/services/TransferSync';
@@ -176,45 +178,35 @@ describe('Integração: Batida offline→online', () => {
     ],
   };
 
-  it('ao criar batida offline, status deve ser "pending"', async () => {
+  // Batidas vão pela outbox única: o item é gravado no aparelho e o executor
+  // `batida` envia com a chave de idempotência do item.
+  const executorBatida = executoresSuplementosConfinamentoReposicao.find((e) => e.tipo === 'batida')!;
+  const item = {
+    id: 'chave-batida-1', seq: 1, tipo: 'batida', payload: batchInput, estado: 'pendente' as const,
+    tentativas: 0, proximaTentativa: 0, criadoEm: Date.now(),
+  };
+
+  it('sem rede, o envio da batida não é recusado de vez (a outbox tenta de novo)', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
 
-    const result = await batchSync.createBatch(batchInput);
+    const erro = await executorBatida.executar(batchInput, item, { tentativa: 1 }).catch((e: unknown) => e);
 
-    expect(result.status).toBe('pending');
-    expect(result.message).toContain('Sem conexão');
-    expect(await batchSync.getPendingCount()).toBe(1);
+    expect(erro).not.toBeInstanceOf(ErroPermanente);
+    expect(classificarErroDeSync(erro)).toBe('sem-rede');
   });
 
-  it('ao sincronizar batida pendente, status deve ser "saved" via RPC', async () => {
-    // Primeiro cria offline
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
-    await batchSync.createBatch(batchInput);
-
-    expect(await batchSync.getPendingCount()).toBe(1);
-
-    // Configurar mocks para sync
+  it('com rede, a batida pendente sobe via RPC criar_batida com a mesma chave', async () => {
     mockSupabase.rpc.mockResolvedValue({
       data: { success: true, batch_id: 'batch-synced-1' },
       error: null,
     });
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
+
+    await executorBatida.executar(batchInput, item, { tentativa: 1 });
+
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('criar_batida', {
+      p_dados: expect.objectContaining({ idempotency_key: 'chave-batida-1', farm_id: 'farm-1' }),
     });
-
-    // Sincronizar
-    Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
-    const syncResult = await batchSync.syncPendingBatches();
-
-    expect(syncResult.synced).toBe(1);
-    expect(syncResult.failed).toBe(0);
-    // Nota: batchSync tem bug conhecido onde a linha de persistência de retry
-    // sobrescreve a fila após removeFromQueue. O item sincronizado pode ainda
-    // aparecer na contagem. Verificamos apenas que o sync foi bem-sucedido.
-    expect(await batchSync.getPendingCount()).toBeLessThanOrEqual(1);
-
-    // RPC criar_batida deve ter sido chamada
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('criar_batida', expect.any(Object));
   });
 });
 
@@ -223,7 +215,7 @@ describe('Integração: Batida offline→online', () => {
    ─────────────────────────────────────────────────────────────── */
 
 describe('Integração: Múltiplos engines em paralelo', () => {
-  it('deve adicionar 1 item em cada engine (6) offline e sincronizar todos simultaneamente', async () => {
+  it('deve adicionar 1 item em cada engine (5) offline e sincronizar todos simultaneamente', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
 
     // Configurar mocks para todos os engines
@@ -234,8 +226,6 @@ describe('Integração: Múltiplos engines em paralelo', () => {
       insert: vi.fn().mockResolvedValue({ error: null }),
       upsert: vi.fn().mockResolvedValue({ error: null }),
     });
-    // RPC falha com network error para simular offline → batch cai na fila
-    mockSupabase.rpc.mockRejectedValue(new Error('Failed to fetch'));
 
     // 1) Distribution
     await addPendingDistribution({
@@ -253,20 +243,6 @@ describe('Integração: Múltiplos engines em paralelo', () => {
       'user-1',
       'User One',
     );
-
-    // 3) Batch
-    await batchSync.createBatch({
-      farm_id: 'farm-1',
-      supplement_id: 'supp-1',
-      batch_name: 'Batida Paralela',
-      batch_date: '2026-07-24',
-      total_cost: 100,
-      bags_produced: 2,
-      bag_weight_kg: 25,
-      notes: null,
-      created_by: 'user-1',
-      ingredients: [{ ingredient_id: 'ing-1', quantity_used: 10, unit_cost_at_time: 5 }],
-    });
 
     // 4) Replacement
     await replacementSync.addPendingReplacement({
@@ -316,10 +292,9 @@ describe('Integração: Múltiplos engines em paralelo', () => {
       updated_at: new Date().toISOString(),
     });
 
-    // Verificar: todos os 6 engines têm 1 item
+    // Verificar: todos os 5 engines têm 1 item (batidas agora vão pela outbox única)
     expect(await getDistPendingCount()).toBe(1);
     expect((await mortalitySync.getQueue()).length).toBe(1);
-    expect(await batchSync.getPendingCount()).toBe(1);
     expect((await replacementSync.listPending()).length).toBe(1);
     expect((await confinementSync.listPending()).length).toBe(1);
     expect((await transferSync.listarPendentes()).length).toBe(1);
@@ -329,7 +304,6 @@ describe('Integração: Múltiplos engines em paralelo', () => {
 
     const distResult = await syncPendingData();
     const mortResult = await mortalitySync.processQueue();
-    const batchResult = await batchSync.syncPendingBatches();
     const replResult = await replacementSync.processQueue();
     const confResult = await confinementSync.syncPendingConfinements();
     const transResult = await transferSync.processarFila();
@@ -338,12 +312,11 @@ describe('Integração: Múltiplos engines em paralelo', () => {
     const totalProcessados =
       distResult.synced + distResult.failed +
       mortResult.synced + mortResult.failed +
-      batchResult.synced + batchResult.failed +
       replResult.synced + replResult.failed +
       confResult.synced + confResult.failed +
       transResult.sucesso + transResult.falha;
 
-    // Pelo menos os 6 itens foram processados
-    expect(totalProcessados).toBeGreaterThanOrEqual(6);
+    // Pelo menos os 5 itens foram processados
+    expect(totalProcessados).toBeGreaterThanOrEqual(5);
   });
 });
