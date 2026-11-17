@@ -179,6 +179,21 @@ SELECT pg_temp.confere('admin vincula membro da fazenda',         'ok',
   pg_temp.tenta(format('INSERT INTO retiro_capatazes (profile_id, retiro_id) VALUES (%L, %L)', :'n1', :'r2')));
 RESET ROLE;
 
+-- Mudar o cargo para algo que não é capataz apaga os vínculos com retiros
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('cg_f1_foreman', atualizar_cargo_membro(:'f1', 'foreman')::jsonb);
+RESET ROLE;
+SELECT set_config('t.vinc_f1_foreman', (SELECT count(*)::text FROM retiro_capatazes WHERE profile_id = :'f1'), true);
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('cg_n1_controller', atualizar_cargo_membro(:'n1', 'controller')::jsonb);
+RESET ROLE;
+SELECT pg_temp.confere('cargo continua foreman: vínculo mantido', 'true|1', (pg_temp.r('cg_f1_foreman')->>'success') || '|' || current_setting('t.vinc_f1_foreman'));
+SELECT pg_temp.confere('cargo deixa de ser foreman: vínculos apagados', 'true|controller|0',
+  (pg_temp.r('cg_n1_controller')->>'success') || '|' || (SELECT role FROM profiles WHERE id = :'n1') || '|'
+  || (SELECT count(*)::text FROM retiro_capatazes WHERE profile_id = :'n1'));
+
 SELECT pg_temp.confere('policy "System insert notificacoes" removida', '0',
   (SELECT count(*)::text FROM pg_policies WHERE tablename = 'notificacoes' AND policyname = 'System insert notificacoes'));
 SELECT pg_temp.confere('policies de profiles restantes',          'Members view same-farm profiles;Users update own profile;Users view own profile',

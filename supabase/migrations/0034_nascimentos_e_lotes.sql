@@ -5,7 +5,8 @@
 --
 -- * births.idempotency_key (única) e registrar_nascimento idempotente: soma no
 --   lote ativo do pasto (ou cria "Bezerros - <pasto>"), junta raças em breed_ids,
---   grava births + birth_details na mesma transação.
+--   grava births + birth_details na mesma transação. Registram: admin,
+--   capataz do retiro do pasto, vaqueiro e controlador.
 -- * reverter_nascimento: só admin; tira do lote e apaga o nascimento.
 -- * ajustar_quantidade_lote: ajuste manual (admin ou capataz do retiro).
 --   Observação: não há tabela de auditoria; o motivo só volta na resposta.
@@ -76,7 +77,7 @@ BEGIN
   IF v_farm IS NULL OR p_farm_id IS DISTINCT FROM v_farm THEN
     RETURN jsonb_build_object('success', false, 'code', 'PERMISSAO_NEGADA', 'message', 'Você não tem permissão nesta fazenda.');
   END IF;
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'foreman', 'cowboy') THEN
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'foreman', 'cowboy', 'controller') THEN
     RETURN jsonb_build_object('success', false, 'code', 'PERMISSAO_NEGADA', 'message', 'Seu cargo não pode registrar nascimentos.');
   END IF;
   IF p_birth_date IS NULL THEN

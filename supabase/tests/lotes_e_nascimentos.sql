@@ -97,6 +97,13 @@ SELECT pg_temp.confere('capataz de outro retiro não registra',    'PERMISSAO_NE
 SELECT pg_temp.confere('vaqueiro registra',                       'NASCIMENTO_REGISTRADO|Lote Q1=6', (pg_temp.r('n_vaqueiro')->>'code') || '|' || pg_temp.pasto(:'q1'));
 SELECT pg_temp.confere('nenhum nascimento dos recusados gravado', '3', (SELECT count(*)::text FROM births));
 
+SELECT pg_temp.como(:'k1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('n_controlador', registrar_nascimento('nasc-k1', :'farm_a', :'p9', current_date,
+  jsonb_build_array(jsonb_build_object('breed_id', :'br1'::text, 'sex', 'macho', 'quantity', 1))));
+RESET ROLE;
+SELECT pg_temp.confere('controlador registra nascimento',         'NASCIMENTO_REGISTRADO|Bezerros - P9=1', (pg_temp.r('n_controlador')->>'code') || '|' || pg_temp.pasto(:'p9'));
+
 -- ═══ reverter_nascimento ═════════════════════════════════════════════════════
 SELECT pg_temp.como(:'f1');
 SET LOCAL ROLE authenticated;

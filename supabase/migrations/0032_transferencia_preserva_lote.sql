@@ -23,6 +23,11 @@
 --     ja_processada:true (antes devolvia success:false).
 --   * responder_aprovacao_transferencia: autoriza por auth.uid(), revalida a
 --     quantidade com o lote travado; se faltar animal a transferência vira 'falha'.
+--     Se outra sessão ocupar o pasto de destino no meio da aprovação, devolve
+--     CONFLITO_TENTE_NOVAMENTE e não grava nada (a aprovação continua pendente).
+--   * "Capataz do retiro" (aprovar, escolher aprovadores, dispensar aprovação) só
+--     vale para perfis com role 'foreman' da mesma fazenda; sem nenhum, os admins
+--     da fazenda aprovam.
 --   * reverter_transferencia: desfaz conforme a acao de cada destino.
 --   * listar_pastures_disponiveis: ganha lote_nome; lote_tipo_animal passa a ser
 --     animal_category (ou o nome do lote). Também passa a mostrar o lote ativo
@@ -383,7 +388,7 @@ BEGIN
 
     IF v_role NOT IN ('admin', 'controller')
        AND v_dest_retiro IS DISTINCT FROM v_origem_retiro
-       AND NOT EXISTS (SELECT 1 FROM retiro_capatazes WHERE profile_id = v_uid AND retiro_id = v_dest_retiro) THEN
+       AND NOT (v_role = 'foreman' AND EXISTS (SELECT 1 FROM retiro_capatazes WHERE profile_id = v_uid AND retiro_id = v_dest_retiro)) THEN
       v_precisa_aprov := true;
       IF NOT v_dest_retiro = ANY (v_retiros_aprov) THEN
         v_retiros_aprov := array_append(v_retiros_aprov, v_dest_retiro);
@@ -407,7 +412,7 @@ BEGIN
     END IF;
     IF v_role IN ('admin', 'controller')
        OR p_retiro_destino_id = v_origem_retiro
-       OR EXISTS (SELECT 1 FROM retiro_capatazes WHERE profile_id = v_uid AND retiro_id = p_retiro_destino_id) THEN
+       OR (v_role = 'foreman' AND EXISTS (SELECT 1 FROM retiro_capatazes WHERE profile_id = v_uid AND retiro_id = p_retiro_destino_id)) THEN
       RETURN jsonb_build_object('success', false, 'code', 'DESTINOS_NAO_FORNECIDOS',
         'message', 'Selecione os pastos de destino para concluir a transferência.');
     END IF;
@@ -444,9 +449,14 @@ BEGIN
   IF v_precisa_aprov THEN
     FOREACH v_retiro IN ARRAY v_retiros_aprov
     LOOP
-      IF EXISTS (SELECT 1 FROM retiro_capatazes WHERE retiro_id = v_retiro AND profile_id <> v_uid) THEN
+      -- Aprovadores: capatazes (role foreman) da mesma fazenda vinculados ao retiro
+      IF EXISTS (
+        SELECT 1 FROM retiro_capatazes rc JOIN profiles pr ON pr.id = rc.profile_id
+        WHERE rc.retiro_id = v_retiro AND rc.profile_id <> v_uid AND pr.role = 'foreman' AND pr.farm_id = v_farm
+      ) THEN
         FOR v_aprovador IN
-          SELECT profile_id FROM retiro_capatazes WHERE retiro_id = v_retiro AND profile_id <> v_uid
+          SELECT rc.profile_id FROM retiro_capatazes rc JOIN profiles pr ON pr.id = rc.profile_id
+          WHERE rc.retiro_id = v_retiro AND rc.profile_id <> v_uid AND pr.role = 'foreman' AND pr.farm_id = v_farm
         LOOP
           INSERT INTO transferencias_aprovacoes (transferencia_id, retiro_destino_id, capataz_id, status)
           SELECT p_transferencia_id, v_retiro, v_aprovador, 'pendente'
@@ -455,7 +465,7 @@ BEGIN
             WHERE transferencia_id = p_transferencia_id AND retiro_destino_id = v_retiro AND capataz_id = v_aprovador);
         END LOOP;
       ELSE
-        -- Retiro sem capataz: os admins da fazenda aprovam (senão ficaria parada para sempre)
+        -- Retiro sem capataz válido: os admins da fazenda aprovam (senão ficaria parada para sempre)
         FOR v_aprovador IN
           SELECT id FROM profiles WHERE farm_id = v_farm AND role = 'admin' AND id <> v_uid
         LOOP
@@ -561,10 +571,12 @@ BEGIN
 
   -- Quem pode responder: o aprovador indicado, um capataz do retiro de destino,
   -- ou admin/controller da mesma fazenda.
-  IF NOT (
-       v_aprov.capataz_id = v_uid
-    OR EXISTS (SELECT 1 FROM retiro_capatazes WHERE profile_id = v_uid AND retiro_id = v_aprov.retiro_destino_id)
-    OR (v_role IN ('admin', 'controller') AND v_farm IS NOT NULL AND v_farm = v_t.farm_id)
+  -- (só conta como capataz quem tem role 'foreman' e é da fazenda da transferência)
+  IF v_farm IS NULL OR v_farm IS DISTINCT FROM v_t.farm_id OR NOT (
+       (v_aprov.capataz_id = v_uid AND v_role IN ('foreman', 'admin'))
+    OR (v_role = 'foreman' AND EXISTS (
+          SELECT 1 FROM retiro_capatazes WHERE profile_id = v_uid AND retiro_id = v_aprov.retiro_destino_id))
+    OR v_role IN ('admin', 'controller')
   ) THEN
     RETURN jsonb_build_object('success', false, 'code', 'PERMISSAO_NEGADA', 'message', 'Você não pode responder a este pedido de aprovação.');
   END IF;
@@ -578,6 +590,11 @@ BEGIN
       'message', format('Esta transferência já foi processada (status: %s).', v_t.status),
       'status', v_t.status, 'lote_origem_id', v_t.lote_origem_id);
   END IF;
+
+  -- Daqui em diante tudo fica num sub-bloco: se outra sessão ocupar o pasto de
+  -- destino no meio (unique_violation em lots_um_ativo_por_pasto), nada desta
+  -- resposta é gravado e a aprovação continua pendente.
+  BEGIN
 
   -- Alocação feita por quem aprova (mesmo formato do executar_transferencia)
   IF p_status = 'aprovada' AND p_destinos_alocados IS NOT NULL
@@ -688,6 +705,12 @@ BEGIN
   RETURN jsonb_build_object('success', true, 'code', 'APROVACAO_REGISTRADA',
     'message', 'Resposta registrada. Aguardando as outras aprovações.',
     'status', 'aguardando_aprovacao', 'lote_origem_id', v_t.lote_origem_id);
+
+  EXCEPTION WHEN unique_violation THEN
+    RETURN jsonb_build_object('success', false, 'code', 'CONFLITO_TENTE_NOVAMENTE',
+      'message', 'O pasto de destino mudou enquanto você aprovava. Tente de novo.',
+      'status', 'aguardando_aprovacao', 'lote_origem_id', v_t.lote_origem_id);
+  END;
 END;
 $$;
 
@@ -718,6 +741,9 @@ DECLARE
   v_msg       text;
   v_code      text;
 BEGIN
+  IF v_uid IS NULL THEN
+    RETURN jsonb_build_object('success', false, 'code', 'NAO_AUTENTICADO', 'message', 'Usuário não autenticado.');
+  END IF;
   SELECT role, farm_id INTO v_role, v_farm FROM profiles WHERE id = v_uid;
 
   IF v_role IS DISTINCT FROM 'admin' THEN

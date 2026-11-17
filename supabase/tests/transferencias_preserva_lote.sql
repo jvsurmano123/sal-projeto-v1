@@ -346,6 +346,72 @@ SELECT pg_temp.confere('retiro sem capataz: pedido vai ao admin', 'TRANSFERENCIA
 SELECT pg_temp.confere('admin aprova e executa',                  'TRANSFERENCIA_CONCLUIDA|Lote P3=1',
   (pg_temp.r('tsc_aprova')->>'code') || '|' || pg_temp.pasto(:'q9'));
 
+-- ═══ Vínculo velho de não-capataz não conta; corrida no índice ao aprovar ════
+\set r4 'e4000000-0000-0000-0000-000000000001'
+\set q8 'd4000000-0000-0000-0000-000000000008'
+\set tv1 '70000000-0000-0000-0000-0000000000c1'
+\set tv2 '70000000-0000-0000-0000-0000000000c2'
+INSERT INTO retiros (id, farm_id, name) VALUES (:'r4', :'farm_a', 'Retiro 4');
+INSERT INTO pastures (id, retiro_id, name) VALUES (:'q8', :'r4', 'Q8');
+-- o vaqueiro c1 e o admin b1 (outra fazenda) têm vínculo com o R4, mas não são capatazes válidos
+INSERT INTO retiro_capatazes (profile_id, retiro_id) VALUES (:'c1', :'r4'), (:'b1', :'r4');
+
+SELECT pg_temp.como(:'f1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('tv1', pg_temp.tr(:'tv1', :'p3', 'parcial', 1, '[]'::jsonb, :'farm_a', :'r4'));
+RESET ROLE;
+SELECT pg_temp.como(:'c1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('tv2', pg_temp.tr(:'tv2', :'p3', 'parcial', 1, jsonb_build_array(pg_temp.d(:'q8', 1)), :'farm_a'));
+RESET ROLE;
+SELECT set_config('t.aprov_tv1', (SELECT id::text FROM transferencias_aprovacoes WHERE transferencia_id = :'tv1'), true);
+SELECT set_config('t.aprov_tv1_quem', (SELECT string_agg(capataz_id::text, ',') FROM transferencias_aprovacoes WHERE transferencia_id = :'tv1'), true);
+SELECT pg_temp.como(:'c1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('tv1_vaqueiro_vinculado', responder_aprovacao_transferencia(current_setting('t.aprov_tv1')::uuid, 'aprovada', NULL, NULL,
+  jsonb_build_array(pg_temp.d(:'q8', 1))));
+RESET ROLE;
+SELECT pg_temp.como(:'b1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('tv1_admin_b_vinculado', responder_aprovacao_transferencia(current_setting('t.aprov_tv1')::uuid, 'aprovada', NULL, NULL,
+  jsonb_build_array(pg_temp.d(:'q8', 1))));
+RESET ROLE;
+
+-- Corrida: ao criar o lote no destino, "outra sessão" já ocupou o pasto (trigger simula)
+CREATE FUNCTION public.teste_corrida() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO lots (farm_id, name, pasture_id, animal_count) VALUES (NEW.farm_id, 'Outra sessão', NEW.pasture_id, 1);
+  RETURN NEW;
+END $$;
+CREATE TRIGGER teste_corrida BEFORE INSERT ON lots FOR EACH ROW WHEN (NEW.name = 'Corrida') EXECUTE FUNCTION public.teste_corrida();
+
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('tv1_corrida', responder_aprovacao_transferencia(current_setting('t.aprov_tv1')::uuid, 'aprovada', NULL, NULL,
+  jsonb_build_array(pg_temp.d(:'q8', 1, 'Corrida'))));
+RESET ROLE;
+SELECT set_config('t.tv1_apos_corrida',
+  (SELECT a.status || '|' || t.status || '|' || jsonb_array_length(t.destinos) || '|' || pg_temp.pasto(:'q8') || '|' || pg_temp.pasto(:'p3')
+   FROM transferencias_aprovacoes a JOIN transferencias t ON t.id = a.transferencia_id WHERE a.id = current_setting('t.aprov_tv1')::uuid), true);
+DROP TRIGGER teste_corrida ON lots;
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('tv1_aprova', responder_aprovacao_transferencia(current_setting('t.aprov_tv1')::uuid, 'aprovada', NULL, NULL,
+  jsonb_build_array(pg_temp.d(:'q8', 1, 'Corrida'))));
+RESET ROLE;
+
+SELECT pg_temp.confere('vínculo de vaqueiro/outra fazenda não vira aprovador: vai ao admin', 'TRANSFERENCIA_AGUARDANDO_APROVACAO|' || :'a1',
+  (pg_temp.r('tv1')->>'code') || '|' || current_setting('t.aprov_tv1_quem'));
+SELECT pg_temp.confere('vaqueiro com vínculo velho precisa de aprovação', 'TRANSFERENCIA_AGUARDANDO_APROVACAO', pg_temp.r('tv2')->>'code');
+SELECT pg_temp.confere('vaqueiro com vínculo não responde',       'PERMISSAO_NEGADA', pg_temp.r('tv1_vaqueiro_vinculado')->>'code');
+SELECT pg_temp.confere('admin de outra fazenda com vínculo não responde', 'PERMISSAO_NEGADA', pg_temp.r('tv1_admin_b_vinculado')->>'code');
+SELECT pg_temp.confere('corrida no índice: CONFLITO_TENTE_NOVAMENTE', 'false|CONFLITO_TENTE_NOVAMENTE',
+  (pg_temp.r('tv1_corrida')->>'success') || '|' || (pg_temp.r('tv1_corrida')->>'code'));
+SELECT pg_temp.confere('corrida: nada gravado, aprovação pendente', 'pendente|aguardando_aprovacao|0|vazio|Lote P3=17',
+  current_setting('t.tv1_apos_corrida'));
+SELECT pg_temp.confere('depois da corrida, aprovar de novo conclui', 'TRANSFERENCIA_CONCLUIDA|Corrida=1|Lote P3=16',
+  (pg_temp.r('tv1_aprova')->>'code') || '|' || pg_temp.pasto(:'q8') || '|' || pg_temp.pasto(:'p3'));
+
 -- ═══ Regras do índice e privilégios ══════════════════════════════════════════
 SELECT pg_temp.confere('índice: 2º lote ativo no pasto é recusado', '23505',
   pg_temp.tenta(format('INSERT INTO lots (farm_id, name, pasture_id, animal_count) VALUES (%L, %L, %L, 1)', :'farm_a', 'Dup', :'p3')));

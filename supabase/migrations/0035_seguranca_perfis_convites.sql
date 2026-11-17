@@ -14,8 +14,9 @@
 --   (antes nascia 'admin').
 -- * Tabela convites + RLS (só o admin da fazenda vê e revoga).
 -- * RPCs: criar_fazenda, criar_convite, revogar_convite, aceitar_convite.
--- * atualizar_cargo_membro valida o cargo; remover_membro_equipe limpa
---   retiro_capatazes.
+-- * atualizar_cargo_membro valida o cargo e, se o novo cargo não for 'foreman',
+--   apaga os vínculos do usuário em retiro_capatazes; remover_membro_equipe
+--   limpa retiro_capatazes. Sem sessão, todas as RPCs devolvem NAO_AUTENTICADO.
 -- * Remove a policy "System insert notificacoes" (WITH CHECK true).
 -- * Policy de admin em retiro_capatazes passa a exigir retiro (e perfil) da
 --   fazenda do admin.
@@ -295,6 +296,9 @@ DECLARE
   v_target_farm_id uuid;
   v_target_role    text;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN json_build_object('success', false, 'code', 'NAO_AUTENTICADO', 'message', 'Usuário não autenticado.');
+  END IF;
   SELECT farm_id, role INTO v_admin_farm_id, v_admin_role FROM profiles WHERE id = auth.uid();
 
   IF v_admin_role IS DISTINCT FROM 'admin' OR v_admin_farm_id IS NULL THEN
@@ -320,6 +324,11 @@ BEGIN
 
   UPDATE profiles SET role = p_novo_cargo WHERE id = p_user_id;
 
+  -- Só capataz (foreman) fica vinculado a retiros
+  IF p_novo_cargo <> 'foreman' THEN
+    DELETE FROM retiro_capatazes WHERE profile_id = p_user_id;
+  END IF;
+
   RETURN json_build_object('success', true, 'code', 'CARGO_ATUALIZADO', 'message', 'Cargo atualizado com sucesso.');
 END;
 $$;
@@ -339,6 +348,9 @@ DECLARE
   v_admin_role     text;
   v_target_farm_id uuid;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN json_build_object('success', false, 'code', 'NAO_AUTENTICADO', 'message', 'Usuário não autenticado.');
+  END IF;
   SELECT farm_id, role INTO v_admin_farm_id, v_admin_role FROM profiles WHERE id = auth.uid();
 
   IF v_admin_role IS DISTINCT FROM 'admin' OR v_admin_farm_id IS NULL THEN
