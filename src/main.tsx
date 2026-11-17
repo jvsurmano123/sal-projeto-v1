@@ -7,7 +7,9 @@
  *   3. "Atualizar"     → updateSW(true) envia SKIP_WAITING; ao assumir, a página recarrega
  *   4. Verificação     → registration.update() a cada hora, ao voltar para a frente e ao
  *                        voltar a internet (verificar NUNCA é chamar o updateSW: ele força a troca)
- *   5. Storage monitor → monitora uso de storage e alerta se > 80%
+ *   5. O aviso só aparece sem registros esperando envio (src/lib/podeAtualizar.ts)
+ *   6. Storage         → pede persistência; <AvisoArmazenamento /> avisa se negada ou
+ *                        se o app não está instalado; alerta se uso > 80%
  *
  * Atalho global:
  *   window.__pwaUpdateSW() → aplica a versão nova que estiver esperando
@@ -25,6 +27,7 @@ import {
   definirAplicador,
   marcarAtualizacaoDisponivel,
 } from './lib/atualizacaoPwa';
+import { iniciarCapturaDoPromptDeInstalacao, pedirArmazenamentoPersistente } from './lib/instalacaoPwa';
 
 // =============================================================================
 // REGISTRO DO SERVICE WORKER
@@ -53,11 +56,15 @@ window.__pwaUpdateSW = () => {
 // STORAGE MONITORING
 // =============================================================================
 
-if ('storage' in navigator && 'persist' in navigator.storage) {
-  navigator.storage.persist().then((persistent) => {
-    console.log('[PWA] Storage persistente:', persistent ? 'ATIVADO' : 'não garantido');
-  }).catch(() => {});
-}
+// O resultado do persist() é reaproveitado pelo <AvisoArmazenamento /> (App.tsx),
+// que avisa quando o armazenamento não é persistente ou o app não está instalado.
+iniciarCapturaDoPromptDeInstalacao();
+
+pedirArmazenamentoPersistente().then((persistente) => {
+  if (persistente !== null) {
+    console.log('[PWA] Storage persistente:', persistente ? 'ATIVADO' : 'não garantido');
+  }
+});
 
 if ('storage' in navigator && 'estimate' in navigator.storage) {
   navigator.storage.estimate().then((estimate) => {

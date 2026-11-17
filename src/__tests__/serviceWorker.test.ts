@@ -19,11 +19,30 @@ originalSelf.clients = {
 };
 
 // Mock workbox modules
-vi.mock('workbox-precaching', () => ({ precacheAndRoute: vi.fn() }));
+// Handler sentinela devolvido por createHandlerBoundToURL, para conferir que a
+// rota de navegação usa exatamente ele.
+const { handlerDoIndex, respostaDoPrecache } = vi.hoisted(() => ({
+  handlerDoIndex: { sentinela: 'handler-index-html' },
+  respostaDoPrecache: { sentinela: 'index-do-precache' },
+}));
+
+vi.mock('workbox-precaching', () => ({
+  precacheAndRoute: vi.fn(),
+  createHandlerBoundToURL: vi.fn(() => handlerDoIndex),
+  matchPrecache: vi.fn(async () => respostaDoPrecache),
+}));
 
 vi.mock('workbox-routing', () => ({
   registerRoute: vi.fn(),
-  NavigationRoute: class {},
+  // Guarda os argumentos para o teste inspecionar handler e opções.
+  NavigationRoute: class {
+    handler: unknown;
+    opcoes: { allowlist?: RegExp[]; denylist?: RegExp[] } | undefined;
+    constructor(handler: unknown, opcoes?: { allowlist?: RegExp[]; denylist?: RegExp[] }) {
+      this.handler = handler;
+      this.opcoes = opcoes;
+    }
+  },
   setCatchHandler: vi.fn(),
 }));
 
@@ -42,7 +61,18 @@ const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 // Import SW — triggers all registerRoute, setCatchHandler, addEventListener calls
 // Importa o fonte (sw.ts). Sem a extensão, o Vite resolvia src/sw.js, que é a saída do `tsc -b` e pode estar desatualizada.
 import '../sw.ts';
-import { registerRoute, setCatchHandler } from 'workbox-routing';
+import { registerRoute, setCatchHandler, NavigationRoute } from 'workbox-routing';
+import { createHandlerBoundToURL, matchPrecache } from 'workbox-precaching';
+
+/** Catch handler registrado pelo sw.ts (tipado só com o que o teste usa). */
+type CatchHandlerDoSw = (opcoes: { request: { destination: string } }) => Promise<unknown>;
+const catchHandlerDoSw = (): CatchHandlerDoSw =>
+  vi.mocked(setCatchHandler).mock.calls[0][0] as unknown as CatchHandlerDoSw;
+
+interface RotaDeNavegacaoMock {
+  handler: unknown;
+  opcoes: { allowlist?: RegExp[]; denylist: RegExp[] };
+}
 
 describe('Service Worker', () => {
   afterAll(() => {
@@ -55,6 +85,20 @@ describe('Service Worker', () => {
     it('deve registrar catch handler com função de fallback', () => {
       expect(setCatchHandler).toHaveBeenCalled();
       expect(setCatchHandler).toHaveBeenCalledWith(expect.any(Function));
+    });
+
+    it('documento que falhar recebe o index.html do PRECACHE', async () => {
+      const resposta = await catchHandlerDoSw()({ request: { destination: 'document' } });
+      expect(matchPrecache).toHaveBeenCalledWith('/index.html');
+      expect(resposta).toBe(respostaDoPrecache);
+    });
+
+    it('outros recursos falham normalmente (Response.error)', async () => {
+      const erro = { tipo: 'erro' };
+      const spyErro = vi.spyOn(Response, 'error').mockReturnValue(erro as unknown as Response);
+      const resposta = await catchHandlerDoSw()({ request: { destination: 'image' } });
+      expect(resposta).toBe(erro);
+      spyErro.mockRestore();
     });
   });
 
@@ -78,6 +122,31 @@ describe('Service Worker', () => {
       handler({ waitUntil });
       // The handler calls event.waitUntil(self.clients.claim())
       expect(waitUntil).toHaveBeenCalled();
+    });
+
+    it('deve apagar os caches obsoletos (pages-cache e supabase-api-cache) no activate', async () => {
+      const activateCall = addEventListenerSpy.mock.calls.find(
+        (call) => call[0] === 'activate',
+      );
+      expect(activateCall).toBeTruthy();
+      if (!activateCall) return;
+
+      const global = globalThis as unknown as { caches: unknown };
+      const cachesOriginal = global.caches;
+      const deletar = vi.fn(() => Promise.resolve(true));
+      global.caches = { delete: deletar };
+      try {
+        const handler = activateCall[1] as unknown as (evento: {
+          waitUntil: (p: Promise<unknown>) => void;
+        }) => void;
+        let promessa: Promise<unknown> | undefined;
+        handler({ waitUntil: (p: Promise<unknown>) => { promessa = p; } });
+        await promessa;
+        expect(deletar).toHaveBeenCalledWith('pages-cache');
+        expect(deletar).toHaveBeenCalledWith('supabase-api-cache');
+      } finally {
+        global.caches = cachesOriginal;
+      }
     });
   });
 
@@ -157,11 +226,27 @@ describe('Service Worker', () => {
   });
 
   describe('Navigation Route', () => {
-    it('deve chamar registerRoute com NavigationRoute', () => {
-      const navCalls = (registerRoute as any).mock.calls.filter(
-        (call: any[]) => !(call[0] instanceof RegExp),
-      );
-      expect(navCalls.length).toBeGreaterThan(0);
+    const rotaDeNavegacao = () =>
+      vi
+        .mocked(registerRoute)
+        .mock.calls.map((call) => call[0] as unknown)
+        .find((rota) => rota instanceof NavigationRoute) as unknown as RotaDeNavegacaoMock;
+
+    it('deve registrar um NavigationRoute', () => {
+      expect(rotaDeNavegacao()).toBeTruthy();
+    });
+
+    it('deve servir o index.html do PRECACHE (createHandlerBoundToURL), não NetworkFirst', () => {
+      expect(createHandlerBoundToURL).toHaveBeenCalledWith('/index.html');
+      expect(rotaDeNavegacao().handler).toBe(handlerDoIndex);
+    });
+
+    it('não deve mandar chamadas de /api para o index.html', () => {
+      const { denylist } = rotaDeNavegacao().opcoes;
+      expect(denylist).toHaveLength(1);
+      expect(denylist[0].source).toBe('^\\/api');
+      expect(denylist[0].test('/api/algo')).toBe(true);
+      expect(denylist[0].test('/campo')).toBe(false);
     });
   });
 });

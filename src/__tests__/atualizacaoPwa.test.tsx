@@ -13,7 +13,14 @@ import {
   INTERVALO_MINIMO_ENTRE_VERIFICACOES_MS,
   ESPERA_MAXIMA_TROCA_MS,
 } from '@/lib/atualizacaoPwa';
-import PWAUpdateToast from '@/components/PWAUpdateToast';
+import PWAUpdateToast, { INTERVALO_REAVALIACAO_PENDENCIAS_MS } from '@/components/PWAUpdateToast';
+
+const { podeAtualizarMock, toastWarningMock } = vi.hoisted(() => ({
+  podeAtualizarMock: vi.fn(),
+  toastWarningMock: vi.fn(),
+}));
+vi.mock('@/lib/podeAtualizar', () => ({ podeAtualizar: podeAtualizarMock }));
+vi.mock('sonner', () => ({ toast: { warning: toastWarningMock } }));
 
 const raiz = resolve(__dirname, '../..');
 
@@ -152,23 +159,66 @@ describe('verificação de versão nova', () => {
 });
 
 describe('<PWAUpdateToast />', () => {
-  beforeEach(() => __reiniciarAtualizacaoPwa());
+  beforeEach(() => {
+    __reiniciarAtualizacaoPwa();
+    podeAtualizarMock.mockReset().mockResolvedValue(true);
+    toastWarningMock.mockReset();
+  });
 
   it('não aparece sem versão nova', () => {
     render(<PWAUpdateToast />);
     expect(screen.queryByText('Nova versão disponível')).toBeNull();
   });
 
-  it('aparece mesmo se a versão nova chegou antes de montar (ex.: tela de login)', () => {
+  it('aparece mesmo se a versão nova chegou antes de montar (ex.: tela de login)', async () => {
     marcarAtualizacaoDisponivel();
     render(<PWAUpdateToast />);
-    expect(screen.getByText('Nova versão disponível')).toBeInTheDocument();
+    expect(await screen.findByText('Nova versão disponível')).toBeInTheDocument();
   });
 
-  it('aparece quando a versão nova chega com a tela aberta', () => {
+  it('aparece quando a versão nova chega com a tela aberta', async () => {
     render(<PWAUpdateToast />);
     act(() => marcarAtualizacaoDisponivel());
-    expect(screen.getByRole('status')).toHaveTextContent('Nova versão disponível');
+    expect(await screen.findByRole('status')).toHaveTextContent('Nova versão disponível');
+  });
+
+  it('com registros esperando envio, só aparece depois que a fila esvazia', async () => {
+    vi.useFakeTimers();
+    try {
+      podeAtualizarMock.mockResolvedValue(false);
+      marcarAtualizacaoDisponivel();
+      render(<PWAUpdateToast />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.queryByText('Nova versão disponível')).toBeNull();
+
+      podeAtualizarMock.mockResolvedValue(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(INTERVALO_REAVALIACAO_PENDENCIAS_MS);
+      });
+      expect(screen.getByText('Nova versão disponível')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('se surgiu pendência, "Atualizar" avisa e não troca a versão', async () => {
+    const updateSW = vi.fn().mockResolvedValue(undefined);
+    definirAplicador(updateSW);
+    marcarAtualizacaoDisponivel();
+    render(<PWAUpdateToast />);
+    const botao = await screen.findByRole('button', { name: 'Atualizar' });
+    podeAtualizarMock.mockResolvedValue(false);
+    await act(async () => {
+      fireEvent.click(botao);
+    });
+    expect(updateSW).not.toHaveBeenCalled();
+    expect(toastWarningMock).toHaveBeenCalledWith(
+      'Envie os registros pendentes antes de atualizar',
+      expect.anything(),
+    );
+    expect(screen.queryByText('Nova versão disponível')).toBeNull();
   });
 
   it('"Atualizar" aplica a versão nova', async () => {
@@ -176,19 +226,20 @@ describe('<PWAUpdateToast />', () => {
     definirAplicador(updateSW);
     marcarAtualizacaoDisponivel();
     render(<PWAUpdateToast />);
+    const botao = await screen.findByRole('button', { name: 'Atualizar' });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
+      fireEvent.click(botao);
     });
     expect(updateSW).toHaveBeenCalledWith(true);
     expect(screen.getByRole('button', { name: 'Atualizando…' })).toBeDisabled();
   });
 
-  it('"Agora não" esconde o aviso sem atualizar', () => {
+  it('"Agora não" esconde o aviso sem atualizar', async () => {
     const updateSW = vi.fn();
     definirAplicador(updateSW);
     marcarAtualizacaoDisponivel();
     render(<PWAUpdateToast />);
-    fireEvent.click(screen.getByRole('button', { name: 'Agora não' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Agora não' }));
     expect(screen.queryByText('Nova versão disponível')).toBeNull();
     expect(updateSW).not.toHaveBeenCalled();
   });
