@@ -19,12 +19,15 @@ vi.mock('@/hooks/useTheme', () => ({
   }),
 }));
 
-vi.mock('@/lib/offlineSync', () => ({
-  getPendingCount: vi.fn().mockResolvedValue(0),
-  PENDING_QUEUE_KEY: 'pending_distributions_queue',
-  MAX_RETRIES: 5,
-  BASE_RETRY_DELAY_MS: 30000,
-  MAX_QUEUE_SIZE: 200,
+// Outbox: o contador de pendências do AppLayout lê daqui.
+const { mockContarPendencias } = vi.hoisted(() => ({
+  mockContarPendencias: vi.fn(),
+}));
+vi.mock('@/lib/outbox', () => ({
+  AVISO_OUTBOX: 500,
+  contarPendencias: mockContarPendencias,
+  assinarPendencias: vi.fn(() => () => {}),
+  listarPendencias: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@/services/transferService', () => ({
@@ -59,12 +62,12 @@ vi.mock('@/components/ui/switch', () => ({
 vi.mock('@/components/ErrorBoundary', () => ({ default: ({ children }: any) => <>{children}</> }));
 vi.mock('@/components/PWAUpdateToast', () => ({ default: () => null }));
 vi.mock('@/components/Logo', () => ({ default: ({ style }: any) => <div data-testid="logo" style={style}>MÁXIMA</div> }));
-vi.mock('@/components/transfers/SyncStatusIndicator', () => ({ default: () => <div data-testid="sync-status" /> }));
 
 // ── Imports ──────────────────────────────────────────────────────
 
 import OfflineFallback from '@/components/OfflineFallback';
 import BottomNav from '@/components/BottomNav';
+import { AppLayout } from '@/features/layout/components/AppLayout';
 import type { Profile } from '@/types';
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -186,8 +189,6 @@ describe('BottomNav', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
-    const { getPendingCount } = await import('@/lib/offlineSync');
-    (getPendingCount as ReturnType<typeof vi.fn>).mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -245,21 +246,10 @@ describe('BottomNav', () => {
     expected.forEach((l) => expect(screen.getByLabelText(`Navegar para ${l}`)).toBeInTheDocument());
   });
 
-  it('badge de sync pendente aparece quando syncPendingCount > 0', async () => {
-    const { getPendingCount } = await import('@/lib/offlineSync');
-    (getPendingCount as ReturnType<typeof vi.fn>).mockResolvedValue(5);
-    await act(async () => {
-      renderWithRouter(<BottomNav profile={makeProfile({ role: 'admin' })} />);
-    });
-    expect(await screen.findByRole('status', { name: '5 itens pendentes de sincronização' })).toBeInTheDocument();
-  });
-
-  it('badge de sync pendente NÃO aparece quando count = 0', async () => {
-    await act(async () => {
-      renderWithRouter(<BottomNav profile={makeProfile({ role: 'admin' })} />);
-    });
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(screen.queryByRole('status', { name: /itens pendentes de sincronização/ })).toBeNull();
+  it('não tem contador de sync próprio (o contador de pendências fica no AppLayout)', () => {
+    renderWithRouter(<BottomNav profile={makeProfile({ role: 'admin' })} />);
+    expect(screen.queryByRole('status', { name: /pendentes de sincronização/ })).toBeNull();
+    expect(screen.queryByText(/aguardando envio/)).toBeNull();
   });
 
   it('botão tema tem aria-label apropriado (claro/escuro)', () => {
@@ -276,6 +266,39 @@ describe('BottomNav', () => {
     renderWithRouter(<BottomNav profile={makeProfile({ role: 'admin' })} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ativar modo escuro' }));
     expect(mockToggleTheme).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ──── Contador de pendências (AppLayout) ────
+
+describe('Contador de pendências (via AppLayout)', () => {
+  beforeEach(() => mockContarPendencias.mockReset());
+
+  it('mostra "N aguardando envio · N com problema" com link para /pendencias', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 5, comProblema: 2, total: 7, bloqueados: 0 });
+    render(
+      <MemoryRouter>
+        <AppLayout profile={makeProfile({ role: 'admin' })} isOffline={false}><div>OK</div></AppLayout>
+      </MemoryRouter>
+    );
+    // (findByTestId: consultas por papel no AppLayout inteiro são lentas no jsdom)
+    const link = await screen.findByTestId('contador-pendencias');
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', '/pendencias');
+    expect(link).toHaveTextContent('5 aguardando envio');
+    expect(link).toHaveTextContent('2 com problema');
+  });
+
+  it('some quando não há pendências', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
+    render(
+      <MemoryRouter>
+        <AppLayout profile={makeProfile({ role: 'admin' })} isOffline={false}><div>OK</div></AppLayout>
+      </MemoryRouter>
+    );
+    await act(async () => { await Promise.resolve(); });
+    expect(mockContarPendencias).toHaveBeenCalled();
+    expect(screen.queryByText(/aguardando envio/)).toBeNull();
   });
 });
 
