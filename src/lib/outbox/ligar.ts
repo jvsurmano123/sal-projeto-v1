@@ -9,6 +9,8 @@
 import { iniciarOutbox, registrarExecutores, registrarMigradores } from './index';
 import { executoresCampoETransferencia } from './executores/campoETransferencia';
 import { migradoresCampoETransferencia } from './migracao/campoETransferencia';
+import { executoresRebanho } from './executores/rebanho';
+import { migradoresRebanho } from './migracao/rebanho';
 import { executoresSuplementosConfinamentoReposicao } from './executores/suplementosConfinamentoReposicao';
 import { migradoresSuplementosConfinamentoReposicao } from './migracao/suplementosConfinamentoReposicao';
 
@@ -20,10 +22,12 @@ export function registrarTudo(): void {
   registrado = true;
   registrarExecutores([
     ...executoresCampoETransferencia,
+    ...executoresRebanho,
     ...executoresSuplementosConfinamentoReposicao,
   ]);
   registrarMigradores([
     ...migradoresCampoETransferencia,
+    ...migradoresRebanho,
     ...migradoresSuplementosConfinamentoReposicao,
   ]);
 }

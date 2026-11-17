@@ -24,6 +24,7 @@ export const TIPOS_OPERACAO = [
   'transferencia',
   'morte',
   'nascimento',
+  'nascimento_reverter',
   'lote_criar',
   'lote_editar',
   'lote_excluir',
