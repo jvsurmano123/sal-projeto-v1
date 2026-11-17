@@ -234,7 +234,6 @@ const AppContent: React.FC = () => {
       stopCleanup();
       stopQuotaMonitor();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.farm_id]);
 
   // Já dentro de uma fazenda: um convite guardado (ex.: usado no cadastro) não serve mais.

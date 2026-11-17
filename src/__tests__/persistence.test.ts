@@ -220,6 +220,8 @@ describe('Persistência: Cache TTL', () => {
     expect(await getCachedData('expire-1')).toEqual({ v: 1 });
     expect(await getCachedData('expire-2')).toEqual({ v: 2 });
     expect(await getCachedData<{ v: number }>('keep-1')).toEqual({ v: 3 });
+
+    await clearOfflineCache();
   });
 
   it('isDataStale deve retornar true para dados expirados após TTL personalizado', async () => {
