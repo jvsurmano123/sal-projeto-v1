@@ -39,7 +39,7 @@ import { herdService } from '@/features/herd/services/herdService';
 import { pastureService, ExclusaoPastoRecusadaError } from '../services/pastureService';
 import { novoLoteVazio, type NovoLoteDoPasto } from '../utils/novoLoteDoPasto';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
-import { SemDadosDoCampo } from '@/features/field/components/SemDadosDoCampo';
+import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 
 interface PasturesPageProps {
   profile: Profile | null;

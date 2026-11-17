@@ -24,7 +24,7 @@ import { DeleteLotDialog } from './DeleteLotDialog';
 import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
 import { herdService, LoteRecusadoError } from '../services/herdService';
-import { SemDadosDoCampo } from './SemDadosDoCampo';
+import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 import { toast } from 'sonner';
 import type { DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';

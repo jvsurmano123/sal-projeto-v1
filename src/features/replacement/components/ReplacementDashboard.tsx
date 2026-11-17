@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { useReplacement } from '../hooks/useReplacement';
 import { mediaPonderadaIgnorandoVazios, numeroOuNulo, precoMedioPorAnimal } from '@/lib/aggregation';
 import { AcoesDoPeriodo } from '@/features/confinement/components/AcoesDoPeriodo';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import type { Profile, ReplacementData } from '@/types';
 
 interface Props {
@@ -84,11 +85,14 @@ export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros, retiro
     selectedMonths.size === 0 ? rawData : rawData.filter((r: any) => selectedMonths.has(`${r.year}-${r.month}`))
   ), [rawData, selectedMonths]);
 
+  // Aviso no topo quando os dados vêm do banco do aparelho (offline ou servidor fora do ar)
+  const aviso = <AvisoDadosLocais escopo={state.escopo} visivel={state.dadosDoAparelho} />;
+
   if (state.loading && !state.data.length) {
     return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 size={32} className="animate-spin text-signal" /></div>;
   }
   if (!state.data.length) {
-    return <div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum dado de reposição.</div>;
+    return <div className="space-y-6">{aviso}<div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum dado de reposição.</div></div>;
   }
 
   const totalAnimals = chartData.reduce((s: number, d: any) => s + d.num_animals, 0);
@@ -117,6 +121,7 @@ export const ReplacementDashboard: React.FC<Props> = ({ profile, retiros, retiro
 
   return (
     <div className="space-y-8">
+      {aviso}
       {monthFilterBar}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         <MC title="Total Animais (CAB)" value={totalAnimals.toLocaleString()} />

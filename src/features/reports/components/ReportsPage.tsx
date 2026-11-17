@@ -5,6 +5,7 @@ import { Activity, CloudOff, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../../../lib/supabase';
 import { exigirInternet, mensagemDeErro } from '@/lib/acoesOnline';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import type { Profile } from '../../../types';
 
 import { useReports } from '../hooks/useReports';
@@ -129,6 +130,14 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
           />
         </div>
       </header>
+
+      {/* Aviso: histórico lido do banco do aparelho (janela limitada) */}
+      <AvisoDadosLocais
+        escopo={reports.escopo}
+        visivel={!!reports.avisoOffline}
+        mensagem={reports.avisoOffline ?? undefined}
+        className="mb-6"
+      />
 
       {/* KPI Cards */}
       <StatCards

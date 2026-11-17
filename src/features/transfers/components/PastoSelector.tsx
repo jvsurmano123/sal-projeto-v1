@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { escopoDe } from '@/lib/bancoLocal';
 import { useMetaPacote } from '@/hooks/useBancoLocal';
 import { useConectado } from '@/features/field/hooks/useDadosDoAparelho';
-import { SemDadosDoCampo } from '@/features/field/components/SemDadosDoCampo';
+import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 
 interface PastoSelectorProps {
   selectedPastoId?: string | null;

@@ -17,8 +17,8 @@ import { useTabelaLocal } from '@/hooks/useBancoLocal';
 import { ordenarPorNome } from '@/lib/bancoLocal';
 import { useEstadoDoCampo } from '@/features/herd/hooks/useEstadoDoCampo';
 import { montarLotes, semEscopo } from '@/features/herd/utils/lotesLocais';
-import { SemDadosDoCampo } from '@/features/herd/components/SemDadosDoCampo';
-import { SeloIdadeDados } from '@/components/SeloIdadeDados';
+import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
+import { CardProntoParaCampo } from '@/features/field/components/CardProntoParaCampo';
 import { podeAcessar } from '@/features/auth/permissoes';
 
 interface MobileHomeProps {
@@ -105,12 +105,17 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
         <p className="text-xs font-semibold text-muted-foreground mt-1">
           Olá, {firstName}
         </p>
-        <SeloIdadeDados escopo={escopo} className="mt-2" />
       </div>
 
-      {semDadosLocais && (
+      {/* Sem pacote no aparelho: o aviso de "sem dados" já diz o que fazer. Com
+          pacote: o card compacto de "Pronto para o campo" (status + idade + detalhes). */}
+      {semDadosLocais ? (
         <div className="px-4 mb-5">
           <SemDadosDoCampo compacto onTentarDeNovo={() => { void recarregar(); }} />
+        </div>
+      ) : (
+        <div className="px-4 mb-5 empty:hidden">
+          <CardProntoParaCampo profile={profile} />
         </div>
       )}
 

@@ -173,7 +173,8 @@ describe('cada tela de campo abre offline sem nunca ter sido aberta, 3 dias depo
   it('home mobile: modais de Nascimento (pastos e raças) e Morte (lotes ativos) com os dados do pacote', async () => {
     await prepararCampo([{}]);
     const { unmount } = render(<MemoryRouter><MobileHome profile={perfil('admin')} /></MemoryRouter>);
-    expect(await screen.findByText('Dados de 3 dias atrás')).toBeInTheDocument();
+    // A idade aparece no selo do topo e no card "Pronto para o campo".
+    expect((await screen.findAllByText('Dados de 3 dias atrás')).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText('Nascimento'));
     const nasc = await screen.findByRole('dialog');
@@ -183,7 +184,7 @@ describe('cada tela de campo abre offline sem nunca ter sido aberta, 3 dias depo
     unmount();
 
     render(<MemoryRouter><MobileHome profile={perfil('admin')} /></MemoryRouter>);
-    await screen.findByText('Dados de 3 dias atrás');
+    await screen.findAllByText('Dados de 3 dias atrás');
     fireEvent.click(screen.getByText('Morte'));
     const morte = await screen.findByRole('dialog');
     const [selectLote] = within(morte).getAllByRole('combobox');

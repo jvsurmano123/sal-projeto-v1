@@ -17,7 +17,7 @@ import { RetiroSelector } from './RetiroSelector';
 import { RouteProgress } from './RouteProgress';
 import { LotSelector } from './LotSelector';
 import { FulfillmentForm } from './FulfillmentForm';
-import { SemDadosDoCampo } from './SemDadosDoCampo';
+import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 
 interface FieldModePageProps {

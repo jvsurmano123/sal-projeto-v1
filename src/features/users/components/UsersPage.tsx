@@ -10,11 +10,12 @@ import { InviteSection } from './InviteSection';
 import { useTeam } from '../hooks/useTeam';
 import { usersService } from '../services/usersService';
 import { mensagemDeErro } from '@/lib/acoesOnline';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import type { Profile } from '@/types';
 
 export const UsersPage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { team, teamLoading, teamError, isOffline, isStale, refreshTeam, retiros } = useTeam(profile);
+  const { team, teamLoading, teamError, isOffline, isStale, refreshTeam, retiros, dadosDoAparelho, escopo } = useTeam(profile);
   const loading = teamLoading || !profile;
 
   const handleRoleUpdate = async (userId: string, newRole: Profile['role']) => {
@@ -65,6 +66,9 @@ export const UsersPage: React.FC<{ profile: Profile | null }> = ({ profile }) =>
           </div>
         </div>
       </header>
+
+      {/* Aviso: equipe lida do banco do aparelho */}
+      <AvisoDadosLocais escopo={escopo} visivel={dadosDoAparelho} />
 
       {team.length === 0 ? (
         <Card>
