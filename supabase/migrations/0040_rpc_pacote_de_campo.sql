@@ -2,9 +2,11 @@
 -- 0040 — RPC pacote_de_campo: tudo o que o app precisa para trabalhar sem sinal
 -- =============================================================================
 --
--- PASSO MANUAL DE DEPLOY: esta migration NÃO é aplicada automaticamente.
--- Aplicar em produção à mão (depois da 0039), só quando o app que usa o banco
--- local (Dexie) for publicado. Testada na réplica local:
+-- APLICADA EM PRODUÇÃO em 17/11/2026, como 0040_rpc_pacote_de_campo (à mão,
+-- depois da 0039, com autorização do usuário). Não aplique de novo.
+-- Conferido em produção: com um admin real, o pacote volta com as 22 chaves
+-- do contrato; sem sessão dá erro; EXECUTE só para authenticated (anon revogado).
+-- Testada também na réplica local:
 --   supabase/tests/replica_local/montar.sh  (teste: supabase/tests/pacote_de_campo.sql)
 --
 -- Por que existe: o peão conecta uma vez na sede, vai para o pasto e trabalha

@@ -28,7 +28,7 @@ Precisa do Postgres 16 (`PGBIN`, padrão `/opt/homebrew/opt/postgresql@16/bin`).
    às de produção (`md5_producao.txt`) e que reaplicar a 0031 não muda nada.
 7. Confere que a 0033 aborta, listando o pasto, quando há dois lotes ativos no mesmo pasto.
 8. Aplica 0032 → 0032a → 0033 … 0037 → 0038 → 0039 (mesma ordem de produção) → 0040 (RPC `pacote_de_campo`,
-   passo manual de deploy) e roda todos os testes no estado final (inclusive `pacote_de_campo.sql`).
+   aplicada em produção em 17/11/2026) e roda todos os testes no estado final (inclusive `pacote_de_campo.sql`).
 9. Clona o banco com dados comitados (`dados_comitados.sql`) para rodar `arquivamento_de_lotes.sql` e os cenários de
    concorrência (dois envios simultâneos do mesmo id/chave e deadlock), que precisam de duas sessões.
 
