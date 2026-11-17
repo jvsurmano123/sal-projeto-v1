@@ -13,7 +13,6 @@ import logoMPng from '../../../assets/logo-m.png';
 import { Switch } from '../../../components/ui/switch';
 import BottomNav from '../../../components/BottomNav';
 import ErrorBoundary from '../../../components/ErrorBoundary';
-import PWAUpdateToast from '../../../components/PWAUpdateToast';
 import Logo from '../../../components/Logo';
 import { ContadorPendencias } from '../../pendencias/components/ContadorPendencias';
 import { TransferService } from '../../../services/transferService';
@@ -190,7 +189,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
           </ErrorBoundary>
         </div>
         <BottomNav profile={profile} onLogout={handleLogout} />
-        <PWAUpdateToast onRefresh={() => (window as any).__pwaUpdateSW?.()} />
       </div>
       {dialogoSaida}
     </div>

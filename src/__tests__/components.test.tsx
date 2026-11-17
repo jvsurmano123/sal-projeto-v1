@@ -60,7 +60,6 @@ vi.mock('@/components/ui/switch', () => ({
 }));
 
 vi.mock('@/components/ErrorBoundary', () => ({ default: ({ children }: any) => <>{children}</> }));
-vi.mock('@/components/PWAUpdateToast', () => ({ default: () => null }));
 vi.mock('@/components/Logo', () => ({ default: ({ style }: any) => <div data-testid="logo" style={style}>MÁXIMA</div> }));
 
 // ── Imports ──────────────────────────────────────────────────────

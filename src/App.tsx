@@ -37,7 +37,10 @@ import { preCacheAllData } from './lib/preCache';
 import { getHerdContextKey } from './lib/offlineContext';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
+import { AvisoArmazenamento } from './components/AvisoArmazenamento';
+import PWAUpdateToast from './components/PWAUpdateToast';
 import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
+import { garantirSessaoPronta } from './lib/sessaoPronta';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
@@ -56,13 +59,24 @@ interface AppRoutesProps {
   profile: Profile | null;
   isOffline: boolean;
   onProfileUpdate: (updated: Profile) => void;
+  /** Sem perfil no aparelho e sem como baixar: o guard pede conexão em vez de girar. */
+  perfilIndisponivel?: boolean;
+  /** Ação do botão "Tentar de novo" do guard. */
+  onTentarBaixarPerfil?: () => void | Promise<void>;
 }
 
 /**
  * Árvore de rotas do app (sem o Router), separada para ser testada com as
  * rotas reais (ver `src/__tests__/rotasGuard.test.tsx`).
  */
-export const AppRoutes: React.FC<AppRoutesProps> = ({ session, profile, isOffline: isGlobalOffline, onProfileUpdate: handleProfileUpdate }) => {
+export const AppRoutes: React.FC<AppRoutesProps> = ({
+  session,
+  profile,
+  isOffline: isGlobalOffline,
+  onProfileUpdate: handleProfileUpdate,
+  perfilIndisponivel = false,
+  onTentarBaixarPerfil,
+}) => {
   // Logado, perfil carregado e sem fazenda: só a tela "Criar fazenda / Tenho um convite".
   const semFazenda = !!session && !!profile && !profile.farm_id;
 
@@ -87,7 +101,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ session, profile, isOfflin
           <Route path="/convite/:token" element={<ConvitePage logado profile={profile} />} />
           <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
             {/* Guard central: papéis por rota em features/auth/permissoes.ts (PAPEIS_POR_ROTA) */}
-            <Route element={<RequireRole profile={profile} />}>
+            <Route element={<RequireRole profile={profile} perfilIndisponivel={perfilIndisponivel} onTentarDeNovo={onTentarBaixarPerfil} />}>
               <Route path="/" element={<Dashboard profile={profile} />} />
               <Route path="/dashboard" element={<DashboardPage profile={profile} />} />
               <Route path="/pastagens-analytics" element={<PastureAnalyticsPage profile={profile} />} />
@@ -128,7 +142,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ session, profile, isOfflin
 };
 
 const AppContent: React.FC = () => {
-  const { session, profile, loading: authLoading, fetchProfile } = useAuth();
+  const {
+    session,
+    profile,
+    loading: authLoading,
+    perfilIndisponivel,
+    fetchProfile,
+    tentarBaixarPerfil,
+  } = useAuth();
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
   const [offlineReadyShown, setOfflineReadyShown] = useState(false);
 
@@ -160,6 +181,9 @@ const AppContent: React.FC = () => {
     };
   }, []);
 
+  // O perfil completo (com `retiro_ids` do capataz) é baixado pelo useAuth e
+  // guardado sem expiração no usuário local (features/auth/usuarioLocal.ts).
+
   useEffect(() => {
     if (profile && !offlineReadyShown) {
       const timer = setTimeout(async () => {
@@ -184,10 +208,17 @@ const AppContent: React.FC = () => {
 
     // Sincronização e pré-cache quando estiver online
     if (navigator.onLine && profile?.farm_id) {
-      preCacheAllData(profile.farm_id, getHerdContextKey(profile)).catch(console.error);
-      PastoService.listarDisponiveis(profile.farm_id).catch(err =>
-        console.warn('Erro ao pré-carregar cache de pastos:', err)
-      );
+      const farmId = profile.farm_id;
+      const contextoRebanho = getHerdContextKey(profile);
+      // Pré-cache só com access token válido (ver lib/sessaoPronta.ts). O envio
+      // dos lançamentos é da outbox (ligarOutbox), que também espera a sessão.
+      garantirSessaoPronta().then((pronta) => {
+        if (!pronta) return;
+        preCacheAllData(farmId, contextoRebanho).catch(console.error);
+        PastoService.listarDisponiveis(farmId).catch(err =>
+          console.warn('Erro ao pré-carregar cache de pastos:', err)
+        );
+      });
     }
 
     return () => {
@@ -230,6 +261,8 @@ const AppContent: React.FC = () => {
         profile={profile}
         isOffline={isGlobalOffline}
         onProfileUpdate={handleProfileUpdate}
+        perfilIndisponivel={perfilIndisponivel}
+        onTentarBaixarPerfil={tentarBaixarPerfil}
       />
     </BrowserRouter>
   );
@@ -239,6 +272,9 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AppContent />
+      <AvisoArmazenamento />
+      {/* Fora do layout logado: o aviso de versão nova aparece também na tela de login. */}
+      <PWAUpdateToast />
       <Toaster
         richColors
         closeButton

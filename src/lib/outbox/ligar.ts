@@ -6,7 +6,8 @@
  * Fica fora do `index.ts` para não criar import circular (os executores
  * importam `@/lib/outbox`). É chamado uma vez, no `App.tsx`.
  */
-import { iniciarOutbox, registrarExecutores, registrarMigradores } from './index';
+import { iniciarOutbox, processarAgora, registrarExecutores, registrarMigradores } from './index';
+import { EVENTO_SESSAO_PRONTA } from '@/lib/sessaoPronta';
 import { executoresCampoETransferencia } from './executores/campoETransferencia';
 import { migradoresCampoETransferencia } from './migracao/campoETransferencia';
 import { executoresRebanho } from './executores/rebanho';
@@ -35,5 +36,12 @@ export function registrarTudo(): void {
 /** Registra tudo e inicia a outbox. Devolve a função que para os disparos. */
 export function ligarOutbox(): () => void {
   registrarTudo();
-  return iniciarOutbox();
+  const parar = iniciarOutbox();
+  // A sessão ficou pronta (token renovado ao reconectar): envia na hora.
+  const aoSessaoPronta = () => { void processarAgora(); };
+  window.addEventListener(EVENTO_SESSAO_PRONTA, aoSessaoPronta);
+  return () => {
+    window.removeEventListener(EVENTO_SESSAO_PRONTA, aoSessaoPronta);
+    parar();
+  };
 }

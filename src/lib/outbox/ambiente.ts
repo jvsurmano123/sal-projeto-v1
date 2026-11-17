@@ -12,19 +12,25 @@ export interface AmbienteOutbox {
 /**
  * Ambiente real (navegador).
  *
- * PROVISÓRIO: `temInternet` usa só `navigator.onLine`, que diz "online" em
- * Wi-Fi sem saída para a internet. Trocar por `temInternetDeVerdade()` de
- * `@/lib/rede`, que a frente offline-sessao-sw está criando.
+ * - `temInternet`: `temInternetDeVerdade()` pinga o Supabase com timeout curto
+ *   (`navigator.onLine` diz "online" em Wi-Fi sem saída para a internet).
+ * - `sessaoPronta`: `garantirSessaoPronta()` renova o access token vencido depois
+ *   de dias offline; sem isso o envio iria anônimo e o RLS recusaria.
+ * Import dinâmico: evita puxar o cliente Supabase nos testes que não precisam.
  */
 export const ambienteNavegador: AmbienteOutbox = {
   async temInternet() {
-    return typeof navigator === 'undefined' || navigator.onLine !== false;
+    try {
+      const { temInternetDeVerdade } = await import('@/lib/rede');
+      return await temInternetDeVerdade();
+    } catch {
+      return false;
+    }
   },
   async sessaoPronta() {
     try {
-      const { supabase } = await import('@/lib/supabase');
-      const { data } = await supabase.auth.getSession();
-      return !!data?.session;
+      const { garantirSessaoPronta } = await import('@/lib/sessaoPronta');
+      return await garantirSessaoPronta();
     } catch {
       return false;
     }
