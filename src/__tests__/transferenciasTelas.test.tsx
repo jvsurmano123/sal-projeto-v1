@@ -23,11 +23,18 @@ vi.mock('@/utils/offline', () => ({
   onConnectivityChanged: vi.fn(() => () => {}),
 }));
 
+// Outbox em memória rodando os executores reais (ver outbox/outboxFalsaCampoETransferencia.ts).
+vi.mock('@/lib/outbox', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/outbox')>();
+  const { outboxFalsa } = await import('./outbox/outboxFalsaCampoETransferencia');
+  return { ...original, ...outboxFalsa.api };
+});
+
 import { toast } from 'sonner';
 import { checkConnectivity } from '@/utils/offline';
 import { PastoService } from '@/services/pastoService';
 import { TransferService } from '@/services/transferService';
-import { transferSync } from '@/services/TransferSync';
+import { outboxFalsa } from './outbox/outboxFalsaCampoETransferencia';
 import { TransferWizardPage } from '@/features/transfers/components/TransferWizardPage';
 import TransferResult from '@/features/transfers/components/TransferResult';
 import { TransferApprovals } from '@/features/transfers/components/TransferApprovals';
@@ -106,6 +113,7 @@ async function fazerTransferenciaTotal(nomeDigitado?: string) {
 
 beforeEach(() => {
   resetIdbStore();
+  outboxFalsa.resetar();
   mockedCheckConnectivity.mockReset();
   mockedCheckConnectivity.mockResolvedValue(true);
 });
@@ -185,9 +193,9 @@ describe('TransferWizardPage', { timeout: 20_000 }, () => {
       expect(document.querySelector('[data-status="offline"]')).toBeInTheDocument()
     );
 
-    const fila = await transferSync.listarPendentes();
+    const fila = outboxFalsa.lista();
     expect(fila).toHaveLength(1);
-    expect(fila[0].payload.id).toBe(chamadaExecutar().p_transferencia_id);
+    expect(fila[0].id).toBe(chamadaExecutar().p_transferencia_id);
   });
 
   it('recusa do servidor mostra o estado de erro com a mensagem e não enfileira', async () => {
@@ -202,7 +210,62 @@ describe('TransferWizardPage', { timeout: 20_000 }, () => {
       expect(document.querySelector('[data-status="erro"]')).toBeInTheDocument()
     );
     expect(screen.getByText(/Só há 10 animais\./)).toBeInTheDocument();
-    expect(await transferSync.getPendingCount()).toBe(0);
+    expect(outboxFalsa.lista()).toHaveLength(0);
+  });
+
+  /** Transferência feita offline (ainda não enviada) que tira `n` animais do lote 1. */
+  async function transferenciaOfflineDoLote1(n: number) {
+    await outboxFalsa.api.enfileirar(
+      'transferencia',
+      {
+        id: 'tr-offline',
+        pasture_origem_id: 'pasto-a',
+        pasture_origem_nome: 'Pasto A',
+        farm_id: 'farm-1',
+        tipo: 'parcial',
+        quantidade_total: n,
+        destinos: [{ pasture_destino_id: 'pasto-z', pasture_destino_nome: 'Pasto Z', quantidade: n }],
+        usuario_id: 'user-1',
+        usuario_nome: 'Fulano',
+        lote_origem_id: 'lote-1',
+        status: 'pendente',
+        created_at: '2026-11-17T09:00:00.000Z',
+      },
+      { id: 'tr-offline' }
+    );
+  }
+
+  it('máximo transferível desconta o que saiu offline e ainda não subiu (visão otimista)', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA', status: 'concluida' },
+      error: null,
+    });
+    await transferenciaOfflineDoLote1(35);
+
+    await fazerTransferenciaTotal();
+    await screen.findByRole('heading', { name: 'Transferência Concluída!' });
+
+    // A offline sobe primeiro (FIFO); a nova leva só os 5 que sobraram, não os 40 do cache.
+    const chamadas = mockSupabase.rpc.mock.calls.filter(([nome]: [string]) => nome === 'executar_transferencia');
+    expect(chamadas.map(([, p]: [string, Record<string, unknown>]) => p.p_transferencia_id)[0]).toBe('tr-offline');
+    const nova = chamadas.find(([, p]: [string, Record<string, unknown>]) => p.p_transferencia_id !== 'tr-offline');
+    expect(nova?.[1]).toMatchObject({ p_quantidade_total: 5 });
+  });
+
+  it('não deixa transferir quando os animais já saíram offline (lote zerado na visão otimista)', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    await transferenciaOfflineDoLote1(40);
+
+    render(<TransferWizardPage profile={profile} onComplete={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto A/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar Transferência' }));
+
+    expect(await screen.findByText('O pasto de origem não tem animais para transferir')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Confirmar e Transferir/ })).not.toBeInTheDocument();
+    expect(mockSupabase.rpc).not.toHaveBeenCalledWith('executar_transferencia', expect.anything());
   });
 });
 

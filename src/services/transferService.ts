@@ -1,15 +1,18 @@
 import { supabase } from '../lib/supabase';
-import type { Transferencia, TransferenciaDestino, SyncQueueItem, TransferenciaAprovacao } from '../types';
-import { SyncService } from './syncService';
+import type { Transferencia, TransferenciaDestino, TransferenciaAprovacao } from '../types';
 import { checkConnectivity } from '../utils/offline';
 import {
-  isJaProcessada,
-  isResultadoIncerto,
+  descartar,
+  enfileirar,
+  listarPendencias,
+  processarAgora,
+  type ItemOutboxVisivel,
+} from '../lib/outbox';
+import { resultadoDaTransferencia } from '../lib/outbox/executores/campoETransferencia';
+import { mensagemDeErroAoSalvar } from '../lib/outbox/mensagensAoSalvar';
+import {
   mensagemPadrao,
   montarDestinosPayload,
-  montarParametrosExecucao,
-  statusDoResultado,
-  type RespostaExecutarTransferencia,
   type StatusResultadoTransferencia,
 } from '../features/transfers/lib/executarTransferenciaRpc';
 
@@ -23,6 +26,42 @@ function buildPendingApprovalsOrFilter(
     return `capataz_id.eq.${profileId},retiro_destino_id.in.(${ids.join(',')})`;
   }
   return `capataz_id.eq.${profileId}`;
+}
+
+/** Quanto tempo o assistente espera um envio que já começou (estado `enviando`). */
+const ESPERA_MAXIMA_ENVIO_MS = 8000;
+const INTERVALO_CONSULTA_ENVIO_MS = 250;
+
+const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+async function itemDaOutbox(id: string): Promise<ItemOutboxVisivel | undefined> {
+  return (await listarPendencias()).find((i) => i.id === id);
+}
+
+/**
+ * Situação de uma transferência que já saiu da outbox. Primeiro a resposta da
+ * RPC guardada pelo executor (se o envio foi nesta aba); senão, o registro no
+ * servidor; em último caso, a regra do assistente (outro retiro = aprovação).
+ */
+async function statusDaTransferenciaEnviada(t: Transferencia): Promise<StatusResultadoTransferencia> {
+  const local = resultadoDaTransferencia(t.id);
+  if (local) return local;
+  try {
+    const { data, error } = await supabase
+      .from('transferencias')
+      .select('status')
+      .eq('id', t.id)
+      .maybeSingle();
+    const status = (data as { status?: string } | null)?.status;
+    if (!error && status) {
+      return status === 'aguardando_aprovacao' || status === 'parcialmente_aprovada'
+        ? 'aguardando_aprovacao'
+        : 'concluida';
+    }
+  } catch {
+    /* cai na regra abaixo */
+  }
+  return t.retiro_destino_id ? 'aguardando_aprovacao' : 'concluida';
 }
 
 /** Quantas transferências o histórico carrega por vez. */
@@ -54,7 +93,7 @@ export interface TransferenciaResult {
   code?: string;
   /**
    * O envio pode ou não ter sido aplicado no servidor (rede caiu, timeout, 502/503/504).
-   * Nesse caso a transferência vai para a fila com o MESMO id: o servidor é idempotente
+   * A transferência continua na outbox com o MESMO id: o servidor é idempotente
    * por `p_transferencia_id` e o reenvio volta como TRANSFERENCIA_JA_PROCESSADA.
    */
   incerto?: boolean;
@@ -75,11 +114,21 @@ export interface RespostaAprovacao {
 }
 
 export const TransferService = {
+  /**
+   * Cria a transferência SEMPRE pela outbox (mesmo online): ela grava no
+   * aparelho e envia na hora. O id da transferência é o id do item (chave de
+   * idempotência, `p_transferencia_id`).
+   *
+   * Online, espera o primeiro envio para mostrar o resultado real:
+   * - subiu → `concluida` ou `aguardando_aprovacao`;
+   * - recusada pelo servidor → erro com a mensagem; o item é descartado da
+   *   outbox porque o usuário já viu a recusa e vai refazer no assistente;
+   * - não deu para enviar agora (rede caiu, 5xx, fila na frente, sem sessão)
+   *   → `offline`: continua guardada e sobe sozinha depois.
+   */
   async criarTransferencia(
     params: CriarTransferenciaParams
   ): Promise<TransferenciaResult> {
-    const isOnline = await checkConnectivity();
-
     const transferencia: Transferencia = {
       id: crypto.randomUUID(),
       pasture_origem_id: params.pastureOrigemId,
@@ -99,115 +148,86 @@ export const TransferService = {
       created_at: new Date().toISOString(),
     };
 
-    if (!isOnline) {
-      return this.salvarOffline(transferencia);
-    }
-
-    const resultado = await this.executarOnline(transferencia);
-    // Resultado incerto (rede caiu, timeout, 502/503/504): guarda na fila com o MESMO id.
-    // Se o servidor chegou a aplicar, o reenvio volta como TRANSFERENCIA_JA_PROCESSADA (sucesso).
-    // Refazer pelo assistente geraria um id novo e poderia duplicar a transferência.
-    if (!resultado.success && resultado.incerto) {
-      return this.salvarOffline(transferencia);
-    }
-    return resultado;
-  },
-
-  async executarOnline(
-    transferencia: Transferencia
-  ): Promise<TransferenciaResult> {
     try {
-      const { data, error, status } = await supabase.rpc(
-        'executar_transferencia',
-        montarParametrosExecucao(transferencia, transferencia.usuario_id)
-      );
-
-      if (error) {
-        const mensagem = error.message || 'Erro ao executar transferência';
-        return {
-          success: false,
-          error: mensagem,
-          code: error.code || undefined,
-          incerto: isResultadoIncerto(status, mensagem, error.code),
-        };
-      }
-
-      const resp = data as RespostaExecutarTransferencia | null;
-
-      if (resp?.success || isJaProcessada(resp)) {
-        const status = statusDoResultado(resp!);
-        return {
-          success: true,
-          code: resp!.code,
-          status,
-          transferencia: {
-            ...transferencia,
-            lote_origem_id: resp!.lote_origem_id ?? transferencia.lote_origem_id,
-            status,
-            synced_at: new Date().toISOString(),
-          },
-        };
-      }
-
-      return {
-        success: false,
-        error: resp?.message || mensagemPadrao(resp?.code),
-        code: resp?.code,
-      };
+      await enfileirar('transferencia', transferencia, {
+        id: transferencia.id,
+        usuarioId: params.usuarioId || undefined,
+        farmId: params.farmId || undefined,
+      });
     } catch (err: unknown) {
-      const message =
-        err && typeof err === 'object' && 'message' in err
-          ? String((err as { message: unknown }).message)
-          : '';
-      return {
-        success: false,
-        error: message || 'Erro ao executar transferência',
-        // Exceção no envio (fetch abortado, timeout etc.): não dá para saber se o servidor aplicou.
-        incerto: isResultadoIncerto(0, message),
-      };
+      // Outbox cheia / sem espaço: NADA foi salvo e o usuário precisa saber.
+      return { success: false, error: mensagemDeErroAoSalvar(err) };
+    }
+
+    const guardada: TransferenciaResult = { success: true, transferencia, offline: true };
+    if (!(await checkConnectivity())) return guardada;
+
+    try {
+      return await this.acompanharEnvio(transferencia);
+    } catch (err) {
+      console.error('[Transferência] Erro ao acompanhar o envio:', err);
+      // Está guardada na outbox; sobe sozinha depois.
+      return guardada;
     }
   },
 
-  async salvarOffline(
-    transferencia: Transferencia
-  ): Promise<TransferenciaResult> {
-    try {
-      const queueItem: SyncQueueItem = {
-        id: crypto.randomUUID(),
-        tipo: 'transferencia',
-        payload: transferencia,
-        tentativas: 0,
-        max_tentativas: 5,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
+  /** Dispara o envio e devolve o resultado do item na outbox (ver `criarTransferencia`). */
+  async acompanharEnvio(transferencia: Transferencia): Promise<TransferenciaResult> {
+    await processarAgora();
+    const limite = Date.now() + ESPERA_MAXIMA_ENVIO_MS;
+    let item = await itemDaOutbox(transferencia.id);
+    // Outro disparo (o do próprio `enfileirar`) pode estar enviando: espera um pouco.
+    while (item?.estado === 'enviando' && Date.now() < limite) {
+      await esperar(INTERVALO_CONSULTA_ENVIO_MS);
+      item = await itemDaOutbox(transferencia.id);
+    }
 
-      await SyncService.adicionarFila(queueItem);
-
+    if (!item) {
+      const status = await statusDaTransferenciaEnviada(transferencia);
       return {
         success: true,
-        transferencia,
-        offline: true,
-      };
-    } catch (err: unknown) {
-      return {
-        success: false,
-        error: err instanceof Error && err.message ? err.message : 'Erro ao salvar offline',
+        status,
+        transferencia: { ...transferencia, status, synced_at: new Date().toISOString() },
       };
     }
+
+    if (item.estado === 'falhou') {
+      const erro = item.erro;
+      await descartar(transferencia.id);
+      return {
+        success: false,
+        error: erro?.mensagem || mensagemPadrao(erro?.codigo),
+        code: erro?.codigo,
+      };
+    }
+
+    // Ainda na outbox (rede caiu no meio, 5xx, sem sessão, fila na frente).
+    return {
+      success: true,
+      transferencia,
+      offline: true,
+      incerto: !!item.erro,
+    };
   },
 
+  /** Envia agora as pendências da outbox (todos os tipos, em ordem). */
   async sincronizarPendentes(): Promise<{
     processados: number;
     sucesso: number;
     falha: number;
   }> {
-    const result = await SyncService.processarFila();
-    return {
-      processados: result.processados,
-      sucesso: result.sucesso,
-      falha: result.falha,
-    };
+    const antes = await listarPendencias();
+    const aguardando = antes.filter((i) => i.estado !== 'falhou');
+    await processarAgora();
+    const depois = new Map((await listarPendencias()).map((i) => [i.id, i]));
+    let sucesso = 0;
+    let falha = 0;
+    for (const i of aguardando) {
+      const agora = depois.get(i.id);
+      if (!agora) sucesso++;
+      else if (agora.estado === 'falhou') falha++;
+    }
+    return { processados: sucesso + falha, sucesso, falha };
   },
 
   /**
@@ -282,8 +302,9 @@ export const TransferService = {
     };
   },
 
+  /** Transferências ainda na outbox (tentando subir ou recusadas). */
   async getPendingCount(): Promise<number> {
-    return SyncService.getPendingCount();
+    return (await listarPendencias()).filter((i) => i.tipo === 'transferencia').length;
   },
 
   /**
