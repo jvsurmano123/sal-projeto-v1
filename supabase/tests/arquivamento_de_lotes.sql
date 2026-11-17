@@ -6,6 +6,9 @@
 --
 -- Como rodar: cole o arquivo inteiro no SQL Editor do Supabase ou envie pelo
 -- MCP (execute_sql). O resultado é uma tabela "teste | esperado | obtido | ok".
+--
+-- Atualizado para as migrations 0032/0033 (um lote ativo por pasto; transferência
+-- não cria mais "Lote Transferido"): cada lote de teste fica no seu próprio pasto.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -90,7 +93,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('t.foreman_visivel', (SELECT count(*) FROM distributions)::text, true);
 RESET ROLE;
 
--- ─── Fixtures: três pastos sem lote na fazenda de teste (fora o do capataz) ──
+-- ─── Fixtures: sete pastos sem lote na fazenda de teste (fora o do capataz) ──
 SELECT set_config('t.p1', (SELECT p.id::text FROM pastures p JOIN retiros r ON r.id = p.retiro_id
   WHERE r.farm_id = current_setting('t.farm')::uuid AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.pasture_id = p.id)
     AND p.id <> current_setting('t.pf')::uuid
@@ -103,6 +106,22 @@ SELECT set_config('t.p3', (SELECT p.id::text FROM pastures p JOIN retiros r ON r
   WHERE r.farm_id = current_setting('t.farm')::uuid AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.pasture_id = p.id)
     AND p.id <> current_setting('t.pf')::uuid
   ORDER BY p.id OFFSET 2 LIMIT 1), true);
+SELECT set_config('t.p4', (SELECT p.id::text FROM pastures p JOIN retiros r ON r.id = p.retiro_id
+  WHERE r.farm_id = current_setting('t.farm')::uuid AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.pasture_id = p.id)
+    AND p.id <> current_setting('t.pf')::uuid
+  ORDER BY p.id OFFSET 3 LIMIT 1), true);
+SELECT set_config('t.p5', (SELECT p.id::text FROM pastures p JOIN retiros r ON r.id = p.retiro_id
+  WHERE r.farm_id = current_setting('t.farm')::uuid AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.pasture_id = p.id)
+    AND p.id <> current_setting('t.pf')::uuid
+  ORDER BY p.id OFFSET 4 LIMIT 1), true);
+SELECT set_config('t.p6', (SELECT p.id::text FROM pastures p JOIN retiros r ON r.id = p.retiro_id
+  WHERE r.farm_id = current_setting('t.farm')::uuid AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.pasture_id = p.id)
+    AND p.id <> current_setting('t.pf')::uuid
+  ORDER BY p.id OFFSET 5 LIMIT 1), true);
+SELECT set_config('t.p7', (SELECT p.id::text FROM pastures p JOIN retiros r ON r.id = p.retiro_id
+  WHERE r.farm_id = current_setting('t.farm')::uuid AND NOT EXISTS (SELECT 1 FROM lots l WHERE l.pasture_id = p.id)
+    AND p.id <> current_setting('t.pf')::uuid
+  ORDER BY p.id OFFSET 6 LIMIT 1), true);
 
 SELECT set_config('t.l0', gen_random_uuid()::text, true);  -- sem histórico, 0 animais
 SELECT set_config('t.l1', gen_random_uuid()::text, true);  -- sem histórico, com animais
@@ -115,13 +134,13 @@ SELECT set_config('t.lm', gen_random_uuid()::text, true);  -- lote para morte
 
 INSERT INTO lots (id, farm_id, name, pasture_id, animal_count, created_at) VALUES
   (current_setting('t.l0')::uuid, current_setting('t.farm')::uuid, 'TESTE L0', current_setting('t.p1')::uuid, 0, clock_timestamp()),
-  (current_setting('t.l1')::uuid, current_setting('t.farm')::uuid, 'TESTE L1', current_setting('t.p1')::uuid, 10, clock_timestamp()),
-  (current_setting('t.l2')::uuid, current_setting('t.farm')::uuid, 'TESTE L2', current_setting('t.p1')::uuid, 0, clock_timestamp()),
-  (current_setting('t.l3')::uuid, current_setting('t.farm')::uuid, 'TESTE L3', current_setting('t.p1')::uuid, 5, clock_timestamp()),
+  (current_setting('t.l1')::uuid, current_setting('t.farm')::uuid, 'TESTE L1', current_setting('t.p4')::uuid, 10, clock_timestamp()),
+  (current_setting('t.l2')::uuid, current_setting('t.farm')::uuid, 'TESTE L2', current_setting('t.p5')::uuid, 0, clock_timestamp()),
+  (current_setting('t.l3')::uuid, current_setting('t.farm')::uuid, 'TESTE L3', current_setting('t.p6')::uuid, 5, clock_timestamp()),
   (current_setting('t.lf')::uuid, current_setting('t.farm')::uuid, 'TESTE LF', current_setting('t.pf')::uuid, 8, clock_timestamp()),
   (current_setting('t.la')::uuid, current_setting('t.farm')::uuid, 'TESTE LA', current_setting('t.p2')::uuid, 0, clock_timestamp()),
   (current_setting('t.ls')::uuid, current_setting('t.farm')::uuid, 'TESTE LS', current_setting('t.p3')::uuid, 10, clock_timestamp()),
-  (current_setting('t.lm')::uuid, current_setting('t.farm')::uuid, 'TESTE LM', current_setting('t.p1')::uuid, 1, clock_timestamp());
+  (current_setting('t.lm')::uuid, current_setting('t.farm')::uuid, 'TESTE LM', current_setting('t.p7')::uuid, 1, clock_timestamp());
 
 INSERT INTO distributions (id, lot_id, amount_delivered_kg, delivery_date) VALUES
   (gen_random_uuid(), current_setting('t.l2')::uuid, 30, now()),
@@ -219,7 +238,7 @@ SELECT set_config('t.r_transf_para_arquivado', executar_transferencia(
 RESET ROLE;
 
 SELECT set_config('t.r_estado_transf', (
-  SELECT string_agg(l.name || '=' || l.animal_count || CASE WHEN l.arquivado_em IS NOT NULL THEN ' (arquivado)' ELSE '' END, '; ' ORDER BY l.name)
+  SELECT string_agg(l.name || '=' || l.animal_count || CASE WHEN l.arquivado_em IS NOT NULL THEN ' (arquivado)' ELSE '' END, '; ' ORDER BY l.name, l.animal_count)
   FROM lots l
   WHERE l.pasture_id IN (current_setting('t.p2')::uuid, current_setting('t.p3')::uuid)), true);
 
@@ -286,7 +305,7 @@ FROM (VALUES
   ('arquivado não ocupa pasto (listar_pastures)',       'sem lote',                            current_setting('t.r_listar')),
   ('transferência ignora lote arquivado na origem',     'QUANTIDADE_INSUFICIENTE',             current_setting('t.r_transf_de_arquivado')),
   ('transferência para pasto com arquivado conclui',    'TRANSFERENCIA_CONCLUIDA',             current_setting('t.r_transf_para_arquivado')),
-  ('destino cria lote novo; arquivado intocado',        'Lote Transferido=4; TESTE LA=0 (arquivado); TESTE LS=6', current_setting('t.r_estado_transf')),
+  ('destino cria lote com o nome da origem; arquivado intocado', 'TESTE LA=0 (arquivado); TESTE LS=4; TESTE LS=6', current_setting('t.r_estado_transf')),
   ('morte em lote ativo é registrada',                  'MORTE_REGISTRADA',                    current_setting('t.r_morte1')::jsonb->>'code'),
   ('lote zerado por morte é arquivado',                 'LOTE_ARQUIVADO',                      current_setting('t.r_excluir_lm')),
   ('morte em lote arquivado é recusada',                'LOTE_ARQUIVADO',                      current_setting('t.r_morte2')),

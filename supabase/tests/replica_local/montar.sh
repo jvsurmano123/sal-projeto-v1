@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Monta uma réplica mínima do banco de produção num Postgres local descartável,
+# aplica as migrations 0031+ e roda os testes de supabase/tests/.
+#
+# Uso:
+#   supabase/tests/replica_local/montar.sh            # monta, testa e derruba
+#   MANTER=1 supabase/tests/replica_local/montar.sh   # deixa o servidor no ar
+#
+# Variáveis: PGBIN (binários do Postgres 16), PORTA (padrão 54329),
+#            DADOS (diretório do cluster; padrão: um temporário novo).
+set -euo pipefail
+# macOS: sem LC_ALL o postmaster aborta ("became multithreaded during startup")
+export LC_ALL="${LC_ALL:-C}"
+
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+RAIZ="$(cd "$AQUI/../../.." && pwd)"
+MIG="$RAIZ/supabase/migrations"
+TESTES="$RAIZ/supabase/tests"
+PGBIN="${PGBIN:-/opt/homebrew/opt/postgresql@16/bin}"
+PORTA="${PORTA:-54329}"
+DADOS="${DADOS:-$(mktemp -d /tmp/sal-replica-XXXXXX)}"
+DB=sal
+
+derrubar() {
+  if [ -z "${MANTER:-}" ]; then
+    "$PGBIN/pg_ctl" -D "$DADOS" -m fast stop >/dev/null 2>&1 || true
+    rm -rf "$DADOS"
+  else
+    echo ">> Servidor mantido: psql -h $DADOS -p $PORTA -U postgres $DB"
+  fi
+}
+trap derrubar EXIT
+
+echo ">> Cluster em $DADOS (porta $PORTA)"
+"$PGBIN/initdb" -D "$DADOS" -U postgres --auth=trust -E UTF8 --locale=C >/dev/null
+"$PGBIN/pg_ctl" -D "$DADOS" -o "-p $PORTA -k $DADOS -c listen_addresses=''" -l "$DADOS/log.txt" -w start >/dev/null
+"$PGBIN/createdb" -h "$DADOS" -p "$PORTA" -U postgres "$DB"
+
+PSQL=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d "$DB" -X -q -v ON_ERROR_STOP=1)
+aplica() { echo "   - $(basename "$1")"; "${PSQL[@]}" -1 -f "$1" >/dev/null; }
+
+echo ">> Réplica de produção"
+aplica "$AQUI/00_bootstrap.sql"
+aplica "$AQUI/01_tabelas.sql"
+aplica "$AQUI/02_funcoes_producao.sql"
+aplica "$AQUI/03_rls_grants_triggers.sql"
+aplica "$MIG/0031_baseline_funcoes_producao.sql"
+aplica "$AQUI/04_pos_baseline.sql"
+
+echo ">> md5 das funções da linha de base (comparar com produção)"
+"${PSQL[@]}" -At -c "
+  SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') ' || md5(pg_get_functiondef(p.oid))
+  FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+    AND p.proname IN ('executar_transferencia','responder_aprovacao_transferencia','reverter_transferencia',
+                      'solicitar_transferencia','listar_pastures_disponiveis','desarquivar_lote','handle_new_user',
+                      'atualizar_cargo_membro','remover_membro_equipe','criar_batida')
+  ORDER BY 1" > "$DADOS/md5_baseline.txt"
+if diff -u "$AQUI/md5_producao.txt" "$DADOS/md5_baseline.txt"; then
+  echo "   OK: as 10 funções da 0031 são idênticas às de produção (md5_producao.txt, lido em 17/11/2026)"
+else
+  echo "   FALHOU: a 0031 difere de produção"; exit 1
+fi
+
+echo ">> Reaplicar a 0031 é no-op"
+aplica "$MIG/0031_baseline_funcoes_producao.sql"
+
+echo ">> Migrations novas"
+aplica "$MIG/0032_transferencia_preserva_lote.sql"
+
+echo ">> 0033 aborta se houver pasto com 2 lotes ativos"
+SAIDA=$("${PSQL[@]}" 2>&1 <<SQL || true
+BEGIN;
+INSERT INTO auth.users (id) VALUES ('99999999-0000-0000-0000-000000000001');
+INSERT INTO farms (id, name) VALUES ('99999999-0000-0000-0000-000000000002', 'F');
+INSERT INTO retiros (id, farm_id, name) VALUES ('99999999-0000-0000-0000-000000000003', '99999999-0000-0000-0000-000000000002', 'R');
+INSERT INTO pastures (id, retiro_id, name) VALUES ('99999999-0000-0000-0000-000000000004', '99999999-0000-0000-0000-000000000003', 'Pasto Duplo');
+INSERT INTO lots (farm_id, pasture_id, name, animal_count) VALUES
+  ('99999999-0000-0000-0000-000000000002', '99999999-0000-0000-0000-000000000004', 'Lote X', 5),
+  ('99999999-0000-0000-0000-000000000002', '99999999-0000-0000-0000-000000000004', 'Lote Y', 7);
+\i $MIG/0033_um_lote_ativo_por_pasto.sql
+ROLLBACK;
+SQL
+)
+if echo "$SAIDA" | grep -q '0033 abortada: 1 pasto' && echo "$SAIDA" | grep -q 'Pasto Duplo'; then
+  echo "   OK: abortou listando o pasto"
+else
+  echo "   FALHOU: a 0033 não abortou como esperado"; echo "$SAIDA"; exit 1
+fi
+
+aplica "$MIG/0033_um_lote_ativo_por_pasto.sql"
+aplica "$MIG/0034_nascimentos_e_lotes.sql"
+aplica "$MIG/0035_seguranca_perfis_convites.sql"
+aplica "$MIG/0036_estoque_batidas.sql"
+
+echo ">> Testes"
+for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas; do
+  echo "   - $t"
+  (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
+  grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
+done
+
+echo ">> 0038 (opcional) e teste de leitura anônima"
+aplica "$MIG/0038_remover_leitura_anonima.sql"
+(cd "$TESTES" && "${PSQL[@]}" -f leitura_anonima.sql) > "$DADOS/leitura_anonima.out" 2>&1 || { cat "$DADOS/leitura_anonima.out"; exit 1; }
+grep -E 'OK: |FALHOU' "$DADOS/leitura_anonima.out" | sed 's/^/     /'
+
+echo ">> Tudo certo"

@@ -1,0 +1,10 @@
+atualizar_cargo_membro(p_user_id uuid, p_novo_cargo text) 217400eee3bb61209bb51b7ed165c8af
+criar_batida(p_dados jsonb) 675f2afa917461bc4dedb226b9bf2b31
+desarquivar_lote(p_lot_id uuid) 0810292e39370bebee4fe3ec809a22e6
+executar_transferencia(p_transferencia_id uuid, p_pasture_origem_id uuid, p_tipo text, p_quantidade_total integer, p_destinos jsonb, p_usuario_id uuid, p_usuario_nome text, p_farm_id uuid, p_retiro_origem_nome text, p_pasture_origem_nome text, p_retiro_destino_id uuid, p_retiro_destino_nome text) 9f2f0ef23e385d3ac0ae3d12a993c72b
+handle_new_user() 3bb837411bab091df3cc8c3254c0c1de
+listar_pastures_disponiveis(p_farm_id uuid) 6bf2d8202eeaf9ddb53195ee170456fd
+remover_membro_equipe(p_user_id uuid) 117396204b77286da55943c139370575
+responder_aprovacao_transferencia(p_aprovacao_id uuid, p_status text, p_motivo text, p_respondido_por uuid, p_destinos_alocados jsonb) 71e0057c6a4539d6394f1b7a6dbc0ed4
+reverter_transferencia(p_transferencia_id uuid) 19722b8e0c43e56cf825aa5e637159d2
+solicitar_transferencia(p_transferencia_id uuid, p_pasture_origem_id uuid, p_tipo character varying, p_quantidade_total integer, p_destinos jsonb, p_usuario_id uuid, p_usuario_nome text, p_farm_id uuid) ea0420b35d42d4b4d6a755472352a98d
