@@ -16,14 +16,20 @@ export default defineConfig(({ command }) => ({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
+      // 'prompt': a versão nova espera e o usuário atualiza pelo aviso (src/lib/atualizacaoPwa.ts),
+      // que só aparece sem registros esperando envio (src/lib/podeAtualizar.ts).
+      registerType: 'prompt',
       injectManifest: {
         maximumFileSizeToCacheInBytes: 10000000,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },
       devOptions: {
         enabled: true,
-        type: 'module'
+        type: 'module',
+        // Em dev o plugin troca o __WB_MANIFEST por [{ url: 'index.html' }].
+        // Sem isso o createHandlerBoundToURL('/index.html') do sw.ts lança
+        // `non-precached-url` e o SW de dev nem instala.
+        navigateFallback: 'index.html',
       },
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {

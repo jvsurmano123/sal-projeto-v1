@@ -20,7 +20,8 @@
  */
 import { supabase } from './supabase';
 import { escopoDe, gravarPacote, lerMeta, type Escopo, type MetaEscopo, type PerfilDoPacote } from './bancoLocal';
-import { garantirSessaoPronta, temInternetDeVerdade } from './internetProvisoria';
+import { temInternetDeVerdade } from './rede';
+import { EVENTO_SESSAO_PRONTA, garantirSessaoPronta } from './sessaoPronta';
 import { migrarCacheAntigo } from './migrarCacheAntigo';
 
 /** Disparado em `window` quando um pacote novo foi gravado. `detail: { escopo, meta }`. */
@@ -230,8 +231,6 @@ export function pacotePrecisaAtualizar(
 
 // ─── Gatilhos automáticos ────────────────────────────────────────────────────
 
-/** Evento da frente de sessão (`EVENTO_SESSAO_PRONTA` em `./sessaoPronta`). */
-const EVENTO_SESSAO_PRONTA = 'app:sessao-pronta';
 
 /** `visivel` e `sessao` só baixam se o pacote precisar (`pacotePrecisaAtualizar`). */
 type MotivoGatilho = 'online' | 'visivel' | 'sincronizou' | 'sessao';

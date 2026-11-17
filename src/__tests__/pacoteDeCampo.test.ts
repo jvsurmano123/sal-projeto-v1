@@ -23,10 +23,15 @@ import {
   DEBOUNCE_GATILHOS_MS,
   IDADE_MAXIMA_AO_VOLTAR_MS,
 } from '@/lib/pacoteDeCampo';
-import { temInternetDeVerdade, garantirSessaoPronta } from '@/lib/internetProvisoria';
+import { temInternetDeVerdade } from '@/lib/rede';
+import { garantirSessaoPronta } from '@/lib/sessaoPronta';
 
-vi.mock('@/lib/internetProvisoria', () => ({
+vi.mock('@/lib/rede', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rede')>()),
   temInternetDeVerdade: vi.fn(),
+}));
+vi.mock('@/lib/sessaoPronta', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/sessaoPronta')>()),
   garantirSessaoPronta: vi.fn(),
 }));
 

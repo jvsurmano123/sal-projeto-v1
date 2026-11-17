@@ -14,10 +14,15 @@ import {
 } from './helpers/bancoLocalDeTeste';
 import { escopoDe, gravarPacote, lerMeta, lerTabela, TABELAS_DO_PACOTE } from '@/lib/bancoLocal';
 import { atualizarPacoteDeCampo, _reiniciarPacoteDeCampoParaTeste } from '@/lib/pacoteDeCampo';
-import { temInternetDeVerdade, garantirSessaoPronta } from '@/lib/internetProvisoria';
+import { temInternetDeVerdade } from '@/lib/rede';
+import { garantirSessaoPronta } from '@/lib/sessaoPronta';
 
-vi.mock('@/lib/internetProvisoria', () => ({
+vi.mock('@/lib/rede', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rede')>()),
   temInternetDeVerdade: vi.fn(),
+}));
+vi.mock('@/lib/sessaoPronta', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/sessaoPronta')>()),
   garantirSessaoPronta: vi.fn(),
 }));
 

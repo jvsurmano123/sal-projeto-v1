@@ -260,7 +260,7 @@ describe('Persistência: localStorage — auth offline', () => {
   });
 
   it('dados de sessão devem sobreviver a toggle offline/online', () => {
-    localStorage.setItem('sb-session', JSON.stringify({
+    localStorage.setItem('sb-teste-auth-token', JSON.stringify({
       user: { id: 'user-1' },
       token: 'abc123',
     }));
@@ -273,7 +273,7 @@ describe('Persistência: localStorage — auth offline', () => {
         configurable: true,
       });
 
-      const session = localStorage.getItem('sb-session');
+      const session = localStorage.getItem('sb-teste-auth-token');
       expect(session).toBeTruthy();
       const parsed = JSON.parse(session!);
       expect(parsed.user.id).toBe('user-1');
