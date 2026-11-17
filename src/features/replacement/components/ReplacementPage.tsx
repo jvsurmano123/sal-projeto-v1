@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ReplacementDashboard } from './ReplacementDashboard';
 import { ReplacementEntryForm } from './ReplacementEntryForm';
-import { replacementSync } from '../services/replacementSync';
+import { processarAgora } from '@/lib/outbox';
 import { Loader2, Plus, CloudOff, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Profile, ReplacementData } from '@/types';
@@ -61,15 +61,10 @@ export const ReplacementPage: React.FC<ReplacementPageProps> = ({ profile }) => 
   const handleManualSync = async () => {
     setSyncing(true);
     try {
-      const { synced, failed } = await replacementSync.processQueue();
-      if (synced > 0 && failed === 0) {
-        toast.success(`${synced} registro(s) sincronizado(s)!`);
-        setRefreshKey(k => k + 1);
-      } else if (failed > 0) {
-        toast.warning(`${synced} sincronizado(s), ${failed} falha(s)`);
-      } else {
-        toast.info('Nada para sincronizar');
-      }
+      // A outbox envia tudo em ordem; recusas ficam em "Pendências com problema".
+      await processarAgora();
+      toast.success('Envio solicitado. Veja o andamento em Pendências.');
+      setRefreshKey(k => k + 1);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao sincronizar');
     } finally {

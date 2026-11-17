@@ -1,12 +1,11 @@
 import { useMemo, useCallback } from 'react';
-import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { enfileirar } from '@/lib/outbox';
 import {
-  addToQueue,
-  processQueue,
-  type QueuedOperation,
-  type QueueResult,
-} from '@/lib/offlineQueue';
+  validarPeriodo,
+  type DadosPeriodo,
+  type PayloadConfinamento,
+} from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { mergeConfinementRowsByPeriod, type MergedConfinementRow, sumBy } from '@/lib/aggregation';
 import type { ConfinementData, Profile } from '@/types';
 
@@ -75,85 +74,39 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
     };
   }, [merged]);
 
+  /**
+   * Salva o lançamento do período (retiro + mês/ano) SEMPRE pela outbox, com ou
+   * sem internet. No servidor vira um upsert pela chave do período, igual à
+   * tela antiga; recusas aparecem em "Pendências com problema".
+   * Lança a validação, `ErroOutboxCheia` ou `ErroSemEspaco` (nada foi guardado).
+   */
   const submitEntry = useCallback(async (entry: Partial<ConfinementData>) => {
     if (!farmId) throw new Error('Fazenda não identificada');
 
-    const payload: Partial<ConfinementData> & { farm_id: string } = {
-      ...entry,
-      farm_id: farmId,
+    const { id: _id, created_at: _c, updated_at: _u, ...resto } = entry;
+    const payload: PayloadConfinamento = {
+      acao: 'salvar',
+      dados: { ...resto, farm_id: farmId } as DadosPeriodo,
     };
+    const invalido = validarPeriodo(payload, 1900);
+    if (invalido) throw new Error(invalido);
 
-    // Offline: enfileira para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('confinement', 'upsert', payload as Record<string, unknown>);
-      return { id: payload.id || crypto.randomUUID(), offline: true } as any;
-    }
+    const item = await enfileirar('confinamento', payload, { farmId, usuarioId: profile?.id });
+    // A outbox avisa (app:data-synced) quando subir; aqui só reaproveita o cache.
+    void refresh();
+    return { id: item.id, offline: typeof navigator !== 'undefined' && !navigator.onLine };
+  }, [farmId, profile?.id, refresh]);
 
-    // Online: salva diretamente no Supabase
-    const { data, error } = await supabase
-      .from('confinement_data')
-      .upsert(payload, { onConflict: 'farm_id, retiro_id, year, month' })
-      .select()
-      .single();
-
-    if (error) throw error;
-    await refresh();
-    return data;
-  }, [farmId, refresh]);
-
-  const deleteEntry = useCallback(async (id: string) => {
-    // Offline: enfileira a exclusão para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('confinement', 'delete', { id });
-      return;
-    }
-
-    // Online: deleta diretamente no Supabase
-    const { error } = await supabase
-      .from('confinement_data')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    await refresh();
-  }, [refresh]);
-
-  /**
-   * Sincroniza todas as operações pendentes de confinamento da fila offline.
-   * Percorre a fila e executa upsert/delete no Supabase para cada item.
-   */
-  const syncOfflineQueue = useCallback(async (): Promise<QueueResult> => {
-    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
-      // Processa apenas operações de confinamento
-      if (op.entity !== 'confinement') return false;
-
-      if (op.action === 'upsert') {
-        const { error } = await supabase
-          .from('confinement_data')
-          .upsert(op.payload, { onConflict: 'farm_id, retiro_id, year, month' });
-
-        if (error) throw error;
-        return true;
-      }
-
-      if (op.action === 'delete') {
-        const id = op.payload.id as string;
-        const { error } = await supabase
-          .from('confinement_data')
-          .delete()
-          .eq('id', id);
-
-        if (error) throw error;
-        return true;
-      }
-
-      return false;
-    }, 'confinement');
-  }, []);
+  /** Exclui um lançamento pela outbox (apagar de novo não muda nada no servidor). */
+  const deleteEntry = useCallback(async (id: string, rotulo?: string) => {
+    if (!id) throw new Error('Lançamento sem identificador.');
+    const payload: PayloadConfinamento = { acao: 'excluir', id, rotulo };
+    await enfileirar('confinamento', payload, { farmId: farmId || undefined, usuarioId: profile?.id });
+  }, [farmId, profile?.id]);
 
   return {
     state: { data: rawData, merged, loading, error, isOffline, isStale },
-    actions: { refresh, submitEntry, deleteEntry, syncOfflineQueue },
+    actions: { refresh, submitEntry, deleteEntry },
     computed: { metrics },
   };
 }

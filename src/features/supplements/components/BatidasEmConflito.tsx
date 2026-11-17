@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, RotateCcw, Trash2, Loader2, PackagePlus } from 'lucide-react';
-import { toast } from 'sonner';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, ArrowRight, PackagePlus } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { batchSync, type BatidaEmConflito } from '../services/batchSync';
+import { assinarPendencias, listarPendencias, type ItemOutboxVisivel } from '@/lib/outbox';
 
 /** Rota da aba de insumos do Estoque, onde ficam "Entrada de estoque" e "Ajustar saldo". */
 export const ROTA_ENTRADA_ESTOQUE = '/suplementos/estoque?aba=insumos';
+
+/** Tela única de pendências da outbox (corrigir, tentar de novo, descartar). */
+export const ROTA_PENDENCIAS = '/pendencias';
 
 interface BatidasEmConflitoProps {
   /**
@@ -18,106 +20,84 @@ interface BatidasEmConflitoProps {
 }
 
 /**
- * Batidas feitas offline que o servidor recusou (ex.: estoque insuficiente)
- * ou que não conseguiram ser enviadas. Ficam aqui até o usuário decidir:
- * tentar de novo (depois de lançar a entrada de estoque, por exemplo) ou descartar.
+ * Aviso das batidas que o servidor recusou (ex.: estoque insuficiente).
  *
- * Não renderiza nada se não houver conflitos.
+ * As batidas ficam na outbox, em "Pendências com problema": lá o usuário
+ * corrige as quantidades, tenta de novo ou descarta. Aqui só avisamos e
+ * levamos até lá (e, se faltou estoque, até a entrada de estoque).
+ *
+ * Não renderiza nada se não houver batida com problema.
  */
 export const BatidasEmConflito: React.FC<BatidasEmConflitoProps> = ({ onReporEstoque }) => {
   const navigate = useNavigate();
-  const [conflitos, setConflitos] = useState<BatidaEmConflito[]>([]);
-  const [ocupadoId, setOcupadoId] = useState<string | null>(null);
+  const [falhas, setFalhas] = useState<ItemOutboxVisivel[]>([]);
 
   const carregar = useCallback(async () => {
-    setConflitos(await batchSync.listarConflitos());
+    try {
+      const itens = await listarPendencias();
+      setFalhas(itens.filter((i) => i.tipo === 'batida' && i.estado === 'falhou'));
+    } catch {
+      setFalhas([]);
+    }
   }, []);
 
   useEffect(() => {
     void carregar();
-    const recarregar = () => { void carregar(); };
-    window.addEventListener('batch:conflict', recarregar);
-    window.addEventListener('batch:sync-completed', recarregar);
-    return () => {
-      window.removeEventListener('batch:conflict', recarregar);
-      window.removeEventListener('batch:sync-completed', recarregar);
-    };
+    let parar: (() => void) | undefined;
+    try {
+      parar = assinarPendencias(() => { void carregar(); });
+    } catch {
+      parar = undefined;
+    }
+    return () => parar?.();
   }, [carregar]);
 
-  if (conflitos.length === 0) return null;
+  if (falhas.length === 0) return null;
+
+  const faltouEstoque = falhas.some((f) => f.erro?.codigo === 'ESTOQUE_INSUFICIENTE');
 
   const reporEstoque = () => {
     if (onReporEstoque) onReporEstoque();
     else navigate(ROTA_ENTRADA_ESTOQUE);
   };
 
-  const reenviar = async (c: BatidaEmConflito) => {
-    setOcupadoId(c.id);
-    try {
-      const { synced } = await batchSync.reenviarConflito(c.id);
-      if (synced > 0) toast.success('Batida registrada!');
-      else toast.error('A batida ainda não pôde ser registrada. Veja o motivo.');
-    } finally {
-      setOcupadoId(null);
-      await carregar();
-    }
-  };
-
-  const descartar = async (c: BatidaEmConflito) => {
-    if (!window.confirm(`Descartar a batida "${c.data.batch_name}"? Ela não será registrada e o estoque não muda.`)) return;
-    setOcupadoId(c.id);
-    try {
-      await batchSync.descartarConflito(c.id);
-      toast.success('Batida descartada.');
-    } finally {
-      setOcupadoId(null);
-      await carregar();
-    }
-  };
-
   return (
     <Card className="border-destructive/40 rounded-none" role="region" aria-label="Batidas não registradas">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2 text-destructive">
-          <AlertTriangle size={16} /> Batidas não registradas ({conflitos.length})
+          <AlertTriangle size={16} aria-hidden="true" /> Batidas não registradas ({falhas.length})
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Estas batidas foram feitas sem internet e o servidor não aceitou. O estoque não foi alterado.
+          O servidor não aceitou estas batidas e o estoque não foi alterado. Em Pendências você corrige,
+          tenta de novo ou descarta.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {conflitos.map((c) => {
-          const totalKg = c.data.ingredients.reduce((s, i) => s + i.quantity_used, 0);
-          const ocupado = ocupadoId === c.id;
-          return (
-            <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 border border-border p-3">
-              <div className="min-w-0 space-y-1">
-                <p className="text-sm font-bold text-foreground">
-                  {c.data.batch_name || 'Batida'} · {new Date(c.data.batch_date).toLocaleDateString('pt-BR')} · {totalKg.toLocaleString('pt-BR')} kg
-                </p>
-                <p className="text-sm text-destructive">{c.motivo}</p>
-                {c.codigo === 'ESTOQUE_INSUFICIENTE' && (
-                  <p className="text-sm text-muted-foreground">
-                    Lance a entrada do insumo no estoque (admin ou controlador) e toque em "Tentar de novo".
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                {c.codigo === 'ESTOQUE_INSUFICIENTE' && (
-                  <Button variant="outline" size="sm" className="rounded-none gap-1.5" disabled={ocupado} onClick={reporEstoque}>
-                    <PackagePlus size={14} /> Entrada de estoque
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" className="rounded-none gap-1.5" disabled={ocupado} onClick={() => reenviar(c)}>
-                  {ocupado ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Tentar de novo
-                </Button>
-                <Button variant="outline" size="sm" className="rounded-none gap-1.5 text-destructive hover:text-destructive" disabled={ocupado} onClick={() => descartar(c)}>
-                  <Trash2 size={14} /> Descartar
-                </Button>
-              </div>
-            </div>
-          );
-        })}
+        <ul className="space-y-2">
+          {falhas.map((f) => (
+            <li key={f.id} className="border border-border p-3 space-y-1">
+              <p className="text-sm font-bold text-foreground">{f.descricao}</p>
+              {f.erro?.mensagem && <p className="text-sm text-destructive">{f.erro.mensagem}</p>}
+            </li>
+          ))}
+        </ul>
+        {faltouEstoque && (
+          <p className="text-sm text-muted-foreground">
+            Faltou estoque: lance a entrada do insumo (admin ou controlador) e depois toque em "Tentar de novo" em Pendências.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {faltouEstoque && (
+            <Button variant="outline" size="sm" className="rounded-none gap-1.5" onClick={reporEstoque}>
+              <PackagePlus size={14} aria-hidden="true" /> Entrada de estoque
+            </Button>
+          )}
+          <Button asChild variant="outline" size="sm" className="rounded-none gap-1.5">
+            <Link to={ROTA_PENDENCIAS}>
+              Ver pendências <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

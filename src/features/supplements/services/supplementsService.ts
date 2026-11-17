@@ -1,6 +1,19 @@
 import { supabase } from '@/lib/supabase';
-import { addToQueue, processQueue, type QueuedOperation, type QueueResult } from '@/lib/offlineQueue';
 import { chamarRpc, exigirInternet, type RespostaRpc } from '@/lib/acoesOnline';
+import { enfileirar, type ItemOutbox } from '@/lib/outbox';
+import {
+  validarBatida,
+  validarSuplemento,
+  type PayloadBatida,
+  type PayloadSuplemento,
+} from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
+
+/** Resultado antigo da fila genérica (mantido só para a assinatura dos métodos obsoletos). */
+export interface ResultadoFilaAntiga {
+  synced: number;
+  failed: number;
+  total: number;
+}
 
 /** Dados editáveis de um insumo. Estoque e mínimo em kg; custo em R$/ton. */
 export interface DadosInsumo {
@@ -57,72 +70,68 @@ export function podeGerirEstoque(role: string | null | undefined): boolean {
 
 export const supplementsService = {
   /**
-   * Cria um novo suplemento.
-   * Se estiver offline, enfileira para sincronização posterior.
-   * @returns o suplemento criado (com `offline: true` se ficou pendente)
+   * Cadastra um suplemento. Grava SEMPRE na outbox (com ou sem internet); o
+   * envio é automático e, se o servidor recusar, o lançamento aparece em
+   * "Pendências com problema". O id é gerado aqui e é a chave do insert, então
+   * reenviar não duplica.
+   *
+   * Lança `ErroOutboxCheia`/`ErroSemEspaco` (mensagem pronta para o usuário)
+   * quando não conseguiu guardar no aparelho.
+   * @returns o suplemento (com `offline: true` se o aparelho está sem internet)
    */
-  async create(farmId: string, name: string, consumptionGDay: number) {
+  async create(farmId: string, name: string, consumptionGDay: number, usuarioId?: string) {
     const id = crypto.randomUUID();
-    const payload = {
+    const payload: PayloadSuplemento = {
+      acao: 'criar',
       id,
-      name,
+      farm_id: farmId,
+      name: name.trim(),
+      consumption_g_day: consumptionGDay,
+    };
+    const invalido = validarSuplemento(payload);
+    if (invalido) throw new Error(invalido);
+
+    await enfileirar('suplemento', payload, { id, farmId, usuarioId });
+    return {
+      id,
+      name: payload.name,
       consumption_g_day: consumptionGDay,
       farm_id: farmId,
+      offline: typeof navigator !== 'undefined' && !navigator.onLine,
     };
-
-    // Offline: enfileira a operação
-    if (!navigator.onLine) {
-      await addToQueue('supplement', 'upsert', payload);
-      return { ...payload, offline: true };
-    }
-
-    // Online: salva diretamente no Supabase
-    const { error } = await supabase.from('supplements').insert(payload);
-    if (error) throw error;
-    return { ...payload, offline: false };
   },
 
   /**
-   * Exclui um suplemento.
-   * Se estiver offline, enfileira para sincronização posterior.
+   * Exclui um suplemento pela outbox. Se ele estiver em uso, o servidor recusa
+   * e o pedido aparece em "Pendências com problema".
    */
-  async delete(id: string) {
-    // Offline: enfileira a exclusão
-    if (!navigator.onLine) {
-      await addToQueue('supplement', 'delete', { id });
-      return;
-    }
-
-    // Online: deleta diretamente no Supabase
-    const { error } = await supabase.from('supplements').delete().eq('id', id);
-    if (error) throw error;
+  async delete(id: string, nome?: string) {
+    if (!id) throw new Error('Suplemento sem identificador.');
+    const payload: PayloadSuplemento = { acao: 'excluir', id, nome };
+    // id do item ≠ id do suplemento: o cadastro (se ainda na fila) usa o id do suplemento.
+    await enfileirar('suplemento', payload);
   },
 
   /**
-   * Sincroniza todas as operações pendentes de suplementos da fila offline.
-   * Processa apenas a entidade 'supplement', sem afetar outras entidades.
+   * Registra uma batida de fabricação pela outbox. O id do item é a
+   * `idempotency_key` de `criar_batida`: reenviar nunca debita o estoque duas
+   * vezes. Recusas do servidor (ex.: ESTOQUE_INSUFICIENTE) vão para
+   * "Pendências com problema", onde dá para corrigir as quantidades.
+   *
+   * Lança `Error` com a mensagem de validação, ou `ErroOutboxCheia`/`ErroSemEspaco`.
    */
-  async syncOfflineQueue(): Promise<QueueResult> {
-    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
-      if (op.entity !== 'supplement') return false;
+  async registrarBatida(dados: PayloadBatida): Promise<ItemOutbox<PayloadBatida>> {
+    const invalido = validarBatida(dados);
+    if (invalido) throw new Error(invalido);
+    return enfileirar('batida', dados, { farmId: dados.farm_id, usuarioId: dados.created_by });
+  },
 
-      if (op.action === 'upsert') {
-        const { error } = await supabase
-          .from('supplements')
-          .upsert(op.payload, { onConflict: 'id' });
-        if (error) throw error;
-        return true;
-      }
-
-      if (op.action === 'delete') {
-        const id = op.payload.id as string;
-        const { error } = await supabase.from('supplements').delete().eq('id', id);
-        if (error) throw error;
-        return true;
-      }
-
-      return false;
-    }, 'supplement');
+  /**
+   * @deprecated A outbox única (`@/lib/outbox`) envia sozinha. Mantido vazio só
+   * para o `App.tsx` antigo; a integração remove a chamada.
+   */
+  async syncOfflineQueue(): Promise<ResultadoFilaAntiga> {
+    return { synced: 0, failed: 0, total: 0 };
   },
 
   // ─── Estoque (exige internet) ───────────────────────────────────────────
