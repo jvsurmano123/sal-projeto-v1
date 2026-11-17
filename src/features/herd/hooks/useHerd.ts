@@ -1,88 +1,67 @@
 import { useMemo } from 'react';
-import { useOfflineData } from '@/hooks/useOfflineData';
 import { useSuplementosPendentes } from '@/features/supplements/hooks/useSuplementosPendentes';
 import { useVisaoOtimistaLotes } from './useVisaoOtimistaLotes';
-import { getHerdContextKey } from '@/lib/offlineContext';
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { ordenarPorNome } from '@/lib/bancoLocal';
 import { lotesAtivos, lotesArquivados } from '@/entities/lots/arquivamento';
-import type { Lot, Pasture, Supplement, Profile, Retiro, Breed } from '@/types';
+import { useEstadoDoCampo } from './useEstadoDoCampo';
+import { montarLotes, montarPastos, semEscopo } from '../utils/lotesLocais';
+import type { Lot, Supplement, Profile, Retiro, Breed } from '@/types';
 
+/**
+ * Lotes, pastos, suplementos, retiros e raças do rebanho, lidos do banco local
+ * (pacote de campo). Funciona offline mesmo que a tela nunca tenha sido aberta
+ * no aparelho. O pacote já vem filtrado pelo servidor (o capataz só recebe os
+ * pastos e lotes dos retiros dele), então aqui não há filtro de visibilidade.
+ */
 export function useHerd(profile: Profile | null) {
-  // Chave de contexto para particionamento de cache offline
-  const contextKey = getHerdContextKey(profile);
+  const { escopo, aguardandoPacote, semDadosLocais, recarregar } = useEstadoDoCampo(profile);
 
-  const {
-    data: lots,
-    loading: lotsLoading,
-    refresh: refreshLots,
-  } = useOfflineData<Lot>({
-    key: `lots_${profile?.farm_id}_${contextKey}`,
-    tableName: 'lots',
-    select: '*, pastures(name, retiro_id), supplements(name, consumption_g_day)',
-    filter: (q) => {
-      return q.eq('farm_id', profile?.farm_id).order('name');
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  const { linhas: lotsLocais, carregando: lotsLoading } = useTabelaLocal('lots', escopo);
+  const { linhas: pasturesLocais, carregando: pasturesLoading } = useTabelaLocal('pastures', escopo);
+  const { linhas: retirosLocais, carregando: retirosLoading } = useTabelaLocal('retiros', escopo);
+  const { linhas: supplementsLocais, carregando: supplementsLoading } = useTabelaLocal('supplements', escopo);
+  const { linhas: breedsLocais, carregando: breedsLoading } = useTabelaLocal('breeds', escopo);
 
-  const {
-    data: retiros,
-    loading: retirosLoading,
-  } = useOfflineData<Retiro>({
-    key: `retiros_${profile?.farm_id}`,
-    tableName: 'retiros',
-    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id && profile?.role === 'admin',
-  });
+  const ehAdmin = profile?.role === 'admin';
 
-  const {
-    data: pastures,
-    loading: pasturesLoading,
-  } = useOfflineData<Pasture>({
-    key: `pastures_${profile?.farm_id}_${contextKey}`,
-    tableName: 'pastures',
-    select: '*, retiros!inner(*)',
-    filter: (q) => {
-      let query = q.select('*, retiros!inner(*)').eq('retiros.farm_id', profile?.farm_id).order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('retiro_id', profile.retiro_ids);
-      }
-      return query;
-    },
-    dependencies: [profile?.farm_id, contextKey],
-    enabled: !!profile?.farm_id,
-  });
+  // Todos os retiros servem para montar o join dos pastos; a lista exposta
+  // (filtro por retiro) continua só para o admin, como antes.
+  const todosRetiros = useMemo<Retiro[]>(
+    () => ordenarPorNome(retirosLocais.map((r) => semEscopo(r) as Retiro)),
+    [retirosLocais],
+  );
+  const retiros = useMemo<Retiro[]>(() => (ehAdmin ? todosRetiros : []), [ehAdmin, todosRetiros]);
 
-  const {
-    data: supplements,
-    loading: supplementsLoading,
-  } = useOfflineData<Supplement>({
-    key: `supplements_${profile?.farm_id}`,
-    tableName: 'supplements',
-    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id,
-  });
+  const pastures = useMemo(
+    () => montarPastos(pasturesLocais.map((p) => semEscopo(p)), todosRetiros),
+    [pasturesLocais, todosRetiros],
+  );
 
-  const {
-    data: breeds,
-    loading: breedsLoading,
-  } = useOfflineData<Breed>({
-    key: `breeds_${profile?.farm_id}`,
-    tableName: 'breeds',
-    filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id,
-  });
+  const supplements = useMemo<Supplement[]>(
+    () => ordenarPorNome(supplementsLocais.map((s) => semEscopo(s) as Supplement)),
+    [supplementsLocais],
+  );
+
+  const breeds = useMemo<Breed[]>(
+    () => ordenarPorNome(breedsLocais.map((b) => semEscopo(b) as Breed)),
+    [breedsLocais],
+  );
 
   // ─── Suplementos com o que ainda está na outbox ───
   // Suplementos criados offline aparecem imediatamente na UI.
   const mergedSupplements = useSuplementosPendentes(supplements, profile?.farm_id ?? undefined);
 
+  // Lotes com os joins de pasto e suplemento, em ordem de nome (como o select do servidor)
+  const lots = useMemo(
+    () => montarLotes(lotsLocais.map((l) => semEscopo(l) as Lot), pastures, mergedSupplements),
+    [lotsLocais, pastures, mergedSupplements],
+  );
+
   // ─── Lotes com o que ainda está na outbox (visão otimista) ───
-  // Lotes criados/editados/excluídos offline, mortes e nascimentos ainda não
-  // enviados: a lista e as validações de formulário já enxergam o resultado.
+  // Mortes, nascimentos e lotes criados/editados/excluídos offline. Os efeitos
+  // já gravados nas linhas do banco local (`_pendentes`) não são somados de
+  // novo; a visão só completa o que ainda não está gravado.
   const lotesOtimistas = useVisaoOtimistaLotes(lots);
 
   const mergedLots = useMemo(() => {
@@ -104,9 +83,14 @@ export function useHerd(profile: Profile | null) {
   // Lotes arquivados ficam fora das listas operacionais, mas a tela de rebanho
   // mostra uma aba própria com eles (e o admin pode desarquivar).
   const activeLots = useMemo(() => lotesAtivos(mergedLots), [mergedLots]);
-  const archivedLots = useMemo(() => lotesArquivados(lots), [lots]);
+  const archivedLots = useMemo(
+    () => lotesArquivados((lots as Array<Lot & { _removido?: boolean }>).filter((l) => !l._removido)),
+    [lots],
+  );
 
-  const loading = lotsLoading || pasturesLoading || supplementsLoading || breedsLoading || (profile?.role === 'admin' && retirosLoading);
+  const loading =
+    aguardandoPacote ||
+    lotsLoading || pasturesLoading || supplementsLoading || breedsLoading || retirosLoading;
 
   return {
     lots: activeLots,
@@ -116,6 +100,10 @@ export function useHerd(profile: Profile | null) {
     retiros,
     breeds,
     loading,
-    refreshLots,
+    /** Sem pacote neste aparelho e sem conseguir baixar: a tela mostra o aviso. */
+    semDadosLocais,
+    escopo,
+    /** Baixa o pacote de novo; a tela se atualiza sozinha quando ele chega. */
+    refreshLots: recarregar,
   };
 }

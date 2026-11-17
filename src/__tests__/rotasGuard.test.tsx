@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mockSupabase } from './setup';
+import { usarBancoLocalDeTeste } from './helpers/bancoLocalDeTeste';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { RequireRole } from '@/features/auth/components/RequireRole';
@@ -43,6 +43,7 @@ vi.mock('@/pages/Confinement', () => ({ default: marcador('Confinamento') }));
 vi.mock('@/pages/Replacement', () => ({ default: marcador('Reposicao') }));
 vi.mock('@/pages/DevComponents', () => ({ default: marcador('Dev') }));
 vi.mock('@/features/field', () => ({ FieldModePage: marcador('Campo') }));
+vi.mock('@/features/field/components/ProntoParaCampoPage', () => ({ default: marcador('ProntoParaCampo') }));
 vi.mock('@/features/herd', () => ({ HerdPage: marcador('Rebanho') }));
 vi.mock('@/features/reports', () => ({ ReportsPage: marcador('Historico') }));
 vi.mock('@/features/settings', () => ({ SettingsPage: marcador('Configuracoes') }));
@@ -197,6 +198,7 @@ const PAGINA_POR_CAMINHO: Record<string, string> = {
   '/pastos/importacao': 'ImportacaoPastos',
   '/rebanho': 'Rebanho',
   '/campo': 'Campo',
+  '/pronto-para-o-campo': 'ProntoParaCampo',
   '/historico': 'Historico',
   '/confinamento': 'Confinamento',
   '/reposicao': 'Reposicao',
@@ -262,9 +264,8 @@ const ROTAS_BOTTOMNAV = ['/', '/pastos', '/rebanho', '/transferencia', '/campo',
 
 describe('BottomNav e MobileHome usam PAPEIS_POR_ROTA', () => {
   beforeEach(() => {
-    // MobileHome carrega as raças: from('breeds').select().eq().order()
-    const order = vi.fn().mockResolvedValue({ data: [], error: null });
-    mockSupabase.from.mockReturnValue({ select: vi.fn(() => ({ eq: vi.fn(() => ({ order })) })) });
+    // MobileHome lê lotes, pastos e raças do banco local (IndexedDB em memória)
+    usarBancoLocalDeTeste();
   });
 
   it.each(TODOS_OS_PAPEIS.map((p) => [p]))('BottomNav para %s mostra só rotas permitidas', (papel) => {

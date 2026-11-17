@@ -1,8 +1,27 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
-import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
-import { calcularGraficosDashboard } from '../utils/calculosDashboard';
-import type { Profile } from '@/types';
+import { buscarTodasAsPaginas } from '@/lib/buscarTodasAsPaginas';
+import { lerTabela, type Escopo } from '@/lib/bancoLocal';
+import { useEscopo } from '@/hooks/useBancoLocal';
+import {
+  calcularGraficosDashboard,
+  type DistribuicaoDashboard,
+  type LoteDashboard,
+  type SuplementoDashboard,
+  type TransferenciaDashboard,
+} from '../utils/calculosDashboard';
+import type { Profile, Transferencia } from '@/types';
+
+/** Linhas das consultas paginadas do dashboard. */
+interface LinhaDistribuicaoDashboard {
+  id: string;
+  lot_id: string | null;
+  amount_delivered_kg: number;
+  delivery_date: string;
+  cocho_bags_added?: number | null;
+  reservoir_bags_added?: number | null;
+}
+type LinhaTransferenciaDashboard = Pick<Transferencia, 'id' | 'pasture_origem_id' | 'quantidade_total' | 'destinos' | 'created_at'>;
 
 export interface MonthlyConsumption { month: string; kg: number; bags: number; }
 export interface MonthlyHeadcount { month: string; animais: number; lotes: number; }
@@ -13,129 +32,123 @@ export interface ChartDataResult {
   consumption: MonthlyConsumption[]; headcount: MonthlyHeadcount[];
   planVsActual: PlanVsActual[]; retiroDistribution: RetiroDistribution[];
   loading: boolean; error: string | null; refresh: () => Promise<void>;
+  /** Gráficos montados com o banco do aparelho (só 60 dias de distribuições). */
+  dadosDoAparelho: boolean;
+  escopo: Escopo | null;
 }
 
+const SEM_DADOS_GRAFICOS: DashboardData = { distributions: [], lots: [], supplements: [], transfers: [] };
 
-/** Interface do objeto salvo no cache offline */
-interface DashboardCache {
-  retiros: any[];
-  lots: any[];
-  supplements: any[];
-  pastures: any[];
-  transferencias: any[];
-  distributions: any[];
-  cachedAt: number;
-}
 
-/** Resultado processado vindo do cache ou do servidor */
+/** Dados que alimentam os gráficos (vindos do servidor ou do banco local). */
 interface DashboardData {
-  distributions: any[];
-  lots: any[];
-  supplements: any[];
-  transfers: any[];
+  distributions: DistribuicaoDashboard[];
+  lots: LoteDashboard[];
+  supplements: SuplementoDashboard[];
+  transfers: TransferenciaDashboard[];
 }
 
-/**
- * Carrega todos os 6 datasets do CacheEngine via chave composta 'dashboard_{farmId}'.
- * Reconstroi o enriquecimento (retiro_nome) igual à lógica do servidor.
- */
-async function loadFromCache(profile: Profile | null): Promise<DashboardData | null> {
-  if (!profile?.farm_id) return null;
-
-  try {
-    const cached = await getCachedData<DashboardCache>('dashboard', profile.farm_id);
-    if (!cached) return null;
-
-    const retiros = cached.retiros || [];
-    const pastures = cached.pastures || [];
-    const lots = cached.lots || [];
-    const dists = cached.distributions || [];
-
-    const retiroMap = new Map(retiros.map((r: any) => [r.id, r.name]));
-    const pastureMap = new Map(pastures.map((p: any) => [p.id, retiroMap.get(p.retiro_id) || 'Desconhecido']));
-    const lotMap = new Map(lots.map((l: any) => [l.id, l]));
-
-    const enriched = dists.map((d: any) => ({
+/** Junta o nome do retiro em cada distribuição (lote → pasto → retiro). */
+function comNomeDoRetiro(
+  dists: LinhaDistribuicaoDashboard[],
+  lots: LoteDashboard[],
+  pastures: { id: string; retiro_id: string }[],
+  retiros: { id: string; name: string }[],
+): DistribuicaoDashboard[] {
+  const retiroMap = new Map(retiros.map((r) => [r.id, r.name]));
+  const pastureMap = new Map(pastures.map((p) => [p.id, retiroMap.get(p.retiro_id) || 'Desconhecido']));
+  const lotMap = new Map(lots.map((l) => [l.id, l]));
+  return dists
+    .filter((d): d is LinhaDistribuicaoDashboard & { lot_id: string } => !!d.lot_id)
+    .map((d) => ({
       ...d,
-      retiro_nome: pastureMap.get(lotMap.get(d.lot_id)?.pasture_id) || 'Desconhecido',
+      retiro_nome: pastureMap.get(lotMap.get(d.lot_id)?.pasture_id ?? '') || 'Desconhecido',
     }));
-
-    return {
-      distributions: enriched,
-      lots,
-      supplements: cached.supplements || [],
-      transfers: cached.transferencias || [],
-    };
-  } catch {
-    return null;
-  }
 }
 
 /**
- * Executa as 6 consultas ao Supabase (lógica original).
- * Salva o resultado completo no cache offline antes de retornar.
+ * Banco local (pacote de campo): servidor fora do ar ou aparelho offline.
+ * Distribuições só dos últimos 60 dias e transferências de 90 (janela do pacote).
  */
-async function loadFromServer(profile: Profile | null): Promise<DashboardData | null> {
-  if (!profile?.farm_id) return null;
+export async function carregarGraficosDoAparelho(escopo: Escopo, farmId: string): Promise<DashboardData> {
+  const [retiros, pastures, lots, supplements, transfers, dists] = await Promise.all([
+    lerTabela('retiros', escopo),
+    lerTabela('pastures', escopo),
+    lerTabela('lots', escopo),
+    lerTabela('supplements', escopo),
+    lerTabela('transferencias', escopo),
+    lerTabela('distribuicoes', escopo),
+  ]);
+  const lotesDaFazenda = lots.filter((l) => l.farm_id === farmId);
+  const lotIds = new Set(lotesDaFazenda.map((l) => l.id));
+  return {
+    lots: lotesDaFazenda,
+    supplements: supplements.filter((s) => s.farm_id === farmId),
+    transfers: transfers.filter((t) => t.farm_id === farmId && t.status === 'concluida'),
+    distributions: comNomeDoRetiro(
+      dists.filter((d) => lotIds.has(d.lot_id)),
+      lotesDaFazenda,
+      pastures,
+      retiros.filter((r) => r.farm_id === farmId),
+    ),
+  };
+}
 
+/**
+ * Executa as 6 consultas ao Supabase (com paginação).
+ * Qualquer erro lança: nada de dado parcial na tela.
+ */
+async function loadFromServer(farmId: string): Promise<DashboardData> {
   const currentYear = new Date().getFullYear();
 
-  const retRes = await supabase.from('retiros').select('id, name').eq('farm_id', profile.farm_id);
-  const retiroIds = retRes.data?.map((r: any) => r.id) || [];
+  const retRes = await supabase.from('retiros').select('id, name').eq('farm_id', farmId);
+  if (retRes.error) throw retRes.error;
+  const retiros = (retRes.data ?? []) as { id: string; name: string }[];
+  const retiroIds = retiros.map((r) => r.id);
 
-  const [lotRes, suppRes, pastRes, transRes] = await Promise.all([
-    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar').eq('farm_id', profile.farm_id),
-    supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', profile.farm_id),
+  const [lotRes, suppRes, pastRes, transf] = await Promise.all([
+    supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar').eq('farm_id', farmId),
+    supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', farmId),
     retiroIds.length > 0
       ? supabase.from('pastures').select('id, name, retiro_id').in('retiro_id', retiroIds)
-      : Promise.resolve({ data: [] }),
-    supabase.from('transferencias')
-      .select('pasture_origem_id, quantidade_total, destinos, created_at')
-      .eq('farm_id', profile.farm_id)
-      .eq('status', 'concluida')
-      .gte('created_at', `${currentYear - 1}-01-01`),
+      : Promise.resolve({ data: [], error: null }),
+    buscarTodasAsPaginas<LinhaTransferenciaDashboard>((de, ate) =>
+      supabase.from('transferencias')
+        .select('id, pasture_origem_id, quantidade_total, destinos, created_at')
+        .eq('farm_id', farmId)
+        .eq('status', 'concluida')
+        .gte('created_at', `${currentYear - 1}-01-01`)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(de, ate),
+    ),
   ]);
 
-  const lotes = lotRes.data || [];
-  const supps = suppRes.data || [];
-  const past = pastRes.data || [];
-  const transf = transRes.data || [];
+  // Erro em qualquer consulta: não mostra dado incompleto.
+  if (lotRes.error) throw lotRes.error;
+  if (suppRes.error) throw suppRes.error;
+  if (pastRes.error) throw pastRes.error;
 
-  const lotIds = lotes.map((l: any) => l.id);
-  let dists: any[] = [];
+  const lotes = (lotRes.data ?? []) as LoteDashboard[];
+  const supps = (suppRes.data ?? []) as SuplementoDashboard[];
+  const past = (pastRes.data ?? []) as { id: string; retiro_id: string }[];
+
+  const lotIds = lotes.map((l) => l.id);
+  let dists: LinhaDistribuicaoDashboard[] = [];
   if (lotIds.length > 0) {
-    const { data } = await supabase.from('distributions')
-      .select('id, lot_id, amount_delivered_kg, delivery_date')
-      .in('lot_id', lotIds).gte('delivery_date', `${currentYear - 1}-01-01`).order('delivery_date', { ascending: true });
-    dists = data || [];
-  }
-
-  const retiroMap = new Map(retRes.data?.map((r: any) => [r.id, r.name]));
-  const pastureMap = new Map(past.map((p: any) => [p.id, retiroMap.get(p.retiro_id) || 'Desconhecido']));
-  const lotMap = new Map(lotes.map((l: any) => [l.id, l]));
-
-  const enrichedDistributions = dists.map((d: any) => ({
-    ...d,
-    retiro_nome: pastureMap.get(lotMap.get(d.lot_id)?.pasture_id) || 'Desconhecido',
-  }));
-
-  // Salva no cache offline (ignora erro de escrita)
-  try {
-    await cacheOfflineData('dashboard', {
-      retiros: retRes.data || [],
-      lots: lotes,
-      supplements: supps,
-      pastures: past,
-      transferencias: transf,
-      distributions: dists,
-      cachedAt: Date.now(),
-    } satisfies DashboardCache, { contextKey: profile.farm_id });
-  } catch {
-    // Falha ao cachear não deve impedir o retorno dos dados
+    dists = await buscarTodasAsPaginas<LinhaDistribuicaoDashboard>((de, ate) =>
+      supabase.from('distributions')
+        .select('id, lot_id, amount_delivered_kg, delivery_date, cocho_bags_added, reservoir_bags_added')
+        .in('lot_id', lotIds)
+        .gte('delivery_date', `${currentYear - 1}-01-01`)
+        .order('delivery_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(de, ate),
+    );
   }
 
   return {
-    distributions: enrichedDistributions,
+    distributions: comNomeDoRetiro(dists, lotes, past, retiros),
     lots: lotes,
     supplements: supps,
     transfers: transf,
@@ -147,63 +160,88 @@ async function loadFromServer(profile: Profile | null): Promise<DashboardData | 
  *   registros antigos sem sacos gravados (os novos usam os sacos gravados).
  */
 export function useDistributionCharts(profile: Profile | null, bagWeightKg?: number | null): ChartDataResult {
+  const escopo = useEscopo(profile);
+  const farmId = profile?.farm_id ?? null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [distributions, setDistributions] = useState<any[]>([]);
-  const [lots, setLots] = useState<any[]>([]);
-  const [supplements, setSupplements] = useState<any[]>([]);
-  const [transfers, setTransfers] = useState<any[]>([]);
+  const [dados, setDados] = useState<{ farmId: string | null; origem: 'servidor' | 'local' } & DashboardData>({
+    farmId: null,
+    origem: 'servidor',
+    ...SEM_DADOS_GRAFICOS,
+  });
+  const dadosRef = useRef(dados);
+  dadosRef.current = dados;
+  const farmIdRef = useRef(farmId);
+  farmIdRef.current = farmId;
 
-  const fetchData = async () => {
-    if (!profile?.farm_id) { setLoading(false); return; }
+  const fetchData = useCallback(async () => {
+    if (!farmId) { setLoading(false); return; }
+    const vigente = () => farmIdRef.current === farmId;
     setError(null);
+    // Troca de fazenda: não mostra os gráficos da anterior enquanto carrega.
+    if (dadosRef.current.farmId !== farmId) setLoading(true);
 
-    // ─── Passo 1: cache primeiro (UI instantânea) ─────────────
-    const cachedData = await loadFromCache(profile);
-    if (cachedData) {
-      setDistributions(cachedData.distributions);
-      setLots(cachedData.lots);
-      setSupplements(cachedData.supplements);
-      setTransfers(cachedData.transfers);
-      setLoading(false); // Mostra dados do cache imediatamente
-    } else {
-      setLoading(true); // Sem cache → mostra loading
-    }
-
-    // ─── Passo 2: se online, busca do servidor em background ──
+    // ─── Online: servidor (12 meses, paginado) ───
     if (navigator.onLine) {
       try {
-        const freshData = await loadFromServer(profile);
-        if (freshData) {
-          setDistributions(freshData.distributions);
-          setLots(freshData.lots);
-          setSupplements(freshData.supplements);
-          setTransfers(freshData.transfers);
-        }
-        setError(null);
-      } catch (e: any) {
-        // Só marca erro se não havia cache (usuário vê dados vazios)
-        if (!cachedData) {
-          setError(e?.message || 'Erro ao carregar dados');
-        }
-      } finally {
+        const doServidor = await loadFromServer(farmId);
+        if (!vigente()) return;
+        setDados({ farmId, origem: 'servidor', ...doServidor });
         setLoading(false);
+        return;
+      } catch (e) {
+        if (!vigente()) return;
+        console.error('[useDistributionCharts] Erro ao buscar no servidor:', e);
+        // Um erro de consulta nunca substitui dado bom que já está na tela.
+        if (dadosRef.current.farmId === farmId && dadosRef.current.origem === 'servidor') {
+          setLoading(false);
+          return;
+        }
       }
     }
-  };
+
+    // ─── Servidor fora do ar ou offline: banco local (pacote de campo) ───
+    try {
+      if (!escopo) throw new Error('Sem dados do campo neste aparelho');
+      const doAparelho = await carregarGraficosDoAparelho(escopo, farmId);
+      if (!vigente()) return;
+      setDados({ farmId, origem: 'local', ...doAparelho });
+    } catch (e) {
+      if (!vigente()) return;
+      setError(e instanceof Error ? e.message : 'Erro ao carregar dados');
+    } finally {
+      if (vigente()) setLoading(false);
+    }
+  }, [farmId, escopo]);
 
   useEffect(() => {
-    fetchData();
-    const iv = setInterval(fetchData, 5 * 60 * 1000);
+    void fetchData();
+    const iv = setInterval(() => void fetchData(), 5 * 60 * 1000);
     return () => clearInterval(iv);
-  }, [profile?.farm_id]);
+  }, [fetchData]);
+
+  const daFazendaAtual = dados.farmId === farmId;
+  const atuais = daFazendaAtual ? dados : SEM_DADOS_GRAFICOS;
 
   // Cálculo puro (utils/calculosDashboard): janela de 12 meses, efetivo
   // reconstruído mês a mês, meta só onde há animal-dia, sacos gravados.
   const chartData = useMemo(
-    () => calcularGraficosDashboard({ lots, supplements, transfers, distributions, bagWeightKg }),
-    [distributions, lots, supplements, transfers, bagWeightKg],
+    () => calcularGraficosDashboard({
+      lots: atuais.lots,
+      supplements: atuais.supplements,
+      transfers: atuais.transfers,
+      distributions: atuais.distributions,
+      bagWeightKg,
+    }),
+    [atuais.distributions, atuais.lots, atuais.supplements, atuais.transfers, bagWeightKg],
   );
 
-  return { ...chartData, loading, error, refresh: fetchData };
+  return {
+    ...chartData,
+    loading: daFazendaAtual ? loading : !!farmId,
+    error,
+    dadosDoAparelho: daFazendaAtual && dados.origem === 'local',
+    escopo,
+    refresh: fetchData,
+  };
 }

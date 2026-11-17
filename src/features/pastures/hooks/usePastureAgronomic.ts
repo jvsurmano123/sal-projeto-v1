@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useEscopo } from '@/hooks/useBancoLocal';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lerLotesLocais, lerPastosComRetiro, lerRetirosLocais, type PastoComRetiro } from '@/lib/gestaoLocal';
 import { getHerdContextKey } from '@/lib/offlineContext';
 import type { Pasture, Lot, Profile } from '@/types';
 
@@ -23,32 +25,38 @@ export function usePastureAgronomic({ profile }: UsePastureAgronomicOptions) {
 
   // Cache separado por fazenda e por contexto (capataz vê só os retiros dele)
   const contextKey = getHerdContextKey(profile);
+  const escopo = useEscopo(profile);
 
-  const { data: pasturesRaw, loading: pLoading } = useOfflineData<Pasture>({
+  // Online: servidor. Servidor fora do ar ou offline: banco do aparelho (pacote de campo).
+  const { data: pasturesRaw, loading: pLoading, origem: origemPastos } = useOfflineData<PastoComRetiro>({
     key: `pastures_agro_${farmId}_${contextKey}`,
     tableName: 'pastures',
     select: '*, retiros!inner(id, name, farm_id)',
-    filter: (query: any) => query.eq('retiros.farm_id', farmId).order('name'),
-    dependencies: [farmId, contextKey],
+    filter: (query) => query.eq('retiros.farm_id', farmId).order('name'),
+    dependencies: [farmId, contextKey, escopo],
     enabled: !!farmId,
+    // Sem filtro de capataz aqui (como a consulta do servidor): o RLS/pacote já restringe.
+    local: { escopo, ler: (e) => lerPastosComRetiro(e, { farm_id: farmId }) },
   });
 
-  const { data: lotsAll, loading: lLoading } = useOfflineData<Lot>({
+  const { data: lotsAll, loading: lLoading, origem: origemLotes } = useOfflineData<Lot>({
     key: `lots_agro_${farmId}_${contextKey}`,
     tableName: 'lots',
     select: '*',
-    filter: (query: any) => query.eq('farm_id', farmId),
-    dependencies: [farmId, contextKey],
+    filter: (query) => query.eq('farm_id', farmId),
+    dependencies: [farmId, contextKey, escopo],
     enabled: !!farmId,
+    local: { escopo, ler: (e) => lerLotesLocais(e, farmId) },
   });
 
   const { data: retirosRaw } = useOfflineData<{ id: string; name: string }>({
     key: `retiros_agro_${farmId}_${contextKey}`,
     tableName: 'retiros',
     select: 'id, name',
-    filter: (query: any) => query.eq('farm_id', farmId).order('name'),
-    dependencies: [farmId, contextKey],
+    filter: (query) => query.eq('farm_id', farmId).order('name'),
+    dependencies: [farmId, contextKey, escopo],
     enabled: !!farmId,
+    local: { escopo, ler: (e) => lerRetirosLocais(e, { farm_id: farmId }) },
   });
 
   // Ocupação do pasto considera só lotes ativos (arquivado não ocupa pasto)
@@ -95,7 +103,7 @@ export function usePastureAgronomic({ profile }: UsePastureAgronomicOptions) {
         animal_category: p.animal_category || primaryCategory,
         animal_sex: p.animal_sex || primarySex,
         stocking_rate: stockingRate,
-        retiro_name: retiroNames.get(p.retiro_id) || (p as any).retiros?.name || 'NI',
+        retiro_name: retiroNames.get(p.retiro_id) || p.retiros?.name || 'NI',
       };
     });
   }, [pasturesRaw, lotsRaw, retiroNames]);
@@ -112,7 +120,12 @@ export function usePastureAgronomic({ profile }: UsePastureAgronomicOptions) {
   };
 
   return {
-    state: { pastures, loading, allPastures: pasturesRaw || [], lots: lotsRaw || [] },
+    state: {
+      pastures, loading, allPastures: pasturesRaw || [], lots: lotsRaw || [],
+      /** Lido do banco do aparelho (servidor fora do ar ou offline). */
+      dadosDoAparelho: origemPastos === 'local' || origemLotes === 'local',
+      escopo,
+    },
     actions: { updatePasture },
     computed: { retiroNames },
   };

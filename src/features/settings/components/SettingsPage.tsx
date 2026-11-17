@@ -4,6 +4,7 @@ import { Settings as SettingsIcon } from 'lucide-react';
 import type { Profile } from '../../../types';
 
 import { useSettings } from '../hooks/useSettings';
+import { AvisoDadosLocais } from '../../../components/AvisoDadosLocais';
 import { FarmSettingsForm } from './FarmSettingsForm';
 import { ProfileInfo } from './ProfileInfo';
 
@@ -34,6 +35,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile, onProfileUp
           </div>
         </div>
       </header>
+
+      {/* Aviso: fazenda lida do banco do aparelho */}
+      <AvisoDadosLocais escopo={settings.escopo} visivel={settings.dadosDoAparelho} className="mb-6" />
 
       {/* Tabs: Fazenda (admin only) + Perfil */}
       <Tabs defaultValue={isAdmin ? 'fazenda' : 'perfil'} className="space-y-6">

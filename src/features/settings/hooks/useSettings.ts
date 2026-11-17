@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useOfflineData } from '../../../hooks/useOfflineData';
+import { useEscopo } from '../../../hooks/useBancoLocal';
+import { lerTabela } from '../../../lib/bancoLocal';
+import { semEscopo } from '../../../lib/gestaoLocal';
 import { toast } from 'sonner';
 import { settingsService } from '../services/settingsService';
 import { mensagemDeErro } from '@/lib/acoesOnline';
@@ -11,17 +14,25 @@ interface UseSettingsOptions {
 }
 
 export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
-  // Farm data
+  const farmId = profile?.farm_id ?? null;
+  const escopo = useEscopo(profile);
+
+  // Farm data: servidor online; servidor fora do ar ou offline → banco do aparelho.
   const {
     data: farms,
     loading: farmLoading,
     refresh: refreshFarm,
+    origem: origemFazenda,
   } = useOfflineData<Farm>({
-    key: `settings-farm-${profile?.farm_id}`,
+    key: `settings-farm-${farmId}`,
     tableName: 'farms',
-    filter: (q) => q.eq('id', profile?.farm_id),
-    dependencies: [profile?.farm_id],
-    enabled: !!profile?.farm_id,
+    filter: (q) => q.eq('id', farmId),
+    dependencies: [farmId, escopo],
+    enabled: !!farmId,
+    local: {
+      escopo,
+      ler: async (e) => (await lerTabela('farms', e)).filter((f) => f.id === farmId).map((f) => semEscopo(f) as Farm),
+    },
   });
 
   const farm = farms[0] || null;
@@ -82,6 +93,9 @@ export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
     farm,
     farmLoading,
     refreshFarm,
+    /** Configurações lidas do banco do aparelho (servidor fora do ar ou offline). */
+    dadosDoAparelho: origemFazenda === 'local',
+    escopo,
     editBagWeight,
     setEditBagWeight,
     editVehicleCapacity,

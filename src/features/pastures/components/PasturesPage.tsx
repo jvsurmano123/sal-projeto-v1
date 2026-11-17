@@ -38,6 +38,8 @@ import { idOuNulo, lerPeso, validarNovoLote } from '@/entities/lots/campos';
 import { herdService } from '@/features/herd/services/herdService';
 import { pastureService, ExclusaoPastoRecusadaError } from '../services/pastureService';
 import { novoLoteVazio, type NovoLoteDoPasto } from '../utils/novoLoteDoPasto';
+import { SeloIdadeDados } from '@/components/SeloIdadeDados';
+import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 
 interface PasturesPageProps {
   profile: Profile | null;
@@ -56,6 +58,8 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     pasturesDisplayedInList,
     selectedRetiro,
     pastureListSearch,
+    escopo,
+    semDadosLocais,
   } = state;
   const {
     refreshRetiros,
@@ -401,6 +405,30 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     setNovoLote(novoLoteVazio());
   };
 
+  const cabecalho = (
+    <div>
+      <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
+        Mapa e pastagens
+      </h1>
+      <p className="text-sm text-muted-foreground mt-1">
+        {showPastureMap
+          ? 'Visualize polígonos, filtre por retiro e edite pastos na lista abaixo'
+          : 'Filtre por retiro e edite pastos na lista — o mapa interativo fica disponível no computador'}
+      </p>
+      <SeloIdadeDados escopo={escopo} className="mt-2" />
+    </div>
+  );
+
+  // Aparelho sem pacote de campo e sem internet
+  if (semDadosLocais) {
+    return (
+      <div className="space-y-6 p-4 md:p-6">
+        {cabecalho}
+        <SemDadosDoCampo />
+      </div>
+    );
+  }
+
   // Loading state
   if (loading && !editingPasture) {
     return (
@@ -415,16 +443,7 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
   return (
     <div className="space-y-6 p-4 md:p-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-          Mapa e pastagens
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {showPastureMap
-            ? 'Visualize polígonos, filtre por retiro e edite pastos na lista abaixo'
-            : 'Filtre por retiro e edite pastos na lista — o mapa interativo fica disponível no computador'}
-        </p>
-      </div>
+      {cabecalho}
 
       <PastureFilters
         retiros={retiros}

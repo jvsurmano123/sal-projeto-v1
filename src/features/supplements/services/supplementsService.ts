@@ -7,6 +7,9 @@ import {
   type PayloadBatida,
   type PayloadSuplemento,
 } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
+import { cacheOfflineData, getCachedData } from '@/lib/CacheEngine';
+import { pacoteTemConjunto, type Escopo } from '@/lib/bancoLocal';
+import { lerFormulaLocal, type FormulaComInsumo } from '../lib/estoqueLocal';
 
 /** Dados editáveis de um insumo. Estoque e mínimo em kg; custo em R$/ton. */
 export interface DadosInsumo {
@@ -55,6 +58,14 @@ export function arredondar(valor: number, casas = 2): number {
 export function percentuaisDeInclusao(gramas: number[]): number[] {
   const total = gramas.reduce((s, g) => s + g, 0);
   return gramas.map((g) => (total > 0 ? arredondar((g / total) * 100, 2) : 0));
+}
+
+/** De onde veio uma leitura: servidor, banco do aparelho (pacote) ou cache antigo. */
+export type OrigemLeitura = 'servidor' | 'local' | 'cache';
+
+export interface ResultadoFormula {
+  linhas: FormulaComInsumo[];
+  origem: OrigemLeitura;
 }
 
 export function podeGerirEstoque(role: string | null | undefined): boolean {
@@ -117,6 +128,47 @@ export const supplementsService = {
     const invalido = validarBatida(dados);
     if (invalido) throw new Error(invalido);
     return enfileirar('batida', dados, { farmId: dados.farm_id, usuarioId: dados.created_by });
+  },
+
+  // ─── Leitura ──────────────────────────────────────────────────────────────
+
+  /**
+   * Fórmula de um suplemento, com o insumo de cada linha (nome, unidade, custo).
+   *
+   * Online: servidor (e renova o cache antigo, que ainda serve de último
+   * recurso enquanto o servidor não manda fórmulas no pacote). Offline ou erro:
+   * banco do aparelho, se o pacote já trouxe as fórmulas (migration 0041);
+   * senão, o cache antigo em `chaveCacheAntigo`.
+   *
+   * `null` = não deu para saber a fórmula (diferente de fórmula vazia): quem
+   * salva a fórmula não pode tratar isso como "sem ingredientes".
+   */
+  async lerFormula(
+    supplementId: string,
+    opcoes: { escopo: Escopo | null; chaveCacheAntigo?: string },
+  ): Promise<ResultadoFormula | null> {
+    if (navigator.onLine) {
+      try {
+        const { data, error } = await supabase
+          .from('supplement_formulas')
+          .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
+          .eq('supplement_id', supplementId);
+        if (error) throw error;
+        const linhas = (data ?? []) as FormulaComInsumo[];
+        if (opcoes.chaveCacheAntigo) await cacheOfflineData(opcoes.chaveCacheAntigo, linhas).catch(() => {});
+        return { linhas, origem: 'servidor' };
+      } catch {
+        // Rede caiu ou o servidor falhou: segue para o aparelho.
+      }
+    }
+    if (opcoes.escopo && (await pacoteTemConjunto(opcoes.escopo, 'supplement_formulas'))) {
+      return { linhas: await lerFormulaLocal(opcoes.escopo, supplementId), origem: 'local' };
+    }
+    if (opcoes.chaveCacheAntigo) {
+      const cache = await getCachedData<FormulaComInsumo[]>(opcoes.chaveCacheAntigo).catch(() => null);
+      if (Array.isArray(cache)) return { linhas: cache, origem: 'cache' };
+    }
+    return null;
   },
 
   // ─── Estoque (exige internet) ───────────────────────────────────────────

@@ -1,7 +1,9 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
-import { useOfflineData } from '@/hooks/useOfflineData';
-import { assinarPendencias, EVENTO_DADOS_ENVIADOS } from '@/lib/outbox';
+import { assinarPendencias } from '@/lib/outbox';
+import { useTabelaLocal } from '@/hooks/useBancoLocal';
+import { useEstadoDoCampo, useSemConexao } from './useEstadoDoCampo';
+import { semEscopo } from '../utils/lotesLocais';
 import {
   birthService,
   nascimentosPendentes,
@@ -19,13 +21,21 @@ export function useBirths(profile: Profile | null) {
   const farmId = profile?.farm_id ?? '';
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: births, loading: birthsLoading, error, isOffline, refresh } = useOfflineData<BirthRecord>({
-    key: `births_${farmId}`,
-    tableName: 'births',
-    filter: (q) => q.eq('farm_id', farmId).order('birth_date', { ascending: false }),
-    dependencies: [farmId],
-    enabled: !!farmId,
-  });
+  // Nascimentos do banco local (pacote de campo: últimos 365 dias, com os
+  // detalhes por raça e sexo), do mais recente para o mais antigo.
+  const { escopo, aguardandoPacote, semDadosLocais, recarregar: refresh } = useEstadoDoCampo(profile);
+  const { linhas: nascimentosLocais, carregando: birthsCarregando } = useTabelaLocal('nascimentos', escopo);
+  const isOffline = useSemConexao();
+  const error: string | null = null;
+  const birthsLoading = aguardandoPacote || birthsCarregando;
+
+  const births = useMemo<BirthRecord[]>(
+    () =>
+      nascimentosLocais
+        .map((n) => semEscopo(n) as BirthRecord)
+        .sort((a, b) => b.birth_date.localeCompare(a.birth_date)),
+    [nascimentosLocais],
+  );
 
   // Nascimentos e reversões ainda na outbox, para exibição imediata
   const [pendentes, setPendentes] = useState<NascimentoPendente[]>([]);
@@ -43,7 +53,7 @@ export function useBirths(profile: Profile | null) {
         setPendentes(lista);
         setReversoes(revertidos);
       } catch {
-        // Outbox indisponível: mostra só o que veio do servidor/cache
+        // Outbox indisponível: mostra só o que está no banco local
       }
     };
     carregar();
@@ -53,14 +63,12 @@ export function useBirths(profile: Profile | null) {
     } catch {
       // Outbox indisponível: sem atualização automática
     }
-    const aoEnviar = () => { carregar(); refresh(); };
-    window.addEventListener(EVENTO_DADOS_ENVIADOS, aoEnviar);
+    // Depois do envio, o pacote de campo é baixado de novo sozinho
+    // (`app:data-synced`) e os nascimentos enviados chegam ao banco local.
     return () => {
       ativo = false;
       cancelar();
-      window.removeEventListener(EVENTO_DADOS_ENVIADOS, aoEnviar);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [farmId]);
 
   const mergedBirths = useMemo(() => {
@@ -97,8 +105,11 @@ export function useBirths(profile: Profile | null) {
       const result = await birthService.revert(farmId, id);
       if (result.cancelado) toast.info('Nascimento pendente removido antes de ser enviado.');
       else if (result.offline) toast.info('Reversão salva no aparelho. Ela será enviada quando a conexão voltar.');
-      else toast.success('Nascimento revertido.');
-      await refresh();
+      else {
+        // Online a reversão vai direto à RPC: baixa o pacote para a lista refletir.
+        toast.success('Nascimento revertido.');
+        await refresh();
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao reverter nascimento');
       throw err;
@@ -137,6 +148,7 @@ export function useBirths(profile: Profile | null) {
     loading: birthsLoading || isSubmitting,
     error,
     isOffline,
+    semDadosLocais,
     registerBirth,
     revertBirth,
     refresh,

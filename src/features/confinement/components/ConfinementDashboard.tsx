@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useConfinement } from '../hooks/useConfinement';
 import { mediaPonderadaIgnorandoVazios, numeroOuNulo } from '@/lib/aggregation';
 import { AcoesDoPeriodo } from './AcoesDoPeriodo';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import type { Profile, ConfinementData } from '@/types';
 
 interface Props {
@@ -102,9 +103,12 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros, retiro
     }
   };
 
+  // Aviso no topo quando os dados vêm do banco do aparelho (offline ou servidor fora do ar)
+  const aviso = <AvisoDadosLocais escopo={state.escopo} visivel={state.dadosDoAparelho} />;
+
   if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 size={40} className="animate-spin text-signal" /></div>;
-  if (!data.length) return <div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum dado de confinamento para os filtros selecionados.</div>;
-  if (filteredData.length === 0) return <div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum período selecionado.</div>;
+  if (!data.length) return <div className="space-y-6">{aviso}<div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum dado de confinamento para os filtros selecionados.</div></div>;
+  if (filteredData.length === 0) return <div className="space-y-6">{aviso}<div className="p-12 text-center text-muted-foreground bg-card rounded-none border border-border">Nenhum período selecionado.</div></div>;
 
   const totalAnimals = filteredData.reduce((s: number, d: any) => s + d.num_animals, 0);
   // Média ponderada por animais só entre os períodos com o campo preenchido (vazio não vira 0)
@@ -138,6 +142,7 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros, retiro
     const d = filteredData[0];
     return (
       <div className="reveal space-y-12">
+        {aviso}
         {monthFilterBar}
         <div className="flex items-center justify-between">
           <div className="flex flex-col gap-1 border-l-2 border-signal pl-4">
@@ -190,6 +195,7 @@ export const ConfinementDashboard: React.FC<Props> = ({ profile, retiros, retiro
   // Multi-period comparative view
   return (
     <div className="reveal space-y-16">
+      {aviso}
       {monthFilterBar}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="flex flex-col gap-1">

@@ -26,8 +26,8 @@ interface TransferHistoryPageProps {
 export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
   profile,
 }) => {
-  const { transferencias, loading, error, refresh, temMais, carregandoMais, carregarMais } =
-    useTransferHistory(profile?.farm_id);
+  const { transferencias, loading, error, refresh, temMais, carregandoMais, carregarMais, aviso } =
+    useTransferHistory(profile?.farm_id, profile?.id);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -132,6 +132,15 @@ export const TransferHistoryPage: React.FC<TransferHistoryPageProps> = ({
           <RefreshCw size={16} /> Atualizar
         </Button>
       </div>
+
+      {aviso && (
+        <p
+          role="status"
+          className="rounded-none border border-border bg-secondary px-4 py-3 font-body text-sm text-muted-foreground"
+        >
+          {aviso}
+        </p>
+      )}
 
       {/* Lista */}
       {transferencias.length === 0 ? (

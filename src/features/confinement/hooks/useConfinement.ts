@@ -1,6 +1,9 @@
 import { useMemo, useCallback } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { enfileirar } from '@/lib/outbox';
+import { useEscopo } from '@/hooks/useBancoLocal';
+import { lerTabela } from '@/lib/bancoLocal';
+import { semEscopo } from '@/lib/gestaoLocal';
 import {
   validarPeriodo,
   type DadosPeriodo,
@@ -23,25 +26,40 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
   const contextKey = profile?.role === 'foreman'
     ? `fmn_${profile.id}_${profile.retiro_ids?.join('-') ?? ''}`
     : profile?.role ?? 'guest';
+  const escopo = useEscopo(profile);
+  const anoInicial = startDate ? Number(startDate.split('-')[0]) : null;
+  const anoFinal = endDate ? Number(endDate.split('-')[0]) : null;
 
-  const { data: rawData, loading, error, isOffline, isStale, refresh } = useOfflineData<ConfinementData>({
-    key: `confinement_${contextKey}`,
+  // Online: servidor. Servidor fora do ar ou offline: `confinement_data` do banco do
+  // aparelho, pelo escopo do perfil. A chave leva a fazenda: nunca mistura fazendas.
+  const { data: rawData, loading, error, isOffline, isStale, refresh, origem } = useOfflineData<ConfinementData>({
+    key: `confinement_${farmId}_${contextKey}_${retiroId ?? 'todos'}_${anoInicial ?? ''}_${anoFinal ?? ''}`,
     tableName: 'confinement_data',
-    filter: (query: any) => {
+    filter: (query) => {
       let q = query.eq('farm_id', farmId);
       if (retiroId) {
         q = q.eq('retiro_id', retiroId);
       }
-      if (startDate) {
-        q = q.gte('year', Number(startDate.split('-')[0]));
+      if (anoInicial) {
+        q = q.gte('year', anoInicial);
       }
-      if (endDate) {
-        q = q.lte('year', Number(endDate.split('-')[0]));
+      if (anoFinal) {
+        q = q.lte('year', anoFinal);
       }
       return q.order('year', { ascending: false }).order('month', { ascending: false });
     },
-    dependencies: [farmId, retiroId, startDate, endDate],
+    dependencies: [farmId, retiroId, anoInicial, anoFinal, escopo],
     enabled: !!farmId,
+    local: {
+      escopo,
+      ler: async (e) =>
+        (await lerTabela('confinement_data', e))
+          .filter((r) => r.farm_id === farmId)
+          .filter((r) => !retiroId || r.retiro_id === retiroId)
+          .filter((r) => (anoInicial == null || r.year >= anoInicial) && (anoFinal == null || r.year <= anoFinal))
+          .map((r) => semEscopo(r) as ConfinementData)
+          .sort((a, b) => b.year - a.year || b.month - a.month),
+    },
   });
 
   const merged = useMemo(() => mergeConfinementRowsByPeriod(rawData), [rawData]);
@@ -116,7 +134,12 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
   }, [farmId, profile?.id]);
 
   return {
-    state: { data: rawData, merged, loading, error, isOffline, isStale },
+    state: {
+      data: rawData, merged, loading, error, isOffline, isStale,
+      /** Lido do banco do aparelho (servidor fora do ar ou offline). */
+      dadosDoAparelho: origem === 'local',
+      escopo,
+    },
     actions: { refresh, submitEntry, deleteEntry },
     computed: { metrics },
   };

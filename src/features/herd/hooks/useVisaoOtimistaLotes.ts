@@ -10,11 +10,12 @@ type LoteBase = { id: string; animal_count?: number | null; _pendentes?: string[
  * aplicadas). Use para TELAS e VALIDAÇÕES de rebanho (ex.: "quantidade excede
  * os animais do lote" precisa enxergar a morte lançada offline há pouco).
  *
- * Recalcula a cada mudança da outbox. Se a outbox não responder, devolve os
- * lotes como vieram.
+ * Recalcula a cada mudança da outbox. Enquanto a visão dos lotes atuais não
+ * fica pronta (ou se a outbox não responder), devolve os lotes como vieram:
+ * com o banco local ligado, os efeitos já estão gravados nas linhas.
  */
 export function useVisaoOtimistaLotes<L extends LoteBase>(lotes: L[]): L[] {
-  const [visao, setVisao] = useState<L[]>(lotes);
+  const [calculada, setCalculada] = useState<{ base: L[]; visao: L[] } | null>(null);
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
@@ -30,9 +31,9 @@ export function useVisaoOtimistaLotes<L extends LoteBase>(lotes: L[]): L[] {
     (async () => {
       try {
         const resultado = await aplicarVisaoOtimista(lotes);
-        if (ativo) setVisao(resultado);
+        if (ativo) setCalculada({ base: lotes, visao: resultado });
       } catch {
-        if (ativo) setVisao(lotes);
+        if (ativo) setCalculada({ base: lotes, visao: lotes });
       }
     })();
     return () => {
@@ -40,5 +41,5 @@ export function useVisaoOtimistaLotes<L extends LoteBase>(lotes: L[]): L[] {
     };
   }, [lotes, versao]);
 
-  return visao;
+  return calculada && calculada.base === lotes ? calculada.visao : lotes;
 }

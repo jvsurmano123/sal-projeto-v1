@@ -9,9 +9,9 @@ import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { jsPDF } from 'jspdf';
 import logoMPng from '@/assets/logo-m.png';
-import { supabase } from '@/lib/supabase';
-import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useEscopo } from '@/hooks/useBancoLocal';
+import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { arredondar, supplementsService } from '../services/supplementsService';
 import { processarAgora } from '@/lib/outbox';
+import { lerInsumosLocais, lerLocalOuCacheAntigo } from '../lib/estoqueLocal';
 import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
 import type { Profile } from '@/types';
@@ -59,56 +60,64 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const [syncStatus, setSyncStatus] = useState<'enfileirada' | 'falhou' | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
-  // Suplementos e ingredientes via cache offline primeiro
+  const escopo = useEscopo(profile);
+
+  // Suplementos: servidor online; servidor fora do ar ou offline → banco do aparelho.
   const { data: supplements } = useOfflineData<Supplement>({
     key: `fab_supplements_${profile?.farm_id}`,
     tableName: 'supplements',
     select: 'id, name',
     filter: (q) => q.eq('farm_id', profile?.farm_id).select('id, name').order('name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: async (e) =>
+        ordenarPorNome(
+          (await lerTabela('supplements', e))
+            .filter((s) => s.farm_id === profile?.farm_id)
+            .map((s) => ({ id: s.id, name: s.name })),
+        ),
+    },
   });
 
+  // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041).
   const { data: ingredients, loading: ingredientsLoading } = useOfflineData<Ingredient>({
     key: `fab_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: (e) =>
+        lerLocalOuCacheAntigo(e, 'supplement_ingredients', `fab_ingredients_${profile?.farm_id}`, () =>
+          lerInsumosLocais(e, profile?.farm_id),
+        ),
+    },
   });
 
   const loading = ingredientsLoading;
 
-  // Auto-fill formula when supplement changes (cache offline primeiro).
-  // A fórmula do suplemento anterior nunca fica na tela: troca de suplemento
-  // sempre limpa as linhas (com ou sem fórmula nova).
+  // Auto-fill formula when supplement changes (servidor primeiro; offline,
+  // banco do aparelho). A fórmula do suplemento anterior nunca fica na tela:
+  // troca de suplemento sempre limpa as linhas (com ou sem fórmula nova).
   useEffect(() => {
     if (!selectedSupplement) return;
     let cancelado = false;
     setLines([]);
     setFormulaPcts(new Map());
     const loadFormula = async () => {
-      const cacheKey = `fab_formula_${selectedSupplement}`;
-      const cached = await getCachedData<any[]>(cacheKey);
-
-      let data: any[] | null = null;
-      if (cached) {
-        data = cached;
-      } else {
-        const { data: fresh, error } = await supabase
-          .from('supplement_formulas')
-          .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
-          .eq('supplement_id', selectedSupplement);
-        if (cancelado) return;
-        if (error) {
-          toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
-          return;
-        }
-        data = fresh || null;
-        if (data?.length) {
-          await cacheOfflineData(cacheKey, data);
-        }
+      const resultado = await supplementsService.lerFormula(selectedSupplement, {
+        escopo,
+        chaveCacheAntigo: `fab_formula_${selectedSupplement}`,
+      });
+      if (cancelado) return;
+      if (!resultado) {
+        toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
+        return;
       }
+      const data: any[] = resultado.linhas;
 
       if (cancelado || !data?.length) return;
       const formulaLines = data.map((f: any) => ({
@@ -132,7 +141,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     };
     loadFormula();
     return () => { cancelado = true; };
-  }, [selectedSupplement]);
+  }, [selectedSupplement, escopo]);
 
   // Auto-calculate ingredients from target kg using formula percentages
   const calculateFromKg = (kg: number) => {

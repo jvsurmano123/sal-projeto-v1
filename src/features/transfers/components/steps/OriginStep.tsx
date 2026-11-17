@@ -11,6 +11,8 @@ interface OriginStepProps {
   isValid: boolean;
   error?: string;
   farmId?: string | null;
+  /** Usuário logado (escopo do banco local). */
+  userId?: string | null;
 }
 
 const OriginStep: React.FC<OriginStepProps> = ({
@@ -21,6 +23,7 @@ const OriginStep: React.FC<OriginStepProps> = ({
   isValid,
   error,
   farmId,
+  userId,
 }) => {
   return (
     <div className="space-y-4">
@@ -87,6 +90,7 @@ const OriginStep: React.FC<OriginStepProps> = ({
         onSelect={onSelect}
         onlyWithLote
         farmId={farmId}
+        userId={userId}
       />
     </div>
   );

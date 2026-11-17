@@ -5,6 +5,7 @@ import {
   type PayloadAbastecimento,
 } from '@/lib/outbox/executores/campoETransferencia';
 import type { Lot, Supplement, Farm } from '@/types';
+import { lerTabela, type Escopo } from '@/lib/bancoLocal';
 import {
   calcularMetaDoLote,
   dataLocalISO,
@@ -56,8 +57,10 @@ export const fieldService = {
 
   /**
    * Retorna um Set de lot_id que já tiveram distribuição na data alvo.
+   * Online, confere no servidor; offline (ou com erro), usa as distribuições
+   * do pacote de campo guardadas no aparelho (`escopo`).
    */
-  async getCompletedLots(targetDate?: string): Promise<Set<string>> {
+  async getCompletedLots(targetDate?: string, escopo?: Escopo | null): Promise<Set<string>> {
     const pending = (await listarPendencias()).filter(
       (i) => i.tipo === 'abastecimento' && i.estado !== 'falhou'
     );
@@ -71,20 +74,30 @@ export const fieldService = {
       }
     });
 
+    let consultouServidor = false;
     if (navigator.onLine) {
       // Entregas de qualquer usuário: dois tratadores no mesmo retiro precisam
       // ver a entrega um do outro.
       const { inicio, fim } = intervaloDoDia(dia);
-      const { data, error } = await supabase
-        .from('distributions')
-        .select('lot_id')
-        .gte('delivery_date', inicio)
-        .lte('delivery_date', fim);
-      if (error) {
-        console.warn('[fieldService] Erro ao consultar entregas do dia:', error);
-      } else if (data) {
-        data.forEach((d) => { if (d.lot_id) completedSet.add(d.lot_id); });
+      try {
+        const { data, error } = await supabase
+          .from('distributions')
+          .select('lot_id')
+          .gte('delivery_date', inicio)
+          .lte('delivery_date', fim);
+        if (error) throw error;
+        (data ?? []).forEach((d: { lot_id: string | null }) => { if (d.lot_id) completedSet.add(d.lot_id); });
+        consultouServidor = true;
+      } catch (err) {
+        console.warn('[fieldService] Erro ao consultar entregas do dia:', err);
       }
+    }
+
+    if (!consultouServidor && escopo) {
+      const locais = await lerTabela('distribuicoes', escopo);
+      locais.forEach((d) => {
+        if (d.lot_id && entregaNoDia(d.delivery_date, dia)) completedSet.add(d.lot_id);
+      });
     }
 
     return completedSet;
