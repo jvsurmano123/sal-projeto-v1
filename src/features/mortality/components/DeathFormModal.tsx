@@ -21,6 +21,7 @@ import { Skull } from 'lucide-react';
 import type { Lot, DeathCause, DeathInput, Breed } from '@/types';
 import { DEATH_CAUSE_LABELS } from '@/types';
 import { hojeLocal, ehDiaFuturo } from '@/features/herd/utils/dataLocal';
+import { useVisaoOtimistaLotes } from '@/features/herd/hooks/useVisaoOtimistaLotes';
 
 interface DeathFormModalProps {
   isOpen: boolean;
@@ -69,7 +70,12 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
     }
   }, [isOpen, preselectedLotId]);
 
-  const selectedLot = lots.find(l => l.id === lotId);
+  // Visão otimista: mortes, nascimentos e transferências ainda na outbox já
+  // contam no "disponível" (senão daria para lançar offline a morte de um
+  // animal que já morreu ou foi transferido offline).
+  const lotesVisiveis = useVisaoOtimistaLotes(lots);
+  const selectedLot = lotesVisiveis.find(l => l.id === lotId);
+  const disponivel = Math.max(0, selectedLot?.animal_count ?? 0);
 
   const lotBreeds = (selectedLot?.breed_ids || [])
     .map(id => breeds?.find(b => b.id === id))
@@ -128,9 +134,9 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
                 <SelectValue placeholder="Selecione o lote" />
               </SelectTrigger>
               <SelectContent>
-                {lots.map(lot => (
+                {lotesVisiveis.map(lot => (
                   <SelectItem key={lot.id} value={lot.id}>
-                    {lot.name} ({lot.animal_count} cab.)
+                    {lot.name} ({Math.max(0, lot.animal_count ?? 0)} cab.)
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -182,15 +188,15 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
             <Input
               type="number"
               min={1}
-              max={selectedLot?.animal_count || 9999}
+              max={selectedLot ? disponivel : 9999}
               value={quantity || ''}
               onChange={(e) => setQuantity(Number(e.target.value))}
               placeholder="Número de animais"
               className="rounded-none"
             />
-            {selectedLot && quantity > 0 && quantity > selectedLot.animal_count && (
+            {selectedLot && quantity > 0 && quantity > disponivel && (
               <p className="text-xs text-destructive mt-1 font-semibold">
-                Quantidade excede os {selectedLot.animal_count} animais disponíveis no lote.
+                Quantidade excede os {disponivel} animais disponíveis no lote.
               </p>
             )}
           </div>
@@ -278,7 +284,7 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
               quantity <= 0 ||
               !deathDate ||
               isDateInvalid ||
-              (selectedLot ? quantity > selectedLot.animal_count : false) ||
+              (selectedLot ? quantity > disponivel : false) ||
               (cause === 'outros' && !causeDetails.trim())
             }
             className="font-bold text-xs rounded-none"
