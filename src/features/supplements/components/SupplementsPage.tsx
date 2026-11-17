@@ -22,6 +22,7 @@ import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEn
 import { lotesAtivos } from '@/entities/lots/arquivamento';
 import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { lerLotesLocais } from '@/lib/gestaoLocal';
+import { lerInsumosLocais, lerLocalOuCacheAntigo, lerNomesDosInsumosLocais } from '../lib/estoqueLocal';
 import type { Lot, Profile } from '@/types';
 
 interface FormulaIngredient {
@@ -52,14 +53,21 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const [allLots, setAllLots] = useState<any[]>([]);
   const [selectedLotIds, setSelectedLotIds] = useState<Set<string>>(new Set());
 
-  // Insumos do cache offline primeiro
+  // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041)
   const { data: availableIngredients } = useOfflineData<any>({
     key: `ingredients_list_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     select: 'id, name',
     filter: (q) => q.eq('farm_id', profile?.farm_id).select('id, name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: (e) =>
+        lerLocalOuCacheAntigo(e, 'supplement_ingredients', `ingredients_list_${profile?.farm_id}`, async () =>
+          (await lerInsumosLocais(e, profile?.farm_id)).map((i) => ({ id: i.id, name: i.name })),
+        ),
+    },
   });
 
   const openFormula = async (s: any) => {
@@ -67,38 +75,22 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     setFormulaFalhou(false);
     setFormulaIngredients([]);
 
-    // Online: fórmula do servidor (e atualiza o cache). Offline ou erro: cache.
-    // Antes o cache era lido primeiro e nunca mais renovado: uma fórmula
-    // alterada em outro aparelho ficava velha para sempre.
-    const cacheKey = `formula_${s.id}`;
-    let formulaData: any[] | null = null;
-    if (navigator.onLine) {
-      try {
-        const { data, error } = await supabase.from('supplement_formulas').select('*').eq('supplement_id', s.id);
-        if (!error) {
-          formulaData = data || [];
-          await cacheOfflineData(cacheKey, formulaData);
-        }
-      } catch {
-        // Rede caiu no meio: segue para o cache.
-      }
+    // Online: servidor. Offline ou erro: banco do aparelho (pacote, 0041) ou,
+    // sem ele, o cache antigo. Ver supplementsService.lerFormula.
+    const resultado = await supplementsService.lerFormula(s.id, { escopo, chaveCacheAntigo: `formula_${s.id}` });
+    if (!resultado) {
+      // Sem a fórmula atual, "Salvar" apagaria o que está gravado no servidor.
+      setFormulaFalhou(true);
+      toast.error('Não foi possível carregar a fórmula. Verifique a internet e abra de novo.');
+      setFormulaOpen(true);
+      return;
     }
-    if (formulaData === null) {
-      const cached = await getCachedData<any[]>(cacheKey);
-      if (!cached) {
-        // Sem a fórmula atual, "Salvar" apagaria o que está gravado no servidor.
-        setFormulaFalhou(true);
-        toast.error('Não foi possível carregar a fórmula. Verifique a internet e abra de novo.');
-        setFormulaOpen(true);
-        return;
-      }
-      formulaData = cached;
-    }
+    const formulaData: any[] = resultado.linhas;
 
     if (formulaData?.length) {
       const ids: string[] = formulaData.map((f: any) => f.ingredient_id);
       const nameMap = await nomesDosIngredientes(ids);
-      setFormulaIngredients(formulaData.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: nameMap.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
+      setFormulaIngredients(formulaData.map((f: any) => ({ ingredient_id: f.ingredient_id, ingredient_name: f.ingredient?.name || nameMap.get(f.ingredient_id) || '—', grams: f.grams_per_head_day, inclusion_pct: f.inclusion_pct })));
     }
     setFormulaOpen(true);
   };
@@ -115,8 +107,13 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     const namesCached = (await getCachedData<NomeIngrediente[]>(namesCacheKey)) || [];
     namesCached.forEach((n) => { if (!nameMap.has(n.id)) nameMap.set(n.id, n.name); });
 
+    // Offline: completa com os insumos do aparelho (pacote, 0041).
+    if (escopo && ids.some((id) => !nameMap.has(id))) {
+      (await lerNomesDosInsumosLocais(escopo, ids)).forEach((nome, id) => { if (!nameMap.has(id)) nameMap.set(id, nome); });
+    }
+
     const faltando = ids.filter((id) => !nameMap.has(id));
-    if (faltando.length > 0) {
+    if (faltando.length > 0 && navigator.onLine) {
       const { data } = await supabase.from('supplement_ingredients').select('id, name').in('id', faltando);
       const names = (data || []) as NomeIngrediente[];
       if (names.length) {

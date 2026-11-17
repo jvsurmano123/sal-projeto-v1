@@ -83,6 +83,72 @@ export type LinhaAvaliacaoPasto = ComEscopo<{
 export type LinhaConfinamento = ComEscopo<ConfinementData>;
 export type LinhaReposicao = ComEscopo<ReplacementData>;
 
+// Fabricação e estoque (migration 0041; esquema local v2)
+
+/** Insumo (`supplement_ingredients`). Estoque e mínimo em kg; custo em R$/ton. */
+export interface InsumoEstoque {
+  id: string;
+  farm_id: string;
+  name: string;
+  unit: string;
+  unit_cost: number;
+  current_stock: number;
+  min_stock: number;
+  created_at?: string;
+  updated_at?: string;
+}
+/** Linha da fórmula de um suplemento (`supplement_formulas`). */
+export interface FormulaSuplemento {
+  id: string;
+  supplement_id: string;
+  ingredient_id: string;
+  grams_per_head_day: number;
+  inclusion_pct: number | null;
+  created_at?: string;
+}
+/** Batida de fabricação (`supplement_batches`). */
+export interface BatidaFabricacao {
+  id: string;
+  farm_id: string;
+  supplement_id: string | null;
+  batch_name: string | null;
+  batch_date: string;
+  total_cost: number | null;
+  bags_produced: number | null;
+  bag_weight_kg: number | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at?: string;
+  idempotency_key?: string | null;
+}
+/** Insumo consumido por uma batida (`supplement_batch_ingredients`). */
+export interface InsumoDaBatida {
+  id: string;
+  batch_id: string;
+  ingredient_id: string;
+  quantity_used: number;
+  unit_cost_at_time: number | null;
+  created_at?: string;
+}
+/** Movimento de estoque (`estoque_movimentos`, 0039). `quantidade` tem sinal. */
+export interface MovimentoEstoque {
+  id: string;
+  farm_id: string;
+  ingredient_id: string;
+  tipo: 'entrada' | 'ajuste' | 'batida' | 'estorno';
+  quantidade: number;
+  saldo_apos: number;
+  observacao: string | null;
+  batch_id: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+export type LinhaInsumo = ComEscopo<InsumoEstoque>;
+export type LinhaFormula = ComEscopo<FormulaSuplemento>;
+export type LinhaBatida = ComEscopo<BatidaFabricacao>;
+export type LinhaInsumoDaBatida = ComEscopo<InsumoDaBatida>;
+export type LinhaMovimentoEstoque = ComEscopo<MovimentoEstoque>;
+
 /** Perfil do dono do escopo, como o servidor o viu no momento do pacote. */
 export interface PerfilDoPacote {
   id: string;
@@ -157,6 +223,11 @@ export class BancoLocal extends Dexie {
   pasture_assessments!: Table<LinhaAvaliacaoPasto, [Escopo, string]>;
   confinement_data!: Table<LinhaConfinamento, [Escopo, string]>;
   replacement_data!: Table<LinhaReposicao, [Escopo, string]>;
+  supplement_ingredients!: Table<LinhaInsumo, [Escopo, string]>;
+  supplement_formulas!: Table<LinhaFormula, [Escopo, string]>;
+  supplement_batches!: Table<LinhaBatida, [Escopo, string]>;
+  supplement_batch_ingredients!: Table<LinhaInsumoDaBatida, [Escopo, string]>;
+  estoque_movimentos!: Table<LinhaMovimentoEstoque, [Escopo, string]>;
   outbox!: Table<ItemOutboxArmazenado, string>;
   outbox_meta!: Table<LinhaKv, string>;
   kv!: Table<LinhaKv, string>;
@@ -187,6 +258,16 @@ export class BancoLocal extends Dexie {
       outbox_meta: '&chave',
       kv: '&chave',
     });
+
+    // v2 — fabricação e estoque (pacote da migration 0041). Só acrescenta
+    // tabelas: o Dexie mantém as da v1 e os dados que já estão no aparelho.
+    this.version(2).stores({
+      supplement_ingredients: '[escopo+id], escopo',
+      supplement_formulas: '[escopo+id], escopo, [escopo+supplement_id]',
+      supplement_batches: '[escopo+id], escopo, [escopo+batch_date]',
+      supplement_batch_ingredients: '[escopo+id], escopo, [escopo+batch_id]',
+      estoque_movimentos: '[escopo+id], escopo, [escopo+ingredient_id], [escopo+created_at]',
+    });
   }
 }
 
@@ -208,9 +289,28 @@ export const TABELAS_DO_PACOTE = [
   'pasture_assessments',
   'confinement_data',
   'replacement_data',
+  'supplement_ingredients',
+  'supplement_formulas',
+  'supplement_batches',
+  'supplement_batch_ingredients',
+  'estoque_movimentos',
 ] as const;
 
 export type TabelaDoPacote = (typeof TABELAS_DO_PACOTE)[number];
+
+/**
+ * Conjuntos que só vêm no pacote depois da migration 0041 (fabricação e
+ * estoque). Enquanto o servidor estiver na 0040, eles faltam no pacote: o app
+ * aceita o pacote assim mesmo e deixa essas tabelas como estão no aparelho
+ * (não apaga). Os demais conjuntos continuam obrigatórios.
+ */
+export const TABELAS_OPCIONAIS_DO_PACOTE: ReadonlySet<TabelaDoPacote> = new Set<TabelaDoPacote>([
+  'supplement_ingredients',
+  'supplement_formulas',
+  'supplement_batches',
+  'supplement_batch_ingredients',
+  'estoque_movimentos',
+]);
 
 /** Tipo da linha local de um conjunto. */
 export type LinhaDe<T extends TabelaDoPacote> = BancoLocal[T] extends Table<infer L, [Escopo, string]> ? L : never;
@@ -259,6 +359,16 @@ export async function temPacote(escopo: Escopo): Promise<boolean> {
   return (await lerMeta(escopo)) !== undefined;
 }
 
+/**
+ * Algum pacote já trouxe este conjunto para o escopo? Serve para os conjuntos
+ * opcionais (`TABELAS_OPCIONAIS_DO_PACOTE`): vazio porque o servidor ainda não
+ * os manda é diferente de vazio porque a fazenda não tem linhas.
+ */
+export async function pacoteTemConjunto(escopo: Escopo, tabela: TabelaDoPacote): Promise<boolean> {
+  const meta = await lerMeta(escopo);
+  return meta?.contagens?.[tabela] !== undefined;
+}
+
 /** Ordena por `name` como o servidor fazia (`order('name')`), com números em ordem natural. */
 export function ordenarPorNome<T extends { name: string }>(linhas: T[]): T[] {
   return [...linhas].sort((a, b) =>
@@ -302,6 +412,7 @@ export function validarPacote(pacote: unknown, esperado: { farmId: string; userI
   if (!p.perfil || typeof p.perfil !== 'object') throw new PacoteInvalidoError('sem perfil');
   for (const tabela of TABELAS_DO_PACOTE) {
     const linhas = p[tabela];
+    if (linhas === undefined && TABELAS_OPCIONAIS_DO_PACOTE.has(tabela)) continue;
     if (!Array.isArray(linhas)) throw new PacoteInvalidoError(`conjunto "${tabela}" ausente`);
     for (const linha of linhas) {
       if (!linha || typeof linha !== 'object' || typeof (linha as { id?: unknown }).id !== 'string') {
@@ -337,6 +448,8 @@ export interface OpcoesGravarPacote {
 /**
  * Substitui TODOS os conjuntos do escopo pelo conteúdo do pacote numa única
  * transação Dexie. Se qualquer passo falhar, nada muda (os dados antigos ficam).
+ * Exceção: um conjunto de `TABELAS_OPCIONAIS_DO_PACOTE` ausente no pacote não
+ * é tocado.
  */
 export async function gravarPacote(
   pacoteBruto: unknown,
@@ -366,7 +479,15 @@ export async function gravarPacote(
 
   const tabelas = [...TABELAS_DO_PACOTE.map((t) => db[t]), db.meta, db.outbox, db.outbox_meta];
   await db.transaction('rw', tabelas, async () => {
+    const anterior = await db.meta.get(escopo);
     for (const tabela of TABELAS_DO_PACOTE) {
+      // Conjunto opcional ausente (servidor sem a 0041): fica como está no
+      // aparelho, e a contagem anterior (se havia) continua valendo.
+      if (pacote[tabela] === undefined) {
+        const antes = anterior?.contagens?.[tabela];
+        if (antes !== undefined) contagens[tabela] = antes;
+        continue;
+      }
       const linhas = (pacote[tabela] as Record<string, unknown>[]).map((l) => ({ ...l, escopo }));
       const t = db[tabela] as unknown as Table<Record<string, unknown>, [Escopo, string]>;
       await t.where('escopo').equals(escopo).delete();

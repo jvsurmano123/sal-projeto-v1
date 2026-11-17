@@ -153,6 +153,11 @@ function fontesDe(farmId: string, userId: string, papel: string | undefined): Pa
     ],
     transferencias: [{ chave: 'reports_transfers', formato: 'envelope' }],
     pastos_disponiveis: [{ chave: 'pastos_disponiveis', formato: 'pastos', soQuemNaoECapataz: true }],
+    // Insumos completos que as telas de Estoque e Fabricação guardavam (useOfflineData).
+    supplement_ingredients: [
+      { chave: `estoque_ingredients_${farmId}`, formato: 'envelope' },
+      { chave: `fab_ingredients_${farmId}`, formato: 'envelope' },
+    ],
   };
 }
 

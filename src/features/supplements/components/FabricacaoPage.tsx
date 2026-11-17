@@ -9,8 +9,6 @@ import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { jsPDF } from 'jspdf';
 import logoMPng from '@/assets/logo-m.png';
-import { supabase } from '@/lib/supabase';
-import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
@@ -20,7 +18,8 @@ import {
   Package, Calculator, Clock, Factory, FileDown
 } from 'lucide-react';
 import { batchSync, type BatchStatus } from '../services/batchSync';
-import { arredondar } from '../services/supplementsService';
+import { arredondar, supplementsService } from '../services/supplementsService';
+import { lerInsumosLocais, lerLocalOuCacheAntigo } from '../lib/estoqueLocal';
 import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
 import type { Profile } from '@/types';
@@ -81,53 +80,43 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     },
   });
 
-  // Insumos não vêm no pacote de campo: continuam no cache (CacheEngine).
-
+  // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041).
   const { data: ingredients, loading: ingredientsLoading } = useOfflineData<Ingredient>({
     key: `fab_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: (e) =>
+        lerLocalOuCacheAntigo(e, 'supplement_ingredients', `fab_ingredients_${profile?.farm_id}`, () =>
+          lerInsumosLocais(e, profile?.farm_id),
+        ),
+    },
   });
 
   const loading = ingredientsLoading;
 
-  // Auto-fill formula when supplement changes (servidor primeiro; offline, cache).
-  // A fórmula do suplemento anterior nunca fica na tela: troca de suplemento
-  // sempre limpa as linhas (com ou sem fórmula nova).
+  // Auto-fill formula when supplement changes (servidor primeiro; offline,
+  // banco do aparelho). A fórmula do suplemento anterior nunca fica na tela:
+  // troca de suplemento sempre limpa as linhas (com ou sem fórmula nova).
   useEffect(() => {
     if (!selectedSupplement) return;
     let cancelado = false;
     setLines([]);
     setFormulaPcts(new Map());
     const loadFormula = async () => {
-      // Online: fórmula do servidor (e renova o cache). Offline ou erro: cache.
-      // Antes o cache era lido primeiro e nunca renovado (fórmula velha para sempre).
-      const cacheKey = `fab_formula_${selectedSupplement}`;
-      let data: any[] | null = null;
-      if (navigator.onLine) {
-        try {
-          const { data: fresh, error } = await supabase
-            .from('supplement_formulas')
-            .select('*, ingredient:ingredient_id (name, unit, unit_cost)')
-            .eq('supplement_id', selectedSupplement);
-          if (error) throw error;
-          data = fresh || [];
-          await cacheOfflineData(cacheKey, data);
-        } catch {
-          // Erro de rede ou do servidor: tenta o cache abaixo.
-        }
-      }
+      const resultado = await supplementsService.lerFormula(selectedSupplement, {
+        escopo,
+        chaveCacheAntigo: `fab_formula_${selectedSupplement}`,
+      });
       if (cancelado) return;
-      if (data === null) {
-        data = (await getCachedData<any[]>(cacheKey)) ?? null;
-        if (cancelado) return;
-        if (data === null) {
-          toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
-          return;
-        }
+      if (!resultado) {
+        toast.error('Não foi possível carregar a fórmula deste suplemento. Adicione os ingredientes à mão ou tente de novo.');
+        return;
       }
+      const data: any[] = resultado.linhas;
 
       if (cancelado || !data?.length) return;
       const formulaLines = data.map((f: any) => ({
@@ -151,7 +140,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     };
     loadFormula();
     return () => { cancelado = true; };
-  }, [selectedSupplement]);
+  }, [selectedSupplement, escopo]);
 
   // Auto-calculate ingredients from target kg using formula percentages
   const calculateFromKg = (kg: number) => {

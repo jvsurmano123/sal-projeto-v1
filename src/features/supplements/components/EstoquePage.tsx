@@ -17,6 +17,14 @@ import {
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { useEscopo } from '@/hooks/useBancoLocal';
+import { pacoteTemConjunto } from '@/lib/bancoLocal';
+import {
+  lerBatidasLocais,
+  lerInsumosDaBatidaLocal,
+  lerInsumosLocais,
+  lerLocalOuCacheAntigo,
+} from '../lib/estoqueLocal';
 import { toast } from 'sonner';
 import {
   ArrowLeft, Plus, Package, DollarSign, Warehouse, Factory, Loader2, TrendingDown, Trash2, PackagePlus, Scale
@@ -51,7 +59,9 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
   const [chartMonth, setChartMonth] = useState(new Date().getMonth() + 1);
   const [chartYear, setChartYear] = useState(new Date().getFullYear());
 
-  // ── Insumos via cache offline primeiro ──
+  const escopo = useEscopo(profile);
+
+  // ── Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041) ──
   const {
     data: ingredients,
     loading: ingredientsLoading,
@@ -60,22 +70,37 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
     key: `estoque_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: (e) =>
+        lerLocalOuCacheAntigo(e, 'supplement_ingredients', `estoque_ingredients_${profile?.farm_id}`, () =>
+          lerInsumosLocais(e, profile?.farm_id),
+        ),
+    },
   });
 
-  // ── Batidas base (com suplemento) via cache offline primeiro ──
+  // ── Batidas (com suplemento): servidor online; offline → aparelho (últimos 365 dias) ──
   const {
     data: baseBatches,
     loading: batchesLoading,
     refresh: refreshBaseBatches,
+    origem: origemBatidas,
   } = useOfflineData<any>({
     key: `estoque_batches_${profile?.farm_id}`,
     tableName: 'supplement_batches',
     select: '*, supplement:supplement_id(name)',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('batch_date', { ascending: false }).limit(100),
-    dependencies: [profile?.farm_id],
+    dependencies: [profile?.farm_id, escopo],
     enabled: !!profile?.farm_id,
+    local: {
+      escopo,
+      ler: (e) =>
+        lerLocalOuCacheAntigo(e, 'supplement_batches', `estoque_batches_${profile?.farm_id}`, () =>
+          lerBatidasLocais(e, profile?.farm_id, 100),
+        ),
+    },
   });
 
   const loading = ingredientsLoading || batchesLoading;
@@ -86,16 +111,25 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
       setBatches([]);
       return;
     }
+    let cancelado = false;
     const enrichBatches = async () => {
+      // Offline (ou batidas vindas do aparelho): insumos das batidas do banco
+      // local, se o pacote já os trouxe (0041). Senão, cache antigo + servidor.
+      const doAparelho =
+        !!escopo &&
+        (!navigator.onLine || origemBatidas === 'local') &&
+        (await pacoteTemConjunto(escopo, 'supplement_batch_ingredients'));
       const enriched = await Promise.all((baseBatches || []).map(async (b: any) => {
         const bisCacheKey = `estoque_batch_ingredients_${b.id}`;
-        const bisCached = await getCachedData<any[]>(bisCacheKey);
         let bis: any[] = [];
-        if (bisCached) {
+        const bisCached = doAparelho ? null : await getCachedData<any[]>(bisCacheKey);
+        if (doAparelho && escopo) {
+          bis = await lerInsumosDaBatidaLocal(escopo, b.id);
+        } else if (bisCached) {
           bis = bisCached;
         } else if (navigator.onLine) {
-          // Insumos da batida não vêm no pacote de campo: servidor + cache.
-          // Offline sem cache, a batida aparece sem o detalhe (sem quebrar a tela).
+          // Online sem cache: busca no servidor e guarda no cache.
+          // Offline sem pacote nem cache, a batida aparece sem o detalhe (sem quebrar a tela).
           try {
             const { data: fresh } = await supabase
               .from('supplement_batch_ingredients')
@@ -119,10 +153,11 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
           })),
         };
       }));
-      setBatches(enriched);
+      if (!cancelado) setBatches(enriched);
     };
     enrichBatches();
-  }, [baseBatches]);
+    return () => { cancelado = true; };
+  }, [baseBatches, escopo, origemBatidas]);
 
   const fetchData = async () => {
     // Invalida cache e força refresh de ingredientes e batidas
