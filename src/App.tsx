@@ -44,7 +44,9 @@ import { preCacheAllData } from './lib/preCache';
 import { getHerdContextKey } from './lib/offlineContext';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
-import { startAutoCleanup, startQuotaMonitor, getCachedData, cacheOfflineData } from './lib/CacheEngine';
+import { AvisoArmazenamento } from './components/AvisoArmazenamento';
+import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
+import { garantirSessaoPronta } from './lib/sessaoPronta';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
@@ -75,10 +77,16 @@ const syncOfflineQueues = () => {
 };
 
 const AppContent: React.FC = () => {
-  const { session, profile, loading: authLoading, fetchProfile } = useAuth();
+  const {
+    session,
+    profile,
+    loading: authLoading,
+    perfilIndisponivel,
+    fetchProfile,
+    tentarBaixarPerfil,
+  } = useAuth();
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
   const [offlineReadyShown, setOfflineReadyShown] = useState(false);
-  const [needsRichProfile, setNeedsRichProfile] = useState(false);
 
   // Conectividade real com verificação ativa a cada 30s
   useEffect(() => {
@@ -108,44 +116,8 @@ const AppContent: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (session && !needsRichProfile && !authLoading) {
-      setNeedsRichProfile(true);
-      // Tenta buscar profile enriquecido (com retiro_capatazes)
-      if (navigator.onLine) {
-        const CACHE_KEY = 'profile';
-        getCachedData<any>(CACHE_KEY).then(cached => {
-          if (cached?.data?.retiro_ids) {
-            // Já tem dados enriquecidos no cache
-            return;
-          }
-        }).catch(() => {});
-
-        // Busca dados enriquecidos do Supabase
-      const tryRichProfile = async () => {
-        try {
-          const { supabase } = await import('./lib/supabase');
-          const { data } = await supabase
-            .from('profiles')
-            .select('*, farms(name), retiro_capatazes(retiro_id)')
-            .eq('id', session.user.id)
-            .single();
-          if (data) {
-            const profileData = {
-              ...data,
-              retiro_ids: (data.retiro_capatazes as any[])?.map((rc: any) => rc.retiro_id) || [],
-            } as Profile;
-            fetchProfile(session.user.id);
-            await cacheOfflineData('profile', { data: profileData, cachedAt: Date.now() });
-          }
-        } catch {
-          // Offline ou erro — silencioso
-        }
-      };
-      tryRichProfile();
-      }
-    }
-  }, [session, authLoading, needsRichProfile, fetchProfile]);
+  // O perfil completo (com `retiro_ids` do capataz) é baixado pelo useAuth e
+  // guardado sem expiração no usuário local (features/auth/usuarioLocal.ts).
 
   useEffect(() => {
     if (profile && !offlineReadyShown) {
@@ -177,22 +149,34 @@ const AppContent: React.FC = () => {
       batchSync.syncPendingBatches();
       syncOfflineQueues();
     };
-    window.addEventListener('online', sincronizarFilas);
+    // Só sincroniza com access token válido (ver lib/sessaoPronta.ts): depois
+    // de dias offline o token venceu e um envio anônimo seria recusado pelo RLS.
+    const aoReconectar = () => {
+      garantirSessaoPronta().then((pronta) => {
+        if (pronta) sincronizarFilas();
+      });
+    };
+    window.addEventListener('online', aoReconectar);
 
     const stopCleanup = startAutoCleanup();
     const stopQuotaMonitor = startQuotaMonitor();
 
     // Sincronização e pré-cache quando estiver online
     if (navigator.onLine && profile?.farm_id) {
-      sincronizarFilas();
-      preCacheAllData(profile.farm_id, getHerdContextKey(profile)).catch(console.error);
-      PastoService.listarDisponiveis(profile.farm_id).catch(err =>
-        console.warn('Erro ao pré-carregar cache de pastos:', err)
-      );
+      const farmId = profile.farm_id;
+      const contextoRebanho = getHerdContextKey(profile);
+      garantirSessaoPronta().then((pronta) => {
+        if (!pronta) return;
+        sincronizarFilas();
+        preCacheAllData(farmId, contextoRebanho).catch(console.error);
+        PastoService.listarDisponiveis(farmId).catch(err =>
+          console.warn('Erro ao pré-carregar cache de pastos:', err)
+        );
+      });
     }
 
     return () => {
-      window.removeEventListener('online', sincronizarFilas);
+      window.removeEventListener('online', aoReconectar);
       stopCleanup();
       stopQuotaMonitor();
     };
@@ -241,7 +225,7 @@ const AppContent: React.FC = () => {
               <Route path="/convite/:token" element={<ConvitePage logado profile={profile} />} />
               <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
                 {/* Guard central: papéis por rota em features/auth/permissoes.ts (PAPEIS_POR_ROTA) */}
-                <Route element={<RequireRole profile={profile} />}>
+                <Route element={<RequireRole profile={profile} perfilIndisponivel={perfilIndisponivel} onTentarDeNovo={tentarBaixarPerfil} />}>
                   <Route path="/" element={<Dashboard profile={profile} />} />
                   <Route path="/dashboard" element={<DashboardPage profile={profile} />} />
                   <Route path="/pastagens-analytics" element={<PastureAnalyticsPage profile={profile} />} />
@@ -285,6 +269,7 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AppContent />
+      <AvisoArmazenamento />
       <Toaster
         richColors
         closeButton
