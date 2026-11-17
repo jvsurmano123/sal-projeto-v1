@@ -207,7 +207,8 @@ export const TABELAS_DO_PACOTE = [
 
 export type TabelaDoPacote = (typeof TABELAS_DO_PACOTE)[number];
 
-type LinhaDe<T extends TabelaDoPacote> = BancoLocal[T] extends Table<infer L, [Escopo, string]> ? L : never;
+/** Tipo da linha local de um conjunto. */
+export type LinhaDe<T extends TabelaDoPacote> = BancoLocal[T] extends Table<infer L, [Escopo, string]> ? L : never;
 
 /** Linha como o servidor manda (sem `escopo`). */
 export type LinhaServidor<T extends TabelaDoPacote> = Omit<LinhaDe<T>, 'escopo'>;
