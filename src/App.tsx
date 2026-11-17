@@ -160,12 +160,8 @@ const AppContent: React.FC = () => {
     let interval: ReturnType<typeof setInterval>;
 
     const check = async () => {
-      try {
-        const online = await checkConnectivity();
-        setIsGlobalOffline(!online);
-      } catch {
-        setIsGlobalOffline(!navigator.onLine);
-      }
+      const online = await checkConnectivity();
+      setIsGlobalOffline(!online);
     };
 
     // Verificação inicial imediata
@@ -217,16 +213,13 @@ const AppContent: React.FC = () => {
       batchSync.syncPendingBatches();
       syncOfflineQueues();
     };
-    // Só envia filas com o perfil carregado: o useAuth libera o perfil depois
-    // de conferir que os dados locais são deste usuário (troca de usuário no aparelho).
-    const podeSincronizar = !!profile?.farm_id;
-    if (podeSincronizar) window.addEventListener('online', sincronizarFilas);
+    window.addEventListener('online', sincronizarFilas);
 
     const stopCleanup = startAutoCleanup();
     const stopQuotaMonitor = startQuotaMonitor();
 
     // Sincronização e pré-cache quando estiver online
-    if (navigator.onLine && podeSincronizar && profile?.farm_id) {
+    if (navigator.onLine && profile?.farm_id) {
       sincronizarFilas();
       preCacheAllData(profile.farm_id, getHerdContextKey(profile)).catch(console.error);
       PastoService.listarDisponiveis(profile.farm_id).catch(err =>
@@ -235,7 +228,7 @@ const AppContent: React.FC = () => {
     }
 
     return () => {
-      if (podeSincronizar) window.removeEventListener('online', sincronizarFilas);
+      window.removeEventListener('online', sincronizarFilas);
       stopCleanup();
       stopQuotaMonitor();
     };

@@ -65,19 +65,11 @@ function lote(parcial: Partial<Lot>): Lot {
 }
 
 /** `supabase.from('lots')` com update(...).eq(...) e insert(...) espiáveis. */
-/**
- * Mock de `from('lots')`. `linhas` é o que o `.select('id')` depois do
- * update/upsert devolve (rowcount): [] = nenhuma linha afetada.
- */
-function mockTabelaLots(erro: unknown = null, linhas: { id: string }[] = [{ id: 'lote-1' }]) {
-  const comSelect = () =>
-    Object.assign(Promise.resolve({ error: erro }), {
-      select: vi.fn().mockResolvedValue({ data: erro ? null : linhas, error: erro }),
-    });
-  const eq = vi.fn(comSelect);
+function mockTabelaLots(erro: unknown = null) {
+  const eq = vi.fn().mockResolvedValue({ error: erro });
   const update = vi.fn(() => ({ eq }));
   const insert = vi.fn().mockResolvedValue({ error: erro });
-  const upsert = vi.fn(comSelect);
+  const upsert = vi.fn().mockResolvedValue({ error: erro });
   mockSupabase.from.mockReturnValue({ update, insert, upsert });
   return { update, eq, insert, upsert };
 }

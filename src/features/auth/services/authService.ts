@@ -2,28 +2,6 @@ import { supabase } from '@/lib/supabase';
 import { cacheOfflineData } from '@/lib/CacheEngine';
 import { limparDadosLocais } from '@/lib/limparDadosLocais';
 import type { Profile } from '@/types';
-import { marcarSaidaVoluntaria } from './donoDadosLocais';
-
-/**
- * Busca o perfil com os retiros do capataz (`retiro_ids`), usados para filtrar
- * pastos e aprovações. Se o vínculo não puder ser lido, devolve o perfil simples.
- */
-export async function buscarPerfil(userId: string): Promise<Profile | null> {
-  const completo = await supabase
-    .from('profiles')
-    .select('*, retiro_capatazes(retiro_id)')
-    .eq('id', userId)
-    .single();
-  if (!completo.error && completo.data) {
-    const { retiro_capatazes, ...resto } = completo.data as Record<string, unknown> & {
-      retiro_capatazes?: { retiro_id: string }[] | null;
-    };
-    return { ...(resto as unknown as Profile), retiro_ids: (retiro_capatazes ?? []).map((rc) => rc.retiro_id) };
-  }
-  const simples = await supabase.from('profiles').select('*').eq('id', userId).single();
-  if (simples.error || !simples.data) return null;
-  return simples.data as Profile;
-}
 
 /** Dados do formulário de cadastro. */
 export interface DadosCadastro {
@@ -81,8 +59,6 @@ export const authService = {
    * (`contarPendentesDeSync`), porque eles são apagados junto.
    */
   async sair(opcoes: { redirecionar?: boolean } = {}): Promise<void> {
-    // O SIGNED_OUT que vem a seguir é desta saída (o useAuth não trata como sessão expirada).
-    marcarSaidaVoluntaria();
     try {
       const { error } = await supabase.auth.signOut();
       // Sem internet o signOut global falha; encerra ao menos a sessão local.
@@ -110,8 +86,13 @@ export const authService = {
    * primeiro, então ele precisa estar atualizado antes de recarregar a página.
    */
   async recarregarPerfil(userId: string): Promise<Profile | null> {
-    const perfil = await buscarPerfil(userId);
-    if (!perfil) return null;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    if (error || !data) return null;
+    const perfil = data as Profile;
     try {
       await cacheOfflineData(`profile_${userId}`, perfil);
     } catch {
