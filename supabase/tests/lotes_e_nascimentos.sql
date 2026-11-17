@@ -24,7 +24,10 @@ INSERT INTO distributions (lot_id, amount_delivered_kg) VALUES (:'lz', 10);
 INSERT INTO reservoirs (id, pasture_id, name) VALUES (:'res', :'p4', 'Cocho P4');
 
 -- ═══ Restrições ══════════════════════════════════════════════════════════════
+-- (liga app.ajuste_lotes para testar a CHECK, e não o trigger da 0039)
+SELECT set_config('app.ajuste_lotes', 'on', true);
 SELECT pg_temp.confere('CHECK animal_count >= 0',                 '23514', pg_temp.tenta(format('UPDATE lots SET animal_count = -1 WHERE id = %L', :'la')));
+SELECT set_config('app.ajuste_lotes', '', true);
 SELECT pg_temp.confere('índice: 2º lote ativo no mesmo pasto',    '23505',
   pg_temp.tenta(format('INSERT INTO lots (farm_id, name, pasture_id, animal_count) VALUES (%L, %L, %L, 3)', :'farm_a', 'Outro', :'p1')));
 SELECT pg_temp.confere('índice: lote ativo sem pasto pode repetir', 'ok',
@@ -32,7 +35,7 @@ SELECT pg_temp.confere('índice: lote ativo sem pasto pode repetir', 'ok',
 
 SELECT pg_temp.como(:'a1');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.confere('cliente não deixa lote negativo',         '23514', pg_temp.tenta(format('UPDATE lots SET animal_count = -5 WHERE id = %L', :'la')));
+SELECT pg_temp.confere('cliente não muda animal_count direto (trigger 0039)', '42501', pg_temp.tenta(format('UPDATE lots SET animal_count = -5 WHERE id = %L', :'la')));
 
 -- ═══ registrar_nascimento ════════════════════════════════════════════════════
 SELECT pg_temp.guarda('n1', registrar_nascimento('nasc-1', :'farm_a', :'p1', current_date,

@@ -43,6 +43,7 @@ echo ">> Réplica de produção"
 aplica "$AQUI/00_bootstrap.sql"
 aplica "$AQUI/01_tabelas.sql"
 aplica "$AQUI/02_funcoes_producao.sql"
+aplica "$AQUI/02b_funcoes_producao_revisao2.sql"
 aplica "$AQUI/03_rls_grants_triggers.sql"
 aplica "$MIG/0031_baseline_funcoes_producao.sql"
 aplica "$AQUI/04_pos_baseline.sql"
@@ -60,6 +61,18 @@ if diff -u "$AQUI/md5_producao.txt" "$DADOS/md5_baseline.txt"; then
   echo "   OK: as funções da 0031 e as de mortes (referência da 0037) são idênticas às de produção (md5_producao.txt)"
 else
   echo "   FALHOU: a 0031 difere de produção"; exit 1
+fi
+"${PSQL[@]}" -At -c "
+  SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') ' || md5(pg_get_functiondef(p.oid))
+  FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+    AND p.proname IN ('_migration_export_lots','_migration_export_notificacoes','_migration_export_transferencias_aprovacoes',
+                      'criar_bloqueio_pasture','remover_bloqueio_pasture','listar_mortes','get_user_role',
+                      'get_user_farm_id','get_farm_name','excluir_lote')
+  ORDER BY 1" > "$DADOS/md5_revisao2.txt"
+if diff -u "$AQUI/md5_producao_revisao2.txt" "$DADOS/md5_revisao2.txt"; then
+  echo "   OK: as funções que a 0039 remove/corrige são idênticas às de produção (md5_producao_revisao2.txt)"
+else
+  echo "   FALHOU: réplica difere de produção"; exit 1
 fi
 
 echo ">> Reaplicar a 0031 é no-op"
@@ -122,16 +135,30 @@ aplica "$MIG/0035_seguranca_perfis_convites.sql"
 aplica "$MIG/0036_estoque_batidas.sql"
 aplica "$MIG/0037_mortes_valida_fazenda.sql"
 
-echo ">> Testes"
-for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas mortes_valida_fazenda nao_autenticado; do
+aplica "$MIG/0038_remover_leitura_anonima.sql"
+aplica "$MIG/0039_ajustes_revisao_2.sql"
+
+echo ">> Testes (estado final: 0031 → 0039)"
+for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas \
+         mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
 done
 
-echo ">> 0038 (opcional) e teste de leitura anônima"
-aplica "$MIG/0038_remover_leitura_anonima.sql"
-(cd "$TESTES" && "${PSQL[@]}" -f leitura_anonima.sql) > "$DADOS/leitura_anonima.out" 2>&1 || { cat "$DADOS/leitura_anonima.out"; exit 1; }
-grep -E 'OK: |FALHOU' "$DADOS/leitura_anonima.out" | sed 's/^/     /'
+echo ">> Banco clonado com dados comitados (sal_dados)"
+"${PSQL[@]}" -c "CREATE DATABASE sal_dados TEMPLATE $DB" >/dev/null
+PSQLD=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d sal_dados -X -q -v ON_ERROR_STOP=1)
+(cd "$AQUI" && "${PSQLD[@]}" -f dados_comitados.sql) > "$DADOS/dados_comitados.out" 2>&1 || { cat "$DADOS/dados_comitados.out"; exit 1; }
+
+echo "   - arquivamento_de_lotes"
+(cd "$TESTES" && "${PSQLD[@]}" -f arquivamento_de_lotes.sql) > "$DADOS/arquivamento.out" 2>&1 || { cat "$DADOS/arquivamento.out"; exit 1; }
+FALHAS_ARQ=$(grep -cE '\| f$' "$DADOS/arquivamento.out" || true)
+OK_ARQ=$(grep -cE '\| t$' "$DADOS/arquivamento.out" || true)
+if [ "$FALHAS_ARQ" != "0" ] || [ "$OK_ARQ" = "0" ]; then cat "$DADOS/arquivamento.out"; echo "     FALHOU"; exit 1; fi
+echo "     OK: $OK_ARQ cenário(s) passaram"
+
+echo ">> Concorrência (duas sessões em sal_dados)"
+"$AQUI/concorrencia.sh" "${PSQLD[@]}"
 
 echo ">> Tudo certo"

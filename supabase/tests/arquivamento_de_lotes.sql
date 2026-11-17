@@ -1,14 +1,16 @@
 -- Teste de banco: arquivamento de lotes (migrações 0028 e 0030)
 --
--- Roda tudo dentro de uma transação e desfaz no fim (ROLLBACK): cria lotes de
--- teste numa fazenda real, simula usuários reais (admin, capataz e um perfil
--- sem permissão de editar lotes) pelo JWT e confere cada regra. Nada fica gravado.
+-- NUNCA RODAR EM PRODUÇÃO. Roda só na réplica local, pelo
+-- supabase/tests/replica_local/montar.sh (banco clonado com dados comitados).
 --
--- Como rodar: cole o arquivo inteiro no SQL Editor do Supabase ou envie pelo
--- MCP (execute_sql). O resultado é uma tabela "teste | esperado | obtido | ok".
+-- Roda tudo dentro de uma transação e desfaz no fim (ROLLBACK): escolhe uma
+-- fazenda com histórico, simula usuários (admin, capataz e um perfil sem
+-- permissão de editar lotes) pelo JWT e confere cada regra.
+-- O resultado é uma tabela "teste | esperado | obtido | ok".
 --
 -- Atualizado para as migrations 0032/0033 (um lote ativo por pasto; transferência
 -- não cria mais "Lote Transferido"): cada lote de teste fica no seu próprio pasto.
+-- E para a 0039: mudar animal_count fora das RPCs é recusado pelo trigger (42501).
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -207,8 +209,10 @@ SELECT set_config('t.e_l3', pg_temp.estado_lote(current_setting('t.l3')), true);
 SELECT set_config('t.e_lf', pg_temp.estado_lote(current_setting('t.lf')), true);
 
 -- Lote arquivado não pode voltar a ter animais por fora das funções
+-- (liga app.ajuste_lotes para testar a CHECK, não o trigger da 0039)
 DO $$
 BEGIN
+  PERFORM set_config('app.ajuste_lotes', 'on', true);
   UPDATE lots SET animal_count = 7 WHERE id = current_setting('t.la')::uuid;
   PERFORM set_config('t.r_check', 'aceitou', true);
 EXCEPTION WHEN check_violation THEN
