@@ -37,7 +37,8 @@ describe('limparDadosLocais', () => {
     store.set('cache_lots_farm-1', { data: [1, 2, 3] });
     store.set('pending_distributions_queue', [{ id: 'd1' }]);
     store.set('profile_u1', { id: 'u1' });
-    localStorage.setItem('sb-session', '{"user":{"id":"u1"}}');
+    store.set('usuario_local', { session: { user: { id: 'u1' } }, perfil: null, salvoEm: 1 });
+    localStorage.setItem('sb-teste-auth-token', '{"user":{"id":"u1"}}');
     localStorage.setItem('hermes_offline_queue', '[{"id":"x","entity":"lot"}]');
     localStorage.setItem('convite_pendente', 'abc');
     localStorage.setItem('theme-preference', '{"theme":"dark"}');
@@ -47,7 +48,8 @@ describe('limparDadosLocais', () => {
 
     expect(clear).toHaveBeenCalled();
     expect(store.size).toBe(0);
-    expect(localStorage.getItem('sb-session')).toBeNull();
+    expect(store.has('usuario_local')).toBe(false);
+    expect(localStorage.getItem('sb-teste-auth-token')).toBeNull();
     expect(localStorage.getItem('hermes_offline_queue')).toBeNull();
     expect(localStorage.getItem('convite_pendente')).toBeNull();
     expect(sessionStorage.getItem('qualquer')).toBeNull();
@@ -63,10 +65,10 @@ describe('limparDadosLocais', () => {
 
   it('continua limpando mesmo se o Cache Storage falhar', async () => {
     vi.stubGlobal('caches', { keys: vi.fn().mockRejectedValue(new Error('indisponível')), delete: vi.fn() });
-    localStorage.setItem('sb-session', 'x');
+    localStorage.setItem('sb-teste-auth-token', 'x');
     store.set('cache_x', 1);
     await expect(limparDadosLocais()).resolves.toBeUndefined();
-    expect(localStorage.getItem('sb-session')).toBeNull();
+    expect(localStorage.getItem('sb-teste-auth-token')).toBeNull();
     expect(store.size).toBe(0);
   });
 });

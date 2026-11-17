@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { cacheOfflineData } from '@/lib/CacheEngine';
+import { atualizarPerfilLocal } from '../usuarioLocal';
 import { limparDadosLocais } from '@/lib/limparDadosLocais';
 import type { Profile } from '@/types';
 
@@ -81,9 +81,9 @@ export const authService = {
   },
 
   /**
-   * Busca o perfil no servidor e grava no cache offline.
-   * Usado depois de criar fazenda ou aceitar convite: o `useAuth` lê o cache
-   * primeiro, então ele precisa estar atualizado antes de recarregar a página.
+   * Busca o perfil no servidor e grava no usuário local (sem expiração).
+   * Usado depois de criar fazenda ou aceitar convite: o `useAuth` abre com o
+   * usuário local, então ele precisa estar atualizado antes de recarregar a página.
    */
   async recarregarPerfil(userId: string): Promise<Profile | null> {
     const { data, error } = await supabase
@@ -93,11 +93,8 @@ export const authService = {
       .single();
     if (error || !data) return null;
     const perfil = data as Profile;
-    try {
-      await cacheOfflineData(`profile_${userId}`, perfil);
-    } catch {
-      /* cache indisponível: o useAuth busca online */
-    }
+    // O useAuth abre com o usuário local (sem expiração): atualiza o perfil lá.
+    await atualizarPerfilLocal(perfil);
     return perfil;
   },
 };

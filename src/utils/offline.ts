@@ -1,4 +1,5 @@
 import { get, set } from 'idb-keyval';
+import { temInternetDeVerdade } from '@/lib/rede';
 
 const CONNECTIVITY_KEY = 'transfer_connectivity_state';
 
@@ -7,31 +8,27 @@ export interface ConnectivityState {
   lastCheck: string;
 }
 
+/**
+ * Diz se há internet de verdade (pinga o Supabase com timeout curto; ver
+ * `temInternetDeVerdade`). Não usa um arquivo do próprio app porque o service
+ * worker responde a ele mesmo offline.
+ *
+ * O último estado é gravado no IndexedDB só como registro: se a gravação
+ * falhar (ex.: armazenamento cheio), o resultado não muda.
+ */
 export async function checkConnectivity(): Promise<boolean> {
-  if (!navigator.onLine) return false;
+  const online = await temInternetDeVerdade();
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-
-    await fetch('/manifest.webmanifest?t=' + Date.now(), {
-      method: 'HEAD',
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeout);
     await set(CONNECTIVITY_KEY, {
-      isOnline: true,
+      isOnline: online,
       lastCheck: new Date().toISOString(),
     } as ConnectivityState);
-    return true;
-  } catch {
-    await set(CONNECTIVITY_KEY, {
-      isOnline: false,
-      lastCheck: new Date().toISOString(),
-    } as ConnectivityState);
-    return false;
+  } catch (erro) {
+    console.warn('[offline] Não foi possível gravar o estado de conexão:', erro);
   }
+
+  return online;
 }
 
 export function onConnectivityChanged(

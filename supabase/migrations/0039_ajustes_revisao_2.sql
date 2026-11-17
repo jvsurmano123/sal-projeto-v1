@@ -23,13 +23,14 @@
 --    * registrar_nascimento: mesma chave em paralelo devolve IDEMPOTENT.
 -- 3. animal_count só muda por RPC (achado 8)
 --    * Trigger lots_animal_count_so_por_rpc recusa (42501) UPDATE que MUDA
---      animal_count, a menos que app.ajuste_lotes = 'on'. Update com o mesmo
---      valor (app antigo) e INSERT continuam livres.
---    * Em vez de reescrever cada função só para chamar set_config, as RPCs que
---      mexem em animal_count recebem ALTER FUNCTION ... SET app.ajuste_lotes = 'on'
---      (o Postgres liga o valor ao entrar na função e restaura ao sair; o cliente
---      não tem como ligá-lo pela API). Ajuste manual por SQL: SET LOCAL
---      app.ajuste_lotes = 'on' dentro da transação.
+--      animal_count quando vem direto do cliente da API (current_user
+--      authenticated/anon). As RPCs são SECURITY DEFINER e rodam como o dono
+--      (postgres), então passam. Update com o mesmo valor (app antigo) e INSERT
+--      continuam livres. SQL direto/service_role também passa.
+--    * Não usa ALTER FUNCTION ... SET app.x: no Supabase o papel das migrations
+--      não é superusuário e não pode fixar parâmetros customizados em funções
+--      (42501 "permission denied to set parameter"). O escape
+--      set_config('app.ajuste_lotes','on', true) continua aceito na sessão.
 -- 4. Segurança (achados A–D da ampliação)
 --    * DROP de _migration_export_lots/_notificacoes/_transferencias_aprovacoes
 --      (SECURITY DEFINER abertas para anon; o app não usa).
@@ -1450,7 +1451,6 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-SET app.ajuste_lotes = 'on'
 AS $$
 DECLARE
   v_uid         uuid := auth.uid();
@@ -1559,7 +1559,9 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF COALESCE(current_setting('app.ajuste_lotes', true), '') <> 'on' THEN
+  -- RPCs (SECURITY DEFINER) rodam como o dono da função; só o cliente direto da API é barrado.
+  IF current_user IN ('authenticated', 'anon')
+     AND COALESCE(current_setting('app.ajuste_lotes', true), '') <> 'on' THEN
     RAISE EXCEPTION 'A quantidade de animais do lote só muda por transferência, morte, nascimento ou ajuste de quantidade.'
       USING ERRCODE = 'insufficient_privilege',
             HINT = 'Use as funções do app (ajustar_quantidade_lote, registrar_morte, registrar_nascimento, executar_transferencia).';
@@ -1576,21 +1578,8 @@ CREATE TRIGGER lots_animal_count_so_por_rpc
   WHEN (OLD.animal_count IS DISTINCT FROM NEW.animal_count)
   EXECUTE FUNCTION public._proteger_animal_count();
 
--- Todas as funções que mudam lots.animal_count (procurado no catálogo de produção
--- por prosrc com "lots" e "animal_count", mais as da 0034):
-ALTER FUNCTION public._aplicar_transferencia(uuid) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.executar_transferencia(uuid, uuid, text, integer, jsonb, uuid, text, uuid, text, text, uuid, text, uuid) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.responder_aprovacao_transferencia(uuid, text, text, uuid, jsonb) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.reverter_transferencia(uuid) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.registrar_nascimento(text, uuid, uuid, date, jsonb, text) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.reverter_nascimento(uuid) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.ajustar_quantidade_lote(uuid, integer, text) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.excluir_pastures(uuid[]) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.desarquivar_lote(uuid) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.excluir_lote(uuid, text, boolean) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.registrar_morte(uuid, uuid, integer, date, text, uuid, text, text, text, text) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.registrar_morte(uuid, uuid, integer, date, text, uuid, text, text, text, text, uuid, text) SET app.ajuste_lotes = 'on';
-ALTER FUNCTION public.reverter_morte(uuid) SET app.ajuste_lotes = 'on';
+-- Todas as funções que mudam lots.animal_count são SECURITY DEFINER com dono
+-- postgres (conferido no catálogo de produção), então o trigger acima as deixa passar.
 
 -- =============================================================================
 -- 4C. anon não escreve em nenhuma tabela (SELECT fica como está)

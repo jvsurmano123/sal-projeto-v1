@@ -1,16 +1,18 @@
 /**
  * Bootstrap da aplicação — Máxima Agronegócios (PWA Offline-First)
  *
- * Ciclo de vida do PWA:
+ * Atualização do PWA (registerType: 'prompt', ver src/lib/atualizacaoPwa.ts):
  *   1. registerSW() registra o Service Worker via virtual:pwa-register
- *   2. onNeedRefresh   → dispara evento 'pwa-update-available'
- *   3. Window listener  → captura o evento e exibe toast com botão "Atualizar"
- *   4. updateSW(true)   → chama skipWaiting + reload da página
- *   5. Periodic check   → verifica updates a cada 60 minutos
- *   6. Storage monitor  → monitora uso de storage e alerta se > 80%
+ *   2. onNeedRefresh   → versão nova baixada e esperando → mostra <PWAUpdateToast />
+ *   3. "Atualizar"     → updateSW(true) envia SKIP_WAITING; ao assumir, a página recarrega
+ *   4. Verificação     → registration.update() a cada hora, ao voltar para a frente e ao
+ *                        voltar a internet (verificar NUNCA é chamar o updateSW: ele força a troca)
+ *   5. O aviso só aparece sem registros esperando envio (src/lib/podeAtualizar.ts)
+ *   6. Storage         → pede persistência; <AvisoArmazenamento /> avisa se negada ou
+ *                        se o app não está instalado; alerta se uso > 80%
  *
  * Atalho global:
- *   window.__pwaUpdateSW() → força update imediato (útil para dev/botões manuais)
+ *   window.__pwaUpdateSW() → aplica a versão nova que estiver esperando
  */
 
 import { StrictMode } from 'react';
@@ -19,76 +21,50 @@ import './shared/styles/leaflet-protection.css'; // MUST be before index.css —
 import './index.css';
 import App from './App.tsx';
 import { registerSW } from 'virtual:pwa-register';
+import {
+  agendarVerificacoes,
+  aplicarAtualizacao,
+  definirAplicador,
+  marcarAtualizacaoDisponivel,
+} from './lib/atualizacaoPwa';
+import { iniciarCapturaDoPromptDeInstalacao, pedirArmazenamentoPersistente } from './lib/instalacaoPwa';
 
 // =============================================================================
 // REGISTRO DO SERVICE WORKER
 // =============================================================================
 
-let updateSW: ((reloadPage?: boolean) => Promise<void>) | undefined;
-
 if (typeof registerSW === 'function') {
-  updateSW = registerSW({
+  const updateSW = registerSW({
     onNeedRefresh() {
-      // Dispara evento global para que qualquer listener possa reagir
-      window.dispatchEvent(new CustomEvent('pwa-update-available'));
+      marcarAtualizacaoDisponivel();
     },
     onOfflineReady() {
       console.log('[PWA] App pronto para funcionar offline');
     },
+    onRegisteredSW(_swUrl, registro) {
+      if (registro) agendarVerificacoes(registro);
+    },
   });
+  definirAplicador(updateSW);
 }
 
-// =============================================================================
-// ATALHO GLOBAL PARA FORÇAR UPDATE
-// =============================================================================
-
 window.__pwaUpdateSW = () => {
-  if (updateSW) updateSW(true);
+  void aplicarAtualizacao();
 };
-
-// =============================================================================
-// LISTENER GLOBAL — toast de "Nova versão disponível"
-// =============================================================================
-// Ouve o evento 'pwa-update-available' disparado pelo onNeedRefresh.
-// Exibe um toast via sonner com botão "Atualizar" que chama updateSW(true).
-// Import dinâmico para não bloquear o bootstrap da aplicação.
-
-window.addEventListener('pwa-update-available', () => {
-  import('sonner').then(({ toast }) => {
-    toast('Nova versão disponível!', {
-      description: 'Atualize para receber as melhorias mais recentes.',
-      action: {
-        label: 'Atualizar',
-        onClick: () => updateSW?.(true),
-      },
-      duration: Infinity, // Toast persiste até o usuário interagir
-    });
-  });
-});
-
-// =============================================================================
-// VERIFICAÇÃO PERIÓDICA DE UPDATE (60 minutos)
-// =============================================================================
-// Chama updateSW() sem argumentos para triggerar uma verificação de update
-// no Service Worker sem fazer reload automático.
-
-const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000; // 1 hora
-
-setInterval(() => {
-  if (updateSW) {
-    updateSW(); // Triggera verificação sem reload
-  }
-}, UPDATE_CHECK_INTERVAL);
 
 // =============================================================================
 // STORAGE MONITORING
 // =============================================================================
 
-if ('storage' in navigator && 'persist' in navigator.storage) {
-  navigator.storage.persist().then((persistent) => {
-    console.log('[PWA] Storage persistente:', persistent ? 'ATIVADO' : 'não garantido');
-  }).catch(() => {});
-}
+// O resultado do persist() é reaproveitado pelo <AvisoArmazenamento /> (App.tsx),
+// que avisa quando o armazenamento não é persistente ou o app não está instalado.
+iniciarCapturaDoPromptDeInstalacao();
+
+pedirArmazenamentoPersistente().then((persistente) => {
+  if (persistente !== null) {
+    console.log('[PWA] Storage persistente:', persistente ? 'ATIVADO' : 'não garantido');
+  }
+});
 
 if ('storage' in navigator && 'estimate' in navigator.storage) {
   navigator.storage.estimate().then((estimate) => {
