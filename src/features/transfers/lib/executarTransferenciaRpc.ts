@@ -138,6 +138,31 @@ export function isErroDeRede(mensagem: string | null | undefined): boolean {
   return !!mensagem && /failed to fetch|network|fetch failed|load failed|timeout|timed out|abort/i.test(mensagem);
 }
 
+/** Status HTTP de gateway/timeout: o pedido pode ter sido aplicado antes da resposta se perder. */
+const STATUS_INCERTOS = new Set([0, 408, 502, 503, 504]);
+
+/**
+ * O envio pode ter sido aplicado no servidor sem que a resposta chegasse:
+ * falha de rede, timeout, 502/503/504 ou cancelamento por tempo (57014).
+ * Nesses casos a transferência deve ser reenviada com o MESMO id (o servidor é
+ * idempotente por `p_transferencia_id`), nunca refeita com id novo.
+ */
+export function isResultadoIncerto(
+  status: number | null | undefined,
+  mensagem: string | null | undefined,
+  codigo?: string | null,
+): boolean {
+  if (codigo === '57014') return true; // statement_timeout
+  if (codigo === 'PGRST301' || codigo === '42501') return false;
+  if (typeof status === 'number' && STATUS_INCERTOS.has(status)) {
+    // status 0 = o fetch nem recebeu resposta; só é incerto se o erro parecer de rede/timeout
+    // ou se não houver mensagem nenhuma.
+    if (status === 0) return !mensagem || isErroDeRede(mensagem);
+    return true;
+  }
+  return isErroDeRede(mensagem);
+}
+
 /**
  * Nome do lote ativo de um pasto como vem de `listar_pastures_disponiveis`.
  * `lote_nome` é a coluna nova; caches antigos só têm `lote_tipo_animal`.

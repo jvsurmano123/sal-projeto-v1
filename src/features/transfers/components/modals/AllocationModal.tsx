@@ -184,6 +184,7 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
                 onSelect={handleAddPasto}
                 excludedPastoIds={destinos.map((d) => d.pasture_destino_id)}
                 retiroId={aprovacao.retiro_destino_id}
+                farmId={aprovacao.transferencia?.farm_id ?? null}
               />
             </div>
           )}

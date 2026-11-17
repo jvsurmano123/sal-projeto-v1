@@ -10,6 +10,20 @@ import AllocationModal from './modals/AllocationModal';
 import type { RespostaAprovacao } from '@/services/transferService';
 
 /**
+ * Resposta sem sucesso que encerra o pedido: o servidor marcou a transferência como `falha`
+ * (ex.: QUANTIDADE_INSUFICIENTE, LOTE_ORIGEM_INVALIDO), ou o pedido já foi respondido/não existe mais.
+ * Nesses casos a lista é recarregada e o modal fecha; tentar de novo só daria APROVACAO_JA_RESPONDIDA.
+ */
+function aprovacaoEncerrada(result: RespostaAprovacao): boolean {
+  return (
+    result.status === 'falha' ||
+    result.code === 'QUANTIDADE_INSUFICIENTE' ||
+    result.code === 'APROVACAO_JA_RESPONDIDA' ||
+    result.code === 'APROVACAO_NAO_ENCONTRADA'
+  );
+}
+
+/**
  * Resposta de `responder_aprovacao_transferencia` sem sucesso.
  * QUANTIDADE_INSUFICIENTE: o servidor já marcou a transferência como `falha` e avisou o solicitante,
  * então a aprovação some da lista.
@@ -43,7 +57,8 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
       setLoading(true);
       const data = await TransferService.listarAprovacoesPendentes(
         profile.id,
-        profile.retiro_ids
+        profile.retiro_ids,
+        profile.farm_id
       );
       setAprovacoes(data);
     } catch (err) {
@@ -100,7 +115,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
         carregarAprovacoes();
       } else {
         toast.error(mensagemFalhaAprovacao(result, 'Erro ao processar resposta'));
-        if (result.code === 'QUANTIDADE_INSUFICIENTE') {
+        if (aprovacaoEncerrada(result)) {
           setRejectId(null);
           setMotivo('');
           window.dispatchEvent(new CustomEvent('update-approvals-count'));
@@ -134,7 +149,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
         carregarAprovacoes();
       } else {
         toast.error(mensagemFalhaAprovacao(result, 'Erro ao processar alocação'));
-        if (result.code === 'QUANTIDADE_INSUFICIENTE') {
+        if (aprovacaoEncerrada(result)) {
           window.dispatchEvent(new CustomEvent('update-approvals-count'));
           setAllocationApproval(null);
           carregarAprovacoes();
