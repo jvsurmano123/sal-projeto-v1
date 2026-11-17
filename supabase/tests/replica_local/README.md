@@ -24,10 +24,10 @@ Precisa do Postgres 16 (`PGBIN`, padrão `/opt/homebrew/opt/postgresql@16/bin`).
 4. `03_rls_grants_triggers.sql`: RLS, policies, privilégios de tabela e triggers.
 5. `0031` (linha de base) e `04_pos_baseline.sql` (privilégios das funções da 0031 e o
    trigger de `auth.users`).
-6. Confere por md5 que as funções da 0031 são idênticas às de produção (`md5_producao.txt`)
-   e que reaplicar a 0031 não muda nada.
+6. Confere por md5 que as funções da 0031 e as de mortes (referência da 0037) são idênticas
+   às de produção (`md5_producao.txt`) e que reaplicar a 0031 não muda nada.
 7. Confere que a 0033 aborta, listando o pasto, quando há dois lotes ativos no mesmo pasto.
-8. Aplica 0032 → 0036, roda os testes, aplica a 0038 (opcional) e roda `leitura_anonima.sql`.
+8. Aplica 0032 → 0037, roda os testes, aplica a 0038 (opcional) e roda `leitura_anonima.sql`.
 
 ## Testes
 

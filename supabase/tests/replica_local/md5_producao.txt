@@ -4,7 +4,10 @@ desarquivar_lote(p_lot_id uuid) 0810292e39370bebee4fe3ec809a22e6
 executar_transferencia(p_transferencia_id uuid, p_pasture_origem_id uuid, p_tipo text, p_quantidade_total integer, p_destinos jsonb, p_usuario_id uuid, p_usuario_nome text, p_farm_id uuid, p_retiro_origem_nome text, p_pasture_origem_nome text, p_retiro_destino_id uuid, p_retiro_destino_nome text) 9f2f0ef23e385d3ac0ae3d12a993c72b
 handle_new_user() 3bb837411bab091df3cc8c3254c0c1de
 listar_pastures_disponiveis(p_farm_id uuid) 6bf2d8202eeaf9ddb53195ee170456fd
+registrar_morte(p_farm_id uuid, p_lot_id uuid, p_quantity integer, p_death_date date, p_cause text, p_registered_by uuid, p_registered_by_name text, p_cause_details text, p_notes text, p_idempotency_key text) 45373266b8e8cba23dc2d8b9c4585c48
+registrar_morte(p_farm_id uuid, p_lot_id uuid, p_quantity integer, p_death_date date, p_cause text, p_registered_by uuid, p_registered_by_name text, p_cause_details text, p_notes text, p_idempotency_key text, p_breed_id uuid, p_sex text) ed6a5b3c5c28e58a8fc845c5e19888f6
 remover_membro_equipe(p_user_id uuid) 117396204b77286da55943c139370575
 responder_aprovacao_transferencia(p_aprovacao_id uuid, p_status text, p_motivo text, p_respondido_por uuid, p_destinos_alocados jsonb) 71e0057c6a4539d6394f1b7a6dbc0ed4
+reverter_morte(p_morte_id uuid) 9bf0bbc894b7e8df3ae11115aa2fa1b9
 reverter_transferencia(p_transferencia_id uuid) 19722b8e0c43e56cf825aa5e637159d2
 solicitar_transferencia(p_transferencia_id uuid, p_pasture_origem_id uuid, p_tipo character varying, p_quantidade_total integer, p_destinos jsonb, p_usuario_id uuid, p_usuario_nome text, p_farm_id uuid) ea0420b35d42d4b4d6a755472352a98d
