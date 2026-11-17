@@ -3,13 +3,13 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { mensagemDeErro } from '@/lib/acoesOnline';
 import type { Profile } from '@/types';
 import { authService } from '../services/authService';
 import {
   conviteService,
   esquecerConvitePendente,
   guardarConvitePendente,
+  mensagemErroConvite,
 } from '../services/conviteService';
 import { AuthLayout } from './AuthLayout';
 
@@ -49,7 +49,8 @@ export const ConvitePage: React.FC<ConvitePageProps> = ({ logado, profile }) => 
         await authService.recarregarPerfil(profile.id);
         window.location.assign('/');
       } catch (err) {
-        setEstado({ tipo: 'erro', mensagem: mensagemDeErro(err, 'Não foi possível aceitar o convite.') });
+        if ((err as { code?: string })?.code === 'CONVITE_INVALIDO') esquecerConvitePendente();
+        setEstado({ tipo: 'erro', mensagem: mensagemErroConvite(err, 'Não foi possível aceitar o convite.') });
       }
     })();
   }, [podeAceitar, profile, token]);

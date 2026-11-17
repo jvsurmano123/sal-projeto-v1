@@ -27,6 +27,30 @@ export type LotUpdateInput = Partial<Omit<LotInput, 'farm_id' | 'animal_count'>>
 /** Marca, no payload da fila, que a operação é um update parcial (não um insert). */
 const MODO_UPDATE = 'update';
 
+/**
+ * Marca, no insert pendente de um lote criado offline, que ele recebeu edições
+ * depois de criado. Se o insert já tiver chegado ao servidor (reenvio), essas
+ * edições são aplicadas com um update comum (sem `animal_count`).
+ */
+const EDITADO_APOS_CRIACAO = '_editado_apos_criacao';
+
+/** Junta um update no insert pendente do lote (criado offline e ainda na fila). Devolve false se não houver. */
+async function mesclarNoInsertPendente(farmId: string, lotId: string, sanitized: Record<string, unknown>): Promise<boolean> {
+  const fila = await getQueue();
+  const pendente = fila.find(
+    (op) => op.entity === 'lot' && op.action === 'upsert' && op.payload.id === lotId && op.payload._modo !== MODO_UPDATE,
+  );
+  if (!pendente) return false;
+  await addToQueue('lot', 'upsert', {
+    ...pendente.payload,
+    ...sanitized,
+    id: lotId,
+    farm_id: farmId,
+    [EDITADO_APOS_CRIACAO]: true,
+  });
+  return true;
+}
+
 /** Tira do payload tudo que um update comum não pode mandar ao banco. */
 export function sanitizarUpdateDeLote(dados: Record<string, unknown>): Record<string, unknown> {
   const limpo: Record<string, unknown> = { ...dados };
@@ -196,16 +220,27 @@ export const herdService = {
     if (!navigator.onLine) {
       // Lote criado offline e ainda na fila: junta as mudanças no insert
       // pendente (a fila guarda uma operação por id e trocaria o insert).
+      if (await mesclarNoInsertPendente(farmId, lotId, sanitized)) return { id: lotId, offline: true };
       const fila = await getQueue();
-      const pendente = fila.find((op) => op.entity === 'lot' && op.action === 'upsert' && op.payload.id === lotId);
-      const base = pendente ? pendente.payload : { _modo: MODO_UPDATE };
+      const updatePendente = fila.find((op) => op.entity === 'lot' && op.action === 'upsert' && op.payload.id === lotId);
+      const base = updatePendente ? updatePendente.payload : { _modo: MODO_UPDATE };
       await addToQueue('lot', 'upsert', { ...base, ...sanitized, id: lotId, farm_id: farmId });
       return { id: lotId, offline: true };
     }
 
-    // Online: atualiza diretamente no Supabase
-    const { error } = await supabase.from('lots').update(sanitized).eq('id', lotId);
+    // Online: atualiza diretamente no Supabase e confere quantas linhas mudaram.
+    const { data, error } = await supabase.from('lots').update(sanitized).eq('id', lotId).select('id');
     if (error) throw error;
+    if (!data || data.length === 0) {
+      // 0 linhas: o lote ainda não chegou ao servidor (criado offline, insert na
+      // fila). Sem isto a tela dizia "Lote atualizado" e o insert depois gravava
+      // os valores antigos.
+      if (await mesclarNoInsertPendente(farmId, lotId, sanitized)) {
+        void herdService.syncOfflineQueue();
+        return { id: lotId, offline: true };
+      }
+      throw new LoteRecusadoError('LOTE_NAO_ENCONTRADO', 'Lote não encontrado ou sem permissão para editá-lo.');
+    }
     return { id: lotId, offline: false };
   },
 
@@ -326,15 +361,32 @@ export const herdService = {
           return true;
         }
 
-        // Lote criado offline
+        // Lote criado offline. `ignoreDuplicates`: se o insert já tinha chegado
+        // (reenvio depois de resposta perdida), não regrava o lote — regravar
+        // desfaria mortes/nascimentos/transferências lançados no meio tempo.
         const payload = { ...op.payload };
+        const editado = payload[EDITADO_APOS_CRIACAO] === true;
         delete payload._modo;
-        const { error } = await supabase
+        delete payload[EDITADO_APOS_CRIACAO];
+        const { data, error } = await supabase
           .from('lots')
-          .upsert(payload, { onConflict: 'id' });
+          .upsert(payload, { onConflict: 'id', ignoreDuplicates: true })
+          .select('id');
         if (error) {
           if (await recusarOperacaoDeLote(error, 'Lote criado offline não foi salvo')) return true;
           throw error;
+        }
+        const jaExistia = Array.isArray(data) && data.length === 0;
+        if (jaExistia && editado) {
+          // O lote já estava no servidor: aplica só as edições (nunca animal_count).
+          const { error: erroUpdate } = await supabase
+            .from('lots')
+            .update(sanitizarUpdateDeLote(payload))
+            .eq('id', op.payload.id as string);
+          if (erroUpdate) {
+            if (await recusarOperacaoDeLote(erroUpdate, 'Alteração de lote feita offline não foi aplicada')) return true;
+            throw erroUpdate;
+          }
         }
         return true;
       }

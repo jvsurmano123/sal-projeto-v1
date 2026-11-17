@@ -147,6 +147,15 @@ function withProcessingLock<T>(fn: () => Promise<T>): Promise<T> {
 // ─── API Pública ────────────────────────────────────────────────────────────
 
 /**
+ * Roda `fn` com a fila travada: nenhum `processQueue` está no meio de um envio
+ * enquanto ela roda (espera o que estiver em andamento terminar). Use para
+ * cancelar uma operação pendente sem o risco de ela estar sendo enviada.
+ */
+export function comFilaTravada<T>(fn: () => Promise<T>): Promise<T> {
+  return withProcessingLock(fn);
+}
+
+/**
  * Adiciona uma operação à fila offline.
  *
  * @param entity  - Nome da entidade (ex: 'confinement', 'supplement')

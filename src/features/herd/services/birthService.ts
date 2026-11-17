@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
 import {
   addToQueue,
+  comFilaTravada,
   getQueue,
   processQueue,
   removeFromQueue,
@@ -24,6 +25,11 @@ export interface PendingBirthPayload {
   registered_by: string;
   registered_by_name: string;
   createdAt: string;
+  /**
+   * Foi para a fila depois de um erro de rede numa tentativa online: o servidor
+   * pode ter gravado. Cancelar este registro precisa conferir no servidor.
+   */
+  envio_incerto?: boolean;
 }
 
 /** Recusa de regra vinda do banco (dado inválido, sem permissão, lote arquivado…). */
@@ -84,6 +90,13 @@ async function reverterNoServidor(birthId: string): Promise<RespostaRpcNasciment
     throw new NascimentoRecusadoError(resposta.code || 'ERRO', resposta.message || 'Nascimento não revertido.');
   }
   return resposta;
+}
+
+/** Id no servidor do nascimento gravado com esta chave de idempotência (ou null). */
+async function buscarNascimentoPelaChave(chave: string): Promise<string | null> {
+  const { data, error } = await supabase.from('births').select('id').eq('idempotency_key', chave).maybeSingle();
+  if (error) throw error;
+  return (data as { id?: string } | null)?.id ?? null;
 }
 
 /** Avisa o usuário que uma operação offline foi recusada pelo banco (sai da fila). */
@@ -255,8 +268,9 @@ export const birthService = {
       createdAt: new Date().toISOString(),
     };
 
-    const enfileirar = async (): Promise<ResultadoRegistroNascimento> => {
-      await addToQueue('birth', 'upsert', payload as unknown as Record<string, unknown>);
+    const enfileirar = async (envioIncerto = false): Promise<ResultadoRegistroNascimento> => {
+      const item = envioIncerto ? { ...payload, envio_incerto: true } : payload;
+      await addToQueue('birth', 'upsert', item as unknown as Record<string, unknown>);
       return { id: payload.id, offline: true };
     };
 
@@ -273,25 +287,51 @@ export const birthService = {
     } catch (err) {
       // Sem resposta do servidor: guarda com a mesma chave; se o servidor chegou
       // a gravar, o reenvio volta como IDEMPOTENT e nada é somado de novo.
-      if (!(err instanceof NascimentoRecusadoError) && ehErroDeRede(err)) return enfileirar();
+      if (!(err instanceof NascimentoRecusadoError) && ehErroDeRede(err)) return enfileirar(true);
       throw err;
     }
   },
 
   /**
    * Reverte um nascimento.
-   * Nascimento ainda pendente na fila: só sai da fila. Offline: enfileira a
-   * reversão. Online: RPC `reverter_nascimento`; recusa lança NascimentoRecusadoError.
+   *
+   * Nascimento ainda pendente na fila: sai da fila com a fila travada (nenhum
+   * envio dele em andamento). Se ele pode ter chegado ao servidor (já houve
+   * tentativa de envio, ou foi para a fila depois de erro de rede), confere pela
+   * chave de idempotência: se o servidor gravou, reverte lá; offline, enfileira
+   * a reversão pela chave. Só diz "removido antes de ser enviado" quando é verdade.
+   *
+   * Nascimento já no servidor: offline enfileira a reversão; online chama
+   * `reverter_nascimento` (recusa lança NascimentoRecusadoError).
    */
   async revert(farmId: string, id: string): Promise<{ offline: boolean; cancelado: boolean }> {
-    const fila = await getQueue();
-    const pendente = fila.find(
-      (op) => op.entity === 'birth' && op.action === 'upsert' && op.payload.id === id,
-    );
-    if (pendente) {
-      await removeFromQueue(pendente.id);
-      avisarFilaMudou();
-      return { offline: true, cancelado: true };
+    const acharPendente = async () =>
+      (await getQueue()).find((op) => op.entity === 'birth' && op.action === 'upsert' && op.payload.id === id);
+
+    const antes = await acharPendente();
+    if (antes) {
+      const chave = chaveDe(antes.payload as unknown as PendingBirthPayload);
+      return comFilaTravada(async () => {
+        const pendente = await acharPendente();
+        const podeTerSidoEnviado =
+          !pendente ||
+          (pendente.retryCount || 0) > 0 ||
+          (pendente.payload as unknown as PendingBirthPayload).envio_incerto === true;
+        if (pendente) {
+          await removeFromQueue(pendente.id);
+          avisarFilaMudou();
+        }
+        if (!podeTerSidoEnviado) return { offline: true, cancelado: true };
+
+        if (!navigator.onLine) {
+          await addToQueue('birth', 'delete', { id, farm_id: farmId, idempotency_key: chave });
+          return { offline: true, cancelado: false };
+        }
+        const idNoServidor = await buscarNascimentoPelaChave(chave);
+        if (!idNoServidor) return { offline: false, cancelado: true };
+        await reverterNoServidor(idNoServidor);
+        return { offline: false, cancelado: false };
+      });
     }
 
     if (!navigator.onLine) {
@@ -325,7 +365,11 @@ export const birthService = {
           }
 
           if (op.action === 'delete') {
-            await reverterNoServidor(op.payload.id as string);
+            // Cancelamento de um nascimento que pode ou não ter chegado: acha pela chave.
+            const chave = op.payload.idempotency_key as string | undefined;
+            const idNoServidor = chave ? await buscarNascimentoPelaChave(chave) : (op.payload.id as string);
+            if (!idNoServidor) return true;
+            await reverterNoServidor(idNoServidor);
             return true;
           }
         } catch (err) {

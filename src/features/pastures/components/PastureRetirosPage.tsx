@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getHerdContextKey } from '@/lib/offlineContext';
+import { ExclusaoRetiroRecusadaError, pastureService } from '../services/pastureService';
 
 interface Props {
   profile: Profile | null;
@@ -38,6 +39,8 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
   const [editingRetiroName, setEditingRetiroName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [retiroToDelete, setRetiroToDelete] = useState<string | null>(null);
+  // `excluir_retiro` é só para admin: os outros papéis nem veem o botão.
+  const isAdmin = profile?.role === 'admin';
 
   const contextKey = getHerdContextKey(profile);
 
@@ -106,17 +109,31 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
     }
   };
 
+  /** Exclusão pela RPC `excluir_retiro` (o banco recusa retiro com animais ou histórico). */
+  const nomeRetiroAExcluir = retiros.find((r) => r.id === retiroToDelete)?.name;
+
   const handleDeleteRetiro = async (id: string) => {
-    const { error } = await supabase.from('retiros').delete().eq('id', id);
-    if (error) {
-      toast.error(
-        'Erro ao excluir (Pode haver pastos ligados): ' + error.message
-      );
-    } else {
+    setIsSubmitting(true);
+    try {
+      const r = await pastureService.excluirRetiro(id);
       await refreshRetiros();
-      toast.info('Retiro removido.');
+      toast.success(r.message || 'Retiro excluído.');
+    } catch (err) {
+      if (err instanceof ExclusaoRetiroRecusadaError) {
+        const nomes = err.pastos;
+        toast.error(err.message, {
+          description: nomes.length
+            ? `Pastos: ${nomes.slice(0, 8).join(', ')}${nomes.length > 8 ? '…' : ''}`
+            : undefined,
+          duration: 10000,
+        });
+      } else {
+        toast.error(err instanceof Error ? err.message : 'Não foi possível excluir o retiro.');
+      }
+    } finally {
+      setIsSubmitting(false);
+      setRetiroToDelete(null);
     }
-    setRetiroToDelete(null);
   };
 
   if (retirosLoading && !retiros.length) {
@@ -231,14 +248,17 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
                       >
                         <Pencil size={14} className="opacity-70" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive"
-                        onClick={() => setRetiroToDelete(r.id)}
-                      >
-                        <Trash2 size={14} className="opacity-70" />
-                      </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive"
+                          aria-label={`Excluir retiro ${r.name}`}
+                          onClick={() => setRetiroToDelete(r.id)}
+                        >
+                          <Trash2 size={14} className="opacity-70" />
+                        </Button>
+                      )}
                     </div>
                   </>
                 )}
@@ -251,23 +271,25 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
       {/* AlertDialog para exclusão de retiro */}
       <AlertDialog
         open={!!retiroToDelete}
-        onOpenChange={() => setRetiroToDelete(null)}
+        onOpenChange={(aberto) => { if (!aberto && !isSubmitting) setRetiroToDelete(null); }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir retiro?</AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja realmente excluir este retiro? Se houver pastos nele, a
-              operação pode falhar ou apagar em cascata.
+              {nomeRetiroAExcluir ? <>O retiro <strong>{nomeRetiroAExcluir}</strong> será excluído junto com os pastos e cochos dele. </> : null}
+              Não é possível excluir um retiro que ainda tem animais ou histórico (distribuições, mortes, nascimentos)
+              nos pastos: nesse caso nada é apagado e você verá quais pastos impedem. Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={isSubmitting}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => retiroToDelete && handleDeleteRetiro(retiroToDelete)}
+              disabled={isSubmitting}
+              onClick={(e) => { e.preventDefault(); if (retiroToDelete) void handleDeleteRetiro(retiroToDelete); }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Excluir
+              {isSubmitting ? 'Excluindo...' : 'Excluir retiro'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

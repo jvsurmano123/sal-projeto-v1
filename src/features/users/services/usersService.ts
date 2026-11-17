@@ -58,14 +58,19 @@ export const usersService = {
     if (error) throw error;
   },
 
-  /** Remove o vínculo de um retiro com um capataz. */
-  async removeRetiro(id: string) {
+  /**
+   * Remove o vínculo de um retiro com um capataz, pelo par (capataz, retiro).
+   * Antes usava o `id` do vínculo, que a lista da equipe não carregava: o
+   * delete ia com `undefined` e sempre falhava.
+   */
+  async removeRetiro(profileId: string, retiroId: string) {
     exigirInternet(ACAO_EQUIPE);
     const { data, error } = await supabase
       .from('retiro_capatazes')
       .delete()
-      .eq('id', id)
-      .select('id');
+      .eq('profile_id', profileId)
+      .eq('retiro_id', retiroId)
+      .select('retiro_id');
     if (error) throw error;
     if (!data || data.length === 0) {
       throw new Error('Vínculo não encontrado ou sem permissão para removê-lo.');

@@ -18,6 +18,18 @@ import { getQueueCount } from './offlineQueue';
 /** Chaves do localStorage que sobrevivem ao logout. */
 const CHAVES_LOCALSTORAGE_PRESERVADAS = new Set(['theme-preference']);
 
+/**
+ * Na troca de usuário (`preservarSessao`), a sessão nova do Supabase
+ * (`sb-<projeto>-auth-token`) e o convite que a pessoa nova abriu também ficam.
+ */
+const PADRAO_SESSAO_SUPABASE = /^sb-.+-auth-token(-code-verifier)?$/;
+const CHAVES_PRESERVADAS_NA_TROCA = new Set(['convite_pendente']);
+
+export interface OpcoesLimpeza {
+  /** Mantém a sessão atual do Supabase e o convite pendente (troca de usuário sem logout). */
+  preservarSessao?: boolean;
+}
+
 /** Banco padrão do idb-keyval: é limpo com `clear()`, não apagado (a conexão fica aberta). */
 const BANCO_IDB_KEYVAL = 'keyval-store';
 
@@ -79,12 +91,18 @@ async function limparIndexedDb(): Promise<void> {
   );
 }
 
-function limparStorage(): void {
+function preservar(chave: string, opcoes: OpcoesLimpeza): boolean {
+  if (CHAVES_LOCALSTORAGE_PRESERVADAS.has(chave)) return true;
+  if (!opcoes.preservarSessao) return false;
+  return PADRAO_SESSAO_SUPABASE.test(chave) || CHAVES_PRESERVADAS_NA_TROCA.has(chave);
+}
+
+function limparStorage(opcoes: OpcoesLimpeza): void {
   if (typeof localStorage !== 'undefined') {
     const remover: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const chave = localStorage.key(i);
-      if (chave && !CHAVES_LOCALSTORAGE_PRESERVADAS.has(chave)) remover.push(chave);
+      if (chave && !preservar(chave, opcoes)) remover.push(chave);
     }
     remover.forEach((chave) => localStorage.removeItem(chave));
   }
@@ -110,10 +128,10 @@ async function limparCachesDoServiceWorker(): Promise<void> {
  *
  * Cada etapa roda isolada: a falha de uma não impede as outras.
  */
-export async function limparDadosLocais(): Promise<void> {
+export async function limparDadosLocais(opcoes: OpcoesLimpeza = {}): Promise<void> {
   const resultados = await Promise.allSettled([
     limparIndexedDb(),
-    Promise.resolve().then(limparStorage),
+    Promise.resolve().then(() => limparStorage(opcoes)),
     limparCachesDoServiceWorker(),
   ]);
 

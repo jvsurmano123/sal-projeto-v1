@@ -7,31 +7,42 @@ export interface ConnectivityState {
   lastCheck: string;
 }
 
+/** Grava o último estado conhecido. Falha de armazenamento (cota cheia) não importa aqui. */
+async function registrarEstado(isOnline: boolean): Promise<void> {
+  try {
+    await set(CONNECTIVITY_KEY, { isOnline, lastCheck: new Date().toISOString() } as ConnectivityState);
+  } catch {
+    /* IndexedDB cheio ou indisponível: o resultado da checagem continua valendo */
+  }
+}
+
+/**
+ * Confere se há internet de verdade (HEAD no manifest, com prazo de 3s).
+ *
+ * Nunca lança: só a requisição decide online/offline. Antes, a gravação no
+ * IndexedDB ficava dentro do mesmo `try` — com o armazenamento cheio, o app
+ * "ficava offline", e o `set` do `catch` ainda lançava para quem chamou.
+ */
 export async function checkConnectivity(): Promise<boolean> {
   if (!navigator.onLine) return false;
 
+  let online: boolean;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-
     await fetch('/manifest.webmanifest?t=' + Date.now(), {
       method: 'HEAD',
       signal: controller.signal,
     });
-
-    clearTimeout(timeout);
-    await set(CONNECTIVITY_KEY, {
-      isOnline: true,
-      lastCheck: new Date().toISOString(),
-    } as ConnectivityState);
-    return true;
+    online = true;
   } catch {
-    await set(CONNECTIVITY_KEY, {
-      isOnline: false,
-      lastCheck: new Date().toISOString(),
-    } as ConnectivityState);
-    return false;
+    online = false;
+  } finally {
+    clearTimeout(timeout);
   }
+
+  await registrarEstado(online);
+  return online;
 }
 
 export function onConnectivityChanged(

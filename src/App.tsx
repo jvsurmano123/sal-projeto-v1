@@ -44,7 +44,7 @@ import { preCacheAllData } from './lib/preCache';
 import { getHerdContextKey } from './lib/offlineContext';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
-import { startAutoCleanup, startQuotaMonitor, getCachedData, cacheOfflineData } from './lib/CacheEngine';
+import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PastoService } from './services/pastoService';
 import { HerdPage } from './features/herd';
@@ -56,6 +56,7 @@ import { useAuth } from './features/auth/hooks/useAuth';
 import { RequireRole } from './features/auth/components/RequireRole';
 import { ConvitePage } from './features/auth/components/ConvitePage';
 import { SemFazenda } from './features/auth/components/SemFazenda';
+import { esquecerConvitePendente } from './features/auth/services/conviteService';
 
 // Sincroniza a fila offline genérica (localStorage) de lotes, suplementos e nascimentos.
 const syncOfflineQueues = () => {
@@ -78,15 +79,18 @@ const AppContent: React.FC = () => {
   const { session, profile, loading: authLoading, fetchProfile } = useAuth();
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
   const [offlineReadyShown, setOfflineReadyShown] = useState(false);
-  const [needsRichProfile, setNeedsRichProfile] = useState(false);
 
   // Conectividade real com verificação ativa a cada 30s
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
 
     const check = async () => {
-      const online = await checkConnectivity();
-      setIsGlobalOffline(!online);
+      try {
+        const online = await checkConnectivity();
+        setIsGlobalOffline(!online);
+      } catch {
+        setIsGlobalOffline(!navigator.onLine);
+      }
     };
 
     // Verificação inicial imediata
@@ -107,45 +111,6 @@ const AppContent: React.FC = () => {
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
-
-  useEffect(() => {
-    if (session && !needsRichProfile && !authLoading) {
-      setNeedsRichProfile(true);
-      // Tenta buscar profile enriquecido (com retiro_capatazes)
-      if (navigator.onLine) {
-        const CACHE_KEY = 'profile';
-        getCachedData<any>(CACHE_KEY).then(cached => {
-          if (cached?.data?.retiro_ids) {
-            // Já tem dados enriquecidos no cache
-            return;
-          }
-        }).catch(() => {});
-
-        // Busca dados enriquecidos do Supabase
-      const tryRichProfile = async () => {
-        try {
-          const { supabase } = await import('./lib/supabase');
-          const { data } = await supabase
-            .from('profiles')
-            .select('*, farms(name), retiro_capatazes(retiro_id)')
-            .eq('id', session.user.id)
-            .single();
-          if (data) {
-            const profileData = {
-              ...data,
-              retiro_ids: (data.retiro_capatazes as any[])?.map((rc: any) => rc.retiro_id) || [],
-            } as Profile;
-            fetchProfile(session.user.id);
-            await cacheOfflineData('profile', { data: profileData, cachedAt: Date.now() });
-          }
-        } catch {
-          // Offline ou erro — silencioso
-        }
-      };
-      tryRichProfile();
-      }
-    }
-  }, [session, authLoading, needsRichProfile, fetchProfile]);
 
   useEffect(() => {
     if (profile && !offlineReadyShown) {
@@ -177,13 +142,16 @@ const AppContent: React.FC = () => {
       batchSync.syncPendingBatches();
       syncOfflineQueues();
     };
-    window.addEventListener('online', sincronizarFilas);
+    // Só envia filas com o perfil carregado: o useAuth libera o perfil depois
+    // de conferir que os dados locais são deste usuário (troca de usuário no aparelho).
+    const podeSincronizar = !!profile?.farm_id;
+    if (podeSincronizar) window.addEventListener('online', sincronizarFilas);
 
     const stopCleanup = startAutoCleanup();
     const stopQuotaMonitor = startQuotaMonitor();
 
     // Sincronização e pré-cache quando estiver online
-    if (navigator.onLine && profile?.farm_id) {
+    if (navigator.onLine && podeSincronizar && profile?.farm_id) {
       sincronizarFilas();
       preCacheAllData(profile.farm_id, getHerdContextKey(profile)).catch(console.error);
       PastoService.listarDisponiveis(profile.farm_id).catch(err =>
@@ -192,11 +160,16 @@ const AppContent: React.FC = () => {
     }
 
     return () => {
-      window.removeEventListener('online', sincronizarFilas);
+      if (podeSincronizar) window.removeEventListener('online', sincronizarFilas);
       stopCleanup();
       stopQuotaMonitor();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.farm_id]);
+
+  // Já dentro de uma fazenda: um convite guardado (ex.: usado no cadastro) não serve mais.
+  useEffect(() => {
+    if (profile?.farm_id) esquecerConvitePendente();
   }, [profile?.farm_id]);
 
   const handleProfileUpdate = (updated: Profile) => {
