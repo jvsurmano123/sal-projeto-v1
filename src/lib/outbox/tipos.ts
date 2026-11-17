@@ -99,6 +99,8 @@ export interface ItemOutboxVisivel<P = unknown> extends ItemOutbox<P> {
   descricao: string;
   /** Se está bloqueado por uma dependência que falhou, o id dela. */
   bloqueadoPor?: string;
+  /** O executor aceita "Corrigir" (tem `validarCorrecao`). */
+  editavel: boolean;
 }
 
 export interface ResumoPendencias {

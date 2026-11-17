@@ -398,6 +398,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         ...item,
         rotulo: executor?.rotulo ?? String(item.tipo),
         descricao,
+        editavel: !!executor?.validarCorrecao,
       };
       const bloqueadoPor = bloqueios.get(item.id);
       if (bloqueadoPor) visivel.bloqueadoPor = bloqueadoPor;
