@@ -1,9 +1,14 @@
-import { get, set, del, keys } from 'idb-keyval';
+import { get, set, del, keys, update } from 'idb-keyval';
 
 // ─── Constantes ────────────────────────────────────────────────
 const PREFIX = 'cache_';
 const METADATA_KEY = 'cache_metadata';
 const DEFAULT_TTL = 24 * 60 * 60 * 1000; // 24 horas
+/**
+ * TTL para dados que precisam continuar disponíveis offline por tempo indeterminado
+ * (ex.: dados do Modo Campo). A entrada só é trocada quando chega dado novo da rede.
+ */
+export const TTL_SEM_EXPIRACAO = Number.POSITIVE_INFINITY;
 const CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos
 
 // ─── Constantes de cota IndexedDB ────────────────────────────
@@ -35,8 +40,29 @@ async function loadMeta(): Promise<CacheMetaMap> {
   }
 }
 
-async function saveMeta(meta: CacheMetaMap): Promise<void> {
-  await set(METADATA_KEY, meta);
+/**
+ * Fila de escrita dos metadados. Toda alteração passa por aqui, em série, e
+ * cada uma é um `update` do idb-keyval (ler-modificar-gravar numa única
+ * transação). Assim duas gravações simultâneas não se sobrescrevem.
+ */
+let filaDeMeta: Promise<unknown> = Promise.resolve();
+
+function alterarMeta<R>(alterar: (meta: CacheMetaMap) => R): Promise<R> {
+  const execucao = filaDeMeta.then(async () => {
+    let resultado!: R;
+    await update<CacheMetaMap>(METADATA_KEY, (atual) => {
+      const meta: CacheMetaMap = { ...(atual ?? {}) };
+      resultado = alterar(meta);
+      return meta;
+    });
+    return resultado;
+  });
+  filaDeMeta = execucao.catch(() => {});
+  return execucao;
+}
+
+function expirou(entry: InternalMeta, agora = Date.now()): boolean {
+  return agora - entry.cachedAt > entry.ttl;
 }
 
 // ─── Tipos públicos ────────────────────────────────────────────
@@ -92,36 +118,39 @@ export async function cacheOfflineData<T>(
 
     await set(pk, data);
 
-    const meta = await loadMeta();
-    const existing = meta[ck];
-    const version = existing ? existing.version + 1 : 1;
+    const removidas = await alterarMeta((meta) => {
+      const existing = meta[ck];
+      meta[ck] = {
+        cachedAt: Date.now(),
+        version: existing ? existing.version + 1 : 1,
+        accessOrder: nextAccessOrder++,
+        ttl,
+        size,
+      };
 
-    meta[ck] = {
-      cachedAt: Date.now(),
-      version,
-      accessOrder: nextAccessOrder++,
-      ttl,
-      size,
-    };
-
-    // ─ LRU eviction ──────────────────────────────────────────
-    const maxEntries = options?.maxEntries;
-    if (maxEntries && maxEntries > 0) {
-      const entries = Object.entries(meta).sort(
-        (a, b) => a[1].accessOrder - b[1].accessOrder,
-      );
-      while (entries.length > maxEntries) {
-        const [oldestKey] = entries.shift()!;
-        delete meta[oldestKey];
-        try {
-          await del(prefixed(oldestKey));
-        } catch {
-          /* skip */
+      // ─ LRU eviction ──────────────────────────────────────────
+      const evicted: string[] = [];
+      const maxEntries = options?.maxEntries;
+      if (maxEntries && maxEntries > 0) {
+        const entries = Object.entries(meta).sort(
+          (a, b) => a[1].accessOrder - b[1].accessOrder,
+        );
+        while (entries.length > maxEntries) {
+          const [oldestKey] = entries.shift()!;
+          delete meta[oldestKey];
+          evicted.push(oldestKey);
         }
       }
-    }
+      return evicted;
+    });
 
-    await saveMeta(meta);
+    for (const oldestKey of removidas) {
+      try {
+        await del(prefixed(oldestKey));
+      } catch {
+        /* skip */
+      }
+    }
   } catch (err) {
     console.error(`[CacheEngine] Falha ao cachear "${ck}":`, err);
     if (err instanceof DOMException && err.name === 'QuotaExceededError') {
@@ -147,23 +176,18 @@ export async function getCachedData<T>(
     const meta = await loadMeta();
     const entry = meta[ck];
 
-    // ─ TTL automático: expirou → deleta e retorna null ──────
-    if (entry) {
-      const age = Date.now() - entry.cachedAt;
-      if (age > entry.ttl) {
-        await del(pk);
-        delete meta[ck];
-        await saveMeta(meta);
-        return null;
-      }
-    }
+    // ─ TTL: expirou → retorna null. A remoção fica com o cleanup periódico,
+    //   para a leitura não apagar dado que ainda pode ser útil offline.
+    if (entry && expirou(entry)) return null;
 
     const data = await get<T>(pk);
 
     // Atualiza ordem de acesso (LRU) mesmo em leitura
-    if (data !== undefined && entry) {
-      entry.accessOrder = nextAccessOrder++;
-      await saveMeta(meta);
+    if (data !== undefined && data !== null && entry) {
+      const ordem = nextAccessOrder++;
+      await alterarMeta((m) => {
+        if (m[ck]) m[ck] = { ...m[ck], accessOrder: ordem };
+      });
     }
 
     return data !== undefined ? data : null;
@@ -181,8 +205,7 @@ export async function getAllCachedMetadata(): Promise<CacheEntryMeta[]> {
   const result: CacheEntryMeta[] = [];
 
   for (const [ck, entry] of Object.entries(meta)) {
-    const age = now - entry.cachedAt;
-    if (age <= entry.ttl) {
+    if (!expirou(entry, now)) {
       result.push({ compoundKey: ck, ...entry });
     }
   }
@@ -199,7 +222,9 @@ export async function clearCache(): Promise<void> {
   for (const k of toDelete) {
     await del(k);
   }
-  await del(METADATA_KEY);
+  await alterarMeta((meta) => {
+    for (const k of Object.keys(meta)) delete meta[k];
+  });
 }
 
 /**
@@ -213,10 +238,9 @@ export async function removeCacheEntry(
 ): Promise<void> {
   const ck = compoundKey(key, contextKey);
   await del(prefixed(ck));
-
-  const meta = await loadMeta();
-  delete meta[ck];
-  await saveMeta(meta);
+  await alterarMeta((meta) => {
+    delete meta[ck];
+  });
 }
 
 /**
@@ -254,9 +278,13 @@ export async function isDataStale(
 
   const age = Date.now() - entry.cachedAt;
   if (age > maxAgeMs) {
-    await del(prefixed(ck));
-    delete meta[ck];
-    await saveMeta(meta);
+    // Entrada sem expiração (dados do campo) nunca é apagada aqui: só é "velha".
+    if (entry.ttl !== TTL_SEM_EXPIRACAO) {
+      await del(prefixed(ck));
+      await alterarMeta((m) => {
+        delete m[ck];
+      });
+    }
     return true;
   }
 
@@ -281,24 +309,29 @@ export async function checkQuota(): Promise<{
 }
 
 export async function cleanupExpiredEntries(): Promise<number> {
-  const meta = await loadMeta();
   const now = Date.now();
-  let removed = 0;
-
-  for (const [ck, entry] of Object.entries(meta)) {
-    if (now - entry.cachedAt > entry.ttl) {
-      try {
-        await del(prefixed(ck));
+  const expiradas = await alterarMeta((meta) => {
+    const lista: string[] = [];
+    for (const [ck, entry] of Object.entries(meta)) {
+      if (expirou(entry, now)) {
         delete meta[ck];
-        removed++;
-      } catch {
-        /* skip */
+        lista.push(ck);
       }
+    }
+    return lista;
+  });
+
+  let removed = 0;
+  for (const ck of expiradas) {
+    try {
+      await del(prefixed(ck));
+      removed++;
+    } catch {
+      /* skip */
     }
   }
 
   if (removed > 0) {
-    await saveMeta(meta);
     console.log(`[CacheEngine] Cleanup: ${removed} entrada(s) expirada(s) removida(s)`);
   }
 

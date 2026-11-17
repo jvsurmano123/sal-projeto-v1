@@ -6,5 +6,6 @@ export { FulfillmentForm } from './components/FulfillmentForm';
 export { RouteProgress } from './components/RouteProgress';
 export { RetroactivePanel } from './components/RetroactivePanel';
 export { CacheStatus } from './components/CacheStatus';
+export { FalhasDeEnvio } from './components/FalhasDeEnvio';
 export { useFieldMode } from './hooks/useFieldMode';
 export { fieldService } from './services/fieldService';

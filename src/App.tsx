@@ -34,7 +34,6 @@ import { batchSync } from './features/supplements/services/batchSync';
 import { supplementsService } from './features/supplements/services/supplementsService';
 import { herdService } from './features/herd/services/herdService';
 import { birthService } from './features/herd/services/birthService';
-import { SyncEngine } from './lib/SyncEngine';
 import { distributionSync } from './services/DistributionSync';
 import { transferSync } from './services/TransferSync';
 import { mortalitySync } from './features/mortality/services/mortalitySync';
@@ -161,47 +160,25 @@ const AppContent: React.FC = () => {
   }, [profile, offlineReadyShown]);
 
   useEffect(() => {
-    const handleOnline = () => {
-      distributionSync.processQueue();
-      transferSync.processQueue();
-      mortalitySync.processQueue();
-      confinementSync.processQueue();
-      replacementSync.processQueue();
+    // Um único ponto dispara o envio de todas as filas. Antes eram três
+    // handlers de `online` (este, SyncEngine.setupGlobalListeners e o Modo
+    // Campo) e um listener de mensagem do SW que nunca era removido (o
+    // Background Sync saiu do SW). `handleOnline` tem debounce por engine.
+    const sincronizarFilas = () => {
+      [distributionSync, transferSync, mortalitySync, confinementSync, replacementSync].forEach(
+        (engine) => engine.handleOnline(),
+      );
       batchSync.syncPendingBatches();
       syncOfflineQueues();
     };
-    window.addEventListener('online', handleOnline);
+    window.addEventListener('online', sincronizarFilas);
 
-    SyncEngine.setupGlobalListeners(distributionSync, transferSync);
     const stopCleanup = startAutoCleanup();
     const stopQuotaMonitor = startQuotaMonitor();
 
-    // Listen for background sync messages from service worker
-    if ('serviceWorker' in navigator && navigator.serviceWorker) {
-      navigator.serviceWorker.addEventListener('message', (event) => {
-        if (event.data?.type === 'BACKGROUND_SYNC_TRIGGER') {
-          if (navigator.onLine) {
-            distributionSync.processQueue();
-            transferSync.processQueue();
-            mortalitySync.processQueue();
-            confinementSync.processQueue();
-            replacementSync.processQueue();
-            batchSync.syncPendingBatches();
-            syncOfflineQueues();
-          }
-        }
-      });
-    }
-
     // Sincronização e pré-cache quando estiver online
     if (navigator.onLine && profile?.farm_id) {
-      distributionSync.processQueue();
-      transferSync.processQueue();
-      mortalitySync.processQueue();
-      confinementSync.processQueue();
-      replacementSync.processQueue();
-      batchSync.syncPendingBatches();
-      syncOfflineQueues();
+      sincronizarFilas();
       preCacheAllData(profile.farm_id, getHerdContextKey(profile)).catch(console.error);
       PastoService.listarDisponiveis(profile.farm_id).catch(err =>
         console.warn('Erro ao pré-carregar cache de pastos:', err)
@@ -209,7 +186,7 @@ const AppContent: React.FC = () => {
     }
 
     return () => {
-      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('online', sincronizarFilas);
       stopCleanup();
       stopQuotaMonitor();
     };
