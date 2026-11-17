@@ -2,7 +2,9 @@
  * Transferências: contrato novo de `executar_transferencia` (docs/correcoes-revisao-geral/CONTRATO.md, seção 3).
  * - envio de p_lote_origem_id e nome_lote (online e fila offline);
  * - resultado "aguardando aprovação" não aparece como concluído;
- * - fila offline trata TRANSFERENCIA_JA_PROCESSADA como sucesso e códigos de regra de negócio como não-retryáveis;
+ * - criação SEMPRE pela outbox (id da transferência = id do item = p_transferencia_id);
+ * - fila offline antiga (TransferSync, só para itens ainda não migrados) trata
+ *   TRANSFERENCIA_JA_PROCESSADA como sucesso e códigos de regra de negócio como não-retryáveis;
  * - aprovação com QUANTIDADE_INSUFICIENTE; histórico com nome dos lotes.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -23,6 +25,13 @@ vi.mock('@/utils/offline', () => ({
   onConnectivityChanged: vi.fn(() => () => {}),
 }));
 
+// Outbox em memória rodando os executores reais (ver outbox/outboxFalsaCampoETransferencia.ts).
+vi.mock('@/lib/outbox', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/outbox')>();
+  const { outboxFalsa } = await import('./outbox/outboxFalsaCampoETransferencia');
+  return { ...original, ...outboxFalsa.api };
+});
+
 import { toast } from 'sonner';
 import { checkConnectivity } from '@/utils/offline';
 import {
@@ -33,6 +42,8 @@ import {
 } from '@/features/transfers/lib/executarTransferenciaRpc';
 import { TransferService } from '@/services/transferService';
 import { transferSync } from '@/services/TransferSync';
+import { outboxFalsa } from './outbox/outboxFalsaCampoETransferencia';
+import { ErroOutboxCheia, ErroSemEspaco } from '@/lib/outbox/erros';
 import { wizardReducer, initialWizardState } from '@/hooks/useTransferWizard';
 import TransferResult from '@/features/transfers/components/TransferResult';
 import { TransferCard } from '@/features/transfer-history/components/TransferCard';
@@ -87,6 +98,7 @@ function criarItemFila(overrides: Partial<Transferencia> = {}): SyncQueueItem {
 
 beforeEach(() => {
   resetIdbStore();
+  outboxFalsa.resetar();
   mockedCheckConnectivity.mockReset();
 });
 
@@ -154,7 +166,7 @@ describe('montarParametrosExecucao', () => {
 
 // ─── Envio online ───────────────────────────────────────────────────────────
 
-describe('TransferService.criarTransferencia (online)', () => {
+describe('TransferService.criarTransferencia (pela outbox)', () => {
   const params = {
     pastureOrigemId: 'pasto-a',
     pastureOrigemNome: 'Pasto A',
@@ -168,7 +180,7 @@ describe('TransferService.criarTransferencia (online)', () => {
     loteOrigemNome: 'Recria A',
   };
 
-  it('chama a RPC com p_lote_origem_id e nome_lote', async () => {
+  it('online: grava na outbox e envia na hora, com p_lote_origem_id e nome_lote', async () => {
     mockedCheckConnectivity.mockResolvedValue(true);
     mockSupabase.rpc.mockResolvedValue({
       data: { success: true, code: 'TRANSFERENCIA_CONCLUIDA', status: 'concluida' },
@@ -180,14 +192,32 @@ describe('TransferService.criarTransferencia (online)', () => {
     expect(mockSupabase.rpc).toHaveBeenCalledWith(
       'executar_transferencia',
       expect.objectContaining({
+        p_transferencia_id: res.transferencia?.id,
         p_lote_origem_id: 'lote-1',
         p_destinos: [expect.objectContaining({ nome_lote: 'Recria A' })],
       })
     );
     expect(res.success).toBe(true);
+    expect(res.offline).toBeUndefined();
     expect(res.status).toBe('concluida');
     expect(res.transferencia?.status).toBe('concluida');
     expect(res.transferencia?.lote_origem_nome).toBe('Recria A');
+    expect(outboxFalsa.lista()).toHaveLength(0);
+  });
+
+  it('offline: só grava (id do item = id da transferência) e não chama a RPC', async () => {
+    mockedCheckConnectivity.mockResolvedValue(false);
+
+    const res = await TransferService.criarTransferencia(params);
+
+    expect(res).toMatchObject({ success: true, offline: true });
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+    const [item] = outboxFalsa.lista();
+    expect(item.tipo).toBe('transferencia');
+    expect(item.id).toBe(res.transferencia?.id);
+    expect(item.usuarioId).toBe('user-1');
+    expect(item.farmId).toBe('farm-1');
+    expect(item.usa).toEqual(['lote-1']);
   });
 
   it('não marca como concluída quando a RPC devolve TRANSFERENCIA_AGUARDANDO_APROVACAO', async () => {
@@ -210,12 +240,11 @@ describe('TransferService.criarTransferencia (online)', () => {
     });
 
     expect(res.success).toBe(true);
-    expect(res.code).toBe('TRANSFERENCIA_AGUARDANDO_APROVACAO');
     expect(res.status).toBe('aguardando_aprovacao');
     expect(res.transferencia?.status).toBe('aguardando_aprovacao');
   });
 
-  it('devolve code e mensagem do servidor em erro de regra de negócio', async () => {
+  it('recusa de regra de negócio: devolve code e mensagem e tira da outbox (o usuário já viu)', async () => {
     mockedCheckConnectivity.mockResolvedValue(true);
     mockSupabase.rpc.mockResolvedValue({
       data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Só há 10 animais.' },
@@ -226,36 +255,36 @@ describe('TransferService.criarTransferencia (online)', () => {
     expect(res.success).toBe(false);
     expect(res.code).toBe('QUANTIDADE_INSUFICIENTE');
     expect(res.error).toBe('Só há 10 animais.');
-    expect(await transferSync.getPendingCount()).toBe(0);
+    expect(outboxFalsa.lista()).toHaveLength(0);
   });
 
-  it('conexão cai durante o envio: o reenvio da fila usa o MESMO p_transferencia_id da tentativa online', async () => {
+  it('conexão cai durante o envio: fica na outbox e o reenvio usa o MESMO p_transferencia_id', async () => {
     mockedCheckConnectivity.mockResolvedValue(true);
     mockSupabase.rpc.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     const res = await TransferService.criarTransferencia(params);
     expect(res.success).toBe(true);
     expect(res.offline).toBe(true);
+    expect(res.incerto).toBe(true);
 
-    // id enviado na tentativa online (vem da chamada à RPC, não do objeto devolvido)
     const idOnline = mockSupabase.rpc.mock.calls[0][1].p_transferencia_id;
     expect(typeof idOnline).toBe('string');
 
-    const fila = await transferSync.listarPendentes();
+    const fila = outboxFalsa.lista();
     expect(fila).toHaveLength(1);
-    expect(fila[0].id).not.toBe(idOnline); // a fila tem id próprio
-    expect(fila[0].payload.lote_origem_id).toBe('lote-1');
+    expect(fila[0].id).toBe(idOnline);
+    expect((fila[0].payload as Transferencia).lote_origem_id).toBe('lote-1');
 
-    // O servidor tinha aplicado: o reenvio volta JA_PROCESSADA e sai da fila
+    // O servidor tinha aplicado: o reenvio volta JA_PROCESSADA e sai da outbox
     mockSupabase.rpc.mockResolvedValueOnce({
       data: { success: true, code: 'TRANSFERENCIA_JA_PROCESSADA', ja_processada: true },
       error: null,
     });
-    const envio = await transferSync.processQueue();
+    const envio = await TransferService.sincronizarPendentes();
     expect(mockSupabase.rpc).toHaveBeenCalledTimes(2);
     expect(mockSupabase.rpc.mock.calls[1][1].p_transferencia_id).toBe(idOnline);
-    expect(envio.synced).toBe(1);
-    expect(await transferSync.getPendingCount()).toBe(0);
+    expect(envio.sucesso).toBe(1);
+    expect(outboxFalsa.lista()).toHaveLength(0);
   });
 
   it.each([
@@ -264,7 +293,8 @@ describe('TransferService.criarTransferencia (online)', () => {
     ['504', { data: null, error: { message: 'Gateway Timeout', code: '' }, status: 504 }],
     ['statement_timeout', { data: null, error: { message: 'canceling statement due to statement timeout', code: '57014' }, status: 500 }],
     ['fetch sem resposta', { data: null, error: { message: 'TypeError: Load failed', code: '' }, status: 0 }],
-  ])('resultado incerto (%s): guarda na fila com o mesmo id em vez de mostrar erro', async (_nome, resposta) => {
+    ['CONFLITO_TENTE_NOVAMENTE', { data: { success: false, code: 'CONFLITO_TENTE_NOVAMENTE', message: 'Tente de novo' }, error: null }],
+  ])('resultado incerto (%s): continua na outbox com o mesmo id em vez de mostrar erro', async (_nome, resposta) => {
     mockedCheckConnectivity.mockResolvedValue(true);
     mockSupabase.rpc.mockResolvedValueOnce(resposta);
 
@@ -273,12 +303,13 @@ describe('TransferService.criarTransferencia (online)', () => {
     expect(res.offline).toBe(true);
 
     const idOnline = mockSupabase.rpc.mock.calls[0][1].p_transferencia_id;
-    const fila = await transferSync.listarPendentes();
+    const fila = outboxFalsa.lista();
     expect(fila).toHaveLength(1);
-    expect(fila[0].payload.id).toBe(idOnline);
+    expect(fila[0].id).toBe(idOnline);
+    expect(fila[0].estado).toBe('pendente');
   });
 
-  it('erro definitivo do banco (não incerto) volta como erro e não enfileira', async () => {
+  it('erro definitivo do banco (42501) volta como erro e não fica na outbox', async () => {
     mockedCheckConnectivity.mockResolvedValue(true);
     mockSupabase.rpc.mockResolvedValueOnce({
       data: null,
@@ -289,8 +320,9 @@ describe('TransferService.criarTransferencia (online)', () => {
     const res = await TransferService.criarTransferencia(params);
     expect(res.success).toBe(false);
     expect(res.offline).toBeUndefined();
-    expect(res.error).toMatch(/permission denied/);
-    expect(await transferSync.getPendingCount()).toBe(0);
+    expect(res.code).toBe('42501');
+    expect(res.error).toMatch(/Sem permissão/);
+    expect(outboxFalsa.lista()).toHaveLength(0);
   });
 
   it('TRANSFERENCIA_JA_PROCESSADA com status aguardando_aprovacao não aparece como concluída', async () => {
@@ -309,6 +341,43 @@ describe('TransferService.criarTransferencia (online)', () => {
     expect(res.success).toBe(true);
     expect(res.status).toBe('aguardando_aprovacao');
     expect(res.transferencia?.status).toBe('aguardando_aprovacao');
+  });
+
+  it('sem sessão (NAO_AUTENTICADO): fica guardada para subir depois do login', async () => {
+    mockedCheckConnectivity.mockResolvedValue(true);
+    mockSupabase.rpc.mockResolvedValueOnce({
+      data: { success: false, code: 'NAO_AUTENTICADO', message: 'Faça login' },
+      error: null,
+    });
+
+    const res = await TransferService.criarTransferencia(params);
+    expect(res).toMatchObject({ success: true, offline: true });
+    expect(outboxFalsa.lista()[0].erro?.classe).toBe('sem-sessao');
+  });
+
+  it.each([
+    ['outbox cheia', new ErroOutboxCheia(5000)],
+    ['sem espaço', new ErroSemEspaco()],
+  ])('%s: NÃO salva e devolve a mensagem (nada some sem aviso)', async (_n, erro) => {
+    mockedCheckConnectivity.mockResolvedValue(true);
+    outboxFalsa.falharAoGravar(erro);
+
+    const res = await TransferService.criarTransferencia(params);
+    expect(res).toEqual({ success: false, error: erro.message });
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('getPendingCount conta só as transferências na outbox', async () => {
+    mockedCheckConnectivity.mockResolvedValue(false);
+    await TransferService.criarTransferencia(params);
+    await outboxFalsa.api.enfileirar('abastecimento', {
+      lot_id: 'l',
+      amount_delivered_kg: 1,
+      delivery_date: '2026-11-17T12:00:00Z',
+      cocho_quality: 'good',
+      cocho_bags_added: 1,
+    });
+    expect(await TransferService.getPendingCount()).toBe(1);
   });
 });
 

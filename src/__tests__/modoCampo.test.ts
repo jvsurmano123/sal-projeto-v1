@@ -6,6 +6,13 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
+// Outbox em memória rodando os executores reais (ver outbox/outboxFalsaCampoETransferencia.ts).
+vi.mock('@/lib/outbox', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/outbox')>();
+  const { outboxFalsa } = await import('./outbox/outboxFalsaCampoETransferencia');
+  return { ...original, ...outboxFalsa.api };
+});
+
 import { toast } from 'sonner';
 import type { Lot, Profile } from '@/types';
 import {
@@ -220,7 +227,9 @@ vi.mock('@/features/field/services/dadosCampo', async (importOriginal) => {
 });
 
 import { useFieldMode, AVISO_SEM_PESO_SACO } from '@/features/field/hooks/useFieldMode';
-import { distributionSync } from '@/services/DistributionSync';
+import { outboxFalsa } from './outbox/outboxFalsaCampoETransferencia';
+import { ErroOutboxCheia, ErroSemEspaco } from '@/lib/outbox/erros';
+import type { PayloadAbastecimento } from '@/lib/outbox/executores/campoETransferencia';
 
 describe('useFieldMode', () => {
   const perfil: Profile = {
@@ -244,12 +253,118 @@ describe('useFieldMode', () => {
 
   beforeEach(() => {
     resetIdbStore();
+    outboxFalsa.resetar();
     mockSupabase.from.mockImplementation(() => criarBuilder({ data: [], error: null }));
   });
 
   afterEach(() => {
     dadosCampoMock.lerDadosDoCampoEmCache.mockReset();
     dadosCampoMock.buscarDadosDoCampo.mockReset();
+    Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
+  });
+
+  /** Abre a rota, escolhe o lote 1 e preenche 2 sacos no cocho. */
+  async function prepararLancamento() {
+    dadosCampoMock.lerDadosDoCampoEmCache.mockImplementation(async () => ({ dados: dados(25), salvoEm: null }));
+    dadosCampoMock.buscarDadosDoCampo.mockImplementation(async () => ({ dados: dados(25), erros: {} }));
+    const hook = renderHook(() => useFieldMode(perfil));
+    const { result } = hook;
+    await waitFor(() => expect(result.current.state.pesoSaco).toBe(25));
+    act(() => {
+      result.current.actions.handleSelectRetiro(dados(25).retiros[0]);
+      result.current.actions.handleStartRoute();
+    });
+    act(() => result.current.actions.handleSelectLot(lote1));
+    act(() => {
+      result.current.actions.setCochoQuality('good');
+      result.current.actions.setCochoBagsAdded(2);
+    });
+    return hook;
+  }
+
+  it('salva SEMPRE pela outbox (mesmo online), com quem entregou e o pasto do efeito otimista', async () => {
+    const { result } = await prepararLancamento();
+    await act(async () => {
+      await result.current.actions.handleSaveFulfillment();
+    });
+
+    const [item] = outboxFalsa.lista();
+    expect(item.tipo).toBe('abastecimento');
+    expect(item.usuarioId).toBe('u1');
+    expect(item.farmId).toBe('farm-1');
+    expect(item.payload as PayloadAbastecimento).toMatchObject({
+      lot_id: 'l1',
+      amount_delivered_kg: 50,
+      cocho_bags_added: 2,
+      cocho_quality: 'good',
+      delivered_by: 'u1',
+      pasture_id: 'p1',
+      pasto_nome: 'P1',
+    });
+    expect(toast.success).toHaveBeenCalledWith('Salvo');
+    expect(result.current.state.selectedLot).toBeNull();
+    await waitFor(() => expect(result.current.state.statusEntregas.get('l1')).toBe('pendente'));
+    await waitFor(() => expect(result.current.state.pendentesEnvio).toBe(1));
+  });
+
+  it('offline: avisa que será enviado quando houver internet', async () => {
+    const { result } = await prepararLancamento();
+    Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true });
+    await act(async () => {
+      await result.current.actions.handleSaveFulfillment();
+    });
+    expect(outboxFalsa.lista()).toHaveLength(1);
+    expect(toast.success).toHaveBeenCalledWith('Salvo. Será enviado assim que houver internet.');
+  });
+
+  it.each([
+    ['outbox cheia', new ErroOutboxCheia(5000)],
+    ['sem espaço', new ErroSemEspaco()],
+  ])('%s: mostra a mensagem e NÃO limpa o formulário (nada some sem aviso)', async (_n, erro) => {
+    const { result } = await prepararLancamento();
+    outboxFalsa.falharAoGravar(erro);
+    await act(async () => {
+      await result.current.actions.handleSaveFulfillment();
+    });
+    expect(toast.error).toHaveBeenCalledWith(erro.message);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(result.current.state.selectedLot?.id).toBe('l1');
+    expect(result.current.state.cochoBagsAdded).toBe(2);
+  });
+
+  it('abastecimento recusado pelo servidor aparece como falha no lote e na contagem', async () => {
+    const { result } = await prepararLancamento();
+    await act(async () => {
+      await result.current.actions.handleSaveFulfillment();
+    });
+    mockSupabase.from.mockImplementation(() => ({
+      ...criarBuilder({ data: [], error: null }),
+      insert: vi.fn().mockResolvedValue({ error: { code: '23503', message: 'violates foreign key' } }),
+    }));
+    await act(async () => {
+      await result.current.actions.handleForceSync();
+    });
+    await waitFor(() => expect(result.current.state.statusEntregas.get('l1')).toBe('falhou'));
+    await waitFor(() => expect(result.current.state.falhasEnvio).toBe(1));
+    expect(result.current.state.pendentesEnvio).toBe(0);
+    expect(toast.info).toHaveBeenCalledWith(
+      'Nenhum registro foi enviado agora. Eles continuam guardados no aparelho.',
+    );
+  });
+
+  it('"enviar agora" conta o que subiu', async () => {
+    const { result } = await prepararLancamento();
+    await act(async () => {
+      await result.current.actions.handleSaveFulfillment();
+    });
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    mockSupabase.from.mockImplementation(() => ({ ...criarBuilder({ data: [], error: null }), insert }));
+    await act(async () => {
+      await result.current.actions.handleForceSync();
+    });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ lot_id: 'l1', delivered_by: 'u1' }));
+    expect(outboxFalsa.lista()).toHaveLength(0);
+    expect(toast.success).toHaveBeenCalledWith('1 registro enviado!');
   });
 
   it('ao escolher o lote, a meta de sacos é sugerida DEPOIS de limpar o formulário', async () => {
@@ -288,7 +403,7 @@ describe('useFieldMode', () => {
     });
 
     expect(toast.error).toHaveBeenCalledWith(AVISO_SEM_PESO_SACO);
-    expect(await distributionSync.getPendingCount()).toBe(0);
+    expect(outboxFalsa.lista()).toHaveLength(0);
     expect(result.current.state.isSaving).toBe(false);
   });
 });
