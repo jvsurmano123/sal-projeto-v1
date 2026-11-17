@@ -364,7 +364,7 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
   tipo: 'lote_editar',
   rotulo: 'Alteração de lote',
   descrever(p) {
-    const nome = (typeof p.campos?.name === 'string' && p.campos.name) || p.nome || '';
+    const nome = (typeof p.campos?.name === 'string' && p.campos.name.trim()) || p.nome || '';
     const base = nome ? `Lote ${nome}` : 'Lote';
     return p.ajuste_quantidade
       ? `${base} · quantidade para ${p.ajuste_quantidade.nova_quantidade}`
