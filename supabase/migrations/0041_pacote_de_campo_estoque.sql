@@ -2,8 +2,7 @@
 -- 0041 — pacote_de_campo também leva fabricação e estoque de suplemento
 -- =============================================================================
 --
--- NÃO APLICADA EM PRODUÇÃO. Aplicar à mão, depois da 0040 (que já está em
--- produção desde 17/11/2026), só com o aval do usuário. Testada na réplica local:
+-- Aplicada em produção em 17/11/2026, depois da 0040. Testada na réplica local:
 --   supabase/tests/replica_local/montar.sh  (teste: supabase/tests/pacote_de_campo.sql)
 --
 -- Por que existe: as telas de Fabricação, Estoque e Fórmulas precisam abrir
