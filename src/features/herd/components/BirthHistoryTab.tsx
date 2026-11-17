@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChevronDown, ChevronRight, Trash2, BarChart3, Calendar } from 'lucide-react';
 import { CowIcon } from '@/components/icons/CowIcon';
+import { lerDiaLocal } from '../utils/dataLocal';
 import type { BirthRecord, BirthMonthSummary } from '@/types';
 
 interface BirthHistoryTabProps {
@@ -21,8 +22,9 @@ interface BirthHistoryTabProps {
   pastures?: { id: string; name: string }[];
 }
 
+// birth_date é AAAA-MM-DD: lido em UTC mostraria o dia anterior no Brasil
 const formatDate = (dateStr: string) => {
-  const d = new Date(dateStr);
+  const d = lerDiaLocal(dateStr) ?? new Date(dateStr);
   return d.toLocaleDateString('pt-BR');
 };
 

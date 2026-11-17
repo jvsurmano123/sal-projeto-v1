@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Layers, Search, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Link } from 'react-router-dom';
+import { mapaLoteAtivoPorPasto } from '@/entities/lots/loteDoPasto';
 import type { Lot, Pasture, Retiro } from '@/types';
 
 interface PastureListProps {
@@ -27,6 +28,10 @@ export const PastureList: React.FC<PastureListProps> = ({
   pastures, retiros, lots, reservoirsByPasture, selectedIds, onToggleSelect,
   onSelectPasture, totalPastures, selectedRetiro, searchQuery, onClearSearch,
 }) => {
+  // Lote do pasto = o lote ativo (um por pasto), não o primeiro por nome
+  const lotePorPasto = useMemo(() => mapaLoteAtivoPorPasto(lots), [lots]);
+  const retiroPorId = useMemo(() => new Map(retiros.map((r) => [r.id, r])), [retiros]);
+
   if (totalPastures === 0) {
     return (
       <div className="py-12 px-6 text-center text-muted-foreground">
@@ -61,12 +66,14 @@ export const PastureList: React.FC<PastureListProps> = ({
             <TableHead className="font-bold text-right">Área (ha)</TableHead>
             <TableHead className="font-bold">Capim</TableHead>
             <TableHead className="font-bold text-right">Cabeças</TableHead>
+            <TableHead className="font-bold text-right">Cap. (UA)</TableHead>
+            <TableHead className="font-bold text-right">Cochos</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {pastures.map(p => {
-            const retiro = retiros.find(r => r.id === p.retiro_id);
-            const lot = lots.find(l => l.pasture_id === p.id);
+            const retiro = retiroPorId.get(p.retiro_id);
+            const lot = lotePorPasto.get(p.id);
             return (
               <TableRow key={p.id} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectPasture(p)}>
                 <TableCell onClick={(e) => e.stopPropagation()}>

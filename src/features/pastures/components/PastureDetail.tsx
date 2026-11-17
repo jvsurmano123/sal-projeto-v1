@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Pencil, Trash2, Plus, Droplet, X } from 'lucide-react';
+import { Pencil, Trash2, Plus, Droplet, X, AlertTriangle } from 'lucide-react';
+import { loteAtivoDoPasto } from '@/entities/lots/loteDoPasto';
+import { CATEGORIAS_ANIMAIS, SEXOS_ANIMAIS, OPCAO_NENHUM, loteAtivoComMesmoNome } from '@/entities/lots/campos';
+import type { NovoLoteDoPasto } from '../utils/novoLoteDoPasto';
 import type { Lot, Pasture, Reservoir, Retiro, Supplement } from '@/types';
 
 interface PastureDetailProps {
@@ -38,9 +41,7 @@ interface PastureDetailProps {
   reservoirs: Reservoir[];
   editingLotId: string;
   isCreatingLot: boolean;
-  newLotName: string;
-  newLotCount: string;
-  newLotSupplementId: string;
+  novoLote: NovoLoteDoPasto;
   newReservoirName: string;
   newReservoirCapacity: string;
   loading: boolean;
@@ -51,9 +52,7 @@ interface PastureDetailProps {
   onPastureChange: (pasture: Pasture) => void;
   onCreateLot: () => void;
   onToggleCreateLot: () => void;
-  onNewLotNameChange: (v: string) => void;
-  onNewLotCountChange: (v: string) => void;
-  onNewLotSupplementIdChange: (v: string) => void;
+  onNovoLoteChange: (campos: Partial<NovoLoteDoPasto>) => void;
   onCreateReservoir: () => void;
   onDeleteReservoir: (id: string) => void;
   onNewReservoirNameChange: (v: string) => void;
@@ -68,9 +67,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
   reservoirs,
   editingLotId,
   isCreatingLot,
-  newLotName,
-  newLotCount,
-  newLotSupplementId,
+  novoLote,
   newReservoirName,
   newReservoirCapacity,
   loading,
@@ -81,9 +78,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
   onPastureChange,
   onCreateLot,
   onToggleCreateLot,
-  onNewLotNameChange,
-  onNewLotCountChange,
-  onNewLotSupplementIdChange,
+  onNovoLoteChange,
   onCreateReservoir,
   onDeleteReservoir,
   onNewReservoirNameChange,
@@ -93,6 +88,18 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
   const pastureReservoirs = reservoirs.filter(
     (r) => r.pasture_id === pasture.id
   );
+
+  // Um lote ativo por pasto: o lote atual é o ativo, não o primeiro por nome
+  const loteAtual = loteAtivoDoPasto(lots, pasture.id);
+  const loteAtualComAnimais = !!loteAtual && (loteAtual.animal_count ?? 0) > 0;
+  // Só entram na troca lotes ativos sem pasto (mover lote com animais de outro
+  // pasto é transferência) e o próprio lote atual
+  const lotesDisponiveis = useMemo(
+    () => lots.filter((l) => !l.pasture_id || l.id === loteAtual?.id),
+    [lots, loteAtual?.id],
+  );
+  const loteSaindo = loteAtual && loteAtual.id !== editingLotId ? loteAtual : undefined;
+  const nomeRepetido = isCreatingLot ? loteAtivoComMesmoNome(lots, novoLote.name) : undefined;
 
   return (
     <>
@@ -249,7 +256,7 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
             <Card className="p-4">
               <div className="flex justify-between items-center mb-3">
                 <Label className="font-semibold">Lote Associado</Label>
-                {!isCreatingLot && (
+                {!isCreatingLot && !loteAtual && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -261,8 +268,18 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                 )}
               </div>
 
-              {isCreatingLot ? (
-                <div className="space-y-2 p-3 border border-dashed border-signal rounded-lg">
+              {loteAtualComAnimais ? (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-foreground">
+                    {loteAtual.name} ({loteAtual.animal_count} cabeças)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Este pasto já tem um lote ativo com animais. Para trocar o lote, transfira os animais
+                    ou arquive o lote atual antes.
+                  </p>
+                </div>
+              ) : isCreatingLot ? (
+                <div className="space-y-2 p-3 border border-dashed border-signal rounded-none">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold">Criar Novo Lote</span>
                     <Button
@@ -270,33 +287,75 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                       size="icon"
                       className="h-6 w-6"
                       onClick={onToggleCreateLot}
+                      aria-label="Cancelar novo lote"
                     >
                       <X size={14} />
                     </Button>
                   </div>
                   <Input
-                    placeholder="Nome do Lote"
-                    value={newLotName}
-                    onChange={(e) => onNewLotNameChange(e.target.value)}
+                    placeholder="Nome do Lote *"
+                    value={novoLote.name}
+                    onChange={(e) => onNovoLoteChange({ name: e.target.value })}
                     className="text-sm"
                   />
+                  {nomeRepetido && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <AlertTriangle size={12} className="text-accent shrink-0" />
+                      Já existe um lote ativo chamado “{nomeRepetido.name}”.
+                    </p>
+                  )}
                   <Input
                     type="number"
-                    placeholder="Nº de Cabeças"
-                    value={newLotCount}
-                    onChange={(e) => onNewLotCountChange(e.target.value)}
+                    min={1}
+                    step={1}
+                    placeholder="Nº de Cabeças *"
+                    value={novoLote.animalCount}
+                    onChange={(e) => onNovoLoteChange({ animalCount: e.target.value })}
                     className="text-sm"
                   />
+                  <div className="grid grid-cols-3 gap-2">
+                    <select
+                      value={novoLote.animalCategory}
+                      onChange={(e) => onNovoLoteChange({ animalCategory: e.target.value })}
+                      aria-label="Categoria"
+                      className="w-full h-9 bg-transparent border border-border px-2 text-sm text-foreground focus:border-ring outline-none"
+                    >
+                      <option value="">Categoria *</option>
+                      {CATEGORIAS_ANIMAIS.map((c) => (
+                        <option key={c.value} value={c.value}>{c.label}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={novoLote.animalSex}
+                      onChange={(e) => onNovoLoteChange({ animalSex: e.target.value })}
+                      aria-label="Sexo"
+                      className="w-full h-9 bg-transparent border border-border px-2 text-sm text-foreground focus:border-ring outline-none"
+                    >
+                      <option value="">Sexo *</option>
+                      {SEXOS_ANIMAIS.map((sx) => (
+                        <option key={sx.value} value={sx.value}>{sx.label}</option>
+                      ))}
+                    </select>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Peso (kg) *"
+                      aria-label="Peso médio (kg)"
+                      value={novoLote.averageWeight}
+                      onChange={(e) => onNovoLoteChange({ averageWeight: e.target.value })}
+                      className="text-sm h-9"
+                    />
+                  </div>
                   <Select
-                    value={newLotSupplementId || 'none'}
-                    onValueChange={(v) => onNewLotSupplementIdChange(v === 'none' ? '' : v)}
+                    value={novoLote.supplementId || OPCAO_NENHUM}
+                    onValueChange={(v) => onNovoLoteChange({ supplementId: v === OPCAO_NENHUM ? '' : v })}
                   >
                     <SelectTrigger className="text-sm">
-                      <SelectValue placeholder="Selecione o Suplemento (Opcional)" />
+                      <SelectValue placeholder="Suplemento (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">
-                        Selecione o Suplemento (Opcional)
+                      <SelectItem value={OPCAO_NENHUM}>
+                        Sem suplemento
                       </SelectItem>
                       {supplements.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
@@ -316,26 +375,30 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
                 </div>
               ) : (
                 <>
-                  <Select value={editingLotId || 'none'} onValueChange={(v) => onLotChange(v === 'none' ? '' : v)}>
+                  <Select value={editingLotId || OPCAO_NENHUM} onValueChange={(v) => onLotChange(v === OPCAO_NENHUM ? '' : v)}>
                     <SelectTrigger>
                       <SelectValue placeholder="Nenhum lote associado" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Nenhum lote associado</SelectItem>
-                      {lots.map((l) => (
+                      <SelectItem value={OPCAO_NENHUM}>Nenhum lote associado</SelectItem>
+                      {lotesDisponiveis.map((l) => (
                         <SelectItem key={l.id} value={l.id}>
                           {l.name} ({l.animal_count} cabeças)
-                          {l.pasture_id && l.id !== editingLotId
-                            ? ' - Atualmente em outro pasto'
-                            : ''}
+                          {l.id === loteAtual?.id ? ' - lote atual' : ' - sem pasto'}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground mt-1.5">
-                    *Selecione o Lote que se encontra fisicamente neste pasto no
-                    momento.
-                  </p>
+                  {loteSaindo ? (
+                    <p className="text-xs text-destructive mt-1.5">
+                      Ao salvar, o lote “{loteSaindo.name}” (sem animais) deixa este pasto.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground mt-1.5">
+                      *Selecione o Lote que se encontra fisicamente neste pasto no
+                      momento. Lotes em outros pastos mudam de pasto por transferência.
+                    </p>
+                  )}
                 </>
               )}
             </Card>
@@ -420,8 +483,9 @@ export const PastureDetail: React.FC<PastureDetailProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir pasto?</AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja excluir o pasto <strong>{pasture.name}</strong>? Lotes
-              associados serão desvinculados. Esta ação não pode ser desfeita.
+              Deseja excluir o pasto <strong>{pasture.name}</strong>? Se o lote
+              do pasto tiver animais, a exclusão é recusada (transfira ou arquive o
+              lote antes). Lote sem animais é arquivado. Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -352,6 +352,12 @@ export interface DeathInput {
   notes?: string;
   breed_id?: string;
   sex?: 'macho' | 'femea';
+  /**
+   * Chave de idempotência do registro (gerada uma vez ao abrir o formulário).
+   * Reaproveitada em toda nova tentativa — online, fila offline e sync — para
+   * a RPC `registrar_morte` nunca debitar os animais duas vezes.
+   */
+  idempotency_key?: string;
 }
 
 export interface PastureBloqueio {
@@ -401,7 +407,7 @@ export interface BirthRecord {
   farm_id: string;
   /** Pasto onde ocorreu o nascimento */
   pasture_id: string | null;
-  /** Lote de bezerros criado automaticamente */
+  /** Lote ativo do pasto que recebeu os bezerros (ou o criado pela RPC se o pasto estava vazio) */
   lot_id: string | null;
   birth_date: string;
   quantity: number;
@@ -419,6 +425,31 @@ export interface BirthInput {
   birth_date: string;
   details: BirthDetailInput[];
   notes?: string;
+  /**
+   * Chave de idempotência do registro (gerada uma vez ao abrir o formulário).
+   * Reaproveitada em toda nova tentativa — online, fila offline e sync — para
+   * a RPC `registrar_nascimento` nunca somar os bezerros duas vezes.
+   */
+  idempotency_key?: string;
+}
+
+/** Resposta das RPCs de nascimento (`registrar_nascimento`, `reverter_nascimento`). */
+export interface RespostaRpcNascimento {
+  success: boolean;
+  /** NASCIMENTO_REGISTRADO, IDEMPOTENT, NASCIMENTO_REVERTIDO, QUANTIDADE_INSUFICIENTE, LOTE_ARQUIVADO, DADOS_INVALIDOS… */
+  code: string;
+  message: string;
+  birth_id?: string;
+  lot_id?: string;
+}
+
+/** Resposta da RPC `registrar_morte`. */
+export interface RespostaRpcMorte {
+  success: boolean;
+  /** MORTE_REGISTRADA, IDEMPOTENT, LOT_NOT_FOUND… (ou MORTE_ENFILEIRADA, gerado no app) */
+  code: string;
+  message: string;
+  id?: string;
 }
 
 export interface BirthMonthSummary {

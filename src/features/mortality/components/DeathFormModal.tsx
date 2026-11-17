@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skull } from 'lucide-react';
 import type { Lot, DeathCause, DeathInput, Breed } from '@/types';
 import { DEATH_CAUSE_LABELS } from '@/types';
+import { hojeLocal, ehDiaFuturo } from '@/features/herd/utils/dataLocal';
 
 interface DeathFormModalProps {
   isOpen: boolean;
@@ -50,12 +51,16 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
   const [notes, setNotes] = useState('');
   const [breedId, setBreedId] = useState('');
   const [sex, setSex] = useState('');
+  // Uma chave por registro: reaproveitada se o usuário tentar de novo, para a
+  // RPC não debitar os animais duas vezes.
+  const [idempotencyKey, setIdempotencyKey] = useState('');
 
   useEffect(() => {
     if (isOpen) {
+      setIdempotencyKey(crypto.randomUUID());
       setLotId(preselectedLotId || '');
       setQuantity(0);
-      setDeathDate(new Date().toISOString().split('T')[0]);
+      setDeathDate(hojeLocal());
       setCause('doenca');
       setCauseDetails('');
       setNotes('');
@@ -82,6 +87,7 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
       notes: notes || undefined,
       breed_id: breedId && breedId !== 'none' ? breedId : undefined,
       sex: sex && sex !== 'none' ? (sex as 'macho' | 'femea') : undefined,
+      idempotency_key: idempotencyKey || undefined,
     };
 
     const success = await onRegister(input);
@@ -90,7 +96,7 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
     }
   };
 
-  const isDateInvalid = deathDate && new Date(deathDate) > new Date();
+  const isDateInvalid = ehDiaFuturo(deathDate);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>

@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getHerdContextKey } from '@/lib/offlineContext';
 
 interface Props {
   profile: Profile | null;
@@ -38,10 +39,7 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [retiroToDelete, setRetiroToDelete] = useState<string | null>(null);
 
-  const contextKey =
-    profile?.role === 'foreman'
-      ? `fmn_${profile.id}_${profile.retiro_ids?.join('-')}`
-      : profile?.role || 'guest';
+  const contextKey = getHerdContextKey(profile);
 
   const {
     data: retiros,

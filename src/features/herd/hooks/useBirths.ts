@@ -7,6 +7,7 @@ import {
   pendingBirthToRecord,
   type PendingBirthPayload,
 } from '../services/birthService';
+import { lerDiaLocal } from '../utils/dataLocal';
 import type { BirthRecord, BirthInput, Profile } from '@/types';
 
 const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -48,7 +49,9 @@ export function useBirths(profile: Profile | null) {
     try {
       const result = await birthService.register(farmId, profile, input);
       if (result.offline) {
-        toast.success('Nascimento salvo localmente. Será sincronizado quando houver conexão.');
+        toast.info('Sem conexão: nascimento salvo no aparelho. Ele será enviado quando a conexão voltar.');
+      } else if (result.jaProcessado) {
+        toast.info('Este nascimento já estava registrado.');
       } else {
         toast.success('Nascimento registrado!');
       }
@@ -64,8 +67,10 @@ export function useBirths(profile: Profile | null) {
   const revertBirth = useCallback(async (id: string) => {
     setIsSubmitting(true);
     try {
-      await birthService.revert(farmId, id);
-      toast.info('Nascimento revertido.');
+      const result = await birthService.revert(farmId, id);
+      if (result.cancelado) toast.info('Nascimento pendente removido antes de ser enviado.');
+      else if (result.offline) toast.info('Reversão salva no aparelho. Ela será enviada quando a conexão voltar.');
+      else toast.success('Nascimento revertido.');
       await refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao reverter nascimento');
@@ -83,8 +88,9 @@ export function useBirths(profile: Profile | null) {
       const year = d.getFullYear();
       const month = d.getMonth();
       const records = mergedBirths.filter(b => {
-        const bd = new Date(b.birth_date);
-        return bd.getFullYear() === year && bd.getMonth() === month;
+        // birth_date é AAAA-MM-DD: lido em UTC, o dia 1º cairia no mês anterior
+        const bd = lerDiaLocal(b.birth_date);
+        return !!bd && bd.getFullYear() === year && bd.getMonth() === month;
       });
       const total = records.reduce((s, r) => s + r.quantity, 0);
       months.push({ month: `${month + 1}`, year, monthLabel: `${MONTHS[month]} '${String(year).slice(2)}`, total, records });

@@ -1,5 +1,39 @@
 import { useState, useCallback } from 'react';
+import { diaLocalDe } from '../utils/dataLocal';
 import type { Lot, Pasture } from '@/types';
+
+/**
+ * Filtra lotes por retiro e por dia de cadastro.
+ *
+ * O período compara dias locais no formato AAAA-MM-DD (texto), sem passar por
+ * `new Date('AAAA-MM-DD')`, que é lido em UTC e no Brasil vira o dia anterior.
+ * Observação: `created_at` de lotes antigos pode ter sido regravado por RPCs
+ * antigas de transferência (antes da 0031); lotes sem data não são escondidos.
+ */
+export function filtrarLotes(
+  lots: Lot[],
+  pastures: Pasture[],
+  filtro: { retiroId: string; inicio: string; fim: string },
+): Lot[] {
+  const retiroDoPasto = filtro.retiroId
+    ? new Map(pastures.map((p) => [p.id, p.retiro_id]))
+    : null;
+
+  return lots.filter((lot) => {
+    if (retiroDoPasto) {
+      const retiroId = lot.pasture_id ? retiroDoPasto.get(lot.pasture_id) : undefined;
+      if (retiroId !== filtro.retiroId) return false;
+    }
+
+    const dia = diaLocalDe(lot.created_at);
+    if (dia) {
+      if (filtro.inicio && dia < filtro.inicio) return false;
+      if (filtro.fim && dia > filtro.fim) return false;
+    }
+
+    return true;
+  });
+}
 
 export function useLotFilters() {
   const [selectedRetiroId, setSelectedRetiroId] = useState<string>('');
@@ -8,35 +42,12 @@ export function useLotFilters() {
   const [showFilters, setShowFilters] = useState(false);
 
   const applyFilters = useCallback(
-    (lots: Lot[], pastures: Pasture[]): Lot[] => {
-      return lots.filter((lot) => {
-        // Filtro por Retiro
-        if (selectedRetiroId) {
-          const pasture = pastures.find((p) => p.id === lot.pasture_id);
-          if (pasture?.retiro_id !== selectedRetiroId) return false;
-        }
-
-        // Filtro por Data de Criação
-        if (lot.created_at) {
-          const lotDate = new Date(lot.created_at);
-          lotDate.setHours(0, 0, 0, 0);
-
-          if (filterStartDate) {
-            const start = new Date(filterStartDate);
-            start.setHours(0, 0, 0, 0);
-            if (lotDate < start) return false;
-          }
-
-          if (filterEndDate) {
-            const end = new Date(filterEndDate);
-            end.setHours(0, 0, 0, 0);
-            if (lotDate > end) return false;
-          }
-        }
-
-        return true;
-      });
-    },
+    (lots: Lot[], pastures: Pasture[]): Lot[] =>
+      filtrarLotes(lots, pastures, {
+        retiroId: selectedRetiroId,
+        inicio: filterStartDate,
+        fim: filterEndDate,
+      }),
     [selectedRetiroId, filterStartDate, filterEndDate]
   );
 
