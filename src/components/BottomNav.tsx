@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { TransferService } from '../services/transferService';
 import { useTheme } from '../hooks/useTheme';
 import { getPendingCount } from '../lib/offlineSync';
+import { podeAprovarTransferencias } from '@/features/auth/permissoes';
 
 interface BottomNavProps {
   profile: Profile | null;
@@ -70,14 +71,14 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
 
   React.useEffect(() => {
     const updateApprovals = async () => {
-      if (profile?.id && profile.role === 'foreman') {
+      if (profile?.id && podeAprovarTransferencias(profile.role)) {
         const count = await TransferService.contarAprovacoesPendentes(profile.id, profile.retiro_ids);
         setPendingApprovals(count);
       }
     };
     updateApprovals();
     let subscription: any;
-    if (profile?.id && profile.role === 'foreman') {
+    if (profile?.id && podeAprovarTransferencias(profile.role)) {
       subscription = TransferService.subscribeApprovals(profile.id, profile.retiro_ids, updateApprovals);
     }
     window.addEventListener('update-approvals-count', updateApprovals);
@@ -130,7 +131,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
     { to: '/reposicao',      icon: RefreshCw,       label: 'Repos.',       roles: ['admin'] },
     { to: '/transferencias', icon: History,         label: 'Transf. Hist.',roles: ['admin','controller','foreman'] },
     { to: '/suplementos',    icon: Package,         label: 'Suplem.',      roles: ['admin','controller'] },
-    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',      roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
+    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',      roles: ['admin','controller','foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
     { to: '/usuarios',       icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
     { to: '/configuracoes',  icon: Settings,        label: 'Config.',      roles: ['admin','controller','foreman','cowboy','supplementer','viewer'] },
   ];

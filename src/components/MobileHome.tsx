@@ -82,7 +82,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
     { to: '/historico', icon: Archive, label: 'Histórico', desc: 'Relatórios', roles: ['admin','controller','foreman'] },
     { to: '/transferencias', icon: History, label: 'Transferências', desc: 'Histórico', roles: ['admin','controller','foreman'] },
     { to: '/suplementos', icon: Package, label: 'Suplementos', desc: 'Fábrica e estoque', roles: ['admin','controller'] },
-    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', desc: 'Transferências pendentes', roles: ['foreman'] },
+    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', desc: 'Transferências pendentes', roles: ['admin','controller','foreman'] },
     { to: '/usuarios', icon: CircleUser, label: 'Equipe', desc: 'Usuários', roles: ['admin'] },
     { to: '/configuracoes', icon: Settings, label: 'Config.', desc: 'Ajustes do sistema', roles: ['admin','controller','foreman','cowboy','supplementer','viewer'] },
     { icon: CowIcon, label: 'Nascimento', desc: 'Registrar bezerro', roles: ['admin','controller','foreman','cowboy'], action: () => setIsBirthModalOpen(true) },

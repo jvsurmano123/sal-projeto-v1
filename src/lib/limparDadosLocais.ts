@@ -29,7 +29,8 @@ const PREFIXO_PRECACHE = 'workbox-precache';
  *
  * Soma as filas do IndexedDB (toda chave terminada em `_queue`, como
  * `pending_distributions_queue`, `transfer_sync_queue`, `pending_batches_queue`
- * e as batidas em conflito) e a fila genérica do localStorage.
+ * e as batidas em conflito), as listas de falhas do SyncEngine (`*_falhas`:
+ * registros recusados que ainda podem ser reenviados) e a fila genérica do localStorage.
  */
 export async function contarPendentesDeSync(): Promise<number> {
   let total = 0;
@@ -37,7 +38,7 @@ export async function contarPendentesDeSync(): Promise<number> {
   try {
     const chaves = await chavesIdb();
     for (const chave of chaves) {
-      if (typeof chave !== 'string' || !chave.endsWith('_queue')) continue;
+      if (typeof chave !== 'string' || !(chave.endsWith('_queue') || chave.endsWith('_falhas'))) continue;
       const valor = await lerIdb(chave);
       if (Array.isArray(valor)) total += valor.length;
     }

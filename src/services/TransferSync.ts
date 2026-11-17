@@ -3,8 +3,6 @@ import { supabase } from '@/lib/supabase';
 import { SyncEngine, type FalhaDeSync } from '@/lib/SyncEngine';
 import type { SyncQueueItem } from '@/types';
 import {
-  CODIGOS_NAO_RETRYAVEIS,
-  isCodigoNaoRetryavel,
   isJaProcessada,
   mensagemPadrao,
   montarParametrosExecucao,
@@ -51,7 +49,12 @@ export class TransferenciaRecusadaError extends Error {
   }
 }
 
-const padraoCodigosNaoRetryaveis = new RegExp(`^(${CODIGOS_NAO_RETRYAVEIS.join('|')}):`);
+/**
+ * Qualquer recusa com código do servidor (ex.: QUANTIDADE_INSUFICIENTE, NAO_ENCONTRADO,
+ * SEM_APROVADOR) é definitiva: repetir não muda o resultado. A única exceção é
+ * NAO_AUTENTICADO, tratada como falta de sessão (não conta tentativa).
+ */
+const padraoRecusaComCodigo = /^[A-Z][A-Z0-9_]+: /;
 
 function mensagemDoErro(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -83,7 +86,7 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
       maxRetryMs: 3_600_000, // 1h (was broken at 60s in original code)
       maxQueueSize: 100,
       nonRetryableErrorPatterns: [
-        padraoCodigosNaoRetryaveis,
+        padraoRecusaComCodigo,
         /^4\d\d$/,
         /violates foreign key/,
         /violates not-null/,
@@ -133,10 +136,14 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
       return true;
     }
 
-    if (isCodigoNaoRetryavel(resp?.code)) {
+    if (resp?.code === 'NAO_AUTENTICADO') {
+      throw new Error('Sem sessão ativa');
+    }
+
+    if (resp?.code) {
       throw new TransferenciaRecusadaError(
-        resp!.code!,
-        resp?.message || mensagemPadrao(resp?.code)
+        resp.code,
+        resp?.message || mensagemPadrao(resp.code)
       );
     }
 
@@ -149,8 +156,8 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
 
   private paraFalhaTransferencia(f: FalhaDeSync<SyncQueueItem>): FalhaSincronizacaoTransferencia {
     const t = f.item.payload;
-    const recusa = /^([A-Z_]+): ([\s\S]*)$/.exec(f.erroOriginal);
-    const code = recusa && isCodigoNaoRetryavel(recusa[1]) ? recusa[1] : f.codigo;
+    const recusa = /^([A-Z][A-Z0-9_]+): ([\s\S]*)$/.exec(f.erroOriginal);
+    const code = recusa ? recusa[1] : f.codigo;
     return {
       id: f.item.id,
       transferencia_id: t.id,

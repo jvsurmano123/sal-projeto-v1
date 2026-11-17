@@ -118,6 +118,11 @@ export class MortalitySyncEngine extends SyncEngine<PendingDeath> {
   }
 
   protected async syncItem(item: PendingDeath): Promise<boolean> {
+    // Sem sessão o banco recusaria a morte; aqui ela fica adiada (não conta tentativa)
+    // em vez de ir para a lista de falhas.
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Sem sessão ativa');
+
     const { data, error } = await supabase.rpc(
       'registrar_morte',
       parametrosRegistrarMorte(

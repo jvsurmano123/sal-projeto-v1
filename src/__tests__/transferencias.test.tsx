@@ -360,6 +360,35 @@ describe('TransferSync (fila offline)', () => {
     expect(fila[0].syncError).toBe('Erro interno');
   });
 
+  it.each(['NAO_ENCONTRADO', 'SEM_APROVADOR', 'ERRO'])(
+    'trata qualquer recusa com código (%s) como definitiva, sem retry infinito',
+    async (code) => {
+      mockSupabase.rpc.mockResolvedValue({
+        data: { success: false, code, message: `Recusado (${code})` },
+        error: null,
+      });
+      await transferSync.addTransfer(criarItemFila());
+      const res = await transferSync.processQueue();
+
+      expect(res.failed).toBe(1);
+      expect(await transferSync.getPendingCount()).toBe(0);
+      const falhas = await transferSync.listarFalhas();
+      expect(falhas[0]).toMatchObject({ code, message: `Recusado (${code})` });
+    }
+  );
+
+  it('NAO_AUTENTICADO fica na fila (adiado), sem ir para falhas', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'NAO_AUTENTICADO', message: 'Faça login' },
+      error: null,
+    });
+    await transferSync.addTransfer(criarItemFila());
+    await transferSync.processQueue();
+
+    expect(await transferSync.getPendingCount()).toBe(1);
+    expect(await transferSync.listarFalhas()).toHaveLength(0);
+  });
+
   it('permite dispensar a falha registrada', async () => {
     mockSupabase.rpc.mockResolvedValue({
       data: { success: false, code: 'QUANTIDADE_INSUFICIENTE', message: 'Sem animais' },

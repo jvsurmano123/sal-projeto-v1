@@ -25,6 +25,16 @@ const SUPLEMENTOS: readonly Papel[] = ['admin', 'controller'];
 const SO_ADMIN: readonly Papel[] = ['admin'];
 
 /**
+ * Quem pode responder aprovações de transferência. Admin/controller entram porque o
+ * banco manda a aprovação para os admins quando o retiro de destino não tem capataz.
+ */
+export const PAPEIS_APROVADORES: readonly Papel[] = GESTAO;
+
+export function podeAprovarTransferencias(papel: Papel | null | undefined): boolean {
+  return !!papel && PAPEIS_APROVADORES.includes(papel);
+}
+
+/**
  * Rota → papéis. Sub-rotas herdam da rota pai (ex.: `/pastos/retiros` usa `/pastos`).
  *
  * `/` (início) é aberto a todos: quem não tem acesso ao Dashboard vê a grade de módulos.
@@ -43,7 +53,7 @@ export const PAPEIS_POR_ROTA: Readonly<Record<string, readonly Papel[]>> = {
   '/reposicao': SO_ADMIN,
   '/transferencia': OPERACAO,
   '/transferencias': GESTAO,
-  '/aprovacoes': ['foreman'],
+  '/aprovacoes': GESTAO,
   '/suplementos': SUPLEMENTOS,
   '/usuarios': SO_ADMIN,
   '/configuracoes': TODOS_OS_PAPEIS,

@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { podeAprovarTransferencias } from '@/features/auth/permissoes';
 
 // Lazy import do TransferApprovals para code-splitting
 const TransferApprovals = React.lazy(
@@ -52,7 +53,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
   // ─── Realtime: inscrições de aprovações pendentes (foreman) ─────────────
   useEffect(() => {
     const fetchCount = async () => {
-      if (profile?.id && profile.role === 'foreman') {
+      if (profile?.id && podeAprovarTransferencias(profile.role)) {
         await TransferService.contarAprovacoesPendentes(
           profile.id,
           profile.retiro_ids,
@@ -62,7 +63,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
     fetchCount();
 
     let subscription: any;
-    if (profile?.id && profile.role === 'foreman') {
+    if (profile?.id && podeAprovarTransferencias(profile.role)) {
       subscription = TransferService.subscribeApprovals(
         profile.id,
         profile.retiro_ids,
@@ -131,8 +132,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
         </div>
       </header>
 
-      {/* TransferApprovals (foreman only) */}
-      {profile?.role === 'foreman' && (
+      {/* TransferApprovals (capataz, admin e controller) */}
+      {podeAprovarTransferencias(profile?.role) && (
         <React.Suspense fallback={<Skeleton className="h-36 w-full rounded-none" />}>
           <div className="mb-6">
             <TransferApprovals profile={profile} />

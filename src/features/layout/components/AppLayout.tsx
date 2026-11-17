@@ -21,6 +21,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import type { Profile } from '../../../types';
 import { papeisDaRota } from '../../auth/permissoes';
 import { useSair } from '../../auth/hooks/useSair';
+import { podeAprovarTransferencias } from '@/features/auth/permissoes';
 
 interface AppLayoutProps {
   profile: Profile | null;
@@ -34,7 +35,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
   const { theme, toggleTheme } = useTheme();
 
   React.useEffect(() => {
-    if (!profile?.id || profile.role !== 'foreman') return;
+    if (!profile?.id || !podeAprovarTransferencias(profile.role)) return;
     const fetchCount = async () => {
       try {
         const count = await TransferService.contarAprovacoesPendentes(profile.id, profile.retiro_ids);
