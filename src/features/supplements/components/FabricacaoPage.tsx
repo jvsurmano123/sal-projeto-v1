@@ -119,9 +119,10 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
       }));
       setLines(formulaLines);
       // % exata a partir das gramas da fórmula (a inclusion_pct gravada é arredondada).
-      const totalGramas = data.reduce((t: number, f: any) => t + (Number(f.grams_per_head_day) || 0), 0);
+      const linhas = data as { ingredient_id: string; grams_per_head_day?: number; inclusion_pct?: number }[];
+      const totalGramas = linhas.reduce((t, f) => t + (Number(f.grams_per_head_day) || 0), 0);
       const pctMap = new Map<string, number>();
-      data.forEach((f: any) => pctMap.set(
+      linhas.forEach((f) => pctMap.set(
         f.ingredient_id,
         totalGramas > 0 ? ((Number(f.grams_per_head_day) || 0) / totalGramas) * 100 : Number(f.inclusion_pct) || 0,
       ));

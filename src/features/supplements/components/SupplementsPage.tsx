@@ -100,19 +100,20 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
    * Se faltar algum id (cache parcial ou antigo), busca os que faltam e atualiza o cache.
    */
   const nomesDosIngredientes = async (ids: string[]): Promise<Map<string, string>> => {
+    type NomeIngrediente = { id: string; name: string };
     const namesCacheKey = `ingredient_names_${profile?.farm_id}`;
     const nameMap = new Map<string, string>();
-    (availableIngredients || []).forEach((i: any) => nameMap.set(i.id, i.name));
-    const namesCached = (await getCachedData<any[]>(namesCacheKey)) || [];
-    namesCached.forEach((n: any) => { if (!nameMap.has(n.id)) nameMap.set(n.id, n.name); });
+    ((availableIngredients || []) as NomeIngrediente[]).forEach((i) => nameMap.set(i.id, i.name));
+    const namesCached = (await getCachedData<NomeIngrediente[]>(namesCacheKey)) || [];
+    namesCached.forEach((n) => { if (!nameMap.has(n.id)) nameMap.set(n.id, n.name); });
 
     const faltando = ids.filter((id) => !nameMap.has(id));
     if (faltando.length > 0) {
-      const { data: names } = await supabase.from('supplement_ingredients').select('id, name').in('id', faltando);
-      if (names?.length) {
-        names.forEach((n: any) => nameMap.set(n.id, n.name));
-        const porId = new Map<string, any>(namesCached.map((n: any) => [n.id, n]));
-        names.forEach((n: any) => porId.set(n.id, n));
+      const { data } = await supabase.from('supplement_ingredients').select('id, name').in('id', faltando);
+      const names = (data || []) as NomeIngrediente[];
+      if (names.length) {
+        const porId = new Map<string, NomeIngrediente>(namesCached.map((n) => [n.id, n]));
+        names.forEach((n) => { nameMap.set(n.id, n.name); porId.set(n.id, n); });
         await cacheOfflineData(namesCacheKey, Array.from(porId.values()));
       }
     }
