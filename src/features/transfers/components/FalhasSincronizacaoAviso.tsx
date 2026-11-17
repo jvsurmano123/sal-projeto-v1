@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SYNC_EVENTS } from '@/lib/SyncEngine';
 import {
   transferSync,
   TRANSFER_FALHA_EVENT,
@@ -24,7 +25,11 @@ const FalhasSincronizacaoAviso: React.FC = () => {
       carregar();
     };
     window.addEventListener(TRANSFER_FALHA_EVENT, handler);
-    return () => window.removeEventListener(TRANSFER_FALHA_EVENT, handler);
+    window.addEventListener(SYNC_EVENTS.FAILURES_CHANGED, handler);
+    return () => {
+      window.removeEventListener(TRANSFER_FALHA_EVENT, handler);
+      window.removeEventListener(SYNC_EVENTS.FAILURES_CHANGED, handler);
+    };
   }, [carregar]);
 
   const dispensar = async (id: string) => {

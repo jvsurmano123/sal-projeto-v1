@@ -1,7 +1,6 @@
-import { get, update } from 'idb-keyval';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
-import { SyncEngine } from '@/lib/SyncEngine';
+import { SyncEngine, type FalhaDeSync } from '@/lib/SyncEngine';
 import type { SyncQueueItem } from '@/types';
 import {
   CODIGOS_NAO_RETRYAVEIS,
@@ -33,11 +32,8 @@ export interface FalhaSincronizacaoTransferencia {
   criada_em: string;
 }
 
-/** Chave no IndexedDB com as falhas definitivas, para o usuário ver e dispensar. */
-export const TRANSFER_FALHAS_KEY = 'transfer_sync_falhas';
-/** Evento disparado quando uma transferência offline é recusada em definitivo. */
+/** Evento disparado quando a lista de transferências recusadas muda. */
 export const TRANSFER_FALHA_EVENT = 'transfer:sync-falha';
-const MAX_FALHAS = 50;
 
 /**
  * Erro de regra de negócio vindo do RPC. A mensagem começa com o código
@@ -113,14 +109,9 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
    * quando a transferência foi recusada por regra de negócio.
    */
   protected async syncItem(item: SyncQueueItem): Promise<boolean> {
-    try {
-      return await this.enviar(item);
-    } catch (err) {
-      if (this.isNonRetryableError(err)) {
-        await this.registrarFalha(item, err);
-      }
-      throw err;
-    }
+    // Recusas de regra de negócio lançam TransferenciaRecusadaError (não-retryável):
+    // o SyncEngine move o item para a fila de falhas e chama avisarFalha/onPermanentFailure.
+    return this.enviar(item);
   }
 
   private async enviar(item: SyncQueueItem): Promise<boolean> {
@@ -153,17 +144,19 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
   }
 
   // ─── Falhas definitivas (visíveis ao usuário) ───────────────────────────
+  // Ficam na fila de falhas do SyncEngine (a mesma usada pelo Modo Campo);
+  // aqui só adaptamos o formato e o texto para a tela de transferências.
 
-  private async registrarFalha(item: SyncQueueItem, err: unknown): Promise<void> {
-    const t = item.payload;
-    const message =
-      err instanceof TransferenciaRecusadaError ? err.mensagemUsuario : mensagemDoErro(err);
-    const falha: FalhaSincronizacaoTransferencia = {
-      id: item.id,
+  private paraFalhaTransferencia(f: FalhaDeSync<SyncQueueItem>): FalhaSincronizacaoTransferencia {
+    const t = f.item.payload;
+    const recusa = /^([A-Z_]+): ([\s\S]*)$/.exec(f.erroOriginal);
+    const code = recusa && isCodigoNaoRetryavel(recusa[1]) ? recusa[1] : f.codigo;
+    return {
+      id: f.item.id,
       transferencia_id: t.id,
-      code: err instanceof TransferenciaRecusadaError ? err.code : undefined,
-      message,
-      falhou_em: new Date().toISOString(),
+      code,
+      message: recusa ? recusa[2] : f.motivo,
+      falhou_em: f.falhouEm,
       pasture_origem_nome: t.pasture_origem_nome,
       lote_origem_nome: t.lote_origem_nome ?? null,
       quantidade_total: t.quantidade_total,
@@ -172,41 +165,37 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
         (t.destinos ?? []).map((d) => d.pasture_destino_nome).join(', '),
       criada_em: t.created_at,
     };
+  }
 
-    try {
-      await update(TRANSFER_FALHAS_KEY, (val: unknown) => {
-        const atual = Array.isArray(val) ? (val as FalhaSincronizacaoTransferencia[]) : [];
-        return [falha, ...atual.filter((f) => f.id !== falha.id)].slice(0, MAX_FALHAS);
-      });
-    } catch (e) {
-      console.error('[TransferSync] Não foi possível registrar a falha:', e);
-    }
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent(TRANSFER_FALHA_EVENT, { detail: falha }));
-    }
-
+  protected avisarFalha(f: FalhaDeSync<SyncQueueItem>): void {
+    const falha = this.paraFalhaTransferencia(f);
     const origem = falha.pasture_origem_nome ? ` de ${falha.pasture_origem_nome}` : '';
-    toast.error(`Transferência offline${origem} não foi aplicada`, {
-      description: message,
-      duration: 15000,
-    });
+    try {
+      toast.error(`Transferência offline${origem} não foi aplicada`, {
+        id: `sync-falha-${falha.id}`,
+        description: falha.message,
+        duration: 15000,
+      });
+    } catch {
+      /* sem UI (testes/SW) */
+    }
+  }
+
+  protected async onPermanentFailure(f: FalhaDeSync<SyncQueueItem>): Promise<void> {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(TRANSFER_FALHA_EVENT, { detail: this.paraFalhaTransferencia(f) })
+      );
+    }
   }
 
   async listarFalhas(): Promise<FalhaSincronizacaoTransferencia[]> {
-    try {
-      const val = await get<FalhaSincronizacaoTransferencia[]>(TRANSFER_FALHAS_KEY);
-      return Array.isArray(val) ? val : [];
-    } catch {
-      return [];
-    }
+    const falhas = await this.getFailedItems();
+    return falhas.map((f) => this.paraFalhaTransferencia(f));
   }
 
   async dispensarFalha(id: string): Promise<void> {
-    await update(TRANSFER_FALHAS_KEY, (val: unknown) => {
-      const atual = Array.isArray(val) ? (val as FalhaSincronizacaoTransferencia[]) : [];
-      return atual.filter((f) => f.id !== id);
-    });
+    await this.discardFailedItem(id);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(TRANSFER_FALHA_EVENT, { detail: { id } }));
     }

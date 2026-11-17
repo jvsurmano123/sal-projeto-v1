@@ -447,7 +447,8 @@ export abstract class SyncEngine<T extends SyncEngineItem> {
     void falha;
   }
 
-  private avisarFalha(falha: FalhaDeSync<T>): void {
+  /** Aviso ao usuário quando um item vai para a fila de falhas. Subclasses podem trocar o texto. */
+  protected avisarFalha(falha: FalhaDeSync<T>): void {
     try {
       toast.error(`Não foi possível enviar um ${this.rotulo}`, {
         id: `sync-falha-${falha.item.id}`,

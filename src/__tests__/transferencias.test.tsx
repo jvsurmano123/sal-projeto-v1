@@ -32,7 +32,7 @@ import {
   statusDoResultado,
 } from '@/features/transfers/lib/executarTransferenciaRpc';
 import { TransferService } from '@/services/transferService';
-import { transferSync, TRANSFER_FALHAS_KEY } from '@/services/TransferSync';
+import { transferSync } from '@/services/TransferSync';
 import { wizardReducer, initialWizardState } from '@/hooks/useTransferWizard';
 import TransferResult from '@/features/transfers/components/TransferResult';
 import { TransferCard } from '@/features/transfer-history/components/TransferCard';
@@ -309,9 +309,10 @@ describe('TransferSync (fila offline)', () => {
     await transferSync.addTransfer(criarItemFila());
     const res = await transferSync.processQueue();
 
-    // Sai da fila (não fica em backoff) e não conta como sucesso
+    // Sai da fila de envio (não fica em backoff), conta como falha definitiva
+    // e vai para a fila de falhas do SyncEngine, visível ao usuário
     expect(res.synced).toBe(0);
-    expect(res.failed).toBe(0);
+    expect(res.failed).toBe(1);
     expect(await transferSync.getPendingCount()).toBe(0);
 
     const falhas = await transferSync.listarFalhas();
@@ -370,7 +371,8 @@ describe('TransferSync (fila offline)', () => {
 
     await transferSync.dispensarFalha('tr-1');
     expect(await transferSync.listarFalhas()).toHaveLength(0);
-    expect(TRANSFER_FALHAS_KEY).toBe('transfer_sync_falhas');
+    // A falha fica na fila de falhas genérica do SyncEngine (a mesma do Modo Campo)
+    expect(await transferSync.getFailedCount()).toBe(0);
   });
 });
 
