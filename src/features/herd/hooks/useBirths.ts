@@ -1,11 +1,14 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useOfflineData } from '@/hooks/useOfflineData';
-import { useOfflineQueue } from '@/hooks/useOfflineQueue';
+import { assinarPendencias, EVENTO_DADOS_ENVIADOS } from '@/lib/outbox';
 import {
   birthService,
+  nascimentosPendentes,
   pendingBirthToRecord,
-  type PendingBirthPayload,
+  reversoesDeNascimentoPendentes,
+  type NascimentoPendente,
+  type OpcoesRegistroNascimento,
 } from '../services/birthService';
 import { lerDiaLocal } from '../utils/dataLocal';
 import type { BirthRecord, BirthInput, Profile } from '@/types';
@@ -24,39 +27,63 @@ export function useBirths(profile: Profile | null) {
     enabled: !!farmId,
   });
 
-  // Merge de nascimentos criados/revertidos offline para exibição imediata
-  const pendingOps = useOfflineQueue('birth', farmId || undefined);
+  // Nascimentos e reversões ainda na outbox, para exibição imediata
+  const [pendentes, setPendentes] = useState<NascimentoPendente[]>([]);
+  const [reversoes, setReversoes] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let ativo = true;
+    const carregar = async () => {
+      try {
+        const [lista, revertidos] = await Promise.all([
+          nascimentosPendentes(farmId || undefined),
+          reversoesDeNascimentoPendentes(),
+        ]);
+        if (!ativo) return;
+        setPendentes(lista);
+        setReversoes(revertidos);
+      } catch {
+        // Outbox indisponível: mostra só o que veio do servidor/cache
+      }
+    };
+    carregar();
+    let cancelar = () => {};
+    try {
+      cancelar = assinarPendencias(() => { carregar(); });
+    } catch {
+      // Outbox indisponível: sem atualização automática
+    }
+    const aoEnviar = () => { carregar(); refresh(); };
+    window.addEventListener(EVENTO_DADOS_ENVIADOS, aoEnviar);
+    return () => {
+      ativo = false;
+      cancelar();
+      window.removeEventListener(EVENTO_DADOS_ENVIADOS, aoEnviar);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [farmId]);
 
   const mergedBirths = useMemo(() => {
-    const deleteIds = new Set(
-      pendingOps
-        .filter((op) => op.action === 'delete')
-        .map((op) => op.payload.id as string),
-    );
-    const upserts = pendingOps
-      .filter((op) => op.action === 'upsert' && !deleteIds.has(op.payload.id as string))
-      .map((op) => pendingBirthToRecord(op.payload as unknown as PendingBirthPayload));
+    const upserts = pendentes.filter((p) => !reversoes.has(p.id)).map(pendingBirthToRecord);
     const upsertIds = new Set(upserts.map((u) => u.id));
-    const base = (births || []).filter((b) => !deleteIds.has(b.id) && !upsertIds.has(b.id));
+    const base = (births || []).filter((b) => !reversoes.has(b.id) && !upsertIds.has(b.id));
     return [...base, ...upserts];
-  }, [births, pendingOps]);
+  }, [births, pendentes, reversoes]);
 
-  const registerBirth = useCallback(async (input: BirthInput) => {
+  const registerBirth = useCallback(async (input: BirthInput, opcoes?: OpcoesRegistroNascimento) => {
     if (!profile) throw new Error('Usuário não autenticado');
     if (!input.pasture_id) throw new Error('Pasto é obrigatório');
     if (!input.details || input.details.length === 0) throw new Error('Pelo menos uma raça deve ser informada');
     setIsSubmitting(true);
     try {
-      const result = await birthService.register(farmId, profile, input);
+      const result = await birthService.register(farmId, profile, input, opcoes);
       if (result.offline) {
         toast.info('Sem conexão: nascimento salvo no aparelho. Ele será enviado quando a conexão voltar.');
-      } else if (result.jaProcessado) {
-        toast.info('Este nascimento já estava registrado.');
       } else {
-        toast.success('Nascimento registrado!');
+        toast.success('Nascimento salvo. Ele está sendo enviado ao servidor.');
       }
-      await refresh();
     } catch (err) {
+      // Não salvou no aparelho (outbox cheia, sem espaço…): a mensagem diz o que fazer
       toast.error(err instanceof Error ? err.message : 'Erro ao registrar nascimento');
       throw err;
     } finally {

@@ -1,6 +1,17 @@
 import { supabase } from '@/lib/supabase';
-import { addToQueue, getQueue, processQueue, type QueuedOperation, type QueueResult } from '@/lib/offlineQueue';
+import { enfileirar } from '@/lib/outbox';
+import {
+  sanitizarUpdateDeLote,
+  type AjusteQuantidade,
+  type LoteNovo,
+  type PayloadLoteCriar,
+  type PayloadLoteEditar,
+  type PayloadLoteExcluir,
+} from '@/lib/outbox/executores/rebanho';
+import type { QueueResult } from '@/lib/offlineQueue';
 import { idOuNulo } from '@/entities/lots/campos';
+
+export { sanitizarUpdateDeLote };
 
 /** Dados de um lote novo (o insert pode levar a quantidade inicial). */
 export interface LotInput {
@@ -23,28 +34,6 @@ export interface LotInput {
  * quando sai da fila offline).
  */
 export type LotUpdateInput = Partial<Omit<LotInput, 'farm_id' | 'animal_count'>>;
-
-/** Marca, no payload da fila, que a operação é um update parcial (não um insert). */
-const MODO_UPDATE = 'update';
-
-/** Tira do payload tudo que um update comum não pode mandar ao banco. */
-export function sanitizarUpdateDeLote(dados: Record<string, unknown>): Record<string, unknown> {
-  const limpo: Record<string, unknown> = { ...dados };
-  delete limpo.animal_count;
-  delete limpo.pastures;
-  delete limpo.supplements;
-  delete limpo.id;
-  delete limpo.farm_id;
-  delete limpo._modo;
-  if ('pasture_id' in limpo) limpo.pasture_id = idOuNulo(limpo.pasture_id as string | null);
-  if ('supplement_id' in limpo) limpo.supplement_id = idOuNulo(limpo.supplement_id as string | null);
-  if (typeof limpo.name === 'string') limpo.name = limpo.name.trim();
-  // undefined some no JSON; quem quer limpar o campo manda null
-  for (const chave of Object.keys(limpo)) {
-    if (limpo[chave] === undefined) delete limpo[chave];
-  }
-  return limpo;
-}
 
 /** Payload de insert: pasto e suplemento "vazio"/"Nenhum" viram null. */
 function sanitizarInsertDeLote(farmId: string, dados: Omit<LotInput, 'farm_id'>): Record<string, unknown> {
@@ -77,13 +66,14 @@ interface RespostaRpcLote {
 }
 
 export interface ResultadoExclusaoLote {
-  /** LOTE_EXCLUIDO, LOTE_ARQUIVADO, LOTE_JA_ARQUIVADO ou PENDENTE_OFFLINE */
+  /** PENDENTE_ENVIO: a exclusão foi salva na outbox; o banco decide (apagar/arquivar) ao receber */
   code: string;
   message: string;
-  /** true quando o lote foi arquivado (tinha histórico ou animais) em vez de apagado */
+  /** Mantido por compatibilidade: a decisão (apagar/arquivar) só sai no envio. */
   arquivado: boolean;
-  /** Animais zerados no arquivamento (guardados no lote arquivado) */
+  /** Mantido por compatibilidade: a quantidade zerada só sai no envio. */
   animaisZerados: number;
+  /** true quando foi salvo sem conexão. */
   offline: boolean;
 }
 
@@ -105,55 +95,19 @@ export class LoteRecusadoError extends Error {
   }
 }
 
-/** Recusas que não mudam numa nova tentativa: a fila offline descarta a operação. */
-const RECUSAS_DEFINITIVAS = new Set(['LOTE_COM_ANIMAIS', 'PERMISSAO_NEGADA', 'LOTE_NAO_ENCONTRADO']);
-
-/**
- * Erro de gravação na fila que não muda numa nova tentativa (ex.: o pasto já
- * ganhou outro lote ativo — 23505): sai da fila e o usuário vê o motivo.
- * Devolve false para erros que valem nova tentativa (rede, sessão).
- */
-async function recusarOperacaoDeLote(error: unknown, titulo: string): Promise<boolean> {
-  const { ehErroPastoOcupado, mensagemErroLote } = await import('@/entities/lots/loteDoPasto');
-  const codigo = (error as { code?: string } | null)?.code ?? '';
-  const definitivo = ehErroPastoOcupado(error) || /^(23|22)\d{3}$/.test(codigo) || codigo === '42501';
-  if (!definitivo) return false;
-  const { toast } = await import('sonner');
-  toast.error(titulo, { description: mensagemErroLote(error), duration: 10000 });
-  return true;
+function estaOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
 }
 
-/**
- * Exclui um lote pela RPC `excluir_lote`. O banco decide:
- * sem animais e sem histórico → apaga; com histórico → arquiva;
- * com animais → só arquiva (zerando a quantidade) se `zerarAnimais` vier true,
- * que é a confirmação explícita do usuário. Sem ela, recusa (LOTE_COM_ANIMAIS).
- */
-async function excluirLote(
-  lotId: string,
-  motivo?: string | null,
-  zerarAnimais = false,
-): Promise<ResultadoExclusaoLote> {
-  const { data, error } = await supabase.rpc('excluir_lote', {
-    p_lot_id: lotId,
-    p_motivo: motivo?.trim() || null,
-    p_zerar_animais: zerarAnimais,
-  });
-
-  if (error) throw error;
-
-  const result = data as RespostaRpcLote | null;
-  if (!result?.success) {
-    throw new LoteRecusadoError(result?.code || 'ERRO', result?.message || 'Não foi possível excluir o lote.');
-  }
-
-  return {
-    code: result.code,
-    message: result.message,
-    arquivado: !!result.arquivado,
-    animaisZerados: result.animais_zerados ?? 0,
-    offline: false,
-  };
+/** Opções de `herdService.update`. */
+export interface OpcoesUpdateLote {
+  /** Nome atual do lote (só para a descrição na tela de Pendências). */
+  nome?: string;
+  /**
+   * Ajuste manual da quantidade (novo saldo ABSOLUTO + motivo), enviado pela
+   * RPC `ajustar_quantidade_lote` no mesmo item da outbox, depois do update.
+   */
+  ajuste?: AjusteQuantidade;
 }
 
 async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento> {
@@ -170,43 +124,42 @@ async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento>
 }
 
 export const herdService = {
+  /**
+   * Cria o lote: grava na outbox (`lote_criar`, id gerado no cliente = chave de
+   * idempotência). O executor faz insert com ON CONFLICT (id) DO NOTHING, então
+   * reenviar nunca regrava a quantidade inicial por cima de mortes/nascimentos.
+   */
   async create(farmId: string, lotData: Omit<LotInput, 'farm_id'>) {
-    const cleanData = sanitizarInsertDeLote(farmId, lotData) as Record<string, unknown> & { id: string };
-
-    // Offline: enfileira para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('lot', 'upsert', cleanData);
-      return { id: cleanData.id, offline: true };
-    }
-
-    // Online: insere diretamente no Supabase
-    const { error } = await supabase.from('lots').insert(cleanData);
-    if (error) throw error;
-    return { id: cleanData.id, offline: false };
+    const lote = sanitizarInsertDeLote(farmId, lotData) as LoteNovo;
+    const payload: PayloadLoteCriar = { lote };
+    await enfileirar('lote_criar', payload, { id: lote.id, farmId });
+    return { id: lote.id, offline: !estaOnline() };
   },
 
   /**
-   * Update comum do lote (nome, pasto, suplemento, categoria, sexo, peso, raças).
-   * Não envia `animal_count` — para mudar a quantidade use `ajustarQuantidade`.
+   * Update comum do lote (nome, pasto, suplemento, categoria, sexo, peso, raças),
+   * salvo na outbox (`lote_editar`). Nunca envia `animal_count`; para mudar a
+   * quantidade, passe `opcoes.ajuste` (vai pela RPC `ajustar_quantidade_lote`).
+   * Lote criado offline: a edição depende do item que cria o lote (automático).
    */
-  async update(farmId: string, lotId: string, lotData: LotUpdateInput) {
-    const sanitized = sanitizarUpdateDeLote(lotData as Record<string, unknown>);
-
-    // Offline: enfileira para sincronização posterior
-    if (!navigator.onLine) {
-      // Lote criado offline e ainda na fila: junta as mudanças no insert
-      // pendente (a fila guarda uma operação por id e trocaria o insert).
-      const fila = await getQueue();
-      const pendente = fila.find((op) => op.entity === 'lot' && op.action === 'upsert' && op.payload.id === lotId);
-      const base = pendente ? pendente.payload : { _modo: MODO_UPDATE };
-      await addToQueue('lot', 'upsert', { ...base, ...sanitized, id: lotId, farm_id: farmId });
-      return { id: lotId, offline: true };
+  async update(farmId: string, lotId: string, lotData: LotUpdateInput, opcoes: OpcoesUpdateLote = {}) {
+    const payload: PayloadLoteEditar = {
+      lote_id: lotId,
+      farm_id: farmId,
+      campos: sanitizarUpdateDeLote(lotData as Record<string, unknown>),
+      nome: opcoes.nome,
+    };
+    if (opcoes.ajuste) {
+      const nova = opcoes.ajuste.nova_quantidade;
+      if (!Number.isInteger(nova) || nova < 0) {
+        throw new LoteRecusadoError('DADOS_INVALIDOS', 'A quantidade precisa ser um número inteiro, zero ou maior.');
+      }
+      const motivo = opcoes.ajuste.motivo.trim();
+      if (!motivo) throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
+      payload.ajuste_quantidade = { nova_quantidade: nova, motivo };
     }
-
-    // Online: atualiza diretamente no Supabase
-    const { error } = await supabase.from('lots').update(sanitized).eq('id', lotId);
-    if (error) throw error;
-    return { id: lotId, offline: false };
+    await enfileirar('lote_editar', payload, { farmId });
+    return { id: lotId, offline: !estaOnline() };
   },
 
   /**
@@ -241,33 +194,37 @@ export const herdService = {
   },
 
   /**
-   * `zerarAnimais`: o usuário confirmou que a quantidade do lote será zerada
-   * para arquivá-lo. Sem essa confirmação, o banco recusa lote com animais.
+   * Exclusão salva na outbox (`lote_excluir`); o executor chama a RPC
+   * `excluir_lote` e o banco decide: sem animais e sem histórico → apaga;
+   * com histórico → arquiva; com animais → só arquiva (zerando) se
+   * `zerarAnimais` vier true, que é a confirmação explícita do usuário.
+   * Recusa (ex.: LOTE_COM_ANIMAIS) aparece em "Pendências com problema".
    */
   async delete(
     farmId: string,
     lotId: string,
     motivo?: string | null,
     zerarAnimais = false,
+    opcoes: { nome?: string } = {},
   ): Promise<ResultadoExclusaoLote> {
-    // Offline: enfileira a exclusão; o banco decide (apagar/arquivar) ao sincronizar
-    if (!navigator.onLine) {
-      await addToQueue('lot', 'delete', {
-        id: lotId,
-        farm_id: farmId,
-        motivo: motivo?.trim() || null,
-        zerar_animais: zerarAnimais,
-      });
-      return {
-        code: 'PENDENTE_OFFLINE',
-        message: 'Exclusão salva offline. Ela será enviada quando a conexão voltar.',
-        arquivado: false,
-        animaisZerados: 0,
-        offline: true,
-      };
-    }
-
-    return excluirLote(lotId, motivo, zerarAnimais);
+    const payload: PayloadLoteExcluir = {
+      lote_id: lotId,
+      farm_id: farmId,
+      motivo: motivo?.trim() || null,
+      zerar_animais: zerarAnimais,
+      nome: opcoes.nome,
+    };
+    await enfileirar('lote_excluir', payload, { farmId });
+    const online = estaOnline();
+    return {
+      code: 'PENDENTE_ENVIO',
+      message: online
+        ? 'Exclusão do lote salva. Ela está sendo enviada ao servidor.'
+        : 'Exclusão salva offline. Ela será enviada quando a conexão voltar.',
+      arquivado: false,
+      animaisZerados: 0,
+      offline: !online,
+    };
   },
 
   /** Devolve um lote arquivado às listas, com os animais guardados (só admin; exige conexão). */
@@ -287,80 +244,21 @@ export const herdService = {
       throw new Error('Preencha os dados básicos (Nome, Pasto e Qtd) de pelo menos um lote.');
     }
 
-    const lotsToInsert = validLots.map((l) => sanitizarInsertDeLote(farmId, l) as Record<string, unknown> & { id: string });
-
-    // Offline: enfileira cada lote para sincronização posterior
-    if (!navigator.onLine) {
-      for (const lot of lotsToInsert) {
-        await addToQueue('lot', 'upsert', lot);
-      }
-      return { ids: lotsToInsert.map((l) => l.id), offline: true };
+    const lotes = validLots.map((l) => sanitizarInsertDeLote(farmId, l) as LoteNovo);
+    // Um item por lote: se um for recusado (ex.: pasto ocupado), os outros seguem
+    for (const lote of lotes) {
+      await enfileirar('lote_criar', { lote } satisfies PayloadLoteCriar, { id: lote.id, farmId });
     }
-
-    // Online: insere diretamente no Supabase
-    const { error } = await supabase.from('lots').insert(lotsToInsert);
-    if (error) throw error;
-    return { ids: lotsToInsert.map((l) => l.id), offline: false };
+    return { ids: lotes.map((l) => l.id), offline: !estaOnline() };
   },
 
   /**
-   * Sincroniza todas as operações pendentes de lotes da fila offline.
-   * Processa apenas a entidade 'lot', sem afetar outras entidades.
+   * @deprecated A fila genérica (`hermes_offline_queue`) não é mais usada pelos
+   * lotes: as operações pendentes foram migradas para a outbox
+   * (`migradoresRebanho`), que faz o envio. Fica vazio só porque `App.tsx`
+   * ainda chama; a integração remove.
    */
   async syncOfflineQueue(): Promise<QueueResult> {
-    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
-      if (op.entity !== 'lot') return false;
-
-      if (op.action === 'upsert') {
-        // Update feito offline: só os campos alterados, nunca animal_count
-        if (op.payload._modo === MODO_UPDATE) {
-          const id = op.payload.id as string;
-          const { error } = await supabase
-            .from('lots')
-            .update(sanitizarUpdateDeLote(op.payload))
-            .eq('id', id);
-          if (error) {
-            if (await recusarOperacaoDeLote(error, 'Alteração de lote feita offline não foi aplicada')) return true;
-            throw error;
-          }
-          return true;
-        }
-
-        // Lote criado offline
-        const payload = { ...op.payload };
-        delete payload._modo;
-        const { error } = await supabase
-          .from('lots')
-          .upsert(payload, { onConflict: 'id' });
-        if (error) {
-          if (await recusarOperacaoDeLote(error, 'Lote criado offline não foi salvo')) return true;
-          throw error;
-        }
-        return true;
-      }
-
-      if (op.action === 'delete') {
-        const id = op.payload.id as string;
-        const motivo = (op.payload.motivo as string | null | undefined) ?? null;
-        // Operações enfileiradas antes da 0030 não têm o campo: sem confirmação
-        const zerarAnimais = op.payload.zerar_animais === true;
-        try {
-          await excluirLote(id, motivo, zerarAnimais);
-        } catch (err) {
-          // Recusa de regra não muda numa nova tentativa: tira da fila e avisa.
-          if (err instanceof LoteRecusadoError && RECUSAS_DEFINITIVAS.has(err.code)) {
-            if (err.code !== 'LOTE_NAO_ENCONTRADO') {
-              const { toast } = await import('sonner');
-              toast.warning(`Exclusão de lote não aplicada: ${err.message}`);
-            }
-            return true;
-          }
-          throw err;
-        }
-        return true;
-      }
-
-      return false;
-    }, 'lot');
+    return { synced: 0, failed: 0, total: 0 };
   },
 };
