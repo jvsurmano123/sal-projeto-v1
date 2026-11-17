@@ -1,4 +1,4 @@
--- Teste de banco: sem leitura anônima depois da 0038 (OPCIONAL). Réplica local, ROLLBACK no fim.
+-- Teste de banco: sem leitura anônima depois da 0038. Réplica local, ROLLBACK no fim.
 
 BEGIN;
 \ir replica_local/fixtures.sql

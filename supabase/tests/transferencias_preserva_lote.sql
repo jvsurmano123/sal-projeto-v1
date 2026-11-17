@@ -265,7 +265,8 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.guarda('rv_t1_ocupado', reverter_transferencia(:'t1'));
 RESET ROLE;
 SELECT pg_temp.confere('reverter: só admin',                      'PERMISSAO_NEGADA', pg_temp.r('rv_capataz')->>'code');
-SELECT pg_temp.confere('reverter movido com origem ocupada',      'PASTO_ORIGEM_OCUPADO|ativo|P2|Recria A|60',
+-- (0039: o lote ganhou 10 animais na T5 depois de movido, então a recusa agora é LOTE_MOVIDO_ALTERADO)
+SELECT pg_temp.confere('reverter movido que mudou depois (0039)', 'LOTE_MOVIDO_ALTERADO|ativo|P2|Recria A|60',
   (pg_temp.r('rv_t1_ocupado')->>'code') || '|' || pg_temp.lote(:'l1'));
 
 -- T6 (movido, renomeado): primeiro com intruso em P9, depois sem

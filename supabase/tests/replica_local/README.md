@@ -19,15 +19,17 @@ Precisa do Postgres 16 (`PGBIN`, padrão `/opt/homebrew/opt/postgresql@16/bin`).
 1. `00_bootstrap.sql`: roles `anon`/`authenticated`/`service_role`, `pgcrypto`, `uuid-ossp`,
    `auth.users` e `auth.uid()` (lê o `sub` de `request.jwt.claims`).
 2. `01_tabelas.sql`: tabelas, constraints e índices do `public` (copiados do catálogo).
-3. `02_funcoes_producao.sql`: funções de produção usadas por policies, triggers e testes que
-   não estão na 0031.
+3. `02_funcoes_producao.sql` e `02b_funcoes_producao_revisao2.sql`: funções de produção usadas por policies,
+   triggers e testes que não estão na 0031 (conferidas por md5 em `md5_producao*.txt`).
 4. `03_rls_grants_triggers.sql`: RLS, policies, privilégios de tabela e triggers.
 5. `0031` (linha de base) e `04_pos_baseline.sql` (privilégios das funções da 0031 e o
    trigger de `auth.users`).
 6. Confere por md5 que as funções da 0031 e as de mortes (referência da 0037) são idênticas
    às de produção (`md5_producao.txt`) e que reaplicar a 0031 não muda nada.
 7. Confere que a 0033 aborta, listando o pasto, quando há dois lotes ativos no mesmo pasto.
-8. Aplica 0032 → 0037, roda os testes, aplica a 0038 (opcional) e roda `leitura_anonima.sql`.
+8. Aplica 0032 → 0032a → 0033 … 0037 → 0038 → 0039 (mesma ordem de produção) e roda todos os testes no estado final.
+9. Clona o banco com dados comitados (`dados_comitados.sql`) para rodar `arquivamento_de_lotes.sql` e os cenários de
+   concorrência (dois envios simultâneos do mesmo id/chave e deadlock), que precisam de duas sessões.
 
 ## Testes
 
