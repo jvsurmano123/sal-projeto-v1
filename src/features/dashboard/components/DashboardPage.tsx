@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings, Activity, Map as MapIcon } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
 import { TransferService } from '@/services/transferService';
-import { toast } from 'sonner';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import type { Profile } from '@/types';
 
 import { useDashboard } from '../hooks/useDashboard';
 import { DashboardSkeleton } from './DashboardSkeleton';
 import { StatCards } from './StatCards';
-import { FarmOnboarding } from './FarmOnboarding';
 import { ConsumptionChart } from './ConsumptionChart';
 import { PlanVsActualChart } from './PlanVsActualChart';
 import { useDistributionCharts } from '../hooks/useDistributionCharts';
@@ -34,14 +31,12 @@ interface DashboardPageProps {
  * DashboardPage — Página principal do Dashboard.
  *
  * Integra: useDashboard hook, StatCards, QuickActions, OperationalInsights,
- * FarmOnboarding, DeliveryReportModal, TransferApprovals, Pull-to-refresh.
+ * DeliveryReportModal, TransferApprovals, Pull-to-refresh.
  *
  * Loading state: DashboardSkeleton (shadcn).
- * Farm onboarding: FarmOnboarding quando profile.farm_id é null.
+ * Sem fazenda: tratado no App (tela SemFazenda), antes desta página.
  */
 export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
-  const [newFarmName, setNewFarmName] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const { state, actions, computed } = useDashboard(profile);
@@ -92,81 +87,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ profile }) => {
     await Promise.all([actions.refreshLots(), actions.refreshFarm()]);
   });
 
-  // ─── Farm onboarding ────────────────────────────────────────────────────
-  const handleCreateFarm = async () => {
-    if (!profile?.id || !newFarmName.trim()) return;
-    setIsSubmitting(true);
-    try {
-      const { data: newFarm, error: farmError } = await supabase
-        .from('farms')
-        .insert([{ name: newFarmName.trim(), owner_id: profile.id }])
-        .select()
-        .single();
-
-      if (farmError) throw farmError;
-
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ farm_id: newFarm.id, role: 'admin' })
-        .eq('id', profile.id);
-
-      if (profileError) throw profileError;
-
-      toast.success('Fazenda criada com sucesso!');
-      window.location.reload();
-    } catch (err) {
-      console.error(err);
-      toast.error('Erro ao criar fazenda');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // ─── Auto-link se convite pendente ──────────────────────────────────────
-  useEffect(() => {
-    const autoLinkIfInvited = async () => {
-      const storedInvite = localStorage.getItem('pending_invite');
-      if (profile && !profile.farm_id && storedInvite) {
-        setIsSubmitting(true);
-        console.log('Detectado convite pendente. Tentando vínculo automático...');
-
-        try {
-          const { error } = await supabase
-            .from('profiles')
-            .update({ farm_id: storedInvite, role: 'cowboy' })
-            .eq('id', profile.id);
-
-          if (!error) {
-            localStorage.removeItem('pending_invite');
-            window.location.reload();
-          }
-        } catch (err) {
-          console.error('Falha no auto-vínculo:', err);
-        } finally {
-          setIsSubmitting(false);
-        }
-      }
-    };
-
-    autoLinkIfInvited();
-  }, [profile]);
-
   // ─── Loading state ──────────────────────────────────────────────────────
   if (state.loading) {
     return <DashboardSkeleton />;
   }
 
-  // ─── Farm onboarding (farm_id null) ─────────────────────────────────────
-  if (!profile?.farm_id) {
-    return (
-      <FarmOnboarding
-        newFarmName={newFarmName}
-        setNewFarmName={setNewFarmName}
-        onSubmit={handleCreateFarm}
-        isSubmitting={isSubmitting}
-      />
-    );
-  }
+  // Sem fazenda: o App mostra a tela "Criar fazenda / Tenho um convite" antes de chegar aqui.
+  if (!profile?.farm_id) return null;
 
   // ─── Render principal ───────────────────────────────────────────────────
   return (

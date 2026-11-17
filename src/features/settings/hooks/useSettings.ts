@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useOfflineData } from '../../../hooks/useOfflineData';
 import { toast } from 'sonner';
 import { settingsService } from '../services/settingsService';
+import { mensagemDeErro } from '@/lib/acoesOnline';
 import type { Profile, Farm } from '../../../types';
 
 interface UseSettingsOptions {
@@ -28,7 +29,6 @@ export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
   // Edit states
   const [editBagWeight, setEditBagWeight] = useState(farm?.bag_weight_kg || 30);
   const [editVehicleCapacity, setEditVehicleCapacity] = useState(farm?.vehicle_capacity_kg || 1000);
-  const [newFarmName, setNewFarmName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Sync edit states with farm data
@@ -55,26 +55,7 @@ export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
       await refreshFarm();
     } catch (err) {
       console.error(err);
-      toast.error('Erro ao atualizar configurações');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  /**
-   * Cria uma nova fazenda (onboarding).
-   * Usado quando profile.farm_id é null.
-   */
-  const handleCreateFarm = async () => {
-    if (!profile?.id || !newFarmName.trim()) return;
-    setIsSubmitting(true);
-    try {
-      await settingsService.createFarm(profile.id, newFarmName);
-      toast.success('Fazenda criada com sucesso!');
-      window.location.reload();
-    } catch (err) {
-      console.error(err);
-      toast.error('Erro ao criar fazenda');
+      toast.error(mensagemDeErro(err, 'Erro ao atualizar configurações'));
     } finally {
       setIsSubmitting(false);
     }
@@ -90,7 +71,7 @@ export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
       toast.success('Perfil atualizado com sucesso!');
     } catch (err) {
       console.error(err);
-      toast.error('Erro ao atualizar perfil');
+      toast.error(mensagemDeErro(err, 'Erro ao atualizar perfil'));
       throw err;
     } finally {
       setIsSubmitting(false);
@@ -105,11 +86,8 @@ export function useSettings({ profile, onProfileUpdate }: UseSettingsOptions) {
     setEditBagWeight,
     editVehicleCapacity,
     setEditVehicleCapacity,
-    newFarmName,
-    setNewFarmName,
     isSubmitting,
     handleUpdateSettings,
-    handleCreateFarm,
     handleUpdateProfile,
   };
 }

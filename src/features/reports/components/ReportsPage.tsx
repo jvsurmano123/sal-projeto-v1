@@ -4,6 +4,7 @@ import { Checkbox } from '../../../components/ui/checkbox';
 import { Activity, CloudOff, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../../../lib/supabase';
+import { exigirInternet, mensagemDeErro } from '@/lib/acoesOnline';
 import type { Profile } from '../../../types';
 
 import { useReports } from '../hooks/useReports';
@@ -42,31 +43,42 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
     uniquePastures: reports.uniquePastures,
   });
 
-  const handleDeleteRecord = async (id: string) => {
+  /**
+   * Exclui lançamentos de distribuição. Só admin (a RLS também exige admin).
+   * Com RLS, uma exclusão negada não dá erro: apenas não apaga nada. Por isso
+   * conferimos quantas linhas foram realmente apagadas.
+   */
+  const excluirDistribuicoes = async (ids: string[]): Promise<boolean> => {
+    if (!isAdmin) {
+      toast.error('Só o administrador pode excluir lançamentos.');
+      return false;
+    }
     try {
-      const { error } = await supabase.from('distributions').delete().eq('id', id);
+      exigirInternet('excluir lançamentos');
+      const { data, error } = await supabase.from('distributions').delete().in('id', ids).select('id');
       if (error) throw error;
+      const apagados = data?.length ?? 0;
+      if (apagados === 0) throw new Error('Nenhum lançamento foi excluído. Verifique sua permissão.');
+      if (apagados < ids.length) {
+        toast.warning(`${apagados} de ${ids.length} lançamentos excluídos. Os demais não puderam ser excluídos.`);
+      }
       reports.clearSelection();
       await reports.refreshDistributions();
-      toast.success('Lançamento excluído com sucesso!');
+      return apagados === ids.length;
     } catch (err) {
-      console.error('Error deleting record:', err);
-      toast.error('Erro ao excluir lançamento.');
+      console.error('Erro ao excluir lançamentos:', err);
+      toast.error(mensagemDeErro(err, 'Erro ao excluir lançamento.'));
+      return false;
     }
+  };
+
+  const handleDeleteRecord = async (id: string) => {
+    if (await excluirDistribuicoes([id])) toast.success('Lançamento excluído com sucesso!');
   };
 
   const handleBulkDelete = async () => {
     if (reports.selectedIds.size === 0) return;
-    try {
-      const { error } = await supabase.from('distributions').delete().in('id', Array.from(reports.selectedIds));
-      if (error) throw error;
-      reports.clearSelection();
-      await reports.refreshDistributions();
-      toast.success('Lançamentos excluídos com sucesso.');
-    } catch (err) {
-      console.error(err);
-      toast.error('Erro ao realizar exclusão em massa.');
-    }
+    if (await excluirDistribuicoes(Array.from(reports.selectedIds))) toast.success('Lançamentos excluídos com sucesso.');
   };
 
   if (reports.loading) {

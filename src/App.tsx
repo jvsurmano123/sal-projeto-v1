@@ -24,8 +24,10 @@ const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 const Confinement        = React.lazy(() => import('./pages/Confinement'));
 const Replacement        = React.lazy(() => import('./pages/Replacement'));
 
-// Pages - Dev (Lazy Loaded)
-const DevComponents     = React.lazy(() => import('./pages/DevComponents'));
+// Pages - Dev (só no `vite dev`; no build de produção a rota e o chunk nem existem)
+const DevComponents = import.meta.env.DEV
+  ? React.lazy(() => import('./pages/DevComponents'))
+  : null;
 
 import { checkConnectivity } from './utils/offline';
 import { confinementSync } from './features/confinement/services/confinementSync';
@@ -49,7 +51,11 @@ import { HerdPage } from './features/herd';
 import { ReportsPage } from './features/reports';
 import { SettingsPage } from './features/settings';
 import { DashboardPage } from './features/dashboard';
+import { PastureAnalyticsPage } from './features/dashboard/components/PastureAnalyticsPage';
 import { useAuth } from './features/auth/hooks/useAuth';
+import { RequireRole } from './features/auth/components/RequireRole';
+import { ConvitePage } from './features/auth/components/ConvitePage';
+import { SemFazenda } from './features/auth/components/SemFazenda';
 
 // Sincroniza a fila offline genérica (localStorage) de lotes, suplementos e nascimentos.
 const syncOfflineQueues = () => {
@@ -210,48 +216,63 @@ const AppContent: React.FC = () => {
     );
   }
 
+  // Logado, perfil carregado e sem fazenda: só a tela "Criar fazenda / Tenho um convite".
+  const semFazenda = !!session && !!profile && !profile.farm_id;
+
   return (
     <BrowserRouter>
         <Routes>
-          {/* Rota de desenvolvimento — acessível sem auth */}
-          <Route path="/dev/components" element={
-            <React.Suspense fallback={<div>Carregando...</div>}>
-              <DevComponents />
-            </React.Suspense>
-          } />
+          {/* Rota de desenvolvimento — só existe no `vite dev` */}
+          {DevComponents && (
+            <Route path="/dev/components" element={
+              <React.Suspense fallback={<div>Carregando...</div>}>
+                <DevComponents />
+              </React.Suspense>
+            } />
+          )}
 
-          {session ? (
+          {session && semFazenda && profile ? (
             <>
+              <Route path="/convite/:token" element={<ConvitePage logado profile={profile} />} />
+              <Route path="*" element={<SemFazenda profile={profile} />} />
+            </>
+          ) : session ? (
+            <>
+              <Route path="/convite/:token" element={<ConvitePage logado profile={profile} />} />
               <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
-                <Route path="/" element={<Dashboard profile={profile} />} />
-                <Route path="/dashboard" element={<DashboardPage profile={profile} />} />
-                <Route path="/pastagens-analytics" element={<Dashboard profile={profile} />} />
-                <Route path="/pastos" element={<PasturesLayout />}>
-                  <Route index element={<Pastures profile={profile} />} />
-                  <Route path="retiros" element={<PastureRetirosPage profile={profile} />} />
-                  <Route path="cadastro" element={<PastureCadastroPage profile={profile} />} />
-                  <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
+                {/* Guard central: papéis por rota em features/auth/permissoes.ts (PAPEIS_POR_ROTA) */}
+                <Route element={<RequireRole profile={profile} />}>
+                  <Route path="/" element={<Dashboard profile={profile} />} />
+                  <Route path="/dashboard" element={<DashboardPage profile={profile} />} />
+                  <Route path="/pastagens-analytics" element={<PastureAnalyticsPage profile={profile} />} />
+                  <Route path="/pastos" element={<PasturesLayout />}>
+                    <Route index element={<Pastures profile={profile} />} />
+                    <Route path="retiros" element={<PastureRetirosPage profile={profile} />} />
+                    <Route path="cadastro" element={<PastureCadastroPage profile={profile} />} />
+                    <Route path="importacao" element={<PastureImportacaoPage profile={profile} />} />
+                  </Route>
+                  <Route path="/rebanho" element={<HerdPage profile={profile} />} />
+                  <Route path="/campo" element={<FieldModePage profile={profile} />} />
+                  <Route path="/historico" element={<ReportsPage profile={profile} />} />
+                  <Route path="/confinamento" element={<Confinement profile={profile} />} />
+                  <Route path="/reposicao" element={<Replacement profile={profile} />} />
+                  <Route path="/suplementos" element={<Supplements profile={profile} />} />
+                  <Route path="/suplementos/fabricacao" element={<Supplements profile={profile} />} />
+                  <Route path="/suplementos/estoque" element={<Supplements profile={profile} />} />
+                  <Route path="/usuarios" element={<Users profile={profile} />} />
+                  <Route path="/transferencia" element={<TransferPage profile={profile} />} />
+                  <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
+                  <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
+                  <Route path="/configuracoes" element={<SettingsPage profile={profile} onProfileUpdate={handleProfileUpdate} />} />
                 </Route>
-                <Route path="/rebanho" element={<HerdPage profile={profile} />} />
-                <Route path="/campo" element={<FieldModePage profile={profile} />} />
-                <Route path="/historico" element={<ReportsPage profile={profile} />} />
-                <Route path="/confinamento" element={profile?.role !== 'admin' ? <Navigate to="/" /> : <Confinement profile={profile} />} />
-                <Route path="/reposicao" element={profile?.role !== 'admin' ? <Navigate to="/" /> : <Replacement profile={profile} />} />
-                <Route path="/suplementos" element={<Supplements profile={profile} />} />
-                <Route path="/suplementos/fabricacao" element={<Supplements profile={profile} />} />
-                <Route path="/suplementos/estoque" element={<Supplements profile={profile} />} />
-                <Route path="/usuarios" element={<Users profile={profile} />} />
-                <Route path="/transferencia" element={<TransferPage profile={profile} />} />
-                <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
-                <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
-                <Route path="/configuracoes" element={<SettingsPage profile={profile} onProfileUpdate={handleProfileUpdate} />} />
-                <Route path="*" element={<Navigate to="/" />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </>
           ) : (
             <>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/convite/:token" element={<ConvitePage logado={false} profile={null} />} />
               <Route path="*" element={<Navigate to="/login" />} />
             </>
           )}

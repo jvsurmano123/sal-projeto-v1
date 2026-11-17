@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { exigirInternet } from '@/lib/acoesOnline';
 import type { Breed } from '@/types';
 
 export const breedService = {
@@ -13,6 +14,7 @@ export const breedService = {
   },
 
   async createBreed(farmId: string, name: string): Promise<Breed> {
+    exigirInternet('cadastrar raças');
     const { data, error } = await supabase
       .from('breeds')
       .insert({ farm_id: farmId, name: name.trim() })
@@ -23,6 +25,7 @@ export const breedService = {
   },
 
   async deleteBreed(id: string): Promise<void> {
+    exigirInternet('remover raças');
     const { error } = await supabase
       .from('breeds')
       .delete()

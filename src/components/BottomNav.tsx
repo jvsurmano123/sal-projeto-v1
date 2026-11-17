@@ -14,9 +14,14 @@ import { getPendingCount } from '../lib/offlineSync';
 
 interface BottomNavProps {
   profile: Profile | null;
+  /**
+   * Logout com limpeza dos dados locais (AppLayout passa o `useSair`).
+   * Sem ele, só encerra a sessão.
+   */
+  onLogout?: () => void;
 }
 
-const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
+const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
@@ -94,6 +99,10 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile }) => {
 
   const handleLogout = async () => {
     if (confirm('Deseja realmente sair do sistema?')) {
+      if (onLogout) {
+        onLogout();
+        return;
+      }
       await supabase.auth.signOut();
       navigate('/login');
     }
