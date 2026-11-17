@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { resetIdbStore } from './setup';
 
 // =============================================================================
@@ -13,6 +13,9 @@ import {
 describe('Connectivity', () => {
   beforeEach(() => {
     resetIdbStore();
+    // checkConnectivity pinga o Supabase (temInternetDeVerdade), que lê a URL do env.
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://teste.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'chave-anon-teste');
     // Reset navigator.onLine to true
     Object.defineProperty(navigator, 'onLine', {
       value: true,
@@ -21,9 +24,13 @@ describe('Connectivity', () => {
     });
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   describe('checkConnectivity', () => {
     it('deve retornar true quando fetch é bem-sucedido', async () => {
-      (navigator as any).onLine = true;
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
       
       // Mock global.fetch to succeed
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -33,22 +40,22 @@ describe('Connectivity', () => {
       const result = await checkConnectivity();
       expect(result).toBe(true);
       expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('/manifest.webmanifest'),
-        expect.objectContaining({ method: 'HEAD' }),
+        expect.stringContaining('https://teste.supabase.co/auth/v1/health'),
+        expect.objectContaining({ method: 'GET' }),
       );
 
       fetchSpy.mockRestore();
     });
 
     it('deve retornar false quando navigator.onLine é false', async () => {
-      (navigator as any).onLine = false;
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
 
       const result = await checkConnectivity();
       expect(result).toBe(false);
     });
 
     it('deve retornar false quando fetch falha', async () => {
-      (navigator as any).onLine = true;
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
       
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(
         new Error('Network error'),
@@ -78,11 +85,11 @@ describe('Connectivity', () => {
       
       // Get the registered handler
       const onlineCalls = addEventListenerSpy.mock.calls.filter(
-        (call: any[]) => call[0] === 'online',
+        (call: unknown[]) => call[0] === 'online',
       );
       expect(onlineCalls.length).toBeGreaterThanOrEqual(1);
       
-      const onlineHandler = onlineCalls[onlineCalls.length - 1][1] as Function;
+      const onlineHandler = onlineCalls[onlineCalls.length - 1][1] as () => void;
       
       // Call the handler to simulate online event
       onlineHandler();
@@ -99,11 +106,11 @@ describe('Connectivity', () => {
       onConnectivityChanged(callback);
       
       const offlineCalls = addEventListenerSpy.mock.calls.filter(
-        (call: any[]) => call[0] === 'offline',
+        (call: unknown[]) => call[0] === 'offline',
       );
       expect(offlineCalls.length).toBeGreaterThanOrEqual(1);
       
-      const offlineHandler = offlineCalls[offlineCalls.length - 1][1] as Function;
+      const offlineHandler = offlineCalls[offlineCalls.length - 1][1] as () => void;
       offlineHandler();
       expect(callback).toHaveBeenCalledWith(false);
       
