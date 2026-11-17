@@ -16,14 +16,22 @@ export default defineConfig(({ command }) => ({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
+      // 'prompt': o SW novo fica esperando até o usuário tocar em "Atualizar".
+      // O app só oferece a troca quando não há registros pendentes de envio
+      // (src/lib/atualizacaoPwa.ts). Com 'autoUpdate' o onNeedRefresh nunca
+      // disparava e o sw.ts (que só pula a espera com SKIP_WAITING) não atualizava.
+      registerType: 'prompt',
       injectManifest: {
         maximumFileSizeToCacheInBytes: 10000000,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },
       devOptions: {
         enabled: true,
-        type: 'module'
+        type: 'module',
+        // Em dev o plugin troca o __WB_MANIFEST por [{ url: 'index.html' }].
+        // Sem isso o createHandlerBoundToURL('/index.html') do sw.ts lança
+        // `non-precached-url` e o SW de dev nem instala.
+        navigateFallback: 'index.html',
       },
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
