@@ -1,8 +1,18 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
+import { buscarTodasAsPaginas } from '@/lib/buscarTodasAsPaginas';
 import { calcularGraficosDashboard } from '../utils/calculosDashboard';
-import type { Profile } from '@/types';
+import type { Profile, Transferencia } from '@/types';
+
+/** Linhas das consultas paginadas do dashboard. */
+interface LinhaDistribuicaoDashboard {
+  id: string;
+  lot_id: string | null;
+  amount_delivered_kg: number;
+  delivery_date: string;
+}
+type LinhaTransferenciaDashboard = Pick<Transferencia, 'id' | 'pasture_origem_id' | 'quantidade_total' | 'destinos' | 'created_at'>;
 
 export interface MonthlyConsumption { month: string; kg: number; bags: number; }
 export interface MonthlyHeadcount { month: string; animais: number; lotes: number; }
@@ -89,25 +99,41 @@ async function loadFromServer(profile: Profile | null): Promise<DashboardData | 
     retiroIds.length > 0
       ? supabase.from('pastures').select('id, name, retiro_id').in('retiro_id', retiroIds)
       : Promise.resolve({ data: [] }),
-    supabase.from('transferencias')
-      .select('pasture_origem_id, quantidade_total, destinos, created_at')
-      .eq('farm_id', profile.farm_id)
-      .eq('status', 'concluida')
-      .gte('created_at', `${currentYear - 1}-01-01`),
+    buscarTodasAsPaginas<LinhaTransferenciaDashboard>((de, ate) =>
+      supabase.from('transferencias')
+        .select('id, pasture_origem_id, quantidade_total, destinos, created_at')
+        .eq('farm_id', profile.farm_id!)
+        .eq('status', 'concluida')
+        .gte('created_at', `${currentYear - 1}-01-01`)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(de, ate),
+    ),
   ]);
+
+  // Erro em qualquer consulta: não mostra (nem grava no cache) dado incompleto.
+  if (retRes.error) throw retRes.error;
+  if (lotRes.error) throw lotRes.error;
+  if (suppRes.error) throw suppRes.error;
+  if ('error' in pastRes && pastRes.error) throw pastRes.error;
 
   const lotes = lotRes.data || [];
   const supps = suppRes.data || [];
   const past = pastRes.data || [];
-  const transf = transRes.data || [];
+  const transf = transRes;
 
   const lotIds = lotes.map((l: any) => l.id);
   let dists: any[] = [];
   if (lotIds.length > 0) {
-    const { data } = await supabase.from('distributions')
-      .select('id, lot_id, amount_delivered_kg, delivery_date')
-      .in('lot_id', lotIds).gte('delivery_date', `${currentYear - 1}-01-01`).order('delivery_date', { ascending: true });
-    dists = data || [];
+    dists = await buscarTodasAsPaginas<LinhaDistribuicaoDashboard>((de, ate) =>
+      supabase.from('distributions')
+        .select('id, lot_id, amount_delivered_kg, delivery_date')
+        .in('lot_id', lotIds)
+        .gte('delivery_date', `${currentYear - 1}-01-01`)
+        .order('delivery_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(de, ate),
+    );
   }
 
   const retiroMap = new Map(retRes.data?.map((r: any) => [r.id, r.name]));
