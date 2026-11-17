@@ -120,13 +120,8 @@ export const PastureRetirosPage: React.FC<Props> = ({ profile }) => {
       toast.success(r.message || 'Retiro excluído.');
     } catch (err) {
       if (err instanceof ExclusaoRetiroRecusadaError) {
-        const nomes = err.pastos;
-        toast.error(err.message, {
-          description: nomes.length
-            ? `Pastos: ${nomes.slice(0, 8).join(', ')}${nomes.length > 8 ? '…' : ''}`
-            : undefined,
-          duration: 10000,
-        });
+        // A mensagem do banco já traz os pastos (com animais) ou o histórico que impede.
+        toast.error(err.message, { duration: 10000 });
       } else {
         toast.error(err instanceof Error ? err.message : 'Não foi possível excluir o retiro.');
       }

@@ -42,7 +42,9 @@ interface RespostaExcluirRetiro {
   success: boolean;
   code: string;
   message: string;
-  /** Pastos que impediram a exclusão (com animais ou com histórico). */
+  /** Pastos com animais que impediram a exclusão (RETIRO_COM_ANIMAIS). */
+  pastos_com_animais?: unknown;
+  /** Lista genérica de pastos, se o banco devolver. */
   pastos?: unknown;
 }
 
@@ -79,7 +81,7 @@ export const pastureService = {
       throw new ExclusaoRetiroRecusadaError(
         resposta?.code || 'ERRO',
         resposta?.message || 'Não foi possível excluir o retiro.',
-        nomesDosPastos(resposta?.pastos),
+        nomesDosPastos(resposta?.pastos_com_animais ?? resposta?.pastos),
       );
     }
     return { code: resposta.code, message: resposta.message };
