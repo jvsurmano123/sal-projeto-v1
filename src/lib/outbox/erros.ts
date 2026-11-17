@@ -43,6 +43,17 @@ export class ErroOutboxCheia extends Error {
   }
 }
 
+/**
+ * `corrigir` recusou: o tipo não é editável (executor sem `validarCorrecao`)
+ * ou o payload novo não passou na validação. A mensagem já está em pt-BR.
+ */
+export class ErroCorrecaoInvalida extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = 'ErroCorrecaoInvalida';
+  }
+}
+
 /** Não há espaço de armazenamento no aparelho. O lançamento NÃO foi salvo. */
 export class ErroSemEspaco extends Error {
   constructor() {

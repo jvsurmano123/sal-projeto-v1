@@ -2,10 +2,15 @@
  * Outbox única de escrita offline — API PÚBLICA.
  *
  * Os fluxos (abastecimento, transferência, morte…) só usam o que está aqui.
- * As assinaturas abaixo são o contrato entre o núcleo, os executores e a UI;
- * o núcleo implementa os corpos (hoje são esboços).
+ * As assinaturas abaixo são o contrato entre o núcleo, os executores e a UI.
+ * A implementação está em `processador.ts` (fábrica `criarOutbox`); aqui fica
+ * a instância única do app: Dexie (`maxima_outbox`) + ambiente do navegador +
+ * trava `navigator.locks` + `BroadcastChannel('outbox')`.
+ *
+ * Modelo, estados e como adicionar executores/migradores: docs/outbox/README.md.
  */
 import type {
+  BancoLocalOtimista,
   EfeitoOtimista,
   Executor,
   ItemOutbox,
@@ -14,28 +19,29 @@ import type {
   ResumoPendencias,
   TipoOperacao,
 } from './tipos';
+import { criarOutbox, type OpcoesEnfileirar, type Outbox } from './processador';
+import { ArmazemDexie, criarBancoOutbox } from './armazemDexie';
+import { ambienteNavegador } from './ambiente';
+import { criarTravaNavegador } from './trava';
 
 export * from './tipos';
 export * from './erros';
+export { LIMITE_OUTBOX, AVISO_OUTBOX, EVENTO_DADOS_ENVIADOS } from './constantes';
+export type { OpcoesEnfileirar, Outbox } from './processador';
 
-/** Limite duro de itens. Acima disso `enfileirar` lança `ErroOutboxCheia`. */
-export const LIMITE_OUTBOX = 5000;
-/** A partir daqui a UI avisa que há muito acumulado. */
-export const AVISO_OUTBOX = 500;
-/** Disparado em `window` quando algum item subiu (as telas re-buscam os dados). */
-export const EVENTO_DADOS_ENVIADOS = 'app:data-synced';
+let instancia: Outbox | null = null;
 
-export interface OpcoesEnfileirar {
-  /** Chave de idempotência. Padrão: `crypto.randomUUID()`. Se já existir, devolve o item existente. */
-  id?: string;
-  /** Dependências explícitas (além das automáticas por `cria`/`usa`). */
-  dependeDe?: string[];
-  usuarioId?: string;
-  farmId?: string;
-}
-
-function naoImplementado(): never {
-  throw new Error('outbox: núcleo ainda não implementado');
+/** A outbox do app (criada na primeira chamada; o banco só abre no primeiro uso). */
+export function obterOutbox(): Outbox {
+  if (!instancia) {
+    instancia = criarOutbox({
+      armazem: ArmazemDexie.deBanco(criarBancoOutbox()),
+      ambiente: ambienteNavegador,
+      trava: criarTravaNavegador('outbox'),
+      canal: 'outbox',
+    });
+  }
+  return instancia;
 }
 
 /**
@@ -44,54 +50,60 @@ function naoImplementado(): never {
  * (`ErroOutboxCheia`, `ErroSemEspaco`, tipo sem executor).
  */
 export async function enfileirar<P>(
-  _tipo: TipoOperacao,
-  _payload: P,
-  _opcoes?: OpcoesEnfileirar,
+  tipo: TipoOperacao,
+  payload: P,
+  opcoes?: OpcoesEnfileirar,
 ): Promise<ItemOutbox<P>> {
-  naoImplementado();
+  return obterOutbox().enfileirar(tipo, payload, opcoes);
 }
 
 /** Contagem para o contador global, "Pronto para o campo" e "pode atualizar" do PWA. */
 export async function contarPendencias(): Promise<ResumoPendencias> {
-  naoImplementado();
+  return obterOutbox().contarPendencias();
 }
 
 /** Itens não enviados, em ordem de `seq`, com rótulo, descrição e bloqueio. */
 export async function listarPendencias(): Promise<ItemOutboxVisivel[]> {
-  naoImplementado();
+  return obterOutbox().listarPendencias();
 }
 
 /** `falhou` → `pendente`, zera tentativas e dispara o envio. */
-export async function tentarDeNovo(_id: string): Promise<void> {
-  naoImplementado();
+export async function tentarDeNovo(id: string): Promise<void> {
+  return obterOutbox().tentarDeNovo(id);
 }
 
-/** Troca o payload (validado por `Executor.validarCorrecao`) e volta para `pendente`. */
-export async function corrigir(_id: string, _payload: unknown): Promise<void> {
-  naoImplementado();
+/**
+ * Troca o payload (validado por `Executor.validarCorrecao`) e volta para `pendente`.
+ * Lança `ErroCorrecaoInvalida` se o tipo não é editável ou o payload não passou.
+ */
+export async function corrigir(id: string, payload: unknown): Promise<void> {
+  return obterOutbox().corrigir(id, payload);
 }
 
 /**
  * Remove o item E os que dependem dele (direta ou indiretamente), desfazendo
  * os efeitos otimistas. A UI confirma antes. Devolve os ids removidos.
  */
-export async function descartar(_id: string): Promise<{ descartados: string[] }> {
-  naoImplementado();
+export async function descartar(id: string): Promise<{ descartados: string[] }> {
+  return obterOutbox().descartar(id);
 }
 
 /** JSON com todos os itens não enviados (para suporte / backup manual). */
 export async function exportarPendencias(): Promise<string> {
-  naoImplementado();
+  return obterOutbox().exportarPendencias();
 }
 
-/** Avisa a cada mudança (inclusive de outra aba). Devolve a função para cancelar. */
-export function assinarPendencias(_fn: (resumo: ResumoPendencias) => void): () => void {
-  naoImplementado();
+/**
+ * Avisa a cada mudança (inclusive de outra aba) e uma vez logo ao assinar.
+ * Devolve a função para cancelar.
+ */
+export function assinarPendencias(fn: (resumo: ResumoPendencias) => void): () => void {
+  return obterOutbox().assinarPendencias(fn);
 }
 
 /** Processa a fila agora (se houver internet, sessão e a trava entre abas). */
 export async function processarAgora(): Promise<void> {
-  naoImplementado();
+  return obterOutbox().processarAgora();
 }
 
 /**
@@ -99,20 +111,20 @@ export async function processarAgora(): Promise<void> {
  * disparos (`online`, `visibilitychange`, 60 s com app visível). Devolve `parar`.
  */
 export function iniciarOutbox(): () => void {
-  naoImplementado();
+  return obterOutbox().iniciar();
 }
 
-export function registrarExecutores(_executores: Executor[]): void {
-  naoImplementado();
+export function registrarExecutores(executores: Executor[]): void {
+  obterOutbox().registrarExecutores(executores);
 }
 
-export function registrarMigradores(_migradores: MigradorFilaAntiga[]): void {
-  naoImplementado();
+export function registrarMigradores(migradores: MigradorFilaAntiga[]): void {
+  obterOutbox().registrarMigradores(migradores);
 }
 
 /** Efeitos dos itens ainda não enviados (inclusive `falhou`), em ordem de `seq`. */
 export async function efeitosPendentes(): Promise<Array<EfeitoOtimista & { itemId: string }>> {
-  naoImplementado();
+  return obterOutbox().efeitosPendentes();
 }
 
 /**
@@ -127,11 +139,29 @@ export async function efeitosPendentes(): Promise<Array<EfeitoOtimista & { itemI
  */
 export async function aplicarVisaoOtimista<
   L extends { id: string; animal_count?: number | null; _pendentes?: string[] },
->(_lotes: L[]): Promise<L[]> {
-  naoImplementado();
+>(lotes: L[]): Promise<L[]> {
+  return obterOutbox().aplicarVisaoOtimista(lotes);
 }
 
 /** Pastos com abastecimento ainda não enviado na data (yyyy-mm-dd). */
-export async function pastosAbastecidosPendentes(_data: string): Promise<Set<string>> {
-  naoImplementado();
+export async function pastosAbastecidosPendentes(data: string): Promise<Set<string>> {
+  return obterOutbox().pastosAbastecidosPendentes(data);
+}
+
+/**
+ * Liga o banco local (frente offline-banco-local) para os efeitos otimistas
+ * serem GRAVADOS nas linhas. Sem ele, aplicar/desfazer são no-op e só a visão
+ * calculada (`aplicarVisaoOtimista`) funciona.
+ */
+export function definirBancoLocalOutbox(banco: BancoLocalOtimista | null): void {
+  obterOutbox().definirBancoLocal(banco);
+}
+
+/**
+ * Reaplica no banco local os efeitos dos itens não enviados (idempotente).
+ * Para usar com `definirReaplicadorOtimista` do banco local, depois que ele
+ * regravar linhas com dados do servidor.
+ */
+export async function reaplicarEfeitosPendentes(banco: BancoLocalOtimista): Promise<void> {
+  return obterOutbox().reaplicarEfeitosPendentes(banco);
 }
