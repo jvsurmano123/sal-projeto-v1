@@ -190,15 +190,13 @@ describe('Persistência: Itens sobrevivem a desconexão prolongada', () => {
    ─────────────────────────────────────────────────────────────── */
 
 describe('Persistência: Cache TTL', () => {
-  it('dados devem expirar após TTL e retornar null (via CacheEngine)', async () => {
-    // Cachear com TTL de 1ms usando CacheEngine diretamente (aceita strings)
+  it('dados NÃO expiram: a opção ttl é ignorada (no campo, dado velho é melhor que nenhum)', async () => {
     await cacheRaw('ttl-test', { value: 42 }, { ttl: 1 });
 
-    // Aguardar expiração
     await new Promise((r) => setTimeout(r, 10));
 
     const data = await getCachedData<{ value: number }>('ttl-test');
-    expect(data).toBeNull();
+    expect(data).toEqual({ value: 42 });
   });
 
   it('dados frescos devem ser retornados normalmente (via offlineCache)', async () => {
@@ -209,30 +207,19 @@ describe('Persistência: Cache TTL', () => {
     expect(data).toEqual({ name: 'Fazenda Fresca' });
   });
 
-  it('cleanupExpiredEntries deve remover dados expirados', async () => {
-    // Criar entradas com TTL curto via CacheEngine
+  it('cleanupExpiredEntries não apaga nada por idade', async () => {
     await cacheRaw('expire-1', { v: 1 }, { ttl: 1 });
     await cacheRaw('expire-2', { v: 2 }, { ttl: 1 });
-    // Criar entrada com TTL longo
     await cacheRaw('keep-1', { v: 3 }, { ttl: 24 * 60 * 60 * 1000 });
 
-    // Aguardar expiração das primeiras
     await new Promise((r) => setTimeout(r, 10));
 
     const removed = await cleanupExpiredEntries();
-    expect(removed).toBeGreaterThanOrEqual(2);
+    expect(removed).toBe(0);
 
-    // Entradas expiradas devem ter sido removidas
-    const expired1 = await getCachedData('expire-1');
-    const expired2 = await getCachedData('expire-2');
-    expect(expired1).toBeNull();
-    expect(expired2).toBeNull();
-
-    // Entrada fresca deve permanecer
-    const keep = await getCachedData<{ v: number }>('keep-1');
-    expect(keep).toEqual({ v: 3 });
-
-    await clearOfflineCache();
+    expect(await getCachedData('expire-1')).toEqual({ v: 1 });
+    expect(await getCachedData('expire-2')).toEqual({ v: 2 });
+    expect(await getCachedData<{ v: number }>('keep-1')).toEqual({ v: 3 });
   });
 
   it('isDataStale deve retornar true para dados expirados após TTL personalizado', async () => {

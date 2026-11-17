@@ -106,6 +106,11 @@ export interface MetaEscopo {
   contagens: Partial<Record<TabelaDoPacote, number>>;
   /** Início das janelas de histórico (ISO), por conjunto. */
   janelas: Record<string, string>;
+  /**
+   * De onde veio o pacote: `servidor` (RPC `pacote_de_campo`) ou
+   * `cache-antigo` (montado do cache do CacheEngine na migração). Ausente = servidor.
+   */
+  origem?: 'servidor' | 'cache-antigo';
 }
 
 /**
@@ -322,11 +327,22 @@ export function definirReaplicadorOtimista(fn: ReaplicadorOtimista | null): void
   reaplicadorOtimista = fn;
 }
 
+export interface OpcoesGravarPacote {
+  /** Quando os dados foram obtidos (vira `ultimoPacoteEm`). Padrão: agora. */
+  recebidoEm?: number;
+  /** De onde veio o pacote. Padrão: `servidor`. */
+  origem?: 'servidor' | 'cache-antigo';
+}
+
 /**
  * Substitui TODOS os conjuntos do escopo pelo conteúdo do pacote numa única
  * transação Dexie. Se qualquer passo falhar, nada muda (os dados antigos ficam).
  */
-export async function gravarPacote(pacoteBruto: unknown, esperado: { farmId: string; userId: string }): Promise<MetaEscopo> {
+export async function gravarPacote(
+  pacoteBruto: unknown,
+  esperado: { farmId: string; userId: string },
+  opcoes: OpcoesGravarPacote = {},
+): Promise<MetaEscopo> {
   const pacote = validarPacote(pacoteBruto, esperado);
   const escopo = escopoDe(esperado.farmId, esperado.userId);
   const db = bancoLocal();
@@ -336,7 +352,7 @@ export async function gravarPacote(pacoteBruto: unknown, esperado: { farmId: str
     escopo,
     farmId: esperado.farmId,
     userId: esperado.userId,
-    ultimoPacoteEm: Date.now(),
+    ultimoPacoteEm: opcoes.recebidoEm ?? Date.now(),
     geradoNoServidorEm: pacote.gerado_em,
     versaoPacote: pacote.versao,
     perfil: {
@@ -345,6 +361,7 @@ export async function gravarPacote(pacoteBruto: unknown, esperado: { farmId: str
     },
     contagens,
     janelas: pacote.janelas ?? {},
+    origem: opcoes.origem ?? 'servidor',
   };
 
   const tabelas = [...TABELAS_DO_PACOTE.map((t) => db[t]), db.meta, db.outbox, db.outbox_meta];
