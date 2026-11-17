@@ -88,7 +88,9 @@ export function usePendencias(opcoes: OpcoesUsePendencias = {}): EstadoPendencia
         void carregarLista();
       });
     } catch (e) {
-      setErro(comoErro(e));
+      queueMicrotask(() => {
+        if (montado.current) setErro(comoErro(e));
+      });
     }
 
     return () => {

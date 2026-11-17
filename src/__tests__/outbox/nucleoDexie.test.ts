@@ -25,7 +25,7 @@ function criarAmbiente(): AmbienteFalso {
   return amb;
 }
 
-function executor(tipo: string, executar: (p: any, item: ItemOutbox) => Promise<void>): Executor {
+function executor(tipo: string, executar: (p: unknown, item: ItemOutbox) => Promise<void>): Executor {
   return { tipo, rotulo: tipo, descrever: () => '', executar };
 }
 

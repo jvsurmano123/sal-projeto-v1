@@ -126,16 +126,13 @@ function juntar(
 
 function converterAbastecimento(antigo: AbastecimentoAntigo): ItemMigrado<PayloadAbastecimento> | null {
   if (!antigo.id || !antigo.lot_id) return null;
-  const {
-    id,
-    retryCount: _retryCount,
-    lastAttempt: _lastAttempt,
-    syncError: _syncError,
-    createdAt,
-    adiadoPor: _adiadoPor,
-    ...resto
-  } = antigo;
-  const payload = resto as PayloadAbastecimento;
+  const { id, createdAt } = antigo;
+  // Campos de controle da fila antiga não vão para o payload.
+  const resto: Record<string, unknown> = { ...antigo };
+  for (const campo of ['id', 'retryCount', 'lastAttempt', 'syncError', 'createdAt', 'adiadoPor']) {
+    delete resto[campo];
+  }
+  const payload = resto as unknown as PayloadAbastecimento;
   return {
     id,
     tipo: 'abastecimento',

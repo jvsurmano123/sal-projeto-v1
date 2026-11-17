@@ -179,7 +179,7 @@ export interface ContextoEnvio {
  *              permanente). `NAO_AUTENTICADO` deve virar erro `sem-sessao`
  *              (use `ErroSemSessao`).
  */
-export interface Executor<P = any> {
+export interface Executor<P = unknown> {
   tipo: TipoOperacao;
   /** "Morte", "Transferência"… */
   rotulo: string;

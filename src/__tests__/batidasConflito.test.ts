@@ -91,7 +91,9 @@ describe('batidas pela outbox', () => {
     mockSupabase.rpc.mockResolvedValueOnce({ data: { success: true, code: 'IDEMPOTENT', batch_id: 'b-1' }, error: null });
     await enviar(item);
 
-    const chaves = mockSupabase.rpc.mock.calls.map((c: any[]) => c[1].p_dados.idempotency_key);
+    const chaves = mockSupabase.rpc.mock.calls.map(
+      (c: unknown[]) => (c[1] as { p_dados: { idempotency_key: string } }).p_dados.idempotency_key,
+    );
     expect(chaves).toEqual([item.id, item.id, item.id]);
   });
 

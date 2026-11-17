@@ -42,7 +42,8 @@ export const BatidasEmConflito: React.FC<BatidasEmConflitoProps> = ({ onReporEst
   }, []);
 
   useEffect(() => {
-    void carregar();
+    // Primeira leitura fora do corpo do efeito (o estado muda só no retorno).
+    queueMicrotask(() => { void carregar(); });
     let parar: (() => void) | undefined;
     try {
       parar = assinarPendencias(() => { void carregar(); });

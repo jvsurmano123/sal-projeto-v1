@@ -17,6 +17,18 @@ import {
 } from '@/lib/outbox/erros';
 import { EVENTO_DADOS_ENVIADOS, LIMITE_OUTBOX } from '@/lib/outbox/constantes';
 
+/** Payload dos executores falsos (cada teste usa só parte dos campos). */
+type PT = {
+  n?: number;
+  loteId: string;
+  nome: string;
+  qtd: number;
+  origem: string;
+  destino: string;
+  pastoId: string;
+  data: string;
+};
+
 // ─── Ajudantes ─────────────────────────────────────────────────────────────
 
 type AmbienteFalso = AmbienteOutbox & { internet: boolean; sessao: boolean };
@@ -44,7 +56,7 @@ interface Chamada {
   id: string;
   seq: number;
   tipo: string;
-  payload: any;
+  payload: PT;
   tentativasNoItem: number;
 }
 
@@ -52,14 +64,14 @@ interface Chamada {
 function executorFalso(
   tipo: string,
   chamadas: Chamada[],
-  extra: Partial<Executor> & { comportamento?: (p: any, item: ItemOutbox) => Promise<void> | void } = {},
+  extra: Partial<Executor> & { comportamento?: (p: PT, item: ItemOutbox) => Promise<void> | void } = {},
 ): Executor {
   const { comportamento, ...resto } = extra;
   return {
     tipo,
     rotulo: `Rótulo ${tipo}`,
-    descrever: (p: any) => `descrição ${p?.n ?? ''}`.trim(),
-    async executar(payload: any, item: ItemOutbox) {
+    descrever: (p: PT) => `descrição ${p?.n ?? ''}`.trim(),
+    async executar(payload: PT, item: ItemOutbox) {
       chamadas.push({ id: item.id, seq: item.seq, tipo, payload, tentativasNoItem: item.tentativas });
       await comportamento?.(payload, item);
     },
@@ -469,28 +481,28 @@ describe('dependência automática e efeito otimista', () => {
   function executoresDoRebanho(chamadas: Chamada[]): Executor[] {
     return [
       executorFalso('lote_criar', chamadas, {
-        entidadesCriadas: (p: any) => [p.loteId],
-        efeitos: (p: any) => [{ tipo: 'lote_novo', lote: { id: p.loteId, name: p.nome, animal_count: p.qtd } }],
+        entidadesCriadas: (p: PT) => [p.loteId],
+        efeitos: (p: PT) => [{ tipo: 'lote_novo', lote: { id: p.loteId, name: p.nome, animal_count: p.qtd } }],
       }),
       executorFalso('morte', chamadas, {
-        entidadesUsadas: (p: any) => [p.loteId],
-        efeitos: (p: any) => [{ tipo: 'animais_lote', loteId: p.loteId, delta: -p.qtd }],
+        entidadesUsadas: (p: PT) => [p.loteId],
+        efeitos: (p: PT) => [{ tipo: 'animais_lote', loteId: p.loteId, delta: -p.qtd }],
       }),
       executorFalso('transferencia', chamadas, {
-        entidadesUsadas: (p: any) => [p.origem, p.destino],
-        efeitos: (p: any) => [
+        entidadesUsadas: (p: PT) => [p.origem, p.destino],
+        efeitos: (p: PT) => [
           { tipo: 'animais_lote', loteId: p.origem, delta: -p.qtd },
           { tipo: 'animais_lote', loteId: p.destino, delta: p.qtd },
         ],
       }),
       executorFalso('abastecimento', chamadas, {
-        efeitos: (p: any) => [{ tipo: 'pasto_abastecido', pastoId: p.pastoId, data: p.data }],
+        efeitos: (p: PT) => [{ tipo: 'pasto_abastecido', pastoId: p.pastoId, data: p.data }],
       }),
       executorFalso('lote_editar', chamadas, {
-        efeitos: (p: any) => [{ tipo: 'lote_alterado', loteId: p.loteId, campos: { name: p.nome } }],
+        efeitos: (p: PT) => [{ tipo: 'lote_alterado', loteId: p.loteId, campos: { name: p.nome } }],
       }),
       executorFalso('lote_excluir', chamadas, {
-        efeitos: (p: any) => [{ tipo: 'lote_removido', loteId: p.loteId }],
+        efeitos: (p: PT) => [{ tipo: 'lote_removido', loteId: p.loteId }],
       }),
     ];
   }
@@ -519,7 +531,7 @@ describe('dependência automática e efeito otimista', () => {
     expect(banco.linha('lots', 'L2')?._pendentes).toEqual([criar.id, morte.id, transf.id]);
 
     // Visão sobre as linhas do banco local: já gravadas → não conta de novo.
-    const doBanco = [banco.linha('lots', 'L1')!, banco.linha('lots', 'L2')!] as any[];
+    const doBanco = [banco.linha('lots', 'L1')!, banco.linha('lots', 'L2')!] as Array<{ id: string; animal_count?: number | null; _pendentes?: string[] }>;
     const visaoBanco = await outbox.aplicarVisaoOtimista(doBanco);
     expect(visaoBanco.map((l) => [l.id, l.animal_count])).toEqual([
       ['L1', 42],
@@ -718,7 +730,7 @@ describe('classificação de erros', () => {
       comportamento: (p) => {
         if (p.qtd > 5) throw new ErroPermanente('Quantidade insuficiente no lote.', 'QUANTIDADE_INSUFICIENTE');
       },
-      validarCorrecao: (p: any) => (p.qtd > 0 ? null : 'Informe pelo menos 1 animal.'),
+      validarCorrecao: (p: PT) => (p.qtd > 0 ? null : 'Informe pelo menos 1 animal.'),
     });
     const fixo = executorFalso('nascimento', chamadas, {
       comportamento: () => {

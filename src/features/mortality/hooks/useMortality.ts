@@ -74,6 +74,8 @@ export function useMortality({ profile }: UseMortalityOptions) {
     const recarregar = () => loadDeaths(navigator.onLine);
     window.addEventListener(EVENTO_DADOS_ENVIADOS, recarregar);
     return () => window.removeEventListener(EVENTO_DADOS_ENVIADOS, recarregar);
+    // Mesmo padrão do efeito acima: loadDeaths é recriada a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [farmId]);
 
   const registerDeath = async (input: DeathInput): Promise<boolean> => {

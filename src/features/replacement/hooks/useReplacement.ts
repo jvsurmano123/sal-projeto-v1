@@ -121,7 +121,9 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
 
     // O registro é identificado pelo id: editar atualiza o MESMO id e nunca
     // sobrescreve outro período (ver src/lib/registrosMensais.ts).
-    const { created_at: _c, updated_at: _u, ...resto } = entry;
+    const resto: Record<string, unknown> = { ...entry };
+    delete resto.created_at;
+    delete resto.updated_at;
     const payload: PayloadReposicao = {
       acao: 'salvar',
       dados: { ...resto, id: entry.id || crypto.randomUUID(), farm_id: farmId } as DadosPeriodo,

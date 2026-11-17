@@ -89,7 +89,7 @@ export function useBirths(profile: Profile | null) {
     } finally {
       setIsSubmitting(false);
     }
-  }, [farmId, profile, refresh]);
+  }, [farmId, profile]);
 
   const revertBirth = useCallback(async (id: string) => {
     setIsSubmitting(true);

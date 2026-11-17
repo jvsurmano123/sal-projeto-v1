@@ -257,7 +257,8 @@ describe.each([
 
   it('item antigo migrado sem id: upsert pela chave do período', async () => {
     const api = mockTabela({ error: null });
-    const { id: _id, ...semId } = salvar.acao === 'salvar' ? salvar.dados : ({} as never);
+    const semId: Record<string, unknown> = { ...(salvar.acao === 'salvar' ? salvar.dados : {}) };
+    delete semId.id;
     await executar(tipo, { acao: 'salvar', dados: semId } as PayloadPeriodo);
     const [linha, opcoes] = api.upsert.mock.calls[0];
     expect(opcoes).toEqual({ onConflict: 'farm_id,retiro_id,year,month' });

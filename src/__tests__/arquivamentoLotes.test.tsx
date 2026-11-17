@@ -17,7 +17,7 @@ import {
   animaisAoArquivar,
   comSaidaDoArquivamento,
 } from '@/entities/lots/arquivamento';
-import { herdService, LoteRecusadoError } from '@/features/herd/services/herdService';
+import { herdService } from '@/features/herd/services/herdService';
 import { DeleteLotDialog } from '@/features/herd/components/DeleteLotDialog';
 import { ArchivedLotsTab } from '@/features/herd/components/ArchivedLotsTab';
 import { useMonthlyConsumption } from '@/features/dashboard/hooks/useMonthlyConsumption';
