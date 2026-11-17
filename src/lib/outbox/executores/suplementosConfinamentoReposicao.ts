@@ -120,6 +120,17 @@ export function tratarRespostaRpc(data: unknown, mensagemPadrao: string): void {
   throw new ErroPermanente(mensagem, r.code);
 }
 
+/** PostgREST: JWT ausente/expirado/inválido → esperar nova sessão. */
+const CODIGOS_JWT = new Set(['PGRST301', 'PGRST302', 'PGRST303']);
+
+/** Erro de transporte da RPC: JWT vira sem-sessão; o resto o núcleo classifica. */
+function lancarErroDeRpc(error: ErroSupabase): never {
+  if (error.code && CODIGOS_JWT.has(error.code)) {
+    throw new ErroSemSessao(error.message || undefined, error.code);
+  }
+  throw error;
+}
+
 /** Códigos do Postgres que reenviar não resolve. */
 const MENSAGENS_PERMANENTES: Record<string, string> = {
   '23502': 'Faltam dados obrigatórios no registro.',
@@ -137,6 +148,7 @@ const MENSAGENS_PERMANENTES: Record<string, string> = {
  */
 function lancarErroDeTabela(error: ErroSupabase, mensagem23503: string): never {
   const codigo = error.code;
+  if (codigo && CODIGOS_JWT.has(codigo)) throw new ErroSemSessao(error.message || undefined, codigo);
   if (codigo === '23503') throw new ErroPermanente(mensagem23503, codigo);
   if (codigo && MENSAGENS_PERMANENTES[codigo]) {
     throw new ErroPermanente(MENSAGENS_PERMANENTES[codigo], codigo);
@@ -279,7 +291,7 @@ const executorBatida: Executor<PayloadBatida> = {
     const { data, error } = await supabase.rpc('criar_batida', {
       p_dados: montarDadosBatida(p, item.id),
     });
-    if (error) throw error;
+    if (error) lancarErroDeRpc(error);
     // ESTOQUE_INSUFICIENTE, DADOS_INVALIDOS, PERMISSAO_NEGADA… → Pendências com problema.
     tratarRespostaRpc(data, 'O servidor recusou a batida.');
   },
