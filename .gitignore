@@ -23,3 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 .dyad/
+
+# Saída do tsc -b (tsconfig.sw.json); o Vite usa src/sw.ts
+src/sw.js
+
+# Variáveis de ambiente locais (use .env.example como modelo)
+.env
+
+# Worktrees de agentes
+.claude/worktrees/
