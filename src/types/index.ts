@@ -222,10 +222,26 @@ export interface ReplacementData {
 
 // Transferencia de Lotes entre Pastos
 
+/** O que o servidor fez no destino ao aplicar a transferência. */
+export type TransferenciaDestinoAcao = 'somado' | 'criado' | 'movido';
+
 export interface TransferenciaDestino {
   pasture_destino_id: string;
   pasture_destino_nome: string;
   quantidade: number;
+  /**
+   * Nome do lote no destino. Só vale quando o pasto de destino está vazio;
+   * se vier vazio, o servidor usa o nome do lote de origem.
+   */
+  nome_lote?: string;
+  /** Preenchidos pelo servidor em `transferencias.destinos` (registros antigos não têm). */
+  lote_destino_id?: string | null;
+  lote_destino_nome?: string | null;
+  acao?: TransferenciaDestinoAcao | null;
+  /** Só no app (não vai para o RPC): o pasto estava sem lote ativo quando foi escolhido. */
+  pasto_vazio?: boolean;
+  /** Só no app (não vai para o RPC): nome do lote que já está no pasto de destino. */
+  lote_atual_nome?: string | null;
 }
 
 export interface Transferencia {
@@ -250,6 +266,12 @@ export interface Transferencia {
   erro_mensagem?: string;
   retiro_destino_id?: string;
   retiro_destino_nome?: string;
+  /** Lote escolhido na origem (enviado como `p_lote_origem_id`). */
+  lote_origem_id?: string | null;
+  /** Nome do lote de origem no momento da transferência (registros antigos não têm). */
+  lote_origem_nome?: string | null;
+  /** O lote de origem foi arquivado porque ficou zerado. */
+  lote_origem_arquivado?: boolean | null;
   created_at: string;
   synced_at?: string;
   /** Preenchido quando um admin desfaz a transferência (reverte lotes) */
@@ -348,6 +370,8 @@ export interface PastureDisponivel {
   lote_id: string | null;
   lote_quantidade: number | null;
   lote_tipo_animal: string | null;
+  /** Nome do lote ativo (coluna nova; caches antigos podem não ter). */
+  lote_nome?: string | null;
   bloqueado_por: string | null;
   bloqueado_nome: string | null;
   bloqueio_expira: string | null;

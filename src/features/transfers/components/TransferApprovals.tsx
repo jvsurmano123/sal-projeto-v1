@@ -7,12 +7,30 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import AllocationModal from './modals/AllocationModal';
+import type { RespostaAprovacao } from '@/services/transferService';
+
+/**
+ * Resposta de `responder_aprovacao_transferencia` sem sucesso.
+ * QUANTIDADE_INSUFICIENTE: o servidor já marcou a transferência como `falha` e avisou o solicitante,
+ * então a aprovação some da lista.
+ */
+function mensagemFalhaAprovacao(result: RespostaAprovacao, padrao: string): string {
+  if (result.code === 'QUANTIDADE_INSUFICIENTE') {
+    return 'Não foi possível aprovar: o pasto de origem não tem mais animais suficientes. A transferência foi cancelada e o solicitante foi avisado.';
+  }
+  return result.message || padrao;
+}
 
 interface TransferApprovalsProps {
   profile: Profile;
+  /** Mostra um aviso quando não há pendências (na página de Aprovações; no painel fica oculto). */
+  mostrarVazio?: boolean;
 }
 
-export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile }) => {
+export const TransferApprovals: React.FC<TransferApprovalsProps> = ({
+  profile,
+  mostrarVazio = false,
+}) => {
   const [aprovacoes, setAprovacoes] = useState<TransferenciaAprovacao[]>([]);
   const [loading, setLoading] = useState(true);
   const [respondingId, setRespondingId] = useState<string | null>(null);
@@ -30,6 +48,7 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
       setAprovacoes(data);
     } catch (err) {
       console.error('Erro ao carregar aprovações:', err);
+      toast.error('Não foi possível carregar as aprovações pendentes.');
     } finally {
       setLoading(false);
     }
@@ -80,10 +99,16 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
         window.dispatchEvent(new CustomEvent('update-approvals-count'));
         carregarAprovacoes();
       } else {
-        toast.error(result.message || 'Erro ao processar resposta');
+        toast.error(mensagemFalhaAprovacao(result, 'Erro ao processar resposta'));
+        if (result.code === 'QUANTIDADE_INSUFICIENTE') {
+          setRejectId(null);
+          setMotivo('');
+          window.dispatchEvent(new CustomEvent('update-approvals-count'));
+          carregarAprovacoes();
+        }
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Erro inesperado');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error && err.message ? err.message : 'Erro inesperado');
     } finally {
       setRespondingId(null);
     }
@@ -108,17 +133,29 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
         setAllocationApproval(null);
         carregarAprovacoes();
       } else {
-        toast.error(result.message || 'Erro ao processar alocação');
+        toast.error(mensagemFalhaAprovacao(result, 'Erro ao processar alocação'));
+        if (result.code === 'QUANTIDADE_INSUFICIENTE') {
+          window.dispatchEvent(new CustomEvent('update-approvals-count'));
+          setAllocationApproval(null);
+          carregarAprovacoes();
+        }
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Erro inesperado');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error && err.message ? err.message : 'Erro inesperado');
     } finally {
       setRespondingId(null);
     }
   };
 
   if (loading) return null;
-  if (aprovacoes.length === 0) return null;
+  if (aprovacoes.length === 0) {
+    if (!mostrarVazio) return null;
+    return (
+      <div className="bg-card border border-border rounded-none py-12 px-6 text-center">
+        <p className="text-muted-foreground m-0">Nenhuma transferência aguardando sua aprovação.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="pb-10">
@@ -161,6 +198,11 @@ export const TransferApprovals: React.FC<TransferApprovalsProps> = ({ profile })
                 <p className="text-[0.85rem] text-muted-foreground mt-0.5 m-0">
                   {aprovacao.transferencia?.pasture_origem_nome}
                 </p>
+                {aprovacao.transferencia?.lote_origem_nome && (
+                  <p className="text-[0.85rem] text-foreground font-semibold mt-0.5 m-0">
+                    Lote {aprovacao.transferencia.lote_origem_nome}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col items-center gap-2.5 min-w-[100px] max-sm:w-full max-sm:min-w-0 max-sm:flex-row max-sm:justify-center">

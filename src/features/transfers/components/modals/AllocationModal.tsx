@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { isPastoVazio, nomeDoLoteDoPasto } from '../../lib/executarTransferenciaRpc';
 
 interface AllocationModalProps {
   aprovacao: TransferenciaAprovacao;
@@ -27,15 +28,22 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
   const [destinos, setDestinos] = useState<TransferenciaDestino[]>([]);
   const [showAddPasto, setShowAddPasto] = useState(false);
   const totalReceber = aprovacao.transferencia?.quantidade_total || 0;
+  const tipoTransferencia = aprovacao.transferencia?.tipo;
+  // Padrão do nome em destino vazio: o nome do lote de origem (coluna nova; registros antigos não têm).
+  const loteOrigemNome = aprovacao.transferencia?.lote_origem_nome?.trim() || '';
   const somaAlocada = destinos.reduce((sum, d) => sum + d.quantidade, 0);
   const restaAlocar = totalReceber - somaAlocada;
 
   const handleAddPasto = (pasto: PastureDisponivel) => {
     if (destinos.some((d) => d.pasture_destino_id === pasto.id)) return;
+    const vazio = isPastoVazio(pasto);
     const novoDestino: TransferenciaDestino = {
       pasture_destino_id: pasto.id,
       pasture_destino_nome: pasto.nome,
       quantidade: destinos.length === 0 ? totalReceber : 0,
+      pasto_vazio: vazio,
+      nome_lote: vazio ? loteOrigemNome : undefined,
+      lote_atual_nome: vazio ? null : nomeDoLoteDoPasto(pasto) || null,
     };
     setDestinos([...destinos, novoDestino]);
     setShowAddPasto(false);
@@ -53,7 +61,18 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
     );
   };
 
-  const canConfirm = somaAlocada === totalReceber && destinos.length > 0;
+  const handleNomeLoteChange = (id: string, nomeLote: string) => {
+    setDestinos(
+      destinos.map((d) =>
+        d.pasture_destino_id === id ? { ...d, nome_lote: nomeLote } : d
+      )
+    );
+  };
+
+  const canConfirm =
+    somaAlocada === totalReceber &&
+    destinos.length > 0 &&
+    destinos.every((d) => d.quantidade > 0);
 
   return (
     <Dialog open onOpenChange={() => onCancel()}>
@@ -102,6 +121,12 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
 
         {/* Content */}
         <div className="px-8 pb-8 overflow-y-auto flex-1 max-sm:px-5">
+          {loteOrigemNome && (
+            <p className="text-[0.9rem] text-muted-foreground mb-2 leading-relaxed">
+              Lote vindo da origem:{' '}
+              <strong className="text-foreground">{loteOrigemNome}</strong>
+            </p>
+          )}
           <p className="text-[0.95rem] text-muted-foreground mb-5 leading-relaxed">
             Escolha os pastos do retiro{' '}
             <strong className="text-foreground">
@@ -119,6 +144,11 @@ const AllocationModal: React.FC<AllocationModalProps> = ({
                 onQuantityChange={handleQuantityChange}
                 maxAvailable={totalReceber}
                 canRemove={true}
+                onNomeLoteChange={handleNomeLoteChange}
+                loteOrigemNome={loteOrigemNome}
+                loteSeraMovido={
+                  tipoTransferencia === 'total' && destinos.length === 1 && d.pasto_vazio === true
+                }
               />
             ))}
           </div>

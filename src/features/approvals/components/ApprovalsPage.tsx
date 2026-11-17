@@ -29,7 +29,7 @@ export const ApprovalsPage: React.FC<ApprovalsPageProps> = ({ profile }) => {
 
         <main>
           {profile ? (
-            <TransferApprovals profile={profile} />
+            <TransferApprovals profile={profile} mostrarVazio />
           ) : (
             <div className="bg-card border border-border rounded-none py-[60px] text-center flex flex-col items-center gap-5">
               <div className="w-12 h-12 border-4 border-border border-t-signal rounded-none animate-spin" />

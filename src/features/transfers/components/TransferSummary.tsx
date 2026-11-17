@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 
 interface TransferSummaryProps {
   origemNome: string;
+  /** Nome do lote que está sendo transferido. */
+  loteOrigemNome?: string;
   tipo: 'total' | 'parcial';
   quantidadeTotal: number;
   destinos: TransferenciaDestino[];
@@ -14,8 +16,32 @@ interface TransferSummaryProps {
   retiroDestinoNome?: string;
 }
 
+/** Texto do que acontece com o lote em cada destino. */
+function descreverDestino(
+  d: TransferenciaDestino,
+  tipo: 'total' | 'parcial',
+  totalDestinos: number,
+  loteOrigemNome?: string
+): string | null {
+  if (d.pasto_vazio) {
+    const nome = d.nome_lote?.trim() || loteOrigemNome || '';
+    if (tipo === 'total' && totalDestinos === 1) {
+      if (!nome || nome === loteOrigemNome) {
+        return 'O lote será movido com o mesmo nome.';
+      }
+      return `O lote será movido e passará a se chamar "${nome}".`;
+    }
+    return nome ? `Novo lote: "${nome}".` : 'Será criado um lote novo.';
+  }
+  if (d.lote_atual_nome) {
+    return `Somados ao lote "${d.lote_atual_nome}".`;
+  }
+  return null;
+}
+
 const TransferSummary: React.FC<TransferSummaryProps> = ({
   origemNome,
+  loteOrigemNome,
   tipo,
   quantidadeTotal,
   destinos,
@@ -39,6 +65,16 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
         </div>
       </div>
 
+      {/* Lote de origem */}
+      {loteOrigemNome && (
+        <div className="mb-3">
+          <span className="block text-[0.65rem] font-extrabold tracking-widest text-muted-foreground uppercase">
+            Lote transferido
+          </span>
+          <span className="block text-base font-bold text-foreground">{loteOrigemNome}</span>
+        </div>
+      )}
+
       {/* Route */}
       <div className="flex items-center gap-2 py-3 px-4 bg-secondary rounded-none mb-3">
         <span className="font-bold text-foreground text-sm">{origemNome}</span>
@@ -55,7 +91,7 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
           className={`text-sm font-semibold ${
             tipo === 'total'
               ? 'bg-success/10 text-success'
-              : 'bg-warning/10 text-warning'
+              : 'bg-accent/10 text-accent'
           }`}
         >
           {retiroDestinoNome
@@ -77,22 +113,34 @@ const TransferSummary: React.FC<TransferSummaryProps> = ({
         </div>
       )}
 
-      {/* Distribution for multiple destinations */}
-      {destinos.length > 1 && (
+      {/* Destinos: quantidade e o que acontece com o lote em cada um */}
+      {!retiroDestinoNome && destinos.length > 0 && (
         <div className="mt-3.5 pt-3.5 border-t border-border">
           <span className="text-[13px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Distribuição:
+            {destinos.length > 1 ? 'Distribuição:' : 'Destino:'}
           </span>
-          {destinos.map((d) => (
-            <div
-              key={d.pasture_destino_id}
-              className="flex justify-between mt-2 py-1.5"
-            >
-              <span className="text-[15px] text-foreground">{d.pasture_destino_nome}</span>
-              <span className="text-base font-bold text-foreground">{d.quantidade}</span>
-            </div>
-          ))}
+          {destinos.map((d) => {
+            const descricao = descreverDestino(d, tipo, destinos.length, loteOrigemNome);
+            return (
+              <div key={d.pasture_destino_id} className="mt-2 py-1.5">
+                <div className="flex justify-between">
+                  <span className="text-[15px] text-foreground">{d.pasture_destino_nome}</span>
+                  <span className="text-base font-bold text-foreground">{d.quantidade}</span>
+                </div>
+                {descricao && (
+                  <p className="text-xs text-muted-foreground m-0 mt-0.5">{descricao}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
+      )}
+
+      {retiroDestinoNome && (
+        <p className="mt-3 text-xs text-muted-foreground m-0">
+          Os capatazes do retiro {retiroDestinoNome} vão aprovar e escolher os pastos. Os animais
+          só saem da origem depois da aprovação.
+        </p>
       )}
     </Card>
   );

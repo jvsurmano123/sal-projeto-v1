@@ -27,6 +27,14 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   const [pastos, setPastos] = useState<PastureDisponivel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Recarrega ao trocar de fazenda: reseta o estado durante o render (padrão do React),
+  // em vez de chamar setState dentro do effect.
+  const [farmIdCarregado, setFarmIdCarregado] = useState(farmId);
+  if (farmIdCarregado !== farmId) {
+    setFarmIdCarregado(farmId);
+    setLoading(true);
+    setError(null);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -37,8 +45,6 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     PastoService.listarDisponiveis(farmId || undefined)
       .then((data) => {
@@ -91,7 +97,8 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
     }
 
     if (onlyWithLote) {
-      result = result.filter((p) => !!p.lote_id);
+      // Origem: precisa de lote ativo com animais (lote zerado não tem o que transferir).
+      result = result.filter((p) => !!p.lote_id && (p.lote_quantidade ?? 0) > 0);
     }
 
     if (debouncedSearch.trim()) {
