@@ -17,8 +17,8 @@ import {
   ArrowLeft, Beaker, Plus, Minus, Trash2, Loader2,
   Package, Calculator, Clock, Factory, FileDown
 } from 'lucide-react';
-import { batchSync, type BatchStatus } from '../services/batchSync';
-import { arredondar } from '../services/supplementsService';
+import { arredondar, supplementsService } from '../services/supplementsService';
+import { processarAgora } from '@/lib/outbox';
 import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
 import type { Profile } from '@/types';
@@ -55,7 +55,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const [lines, setLines] = useState<IngredientLine[]>([]);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<BatchStatus | null>(null);
+  /** 'enfileirada' = guardada no aparelho (a outbox envia); 'falhou' = nem foi guardada. */
+  const [syncStatus, setSyncStatus] = useState<'enfileirada' | 'falhou' | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
   // Suplementos e ingredientes via cache offline primeiro
@@ -272,7 +273,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     setSyncStatus(null);
 
     try {
-      const result = await batchSync.createBatch({
+      await supplementsService.registrarBatida({
         farm_id: profile.farm_id,
         supplement_id: selectedSupplement,
         batch_name: batchName || `Batida ${new Date().toLocaleDateString()}`,
@@ -289,23 +290,19 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
         })),
       });
 
-      setSyncStatus(result.status);
-      setLastError(result.status === 'failed' ? result.message : null);
-
-      if (result.status === 'saved') {
-        toast.success(`${bagsEstimate} sacos produzidos!`);
-        setLines([]);
-        setBatchName('');
-        setNotes('');
-        setTargetKg('');
-      } else if (result.status === 'pending') {
-        toast.warning('Sem internet: a batida será enviada quando a conexão voltar.');
-      } else {
-        toast.error(result.message || 'Erro ao salvar batida');
-      }
+      // Guardada no aparelho: a outbox envia; recusa do servidor aparece em Pendências.
+      setSyncStatus('enfileirada');
+      setLastError(null);
+      setLines([]);
+      setBatchName('');
+      setNotes('');
+      setTargetKg('');
+      if (navigator.onLine) toast.success(`Batida de ${bagsEstimate} sacos registrada! Enviando ao servidor.`);
+      else toast.warning('Sem internet: a batida será enviada quando a conexão voltar.');
     } catch (err: unknown) {
+      // Validação, outbox cheia ou aparelho sem espaço: NADA foi guardado.
       const msg = err instanceof Error ? err.message : String(err);
-      setSyncStatus('failed');
+      setSyncStatus('falhou');
       setLastError(msg);
       toast.error(msg);
     } finally {
@@ -313,14 +310,15 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     }
   };
 
-  /** Se houver registros pendentes, tenta sincronizar */
-  const syncPending = async () => {
-    const count = await batchSync.getPendingCount();
-    if (count === 0) { toast.info('Nenhuma batida pendente'); return; }
-    toast.info(`Sincronizando ${count} batida(s) pendente(s)...`);
-    const { synced, failed } = await batchSync.syncPendingBatches();
-    if (synced > 0) toast.success(`${synced} batida(s) sincronizada(s)`);
-    if (failed > 0) toast.error(`${failed} batida(s) não sincronizada(s). Veja "Batidas não registradas" se houver.`);
+  /** Pede à outbox para enviar agora o que estiver pendente (precisa de internet). */
+  const enviarPendentes = async () => {
+    if (!navigator.onLine) { toast.info('Sem internet. O envio é automático quando a conexão voltar.'); return; }
+    try {
+      await processarAgora();
+      toast.success('Envio solicitado. Veja o andamento em Pendências.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível enviar agora.');
+    }
   };
 
   if (loading) {
@@ -542,23 +540,20 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
           {/* Sync status badge */}
           {syncStatus && (
             <div className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider ${
-              syncStatus === 'saved' ? 'text-signal' :
-              syncStatus === 'pending' ? 'text-accent' :
-              'text-destructive'
-            }`}>
-              {syncStatus === 'saved' && <><Package size={14} /> Salvo no servidor</>}
-              {syncStatus === 'pending' && <><Loader2 size={14} className="animate-spin" /> Aguardando sincronização</>}
-              {syncStatus === 'failed' && <><Loader2 size={14} /> Falha ao salvar{lastError ? `: ${lastError}` : ''}</>}
+              syncStatus === 'enfileirada' ? 'text-signal' : 'text-destructive'
+            }`} role="status" aria-live="polite">
+              {syncStatus === 'enfileirada' && <><Package size={14} /> Batida registrada · envio automático</>}
+              {syncStatus === 'falhou' && <><Package size={14} /> Não foi registrada{lastError ? `: ${lastError}` : ''}</>}
             </div>
           )}
 
           {/* Sync pending button */}
           <Button
             variant="outline"
-            onClick={syncPending}
+            onClick={enviarPendentes}
             className="w-full min-h-11 font-bold text-xs gap-2 text-muted-foreground"
           >
-            <Package size={14} /> Sincronizar Batidas Pendentes
+            <Package size={14} /> Enviar pendentes agora
           </Button>
 
           {/* Stock status */}
