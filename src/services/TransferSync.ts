@@ -34,17 +34,27 @@ export interface FalhaSincronizacaoTransferencia {
 export const TRANSFER_FALHA_EVENT = 'transfer:sync-falha';
 
 /**
- * Erro de regra de negócio vindo do RPC. A mensagem começa com o código
- * para casar com `nonRetryableErrorPatterns` do SyncEngine.
+ * Prefixo do `code` das recusas do servidor. O SyncEngine lê o `code` do erro e o
+ * compara com `nonRetryableErrorPatterns`; o prefixo separa a recusa de regra de
+ * negócio dos códigos do Postgres/PostgREST (ex.: XX000, PGRST116), que podem ser temporários.
+ */
+const PREFIXO_RECUSA = 'RECUSA:';
+
+/**
+ * Erro de regra de negócio vindo do RPC. A mensagem é só o texto em pt-BR (é ela
+ * que aparece na lista de falhas do Modo Campo); o código do servidor fica em
+ * `codigoServidor` e, com prefixo, em `code` (vai para `FalhaDeSync.codigo`).
  */
 export class TransferenciaRecusadaError extends Error {
   readonly code: string;
+  readonly codigoServidor: string;
   readonly mensagemUsuario: string;
 
-  constructor(code: string, mensagemUsuario: string) {
-    super(`${code}: ${mensagemUsuario}`);
+  constructor(codigoServidor: string, mensagemUsuario: string) {
+    super(mensagemUsuario);
     this.name = 'TransferenciaRecusadaError';
-    this.code = code;
+    this.code = `${PREFIXO_RECUSA}${codigoServidor}`;
+    this.codigoServidor = codigoServidor;
     this.mensagemUsuario = mensagemUsuario;
   }
 }
@@ -54,7 +64,10 @@ export class TransferenciaRecusadaError extends Error {
  * SEM_APROVADOR) é definitiva: repetir não muda o resultado. A única exceção é
  * NAO_AUTENTICADO, tratada como falta de sessão (não conta tentativa).
  */
-const padraoRecusaComCodigo = /^[A-Z][A-Z0-9_]+: /;
+const padraoRecusaDoServidor = /^RECUSA:[A-Z][A-Z0-9_]+$/;
+
+/** Falhas gravadas por versões antigas: `erroOriginal` = "CODIGO: texto". */
+const padraoRecusaLegada = /^([A-Z][A-Z0-9_]+): ([\s\S]*)$/;
 
 function mensagemDoErro(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -86,7 +99,7 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
       maxRetryMs: 3_600_000, // 1h (was broken at 60s in original code)
       maxQueueSize: 100,
       nonRetryableErrorPatterns: [
-        padraoRecusaComCodigo,
+        padraoRecusaDoServidor,
         /^4\d\d$/,
         /violates foreign key/,
         /violates not-null/,
@@ -122,12 +135,19 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
     if (!session) throw new Error('Sem sessão ativa');
 
     const t = item.payload;
-    const { data, error } = await supabase.rpc(
+    const { data, error, status } = await supabase.rpc(
       'executar_transferencia',
       montarParametrosExecucao(t, session.user.id)
     );
 
-    if (error) throw new Error(mensagemDoErro(error) || 'Erro no servidor');
+    if (error) {
+      // Mantém status HTTP e código do PostgREST para o SyncEngine classificar
+      // (ex.: 502/503/504 = temporário; 401 = sem sessão; 42501 = sem permissão).
+      throw Object.assign(new Error(mensagemDoErro(error) || 'Erro no servidor'), {
+        status: status || undefined,
+        code: (error as { code?: string }).code || undefined,
+      });
+    }
 
     const resp = data as RespostaExecutarTransferencia | null;
 
@@ -156,13 +176,18 @@ export class TransferSync extends SyncEngine<SyncQueueItem> {
 
   private paraFalhaTransferencia(f: FalhaDeSync<SyncQueueItem>): FalhaSincronizacaoTransferencia {
     const t = f.item.payload;
-    const recusa = /^([A-Z][A-Z0-9_]+): ([\s\S]*)$/.exec(f.erroOriginal);
-    const code = recusa ? recusa[1] : f.codigo;
+    // O código fica em campo separado; o texto mostrado ao usuário não leva o código.
+    const legada = padraoRecusaLegada.exec(f.erroOriginal);
+    const code = f.codigo?.startsWith(PREFIXO_RECUSA)
+      ? f.codigo.slice(PREFIXO_RECUSA.length)
+      : legada
+        ? legada[1]
+        : f.codigo;
     return {
       id: f.item.id,
       transferencia_id: t.id,
       code,
-      message: recusa ? recusa[2] : f.motivo,
+      message: legada ? legada[2] : f.motivo,
       falhou_em: f.falhouEm,
       pasture_origem_nome: t.pasture_origem_nome,
       lote_origem_nome: t.lote_origem_nome ?? null,
