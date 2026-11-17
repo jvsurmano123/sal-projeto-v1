@@ -11,7 +11,7 @@ import { supabase } from '../lib/supabase';
 import { TransferService } from '../services/transferService';
 import { useTheme } from '../hooks/useTheme';
 import { getPendingCount } from '../lib/offlineSync';
-import { podeAprovarTransferencias } from '@/features/auth/permissoes';
+import { podeAcessar, podeAprovarTransferencias } from '@/features/auth/permissoes';
 
 interface BottomNavProps {
   profile: Profile | null;
@@ -120,20 +120,21 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
     scrollRef.current.scrollLeft = scrollStartX.current + delta;
   };
 
-  const menuItems = [
-    { to: '/',               icon: LayoutDashboard, label: 'Início',       roles: ['admin','controller','foreman'] },
-    { to: '/pastos',         icon: MapIcon,         label: 'Pastos',       roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho',        icon: CowIcon,           label: 'Rebanho',      roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transf.',      roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/campo',          icon: Tractor,         label: 'Campo',        roles: ['admin','controller','foreman','cowboy','supplementer'] },
-    { to: '/historico',      icon: Archive,         label: 'Hist.',        roles: ['admin','controller','foreman'] },
-    { to: '/confinamento',   icon: Warehouse,       label: 'Confin.',      roles: ['admin'] },
-    { to: '/reposicao',      icon: RefreshCw,       label: 'Repos.',       roles: ['admin'] },
-    { to: '/transferencias', icon: History,         label: 'Transf. Hist.',roles: ['admin','controller','foreman'] },
-    { to: '/suplementos',    icon: Package,         label: 'Suplem.',      roles: ['admin','controller'] },
-    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar',      roles: ['admin','controller','foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
-    { to: '/usuarios',       icon: CircleUser,      label: 'Equipe',       roles: ['admin'] },
-    { to: '/configuracoes',  icon: Settings,        label: 'Config.',      roles: ['admin','controller','foreman','cowboy','supplementer','viewer'] },
+  // Quem vê cada item é decidido pela tabela única PAPEIS_POR_ROTA (features/auth/permissoes.ts).
+  const menuItems: { to: string; icon: React.ElementType; label: string; badge?: number | null }[] = [
+    { to: '/',               icon: LayoutDashboard, label: 'Início' },
+    { to: '/pastos',         icon: MapIcon,         label: 'Pastos' },
+    { to: '/rebanho',        icon: CowIcon,           label: 'Rebanho' },
+    { to: '/transferencia',  icon: ArrowRightLeft,  label: 'Transf.' },
+    { to: '/campo',          icon: Tractor,         label: 'Campo' },
+    { to: '/historico',      icon: Archive,         label: 'Hist.' },
+    { to: '/confinamento',   icon: Warehouse,       label: 'Confin.' },
+    { to: '/reposicao',      icon: RefreshCw,       label: 'Repos.' },
+    { to: '/transferencias', icon: History,         label: 'Transf. Hist.' },
+    { to: '/suplementos',    icon: Package,         label: 'Suplem.' },
+    { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar', badge: pendingApprovals > 0 ? pendingApprovals : null },
+    { to: '/usuarios',       icon: CircleUser,      label: 'Equipe' },
+    { to: '/configuracoes',  icon: Settings,        label: 'Config.' },
   ];
 
   return (
@@ -158,7 +159,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
         onTouchMove={handleTouchMove}
       >
         {menuItems.map(item => {
-          if (item.roles && profile && !item.roles.includes(profile.role)) return null;
+          if (!podeAcessar(item.to, profile?.role)) return null;
           return (
             <NavLink key={item.to} to={item.to} end={item.to === '/'}
               data-nav-to={item.to}
