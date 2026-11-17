@@ -1,8 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData } from '@/lib/CacheEngine';
-import type { Profile } from '@/types';
+import { buscarTodasAsPaginas } from '@/lib/buscarTodasAsPaginas';
+import type { Profile, Transferencia } from '@/types';
 import { resumoConsumo } from '../utils/calculosDashboard';
+
+/** Linhas das consultas paginadas do dashboard. */
+interface LinhaDistribuicaoDashboard {
+  id: string;
+  lot_id: string | null;
+  amount_delivered_kg: number;
+  delivery_date: string;
+}
+type LinhaTransferenciaDashboard = Pick<Transferencia, 'id' | 'pasture_origem_id' | 'quantidade_total' | 'destinos' | 'created_at'>;
 
 export interface MonthlyConsumptionAvg {
   /** Consumo real médio (g/cab/dia) */
@@ -98,32 +108,38 @@ export function useMonthlyConsumption(
         supabase.from('supplements')
           .select('id, consumption_g_day')
           .eq('farm_id', profile.farm_id),
-        supabase.from('transferencias')
-          .select('pasture_origem_id, quantidade_total, destinos, created_at')
-          .eq('farm_id', profile.farm_id)
-          .eq('status', 'concluida')
-          .gte('created_at', `${year - 1}-01-01`),
+        buscarTodasAsPaginas<LinhaTransferenciaDashboard>((de, ate) =>
+          supabase.from('transferencias')
+            .select('id, pasture_origem_id, quantidade_total, destinos, created_at')
+            .eq('farm_id', profile.farm_id!)
+            .eq('status', 'concluida')
+            .gte('created_at', `${year - 1}-01-01`)
+            .order('created_at', { ascending: true })
+            .order('id', { ascending: true })
+            .range(de, ate),
+        ),
       ]);
 
       if (lotRes.error) throw lotRes.error;
       if (suppRes.error) throw suppRes.error;
-      if (transRes.error) throw transRes.error;
 
       const lots = lotRes.data || [];
       const supplements = suppRes.data || [];
-      const transfers = transRes.data || [];
+      const transfers = transRes;
 
       const lotIds = lots.map((l: any) => l.id);
       let distributions: any[] = [];
       if (lotIds.length > 0) {
-        const { data: distData, error: distError } = await supabase
-          .from('distributions')
-          .select('id, lot_id, amount_delivered_kg, delivery_date')
-          .in('lot_id', lotIds)
-          .gte('delivery_date', `${year - 1}-01-01`)
-          .order('delivery_date', { ascending: true });
-        if (distError) throw distError;
-        distributions = distData || [];
+        distributions = await buscarTodasAsPaginas<LinhaDistribuicaoDashboard>((de, ate) =>
+          supabase
+            .from('distributions')
+            .select('id, lot_id, amount_delivered_kg, delivery_date')
+            .in('lot_id', lotIds)
+            .gte('delivery_date', `${year - 1}-01-01`)
+            .order('delivery_date', { ascending: true })
+            .order('id', { ascending: true })
+            .range(de, ate),
+        );
       }
 
       const cachePayload: DashboardCache = {

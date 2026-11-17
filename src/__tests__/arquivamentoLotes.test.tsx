@@ -123,8 +123,17 @@ describe('useMonthlyConsumption com lote arquivado com animais', () => {
   function consulta(data: unknown[]) {
     const builder: Record<string, unknown> = {};
     for (const metodo of ['select', 'eq', 'in', 'gte', 'lte', 'order']) builder[metodo] = vi.fn(() => builder);
+    // Consultas paginadas (`buscarTodasAsPaginas`) pedem `.range(de, ate)`.
+    let intervalo: [number, number] | null = null;
+    builder.range = vi.fn((de: number, ate: number) => {
+      intervalo = [de, ate];
+      return builder;
+    });
     builder.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-      Promise.resolve({ data, error: null }).then(resolve, reject);
+      Promise.resolve({ data: intervalo ? data.slice(intervalo[0], intervalo[1] + 1) : data, error: null }).then(
+        resolve,
+        reject,
+      );
     return builder;
   }
 
