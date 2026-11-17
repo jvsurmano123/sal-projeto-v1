@@ -2,7 +2,7 @@
  * Limpeza dos dados locais do app (usada no logout).
  *
  * O app guarda dados da fazenda no aparelho para funcionar offline:
- * - IndexedDB (idb-keyval): caches de dados e filas de sincronização;
+ * - IndexedDB: caches de dados (idb-keyval) e a outbox de lançamentos não enviados;
  * - localStorage: sessão, fila offline genérica e convite pendente;
  * - Cache Storage do service worker: respostas da API, páginas e imagens.
  *
@@ -12,8 +12,8 @@
  * - o pré-cache do service worker (`workbox-precache*`), que contém apenas o
  *   código do app. Sem ele, o app não abriria a tela de login offline.
  */
-import { clear as limparIdbKeyval, keys as chavesIdb, get as lerIdb } from 'idb-keyval';
-import { getQueueCount } from './offlineQueue';
+import { clear as limparIdbKeyval } from 'idb-keyval';
+import { contarPendencias } from '@/lib/outbox';
 
 /** Chaves do localStorage que sobrevivem ao logout. */
 const CHAVES_LOCALSTORAGE_PRESERVADAS = new Set(['theme-preference']);
@@ -25,34 +25,20 @@ const BANCO_IDB_KEYVAL = 'keyval-store';
 const PREFIXO_PRECACHE = 'workbox-precache';
 
 /**
- * Conta registros criados offline que ainda não chegaram ao servidor.
+ * Conta os lançamentos feitos no aparelho que ainda não chegaram ao servidor
+ * (aguardando envio + com problema), lidos da outbox única.
  *
- * Soma as filas do IndexedDB (toda chave terminada em `_queue`, como
- * `pending_distributions_queue`, `transfer_sync_queue`, `pending_batches_queue`
- * e as batidas em conflito), as listas de falhas do SyncEngine (`*_falhas`:
- * registros recusados que ainda podem ser reenviados) e a fila genérica do localStorage.
+ * Devolve `null` quando não foi possível conferir (ex.: IndexedDB
+ * indisponível): quem chama deve tratar como "pode haver pendências".
  */
-export async function contarPendentesDeSync(): Promise<number> {
-  let total = 0;
-
+export async function contarPendentesDeSync(): Promise<number | null> {
   try {
-    const chaves = await chavesIdb();
-    for (const chave of chaves) {
-      if (typeof chave !== 'string' || !(chave.endsWith('_queue') || chave.endsWith('_falhas'))) continue;
-      const valor = await lerIdb(chave);
-      if (Array.isArray(valor)) total += valor.length;
-    }
-  } catch {
-    // IndexedDB indisponível: considera só a fila do localStorage.
+    const resumo = await contarPendencias();
+    return resumo.total;
+  } catch (erro) {
+    console.warn('[limparDadosLocais] Não foi possível contar as pendências da outbox:', erro);
+    return null;
   }
-
-  try {
-    total += await getQueueCount();
-  } catch {
-    /* silencioso */
-  }
-
-  return total;
 }
 
 async function limparIndexedDb(): Promise<void> {

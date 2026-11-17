@@ -15,6 +15,12 @@ import { authService } from '@/features/auth/services/authService';
 import { MENSAGEM_CONVITE_INVALIDO } from '@/features/auth/services/conviteService';
 import type { Profile } from '@/types';
 
+const { mockContarPendencias } = vi.hoisted(() => ({ mockContarPendencias: vi.fn() }));
+vi.mock('@/lib/outbox', () => ({
+  contarPendencias: mockContarPendencias,
+  exportarPendencias: vi.fn().mockResolvedValue('[]'),
+}));
+
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
@@ -159,28 +165,31 @@ describe('useSair', () => {
     );
   }
 
-  it('sem registros pendentes, sai direto', async () => {
+  it('sem lançamentos pendentes, sai direto', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
     const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
     render(<Tela />);
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(sair).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText('Sair com registros não enviados?')).toBeNull();
+    expect(screen.queryByText('Sair com lançamentos não enviados?')).toBeNull();
   });
 
-  it('com registros pendentes, pede confirmação antes de sair', async () => {
+  it('com lançamentos pendentes (contados pela outbox), só sai com confirmação explícita', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 1, comProblema: 1, total: 2, bloqueados: 0 });
     const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
-    localStorage.setItem('hermes_offline_queue', JSON.stringify([
-      { id: 'op1', entity: 'lot', action: 'upsert', payload: { id: 'l1' }, createdAt: '', retryCount: 0 },
-      { id: 'op2', entity: 'lot', action: 'upsert', payload: { id: 'l2' }, createdAt: '', retryCount: 0 },
-    ]));
     render(<Tela />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
-    expect(await screen.findByText('Sair com registros não enviados?')).toBeInTheDocument();
-    expect(screen.getByText(/Há 2 registros não enviados/)).toBeInTheDocument();
+    expect(await screen.findByText('Sair com lançamentos não enviados?')).toBeInTheDocument();
+    expect(screen.getByText(/Há 2 lançamentos que ainda não chegaram ao servidor/)).toBeInTheDocument();
+
+    const botaoSair = screen.getByRole('button', { name: 'Sair e perder os lançamentos' });
+    expect(botaoSair).toBeDisabled();
+    fireEvent.click(botaoSair);
     expect(sair).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sair mesmo assim' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Entendo que 2 lançamentos serão perdidos.' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sair e perder os lançamentos' }));
     await waitFor(() => expect(sair).toHaveBeenCalledTimes(1));
   });
 });
