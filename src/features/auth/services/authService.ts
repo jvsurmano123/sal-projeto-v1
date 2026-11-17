@@ -1,5 +1,48 @@
 import { supabase } from '@/lib/supabase';
+import { cacheOfflineData } from '@/lib/CacheEngine';
+import { limparDadosLocais } from '@/lib/limparDadosLocais';
 import type { Profile } from '@/types';
+
+/** Dados do formulário de cadastro. */
+export interface DadosCadastro {
+  email: string;
+  password: string;
+  fullName: string;
+  /** Nome da fazenda nova (ignorado quando há convite). */
+  farmName?: string;
+  /** Token do link `/convite/<token>`. */
+  inviteToken?: string | null;
+}
+
+export interface DadosMetadataCadastro {
+  full_name: string;
+  invite_token?: string;
+  farm_name?: string;
+}
+
+/**
+ * Monta o `options.data` do `signUp`, lido pelo trigger `handle_new_user`
+ * (contrato, seção 5):
+ * - `full_name` vai para o perfil;
+ * - com `invite_token`, a pessoa entra na fazenda do convite com o papel do convite;
+ * - senão, com `farm_name`, cria a fazenda e vira admin dela.
+ *
+ * Convite e fazenda nova são exclusivos: com convite, `farm_name` não é enviado.
+ * Campos vazios não são enviados.
+ */
+export function montarDadosCadastro(
+  dados: Pick<DadosCadastro, 'fullName' | 'farmName' | 'inviteToken'>,
+): DadosMetadataCadastro {
+  const resultado: DadosMetadataCadastro = { full_name: dados.fullName.trim() };
+  const token = dados.inviteToken?.trim();
+  const fazenda = dados.farmName?.trim();
+  if (token) {
+    resultado.invite_token = token;
+  } else if (fazenda) {
+    resultado.farm_name = fazenda;
+  }
+  return resultado;
+}
 
 export const authService = {
   async signIn(email: string, password: string) {
@@ -8,33 +51,53 @@ export const authService = {
     return data;
   },
 
-  async signUp(email: string, password: string) {
-    const { data, error } = await supabase.auth.signUp({ email, password });
+  /**
+   * Encerra a sessão e apaga os dados locais do app (IndexedDB, filas offline,
+   * localStorage e caches de dados do service worker).
+   *
+   * Quem chama deve avisar antes se houver registros não enviados
+   * (`contarPendentesDeSync`), porque eles são apagados junto.
+   */
+  async sair(opcoes: { redirecionar?: boolean } = {}): Promise<void> {
+    try {
+      const { error } = await supabase.auth.signOut();
+      // Sem internet o signOut global falha; encerra ao menos a sessão local.
+      if (error) await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      /* segue para a limpeza local de qualquer forma */
+    }
+    await limparDadosLocais();
+    if (opcoes.redirecionar !== false) window.location.href = '/login';
+  },
+
+  async signUp(dados: DadosCadastro) {
+    const { data, error } = await supabase.auth.signUp({
+      email: dados.email.trim(),
+      password: dados.password,
+      options: { data: montarDadosCadastro(dados) },
+    });
     if (error) throw error;
     return data;
   },
 
-  async createFarm(name: string, ownerId: string) {
+  /**
+   * Busca o perfil no servidor e grava no cache offline.
+   * Usado depois de criar fazenda ou aceitar convite: o `useAuth` lê o cache
+   * primeiro, então ele precisa estar atualizado antes de recarregar a página.
+   */
+  async recarregarPerfil(userId: string): Promise<Profile | null> {
     const { data, error } = await supabase
-      .from('farms')
-      .insert({ name, owner_id: ownerId })
-      .select()
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
       .single();
-    if (error) throw error;
-    return data;
+    if (error || !data) return null;
+    const perfil = data as Profile;
+    try {
+      await cacheOfflineData(`profile_${userId}`, perfil);
+    } catch {
+      /* cache indisponível: o useAuth busca online */
+    }
+    return perfil;
   },
-
-  async upsertProfile(profile: Partial<Profile>) {
-    const { error } = await supabase.from('profiles').upsert(profile);
-    if (error) throw error;
-  },
-
-  async getFarmById(farmId: string) {
-    const { data, error } = await supabase
-      .from('farms')
-      .select('id, name')
-      .eq('id', farmId);
-    if (!error && data && data.length > 0) return data[0];
-    return null;
-  }
 };

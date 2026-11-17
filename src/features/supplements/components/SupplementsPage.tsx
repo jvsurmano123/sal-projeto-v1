@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { exigirInternet, mensagemDeErro } from '@/lib/acoesOnline';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -122,13 +123,15 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
     if (!formulaSupplement) return;
     setFormulaSaving(true);
     try {
-      await supabase.from('supplement_formulas').delete().eq('supplement_id', formulaSupplement.id);
+      exigirInternet('salvar a fórmula');
+      const { error: deleteError } = await supabase.from('supplement_formulas').delete().eq('supplement_id', formulaSupplement.id);
+      if (deleteError) throw deleteError;
       const insertData = formulaIngredients.filter(f => f.grams > 0).map(f => ({
         supplement_id: formulaSupplement.id, ingredient_id: f.ingredient_id, grams_per_head_day: f.grams, inclusion_pct: f.inclusion_pct,
       }));
       if (insertData.length > 0) { const { error } = await supabase.from('supplement_formulas').insert(insertData); if (error) throw error; }
       toast.success('Fórmula salva!'); setFormulaOpen(false);
-    } catch (err: any) { toast.error(err.message); } finally { setFormulaSaving(false); }
+    } catch (err) { toast.error(mensagemDeErro(err, 'Não foi possível salvar a fórmula.')); } finally { setFormulaSaving(false); }
   };
 
   const openEdit = async (s: any) => {
@@ -164,12 +167,24 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
   const saveEdit = async () => {
     if (!editSupplement) return;
     try {
-      await supabase.from('supplements').update({ name: editName, consumption_g_day: parseInt(editConsumption) || 0 }).eq('id', editSupplement.id);
+      exigirInternet('editar o suplemento');
+      const { error: supError } = await supabase.from('supplements').update({ name: editName, consumption_g_day: parseInt(editConsumption) || 0 }).eq('id', editSupplement.id);
+      if (supError) throw supError;
       const currentIds = new Set(allLots.filter((l: any) => l.supplement_id === editSupplement.id).map((l: any) => l.id));
-      for (const id of selectedLotIds) { if (!currentIds.has(id)) await supabase.from('lots').update({ supplement_id: editSupplement.id }).eq('id', id); }
-      for (const id of currentIds) { if (!selectedLotIds.has(id)) await supabase.from('lots').update({ supplement_id: null }).eq('id', id); }
+      for (const id of selectedLotIds) {
+        if (!currentIds.has(id)) {
+          const { error } = await supabase.from('lots').update({ supplement_id: editSupplement.id }).eq('id', id);
+          if (error) throw error;
+        }
+      }
+      for (const id of currentIds) {
+        if (!selectedLotIds.has(id)) {
+          const { error } = await supabase.from('lots').update({ supplement_id: null }).eq('id', id);
+          if (error) throw error;
+        }
+      }
       toast.success('Atualizado'); setEditOpen(false); refresh();
-    } catch (err: any) { toast.error(err.message); }
+    } catch (err) { toast.error(mensagemDeErro(err, 'Não foi possível salvar o suplemento.')); }
   };
 
   const handleCreate = async () => {

@@ -6,6 +6,9 @@
  * enquanto o dispositivo estiver offline e processá-las quando a
  * conectividade for restaurada.
  *
+ * Operações das entidades 'user' e 'setting' não são mais enfileiradas:
+ * ações de equipe e configurações exigem internet.
+ *
  * Exemplo de uso:
  *   import { addToQueue, processQueue } from '@/lib/offlineQueue';
  *
@@ -35,7 +38,7 @@ export type QueueAction = 'upsert' | 'delete';
 export interface QueuedOperation {
   /** Identificador único da operação */
   id: string;
-  /** Nome da entidade (ex: 'confinement', 'supplement', 'setting', 'user', 'replacement') */
+  /** Nome da entidade (ex: 'confinement', 'supplement', 'lot', 'birth', 'replacement') */
   entity: string;
   /** Ação a executar */
   action: QueueAction;
@@ -57,6 +60,13 @@ export interface QueueResult {
 // ─── Queue Interna ──────────────────────────────────────────────────────────
 
 /**
+ * Entidades que já foram enfileiradas por versões antigas do app, mas que nunca
+ * tiveram processador (ações de equipe e configurações agora exigem internet).
+ * São descartadas na leitura para não ficarem "pendentes" para sempre.
+ */
+const ENTIDADES_SEM_PROCESSADOR = new Set(['user', 'setting']);
+
+/**
  * Lê a fila completa do localStorage.
  */
 function readQueue(): QueuedOperation[] {
@@ -65,7 +75,9 @@ function readQueue(): QueuedOperation[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed as QueuedOperation[];
+    return (parsed as QueuedOperation[]).filter(
+      (op) => !ENTIDADES_SEM_PROCESSADOR.has(op.entity),
+    );
   } catch {
     return [];
   }
@@ -82,6 +94,32 @@ function writeQueue(queue: QueuedOperation[]): void {
   }
 }
 
+/**
+ * Lê, transforma e grava a fila numa única etapa síncrona.
+ *
+ * Como o localStorage é síncrono e o JS roda numa thread só, nada se intercala
+ * entre a leitura e a escrita. Toda alteração da fila passa por aqui: nunca se
+ * regrava um "retrato" lido antes de um `await`, o que apagava operações
+ * adicionadas (ou removidas) por outro fluxo nesse meio-tempo.
+ */
+function mutateQueue(fn: (queue: QueuedOperation[]) => QueuedOperation[]): void {
+  writeQueue(fn(readQueue()));
+}
+
+/**
+ * Trava de processamento: as chamadas de `processQueue` rodam uma de cada vez,
+ * na ordem em que chegaram. Evita que dois processadores (ex.: lotes e
+ * suplementos disparados juntos no evento `online`) enviem a mesma operação
+ * duas vezes ou disputem a fila.
+ */
+let processingChain: Promise<unknown> = Promise.resolve();
+
+function withProcessingLock<T>(fn: () => Promise<T>): Promise<T> {
+  const run = processingChain.then(fn, fn);
+  processingChain = run.catch(() => undefined);
+  return run;
+}
+
 // ─── API Pública ────────────────────────────────────────────────────────────
 
 /**
@@ -96,8 +134,6 @@ export async function addToQueue(
   action: QueueAction,
   payload: Record<string, unknown>,
 ): Promise<void> {
-  const queue = readQueue();
-
   const operation: QueuedOperation = {
     id: crypto.randomUUID(),
     entity,
@@ -107,25 +143,27 @@ export async function addToQueue(
     retryCount: 0,
   };
 
-  // Anti-duplicação: se já existir operação idêntica (mesma entidade + mesmo ID no payload),
+  // Anti-duplicação: se já existir operação da mesma entidade com o mesmo ID no payload,
   // substitui em vez de adicionar em dobro
   const payloadId = payload.id as string | undefined;
-  if (payloadId) {
-    const existingIndex = queue.findIndex(
-      (op) => op.entity === entity && (op.payload.id as string) === payloadId,
-    );
-    if (existingIndex >= 0) {
-      queue[existingIndex] = operation;
-      writeQueue(queue);
-      return;
+  let replaced = false;
+  mutateQueue((queue) => {
+    if (payloadId) {
+      const existingIndex = queue.findIndex(
+        (op) => op.entity === entity && (op.payload.id as string) === payloadId,
+      );
+      if (existingIndex >= 0) {
+        replaced = true;
+        const next = [...queue];
+        next[existingIndex] = operation;
+        return next;
+      }
     }
-  }
-
-  queue.push(operation);
-  writeQueue(queue);
+    return [...queue, operation];
+  });
 
   // Dispara evento para que a UI possa reagir
-  if (typeof window !== 'undefined') {
+  if (!replaced && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('offline-queue:changed', { detail: { entity, action, id: operation.id } }));
   }
 }
@@ -141,11 +179,7 @@ export async function getQueue(): Promise<QueuedOperation[]> {
  * Remove uma operação da fila pelo ID.
  */
 export async function removeFromQueue(id: string): Promise<void> {
-  const queue = readQueue();
-  const filtered = queue.filter((op) => op.id !== id);
-  if (filtered.length !== queue.length) {
-    writeQueue(filtered);
-  }
+  mutateQueue((queue) => queue.filter((op) => op.id !== id));
 }
 
 /**
@@ -155,71 +189,67 @@ export async function removeFromQueue(id: string): Promise<void> {
  * Se `syncFn` retornar `true`, a operação é removida da fila.
  * Se lançar exceção ou retornar `false`, incrementa `retryCount` e mantém na fila.
  *
+ * As chamadas são serializadas (uma de cada vez) e cada resultado é aplicado
+ * na fila atual pelo id da operação, então operações adicionadas durante o
+ * processamento nunca se perdem.
+ *
  * @param syncFn       - Função assíncrona que executa a operação no servidor.
  *                       Deve retornar `true` em caso de sucesso.
  * @param entityFilter - (opcional) Processa apenas operações desta entidade.
  *                       As demais permanecem intactas na fila, sem incremento de retry.
  * @returns Resumo com quantos foram sincronizados, falharam e total processado.
  */
-export async function processQueue(
+export function processQueue(
   syncFn: (op: QueuedOperation) => Promise<boolean>,
   entityFilter?: string,
 ): Promise<QueueResult> {
-  const queue = readQueue();
-  const total = queue.length;
-  if (total === 0) return { synced: 0, failed: 0, total: 0 };
-
-  // Separa alvos (a processar) dos demais (mantidos intactos)
-  const target = entityFilter
-    ? queue.filter((op) => op.entity === entityFilter)
-    : queue;
-  const others = entityFilter
-    ? queue.filter((op) => op.entity !== entityFilter)
-    : [];
-
-  if (target.length === 0) {
-    return { synced: 0, failed: 0, total: 0 };
-  }
-
-  const failedIds: string[] = [];
-
-  for (const op of target) {
-    try {
-      const success = await syncFn(op);
-      if (!success) {
-        op.retryCount++;
-        failedIds.push(op.id);
-      }
-    } catch (err) {
-      op.retryCount++;
-      failedIds.push(op.id);
-      console.warn(`[offlineQueue] Falha ao sincronizar ${op.entity}/${op.action} (${op.id}):`, err);
-    }
-  }
-
-  // Mantém as operações que falharam + as que não eram alvo deste processamento
-  const failedSet = new Set(failedIds);
-  const remainingTarget = target.filter((op) => failedSet.has(op.id));
-  const newQueue = [...others, ...remainingTarget];
-  writeQueue(newQueue);
-
-  const synced = target.length - failedIds.length;
-  const failed = failedIds.length;
-
-  if (failed > 0) {
-    console.warn(`[offlineQueue] ${failed} operação(ões) falharam e permanecem na fila.`);
-  }
-
-  // Dispara evento de conclusão
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent('offline-queue:completed', {
-        detail: { synced, failed, total: target.length },
-      }),
+  return withProcessingLock(async () => {
+    // Retrato só para saber O QUE processar; a fila em si é alterada item a item.
+    const target = readQueue().filter(
+      (op) => !entityFilter || op.entity === entityFilter,
     );
-  }
+    if (target.length === 0) return { synced: 0, failed: 0, total: 0 };
 
-  return { synced, failed, total: target.length };
+    let synced = 0;
+    let failed = 0;
+
+    for (const op of target) {
+      let success = false;
+      try {
+        success = await syncFn(op);
+      } catch (err) {
+        console.warn(`[offlineQueue] Falha ao sincronizar ${op.entity}/${op.action} (${op.id}):`, err);
+      }
+
+      if (success) {
+        synced++;
+        // Remove só esta operação, pelo id, da fila ATUAL.
+        mutateQueue((queue) => queue.filter((item) => item.id !== op.id));
+      } else {
+        failed++;
+        mutateQueue((queue) =>
+          queue.map((item) =>
+            item.id === op.id ? { ...item, retryCount: (item.retryCount || 0) + 1 } : item,
+          ),
+        );
+      }
+    }
+
+    if (failed > 0) {
+      console.warn(`[offlineQueue] ${failed} operação(ões) falharam e permanecem na fila.`);
+    }
+
+    // Dispara evento de conclusão
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('offline-queue:completed', {
+          detail: { synced, failed, total: target.length },
+        }),
+      );
+    }
+
+    return { synced, failed, total: target.length };
+  });
 }
 
 /**

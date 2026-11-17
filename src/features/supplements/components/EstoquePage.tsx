@@ -22,6 +22,9 @@ import {
   ArrowLeft, Plus, Package, DollarSign, Warehouse, Factory, Loader2, TrendingDown, Trash2
 } from 'lucide-react';
 import type { Profile } from '@/types';
+import { supplementsService, UNIDADE_ESTOQUE } from '../services/supplementsService';
+import { BatidasEmConflito } from './BatidasEmConflito';
+import { mensagemDeErro } from '@/lib/acoesOnline';
 
 interface Ingredient {
   id: string; name: string; unit: string; unit_cost: number; current_stock: number; min_stock: number;
@@ -36,6 +39,8 @@ const COLORS = ['#4a7c3f','#c4943a','#a83a2a','#6b5e4f','#d4a84b','#5c9a4a','#d4
 
 export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
   const navigate = useNavigate();
+  const isAdmin = profile?.role === 'admin';
+  const [excluindoBatidaId, setExcluindoBatidaId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'batches' | 'ingredients'>('batches');
   const [batches, setBatches] = useState<Batch[]>([]);
   const [chartMonth, setChartMonth] = useState(new Date().getMonth() + 1);
@@ -157,7 +162,23 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
 
   const totalProduced = batches.reduce((s, b) => s + (b.bags_produced || 0), 0);
   const totalSpent = batches.reduce((s, b) => s + (b.total_cost || 0), 0);
-  const totalStock = ingredients.reduce((s, i) => s + i.current_stock, 0);
+  const totalStock = ingredients.reduce((s, i) => s + Number(i.current_stock || 0), 0);
+
+  /** Exclui a batida pelo servidor (RPC `excluir_batida`), que devolve o consumo ao estoque. */
+  const handleExcluirBatida = async (batida: Batch) => {
+    if (!window.confirm(`Excluir a batida "${batida.batch_name || 'sem nome'}"? Os insumos consumidos voltam para o estoque.`)) return;
+    setExcluindoBatidaId(batida.id);
+    try {
+      await supplementsService.excluirBatida(batida.id);
+      await removeCacheEntry(`estoque_batch_ingredients_${batida.id}`, undefined);
+      toast.success('Batida excluída e estoque devolvido.');
+      await fetchData();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível excluir a batida.'));
+    } finally {
+      setExcluindoBatidaId(null);
+    }
+  };
 
   const months = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
@@ -178,10 +199,12 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[{ icon: Package, v: totalProduced, l: 'Sacos' },{ icon: DollarSign, v: `R$ ${totalSpent.toFixed(0)}`, l: 'Custo total' },{ icon: Warehouse, v: totalStock, l: 'Ton estoque' },{ icon: Factory, v: batches.length, l: 'Batidas' }].map(s => (
+        {[{ icon: Package, v: totalProduced, l: 'Sacos' },{ icon: DollarSign, v: `R$ ${totalSpent.toFixed(0)}`, l: 'Custo total' },{ icon: Warehouse, v: totalStock.toLocaleString('pt-BR'), l: 'kg em estoque' },{ icon: Factory, v: batches.length, l: 'Batidas' }].map(s => (
           <Card key={s.l}><CardContent className="p-4 flex items-center gap-3"><s.icon size={22} className="text-signal shrink-0" /><div><p className="text-lg font-black">{s.v}</p><p className="text-[0.6rem] font-bold uppercase text-muted-foreground">{s.l}</p></div></CardContent></Card>
         ))}
       </div>
+
+      <BatidasEmConflito />
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -189,7 +212,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
         <Card className="lg:col-span-2">
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold uppercase tracking-wide">Consumo de Insumos (ton)</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wide">Consumo de Insumos (kg)</h3>
               <div className="flex gap-2">
                 <select value={chartMonth} onChange={(e) => setChartMonth(parseInt(e.target.value))} className="text-xs bg-transparent border border-border px-2 py-1">
                   {months.map((m, i) => <option key={m} value={i+1}>{m}</option>)}
@@ -205,7 +228,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 0, fontSize: 12 }} />
-                <Bar dataKey="kg" name="Ton consumidas" radius={[4,4,0,0]} maxBarSize={40}>
+                <Bar dataKey="kg" name="kg consumidos" radius={[4,4,0,0]} maxBarSize={40}>
                   {chartData.consumptionData.map((entry, idx) => <rect key={idx} fill={entry.fill} />)}
                 </Bar>
               </BarChart>
@@ -264,8 +287,15 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
                     <TableCell className="text-right font-bold text-sm">{b.bags_produced}</TableCell>
                     <TableCell className="text-right text-sm text-muted-foreground">{b.bag_weight_kg} kg</TableCell>
                     <TableCell className="text-right text-sm">R$ {b.total_cost?.toFixed(2)}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{b.batch_ingredients?.map((bi, i) => <span key={i} className="block">{bi.ingredient_name}: {bi.quantity_used} ton</span>)}</TableCell>
-                    <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => { const fn = async () => { await supabase.from('supplement_batches').delete().eq('id', b.id); fetchData(); toast.success('Removido'); }; fn(); }}><Trash2 size={14} /></Button></TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{b.batch_ingredients?.map((bi, i) => <span key={i} className="block">{bi.ingredient_name}: {Number(bi.quantity_used).toLocaleString('pt-BR')} kg</span>)}</TableCell>
+                    <TableCell>
+                      {isAdmin && (
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Excluir batida"
+                          disabled={excluindoBatidaId === b.id} onClick={() => handleExcluirBatida(b)}>
+                          {excluindoBatidaId === b.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -287,21 +317,41 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
-    if (!edit.name) { toast.error('Nome é obrigatório'); return; }
+    if (!edit.name?.trim()) { toast.error('Nome é obrigatório'); return; }
+    if (!profile?.farm_id) { toast.error('Fazenda não identificada.'); return; }
+    const dados = {
+      name: edit.name,
+      unit_cost: Number(edit.unit_cost) || 0,
+      min_stock: Number(edit.min_stock) || 0,
+      current_stock: Number(edit.current_stock) || 0,
+    };
+    if (dados.unit_cost < 0 || dados.min_stock < 0 || dados.current_stock < 0) {
+      toast.error('Valores não podem ser negativos.');
+      return;
+    }
     setSaving(true);
     try {
       if (edit.id) {
-        const { error } = await supabase.from('supplement_ingredients').update({ name: edit.name, unit: edit.unit || 'ton', unit_cost: edit.unit_cost || 0, min_stock: edit.min_stock || 0, updated_at: new Date().toISOString() }).eq('id', edit.id);
-        if (error) throw error;
-        toast.success('Atualizado');
+        await supplementsService.atualizarInsumo(edit.id, dados);
+        toast.success('Insumo atualizado');
       } else {
-        const { error } = await supabase.from('supplement_ingredients').insert({ farm_id: profile!.farm_id, name: edit.name, unit: edit.unit || 'ton', unit_cost: edit.unit_cost || 0, current_stock: edit.current_stock || 0, min_stock: edit.min_stock || 0 });
-        if (error) { console.error(error); throw error; }
-        toast.success('Cadastrado');
+        await supplementsService.criarInsumo(profile.farm_id, dados);
+        toast.success('Insumo cadastrado');
       }
       setShow(false); setEdit({}); fetchData();
-    } catch (err: any) { toast.error(err.message || 'Erro'); }
+    } catch (err) { toast.error(mensagemDeErro(err, 'Não foi possível salvar o insumo.')); }
     finally { setSaving(false); }
+  };
+
+  const handleDelete = async (ing: Ingredient) => {
+    if (!window.confirm(`Excluir o insumo "${ing.name}"?`)) return;
+    try {
+      await supplementsService.excluirInsumo(ing.id);
+      toast.success('Insumo excluído');
+      fetchData();
+    } catch (err) {
+      toast.error(mensagemDeErro(err, 'Não foi possível excluir o insumo.'));
+    }
   };
 
   return (
@@ -313,18 +363,18 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow><TableHead className="font-bold">Insumo</TableHead><TableHead className="font-bold">Unidade</TableHead><TableHead className="font-bold text-right">Custo/ton</TableHead><TableHead className="font-bold text-right">Estoque</TableHead><TableHead className="font-bold text-right">Mínimo</TableHead><TableHead className="font-bold">Status</TableHead><TableHead className="w-10" /></TableRow>
+            <TableRow><TableHead className="font-bold">Insumo</TableHead><TableHead className="font-bold">Unidade</TableHead><TableHead className="font-bold text-right">Custo (R$/ton)</TableHead><TableHead className="font-bold text-right">Estoque (kg)</TableHead><TableHead className="font-bold text-right">Mínimo (kg)</TableHead><TableHead className="font-bold">Status</TableHead><TableHead className="w-10" /></TableRow>
           </TableHeader>
           <TableBody>
             {ingredients.map(ing => (
               <TableRow key={ing.id} className="cursor-pointer hover:bg-muted/50" onClick={() => { setEdit(ing); setShow(true); }}>
                 <TableCell className="font-bold text-sm">{ing.name}</TableCell>
-                <TableCell className="text-sm">{ing.unit}</TableCell>
+                <TableCell className="text-sm">{UNIDADE_ESTOQUE}</TableCell>
                 <TableCell className="text-right text-sm">R$ {ing.unit_cost?.toFixed(2)}/ton</TableCell>
-                <TableCell className="text-right font-bold text-sm">{ing.current_stock} ton</TableCell>
-                <TableCell className="text-right text-sm text-muted-foreground">{ing.min_stock}</TableCell>
+                <TableCell className="text-right font-bold text-sm">{Number(ing.current_stock || 0).toLocaleString('pt-BR')} kg</TableCell>
+                <TableCell className="text-right text-sm text-muted-foreground">{Number(ing.min_stock || 0).toLocaleString('pt-BR')} kg</TableCell>
                 <TableCell>{ing.current_stock <= ing.min_stock && ing.current_stock > 0 ? <Badge variant="secondary" className="gap-1 bg-chart-2/10 text-chart-2 border-chart-2/20">Baixo</Badge> : ing.current_stock <= 0 ? <Badge variant="destructive" className="gap-1"><TrendingDown size={12} /> Esgotado</Badge> : <Badge variant="secondary" className="gap-1 bg-signal/10 text-signal border-signal/20">OK</Badge>}</TableCell>
-                <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={async (e) => { e.stopPropagation(); if (!confirm('Apagar?')) return; await supabase.from('supplement_ingredients').delete().eq('id', ing.id); fetchData(); }}><Trash2 size={14} /></Button></TableCell>
+                <TableCell><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Excluir insumo" onClick={(e) => { e.stopPropagation(); void handleDelete(ing); }}><Trash2 size={14} /></Button></TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -335,13 +385,13 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
         <DialogContent className="z-[1100]">
           <DialogHeader><DialogTitle>{edit.id ? 'Editar Insumo' : 'Novo Insumo'}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2"><Label>Nome</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Ex: Farelo de Soja (ton)" className="h-11" /></div>
+            <div className="space-y-2"><Label>Nome</Label><Input value={edit.name || ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Ex: Farelo de Soja" className="h-11" /></div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2"><Label>Unidade</Label><Input value={edit.unit || 'ton'} onChange={e => setEdit({ ...edit, unit: e.target.value })} className="h-11" /></div>
+              <div className="space-y-2"><Label>Unidade</Label><Input value={UNIDADE_ESTOQUE} readOnly aria-readonly className="h-11 bg-muted" /></div>
               <div className="space-y-2"><Label>Custo/ton (R$)</Label><Input type="number" value={edit.unit_cost || ''} onChange={e => setEdit({ ...edit, unit_cost: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
-              <div className="space-y-2"><Label>Est. Mínimo</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseInt(e.target.value) || 0 })} className="h-11" min="0" /></div>
+              <div className="space-y-2"><Label>Est. mínimo (kg)</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
             </div>
-            {!edit.id && (<div className="space-y-2"><Label>Estoque Inicial (ton)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseInt(e.target.value) || 0 })} className="h-11" min="0" /></div>)}
+            {!edit.id && (<div className="space-y-2"><Label>Estoque inicial (kg)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>)}
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setShow(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? <Loader2 size={14} className="animate-spin" /> : 'Salvar'}</Button></DialogFooter>
         </DialogContent>

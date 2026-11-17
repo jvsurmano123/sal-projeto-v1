@@ -102,7 +102,7 @@ export const FarmSettingsForm: React.FC<FarmSettingsFormProps> = ({
                 >
                   {breed.name}
                   <button
-                    onClick={() => deleteBreed(breed.id)}
+                    onClick={() => { deleteBreed(breed.id).catch(() => { /* toast já exibido */ }); }}
                     className="text-muted-foreground hover:text-destructive transition-colors"
                   >
                     <X size={14} />
@@ -125,7 +125,7 @@ export const FarmSettingsForm: React.FC<FarmSettingsFormProps> = ({
               className="text-sm"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && newBreedName.trim()) {
-                  createBreed(newBreedName).then(() => setNewBreedName(''));
+                  createBreed(newBreedName).then(() => setNewBreedName('')).catch(() => { /* toast já exibido */ });
                 }
               }}
             />
@@ -134,8 +134,12 @@ export const FarmSettingsForm: React.FC<FarmSettingsFormProps> = ({
               size="sm"
               disabled={!newBreedName.trim()}
               onClick={async () => {
-                await createBreed(newBreedName);
-                setNewBreedName('');
+                try {
+                  await createBreed(newBreedName);
+                  setNewBreedName('');
+                } catch {
+                  /* toast já exibido pelo hook */
+                }
               }}
               className="shrink-0 font-bold text-xs"
             >

@@ -9,6 +9,7 @@ import { TeamTable } from './TeamTable';
 import { InviteSection } from './InviteSection';
 import { useTeam } from '../hooks/useTeam';
 import { usersService } from '../services/usersService';
+import { mensagemDeErro } from '@/lib/acoesOnline';
 import type { Profile } from '@/types';
 
 export const UsersPage: React.FC<{ profile: Profile | null }> = ({ profile }) => {
@@ -19,21 +20,21 @@ export const UsersPage: React.FC<{ profile: Profile | null }> = ({ profile }) =>
   const handleRoleUpdate = async (userId: string, newRole: Profile['role']) => {
     if (userId === profile?.id) { toast.error('Você não pode alterar seu próprio cargo.'); return; }
     try { await usersService.updateRole(userId, newRole); toast.success('Cargo atualizado!'); refreshTeam(); }
-    catch (error: any) { toast.error(error.message); }
+    catch (error) { toast.error(mensagemDeErro(error, 'Erro ao atualizar cargo.')); }
   };
   const handleRemoveMember = async (userId: string, _userName: string) => {
     if (userId === profile?.id) { toast.error('Você não pode se remover.'); return; }
     setIsSubmitting(true);
     try { await usersService.removeMember(userId); toast.success('Membro removido!'); refreshTeam(); }
-    catch (error: any) { toast.error(error.message); } finally { setIsSubmitting(false); }
+    catch (error) { toast.error(mensagemDeErro(error, 'Erro ao remover membro.')); } finally { setIsSubmitting(false); }
   };
   const handleAddRetiro = async (profileId: string, retiroId: string) => {
     try { await usersService.addRetiro(profileId, retiroId); toast.success('Retiro vinculado!'); refreshTeam(); }
-    catch (error: any) { toast.error('Erro ao vincular retiro.'); }
+    catch (error) { toast.error(mensagemDeErro(error, 'Erro ao vincular retiro.')); }
   };
   const handleRemoveRetiro = async (id: string) => {
     try { await usersService.removeRetiro(id); toast.success('Vínculo removido!'); refreshTeam(); }
-    catch (error: any) { toast.error('Erro ao remover vínculo.'); }
+    catch (error) { toast.error(mensagemDeErro(error, 'Erro ao remover vínculo.')); }
   };
 
   if (loading) {

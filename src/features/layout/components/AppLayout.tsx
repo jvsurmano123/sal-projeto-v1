@@ -16,10 +16,11 @@ import ErrorBoundary from '../../../components/ErrorBoundary';
 import PWAUpdateToast from '../../../components/PWAUpdateToast';
 import Logo from '../../../components/Logo';
 import SyncStatusIndicator from '../../../components/transfers/SyncStatusIndicator';
-import { supabase } from '../../../lib/supabase';
 import { TransferService } from '../../../services/transferService';
 import { useTheme } from '../../../hooks/useTheme';
 import type { Profile } from '../../../types';
+import { papeisDaRota } from '../../auth/permissoes';
+import { useSair } from '../../auth/hooks/useSair';
 
 interface AppLayoutProps {
   profile: Profile | null;
@@ -45,25 +46,26 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
     return () => { sub?.unsubscribe?.(); };
   }, [profile?.id, profile?.role, profile?.retiro_ids?.join(',')]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    window.location.href = '/login';
-  };
+  // Logout: avisa se houver registros não enviados e limpa os dados locais do app.
+  const { pedirSaida, dialogoSaida } = useSair();
+  const handleLogout = () => { void pedirSaida(); };
 
+  // Papéis vêm da tabela única PAPEIS_POR_ROTA (a mesma do guard de rotas).
+  // O item "Dashboard" aponta para "/", mas segue o acesso de "/dashboard".
   const menuItems = [
-    { to: '/', icon: LayoutDashboard, label: 'Dashboard', roles: ['admin','controller','foreman'] },
-    { to: '/pastos', icon: MapIcon, label: 'Pastos & Mapa', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/rebanho', icon: CowIcon, label: 'Rebanho', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: ['admin','controller','foreman','cowboy','supplementer'] },
-    { to: '/historico', icon: Archive, label: 'Histórico', roles: ['admin','controller','foreman'] },
-    { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: ['admin'] },
-    { to: '/reposicao', icon: RefreshCw, label: 'Reposição', roles: ['admin'] },
-    { to: '/transferencia', icon: MoveRight, label: 'Transferir', roles: ['admin','controller','foreman','cowboy'] },
-    { to: '/transferencias', icon: History, label: 'Transferências', roles: ['admin','controller','foreman'] },
-    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', roles: ['foreman'], badge: pendingApprovals > 0 ? pendingApprovals : null },
-    { to: '/suplementos', icon: Package, label: 'Suplementos', roles: ['admin','controller'] },
-    { to: '/usuarios', icon: CircleUser, label: 'Equipe', roles: ['admin'] },
-    { to: '/configuracoes', icon: Settings, label: 'Configurações', roles: ['admin'] },
+    { to: '/', icon: LayoutDashboard, label: 'Dashboard', roles: papeisDaRota('/dashboard') },
+    { to: '/pastos', icon: MapIcon, label: 'Pastos & Mapa', roles: papeisDaRota('/pastos') },
+    { to: '/rebanho', icon: CowIcon, label: 'Rebanho', roles: papeisDaRota('/rebanho') },
+    { to: '/campo', icon: Tractor, label: 'Modo Campo', roles: papeisDaRota('/campo') },
+    { to: '/historico', icon: Archive, label: 'Histórico', roles: papeisDaRota('/historico') },
+    { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: papeisDaRota('/confinamento') },
+    { to: '/reposicao', icon: RefreshCw, label: 'Reposição', roles: papeisDaRota('/reposicao') },
+    { to: '/transferencia', icon: MoveRight, label: 'Transferir', roles: papeisDaRota('/transferencia') },
+    { to: '/transferencias', icon: History, label: 'Transferências', roles: papeisDaRota('/transferencias') },
+    { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', roles: papeisDaRota('/aprovacoes'), badge: pendingApprovals > 0 ? pendingApprovals : null },
+    { to: '/suplementos', icon: Package, label: 'Suplementos', roles: papeisDaRota('/suplementos') },
+    { to: '/usuarios', icon: CircleUser, label: 'Equipe', roles: papeisDaRota('/usuarios') },
+    { to: '/configuracoes', icon: Settings, label: 'Configurações', roles: papeisDaRota('/configuracoes') },
   ];
 
   const firstName = profile?.full_name?.split(' ')[0] || 'Usuário';
@@ -185,9 +187,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
             </React.Suspense>
           </ErrorBoundary>
         </div>
-        <BottomNav profile={profile} />
+        <BottomNav profile={profile} onLogout={handleLogout} />
         <PWAUpdateToast onRefresh={() => (window as any).__pwaUpdateSW?.()} />
       </div>
+      {dialogoSaida}
     </div>
   );
 };
