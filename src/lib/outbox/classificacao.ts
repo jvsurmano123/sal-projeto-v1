@@ -52,7 +52,22 @@ const PADROES_SEM_REDE = [
   /fetch failed/i,
   /err_internet_disconnected/i,
   /err_network/i,
+  // Fetch com timeout (`src/lib/rede.ts`) e abortos: o postgrest-js devolve
+  // `"<name>: <message>"` na mensagem do erro.
+  /timeouterror/i,
+  /aborterror/i,
+  /sem resposta/i,
+  /signal is aborted/i,
 ];
+/** Nomes de erro (DOMException/Error) que indicam falta de rede. */
+const NOMES_SEM_REDE = new Set(['TimeoutError', 'AbortError', 'NetworkError']);
+
+function nomeDoErro(error: unknown): string | undefined {
+  if (error && typeof error === 'object' && typeof (error as { name?: unknown }).name === 'string') {
+    return (error as { name: string }).name;
+  }
+  return undefined;
+}
 /** RLS/permissão: não adianta repetir, mas também não pode sumir sem aviso. */
 const PADROES_PERMISSAO = [/row-level security/i, /permission denied/i, /insufficient_privilege/i];
 const CODIGOS_PERMANENTES = new Set([
@@ -100,7 +115,11 @@ export function classificarErroDeSync(
     return 'sem-sessao';
   }
 
-  if (estaOffline() || PADROES_SEM_REDE.some((p) => p.test(mensagem))) {
+  if (
+    estaOffline() ||
+    NOMES_SEM_REDE.has(nomeDoErro(error) ?? '') ||
+    PADROES_SEM_REDE.some((p) => p.test(mensagem))
+  ) {
     return 'sem-rede';
   }
 

@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { classificarErroDeSync } from '@/lib/outbox/classificacao';
 import { criarOutbox, type OpcoesOutbox, type Outbox } from '@/lib/outbox/processador';
 import { ArmazemMemoria } from '@/lib/outbox/armazemMemoria';
 import { criarTravaMemoria } from '@/lib/outbox/trava';
@@ -778,5 +779,16 @@ describe('notificação', () => {
 
     await abaA.outbox.enfileirar('morte', { n: 1 });
     await vi.waitFor(() => expect(vistosEmB.at(-1)).toBe(1));
+  });
+});
+
+describe('timeout do fetch conta como sem rede', () => {
+  it('TimeoutError/AbortError (DOMException ou mensagem do postgrest-js) viram sem-rede', () => {
+    expect(classificarErroDeSync(new DOMException('A requisição passou de 20000 ms sem resposta.', 'TimeoutError'))).toBe('sem-rede');
+    expect(classificarErroDeSync(new DOMException('The operation was aborted.', 'AbortError'))).toBe('sem-rede');
+    expect(
+      classificarErroDeSync({ message: 'TimeoutError: A requisição passou de 20000 ms sem resposta.', code: '' }),
+    ).toBe('sem-rede');
+    expect(classificarErroDeSync({ message: 'AbortError: signal is aborted without reason' })).toBe('sem-rede');
   });
 });
