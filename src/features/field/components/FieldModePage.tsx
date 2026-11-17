@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Navigation, Play, ChevronLeft } from 'lucide-react';
 import {
   Dialog,
@@ -11,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import type { Profile } from '@/types';
 import { useFieldMode, AVISO_SEM_PESO_SACO } from '../hooks/useFieldMode';
 import { CacheStatus } from './CacheStatus';
-import { FalhasDeEnvio } from './FalhasDeEnvio';
 import { RetroactivePanel } from './RetroactivePanel';
 import { RetiroSelector } from './RetiroSelector';
 import { RouteProgress } from './RouteProgress';
@@ -26,7 +26,7 @@ interface FieldModePageProps {
 
 export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
   const { state, actions, computed } = useFieldMode(profile);
-  const [falhasAbertas, setFalhasAbertas] = useState(false);
+  const navigate = useNavigate();
 
   const {
     retiros,
@@ -60,13 +60,6 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
 
   const { routeLots, completedCount, lotTarget, getLotTarget } = computed;
 
-  const descreverLote = (lotId: string) => {
-    const lote = lots.find((l) => l.id === lotId);
-    if (!lote) return undefined;
-    const pasto = pastures.find((p) => p.id === lote.pasture_id);
-    return pasto ? `${pasto.name} • ${lote.name}` : lote.name;
-  };
-
   const statusDeEnvio = (
     <>
       <CacheStatus
@@ -76,12 +69,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
         onForceSync={actions.handleForceSync}
         pendentes={pendentesEnvio}
         falhas={falhasEnvio}
-        onAbrirFalhas={() => setFalhasAbertas(true)}
-      />
-      <FalhasDeEnvio
-        open={falhasAbertas}
-        onOpenChange={setFalhasAbertas}
-        descreverLote={descreverLote}
+        onAbrirFalhas={() => navigate('/pendencias')}
       />
     </>
   );

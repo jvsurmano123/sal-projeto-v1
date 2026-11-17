@@ -10,7 +10,6 @@ import { extrairTokenDoConvite, linkDoConvite } from '@/features/auth/services/c
 import { InviteSection } from '@/features/users/components/InviteSection';
 import { usersService } from '@/features/users/services/usersService';
 import { settingsService } from '@/features/settings/services/settingsService';
-import { getQueue } from '@/lib/offlineQueue';
 import type { Profile } from '@/types';
 
 vi.mock('sonner', () => ({
@@ -164,6 +163,7 @@ describe('Ações de equipe/configuração offline', () => {
     await expect(settingsService.updateProfile('u1', { full_name: 'X' })).rejects.toThrow(/Precisa de internet/);
 
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
-    expect(await getQueue()).toHaveLength(0);
+    // Nada foi guardado no aparelho para enviar depois.
+    expect(localStorage.length).toBe(0);
   });
 });

@@ -48,6 +48,7 @@ vi.mock('@/features/herd', () => ({ HerdPage: marcador('Rebanho') }));
 vi.mock('@/features/reports', () => ({ ReportsPage: marcador('Historico') }));
 vi.mock('@/features/settings', () => ({ SettingsPage: marcador('Configuracoes') }));
 vi.mock('@/features/dashboard', () => ({ DashboardPage: marcador('Dashboard') }));
+vi.mock('@/features/pendencias', () => ({ PendenciasPage: marcador('Pendencias') }));
 vi.mock('@/features/dashboard/components/PastureAnalyticsPage', () => ({ PastureAnalyticsPage: marcador('Analytics') }));
 vi.mock('@/features/layout', async () => {
   const { Outlet: Saida } = await import('react-router-dom');
@@ -59,7 +60,6 @@ vi.mock('@/hooks/useTheme', () => ({ useTheme: () => ({ theme: 'light', toggleTh
 vi.mock('@/services/transferService', () => ({
   TransferService: { contarAprovacoesPendentes: vi.fn().mockResolvedValue(0), subscribeApprovals: vi.fn(() => ({ unsubscribe: vi.fn() })) },
 }));
-vi.mock('@/lib/offlineSync', () => ({ getPendingCount: vi.fn().mockResolvedValue(0) }));
 vi.mock('@/features/herd/hooks/useBirths', () => ({ useBirths: () => ({ loading: false, registerBirth: vi.fn() }) }));
 vi.mock('@/features/mortality/hooks/useMortality', () => ({ useMortality: () => ({ isSubmitting: false, registerDeath: vi.fn() }) }));
 vi.mock('@/hooks/useOfflineData', () => ({ useOfflineData: () => ({ data: [], loading: false }) }));
@@ -103,6 +103,7 @@ describe('Tabela de papéis por rota', () => {
     expect(PAPEIS_POR_ROTA['/usuarios']).toEqual(['admin']);
     expect(PAPEIS_POR_ROTA['/confinamento']).toEqual(['admin']);
     expect(PAPEIS_POR_ROTA['/reposicao']).toEqual(['admin']);
+    expect(PAPEIS_POR_ROTA['/pendencias']).toEqual(TODOS_OS_PAPEIS);
   });
 
   it('sub-rotas herdam da rota pai', () => {
@@ -209,6 +210,7 @@ const PAGINA_POR_CAMINHO: Record<string, string> = {
   '/transferencias': 'HistoricoTransferencias',
   '/aprovacoes': 'Aprovacoes',
   '/configuracoes': 'Configuracoes',
+  '/pendencias': 'Pendencias',
 };
 
 function renderizarApp(caminho: string, profile: Profile | null, logado = true) {

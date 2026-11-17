@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTransferWizard } from '@/hooks/useTransferWizard';
 import { TransferService } from '@/services/transferService';
+import { aplicarVisaoOtimista } from '@/lib/outbox';
 import type { PastureDisponivel, Profile, TransferenciaDestino } from '@/types';
 import { TransferStepper, type TransferWizardPhase } from './TransferStepper';
 import OriginStep from './steps/OriginStep';
 import DestinationStep from './steps/DestinationStep';
 import ReviewStep from './steps/ReviewStep';
 import TransferResult, { type TransferResultStatus } from './TransferResult';
-import FalhasSincronizacaoAviso from './FalhasSincronizacaoAviso';
 import { Button } from '@/components/ui/button';
 import { isPastoVazio, nomeDoLoteDoPasto } from '../lib/executarTransferenciaRpc';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
@@ -41,6 +41,29 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
    * mas não pode ir como `nome_lote`, senão o servidor renomeia o lote movido.
    */
   const [loteOrigemNomeReal, setLoteOrigemNomeReal] = useState('');
+  /**
+   * Lote e quantidade da origem como vieram do servidor/cache. O máximo
+   * transferível desconta o que ainda não subiu (mortes, saídas e
+   * transferências feitas offline) pela visão otimista da outbox.
+   */
+  const origemBaseRef = useRef<{ loteId: string | null; quantidade: number }>({
+    loteId: null,
+    quantidade: 0,
+  });
+
+  /** Máximo transferível da origem já descontando os lançamentos não enviados. */
+  const calcularMaximoOrigem = useCallback(async (): Promise<number> => {
+    const { loteId, quantidade } = origemBaseRef.current;
+    if (!loteId) return Math.max(0, quantidade);
+    try {
+      const [lote] = await aplicarVisaoOtimista([{ id: loteId, animal_count: quantidade }]);
+      // Lote excluído offline some da visão: nada a transferir.
+      return Math.max(0, lote?.animal_count ?? 0);
+    } catch (err) {
+      console.warn('[Transferência] Visão otimista indisponível, usando a quantidade do servidor:', err);
+      return Math.max(0, quantidade);
+    }
+  }, []);
 
   const handleSelectOrigem = useCallback(
     (pasto: PastureDisponivel) => {
@@ -52,9 +75,15 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       wizard.actions.setValidation('origin', true);
       setStepError(undefined);
       // Sempre atualiza: antes, um pasto sem quantidade mantinha a do pasto escolhido antes.
-      setOrigemQuantidade(pasto.lote_quantidade ?? 0);
+      const base = { loteId: pasto.lote_id ?? null, quantidade: pasto.lote_quantidade ?? 0 };
+      origemBaseRef.current = base;
+      setOrigemQuantidade(base.quantidade);
+      calcularMaximoOrigem().then((maximo) => {
+        // Só aplica se a origem não mudou enquanto calculava.
+        if (origemBaseRef.current === base) setOrigemQuantidade(maximo);
+      });
     },
-    [wizard.actions]
+    [wizard.actions, calcularMaximoOrigem]
   );
 
   const handleAddDestino = useCallback(
@@ -70,6 +99,8 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         // nome atual do lote) e `nome_lote` só vai se o usuário digitar.
         nome_lote: vazio && loteOrigemNomeReal ? loteOrigemNomeReal : undefined,
         lote_atual_nome: vazio ? null : nomeDoLoteDoPasto(pasto) || null,
+        // Só no app (não vai para a RPC): lote que recebe os animais, para o efeito otimista.
+        lote_destino_id: vazio ? null : pasto.lote_id,
       };
       wizard.actions.addDestino(destino);
     },
@@ -108,10 +139,10 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     }
   }, [wizard.currentStep, result, onPhaseChange]);
 
-  const validateDestination = useCallback(() => {
+  const validateDestination = useCallback((maximoOrigem: number) => {
     const { destinos, tipo } = wizard.state;
 
-    if (origemQuantidade <= 0) {
+    if (maximoOrigem <= 0) {
       setStepError('O pasto de origem não tem animais para transferir');
       return false;
     }
@@ -131,8 +162,8 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         setStepError('Destino inválido');
         return false;
       }
-      wizard.actions.updateDestinoQuantidade(d.pasture_destino_id, origemQuantidade);
-      wizard.actions.setQuantidadeTotal(origemQuantidade);
+      wizard.actions.updateDestinoQuantidade(d.pasture_destino_id, maximoOrigem);
+      wizard.actions.setQuantidadeTotal(maximoOrigem);
       return true;
     } else {
       const soma = destinos.reduce((sum, d) => sum + d.quantidade, 0);
@@ -142,9 +173,9 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         return false;
       }
 
-      if (soma > origemQuantidade) {
+      if (soma > maximoOrigem) {
         setStepError(
-          `A soma das quantidades (${soma}) excede o disponível na origem (${origemQuantidade})`
+          `A soma das quantidades (${soma}) excede o disponível na origem (${maximoOrigem})`
         );
         return false;
       }
@@ -163,9 +194,9 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       wizard.actions.setQuantidadeTotal(soma);
       return true;
     }
-  }, [wizard.state, wizard.actions, origemQuantidade]);
+  }, [wizard.state, wizard.actions]);
 
-  const validateRetiroDestination = useCallback(() => {
+  const validateRetiroDestination = useCallback((maximoOrigem: number) => {
     const { retiroDestinoId, quantidadeTotal, tipo } = wizard.state;
 
     if (!retiroDestinoId) {
@@ -173,28 +204,28 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       return false;
     }
 
-    if (origemQuantidade <= 0) {
+    if (maximoOrigem <= 0) {
       setStepError('O pasto de origem não tem animais para transferir');
       return false;
     }
 
     if (tipo === 'total') {
-      wizard.actions.setQuantidadeTotal(origemQuantidade);
+      wizard.actions.setQuantidadeTotal(maximoOrigem);
       return true;
     } else {
       if (quantidadeTotal <= 0) {
         setStepError('Defina a quantidade para transferir');
         return false;
       }
-      if (quantidadeTotal > origemQuantidade) {
-        setStepError(`Quantidade excede o disponível (${origemQuantidade})`);
+      if (quantidadeTotal > maximoOrigem) {
+        setStepError(`Quantidade excede o disponível (${maximoOrigem})`);
         return false;
       }
       return true;
     }
-  }, [wizard.state, wizard.actions, origemQuantidade]);
+  }, [wizard.state, wizard.actions]);
 
-  const handleNextStep = useCallback(() => {
+  const handleNextStep = useCallback(async () => {
     setStepError(undefined);
 
     if (wizard.currentStep === 'origin') {
@@ -209,8 +240,14 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     }
 
     if (wizard.currentStep === 'destination') {
+      // Recalcula na hora: uma morte ou saída lançada offline depois de escolher
+      // a origem também tira animais do máximo transferível.
+      const maximo = await calcularMaximoOrigem();
+      if (maximo !== origemQuantidade) setOrigemQuantidade(maximo);
       const isRetreatTransfer = !!wizard.state.retiroDestinoId;
-      const isValid = isRetreatTransfer ? validateRetiroDestination() : validateDestination();
+      const isValid = isRetreatTransfer
+        ? validateRetiroDestination(maximo)
+        : validateDestination(maximo);
 
       if (!isValid) {
         wizard.actions.setValidation('destination', false);
@@ -220,7 +257,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       wizard.actions.nextStep();
       return;
     }
-  }, [wizard, validateDestination, validateRetiroDestination]);
+  }, [wizard, validateDestination, validateRetiroDestination, calcularMaximoOrigem, origemQuantidade]);
 
   const handleConfirm = useCallback(async () => {
     setIsSubmitting(true);
@@ -269,6 +306,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     setStepError(undefined);
     setOrigemQuantidade(0);
     setLoteOrigemNomeReal('');
+    origemBaseRef.current = { loteId: null, quantidade: 0 };
   }, [wizard.actions]);
 
   // Result view
@@ -301,8 +339,6 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
       </div>
       <TransferStepper currentStep={wizard.currentStep} />
       <div className="mb-8" />
-
-      {wizard.currentStep === 'origin' && <FalhasSincronizacaoAviso />}
 
       <div key={wizard.currentStep}>
         {wizard.currentStep === 'origin' && (

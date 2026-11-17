@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useOfflineQueue } from '@/hooks/useOfflineQueue';
+import { useSuplementosPendentes } from '@/features/supplements/hooks/useSuplementosPendentes';
+import { useVisaoOtimistaLotes } from './useVisaoOtimistaLotes';
 import { useTabelaLocal } from '@/hooks/useBancoLocal';
 import { ordenarPorNome } from '@/lib/bancoLocal';
 import { lotesAtivos, lotesArquivados } from '@/entities/lots/arquivamento';
@@ -47,24 +48,9 @@ export function useHerd(profile: Profile | null) {
     [breedsLocais],
   );
 
-  // ─── Merge de operações offline pendentes (localStorage) ───
-  // Suplementos/lotes criados offline aparecem imediatamente na UI.
-  const pendingLotOps = useOfflineQueue('lot', profile?.farm_id ?? undefined);
-  const pendingSuppOps = useOfflineQueue('supplement', profile?.farm_id ?? undefined);
-
-  const mergedSupplements = useMemo(() => {
-    const upserts = pendingSuppOps
-      .filter((op) => op.action === 'upsert')
-      .map((op) => op.payload as unknown as Supplement);
-    const deleteIds = new Set(
-      pendingSuppOps
-        .filter((op) => op.action === 'delete')
-        .map((op) => op.payload.id as string),
-    );
-    const upsertIds = new Set(upserts.map((u) => u.id));
-    const base = supplements.filter((s) => !deleteIds.has(s.id) && !upsertIds.has(s.id));
-    return [...base, ...upserts];
-  }, [supplements, pendingSuppOps]);
+  // ─── Suplementos com o que ainda está na outbox ───
+  // Suplementos criados offline aparecem imediatamente na UI.
+  const mergedSupplements = useSuplementosPendentes(supplements, profile?.farm_id ?? undefined);
 
   // Lotes com os joins de pasto e suplemento, em ordem de nome (como o select do servidor)
   const lots = useMemo(
@@ -72,53 +58,35 @@ export function useHerd(profile: Profile | null) {
     [lotsLocais, pastures, mergedSupplements],
   );
 
+  // ─── Lotes com o que ainda está na outbox (visão otimista) ───
+  // Mortes, nascimentos e lotes criados/editados/excluídos offline. Os efeitos
+  // já gravados nas linhas do banco local (`_pendentes`) não são somados de
+  // novo; a visão só completa o que ainda não está gravado.
+  const lotesOtimistas = useVisaoOtimistaLotes(lots);
+
   const mergedLots = useMemo(() => {
     const pastureById = new Map(pastures.map((pa) => [pa.id, pa]));
     const supplementById = new Map(mergedSupplements.map((sup) => [sup.id, sup]));
-    const baseById = new Map(lots.map((l) => [l.id, l as Lot]));
-
-    const comJoins = (lote: Lot): Lot => {
+    // Lote criado/alterado offline não traz os joins: refaz pelo id
+    return lotesOtimistas.map((lote) => {
       const pasture = lote.pasture_id ? pastureById.get(lote.pasture_id) : undefined;
       const supplement = lote.supplement_id ? supplementById.get(lote.supplement_id) : undefined;
-      return { ...lote, pastures: pasture ?? null, supplements: supplement ?? null } as Lot;
-    };
-
-    const pendentes = new Map<string, Lot>();
-    for (const op of pendingLotOps) {
-      if (op.action !== 'upsert') continue;
-      const p = op.payload;
-      const id = p.id as string;
-      const campos: Record<string, unknown> = { ...p };
-      delete campos._modo;
-      // Update offline traz só os campos alterados: aplica sobre o lote atual
-      // (a quantidade continua a do servidor; ela só muda por RPC).
-      const atual = pendentes.get(id) ?? baseById.get(id);
-      if (p._modo === 'update') {
-        if (!atual) continue;
-        pendentes.set(id, comJoins({ ...atual, ...campos, animal_count: atual.animal_count } as Lot));
-      } else {
-        pendentes.set(id, comJoins({
-          ...(campos as unknown as Lot),
-          pasture_id: (p.pasture_id as string | null) ?? null,
-          supplement_id: (p.supplement_id as string | null) ?? null,
-          animal_count: Number(p.animal_count) || 0,
-        }));
-      }
-    }
-
-    const deleteIds = new Set(
-      pendingLotOps
-        .filter((op) => op.action === 'delete')
-        .map((op) => op.payload.id as string),
-    );
-    const base = (lots as Lot[]).filter((l) => !deleteIds.has(l.id) && !pendentes.has(l.id));
-    return [...base, ...pendentes.values()];
-  }, [lots, pastures, mergedSupplements, pendingLotOps]);
+      const joins = lote as Lot & { pastures?: unknown; supplements?: unknown };
+      return {
+        ...lote,
+        pastures: pasture ?? joins.pastures ?? null,
+        supplements: supplement ?? joins.supplements ?? null,
+      } as Lot;
+    });
+  }, [lotesOtimistas, pastures, mergedSupplements]);
 
   // Lotes arquivados ficam fora das listas operacionais, mas a tela de rebanho
   // mostra uma aba própria com eles (e o admin pode desarquivar).
   const activeLots = useMemo(() => lotesAtivos(mergedLots), [mergedLots]);
-  const archivedLots = useMemo(() => lotesArquivados(lots as Lot[]), [lots]);
+  const archivedLots = useMemo(
+    () => lotesArquivados((lots as Array<Lot & { _removido?: boolean }>).filter((l) => !l._removido)),
+    [lots],
+  );
 
   const loading =
     aguardandoPacote ||

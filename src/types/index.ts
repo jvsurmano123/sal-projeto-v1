@@ -296,18 +296,6 @@ export interface TransferenciaAprovacao {
   };
 }
 
-export interface SyncQueueItem {
-  id: string;
-  tipo: 'transferencia';
-  payload: Transferencia;
-  tentativas: number;
-  max_tentativas: number;
-  proximo_retry_em?: string;
-  syncError?: string;
-  created_at: string;
-  updated_at: string;
-}
-
 // Mortes (baixas de animais)
 
 export type DeathCause = 'doenca' | 'acidente' | 'predador' | 'desnutricao' | 'velhice' | 'outros';

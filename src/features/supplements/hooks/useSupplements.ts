@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
-import { useOfflineQueue } from '@/hooks/useOfflineQueue';
+import { useSuplementosPendentes } from './useSuplementosPendentes';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
 import { semEscopo } from '@/lib/gestaoLocal';
@@ -33,22 +32,8 @@ export function useSupplements(profile: Profile | null) {
     },
   });
 
-  // Merge de suplementos criados/excluídos offline para refletir imediatamente na UI
-  const pendingOps = useOfflineQueue('supplement', profile?.farm_id ?? undefined);
-
-  const merged = useMemo(() => {
-    const upserts = pendingOps
-      .filter((op) => op.action === 'upsert')
-      .map((op) => op.payload as unknown as Supplement);
-    const deleteIds = new Set(
-      pendingOps
-        .filter((op) => op.action === 'delete')
-        .map((op) => op.payload.id as string),
-    );
-    const upsertIds = new Set(upserts.map((u) => u.id));
-    const base = (data || []).filter((s) => !deleteIds.has(s.id) && !upsertIds.has(s.id));
-    return [...base, ...upserts];
-  }, [data, pendingOps]);
+  // Suplementos criados/excluídos offline (ainda na outbox) já aparecem na UI
+  const merged = useSuplementosPendentes(data, profile?.farm_id ?? undefined);
 
   return {
     data: merged,

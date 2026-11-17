@@ -31,15 +31,9 @@ const DevComponents = import.meta.env.DEV
   : null;
 
 import { checkConnectivity } from './utils/offline';
-import { confinementSync } from './features/confinement/services/confinementSync';
-import { replacementSync } from './features/replacement/services/replacementSync';
-import { batchSync } from './features/supplements/services/batchSync';
-import { supplementsService } from './features/supplements/services/supplementsService';
-import { herdService } from './features/herd/services/herdService';
-import { birthService } from './features/herd/services/birthService';
-import { distributionSync } from './services/DistributionSync';
-import { transferSync } from './services/TransferSync';
-import { mortalitySync } from './features/mortality/services/mortalitySync';
+import { ligarOutbox } from './lib/outbox/ligar';
+import { definirIdentidadeOutbox } from './lib/outbox';
+import { PendenciasPage } from './features/pendencias';
 import { isOfflineReady } from './utils/offline-ready';
 import { usePacoteDeCampoAutomatico } from './hooks/usePacoteDeCampo';
 import { escopoDoPerfil } from './hooks/useBancoLocal';
@@ -48,7 +42,6 @@ import { Toaster } from 'sonner';
 import { AvisoArmazenamento } from './components/AvisoArmazenamento';
 import PWAUpdateToast from './components/PWAUpdateToast';
 import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
-import { garantirSessaoPronta } from './lib/sessaoPronta';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { HerdPage } from './features/herd';
 import { ReportsPage } from './features/reports';
@@ -60,23 +53,6 @@ import { RequireRole } from './features/auth/components/RequireRole';
 import { ConvitePage } from './features/auth/components/ConvitePage';
 import { SemFazenda } from './features/auth/components/SemFazenda';
 import { esquecerConvitePendente } from './features/auth/services/conviteService';
-
-// Sincroniza a fila offline genérica (localStorage) de lotes, suplementos e nascimentos.
-const syncOfflineQueues = () => {
-  Promise.allSettled([
-    herdService.syncOfflineQueue(),
-    supplementsService.syncOfflineQueue(),
-    birthService.syncOfflineQueue(),
-  ]).then((results) => {
-    const hasSynced = results.some(
-      (r) => r.status === 'fulfilled' && r.value.synced > 0,
-    );
-    if (hasSynced) {
-      // Avisa os hooks useOfflineData para re-buscar os dados recém-sincronizados.
-      window.dispatchEvent(new CustomEvent('app:data-synced'));
-    }
-  });
-};
 
 interface AppRoutesProps {
   session: unknown;
@@ -148,6 +124,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route path="/transferencia" element={<TransferPage profile={profile} />} />
               <Route path="/transferencias" element={<TransferHistory profile={profile} />} />
               <Route path="/aprovacoes" element={<ApprovalsPage profile={profile} />} />
+              <Route path="/pendencias" element={<PendenciasPage />} />
               <Route path="/configuracoes" element={<SettingsPage profile={profile} onProfileUpdate={handleProfileUpdate} />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -231,43 +208,29 @@ const AppContent: React.FC = () => {
   }, [profile, offlineReadyShown]);
 
   useEffect(() => {
-    // Um único ponto dispara o envio de todas as filas. Antes eram três
-    // handlers de `online` (este, SyncEngine.setupGlobalListeners e o Modo
-    // Campo) e um listener de mensagem do SW que nunca era removido (o
-    // Background Sync saiu do SW). `handleOnline` tem debounce por engine.
-    const sincronizarFilas = () => {
-      [distributionSync, transferSync, mortalitySync, confinementSync, replacementSync].forEach(
-        (engine) => engine.handleOnline(),
-      );
-      batchSync.syncPendingBatches();
-      syncOfflineQueues();
-    };
-    // Só sincroniza com access token válido (ver lib/sessaoPronta.ts): depois
-    // de dias offline o token venceu e um envio anônimo seria recusado pelo RLS.
-    const aoReconectar = () => {
-      garantirSessaoPronta().then((pronta) => {
-        if (pronta) sincronizarFilas();
-      });
-    };
-    window.addEventListener('online', aoReconectar);
-
     const stopCleanup = startAutoCleanup();
     const stopQuotaMonitor = startQuotaMonitor();
 
-    // Envio das filas quando estiver online. Os dados do campo chegam pelo
-    // pacote de campo (usePacoteDeCampoAutomatico), não mais por pré-cache.
-    if (navigator.onLine && profile?.farm_id) {
-      garantirSessaoPronta().then((pronta) => {
-        if (pronta) sincronizarFilas();
-      });
-    }
+    // Os dados do campo chegam pelo pacote de campo (usePacoteDeCampoAutomatico)
+    // e os lançamentos sobem pela outbox (ligarOutbox), que espera a sessão.
 
     return () => {
-      window.removeEventListener('online', aoReconectar);
       stopCleanup();
       stopQuotaMonitor();
     };
-  }, [profile?.farm_id]);
+  }, []);
+
+  // Outbox única de escrita: recupera envios interrompidos, migra as filas
+  // antigas e envia em ordem (online, app visível, a cada 60 s).
+  useEffect(() => ligarOutbox(), []);
+
+  // Quem lança: completa fazenda/usuário dos lançamentos para o efeito
+  // otimista cair no escopo certo do banco local.
+  const usuarioId = profile?.id;
+  const fazendaId = profile?.farm_id ?? undefined;
+  useEffect(() => {
+    definirIdentidadeOutbox(usuarioId ? { usuarioId, farmId: fazendaId } : null);
+  }, [usuarioId, fazendaId]);
 
   // Já dentro de uma fazenda: um convite guardado (ex.: usado no cadastro) não serve mais.
   useEffect(() => {

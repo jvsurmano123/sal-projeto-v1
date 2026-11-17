@@ -26,7 +26,6 @@ import { filtrarLotes } from '@/features/herd/hooks/useLotFilters';
 import { validarLinhasEmMassa, type BulkLotRow } from '@/features/herd/utils/linhasEmMassa';
 import { LotForm } from '@/features/herd/components/LotForm';
 import { mortalityService } from '@/features/mortality/services/mortalityService';
-import { mortalitySync } from '@/features/mortality/services/mortalitySync';
 import { pastureService, ExclusaoPastoRecusadaError, nomesDosPastos } from '@/features/pastures/services/pastureService';
 import {
   parseKmlToPastures,
@@ -37,6 +36,19 @@ import {
 } from '@/utils/pastureGeo';
 import type { DeathInput, Lot, Pasture } from '@/types';
 
+// A outbox (núcleo) é simulada em memória; os executores reais fazem o envio.
+vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
+import {
+  enfileirar,
+  enviarPeloExecutor,
+  itensDaOutbox,
+  itensDoTipo,
+  limparOutboxFalsa,
+  descartar,
+} from './outbox/outboxFalsa';
+import { ErroOutboxCheia, ErroPermanente, ErroSemSessao } from '@/lib/outbox/erros';
+import type { PayloadLoteCriar, PayloadLoteEditar, PayloadMorte, PayloadNascimento } from '@/lib/outbox/executores/rebanho';
+
 vi.mock('sonner', () => ({
   toast: { warning: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
@@ -46,10 +58,6 @@ const QUEUE_KEY = 'hermes_offline_queue';
 
 function definirOnline(valor: boolean) {
   Object.defineProperty(navigator, 'onLine', { get: () => valor, configurable: true });
-}
-
-function filaAtual(): Array<{ id: string; entity: string; action: string; payload: Record<string, unknown> }> {
-  return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
 }
 
 function lote(parcial: Partial<Lot>): Lot {
@@ -64,9 +72,10 @@ function lote(parcial: Partial<Lot>): Lot {
   };
 }
 
-/** `supabase.from('lots')` com update(...).eq(...) e insert(...) espiáveis. */
+/** `supabase.from('lots')` com update(...).eq(...).select(...), insert e upsert espiáveis. */
 function mockTabelaLots(erro: unknown = null) {
-  const eq = vi.fn().mockResolvedValue({ error: erro });
+  const select = vi.fn().mockResolvedValue({ data: erro ? null : [{ id: 'lote' }], error: erro });
+  const eq = vi.fn(() => ({ select }));
   const update = vi.fn(() => ({ eq }));
   const insert = vi.fn().mockResolvedValue({ error: erro });
   const upsert = vi.fn().mockResolvedValue({ error: erro });
@@ -77,6 +86,7 @@ function mockTabelaLots(erro: unknown = null) {
 beforeEach(() => {
   resetIdbStore();
   localStorage.clear();
+  limparOutboxFalsa();
   definirOnline(true);
 });
 
@@ -218,7 +228,7 @@ describe('formulário de lote', () => {
 });
 
 describe('herdService.update / create', () => {
-  it('online: update não envia animal_count ao banco', async () => {
+  it('update vai para a outbox sem animal_count e o envio não manda animal_count ao banco', async () => {
     const { update, eq } = mockTabelaLots();
 
     await herdService.update('fazenda-1', 'lote-1', {
@@ -228,6 +238,11 @@ describe('herdService.update / create', () => {
       ...({ animal_count: 99 } as object),
     });
 
+    const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
+    expect(item.payload.campos).not.toHaveProperty('animal_count');
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+
+    await enviarPeloExecutor(item);
     expect(update).toHaveBeenCalledTimes(1);
     const enviado = (update.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
     expect(enviado).not.toHaveProperty('animal_count');
@@ -235,10 +250,10 @@ describe('herdService.update / create', () => {
     expect(eq).toHaveBeenCalledWith('id', 'lote-1');
   });
 
-  it("online: create com suplemento 'none' grava supplement_id null", async () => {
-    const { insert } = mockTabelaLots();
+  it("create com suplemento 'none' grava supplement_id null, com insert idempotente pelo id do cliente", async () => {
+    const { upsert } = mockTabelaLots();
 
-    await herdService.create('fazenda-1', {
+    const { id } = await herdService.create('fazenda-1', {
       name: ' Lote A ',
       animal_count: 10,
       pasture_id: 'p1',
@@ -248,19 +263,25 @@ describe('herdService.update / create', () => {
       average_weight_kg: 380.5,
     });
 
-    const enviado = (insert.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
-    expect(enviado).toMatchObject({ name: 'Lote A', supplement_id: null, animal_count: 10, average_weight_kg: 380.5 });
+    const [item] = itensDoTipo<PayloadLoteCriar>('lote_criar');
+    expect(item.id).toBe(id);
+    await enviarPeloExecutor(item);
+    const enviado = (upsert.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(enviado).toMatchObject({ id, name: 'Lote A', supplement_id: null, animal_count: 10, average_weight_kg: 380.5 });
+    expect((upsert.mock.calls[0] as unknown[])[1]).toEqual({ onConflict: 'id', ignoreDuplicates: true });
   });
 
-  it('offline: update vai para a fila marcado como update parcial, sem animal_count', async () => {
+  it('offline: update vai para a outbox como lote_editar, sem animal_count', async () => {
     definirOnline(false);
-    await herdService.update('fazenda-1', 'lote-1', { name: 'Offline' });
+    const r = await herdService.update('fazenda-1', 'lote-1', { name: 'Offline' });
 
-    const [op] = filaAtual();
-    expect(op.payload).toEqual({ _modo: 'update', name: 'Offline', id: 'lote-1', farm_id: 'fazenda-1' });
+    expect(r).toEqual({ id: 'lote-1', offline: true });
+    const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
+    expect(item.payload).toEqual({ lote_id: 'lote-1', farm_id: 'fazenda-1', campos: { name: 'Offline' }, nome: undefined });
+    expect(localStorage.getItem(QUEUE_KEY)).toBeNull();
   });
 
-  it('offline: editar lote criado offline junta no insert pendente (não perde a quantidade)', async () => {
+  it('offline: editar lote criado offline não perde a quantidade inicial (criação e edição são itens separados)', async () => {
     definirOnline(false);
     const { id } = await herdService.create('fazenda-1', {
       name: 'Novo', animal_count: 12, pasture_id: 'p1', supplement_id: null,
@@ -268,26 +289,31 @@ describe('herdService.update / create', () => {
     });
     await herdService.update('fazenda-1', id, { name: 'Renomeado' });
 
-    const fila = filaAtual();
-    expect(fila).toHaveLength(1);
-    expect(fila[0].payload).toMatchObject({ id, name: 'Renomeado', animal_count: 12 });
-    expect(fila[0].payload).not.toHaveProperty('_modo');
+    expect(itensDaOutbox.map((i) => i.tipo)).toEqual(['lote_criar', 'lote_editar']);
+    expect(itensDoTipo<PayloadLoteCriar>('lote_criar')[0].payload.lote).toMatchObject({ id, animal_count: 12 });
+    const edicao = itensDoTipo<PayloadLoteEditar>('lote_editar')[0].payload;
+    expect(edicao).toMatchObject({ lote_id: id, campos: { name: 'Renomeado' } });
+    expect(edicao.campos).not.toHaveProperty('animal_count');
   });
 
-  it('sync: update parcial usa update(...).eq(id) sem animal_count', async () => {
+  it('envio de lote criado offline: reenviar não regrava a contagem (ON CONFLICT DO NOTHING)', async () => {
     definirOnline(false);
-    await herdService.update('fazenda-1', 'lote-1', { name: 'Offline' });
+    await herdService.create('fazenda-1', { name: 'Novo', animal_count: 12, pasture_id: 'p1', supplement_id: null });
     definirOnline(true);
-    const { update, upsert } = mockTabelaLots();
+    const { upsert, update } = mockTabelaLots();
 
-    await herdService.syncOfflineQueue();
+    const [item] = itensDoTipo('lote_criar');
+    await enviarPeloExecutor(item);
+    await enviarPeloExecutor(item);
 
-    expect(upsert).not.toHaveBeenCalled();
-    expect(update).toHaveBeenCalledWith({ name: 'Offline' });
-    expect(filaAtual()).toHaveLength(0);
+    expect(update).not.toHaveBeenCalled();
+    expect(upsert).toHaveBeenCalledTimes(2);
+    for (const chamada of upsert.mock.calls as unknown[][]) {
+      expect(chamada[1]).toEqual({ onConflict: 'id', ignoreDuplicates: true });
+    }
   });
 
-  it('sync: lote criado offline em pasto já ocupado sai da fila e avisa (23505)', async () => {
+  it('envio: lote criado offline em pasto já ocupado (23505) é recusa permanente com a orientação', async () => {
     definirOnline(false);
     await herdService.create('fazenda-1', {
       name: 'Novo', animal_count: 12, pasture_id: 'p1', supplement_id: null,
@@ -295,26 +321,17 @@ describe('herdService.update / create', () => {
     definirOnline(true);
     mockTabelaLots({ code: '23505', message: 'duplicate key value violates unique constraint "lots_um_ativo_por_pasto"' });
 
-    await herdService.syncOfflineQueue();
+    const erro = await enviarPeloExecutor(itensDoTipo('lote_criar')[0]).catch((e) => e);
 
-    expect(filaAtual()).toHaveLength(0);
-    expect(toast.error).toHaveBeenCalledWith('Lote criado offline não foi salvo', expect.objectContaining({ description: MENSAGEM_PASTO_OCUPADO }));
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.message).toBe(MENSAGEM_PASTO_OCUPADO);
+    // Sem toast duplicado: a recusa aparece em Pendências com problema
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('ajustarQuantidade chama a RPC com motivo e exige conexão', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'QUANTIDADE_AJUSTADA', message: 'Quantidade ajustada.' }, error: null });
-    await herdService.ajustarQuantidade('lote-1', 48, '  contagem no curral ');
-    expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
-      p_lot_id: 'lote-1', p_nova_quantidade: 48, p_motivo: 'contagem no curral',
-    });
-
-    definirOnline(false);
-    await expect(herdService.ajustarQuantidade('lote-1', 48, 'x')).rejects.toThrow(/internet/);
-  });
-
-  it('ajustarQuantidade: recusa (lote arquivado) vira erro com a mensagem do banco', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'LOTE_ARQUIVADO', message: 'Lote arquivado não pode ser ajustado.' }, error: null });
-    await expect(herdService.ajustarQuantidade('lote-1', 3, 'x')).rejects.toMatchObject({ code: 'LOTE_ARQUIVADO' });
+  it('outbox cheia: o erro chega a quem chamou (nada é salvo em silêncio)', async () => {
+    vi.mocked(enfileirar).mockRejectedValueOnce(new ErroOutboxCheia(5000));
+    await expect(herdService.update('fazenda-1', 'lote-1', { name: 'X' })).rejects.toBeInstanceOf(ErroOutboxCheia);
   });
 });
 
@@ -333,13 +350,17 @@ describe('LotForm (edição)', () => {
     fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
+    expect(item.payload.ajuste_quantidade).toBeUndefined();
+
+    await enviarPeloExecutor(item);
     const enviado = (update.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
     expect(enviado).not.toHaveProperty('animal_count');
     expect(enviado.supplement_id).toBeNull();
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
   });
 
-  it('mudar a quantidade pede motivo e usa ajustar_quantidade_lote', async () => {
+  it('mudar a quantidade pede motivo e usa ajustar_quantidade_lote com o saldo absoluto', async () => {
     const { update } = mockTabelaLots();
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'QUANTIDADE_AJUSTADA', message: 'Quantidade ajustada.' }, error: null });
     const onSave = vi.fn().mockResolvedValue(undefined);
@@ -350,14 +371,19 @@ describe('LotForm (edição)', () => {
     );
     fireEvent.change(screen.getByDisplayValue('50'), { target: { value: '47' } });
     fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
-    // Sem motivo, não envia
+    // Sem motivo, não salva
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Informe o motivo do ajuste da quantidade.'));
-    expect(update).not.toHaveBeenCalled();
+    expect(enfileirar).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Motivo do ajuste'), { target: { value: 'contagem' } });
     fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
+    expect(item.payload.ajuste_quantidade).toEqual({ nova_quantidade: 47, motivo: 'contagem' });
+    expect(item.payload.campos).not.toHaveProperty('animal_count');
+
+    await enviarPeloExecutor(item);
     expect((update.mock.calls[0] as unknown[])[0]).not.toHaveProperty('animal_count');
     expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
       p_lot_id: 'lote-1', p_nova_quantidade: 47, p_motivo: 'contagem',
@@ -385,69 +411,43 @@ describe('cadastro em massa', () => {
 describe('mortes', () => {
   const input: DeathInput = { lot_id: 'lot-1', quantity: 2, death_date: '2026-11-17', cause: 'doenca', idempotency_key: 'chave-morte-1' };
 
-  it('online: envia a chave do formulário', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'MORTE_REGISTRADA', message: 'ok' }, error: null });
+  it('salva na outbox com a chave do formulário como id e o envio usa a mesma chave', async () => {
     const r = await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
-    expect(r.success).toBe(true);
+    expect(r).toMatchObject({ success: true, code: 'MORTE_SALVA', offline: false });
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+
+    const [item] = itensDoTipo<PayloadMorte>('morte');
+    expect(item.id).toBe('chave-morte-1');
+    expect(item.payload.input.idempotency_key).toBe('chave-morte-1');
+
+    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'MORTE_REGISTRADA', message: 'ok' }, error: null });
+    await enviarPeloExecutor(item);
     expect(mockSupabase.rpc).toHaveBeenCalledWith('registrar_morte', expect.objectContaining({ p_idempotency_key: 'chave-morte-1' }));
-    expect(await mortalitySync.getPendingCount()).toBe(0);
   });
 
-  it('falha de rede: enfileira com a MESMA chave e o sync reaproveita', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' } });
+  it('nova tentativa com a mesma chave não duplica e o reenvio (IDEMPOTENT) é sucesso', async () => {
+    definirOnline(false);
     const r = await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
-    expect(r).toMatchObject({ success: true, code: 'MORTE_ENFILEIRADA', offline: true });
-
-    const [item] = await mortalitySync.getQueue();
-    expect(item.idempotency_key).toBe('chave-morte-1');
-
-    // Nova tentativa do usuário com a mesma chave não duplica a fila
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } });
+    expect(r).toMatchObject({ success: true, offline: true });
     await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
-    expect(await mortalitySync.getPendingCount()).toBe(1);
+    expect(itensDoTipo('morte')).toHaveLength(1);
 
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'IDEMPOTENT', message: 'já processado' }, error: null });
-    await mortalitySync.processQueue();
-    expect(mockSupabase.rpc).toHaveBeenLastCalledWith('registrar_morte', expect.objectContaining({ p_idempotency_key: 'chave-morte-1' }));
-    expect(await mortalitySync.getPendingCount()).toBe(0);
+    await expect(enviarPeloExecutor(itensDoTipo('morte')[0])).resolves.toBeUndefined();
   });
 
-  it('recusa do banco não vai para a fila e volta success:false', async () => {
+  it('recusa do banco no envio é permanente, sem prefixo [RECUSADO] e sem toast duplicado', async () => {
+    await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
     mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'LOT_NOT_FOUND', message: 'Lote nao encontrado nesta fazenda' }, error: null });
-    const r = await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
-    expect(r).toMatchObject({ success: false, code: 'LOT_NOT_FOUND' });
-    expect(await mortalitySync.getPendingCount()).toBe(0);
+    const erro = await enviarPeloExecutor(itensDoTipo('morte')[0]).catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.message).toBe('Lote nao encontrado nesta fazenda');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('erro do Postgres (não de rede) também não vai para a fila', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied' } });
-    const r = await mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário');
-    expect(r.success).toBe(false);
-    expect(await mortalitySync.getPendingCount()).toBe(0);
-  });
-
-  it('sync: recusa sai da fila, não conta como sincronizada e mostra o motivo', async () => {
-    await mortalitySync.addPendingDeath('fazenda-1', input, 'u1', 'Usuário', 'chave-morte-1');
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'LOT_NOT_FOUND', message: 'Lote nao encontrado nesta fazenda' }, error: null });
-
-    const resultado = await mortalitySync.processQueue();
-
-    expect(resultado.synced).toBe(0);
-    expect(await mortalitySync.getPendingCount()).toBe(0);
-    expect(toast.error).toHaveBeenCalledWith(
-      'Morte registrada offline não foi aceita',
-      expect.objectContaining({ description: expect.stringContaining('Lote nao encontrado') }),
-    );
-  });
-
-  it('sync: NAO_AUTENTICADO fica na fila para tentar de novo', async () => {
-    await mortalitySync.addPendingDeath('fazenda-1', input, 'u1', 'Usuário', 'chave-morte-1');
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'NAO_AUTENTICADO', message: 'Sessão expirada' }, error: null });
-
-    await mortalitySync.processQueue();
-
-    const [item] = await mortalitySync.getQueue();
-    expect(item.retryCount).toBe(1);
+  it('outbox cheia: o erro chega a quem chamou', async () => {
+    vi.mocked(enfileirar).mockRejectedValueOnce(new ErroOutboxCheia(5000));
+    await expect(mortalityService.registerDeath('fazenda-1', input, 'u1', 'Usuário')).rejects.toThrow(/aguardando envio/);
   });
 });
 
@@ -462,12 +462,17 @@ describe('nascimentos', () => {
     idempotency_key: 'chave-nasc-1',
   };
 
-  it('online: registra pela RPC com a chave do formulário', async () => {
+  it('salva na outbox com a chave do formulário e o envio chama a RPC com ela', async () => {
+    const r = await birthService.register('fazenda-1', perfil, input, { lotePrevistoId: 'lot-9', pastoNome: 'S 15' });
+
+    expect(r).toEqual({ id: 'chave-nasc-1', offline: false });
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+    const [item] = itensDoTipo<PayloadNascimento>('nascimento');
+    expect(item.id).toBe('chave-nasc-1');
+    expect(item.payload).toMatchObject({ lote_previsto_id: 'lot-9', pasto_nome: 'S 15' });
+
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'NASCIMENTO_REGISTRADO', message: 'ok', birth_id: 'birth-9', lot_id: 'lot-9' }, error: null });
-
-    const r = await birthService.register('fazenda-1', perfil, input);
-
-    expect(r).toMatchObject({ id: 'birth-9', offline: false, lotId: 'lot-9' });
+    await enviarPeloExecutor(item);
     expect(mockSupabase.rpc).toHaveBeenCalledWith('registrar_nascimento', {
       p_idempotency_key: 'chave-nasc-1',
       p_farm_id: 'fazenda-1',
@@ -480,48 +485,48 @@ describe('nascimentos', () => {
     expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 
-  it('falha de rede: enfileira com a mesma chave e o sync reenvia a mesma chave', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } });
+  it('reenvio com a mesma chave volta IDEMPOTENT e conta como sucesso', async () => {
+    definirOnline(false);
     const r = await birthService.register('fazenda-1', perfil, input);
     expect(r.offline).toBe(true);
-    expect(filaAtual()[0].payload).toMatchObject({ idempotency_key: 'chave-nasc-1' });
+    await birthService.register('fazenda-1', perfil, input);
+    expect(itensDoTipo('nascimento')).toHaveLength(1);
 
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'IDEMPOTENT', message: 'já processado' }, error: null });
-    await birthService.syncOfflineQueue();
-
+    await expect(enviarPeloExecutor(itensDoTipo('nascimento')[0])).resolves.toBeUndefined();
     expect(mockSupabase.rpc).toHaveBeenLastCalledWith('registrar_nascimento', expect.objectContaining({ p_idempotency_key: 'chave-nasc-1' }));
-    expect(filaAtual()).toHaveLength(0);
   });
 
-  it('recusa online lança o erro com a mensagem do banco e não enfileira', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'DADOS_INVALIDOS', message: 'Quantidade inválida.' }, error: null });
-    await expect(birthService.register('fazenda-1', perfil, input)).rejects.toThrow('Quantidade inválida.');
-    expect(filaAtual()).toHaveLength(0);
-  });
-
-  it('sync: recusa sai da fila e avisa; NAO_AUTENTICADO fica', async () => {
-    definirOnline(false);
+  it('envio: recusa é permanente com a mensagem do banco (sem toast); NAO_AUTENTICADO espera a sessão', async () => {
     await birthService.register('fazenda-1', perfil, input);
-    definirOnline(true);
+    const [item] = itensDoTipo('nascimento');
 
     mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'NAO_AUTENTICADO', message: 'Sessão expirada' }, error: null });
-    await birthService.syncOfflineQueue();
-    expect(filaAtual()).toHaveLength(1);
+    await expect(enviarPeloExecutor(item)).rejects.toBeInstanceOf(ErroSemSessao);
 
     mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'DADOS_INVALIDOS', message: 'Pasto não encontrado.' }, error: null });
-    await birthService.syncOfflineQueue();
-    expect(filaAtual()).toHaveLength(0);
-    expect(toast.error).toHaveBeenCalledWith('Nascimento registrado offline não foi aceito', expect.objectContaining({ description: 'Pasto não encontrado.' }));
+    const erro = await enviarPeloExecutor(item).catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.message).toBe('Pasto não encontrado.');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('reverter nascimento ainda pendente só tira da fila', async () => {
+  it('reverter nascimento ainda pendente só tira da outbox', async () => {
     definirOnline(false);
     const { id } = await birthService.register('fazenda-1', perfil, input);
 
     const r = await birthService.revert('fazenda-1', id);
 
     expect(r).toEqual({ offline: true, cancelado: true });
-    expect(filaAtual()).toHaveLength(0);
+    expect(descartar).toHaveBeenCalledWith('chave-nasc-1');
+    expect(itensDaOutbox).toHaveLength(0);
+  });
+
+  it('reverter offline um nascimento já enviado vai para a outbox', async () => {
+    definirOnline(false);
+    const r = await birthService.revert('fazenda-1', 'birth-1');
+    expect(r).toEqual({ offline: true, cancelado: false });
+    expect(itensDoTipo('nascimento_reverter')[0].payload).toEqual({ birth_id: 'birth-1', farm_id: 'fazenda-1' });
   });
 
   it('reverter online usa reverter_nascimento e repassa a recusa', async () => {

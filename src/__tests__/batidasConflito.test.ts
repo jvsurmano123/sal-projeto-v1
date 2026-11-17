@@ -1,9 +1,27 @@
 /**
- * Batidas offline recusadas pelo servidor não somem: vão para a lista de conflitos.
+ * Batidas pela outbox: a tela grava na outbox (nada é descartado) e o executor
+ * `batida` transforma a recusa do servidor em falha permanente — que fica em
+ * "Pendências com problema" (substitui a antiga lista `batch_conflicts_queue`).
  */
-import { describe, it, expect, beforeEach } from 'vitest';
-import { store, resetIdbStore, mockSupabase } from './setup';
-import { batchSync } from '@/features/supplements/services/batchSync';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { mockSupabase } from './setup';
+
+const fila = vi.hoisted(() => ({ itens: [] as Array<{ id: string; tipo: string; payload: unknown; opcoes?: unknown }> }));
+
+vi.mock('@/lib/outbox', () => ({
+  enfileirar: vi.fn(async (tipo: string, payload: unknown, opcoes?: { id?: string }) => {
+    const id = opcoes?.id ?? `item-${fila.itens.length + 1}`;
+    fila.itens.push({ id, tipo, payload, opcoes });
+    return { id, seq: fila.itens.length, tipo, payload, estado: 'pendente', tentativas: 0, proximaTentativa: 0, criadoEm: Date.now() };
+  }),
+}));
+
+import { enfileirar } from '@/lib/outbox';
+import { supplementsService } from '@/features/supplements/services/supplementsService';
+import { executoresSuplementosConfinamentoReposicao } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
+import { ErroPermanente } from '@/lib/outbox/erros';
+import { classificarErroDeSync } from '@/lib/outbox/classificacao';
+import type { ItemOutbox } from '@/lib/outbox/tipos';
 
 const entrada = {
   farm_id: 'farm-1',
@@ -18,105 +36,124 @@ const entrada = {
   ingredients: [{ ingredient_id: 'ing-1', quantity_used: 100, unit_cost_at_time: 1000 }],
 };
 
-async function enfileirarOffline() {
-  mockSupabase.rpc.mockRejectedValueOnce(new Error('Failed to fetch'));
-  const r = await batchSync.createBatch(entrada);
-  expect(r.status).toBe('pending');
+const executorBatida = executoresSuplementosConfinamentoReposicao.find((e) => e.tipo === 'batida')!;
+
+function enviar(item: ItemOutbox) {
+  return executorBatida.executar(item.payload, item, { tentativa: 1 });
 }
 
-describe('batchSync — conflitos', () => {
+describe('batidas pela outbox', () => {
   beforeEach(() => {
-    resetIdbStore();
-    store.delete('pending_batches_queue');
-    store.delete('batch_conflicts_queue');
+    fila.itens = [];
+    vi.mocked(enfileirar).mockClear();
+    mockSupabase.rpc.mockReset();
   });
 
-  it('ESTOQUE_INSUFICIENTE na sincronização vira conflito com o motivo do servidor', async () => {
-    await enfileirarOffline();
+  it('registrar grava na outbox (tipo batida, fazenda e usuário), sem chamar o servidor', async () => {
+    const item = await supplementsService.registrarBatida(entrada);
+
+    expect(enfileirar).toHaveBeenCalledWith('batida', entrada, { farmId: 'farm-1', usuarioId: 'test-user-id' });
+    expect(item.tipo).toBe('batida');
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('ESTOQUE_INSUFICIENTE no envio vira falha permanente com o motivo do servidor (não some)', async () => {
+    const item = await supplementsService.registrarBatida(entrada);
     mockSupabase.rpc.mockResolvedValue({
       data: { success: false, code: 'ESTOQUE_INSUFICIENTE', message: 'Estoque insuficiente de Milho (faltam 40 kg).' },
       error: null,
     });
 
-    const r = await batchSync.syncPendingBatches();
+    const erro = await enviar(item).catch((e) => e);
 
-    expect(r).toEqual({ synced: 0, failed: 1 });
-    expect(await batchSync.getPendingCount()).toBe(0);
-    const conflitos = await batchSync.listarConflitos();
-    expect(conflitos).toHaveLength(1);
-    expect(conflitos[0].codigo).toBe('ESTOQUE_INSUFICIENTE');
-    expect(conflitos[0].motivo).toContain('Estoque insuficiente de Milho');
-    expect(conflitos[0].data.batch_name).toBe('Batida 7');
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.codigo).toBe('ESTOQUE_INSUFICIENTE');
+    expect(erro.message).toContain('Estoque insuficiente de Milho');
   });
 
-  it('esgotar as tentativas também vira conflito (não é descartado)', async () => {
-    await enfileirarOffline();
-    const fila = await batchSync.listPending();
-    store.set('pending_batches_queue', [{ ...fila[0], retryCount: 5, syncError: 'timeout' }]);
+  it('falha de rede não é permanente: a outbox tenta de novo', async () => {
+    const item = await supplementsService.registrarBatida(entrada);
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
 
-    await batchSync.syncPendingBatches();
+    const erro = await enviar(item).catch((e) => e);
 
-    const conflitos = await batchSync.listarConflitos();
-    expect(conflitos).toHaveLength(1);
-    expect(conflitos[0].motivo).toContain('timeout');
+    expect(erro).not.toBeInstanceOf(ErroPermanente);
+    expect(classificarErroDeSync(erro)).toBe('sem-rede');
   });
 
-  it('item em espera (backoff) continua na fila', async () => {
-    await enfileirarOffline();
-    const fila = await batchSync.listPending();
-    store.set('pending_batches_queue', [{ ...fila[0], retryCount: 1, lastAttempt: new Date().toISOString() }]);
+  it('tentar de novo usa a mesma idempotency_key (o estoque não é debitado 2x)', async () => {
+    const item = await supplementsService.registrarBatida(entrada);
+    mockSupabase.rpc.mockResolvedValueOnce({ data: { success: false, code: 'ESTOQUE_INSUFICIENTE', message: 'sem estoque' }, error: null });
+    await enviar(item).catch(() => undefined);
 
-    await batchSync.syncPendingBatches();
+    mockSupabase.rpc.mockResolvedValueOnce({ data: { success: true, code: 'BATIDA_CRIADA', batch_id: 'b-1' }, error: null });
+    await enviar(item);
+    mockSupabase.rpc.mockResolvedValueOnce({ data: { success: true, code: 'IDEMPOTENT', batch_id: 'b-1' }, error: null });
+    await enviar(item);
 
-    expect(await batchSync.getPendingCount()).toBe(1);
-    expect(await batchSync.listarConflitos()).toHaveLength(0);
+    const chaves = mockSupabase.rpc.mock.calls.map(
+      (c: unknown[]) => (c[1] as { p_dados: { idempotency_key: string } }).p_dados.idempotency_key,
+    );
+    expect(chaves).toEqual([item.id, item.id, item.id]);
   });
 
-  it('descartar remove o conflito; reenviar devolve à fila e sincroniza com a mesma chave', async () => {
-    await enfileirarOffline();
-    const idOriginal = (await batchSync.listPending())[0].id;
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'ESTOQUE_INSUFICIENTE', message: 'sem estoque' }, error: null });
-    await batchSync.syncPendingBatches();
-
-    mockSupabase.rpc.mockResolvedValue({ data: { success: true, batch_id: 'b-1' }, error: null });
-    const r = await batchSync.reenviarConflito(idOriginal);
-    expect(r.synced).toBe(1);
-    expect(await batchSync.listarConflitos()).toHaveLength(0);
-    const ultimaChamada = mockSupabase.rpc.mock.calls.at(-1);
-    expect(ultimaChamada[1].p_dados.idempotency_key).toBe(idOriginal);
-
-    await enfileirarOffline();
-    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'DADOS_INVALIDOS', message: 'inválido' }, error: null });
-    await batchSync.syncPendingBatches();
-    const [c] = await batchSync.listarConflitos();
-    await batchSync.descartarConflito(c.id);
-    expect(await batchSync.listarConflitos()).toHaveLength(0);
-  });
-
-  it('online: recusa do servidor devolve a mensagem real e não enfileira', async () => {
+  it('PERMISSAO_NEGADA devolve a mensagem real do servidor', async () => {
+    const item = await supplementsService.registrarBatida(entrada);
     mockSupabase.rpc.mockResolvedValue({
       data: { success: false, code: 'PERMISSAO_NEGADA', message: 'Você não pode registrar batidas para outra fazenda.' },
       error: null,
     });
-    const r = await batchSync.createBatch(entrada);
-    expect(r.status).toBe('failed');
-    expect(r.code).toBe('PERMISSAO_NEGADA');
-    expect(r.message).toBe('Você não pode registrar batidas para outra fazenda.');
-    expect(await batchSync.getPendingCount()).toBe(0);
+    const erro = await enviar(item).catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.message).toBe('Você não pode registrar batidas para outra fazenda.');
   });
 
-  it('envia farm_id, created_by e quantidades > 0', async () => {
+  it('envia farm_id e created_by; quantidade 0 é recusada antes de gravar', async () => {
+    const item = await supplementsService.registrarBatida(entrada);
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, batch_id: 'b-2' }, error: null });
-    await batchSync.createBatch(entrada);
+    await enviar(item);
     const [, params] = mockSupabase.rpc.mock.calls[0];
     expect(params.p_dados.farm_id).toBe('farm-1');
     expect(params.p_dados.created_by).toBe('test-user-id');
 
-    const zero = await batchSync.createBatch({
-      ...entrada,
-      ingredients: [{ ingredient_id: 'ing-1', quantity_used: 0, unit_cost_at_time: 1 }],
-    });
-    expect(zero.status).toBe('failed');
-    expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+    await expect(
+      supplementsService.registrarBatida({
+        ...entrada,
+        ingredients: [{ ingredient_id: 'ing-1', quantity_used: 0, unit_cost_at_time: 1 }],
+      }),
+    ).rejects.toThrow(/maior que zero/);
+    expect(enfileirar).toHaveBeenCalledTimes(1);
+  });
+
+  it('outbox cheia: o erro chega à tela (nada é descartado em silêncio)', async () => {
+    const { ErroOutboxCheia } = await import('@/lib/outbox/erros');
+    vi.mocked(enfileirar).mockRejectedValueOnce(new ErroOutboxCheia(5000));
+    await expect(supplementsService.registrarBatida(entrada)).rejects.toThrow(/5000 lançamentos aguardando envio/);
+  });
+});
+
+describe('suplementos pela outbox', () => {
+  beforeEach(() => {
+    fila.itens = [];
+    vi.mocked(enfileirar).mockClear();
+    mockSupabase.from.mockReset();
+  });
+
+  it('cadastro usa o id do suplemento como id do item; exclusão usa outro id', async () => {
+    const criado = await supplementsService.create('farm-1', ' Sal ', 80, 'user-1');
+    await supplementsService.delete(criado.id, 'Sal');
+
+    const [cad, exc] = fila.itens;
+    expect(cad.tipo).toBe('suplemento');
+    expect(cad.id).toBe(criado.id);
+    expect(cad.payload).toEqual({ acao: 'criar', id: criado.id, farm_id: 'farm-1', name: 'Sal', consumption_g_day: 80 });
+    expect(exc.payload).toEqual({ acao: 'excluir', id: criado.id, nome: 'Sal' });
+    expect(exc.id).not.toBe(criado.id);
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+  });
+
+  it('nome vazio é recusado antes de gravar', async () => {
+    await expect(supplementsService.create('farm-1', '   ', 80)).rejects.toThrow(/nome/);
+    expect(enfileirar).not.toHaveBeenCalled();
   });
 });

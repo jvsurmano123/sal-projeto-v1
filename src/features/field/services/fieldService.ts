@@ -1,5 +1,9 @@
 import { supabase } from '@/lib/supabase';
-import { distributionSync } from '@/services/DistributionSync';
+import { contarPendencias, enfileirar, listarPendencias, processarAgora } from '@/lib/outbox';
+import {
+  validarAbastecimento,
+  type PayloadAbastecimento,
+} from '@/lib/outbox/executores/campoETransferencia';
 import type { Lot, Supplement, Farm } from '@/types';
 import { lerTabela, type Escopo } from '@/lib/bancoLocal';
 import {
@@ -10,7 +14,8 @@ import {
   pesoDoSaco,
 } from '../lib/rotaCampo';
 
-interface FulfillmentData {
+interface FulfillmentData extends Partial<PayloadAbastecimento> {
+  /** Chave de idempotência (PK em `distributions`). */
   id: string;
   lot_id: string;
   amount_delivered_kg: number;
@@ -39,15 +44,15 @@ export const fieldService = {
   },
 
   /**
-   * Salva um abastecimento na fila offline e tenta sincronizar.
+   * Salva um abastecimento na outbox (grava no aparelho e envia assim que der).
+   * Rejeita se os dados forem inválidos ou se não conseguiu guardar
+   * (`ErroOutboxCheia`, `ErroSemEspaco`).
    */
   async saveFulfillment(data: FulfillmentData): Promise<void> {
-    await distributionSync.addDistribution(data);
-    if (navigator.onLine) {
-      distributionSync.processQueue().catch((err) =>
-        console.error('Background sync failed:', err)
-      );
-    }
+    const { id, ...payload } = data;
+    const invalido = validarAbastecimento(payload);
+    if (invalido) throw new Error(invalido);
+    await enfileirar<PayloadAbastecimento>('abastecimento', payload, { id });
   },
 
   /**
@@ -56,11 +61,14 @@ export const fieldService = {
    * do pacote de campo guardadas no aparelho (`escopo`).
    */
   async getCompletedLots(targetDate?: string, escopo?: Escopo | null): Promise<Set<string>> {
-    const pending = await distributionSync.getQueue();
+    const pending = (await listarPendencias()).filter(
+      (i) => i.tipo === 'abastecimento' && i.estado !== 'falhou'
+    );
     const completedSet = new Set<string>();
     const dia = targetDate || dataLocalISO();
 
-    pending.forEach((p) => {
+    pending.forEach(({ payload }) => {
+      const p = payload as PayloadAbastecimento;
       if (p.lot_id && entregaNoDia(p.delivery_date, dia)) {
         completedSet.add(p.lot_id);
       }
@@ -96,9 +104,15 @@ export const fieldService = {
   },
 
   /**
-   * Força sincronização de todos os dados pendentes.
+   * Envia agora tudo o que está na outbox (todos os tipos, em ordem).
+   * `synced` = quantos subiram; `failed` = quantos foram recusados nesta rodada.
    */
   async forceSync(): Promise<{ synced: number; failed: number; total: number }> {
-    return distributionSync.forceSyncAll();
+    const antes = await contarPendencias();
+    await processarAgora();
+    const depois = await contarPendencias();
+    const failed = Math.max(0, depois.comProblema - antes.comProblema);
+    const synced = Math.max(0, antes.aguardando - depois.aguardando - failed);
+    return { synced, failed, total: antes.aguardando };
   },
 };

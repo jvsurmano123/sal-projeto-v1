@@ -5,6 +5,15 @@
 **Framework:** Vitest 4.1.4 + jsdom  
 **Modelo:** deepseek-v4-pro (via Hermes Agent)
 
+> **Nota (17/11/2026):** relatório histórico. Os mecanismos antigos de envio
+> (`SyncEngine`, `offlineQueue`, `offlineSync`, `syncService`, `DistributionSync`,
+> `TransferSync`, `mortalitySync`, `batchSync`, `confinementSync`, `replacementSync`)
+> foram apagados e substituídos pela outbox única (`src/lib/outbox`, ver
+> `docs/outbox/README.md`). Os testes `offlineSync`, `syncEngines`, `syncService`,
+> `syncFilaDeFalhas` e `offlineQueueConcorrencia` citados abaixo não existem mais:
+> as garantias deles estão em `src/__tests__/outbox/` e em `integration`, `stress`
+> e `persistence`, reescritos contra a outbox.
+
 ---
 
 ## 1. Resumo Geral

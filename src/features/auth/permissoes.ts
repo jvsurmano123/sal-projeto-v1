@@ -40,6 +40,8 @@ export function podeAprovarTransferencias(papel: Papel | null | undefined): bool
  * `/` (início) é aberto a todos: quem não tem acesso ao Dashboard vê a grade de módulos.
  * `/configuracoes` é aberto a todos: a aba "Fazenda" só aparece para admin; as demais
  * pessoas editam o próprio perfil.
+ * `/pendencias` é aberto a todos: cada pessoa vê os lançamentos não enviados do
+ * próprio aparelho.
  */
 export const PAPEIS_POR_ROTA: Readonly<Record<string, readonly Papel[]>> = {
   '/': TODOS_OS_PAPEIS,
@@ -58,6 +60,7 @@ export const PAPEIS_POR_ROTA: Readonly<Record<string, readonly Papel[]>> = {
   '/suplementos': SUPLEMENTOS,
   '/usuarios': SO_ADMIN,
   '/configuracoes': TODOS_OS_PAPEIS,
+  '/pendencias': TODOS_OS_PAPEIS,
 };
 
 /** Papéis da rota (ou da rota pai mais próxima). Rota desconhecida → só admin. */

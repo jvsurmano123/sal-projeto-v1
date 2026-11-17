@@ -1,18 +1,16 @@
 import { useMemo, useCallback, useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { assinarPendencias, enfileirar, listarPendencias } from '@/lib/outbox';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela } from '@/lib/bancoLocal';
 import { semEscopo } from '@/lib/gestaoLocal';
 import {
-  addToQueue,
-  processQueue,
-  getQueueCount,
-  type QueuedOperation,
-  type QueueResult,
-} from '@/lib/offlineQueue';
+  validarPeriodo,
+  type DadosPeriodo,
+  type PayloadReposicao,
+} from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { mergeReplacementRowsByPeriod, type MergedReplacementRow, sumBy } from '@/lib/aggregation';
-import { PeriodoOcupadoError, ehViolacaoDeUnicidade, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
+import { PeriodoOcupadoError, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
 import type { ReplacementData, Profile } from '@/types';
 
 interface UseReplacementOptions {
@@ -42,24 +40,27 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     };
   }, []);
 
-  // Atualiza pendingCount sempre que um evento de fila é disparado
+  // Lançamentos de reposição ainda não enviados (outbox), atualizado a cada mudança.
   useEffect(() => {
-    const refreshPendingCount = async () => {
-      const count = await getQueueCount();
-      setPendingCount(count);
+    let ativo = true;
+    const atualizar = async () => {
+      try {
+        const itens = await listarPendencias();
+        if (ativo) setPendingCount(itens.filter((i) => i.tipo === 'reposicao').length);
+      } catch {
+        // outbox indisponível: mantém a última contagem
+      }
     };
-
-    refreshPendingCount();
-
-    const handleQueued = () => refreshPendingCount();
-    const handleCompleted = () => refreshPendingCount();
-
-    window.addEventListener('offline-queue:changed', handleQueued);
-    window.addEventListener('offline-queue:completed', handleCompleted);
-
+    void atualizar();
+    let parar: (() => void) | undefined;
+    try {
+      parar = assinarPendencias(() => { void atualizar(); });
+    } catch {
+      parar = undefined;
+    }
     return () => {
-      window.removeEventListener('offline-queue:changed', handleQueued);
-      window.removeEventListener('offline-queue:completed', handleCompleted);
+      ativo = false;
+      parar?.();
     };
   }, []);
 
@@ -127,92 +128,45 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
     };
   }, [merged]);
 
+  /**
+   * Salva o lançamento do período (retiro + mês/ano) SEMPRE pela outbox, com ou
+   * sem internet. No servidor vira um upsert pela chave do período, igual à
+   * tela antiga; recusas aparecem em "Pendências com problema".
+   * Lança a validação, `ErroOutboxCheia` ou `ErroSemEspaco` (nada foi guardado).
+   */
   const submitEntry = useCallback(async (entry: Partial<ReplacementData>) => {
     if (!farmId) throw new Error('Fazenda não identificada');
 
-    const payload: Partial<ReplacementData> & { farm_id: string } = {
-      ...entry,
-      id: entry.id || crypto.randomUUID(),
-      farm_id: farmId,
+    // O registro é identificado pelo id: editar atualiza o MESMO id e nunca
+    // sobrescreve outro período (ver src/lib/registrosMensais.ts).
+    const resto: Record<string, unknown> = { ...entry };
+    delete resto.created_at;
+    delete resto.updated_at;
+    const payload: PayloadReposicao = {
+      acao: 'salvar',
+      dados: { ...resto, id: entry.id || crypto.randomUUID(), farm_id: farmId } as DadosPeriodo,
     };
+    const invalido = validarPeriodo(payload, 2000);
+    if (invalido) throw new Error(invalido);
 
-    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro
-    if (outroNoMesmoPeriodo(payload, rawData)) {
-      throw new PeriodoOcupadoError('replacement', Number(payload.month), Number(payload.year));
+    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro.
+    // Offline o banco tem a palavra final (vai para Pendências como PERIODO_OCUPADO).
+    if (outroNoMesmoPeriodo(payload.dados, rawData)) {
+      throw new PeriodoOcupadoError('replacement', Number(payload.dados.month), Number(payload.dados.year));
     }
 
-    // Offline: enfileira para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('replacement', 'upsert', payload as Record<string, unknown>);
-      return { id: payload.id, offline: true } as any;
-    }
+    const item = await enfileirar('reposicao', payload, { farmId, usuarioId: profile?.id });
+    // A outbox avisa (app:data-synced) quando subir; aqui só reaproveita o cache.
+    void refresh();
+    return { id: payload.dados.id, itemId: item.id, offline: typeof navigator !== 'undefined' && !navigator.onLine };
+  }, [farmId, profile?.id, refresh, rawData]);
 
-    // Online: grava pelo ID — editar nunca vira (nem sobrescreve) outro período
-    const { data, error } = await supabase
-      .from('replacement_data')
-      .upsert({ ...payload, id: payload.id || crypto.randomUUID() }, { onConflict: 'id' })
-      .select()
-      .single();
-
-    if (error) {
-      if (ehViolacaoDeUnicidade(error)) {
-        throw new PeriodoOcupadoError('replacement', Number(payload.month), Number(payload.year));
-      }
-      throw error;
-    }
-    await refresh();
-    return data;
-  }, [farmId, refresh, rawData]);
-
-  const deleteEntry = useCallback(async (id: string) => {
-    // Offline: enfileira a exclusão para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('replacement', 'delete', { id });
-      return;
-    }
-
-    // Online: deleta diretamente no Supabase
-    const { error } = await supabase
-      .from('replacement_data')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    await refresh();
-  }, [refresh]);
-
-  /**
-   * Sincroniza todas as operações pendentes de reposição (replacement) da fila offline.
-   * Percorre a fila e executa upsert/delete no Supabase para cada item.
-   */
-  const syncOfflineQueue = useCallback(async (): Promise<QueueResult> => {
-    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
-      // Processa apenas operações de replacement
-      if (op.entity !== 'replacement') return false;
-
-      if (op.action === 'upsert') {
-        const { error } = await supabase
-          .from('replacement_data')
-          .upsert(op.payload, { onConflict: 'farm_id, retiro_id, year, month' });
-
-        if (error) throw error;
-        return true;
-      }
-
-      if (op.action === 'delete') {
-        const id = op.payload.id as string;
-        const { error } = await supabase
-          .from('replacement_data')
-          .delete()
-          .eq('id', id);
-
-        if (error) throw error;
-        return true;
-      }
-
-      return false;
-    }, 'replacement');
-  }, []);
+  /** Exclui um lançamento pela outbox (apagar de novo não muda nada no servidor). */
+  const deleteEntry = useCallback(async (id: string, rotulo?: string) => {
+    if (!id) throw new Error('Lançamento sem identificador.');
+    const payload: PayloadReposicao = { acao: 'excluir', id, rotulo };
+    await enfileirar('reposicao', payload, { farmId: farmId || undefined, usuarioId: profile?.id });
+  }, [farmId, profile?.id]);
 
   return {
     state: {
@@ -221,7 +175,7 @@ export function useReplacement({ profile, retiroId, startDate, endDate }: UseRep
       dadosDoAparelho: origem === 'local',
       escopo,
     },
-    actions: { refresh, submitEntry, deleteEntry, syncOfflineQueue },
+    actions: { refresh, submitEntry, deleteEntry },
     computed: { metrics, isOnline, pendingCount },
   };
 }

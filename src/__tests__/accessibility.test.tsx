@@ -15,14 +15,6 @@ vi.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({ theme: 'light' as const, toggleTheme: vi.fn() }),
 }));
 
-vi.mock('@/lib/offlineSync', () => ({
-  getPendingCount: vi.fn().mockResolvedValue(0),
-  PENDING_QUEUE_KEY: 'pending_distributions_queue',
-  MAX_RETRIES: 5,
-  BASE_RETRY_DELAY_MS: 30000,
-  MAX_QUEUE_SIZE: 200,
-}));
-
 vi.mock('@/services/transferService', () => ({
   TransferService: {
     contarAprovacoesPendentes: vi.fn().mockResolvedValue(0),

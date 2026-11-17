@@ -16,8 +16,8 @@ function mensagemDe(err: unknown, padrao: string): string {
 
 /**
  * Histórico de mortes lido do banco local (pacote de campo: últimos 365 dias),
- * com o nome e o pasto do lote juntados a partir dos lotes locais. Registrar e
- * reverter continuam pelas RPCs; depois de uma gravação online o pacote é
+ * com o nome e o pasto do lote juntados a partir dos lotes locais. Registrar
+ * vai pela outbox; reverter continua pela RPC. Depois do envio o pacote é
  * baixado de novo e a lista se atualiza sozinha.
  */
 export function useMortality({ profile }: UseMortalityOptions) {
@@ -45,19 +45,13 @@ export function useMortality({ profile }: UseMortalityOptions) {
         profile.id,
         profile.full_name,
       );
-      if (result.offline) {
-        toast.info(result.message);
-        return true;
-      }
-      if (result.success) {
-        toast.success(result.code === 'IDEMPOTENT' ? 'Esta morte já estava registrada.' : 'Morte registrada com sucesso!');
-        await recarregar();
-        return true;
-      }
-      // Recusa do banco: a morte NÃO foi registrada
-      toast.error('Morte não registrada', { description: result.message });
-      return false;
+      // Salva na outbox: a recusa do banco, se vier, aparece em Pendências.
+      // Depois do envio, o pacote é baixado de novo e a lista se atualiza.
+      if (result.offline) toast.info(result.message);
+      else toast.success(result.message);
+      return true;
     } catch (err: unknown) {
+      // Não salvou no aparelho (outbox cheia, sem espaço…): a mensagem diz o que fazer
       toast.error('Morte não registrada', { description: mensagemDe(err, 'Erro ao registrar morte') });
       return false;
     } finally {

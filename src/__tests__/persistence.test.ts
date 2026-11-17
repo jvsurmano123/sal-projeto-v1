@@ -1,19 +1,14 @@
 /**
- * Testes de Persistência — Dados sobrevivem a cenários adversos
+ * Testes de persistência — dados sobrevivem a cenários adversos
  *
  * Cenários:
- * 1. Dados sobrevivem a page reload (simular limpar e recarregar store)
- * 2. Itens pendentes sobrevivem a desconexão prolongada
+ * 1. Lançamentos da outbox sobrevivem a fechar e abrir o app (IndexedDB real)
+ * 2. Itens pendentes sobrevivem a desconexão prolongada e a falhas de envio
  * 3. Cache TTL — dados expiram e são recarregados
  * 4. localStorage para auth offline — sessão preservada
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  addPendingDistribution,
-  getPendingCount,
-  getPendingDistributions,
-  syncPendingData,
-} from '@/lib/offlineSync';
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   cacheOfflineData,
   getCachedOfflineData,
@@ -23,11 +18,25 @@ import {
   isDataStale,
 } from '@/lib/offlineCache';
 import { cleanupExpiredEntries, cacheOfflineData as cacheRaw, getCachedData } from '@/lib/CacheEngine';
-import { store, resetIdbStore, mockSupabase } from './setup';
+import { ArmazemDexie, criarBancoOutbox, type BancoOutbox } from '@/lib/outbox/armazemDexie';
+import { store, resetIdbStore } from './setup';
+import { abastecimento, montarOutboxDeTeste, simularSupabase } from './outbox/outboxDeTeste';
+
+const bancos: BancoOutbox[] = [];
+let nomeBanco = '';
+
+/** Abre (ou reabre, como num novo carregamento do app) a outbox gravada no IndexedDB. */
+function abrirOutbox() {
+  const db = criarBancoOutbox(nomeBanco);
+  bancos.push(db);
+  return { db, ...montarOutboxDeTeste({ armazem: ArmazemDexie.deBanco(db) }) };
+}
 
 beforeEach(() => {
   resetIdbStore();
   localStorage.clear();
+  nomeBanco = `outbox-persistencia-${Math.random().toString(36).slice(2)}`;
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
   Object.defineProperty(navigator, 'onLine', {
     value: true,
     writable: true,
@@ -35,71 +44,40 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  for (const db of bancos.splice(0)) db.close();
+  vi.restoreAllMocks();
+});
+
 /* ───────────────────────────────────────────────────────────────
-   Persistência 1: Dados sobrevivem a page reload (simulado)
+   Persistência 1: Dados sobrevivem a reload
    ─────────────────────────────────────────────────────────────── */
 
-describe('Persistência: Dados sobrevivem a reload', () => {
-  it('dados devem persistir após simular limpeza e recarga do store', async () => {
-    // 1) Criar dados no store
-    await addPendingDistribution({
-      lot_id: 'lot-reload-1',
-      amount_delivered_kg: 150,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good',
-      cocho_bags_added: 2,
-    });
+describe('Persistência: dados sobrevivem a reload', () => {
+  it('lançamento da outbox continua lá depois de fechar e abrir o app, com o mesmo id e payload', async () => {
+    const antes = abrirOutbox();
+    antes.ambiente.internet = false;
+    const item = await antes.outbox.enfileirar('abastecimento', abastecimento('lot-reload-1', 150));
+    antes.db.close();
 
-    await cacheOfflineData('farm', { name: 'Fazenda Reload' });
+    const depois = abrirOutbox();
+    const itens = await depois.outbox.listarPendencias();
 
-    // 2) Verificar que dados existem
-    expect(await getPendingCount()).toBe(1);
-    expect(await getCachedOfflineData('farm')).toEqual({ name: 'Fazenda Reload' });
-
-    // 3) "Page reload" — snapshot do store e recriação
-    const storeSnapshot = new Map(store);
-
-    // Limpamos
-    resetIdbStore();
-
-    // 4) Restauramos o snapshot (simulando reload)
-    storeSnapshot.forEach((value, key) => {
-      store.set(key, value);
-    });
-
-    // 5) Verificar que dados foram restaurados
-    const restaurouDist = await getPendingCount();
-    const restaurouCache = await getCachedOfflineData('farm');
-
-    expect(restaurouDist).toBe(1);
-    expect(restaurouCache).toEqual({ name: 'Fazenda Reload' });
+    expect(itens).toHaveLength(1);
+    expect(itens[0].id).toBe(item.id);
+    expect(itens[0].payload).toEqual(abastecimento('lot-reload-1', 150));
   });
 
-  it('dados recém-adicionados devem estar disponíveis imediatamente após reload', async () => {
-    await addPendingDistribution({
-      lot_id: 'lot-immediate',
-      amount_delivered_kg: 200,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good',
-      cocho_bags_added: 3,
-    });
+  it('caches de leitura sobrevivem a reload (snapshot do store)', async () => {
+    await cacheOfflineData('farm', { name: 'Fazenda Reload' });
+    await cachePastosDisponiveis([{ id: 'p1', nome: 'Pasto A', lote_quantidade: 100 }]);
 
-    const pastos = [
-      { id: 'p1', nome: 'Pasto A', lote_quantidade: 100 },
-    ];
-    await cachePastosDisponiveis(pastos);
-
-    // Snapshot
     const snap = new Map(store);
     resetIdbStore();
     snap.forEach((v, k) => store.set(k, v));
 
-    // Verificar
-    const dists = await getPendingDistributions();
+    expect(await getCachedOfflineData('farm')).toEqual({ name: 'Fazenda Reload' });
     const cachedPastos = await getCachedPastosDisponiveis();
-
-    expect(dists).toHaveLength(1);
-    expect(dists[0].lot_id).toBe('lot-immediate');
     expect(cachedPastos).toHaveLength(1);
     expect(cachedPastos[0].nome).toBe('Pasto A');
   });
@@ -109,79 +87,39 @@ describe('Persistência: Dados sobrevivem a reload', () => {
    Persistência 2: Itens pendentes sobrevivem a desconexão prolongada
    ─────────────────────────────────────────────────────────────── */
 
-describe('Persistência: Itens sobrevivem a desconexão prolongada', () => {
-  it('itens pendentes devem permanecer na fila mesmo após longa desconexão', async () => {
-    // 1) Adicionar itens offline
-    Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
-
-    await addPendingDistribution({
-      lot_id: 'lot-long-offline',
-      amount_delivered_kg: 250,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good',
-      cocho_bags_added: 1,
-    });
-
-    expect(await getPendingCount()).toBe(1);
-
-    // 2) Simular várias "rodadas" onde o app verifica conectividade mas nunca vai online
-    for (let i = 0; i < 5; i++) {
-      const items = await getPendingDistributions();
-      expect(items).toHaveLength(1);
-      expect(items[0].retryCount).toBeLessThanOrEqual(i);
+describe('Persistência: itens sobrevivem a desconexão prolongada', () => {
+  it('sem sinal por várias aberturas do app, o item fica guardado sem gastar tentativas e sobe quando a rede volta', async () => {
+    const escritas = simularSupabase();
+    let item = { id: '' };
+    for (let abertura = 0; abertura < 5; abertura++) {
+      const { outbox, ambiente, db } = abrirOutbox();
+      ambiente.internet = false;
+      if (abertura === 0) item = await outbox.enfileirar('abastecimento', abastecimento('lot-long-offline', 250));
+      await outbox.processarAgora();
+      const [guardado] = await outbox.listarPendencias();
+      expect(guardado.id).toBe(item.id);
+      expect(guardado.tentativas).toBe(0);
+      db.close();
     }
 
-    // 3) Finalmente voltar online
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({ error: null }),
-    });
-
-    Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
-
-    const result = await syncPendingData();
-    expect(result.synced).toBe(1);
-    expect(await getPendingCount()).toBe(0);
+    const { outbox } = abrirOutbox();
+    await outbox.processarAgora();
+    expect(escritas.map((e) => e.chave)).toEqual([item.id]);
+    expect((await outbox.contarPendencias()).total).toBe(0);
   });
 
-  it('itens devem preservar dados originais mesmo após falhas de sync', async () => {
-    const distData = {
-      lot_id: 'lot-preserve',
-      amount_delivered_kg: 300,
-      delivery_date: '2026-07-24',
-      cocho_quality: 'good' as const,
-      cocho_bags_added: 4,
-    };
+  it('falhas de envio não alteram os dados do lançamento', async () => {
+    simularSupabase((alvo) => (alvo === 'distributions' ? { message: 'server error', code: '50000' } : null));
+    const { outbox } = abrirOutbox();
+    const dados = abastecimento('lot-preserve', 300);
+    await outbox.enfileirar('abastecimento', dados);
 
-    await addPendingDistribution(distData);
+    await outbox.processarAgora();
 
-    // Simular 3 falhas de sync
-    mockSupabase.auth.getSession.mockResolvedValue({
-      data: { session: { user: { id: 'test-user-id' } } },
-    });
-    mockSupabase.from.mockReturnValue({
-      insert: vi.fn().mockResolvedValue({
-        error: { code: '50000', message: 'server error' },
-      }),
-    });
-
-    for (let i = 0; i < 3; i++) {
-      await syncPendingData();
-    }
-
-    // Verificar que dados originais estão intactos
-    const queue = await getPendingDistributions();
-    expect(queue).toHaveLength(1);
-    expect(queue[0].lot_id).toBe('lot-preserve');
-    expect(queue[0].amount_delivered_kg).toBe(300);
-    expect(queue[0].cocho_quality).toBe('good');
-    expect(queue[0].cocho_bags_added).toBe(4);
-    expect(queue[0].delivery_date).toBe('2026-07-24');
-    // retryCount é >= 1 mas o backoff impede retries muito rápidos
-    // (delay base de 30s com jitter)
-    expect(queue[0].retryCount).toBeGreaterThanOrEqual(1);
+    const [guardado] = await outbox.listarPendencias();
+    expect(guardado.payload).toEqual(dados);
+    expect(guardado.estado).toBe('pendente');
+    expect(guardado.tentativas).toBe(1);
   });
 });
 

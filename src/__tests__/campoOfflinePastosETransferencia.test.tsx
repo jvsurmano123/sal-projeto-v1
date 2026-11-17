@@ -155,7 +155,7 @@ describe('cada tela de campo abre offline sem nunca ter sido aberta, 3 dias depo
 
   it('Modo Campo (admin): rota do retiro com os lotes', async () => {
     await prepararAparelhoTresDiasDepois();
-    render(<FieldModePage profile={admin} />);
+    render(<MemoryRouter><FieldModePage profile={admin} /></MemoryRouter>);
 
     expect(await screen.findByText('Retiro Sede')).toBeInTheDocument();
     expect(screen.getByText('Retiro Fundo')).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe('cada tela de campo abre offline sem nunca ter sido aberta, 3 dias depo
 
   it('Modo Campo (capataz com retiroIds): só o retiro dele e os lotes dele', async () => {
     await prepararAparelhoTresDiasDepois();
-    render(<FieldModePage profile={capataz} />);
+    render(<MemoryRouter><FieldModePage profile={capataz} /></MemoryRouter>);
 
     expect(await screen.findByText('Retiro Fundo')).toBeInTheDocument();
     expect(screen.queryByText('Retiro Sede')).not.toBeInTheDocument();
@@ -269,7 +269,7 @@ describe('isolamento por escopo e aparelho sem pacote', { timeout: 20_000 }, () 
     expect(await screen.findByText('Conecte-se para preparar.')).toBeInTheDocument();
     unmount();
 
-    render(<FieldModePage profile={semPacote} />);
+    render(<MemoryRouter><FieldModePage profile={semPacote} /></MemoryRouter>);
     const vazio = await screen.findByRole('heading', { name: /Sem dados do campo neste aparelho/ });
     expect(within(vazio.parentElement as HTMLElement).getByText('Conecte-se para preparar.')).toBeInTheDocument();
     expect(screen.queryByText('Retiro Sede')).not.toBeInTheDocument();

@@ -1,13 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
-  addPendingDistribution,
-  syncPendingData,
-  getPendingDistributions,
-  forceSyncPendingData,
-} from '@/lib/offlineSync';
-import { distributionSync } from '@/services/DistributionSync';
-import { SYNC_EVENTS } from '@/lib/SyncEngine';
+  assinarPendencias,
+  contarPendencias,
+  enfileirar,
+  EVENTO_DADOS_ENVIADOS,
+  listarPendencias,
+  processarAgora,
+} from '@/lib/outbox';
+import {
+  validarAbastecimento,
+  type PayloadAbastecimento,
+} from '@/lib/outbox/executores/campoETransferencia';
+import { mensagemAoSalvar, mensagemDeErroAoSalvar } from '@/lib/outbox/mensagensAoSalvar';
 import { toast } from 'sonner';
 import type { Retiro, Pasture, Profile, Supplement, Lot, Farm } from '@/types';
 import { lerTabela, type Escopo } from '@/lib/bancoLocal';
@@ -24,7 +29,6 @@ import {
   pesoDoSaco,
 } from '../lib/rotaCampo';
 import type { StatusEntrega } from '../lib/rotaCampo';
-import { contarFalhasDeSync } from '../lib/filasDeSync';
 import { useDadosDoAparelho } from './useDadosDoAparelho';
 
 /** Tempo máximo esperando o GPS antes de salvar sem localização. */
@@ -48,9 +52,9 @@ interface UseFieldModeReturn {
     completedLotIds: Set<string>;
     /** Situação da entrega de cada lote no dia: pendente de envio, enviado ou falhou. */
     statusEntregas: Map<string, StatusEntrega>;
-    /** Abastecimentos guardados no aparelho, ainda não enviados. */
+    /** Lançamentos guardados no aparelho, ainda tentando subir (outbox: `aguardando`). */
     pendentesEnvio: number;
-    /** Registros (de qualquer fila) que o servidor recusou e aguardam decisão. */
+    /** Lançamentos que o servidor recusou e aguardam decisão (outbox: `comProblema`). */
     falhasEnvio: number;
     isOnline: boolean;
     /** Os dados da rota vêm do banco local (sempre que o aparelho já recebeu o pacote). */
@@ -264,15 +268,21 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     async (targetDate?: string) => {
       if (!userId) return;
       const dia = targetDate || dataLocalISO();
+      // Conexão no momento do pedido (a leitura da outbox abaixo é assíncrona).
+      const online = navigator.onLine;
       try {
-        const [pendentes, falhas] = await Promise.all([
-          getPendingDistributions(),
-          distributionSync.getFailedItems(),
-        ]);
+        // Abastecimentos ainda no aparelho: tentando subir ou recusados.
+        const itens = (await listarPendencias()).filter((i) => i.tipo === 'abastecimento');
+        const pendentes = itens
+          .filter((i) => i.estado !== 'falhou')
+          .map((i) => i.payload as PayloadAbastecimento);
+        const falhas = itens
+          .filter((i) => i.estado === 'falhou')
+          .map((i) => i.payload as PayloadAbastecimento);
 
         let enviados: string[] | null = null;
 
-        if (navigator.onLine && farmId) {
+        if (online && farmId) {
           // Entregas de QUALQUER usuário (dois tratadores no mesmo retiro
           // precisam ver a entrega um do outro), só desta fazenda.
           try {
@@ -304,11 +314,10 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
           montarStatusEntregas({
             diaISO: dia,
             pendentes,
-            falhas: falhas.map((f) => f.item),
+            falhas,
             enviados,
           }),
         );
-        setPendentesEnvio(pendentes.length);
       } catch (err) {
         console.error('[Campo] Erro ao carregar entregas do dia:', err);
       }
@@ -316,9 +325,11 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     [userId, farmId, escopo],
   );
 
-  const atualizarFalhas = useCallback(async () => {
+  const atualizarContagens = useCallback(async () => {
     try {
-      setFalhasEnvio(await contarFalhasDeSync());
+      const resumo = await contarPendencias();
+      setPendentesEnvio(resumo.aguardando);
+      setFalhasEnvio(resumo.comProblema);
     } catch {
       /* silencioso */
     }
@@ -332,7 +343,7 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
     loadCompletions(diaAlvo);
   }, [loadCompletions, diaAlvo, isOnline, versaoDoPacote]);
 
-  // ── Efeito 4: fila mudou (enfileirou, enviou, falhou) → atualiza status ──
+  // ── Efeito 4: outbox mudou (enfileirou, enviou, falhou) → contagens e status ──
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const agendar = () => {
@@ -340,17 +351,26 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       timer = setTimeout(() => {
         timer = null;
         loadCompletions(diaAlvo);
-        atualizarFalhas();
       }, 400);
     };
-    atualizarFalhas();
-    const eventos = [SYNC_EVENTS.QUEUED, SYNC_EVENTS.COMPLETED, SYNC_EVENTS.FAILURES_CHANGED];
-    eventos.forEach((e) => window.addEventListener(e, agendar));
+    atualizarContagens();
+    let cancelar: () => void = () => {};
+    try {
+      cancelar = assinarPendencias((resumo) => {
+        setPendentesEnvio(resumo.aguardando);
+        setFalhasEnvio(resumo.comProblema);
+        agendar();
+      });
+    } catch (err) {
+      console.error('[Campo] Não foi possível acompanhar as pendências:', err);
+    }
+    window.addEventListener(EVENTO_DADOS_ENVIADOS, agendar);
     return () => {
       if (timer) clearTimeout(timer);
-      eventos.forEach((e) => window.removeEventListener(e, agendar));
+      cancelar();
+      window.removeEventListener(EVENTO_DADOS_ENVIADOS, agendar);
     };
-  }, [diaAlvo, loadCompletions, atualizarFalhas]);
+  }, [diaAlvo, loadCompletions, atualizarContagens]);
 
   // ── Actions ──
   const handleSelectRetiro = (retiro: Retiro) => {
@@ -397,15 +417,32 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
       toast.info('Sem internet. Os registros serão enviados quando houver sinal.');
       return;
     }
-    const result = await forceSyncPendingData();
-    if (result.synced > 0) {
-      toast.success(`${result.synced} registros sincronizados!`);
-    } else if (result.total > 0) {
-      toast.info('Nenhum registro foi enviado agora. Eles continuam na fila.');
-    } else {
-      toast.info('Nenhum registro pendente.');
+    try {
+      const antes = await contarPendencias();
+      if (antes.aguardando === 0) {
+        toast.info('Nenhum registro pendente.');
+        return;
+      }
+      await processarAgora();
+      const depois = await contarPendencias();
+      // Recusados saem de "aguardando" mas não foram enviados.
+      const enviados = Math.max(
+        0,
+        antes.aguardando - depois.aguardando - Math.max(0, depois.comProblema - antes.comProblema),
+      );
+      setPendentesEnvio(depois.aguardando);
+      setFalhasEnvio(depois.comProblema);
+      if (enviados > 0) {
+        toast.success(`${enviados} ${enviados === 1 ? 'registro enviado' : 'registros enviados'}!`);
+      } else {
+        toast.info('Nenhum registro foi enviado agora. Eles continuam guardados no aparelho.');
+      }
+    } catch (err) {
+      console.error('[Campo] Erro ao enviar pendências:', err);
+      toast.error('Não foi possível enviar agora. Os registros continuam guardados no aparelho.');
+    } finally {
+      await loadCompletions(diaAlvo);
     }
-    await loadCompletions(diaAlvo);
   };
 
   const handleSaveFulfillment = async () => {
@@ -469,40 +506,49 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
         ? new Date(`${retroactiveDate}T12:00:00`).toISOString()
         : new Date().toISOString();
 
-      await addPendingDistribution({
+      const lote = lots.find((l) => l.id === lotId) ?? selectedLot;
+      const pastoId = lote?.pasture_id ?? null;
+      const payload: PayloadAbastecimento = {
         lot_id: lotId,
         amount_delivered_kg: totalKg,
         delivery_date: deliveryDate,
         cocho_quality: cochoQuality!,
         has_reservoir: hasReservoir,
-        reservoir_bags_before: hasReservoir ? reservoirBagsBefore : undefined,
-        reservoir_bags_added: hasReservoir ? reservoirBagsAdded : undefined,
+        reservoir_bags_before: hasReservoir ? reservoirBagsBefore : null,
+        reservoir_bags_added: hasReservoir ? reservoirBagsAdded : null,
         cocho_bags_added: cochoBagsAdded,
         notes: notes.trim() || null,
-        latitude: lat ?? undefined,
-        longitude: lng ?? undefined,
+        latitude: lat,
+        longitude: lng,
         // Quem registrou é quem entregou — mesmo que o envio aconteça depois, com outra sessão
         delivered_by: profile?.id ?? null,
         farm_id: profile?.farm_id ?? null,
-      });
+        // Só no app: efeito otimista ("pasto abastecido") e descrição nas Pendências.
+        pasture_id: pastoId,
+        pasto_nome: (pastoId && pastures.find((p) => p.id === pastoId)?.name) || null,
+        lote_nome: lote?.name ?? null,
+      };
 
-      const online = navigator.onLine;
-      if (online) {
-        syncPendingData().catch((err) => console.error('Background sync failed:', err));
+      const invalido = validarAbastecimento(payload);
+      if (invalido) {
+        toast.error(invalido);
+        return;
       }
+
+      // Sempre pela outbox, mesmo online: ela grava no aparelho e envia na hora.
+      await enfileirar('abastecimento', payload, {
+        usuarioId: profile?.id ?? undefined,
+        farmId: profile?.farm_id ?? undefined,
+      });
 
       resetForm();
       setSelectedLot(null);
 
       await loadCompletions(diaAlvo);
-      toast.success(
-        online
-          ? 'Abastecimento salvo. Enviando para o servidor…'
-          : 'Abastecimento salvo no aparelho. Será enviado quando houver sinal.',
-      );
+      toast.success(mensagemAoSalvar(navigator.onLine));
     } catch (err) {
-      console.error('Error saving distribution:', err);
-      toast.error('Erro ao salvar no dispositivo. Tente novamente.');
+      console.error('Erro ao salvar o abastecimento:', err);
+      toast.error(mensagemDeErroAoSalvar(err));
     }
   };
 

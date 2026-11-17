@@ -5,7 +5,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { clear } from 'idb-keyval';
 import { store, resetIdbStore } from './setup';
 import { limparDadosLocais, contarPendentesDeSync } from '@/lib/limparDadosLocais';
-import { addToQueue } from '@/lib/offlineQueue';
+
+const { mockContarPendencias } = vi.hoisted(() => ({ mockContarPendencias: vi.fn() }));
+vi.mock('@/lib/outbox', () => ({ contarPendencias: mockContarPendencias }));
 
 describe('limparDadosLocais', () => {
   let cachesApagados: string[];
@@ -77,19 +79,25 @@ describe('contarPendentesDeSync', () => {
   beforeEach(() => {
     resetIdbStore();
     localStorage.clear();
+    mockContarPendencias.mockReset();
   });
 
-  it('soma todas as filas *_queue do IndexedDB e a fila genérica', async () => {
-    store.set('pending_distributions_queue', [{ id: 1 }, { id: 2 }]);
-    store.set('transfer_sync_queue', [{ id: 3 }]);
-    store.set('batch_conflicts_queue', [{ id: 4 }]);
-    store.set('cache_lots_farm-1', [{ id: 'não conta' }]);
-    await addToQueue('lot', 'upsert', { id: 'l1' });
-
+  it('vem da outbox: aguardando + com problema', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 4, comProblema: 1, total: 5, bloqueados: 1 });
     expect(await contarPendentesDeSync()).toBe(5);
   });
 
-  it('retorna 0 sem nada pendente', async () => {
+  it('não conta mais as filas antigas (*_queue / *_falhas): só a outbox', async () => {
+    store.set('pending_distributions_queue', [{ id: 1 }, { id: 2 }]);
+    store.set('mortality_falhas', [{ id: 3 }]);
+    mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
     expect(await contarPendentesDeSync()).toBe(0);
+  });
+
+  it('devolve null quando não dá para conferir a outbox (quem chama trata como "pode haver")', async () => {
+    mockContarPendencias.mockRejectedValue(new Error('IndexedDB indisponível'));
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await contarPendentesDeSync()).toBeNull();
+    aviso.mockRestore();
   });
 });

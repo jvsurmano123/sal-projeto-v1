@@ -1,17 +1,16 @@
 import { useMemo, useCallback } from 'react';
-import { supabase } from '@/lib/supabase';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { enfileirar } from '@/lib/outbox';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela } from '@/lib/bancoLocal';
 import { semEscopo } from '@/lib/gestaoLocal';
 import {
-  addToQueue,
-  processQueue,
-  type QueuedOperation,
-  type QueueResult,
-} from '@/lib/offlineQueue';
+  validarPeriodo,
+  type DadosPeriodo,
+  type PayloadConfinamento,
+} from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { mergeConfinementRowsByPeriod, type MergedConfinementRow, sumBy } from '@/lib/aggregation';
-import { PeriodoOcupadoError, ehViolacaoDeUnicidade, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
+import { PeriodoOcupadoError, outroNoMesmoPeriodo } from '@/lib/registrosMensais';
 import type { ConfinementData, Profile } from '@/types';
 
 interface UseConfinementOptions {
@@ -94,92 +93,45 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
     };
   }, [merged]);
 
+  /**
+   * Salva o lançamento do período (retiro + mês/ano) SEMPRE pela outbox, com ou
+   * sem internet. No servidor vira um upsert pela chave do período, igual à
+   * tela antiga; recusas aparecem em "Pendências com problema".
+   * Lança a validação, `ErroOutboxCheia` ou `ErroSemEspaco` (nada foi guardado).
+   */
   const submitEntry = useCallback(async (entry: Partial<ConfinementData>) => {
     if (!farmId) throw new Error('Fazenda não identificada');
 
-    const payload: Partial<ConfinementData> & { farm_id: string } = {
-      ...entry,
-      farm_id: farmId,
+    // O registro é identificado pelo id: editar atualiza o MESMO id e nunca
+    // sobrescreve outro período (ver src/lib/registrosMensais.ts).
+    const resto: Record<string, unknown> = { ...entry };
+    delete resto.created_at;
+    delete resto.updated_at;
+    const payload: PayloadConfinamento = {
+      acao: 'salvar',
+      dados: { ...resto, id: entry.id || crypto.randomUUID(), farm_id: farmId } as DadosPeriodo,
     };
-    if (!payload.id) delete payload.id;
+    const invalido = validarPeriodo(payload, 1900);
+    if (invalido) throw new Error(invalido);
 
-    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro
-    if (outroNoMesmoPeriodo(payload, rawData)) {
-      throw new PeriodoOcupadoError('confinement', Number(payload.month), Number(payload.year));
+    // Aviso antecipado: o período de destino já tem OUTRO lançamento deste retiro.
+    // Offline o banco tem a palavra final (vai para Pendências como PERIODO_OCUPADO).
+    if (outroNoMesmoPeriodo(payload.dados, rawData)) {
+      throw new PeriodoOcupadoError('confinement', Number(payload.dados.month), Number(payload.dados.year));
     }
 
-    // Offline: enfileira para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('confinement', 'upsert', payload as Record<string, unknown>);
-      return { id: payload.id || crypto.randomUUID(), offline: true } as any;
-    }
+    const item = await enfileirar('confinamento', payload, { farmId, usuarioId: profile?.id });
+    // A outbox avisa (app:data-synced) quando subir; aqui só reaproveita o cache.
+    void refresh();
+    return { id: payload.dados.id, itemId: item.id, offline: typeof navigator !== 'undefined' && !navigator.onLine };
+  }, [farmId, profile?.id, refresh, rawData]);
 
-    // Online: grava pelo ID — editar nunca vira (nem sobrescreve) outro período
-    const { data, error } = await supabase
-      .from('confinement_data')
-      .upsert({ ...payload, id: payload.id || crypto.randomUUID() }, { onConflict: 'id' })
-      .select()
-      .single();
-
-    if (error) {
-      if (ehViolacaoDeUnicidade(error)) {
-        throw new PeriodoOcupadoError('confinement', Number(payload.month), Number(payload.year));
-      }
-      throw error;
-    }
-    await refresh();
-    return data;
-  }, [farmId, refresh, rawData]);
-
-  const deleteEntry = useCallback(async (id: string) => {
-    // Offline: enfileira a exclusão para sincronização posterior
-    if (!navigator.onLine) {
-      await addToQueue('confinement', 'delete', { id });
-      return;
-    }
-
-    // Online: deleta diretamente no Supabase
-    const { error } = await supabase
-      .from('confinement_data')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    await refresh();
-  }, [refresh]);
-
-  /**
-   * Sincroniza todas as operações pendentes de confinamento da fila offline.
-   * Percorre a fila e executa upsert/delete no Supabase para cada item.
-   */
-  const syncOfflineQueue = useCallback(async (): Promise<QueueResult> => {
-    return processQueue(async (op: QueuedOperation): Promise<boolean> => {
-      // Processa apenas operações de confinamento
-      if (op.entity !== 'confinement') return false;
-
-      if (op.action === 'upsert') {
-        const { error } = await supabase
-          .from('confinement_data')
-          .upsert(op.payload, { onConflict: 'farm_id, retiro_id, year, month' });
-
-        if (error) throw error;
-        return true;
-      }
-
-      if (op.action === 'delete') {
-        const id = op.payload.id as string;
-        const { error } = await supabase
-          .from('confinement_data')
-          .delete()
-          .eq('id', id);
-
-        if (error) throw error;
-        return true;
-      }
-
-      return false;
-    }, 'confinement');
-  }, []);
+  /** Exclui um lançamento pela outbox (apagar de novo não muda nada no servidor). */
+  const deleteEntry = useCallback(async (id: string, rotulo?: string) => {
+    if (!id) throw new Error('Lançamento sem identificador.');
+    const payload: PayloadConfinamento = { acao: 'excluir', id, rotulo };
+    await enfileirar('confinamento', payload, { farmId: farmId || undefined, usuarioId: profile?.id });
+  }, [farmId, profile?.id]);
 
   return {
     state: {
@@ -188,7 +140,7 @@ export function useConfinement({ profile, retiroId, startDate, endDate }: UseCon
       dadosDoAparelho: origem === 'local',
       escopo,
     },
-    actions: { refresh, submitEntry, deleteEntry, syncOfflineQueue },
+    actions: { refresh, submitEntry, deleteEntry },
     computed: { metrics },
   };
 }
