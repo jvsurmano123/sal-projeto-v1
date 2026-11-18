@@ -69,25 +69,50 @@ const PARES: Array<[string, string]> = [
 
 /**
  * Pares que HOJE não atingem AA nos tokens reais (achado do teste, não ajustado
- * aqui por ser decisão de design). `it.fails` documenta o problema e quebra
- * (avisando) quando o token for corrigido, para remover a exceção.
+ * aqui por ser decisão de design). Em vez de `it.fails` (que também "passaria" se
+ * o `resolver()` lançasse por token inexistente), o par é verificado por asserção
+ * positiva do valor atual: se o token sumir, o teste FALHA de verdade; se o contraste
+ * chegar a AA, o teste falha avisando para remover a exceção.
+ * Valor: [piso, teto) do contraste atual esperado.
  */
-const ABAIXO_DE_AA: Record<string, string[]> = {
+const ABAIXO_DE_AA: Record<string, Record<string, [number, number]>> = {
   // accent-foreground (#fff) sobre accent (dourado): ~2.75:1
-  claro: ['accent-foreground sobre accent'],
+  claro: { 'accent-foreground sobre accent': [2.5, AA] },
   // destructive-foreground sobre destructive (vermelho claro do dark): ~3.47:1
-  escuro: ['destructive-foreground sobre destructive'],
+  escuro: { 'destructive-foreground sobre destructive': [3, AA] },
 };
 
 for (const [nome, seletor] of [['claro', ':root'], ['escuro', '.dark']] as const) {
   describe(`Contraste WCAG AA dos tokens - tema ${nome}`, () => {
     const tokens = lerBloco(seletor);
+    const conhecidos = ABAIXO_DE_AA[nome];
+
+    it('todos os tokens dos pares resolvem para hex de 6 dígitos', () => {
+      for (const [fg, bg] of PARES) {
+        expect(() => resolver(tokens, fg), `--${fg}`).not.toThrow();
+        expect(() => resolver(tokens, bg), `--${bg}`).not.toThrow();
+      }
+    });
+
+    it('as exceções documentadas apontam para pares que existem em PARES', () => {
+      const chaves = PARES.map(([fg, bg]) => `${fg} sobre ${bg}`);
+      for (const chave of Object.keys(conhecidos)) expect(chaves).toContain(chave);
+    });
+
     for (const [fg, bg] of PARES) {
       const chave = `${fg} sobre ${bg}`;
-      const teste = ABAIXO_DE_AA[nome].includes(chave) ? it.fails : it;
-      teste(`${chave} >= ${AA}:1`, () => {
-        expect(contraste(resolver(tokens, fg), resolver(tokens, bg))).toBeGreaterThanOrEqual(AA);
-      });
+      const faixa = conhecidos[chave];
+      if (faixa) {
+        it(`${chave} segue abaixo de ${AA}:1 (exceção conhecida; remover ao corrigir o token)`, () => {
+          const razao = contraste(resolver(tokens, fg), resolver(tokens, bg));
+          expect(razao).toBeGreaterThanOrEqual(faixa[0]);
+          expect(razao).toBeLessThan(faixa[1]);
+        });
+      } else {
+        it(`${chave} >= ${AA}:1`, () => {
+          expect(contraste(resolver(tokens, fg), resolver(tokens, bg))).toBeGreaterThanOrEqual(AA);
+        });
+      }
     }
   });
 }
