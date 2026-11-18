@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ROTA_ENTRADA_ESTOQUE } from '@/features/supplements/components/BatidasEmConflito';
-import { corrigir, type ItemOutboxVisivel } from '@/lib/outbox';
+import { corrigir, efeitosPendentes, type ItemOutboxVisivel } from '@/lib/outbox';
+import { mexeNasCabecasDoLote } from '@/lib/outbox/efeitosDoLote';
 import { supabase } from '@/lib/supabase';
 import {
   ajusteEmConflito,
@@ -173,6 +174,16 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
     setSalvando(true);
     setErro(null);
     try {
+      // Mesma regra do formulário do lote (#34): o ajuste confirmado é um saldo absoluto
+      // e não pode passar por cima de morte/nascimento/transferência ainda na fila.
+      const pendentes = await efeitosPendentes();
+      if (pendentes.some((e) => e.itemId !== item.id && mexeNasCabecasDoLote(e, loteId))) {
+        setErro(
+          'Este lote tem lançamentos aguardando envio (morte, nascimento, transferência ou outro ajuste). ' +
+            'Espere o envio terminar (ou resolva em Pendências) e confirme o ajuste depois.',
+        );
+        return;
+      }
       await corrigir(item.id, payloadAjusteConfirmado(conflito.payload));
       onCorrigido(item);
     } catch (falha) {

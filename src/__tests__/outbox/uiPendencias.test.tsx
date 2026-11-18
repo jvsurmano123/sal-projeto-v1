@@ -15,6 +15,7 @@ const outbox = vi.hoisted(() => ({
   listarPendencias: vi.fn(),
   tentarDeNovo: vi.fn(),
   corrigir: vi.fn(),
+  efeitosPendentes: vi.fn(),
   descartar: vi.fn(),
   exportarPendencias: vi.fn(),
 }));
@@ -88,6 +89,7 @@ beforeEach(() => {
   outbox.listarPendencias.mockResolvedValue([]);
   outbox.tentarDeNovo.mockResolvedValue(undefined);
   outbox.corrigir.mockResolvedValue(undefined);
+  outbox.efeitosPendentes.mockResolvedValue([]);
   outbox.descartar.mockResolvedValue({ descartados: [] });
   outbox.exportarPendencias.mockResolvedValue('[{"id":"A"}]');
 });
@@ -488,6 +490,29 @@ describe('Tela de Pendências', () => {
         motivo: 'contagem',
       }),
     );
+  });
+
+  it('CONFLITO_QUANTIDADE: com morte pendente no mesmo lote, "Aplicar mesmo assim" é recusado e não chama corrigir (#34)', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle: vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null }) }) }),
+    });
+    outbox.efeitosPendentes.mockResolvedValue([{ tipo: 'animais_lote', loteId: 'L1', delta: -2, itemId: 'M' }]);
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'X', seq: 2, tipo: 'lote_ajustar_quantidade', rotulo: 'Ajuste de quantidade do lote', estado: 'falhou',
+        payload: { lote_id: 'L1', nova_quantidade: 12, motivo: 'contagem', quantidade_base: 10 },
+        erro: { classe: 'permanente', mensagem: 'O lote mudou.', codigo: 'CONFLITO_QUANTIDADE', em: AGORA },
+      }),
+    ]);
+    renderizar();
+    fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+    const dialogo = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialogo).toHaveTextContent('Quantidade atual no servidor: 8'));
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Aplicar este ajuste mesmo assim/ }));
+    await waitFor(() => expect(dialogo).toHaveTextContent(/aguardando envio/i));
+    expect(outbox.corrigir).not.toHaveBeenCalled();
   });
 
   it('"Corrigir" explica quando o lançamento não é editável', async () => {

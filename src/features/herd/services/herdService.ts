@@ -9,6 +9,7 @@ import {
   type PayloadLoteAjustarQuantidade,
   type PayloadLoteExcluir,
 } from '@/lib/outbox/executores/rebanho';
+import { mexeNasCabecasDoLote } from '@/lib/outbox/efeitosDoLote';
 import { idOuNulo } from '@/entities/lots/campos';
 
 export { sanitizarUpdateDeLote };
@@ -112,12 +113,7 @@ export interface OpcoesUpdateLote {
  * contam: o efeito deles já foi desfeito (#36).
  */
 async function temLancamentoPendenteNasCabecas(lotId: string): Promise<boolean> {
-  const efeitos = await efeitosPendentes();
-  return efeitos.some(
-    (e) =>
-      (e.tipo === 'animais_lote' && e.loteId === lotId) ||
-      (e.tipo === 'lote_alterado' && e.loteId === lotId && 'animal_count' in e.campos),
-  );
+  return (await efeitosPendentes()).some((e) => mexeNasCabecasDoLote(e, lotId));
 }
 
 async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento> {

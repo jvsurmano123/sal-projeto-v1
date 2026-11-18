@@ -71,6 +71,13 @@ describe('ajuste de quantidade com lançamento pendente no mesmo lote', () => {
     expect(itensDoTipo('lote_ajustar_quantidade')).toHaveLength(1);
   });
 
+  it('lote_editar pendente sem animal_count e lote criado offline não bloqueiam o ajuste', async () => {
+    await enfileirar('lote_editar', { lote_id: 'lote-1', campos: { name: 'Outro nome' } });
+    await enfileirar('lote_criar', { lote: { id: 'lote-1', farm_id: 'fazenda-1', name: 'X', pasture_id: null, animal_count: 10 } });
+    await herdService.update('fazenda-1', 'lote-1', { name: 'X' }, { ajuste: AJUSTE });
+    expect(itensDoTipo('lote_ajustar_quantidade')).toHaveLength(1);
+  });
+
   it('editar só os campos (sem ajuste) continua livre mesmo com morte pendente', async () => {
     await enfileirar('morte', MORTE('lote-1'));
     await herdService.update('fazenda-1', 'lote-1', { name: 'Novo nome' });
