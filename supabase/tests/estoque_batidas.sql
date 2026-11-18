@@ -42,7 +42,7 @@ SELECT pg_temp.guarda('b_qtd_negativa', pg_temp.batida(:'farm_a', :'c1', :'sup_a
   jsonb_build_array(pg_temp.item(:'i1', -50))));
 SELECT pg_temp.guarda('b_sem_itens', pg_temp.batida(:'farm_a', :'c1', :'sup_a', '[]'::jsonb));
 SELECT pg_temp.guarda('b_sem_criador', pg_temp.batida(:'farm_a', NULL, :'sup_a', jsonb_build_array(pg_temp.item(:'i2', 50))));
-SELECT pg_temp.confere('cliente não deixa estoque negativo',      '23514',
+SELECT pg_temp.confere('cliente não escreve estoque (0044 barra antes do CHECK)', '42501',
   pg_temp.tenta(format('UPDATE supplement_ingredients SET current_stock = -1 WHERE id = %L', :'i1')));
 SELECT pg_temp.guarda('eb_vaqueiro', excluir_batida((pg_temp.r('b1')->>'batch_id')::uuid));
 RESET ROLE;
