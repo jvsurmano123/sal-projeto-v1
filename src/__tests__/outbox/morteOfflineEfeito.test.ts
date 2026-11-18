@@ -20,6 +20,7 @@ vi.mock('@/lib/outbox', () => ({
   assinarPendencias: () => () => {},
 }));
 
+import type { DeathInput } from '@/types';
 import { mortalityService } from '@/features/mortality/services/mortalityService';
 
 const ESCOPO = escopoDe(FAZENDA_A, ADMIN_A);
@@ -50,7 +51,7 @@ afterEach(() => {
   definirOnline(true);
 });
 
-const entrada = { lot_id: LOTE, quantity: 3, death_date: '2026-11-10', cause: 'doenca', idempotency_key: 'chave-morte-1' };
+const entrada: DeathInput = { lot_id: LOTE, quantity: 3, death_date: '2026-11-10', cause: 'doenca', idempotency_key: 'chave-morte-1' };
 
 describe('morte offline: efeito no lote', () => {
   it('desconta na hora, o pacote reaplica uma vez só e descartar devolve as cabeças sem RPC', async () => {
