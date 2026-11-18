@@ -113,7 +113,7 @@ export interface OpcoesUpdateLote {
  * contam: o efeito deles já foi desfeito (#36).
  */
 async function temLancamentoPendenteNasCabecas(lotId: string): Promise<boolean> {
-  return (await efeitosPendentes()).some((e) => mexeNasCabecasDoLote(e, lotId));
+  return (await efeitosPendentes({ incluirBloqueados: true })).some((e) => mexeNasCabecasDoLote(e, lotId));
 }
 
 async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento> {

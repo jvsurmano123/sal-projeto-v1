@@ -431,7 +431,7 @@ describe('Tela de Pendências', () => {
     });
   });
 
-  it('CONFLITO_QUANTIDADE: mostra a contagem atual e reenfileira o ajuste confirmado (sem a base antiga)', async () => {
+  it('CONFLITO_QUANTIDADE: mostra a contagem atual e reenfileira o ajuste rebaseado na contagem atual (a base antiga não vale mais)', async () => {
     const { supabase } = await import('@/lib/supabase');
     const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null });
     (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -458,12 +458,12 @@ describe('Tela de Pendências', () => {
     await waitFor(() =>
       expect(outbox.corrigir).toHaveBeenCalledWith('X', {
         ...payload,
-        ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem' },
+        ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem', quantidade_base: 8, itens_na_base: [] },
       }),
     );
   });
 
-  it('CONFLITO_QUANTIDADE (item lote_ajustar_quantidade, payload plano): mostra a contagem atual e reenfileira o ajuste confirmado (sem a base antiga)', async () => {
+  it('CONFLITO_QUANTIDADE (item lote_ajustar_quantidade, payload plano): mostra a contagem atual e reenfileira o ajuste rebaseado na contagem atual (a base antiga não vale mais)', async () => {
     const { supabase } = await import('@/lib/supabase');
     const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null });
     (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -488,6 +488,8 @@ describe('Tela de Pendências', () => {
         lote_id: 'L1',
         nova_quantidade: 12,
         motivo: 'contagem',
+        quantidade_base: 8, // rebaseado na contagem atual do servidor: nunca sobrescreve em silêncio
+        itens_na_base: [],
       }),
     );
   });

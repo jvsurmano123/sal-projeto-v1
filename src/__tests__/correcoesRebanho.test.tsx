@@ -431,6 +431,7 @@ describe('LotForm (edição)', () => {
     expect((update.mock.calls[0] as unknown[])[0]).not.toHaveProperty('animal_count');
     expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
       p_lot_id: 'lote-1', p_nova_quantidade: 47, p_motivo: 'contagem',
+      p_quantidade_base: 50, p_idempotency_key: ajuste.id,
     });
   });
 });

@@ -13,21 +13,37 @@ import { montarOutboxDeTeste } from './outboxDeTeste';
 interface Servidor {
   lote: { animal_count: number };
   perderRespostaDoAjuste: boolean;
+  recusarMorte: boolean;
+  chaves: Set<string>;
   rpcs: string[];
 }
 
-/** Servidor falso com estado: o lote L1 muda de verdade com as RPCs. */
+/**
+ * Servidor falso com estado: o lote L1 muda de verdade com as RPCs. O ajuste imita a
+ * `ajustar_quantidade_lote` da migração 0047 (base esperada + chave de idempotência).
+ */
 function servidor(inicial = 100): Servidor {
-  const s: Servidor = { lote: { animal_count: inicial }, perderRespostaDoAjuste: false, rpcs: [] };
+  const s: Servidor = { lote: { animal_count: inicial }, perderRespostaDoAjuste: false, recusarMorte: false, chaves: new Set(), rpcs: [] };
   mockSupabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'u' } } } });
   mockSupabase.rpc.mockImplementation(async (nome: string, args: Record<string, unknown>) => {
     s.rpcs.push(nome);
     if (nome === 'registrar_morte') {
+      if (s.recusarMorte) return { data: null, error: { code: '42501', message: 'rls' }, status: 403 };
       s.lote.animal_count -= Number(args.p_quantity);
       return { data: { success: true, code: 'OK' }, error: null };
     }
     if (nome === 'ajustar_quantidade_lote') {
+      const chave = args.p_idempotency_key as string | undefined;
+      if (chave && s.chaves.has(chave)) return { data: { success: true, code: 'IDEMPOTENT' }, error: null };
+      const base = args.p_quantidade_base as number | undefined;
+      if (typeof base === 'number' && base !== s.lote.animal_count) {
+        return {
+          data: { success: false, code: 'CONFLITO_QUANTIDADE', message: 'O lote mudou desde que você abriu o formulário; revise a contagem.' },
+          error: null,
+        };
+      }
       s.lote.animal_count = Number(args.p_nova_quantidade);
+      if (chave) s.chaves.add(chave);
       if (s.perderRespostaDoAjuste) {
         s.perderRespostaDoAjuste = false;
         return { data: null, error: Object.assign(new Error('Failed to fetch'), { name: 'TypeError' }) };
@@ -36,9 +52,6 @@ function servidor(inicial = 100): Servidor {
     }
     return { data: { success: true }, error: null };
   });
-  mockSupabase.from.mockImplementation(() => ({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { animal_count: s.lote.animal_count }, error: null }) }) }),
-  }));
   return s;
 }
 
@@ -73,7 +86,7 @@ describe('integração: 100 → morte de 5 → edição de quantidade (issue #34
 
     // Total explicado só pela morte; o ajuste velho NÃO gravou o saldo absoluto.
     expect(srv.lote.animal_count).toBe(95);
-    expect(srv.rpcs).toEqual(['registrar_morte']);
+    expect(srv.rpcs).toEqual(['registrar_morte', 'ajustar_quantidade_lote']); // o servidor recusou o ajuste (base 100 ≠ 95)
     const pendencias = await outbox.listarPendencias();
     expect(pendencias).toHaveLength(1);
     expect(pendencias[0]).toMatchObject({ tipo: 'lote_ajustar_quantidade', estado: 'falhou', erro: { codigo: 'CONFLITO_QUANTIDADE' } });
@@ -110,14 +123,7 @@ describe('borda 1: item que falhou antes de o formulário ler a base não causa 
   async function morteRecusadaDepoisAjuste(ajuste: Record<string, unknown>) {
     const srv = servidor(100);
     // A morte M é recusada de vez (RLS) ANTES de o formulário abrir: o lote do aparelho voltou a 100.
-    mockSupabase.rpc.mockImplementation(async (nome: string, args: Record<string, unknown>) => {
-      srv.rpcs.push(nome);
-      if (nome === 'registrar_morte') {
-        return { data: null, error: { code: '42501', message: 'rls' }, status: 403 };
-      }
-      srv.lote.animal_count = Number(args.p_nova_quantidade);
-      return { data: { success: true, code: 'OK' }, error: null };
-    });
+    srv.recusarMorte = true;
     const { outbox, ambiente } = montarOutboxDeTeste();
     ambiente.internet = false;
     const morte = await outbox.enfileirar('morte', MORTE(5));
@@ -142,12 +148,7 @@ describe('borda 1: item que falhou antes de o formulário ler a base não causa 
 
   it('formulário aberto ANTES da falha (morte pendente na base) e a morte falha: base 95 confere com o servidor 100', async () => {
     const srv = servidor(100);
-    mockSupabase.rpc.mockImplementation(async (nome: string, args: Record<string, unknown>) => {
-      srv.rpcs.push(nome);
-      if (nome === 'registrar_morte') return { data: null, error: { code: '42501', message: 'rls' }, status: 403 };
-      srv.lote.animal_count = Number(args.p_nova_quantidade);
-      return { data: { success: true, code: 'OK' }, error: null };
-    });
+    srv.recusarMorte = true;
     const { outbox, ambiente } = montarOutboxDeTeste();
     ambiente.internet = false;
     const morte = await outbox.enfileirar('morte', MORTE(5));
@@ -178,15 +179,36 @@ describe('borda 5: Corrigir não expõe os campos internos do ajuste', () => {
   });
 });
 
-describe('borda 4: payloadAjusteConfirmado não recebe mais `tipo`', () => {
-  it('tira a base (e a lista de itens da base) do payload plano e do aninhado', () => {
-    expect(payloadAjusteConfirmado.length).toBe(1);
-    expect(payloadAjusteConfirmado({ lote_id: 'L1', nova_quantidade: 12, quantidade_base: 10, itens_na_base: ['a'] })).toEqual({
+describe('borda 4 e rebase: payloadAjusteConfirmado', () => {
+  it('não recebe `tipo` e rebaseia na contagem atual do servidor (nunca remove a base)', () => {
+    expect(payloadAjusteConfirmado.length).toBe(2);
+    expect(payloadAjusteConfirmado({ lote_id: 'L1', nova_quantidade: 12, quantidade_base: 10, itens_na_base: ['a'] }, 8)).toEqual({
       lote_id: 'L1',
       nova_quantidade: 12,
+      quantidade_base: 8,
+      itens_na_base: [],
     });
     expect(
-      payloadAjusteConfirmado({ lote_id: 'L1', ajuste_quantidade: { nova_quantidade: 12, quantidade_base: 10, itens_na_base: ['a'] } }),
-    ).toEqual({ lote_id: 'L1', ajuste_quantidade: { nova_quantidade: 12 } });
+      payloadAjusteConfirmado({ lote_id: 'L1', ajuste_quantidade: { nova_quantidade: 12, quantidade_base: 10, itens_na_base: ['a'] } }, 8),
+    ).toEqual({ lote_id: 'L1', ajuste_quantidade: { nova_quantidade: 12, quantidade_base: 8, itens_na_base: [] } });
+  });
+});
+
+describe('cenário da revisão: resposta perdida, outro aparelho move cabeças, usuário confirma o conflito', () => {
+  it('"Aplicar mesmo assim" rebaseado NÃO sobrescreve o movimento do outro aparelho depois da confirmação', async () => {
+    const srv = servidor(100);
+    const { outbox, ambiente } = montarOutboxDeTeste();
+    const item = await outbox.enfileirar('lote_ajustar_quantidade', AJUSTE(90, 95));
+    await outbox.processarAgora();
+    expect((await outbox.listarPendencias())[0]).toMatchObject({ estado: 'falhou', erro: { codigo: 'CONFLITO_QUANTIDADE' } });
+    // O usuário vê "atual = 100" e confirma: base passa a ser 100. Antes do envio, outro aparelho registra morte (100 → 97).
+    ambiente.internet = false;
+    await outbox.corrigir(item.id, payloadAjusteConfirmado(AJUSTE(90, 95) as Record<string, unknown>, 100));
+    srv.lote.animal_count = 97;
+    ambiente.internet = true;
+    await outbox.processarAgora();
+    // O servidor recusa de novo (97 ≠ 100): nada é sobrescrito em silêncio.
+    expect(srv.lote.animal_count).toBe(97);
+    expect((await outbox.listarPendencias())[0]).toMatchObject({ estado: 'falhou', erro: { codigo: 'CONFLITO_QUANTIDADE' } });
   });
 });

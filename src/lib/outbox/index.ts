@@ -131,8 +131,13 @@ export function registrarMigradores(migradores: MigradorFilaAntiga[]): void {
  * Efeitos dos itens ainda não enviados, em ordem de `seq`. Itens `falhou` ficam
  * de fora (não contam cabeças nem bloqueiam pasto), salvo `incluirFalhos`.
  */
+/**
+ * `incluirBloqueados`: também os de itens parados por dependência que falhou (a guarda do
+ * ajuste de quantidade precisa enxergá-los: voltam a contar quando a raiz for resolvida).
+ */
 export async function efeitosPendentes(opcoes?: {
   incluirFalhos?: boolean;
+  incluirBloqueados?: boolean;
 }): Promise<Array<EfeitoOtimista & { itemId: string }>> {
   return obterOutbox().efeitosPendentes(opcoes);
 }

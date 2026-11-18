@@ -348,19 +348,15 @@ export function ajusteEmConflito(
 }
 
 /**
- * Mesmo ajuste, confirmado pelo usuário depois de ver a contagem atual: sem
- * `quantidade_base`, o executor não confere a base de novo (o saldo é absoluto).
+ * Mesmo ajuste, confirmado pelo usuário depois de ver a contagem atual do
+ * servidor (`atual`): a base passa a ser ESSA contagem, nunca some. Se o lote
+ * mudar de novo antes do envio, o servidor devolve conflito outra vez (jamais
+ * sobrescreve em silêncio). A lista `itens_na_base` zera: a base já é a do servidor.
  */
-export function payloadAjusteConfirmado(payload: Record<string, unknown>): Record<string, unknown> {
+export function payloadAjusteConfirmado(payload: Record<string, unknown>, atual: number): Record<string, unknown> {
+  const rebaseado = { quantidade_base: atual, itens_na_base: [] as string[] };
   if (payload.ajuste_quantidade) {
-    const { quantidade_base: _base, itens_na_base: _itensAninhados, ...ajuste } =
-      payload.ajuste_quantidade as Record<string, unknown>;
-    void _base;
-    void _itensAninhados;
-    return { ...payload, ajuste_quantidade: ajuste };
+    return { ...payload, ajuste_quantidade: { ...(payload.ajuste_quantidade as Record<string, unknown>), ...rebaseado } };
   }
-  const { quantidade_base: _descartada, itens_na_base: _itens, ...resto } = payload;
-  void _descartada;
-  void _itens;
-  return resto;
+  return { ...payload, ...rebaseado };
 }

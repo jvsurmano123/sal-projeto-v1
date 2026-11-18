@@ -209,7 +209,7 @@ SELECT pg_temp.confere('morte maior que o lote: success false, nada muda', 'fals
 SELECT pg_temp.confere('anon não executa as RPCs novas',          'false',
   (has_function_privilege('anon', 'public.registrar_nascimento(text,uuid,uuid,date,jsonb,text)', 'EXECUTE')
    OR has_function_privilege('anon', 'public.reverter_nascimento(uuid)', 'EXECUTE')
-   OR has_function_privilege('anon', 'public.ajustar_quantidade_lote(uuid,integer,text)', 'EXECUTE')
+   OR has_function_privilege('anon', 'public.ajustar_quantidade_lote(uuid,integer,text,integer,text)', 'EXECUTE')
    OR has_function_privilege('anon', 'public.excluir_pastures(uuid[])', 'EXECUTE'))::text);
 
 \ir replica_local/fim.sql

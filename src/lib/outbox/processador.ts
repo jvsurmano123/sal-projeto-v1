@@ -148,7 +148,7 @@ export interface Outbox {
    * Efeitos dos itens ainda não enviados, em ordem de `seq`. Itens `falhou`
    * ficam de fora (não contam cabeças nem bloqueiam pasto) salvo `incluirFalhos`.
    */
-  efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]>;
+  efeitosPendentes(opcoes?: { incluirFalhos?: boolean; incluirBloqueados?: boolean }): Promise<EfeitoDoItem[]>;
   aplicarVisaoOtimista<L extends { id: string; animal_count?: number | null; _pendentes?: string[] }>(
     lotes: L[],
   ): Promise<L[]>;
@@ -524,7 +524,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     });
   }
 
-  async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]> {
+  // `incluirBloqueados`: itens parados por dependência falha. Nesta versão eles já entram
+  // (só `falhou` sai); a opção existe para a guarda do ajuste de quantidade pedir explicitamente.
+  async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean; incluirBloqueados?: boolean }): Promise<EfeitoDoItem[]> {
     const itens = (await armazem.listarPorSeq()).filter(
       (item) => opcoes?.incluirFalhos || item.estado !== 'falhou',
     );

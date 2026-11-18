@@ -176,7 +176,7 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
     try {
       // Mesma regra do formulário do lote (#34): o ajuste confirmado é um saldo absoluto
       // e não pode passar por cima de morte/nascimento/transferência ainda na fila.
-      const pendentes = await efeitosPendentes();
+      const pendentes = await efeitosPendentes({ incluirBloqueados: true });
       if (pendentes.some((e) => e.itemId !== item.id && mexeNasCabecasDoLote(e, loteId))) {
         setErro(
           'Este lote tem lançamentos aguardando envio (morte, nascimento, transferência ou outro ajuste). ' +
@@ -184,7 +184,7 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
         );
         return;
       }
-      await corrigir(item.id, payloadAjusteConfirmado(conflito.payload));
+      await corrigir(item.id, payloadAjusteConfirmado(conflito.payload, atual));
       onCorrigido(item);
     } catch (falha) {
       setErro(falha instanceof Error && falha.message ? falha.message : 'Não foi possível salvar a correção.');
