@@ -150,7 +150,15 @@ async function getLotBirthData(
   const [nascimentos, racas] = await Promise.all([lerTabela('nascimentos', escopo), lerTabela('breeds', escopo)]);
   const revertidos = extras?.revertidos ?? new Set<string>();
   const doBanco: NascimentoDaComposicao[] = nascimentos.filter((n) => n.lot_id === lotId && !revertidos.has(n.id));
-  const idsDoBanco = new Set(doBanco.map((n) => n.id));
+  // O id do nascimento é gerado no servidor; o vínculo com o item da outbox é a idempotency_key
+  // (que o pacote traz via to_jsonb(t.*)). Aceita os dois para não contar em dobro.
+  const idsDoBanco = new Set<string>();
+  for (const n of nascimentos) {
+    if (n.lot_id !== lotId) continue;
+    idsDoBanco.add(n.id);
+    const chave = (n as { idempotency_key?: string | null }).idempotency_key;
+    if (chave) idsDoBanco.add(chave);
+  }
   const pendentes: NascimentoDaComposicao[] = (extras?.pendentes ?? [])
     .filter((p) => p.estado !== 'falhou' && p.payload.lote_previsto_id === lotId && !revertidos.has(p.id) && !idsDoBanco.has(p.id))
     .map((p) => ({ id: p.id, birth_date: p.payload.input.birth_date, details: p.payload.input.details }));

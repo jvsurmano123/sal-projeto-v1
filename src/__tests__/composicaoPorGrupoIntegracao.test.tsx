@@ -12,6 +12,9 @@ import { birthService } from '@/features/herd/services/birthService';
 import { LotDetailsModal } from '@/features/herd/components/LotDetailsModal';
 import type { DeathRecord } from '@/types';
 
+vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
+import { itensDaOutbox, limparOutboxFalsa, enfileirar } from './outbox/outboxFalsa';
+
 const ESCOPO = `${FAZENDA_A}:${ADMIN_A}`;
 const LOTE = `${FAZENDA_A}:lote-1`;
 const NEL = `${FAZENDA_A}:raca-1`;
@@ -91,9 +94,6 @@ describe('LotDetailsModal com dados reais do banco local', () => {
 });
 
 // ─── Visão otimista: nascimentos e reversões ainda na outbox compõem a estimativa (#38, proposta 5) ───
-import { act, waitFor } from '@testing-library/react';
-import { itensDaOutbox, limparOutboxFalsa, enfileirar } from './outbox/outboxFalsa';
-vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
 
 const pendenteNasc = (id: string, o: { breed: string; sex: 'macho' | 'femea'; qtd: number; lote?: string | null; data?: string }) =>
   enfileirar('nascimento', {
@@ -135,6 +135,22 @@ describe('composição pela visão otimista da outbox', () => {
     });
     await gravarPacote(p, { farmId: FAZENDA_A, userId: ADMIN_A });
     await pendenteNasc(`${FAZENDA_A}:nasc-pend-1`, { breed: NEL, sex: 'femea', qtd: 3 });
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 7 }} deaths={[]} />);
+    expect(await screen.findByText(/últimos 365 dias: 7 cabeças\. Cabeças do lote: 7/)).toBeInTheDocument();
+  });
+
+  it('id do nascimento no servidor é outro: o vínculo com o item pendente é a idempotency_key (sem contar em dobro)', async () => {
+    const p = criarPacoteFalso({
+      farmId: FAZENDA_A, userId: ADMIN_A,
+      conjuntos: {
+        nascimentos: [
+          nasc('n1', '2026-03-01', NEL, 'macho', 4),
+          { ...nasc('id-gerado-no-servidor', '2026-11-05', NEL, 'femea', 3), idempotency_key: 'chave-pend-9' },
+        ],
+      },
+    });
+    await gravarPacote(p, { farmId: FAZENDA_A, userId: ADMIN_A });
+    await pendenteNasc('chave-pend-9', { breed: NEL, sex: 'femea', qtd: 3 });
     render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 7 }} deaths={[]} />);
     expect(await screen.findByText(/últimos 365 dias: 7 cabeças\. Cabeças do lote: 7/)).toBeInTheDocument();
   });
