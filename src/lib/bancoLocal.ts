@@ -449,8 +449,9 @@ const TABELAS_OBRIGATORIAS = TABELAS_DO_PACOTE.filter((t) => !TABELAS_OPCIONAIS_
  * Um pacote real sempre traz ao menos a fazenda.
  */
 export function metaSemConteudo(meta: Pick<MetaEscopo, 'contagens'> | undefined): boolean {
-  if (!meta) return false;
-  return TABELAS_OBRIGATORIAS.every((t) => (meta.contagens?.[t] ?? 0) === 0);
+  // Meta sem `contagens` (legada) não prova que está vazia
+  if (!meta?.contagens) return false;
+  return TABELAS_OBRIGATORIAS.every((t) => (meta.contagens[t] ?? 0) === 0);
 }
 
 /**

@@ -6,7 +6,7 @@ import PastoCard from './PastoCard';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { escopoDe } from '@/lib/bancoLocal';
-import { useMetaPacote } from '@/hooks/useBancoLocal';
+import { usePacoteDeCampo } from '@/hooks/usePacoteDeCampo';
 import { useConectado } from '@/features/field/hooks/useDadosDoAparelho';
 import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 
@@ -37,10 +37,10 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   const [error, setError] = useState<string | null>(null);
   // Pastos vêm do banco local; relê quando chega pacote novo.
   const escopo = farmId && userId ? escopoDe(farmId, userId) : null;
-  const { meta, carregando: carregandoMeta } = useMetaPacote(escopo);
+  const { meta, carregandoMeta, atualizando } = usePacoteDeCampo(farmId && userId ? { id: userId, farm_id: farmId } : null);
   const versaoDoPacote = meta?.ultimoPacoteEm ?? 0;
   const online = useConectado();
-  const semDadosLocais = aparelhoSemDados({ temEscopo: !!escopo, carregandoMeta, meta, online });
+  const semDadosLocais = aparelhoSemDados({ temEscopo: !!escopo, carregandoMeta, meta, online, atualizando });
 
   // Recarrega ao trocar de fazenda/usuário: reseta o estado durante o render (padrão do React),
   // em vez de chamar setState dentro do effect.

@@ -238,7 +238,7 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
         <CardContent className="flex flex-col gap-4">
           {carregandoMeta ? (
             <p className="text-sm text-muted-foreground">Lendo dados do aparelho…</p>
-          ) : !meta || metaSemConteudo(meta) ? (
+          ) : !meta || (metaSemConteudo(meta) && !atualizando) ? (
             <p className="text-base text-destructive">Este aparelho ainda não tem dados do campo</p>
           ) : (
             <>
