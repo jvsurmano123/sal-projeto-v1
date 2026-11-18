@@ -15,7 +15,7 @@ import {
   ErroSemSessao,
   ErroTemporario,
 } from '@/lib/outbox/erros';
-import { EVENTO_DADOS_ENVIADOS, LIMITE_OUTBOX } from '@/lib/outbox/constantes';
+import { EVENTO_DADOS_ENVIADOS, LIMITE_OUTBOX, MAX_TENTATIVAS_TEMPORARIO } from '@/lib/outbox/constantes';
 
 /** Payload dos executores falsos (cada teste usa só parte dos campos). */
 type PT = {
@@ -176,6 +176,92 @@ describe('FIFO estrito por seq', () => {
     expect(atrasoDeBackoff(2, () => 0)).toBe(60_000);
     expect(atrasoDeBackoff(20, () => 0.99)).toBe(30 * 60_000);
     expect(atrasoDeBackoff(1, () => 0.5)).toBe(31_500);
+  });
+});
+
+// ─── 1b. Teto de tentativas de erro temporário (issue #53) ─────────────────
+
+describe('teto de tentativas de erro temporário', () => {
+  it('o teto padrão é 8', () => {
+    expect(MAX_TENTATIVAS_TEMPORARIO).toBe(8);
+  });
+
+  it('executor que sempre lança: tentativas 1..N-1 seguram a fila; a N-ésima manda para falhou e os seguintes sobem', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
+    const chamadas: Chamada[] = [];
+    const ex = executorFalso('abastecimento', chamadas, {
+      comportamento: (p) => {
+        if (p.n === 1) throw new Error('boom');
+      },
+    });
+    const { outbox, armazem } = montar({ executores: [ex] });
+    const a = await outbox.enfileirar('abastecimento', { n: 1 });
+    await outbox.enfileirar('abastecimento', { n: 2 });
+    await outbox.processarAgora();
+
+    for (let t = 1; t < MAX_TENTATIVAS_TEMPORARIO; t++) {
+      const emEspera = await armazem.obter(a.id);
+      expect(emEspera?.estado).toBe('pendente');
+      expect(emEspera?.tentativas).toBe(t);
+      expect(emEspera?.erro?.classe).toBe('temporario');
+      expect(emEspera?.erro?.mensagem).toMatch(/\S/);
+      // Fila parada: o 2º nunca passou na frente.
+      expect(chamadas.filter((c) => c.payload.n === 2)).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(31 * 60_000);
+      await outbox.processarAgora();
+    }
+
+    const falhou = await armazem.obter(a.id);
+    expect(falhou?.estado).toBe('falhou');
+    expect(falhou?.tentativas).toBe(MAX_TENTATIVAS_TEMPORARIO);
+    expect(falhou?.erro?.classe).toBe('temporario');
+    // Preserva o motivo real do último erro e não culpa a conexão (erro de rede nem conta tentativa).
+    expect(falhou?.erro?.mensagem).toMatch(
+      new RegExp(`^Não foi possível enviar depois de ${MAX_TENTATIVAS_TEMPORARIO} tentativas\\. Último motivo: \\S`),
+    );
+    expect(falhou?.erro?.mensagem).not.toMatch(/conex/i);
+    expect(falhou?.erro?.mensagem).toContain('boom');
+    // O seguinte subiu.
+    expect(chamadas.filter((c) => c.payload.n === 1)).toHaveLength(MAX_TENTATIVAS_TEMPORARIO);
+    expect(chamadas.filter((c) => c.payload.n === 2)).toHaveLength(1);
+    expect(await armazem.contar()).toBe(1);
+  });
+
+  it('o teto é injetável', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
+    const chamadas: Chamada[] = [];
+    const ex = executorFalso('abastecimento', chamadas, {
+      comportamento: () => {
+        throw new Error('boom');
+      },
+    });
+    const { outbox, armazem } = montar({ executores: [ex], maxTentativasTemporario: 2 });
+    const a = await outbox.enfileirar('abastecimento', { n: 1 });
+    await outbox.processarAgora();
+    expect((await armazem.obter(a.id))?.estado).toBe('pendente');
+    await vi.advanceTimersByTimeAsync(31 * 60_000);
+    await outbox.processarAgora();
+    const f = await armazem.obter(a.id);
+    expect(f?.estado).toBe('falhou');
+    expect(f?.erro?.mensagem).toContain('depois de 2 tentativas');
+    expect(f?.erro?.mensagem).toContain('boom');
+  });
+
+  it('sem-rede não conta tentativa: offline nunca esgota o teto', async () => {
+    const chamadas: Chamada[] = [];
+    const ex = executorFalso('abastecimento', chamadas, {
+      comportamento: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+    const { outbox, armazem } = montar({ executores: [ex], maxTentativasTemporario: 2 });
+    const a = await outbox.enfileirar('abastecimento', { n: 1 });
+    for (let i = 0; i < 5; i++) await outbox.processarAgora();
+    const item = await armazem.obter(a.id);
+    expect(item?.estado).toBe('pendente');
+    expect(item?.tentativas).toBe(0);
   });
 });
 
