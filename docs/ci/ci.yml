@@ -30,9 +30,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # A versão do pnpm vem do `packageManager` do package.json (pnpm@10.34.9, PR #85).
+      # NAO informar `version:` aqui: conflita com o packageManager e a action falha.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -51,9 +51,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # A versão do pnpm vem do `packageManager` do package.json (pnpm@10.34.9, PR #85).
+      # NAO informar `version:` aqui: conflita com o packageManager e a action falha.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -158,6 +158,7 @@ describe('Tela de Pendências', () => {
     vi.spyOn(Date, 'now').mockReturnValue(AGORA);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.mocked(Date.now).mockRestore();
   });
 
@@ -285,14 +286,17 @@ describe('Tela de Pendências', () => {
       baixado = { nome: this.download, href: this.href };
     });
 
+    // Congela só o Date (não os timers, para o waitFor seguir funcionando): o componente usa `new Date()`.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AGORA);
+
     await comCenario();
     fireEvent.click(screen.getByRole('button', { name: /Exportar pendências/ }));
 
     await waitFor(() => expect(outbox.exportarPendencias).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(baixado).toBeDefined());
-    // Não depende da data do dia: o componente usa `new Date()` (relógio real).
-    expect(baixado!.nome).toMatch(/^pendencias-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(baixado!.nome).toBe(nomeArquivoPendencias(new Date()));
+    expect(baixado!.nome).toBe(nomeArquivoPendencias(new Date(AGORA)));
+    expect(baixado!.nome).toBe('pendencias-2026-11-17.json');
     expect(baixado!.href).toBe('blob:pendencias');
     const blob = (criarUrl.mock.calls[0] as unknown[])[0] as Blob;
     expect(blob.type).toBe('application/json');
