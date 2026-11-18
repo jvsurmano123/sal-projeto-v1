@@ -33,6 +33,17 @@ describe('MarcaDoLoteBadge', () => {
     rerender(<MarcaDoLoteBadge />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('um único selo por lote: problema > reversão pendente > não enviado (nunca juntos)', () => {
+    const { rerender } = render(<MarcaDoLoteBadge marca="pendente" reversaoPendente />);
+    expect(screen.getByText('Reversão pendente')).toBeInTheDocument();
+    expect(screen.queryByText('Não enviado')).not.toBeInTheDocument();
+    rerender(<MarcaDoLoteBadge marca="falhou" reversaoPendente />);
+    expect(screen.getByText('Com problema')).toBeInTheDocument();
+    expect(screen.queryByText('Reversão pendente')).not.toBeInTheDocument();
+    rerender(<MarcaDoLoteBadge reversaoPendente />);
+    expect(screen.getByText('Reversão pendente')).toBeInTheDocument();
+  });
 });
 
 describe('AvisoLancamentosParados', () => {

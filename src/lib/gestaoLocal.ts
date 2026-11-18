@@ -38,6 +38,16 @@ export function retirosDoCapataz(profile: PerfilLeitura): Set<string> | null {
   return new Set(profile.retiro_ids ?? []);
 }
 
+/**
+ * Ids de retiro para filtrar uma CONSULTA ONLINE do capataz (`.in(coluna, ids)`):
+ * `null` = sem filtro (admin e demais papéis); capataz sem vínculo recebe `[]`
+ * (a consulta volta vazia), nunca "a fazenda inteira". Mesma regra de `retirosDoCapataz`.
+ */
+export function retiroIdsParaConsulta(profile: PerfilLeitura): string[] | null {
+  const retiros = retirosDoCapataz(profile);
+  return retiros ? [...retiros] : null;
+}
+
 /** Capataz sem nenhum retiro vinculado (vazio/ausente, p.ex. fallback `select('*')` ou cache antigo). */
 export function capatazSemRetiros(profile: PerfilLeitura): boolean {
   const ids = retirosDoCapataz(profile);

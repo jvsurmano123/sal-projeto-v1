@@ -444,6 +444,17 @@ const CONJUNTOS_DE_CAMPO: readonly TabelaDoPacote[] = ['lots', 'pastures'];
 const TABELAS_OBRIGATORIAS = TABELAS_DO_PACOTE.filter((t) => !TABELAS_OPCIONAIS_DO_PACOTE.has(t));
 
 /**
+ * `true` quando o pacote gravado não tem nenhuma linha nos conjuntos obrigatórios
+ * (nem a fazenda veio): o aparelho conta como sem dados, não como "atualizado".
+ * Um pacote real sempre traz ao menos a fazenda.
+ */
+export function metaSemConteudo(meta: Pick<MetaEscopo, 'contagens'> | undefined): boolean {
+  // Meta sem `contagens` (legada) não prova que está vazia
+  if (!meta?.contagens) return false;
+  return TABELAS_OBRIGATORIAS.every((t) => (meta.contagens[t] ?? 0) === 0);
+}
+
+/**
  * Capataz que tinha retiros e agora vem com `retiro_ids` vazio foi desvinculado
  * de todos eles: lotes e pastos zerados são esperados, não suspeitos. Só vale
  * para capataz; admin sem lotes/pastos continua suspeito.

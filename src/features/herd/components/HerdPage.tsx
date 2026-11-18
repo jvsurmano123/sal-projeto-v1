@@ -23,6 +23,7 @@ import { LotDetailsModal } from './LotDetailsModal';
 import { DeleteLotDialog } from './DeleteLotDialog';
 import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
+import { useLotesComReversaoPendente } from '../hooks/useLotesComReversaoPendente';
 import { herdService, LoteRecusadoError } from '../services/herdService';
 import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
@@ -45,6 +46,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
+  const lotesComReversaoPendente = useLotesComReversaoPendente();
   const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots, marcasDeLote, lancamentosParados } = useHerd(profile);
   const {
     selectedRetiroId,
@@ -387,7 +389,11 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                             className="hover:bg-muted/50 cursor-pointer"
                             onClick={() => setSelectedLot(lot as LotWithJoins)}
                           >
-                            <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}<MarcaDoLoteBadge marca={marcasDeLote.get(lot.id)} /></TableCell>
+                            <TableCell className="font-semibold text-sm py-3 pl-5">
+                              {lot.name}
+                              {/* Um único selo por lote: problema > reversão pendente > não enviado */}
+                              <MarcaDoLoteBadge marca={marcasDeLote.get(lot.id)} reversaoPendente={lotesComReversaoPendente.has(lot.id)} />
+                            </TableCell>
                             <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
                             <TableCell className="text-right py-3">
                               <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>

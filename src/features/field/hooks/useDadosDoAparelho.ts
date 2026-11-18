@@ -8,6 +8,7 @@
  *   simultâneas (ex.: `Promise.all([refreshPastos(), refreshLotes()])`) viram uma
  *   só ida ao servidor.
  */
+import { aparelhoSemDados } from '@/lib/semDadosDoCampo';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { usePacoteDeCampo } from '@/hooks/usePacoteDeCampo';
 import type { Escopo, MetaEscopo } from '@/lib/bancoLocal';
@@ -64,7 +65,13 @@ export function useDadosDoAparelho(profile: Profile | null | undefined): DadosDo
     return promessa;
   }, [atualizar]);
 
-  const semDadosLocais = !!pacote.escopo && !pacote.carregandoMeta && !pacote.meta && !online;
+  const semDadosLocais = aparelhoSemDados({
+    temEscopo: !!pacote.escopo,
+    carregandoMeta: pacote.carregandoMeta,
+    meta: pacote.meta,
+    online,
+    atualizando: pacote.atualizando,
+  });
 
   return {
     escopo: pacote.escopo,
