@@ -216,9 +216,12 @@ describe('teto de tentativas de erro temporário', () => {
     expect(falhou?.estado).toBe('falhou');
     expect(falhou?.tentativas).toBe(MAX_TENTATIVAS_TEMPORARIO);
     expect(falhou?.erro?.classe).toBe('temporario');
-    expect(falhou?.erro?.mensagem).toBe(
-      `Não foi possível enviar depois de ${MAX_TENTATIVAS_TEMPORARIO} tentativas. Verifique a conexão e tente de novo`,
+    // Preserva o motivo real do último erro e não culpa a conexão (erro de rede nem conta tentativa).
+    expect(falhou?.erro?.mensagem).toMatch(
+      new RegExp(`^Não foi possível enviar depois de ${MAX_TENTATIVAS_TEMPORARIO} tentativas\\. Último motivo: \\S`),
     );
+    expect(falhou?.erro?.mensagem).not.toMatch(/conex/i);
+    expect(falhou?.erro?.mensagem).toContain('boom');
     // O seguinte subiu.
     expect(chamadas.filter((c) => c.payload.n === 1)).toHaveLength(MAX_TENTATIVAS_TEMPORARIO);
     expect(chamadas.filter((c) => c.payload.n === 2)).toHaveLength(1);
@@ -243,6 +246,7 @@ describe('teto de tentativas de erro temporário', () => {
     const f = await armazem.obter(a.id);
     expect(f?.estado).toBe('falhou');
     expect(f?.erro?.mensagem).toContain('depois de 2 tentativas');
+    expect(f?.erro?.mensagem).toContain('boom');
   });
 
   it('sem-rede não conta tentativa: offline nunca esgota o teto', async () => {

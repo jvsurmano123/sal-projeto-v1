@@ -683,7 +683,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
               proximaTentativa: 0,
               erro: {
                 ...erroDoItem,
-                mensagem: `Não foi possível enviar depois de ${tentativas} tentativas. Verifique a conexão e tente de novo`,
+                // Erro de rede nem conta tentativa: aqui o servidor/execução falhou. Mantém o motivo real.
+                mensagem: `Não foi possível enviar depois de ${tentativas} tentativas. Último motivo: ${erroDoItem.mensagem}`,
               },
             });
             travados.add(item.id);

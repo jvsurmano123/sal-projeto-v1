@@ -224,7 +224,7 @@ describe('Tela de Pendências', () => {
         id: 'T', seq: 1, estado: 'falhou', tentativas: 8,
         erro: {
           classe: 'temporario',
-          mensagem: 'Não foi possível enviar depois de 8 tentativas. Verifique a conexão e tente de novo',
+          mensagem: 'Não foi possível enviar depois de 8 tentativas. Último motivo: boom',
           em: AGORA,
         },
       }),
