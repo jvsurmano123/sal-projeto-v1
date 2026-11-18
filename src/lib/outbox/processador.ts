@@ -245,6 +245,8 @@ function avisar(mensagem: string, erro?: unknown) {
 
 // ─── Fábrica ───────────────────────────────────────────────────────────────
 
+const MSG_FALHA_DESFAZER = 'Não foi possível desfazer o lançamento no aparelho. Tente de novo.';
+
 export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   const { armazem, ambiente, trava } = opcoes;
   const agora = opcoes.relogio ?? (() => ambiente.agora());
@@ -323,7 +325,24 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     return bancoLocal;
   }
 
+  /**
+   * Best-effort: só loga. Use apenas onde a falha é recuperável (aplicar no
+   * enfileirar/confirmar; `reaplicarEfeitosPendentes` refaz no próximo boot).
+   */
   async function comBanco(
+    item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>,
+    acao: (banco: BancoLocalOtimista) => Promise<void>,
+    rotulo: string,
+  ) {
+    try {
+      await comBancoOuFalhar(item, acao, rotulo);
+    } catch {
+      // já logado em comBancoOuFalhar
+    }
+  }
+
+  /** Igual a `comBanco`, mas mantém o log E relança: o chamador decide (descartar/corrigir). */
+  async function comBancoOuFalhar(
     item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>,
     acao: (banco: BancoLocalOtimista) => Promise<void>,
     rotulo: string,
@@ -334,6 +353,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       await acao(banco);
     } catch (erro) {
       avisar(`falha ao ${rotulo} efeitos otimistas`, erro);
+      throw erro;
     }
   }
 
@@ -754,26 +774,42 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     const problema = executor.validarCorrecao(payload);
     if (problema) throw new ErroCorrecaoInvalida(problema);
 
-    await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+    // Se o desfazer falhar, nada mudou na fila: erro ao usuário (payload e efeito antigos).
+    // Limitação (issue #57, proposta 2): efeitos e item não cabem numa transação única —
+    // `armazem.transacao` só cobre as tabelas da outbox, e `bancoLocal` é outra
+    // abstração (e, nos testes, outro objeto). Por isso a ordem é desfazer → gravar,
+    // com reversão do efeito se a gravação falhar.
+    try {
+      await comBancoOuFalhar(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+    } catch {
+      throw new ErroCorrecaoInvalida(MSG_FALHA_DESFAZER);
+    }
     const { cria, usa } = criaEUsa(item.tipo, payload);
-    await armazem.transacao(async () => {
-      const fila = await armazem.listarPorSeq();
-      const anteriores = fila.filter((i) => i.seq < item.seq);
-      const dependeDe = semVazios([
-        ...(item.dependeDe ?? []),
-        ...dependenciasAutomaticas(anteriores, usa, item.id),
-      ]);
-      await armazem.atualizar(id, {
-        payload,
-        cria,
-        usa,
-        dependeDe,
-        estado: 'pendente',
-        tentativas: 0,
-        proximaTentativa: 0,
-        erro: undefined,
+    try {
+      await armazem.transacao(async () => {
+        const fila = await armazem.listarPorSeq();
+        const anteriores = fila.filter((i) => i.seq < item.seq);
+        const dependeDe = semVazios([
+          ...(item.dependeDe ?? []),
+          ...dependenciasAutomaticas(anteriores, usa, item.id),
+        ]);
+        await armazem.atualizar(id, {
+          payload,
+          cria,
+          usa,
+          dependeDe,
+          estado: 'pendente',
+          tentativas: 0,
+          proximaTentativa: 0,
+          erro: undefined,
+        });
       });
-    });
+    } catch (erro) {
+      // Item segue com o payload antigo: refaz o efeito antigo (best-effort; o
+      // `reaplicarEfeitosPendentes` do próximo boot também cobre).
+      await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'reaplicar');
+      throw erro;
+    }
     const corrigido = { ...item, payload };
     await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
     notificar();
@@ -800,8 +836,20 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     }
     // Desfaz antes de remover: se o app fechar no meio, o item continua na
     // fila e `reaplicarEfeitosPendentes` refaz o efeito.
+    // Se algum desfazer falhar, ABORTA: nada é removido; os já desfeitos são
+    // refeitos (best-effort) e o erro chega ao usuário. Nunca remove item depois
+    // de desfazer falho (efeito fantasma). Limitação: sem transação única (ver `corrigir`).
+    const desfeitos: ItemOutbox[] = [];
     for (const item of [...alvos].reverse()) {
-      await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+      try {
+        await comBancoOuFalhar(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+        desfeitos.push(item);
+      } catch {
+        for (const feito of [...desfeitos].reverse()) {
+          await comBanco(feito, (banco) => aplicarEfeitos(banco, feito.id, efeitosDe(feito)), 'reaplicar');
+        }
+        throw new Error(MSG_FALHA_DESFAZER);
+      }
     }
     const ids = alvos.map((i) => i.id);
     await armazem.remover(ids);
