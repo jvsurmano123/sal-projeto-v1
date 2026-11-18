@@ -42,6 +42,7 @@ import { CardProntoParaCampo } from '@/features/field/components/CardProntoParaC
 import {
   appEstaInstalado,
   avaliarStatusDoCampo,
+  CONJUNTOS_DO_CAMPO,
   bytesParaMb,
   lerEstimativa,
   lerPersistencia,
@@ -88,8 +89,16 @@ function armazenamentoFalso(opcoes: { persistido: boolean; usoMb?: number; cotaM
   };
 }
 
-async function gravarPacoteDeTeste(): Promise<MetaEscopo> {
-  return gravarPacote(criarPacoteFalso({ farmId: FAZENDA_A, userId: ADMIN_A }), { farmId: FAZENDA_A, userId: ADMIN_A });
+const INSUMO = { id: 'insumo-1', farm_id: FAZENDA_A, name: 'Milho', stock_kg: 100 };
+const FORMULA = { id: 'formula-1', farm_id: FAZENDA_A, supplement_id: 'sup-1', ingredient_id: 'insumo-1', percentage: 100 };
+/** Conjuntos de fabricação mínimos para o admin do pacote falso ficar "completo". */
+const FABRICACAO = { supplement_ingredients: [INSUMO], supplement_formulas: [FORMULA] };
+
+async function gravarPacoteDeTeste(conjuntos: Record<string, Record<string, unknown>[]> = FABRICACAO): Promise<MetaEscopo> {
+  return gravarPacote(criarPacoteFalso({ farmId: FAZENDA_A, userId: ADMIN_A, conjuntos }), {
+    farmId: FAZENDA_A,
+    userId: ADMIN_A,
+  });
 }
 
 function renderPagina() {
@@ -111,6 +120,7 @@ beforeEach(() => {
   atualizar.mockReset();
   estadoDoHook.atualizando = false;
   vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.warning).mockClear();
   definirInstalado(false);
   definirArmazenamento(armazenamentoFalso({ persistido: true }));
 });
@@ -150,7 +160,41 @@ describe('ProntoParaCampoPage', () => {
     // Opcionais zerados ficam escondidos; os com linhas aparecem.
     expect(screen.queryByText('Avaliações de pasto')).not.toBeInTheDocument();
     expect(screen.getByTestId('contagem-pastos_disponiveis')).toHaveTextContent('2');
+    expect(screen.getByTestId('contagem-supplement_ingredients')).toHaveTextContent('1');
+    expect(screen.getByTestId('contagem-supplement_formulas')).toHaveTextContent('1');
     expect(screen.getByText('App instalado')).toBeInTheDocument();
+  });
+
+  it('pacote sem insumos/fórmulas (servidor antigo) mostra "faltando" e não fica pronto', async () => {
+    definirInstalado(true);
+    await gravarPacoteDeTeste({});
+    renderPagina();
+
+    expect(await screen.findByRole('heading', { name: 'Ainda não está pronto' })).toBeInTheDocument();
+    expect(screen.getByTestId('contagem-supplement_ingredients')).toHaveTextContent('faltando');
+    expect(screen.getByTestId('contagem-supplement_formulas')).toHaveTextContent('faltando');
+    expect(screen.getByText(/Peça atualização do servidor/i)).toBeInTheDocument();
+  });
+
+  it('pacote com lotes vazios lista o que falta', async () => {
+    definirInstalado(true);
+    await gravarPacoteDeTeste({ ...FABRICACAO, lots: [] });
+    renderPagina();
+    expect(await screen.findByRole('heading', { name: 'Ainda não está pronto' })).toBeInTheDocument();
+    expect(screen.getByText(/Cadastre ou vincule lotes/)).toBeInTheDocument();
+  });
+
+  it('download ok mas pacote incompleto não mostra toast de sucesso', async () => {
+    definirInstalado(true);
+    const meta = await gravarPacoteDeTeste({ ...FABRICACAO, lots: [] });
+    atualizar.mockResolvedValue({ ok: true, meta });
+    renderPagina();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Preparar para o campo/ }));
+
+    expect(await screen.findByText(/ainda falta algo para sair/)).toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.warning).toHaveBeenCalled();
   });
 
   it('com pacote mas sem o app instalado ainda não está pronto', async () => {
@@ -165,7 +209,9 @@ describe('ProntoParaCampoPage', () => {
   it('o botão chama atualizar({ forcar: true }), pede persistência e avisa o sucesso', async () => {
     const armazenamento = armazenamentoFalso({ persistido: false });
     definirArmazenamento(armazenamento);
-    atualizar.mockResolvedValue({ ok: true, meta: {} });
+    const meta = await gravarPacoteDeTeste();
+    atualizar.mockResolvedValue({ ok: true, meta });
+    definirInstalado(true);
     renderPagina();
 
     fireEvent.click(await screen.findByRole('button', { name: /Preparar para o campo/ }));
@@ -278,6 +324,9 @@ describe('CardProntoParaCampo', () => {
 // ─── Lógica sem UI ──────────────────────────────────────────────────────────
 
 describe('statusDoAparelho', () => {
+  const COMPLETO = { lots: 3, pastures: 5, supplement_ingredients: 4, supplement_formulas: 2 };
+  const agoraT = Date.UTC(2026, 10, 17, 12);
+  const h = 60 * 60 * 1000;
   const metaBase = (ultimoPacoteEm: number): MetaEscopo => ({
     escopo: `${FAZENDA_A}:${ADMIN_A}`,
     farmId: FAZENDA_A,
@@ -286,8 +335,13 @@ describe('statusDoAparelho', () => {
     geradoNoServidorEm: new Date(ultimoPacoteEm).toISOString(),
     versaoPacote: 1,
     perfil: { id: ADMIN_A, farm_id: FAZENDA_A, role: 'admin', full_name: null, retiro_ids: [] },
-    contagens: {},
+    contagens: { ...COMPLETO },
     janelas: {},
+  });
+  const comContagens = (ms: number, contagens: MetaEscopo['contagens'], role: MetaEscopo['perfil']['role'] = 'admin'): MetaEscopo => ({
+    ...metaBase(ms),
+    perfil: { id: ADMIN_A, farm_id: FAZENDA_A, role, full_name: null, retiro_ids: [] },
+    contagens,
   });
 
   it('pronto só com pacote de menos de 24 h e app instalado', () => {
@@ -301,6 +355,65 @@ describe('statusDoAparelho', () => {
     expect(velho.pronto).toBe(false);
     expect(velho.falta).toEqual(['Os dados têm mais de 24 horas. Baixe de novo antes de sair.']);
     expect(avaliarStatusDoCampo({ meta: undefined, instalado: false, agora }).falta).toHaveLength(2);
+  });
+
+  it('pacote fresco com lotes vazios nunca fica pronto', () => {
+    const r = avaliarStatusDoCampo({ meta: comContagens(agoraT - h, { ...COMPLETO, lots: 0 }), instalado: true, agora: agoraT });
+    expect(r.pronto).toBe(false);
+    expect(r.falta.join(' ')).toMatch(/lotes/);
+  });
+
+  it('pacote fresco sem pastos nunca fica pronto', () => {
+    const r = avaliarStatusDoCampo({ meta: comContagens(agoraT - h, { ...COMPLETO, pastures: 0 }), instalado: true, agora: agoraT });
+    expect(r.pronto).toBe(false);
+    expect(r.falta.join(' ')).toMatch(/pastos/);
+  });
+
+  it('pacote fresco completo e app instalado fica pronto', () => {
+    expect(avaliarStatusDoCampo({ meta: comContagens(agoraT - h, COMPLETO), instalado: true, agora: agoraT }).pronto).toBe(true);
+  });
+
+  it('fabricante: conjunto ausente pede atualização do servidor, vazio pede cadastro', () => {
+    const ausente = avaliarStatusDoCampo({
+      meta: comContagens(agoraT - h, { lots: 3, pastures: 5 }),
+      instalado: true,
+      agora: agoraT,
+    });
+    expect(ausente.pronto).toBe(false);
+    expect(ausente.falta.join(' ')).toMatch(/atualização do servidor/);
+    const vazio = avaliarStatusDoCampo({
+      meta: comContagens(agoraT - h, { ...COMPLETO, supplement_ingredients: 0, supplement_formulas: 0 }),
+      instalado: true,
+      agora: agoraT,
+    });
+    expect(vazio.pronto).toBe(false);
+    expect(vazio.falta.join(' ')).toMatch(/Cadastre insumos/);
+    expect(vazio.falta.join(' ')).toMatch(/Cadastre fórmulas/);
+    expect(vazio.falta.join(' ')).not.toMatch(/servidor/);
+  });
+
+  it('o papel informado vale mais que o do pacote', () => {
+    const meta = comContagens(agoraT - h, { lots: 3, pastures: 5 }, 'cowboy');
+    expect(avaliarStatusDoCampo({ meta, instalado: true, agora: agoraT }).pronto).toBe(true);
+    expect(avaliarStatusDoCampo({ meta, instalado: true, agora: agoraT, papel: 'foreman' }).pronto).toBe(false);
+  });
+
+  it('perfil que não fabrica fica pronto sem estoque', () => {
+    for (const role of ['cowboy', 'supplementer', 'viewer'] as const) {
+      const meta = comContagens(agoraT - h, { lots: 3, pastures: 5 }, role);
+      expect(avaliarStatusDoCampo({ meta, instalado: true, agora: agoraT }).pronto).toBe(true);
+    }
+  });
+
+  it('CONJUNTOS_DO_CAMPO inclui insumos e fórmulas; ausente vira "faltando" (null), vazio vira 0', () => {
+    expect(CONJUNTOS_DO_CAMPO.map((c) => c.tabela)).toEqual(
+      expect.arrayContaining(['supplement_ingredients', 'supplement_formulas']),
+    );
+    const ausente = montarContagens({ lots: 1 });
+    expect(ausente.find((c) => c.tabela === 'supplement_ingredients')?.quantidade).toBeNull();
+    const vazio = montarContagens({ lots: 1, supplement_ingredients: 0, supplement_formulas: 7 });
+    expect(vazio.find((c) => c.tabela === 'supplement_ingredients')?.quantidade).toBe(0);
+    expect(vazio.find((c) => c.tabela === 'supplement_formulas')?.quantidade).toBe(7);
   });
 
   it('appEstaInstalado trata matchMedia e navigator.standalone ausentes', () => {

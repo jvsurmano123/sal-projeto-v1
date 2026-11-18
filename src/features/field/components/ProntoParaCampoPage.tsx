@@ -34,6 +34,7 @@ import {
   lerPersistencia,
   mensagemDeFalha,
   montarContagens,
+  MENSAGEM_COM_PENDENCIAS,
   MENSAGEM_SUCESSO,
   pedirPersistencia,
   useAgora,
@@ -43,11 +44,11 @@ import {
 import type { Profile } from '@/types';
 
 interface ProntoParaCampoPageProps {
-  profile: Pick<Profile, 'id' | 'farm_id'> | null;
+  profile: Pick<Profile, 'id' | 'farm_id'> & Partial<Pick<Profile, 'role'>> | null;
 }
 
 /** Resultado do último clique em "Preparar para o campo", para a região `aria-live`. */
-type Aviso = { tipo: 'sucesso' | 'falha'; texto: string } | null;
+type Aviso = { tipo: 'sucesso' | 'falha' | 'pendencia'; texto: string } | null;
 
 function TituloSecao({ icone: Icone, children }: { icone: typeof Database; children: ReactNode }) {
   return (
@@ -99,7 +100,7 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
     [escopo, meta?.ultimoPacoteEm],
   );
 
-  const status = avaliarStatusDoCampo({ meta, instalado, agora });
+  const status = avaliarStatusDoCampo({ meta, instalado, agora, papel: profile?.role });
   const contagens = montarContagens(meta?.contagens);
 
   const preparar = async () => {
@@ -110,8 +111,21 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
     const resultado = await atualizar({ forcar: true });
     await protecao;
     if (resultado.ok) {
-      toast.success(MENSAGEM_SUCESSO);
-      setAviso({ tipo: 'sucesso', texto: MENSAGEM_SUCESSO });
+      // O download pode ter dado certo e o pacote ainda estar incompleto
+      // (sem lotes, pastos, insumos...): não comemora se faltar algo.
+      const depois = avaliarStatusDoCampo({
+        meta: resultado.meta,
+        instalado,
+        papel: profile?.role,
+      });
+      const faltaDados = depois.falta.filter((f) => f !== 'Instalar o app na tela inicial do celular.');
+      if (faltaDados.length > 0) {
+        toast.warning(MENSAGEM_COM_PENDENCIAS);
+        setAviso({ tipo: 'pendencia', texto: MENSAGEM_COM_PENDENCIAS });
+      } else {
+        toast.success(MENSAGEM_SUCESSO);
+        setAviso({ tipo: 'sucesso', texto: MENSAGEM_SUCESSO });
+      }
     } else {
       setAviso({ tipo: 'falha', texto: mensagemDeFalha(resultado.motivo) });
     }
@@ -198,6 +212,7 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
             atualizando && 'text-muted-foreground',
             !atualizando && aviso?.tipo === 'sucesso' && 'text-signal',
             !atualizando && aviso?.tipo === 'falha' && 'text-destructive',
+            !atualizando && aviso?.tipo === 'pendencia' && 'text-foreground',
           )}
         >
           {atualizando ? 'Baixando dados do campo…' : (aviso?.texto ?? '')}
@@ -234,7 +249,7 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
                   <div key={c.tabela} className="flex items-baseline justify-between gap-4 border-b border-border py-2">
                     <dt className="text-sm text-muted-foreground">{c.rotulo}</dt>
                     <dd className="text-base font-medium tabular-nums" data-testid={`contagem-${c.tabela}`}>
-                      {c.quantidade.toLocaleString('pt-BR')}
+                      {c.quantidade === null ? 'faltando' : c.quantidade.toLocaleString('pt-BR')}
                     </dd>
                   </div>
                 ))}
