@@ -158,6 +158,7 @@ describe('Tela de Pendências', () => {
     vi.spyOn(Date, 'now').mockReturnValue(AGORA);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.mocked(Date.now).mockRestore();
   });
 
@@ -284,6 +285,10 @@ describe('Tela de Pendências', () => {
     const clicar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       baixado = { nome: this.download, href: this.href };
     });
+
+    // Congela só o Date (não os timers, para o waitFor seguir funcionando): o componente usa `new Date()`.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AGORA);
 
     await comCenario();
     fireEvent.click(screen.getByRole('button', { name: /Exportar pendências/ }));
