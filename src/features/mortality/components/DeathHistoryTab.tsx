@@ -35,28 +35,6 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
     return d.toLocaleDateString('pt-BR');
   };
 
-  if (error) {
-    return (
-      <Card className="border-destructive/40 bg-card">
-        <CardContent className="p-0">
-          <div className="px-5 py-4 border-b border-border">
-            <div className="flex items-center gap-2">
-              <Skull size={16} className="text-destructive" />
-              <h3 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
-                Histórico de Mortes
-              </h3>
-            </div>
-          </div>
-          <div className="py-12 text-center">
-            <AlertTriangle size={40} className="mx-auto mb-4 text-destructive/60" />
-            <p className="text-sm text-destructive font-semibold">{error}</p>
-            <p className="text-xs text-muted-foreground mt-2">Tente recarregar a página.</p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   if (loading) {
     return (
       <Card>
@@ -90,6 +68,13 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
             Registro de baixas de animais por lote
           </p>
         </div>
+
+        {error && (
+          <div role="alert" className="flex items-start gap-2 border-b border-border px-5 py-3 text-sm text-destructive">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="font-semibold">{error}</p>
+          </div>
+        )}
 
         {deaths.length === 0 ? (
           <div className="py-16 text-center text-muted-foreground">

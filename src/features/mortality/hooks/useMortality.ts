@@ -17,6 +17,9 @@ interface UseMortalityOptions {
   profile: Profile | null;
 }
 
+export const MENSAGEM_PENDENTES_ILEGIVEIS =
+  'Não foi possível ler as mortes pendentes deste aparelho. O histórico pode estar incompleto: confira antes de lançar de novo.';
+
 function mensagemDe(err: unknown, padrao: string): string {
   return err instanceof Error && err.message ? err.message : padrao;
 }
@@ -39,11 +42,15 @@ export function useMortality({ profile }: UseMortalityOptions) {
   // Mortes ainda na outbox, para exibição imediata (selo "Não enviada")
   const farmId = profile?.farm_id ?? '';
   const [pendentes, setPendentes] = useState<MortePendente[]>([]);
+  const [erroPendentes, setErroPendentes] = useState<string | null>(null);
   const carregarPendentes = useCallback(async () => {
     try {
       setPendentes(await mortesPendentes(farmId || undefined));
+      setErroPendentes(null);
     } catch {
-      // Outbox indisponível: mostra só o que está no banco local
+      // Outbox indisponível: mostra só o que está no banco local, mas AVISA: sem as pendentes
+      // o usuário pode achar que a morte não foi salva e lançar de novo (baixa dupla).
+      setErroPendentes(MENSAGEM_PENDENTES_ILEGIVEIS);
     }
   }, [farmId]);
 
@@ -75,7 +82,7 @@ export function useMortality({ profile }: UseMortalityOptions) {
   }, [mortesLocais, lotes, pendentes]);
 
   const loading = aguardandoPacote || mortesCarregando || lotesCarregando;
-  const error: string | null = null;
+  const error: string | null = erroPendentes;
 
   const registerDeath = async (input: DeathInput): Promise<boolean> => {
     if (!profile?.id || !profile?.farm_id) return false;
