@@ -22,6 +22,10 @@ import { processarAgora } from '@/lib/outbox';
 import { lerInsumosLocais, lerLocalOuCacheAntigo } from '../lib/estoqueLocal';
 import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
+import {
+  validarEstoqueBatida, mensagemFaltas, mensagemSaldoNegativo, mensagemSacosZero, formatarKg,
+} from '../lib/validarEstoqueBatida';
+import { ROTA_ENTRADA_ESTOQUE } from './BatidasEmConflito';
 import type { Profile } from '@/types';
 
 interface IngredientLine {
@@ -272,11 +276,24 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     doc.save(`receita-batida-${batchName || 'batida'}.pdf`);
   };
 
+  const validacaoEstoque = validarEstoqueBatida(lines, ingredients);
+  const insumoExcede = new Set(validacaoEstoque.faltas.map(f => f.ingredientId));
+
   const handleSubmit = async () => {
     if (!selectedSupplement) { toast.error('Selecione o suplemento'); return; }
     if (lines.length === 0) { toast.error('Adicione pelo menos 1 ingrediente'); return; }
     if (lines.some(l => !(l.quantity > 0))) { toast.error('Todos os ingredientes precisam de quantidade maior que 0 kg'); return; }
     if (!profile?.farm_id || !profile.id) { toast.error('Usuário ou fazenda não identificados. Entre novamente.'); return; }
+    if (validacaoEstoque.saldoNegativo.length > 0) {
+      toast.warning(mensagemSaldoNegativo(validacaoEstoque.saldoNegativo));
+    }
+    if (validacaoEstoque.faltas.length > 0) {
+      toast.error(mensagemFaltas(validacaoEstoque.faltas), {
+        action: { label: 'Lançar entrada de estoque', onClick: () => navigate(ROTA_ENTRADA_ESTOQUE) },
+      });
+      return;
+    }
+    if (bagsEstimate === 0) { toast.error(mensagemSacosZero(parseFloat(bagWeight) || 30)); return; }
 
     setSubmitting(true);
     setSyncStatus(null);
@@ -440,9 +457,17 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
               {/* Ingredient lines */}
               {lines.length > 0 && (
                 <div className="space-y-3">
-                  {lines.map((line, i) => (
+                  {lines.map((line, i) => {
+                    const excede = insumoExcede.has(line.ingredient_id);
+                    const saldo = Number(ingredients.find(x => x.id === line.ingredient_id)?.current_stock) || 0;
+                    return (
                     <div key={i} className="flex items-center gap-3 p-3 bg-muted/50 rounded-none">
-                      <span className="text-sm font-bold flex-1 truncate">{line.name}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-sm font-bold block truncate">{line.name}</span>
+                        <span className={`text-xs block ${excede ? 'text-destructive font-bold' : 'text-muted-foreground'}`}>
+                          disponível: {formatarKg(saldo)} kg{excede ? ' — insuficiente' : ''}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-1.5">
                         <Button variant="outline" size="icon" className="h-8 w-8 rounded-none"
                           onClick={() => updateLine(i, 'quantity', String(Math.max(0, line.quantity - 1)))}>
@@ -469,7 +494,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
                         <Trash2 size={14} />
                       </Button>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
