@@ -10,7 +10,7 @@ O histórico de migrations do banco (`list_migrations`, tabela `supabase_migrati
 - "Existe um arquivo aqui" **não prova** que foi aplicado em produção.
 - **A fonte da verdade do esquema é o próprio banco**, extraído com `pg_dump --schema-only` (ver "Como reconstruir").
 
-A numeração dos arquivos (`0000`…`0041`) é do repo; as versões do banco são timestamps (`2026MMDDhhmmss`) e os nomes nem sempre coincidem. Não há número `0029` (nunca existiu) e `0043`+ não existem ainda.
+A numeração dos arquivos (`0000`…`0041` em `main`) é do repo; as versões do banco são timestamps (`2026MMDDhhmmss`) e os nomes nem sempre coincidem. O número `0029` não está neste diretório: ele está **reservado** à migração `0029_fechar_acesso_anonimo.sql` (e ao ADR 0002) da branch local `fix/fechar-acesso-anonimo`, que **não foi publicada nem aplicada**. Os números `0042` a `0046` também ainda não estão em `main`: estão em PRs abertos (lista na seção "Migrations em PRs abertos").
 
 ## Exceções documentadas
 
@@ -64,9 +64,23 @@ As policies RLS da tabela `farms` existem apenas no banco (e no dump de réplica
 3. Para ambientes de teste leves, `supabase/migrations/*.sql` aplicado em ordem cobre as partes versionadas; depois compare com o dump (`diff` de `pg_dump --schema-only` dos dois) e trate cada diferença como débito de versionamento.
 4. Toda alteração nova de esquema deve entrar aqui como arquivo numerado (próximo número livre) **e** ser aplicada pelo fluxo normal; operações destrutivas/manuais ficam em `supabase/operacoes/` e nunca neste diretório.
 
+## Migrations em PRs abertos (ainda não estão neste diretório)
+
+Reservam os números abaixo; não reutilizar. Ficam **fora** da lista de arquivos mais adiante porque o arquivo ainda não existe em `main`; ao integrar cada PR, mover a linha para a lista.
+
+| Número | Arquivo | PR |
+|---|---|---|
+| 0042 | `0042_rls_fecha_anon.sql` | #59 |
+| 0043 | `0043_fecha_delete_de_retiros.sql` | #61 |
+| 0044 | `0044_estoque_so_por_rpc.sql` | #65 |
+| 0045 | `0045_farms_settings_admin.sql` | #66 |
+| 0046 | `0046_criar_batida_autor.sql` | #76 |
+
+Se um PR for fechado ou renumerado, atualizar esta tabela. Há também a `0029` reservada (acima).
+
 ## Lista de arquivos (verificada por teste)
 
-O teste `src/__tests__/migrationsReadme.test.ts` falha se algum `.sql` deste diretório não for citado abaixo. Ao criar uma migration nova, acrescente-a aqui.
+O teste `src/__tests__/migrationsReadme.test.ts` confere que o README existe e que **cada arquivo listado abaixo existe** neste diretório. Ele **não** exige que todo `.sql` esteja listado (isso quebraria a cada migration nova de outros PRs). Mesmo assim, ao criar uma migration, acrescente-a aqui.
 
 ```
 0000_add_new_fields_to_distributions_table_for_simplified_flow_without_photos.sql
