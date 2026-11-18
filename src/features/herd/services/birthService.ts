@@ -149,14 +149,16 @@ async function getLotBirthData(
   if (!escopo || !lotId) return { breakdown: [], primeiroNascimento: null, primeiroNascimentoPorGrupo: {} };
   const [nascimentos, racas] = await Promise.all([lerTabela('nascimentos', escopo), lerTabela('breeds', escopo)]);
   const revertidos = extras?.revertidos ?? new Set<string>();
-  const doBanco: NascimentoDaComposicao[] = nascimentos.filter((n) => n.lot_id === lotId && !revertidos.has(n.id));
+  const chaveDe = (n: unknown) => (n as { idempotency_key?: string | null }).idempotency_key ?? null;
+  const foiRevertido = (n: { id: string }) => revertidos.has(n.id) || (chaveDe(n) !== null && revertidos.has(chaveDe(n)!));
+  const doBanco: NascimentoDaComposicao[] = nascimentos.filter((n) => n.lot_id === lotId && !foiRevertido(n));
   // O id do nascimento é gerado no servidor; o vínculo com o item da outbox é a idempotency_key
   // (que o pacote traz via to_jsonb(t.*)). Aceita os dois para não contar em dobro.
   const idsDoBanco = new Set<string>();
   for (const n of nascimentos) {
-    if (n.lot_id !== lotId) continue;
+    // Qualquer lote: o servidor pode ter alocado o nascimento em outro lote que o previsto
     idsDoBanco.add(n.id);
-    const chave = (n as { idempotency_key?: string | null }).idempotency_key;
+    const chave = chaveDe(n);
     if (chave) idsDoBanco.add(chave);
   }
   const pendentes: NascimentoDaComposicao[] = (extras?.pendentes ?? [])

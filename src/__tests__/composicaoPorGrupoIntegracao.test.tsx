@@ -154,6 +154,33 @@ describe('composição pela visão otimista da outbox', () => {
     render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 7 }} deaths={[]} />);
     expect(await screen.findByText(/últimos 365 dias: 7 cabeças\. Cabeças do lote: 7/)).toBeInTheDocument();
   });
+
+  it('servidor alocou o nascimento em OUTRO lote: o pendente não vira nascimento fantasma neste lote', async () => {
+    const p = criarPacoteFalso({
+      farmId: FAZENDA_A, userId: ADMIN_A,
+      conjuntos: {
+        nascimentos: [
+          nasc('n1', '2026-03-01', NEL, 'macho', 4),
+          { ...nasc('srv-1', '2026-11-05', NEL, 'femea', 3), lot_id: `${FAZENDA_A}:lote-2`, idempotency_key: 'chave-pend-7' },
+        ],
+      },
+    });
+    await gravarPacote(p, { farmId: FAZENDA_A, userId: ADMIN_A });
+    await pendenteNasc('chave-pend-7', { breed: NEL, sex: 'femea', qtd: 3 }); // previa o lote-1
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 4 }} deaths={[]} />);
+    expect(await screen.findByText(/últimos 365 dias: 4 cabeças\. Cabeças do lote: 4/)).toBeInTheDocument();
+  });
+
+  it('reversão pendente referenciando a idempotency_key do nascimento já sincronizado também o tira', async () => {
+    const p = criarPacoteFalso({
+      farmId: FAZENDA_A, userId: ADMIN_A,
+      conjuntos: { nascimentos: [{ ...nasc('srv-2', '2026-03-01', NEL, 'macho', 4), idempotency_key: 'chave-rev-1' }] },
+    });
+    await gravarPacote(p, { farmId: FAZENDA_A, userId: ADMIN_A });
+    await enfileirar('nascimento_reverter', { birth_id: 'chave-rev-1', farm_id: FAZENDA_A, lot_id: LOTE, quantity: 4 }, { id: 'rev-x', farmId: FAZENDA_A });
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 0 }} deaths={[]} />);
+    expect(await screen.findByText(/Nenhum nascimento registrado neste lote/)).toBeInTheDocument();
+  });
 });
 
 describe('toda morte aparece na composição', () => {
