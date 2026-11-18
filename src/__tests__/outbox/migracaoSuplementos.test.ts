@@ -22,6 +22,7 @@ import {
   migradoresSuplementosConfinamentoReposicao,
 } from '@/lib/outbox/migracao/suplementosConfinamentoReposicao';
 import { executoresSuplementosConfinamentoReposicao } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
+import { mockSupabase } from '../setup';
 
 const batida = {
   farm_id: 'farm-1',
@@ -63,6 +64,29 @@ describe('batidas (batchSync)', () => {
     expect(await get('pending_batches_queue')).toHaveLength(1);
     await migradorBatidasPendentes.limpar();
     expect(await get('pending_batches_queue')).toBeUndefined();
+  });
+
+  it('batida migrada com autor antigo sobe sem intervenção (issue #41): chave antiga e autor viajam, servidor aceita', async () => {
+    // Autor antigo (user-1) diferente de quem está logado agora: o executor não confere sessão
+    // e a RPC (0046) grava created_by = quem sincroniza e autor_id = autor do payload.
+    await set('pending_batches_queue', [
+      { id: 'chave-antiga', data: { ...batida, created_by: 'ex-peao' }, createdAt: '2026-11-10T10:00:00.000Z' },
+    ]);
+    const [migrado] = await migradorBatidasPendentes.ler();
+    mockSupabase.rpc.mockReset();
+    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'BATIDA_CRIADA', batch_id: 'b-1' }, error: null });
+
+    const executor = executoresSuplementosConfinamentoReposicao.find((e) => e.tipo === 'batida')!;
+    const item = {
+      id: migrado.id, seq: 1, tipo: 'batida', payload: migrado.payload, estado: 'enviando' as const,
+      tentativas: 0, proximaTentativa: 0, criadoEm: migrado.criadoEm,
+    };
+    await expect(executor.executar(migrado.payload, item, { tentativa: 1 })).resolves.toBeUndefined();
+
+    const [nome, params] = mockSupabase.rpc.mock.calls[0];
+    expect(nome).toBe('criar_batida');
+    expect(params.p_dados.idempotency_key).toBe('chave-antiga');
+    expect(params.p_dados.created_by).toBe('ex-peao');
   });
 
   it('batch_conflicts_queue → batida em falhou com motivo e código', async () => {

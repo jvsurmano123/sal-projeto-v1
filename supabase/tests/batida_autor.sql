@@ -54,4 +54,44 @@ SELECT pg_temp.confere('estoque final (movimentos por quem sincronizou)', 'Milho
 SELECT pg_temp.confere('movimento com created_by de quem sincronizou', :'a1',
   (SELECT created_by::text FROM estoque_movimentos WHERE batch_id = (pg_temp.r('b_outro_autor')->>'batch_id')::uuid));
 
+-- ─── Batida migrada de pending_batches_queue (critério da issue #41: sobe sem intervenção) ───
+-- Payload no formato exato de montarDadosBatida (executor): created_by = autor ANTIGO do item,
+-- idempotency_key = id antigo da fila. O aparelho agora tem outra sessão (s1) e o autor antigo
+-- (n1) nem é mais da fazenda; outra batida tem autor que ainda é membro (c1).
+SELECT pg_temp.como(:'s1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('mig_ex_membro', criar_batida(jsonb_build_object(
+  'farm_id', :'farm_a', 'supplement_id', :'sup_a', 'batch_name', 'Batida migrada', 'batch_date', '2026-11-10',
+  'total_cost', 100, 'bags_produced', 4, 'bag_weight_kg', 25, 'notes', NULL, 'created_by', :'n1',
+  'idempotency_key', 'fila-antiga-1',
+  'ingredients', jsonb_build_array(jsonb_build_object('ingredient_id', :'i1', 'quantity_used', 50, 'unit_cost_at_time', 1000)))));
+SELECT pg_temp.guarda('mig_autor_membro', criar_batida(jsonb_build_object(
+  'farm_id', :'farm_a', 'supplement_id', :'sup_a', 'batch_name', 'Batida migrada 2', 'batch_date', '2026-11-10',
+  'total_cost', 100, 'bags_produced', 4, 'bag_weight_kg', 25, 'notes', NULL, 'created_by', :'c1',
+  'idempotency_key', 'fila-antiga-2',
+  'ingredients', jsonb_build_array(jsonb_build_object('ingredient_id', :'i1', 'quantity_used', 10, 'unit_cost_at_time', 1000)))));
+-- a fila antiga reenviada (retryCount > 0) com a mesma chave: não debita de novo
+SELECT pg_temp.guarda('mig_reenvio', criar_batida(jsonb_build_object(
+  'farm_id', :'farm_a', 'supplement_id', :'sup_a', 'batch_name', 'Batida migrada', 'batch_date', '2026-11-10',
+  'total_cost', 100, 'bags_produced', 4, 'bag_weight_kg', 25, 'notes', NULL, 'created_by', :'n1',
+  'idempotency_key', 'fila-antiga-1',
+  'ingredients', jsonb_build_array(jsonb_build_object('ingredient_id', :'i1', 'quantity_used', 50, 'unit_cost_at_time', 1000)))));
+-- Limitação documentada (0046): autor_id é declarativo. s1 pode declarar a1 como autor; created_by
+-- continua sendo s1 (quem de fato enviou), que é o registro confiável.
+SELECT pg_temp.guarda('autor_declarado', pg_temp.batida(:'farm_a', :'a1', :'sup_a', jsonb_build_array(pg_temp.item(:'i2', 5)), 'autor-declarado'));
+RESET ROLE;
+SELECT pg_temp.confere('migrada com autor que saiu da fazenda sobe', 'BATIDA_CRIADA', pg_temp.r('mig_ex_membro')->>'code');
+SELECT pg_temp.confere('migrada: created_by = quem sincroniza, autor cai para ele (ex-membro não vira autor)', :'s1' || '|' || :'s1',
+  (SELECT created_by::text || '|' || autor_id::text FROM supplement_batches WHERE idempotency_key = 'fila-antiga-1'));
+SELECT pg_temp.confere('migrada com autor ainda membro: autor preservado', :'s1' || '|' || :'c1',
+  (SELECT created_by::text || '|' || autor_id::text FROM supplement_batches WHERE idempotency_key = 'fila-antiga-2'));
+SELECT pg_temp.confere('migrada: reenvio da fila antiga é IDEMPOTENT', 'IDEMPOTENT', pg_temp.r('mig_reenvio')->>'code');
+SELECT pg_temp.confere('migrada: uma batida por chave antiga', '1',
+  (SELECT count(*)::text FROM supplement_batches WHERE idempotency_key = 'fila-antiga-1'));
+SELECT pg_temp.confere('migrada: estoque debitado uma vez (50 + 10)', 'Milho=840; Ureia=475', pg_temp.estoque());
+SELECT pg_temp.confere('migrada: movimentos de estoque gravados com a chave antiga', '1',
+  (SELECT count(*)::text FROM estoque_movimentos WHERE batch_id = (pg_temp.r('mig_ex_membro')->>'batch_id')::uuid AND quantidade = -50));
+SELECT pg_temp.confere('limitação: autor_id declarado (membro) é gravado sem prova; created_by é o real', :'s1' || '|' || :'a1',
+  (SELECT created_by::text || '|' || autor_id::text FROM supplement_batches WHERE idempotency_key = 'autor-declarado'));
+
 \ir replica_local/fim.sql

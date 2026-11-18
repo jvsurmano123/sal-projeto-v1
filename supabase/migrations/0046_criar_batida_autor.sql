@@ -3,10 +3,21 @@
 --   * created_by = auth.uid() (quem sincroniza), como morte/nascimento/transferência;
 --   * autor_id   = autor original do payload (só se for membro da mesma fazenda; senão = auth.uid()).
 -- Só a fazenda é validada. Idempotência, FOR UPDATE, estoque e movimentos: iguais à 0039.
+--
+-- LIMITAÇÃO CONHECIDA DE autor_id (documentada, não corrigível sem perder o caso de uso):
+--   * autor_id é DECLARATIVO: vem do payload e o servidor só confere que é membro da mesma
+--     fazenda. Um membro pode, portanto, declarar OUTRO membro como autor ("forjar").
+--     Não dá para distinguir isso do caso legítimo (A registrou offline, B sincroniza), e
+--     exigir autor_id = auth.uid() anularia o objetivo da issue #41.
+--   * O registro CONFIÁVEL de quem enviou é created_by (= auth.uid(), não forjável) e o
+--     estoque_movimentos.created_by. Use autor_id só como informação de apresentação.
+--   * Hoje nenhuma tela/relatório lê autor_id (sem consumidor); quando houver, mostrar também
+--     created_by quando forem diferentes. Sem FK de propósito (autor pode sair da equipe).
+-- Nada foi aplicado em produção: não há migração anterior a corrigir.
 -- Compatível com o front antigo (que manda created_by) e o novo; coluna NULLable (batidas antigas = NULL).
 
 ALTER TABLE public.supplement_batches ADD COLUMN IF NOT EXISTS autor_id uuid;
-COMMENT ON COLUMN public.supplement_batches.autor_id IS 'Autor original da batida (pode diferir de created_by, que é quem sincronizou). NULL em batidas anteriores à 0046.';
+COMMENT ON COLUMN public.supplement_batches.autor_id IS 'Autor ORIGINAL declarado no payload (pode diferir de created_by, que é quem sincronizou e é o registro confiável). Não verificável: um membro da fazenda pode declarar outro membro. NULL em batidas anteriores à 0046.';
 
 CREATE OR REPLACE FUNCTION public.criar_batida(p_dados jsonb)
 RETURNS jsonb
