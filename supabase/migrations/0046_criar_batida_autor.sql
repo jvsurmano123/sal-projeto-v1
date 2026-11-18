@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION public.criar_batida(p_dados jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_uid       uuid := auth.uid();
