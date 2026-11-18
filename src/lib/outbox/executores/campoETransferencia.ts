@@ -295,6 +295,9 @@ export const executorTransferencia: Executor<PayloadTransferencia> = {
       montarParametrosExecucao({ ...t, id: item.id }, usuarioId),
     )) as { data: unknown; error: ErroPostgrest | null; status?: number };
 
+    // 23505 aqui NÃO vira "já aplicado": a RPC captura a repetição do id e
+    // responde `ja_processada`/TRANSFERENCIA_JA_PROCESSADA (tratado abaixo). Um
+    // 23505 cru seria outra restrição (ex.: pasto de destino ocupado), conflito real.
     if (error) throw erroDoBanco(error, status);
 
     const resp = data as RespostaExecutarTransferencia | null;

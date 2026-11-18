@@ -24,7 +24,7 @@
 import { supabase } from '@/lib/supabase';
 import { PeriodoOcupadoError, ehViolacaoDeUnicidade, type EntidadeMensal } from '@/lib/registrosMensais';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
-import { erroDaResposta } from '../erroDaResposta';
+import { ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
 import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Tipos dos payloads ────────────────────────────────────────────────────
@@ -315,6 +315,8 @@ const executorBatida: Executor<PayloadBatida> = {
     const { data, error, status } = await supabase.rpc('criar_batida', {
       p_dados: montarDadosBatida(p, item.id),
     });
+    // 23505 da idempotency_key = a batida já foi criada por um envio anterior.
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
     if (error) lancarErroDeRpc(error, status);
     // ESTOQUE_INSUFICIENTE, DADOS_INVALIDOS, PERMISSAO_NEGADA… → Pendências com problema.
     tratarRespostaRpc(data, 'O servidor recusou a batida.');

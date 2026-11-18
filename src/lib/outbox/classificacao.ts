@@ -90,6 +90,20 @@ const CODIGOS_PERMANENTES = new Set([
   // antes; o que chega aqui é conflito real e repetir não resolve.
   '23505',
 ]);
+/**
+ * SQLSTATEs de falha passageira. O PostgREST costuma devolvê-los com status 409
+ * (serialização/deadlock) ou 5xx; precisam ser checados ANTES do status 409,
+ * senão um conflito de transação que o reenvio resolve viraria "permanente".
+ */
+const CODIGOS_TEMPORARIOS = new Set([
+  '40001', // serialization_failure
+  '40P01', // deadlock_detected
+  '55P03', // lock_not_available
+  '57014', // query_canceled (statement timeout)
+  '53300', // too_many_connections
+  '57P03', // cannot_connect_now
+  'CONFLITO_TENTE_NOVAMENTE',
+]);
 /** Status HTTP de recusa definitiva (anexado pelos executores via erroDaResposta). */
 const STATUS_PERMANENTES = new Set([400, 403, 404, 409]);
 /** Mesmos padrões "não adianta repetir" que os engines antigos usavam. */
@@ -133,6 +147,11 @@ export function classificarErroDeSync(
     PADROES_SEM_REDE.some((p) => p.test(mensagem))
   ) {
     return 'sem-rede';
+  }
+
+  // Códigos temporários vencem o status (inclusive 409) e os permanentes.
+  if (codigo && CODIGOS_TEMPORARIOS.has(codigo)) {
+    return 'temporario';
   }
 
   if (status !== undefined && (status === 408 || status === 429 || status >= 500)) {

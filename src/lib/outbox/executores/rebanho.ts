@@ -25,7 +25,7 @@ import { idOuNulo } from '@/entities/lots/campos';
 import { ehErroPastoOcupado, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import type { BirthInput, DeathInput } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
-import { erroDaResposta } from '../erroDaResposta';
+import { ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
 import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
@@ -248,6 +248,8 @@ const executorMorte: Executor<PayloadMorte> = {
       p_breed_id: input.breed_id || null,
       p_sex: input.sex || null,
     });
+    // 23505 da idempotency_key = envio anterior já gravou (resposta se perdeu).
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
     if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'O servidor recusou o registro da morte.', new Set(['IDEMPOTENT']));
   },
@@ -284,6 +286,9 @@ const executorNascimento: Executor<PayloadNascimento> = {
       p_details: (input.details ?? []).map((d) => ({ breed_id: d.breed_id, sex: d.sex, quantity: d.quantity })),
       p_notes: input.notes?.trim() || null,
     });
+    // 23505 da idempotency_key = envio anterior já gravou. O 23505 do índice
+    // lots_um_ativo_por_pasto (pasto ocupado) NÃO entra aqui: segue permanente.
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
     if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'O servidor recusou o registro do nascimento.', new Set(['IDEMPOTENT']));
   },
@@ -444,6 +449,8 @@ const executorNascimentoReverter: Executor<PayloadNascimentoReverter> = {
   descrever: () => 'Desfazer nascimento',
   async executar(p) {
     const { data, error, status } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
+    // Sem chave de idempotência: um 23505 aqui (ex.: pasto de origem ocupado) é
+    // conflito real, não "já aplicado". Reversão repetida volta como NAO_ENCONTRADO.
     if (error) throw erroDaResposta(error, status);
     // Já revertido (ou nunca chegou): nada a fazer
     conferirResposta(data, 'Não foi possível reverter o nascimento.', new Set(['NAO_ENCONTRADO']));
