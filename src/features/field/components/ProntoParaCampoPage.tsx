@@ -118,7 +118,7 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
         instalado,
         papel: profile?.role,
       });
-      const faltaDados = depois.falta.filter((f) => f !== 'Instalar o app na tela inicial do celular.');
+      const faltaDados = depois.motivos.filter((m) => m !== 'app-nao-instalado');
       if (faltaDados.length > 0) {
         toast.warning(MENSAGEM_COM_PENDENCIAS);
         setAviso({ tipo: 'pendencia', texto: MENSAGEM_COM_PENDENCIAS });

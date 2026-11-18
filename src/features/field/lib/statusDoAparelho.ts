@@ -127,12 +127,32 @@ export interface EntradaDoStatus {
   papel?: Profile['role'];
 }
 
+/** Motivo (código estável) de cada item que falta; a UI decide por ele, nunca pelo texto. */
+export type MotivoDeFalta =
+  | 'sem-pacote'
+  | 'pacote-velho'
+  | 'sem-lotes'
+  | 'sem-pastos'
+  | 'sem-insumos'
+  | 'sem-formulas'
+  | 'estoque-ausente-no-servidor'
+  | 'app-nao-instalado';
+
 export interface StatusDoCampo {
   pronto: boolean;
   temPacote: boolean;
   pacoteFresco: boolean;
   /** O que falta, em frases curtas para o peão. Vazio quando `pronto`. */
   falta: string[];
+  /** Mesmo conteúdo de `falta`, como códigos (mesma ordem e tamanho). */
+  motivos: MotivoDeFalta[];
+}
+
+/** Quem pode cadastrar lotes, pastos, insumos e fórmulas (os demais pedem a quem pode). */
+const PAPEIS_QUE_CADASTRAM: ReadonlySet<Profile['role']> = new Set<Profile['role']>(['admin', 'controller']);
+
+function papelCadastra(papel: Profile['role'] | undefined): boolean {
+  return papel !== undefined && PAPEIS_QUE_CADASTRAM.has(papel);
 }
 
 /** Perfis que fabricam suplemento e por isso precisam de insumos e fórmulas offline. */
@@ -148,16 +168,18 @@ export function papelFabrica(papel: Profile['role'] | undefined): boolean {
  * (ex.: servidor ainda sem a migration 0041) -> pede atualização do servidor;
  * `0` = o conjunto veio vazio -> pede cadastro.
  */
+type ItemFalta = { motivo: MotivoDeFalta; texto: string };
+
 function checarConjunto(
   contagens: MetaEscopo['contagens'],
   tabela: TabelaDoPacote,
-  falta: string[],
-  mensagemVazio: string,
-  mensagemAusente: string,
+  falta: ItemFalta[],
+  vazio: ItemFalta,
+  ausente: ItemFalta,
 ): void {
   const n = contagens[tabela];
-  if (n === undefined) falta.push(mensagemAusente);
-  else if (n === 0) falta.push(mensagemVazio);
+  if (n === undefined) falta.push(ausente);
+  else if (n === 0) falta.push(vazio);
 }
 
 /**
@@ -167,45 +189,80 @@ function checarConjunto(
 export function avaliarStatusDoCampo({ meta, instalado, agora = Date.now(), papel }: EntradaDoStatus): StatusDoCampo {
   const temPacote = meta !== undefined;
   const pacoteFresco = temPacote && agora - meta.ultimoPacoteEm < PACOTE_FRESCO_MS;
-  const falta: string[] = [];
+  const falta: ItemFalta[] = [];
+  const cadastra = papelCadastra(papel ?? meta?.perfil?.role);
 
   if (!temPacote) {
-    falta.push('Baixar os dados do campo neste aparelho.');
+    falta.push({ motivo: 'sem-pacote', texto: 'Baixar os dados do campo neste aparelho.' });
   } else if (!pacoteFresco) {
-    falta.push('Os dados têm mais de 24 horas. Baixe de novo antes de sair.');
+    falta.push({ motivo: 'pacote-velho', texto: 'Os dados têm mais de 24 horas. Baixe de novo antes de sair.' });
   }
 
   // Conteúdo: só avalia quando há pacote fresco (senão a prioridade é baixar de novo).
   if (temPacote && pacoteFresco) {
     const c = meta.contagens ?? {};
-    const ausenteServidor = 'Os dados de estoque não vieram do servidor. Peça atualização do servidor e baixe de novo.';
-    if (!c.lots) falta.push('Nenhum lote nos dados do campo. Cadastre ou vincule lotes e baixe de novo.');
-    if (!c.pastures) falta.push('Nenhum pasto nos dados do campo. Cadastre ou vincule pastos e baixe de novo.');
+    const ausenteServidor: ItemFalta = {
+      motivo: 'estoque-ausente-no-servidor',
+      texto: 'Os dados de estoque não vieram do servidor. Peça atualização do servidor e baixe de novo.',
+    };
+    // Quem não pode cadastrar é orientado a pedir a quem pode, não a "cadastrar".
+    if (!c.lots) {
+      falta.push({
+        motivo: 'sem-lotes',
+        texto: cadastra
+          ? 'Nenhum lote nos dados do campo. Cadastre ou vincule lotes e baixe de novo.'
+          : 'Nenhum lote nos dados do campo. Peça a um administrador para vincular lotes e baixe de novo.',
+      });
+    }
+    if (!c.pastures) {
+      falta.push({
+        motivo: 'sem-pastos',
+        texto: cadastra
+          ? 'Nenhum pasto nos dados do campo. Cadastre ou vincule pastos e baixe de novo.'
+          : 'Nenhum pasto nos dados do campo. Peça a um administrador para vincular pastos e baixe de novo.',
+      });
+    }
     if (papelFabrica(papel ?? meta.perfil?.role)) {
       checarConjunto(
         c,
         'supplement_ingredients',
         falta,
-        'Nenhum insumo nos dados do campo. Cadastre insumos para fabricar offline.',
+        {
+          motivo: 'sem-insumos',
+          texto: cadastra
+            ? 'Nenhum insumo nos dados do campo. Cadastre insumos para fabricar offline.'
+            : 'Nenhum insumo nos dados do campo. Peça a um administrador para cadastrar insumos e poder fabricar offline.',
+        },
         ausenteServidor,
       );
       checarConjunto(
         c,
         'supplement_formulas',
         falta,
-        'Nenhuma fórmula nos dados do campo. Cadastre fórmulas para fabricar offline.',
+        {
+          motivo: 'sem-formulas',
+          texto: cadastra
+            ? 'Nenhuma fórmula nos dados do campo. Cadastre fórmulas para fabricar offline.'
+            : 'Nenhuma fórmula nos dados do campo. Peça a um administrador para cadastrar fórmulas e poder fabricar offline.',
+        },
         ausenteServidor,
       );
     }
   }
 
   if (!instalado) {
-    falta.push('Instalar o app na tela inicial do celular.');
+    falta.push({ motivo: 'app-nao-instalado', texto: 'Instalar o app na tela inicial do celular.' });
   }
 
-  // Sem duplicar (insumos e fórmulas ausentes compartilham a mesma frase).
-  const unica = [...new Set(falta)];
-  return { pronto: unica.length === 0, temPacote, pacoteFresco, falta: unica };
+  // Sem duplicar (insumos e fórmulas ausentes compartilham o mesmo item).
+  const unicos = falta.filter((f, i) => falta.findIndex((g) => g.motivo === f.motivo) === i);
+  return {
+    pronto: unicos.length === 0,
+    temPacote,
+    pacoteFresco,
+    falta: unicos.map((f) => f.texto),
+    motivos: unicos.map((f) => f.motivo),
+  };
 }
 
 // ─── Contagens do pacote ────────────────────────────────────────────────────

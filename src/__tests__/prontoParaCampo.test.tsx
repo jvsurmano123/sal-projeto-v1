@@ -392,6 +392,33 @@ describe('statusDoAparelho', () => {
     expect(vazio.falta.join(' ')).not.toMatch(/servidor/);
   });
 
+  it('devolve motivos tipados, na mesma ordem do texto', () => {
+    const r = avaliarStatusDoCampo({ meta: undefined, instalado: false, agora: agoraT });
+    expect(r.motivos).toEqual(['sem-pacote', 'app-nao-instalado']);
+    expect(r.motivos).toHaveLength(r.falta.length);
+    const so = avaliarStatusDoCampo({ meta: comContagens(agoraT - h, { ...COMPLETO, lots: 0, pastures: 0 }), instalado: false, agora: agoraT });
+    expect(so.motivos).toEqual(['sem-lotes', 'sem-pastos', 'app-nao-instalado']);
+  });
+
+  it('fazenda/capataz sem lotes e pastos é orientado a pedir, não a cadastrar', () => {
+    for (const role of ['foreman', 'cowboy'] as const) {
+      const meta = comContagens(agoraT - h, { ...COMPLETO, lots: 0, pastures: 0 }, role);
+      const r = avaliarStatusDoCampo({ meta, instalado: true, agora: agoraT });
+      expect(r.motivos).toEqual(['sem-lotes', 'sem-pastos']);
+      expect(r.falta.join(' ')).not.toMatch(/Cadastre/);
+      expect(r.falta.join(' ')).toMatch(/Peça a um administrador/);
+    }
+    const insumos = avaliarStatusDoCampo({
+      meta: comContagens(agoraT - h, { lots: 1, pastures: 1, supplement_ingredients: 0, supplement_formulas: 0 }, 'foreman'),
+      instalado: true,
+      agora: agoraT,
+    });
+    expect(insumos.motivos).toEqual(['sem-insumos', 'sem-formulas']);
+    expect(insumos.falta.join(' ')).not.toMatch(/Cadastre/);
+    const admin = avaliarStatusDoCampo({ meta: comContagens(agoraT - h, { ...COMPLETO, lots: 0 }, 'admin'), instalado: true, agora: agoraT });
+    expect(admin.falta.join(' ')).toMatch(/Cadastre ou vincule lotes/);
+  });
+
   it('o papel informado vale mais que o do pacote', () => {
     const meta = comContagens(agoraT - h, { lots: 3, pastures: 5 }, 'cowboy');
     expect(avaliarStatusDoCampo({ meta, instalado: true, agora: agoraT }).pronto).toBe(true);
