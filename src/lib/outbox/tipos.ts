@@ -180,6 +180,13 @@ export type TabelaLocal =
 export interface ContextoEnvio {
   /** Número desta tentativa (1 na primeira). */
   tentativa: number;
+  /**
+   * Efeitos otimistas dos itens `falhou` que vieram ANTES deste na fila (por
+   * `seq`). Quem confere a "base" lida na tela (ex.: ajuste de quantidade) usa
+   * isto para não tratar como conflito o que um item anterior falho nunca
+   * aplicou no servidor. Ausente fora do processador.
+   */
+  efeitosDeFalhosAnteriores?: () => Promise<EfeitoOtimista[]>;
 }
 
 /**

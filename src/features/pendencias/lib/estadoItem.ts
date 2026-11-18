@@ -118,3 +118,23 @@ export function podeCorrigir(item: ItemOutboxVisivel): boolean {
   if (editavel === false) return false;
   return camposEditaveis(item.payload).length > 0;
 }
+
+/** Conflito de quantidade: o lote mudou desde que o formulário foi aberto. */
+export function ajusteEmConflito(
+  item: Pick<ItemOutboxVisivel, 'erro' | 'payload'>,
+): { novaQuantidade: number; payload: Record<string, unknown> } | null {
+  if (item.erro?.codigo !== 'CONFLITO_QUANTIDADE') return null;
+  const payload = item.payload as { ajuste_quantidade?: { nova_quantidade?: unknown } } | null;
+  const nova = Number(payload?.ajuste_quantidade?.nova_quantidade);
+  if (!payload?.ajuste_quantidade || !Number.isFinite(nova)) return null;
+  return { novaQuantidade: nova, payload: payload as Record<string, unknown> };
+}
+
+/**
+ * Mesmo ajuste, confirmado pelo usuário depois de ver a contagem atual: sem
+ * `quantidade_base`, o executor não confere a base de novo (o saldo é absoluto).
+ */
+export function payloadAjusteConfirmado(payload: Record<string, unknown>): Record<string, unknown> {
+  const { quantidade_base: _descartada, ...ajuste } = payload.ajuste_quantidade as Record<string, unknown>;
+  return { ...payload, ajuste_quantidade: ajuste };
+}

@@ -27,7 +27,7 @@ import { idOuNulo } from '@/entities/lots/campos';
 import { ehErroPastoOcupado, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import type { BirthInput, DeathInput } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
-import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
+import type { ContextoEnvio, EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
 
@@ -368,6 +368,15 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
   },
 };
 
+/**
+ * A base lida pelo formulário inclui o efeito de itens ainda pendentes; se algum
+ * deles falhou de vez, o servidor nunca recebeu esse efeito (não é conflito).
+ */
+async function deltaDeFalhosAnteriores(ctx: ContextoEnvio | undefined, loteId: string): Promise<number> {
+  const efeitos = (await ctx?.efeitosDeFalhosAnteriores?.()) ?? [];
+  return efeitos.reduce((s, e) => (e.tipo === 'animais_lote' && e.loteId === loteId ? s + e.delta : s), 0);
+}
+
 const executorLoteEditar: Executor<PayloadLoteEditar> = {
   tipo: 'lote_editar',
   rotulo: 'Alteração de lote',
@@ -378,7 +387,7 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       ? `${base} · quantidade para ${p.ajuste_quantidade.nova_quantidade}`
       : base;
   },
-  async executar(p) {
+  async executar(p, _item, ctx) {
     // Antes de gravar QUALQUER coisa: com ajuste de quantidade, confere a
     // contagem atual do servidor (ver "RISCO CONHECIDO" abaixo).
     let ajusteJaAplicado = false;
@@ -392,7 +401,7 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
           ajusteJaAplicado = true;
         } else if (
           typeof p.ajuste_quantidade.quantidade_base === 'number' &&
-          p.ajuste_quantidade.quantidade_base !== atual
+          p.ajuste_quantidade.quantidade_base - (await deltaDeFalhosAnteriores(ctx, p.lote_id)) !== atual
         ) {
           throw new ErroPermanente(
             'O lote mudou desde que você abriu o formulário; revise a contagem.',

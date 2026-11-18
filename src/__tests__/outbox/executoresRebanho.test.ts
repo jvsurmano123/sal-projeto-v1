@@ -419,6 +419,35 @@ describe('executor lote_editar', () => {
       expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
+    it('item anterior falho (morte de 2 cabeças) nunca chegou ao servidor: não é conflito', async () => {
+      // base 10 veio da visão otimista (servidor 12 − 2 da morte pendente); a morte falhou, servidor segue em 12
+      mockUpdate(undefined, 12);
+      const ctx = {
+        tentativa: 1,
+        efeitosDeFalhosAnteriores: async () => [{ tipo: 'animais_lote' as const, loteId: 'lote-1', delta: -2 }],
+      };
+      const ajusteComBase = { nova_quantidade: 20, motivo: 'contagem', quantidade_base: 10 };
+      rpcResponde({ success: true, code: 'QUANTIDADE_AJUSTADA', message: 'ok' });
+      await executor('lote_editar').executar(
+        { ...payload, ajuste_quantidade: ajusteComBase },
+        item('lote_editar', payload, 'item-2'),
+        ctx,
+      );
+      expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+    });
+
+    it('falho anterior de OUTRO lote não explica a diferença: continua conflito', async () => {
+      mockUpdate(undefined, 8);
+      const ctx = {
+        tentativa: 1,
+        efeitosDeFalhosAnteriores: async () => [{ tipo: 'animais_lote' as const, loteId: 'outro', delta: -2 }],
+      };
+      const erro = await executor('lote_editar')
+        .executar({ ...payload, ajuste_quantidade: ajuste }, item('lote_editar', payload, 'item-2'), ctx)
+        .catch((e: unknown) => e);
+      expect((erro as { codigo?: string }).codigo).toBe('CONFLITO_QUANTIDADE');
+    });
+
     it('servidor já está na nova quantidade (reenvio): não chama a RPC, mas aplica os campos', async () => {
       const { update } = mockUpdate(undefined, 12);
       await rodar('lote_editar', { ...payload, ajuste_quantidade: ajuste });
