@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validarEstoqueBatida, mensagemFaltas, calcularSacos, mensagemSacosZero,
+  validarEstoqueBatida, decidirEstoqueBatida, mensagemFaltas, calcularSacos, mensagemSacosZero,
 } from '@/features/supplements/lib/validarEstoqueBatida';
 import { aplicarEfeitos, desfazerEfeitos, confirmarEfeitos, criarBancoLocalFalso } from '@/lib/outbox/otimista';
 import type { EfeitoOtimista } from '@/lib/outbox/tipos';
@@ -113,5 +113,38 @@ describe('efeito otimista estoque_insumo com piso em 0', () => {
     const b = banco(-5);
     await aplicarEfeitos(b, 'i1', [efeito(20)]);
     expect(b.linha('supplement_ingredients', 'milho')!.current_stock).toBe(15);
+  });
+});
+
+describe('decidirEstoqueBatida (papéis)', () => {
+  const falta = validarEstoqueBatida([{ ingredient_id: 'ureia', name: 'Ureia', quantity: 25 }], insumos);
+  const ok = validarEstoqueBatida([{ ingredient_id: 'milho', name: 'Milho', quantity: 10 }], insumos);
+  const negativoComFalta = validarEstoqueBatida(
+    [{ ingredient_id: 'milho', name: 'Milho', quantity: 10 }],
+    [{ id: 'milho', name: 'Milho', current_stock: -40 }],
+  );
+
+  it('admin/controller: saldo insuficiente bloqueia e oferece entrada', () => {
+    const d = decidirEstoqueBatida(falta, true);
+    expect(d).toMatchObject({ bloquear: true, nivel: 'erro', oferecerEntrada: true });
+    expect(d.mensagem).toContain('Faltam 5 kg de Ureia');
+  });
+
+  it('capataz: saldo insuficiente vira só aviso, sem bloquear nem atalho de entrada', () => {
+    const d = decidirEstoqueBatida(falta, false);
+    expect(d).toMatchObject({ bloquear: false, nivel: 'aviso', oferecerEntrada: false });
+    expect(d.mensagem).toContain('Faltam 5 kg de Ureia');
+  });
+
+  it('sem falta: nada a mostrar', () => {
+    expect(decidirEstoqueBatida(ok, true)).toMatchObject({ bloquear: false, mensagem: null });
+  });
+
+  it('saldo já negativo com falta: uma única mensagem combinada (sem toast duplo)', () => {
+    const d = decidirEstoqueBatida(negativoComFalta, true);
+    expect(d.bloquear).toBe(true);
+    expect(d.mensagem).toContain('Faltam');
+    expect(d.mensagem).toContain('negativo');
+    expect(decidirEstoqueBatida(negativoComFalta, false).bloquear).toBe(false);
   });
 });

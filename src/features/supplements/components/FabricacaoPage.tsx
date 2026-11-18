@@ -23,9 +23,10 @@ import { lerInsumosLocais, lerLocalOuCacheAntigo } from '../lib/estoqueLocal';
 import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
 import {
-  validarEstoqueBatida, mensagemFaltas, mensagemSaldoNegativo, mensagemSacosZero, formatarKg,
+  validarEstoqueBatida, decidirEstoqueBatida, mensagemSacosZero, formatarKg,
 } from '../lib/validarEstoqueBatida';
 import { ROTA_ENTRADA_ESTOQUE } from './BatidasEmConflito';
+import { podeGerirEstoque } from '../services/supplementsService';
 import type { Profile } from '@/types';
 
 interface IngredientLine {
@@ -284,15 +285,17 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     if (lines.length === 0) { toast.error('Adicione pelo menos 1 ingrediente'); return; }
     if (lines.some(l => !(l.quantity > 0))) { toast.error('Todos os ingredientes precisam de quantidade maior que 0 kg'); return; }
     if (!profile?.farm_id || !profile.id) { toast.error('Usuário ou fazenda não identificados. Entre novamente.'); return; }
-    if (validacaoEstoque.saldoNegativo.length > 0) {
-      toast.warning(mensagemSaldoNegativo(validacaoEstoque.saldoNegativo));
+    const decisao = decidirEstoqueBatida(validacaoEstoque, podeGerirEstoque(profile.role));
+    if (decisao.mensagem) {
+      if (decisao.nivel === 'erro') {
+        toast.error(decisao.mensagem, decisao.oferecerEntrada
+          ? { action: { label: 'Lançar entrada de estoque', onClick: () => navigate(ROTA_ENTRADA_ESTOQUE) } }
+          : undefined);
+      } else {
+        toast.warning(decisao.mensagem);
+      }
     }
-    if (validacaoEstoque.faltas.length > 0) {
-      toast.error(mensagemFaltas(validacaoEstoque.faltas), {
-        action: { label: 'Lançar entrada de estoque', onClick: () => navigate(ROTA_ENTRADA_ESTOQUE) },
-      });
-      return;
-    }
+    if (decisao.bloquear) return;
     if (bagsEstimate === 0) { toast.error(mensagemSacosZero(parseFloat(bagWeight) || 30)); return; }
 
     setSubmitting(true);

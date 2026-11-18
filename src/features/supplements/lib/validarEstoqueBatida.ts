@@ -88,3 +88,44 @@ export function calcularSacos(totalKg: number, pesoSacoKg: number): number {
 export function mensagemSacosZero(pesoSacoKg: number): string {
   return `O total não fecha nem 1 saco de ${pesoSacoKg > 0 ? pesoSacoKg : 30} kg — ajuste as quantidades ou o peso do saco`;
 }
+
+export interface DecisaoEstoqueBatida {
+  /** Impede o envio (só quem pode lançar entrada de estoque). */
+  bloquear: boolean;
+  /** Mensagem única a mostrar (nunca duas para o mesmo problema). */
+  mensagem: string | null;
+  /** 'erro' bloqueia; 'aviso' deixa seguir (o servidor decide). */
+  nivel: 'erro' | 'aviso' | null;
+  /** Mostrar o atalho "Lançar entrada de estoque". */
+  oferecerEntrada: boolean;
+}
+
+/**
+ * Decide o que fazer com o resultado da validação. Capataz não pode lançar
+ * entrada, então o saldo local insuficiente vira só aviso (o servidor ainda
+ * barra se for mesmo insuficiente); admin/controller são bloqueados.
+ * Com saldo já negativo e falta ao mesmo tempo, mostra uma mensagem só.
+ */
+export function decidirEstoqueBatida(
+  r: ResultadoValidacaoEstoque,
+  podeLancarEntrada: boolean,
+): DecisaoEstoqueBatida {
+  const temFalta = r.faltas.length > 0;
+  const temNegativo = r.saldoNegativo.length > 0;
+  if (temFalta) {
+    const texto = mensagemFaltas(r.faltas);
+    const mensagem = temNegativo ? `${texto}. ${mensagemSaldoNegativo(r.saldoNegativo)}` : texto;
+    return podeLancarEntrada
+      ? { bloquear: true, mensagem, nivel: 'erro', oferecerEntrada: true }
+      : {
+          bloquear: false,
+          mensagem: `${mensagem}. O saldo do aparelho pode estar desatualizado; avise o responsável pelo estoque se o envio for recusado.`,
+          nivel: 'aviso',
+          oferecerEntrada: false,
+        };
+  }
+  if (temNegativo) {
+    return { bloquear: false, mensagem: mensagemSaldoNegativo(r.saldoNegativo), nivel: 'aviso', oferecerEntrada: false };
+  }
+  return { bloquear: false, mensagem: null, nivel: null, oferecerEntrada: false };
+}
