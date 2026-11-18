@@ -27,6 +27,7 @@ export const TIPOS_OPERACAO = [
   'nascimento_reverter',
   'lote_criar',
   'lote_editar',
+  'lote_ajustar_quantidade',
   'lote_excluir',
   'suplemento',
   'batida',

@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/select';
 import { Combobox } from '@/components/ui/combobox';
 import { Package, Activity, MapPin, Droplet, Check, AlertTriangle } from 'lucide-react';
-import { herdService } from '../services/herdService';
+import { herdService, LoteRecusadoError } from '../services/herdService';
 import {
   formularioVazio,
   montarInsertDeLote,
@@ -163,8 +163,9 @@ export const LotForm: React.FC<LotFormProps> = ({
     setIsSubmitting(true);
     try {
       if (editandoId) {
-        // Uma operação só na outbox: update dos campos (sem animal_count) e, se
-        // a quantidade mudou, o ajuste pela RPC com o novo saldo absoluto.
+        // Dois itens na outbox (issue #44): a edição dos campos (sem animal_count)
+        // e, se a quantidade mudou, o ajuste pela RPC (novo saldo absoluto) como
+        // item próprio que depende da edição. Cada um tem estado em Pendências.
         const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form), {
           nome: editingLot?.name,
           ajuste: ajustandoQuantidade
@@ -185,6 +186,14 @@ export const LotForm: React.FC<LotFormProps> = ({
       await onSave();
       onClose();
     } catch (error: unknown) {
+      if (error instanceof LoteRecusadoError && error.code === 'AJUSTE_NAO_SALVO') {
+        // A edição dos campos JÁ está na outbox; só o ajuste não entrou. Manter o
+        // modal aberto faria um novo "Salvar" enfileirar a edição de novo (duplicada).
+        toast.error('Alteração salva, mas a quantidade não', { description: error.message });
+        await onSave();
+        onClose();
+        return;
+      }
       toast.error('Erro ao salvar lote', { description: mensagemErroLote(error) });
     } finally {
       setIsSubmitting(false);

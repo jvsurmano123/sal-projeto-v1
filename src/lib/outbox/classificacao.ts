@@ -243,7 +243,12 @@ export function montarErroDoItem(erro: unknown, classe: ClasseDeErro, em: number
 export function erroSemExecutor(tipo: string, em: number): ErroDoItem {
   return {
     classe: 'permanente',
-    mensagem: `Este tipo de lançamento ("${tipo}") não é reconhecido por esta versão do aplicativo.`,
+    // Item criado por uma versão mais nova (ex.: aba antiga aberta depois de uma
+    // atualização). Nada se perde: o item fica guardado e, atualizado o app,
+    // "Tentar de novo" o envia normalmente.
+    mensagem:
+      `Este tipo de lançamento ("${tipo}") não é reconhecido por esta versão do aplicativo. ` +
+      'Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo".',
     codigo: 'TIPO_SEM_EXECUTOR',
     em,
   };
