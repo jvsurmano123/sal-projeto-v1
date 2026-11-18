@@ -23,6 +23,7 @@ import { LotDetailsModal } from './LotDetailsModal';
 import { DeleteLotDialog } from './DeleteLotDialog';
 import { ArchivedLotsTab } from './ArchivedLotsTab';
 import { useBirths } from '../hooks/useBirths';
+import { useLotesComReversaoPendente } from '../hooks/useLotesComReversaoPendente';
 import { herdService, LoteRecusadoError } from '../services/herdService';
 import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
@@ -43,6 +44,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
+  const lotesComReversaoPendente = useLotesComReversaoPendente();
   const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots } = useHerd(profile);
   const {
     selectedRetiroId,
@@ -384,7 +386,14 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                             className="hover:bg-muted/50 cursor-pointer"
                             onClick={() => setSelectedLot(lot as LotWithJoins)}
                           >
-                            <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}</TableCell>
+                            <TableCell className="font-semibold text-sm py-3 pl-5">
+                              {lot.name}
+                              {lotesComReversaoPendente.has(lot.id) && (
+                                <span className="ml-2 inline-block rounded-[3px] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide border border-border text-muted-foreground">
+                                  Reversão pendente
+                                </span>
+                              )}
+                            </TableCell>
                             <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
                             <TableCell className="text-right py-3">
                               <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>

@@ -83,15 +83,42 @@ export async function nascimentosPendentes(farmId?: string): Promise<NascimentoP
     .filter((n) => !farmId || n.payload.farm_id === farmId);
 }
 
+/**
+ * FONTE ÚNICA: "esta reversão de nascimento ainda está em andamento?" — o item
+ * `nascimento_reverter` esconde o nascimento e
+ * liga a marca "Reversão pendente" no lote enquanto isto for verdadeiro.
+ * Hoje: tipo certo e estado diferente de `falhou` (o efeito foi desfeito, o
+ * nascimento volta a contar). Esta função decide o ESCONDER do nascimento e a
+ * MARCA do lote. O DESCONTO das cabeças segue o filtro genérico do processador
+ * (`efeitosPendentes`/`reaplicarEfeitosPendentes`: `estado !== 'falhou'` para todo
+ * item). Quem mudar a regra (ex.: item bloqueado por raiz falha, #36) deve mudar
+ * os dois lados juntos; este arquivo é o lugar para a marca e o esconder.
+ */
+export function reversaoDeNascimentoEmAndamento(item: { tipo: string; estado: string }): boolean {
+  return item.tipo === 'nascimento_reverter' && item.estado !== 'falhou';
+}
+
 /** ids de nascimentos com reversão ainda não enviada. */
 export async function reversoesDeNascimentoPendentes(): Promise<Set<string>> {
   const itens = await listarPendencias();
   return new Set(
     itens
-      // `falhou`: o efeito foi desfeito, o nascimento volta a contar e aparecer
-      .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
+      .filter(reversaoDeNascimentoEmAndamento)
       .map((i) => (i.payload as PayloadNascimentoReverter).birth_id),
   );
+}
+
+/**
+ * ids dos lotes com reversão de nascimento em andamento (marca "Reversão
+ * pendente" na linha do lote). Item antigo, sem `lot_id`, não conta.
+ */
+export async function lotesComReversaoDeNascimentoPendente(): Promise<Set<string>> {
+  const itens = await listarPendencias();
+  const ids = itens
+    .filter(reversaoDeNascimentoEmAndamento)
+    .map((i) => (i.payload as PayloadNascimentoReverter).lot_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  return new Set(ids);
 }
 
 function estaOnline(): boolean {
