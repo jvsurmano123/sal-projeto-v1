@@ -6,7 +6,7 @@
  * sem sinal, duas abas e app fechado no meio do envio. `index.ts` mantém a
  * instância única do app (Dexie + navegador).
  */
-import type { ArmazemOutbox } from './armazem';
+import type { ArmazemOutbox, ResultadoCas } from './armazem';
 import type { AmbienteOutbox } from './ambiente';
 import type { TravaOutbox } from './trava';
 import type {
@@ -603,62 +603,66 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     /** Falhou ou bloqueado por algo que falhou (direta ou indiretamente). */
     const travados = new Set<string>();
 
-    for (const instantaneo of itens) {
+    proximo: for (const instantaneo of itens) {
       // Relê: pode ter sido descartado/corrigido enquanto o anterior subia.
-      let item = await armazem.obter(instantaneo.id);
-      if (!item) {
+      let lido = await armazem.obter(instantaneo.id);
+      if (!lido) {
         naFila.delete(instantaneo.id);
         continue;
       }
-      if (item.estado === 'falhou') {
-        travados.add(item.id);
-        continue;
-      }
-      const deps = item.dependeDe ?? [];
-      if (deps.some((d) => travados.has(d))) {
-        travados.add(item.id);
-        continue;
-      }
-      // Dependência ainda na fila e não enviada (só acontece com dependência
-      // explícita para um item posterior): espera, sem segurar os outros.
-      if (deps.some((d) => naFila.has(d) && !enviados.has(d))) continue;
+      let item: ItemOutbox = lido;
+      let executor: Executor | undefined;
+      let marca: ResultadoCas = 'alterado';
+      // Até 4 leituras: se outra aba corrige o item entre a leitura e a marca
+      // (`alterado`), TODA a avaliação (falhou, dependências, backoff, executor)
+      // é refeita sobre o item relido, nunca sobre a versão velha.
+      for (let tentativa = 0; tentativa < 4; tentativa++) {
+        if (item.estado === 'falhou') {
+          travados.add(item.id);
+          continue proximo;
+        }
+        const deps = item.dependeDe ?? [];
+        if (deps.some((d) => travados.has(d))) {
+          travados.add(item.id);
+          continue proximo;
+        }
+        // Dependência ainda na fila e não enviada (só acontece com dependência
+        // explícita para um item posterior): espera, sem segurar os outros.
+        if (deps.some((d) => naFila.has(d) && !enviados.has(d))) continue proximo;
 
-      if (item.proximaTentativa > agora()) {
-        agendarAcordar(item.proximaTentativa);
-        return { enviados: enviados.size, parou: true };
-      }
+        if (item.proximaTentativa > agora()) {
+          agendarAcordar(item.proximaTentativa);
+          return { enviados: enviados.size, parou: true };
+        }
 
-      const executor = executores.get(item.tipo);
-      if (!executor) {
-        await armazem.atualizar(item.id, { estado: 'falhou', erro: erroSemExecutor(item.tipo, agora()) });
-        travados.add(item.id);
-        notificar();
-        continue;
-      }
+        executor = executores.get(item.tipo);
+        if (!executor) {
+          await armazem.atualizar(item.id, { estado: 'falhou', erro: erroSemExecutor(item.tipo, agora()) });
+          travados.add(item.id);
+          notificar();
+          continue proximo;
+        }
 
-      // CAS: só marca se o item ainda existe, o payload é o que lemos (outra
-      // aba pode ter corrigido no meio) e ninguém o marcou `enviando`.
-      let marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
-      for (let k = 0; marca === 'alterado' && k < 3; k++) {
-        const atual = await armazem.obter(item.id);
-        if (!atual) {
+        // CAS: só marca se o item ainda existe, o payload é o que lemos e
+        // ninguém o marcou `enviando`.
+        marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
+        if (marca !== 'alterado') break;
+        lido = await armazem.obter(item.id);
+        if (!lido) {
           marca = 'ausente';
           break;
         }
-        item = atual;
-        if (item.estado === 'falhou') break;
-        marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
+        item = lido;
       }
       if (marca === 'ausente') {
         naFila.delete(item.id);
         continue;
       }
-      if (item.estado === 'falhou') {
-        travados.add(item.id);
-        continue;
+      // Ainda mudando a cada leitura: acorda de novo logo, sem enviar versão velha.
+      if (marca === 'alterado' || !executor) {
+        agendarAcordar(agora());
+        return { enviados: enviados.size, parou: true };
       }
-      // Ainda mudando a cada leitura: deixa para o próximo passe (sem enviar versão velha).
-      if (marca === 'alterado') return { enviados: enviados.size, parou: true };
       // `marca === 'enviando'` aqui é RESÍDUO: estamos dentro da trava, então
       // nenhuma outra aba está enviando. Sobrou de uma aba que morreu ou de um
       // `catch` cujo `atualizar` também falhou. Assume o item e envia (a
@@ -832,6 +836,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       throw new Error('Um destes lançamentos está sendo enviado agora. Tente de novo em instantes.');
     }
     // A remoção já foi confirmada; só então os efeitos otimistas são desfeitos.
+    // Limitação: se o app fechar entre a remoção e o desfazer, o efeito otimista fica órfão
+    // (o item não existe mais para `reaplicarEfeitosPendentes` refazer ou desfazer).
     for (const item of [...removidos].reverse()) {
       await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     }
