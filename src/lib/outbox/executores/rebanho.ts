@@ -253,6 +253,7 @@ const executorMorte: Executor<PayloadMorte> = {
   },
   async executar(p, item) {
     const input = p.input;
+    exigirIdDeServidor(input.lot_id, 'um lote');
     const { data, error, status } = await supabase.rpc('registrar_morte', {
       p_farm_id: p.farm_id,
       p_lot_id: input.lot_id,
@@ -325,6 +326,8 @@ const executorNascimento: Executor<PayloadNascimento> = {
           tipo: 'lote_novo',
           lote: {
             id: `nascimento-${p.input.idempotency_key ?? p.input.pasture_id}`,
+            // Id local (não é uuid): fora de qualquer seletor que alimente escrita.
+            _provisorio: true,
             farm_id: p.farm_id,
             name: p.pasto_nome ? `Bezerros - ${p.pasto_nome}` : 'Bezerros',
             pasture_id: p.input.pasture_id,
@@ -422,6 +425,7 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       : base;
   },
   async executar(p) {
+    exigirIdDeServidor(p.lote_id, 'um lote');
     const campos = sanitizarUpdateDeLote(p.campos ?? {});
     if (Object.keys(campos).length > 0) {
       const { data, error, status } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
@@ -498,6 +502,7 @@ const executorLoteExcluir: Executor<PayloadLoteExcluir> = {
     return p.zerar_animais ? `${base} · arquivar zerando os animais` : base;
   },
   async executar(p) {
+    exigirIdDeServidor(p.lote_id, 'um lote');
     const { data, error, status } = await supabase.rpc('excluir_lote', {
       p_lot_id: p.lote_id,
       p_motivo: p.motivo?.trim() || null,

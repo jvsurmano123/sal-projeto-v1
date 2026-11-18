@@ -21,6 +21,7 @@ import { Skull } from 'lucide-react';
 import type { Lot, DeathCause, DeathInput, Breed } from '@/types';
 import { DEATH_CAUSE_LABELS } from '@/types';
 import { hojeLocal, ehDiaFuturo } from '@/features/herd/utils/dataLocal';
+import { lotesParaEscrita } from '@/entities/lots/provisorio';
 import { useVisaoOtimistaLotes } from '@/features/herd/hooks/useVisaoOtimistaLotes';
 
 interface DeathFormModalProps {
@@ -73,7 +74,9 @@ export const DeathFormModal: React.FC<DeathFormModalProps> = ({
   // Visão otimista: mortes, nascimentos e transferências ainda na outbox já
   // contam no "disponível" (senão daria para lançar offline a morte de um
   // animal que já morreu ou foi transferido offline).
-  const lotesVisiveis = useVisaoOtimistaLotes(lots);
+  // Lote provisório (id local) não pode receber morte: fora do seletor.
+  const lotesOtimistas = useVisaoOtimistaLotes(lots);
+  const lotesVisiveis = lotesParaEscrita(lotesOtimistas);
   const selectedLot = lotesVisiveis.find(l => l.id === lotId);
   const disponivel = Math.max(0, selectedLot?.animal_count ?? 0);
 

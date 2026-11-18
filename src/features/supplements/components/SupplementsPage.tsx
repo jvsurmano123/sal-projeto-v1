@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase';
 import { Tag, Trash2, Factory, Warehouse, Beaker, Plus, Minus, Pencil } from 'lucide-react';
 import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lotesParaEscrita } from '@/entities/lots/provisorio';
 import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { lerLotesLocais } from '@/lib/gestaoLocal';
 import { lerInsumosLocais, lerLocalOuCacheAntigo, lerNomesDosInsumosLocais } from '../lib/estoqueLocal';
@@ -182,7 +183,7 @@ export const SupplementsPage: React.FC<{ profile: Profile | null }> = ({ profile
       lots = escopo ? await lerLotesLocais(escopo, profile?.farm_id) : [];
     }
     // Só lotes ativos recebem suplemento (arquivado fica fora da lista)
-    lots = lotesAtivos(lots);
+    lots = lotesParaEscrita(lotesAtivos(lots));
     setAllLots(lots);
     setSelectedLotIds(new Set(lots.filter((l: any) => l.supplement_id === s.id).map((l: any) => l.id)));
     setEditOpen(true);

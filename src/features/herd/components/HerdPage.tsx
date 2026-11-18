@@ -28,6 +28,7 @@ import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 import { toast } from 'sonner';
 import { loteAtivoDoPasto } from '@/entities/lots/loteDoPasto';
+import { isLoteProvisorio, MENSAGEM_LOTE_PROVISORIO } from '@/entities/lots/provisorio';
 import type { BirthInput, DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
 
 type LotWithJoins = Lot & {
@@ -375,6 +376,8 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                       {filteredLots.map((l) => { const lot = l as LotWithJoins;
                         const pasture = lot.pastures;
                         const supplement = lot.supplements;
+                        // Lote provisório (nascimento offline): id local, sem escrita até sincronizar
+                        const provisorio = isLoteProvisorio(lot);
                         return (
                           <TableRow
                             key={lot.id}
@@ -393,9 +396,9 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                             </TableCell>
                             <TableCell className="py-3 pr-3">
                               <div className="flex gap-0.5 justify-end">
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={(e) => { e.stopPropagation(); handleRegisterDeath(lot.id); }} title="Registrar morte"><Skull size={14} /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); handleEdit(lot); }}><Edit2 size={14} /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Excluir lote"
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" disabled={provisorio} onClick={(e) => { e.stopPropagation(); handleRegisterDeath(lot.id); }} title={provisorio ? MENSAGEM_LOTE_PROVISORIO : 'Registrar morte'}><Skull size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" disabled={provisorio} title={provisorio ? MENSAGEM_LOTE_PROVISORIO : 'Editar lote'} onClick={(e) => { e.stopPropagation(); handleEdit(lot); }}><Edit2 size={14} /></Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" disabled={provisorio} title={provisorio ? MENSAGEM_LOTE_PROVISORIO : 'Excluir lote'}
                                   onClick={(e) => { e.stopPropagation(); setLotToDelete(lot as LotWithJoins); }}><Trash2 size={14} /></Button>
                               </div>
                             </TableCell>

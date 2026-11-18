@@ -13,6 +13,7 @@ import { DeathFormModal } from '@/features/mortality/components/DeathFormModal';
 import { useBirths } from '@/features/herd/hooks/useBirths';
 import { useMortality } from '@/features/mortality/hooks/useMortality';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lotesParaEscrita } from '@/entities/lots/provisorio';
 import { useTabelaLocal } from '@/hooks/useBancoLocal';
 import { ordenarPorNome } from '@/lib/bancoLocal';
 import { useEstadoDoCampo } from '@/features/herd/hooks/useEstadoDoCampo';
@@ -162,7 +163,7 @@ export const MobileHome: React.FC<MobileHomeProps> = ({ profile }) => {
       <DeathFormModal
         isOpen={isDeathModalOpen}
         onClose={() => setIsDeathModalOpen(false)}
-        lots={lotesAtivos(lots)}
+        lots={lotesParaEscrita(lotesAtivos(lots))}
         onRegister={registerDeath}
         isSubmitting={isDeathSubmitting}
       />

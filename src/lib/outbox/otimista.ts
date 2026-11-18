@@ -209,7 +209,10 @@ async function confirmarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, it
       const lote = await obterLinha(banco, 'lots', loteId);
       if (!lote || !lote._pendentes?.includes(itemId)) return;
       const novo: LinhaLocal = { ...lote, _pendentes: semPendente(lote, itemId) };
-      if (efeito.tipo === 'lote_novo') delete novo._otimista;
+      if (efeito.tipo === 'lote_novo') {
+        delete novo._otimista;
+        delete novo._provisorio; // #42: confirmado, deixa de ser lote só do aparelho
+      }
       if (lote._desfazer?.[itemId]) {
         const { [itemId]: _confirmado, ...outros } = lote._desfazer;
         void _confirmado;
