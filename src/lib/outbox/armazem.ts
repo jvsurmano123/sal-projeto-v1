@@ -49,6 +49,18 @@ export interface ArmazemOutbox {
    * operações deste armazém — nada de rede ou de outros bancos.
    */
   transacao<T>(fn: () => Promise<T>): Promise<T>;
+  /**
+   * `true` quando `transacaoComEfeitos` cobre também as tabelas do banco local
+   * onde os efeitos otimistas são gravados (fila e efeitos no MESMO banco: o app).
+   */
+  readonly efeitosNaTransacao?: boolean;
+  /**
+   * Como `transacao`, mas a transação inclui as tabelas dos efeitos otimistas:
+   * se `fn` lançar, a fila E os efeitos voltam ao que eram (#57). Só use quando
+   * `efeitosNaTransacao` for `true`. Dentro de `fn`: apenas operações do armazém
+   * e do banco local (nada de rede).
+   */
+  transacaoComEfeitos?<T>(fn: () => Promise<T>): Promise<T>;
 }
 
 /** Resultado das escritas condicionais (`...SeNaoEnviando`). */

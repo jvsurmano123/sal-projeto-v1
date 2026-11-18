@@ -257,6 +257,38 @@ async function confirmarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, it
   }
 }
 
+/**
+ * Faxina (#57): tira de `_pendentes` (e de `_aplicado`/`_desfazer`) os ids de
+ * itens que NÃO existem mais na fila. Marca órfã nunca mais seria desfeita nem
+ * reaplicada. O VALOR da linha não é mexido: um item que sumiu pode ter sido
+ * enviado (o servidor fez o mesmo) ou descartado, e a linha não diz qual;
+ * a queda entre "remover" e "desfazer" já não acontece (descartar/corrigir
+ * rodam numa transação só). No-op sem `listar` ou sem banco.
+ */
+export async function limparPendentesOrfaos(
+  banco: BancoLocalOtimista | null | undefined,
+  idsVivos: ReadonlySet<string>,
+): Promise<void> {
+  if (!banco?.listar) return;
+  for (const tabela of ['lots', 'supplement_ingredients'] as const) {
+    for (const linha of await banco.listar<LinhaLocal>(tabela)) {
+      const pendentes = linha._pendentes ?? [];
+      const orfaos = pendentes.filter((id) => !idsVivos.has(id));
+      if (!orfaos.length) continue;
+      const novo: LinhaLocal = { ...linha, _pendentes: pendentes.filter((id) => idsVivos.has(id)) };
+      for (const marca of ['_aplicado', '_desfazer'] as const) {
+        const atual = linha[marca] as Record<string, unknown> | undefined;
+        if (!atual) continue;
+        const resto = Object.fromEntries(Object.entries(atual).filter(([id]) => idsVivos.has(id)));
+        if (Object.keys(resto).length) (novo as Record<string, unknown>)[marca] = resto;
+        else delete (novo as Record<string, unknown>)[marca];
+      }
+      if (!novo._pendentes?.length) delete novo._estoqueNegativo;
+      await banco.gravar(tabela, novo);
+    }
+  }
+}
+
 /** Aplica os efeitos de um item no banco local (no-op sem banco). */
 export async function aplicarEfeitos(
   banco: BancoLocalOtimista | null | undefined,
@@ -397,6 +429,9 @@ export function criarBancoLocalFalso(
     },
     async remover(nome: TabelaLocal, id: string) {
       tabela(nome).delete(id);
+    },
+    async listar<T extends { id: string }>(nome: TabelaLocal) {
+      return [...tabela(nome).values()].map((l) => structuredClone(l) as unknown as T);
     },
   };
 }

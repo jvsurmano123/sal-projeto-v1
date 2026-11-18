@@ -160,6 +160,11 @@ export interface BancoLocalOtimista {
   obter<T extends { id: string }>(tabela: TabelaLocal, id: string): Promise<T | undefined>;
   gravar<T extends { id: string }>(tabela: TabelaLocal, registro: T): Promise<void>;
   remover(tabela: TabelaLocal, id: string): Promise<void>;
+  /**
+   * Todas as linhas da tabela (no escopo do banco). Opcional: só a faxina de
+   * `_pendentes` órfãos (#57) precisa dela; sem ela, a faxina não roda.
+   */
+  listar?<T extends { id: string }>(tabela: TabelaLocal): Promise<T[]>;
 }
 
 /**
