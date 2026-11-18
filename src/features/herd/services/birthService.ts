@@ -111,11 +111,13 @@ export interface DadosNascimentosDoLote {
   breakdown: LotBirthBreakdownItem[];
   /** Data (AAAA-MM-DD) do nascimento mais antigo do lote no pacote; null sem nascimentos. */
   primeiroNascimento: string | null;
+  /** Nascimento mais antigo de cada grupo raça+sexo (chave `breed_id:sex`), AAAA-MM-DD. */
+  primeiroNascimentoPorGrupo: Record<string, string>;
 }
 
 /** Como `getLotBirthBreakdown`, mais a data do nascimento mais antigo (para validar mortes fora da janela). */
 async function getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
-  if (!escopo || !lotId) return { breakdown: [], primeiroNascimento: null };
+  if (!escopo || !lotId) return { breakdown: [], primeiroNascimento: null, primeiroNascimentoPorGrupo: {} };
   const [nascimentos, racas] = await Promise.all([lerTabela('nascimentos', escopo), lerTabela('breeds', escopo)]);
   const doLote = nascimentos.filter((n) => n.lot_id === lotId);
   const detalhes = doLote.flatMap((n) => (Array.isArray(n.details) ? n.details : []));
@@ -123,7 +125,19 @@ async function getLotBirthData(escopo: Escopo | null, lotId: string): Promise<Da
     .filter((n) => Array.isArray(n.details) && n.details.length > 0 && n.birth_date)
     .map((n) => String(n.birth_date).slice(0, 10))
     .sort();
-  return { breakdown: agregarNascimentosPorRaca(detalhes, racas), primeiroNascimento: datas[0] ?? null };
+  const primeiroNascimentoPorGrupo: Record<string, string> = {};
+  for (const n of doLote) {
+    if (!n.birth_date || !Array.isArray(n.details)) continue;
+    const data = String(n.birth_date).slice(0, 10);
+    for (const d of n.details) {
+      if (!d.breed_id || !d.sex || !(Number(d.quantity) > 0)) continue;
+      const chave = `${d.breed_id}:${d.sex}`;
+      if (!primeiroNascimentoPorGrupo[chave] || data < primeiroNascimentoPorGrupo[chave]) {
+        primeiroNascimentoPorGrupo[chave] = data;
+      }
+    }
+  }
+  return { breakdown: agregarNascimentosPorRaca(detalhes, racas), primeiroNascimento: datas[0] ?? null, primeiroNascimentoPorGrupo };
 }
 
 export interface ResultadoRegistroNascimento {

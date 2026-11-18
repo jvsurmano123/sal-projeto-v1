@@ -93,4 +93,36 @@ describe('calcularComposicaoDoLote', () => {
     expect(menos.excedente).toBe(3);
     expect(menos.naoClassificadas).toBe(0);
   });
+  it('por grupo: morte anterior ao primeiro nascimento DO GRUPO não abate o grupo, mesmo dentro da janela do lote', () => {
+    const r = calcularComposicaoDoLote({
+      ...base,
+      primeiroNascimentoPorGrupo: { 'ang:femea': '2026-05-01', 'ang:macho': '2026-03-01', 'nel:femea': '2026-03-01' },
+      mortes: [
+        morte({ breed_id: 'ang', sex: 'femea', quantity: 3, death_date: '2026-04-10' }),
+        morte({ breed_id: 'ang', sex: 'macho', quantity: 2, death_date: '2026-04-10' }),
+      ],
+    });
+    expect(r.linhas.find((l) => l.breed_id === 'ang' && l.sex === 'femea')?.quantity).toBe(10);
+    expect(r.linhas.find((l) => l.breed_id === 'ang' && l.sex === 'macho')?.quantity).toBe(3);
+    expect(r.mortesForaDaJanela).toBe(3);
+    expect(r.mortesAbatidas).toBe(2);
+  });
+
+  it('totalEstimado nunca fica negativo', () => {
+    const r = calcularComposicaoDoLote({ ...base, mortes: [morte({ quantity: 100 })] });
+    expect(r.totalEstimado).toBe(0);
+    expect(r.diferenca).toBe(23);
+  });
+
+  it("ignora morte com envio 'problema' (as cabeças já voltaram ao lote); 'aguardando' conta", () => {
+    const r = calcularComposicaoDoLote({
+      ...base,
+      mortes: [
+        morte({ breed_id: 'ang', sex: 'femea', quantity: 4, envio: 'problema' }),
+        morte({ breed_id: 'ang', sex: 'femea', quantity: 2, envio: 'aguardando' }),
+      ],
+    });
+    expect(r.mortesAbatidas).toBe(2);
+    expect(r.totalEstimado).toBe(21);
+  });
 });

@@ -71,7 +71,7 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
   deaths = [],
   escopo = null,
 }) => {
-  const { breakdown, primeiroNascimento, loading } = useLotBirthBreakdown(escopo, lot?.id ?? null);
+  const { breakdown, primeiroNascimento, primeiroNascimentoPorGrupo, loading } = useLotBirthBreakdown(escopo, lot?.id ?? null);
 
   const composicao = useMemo(
     () =>
@@ -81,8 +81,9 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
         loteId: lot?.id,
         animalCount: lot?.animal_count ?? 0,
         primeiroNascimento,
+        primeiroNascimentoPorGrupo,
       }),
-    [breakdown, deaths, lot?.id, lot?.animal_count, primeiroNascimento],
+    [breakdown, deaths, lot?.id, lot?.animal_count, primeiroNascimento, primeiroNascimentoPorGrupo],
   );
   const totalHead = composicao.totalEstimado;
 
@@ -190,7 +191,7 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
               {composicao.mortesForaDaJanela > 0 && (
                 <p>
                   {composicao.mortesForaDaJanela} {composicao.mortesForaDaJanela === 1 ? 'morte' : 'mortes'} anterior
-                  {composicao.mortesForaDaJanela === 1 ? '' : 'es'} ao nascimento mais antigo da janela — não descontada
+                  {composicao.mortesForaDaJanela === 1 ? '' : 'es'} ao primeiro nascimento do lote ou do grupo — não descontada
                   {composicao.mortesForaDaJanela === 1 ? '' : 's'} desta estimativa.
                 </p>
               )}

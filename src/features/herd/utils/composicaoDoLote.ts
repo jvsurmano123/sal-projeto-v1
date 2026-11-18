@@ -1,7 +1,13 @@
 import type { DeathRecord } from '@/types';
 import type { ItemNascimentoPorRaca } from './lotesLocais';
 
-type MorteMinima = Pick<DeathRecord, 'lot_id' | 'quantity' | 'death_date' | 'breed_id' | 'sex'>;
+type MorteMinima = Pick<DeathRecord, 'lot_id' | 'quantity' | 'death_date' | 'breed_id' | 'sex'> & {
+  /** Morte ainda na outbox que o servidor recusou: não conta (as cabeças já voltaram ao lote). */
+  envio?: 'aguardando' | 'problema';
+};
+
+/** Chave do grupo de composição: raça + sexo. */
+export const chaveDoGrupo = (breedId: string, sex: string) => `${breedId}:${sex}`;
 
 export interface LinhaComposicao {
   breed_id: string;
@@ -23,9 +29,9 @@ export interface ComposicaoDoLote {
   mortesAbatidas: number;
   /** Mortes sem raça e/ou sem sexo, sem grupo correspondente ou acima do saldo do grupo. */
   mortesSemClassificacao: number;
-  /** Mortes anteriores ao nascimento mais antigo do detalhamento: não descontam nascimentos. */
+  /** Mortes anteriores ao nascimento mais antigo do lote (ou do grupo da morte): não descontam nascimentos. */
   mortesForaDaJanela: number;
-  /** Estimativa de cabeças a partir dos nascimentos: nascimentos - todas as mortes dentro da janela. */
+  /** Estimativa de cabeças a partir dos nascimentos: nascimentos - mortes dentro da janela (nunca negativa). */
   totalEstimado: number;
   /** animal_count do lote - totalEstimado. >0: não classificadas; <0: composição excede o lote. */
   diferenca: number;
@@ -39,8 +45,8 @@ export interface ComposicaoDoLote {
  * Composição estimada do lote por raça + sexo a partir dos nascimentos da
  * janela do pacote, descontando as mortes do lote. Toda morte do lote cai em
  * exatamente um destino: abate uma linha, vai para "sem classificação" ou é
- * sinalizada como fora da janela (nasceu antes do nascimento mais antigo).
- * Não há `Math.max` mascarando divergência entre grupos.
+ * sinalizada como fora da janela (anterior ao nascimento mais antigo do lote ou do grupo).
+ * Sem `Math.max` por grupo (o excedente de um grupo vai para "sem classificação"); só o total estimado tem piso 0.
  */
 export function calcularComposicaoDoLote(params: {
   breakdown: readonly ItemNascimentoPorRaca[];
@@ -49,8 +55,10 @@ export function calcularComposicaoDoLote(params: {
   animalCount: number;
   /** Data (AAAA-MM-DD) do nascimento mais antigo do detalhamento. */
   primeiroNascimento: string | null;
+  /** Data do nascimento mais antigo de cada grupo (`chaveDoGrupo`): morte anterior a ela não abate o grupo. */
+  primeiroNascimentoPorGrupo?: Readonly<Record<string, string>>;
 }): ComposicaoDoLote {
-  const { breakdown, mortes, loteId, animalCount, primeiroNascimento } = params;
+  const { breakdown, mortes, loteId, animalCount, primeiroNascimento, primeiroNascimentoPorGrupo = {} } = params;
   const linhas: LinhaComposicao[] = breakdown.map((b) => ({
     breed_id: b.breed_id,
     breed_name: b.breed_name,
@@ -66,6 +74,7 @@ export function calcularComposicaoDoLote(params: {
 
   for (const m of mortes) {
     if (!loteId || m.lot_id !== loteId) continue;
+    if (m.envio === 'problema') continue;
     const qtd = Number(m.quantity) || 0;
     if (qtd <= 0) continue;
 
@@ -83,6 +92,12 @@ export function calcularComposicaoDoLote(params: {
       mortesSemClassificacao += qtd;
       continue;
     }
+    // O animal que morreu não pode ter nascido no grupo depois da morte
+    const primeiroDoGrupo = primeiroNascimentoPorGrupo[chaveDoGrupo(linha.breed_id, linha.sex)];
+    if (primeiroDoGrupo && data && data < primeiroDoGrupo.slice(0, 10)) {
+      mortesForaDaJanela += qtd;
+      continue;
+    }
     const abate = Math.min(qtd, linha.quantity);
     linha.mortes += abate;
     linha.quantity -= abate;
@@ -91,7 +106,7 @@ export function calcularComposicaoDoLote(params: {
   }
 
   const totalNascimentos = linhas.reduce((s, l) => s + l.nascidos, 0);
-  const totalEstimado = totalNascimentos - mortesAbatidas - mortesSemClassificacao;
+  const totalEstimado = Math.max(0, totalNascimentos - mortesAbatidas - mortesSemClassificacao);
   const diferenca = animalCount - totalEstimado;
 
   return {
