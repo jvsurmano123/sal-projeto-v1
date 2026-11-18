@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockSupabase, resetIdbStore } from '../setup';
 import { criarBancoLocalFalso } from '@/lib/outbox/otimista';
 import { ErroTemporario } from '@/lib/outbox/erros';
+import { ArmazemMemoria } from '@/lib/outbox/armazemMemoria';
 import { montarOutboxDeTeste, simularSupabase } from './outboxDeTeste';
 
 const LOTE_NOVO = { id: 'lote-novo', farm_id: 'f1', name: 'Novo', pasture_id: 'pasto-1', animal_count: 30 };
@@ -95,6 +96,45 @@ describe('dependente de item falho não conta cabeças (issue #36)', () => {
     ambiente.internet = false;
     await outbox.enfileirar('transferencia', { ...(TRANSFERENCIA as object), quantidade_total: 5, destinos: [{ pasture_destino_id: 'p2', lote_destino_id: 'L2', quantidade: 5 }] } as never);
     expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 50 });
+  });
+});
+
+describe('raiz corrigida e autocorreção', () => {
+  it('Corrigir a raiz devolve o efeito do dependente', async () => {
+    const { outbox, ambiente, banco, raiz, transf } = await cenario();
+    ambiente.internet = true;
+    await outbox.processarAgora();
+    expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 50 });
+    ambiente.internet = false;
+    await outbox.corrigir(raiz.id, { lote: { ...LOTE_NOVO, pasture_id: 'pasto-9' } });
+    expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 60, _pendentes: [transf.id] });
+    const pend = await outbox.listarPendencias();
+    expect(pend.every((p) => p.estado === 'pendente' && !p.bloqueadoPor)).toBe(true);
+  });
+
+  it('descartar só o dependente bloqueado não mexe na raiz falha nem no destino', async () => {
+    const { outbox, ambiente, banco, raiz, transf } = await cenario();
+    ambiente.internet = true;
+    await outbox.processarAgora();
+    await outbox.descartar(transf.id);
+    expect((await outbox.listarPendencias()).map((p) => p.id)).toEqual([raiz.id]);
+    expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 50 });
+  });
+
+  it('efeito de item falho que ficou gravado (desfazer falhou na hora) sai no reaplicador do pacote', async () => {
+    const armazem = new ArmazemMemoria();
+    const banco = criarBancoLocalFalso({ lots: [{ id: 'L1', animal_count: 50 }] });
+    const { outbox, ambiente } = montarOutboxDeTeste({ armazem, bancoLocal: banco });
+    ambiente.internet = false;
+    const morte = await outbox.enfileirar('morte', {
+      farm_id: 'f1', registered_by: 'u', registered_by_name: 'x',
+      input: { lot_id: 'L1', quantity: 4, death_date: '2026-11-10', cause: 'doenca' },
+    });
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 46 });
+    // O item virou `falhou` mas o efeito ficou gravado (o desfazer não rodou).
+    await armazem.atualizar(morte.id, { estado: 'falhou' });
+    await outbox.reaplicarEfeitosPendentes();
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 50, _pendentes: [] });
   });
 });
 

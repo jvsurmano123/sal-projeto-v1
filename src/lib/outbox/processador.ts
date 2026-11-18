@@ -433,7 +433,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     const fila = await armazem.listarPorSeq();
     const bloqueados = calcularBloqueios(fila);
     const alvos = [item, ...fila.filter((i) => bloqueados.get(i.id) === item.id)];
-    for (const alvo of [...alvos].reverse()) {
+    // Ordem inversa de `seq` (inclusive com dependência explícita para item posterior)
+    for (const alvo of [...alvos].sort((a, b) => b.seq - a.seq)) {
       await comBanco(alvo, (banco) => desfazerEfeitos(banco, alvo.id, efeitosDe(alvo)), 'desfazer');
     }
   }
@@ -764,6 +765,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         executor = executores.get(item.tipo);
         if (!executor) {
           await armazem.atualizar(item.id, { estado: 'falhou', erro: erroSemExecutor(item.tipo, agora()) });
+          // Os dependentes ficam bloqueados: o efeito deles sai também (#36)
+          await desfazerDoFalhoEDependentes(item);
           travados.add(item.id);
           notificar();
           continue proximo;
@@ -1327,6 +1330,13 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       // Nem os bloqueados por um item que falhou (#36). Bloqueio vem da fila toda.
       const inativos = inativosDe(await armazem.listarPorSeq());
       const lista = [...todos].filter((item) => !inativos.has(item.id)).sort((a, b) => a.seq - b.seq);
+      // Autocorreção: item inativo (falhou/bloqueado) cujo efeito ficou gravado porque o
+      // desfazer falhou na hora sai agora. Idempotente: sem marca em `_pendentes` é no-op.
+      const aDesfazer = [...todos].filter((item) => inativos.has(item.id)).sort((a, b) => b.seq - a.seq);
+      for (const item of aDesfazer) {
+        const alvo = banco ?? bancoDo(item);
+        if (alvo) await comBanco(item, () => desfazerEfeitos(alvo, item.id, efeitosDe(item)), 'desfazer');
+      }
       if (banco) {
         // #57: marca de item que não existe mais na fila (queda de versões antigas) sai.
         if (inicioConcluido) await limparPendentesOrfaos(banco, new Set(todos.map((i) => i.id)));

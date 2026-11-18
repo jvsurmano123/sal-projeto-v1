@@ -22,7 +22,7 @@ export function useMarcasDosLotes(): ReadonlyMap<string, MarcaDoLote> {
     (async () => {
       try {
         const [itens, efeitos] = await Promise.all([listarPendencias(), efeitosPendentes({ incluirFalhos: true })]);
-        if (ativo) setMarcas(calcularMarcasDosLotes(itens, efeitos as Array<(typeof efeitos)[number] & { itemId: string }>));
+        if (ativo) setMarcas(calcularMarcasDosLotes(itens, efeitos));
       } catch {
         if (ativo) setMarcas(VAZIO);
       }
