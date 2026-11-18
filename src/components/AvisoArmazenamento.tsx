@@ -34,6 +34,29 @@ const TEXTOS: Record<Exclude<SituacaoArmazenamento, null>, string> = {
     'O navegador não garantiu o armazenamento: com pouco espaço no aparelho, dados salvos sem internet podem ser apagados. Envie os registros sempre que tiver sinal.',
 };
 
+/** Chave própria do alerta de espaço: guarda o percentual em que foi dispensado. */
+const CHAVE_ESPACO_DISPENSADO = 'aviso-espaco-dispensado-pct';
+
+/** O alerta de espaço dispensado reaparece quando o uso sobe esta fração a mais. */
+const SALTO_PARA_REAPARECER = 0.05;
+
+function lerEspacoDispensado(): number | null {
+  try {
+    const n = Number(sessionStorage.getItem(CHAVE_ESPACO_DISPENSADO));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function gravarEspacoDispensado(pct: number): void {
+  try {
+    sessionStorage.setItem(CHAVE_ESPACO_DISPENSADO, String(pct));
+  } catch {
+    /* sessionStorage indisponível: fecha só até recarregar */
+  }
+}
+
 function lerFechado(): boolean {
   try {
     return sessionStorage.getItem(CHAVE_AVISO_FECHADO) === '1';
@@ -57,7 +80,10 @@ function textoEspaco(pct: number): string {
 
 export const AvisoArmazenamento: React.FC = () => {
   const [situacao, setSituacao] = useState<SituacaoArmazenamento>(null);
+  // "Fechado" do aviso de instalar/persistência (não afeta o alerta de espaço).
   const [fechado, setFechado] = useState(lerFechado);
+  // Percentual em que o alerta de espaço foi dispensado (null = não dispensado).
+  const [espacoDispensado, setEspacoDispensado] = useState<number | null>(lerEspacoDispensado);
   const [promptInstalacao, setPromptInstalacao] = useState<EventoPromptInstalacao | null>(
     obterPromptDeInstalacao,
   );
@@ -66,7 +92,6 @@ export const AvisoArmazenamento: React.FC = () => {
   const [espacoPct, setEspacoPct] = useState<number | null>(null);
 
   useEffect(() => {
-    if (fechado) return;
     let ativo = true;
     const avaliarEspaco = (pct: number) => {
       if (ativo) setEspacoPct(pct >= LIMITE_AVISO_ESPACO ? pct : null);
@@ -84,7 +109,7 @@ export const AvisoArmazenamento: React.FC = () => {
       ativo = false;
       window.removeEventListener('cache:quota-warning', aoAvisarCota);
     };
-  }, [fechado]);
+  }, []);
 
   useEffect(() => {
     if (fechado) return;
@@ -107,15 +132,23 @@ export const AvisoArmazenamento: React.FC = () => {
     };
   }, [fechado]);
 
-  if (fechado || (!situacao && espacoPct === null)) return null;
+  const mostrarEspaco =
+    espacoPct !== null && (espacoDispensado === null || espacoPct >= espacoDispensado + SALTO_PARA_REAPARECER);
+  const mostrarInstalacao = !fechado && !!situacao;
+  if (!mostrarEspaco && !mostrarInstalacao) return null;
 
   const fechar = () => {
-    gravarFechado();
-    setFechado(true);
+    if (mostrarEspaco) {
+      gravarEspacoDispensado(espacoPct);
+      setEspacoDispensado(espacoPct);
+    } else {
+      gravarFechado();
+      setFechado(true);
+    }
   };
 
-  const texto = espacoPct !== null ? textoEspaco(espacoPct) : TEXTOS[situacao!];
-  const mostrarInstalar = espacoPct === null && situacao === 'instalar' && promptInstalacao !== null;
+  const texto = mostrarEspaco ? textoEspaco(espacoPct) : TEXTOS[situacao!];
+  const mostrarInstalar = !mostrarEspaco && situacao === 'instalar' && promptInstalacao !== null;
 
   return (
     <div

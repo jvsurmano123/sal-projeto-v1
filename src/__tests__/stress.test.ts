@@ -200,3 +200,52 @@ describe('Stress: Quota simulada', () => {
     await clearCache();
   });
 });
+
+/* ───────────────────────────────────────────────────────────────
+   Stress 6: Cache overflow (200 entradas → LRU evict)
+   ─────────────────────────────────────────────────────────────── */
+
+describe('Stress: Cache overflow — LRU eviction', () => {
+  it('deve manter no máximo 200 entradas e evictar as mais antigas', async () => {
+    const MAX = 200;
+
+    // Adicionar MAX+50 entradas com maxEntries=MAX
+    for (let i = 0; i < MAX + 50; i++) {
+      await cacheOfflineData(`lru-key-${i}`, { value: i }, { maxEntries: MAX });
+    }
+
+    const meta = await getAllCachedMetadata();
+    expect(meta.length).toBeLessThanOrEqual(MAX);
+
+    // A entrada 0 (mais antiga) deve ter sido evictada
+    const firstEntry = await getCachedData('lru-key-0');
+    expect(firstEntry).toBeNull();
+
+    // As últimas entradas devem existir
+    const lastEntry = await getCachedData(`lru-key-${MAX + 49}`);
+    expect(lastEntry).toEqual({ value: MAX + 49 });
+
+    await clearCache();
+  });
+});
+
+/* ───────────────────────────────────────────────────────────────
+   Stress 7: Ciclos de lançar e descartar
+   ─────────────────────────────────────────────────────────────── */
+
+describe('Stress: ciclos de lançar e descartar', () => {
+  it('10 ciclos de 10 lançamentos + descarte mantêm a contagem coerente', async () => {
+    const { outbox, ambiente } = montarOutboxDeTeste();
+    ambiente.internet = false;
+
+    for (let ciclo = 0; ciclo < 10; ciclo++) {
+      const ids: string[] = [];
+      for (let i = 0; i < 10; i++) {
+        ids.push((await outbox.enfileirar('abastecimento', abastecimento(`lot-${ciclo}-${i}`, 20))).id);
+      }
+      expect((await outbox.contarPendencias()).aguardando).toBe(10);
+      for (const id of ids) await outbox.descartar(id);
+      expect((await outbox.contarPendencias()).total).toBe(0);
+    }
+  });
+});

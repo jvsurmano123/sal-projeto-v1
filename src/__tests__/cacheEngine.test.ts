@@ -190,14 +190,19 @@ describe('CacheEngine', () => {
 
     it('startQuotaMonitor emite cache:quota-warning com o percentual do estimate', async () => {
       mockEstimate(900 * MB, 1000 * MB);
+      // Listener real (o setup não stuba mais os eventos da window).
+      const avisos: CustomEvent[] = [];
+      const ouvinte = (e: Event) => { avisos.push(e as CustomEvent); };
+      window.addEventListener('cache:quota-warning', ouvinte);
       const stop = startQuotaMonitor(1000);
-      await vi.advanceTimersByTimeAsync(1000);
-      stop();
-      const evento = vi
-        .mocked(window.dispatchEvent)
-        .mock.calls.map(([e]) => e as CustomEvent)
-        .find((e) => e.type === 'cache:quota-warning');
-      expect(evento?.detail.usagePct).toBeCloseTo(0.9);
+      try {
+        await vi.advanceTimersByTimeAsync(1000);
+      } finally {
+        stop();
+        window.removeEventListener('cache:quota-warning', ouvinte);
+      }
+      expect(avisos.length).toBeGreaterThan(0);
+      expect(avisos[0].detail.usagePct).toBeCloseTo(0.9);
     });
 
     it('sem navigator.storage: não avisa', async () => {

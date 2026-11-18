@@ -11,12 +11,6 @@ import {
 // Aviso de armazenamento / instalação do PWA
 // =============================================================================
 
-// O setup.ts troca os eventos da window por mocks; aqui eles precisam funcionar.
-const alvoDeEventos = new EventTarget();
-vi.stubGlobal('addEventListener', alvoDeEventos.addEventListener.bind(alvoDeEventos));
-vi.stubGlobal('removeEventListener', alvoDeEventos.removeEventListener.bind(alvoDeEventos));
-vi.stubGlobal('dispatchEvent', alvoDeEventos.dispatchEvent.bind(alvoDeEventos));
-
 const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36';
 const UA_IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -167,6 +161,44 @@ describe('AvisoArmazenamento', () => {
         await Promise.resolve();
       });
       expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('fechar o alerta de espaço usa chave própria e ele reaparece quando o uso sobe (80% -> 95%)', async () => {
+      comEstimativa(800, 1000);
+      render(<AvisoArmazenamento />);
+      await screen.findByRole('status');
+      fireEvent.click(screen.getByRole('button', { name: /fechar aviso/i }));
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(sessionStorage.getItem('aviso-armazenamento-fechado')).toBeNull();
+      expect(sessionStorage.getItem('aviso-espaco-dispensado-pct')).not.toBeNull();
+
+      // Subida pequena: continua dispensado.
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.82 } }));
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+
+      // Subiu bastante: reaparece.
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.95 } }));
+      });
+      expect((await screen.findByRole('status')).textContent).toContain('95%');
+    });
+
+    it('dispensar o aviso de instalar não esconde o alerta de espaço', async () => {
+      comEstimativa(100, 1000);
+      Object.defineProperty(nav, 'storage', {
+        configurable: true,
+        value: { persisted: vi.fn(async () => false), estimate: vi.fn(async () => ({ usage: 100 * MB, quota: 1000 * MB })) },
+      });
+      render(<AvisoArmazenamento />);
+      await screen.findByRole('status');
+      fireEvent.click(screen.getByRole('button', { name: /fechar aviso/i }));
+      expect(screen.queryByRole('status')).toBeNull();
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.9 } }));
+      });
+      expect((await screen.findByRole('status')).textContent).toContain('90%');
     });
 
     it('evento cache:quota-warning do monitor liga o aviso', async () => {
