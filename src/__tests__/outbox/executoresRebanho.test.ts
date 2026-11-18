@@ -299,7 +299,7 @@ describe('executor lote_editar', () => {
   function mockUpdate(resposta: { data?: unknown; error?: unknown } = { data: [{ id: 'lote-1' }], error: null }) {
     const select = vi.fn().mockResolvedValue({ data: resposta.data ?? null, error: resposta.error ?? null });
     const eq = vi.fn(() => ({ select }));
-    const update = vi.fn(() => ({ eq }));
+    const update = vi.fn((_valores?: Record<string, unknown>) => ({ eq }));
     mockSupabase.from.mockReturnValue({ update });
     return { update, eq, select };
   }

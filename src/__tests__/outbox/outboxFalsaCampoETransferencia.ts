@@ -101,7 +101,7 @@ function criarOutboxFalsa() {
     async listarPendencias(): Promise<ItemOutboxVisivel[]> {
       return ordenados().map((i) => {
         const ex = executores.get(i.tipo);
-        return { ...i, rotulo: ex?.rotulo ?? i.tipo, descricao: ex?.descrever(i.payload) ?? '' };
+        return { ...i, rotulo: ex?.rotulo ?? i.tipo, descricao: ex?.descrever(i.payload) ?? '', editavel: !!ex?.validarCorrecao };
       });
     },
 

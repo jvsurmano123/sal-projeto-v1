@@ -128,7 +128,7 @@ test.describe('Theme Switching E2E', () => {
 
   test('T032: preferência manual deve sobrescrever preferência do sistema', async ({ page, context }) => {
     // Configurar preferência do sistema como light
-    await context.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'light' });
 
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -146,7 +146,7 @@ test.describe('Theme Switching E2E', () => {
     expect(theme).toBe('dark');
 
     // Mudar preferência do sistema para dark
-    await context.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForTimeout(500);
 
     // Tema deve permanecer dark (preferência manual tem prioridade)
@@ -252,7 +252,7 @@ test.describe('Theme Switching - Navegação entre páginas', () => {
 test.describe('Theme Switching - Acessibilidade', () => {
   test('T031: deve respeitar prefers-reduced-motion', async ({ page, context }) => {
     // Configurar preferência de movimento reduzido
-    await context.emulateMedia({ reducedMotion: 'reduce' });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
     await page.goto('/');
     await page.waitForLoadState('networkidle');

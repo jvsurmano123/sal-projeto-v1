@@ -35,3 +35,6 @@ src/sw.js
 test-results/
 playwright-report/
 coverage
+
+# Artefatos incrementais do tsc -b
+*.tsbuildinfo

@@ -56,7 +56,7 @@ describe('kg e sacos gravados', () => {
   it('soma os kg gravados, não sacos × peso atual do saco', () => {
     const regs = [
       { amount_delivered_kg: 50, cocho_bags_added: 2, reservoir_bags_added: 0 }, // saco de 25 kg na época
-      { amount_delivered_kg: 30, cocho_bags_added: 1, reservoir_bags_added: null },
+      { amount_delivered_kg: 30, cocho_bags_added: 1, reservoir_bags_added: undefined },
     ];
     expect(totalKgEntregue(regs)).toBe(80);
     expect(regs.reduce((s, r) => s + sacosDaEntrega(r, 30), 0)).toBe(3);
