@@ -89,6 +89,8 @@ export function pendingDeathToRecord(pendente: MortePendente, nomeDoLote?: strin
 export function acharMortePendenteIgual(pendentes: readonly MortePendente[], input: DeathInput): MortePendente | undefined {
   return pendentes.find(
     (m) =>
+      // `falhou`: as cabeças já voltaram ao lote (efeito desfeito), não há baixa em dobro
+      m.estado !== 'falhou' &&
       m.id !== input.idempotency_key &&
       m.payload.input.lot_id === input.lot_id &&
       m.payload.input.death_date === input.death_date &&

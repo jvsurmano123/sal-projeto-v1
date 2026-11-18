@@ -21,7 +21,7 @@ import {
 import type { DeathInput, Profile } from '@/types';
 
 vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
-import { itensDoTipo, limparOutboxFalsa, enfileirar } from './outbox/outboxFalsa';
+import { itensDoTipo, limparOutboxFalsa, enfileirar, descartar } from './outbox/outboxFalsa';
 import type { PayloadMorte } from '@/lib/outbox/executores/rebanho';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
@@ -87,6 +87,13 @@ describe('funções puras', () => {
     expect(acharMortePendenteIgual(lista, entrada({ idempotency_key: 'o', quantity: 4 }))).toBeUndefined();
     expect(acharMortePendenteIgual(lista, entrada({ idempotency_key: 'o', death_date: '2026-11-09' }))).toBeUndefined();
     expect(acharMortePendenteIgual(lista, entrada({ idempotency_key: 'o', lot_id: 'lote-2' }))).toBeUndefined();
+  });
+
+  it('ignora morte pendente que falhou (as cabeças já voltaram ao lote)', () => {
+    const lista = [pendente(entrada(), 'falhou')];
+    expect(acharMortePendenteIgual(lista, entrada({ idempotency_key: 'outra' }))).toBeUndefined();
+    // `enviando` continua contando como baixa em andamento
+    expect(acharMortePendenteIgual([pendente(entrada(), 'enviando')], entrada({ idempotency_key: 'outra' }))).toBeDefined();
   });
 });
 
@@ -156,6 +163,23 @@ describe('histórico de mortes com a outbox', () => {
     await act(async () => { fireEvent.click(within(linha).getByRole('button', { name: 'Descartar morte pendente' })); });
     await waitFor(() => expect(itensDoTipo('morte')).toHaveLength(0));
     await waitFor(() => expect(screen.queryByText('Não enviada')).toBeNull());
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('descartar morte que está sendo enviada (enviando): o núcleo recusa, o item fica e aparece o erro', async () => {
+    const { toast } = await import('sonner');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<Tela />);
+    await screen.findByText('Usuário Logado');
+    await act(async () => { await acoes.registerDeath(entrada()); });
+    itensDoTipo('morte')[0].estado = 'enviando';
+    descartar.mockRejectedValueOnce(new Error('Um destes lançamentos está sendo enviado agora. Tente de novo em instantes.'));
+    const selo = await screen.findByText('Não enviada');
+    const linha = selo.closest('tr') as HTMLElement;
+
+    await act(async () => { fireEvent.click(within(linha).getByRole('button', { name: 'Descartar morte pendente' })); });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('sendo enviado agora')));
+    expect(itensDoTipo('morte')).toHaveLength(1);
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
   });
 
