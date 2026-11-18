@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { resetIdbStore } from './setup';
+import { garantirEventosReais } from './helpers/eventosReais';
+
+// Listeners reais (independe de o setup.ts ainda stubar os eventos).
+garantirEventosReais();
 
 // =============================================================================
 // CacheEngine Tests

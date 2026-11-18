@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { garantirEventosReais } from './helpers/eventosReais';
 import { AvisoArmazenamento } from '../components/AvisoArmazenamento';
 import {
   avaliarSituacaoArmazenamento,
@@ -10,6 +11,9 @@ import {
 // =============================================================================
 // Aviso de armazenamento / instalação do PWA
 // =============================================================================
+
+// Listeners reais (independe de o setup.ts ainda stubar os eventos).
+garantirEventosReais();
 
 const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36';
 const UA_IPHONE =

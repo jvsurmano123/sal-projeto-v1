@@ -57,6 +57,14 @@ function gravarEspacoDispensado(pct: number): void {
   }
 }
 
+function limparEspacoDispensado(): void {
+  try {
+    sessionStorage.removeItem(CHAVE_ESPACO_DISPENSADO);
+  } catch {
+    /* sessionStorage indisponível: nada a limpar */
+  }
+}
+
 function lerFechado(): boolean {
   try {
     return sessionStorage.getItem(CHAVE_AVISO_FECHADO) === '1';
@@ -94,7 +102,15 @@ export const AvisoArmazenamento: React.FC = () => {
   useEffect(() => {
     let ativo = true;
     const avaliarEspaco = (pct: number) => {
-      if (ativo) setEspacoPct(pct >= LIMITE_AVISO_ESPACO ? pct : null);
+      if (!ativo) return;
+      if (pct >= LIMITE_AVISO_ESPACO) {
+        setEspacoPct(pct);
+      } else {
+        // Espaço liberado: a próxima vez que passar do limite avisa de novo.
+        setEspacoPct(null);
+        setEspacoDispensado(null);
+        limparEspacoDispensado();
+      }
     };
     lerEstimativa()
       .then((e) => avaliarEspaco(percentualDeEspaco(e)))
@@ -133,7 +149,7 @@ export const AvisoArmazenamento: React.FC = () => {
   }, [fechado]);
 
   const mostrarEspaco =
-    espacoPct !== null && (espacoDispensado === null || espacoPct >= espacoDispensado + SALTO_PARA_REAPARECER);
+    espacoPct !== null && (espacoDispensado === null || espacoPct - espacoDispensado >= SALTO_PARA_REAPARECER - 1e-9);
   const mostrarInstalacao = !fechado && !!situacao;
   if (!mostrarEspaco && !mostrarInstalacao) return null;
 

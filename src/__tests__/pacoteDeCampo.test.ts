@@ -26,6 +26,10 @@ import {
 import { temInternetDeVerdade } from '@/lib/rede';
 import { garantirSessaoPronta } from '@/lib/sessaoPronta';
 
+import { garantirEventosReais } from './helpers/eventosReais';
+// Listeners reais (independe de o setup.ts ainda stubar os eventos).
+garantirEventosReais();
+
 vi.mock('@/lib/rede', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rede')>()),
   temInternetDeVerdade: vi.fn(),
