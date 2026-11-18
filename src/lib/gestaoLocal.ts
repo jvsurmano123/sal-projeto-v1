@@ -22,12 +22,20 @@ export function semEscopo<T extends { escopo?: unknown }>(linha: T): Omit<T, 'es
 }
 
 /** Campos do perfil que os filtros usam (fazenda e retiros do capataz). */
-export type PerfilLeitura = Partial<Pick<Profile, 'farm_id' | 'role' | 'retiro_ids'>> | null | undefined;
+export type PerfilLeitura =
+  | (Partial<Pick<Profile, 'farm_id' | 'retiro_ids'>> & { role?: Profile['role'] | null })
+  | null
+  | undefined;
 
-/** Retiros que o perfil enxerga: `null` = todos (admin e demais); conjunto = capataz. */
+/**
+ * Retiros que o perfil enxerga: `null` = todos (admin e demais papéis);
+ * conjunto = capataz. FALHA FECHADA: capataz com `retiro_ids` vazio ou ausente
+ * recebe um conjunto VAZIO (nenhum retiro), nunca `null`. Regra única, usada
+ * por todos os leitores locais (gestão e campo).
+ */
 export function retirosDoCapataz(profile: PerfilLeitura): Set<string> | null {
-  if (profile?.role !== 'foreman' || !profile.retiro_ids?.length) return null;
-  return new Set(profile.retiro_ids);
+  if (profile?.role !== 'foreman') return null;
+  return new Set(profile.retiro_ids ?? []);
 }
 
 
