@@ -416,7 +416,8 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
       name: edit.name,
       unit_cost: Number(edit.unit_cost) || 0,
       min_stock: Number(edit.min_stock) || 0,
-      current_stock: Number(edit.current_stock) || 0,
+      // Estoque inicial é de admin/controller (o banco recusa de outros cargos)
+      current_stock: gereEstoque ? Number(edit.current_stock) || 0 : 0,
     };
     if (dados.unit_cost < 0 || dados.min_stock < 0 || dados.current_stock < 0) {
       toast.error('Valores não podem ser negativos.');
@@ -499,7 +500,7 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
               <div className="space-y-2"><Label>Custo/ton (R$)</Label><Input type="number" value={edit.unit_cost || ''} onChange={e => setEdit({ ...edit, unit_cost: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
               <div className="space-y-2"><Label>Est. mínimo (kg)</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
             </div>
-            {!edit.id && (<div className="space-y-2"><Label>Estoque inicial (kg)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>)}
+            {!edit.id && gereEstoque && (<div className="space-y-2"><Label>Estoque inicial (kg)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>)}
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setShow(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? <Loader2 size={14} className="animate-spin" /> : 'Salvar'}</Button></DialogFooter>
         </DialogContent>

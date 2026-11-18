@@ -60,7 +60,34 @@ SELECT pg_temp.confere('insumo novo com estoque 0',                'ok',
 SELECT pg_temp.confere('insumo novo com estoque inicial',          'ok',
   pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit, unit_cost, current_stock, min_stock) VALUES (%L, %L, %L, %L, 1, 80, 0)',
     '11000000-0000-0000-0000-0000000000a2', :'farm_a', 'Fosfato', 'kg')));
+SELECT pg_temp.confere('insumo novo com estoque negativo é barrado (CHECK)', '23514',
+  pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit, unit_cost, current_stock, min_stock) VALUES (%L, %L, %L, %L, 1, -50, 0)',
+    '11000000-0000-0000-0000-0000000000a3', :'farm_a', 'Negativo', 'kg')));
+SELECT pg_temp.confere('upsert não contorna a guarda do estoque', '42501',
+  pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit, current_stock) VALUES (%L, %L, %L, %L, 777) ON CONFLICT (id) DO UPDATE SET current_stock = EXCLUDED.current_stock',
+    :'i1', :'farm_a', 'Milho moído', 'kg')));
+-- Entrada de estoque é de admin/controller (como registrar_entrada_estoque): estoque inicial idem
+SELECT pg_temp.como(:'c1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('cowboy não cria insumo com estoque inicial', '42501',
+  pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit, unit_cost, current_stock, min_stock) VALUES (%L, %L, %L, %L, 1, 999999, 0)',
+    '11000000-0000-0000-0000-0000000000a4', :'farm_a', 'Inflado', 'kg')));
+SELECT pg_temp.confere('cowboy ainda cadastra insumo sem estoque', 'ok',
+  pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit, unit_cost, current_stock, min_stock) VALUES (%L, %L, %L, %L, 1, 0, 5)',
+    '11000000-0000-0000-0000-0000000000a5', :'farm_a', 'Sal mineral', 'kg')));
+SELECT pg_temp.confere('cowboy sem informar estoque (default) também passa', 'ok',
+  pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit) VALUES (%L, %L, %L, %L)',
+    '11000000-0000-0000-0000-0000000000a6', :'farm_a', 'Núcleo', 'kg')));
 RESET ROLE;
+SELECT pg_temp.como(:'k1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('controller cria insumo com estoque inicial', 'ok',
+  pg_temp.tenta(format('INSERT INTO supplement_ingredients (id, farm_id, name, unit, unit_cost, current_stock, min_stock) VALUES (%L, %L, %L, %L, 1, 40, 0)',
+    '11000000-0000-0000-0000-0000000000a7', :'farm_a', 'Premix', 'kg')));
+RESET ROLE;
+SELECT pg_temp.confere('nenhum insumo novo ficou sem movimento correspondente', '0',
+  (SELECT count(*)::text FROM supplement_ingredients i WHERE i.current_stock <> 0 AND i.id::text LIKE '110000%a_'
+     AND NOT EXISTS (SELECT 1 FROM estoque_movimentos m WHERE m.ingredient_id = i.id AND m.saldo_apos = i.current_stock)));
 SELECT pg_temp.confere('estoque inicial vira movimento de entrada', 'entrada|80|80',
   (SELECT tipo || '|' || quantidade::numeric(12,0) || '|' || saldo_apos::numeric(12,0) FROM estoque_movimentos
    WHERE ingredient_id = '11000000-0000-0000-0000-0000000000a2'));
@@ -85,7 +112,7 @@ SELECT pg_temp.guarda('batida',  pg_temp.batida('so-rpc-1', jsonb_build_array(
 SELECT pg_temp.confere('entrada via RPC',                          'ESTOQUE_ATUALIZADO', pg_temp.r('entrada')->>'code');
 SELECT pg_temp.confere('ajuste via RPC',                           'ESTOQUE_ATUALIZADO', pg_temp.r('ajuste')->>'code');
 SELECT pg_temp.confere('batida via RPC',                           'BATIDA_CRIADA', pg_temp.r('batida')->>'code');
-SELECT pg_temp.confere('estoque após entrada, ajuste e batida',    'Calcário=0; Fosfato=80; Milho moído=900; Ureia=350', pg_temp.estoque());
+SELECT pg_temp.confere('estoque após entrada, ajuste e batida',    'Calcário=0; Fosfato=80; Milho moído=900; Núcleo=0; Premix=40; Sal mineral=0; Ureia=350', pg_temp.estoque());
 SELECT pg_temp.confere('livro-caixa fecha com o estoque (3 movimentos)', '0', pg_temp.divergencias());
 RESET ROLE;
 SELECT pg_temp.recuar();
@@ -93,8 +120,8 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.guarda('estorno', excluir_batida((pg_temp.r('batida')->>'batch_id')::uuid));
 RESET ROLE;
 SELECT pg_temp.confere('excluir batida via RPC',                   'BATIDA_EXCLUIDA', pg_temp.r('estorno')->>'code');
-SELECT pg_temp.confere('estoque após o estorno',                   'Calcário=0; Fosfato=80; Milho moído=1200; Ureia=450', pg_temp.estoque());
-SELECT pg_temp.confere('tipos gravados no livro-caixa',            'ajuste,batida,batida,entrada,entrada,estorno,estorno',
+SELECT pg_temp.confere('estoque após o estorno',                   'Calcário=0; Fosfato=80; Milho moído=1200; Núcleo=0; Premix=40; Sal mineral=0; Ureia=450', pg_temp.estoque());
+SELECT pg_temp.confere('tipos gravados no livro-caixa',            'ajuste,batida,batida,entrada,entrada,entrada,estorno,estorno',
   (SELECT string_agg(tipo, ',' ORDER BY tipo) FROM estoque_movimentos WHERE farm_id = :'farm_a'));
 SELECT pg_temp.confere('livro-caixa fecha com o estoque (final)',  '0', pg_temp.divergencias());
 

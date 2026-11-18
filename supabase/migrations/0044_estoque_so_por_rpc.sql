@@ -21,12 +21,18 @@
 --         dono (postgres) e passam; migrations e service_role também.
 --         A função do trigger NÃO pode ser SECURITY DEFINER: current_user precisa
 --         ser o papel efetivo de quem escreve.
+--       - BEFORE INSERT: estoque inicial <> 0 só passa para admin/controller (os mesmos
+--         cargos de registrar_entrada_estoque/ajustar_estoque). Antes, qualquer membro
+--         (inclusive vaqueiro) criava insumo já com saldo arbitrário, contornando essa regra.
+--         Estoque negativo já é barrado por CHECK da tabela (23514). A tela só oferece o campo
+--         "Estoque inicial" a esses cargos.
 --       - AFTER INSERT: se o insumo nasce com estoque inicial <> 0 por um usuário logado
 --         (tela de cadastro), grava a entrada correspondente em estoque_movimentos, para o livro-caixa
 --         fechar com current_stock desde o início.
 --   * DELETE de insumo (só admin, policy existente) fica como está: apagar insumo
 --     leva o histórico por cascata, tema da issue do histórico, fora desta migração.
 --
+-- Nada disto foi aplicado em produção ainda, por isso a migração foi editada (não há 0044b).
 -- Idempotente: pode ser reaplicada. Rollback: DROP TRIGGER/FUNCTION abaixo e
 -- GRANT INSERT, DELETE nas duas tabelas de batida.
 
@@ -63,6 +69,32 @@ CREATE TRIGGER supplement_ingredients_estoque_so_por_rpc
   FOR EACH ROW
   WHEN (OLD.current_stock IS DISTINCT FROM NEW.current_stock)
   EXECUTE FUNCTION public._proteger_estoque();
+
+-- 2b. Estoque inicial só para quem pode dar entrada de estoque -----------------
+-- Sem SECURITY DEFINER (current_user = papel de quem escreve). get_user_role é a mesma
+-- função usada pelas policies. service_role/postgres/migrations passam.
+CREATE OR REPLACE FUNCTION public._proteger_estoque_inicial()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF current_user IN ('authenticated', 'anon')
+     AND COALESCE(NEW.current_stock, 0) <> 0
+     AND COALESCE(get_user_role(auth.uid()), '') NOT IN ('admin', 'controller') THEN
+    RAISE EXCEPTION 'Só admin ou controlador define estoque inicial; use a entrada de estoque.'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public._proteger_estoque_inicial() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS supplement_ingredients_estoque_inicial_guarda ON public.supplement_ingredients;
+CREATE TRIGGER supplement_ingredients_estoque_inicial_guarda
+  BEFORE INSERT ON public.supplement_ingredients
+  FOR EACH ROW
+  EXECUTE FUNCTION public._proteger_estoque_inicial();
 
 -- 3. Estoque inicial no cadastro vira movimento de entrada ----------------------
 CREATE OR REPLACE FUNCTION public._registrar_estoque_inicial()
