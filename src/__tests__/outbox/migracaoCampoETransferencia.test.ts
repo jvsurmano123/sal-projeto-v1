@@ -210,6 +210,7 @@ describe('migração completa', () => {
 
   it('limpar() apaga só as chaves dele', async () => {
     await semearTudo();
+    for (const m of migradoresCampoETransferencia) await m.ler(); // limpar() só tira o que ler() converteu
     for (const m of migradoresCampoETransferencia) await m.limpar();
     expect((await keys()).sort()).toEqual(['pending_mortality_queue', 'pending_mortality_queue_falhas']);
     expect(await get('pending_mortality_queue')).toEqual([{ id: 'm1' }]);

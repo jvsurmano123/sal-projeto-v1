@@ -16,9 +16,12 @@
  *   são de outro migrador e continuam na chave.
  *
  * Nenhum migrador apaga nada em `ler()`; o núcleo chama `limpar()` depois de
- * gravar tudo na outbox.
+ * gravar tudo na outbox. `limpar()` remove SOMENTE as entradas que `ler()`
+ * converteu (relendo a chave na hora): o que não converteu, ou que foi gravado
+ * depois do `ler()`, permanece na fila antiga, com aviso no console e contagem
+ * (`naoConvertidasPorMigrador`). Ver `leituraSegura.ts`.
  */
-import { get, del } from 'idb-keyval';
+import { get } from 'idb-keyval';
 import type { ItemMigrado, MigradorFilaAntiga } from '../tipos';
 import type {
   DadosPeriodo,
@@ -26,6 +29,15 @@ import type {
   PayloadPeriodo,
   PayloadSuplemento,
 } from '../executores/suplementosConfinamentoReposicao';
+import {
+  impressao,
+  limparFilaIdb,
+  limparFilaLocalStorage,
+  removerLidasDaChave,
+  novoRegistro,
+  registrarNaoConvertidas,
+  type RegistroDeLeitura,
+} from './leituraSegura';
 
 export const CHAVE_BATIDAS_PENDENTES = 'pending_batches_queue';
 export const CHAVE_BATIDAS_CONFLITO = 'batch_conflicts_queue';
@@ -87,12 +99,12 @@ function epoch(iso: unknown, padrao = Date.now()): number {
   return padrao;
 }
 
-async function lerLista<T>(chave: string): Promise<T[]> {
+/** Valor bruto de uma chave IDB (ilegível = ausente; o que não for lista é contado no diagnóstico). */
+async function lerBruto(chave: string): Promise<unknown> {
   try {
-    const v = await get<unknown>(chave);
-    return Array.isArray(v) ? (v as T[]) : [];
+    return await get<unknown>(chave);
   } catch {
-    return [];
+    return undefined;
   }
 }
 
@@ -128,33 +140,61 @@ function batidaMigrada(id: string, data: PayloadBatida, createdAt?: string): Ite
   };
 }
 
-export const migradorBatidasPendentes: MigradorFilaAntiga = {
-  nome: `IDB ${CHAVE_BATIDAS_PENDENTES}`,
-  async ler() {
-    const fila = await lerLista<BatidaPendenteAntiga>(CHAVE_BATIDAS_PENDENTES);
-    // O id antigo é a idempotency_key de criar_batida: preservar evita debitar o estoque 2x.
-    return fila.filter((b) => b && b.id && b.data).map((b) => batidaMigrada(b.id, b.data, b.createdAt));
-  },
-  async limpar() {
-    await del(CHAVE_BATIDAS_PENDENTES);
-  },
-};
+/** Migrador de uma fila IDB simples (lista de `{ id, data }`) que só some o que converteu. */
+function criarMigradorDeLista<T extends { id?: string; data?: PayloadBatida }>(
+  chave: string,
+  converter: (entrada: T) => ItemMigrado | null,
+): MigradorFilaAntiga {
+  let lidas: RegistroDeLeitura = novoRegistro();
+  const nome = `IDB ${chave}`;
+  return {
+    nome,
+    async ler() {
+      lidas = novoRegistro();
+      const bruto = await get<unknown>(chave);
+      if (bruto === undefined || bruto === null) {
+        registrarNaoConvertidas(nome, 0);
+        return [];
+      }
+      if (!Array.isArray(bruto)) {
+        registrarNaoConvertidas(nome, 1);
+        return [];
+      }
+      const itens: ItemMigrado[] = [];
+      let descartadas = 0;
+      for (const entrada of bruto) {
+        const item = entrada && typeof entrada === 'object' ? converter(entrada as T) : null;
+        if (item) {
+          lidas.fila.add(impressao(entrada));
+          itens.push(item);
+        } else {
+          descartadas++;
+        }
+      }
+      registrarNaoConvertidas(nome, descartadas);
+      return itens;
+    },
+    // Mantém na chave o que não converteu e o que chegou depois do ler().
+    limpar: async () => void (await removerLidasDaChave(chave, lidas.fila)),
+  };
+}
 
-export const migradorBatidasEmConflito: MigradorFilaAntiga = {
-  nome: `IDB ${CHAVE_BATIDAS_CONFLITO}`,
-  async ler() {
-    const lista = await lerLista<BatidaEmConflitoAntiga>(CHAVE_BATIDAS_CONFLITO);
-    return lista
-      .filter((c) => c && c.id && c.data)
-      .map((c) => ({
-        ...batidaMigrada(c.id, c.data, c.createdAt),
-        falhou: { mensagem: c.motivo || 'O servidor recusou a batida.', codigo: c.codigo },
-      }));
-  },
-  async limpar() {
-    await del(CHAVE_BATIDAS_CONFLITO);
-  },
-};
+export const migradorBatidasPendentes: MigradorFilaAntiga = criarMigradorDeLista<BatidaPendenteAntiga>(
+  CHAVE_BATIDAS_PENDENTES,
+  // O id antigo é a idempotency_key de criar_batida: preservar evita debitar o estoque 2x.
+  (b) => (b.id && b.data ? batidaMigrada(b.id, b.data, b.createdAt) : null),
+);
+
+export const migradorBatidasEmConflito: MigradorFilaAntiga = criarMigradorDeLista<BatidaEmConflitoAntiga>(
+  CHAVE_BATIDAS_CONFLITO,
+  (c) =>
+    c.id && c.data
+      ? {
+          ...batidaMigrada(c.id, c.data, c.createdAt),
+          falhou: { mensagem: c.motivo || 'O servidor recusou a batida.', codigo: c.codigo },
+        }
+      : null,
+);
 
 // ─── Confinamento e reposição (SyncEngine) ─────────────────────────────────
 
@@ -199,54 +239,78 @@ function criarMigradorSyncEngine(
   chave: string,
   tipo: 'confinamento' | 'reposicao',
 ): MigradorFilaAntiga {
+  let lidas: RegistroDeLeitura = novoRegistro();
+  const nome = `IDB ${chave} (+ _falhas, _backup)`;
   return {
-    nome: `IDB ${chave} (+ _falhas, _backup)`,
+    nome,
     async ler() {
-      const fila = (await lerLista<ItemSyncEngineAntigo>(chave)).filter((i) => i && i.id);
-      const falhas = (await lerLista<FalhaSyncEngineAntiga>(`${chave}_falhas`)).filter(
-        (f) => f && f.item && f.item.id,
-      );
+      lidas = novoRegistro();
+      let descartadas = 0;
+      const valido = (i: unknown): i is ItemSyncEngineAntigo =>
+        !!i && typeof i === 'object' && !!(i as ItemSyncEngineAntigo).id;
+      /** Lista bruta → entradas; formato inesperado conta como não convertido. */
+      const lista = (bruto: unknown): unknown[] => {
+        if (bruto === undefined || bruto === null) return [];
+        if (!Array.isArray(bruto)) {
+          descartadas++;
+          return [];
+        }
+        return bruto;
+      };
 
-      const itens: ItemMigrado[] = fila.map((i) => periodoMigrado(tipo, i));
+      const itens: ItemMigrado[] = [];
+      for (const entrada of lista(await lerBruto(chave))) {
+        if (!valido(entrada)) {
+          descartadas++;
+          continue;
+        }
+        lidas.fila.add(impressao(entrada));
+        itens.push(periodoMigrado(tipo, entrada));
+      }
       const conhecidos = new Set(itens.map((i) => i.id));
 
-      for (const f of falhas) {
-        if (conhecidos.has(f.item.id)) continue;
-        conhecidos.add(f.item.id);
+      for (const f of lista(await lerBruto(`${chave}_falhas`))) {
+        const item = (f as FalhaSyncEngineAntiga | null)?.item;
+        if (!f || typeof f !== 'object' || !valido(item)) {
+          descartadas++;
+          continue;
+        }
+        lidas.falhas.add(impressao(f));
+        if (conhecidos.has(item.id)) continue;
+        conhecidos.add(item.id);
+        const falha = f as FalhaSyncEngineAntiga;
         itens.push({
-          ...periodoMigrado(tipo, f.item),
+          ...periodoMigrado(tipo, item),
           falhou: {
-            mensagem: f.motivo || f.erroOriginal || 'O servidor recusou o lançamento.',
-            codigo: f.codigo,
+            mensagem: falha.motivo || falha.erroOriginal || 'O servidor recusou o lançamento.',
+            codigo: falha.codigo,
           },
         });
       }
 
       // Retrato de um envio interrompido: só o que não está em lugar nenhum.
-      try {
-        const backup = await get<{ snapshot?: unknown; timestamp?: number } | undefined>(`${chave}_backup`);
-        const recente =
-          backup && typeof backup.timestamp === 'number' &&
-          Date.now() - backup.timestamp <= IDADE_MAXIMA_BACKUP_MS;
-        if (recente && Array.isArray(backup.snapshot)) {
-          for (const i of backup.snapshot as ItemSyncEngineAntigo[]) {
-            if (!i || !i.id || conhecidos.has(i.id)) continue;
-            conhecidos.add(i.id);
-            itens.push(periodoMigrado(tipo, i));
+      const backup = (await lerBruto(`${chave}_backup`)) as { snapshot?: unknown; timestamp?: number } | undefined;
+      const recente =
+        backup && typeof backup === 'object' && typeof backup.timestamp === 'number' &&
+        Date.now() - backup.timestamp <= IDADE_MAXIMA_BACKUP_MS;
+      if (recente && Array.isArray(backup.snapshot)) {
+        for (const i of backup.snapshot) {
+          if (!valido(i)) {
+            descartadas++;
+            continue;
           }
+          lidas.backup.add(impressao(i)); // convertido (ou já coberto pela fila/falhas)
+          if (conhecidos.has(i.id)) continue;
+          conhecidos.add(i.id);
+          itens.push(periodoMigrado(tipo, i));
         }
-      } catch {
-        // retrato ilegível: segue sem ele
       }
 
+      registrarNaoConvertidas(nome, descartadas);
       return itens.sort((a, b) => a.criadoEm - b.criadoEm);
     },
-    async limpar() {
-      await del(chave);
-      await del(`${chave}_falhas`);
-      await del(`${chave}_backup`);
-      await del(`${chave}_schedule`);
-    },
+    // Só as entradas lidas saem; as que não converteram permanecem nas chaves antigas.
+    limpar: () => limparFilaIdb(chave, lidas),
   };
 }
 
@@ -317,30 +381,37 @@ function converterOperacaoGenerica(op: OperacaoGenericaAntiga): ItemMigrado | nu
   return null;
 }
 
+/** Impressões das entradas devolvidas pelo último `ler()` (são as únicas que `limpar()` tira). */
+let operacoesLidas = new Set<string>();
+
+const NOME_FILA_GENERICA = `localStorage ${CHAVE_FILA_GENERICA} (suplemento, confinamento, reposição)`;
+
 export const migradorFilaGenerica: MigradorFilaAntiga = {
-  nome: `localStorage ${CHAVE_FILA_GENERICA} (suplemento, confinamento, reposição)`,
+  nome: NOME_FILA_GENERICA,
   async ler() {
-    return lerFilaGenerica()
-      .filter(eDesteMigrador)
-      .map(converterOperacaoGenerica)
-      .filter((i): i is ItemMigrado => i !== null);
+    operacoesLidas = new Set();
+    const itens: ItemMigrado[] = [];
+    let descartadas = 0;
+    for (const op of lerFilaGenerica().filter(eDesteMigrador)) {
+      const item = converterOperacaoGenerica(op);
+      if (!item) {
+        descartadas++; // não é apagada: continua na chave antiga
+        continue;
+      }
+      operacoesLidas.add(impressao(op));
+      itens.push(item);
+    }
+    registrarNaoConvertidas(NOME_FILA_GENERICA, descartadas);
+    return itens;
   },
   async limpar() {
-    // Relê na hora (síncrono) e tira só as entradas deste migrador:
-    // lote, nascimento e o que mais houver continuam para o outro migrador.
-    let bruto: unknown;
+    // Relê a chave na hora e tira só o que ler() converteu: lote, nascimento,
+    // o que não converteu e o que foi gravado depois do ler() continuam.
     try {
-      const texto = localStorage.getItem(CHAVE_FILA_GENERICA);
-      if (!texto) return;
-      bruto = JSON.parse(texto);
-    } catch {
-      return; // ilegível: não é nosso para apagar
+      limparFilaLocalStorage(CHAVE_FILA_GENERICA, operacoesLidas);
+    } finally {
+      operacoesLidas = new Set();
     }
-    if (!Array.isArray(bruto)) return;
-    const resto = bruto.filter((op) => !eDesteMigrador(op));
-    if (resto.length === bruto.length) return;
-    if (resto.length === 0) localStorage.removeItem(CHAVE_FILA_GENERICA);
-    else localStorage.setItem(CHAVE_FILA_GENERICA, JSON.stringify(resto));
   },
 };
 
