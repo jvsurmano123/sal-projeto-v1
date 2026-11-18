@@ -13,7 +13,7 @@ import {
 } from '@/lib/outbox/executores/suplementosConfinamentoReposicao';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '@/lib/outbox/erros';
 import type { Executor, ItemOutbox } from '@/lib/outbox/tipos';
-import { classificarErroDeSync } from '@/lib/outbox/classificacao';
+import { classificarErroDeSync, classificarErroOutbox } from '@/lib/outbox/classificacao';
 
 function executor(tipo: string): Executor {
   const e = executoresSuplementosConfinamentoReposicao.find((x) => x.tipo === tipo);
@@ -181,6 +181,25 @@ describe('executor suplemento', () => {
 
   it('criar: 23505 do próprio id = já subiu → sucesso', async () => {
     mockTabela({ error: { code: '23505', message: 'duplicate key value violates unique constraint "supplements_pkey"' } });
+    await expect(executar('suplemento', criar)).resolves.toBeUndefined();
+  });
+
+  it('criar: 23505 de OUTRA constraint (ex.: nome repetido) não é "já subiu": continua permanente', async () => {
+    mockTabela({
+      error: {
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "supplements_farm_id_name_key"',
+        details: 'Key (farm_id, name)=(farm-1, Proteinado) already exists.',
+      },
+      status: 409,
+    });
+    const erro = await executar('suplemento', criar).catch((e) => e);
+    expect(erro).toBeInstanceOf(Error);
+    expect(classificarErroOutbox(erro)).toBe('permanente');
+  });
+
+  it('criar: 23505 da PK também é reconhecido pelo detalhe Key (id)', async () => {
+    mockTabela({ error: { code: '23505', message: 'duplicate key', details: 'Key (id)=(supp-1) already exists.' } });
     await expect(executar('suplemento', criar)).resolves.toBeUndefined();
   });
 
