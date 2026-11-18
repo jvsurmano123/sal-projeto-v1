@@ -169,7 +169,13 @@ export const LotForm: React.FC<LotFormProps> = ({
         const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form), {
           nome: editingLot?.name,
           ajuste: ajustandoQuantidade
-            ? { nova_quantidade: Math.trunc(form.animalCount), motivo: motivoAjuste, quantidade_base: quantidadeOriginal }
+            ? {
+                nova_quantidade: Math.trunc(form.animalCount),
+                motivo: motivoAjuste,
+                quantidade_base: quantidadeOriginal,
+                // Lançamentos pendentes já somados na contagem que a tela mostrou (borda do #34)
+                itens_na_base: (editingLot as { _pendentes?: string[] } | null)?._pendentes ?? [],
+              }
             : undefined,
         });
         toast.success(result.offline

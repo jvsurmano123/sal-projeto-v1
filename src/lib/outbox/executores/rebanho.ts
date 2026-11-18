@@ -87,6 +87,14 @@ export interface AjusteQuantidade {
    * senão vira conflito para o usuário revisar. Ausente em itens antigos.
    */
   quantidade_base?: number;
+  /**
+   * Ids dos itens da outbox cujo efeito já estava somado na `quantidade_base`
+   * (o `_pendentes` do lote quando o formulário abriu). Só o delta de item
+   * não enviado que está AQUI sai da conferência: item que falhou ANTES de o
+   * formulário abrir já não estava na base. Ausente em itens antigos: desconta
+   * todos os que falharam antes (comportamento anterior).
+   */
+  itens_na_base?: string[];
 }
 
 export interface PayloadLoteEditar {
@@ -403,22 +411,47 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
 };
 
 /**
- * Chama `ajustar_quantidade_lote` com o novo saldo ABSOLUTO.
+ * Chama `ajustar_quantidade_lote` (versão da migração 0047): o servidor confere a
+ * contagem que o usuário LEU (`p_quantidade_base`) e é idempotente pela chave
+ * (`p_idempotency_key` = id do item). Base que não confere vira
+ * `CONFLITO_QUANTIDADE` (nada é gravado); reenvio de um ajuste já aplicado volta
+ * `IDEMPOTENT`, mesmo que outro aparelho tenha mexido no lote depois.
  *
- * RISCO CONHECIDO: a RPC não tem chave de idempotência. Se a resposta se perder
- * e o reenvio acontecer depois de uma morte/transferência vinda de OUTRO
- * aparelho, o reenvio desfaz esse movimento. Por isso nunca mandamos delta (que
- * somaria duas vezes).
+ * Servidor ainda sem a 0047 (`PGRST202`): cai na conferência antiga feita aqui
+ * (ler a contagem e chamar a RPC de 3 argumentos), que deixa uma janela pequena.
  */
-async function enviarAjusteDeQuantidade(loteId: string, ajuste: AjusteQuantidade): Promise<void> {
-  const { data, error, status } = await supabase.rpc('ajustar_quantidade_lote', {
+async function enviarAjusteDeQuantidade(
+  loteId: string,
+  ajuste: AjusteQuantidade,
+  itemId: string,
+  ctx: ContextoEnvio | undefined,
+): Promise<void> {
+  const parametros: Record<string, unknown> = {
     p_lot_id: loteId,
     p_nova_quantidade: ajuste.nova_quantidade,
     p_motivo: ajuste.motivo?.trim() || null,
-  });
+  };
+  if (typeof ajuste.quantidade_base === 'number') {
+    // A tela leu a contagem com o efeito de itens ainda não enviados; tira o dos que não chegam ao servidor.
+    parametros.p_quantidade_base =
+      ajuste.quantidade_base - (await deltaDeFalhosAnteriores(ctx, loteId, ajuste.itens_na_base));
+  }
+  parametros.p_idempotency_key = itemId;
+  const { data, error, status } = await supabase.rpc('ajustar_quantidade_lote', parametros);
+  if ((error as { code?: string } | null)?.code === 'PGRST202') {
+    if (await ajusteJaAplicado(loteId, ajuste, ctx)) return;
+    const legado = await supabase.rpc('ajustar_quantidade_lote', {
+      p_lot_id: loteId,
+      p_nova_quantidade: ajuste.nova_quantidade,
+      p_motivo: ajuste.motivo?.trim() || null,
+    });
+    if (legado.error) throw erroDaResposta(legado.error, legado.status);
+    conferirResposta(legado.data, 'Não foi possível ajustar a quantidade do lote.');
+    return;
+  }
   // `erroDaResposta` anexa o status HTTP: sem ele o erro cru cairia sempre em "temporário".
   if (error) throw erroDaResposta(error, status);
-  conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
+  conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.', new Set(['IDEMPOTENT']));
 }
 
 function erroDeAjusteQuantidade(p: AjusteQuantidade): string | null {
@@ -432,9 +465,19 @@ function erroDeAjusteQuantidade(p: AjusteQuantidade): string | null {
  * A base lida pelo formulário inclui o efeito de itens ainda pendentes; se algum
  * deles falhou de vez, o servidor nunca recebeu esse efeito (não é conflito).
  */
-async function deltaDeFalhosAnteriores(ctx: ContextoEnvio | undefined, loteId: string): Promise<number> {
+async function deltaDeFalhosAnteriores(
+  ctx: ContextoEnvio | undefined,
+  loteId: string,
+  itensNaBase?: string[],
+): Promise<number> {
   const efeitos = (await ctx?.efeitosDeFalhosAnteriores?.()) ?? [];
-  return efeitos.reduce((s, e) => (e.tipo === 'animais_lote' && e.loteId === loteId ? s + e.delta : s), 0);
+  const naBase = itensNaBase ? new Set(itensNaBase) : null;
+  return efeitos.reduce((s, e) => {
+    if (e.tipo !== 'animais_lote' || e.loteId !== loteId) return s;
+    // Com a lista, só conta o que a tela já tinha somado na base (borda do #34).
+    if (naBase && !(e.itemId && naBase.has(e.itemId))) return s;
+    return s + e.delta;
+  }, 0);
 }
 
 /**
@@ -458,7 +501,7 @@ async function ajusteJaAplicado(
   if (atual === ajuste.nova_quantidade) return true;
   if (
     typeof ajuste.quantidade_base === 'number' &&
-    ajuste.quantidade_base - (await deltaDeFalhosAnteriores(ctx, loteId)) !== atual
+    ajuste.quantidade_base - (await deltaDeFalhosAnteriores(ctx, loteId, ajuste.itens_na_base)) !== atual
   ) {
     throw new ErroPermanente(
       'O lote mudou desde que você abriu o formulário; revise a contagem.',
@@ -478,12 +521,8 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       ? `${base} · quantidade para ${p.ajuste_quantidade.nova_quantidade}`
       : base;
   },
-  async executar(p, _item, ctx) {
+  async executar(p, item, ctx) {
     exigirIdDeServidor(p.lote_id, 'um lote');
-    // Com ajuste (itens antigos), confere a contagem antes de gravar qualquer coisa.
-    const jaAplicado = p.ajuste_quantidade
-      ? await ajusteJaAplicado(p.lote_id, p.ajuste_quantidade, ctx)
-      : false;
     const campos = sanitizarUpdateDeLote(p.campos ?? {});
     if (Object.keys(campos).length > 0) {
       const { data, error, status } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
@@ -494,7 +533,7 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
     }
 
     // Itens antigos (antes da issue #44) ainda trazem o ajuste junto da edição.
-    if (p.ajuste_quantidade && !jaAplicado) await enviarAjusteDeQuantidade(p.lote_id, p.ajuste_quantidade);
+    if (p.ajuste_quantidade) await enviarAjusteDeQuantidade(p.lote_id, p.ajuste_quantidade, item.id, ctx);
   },
   entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
   efeitos(p): EfeitoOtimista[] {
@@ -518,15 +557,14 @@ const executorLoteAjustarQuantidade: Executor<PayloadLoteAjustarQuantidade> = {
     const base = p.nome ? `Lote ${p.nome}` : 'Lote';
     return `${base} · quantidade para ${p.nova_quantidade}`;
   },
-  async executar(p, _item, ctx) {
+  async executar(p, item, ctx) {
     // Guarda contra id local (lote provisório de nascimento): nunca vai ao servidor.
     // Obs.: no `lote_editar` essa mesma guarda só existe depois do #74 (que ainda não
     // foi mergeado); aqui ela vale desde já, usando o `idLocal.ts` idêntico ao do #74.
     exigirIdDeServidor(p.lote_id, 'um lote');
     try {
-      // Reenvio após resposta perdida (já aplicado) não chama a RPC; lote mudado vira conflito.
-      if (await ajusteJaAplicado(p.lote_id, p, ctx)) return;
-      await enviarAjusteDeQuantidade(p.lote_id, p);
+      // Base e idempotência são conferidas pelo servidor (0047), pela chave = id do item.
+      await enviarAjusteDeQuantidade(p.lote_id, p, item.id, ctx);
     } catch (erro) {
       // Erro cru do PostgREST (400/403/404…) também é recusa definitiva: vale a mesma
       // mensagem, não só para `ErroPermanente` das respostas jsonb das RPCs.

@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { enfileirar } from '@/lib/outbox';
+import { efeitosPendentes, enfileirar } from '@/lib/outbox';
 import {
   sanitizarUpdateDeLote,
   type AjusteQuantidade,
@@ -9,6 +9,7 @@ import {
   type PayloadLoteAjustarQuantidade,
   type PayloadLoteExcluir,
 } from '@/lib/outbox/executores/rebanho';
+import { mexeNasCabecasDoLote } from '@/lib/outbox/efeitosDoLote';
 import { idOuNulo } from '@/entities/lots/campos';
 
 export { sanitizarUpdateDeLote };
@@ -106,6 +107,15 @@ export interface OpcoesUpdateLote {
   ajuste?: AjusteQuantidade;
 }
 
+/**
+ * Há lançamento aguardando envio que mexe nas cabeças deste lote (morte,
+ * nascimento, transferência ou outro ajuste)? Itens que falharam de vez não
+ * contam: o efeito deles já foi desfeito (#36).
+ */
+async function temLancamentoPendenteNasCabecas(lotId: string): Promise<boolean> {
+  return (await efeitosPendentes({ incluirBloqueados: true })).some((e) => mexeNasCabecasDoLote(e, lotId));
+}
+
 async function desarquivarLote(lotId: string): Promise<ResultadoDesarquivamento> {
   const { data, error } = await supabase.rpc('desarquivar_lote', { p_lot_id: lotId });
 
@@ -154,9 +164,21 @@ export const herdService = {
       }
       const motivo = opcoes.ajuste.motivo.trim();
       if (!motivo) throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
+      // Issue #34: o ajuste grava um saldo absoluto calculado agora; com morte,
+      // nascimento ou transferência deste lote ainda na fila, o saldo nasce velho.
+      // Nada é salvo (nem a edição dos outros campos): o usuário tenta de novo depois.
+      if (await temLancamentoPendenteNasCabecas(lotId)) {
+        throw new LoteRecusadoError(
+          'AJUSTE_COM_PENDENCIA',
+          'Este lote tem lançamentos aguardando envio (morte, nascimento, transferência ou outro ajuste). ' +
+            'Espere o envio terminar (ou resolva em Pendências) e ajuste a quantidade depois. Nada foi salvo.',
+        );
+      }
       ajuste = { lote_id: lotId, farm_id: farmId, nova_quantidade: nova, motivo, nome: opcoes.nome };
       // Contagem que o formulário leu: o executor recusa o ajuste se o lote mudou desde então
       if (typeof opcoes.ajuste.quantidade_base === 'number') ajuste.quantidade_base = opcoes.ajuste.quantidade_base;
+      // Itens pendentes cujo efeito já estava na contagem lida (ver `AjusteQuantidade.itens_na_base`)
+      if (opcoes.ajuste.itens_na_base) ajuste.itens_na_base = [...opcoes.ajuste.itens_na_base];
     }
     const temCampos = Object.keys(payload.campos).length > 0;
     // Sem campos para gravar, só o ajuste entra (não sobra um item de edição vazio).

@@ -9,6 +9,7 @@ const enfileirar = vi.fn();
 vi.mock('@/lib/outbox', async (importar) => ({
   ...(await importar<typeof import('@/lib/outbox')>()),
   enfileirar: (...a: unknown[]) => enfileirar(...a),
+  efeitosPendentes: async () => [], // sem pendência no lote: o ajuste pode seguir
 }));
 
 import { herdService, LoteRecusadoError } from '@/features/herd/services/herdService';
