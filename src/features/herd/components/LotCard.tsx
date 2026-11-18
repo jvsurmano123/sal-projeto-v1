@@ -15,14 +15,18 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Edit2, Trash2, TrendingUp } from 'lucide-react';
 import type { Lot } from '@/types';
+import { MarcaDoLoteBadge } from './MarcaDoLote';
+import type { MarcaDoLote } from '../utils/marcasDosLotes';
 
 interface LotCardProps {
   lot: Lot & { pastures?: { name: string; retiro_id: string }; supplements?: { name: string; consumption_g_day: number } };
   onEdit: (lot: Lot) => void;
   onDelete: (lotId: string) => void;
+  /** Lançamento pendente/com problema neste lote (ver Pendências). */
+  marca?: MarcaDoLote;
 }
 
-export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
+export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete, marca }) => {
   const [showAlert, setShowAlert] = useState(false);
 
   const pasture = lot.pastures;
@@ -42,6 +46,7 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onEdit, onDelete }) => {
         <div className="flex justify-between items-start gap-3 mb-4">
           <h4 className="text-[0.95rem] font-extrabold text-foreground leading-tight break-words">
             {lot.name}
+            <MarcaDoLoteBadge marca={marca} />
           </h4>
           <div className="flex gap-2 shrink-0">
             <Button

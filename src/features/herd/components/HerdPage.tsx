@@ -31,6 +31,8 @@ import { toast } from 'sonner';
 import { loteAtivoDoPasto } from '@/entities/lots/loteDoPasto';
 import { isLoteProvisorio, MENSAGEM_LOTE_PROVISORIO } from '@/entities/lots/provisorio';
 import type { BirthInput, DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
+import { MarcaDoLoteBadge } from './MarcaDoLote';
+import { AvisoLancamentosParados } from './AvisoLancamentosParados';
 
 type LotWithJoins = Lot & {
   pastures?: { name?: string; retiro_id?: string } | null;
@@ -45,7 +47,7 @@ interface HerdPageProps {
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
   const lotesComReversaoPendente = useLotesComReversaoPendente();
-  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots } = useHerd(profile);
+  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots, marcasDeLote, lancamentosParados } = useHerd(profile);
   const {
     selectedRetiroId,
     setSelectedRetiroId,
@@ -344,6 +346,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           />
 
           {/* Lot Table */}
+          <AvisoLancamentosParados quantidade={lancamentosParados} />
           <Card>
             <CardContent className="p-0">
               <div className="px-5 py-4 border-b border-border">
@@ -388,11 +391,8 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                           >
                             <TableCell className="font-semibold text-sm py-3 pl-5">
                               {lot.name}
-                              {lotesComReversaoPendente.has(lot.id) && (
-                                <span className="ml-2 inline-block rounded-[3px] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide border border-border text-muted-foreground">
-                                  Reversão pendente
-                                </span>
-                              )}
+                              {/* Um único selo por lote: problema > reversão pendente > não enviado */}
+                              <MarcaDoLoteBadge marca={marcasDeLote.get(lot.id)} reversaoPendente={lotesComReversaoPendente.has(lot.id)} />
                             </TableCell>
                             <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
                             <TableCell className="text-right py-3">

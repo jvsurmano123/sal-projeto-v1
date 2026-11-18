@@ -279,7 +279,8 @@ describe('migração do banco antigo da outbox (maxima_outbox)', () => {
     expect((novos[2] as unknown as ItemOutbox).dependeDe).toEqual(['m1']);
     // Efeitos gravados no escopo
     expect(await estoque(ESCOPO_ADMIN, MILHO)).toBe(900);
-    expect(await animais(ESCOPO_ADMIN)).toBe(37);
+    // m1 (falhou) e m2 (bloqueado por m1) não contam cabeças (#36): o lote fica com o valor do servidor.
+    expect(await animais(ESCOPO_ADMIN)).toBe(40);
 
     // Rodar de novo não duplica (o banco antigo já foi apagado)
     await outbox.migrar();
