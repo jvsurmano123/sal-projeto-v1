@@ -213,6 +213,9 @@ describe('histórico de mortes com a outbox', () => {
 });
 
 describe('erro de leitura da outbox chega à aba (ponta a ponta)', () => {
+  const implOriginal = listarPendencias.getMockImplementation()!;
+  afterEach(() => { listarPendencias.mockImplementation(implOriginal); });
+
   it('se a outbox não puder ser lida, a aba avisa que o histórico pode estar incompleto e continua listando o banco local', async () => {
     const original = listarPendencias.getMockImplementation()!;
     listarPendencias.mockRejectedValue(new Error('IndexedDB indisponível'));

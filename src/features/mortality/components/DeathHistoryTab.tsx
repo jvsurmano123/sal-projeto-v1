@@ -79,7 +79,7 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
         {deaths.length === 0 ? (
           <div className="py-16 text-center text-muted-foreground">
             <History size={40} className="mx-auto mb-4 opacity-20" />
-            <p className="text-sm">Nenhuma morte registrada.</p>
+            <p className="text-sm">{error ? 'Nenhuma morte para mostrar.' : 'Nenhuma morte registrada.'}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

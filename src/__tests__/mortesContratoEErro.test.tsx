@@ -1,7 +1,7 @@
 /**
- * #35 — lacunas que sobravam depois do PR #60:
+ * #35 — contrato do pacote e estados da aba de mortes:
  *  - o pacote de campo traz `idempotency_key` em `mortes` (é o vínculo que some a duplicata);
- *  - a aba de mortes mostra a mensagem de erro (antes o `if (error)` ficava dentro do `if (loading)`).
+ *  - a aba mostra o carregamento e o aviso de erro (sem esconder a lista).
  */
 import React from 'react';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -34,6 +34,7 @@ describe('pacote de campo: mortes com idempotency_key', () => {
     const fimRel = resto.search(/\n\s*'\w+'\s*,\s*\(/); // próximo conjunto do jsonb_build_object
     const bloco = resto.slice(0, fimRel > 0 ? fimRel : undefined);
     expect(bloco, arquivo).toMatch(/to_jsonb\(\s*t\.\*\s*\)/);
+    expect(bloco, arquivo).not.toMatch(/to_jsonb\(\s*t\.\*\s*\)\s*-/); // `- 'idempotency_key'` removeria a chave
     expect(bloco, arquivo).not.toMatch(/jsonb_build_object/); // lista explícita de colunas poderia esquecer a chave
   });
 
