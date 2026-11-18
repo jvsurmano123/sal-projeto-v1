@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { jsPDF } from 'jspdf';
 import logoMPng from '@/assets/logo-m.png';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
 import { toast } from 'sonner';
@@ -63,7 +64,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const escopo = useEscopo(profile);
 
   // Suplementos: servidor online; servidor fora do ar ou offline → banco do aparelho.
-  const { data: supplements } = useOfflineData<Supplement>({
+  const { data: supplements, origem: origemSuplementos } = useOfflineData<Supplement>({
     key: `fab_supplements_${profile?.farm_id}`,
     tableName: 'supplements',
     select: 'id, name',
@@ -82,7 +83,12 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   });
 
   // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041).
-  const { data: ingredients, loading: ingredientsLoading, refresh: recarregarInsumos } = useOfflineData<Ingredient>({
+  const {
+    data: ingredients,
+    loading: ingredientsLoading,
+    refresh: recarregarInsumos,
+    origem: origemInsumos,
+  } = useOfflineData<Ingredient>({
     key: `fab_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
@@ -98,6 +104,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   });
 
   const loading = ingredientsLoading;
+  const dadosDoAparelho = origemSuplementos === 'local' || origemInsumos === 'local';
 
   // Auto-fill formula when supplement changes (servidor primeiro; offline,
   // banco do aparelho). A fórmula do suplemento anterior nunca fica na tela:
@@ -352,6 +359,12 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
           <p className="text-sm text-muted-foreground">Registre a batida de suplemento com consumo de insumos.</p>
         </div>
       </div>
+
+      <AvisoDadosLocais
+        escopo={escopo}
+        visivel={dadosDoAparelho}
+        mensagem="Offline: insumos, saldos e fórmulas do pacote salvo no aparelho. Confira a idade antes de fabricar."
+      />
 
       <BatidasEmConflito />
 
