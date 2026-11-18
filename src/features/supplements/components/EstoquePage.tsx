@@ -17,6 +17,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { pacoteTemConjunto } from '@/lib/bancoLocal';
 import {
@@ -66,6 +67,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
     data: ingredients,
     loading: ingredientsLoading,
     refresh: refreshIngredients,
+    origem: origemInsumos,
   } = useOfflineData<Ingredient>({
     key: `estoque_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
@@ -104,6 +106,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
   });
 
   const loading = ingredientsLoading || batchesLoading;
+  const dadosDoAparelho = origemInsumos === 'local' || origemBatidas === 'local';
 
   // ── Enriquecimento dos lotes com batch_ingredients (cache + fallback Supabase) ──
   useEffect(() => {
@@ -243,6 +246,12 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
         </div>
         <Button onClick={() => navigate('/suplementos/fabricacao')} className="gap-2"><Factory size={16} /> Nova Batida</Button>
       </div>
+
+      <AvisoDadosLocais
+        escopo={escopo}
+        visivel={dadosDoAparelho}
+        mensagem="Offline: saldo de estoque e batidas do pacote salvo no aparelho. Confira a idade antes de decidir."
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
