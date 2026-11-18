@@ -106,4 +106,19 @@ SELECT pg_temp.confere('anon não executa a função; authenticated executa', 'f
 SELECT pg_temp.confere('a assinatura antiga (3 argumentos) deixou de existir', '0',
   (SELECT count(*)::text FROM pg_proc WHERE proname = 'ajustar_quantidade_lote' AND pronargs = 3));
 
+-- 11) motivo gravado; reenvio vence o arquivamento posterior; excluir o lote leva as chaves junto
+SELECT pg_temp.confere('motivo e quantidades registrados', 'contagem|90|100',
+  (SELECT motivo || '|' || quantidade_nova || '|' || quantidade_anterior FROM lot_ajustes_quantidade WHERE idempotency_key = 'k-1'));
+SELECT set_config('app.ajuste_lotes', 'on', true);
+UPDATE lots SET animal_count = 0, arquivado_em = now() WHERE id = :'l1';
+SELECT set_config('app.ajuste_lotes', '', true);
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('reenvio_arquivado', ajustar_quantidade_lote(:'l1', 90, 'contagem', 100, 'k-1'));
+RESET ROLE;
+SELECT pg_temp.confere('reenvio de ajuste já aplicado vence o arquivamento posterior', 'IDEMPOTENT', pg_temp.r('reenvio_arquivado')->>'code');
+DELETE FROM lots WHERE id = :'l1';
+SELECT pg_temp.confere('excluir o lote leva as chaves de ajuste (cascade)', '0',
+  (SELECT count(*)::text FROM lot_ajustes_quantidade WHERE lot_id = :'l1'));
+
 \ir replica_local/fim.sql
