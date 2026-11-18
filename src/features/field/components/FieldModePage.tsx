@@ -14,6 +14,7 @@ import { useFieldMode, AVISO_SEM_PESO_SACO } from '../hooks/useFieldMode';
 import { CacheStatus } from './CacheStatus';
 import { RetroactivePanel } from './RetroactivePanel';
 import { RetiroSelector } from './RetiroSelector';
+import { capatazSemRetiros } from '@/lib/gestaoLocal';
 import { RouteProgress } from './RouteProgress';
 import { LotSelector } from './LotSelector';
 import { FulfillmentForm } from './FulfillmentForm';
@@ -113,6 +114,7 @@ export const FieldModePage: React.FC<FieldModePageProps> = ({ profile }) => {
             lots={lots}
             pastures={pastures}
             onSelect={actions.handleSelectRetiro}
+            semVinculo={capatazSemRetiros(profile)}
           />
         )}
 

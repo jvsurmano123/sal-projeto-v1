@@ -38,6 +38,16 @@ export function retirosDoCapataz(profile: PerfilLeitura): Set<string> | null {
   return new Set(profile.retiro_ids ?? []);
 }
 
+/** Capataz sem nenhum retiro vinculado (vazio/ausente, p.ex. fallback `select('*')` ou cache antigo). */
+export function capatazSemRetiros(profile: PerfilLeitura): boolean {
+  const ids = retirosDoCapataz(profile);
+  return ids !== null && ids.size === 0;
+}
+
+/** Texto do estado vazio mostrado ao capataz sem retiros (nunca a lista completa). */
+export const MENSAGEM_CAPATAZ_SEM_RETIROS =
+  'Você ainda não está vinculado a nenhum retiro — peça ao administrador.';
+
 
 /** Retiros da fazenda (só os do capataz, se for capataz), em ordem de nome. */
 export async function lerRetirosLocais(escopo: Escopo, profile: PerfilLeitura): Promise<Retiro[]> {

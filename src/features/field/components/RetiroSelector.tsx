@@ -2,12 +2,15 @@ import React from 'react';
 import { Play } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Retiro, Pasture, Lot } from '@/types';
+import { MENSAGEM_CAPATAZ_SEM_RETIROS } from '@/lib/gestaoLocal';
 
 interface RetiroSelectorProps {
   retiros: Retiro[];
   lots: Lot[];
   pastures: Pasture[];
   onSelect: (retiro: Retiro) => void;
+  /** Capataz sem retiros vinculados: mostra o aviso explícito em vez da lista. */
+  semVinculo?: boolean;
 }
 
 export const RetiroSelector: React.FC<RetiroSelectorProps> = ({
@@ -15,6 +18,7 @@ export const RetiroSelector: React.FC<RetiroSelectorProps> = ({
   lots = [],
   pastures = [],
   onSelect,
+  semVinculo = false,
 }) => {
   const getTargetCount = (retiroId: string): number => {
     return lots.filter((l) => {
@@ -22,6 +26,14 @@ export const RetiroSelector: React.FC<RetiroSelectorProps> = ({
       return p?.retiro_id === retiroId;
     }).length;
   };
+
+  if (semVinculo) {
+    return (
+      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+        {MENSAGEM_CAPATAZ_SEM_RETIROS}
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">

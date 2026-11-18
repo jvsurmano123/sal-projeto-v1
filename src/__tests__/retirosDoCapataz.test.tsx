@@ -2,11 +2,12 @@
  * Regra única de retiros do capataz (issue #51): falha fechada.
  * Capataz sem retiros (vazio/ausente) não enxerga nenhum retiro nem pasto.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { cleanup } from '@testing-library/react';
 import { resetIdbStore } from './setup';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, ADMIN_A } from './helpers/bancoLocalDeTeste';
 import { escopoDe, gravarPacote } from '@/lib/bancoLocal';
-import { retirosDoCapataz, lerRetirosLocais, lerPastosComRetiro } from '@/lib/gestaoLocal';
+import { capatazSemRetiros, MENSAGEM_CAPATAZ_SEM_RETIROS, retirosDoCapataz, lerRetirosLocais, lerPastosComRetiro } from '@/lib/gestaoLocal';
 import { retirosDaFazenda, pastosDaFazenda } from '@/features/pastures/lib/leituraLocal';
 import { lerTabela } from '@/lib/bancoLocal';
 
@@ -61,5 +62,35 @@ describe('leitores locais com capataz sem retiros e tabelas cheias', () => {
     expect(retirosDaFazenda(retiros, FAZENDA_A, semRetiros)).toEqual([]);
     expect(pastosDaFazenda(pastos, retiros, FAZENDA_A, ausente)).toEqual([]);
     expect(retirosDaFazenda(retiros, FAZENDA_A, { role: 'admin' }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('capatazSemRetiros e estado vazio', () => {
+  afterEach(() => cleanup());
+
+  it('só capataz com retiro_ids vazio/ausente conta como sem vínculo', () => {
+    expect(capatazSemRetiros({ role: 'foreman', retiro_ids: [] })).toBe(true);
+    expect(capatazSemRetiros({ role: 'foreman' })).toBe(true);
+    expect(capatazSemRetiros({ role: 'foreman', retiro_ids: ['a'] })).toBe(false);
+    expect(capatazSemRetiros({ role: 'admin', retiro_ids: [] })).toBe(false);
+    expect(capatazSemRetiros(null)).toBe(false);
+  });
+
+  it('RetiroSelector mostra a mensagem explícita e nenhum retiro quando semVinculo', async () => {
+    const { render, screen } = await import('@testing-library/react');
+    const { RetiroSelector } = await import('@/features/field/components/RetiroSelector');
+    const retiros = [{ id: 'r1', name: 'Retiro Secreto', farm_id: 'f' }] as never[];
+    render(<RetiroSelector retiros={retiros} lots={[]} pastures={[]} onSelect={() => {}} semVinculo />);
+    expect(screen.getByText(MENSAGEM_CAPATAZ_SEM_RETIROS)).toBeTruthy();
+    expect(screen.queryByText('Retiro Secreto')).toBeNull();
+  });
+
+  it('RetiroSelector sem semVinculo continua listando os retiros', async () => {
+    const { render, screen } = await import('@testing-library/react');
+    const { RetiroSelector } = await import('@/features/field/components/RetiroSelector');
+    const retiros = [{ id: 'r1', name: 'Retiro Visível', farm_id: 'f' }] as never[];
+    render(<RetiroSelector retiros={retiros} lots={[]} pastures={[]} onSelect={() => {}} />);
+    expect(screen.getByText('Retiro Visível')).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_CAPATAZ_SEM_RETIROS)).toBeNull();
   });
 });
