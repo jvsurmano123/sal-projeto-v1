@@ -1,0 +1,226 @@
+/**
+ * Issue #56: corrigir/descartar/tentarDeNovo não podem mexer em item que está
+ * `enviando` (outra aba), e nenhum efeito otimista é desfeito antes de a
+ * escrita no armazém ser confirmada. Duas instâncias no MESMO armazém = duas abas.
+ */
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { criarOutbox } from '@/lib/outbox/processador';
+import { ArmazemMemoria } from '@/lib/outbox/armazemMemoria';
+import { criarTravaMemoria } from '@/lib/outbox/trava';
+import { criarBancoLocalFalso } from '@/lib/outbox/otimista';
+import type { AmbienteOutbox } from '@/lib/outbox/ambiente';
+import type { Executor, ItemOutbox } from '@/lib/outbox/tipos';
+import { ErroCorrecaoInvalida } from '@/lib/outbox/erros';
+
+type P = { qtd: number };
+
+/** Começa sem internet: `enfileirar` não dispara envio sozinho (testes determinísticos). */
+function ambiente() {
+  const amb = {
+    internet: false,
+    temInternet: async () => amb.internet,
+    sessaoPronta: async () => true,
+    agora: () => Date.now(),
+  };
+  return amb satisfies AmbienteOutbox & { internet: boolean };
+}
+
+function criarAba(armazem: ArmazemMemoria, executor: Executor, banco = criarBancoLocalFalso({})) {
+  let n = 0;
+  const amb = ambiente();
+  const outbox = criarOutbox({
+    armazem,
+    ambiente: amb,
+    trava: criarTravaMemoria('outbox', new Set()),
+    janela: new EventTarget(),
+    documento: null,
+    canal: null,
+    aleatorio: () => 0,
+    estimarEspaco: async () => undefined,
+    gerarId: () => `id-${++n}`,
+    executores: [executor],
+    bancoLocal: banco,
+  } as never);
+  return { outbox, banco, amb };
+}
+
+function executorMorte(chamadas: P[] = [], gate?: Promise<void>): Executor {
+  return {
+    tipo: 'morte',
+    rotulo: 'Morte',
+    descrever: (p: P) => `${p.qtd} animais`,
+    validarCorrecao: (p: P) => (p.qtd > 0 ? null : 'Informe pelo menos 1 animal.'),
+    efeitos: (p: P) => [{ tipo: 'animais_lote', loteId: 'L1', delta: -p.qtd }],
+    async executar(payload: P) {
+      chamadas.push(payload);
+      await gate;
+    },
+  } as unknown as Executor;
+}
+
+const bancoComLote = () => criarBancoLocalFalso({ lots: [{ id: 'L1', name: 'Recria', animal_count: 50 }] });
+
+let parar: Array<() => void> = [];
+beforeEach(() => {
+  parar = [];
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(() => {
+  parar.forEach((p) => p());
+  vi.restoreAllMocks();
+});
+
+/** Faz a "aba B" marcar `enviando` logo depois de a aba A ler o item. */
+function marcarEnviandoApos(armazem: ArmazemMemoria, metodo: 'obter' | 'listarPorSeq', id: string) {
+  const original = armazem[metodo].bind(armazem) as () => Promise<unknown>;
+  const espiao = vi.spyOn(armazem, metodo as 'obter');
+  (espiao as unknown as { mockImplementationOnce: (f: (...a: unknown[]) => Promise<unknown>) => void }).mockImplementationOnce(
+    async (...args: unknown[]) => {
+      const lido = await (original as (...a: unknown[]) => Promise<unknown>)(...args);
+      await armazem.atualizar(id, { estado: 'enviando' }); // aba B marcou
+      return lido;
+    },
+  );
+}
+
+describe('corrigir/descartar contra item que sobe em outra aba (#56)', () => {
+  it('corrigir: B marca enviando depois da leitura de A → A recusa em pt-BR e não altera o item', async () => {
+    const armazem = new ArmazemMemoria();
+    const banco = bancoComLote();
+    const a = criarAba(armazem, executorMorte(), banco);
+    a.outbox.definirBancoLocal(banco);
+    const item = await a.outbox.enfileirar('morte', { qtd: 2 }, undefined);
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 48 });
+
+    marcarEnviandoApos(armazem, 'obter', item.id);
+    const erro = await a.outbox.corrigir(item.id, { qtd: 5 }).catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroCorrecaoInvalida);
+    expect((erro as Error).message).toMatch(/sendo enviado agora/);
+
+    const depois = (await armazem.obter(item.id)) as ItemOutbox;
+    expect(depois.payload).toEqual({ qtd: 2 });
+    expect(depois.estado).toBe('enviando');
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 48 });
+  });
+
+  it('descartar: B marca enviando depois da leitura de A → A recusa; item e efeito otimista intactos', async () => {
+    const armazem = new ArmazemMemoria();
+    const banco = bancoComLote();
+    const a = criarAba(armazem, executorMorte(), banco);
+    const item = await a.outbox.enfileirar('morte', { qtd: 2 });
+
+    marcarEnviandoApos(armazem, 'listarPorSeq', item.id);
+    await expect(a.outbox.descartar(item.id)).rejects.toThrow(/sendo enviado agora/);
+
+    const depois = (await armazem.obter(item.id)) as ItemOutbox;
+    expect(depois).toBeDefined();
+    expect(depois.payload).toEqual({ qtd: 2 });
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 48 });
+  });
+
+  it('tentarDeNovo não tira o item de enviando se B marcou depois da leitura', async () => {
+    const armazem = new ArmazemMemoria();
+    const a = criarAba(armazem, executorMorte());
+    const item = await a.outbox.enfileirar('morte', { qtd: 2 });
+    marcarEnviandoApos(armazem, 'obter', item.id);
+    await a.outbox.tentarDeNovo(item.id);
+    expect((await armazem.obter(item.id))?.estado).toBe('enviando');
+  });
+
+  it('com o envio em curso de verdade: descartar e corrigir são recusados; o servidor recebe o payload original uma vez', async () => {
+    const armazem = new ArmazemMemoria();
+    const banco = bancoComLote();
+    let liberar!: () => void;
+    const gate = new Promise<void>((r) => (liberar = r));
+    const chamadas: P[] = [];
+    const b = criarAba(armazem, executorMorte(chamadas, gate), banco);
+    const a = criarAba(armazem, executorMorte(), banco);
+    const item = await a.outbox.enfileirar('morte', { qtd: 2 });
+
+    b.amb.internet = true;
+    const subindo = b.outbox.processarAgora();
+    await vi.waitFor(() => expect(chamadas).toHaveLength(1));
+
+    await expect(a.outbox.descartar(item.id)).rejects.toThrow(/sendo enviado agora/);
+    await expect(a.outbox.corrigir(item.id, { qtd: 7 })).rejects.toBeInstanceOf(ErroCorrecaoInvalida);
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 48 });
+
+    liberar();
+    await subindo;
+    expect(chamadas).toEqual([{ qtd: 2 }]);
+    expect(await armazem.contar()).toBe(0);
+  });
+
+  it('item descartado entre a leitura e a marca de enviando não é enviado', async () => {
+    const armazem = new ArmazemMemoria();
+    const chamadas: P[] = [];
+    const b = criarAba(armazem, executorMorte(chamadas));
+    await b.outbox.enfileirar('morte', { qtd: 2 });
+
+    const original = armazem.obter.bind(armazem);
+    vi.spyOn(armazem, 'obter').mockImplementationOnce(async (id: string) => {
+      const lido = await original(id);
+      await armazem.remover(id); // aba A descartou
+      return lido;
+    });
+    b.amb.internet = true;
+    await b.outbox.processarAgora();
+    expect(chamadas).toHaveLength(0);
+  });
+});
+
+describe('notificação ao gravar enviando (#56)', () => {
+  it('assinarPendencias dispara quando o item vira enviando e a lista mostra enviando', async () => {
+    const armazem = new ArmazemMemoria();
+    let liberar!: () => void;
+    const gate = new Promise<void>((r) => (liberar = r));
+    const chamadas: P[] = [];
+    const a = criarAba(armazem, executorMorte(chamadas, gate));
+    await a.outbox.enfileirar('morte', { qtd: 2 });
+
+    const avisos = vi.fn();
+    parar.push(a.outbox.assinarPendencias(avisos));
+    await vi.waitFor(() => expect(avisos).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 400));
+    avisos.mockClear();
+
+    a.amb.internet = true;
+    const subindo = a.outbox.processarAgora();
+    await vi.waitFor(() => expect(chamadas).toHaveLength(1));
+    await vi.waitFor(() => expect(avisos).toHaveBeenCalled());
+    expect((await a.outbox.listarPendencias())[0].estado).toBe('enviando');
+
+    liberar();
+    await subindo;
+  });
+});
+
+describe('armazém: escritas condicionais (memória e Dexie)', () => {
+  const item = (id: string, seq: number, estado: ItemOutbox['estado']): ItemOutbox =>
+    ({ id, seq, estado, tipo: 'morte', payload: { qtd: 1 }, tentativas: 0, proximaTentativa: 0 }) as unknown as ItemOutbox;
+
+  it.each([
+    ['memória', async () => new ArmazemMemoria()],
+    [
+      'Dexie',
+      async () => {
+        const { ArmazemDexie, criarBancoOutbox } = await import('@/lib/outbox/armazemDexie');
+        return ArmazemDexie.deBanco(criarBancoOutbox(`cas-${Math.random()}`));
+      },
+    ],
+  ])('%s: atualiza/remove só se ninguém está enviando', async (_nome, fabrica) => {
+    const arm = await fabrica();
+    await arm.inserirSeAusente(item('a', 1, 'pendente'));
+    await arm.inserirSeAusente(item('b', 2, 'enviando'));
+    expect(await arm.atualizarSeNaoEnviando('a', { estado: 'falhou' })).toBe('ok');
+    expect((await arm.obter('a'))?.estado).toBe('falhou');
+    expect(await arm.atualizarSeNaoEnviando('b', { estado: 'falhou' })).toBe('enviando');
+    expect((await arm.obter('b'))?.estado).toBe('enviando');
+    expect(await arm.atualizarSeNaoEnviando('zz', { estado: 'falhou' })).toBe('ausente');
+    expect(await arm.removerSeNenhumEnviando(['a', 'b'])).toBe('enviando');
+    expect(await arm.contar()).toBe(2);
+    expect(await arm.removerSeNenhumEnviando(['a'])).toBe('ok');
+    expect(await arm.contar()).toBe(1);
+  });
+});

@@ -636,7 +636,16 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         continue;
       }
 
-      await armazem.atualizar(item.id, { estado: 'enviando' });
+      // CAS: só marca se o item ainda existe e ninguém (outra aba) o marcou.
+      // Evita enviar item descartado/em envio por outra aba depois da leitura.
+      const marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' });
+      if (marca === 'ausente') {
+        naFila.delete(item.id);
+        continue;
+      }
+      if (marca === 'enviando') return { enviados: enviados.size, parou: true };
+      // A UI (esta aba e as outras) passa a mostrar "Enviando…" e bloqueia as ações.
+      notificar();
       try {
         await executor.executar(item.payload, item, { tentativa: item.tentativas + 1 });
       } catch (erro) {
@@ -732,12 +741,13 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   async function tentarDeNovo(id: string): Promise<void> {
     const item = await obterOuFalhar(id);
     if (item.estado === 'enviando') return;
-    await armazem.atualizar(id, {
+    const resultado = await armazem.atualizarSeNaoEnviando(id, {
       estado: 'pendente',
       tentativas: 0,
       proximaTentativa: 0,
       erro: undefined,
     });
+    if (resultado !== 'ok') return; // subiu em outra aba (ou sumiu): nada a refazer
     notificar();
     void processarAgora();
   }
@@ -754,16 +764,16 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     const problema = executor.validarCorrecao(payload);
     if (problema) throw new ErroCorrecaoInvalida(problema);
 
-    await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     const { cria, usa } = criaEUsa(item.tipo, payload);
-    await armazem.transacao(async () => {
+    // CAS primeiro (escrita confirmada), efeitos otimistas depois.
+    const resultado = await armazem.transacao(async () => {
       const fila = await armazem.listarPorSeq();
       const anteriores = fila.filter((i) => i.seq < item.seq);
       const dependeDe = semVazios([
         ...(item.dependeDe ?? []),
         ...dependenciasAutomaticas(anteriores, usa, item.id),
       ]);
-      await armazem.atualizar(id, {
+      return armazem.atualizarSeNaoEnviando(id, {
         payload,
         cria,
         usa,
@@ -774,6 +784,11 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         erro: undefined,
       });
     });
+    if (resultado === 'enviando') {
+      throw new ErroCorrecaoInvalida('Este lançamento está sendo enviado agora. Tente de novo em instantes.');
+    }
+    if (resultado === 'ausente') throw new Error('Lançamento não encontrado na fila de envio.');
+    await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     const corrigido = { ...item, payload };
     await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
     notificar();
@@ -798,13 +813,16 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     if (alvos.some((i) => i.estado === 'enviando')) {
       throw new Error('Um destes lançamentos está sendo enviado agora. Tente de novo em instantes.');
     }
-    // Desfaz antes de remover: se o app fechar no meio, o item continua na
-    // fila e `reaplicarEfeitosPendentes` refaz o efeito.
+    const ids = alvos.map((i) => i.id);
+    // CAS primeiro: só remove se nenhum alvo está `enviando` agora (a checagem
+    // acima usa um instantâneo que pode ter ficado velho). Só depois de a
+    // remoção ser confirmada os efeitos otimistas são desfeitos.
+    if ((await armazem.removerSeNenhumEnviando(ids)) === 'enviando') {
+      throw new Error('Um destes lançamentos está sendo enviado agora. Tente de novo em instantes.');
+    }
     for (const item of [...alvos].reverse()) {
       await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     }
-    const ids = alvos.map((i) => i.id);
-    await armazem.remover(ids);
     notificar();
     return { descartados: ids };
   }

@@ -3,7 +3,7 @@
  * Duas instâncias do processador podem compartilhar o MESMO objeto para
  * simular duas abas.
  */
-import { CHAVE_SEQ, mesclarItem, type ArmazemOutbox } from './armazem';
+import { CHAVE_SEQ, mesclarItem, type ArmazemOutbox, type ResultadoCas } from './armazem';
 import type { ItemOutbox } from './tipos';
 
 /** Cópia profunda simples: o armazém nunca devolve referências internas (como o IndexedDB). */
@@ -40,6 +40,21 @@ export class ArmazemMemoria implements ArmazemOutbox {
 
   async remover(ids: string | string[]): Promise<void> {
     for (const id of Array.isArray(ids) ? ids : [ids]) this.itens.delete(id);
+  }
+
+  // Sem `await` entre ler e escrever: atômico no laço de eventos.
+  async atualizarSeNaoEnviando(id: string, mudancas: Partial<ItemOutbox>): Promise<ResultadoCas> {
+    const atual = this.itens.get(id);
+    if (!atual) return 'ausente';
+    if (atual.estado === 'enviando') return 'enviando';
+    this.itens.set(id, copiar(mesclarItem(atual, mudancas)));
+    return 'ok';
+  }
+
+  async removerSeNenhumEnviando(ids: string[]): Promise<ResultadoCas> {
+    if (ids.some((id) => this.itens.get(id)?.estado === 'enviando')) return 'enviando';
+    for (const id of ids) this.itens.delete(id);
+    return 'ok';
   }
 
   async obter(id: string): Promise<ItemOutbox | undefined> {

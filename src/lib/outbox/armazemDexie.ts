@@ -8,7 +8,7 @@
  * (`migracao/bancoOutboxAntigo.ts`) e pelos testes do núcleo.
  */
 import Dexie, { type Table } from 'dexie';
-import { CHAVE_SEQ, mesclarItem, type ArmazemOutbox, type RegistroMeta } from './armazem';
+import { CHAVE_SEQ, mesclarItem, type ArmazemOutbox, type RegistroMeta, type ResultadoCas } from './armazem';
 import type { ItemOutbox } from './tipos';
 
 export const NOME_BANCO_OUTBOX = 'maxima_outbox';
@@ -89,6 +89,25 @@ export class ArmazemDexie implements ArmazemOutbox {
     await this.outbox.bulkDelete(Array.isArray(ids) ? ids : [ids]);
   }
 
+  atualizarSeNaoEnviando(id: string, mudancas: Partial<ItemOutbox>): Promise<ResultadoCas> {
+    return this.transacao(async () => {
+      const atual = await this.outbox.get(id);
+      if (!atual) return 'ausente' as const;
+      if (atual.estado === 'enviando') return 'enviando' as const;
+      await this.outbox.put(mesclarItem(atual, mudancas));
+      return 'ok' as const;
+    });
+  }
+
+  removerSeNenhumEnviando(ids: string[]): Promise<ResultadoCas> {
+    return this.transacao(async () => {
+      const atuais = await this.outbox.bulkGet(ids);
+      if (atuais.some((i) => i?.estado === 'enviando')) return 'enviando' as const;
+      await this.outbox.bulkDelete(ids);
+      return 'ok' as const;
+    });
+  }
+
   obter(id: string): Promise<ItemOutbox | undefined> {
     return this.outbox.get(id);
   }
@@ -140,6 +159,12 @@ export class ArmazemDexiePreguicoso implements ArmazemOutbox {
   }
   remover(ids: string | string[]): Promise<void> {
     return this.atual().remover(ids);
+  }
+  atualizarSeNaoEnviando(id: string, mudancas: Partial<ItemOutbox>): Promise<ResultadoCas> {
+    return this.atual().atualizarSeNaoEnviando(id, mudancas);
+  }
+  removerSeNenhumEnviando(ids: string[]): Promise<ResultadoCas> {
+    return this.atual().removerSeNenhumEnviando(ids);
   }
   obter(id: string): Promise<ItemOutbox | undefined> {
     return this.atual().obter(id);

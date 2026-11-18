@@ -22,6 +22,18 @@ export interface ArmazemOutbox {
   /** Todos os itens, em ordem crescente de `seq`. */
   listarPorSeq(): Promise<ItemOutbox[]>;
   contar(): Promise<number>;
+  /**
+   * Compare-and-swap: mescla `mudancas` no item SOMENTE se ele existe e não
+   * está `enviando`, numa operação atômica (leitura + escrita). Duas abas no
+   * mesmo armazém nunca intercalam a checagem e a escrita.
+   */
+  atualizarSeNaoEnviando(id: string, mudancas: Partial<ItemOutbox>): Promise<ResultadoCas>;
+  /**
+   * Compare-and-swap: remove os itens SOMENTE se nenhum está `enviando`,
+   * numa operação atômica. Se algum está, não remove nenhum. Ids inexistentes
+   * são ignorados.
+   */
+  removerSeNenhumEnviando(ids: string[]): Promise<ResultadoCas>;
   getMeta<T>(chave: string): Promise<T | undefined>;
   setMeta<T>(chave: string, valor: T): Promise<void>;
   /**
@@ -30,6 +42,9 @@ export interface ArmazemOutbox {
    */
   transacao<T>(fn: () => Promise<T>): Promise<T>;
 }
+
+/** Resultado das escritas condicionais (`...SeNaoEnviando`). */
+export type ResultadoCas = 'ok' | 'enviando' | 'ausente';
 
 /** Registro da tabela `outbox_meta`. */
 export interface RegistroMeta {
