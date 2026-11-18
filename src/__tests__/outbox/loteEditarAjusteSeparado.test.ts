@@ -26,11 +26,20 @@ function item<P>(tipo: string, payload: P): ItemOutbox<P> {
 
 const CTX = { tentativa: 1 };
 
-function mockUpdate() {
+/** Leitura da contagem atual: from('lots').select('animal_count').eq('id', x).maybeSingle() (PR #58). */
+function leituraDeContagem(contagemAtual: number | null = 10) {
+  const maybeSingle = vi.fn().mockResolvedValue({
+    data: contagemAtual === null ? null : { animal_count: contagemAtual },
+    error: null,
+  });
+  return { select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })), maybeSingle };
+}
+
+function mockUpdate(contagemAtual: number | null = 10) {
   const select = vi.fn().mockResolvedValue({ data: [{ id: 'lote-1' }], error: null });
   const eq = vi.fn(() => ({ select }));
   const update = vi.fn(() => ({ eq }));
-  mockSupabase.from.mockReturnValue({ update });
+  mockSupabase.from.mockReturnValue({ update, select: leituraDeContagem(contagemAtual).select });
   return { update };
 }
 
@@ -42,6 +51,7 @@ describe('executor lote_ajustar_quantidade', () => {
   beforeEach(() => {
     resetIdbStore();
     vi.clearAllMocks();
+    mockSupabase.from.mockReturnValue({ select: leituraDeContagem(10).select });
   });
 
   it('está registrado e chama só a RPC com o saldo absoluto (sem update)', async () => {
@@ -90,6 +100,34 @@ describe('executor lote_ajustar_quantidade', () => {
       .catch((e) => e);
     expect(classificarErroOutbox(erro)).toBe('permanente');
     expect(erro.message).toMatch(/edição do lote já foi aplicada/i);
+  });
+
+  it('base diferente da contagem atual: CONFLITO_QUANTIDADE permanente, sem chamar a RPC (PR #58)', async () => {
+    mockSupabase.from.mockReturnValue({ select: leituraDeContagem(8).select });
+    const comBase = { ...payload, quantidade_base: 10 };
+    const erro = await executor('lote_ajustar_quantidade')
+      .executar(comBase, item('lote_ajustar_quantidade', comBase), CTX)
+      .catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.codigo).toBe('CONFLITO_QUANTIDADE');
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('contagem atual já igual à nova (reenvio após resposta perdida): não chama a RPC (PR #58)', async () => {
+    mockSupabase.from.mockReturnValue({ select: leituraDeContagem(12).select });
+    const comBase = { ...payload, quantidade_base: 10 };
+    await executor('lote_ajustar_quantidade').executar(comBase, item('lote_ajustar_quantidade', comBase), CTX);
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('base confere com a atual (descontando efeito de item falho anterior): chama a RPC (PR #58)', async () => {
+    mockSupabase.from.mockReturnValue({ select: leituraDeContagem(10).select });
+    mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'QUANTIDADE_AJUSTADA', message: 'ok' }, error: null });
+    // base lida na tela = 9 (já contava uma morte de 1 cabeça que falhou de vez: delta -1) → 9 - (-1) = 10 = atual
+    const comBase = { ...payload, quantidade_base: 9 };
+    const ctx = { tentativa: 1, efeitosDeFalhosAnteriores: async () => [{ tipo: 'animais_lote' as const, loteId: 'lote-1', delta: -1 }] };
+    await executor('lote_ajustar_quantidade').executar(comBase, item('lote_ajustar_quantidade', comBase), ctx);
+    expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
   });
 
   it('erro temporário (503) não vira permanente nem some a mensagem', async () => {

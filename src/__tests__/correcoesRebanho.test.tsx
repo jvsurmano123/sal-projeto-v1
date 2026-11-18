@@ -73,13 +73,16 @@ function lote(parcial: Partial<Lot>): Lot {
 }
 
 /** `supabase.from('lots')` com update(...).eq(...).select(...), insert e upsert espiáveis. */
-function mockTabelaLots(erro: unknown = null) {
+function mockTabelaLots(erro: unknown = null, contagemAtual = 50) {
   const select = vi.fn().mockResolvedValue({ data: erro ? null : [{ id: 'lote' }], error: erro });
   const eq = vi.fn(() => ({ select }));
   const update = vi.fn(() => ({ eq }));
   const insert = vi.fn().mockResolvedValue({ error: erro });
   const upsert = vi.fn().mockResolvedValue({ error: erro });
-  mockSupabase.from.mockReturnValue({ update, insert, upsert });
+  // leitura da contagem atual antes do ajuste: select('animal_count').eq('id', x).maybeSingle()
+  const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: contagemAtual }, error: null });
+  const selectLeitura = vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) }));
+  mockSupabase.from.mockReturnValue({ update, insert, upsert, select: selectLeitura });
   return { update, eq, insert, upsert };
 }
 
@@ -250,6 +253,17 @@ describe('herdService.update / create', () => {
     expect(eq).toHaveBeenCalledWith('id', 'lote-1');
   });
 
+  it('update com ajuste grava quantidade_base no payload', async () => {
+    await herdService.update('fazenda-1', 'lote-1', { name: 'X' }, {
+      ajuste: { nova_quantidade: 40, motivo: 'contagem', quantidade_base: 45 },
+    });
+    const [ajuste] = itensDoTipo<Record<string, unknown>>('lote_ajustar_quantidade');
+    expect(ajuste.payload).toMatchObject({ nova_quantidade: 40, motivo: 'contagem', quantidade_base: 45 });
+    // Issue #44: a edição de campos não carrega mais o ajuste
+    const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
+    expect(item.payload.ajuste_quantidade).toBeUndefined();
+  });
+
   it("create com suplemento 'none' grava supplement_id null, com insert idempotente pelo id do cliente", async () => {
     const { upsert } = mockTabelaLots();
 
@@ -409,7 +423,7 @@ describe('LotForm (edição)', () => {
     expect(item.payload.ajuste_quantidade).toBeUndefined();
     expect(item.payload.campos).not.toHaveProperty('animal_count');
     const [ajuste] = itensDoTipo<Record<string, unknown>>('lote_ajustar_quantidade');
-    expect(ajuste.payload).toMatchObject({ lote_id: 'lote-1', nova_quantidade: 47, motivo: 'contagem' });
+    expect(ajuste.payload).toMatchObject({ lote_id: 'lote-1', nova_quantidade: 47, motivo: 'contagem', quantidade_base: 50 });
     expect(ajuste.dependeDe).toEqual([item.id]);
 
     await enviarPeloExecutor(item);

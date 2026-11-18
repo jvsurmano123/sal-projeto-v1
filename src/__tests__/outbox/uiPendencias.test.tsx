@@ -429,6 +429,67 @@ describe('Tela de Pendências', () => {
     });
   });
 
+  it('CONFLITO_QUANTIDADE: mostra a contagem atual e reenfileira o ajuste confirmado (sem a base antiga)', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null });
+    (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle }) }),
+    });
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    const payload = {
+      lote_id: 'L1',
+      campos: {},
+      ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem', quantidade_base: 10 },
+    };
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'X', seq: 1, tipo: 'lote_editar', rotulo: 'Edição de lote', estado: 'falhou', payload,
+        erro: { classe: 'permanente', mensagem: 'O lote mudou.', codigo: 'CONFLITO_QUANTIDADE', em: AGORA },
+      }),
+    ]);
+    renderizar();
+    fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+    const dialogo = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialogo).toHaveTextContent('Quantidade atual no servidor: 8'));
+    expect(dialogo).toHaveTextContent('Seu ajuste vai definir: 12');
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Aplicar este ajuste mesmo assim/ }));
+    await waitFor(() =>
+      expect(outbox.corrigir).toHaveBeenCalledWith('X', {
+        ...payload,
+        ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem' },
+      }),
+    );
+  });
+
+  it('CONFLITO_QUANTIDADE (item lote_ajustar_quantidade, payload plano): mostra a contagem atual e reenfileira o ajuste confirmado (sem a base antiga)', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null });
+    (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle }) }),
+    });
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    const payload = { lote_id: 'L1', nova_quantidade: 12, motivo: 'contagem', quantidade_base: 10 };
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'X', seq: 1, tipo: 'lote_ajustar_quantidade', rotulo: 'Ajuste de quantidade do lote', estado: 'falhou', payload,
+        erro: { classe: 'permanente', mensagem: 'O lote mudou.', codigo: 'CONFLITO_QUANTIDADE', em: AGORA },
+      }),
+    ]);
+    renderizar();
+    fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+    const dialogo = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialogo).toHaveTextContent('Quantidade atual no servidor: 8'));
+    expect(dialogo).toHaveTextContent('Seu ajuste vai definir: 12');
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Aplicar este ajuste mesmo assim/ }));
+    await waitFor(() =>
+      expect(outbox.corrigir).toHaveBeenCalledWith('X', {
+        lote_id: 'L1',
+        nova_quantidade: 12,
+        motivo: 'contagem',
+      }),
+    );
+  });
+
   it('"Corrigir" explica quando o lançamento não é editável', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
     outbox.listarPendencias.mockResolvedValue([

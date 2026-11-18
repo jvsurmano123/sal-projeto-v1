@@ -743,7 +743,13 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       // A UI (esta aba e as outras) passa a mostrar "Enviando…" e bloqueia as ações.
       notificar();
       try {
-        await executor.executar(item.payload, item, { tentativa: item.tentativas + 1 });
+        await executor.executar(item.payload, item, {
+          tentativa: item.tentativas + 1,
+          efeitosDeFalhosAnteriores: async () =>
+            (await armazem.listarPorSeq())
+              .filter((outro) => outro.estado === 'falhou' && outro.seq < item.seq)
+              .flatMap((outro) => efeitosDe(outro)),
+        });
       } catch (erro) {
         const classe = classificarErroOutbox(erro);
         const erroDoItem: ErroDoItem = montarErroDoItem(erro, classe, agora());

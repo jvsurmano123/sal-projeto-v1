@@ -155,6 +155,8 @@ export const herdService = {
       const motivo = opcoes.ajuste.motivo.trim();
       if (!motivo) throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
       ajuste = { lote_id: lotId, farm_id: farmId, nova_quantidade: nova, motivo, nome: opcoes.nome };
+      // Contagem que o formulário leu: o executor recusa o ajuste se o lote mudou desde então
+      if (typeof opcoes.ajuste.quantidade_base === 'number') ajuste.quantidade_base = opcoes.ajuste.quantidade_base;
     }
     const temCampos = Object.keys(payload.campos).length > 0;
     // Sem campos para gravar, só o ajuste entra (não sobra um item de edição vazio).

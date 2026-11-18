@@ -11,12 +11,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { ROTA_ENTRADA_ESTOQUE } from '@/features/supplements/components/BatidasEmConflito';
 import { corrigir, type ItemOutboxVisivel } from '@/lib/outbox';
+import { supabase } from '@/lib/supabase';
 import {
+  ajusteEmConflito,
   camposEditaveis,
   camposIdentificadores,
   destinosDe,
   ingredientesDe,
   montarPayloadCorrigido,
+  payloadAjusteConfirmado,
   podeCorrigir,
   rascunhoInicial,
   somaDestinos,
@@ -59,6 +62,26 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
     setErro(null);
     setCampoErro(null);
   }, [item]);
+
+  const conflito = item ? ajusteEmConflito(item) : null;
+  const loteId = conflito ? String((conflito.payload as { lote_id?: unknown }).lote_id ?? '') : '';
+  const [atual, setAtual] = useState<number | null | 'erro'>(null);
+
+  useEffect(() => {
+    setAtual(null);
+    if (!loteId) return;
+    let ativo = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('lots').select('animal_count').eq('id', loteId).maybeSingle();
+        const n = (data as { animal_count?: number | null } | null)?.animal_count;
+        if (ativo) setAtual(error || typeof n !== 'number' ? 'erro' : n);
+      } catch {
+        if (ativo) setAtual('erro');
+      }
+    })();
+    return () => { ativo = false; };
+  }, [loteId, item]);
 
   const editavel = item ? podeCorrigir(item) : false;
   const tipo = item ? tipoFormulario(item) : 'generico';
@@ -145,6 +168,20 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
     ['Lote de origem', registro.lote_origem_nome],
   ];
 
+  const aplicarComBaseAtual = async () => {
+    if (!item || !conflito || typeof atual !== 'number') return;
+    setSalvando(true);
+    setErro(null);
+    try {
+      await corrigir(item.id, payloadAjusteConfirmado(conflito.payload, conflito.tipo));
+      onCorrigido(item);
+    } catch (falha) {
+      setErro(falha instanceof Error && falha.message ? falha.message : 'Não foi possível salvar a correção.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   return (
     <Dialog open={item !== null} onOpenChange={(aberto) => { if (!aberto) onFechar(); }}>
       <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-none">
@@ -155,7 +192,34 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
           </DialogDescription>
         </DialogHeader>
 
-        {item && !editavel ? (
+        {item && conflito ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              O lote mudou desde que você abriu o formulário (morte, nascimento ou transferência).
+            </p>
+            {atual === null && <p className="text-sm text-muted-foreground">Lendo a quantidade atual…</p>}
+            {typeof atual === 'number' && (
+              <p className="text-sm text-foreground">
+                Quantidade atual no servidor: <strong>{atual}</strong>. Seu ajuste vai definir:{' '}
+                <strong>{conflito.novaQuantidade}</strong>.
+              </p>
+            )}
+            {atual === 'erro' && (
+              <p role="alert" className="text-sm text-destructive">
+                Não foi possível ler a quantidade atual agora. Tente de novo com internet ou descarte o lançamento.
+              </p>
+            )}
+            {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+            <DialogFooter>
+              <Button type="button" variant="outline" className="min-h-11" onClick={onFechar} disabled={salvando}>
+                Cancelar
+              </Button>
+              <Button type="button" className="min-h-11" disabled={salvando || typeof atual !== 'number'} onClick={aplicarComBaseAtual}>
+                {salvando ? 'Enviando…' : 'Aplicar este ajuste mesmo assim'}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : item && !editavel ? (
           <>
             <p className="text-sm text-muted-foreground">
               Este tipo de lançamento não pode ser corrigido aqui. Se o problema não se resolver com

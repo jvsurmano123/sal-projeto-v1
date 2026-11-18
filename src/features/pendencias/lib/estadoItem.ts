@@ -303,3 +303,49 @@ export function podeCorrigir(item: ItemOutboxVisivel): boolean {
   if (tipo === 'transferencia' && (item.payload as { quantidade_total?: unknown } | null)?.quantidade_total !== undefined) return true;
   return camposEditaveis(item.payload).length > 0;
 }
+
+/**
+ * O ajuste de quantidade do item: aninhado em `ajuste_quantidade` (`lote_editar`
+ * antigo) ou nos campos do próprio payload (`lote_ajustar_quantidade`, issue #44).
+ */
+function ajusteDoPayload(
+  tipo: string | undefined,
+  payload: unknown,
+): { aninhado: boolean; nova: number } | null {
+  const p = payload as Record<string, unknown> | null;
+  if (!p) return null;
+  const aninhado = p.ajuste_quantidade as { nova_quantidade?: unknown } | undefined;
+  if (aninhado) {
+    const nova = Number(aninhado.nova_quantidade);
+    return Number.isFinite(nova) ? { aninhado: true, nova } : null;
+  }
+  if (tipo === 'lote_ajustar_quantidade') {
+    const nova = Number(p.nova_quantidade);
+    return Number.isFinite(nova) ? { aninhado: false, nova } : null;
+  }
+  return null;
+}
+
+/** Conflito de quantidade: o lote mudou desde que o formulário foi aberto. */
+export function ajusteEmConflito(
+  item: Pick<ItemOutboxVisivel, 'erro' | 'payload'> & { tipo?: string },
+): { novaQuantidade: number; payload: Record<string, unknown>; tipo?: string } | null {
+  if (item.erro?.codigo !== 'CONFLITO_QUANTIDADE') return null;
+  const ajuste = ajusteDoPayload(item.tipo, item.payload);
+  if (!ajuste) return null;
+  return { novaQuantidade: ajuste.nova, payload: item.payload as Record<string, unknown>, tipo: item.tipo };
+}
+
+/**
+ * Mesmo ajuste, confirmado pelo usuário depois de ver a contagem atual: sem
+ * `quantidade_base`, o executor não confere a base de novo (o saldo é absoluto).
+ */
+export function payloadAjusteConfirmado(payload: Record<string, unknown>, tipo?: string): Record<string, unknown> {
+  if (payload.ajuste_quantidade) {
+    const { quantidade_base: _descartada, ...ajuste } = payload.ajuste_quantidade as Record<string, unknown>;
+    return { ...payload, ajuste_quantidade: ajuste };
+  }
+  const { quantidade_base: _descartada, ...resto } = payload;
+  void tipo;
+  return resto;
+}
