@@ -605,7 +605,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
 
     for (const instantaneo of itens) {
       // Relê: pode ter sido descartado/corrigido enquanto o anterior subia.
-      const item = await armazem.obter(instantaneo.id);
+      let item = await armazem.obter(instantaneo.id);
       if (!item) {
         naFila.delete(instantaneo.id);
         continue;
@@ -636,14 +636,34 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         continue;
       }
 
-      // CAS: só marca se o item ainda existe e ninguém (outra aba) o marcou.
-      // Evita enviar item descartado/em envio por outra aba depois da leitura.
-      const marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' });
+      // CAS: só marca se o item ainda existe, o payload é o que lemos (outra
+      // aba pode ter corrigido no meio) e ninguém o marcou `enviando`.
+      let marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
+      for (let k = 0; marca === 'alterado' && k < 3; k++) {
+        const atual = await armazem.obter(item.id);
+        if (!atual) {
+          marca = 'ausente';
+          break;
+        }
+        item = atual;
+        if (item.estado === 'falhou') break;
+        marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
+      }
       if (marca === 'ausente') {
         naFila.delete(item.id);
         continue;
       }
-      if (marca === 'enviando') return { enviados: enviados.size, parou: true };
+      if (item.estado === 'falhou') {
+        travados.add(item.id);
+        continue;
+      }
+      // Ainda mudando a cada leitura: deixa para o próximo passe (sem enviar versão velha).
+      if (marca === 'alterado') return { enviados: enviados.size, parou: true };
+      // `marca === 'enviando'` aqui é RESÍDUO: estamos dentro da trava, então
+      // nenhuma outra aba está enviando. Sobrou de uma aba que morreu ou de um
+      // `catch` cujo `atualizar` também falhou. Assume o item e envia (a
+      // idempotência pelo `id` protege contra duplicar no servidor); parar aqui
+      // travaria a fila e deixaria a UI em "Enviando…" sem saída.
       // A UI (esta aba e as outras) passa a mostrar "Enviando…" e bloqueia as ações.
       notificar();
       try {
@@ -773,17 +793,24 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         ...(item.dependeDe ?? []),
         ...dependenciasAutomaticas(anteriores, usa, item.id),
       ]);
-      return armazem.atualizarSeNaoEnviando(id, {
-        payload,
-        cria,
-        usa,
-        dependeDe,
-        estado: 'pendente',
-        tentativas: 0,
-        proximaTentativa: 0,
-        erro: undefined,
-      });
+      return armazem.atualizarSeNaoEnviando(
+        id,
+        {
+          payload,
+          cria,
+          usa,
+          dependeDe,
+          estado: 'pendente',
+          tentativas: 0,
+          proximaTentativa: 0,
+          erro: undefined,
+        },
+        { payload: item.payload },
+      );
     });
+    if (resultado === 'alterado') {
+      throw new ErroCorrecaoInvalida('Este lançamento foi alterado em outra aba. Abra de novo e corrija.');
+    }
     if (resultado === 'enviando') {
       throw new ErroCorrecaoInvalida('Este lançamento está sendo enviado agora. Tente de novo em instantes.');
     }
@@ -796,35 +823,20 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   }
 
   async function descartar(id: string): Promise<{ descartados: string[] }> {
-    const itens = await armazem.listarPorSeq();
-    if (!itens.some((i) => i.id === id)) return { descartados: [] };
-    const remover = new Set([id]);
-    let mudou = true;
-    while (mudou) {
-      mudou = false;
-      for (const item of itens) {
-        if (!remover.has(item.id) && item.dependeDe?.some((d) => remover.has(d))) {
-          remover.add(item.id);
-          mudou = true;
-        }
-      }
-    }
-    const alvos = itens.filter((i) => remover.has(i.id));
-    if (alvos.some((i) => i.estado === 'enviando')) {
+    // Atômico: o armazém recalcula os dependentes a partir da fila ATUAL (um
+    // dependente enfileirado depois de uma leitura anterior também sai) e só
+    // remove se nenhum alvo está `enviando`. Devolve o que removeu.
+    const { resultado, removidos } = await armazem.removerComDependentesSeNenhumEnviando(id);
+    if (resultado === 'ausente') return { descartados: [] };
+    if (resultado === 'enviando') {
       throw new Error('Um destes lançamentos está sendo enviado agora. Tente de novo em instantes.');
     }
-    const ids = alvos.map((i) => i.id);
-    // CAS primeiro: só remove se nenhum alvo está `enviando` agora (a checagem
-    // acima usa um instantâneo que pode ter ficado velho). Só depois de a
-    // remoção ser confirmada os efeitos otimistas são desfeitos.
-    if ((await armazem.removerSeNenhumEnviando(ids)) === 'enviando') {
-      throw new Error('Um destes lançamentos está sendo enviado agora. Tente de novo em instantes.');
-    }
-    for (const item of [...alvos].reverse()) {
+    // A remoção já foi confirmada; só então os efeitos otimistas são desfeitos.
+    for (const item of [...removidos].reverse()) {
       await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
     }
     notificar();
-    return { descartados: ids };
+    return { descartados: removidos.map((i) => i.id) };
   }
 
   // ── Recuperação e migração ──

@@ -110,7 +110,7 @@ describe('corrigir/descartar contra item que sobe em outra aba (#56)', () => {
     const a = criarAba(armazem, executorMorte(), banco);
     const item = await a.outbox.enfileirar('morte', { qtd: 2 });
 
-    marcarEnviandoApos(armazem, 'listarPorSeq', item.id);
+    await armazem.atualizar(item.id, { estado: 'enviando' }); // aba B marcou
     await expect(a.outbox.descartar(item.id)).rejects.toThrow(/sendo enviado agora/);
 
     const depois = (await armazem.obter(item.id)) as ItemOutbox;
@@ -218,9 +218,78 @@ describe('armazém: escritas condicionais (memória e Dexie)', () => {
     expect(await arm.atualizarSeNaoEnviando('b', { estado: 'falhou' })).toBe('enviando');
     expect((await arm.obter('b'))?.estado).toBe('enviando');
     expect(await arm.atualizarSeNaoEnviando('zz', { estado: 'falhou' })).toBe('ausente');
-    expect(await arm.removerSeNenhumEnviando(['a', 'b'])).toBe('enviando');
+    // payload diferente do esperado → 'alterado', sem escrever
+    expect(await arm.atualizarSeNaoEnviando('a', { estado: 'pendente' }, { payload: { qtd: 99 } })).toBe('alterado');
+    expect((await arm.obter('a'))?.estado).toBe('falhou');
+    expect(await arm.atualizarSeNaoEnviando('a', { estado: 'pendente' }, { payload: { qtd: 1 } })).toBe('ok');
+    // cascata: 'c' depende de 'b' (enviando) → nada é removido
+    await arm.inserirSeAusente({ ...item('c', 3, 'pendente'), dependeDe: ['b'] } as ItemOutbox);
+    expect((await arm.removerComDependentesSeNenhumEnviando('b')).resultado).toBe('enviando');
+    expect(await arm.contar()).toBe(3);
+    const r = await arm.removerComDependentesSeNenhumEnviando('a');
+    expect(r.resultado).toBe('ok');
+    expect(r.removidos.map((i) => i.id)).toEqual(['a']);
+    expect((await arm.removerComDependentesSeNenhumEnviando('zz')).resultado).toBe('ausente');
     expect(await arm.contar()).toBe(2);
-    expect(await arm.removerSeNenhumEnviando(['a'])).toBe('ok');
-    expect(await arm.contar()).toBe(1);
+  });
+});
+
+describe('revisão #56: resíduo enviando, versão do payload, dependentes novos', () => {
+  it('item enviando residual dentro da trava é assumido e enviado (não trava a fila)', async () => {
+    const armazem = new ArmazemMemoria();
+    const chamadas: P[] = [];
+    const a = criarAba(armazem, executorMorte(chamadas));
+    const item = await a.outbox.enfileirar('morte', { qtd: 2 });
+    await armazem.atualizar(item.id, { estado: 'enviando' }); // aba morreu no meio
+    a.amb.internet = true;
+    await a.outbox.processarAgora();
+    expect(chamadas).toEqual([{ qtd: 2 }]);
+    expect(await armazem.contar()).toBe(0);
+  });
+
+  it('corrigir de outra aba entre a leitura e a marca: envia o payload NOVO, nunca o velho', async () => {
+    const armazem = new ArmazemMemoria();
+    const chamadas: P[] = [];
+    const b = criarAba(armazem, executorMorte(chamadas));
+    const item = await b.outbox.enfileirar('morte', { qtd: 2 });
+    const original = armazem.obter.bind(armazem);
+    vi.spyOn(armazem, 'obter').mockImplementationOnce(async (id: string) => {
+      const lido = await original(id);
+      await armazem.atualizar(id, { payload: { qtd: 9 } }); // aba A corrigiu
+      return lido;
+    });
+    b.amb.internet = true;
+    await b.outbox.processarAgora();
+    expect(chamadas).toEqual([{ qtd: 9 }]);
+    expect(await armazem.obter(item.id)).toBeUndefined();
+  });
+
+  it('corrigir é recusado se o item foi alterado em outra aba depois da leitura', async () => {
+    const armazem = new ArmazemMemoria();
+    const banco = bancoComLote();
+    const a = criarAba(armazem, executorMorte(), banco);
+    const item = await a.outbox.enfileirar('morte', { qtd: 2 });
+    const original = armazem.obter.bind(armazem);
+    vi.spyOn(armazem, 'obter').mockImplementationOnce(async (id: string) => {
+      const lido = await original(id);
+      await armazem.atualizar(id, { payload: { qtd: 9 } });
+      return lido;
+    });
+    await expect(a.outbox.corrigir(item.id, { qtd: 5 })).rejects.toBeInstanceOf(ErroCorrecaoInvalida);
+    expect((await armazem.obter(item.id))?.payload).toEqual({ qtd: 9 });
+  });
+
+  it('descartar remove também dependente enfileirado depois do instantâneo (sem dependeDe órfão)', async () => {
+    const armazem = new ArmazemMemoria();
+    const banco = bancoComLote();
+    const a = criarAba(armazem, executorMorte(), banco);
+    const pai = await a.outbox.enfileirar('morte', { qtd: 2 });
+    // Dependente que chega ANTES do descarte mas que um instantâneo anterior não veria:
+    // o cálculo agora é feito dentro da transação, sobre a fila atual.
+    await a.outbox.enfileirar('morte', { qtd: 1 }, { dependeDe: [pai.id] });
+    const r = await a.outbox.descartar(pai.id);
+    expect(r.descartados).toHaveLength(2);
+    expect(await armazem.contar()).toBe(0);
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 50 });
   });
 });

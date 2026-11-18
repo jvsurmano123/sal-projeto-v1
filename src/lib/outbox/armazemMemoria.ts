@@ -3,7 +3,16 @@
  * Duas instâncias do processador podem compartilhar o MESMO objeto para
  * simular duas abas.
  */
-import { CHAVE_SEQ, mesclarItem, type ArmazemOutbox, type ResultadoCas } from './armazem';
+import {
+  CHAVE_SEQ,
+  itemEDependentes,
+  mesclarItem,
+  payloadConfere,
+  type ArmazemOutbox,
+  type EsperadoCas,
+  type ResultadoCas,
+  type ResultadoDescarte,
+} from './armazem';
 import type { ItemOutbox } from './tipos';
 
 /** Cópia profunda simples: o armazém nunca devolve referências internas (como o IndexedDB). */
@@ -43,18 +52,26 @@ export class ArmazemMemoria implements ArmazemOutbox {
   }
 
   // Sem `await` entre ler e escrever: atômico no laço de eventos.
-  async atualizarSeNaoEnviando(id: string, mudancas: Partial<ItemOutbox>): Promise<ResultadoCas> {
+  async atualizarSeNaoEnviando(
+    id: string,
+    mudancas: Partial<ItemOutbox>,
+    esperado?: EsperadoCas,
+  ): Promise<ResultadoCas> {
     const atual = this.itens.get(id);
     if (!atual) return 'ausente';
+    if (!payloadConfere(atual, esperado)) return 'alterado';
     if (atual.estado === 'enviando') return 'enviando';
     this.itens.set(id, copiar(mesclarItem(atual, mudancas)));
     return 'ok';
   }
 
-  async removerSeNenhumEnviando(ids: string[]): Promise<ResultadoCas> {
-    if (ids.some((id) => this.itens.get(id)?.estado === 'enviando')) return 'enviando';
-    for (const id of ids) this.itens.delete(id);
-    return 'ok';
+  async removerComDependentesSeNenhumEnviando(id: string): Promise<ResultadoDescarte> {
+    if (!this.itens.has(id)) return { resultado: 'ausente', removidos: [] };
+    const todos = [...this.itens.values()].sort((a, b) => a.seq - b.seq);
+    const alvos = itemEDependentes(todos, id);
+    if (alvos.some((i) => i.estado === 'enviando')) return { resultado: 'enviando', removidos: [] };
+    for (const i of alvos) this.itens.delete(i.id);
+    return { resultado: 'ok', removidos: alvos.map(copiar) };
   }
 
   async obter(id: string): Promise<ItemOutbox | undefined> {
