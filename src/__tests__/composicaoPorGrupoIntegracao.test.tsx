@@ -61,7 +61,8 @@ describe('LotDetailsModal com dados reais do banco local', () => {
       />,
     );
     expect(await screen.findByText(/últimos 365 dias: 10 cabeças\. Cabeças do lote: 10/)).toBeInTheDocument();
-    expect(screen.getByText(/2 mortes anteriores ao primeiro nascimento do lote ou do grupo/)).toBeInTheDocument();
+    expect(screen.getByText(/Mortes de animais que não constam nos nascimentos/)).toBeInTheDocument();
+    expect(screen.getByText('−2')).toBeInTheDocument();
   });
 
   it('morte depois do nascimento do grupo abate a linha; excedente sobre o lote aparece e o total nunca é negativo', async () => {
@@ -86,5 +87,70 @@ describe('LotDetailsModal com dados reais do banco local', () => {
     );
     expect(await screen.findByText(/últimos 365 dias: 0 cabeças/)).toBeInTheDocument();
     expect(screen.queryByText(/-\d/)).toBeNull();
+  });
+});
+
+// ─── Visão otimista: nascimentos e reversões ainda na outbox compõem a estimativa (#38, proposta 5) ───
+import { act, waitFor } from '@testing-library/react';
+import { itensDaOutbox, limparOutboxFalsa, enfileirar } from './outbox/outboxFalsa';
+vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
+
+const pendenteNasc = (id: string, o: { breed: string; sex: 'macho' | 'femea'; qtd: number; lote?: string | null; data?: string }) =>
+  enfileirar('nascimento', {
+    farm_id: FAZENDA_A,
+    input: { pasture_id: `${FAZENDA_A}:pasto-1`, birth_date: o.data ?? '2026-11-05', idempotency_key: id, details: [{ breed_id: o.breed, sex: o.sex, quantity: o.qtd }] },
+    registered_by: ADMIN_A, registered_by_name: 'U',
+    lote_previsto_id: o.lote === undefined ? LOTE : o.lote,
+  }, { id, farmId: FAZENDA_A });
+
+describe('composição pela visão otimista da outbox', () => {
+  beforeEach(() => { limparOutboxFalsa(); });
+
+  it('nascimento pendente do lote entra na composição (sem "cabeças não classificadas")', async () => {
+    await pendenteNasc('nasc-pend-1', { breed: NEL, sex: 'femea', qtd: 3 });
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 13 }} deaths={[]} />);
+    expect(await screen.findByText(/últimos 365 dias: 13 cabeças\. Cabeças do lote: 13/)).toBeInTheDocument();
+    expect(screen.queryByText(/não classificada/)).toBeNull();
+  });
+
+  it('nascimento pendente que falhou ou de outro lote não entra', async () => {
+    await pendenteNasc('nasc-falho', { breed: NEL, sex: 'femea', qtd: 3 });
+    itensDaOutbox.find((i) => i.id === 'nasc-falho')!.estado = 'falhou';
+    await pendenteNasc('nasc-outro', { breed: NEL, sex: 'femea', qtd: 5, lote: `${FAZENDA_A}:lote-2` });
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 10 }} deaths={[]} />);
+    expect(await screen.findByText(/últimos 365 dias: 10 cabeças\. Cabeças do lote: 10/)).toBeInTheDocument();
+  });
+
+  it('nascimento com reversão pendente sai da composição (como sai do total do lote)', async () => {
+    await enfileirar('nascimento_reverter', { birth_id: `${FAZENDA_A}:n2`, farm_id: FAZENDA_A, lot_id: LOTE, quantity: 6 }, { id: 'rev-n2', farmId: FAZENDA_A });
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 4 }} deaths={[]} />);
+    expect(await screen.findByText(/últimos 365 dias: 4 cabeças\. Cabeças do lote: 4/)).toBeInTheDocument();
+    expect(screen.queryByText(/a mais que o lote/)).toBeNull();
+  });
+
+  it('o nascimento pendente já sincronizado (mesmo id no pacote) não conta em dobro', async () => {
+    const p = criarPacoteFalso({
+      farmId: FAZENDA_A, userId: ADMIN_A,
+      conjuntos: { nascimentos: [nasc('n1', '2026-03-01', NEL, 'macho', 4), nasc('nasc-pend-1', '2026-11-05', NEL, 'femea', 3)] },
+    });
+    await gravarPacote(p, { farmId: FAZENDA_A, userId: ADMIN_A });
+    await pendenteNasc(`${FAZENDA_A}:nasc-pend-1`, { breed: NEL, sex: 'femea', qtd: 3 });
+    render(<LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO} lot={{ id: LOTE, name: 'Recria', animal_count: 7 }} deaths={[]} />);
+    expect(await screen.findByText(/últimos 365 dias: 7 cabeças\. Cabeças do lote: 7/)).toBeInTheDocument();
+  });
+});
+
+describe('toda morte aparece na composição', () => {
+  beforeEach(() => { limparOutboxFalsa(); });
+
+  it('morte de animal nascido antes dos nascimentos registrados vira linha própria (não só nota de rodapé) e não desconta nascimentos', async () => {
+    render(
+      <LotDetailsModal isOpen onClose={() => {}} escopo={ESCOPO}
+        lot={{ id: LOTE, name: 'Recria', animal_count: 8 }}
+        deaths={[morte({ quantity: 2, breed_id: ANG, sex: 'femea', death_date: '2026-06-01' })]} />,
+    );
+    expect(await screen.findByText(/Mortes de animais que não constam nos nascimentos/)).toBeInTheDocument();
+    expect(screen.getByText('−2')).toBeInTheDocument();
+    expect(screen.getByText(/últimos 365 dias: 10 cabeças/)).toBeInTheDocument(); // nascimentos intactos
   });
 });
