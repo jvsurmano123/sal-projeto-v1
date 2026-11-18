@@ -33,6 +33,7 @@ function pacoteTodoVazio() {
 }
 
 beforeEach(() => {
+  window.matchMedia = window.matchMedia || ((q: string) => ({ matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false }) as MediaQueryList);
   resetIdbStore();
   usarBancoLocalDeTeste();
   _reiniciarPacoteDeCampoParaTeste();
@@ -107,5 +108,33 @@ describe('telas com pacote gravado sem conteúdo (aparelho sem internet)', () =>
     const { result } = renderHook(() => useDadosDoAparelho(perfil));
     await waitFor(() => expect(result.current.meta).toBeDefined());
     expect(result.current.semDadosLocais).toBe(true);
+  });
+});
+
+describe('telas com pacote gravado sem conteúdo, COM internet (não fica "atualizado" com lista vazia)', () => {
+  beforeEach(async () => {
+    Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
+    vi.mocked(temInternetDeVerdade).mockResolvedValue(false); // o download automático não repõe o pacote
+    await gravarPacote(pacoteTodoVazio(), alvo);
+  });
+
+  it('Pastos mostra "Sem dados do campo"', async () => {
+    const { PasturesPage } = await import('@/features/pastures/components/PasturesPage');
+    const { MemoryRouter } = await import('react-router-dom');
+    render(<MemoryRouter><PasturesPage profile={perfil} /></MemoryRouter>);
+    expect(await screen.findByText(/Sem dados do campo neste aparelho\./)).toBeInTheDocument();
+  });
+
+  it('Modo campo mostra "Sem dados do campo" no lugar dos retiros', async () => {
+    const { FieldModePage } = await import('@/features/field/components/FieldModePage');
+    const { MemoryRouter } = await import('react-router-dom');
+    render(<MemoryRouter><FieldModePage profile={perfil} /></MemoryRouter>);
+    expect(await screen.findByText(/Sem dados do campo neste aparelho\./)).toBeInTheDocument();
+  });
+
+  it('PastoSelector (transferência) mostra "Sem dados do campo"', async () => {
+    const { default: PastoSelector } = await import('@/features/transfers/components/PastoSelector');
+    render(<PastoSelector onSelect={() => {}} farmId={FAZENDA_A} userId={ADMIN_A} />);
+    expect(await screen.findByText(/Sem dados do campo neste aparelho\./)).toBeInTheDocument();
   });
 });

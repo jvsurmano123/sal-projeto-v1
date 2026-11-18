@@ -7,6 +7,7 @@ import {
   lerLotesLocais,
   lerPastosComRetiro,
   lerRetirosLocais,
+  retiroIdsParaConsulta,
   semEscopo,
   type PastoComRetiro,
 } from '@/lib/gestaoLocal';
@@ -60,8 +61,9 @@ export function useDashboard(profile: Profile | null) {
     tableName: 'retiros',
     filter: (q) => {
       let query = q.eq('farm_id', profile?.farm_id).order('name');
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('id', profile.retiro_ids);
+      const retiroIds = retiroIdsParaConsulta(profile);
+      if (retiroIds) {
+        query = query.in('id', retiroIds);
       }
       return query;
     },
@@ -78,8 +80,9 @@ export function useDashboard(profile: Profile | null) {
       let query = q
         .select('*, retiros!inner(*)')
         .eq('retiros.farm_id', profile?.farm_id);
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('retiro_id', profile.retiro_ids);
+      const retiroIds = retiroIdsParaConsulta(profile);
+      if (retiroIds) {
+        query = query.in('retiro_id', retiroIds);
       }
       return query;
     },

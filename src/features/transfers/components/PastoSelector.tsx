@@ -1,4 +1,4 @@
-import { metaSemConteudo } from '@/lib/bancoLocal';
+import { aparelhoSemDados } from '@/lib/semDadosDoCampo';
 import React, { useState, useMemo, useEffect } from 'react';
 import type { PastureDisponivel } from '@/types';
 import { PastoService } from '@/services/pastoService';
@@ -40,7 +40,7 @@ const PastoSelector: React.FC<PastoSelectorProps> = ({
   const { meta, carregando: carregandoMeta } = useMetaPacote(escopo);
   const versaoDoPacote = meta?.ultimoPacoteEm ?? 0;
   const online = useConectado();
-  const semDadosLocais = !!escopo && !carregandoMeta && (!meta || metaSemConteudo(meta)) && !online;
+  const semDadosLocais = aparelhoSemDados({ temEscopo: !!escopo, carregandoMeta, meta, online });
 
   // Recarrega ao trocar de fazenda/usuário: reseta o estado durante o render (padrão do React),
   // em vez de chamar setState dentro do effect.

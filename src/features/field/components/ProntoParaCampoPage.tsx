@@ -6,6 +6,7 @@
  * Os dados mostrados vêm do banco local (Dexie); o botão "Preparar para o
  * campo" baixa o pacote de campo de novo (`usePacoteDeCampo`).
  */
+import { metaSemConteudo } from '@/lib/bancoLocal';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { toast } from 'sonner';
@@ -237,7 +238,7 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
         <CardContent className="flex flex-col gap-4">
           {carregandoMeta ? (
             <p className="text-sm text-muted-foreground">Lendo dados do aparelho…</p>
-          ) : !meta ? (
+          ) : !meta || metaSemConteudo(meta) ? (
             <p className="text-base text-destructive">Este aparelho ainda não tem dados do campo</p>
           ) : (
             <>
