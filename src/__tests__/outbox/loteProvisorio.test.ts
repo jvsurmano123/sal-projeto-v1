@@ -99,7 +99,7 @@ describe('lote provisório do nascimento', () => {
 
 describe('guarda de id local nos executores (sem chamar o Supabase)', () => {
   async function recusa(promessa: Promise<unknown>) {
-    const erro = await promessa.catch((e) => e);
+    const erro = (await promessa.catch((e) => e)) as ErroPermanente;
     expect(erro).toBeInstanceOf(ErroPermanente);
     expect(erro.codigo).toBe('ID_LOCAL_INVALIDO');
     expect(erro.message).toMatch(/ainda não foi enviado ao servidor/i);

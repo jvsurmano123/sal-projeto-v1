@@ -93,6 +93,13 @@ export interface Escrita {
  * operação e a chave: id da linha ou chave de idempotência da RPC).
  * `falhar(alvo)` devolve um erro em vez de aceitar.
  */
+/** Status HTTP que o PostgREST devolveria para o código do erro (RLS = 403, unique = 409). */
+function statusDoErro(erro: { code?: string }): number {
+  if (erro.code === '42501') return 403;
+  if (erro.code === '23505') return 409;
+  return 500;
+}
+
 export function simularSupabase(
   falhar: (alvo: string) => { message: string; code?: string } | null = () => null,
 ): Escrita[] {
@@ -106,14 +113,14 @@ export function simularSupabase(
       (args?.p_lot_id as string) ??
       (args?.p_birth_id as string);
     const erro = falhar(nome);
-    if (erro) return { data: null, error: erro, status: 500 };
+    if (erro) return { data: null, error: erro, status: statusDoErro(erro) };
     escritas.push({ alvo: nome, op: 'rpc', chave });
     return { data: { success: true, code: 'OK', message: 'ok' }, error: null };
   });
   mockSupabase.from.mockImplementation((tabela: string) => ({
     insert: vi.fn(async (linha: { id?: string }) => {
       const erro = falhar(tabela);
-      if (erro) return { error: erro, status: 500 };
+      if (erro) return { error: erro, status: statusDoErro(erro) };
       escritas.push({ alvo: tabela, op: 'insert', chave: linha?.id });
       return { error: null, status: 201 };
     }),

@@ -32,7 +32,7 @@ async function executar<P>(tipo: string, payload: P, id = 'item-1') {
 }
 
 /** Simula a fila de chamadas `from(tabela).insert/upsert/delete().eq()`. */
-function mockTabela(resultado: { error: unknown }) {
+function mockTabela(resultado: { error: unknown; status?: number }) {
   const eq = vi.fn().mockResolvedValue(resultado);
   const api = {
     insert: vi.fn().mockResolvedValue(resultado),
