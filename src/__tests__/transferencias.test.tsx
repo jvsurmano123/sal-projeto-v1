@@ -42,7 +42,7 @@ import {
 import { TransferService } from '@/services/transferService';
 import { outboxFalsa } from './outbox/outboxFalsaCampoETransferencia';
 import { ErroOutboxCheia, ErroSemEspaco } from '@/lib/outbox/erros';
-import { wizardReducer, initialWizardState } from '@/hooks/useTransferWizard';
+import { wizardReducer, initialWizardState, destinoBloqueiaAvanco } from '@/hooks/useTransferWizard';
 import DestinationStep from '@/features/transfers/components/steps/DestinationStep';
 import TransferResult from '@/features/transfers/components/TransferResult';
 import { TransferCard } from '@/features/transfer-history/components/TransferCard';
@@ -471,6 +471,23 @@ describe('wizardReducer SET_TIPO (issue #31)', () => {
     expect(wizardReducer(um, { type: 'SET_TIPO', tipo: 'total' }).destinos).toHaveLength(1);
     const dois = { ...initialWizardState, destinos: [dest('a', 5), dest('b', 6)] };
     expect(wizardReducer(dois, { type: 'SET_TIPO', tipo: 'parcial' }).destinos).toHaveLength(2);
+  });
+});
+
+describe('destinoBloqueiaAvanco (botão "Revisar" desabilitado)', () => {
+  const dest = (id: string): TransferenciaDestino => ({
+    pasture_destino_id: id, pasture_destino_nome: id, quantidade: 5, pasto_vazio: false, nome_lote: '',
+  });
+  it('desabilita sem destino e sem retiro', () => {
+    expect(destinoBloqueiaAvanco({ destinos: [], tipo: 'total', retiroDestinoId: null })).toBe(true);
+  });
+  it('desabilita em total com destinos excedentes', () => {
+    expect(destinoBloqueiaAvanco({ destinos: [dest('a'), dest('b')], tipo: 'total', retiroDestinoId: null })).toBe(true);
+  });
+  it('habilita com um destino (total) ou vários (parcial) ou retiro escolhido', () => {
+    expect(destinoBloqueiaAvanco({ destinos: [dest('a')], tipo: 'total', retiroDestinoId: null })).toBe(false);
+    expect(destinoBloqueiaAvanco({ destinos: [dest('a'), dest('b')], tipo: 'parcial', retiroDestinoId: null })).toBe(false);
+    expect(destinoBloqueiaAvanco({ destinos: [], tipo: 'total', retiroDestinoId: 'r1' })).toBe(false);
   });
 });
 

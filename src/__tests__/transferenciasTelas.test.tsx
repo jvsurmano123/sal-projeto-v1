@@ -121,6 +121,17 @@ beforeEach(() => {
 // ─── Assistente ──────────────────────────────────────────────────────────────
 
 describe('TransferWizardPage', { timeout: 20_000 }, () => {
+  it('"Revisar Transferência" fica desabilitado enquanto não há destino e habilita ao escolher um', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    render(<TransferWizardPage profile={profile} onComplete={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto A/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    const revisar = await screen.findByRole('button', { name: 'Revisar Transferência' });
+    expect(revisar).toBeDisabled();
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revisar Transferência' })).toBeEnabled());
+  });
+
   it('envia p_lote_origem_id e pré-preenche nome_lote com o nome REAL do lote (pasto vazio)', async () => {
     vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
     mockSupabase.rpc.mockResolvedValue({

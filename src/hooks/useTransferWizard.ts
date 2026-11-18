@@ -55,6 +55,16 @@ export function mensagemDestinosExcedentes(n: number): string {
   return `Você tem ${n} destinos. Deixe só um para transferir tudo, ou volte para 'Dividir o lote'.`;
 }
 
+/** Etapa de destino: sem destino, ou 'total' com mais de um destino, bloqueia "Revisar". */
+export function destinoBloqueiaAvanco(
+  state: Pick<WizardState, 'destinos' | 'tipo' | 'retiroDestinoId'>,
+): boolean {
+  return (
+    (state.destinos.length === 0 && !state.retiroDestinoId) ||
+    (state.tipo === 'total' && state.destinos.length > 1)
+  );
+}
+
 export const initialWizardState: WizardState = {
   currentStep: 'origin',
   pastureOrigemId: null,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useTransferWizard, mensagemDestinosExcedentes } from '@/hooks/useTransferWizard';
+import { useTransferWizard, mensagemDestinosExcedentes, destinoBloqueiaAvanco } from '@/hooks/useTransferWizard';
 import { TransferService } from '@/services/transferService';
 import { aplicarVisaoOtimista } from '@/lib/outbox';
 import type { PastureDisponivel, Profile, TransferenciaDestino } from '@/types';
@@ -329,8 +329,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     wizard.currentStep === 'origin'
       ? !wizard.state.pastureOrigemId
       : wizard.currentStep === 'destination'
-      ? (wizard.state.destinos.length === 0 && !wizard.state.retiroDestinoId) ||
-        (wizard.state.tipo === 'total' && wizard.state.destinos.length > 1)
+      ? destinoBloqueiaAvanco(wizard.state)
       : false;
 
   return (
