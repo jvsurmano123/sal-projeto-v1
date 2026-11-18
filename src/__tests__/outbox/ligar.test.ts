@@ -29,7 +29,10 @@ vi.mock('@/lib/outbox', async (importOriginal) => {
 });
 
 import { registrarTudo } from '@/lib/outbox/ligar';
-import { TIPOS_OPERACAO } from '@/lib/outbox/tipos';
+import { TIPOS_OPERACAO as TODOS_OS_TIPOS } from '@/lib/outbox/tipos';
+
+// `lote_ajustar_quantidade` nasce só do LotForm (nunca das filas antigas): fora da migração.
+const TIPOS_OPERACAO = TODOS_OS_TIPOS.filter((t) => t !== 'lote_ajustar_quantidade');
 import type { Outbox } from '@/lib/outbox/processador';
 import { migradoresReais, montarOutboxDeTeste, simularSupabase, type Execucao } from './outboxDeTeste';
 
@@ -52,7 +55,7 @@ describe('registrarTudo', () => {
     registrarTudo(); // idempotente
 
     const tipos = registrados.executores.map((e) => e.tipo);
-    expect([...tipos].sort()).toEqual([...TIPOS_OPERACAO].sort());
+    expect([...tipos].sort()).toEqual([...TODOS_OS_TIPOS].sort());
     expect(new Set(tipos).size).toBe(tipos.length);
     expect(tipos).toContain('confinamento');
     expect(tipos).toContain('reposicao');

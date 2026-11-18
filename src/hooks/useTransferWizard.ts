@@ -51,6 +51,20 @@ function getStepIndex(step: WizardStep): number {
   return STEPS_ORDER.indexOf(step);
 }
 
+export function mensagemDestinosExcedentes(n: number): string {
+  return `Você tem ${n} destinos. Deixe só um para transferir tudo, ou volte para 'Dividir o lote'.`;
+}
+
+/** Etapa de destino: sem destino, ou 'total' com mais de um destino, bloqueia "Revisar". */
+export function destinoBloqueiaAvanco(
+  state: Pick<WizardState, 'destinos' | 'tipo' | 'retiroDestinoId'>,
+): boolean {
+  return (
+    (state.destinos.length === 0 && !state.retiroDestinoId) ||
+    (state.tipo === 'total' && state.destinos.length > 1)
+  );
+}
+
 export const initialWizardState: WizardState = {
   currentStep: 'origin',
   pastureOrigemId: null,
@@ -94,8 +108,24 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         },
       };
     }
-    case 'SET_TIPO':
+    case 'SET_TIPO': {
+      if (action.tipo === 'total' && state.destinos.length > 1) {
+        // "Transferir tudo" aceita um único destino: mantém o primeiro, que
+        // recebe todos os animais (nunca deixa a área de destino sem controles).
+        const [primeiro] = state.destinos;
+        return {
+          ...state,
+          tipo: 'total',
+          destinos: [
+            {
+              ...primeiro,
+              quantidade: state.quantidadeTotal > 0 ? state.quantidadeTotal : primeiro.quantidade,
+            },
+          ],
+        };
+      }
       return { ...state, tipo: action.tipo };
+    }
     case 'SET_QUANTIDADE_TOTAL':
       return { ...state, quantidadeTotal: action.quantidade };
     case 'ADD_DESTINO': {

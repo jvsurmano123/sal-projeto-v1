@@ -33,6 +33,7 @@ import { PastureList } from './PastureList';
 import { PastureFilters } from './PastureFilters';
 import { PastureDetail } from './PastureDetail';
 import { sanitizeCoordinates } from '@/utils/pastureGeo';
+import { isLoteProvisorio, MENSAGEM_LOTE_PROVISORIO } from '@/entities/lots/provisorio';
 import { loteAtivoDoPasto, mensagemErroLote, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import { idOuNulo, lerPeso, validarNovoLote } from '@/entities/lots/campos';
 import { herdService } from '@/features/herd/services/herdService';
@@ -51,6 +52,7 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     retiros,
     pastures,
     lots,
+    lotsParaEscrita,
     supplements,
     reservoirs,
     loading,
@@ -232,6 +234,12 @@ export const PasturesPage: React.FC<PasturesPageProps> = ({ profile }) => {
     const loteAtual = loteAtivoDoPasto(lots, pasture.id);
     const novoLoteId = idOuNulo(editingLotId);
     const trocandoLote = (loteAtual?.id ?? null) !== novoLoteId;
+
+    // Lote provisório (nascimento ainda não enviado) tem id local: não pode ser trocado/escrito
+    if (trocandoLote && (isLoteProvisorio(loteAtual) || (novoLoteId && !lotsParaEscrita.some((l) => l.id === novoLoteId)))) {
+      toast.error(MENSAGEM_LOTE_PROVISORIO);
+      return;
+    }
 
     // Lote com animais não sai do pasto pela edição: isso é transferência/arquivamento
     if (trocandoLote && loteAtual && (loteAtual.animal_count ?? 0) > 0) {

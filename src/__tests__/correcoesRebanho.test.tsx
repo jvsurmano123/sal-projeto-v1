@@ -73,13 +73,16 @@ function lote(parcial: Partial<Lot>): Lot {
 }
 
 /** `supabase.from('lots')` com update(...).eq(...).select(...), insert e upsert espiáveis. */
-function mockTabelaLots(erro: unknown = null) {
+function mockTabelaLots(erro: unknown = null, contagemAtual = 50) {
   const select = vi.fn().mockResolvedValue({ data: erro ? null : [{ id: 'lote' }], error: erro });
   const eq = vi.fn(() => ({ select }));
   const update = vi.fn(() => ({ eq }));
   const insert = vi.fn().mockResolvedValue({ error: erro });
   const upsert = vi.fn().mockResolvedValue({ error: erro });
-  mockSupabase.from.mockReturnValue({ update, insert, upsert });
+  // leitura da contagem atual antes do ajuste: select('animal_count').eq('id', x).maybeSingle()
+  const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: contagemAtual }, error: null });
+  const selectLeitura = vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) }));
+  mockSupabase.from.mockReturnValue({ update, insert, upsert, select: selectLeitura });
   return { update, eq, insert, upsert };
 }
 
@@ -250,6 +253,17 @@ describe('herdService.update / create', () => {
     expect(eq).toHaveBeenCalledWith('id', 'lote-1');
   });
 
+  it('update com ajuste grava quantidade_base no payload', async () => {
+    await herdService.update('fazenda-1', 'lote-1', { name: 'X' }, {
+      ajuste: { nova_quantidade: 40, motivo: 'contagem', quantidade_base: 45 },
+    });
+    const [ajuste] = itensDoTipo<Record<string, unknown>>('lote_ajustar_quantidade');
+    expect(ajuste.payload).toMatchObject({ nova_quantidade: 40, motivo: 'contagem', quantidade_base: 45 });
+    // Issue #44: a edição de campos não carrega mais o ajuste
+    const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
+    expect(item.payload.ajuste_quantidade).toBeUndefined();
+  });
+
   it("create com suplemento 'none' grava supplement_id null, com insert idempotente pelo id do cliente", async () => {
     const { upsert } = mockTabelaLots();
 
@@ -360,6 +374,31 @@ describe('LotForm (edição)', () => {
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
   });
 
+  it('AJUSTE_NAO_SALVO (2º enfileirar falhou): mostra a mensagem, atualiza a lista e fecha o modal, sem duplicar a edição', async () => {
+    mockTabelaLots();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    vi.mocked(enfileirar)
+      .mockResolvedValueOnce({ id: 'ed-1' } as never)
+      .mockRejectedValueOnce(new Error('sem espaço'));
+
+    render(
+      <LotForm isOpen onClose={onClose} editingLot={editado} pastures={pastures} supplements={[]} breeds={[]}
+        lots={[editado]} farmId="fazenda-1" onSave={onSave} />,
+    );
+    fireEvent.change(screen.getByDisplayValue('50'), { target: { value: '47' } });
+    fireEvent.change(screen.getByLabelText('Motivo do ajuste'), { target: { value: 'contagem' } });
+    fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.error).toHaveBeenCalledWith(
+      'Alteração salva, mas a quantidade não',
+      expect.objectContaining({ description: expect.stringMatching(/alteração do lote foi salva/i) }),
+    );
+    expect(onSave).toHaveBeenCalled();
+    expect(enfileirar).toHaveBeenCalledTimes(2);
+  });
+
   it('mudar a quantidade pede motivo e usa ajustar_quantidade_lote com o saldo absoluto', async () => {
     const { update } = mockTabelaLots();
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'QUANTIDADE_AJUSTADA', message: 'Quantidade ajustada.' }, error: null });
@@ -379,11 +418,16 @@ describe('LotForm (edição)', () => {
     fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
+    // Issue #44: dois itens — edição só de campos e ajuste dependente dela
     const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
-    expect(item.payload.ajuste_quantidade).toEqual({ nova_quantidade: 47, motivo: 'contagem' });
+    expect(item.payload.ajuste_quantidade).toBeUndefined();
     expect(item.payload.campos).not.toHaveProperty('animal_count');
+    const [ajuste] = itensDoTipo<Record<string, unknown>>('lote_ajustar_quantidade');
+    expect(ajuste.payload).toMatchObject({ lote_id: 'lote-1', nova_quantidade: 47, motivo: 'contagem', quantidade_base: 50 });
+    expect(ajuste.dependeDe).toEqual([item.id]);
 
     await enviarPeloExecutor(item);
+    await enviarPeloExecutor(ajuste);
     expect((update.mock.calls[0] as unknown[])[0]).not.toHaveProperty('animal_count');
     expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
       p_lot_id: 'lote-1', p_nova_quantidade: 47, p_motivo: 'contagem',
@@ -522,11 +566,12 @@ describe('nascimentos', () => {
     expect(itensDaOutbox).toHaveLength(0);
   });
 
-  it('reverter offline um nascimento já enviado vai para a outbox', async () => {
+  it('reverter offline um nascimento que não está no banco local recusa e não enfileira', async () => {
     definirOnline(false);
-    const r = await birthService.revert('fazenda-1', 'birth-1');
-    expect(r).toEqual({ offline: true, cancelado: false });
-    expect(itensDoTipo('nascimento_reverter')[0].payload).toEqual({ birth_id: 'birth-1', farm_id: 'fazenda-1' });
+    await expect(birthService.revert('fazenda-1', 'birth-1')).rejects.toThrow(
+      'Precisa de conexão para reverter um nascimento que não está neste aparelho',
+    );
+    expect(itensDoTipo('nascimento_reverter')).toHaveLength(0);
   });
 
   it('reverter online usa reverter_nascimento e repassa a recusa', async () => {

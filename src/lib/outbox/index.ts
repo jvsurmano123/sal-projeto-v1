@@ -30,7 +30,7 @@ import { criarTravaNavegador } from './trava';
 
 export * from './tipos';
 export * from './erros';
-export { LIMITE_OUTBOX, AVISO_OUTBOX, EVENTO_DADOS_ENVIADOS } from './constantes';
+export { LIMITE_OUTBOX, AVISO_OUTBOX, MAX_TENTATIVAS_TEMPORARIO, EVENTO_DADOS_ENVIADOS } from './constantes';
 export type { IdentidadeOutbox, OpcoesEnfileirar, Outbox } from './processador';
 
 let instancia: Outbox | null = null;
@@ -127,9 +127,14 @@ export function registrarMigradores(migradores: MigradorFilaAntiga[]): void {
   obterOutbox().registrarMigradores(migradores);
 }
 
-/** Efeitos dos itens ainda não enviados (inclusive `falhou`), em ordem de `seq`. */
-export async function efeitosPendentes(): Promise<Array<EfeitoOtimista & { itemId: string }>> {
-  return obterOutbox().efeitosPendentes();
+/**
+ * Efeitos dos itens ainda não enviados, em ordem de `seq`. Itens `falhou` ficam
+ * de fora (não contam cabeças nem bloqueiam pasto), salvo `incluirFalhos`.
+ */
+export async function efeitosPendentes(opcoes?: {
+  incluirFalhos?: boolean;
+}): Promise<Array<EfeitoOtimista & { itemId: string }>> {
+  return obterOutbox().efeitosPendentes(opcoes);
 }
 
 /**

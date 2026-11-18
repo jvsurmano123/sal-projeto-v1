@@ -8,8 +8,13 @@
  * - lote_criar  → insert com o id gerado no cliente e `ignoreDuplicates`
  *                 (ON CONFLICT (id) DO NOTHING): reenviar nunca regrava a contagem;
  * - lote_editar → update SEM `animal_count` (o banco recusa mudar a quantidade fora
- *                 de RPC). Se a edição trouxe ajuste de quantidade, chama
- *                 `ajustar_quantidade_lote` com o novo saldo ABSOLUTO;
+ *                 de RPC). Itens ANTIGOS ainda podem trazer `ajuste_quantidade`
+ *                 no payload: nesse caso chama `ajustar_quantidade_lote` depois,
+ *                 antes conferindo a contagem atual (CONFLITO_QUANTIDADE se o
+ *                 lote mudou desde a leitura do formulário);
+ * - lote_ajustar_quantidade → RPC `ajustar_quantidade_lote` (saldo ABSOLUTO, com a mesma conferência de contagem). É um
+ *                 item PRÓPRIO que depende do `lote_editar` (issue #44): cada um
+ *                 tem efeito otimista e estado (pendente/com problema) separados;
  * - lote_excluir → RPC `excluir_lote` (o banco decide apagar ou arquivar).
  *
  * Respostas `{success:false, code}` das RPCs:
@@ -25,7 +30,10 @@ import { idOuNulo } from '@/entities/lots/campos';
 import { ehErroPastoOcupado, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import type { BirthInput, DeathInput } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
-import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
+import { classificarErroOutbox, motivoAmigavel } from '../classificacao';
+import { ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
+import { exigirIdDeServidor } from '../idLocal';
+import type { ContextoEnvio, EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
 
@@ -73,6 +81,12 @@ export interface AjusteQuantidade {
   /** Novo saldo ABSOLUTO (a RPC não aceita delta nem chave de idempotência). */
   nova_quantidade: number;
   motivo: string;
+  /**
+   * Contagem do lote que o formulário leu ao abrir (a base do cálculo). O
+   * executor só aplica o ajuste se o servidor ainda estiver nessa contagem;
+   * senão vira conflito para o usuário revisar. Ausente em itens antigos.
+   */
+  quantidade_base?: number;
 }
 
 export interface PayloadLoteEditar {
@@ -82,7 +96,21 @@ export interface PayloadLoteEditar {
   campos: Record<string, unknown>;
   /** Nome do lote na hora do lançamento (descrição). */
   nome?: string;
+  /**
+   * LEGADO (itens salvos antes da issue #44): o ajuste ia junto da edição, no
+   * mesmo item. Itens novos usam `lote_ajustar_quantidade`. Mantido para os
+   * itens já guardados no IndexedDB continuarem executando.
+   */
   ajuste_quantidade?: AjusteQuantidade;
+}
+
+export interface PayloadLoteAjustarQuantidade extends AjusteQuantidade {
+  lote_id: string;
+  farm_id?: string;
+  /** Nome do lote na hora do lançamento (descrição). */
+  nome?: string;
+  /** Veio junto de uma edição do lote (item `lote_editar` anterior): ajusta a mensagem de erro. */
+  apos_edicao?: boolean;
 }
 
 export interface PayloadLoteExcluir {
@@ -97,6 +125,12 @@ export interface PayloadLoteExcluir {
 export interface PayloadNascimentoReverter {
   birth_id: string;
   farm_id?: string;
+  /** Lote do nascimento (do banco local na hora da reversão). Ausente em itens antigos: sem efeito local. */
+  lot_id?: string | null;
+  /** Soma dos `details` do nascimento: quantas cabeças saem do lote. */
+  quantity?: number;
+  lote_nome?: string;
+  pasto_nome?: string;
 }
 
 // ─── Utilidades ────────────────────────────────────────────────────────────
@@ -202,7 +236,7 @@ interface ErroPostgrest {
 const CODIGOS_POSTGRES_PERMANENTES = new Set(['23502', '23503', '23514', '22P02', '22007', '22003', '42501', 'PGRST204']);
 
 /** Traduz erro do PostgREST num insert/update de lote. Erros de rede/5xx passam como estão. */
-function tratarErroDeLote(error: ErroPostgrest, padrao: string): never {
+function tratarErroDeLote(error: ErroPostgrest, padrao: string, status?: number): never {
   const codigo = error.code ?? '';
   if (ehErroPastoOcupado(error)) throw new ErroPermanente(MENSAGEM_PASTO_OCUPADO, '23505');
   if (CODIGOS_POSTGRES_PERMANENTES.has(codigo)) {
@@ -216,7 +250,7 @@ function tratarErroDeLote(error: ErroPostgrest, padrao: string): never {
   }
   if (CODIGOS_CONFLITO.has(codigo)) throw new ErroTemporario(error.message || padrao, codigo);
   // Rede, sessão, 5xx: o núcleo classifica (classificarErroDeSync)
-  throw error;
+  throw erroDaResposta(error, status);
 }
 
 // ─── Executores ────────────────────────────────────────────────────────────
@@ -233,7 +267,8 @@ const executorMorte: Executor<PayloadMorte> = {
   },
   async executar(p, item) {
     const input = p.input;
-    const { data, error } = await supabase.rpc('registrar_morte', {
+    exigirIdDeServidor(input.lot_id, 'um lote');
+    const { data, error, status } = await supabase.rpc('registrar_morte', {
       p_farm_id: p.farm_id,
       p_lot_id: input.lot_id,
       p_quantity: input.quantity,
@@ -247,7 +282,9 @@ const executorMorte: Executor<PayloadMorte> = {
       p_breed_id: input.breed_id || null,
       p_sex: input.sex || null,
     });
-    if (error) throw error;
+    // 23505 da idempotency_key = envio anterior já gravou (resposta se perdeu).
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
+    if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'O servidor recusou o registro da morte.', new Set(['IDEMPOTENT']));
   },
   entidadesUsadas: (p) => (p.input?.lot_id ? [p.input.lot_id] : []),
@@ -275,7 +312,7 @@ const executorNascimento: Executor<PayloadNascimento> = {
   },
   async executar(p, item) {
     const input = p.input;
-    const { data, error } = await supabase.rpc('registrar_nascimento', {
+    const { data, error, status } = await supabase.rpc('registrar_nascimento', {
       p_idempotency_key: item.id,
       p_farm_id: p.farm_id,
       p_pasture_id: input.pasture_id,
@@ -283,7 +320,10 @@ const executorNascimento: Executor<PayloadNascimento> = {
       p_details: (input.details ?? []).map((d) => ({ breed_id: d.breed_id, sex: d.sex, quantity: d.quantity })),
       p_notes: input.notes?.trim() || null,
     });
-    if (error) throw error;
+    // 23505 da idempotency_key = envio anterior já gravou. O 23505 do índice
+    // lots_um_ativo_por_pasto (pasto ocupado) NÃO entra aqui: segue permanente.
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
+    if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'O servidor recusou o registro do nascimento.', new Set(['IDEMPOTENT']));
   },
   entidadesUsadas: (p) => (typeof p.lote_previsto_id === 'string' && p.lote_previsto_id ? [p.lote_previsto_id] : []),
@@ -300,6 +340,8 @@ const executorNascimento: Executor<PayloadNascimento> = {
           tipo: 'lote_novo',
           lote: {
             id: `nascimento-${p.input.idempotency_key ?? p.input.pasture_id}`,
+            // Id local (não é uuid): fora de qualquer seletor que alimente escrita.
+            _provisorio: true,
             farm_id: p.farm_id,
             name: p.pasto_nome ? `Bezerros - ${p.pasto_nome}` : 'Bezerros',
             pasture_id: p.input.pasture_id,
@@ -336,7 +378,7 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
     return `Lote ${p.lote?.name ?? ''} · ${plural(qtd, 'animal', 'animais')}`;
   },
   async executar(p) {
-    const { error } = await supabase
+    const { error, status } = await supabase
       .from('lots')
       .upsert(linhaDeInsert(p.lote), { onConflict: 'id', ignoreDuplicates: true });
     if (!error) return;
@@ -345,7 +387,7 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
       // 23505 da própria chave primária: o lote já foi criado num envio anterior
       return;
     }
-    tratarErroDeLote(e, 'Não foi possível criar o lote.');
+    tratarErroDeLote(e, 'Não foi possível criar o lote.', status);
   },
   entidadesCriadas: (p) => (p.lote?.id ? [p.lote.id] : []),
   efeitos: (p): EfeitoOtimista[] => [
@@ -360,6 +402,72 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
   },
 };
 
+/**
+ * Chama `ajustar_quantidade_lote` com o novo saldo ABSOLUTO.
+ *
+ * RISCO CONHECIDO: a RPC não tem chave de idempotência. Se a resposta se perder
+ * e o reenvio acontecer depois de uma morte/transferência vinda de OUTRO
+ * aparelho, o reenvio desfaz esse movimento. Por isso nunca mandamos delta (que
+ * somaria duas vezes).
+ */
+async function enviarAjusteDeQuantidade(loteId: string, ajuste: AjusteQuantidade): Promise<void> {
+  const { data, error, status } = await supabase.rpc('ajustar_quantidade_lote', {
+    p_lot_id: loteId,
+    p_nova_quantidade: ajuste.nova_quantidade,
+    p_motivo: ajuste.motivo?.trim() || null,
+  });
+  // `erroDaResposta` anexa o status HTTP: sem ele o erro cru cairia sempre em "temporário".
+  if (error) throw erroDaResposta(error, status);
+  conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
+}
+
+function erroDeAjusteQuantidade(p: AjusteQuantidade): string | null {
+  const n = Number(p.nova_quantidade);
+  if (!Number.isInteger(n) || n < 0) return 'A quantidade precisa ser um número inteiro, zero ou maior.';
+  if (!String(p.motivo ?? '').trim()) return 'Informe o motivo do ajuste da quantidade.';
+  return null;
+}
+
+/**
+ * A base lida pelo formulário inclui o efeito de itens ainda pendentes; se algum
+ * deles falhou de vez, o servidor nunca recebeu esse efeito (não é conflito).
+ */
+async function deltaDeFalhosAnteriores(ctx: ContextoEnvio | undefined, loteId: string): Promise<number> {
+  const efeitos = (await ctx?.efeitosDeFalhosAnteriores?.()) ?? [];
+  return efeitos.reduce((s, e) => (e.tipo === 'animais_lote' && e.loteId === loteId ? s + e.delta : s), 0);
+}
+
+/**
+ * Antes de gravar QUALQUER coisa do ajuste: confere a contagem atual do servidor
+ * (ver "RISCO CONHECIDO" em `enviarAjusteDeQuantidade`). Devolve `true` quando o
+ * ajuste já foi aplicado num envio anterior (resposta perdida: não chama a RPC).
+ * Lança `CONFLITO_QUANTIDADE` quando `quantidade_base` (contagem lida pelo
+ * formulário) difere da atual: o lote mudou (morte, nascimento, transferência,
+ * outro aparelho). Limitação restante: sobra a janela entre a leitura e a RPC;
+ * idempotência de verdade (chave/esperado na RPC) exige migração.
+ */
+async function ajusteJaAplicado(
+  loteId: string,
+  ajuste: AjusteQuantidade,
+  ctx: ContextoEnvio | undefined,
+): Promise<boolean> {
+  const { data, error, status } = await supabase.from('lots').select('animal_count').eq('id', loteId).maybeSingle();
+  if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível ler a quantidade do lote.', status);
+  const atual = (data as { animal_count?: number | null } | null)?.animal_count;
+  if (typeof atual !== 'number') return false;
+  if (atual === ajuste.nova_quantidade) return true;
+  if (
+    typeof ajuste.quantidade_base === 'number' &&
+    ajuste.quantidade_base - (await deltaDeFalhosAnteriores(ctx, loteId)) !== atual
+  ) {
+    throw new ErroPermanente(
+      'O lote mudou desde que você abriu o formulário; revise a contagem.',
+      'CONFLITO_QUANTIDADE',
+    );
+  }
+  return false;
+}
+
 const executorLoteEditar: Executor<PayloadLoteEditar> = {
   tipo: 'lote_editar',
   rotulo: 'Alteração de lote',
@@ -370,30 +478,23 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       ? `${base} · quantidade para ${p.ajuste_quantidade.nova_quantidade}`
       : base;
   },
-  async executar(p) {
+  async executar(p, _item, ctx) {
+    exigirIdDeServidor(p.lote_id, 'um lote');
+    // Com ajuste (itens antigos), confere a contagem antes de gravar qualquer coisa.
+    const jaAplicado = p.ajuste_quantidade
+      ? await ajusteJaAplicado(p.lote_id, p.ajuste_quantidade, ctx)
+      : false;
     const campos = sanitizarUpdateDeLote(p.campos ?? {});
     if (Object.keys(campos).length > 0) {
-      const { data, error } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
-      if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível alterar o lote.');
+      const { data, error, status } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
+      if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível alterar o lote.', status);
       if (Array.isArray(data) && data.length === 0) {
         throw new ErroPermanente('O lote não existe mais ou você não tem acesso a ele.', 'NAO_ENCONTRADO');
       }
     }
 
-    if (p.ajuste_quantidade) {
-      // RISCO CONHECIDO: `ajustar_quantidade_lote` não tem chave de idempotência
-      // e grava um saldo absoluto. Se a resposta se perder e o reenvio acontecer
-      // depois de uma morte/transferência vinda de OUTRO aparelho, o reenvio
-      // desfaz esse movimento. Por isso nunca mandamos delta (que somaria duas
-      // vezes) e o ajuste só entra na outbox junto da edição do lote.
-      const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
-        p_lot_id: p.lote_id,
-        p_nova_quantidade: p.ajuste_quantidade.nova_quantidade,
-        p_motivo: p.ajuste_quantidade.motivo?.trim() || null,
-      });
-      if (error) throw error;
-      conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
-    }
+    // Itens antigos (antes da issue #44) ainda trazem o ajuste junto da edição.
+    if (p.ajuste_quantidade && !jaAplicado) await enviarAjusteDeQuantidade(p.lote_id, p.ajuste_quantidade);
   },
   entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
   efeitos(p): EfeitoOtimista[] {
@@ -404,12 +505,49 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
   validarCorrecao(p) {
     if (!p?.lote_id) return 'Lote sem identificador.';
     if ('name' in (p.campos ?? {}) && !String(p.campos.name ?? '').trim()) return 'Informe o nome do lote.';
-    if (p.ajuste_quantidade) {
-      const n = Number(p.ajuste_quantidade.nova_quantidade);
-      if (!Number.isInteger(n) || n < 0) return 'A quantidade precisa ser um número inteiro, zero ou maior.';
-      if (!String(p.ajuste_quantidade.motivo ?? '').trim()) return 'Informe o motivo do ajuste da quantidade.';
-    }
+    if (p.ajuste_quantidade) return erroDeAjusteQuantidade(p.ajuste_quantidade);
     return null;
+  },
+};
+
+/** Ajuste manual da quantidade do lote: item próprio, depois da edição dos campos (issue #44). */
+const executorLoteAjustarQuantidade: Executor<PayloadLoteAjustarQuantidade> = {
+  tipo: 'lote_ajustar_quantidade',
+  rotulo: 'Ajuste de quantidade do lote',
+  descrever(p) {
+    const base = p.nome ? `Lote ${p.nome}` : 'Lote';
+    return `${base} · quantidade para ${p.nova_quantidade}`;
+  },
+  async executar(p, _item, ctx) {
+    // Guarda contra id local (lote provisório de nascimento): nunca vai ao servidor.
+    // Obs.: no `lote_editar` essa mesma guarda só existe depois do #74 (que ainda não
+    // foi mergeado); aqui ela vale desde já, usando o `idLocal.ts` idêntico ao do #74.
+    exigirIdDeServidor(p.lote_id, 'um lote');
+    try {
+      // Reenvio após resposta perdida (já aplicado) não chama a RPC; lote mudado vira conflito.
+      if (await ajusteJaAplicado(p.lote_id, p, ctx)) return;
+      await enviarAjusteDeQuantidade(p.lote_id, p);
+    } catch (erro) {
+      // Erro cru do PostgREST (400/403/404…) também é recusa definitiva: vale a mesma
+      // mensagem, não só para `ErroPermanente` das respostas jsonb das RPCs.
+      if (p.apos_edicao && classificarErroOutbox(erro) === 'permanente') {
+        // A edição (nome, pasto…) é outro item e já subiu: avisa o que já foi aplicado.
+        const codigo = erro instanceof ErroPermanente ? erro.codigo : (erro as { code?: string })?.code;
+        throw new ErroPermanente(
+          `A edição do lote já foi aplicada; só a quantidade não: ${motivoAmigavel(erro)}`,
+          codigo,
+        );
+      }
+      throw erro;
+    }
+  },
+  entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
+  efeitos: (p): EfeitoOtimista[] => [
+    { tipo: 'lote_alterado', loteId: p.lote_id, campos: { animal_count: p.nova_quantidade } },
+  ],
+  validarCorrecao(p) {
+    if (!p?.lote_id) return 'Lote sem identificador.';
+    return erroDeAjusteQuantidade(p);
   },
 };
 
@@ -424,26 +562,43 @@ const executorLoteExcluir: Executor<PayloadLoteExcluir> = {
     return p.zerar_animais ? `${base} · arquivar zerando os animais` : base;
   },
   async executar(p) {
-    const { data, error } = await supabase.rpc('excluir_lote', {
+    exigirIdDeServidor(p.lote_id, 'um lote');
+    const { data, error, status } = await supabase.rpc('excluir_lote', {
       p_lot_id: p.lote_id,
       p_motivo: p.motivo?.trim() || null,
       p_zerar_animais: p.zerar_animais === true,
     });
-    if (error) throw error;
+    if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'Não foi possível excluir o lote.', EXCLUSAO_JA_FEITA);
   },
   entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
   efeitos: (p): EfeitoOtimista[] => [{ tipo: 'lote_removido', loteId: p.lote_id }],
 };
 
-/** Reversão de nascimento feita offline (só admin). Não tem efeito local: o lote é desconhecido. */
+/**
+ * Reversão de nascimento feita offline (só admin). O efeito local desconta do
+ * lote as cabeças do nascimento (como `reverter_nascimento` faz no servidor).
+ * Itens antigos, sem `lot_id`/`quantity`, seguem sem efeito.
+ */
 const executorNascimentoReverter: Executor<PayloadNascimentoReverter> = {
   tipo: 'nascimento_reverter',
   rotulo: 'Reversão de nascimento',
-  descrever: () => 'Desfazer nascimento',
+  descrever(p) {
+    const qtd = Number(p.quantity) || 0;
+    const base = qtd > 0 ? `Desfazer nascimento de ${qtd} ${qtd === 1 ? 'bezerro' : 'bezerros'}` : 'Desfazer nascimento';
+    const onde = [p.pasto_nome, p.lote_nome].filter(Boolean).join(' · ');
+    return onde ? `${base} · ${onde}` : base;
+  },
+  entidadesUsadas: (p) => (p.lot_id ? [p.lot_id] : []),
+  efeitos(p): EfeitoOtimista[] {
+    const qtd = Number(p.quantity) || 0;
+    return p.lot_id && qtd > 0 ? [{ tipo: 'animais_lote', loteId: p.lot_id, delta: -qtd }] : [];
+  },
   async executar(p) {
-    const { data, error } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
-    if (error) throw error;
+    const { data, error, status } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
+    // Sem chave de idempotência: um 23505 aqui (ex.: pasto de origem ocupado) é
+    // conflito real, não "já aplicado". Reversão repetida volta como NAO_ENCONTRADO.
+    if (error) throw erroDaResposta(error, status);
     // Já revertido (ou nunca chegou): nada a fazer
     conferirResposta(data, 'Não foi possível reverter o nascimento.', new Set(['NAO_ENCONTRADO']));
   },
@@ -454,6 +609,7 @@ export const executoresRebanho: Executor[] = [
   executorNascimento,
   executorLoteCriar,
   executorLoteEditar,
+  executorLoteAjustarQuantidade,
   executorLoteExcluir,
   executorNascimentoReverter,
 ] as Executor[];
@@ -464,6 +620,7 @@ export const TIPOS_REBANHO = {
   nascimento: 'nascimento',
   loteCriar: 'lote_criar',
   loteEditar: 'lote_editar',
+  loteAjustarQuantidade: 'lote_ajustar_quantidade',
   loteExcluir: 'lote_excluir',
   nascimentoReverter: 'nascimento_reverter',
 } as const;

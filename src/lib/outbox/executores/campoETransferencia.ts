@@ -23,6 +23,7 @@ import {
 } from '@/features/transfers/lib/executarTransferenciaRpc';
 import type { Transferencia } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
+import { exigirIdDeServidor } from '../idLocal';
 import type { EfeitoOtimista, Executor } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
@@ -251,6 +252,7 @@ export const executorAbastecimento: Executor<PayloadAbastecimento> = {
   efeitos: efeitosAbastecimento,
   validarCorrecao: validarAbastecimento,
   async executar(p, item) {
+    exigirIdDeServidor(p.lot_id, 'um lote');
     const usuarioId = await usuarioDaSessao();
     const { error, status } = (await supabase.from('distributions').insert({
       id: item.id,
@@ -288,6 +290,8 @@ export const executorTransferencia: Executor<PayloadTransferencia> = {
   efeitos: efeitosTransferencia,
   validarCorrecao: validarTransferencia,
   async executar(t, item) {
+    exigirIdDeServidor(t.lote_origem_id, 'o lote de origem');
+    for (const d of t.destinos ?? []) exigirIdDeServidor(d.lote_destino_id, 'o lote de destino');
     const usuarioId = await usuarioDaSessao();
     // `p_transferencia_id` é SEMPRE o id do item (chave de idempotência).
     const { data, error, status } = (await supabase.rpc(
@@ -295,6 +299,9 @@ export const executorTransferencia: Executor<PayloadTransferencia> = {
       montarParametrosExecucao({ ...t, id: item.id }, usuarioId),
     )) as { data: unknown; error: ErroPostgrest | null; status?: number };
 
+    // 23505 aqui NÃO vira "já aplicado": a RPC captura a repetição do id e
+    // responde `ja_processada`/TRANSFERENCIA_JA_PROCESSADA (tratado abaixo). Um
+    // 23505 cru seria outra restrição (ex.: pasto de destino ocupado), conflito real.
     if (error) throw erroDoBanco(error, status);
 
     const resp = data as RespostaExecutarTransferencia | null;

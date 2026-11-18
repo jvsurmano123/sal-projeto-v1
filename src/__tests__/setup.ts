@@ -41,14 +41,6 @@ vi.stubGlobal('crypto', {
   randomUUID: vi.fn(() => 'test-uuid-' + Math.random().toString(36).slice(2, 9)),
 });
 
-// Mock window events — don't replace entirely, augment
-const eventListeners = new Map<string, EventListener[]>();
-vi.stubGlobal('addEventListener', vi.fn((event: string, handler: EventListener) => {
-  if (!eventListeners.has(event)) eventListeners.set(event, []);
-  eventListeners.get(event)!.push(handler);
-}));
-vi.stubGlobal('removeEventListener', vi.fn());
-vi.stubGlobal('dispatchEvent', vi.fn());
 
 // Patch navigator onLine and serviceWorker without replacing entire object
 // React 19 needs navigator.userAgent, platform, etc.

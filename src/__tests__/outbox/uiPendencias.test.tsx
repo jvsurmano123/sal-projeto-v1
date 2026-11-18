@@ -27,6 +27,7 @@ vi.mock('sonner', () => ({
 
 import { ContadorPendencias } from '@/features/pendencias/components/ContadorPendencias';
 import { PendenciasPage } from '@/features/pendencias';
+import { ROTA_ENTRADA_ESTOQUE } from '@/features/supplements/components/BatidasEmConflito';
 import { nomeArquivoPendencias } from '@/features/pendencias/lib/exportar';
 import { useSair } from '@/features/auth/hooks/useSair';
 import { authService } from '@/features/auth/services/authService';
@@ -49,6 +50,7 @@ function item(extra: Partial<ItemOutboxVisivel> & { id: string; seq: number }): 
     criadoEm: AGORA - 60 * 60_000,
     rotulo: 'Morte',
     descricao: '1 animal · Lote Recria',
+    editavel: true,
     ...extra,
   };
 }
@@ -158,6 +160,7 @@ describe('Tela de Pendências', () => {
     vi.spyOn(Date, 'now').mockReturnValue(AGORA);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.mocked(Date.now).mockRestore();
   });
 
@@ -204,7 +207,38 @@ describe('Tela de Pendências', () => {
     expect(within(a).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
     expect(within(e).queryByRole('button', { name: /Tentar de novo/ })).toBeNull();
     expect(within(e).queryByRole('button', { name: /Corrigir/ })).toBeNull();
+    // Item bloqueado e editável também pode ser corrigido (sai do bloqueio sem descartar).
+    expect(within(b).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
+    expect(within(b).queryByRole('button', { name: /Tentar de novo/ })).toBeNull();
     expect(screen.getByText('4 aguardando envio · 1 com problema')).toBeInTheDocument();
+  });
+
+  it('item em backoff com tentativas > 0 oferece Tentar de novo, Corrigir e Descartar (issue #53)', async () => {
+    const [, , , d] = await comCenario();
+    expect(within(d).getByRole('button', { name: /Tentar de novo/ })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: /Descartar/ })).toBeInTheDocument();
+  });
+
+  it('item falhou por estouro de tentativas oferece as três ações', async () => {
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'T', seq: 1, estado: 'falhou', tentativas: 8,
+        erro: {
+          classe: 'temporario',
+          mensagem: 'Não foi possível enviar depois de 8 tentativas. Último motivo: boom',
+          em: AGORA,
+        },
+      }),
+    ]);
+    renderizar();
+    const [t] = await screen.findAllByRole('listitem');
+    expect(t).toHaveTextContent('Com problema');
+    expect(t).toHaveTextContent('depois de 8 tentativas');
+    expect(within(t).getByRole('button', { name: /Tentar de novo/ })).toBeInTheDocument();
+    expect(within(t).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
+    expect(within(t).getByRole('button', { name: /Descartar/ })).toBeInTheDocument();
   });
 
   it('"Tentar de novo" chama tentarDeNovo com o id do item', async () => {
@@ -264,6 +298,198 @@ describe('Tela de Pendências', () => {
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('A quantidade precisa ser maior que zero.');
   });
 
+  describe('"Corrigir" por tipo', () => {
+    const batida = (extra: Partial<ItemOutboxVisivel> = {}) =>
+      item({
+        id: 'BAT', seq: 1, tipo: 'batida', rotulo: 'Batida', descricao: 'Batida 1', estado: 'falhou',
+        erro: { classe: 'permanente', mensagem: 'Estoque insuficiente de milho.', codigo: 'ESTOQUE_INSUFICIENTE', em: AGORA },
+        payload: {
+          farm_id: 'f1', supplement_id: 's1', batch_name: 'Batida 1', batch_date: '2026-11-17',
+          total_cost: 150, bags_produced: 10, bag_weight_kg: 25, notes: null, created_by: 'u1',
+          ingredients: [
+            { ingredient_id: 'i1', quantity_used: 100, unit_cost_at_time: 1 },
+            { ingredient_id: 'i2', quantity_used: 50, unit_cost_at_time: 1 },
+          ],
+        },
+        ...extra,
+      });
+    const transferencia = (tipo: 'parcial' | 'total' = 'parcial') =>
+      item({
+        id: 'TR', seq: 1, tipo: 'transferencia', rotulo: 'Transferência', descricao: '10 animais', estado: 'falhou',
+        erro: { classe: 'permanente', mensagem: 'Recusada.', em: AGORA },
+        payload: {
+          id: 'TR', farm_id: 'f1', usuario_id: 'u1', lote_origem_id: 'l1', pasture_origem_id: 'p0',
+          tipo, quantidade_total: 10,
+          destinos: [
+            { pasture_destino_id: 'p1', pasture_destino_nome: 'Pasto 1', quantidade: 6 },
+            { pasture_destino_id: 'p2', pasture_destino_nome: 'Pasto 2', quantidade: 4 },
+          ],
+        },
+      });
+    async function abrir(i: ItemOutboxVisivel) {
+      outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+      outbox.listarPendencias.mockResolvedValue([i]);
+      renderizar();
+      fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+      return screen.findByRole('dialog');
+    }
+
+    it('batida com ESTOQUE_INSUFICIENTE lista ingredientes, sugere Entrada de estoque e salva quantidade menor', async () => {
+      const dialogo = await abrir(batida());
+      expect(dialogo).toHaveTextContent('Estoque insuficiente de milho.');
+      expect(within(dialogo).getByRole('link', { name: /Entrada de estoque/ })).toHaveAttribute('href', ROTA_ENTRADA_ESTOQUE);
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      const [id, payload] = outbox.corrigir.mock.calls[0];
+      expect(id).toBe('BAT');
+      expect(payload.ingredients).toEqual([
+        { ingredient_id: 'i1', quantity_used: 80, unit_cost_at_time: 1 },
+        { ingredient_id: 'i2', quantity_used: 50, unit_cost_at_time: 1 },
+      ]);
+      expect(payload.farm_id).toBe('f1');
+      expect(payload.created_by).toBe('u1');
+      expect(payload.total_cost).toBe(130);
+    });
+
+    it('batida: total_cost é recalculado mesmo quando estava desatualizado', async () => {
+      const dialogo = await abrir(batida({ payload: { ...(batida().payload as object), total_cost: 999 } }));
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      expect(outbox.corrigir.mock.calls[0][1].total_cost).toBe(130);
+    });
+
+    it('batida: custo unitário nulo mantém o total_cost original (não zera)', async () => {
+      const base = batida().payload as { ingredients: Array<Record<string, unknown>> };
+      const dialogo = await abrir(batida({ payload: {
+        ...base,
+        ingredients: [{ ...base.ingredients[0], unit_cost_at_time: null }, base.ingredients[1]],
+      } }));
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      expect(outbox.corrigir.mock.calls[0][1].total_cost).toBe(150);
+    });
+
+    it('transferência total: editar quantidades mantém tipo "total" e atualiza o total', async () => {
+      const dialogo = await abrir(transferencia('total'));
+      fireEvent.change(within(dialogo).getByLabelText('Pasto 1 (animais)'), { target: { value: '5' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      const payload = outbox.corrigir.mock.calls[0][1];
+      expect(payload.tipo).toBe('total');
+      expect(payload.quantidade_total).toBe(9);
+    });
+
+    it('batida: quantidade inválida barra o envio com a mensagem no campo', async () => {
+      const dialogo = await abrir(batida());
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 2 (kg)'), { target: { value: '0' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Ingrediente 2');
+      expect(within(dialogo).getByLabelText('Ingrediente 2 (kg)')).toHaveAttribute('aria-invalid', 'true');
+      expect(outbox.corrigir).not.toHaveBeenCalled();
+    });
+
+    it('nenhum identificador vira campo editável (batida, transferência e genérico)', async () => {
+      const ids = /^(id|farm_id|usuario_id|created_by|supplement_id|lote_origem_id|pasture_origem_id|lot_id)$/;
+      for (const i of [batida(), transferencia(), item({ id: 'G', seq: 1, estado: 'falhou', payload: { id: 'x', farm_id: 'f', lot_id: 'l', quantidade: 2 }, erro: { classe: 'permanente', mensagem: 'x', em: AGORA } })]) {
+        outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+        outbox.listarPendencias.mockResolvedValue([i]);
+        const view = renderizar();
+        fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+        const dialogo = await screen.findByRole('dialog');
+        for (const campo of within(dialogo).queryAllByRole('textbox')) {
+          const rotulo = (campo as HTMLInputElement).labels?.[0]?.textContent ?? '';
+          expect(rotulo).not.toMatch(ids);
+        }
+        view.unmount();
+      }
+    });
+
+    it('transferência corrige a quantidade por destino e recalcula o total', async () => {
+      const dialogo = await abrir(transferencia());
+      fireEvent.change(within(dialogo).getByLabelText('Pasto 1 (animais)'), { target: { value: '5' } });
+      expect(dialogo).toHaveTextContent('Total: 9 animais');
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      const payload = outbox.corrigir.mock.calls[0][1];
+      expect(payload.quantidade_total).toBe(9);
+      expect(payload.destinos.map((d: { quantidade: number }) => d.quantidade)).toEqual([5, 4]);
+      expect(payload.destinos[0].pasture_destino_id).toBe('p1');
+      expect(payload.farm_id).toBe('f1');
+    });
+
+    it('transferência: quantidade fracionada é barrada no campo', async () => {
+      const dialogo = await abrir(transferencia());
+      fireEvent.change(within(dialogo).getByLabelText('Pasto 2 (animais)'), { target: { value: '2,5' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Pasto 2');
+      expect(outbox.corrigir).not.toHaveBeenCalled();
+    });
+  });
+
+  it('CONFLITO_QUANTIDADE: mostra a contagem atual e reenfileira o ajuste confirmado (sem a base antiga)', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null });
+    (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle }) }),
+    });
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    const payload = {
+      lote_id: 'L1',
+      campos: {},
+      ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem', quantidade_base: 10 },
+    };
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'X', seq: 1, tipo: 'lote_editar', rotulo: 'Edição de lote', estado: 'falhou', payload,
+        erro: { classe: 'permanente', mensagem: 'O lote mudou.', codigo: 'CONFLITO_QUANTIDADE', em: AGORA },
+      }),
+    ]);
+    renderizar();
+    fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+    const dialogo = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialogo).toHaveTextContent('Quantidade atual no servidor: 8'));
+    expect(dialogo).toHaveTextContent('Seu ajuste vai definir: 12');
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Aplicar este ajuste mesmo assim/ }));
+    await waitFor(() =>
+      expect(outbox.corrigir).toHaveBeenCalledWith('X', {
+        ...payload,
+        ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem' },
+      }),
+    );
+  });
+
+  it('CONFLITO_QUANTIDADE (item lote_ajustar_quantidade, payload plano): mostra a contagem atual e reenfileira o ajuste confirmado (sem a base antiga)', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { animal_count: 8 }, error: null });
+    (supabase.from as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      select: () => ({ eq: () => ({ maybeSingle }) }),
+    });
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    const payload = { lote_id: 'L1', nova_quantidade: 12, motivo: 'contagem', quantidade_base: 10 };
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'X', seq: 1, tipo: 'lote_ajustar_quantidade', rotulo: 'Ajuste de quantidade do lote', estado: 'falhou', payload,
+        erro: { classe: 'permanente', mensagem: 'O lote mudou.', codigo: 'CONFLITO_QUANTIDADE', em: AGORA },
+      }),
+    ]);
+    renderizar();
+    fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+    const dialogo = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialogo).toHaveTextContent('Quantidade atual no servidor: 8'));
+    expect(dialogo).toHaveTextContent('Seu ajuste vai definir: 12');
+    fireEvent.click(within(dialogo).getByRole('button', { name: /Aplicar este ajuste mesmo assim/ }));
+    await waitFor(() =>
+      expect(outbox.corrigir).toHaveBeenCalledWith('X', {
+        lote_id: 'L1',
+        nova_quantidade: 12,
+        motivo: 'contagem',
+      }),
+    );
+  });
+
   it('"Corrigir" explica quando o lançamento não é editável', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
     outbox.listarPendencias.mockResolvedValue([
@@ -284,6 +510,10 @@ describe('Tela de Pendências', () => {
     const clicar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       baixado = { nome: this.download, href: this.href };
     });
+
+    // Congela só o Date (não os timers, para o waitFor seguir funcionando): o componente usa `new Date()`.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AGORA);
 
     await comCenario();
     fireEvent.click(screen.getByRole('button', { name: /Exportar pendências/ }));

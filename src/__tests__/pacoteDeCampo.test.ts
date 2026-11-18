@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { resetIdbStore, mockSupabase } from './setup';
+import { espiarListeners, type EspiaDeListeners } from './helpers/listeners';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, FAZENDA_B, ADMIN_A } from './helpers/bancoLocalDeTeste';
 import {
   definirReaplicadorOtimista,
@@ -25,6 +26,10 @@ import {
 } from '@/lib/pacoteDeCampo';
 import { temInternetDeVerdade } from '@/lib/rede';
 import { garantirSessaoPronta } from '@/lib/sessaoPronta';
+
+import { garantirEventosReais } from './helpers/eventosReais';
+// Listeners reais (independe de o setup.ts ainda stubar os eventos).
+garantirEventosReais();
 
 vi.mock('@/lib/rede', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rede')>()),
@@ -102,19 +107,40 @@ afterEach(() => {
 describe('atualizarPacoteDeCampo — sucesso', () => {
   it('chama a RPC com a fazenda, grava o pacote e avisa', async () => {
     rpcResponde({ data: pacoteNovo(), error: null });
+    // Listener real: o aviso chega de verdade a quem escuta.
+    const avisos: CustomEvent[] = [];
+    const ouvinte = (e: Event) => { avisos.push(e as CustomEvent); };
+    window.addEventListener('app:pacote-de-campo-atualizado', ouvinte);
 
-    const r = await atualizarPacoteDeCampo(alvo);
+    const r = await atualizarPacoteDeCampo(alvo).finally(() =>
+      window.removeEventListener('app:pacote-de-campo-atualizado', ouvinte),
+    );
 
     expect(r.ok).toBe(true);
     expect(mockSupabase.rpc).toHaveBeenCalledWith('pacote_de_campo', { p_farm_id: FAZENDA_A });
     expect((await lerTabela('lots', escopo)).map((l) => l.id)).toEqual(['lote-novo']);
     const meta = await lerMeta(escopo);
     expect(meta?.origem).toBe('servidor');
-    const evento = vi.mocked(window.dispatchEvent).mock.calls.find(
-      ([e]) => (e as Event).type === 'app:pacote-de-campo-atualizado',
-    );
-    expect((evento?.[0] as CustomEvent).detail.escopo).toBe(escopo);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].detail.escopo).toBe(escopo);
     expect(estadoDaAtualizacao(escopo)).toMatchObject({ atualizando: false, ultimoResultado: { ok: true } });
+  });
+});
+
+describe('atualizarPacoteDeCampo — sem espaço', () => {
+  it('QuotaExceededError ao gravar: motivo sem-espaco e dados antigos mantidos', async () => {
+    await gravarPacote(criarPacoteFalso(alvo), alvo);
+    const antes = await fotografar(escopo);
+
+    definirReaplicadorOtimista(async () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+    rpcResponde({ data: pacoteNovo(), error: null });
+
+    const r = await atualizarPacoteDeCampo(alvo);
+
+    expect(r).toMatchObject({ ok: false, motivo: 'sem-espaco' });
+    expect(await fotografar(escopo)).toEqual(antes);
   });
 });
 
@@ -260,10 +286,9 @@ describe('pacotePrecisaAtualizar', () => {
 describe('iniciarAtualizacaoAutomatica — gatilhos', () => {
   const INICIO = new Date('2026-11-17T08:00:00Z').getTime();
 
-  function handlerDeWindow(evento: string): () => void {
-    const chamada = vi.mocked(window.addEventListener).mock.calls.filter(([e]) => e === evento).pop();
-    expect(chamada).toBeDefined();
-    return chamada![1] as () => void;
+  /** Dispara o evento DE VERDADE na window (o listener registrado reage). */
+  function dispararNaWindow(evento: string): () => void {
+    return () => { window.dispatchEvent(new Event(evento)); };
   }
 
   function ficarVisivel() {
@@ -289,7 +314,7 @@ describe('iniciarAtualizacaoAutomatica — gatilhos', () => {
 
   it('online: baixa depois do debounce, uma vez só para vários eventos', async () => {
     const parar = await iniciarEEsperarPrimeiroDownload();
-    const online = handlerDeWindow('online');
+    const online = dispararNaWindow('online');
     online();
     online();
     await vi.advanceTimersByTimeAsync(DEBOUNCE_GATILHOS_MS - 100);
@@ -307,7 +332,7 @@ describe('iniciarAtualizacaoAutomatica — gatilhos', () => {
 
   it('app:data-synced: baixa de novo', async () => {
     const parar = await iniciarEEsperarPrimeiroDownload();
-    handlerDeWindow('app:data-synced')();
+    dispararNaWindow('app:data-synced')();
     await vi.advanceTimersByTimeAsync(DEBOUNCE_GATILHOS_MS);
     await esperarAte(() => mockSupabase.rpc.mock.calls.length === 2);
     parar();
@@ -334,7 +359,7 @@ describe('iniciarAtualizacaoAutomatica — gatilhos', () => {
 
   it('app:sessao-pronta: só baixa se o pacote precisar (evita laço com o próprio download)', async () => {
     const parar = await iniciarEEsperarPrimeiroDownload();
-    const sessaoPronta = handlerDeWindow('app:sessao-pronta');
+    const sessaoPronta = dispararNaWindow('app:sessao-pronta');
 
     sessaoPronta();
     await vi.advanceTimersByTimeAsync(DEBOUNCE_GATILHOS_MS);
@@ -350,7 +375,7 @@ describe('iniciarAtualizacaoAutomatica — gatilhos', () => {
 
   it('depois de parar, nenhum gatilho baixa', async () => {
     const parar = await iniciarEEsperarPrimeiroDownload();
-    const online = handlerDeWindow('online');
+    const online = dispararNaWindow('online');
     parar();
     online();
     vi.setSystemTime(INICIO + 2 * IDADE_MAXIMA_AO_VOLTAR_MS);
@@ -358,6 +383,47 @@ describe('iniciarAtualizacaoAutomatica — gatilhos', () => {
     await vi.advanceTimersByTimeAsync(DEBOUNCE_GATILHOS_MS * 2);
     await deixarRodar(100);
     expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
-    expect(window.removeEventListener).toHaveBeenCalledWith('online', online);
+  });
+
+  it('visibilitychange para "hidden" não baixa, mesmo com o pacote velho', async () => {
+    const parar = await iniciarEEsperarPrimeiroDownload();
+    vi.setSystemTime(INICIO + 2 * IDADE_MAXIMA_AO_VOLTAR_MS);
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_GATILHOS_MS * 2);
+    await deixarRodar(100);
+    expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+    ficarVisivel(); // volta a ficar visível: aí sim baixa (retoma)
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_GATILHOS_MS);
+    await esperarAte(() => mockSupabase.rpc.mock.calls.length === 2);
+    parar();
+  });
+
+  describe('cleanup dos listeners', () => {
+    let espia: EspiaDeListeners;
+    beforeEach(() => { espia = espiarListeners(); });
+    afterEach(() => { espia.limpar(); });
+
+    it('registra online, app:data-synced, app:sessao-pronta e visibilitychange; parar() remove todos', async () => {
+      const parar = await iniciarEEsperarPrimeiroDownload();
+      expect([...espia.pendentes()].sort()).toEqual([
+        'document:visibilitychange',
+        'window:app:data-synced',
+        'window:app:sessao-pronta',
+        'window:online',
+      ]);
+      parar();
+      // Falha se algum removeEventListener sumir ou usar outra referência.
+      expect(espia.pendentes()).toEqual([]);
+    });
+
+    it('dois ciclos iniciar/parar não acumulam listeners (sem registro em dobro)', async () => {
+      const parar1 = await iniciarEEsperarPrimeiroDownload();
+      parar1();
+      const parar2 = await iniciarEEsperarPrimeiroDownload();
+      expect(espia.pendentes()).toHaveLength(4);
+      parar2();
+      expect(espia.pendentes()).toEqual([]);
+    });
   });
 });

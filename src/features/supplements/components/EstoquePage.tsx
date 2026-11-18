@@ -17,6 +17,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { getCachedData, cacheOfflineData, removeCacheEntry } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { pacoteTemConjunto } from '@/lib/bancoLocal';
 import {
@@ -66,6 +67,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
     data: ingredients,
     loading: ingredientsLoading,
     refresh: refreshIngredients,
+    origem: origemInsumos,
   } = useOfflineData<Ingredient>({
     key: `estoque_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
@@ -104,6 +106,7 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
   });
 
   const loading = ingredientsLoading || batchesLoading;
+  const dadosDoAparelho = origemInsumos === 'local' || origemBatidas === 'local';
 
   // ── Enriquecimento dos lotes com batch_ingredients (cache + fallback Supabase) ──
   useEffect(() => {
@@ -243,6 +246,12 @@ export const EstoquePage: React.FC<{ profile: Profile | null }> = ({ profile }) 
         </div>
         <Button onClick={() => navigate('/suplementos/fabricacao')} className="gap-2"><Factory size={16} /> Nova Batida</Button>
       </div>
+
+      <AvisoDadosLocais
+        escopo={escopo}
+        visivel={dadosDoAparelho}
+        mensagem="Offline: saldo de estoque e batidas do pacote salvo no aparelho. Confira a idade antes de decidir."
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -416,7 +425,8 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
       name: edit.name,
       unit_cost: Number(edit.unit_cost) || 0,
       min_stock: Number(edit.min_stock) || 0,
-      current_stock: Number(edit.current_stock) || 0,
+      // Estoque inicial é de admin/controller (o banco recusa de outros cargos)
+      current_stock: gereEstoque ? Number(edit.current_stock) || 0 : 0,
     };
     if (dados.unit_cost < 0 || dados.min_stock < 0 || dados.current_stock < 0) {
       toast.error('Valores não podem ser negativos.');
@@ -499,7 +509,7 @@ const IngredientsTab: React.FC<{ ingredients: Ingredient[]; profile: Profile | n
               <div className="space-y-2"><Label>Custo/ton (R$)</Label><Input type="number" value={edit.unit_cost || ''} onChange={e => setEdit({ ...edit, unit_cost: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
               <div className="space-y-2"><Label>Est. mínimo (kg)</Label><Input type="number" value={edit.min_stock || ''} onChange={e => setEdit({ ...edit, min_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>
             </div>
-            {!edit.id && (<div className="space-y-2"><Label>Estoque inicial (kg)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>)}
+            {!edit.id && gereEstoque && (<div className="space-y-2"><Label>Estoque inicial (kg)</Label><Input type="number" value={edit.current_stock || ''} onChange={e => setEdit({ ...edit, current_stock: parseFloat(e.target.value) || 0 })} className="h-11" min="0" step="0.01" /></div>)}
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setShow(false)}>Cancelar</Button><Button onClick={handleSave} disabled={saving}>{saving ? <Loader2 size={14} className="animate-spin" /> : 'Salvar'}</Button></DialogFooter>
         </DialogContent>

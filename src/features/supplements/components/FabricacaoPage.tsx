@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { jsPDF } from 'jspdf';
 import logoMPng from '@/assets/logo-m.png';
 import { useOfflineData } from '@/hooks/useOfflineData';
+import { AvisoDadosLocais } from '@/components/AvisoDadosLocais';
 import { useEscopo } from '@/hooks/useBancoLocal';
 import { lerTabela, ordenarPorNome } from '@/lib/bancoLocal';
 import { toast } from 'sonner';
@@ -22,6 +23,11 @@ import { processarAgora } from '@/lib/outbox';
 import { lerInsumosLocais, lerLocalOuCacheAntigo } from '../lib/estoqueLocal';
 import { hojeLocal } from '@/features/herd/utils/dataLocal';
 import { BatidasEmConflito } from './BatidasEmConflito';
+import {
+  validarEstoqueBatida, decidirEstoqueBatida, mensagemSacosZero, formatarKg,
+} from '../lib/validarEstoqueBatida';
+import { ROTA_ENTRADA_ESTOQUE } from './BatidasEmConflito';
+import { podeGerirEstoque } from '../services/supplementsService';
 import type { Profile } from '@/types';
 
 interface IngredientLine {
@@ -63,7 +69,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   const escopo = useEscopo(profile);
 
   // Suplementos: servidor online; servidor fora do ar ou offline → banco do aparelho.
-  const { data: supplements } = useOfflineData<Supplement>({
+  const { data: supplements, origem: origemSuplementos } = useOfflineData<Supplement>({
     key: `fab_supplements_${profile?.farm_id}`,
     tableName: 'supplements',
     select: 'id, name',
@@ -82,7 +88,12 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   });
 
   // Insumos: servidor online; offline ou erro → banco do aparelho (pacote, 0041).
-  const { data: ingredients, loading: ingredientsLoading, refresh: recarregarInsumos } = useOfflineData<Ingredient>({
+  const {
+    data: ingredients,
+    loading: ingredientsLoading,
+    refresh: recarregarInsumos,
+    origem: origemInsumos,
+  } = useOfflineData<Ingredient>({
     key: `fab_ingredients_${profile?.farm_id}`,
     tableName: 'supplement_ingredients',
     filter: (q) => q.eq('farm_id', profile?.farm_id).order('name'),
@@ -98,6 +109,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
   });
 
   const loading = ingredientsLoading;
+  const dadosDoAparelho = origemSuplementos === 'local' || origemInsumos === 'local';
 
   // Auto-fill formula when supplement changes (servidor primeiro; offline,
   // banco do aparelho). A fórmula do suplemento anterior nunca fica na tela:
@@ -272,11 +284,26 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     doc.save(`receita-batida-${batchName || 'batida'}.pdf`);
   };
 
+  const validacaoEstoque = validarEstoqueBatida(lines, ingredients);
+  const insumoExcede = new Set(validacaoEstoque.faltas.map(f => f.ingredientId));
+
   const handleSubmit = async () => {
     if (!selectedSupplement) { toast.error('Selecione o suplemento'); return; }
     if (lines.length === 0) { toast.error('Adicione pelo menos 1 ingrediente'); return; }
     if (lines.some(l => !(l.quantity > 0))) { toast.error('Todos os ingredientes precisam de quantidade maior que 0 kg'); return; }
     if (!profile?.farm_id || !profile.id) { toast.error('Usuário ou fazenda não identificados. Entre novamente.'); return; }
+    if (bagsEstimate === 0) { toast.error(mensagemSacosZero(parseFloat(bagWeight) || 30)); return; }
+    const decisao = decidirEstoqueBatida(validacaoEstoque, podeGerirEstoque(profile.role));
+    if (decisao.mensagem) {
+      if (decisao.nivel === 'erro') {
+        toast.error(decisao.mensagem, decisao.oferecerEntrada
+          ? { action: { label: 'Lançar entrada de estoque', onClick: () => navigate(ROTA_ENTRADA_ESTOQUE) } }
+          : undefined);
+      } else {
+        toast.warning(decisao.mensagem);
+      }
+    }
+    if (decisao.bloquear) return;
 
     setSubmitting(true);
     setSyncStatus(null);
@@ -352,6 +379,12 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
           <p className="text-sm text-muted-foreground">Registre a batida de suplemento com consumo de insumos.</p>
         </div>
       </div>
+
+      <AvisoDadosLocais
+        escopo={escopo}
+        visivel={dadosDoAparelho}
+        mensagem="Offline: insumos, saldos e fórmulas do pacote salvo no aparelho. Confira a idade antes de fabricar."
+      />
 
       <BatidasEmConflito />
 
@@ -440,9 +473,17 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
               {/* Ingredient lines */}
               {lines.length > 0 && (
                 <div className="space-y-3">
-                  {lines.map((line, i) => (
+                  {lines.map((line, i) => {
+                    const excede = insumoExcede.has(line.ingredient_id);
+                    const saldo = Number(ingredients.find(x => x.id === line.ingredient_id)?.current_stock) || 0;
+                    return (
                     <div key={i} className="flex items-center gap-3 p-3 bg-muted/50 rounded-none">
-                      <span className="text-sm font-bold flex-1 truncate">{line.name}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-sm font-bold block truncate">{line.name}</span>
+                        <span className={`text-xs block ${excede ? 'text-destructive font-bold' : 'text-muted-foreground'}`}>
+                          disponível: {formatarKg(saldo)} kg{excede ? ' — insuficiente' : ''}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-1.5">
                         <Button variant="outline" size="icon" className="h-8 w-8 rounded-none"
                           onClick={() => updateLine(i, 'quantity', String(Math.max(0, line.quantity - 1)))}>
@@ -469,7 +510,8 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
                         <Trash2 size={14} />
                       </Button>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>

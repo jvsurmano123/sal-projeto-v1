@@ -13,7 +13,11 @@
  * - `_desfazer: { [itemId]: campos anteriores }` — para desfazer `lote_alterado`;
  * - `_removido: true` — lote excluído offline (a linha só some quando a
  *   exclusão sobe; até lá as telas devem escondê-la);
- * - `_otimista: true` — linha criada só no aparelho (lote criado offline).
+ * - `_otimista: true` — linha criada só no aparelho (lote criado offline);
+ * - `_aplicado: { [itemId]: kg }` — quanto cada baixa de estoque realmente
+ *   mexeu no saldo (o saldo local nunca fica < 0); o desfazer reverte isso;
+ * - `_estoqueNegativo: true` — a baixa foi limitada em 0: o saldo real precisa
+ *   ser conferido quando houver rede.
  *
  * Por que `_pendentes` evita contar duas vezes: o pacote de campo troca as
  * linhas pelas do servidor (sem marcas) e chama o reaplicador, que aplica de
@@ -35,6 +39,8 @@ interface LinhaLocal {
   _desfazer?: Record<string, Record<string, unknown>>;
   _removido?: boolean;
   _otimista?: boolean;
+  _aplicado?: Record<string, number>;
+  _estoqueNegativo?: boolean;
   [campo: string]: unknown;
 }
 
@@ -45,6 +51,13 @@ function comPendente(linha: LinhaLocal, itemId: string): string[] {
 
 function semPendente(linha: LinhaLocal, itemId: string): string[] {
   return (linha._pendentes ?? []).filter((id) => id !== itemId);
+}
+
+/** Atualiza `_aplicado` e tira `_estoqueNegativo` quando não resta item pendente. */
+function limparMarcasDeEstoque(linha: LinhaLocal, aplicadoRestante: Record<string, number>) {
+  if (Object.keys(aplicadoRestante).length) linha._aplicado = aplicadoRestante;
+  else delete linha._aplicado;
+  if (!linha._pendentes?.length) delete linha._estoqueNegativo;
 }
 
 function numero(valor: unknown): number {
@@ -90,11 +103,22 @@ async function aplicarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, item
     case 'estoque_insumo': {
       const insumo = await obterLinha(banco, 'supplement_ingredients', efeito.insumoId);
       if (!insumo || insumo._pendentes?.includes(itemId)) return;
-      await banco.gravar('supplement_ingredients', {
+      // Nunca deixa o saldo local abaixo de zero: aplica o delta até o zero e
+      // guarda o que de fato foi aplicado (`_aplicado`) para o desfazer reverter
+      // exatamente isso.
+      const atual = numero(insumo.current_stock);
+      const piso = Math.min(atual, 0);
+      const novo = arredondarKg(Math.max(atual + efeito.deltaKg, piso));
+      const aplicado = arredondarKg(novo - atual);
+      const limitou = aplicado !== arredondarKg(efeito.deltaKg);
+      const gravar: LinhaLocal = {
         ...insumo,
-        current_stock: arredondarKg(numero(insumo.current_stock) + efeito.deltaKg),
+        current_stock: novo,
+        _aplicado: { ...(insumo._aplicado ?? {}), [itemId]: aplicado },
         _pendentes: comPendente(insumo, itemId),
-      });
+      };
+      if (limitou) gravar._estoqueNegativo = true;
+      await banco.gravar('supplement_ingredients', gravar);
       return;
     }
     case 'lote_novo': {
@@ -152,11 +176,16 @@ async function desfazerUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, ite
     case 'estoque_insumo': {
       const insumo = await obterLinha(banco, 'supplement_ingredients', efeito.insumoId);
       if (!insumo || !insumo._pendentes?.includes(itemId)) return;
-      await banco.gravar('supplement_ingredients', {
+      const { [itemId]: aplicado, ...outros } = insumo._aplicado ?? {};
+      // Linhas antigas (sem `_aplicado`): reverte o delta inteiro.
+      const reverter = typeof aplicado === 'number' ? aplicado : efeito.deltaKg;
+      const novo: LinhaLocal = {
         ...insumo,
-        current_stock: arredondarKg(numero(insumo.current_stock) - efeito.deltaKg),
+        current_stock: arredondarKg(numero(insumo.current_stock) - reverter),
         _pendentes: semPendente(insumo, itemId),
-      });
+      };
+      limparMarcasDeEstoque(novo, outros);
+      await banco.gravar('supplement_ingredients', novo);
       return;
     }
     case 'lote_novo': {
@@ -201,7 +230,11 @@ async function confirmarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, it
       // O servidor também baixou: o saldo fica, só a marca sai.
       const insumo = await obterLinha(banco, 'supplement_ingredients', efeito.insumoId);
       if (!insumo || !insumo._pendentes?.includes(itemId)) return;
-      await banco.gravar('supplement_ingredients', { ...insumo, _pendentes: semPendente(insumo, itemId) });
+      const { [itemId]: _aplicado, ...outros } = insumo._aplicado ?? {};
+      void _aplicado;
+      const novo: LinhaLocal = { ...insumo, _pendentes: semPendente(insumo, itemId) };
+      limparMarcasDeEstoque(novo, outros);
+      await banco.gravar('supplement_ingredients', novo);
       return;
     }
     default: {
@@ -209,7 +242,10 @@ async function confirmarUm(banco: BancoLocalOtimista, efeito: EfeitoOtimista, it
       const lote = await obterLinha(banco, 'lots', loteId);
       if (!lote || !lote._pendentes?.includes(itemId)) return;
       const novo: LinhaLocal = { ...lote, _pendentes: semPendente(lote, itemId) };
-      if (efeito.tipo === 'lote_novo') delete novo._otimista;
+      if (efeito.tipo === 'lote_novo') {
+        delete novo._otimista;
+        delete novo._provisorio; // #42: confirmado, deixa de ser lote só do aparelho
+      }
       if (lote._desfazer?.[itemId]) {
         const { [itemId]: _confirmado, ...outros } = lote._desfazer;
         void _confirmado;

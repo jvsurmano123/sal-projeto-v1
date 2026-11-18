@@ -296,12 +296,22 @@ describe('executor lote_editar', () => {
     nome: 'Recria',
   };
 
-  function mockUpdate(resposta: { data?: unknown; error?: unknown } = { data: [{ id: 'lote-1' }], error: null }) {
+  function mockUpdate(
+    resposta: { data?: unknown; error?: unknown } = { data: [{ id: 'lote-1' }], error: null },
+    contagemAtual: number | null = 10,
+  ) {
     const select = vi.fn().mockResolvedValue({ data: resposta.data ?? null, error: resposta.error ?? null });
     const eq = vi.fn(() => ({ select }));
-    const update = vi.fn(() => ({ eq }));
-    mockSupabase.from.mockReturnValue({ update });
-    return { update, eq, select };
+    const update = vi.fn((_valores?: Record<string, unknown>) => ({ eq }));
+    // leitura da contagem atual: from('lots').select('animal_count').eq('id', x).maybeSingle()
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: contagemAtual === null ? null : { animal_count: contagemAtual },
+      error: null,
+    });
+    const eqLeitura = vi.fn(() => ({ maybeSingle }));
+    const selectLeitura = vi.fn(() => ({ eq: eqLeitura }));
+    mockSupabase.from.mockReturnValue({ update, select: selectLeitura });
+    return { update, eq, select, selectLeitura, maybeSingle };
   }
 
   it('update NUNCA manda animal_count (nem joins), com nome aparado e none → null', async () => {
@@ -381,6 +391,88 @@ describe('executor lote_editar', () => {
     const comAjuste = { ...payload, ajuste_quantidade: { nova_quantidade: 7, motivo: 'm' } };
     expect(e.efeitos?.(comAjuste)[0]).toMatchObject({ campos: { animal_count: 7 } });
     expect(e.descrever(comAjuste)).toBe('Lote Engorda · quantidade para 7');
+  });
+
+  describe('ajuste de quantidade com quantidade_base (conflito)', () => {
+    const ajuste = { nova_quantidade: 12, motivo: 'contagem', quantidade_base: 10 };
+
+    it('base confere com o servidor: atualiza campos e chama a RPC', async () => {
+      const { update, selectLeitura } = mockUpdate(undefined, 10);
+      rpcResponde({ success: true, code: 'QUANTIDADE_AJUSTADA', message: 'ok' });
+      await rodar('lote_editar', { ...payload, ajuste_quantidade: ajuste });
+      expect(selectLeitura).toHaveBeenCalledWith('animal_count');
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
+        p_lot_id: 'lote-1',
+        p_nova_quantidade: 12,
+        p_motivo: 'contagem',
+      });
+    });
+
+    it('base diferente da contagem atual: CONFLITO_QUANTIDADE permanente, sem update nem RPC', async () => {
+      const { update } = mockUpdate(undefined, 8);
+      const erro = await rodar('lote_editar', { ...payload, ajuste_quantidade: ajuste }).catch((e) => e);
+      expect(erro).toBeInstanceOf(ErroPermanente);
+      expect(erro.codigo).toBe('CONFLITO_QUANTIDADE');
+      expect(erro.message).toBe('O lote mudou desde que você abriu o formulário; revise a contagem.');
+      expect(update).not.toHaveBeenCalled();
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+    });
+
+    it('item anterior falho (morte de 2 cabeças) nunca chegou ao servidor: não é conflito', async () => {
+      // base 10 veio da visão otimista (servidor 12 − 2 da morte pendente); a morte falhou, servidor segue em 12
+      mockUpdate(undefined, 12);
+      const ctx = {
+        tentativa: 1,
+        efeitosDeFalhosAnteriores: async () => [{ tipo: 'animais_lote' as const, loteId: 'lote-1', delta: -2 }],
+      };
+      const ajusteComBase = { nova_quantidade: 20, motivo: 'contagem', quantidade_base: 10 };
+      rpcResponde({ success: true, code: 'QUANTIDADE_AJUSTADA', message: 'ok' });
+      await executor('lote_editar').executar(
+        { ...payload, ajuste_quantidade: ajusteComBase },
+        item('lote_editar', payload, 'item-2'),
+        ctx,
+      );
+      expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+    });
+
+    it('falho anterior de OUTRO lote não explica a diferença: continua conflito', async () => {
+      mockUpdate(undefined, 8);
+      const ctx = {
+        tentativa: 1,
+        efeitosDeFalhosAnteriores: async () => [{ tipo: 'animais_lote' as const, loteId: 'outro', delta: -2 }],
+      };
+      const erro = await executor('lote_editar')
+        .executar({ ...payload, ajuste_quantidade: ajuste }, item('lote_editar', payload, 'item-2'), ctx)
+        .catch((e: unknown) => e);
+      expect((erro as { codigo?: string }).codigo).toBe('CONFLITO_QUANTIDADE');
+    });
+
+    it('servidor já está na nova quantidade (reenvio): não chama a RPC, mas aplica os campos', async () => {
+      const { update } = mockUpdate(undefined, 12);
+      await rodar('lote_editar', { ...payload, ajuste_quantidade: ajuste });
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+
+    it('já na nova quantidade vence a checagem de base (base diferente, mas ajuste já aplicado)', async () => {
+      mockUpdate(undefined, 12);
+      await rodar('lote_editar', { ...payload, ajuste_quantidade: { ...ajuste, quantidade_base: 5 } });
+      expect(mockSupabase.rpc).not.toHaveBeenCalled();
+    });
+
+    it('item antigo sem quantidade_base: comportamento antigo (chama a RPC)', async () => {
+      const { update } = mockUpdate(undefined, 3);
+      rpcResponde({ success: true, code: 'QUANTIDADE_AJUSTADA', message: 'ok' });
+      await rodar('lote_editar', { ...payload, ajuste_quantidade: { nova_quantidade: 12, motivo: 'contagem' } });
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+    });
+
+    it('validarCorrecao não exige quantidade_base', () => {
+      const e = executor('lote_editar');
+      expect(e.validarCorrecao?.({ ...payload, ajuste_quantidade: { nova_quantidade: 3, motivo: 'm' } })).toBeNull();
+    });
   });
 
   it('validarCorrecao exige motivo e quantidade válida no ajuste', () => {

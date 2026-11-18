@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lotesParaEscrita } from '@/entities/lots/provisorio';
 import { mapaLoteAtivoPorPasto } from '@/entities/lots/loteDoPasto';
 import { getHerdContextKey } from '@/lib/offlineContext';
 import { ordenarPorNome } from '@/lib/bancoLocal';
@@ -54,6 +55,11 @@ export function usePastures({ profile }: UsePasturesProps) {
       ),
     [lotsLocal.linhas, farmId],
   );
+
+  // Ocupação do pasto (`lots`) inclui o lote provisório de nascimento (issue #42): o pasto
+  // não aparece livre. Já o que alimenta ESCRITA por id (reatribuir/editar lote) o exclui,
+  // pois o id local não existe no servidor.
+  const lotsParaEscrita = useMemo(() => lotesParaEscrita(lots), [lots]);
 
   const supplements = useMemo<Supplement[]>(
     () => supplementsLocal.linhas.filter((s) => s.farm_id === farmId).map((s) => semEscopo(s) as Supplement),
@@ -126,6 +132,7 @@ export function usePastures({ profile }: UsePasturesProps) {
       retiros,
       pastures,
       lots,
+      lotsParaEscrita,
       supplements,
       reservoirs,
       loading,

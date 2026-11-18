@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useTransferWizard } from '@/hooks/useTransferWizard';
+import { useTransferWizard, mensagemDestinosExcedentes, destinoBloqueiaAvanco } from '@/hooks/useTransferWizard';
 import { TransferService } from '@/services/transferService';
 import { aplicarVisaoOtimista } from '@/lib/outbox';
 import type { PastureDisponivel, Profile, TransferenciaDestino } from '@/types';
@@ -16,12 +16,15 @@ import { useEscopo } from '@/hooks/useBancoLocal';
 interface TransferWizardPageProps {
   profile: Profile | null;
   onComplete: () => void;
+  /** Abre a tela de Pendências (usada no resultado incerto). */
+  onVerPendencias?: () => void;
   onPhaseChange?: (phase: TransferWizardPhase) => void;
 }
 
 export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
   profile,
   onComplete,
+  onVerPendencias,
   onPhaseChange,
 }) => {
   const wizard = useTransferWizard();
@@ -154,7 +157,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
 
     if (tipo === 'total') {
       if (destinos.length !== 1) {
-        setStepError('Transferência total permite apenas um destino');
+        setStepError(mensagemDestinosExcedentes(destinos.length));
         return false;
       }
       const d = destinos[0];
@@ -284,7 +287,9 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         status: !result.success
           ? 'erro'
           : result.offline
-          ? 'offline'
+          ? result.incerto
+          ? 'incerto'
+          : 'offline'
           : result.status === 'aguardando_aprovacao'
           ? 'aguardando_aprovacao'
           : 'concluida',
@@ -319,6 +324,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
           errorMessage={result.errorMessage}
           retiroDestinoNome={wizard.state.retiroDestinoNome || undefined}
           onNewTransfer={handleReset}
+          onViewPending={onVerPendencias}
           onBackToPastures={onComplete}
         />
       </div>
@@ -329,7 +335,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     wizard.currentStep === 'origin'
       ? !wizard.state.pastureOrigemId
       : wizard.currentStep === 'destination'
-      ? wizard.state.destinos.length === 0 && !wizard.state.retiroDestinoId
+      ? destinoBloqueiaAvanco(wizard.state)
       : false;
 
   return (

@@ -218,7 +218,7 @@ SELECT pg_temp.como(:'c1');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.guarda('rbl_c1', remover_bloqueio_pasture(:'p1', :'f1'));
 RESET ROLE;
--- sem JWT (SQL direto/cron) e service_role continuam enxergando
+-- service_role continua enxergando; sem JWT deixou de ser privilegiado (0042, issue #45)
 SELECT set_config('request.jwt.claims', '', true);
 SELECT set_config('t.sem_jwt', get_user_role(:'f1'), true);
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
@@ -230,7 +230,7 @@ SELECT pg_temp.confere('get_user_role/farm_id de outro usuário: NULL', 'null|co
 SELECT pg_temp.confere('get_farm_name só da própria fazenda',     'Fazenda A|0|0',
   (pg_temp.r('g_c1')->>'nome_minha') || '|' || (pg_temp.r('g_c1')->>'nome_outra') || '|' || (pg_temp.r('g_b1')->>'nome_alheio'));
 SELECT pg_temp.confere('listar_mortes só da própria fazenda',     '1|0', (pg_temp.r('g_c1')->>'mortes') || '|' || (pg_temp.r('g_b1')->>'mortes_alheias'));
-SELECT pg_temp.confere('sem JWT e service_role continuam vendo',  'foreman|foreman', current_setting('t.sem_jwt') || '|' || current_setting('t.service_role'));
+SELECT pg_temp.confere('sem JWT não vê (0042); service_role continua vendo', 'nulo|foreman', coalesce(nullif(current_setting('t.sem_jwt'), ''), 'nulo') || '|' || current_setting('t.service_role'));
 SELECT pg_temp.confere('bloqueio grava o usuário logado (ignora p_usuario_id)', 'BLOQUEIO_CRIADO|' || :'c1',
   (pg_temp.r('bl_c1')->>'code') || '|' || current_setting('t.bloqueio_dono'));
 SELECT pg_temp.confere('bloqueio de pasto de outra fazenda',      'PERMISSAO_NEGADA', pg_temp.r('bl_b1')->>'code');
@@ -238,7 +238,7 @@ SELECT pg_temp.confere('outro usuário: pasto bloqueado',          'PASTURE_BLOQ
 SELECT pg_temp.confere('outro usuário não remove o bloqueio alheio', 'BLOQUEIO_REMOVIDO|1|0',
   (pg_temp.r('rbl_f1')->>'code') || '|' || current_setting('t.bloqueio_apos_f1') || '|'
   || (SELECT count(*)::text FROM pasture_bloqueios WHERE pasture_id = :'p1'));
-SELECT pg_temp.confere('anon continua executando get_user_role (policies)', 'true',
+SELECT pg_temp.confere('anon não executa get_user_role (0042: policies agora são TO authenticated)', 'false',
   has_function_privilege('anon', 'public.get_user_role(uuid)', 'EXECUTE')::text);
 SELECT pg_temp.confere('anon não executa bloqueio',               'false|false',
   has_function_privilege('anon', 'public.criar_bloqueio_pasture(uuid,uuid,character varying)', 'EXECUTE')::text || '|' ||

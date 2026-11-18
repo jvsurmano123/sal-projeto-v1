@@ -19,7 +19,7 @@
  *    sucesso; incondicional, viraria um laço de downloads.
  */
 import { supabase } from './supabase';
-import { escopoDe, gravarPacote, lerMeta, type Escopo, type MetaEscopo, type PerfilDoPacote } from './bancoLocal';
+import { escopoDe, gravarPacote, lerMeta, PacoteSuspeitoError, type Escopo, type MetaEscopo, type PerfilDoPacote } from './bancoLocal';
 import { temInternetDeVerdade } from './rede';
 import { EVENTO_SESSAO_PRONTA, garantirSessaoPronta } from './sessaoPronta';
 import { migrarCacheAntigo } from './migrarCacheAntigo';
@@ -49,9 +49,15 @@ export type ResultadoAtualizacao =
        * `em-andamento` fica reservado: hoje a chamada simultânea recebe a
        * mesma promessa da que já está rodando, em vez desse motivo.
        */
-      motivo: 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro';
+      motivo: 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro' | 'pacote-suspeito'
+        // O aparelho está sem espaço: gravar o pacote estourou a cota (os dados antigos ficam).
+        | 'sem-espaco';
       erro?: string;
     };
+
+/** Mensagem da UI quando o servidor devolve pacote vazio e o aparelho mantém os dados antigos. */
+export const MENSAGEM_PACOTE_VAZIO =
+  'O servidor devolveu um pacote vazio — confira seus vínculos de retiro. Os dados que já estavam no aparelho foram mantidos.';
 
 export interface DetalheEventoPacote {
   escopo: Escopo;
@@ -125,6 +131,17 @@ function pedirArmazenamentoPersistente(): void {
   }
 }
 
+/** `QuotaExceededError` do IndexedDB (direto, embrulhado pelo Dexie ou em `inner`). */
+export function ehFaltaDeEspaco(err: unknown): boolean {
+  let atual: unknown = err;
+  for (let i = 0; i < 4 && atual && typeof atual === 'object'; i++) {
+    const e = atual as { name?: unknown; inner?: unknown; cause?: unknown };
+    if (e.name === 'QuotaExceededError') return true;
+    atual = e.inner ?? e.cause;
+  }
+  return false;
+}
+
 async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<ResultadoAtualizacao> {
   try {
     if (!(await temInternetDeVerdade())) return { ok: false, motivo: 'sem-internet' };
@@ -154,6 +171,12 @@ async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<Resultad
 
     // Valida e troca tudo numa transação: se falhar, os dados antigos ficam.
     const meta = await gravarPacote(resposta.data, alvo, { origem: 'servidor' });
+    console.info('[pacoteDeCampo] Pacote aceito', {
+      geradoEm: meta.geradoNoServidorEm,
+      papel: meta.perfil.role,
+      retiros: meta.perfil.retiro_ids.length,
+      contagens: meta.contagens,
+    });
 
     try {
       window.dispatchEvent(
@@ -165,7 +188,12 @@ async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<Resultad
     pedirArmazenamentoPersistente();
     return { ok: true, meta };
   } catch (err) {
+    if (err instanceof PacoteSuspeitoError) {
+      console.warn('[pacoteDeCampo] Pacote vazio recusado; dados antigos mantidos:', err.message);
+      return { ok: false, motivo: 'pacote-suspeito', erro: MENSAGEM_PACOTE_VAZIO };
+    }
     console.warn('[pacoteDeCampo] Falha ao atualizar o pacote de campo:', err);
+    if (ehFaltaDeEspaco(err)) return { ok: false, motivo: 'sem-espaco', erro: mensagemDe(err) };
     return { ok: false, motivo: 'erro', erro: mensagemDe(err) };
   }
 }

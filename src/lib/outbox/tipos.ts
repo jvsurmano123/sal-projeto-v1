@@ -27,6 +27,7 @@ export const TIPOS_OPERACAO = [
   'nascimento_reverter',
   'lote_criar',
   'lote_editar',
+  'lote_ajustar_quantidade',
   'lote_excluir',
   'suplemento',
   'batida',
@@ -64,8 +65,14 @@ export interface ItemOutbox<P = unknown> {
   seq: number;
   tipo: TipoOperacao;
   payload: P;
-  /** ids de outros itens da outbox que precisam ser enviados antes. */
+  /** ids de outros itens da outbox que precisam ser enviados antes (explícitas + automáticas). */
   dependeDe?: string[];
+  /**
+   * Subconjunto de `dependeDe` que o CHAMADOR pediu (`OpcoesEnfileirar.dependeDe`).
+   * Permite recalcular só as automáticas (por `cria`/`usa`) em `corrigir`. Ausente
+   * em itens antigos: veja a heurística em `dependeDeAoCorrigir` (processador).
+   */
+  dependeDeExplicito?: string[];
   estado: EstadoItem;
   /** Só conta erros `temporario` (sem-rede e sem-sessão não contam). */
   tentativas: number;
@@ -180,6 +187,13 @@ export type TabelaLocal =
 export interface ContextoEnvio {
   /** Número desta tentativa (1 na primeira). */
   tentativa: number;
+  /**
+   * Efeitos otimistas dos itens `falhou` que vieram ANTES deste na fila (por
+   * `seq`). Quem confere a "base" lida na tela (ex.: ajuste de quantidade) usa
+   * isto para não tratar como conflito o que um item anterior falho nunca
+   * aplicou no servidor. Ausente fora do processador.
+   */
+  efeitosDeFalhosAnteriores?: () => Promise<EfeitoOtimista[]>;
 }
 
 /**

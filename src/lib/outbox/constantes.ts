@@ -13,6 +13,13 @@ export const BACKOFF_TETO_MS = 30 * 60_000;
 /** Jitter máximo, em fração do atraso (10%). */
 export const BACKOFF_JITTER = 0.1;
 
+/**
+ * Teto de tentativas automáticas de erro temporário (~2 h de backoff somado).
+ * Ao estourar, o item vai para `falhou` e deixa de segurar a fila. Erros
+ * `sem-rede`/`sem-sessao` não contam tentativa.
+ */
+export const MAX_TENTATIVAS_TEMPORARIO = 8;
+
 /** Disparo periódico com o app visível. */
 export const INTERVALO_PROCESSAMENTO_MS = 60_000;
 

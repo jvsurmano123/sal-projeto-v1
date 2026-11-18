@@ -121,6 +121,17 @@ beforeEach(() => {
 // ─── Assistente ──────────────────────────────────────────────────────────────
 
 describe('TransferWizardPage', { timeout: 20_000 }, () => {
+  it('"Revisar Transferência" fica desabilitado enquanto não há destino e habilita ao escolher um', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    render(<TransferWizardPage profile={profile} onComplete={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto A/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    const revisar = await screen.findByRole('button', { name: 'Revisar Transferência' });
+    expect(revisar).toBeDisabled();
+    fireEvent.click(await screen.findByRole('button', { name: /Pasto B/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revisar Transferência' })).toBeEnabled());
+  });
+
   it('envia p_lote_origem_id e pré-preenche nome_lote com o nome REAL do lote (pasto vazio)', async () => {
     vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
     mockSupabase.rpc.mockResolvedValue({
@@ -180,7 +191,37 @@ describe('TransferWizardPage', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Aguardando aprovação' })).toBeInTheDocument();
   });
 
-  it('502 depois do envio: resultado incerto vira "salva offline" com o MESMO id na fila', async () => {
+  it('criarTransferencia {offline, incerto} renderiza o estado incerto; offline normal segue igual', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    const spy = vi.spyOn(TransferService, 'criarTransferencia');
+    spy.mockResolvedValue({ success: true, offline: true, incerto: true });
+    await fazerTransferenciaTotal();
+    await waitFor(() =>
+      expect(document.querySelector('[data-status="incerto"]')).toBeInTheDocument()
+    );
+    expect(screen.queryByText(/só mudam de pasto depois do envio/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Nova Transferência/ })).not.toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('criarTransferencia {offline, incerto:false} mantém o texto offline atual', async () => {
+    vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
+    const spy = vi.spyOn(TransferService, 'criarTransferencia');
+    spy.mockResolvedValue({
+      success: true,
+      offline: true,
+      incerto: false,
+    });
+    await fazerTransferenciaTotal();
+    await waitFor(() =>
+      expect(document.querySelector('[data-status="offline"]')).toBeInTheDocument()
+    );
+    expect(screen.getByText(/só mudam de pasto depois do envio/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nova Transferência/ })).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('502 depois do envio: resultado incerto vira estado "incerto" com o MESMO id na fila', async () => {
     vi.spyOn(PastoService, 'listarDisponiveis').mockResolvedValue([origemComNome, destinoVazio]);
     mockSupabase.rpc.mockResolvedValue({
       data: null,
@@ -190,8 +231,9 @@ describe('TransferWizardPage', { timeout: 20_000 }, () => {
 
     await fazerTransferenciaTotal();
     await waitFor(() =>
-      expect(document.querySelector('[data-status="offline"]')).toBeInTheDocument()
+      expect(document.querySelector('[data-status="incerto"]')).toBeInTheDocument()
     );
+    expect(screen.queryByText(/só mudam de pasto depois do envio/)).not.toBeInTheDocument();
 
     const fila = outboxFalsa.lista();
     expect(fila).toHaveLength(1);
@@ -281,6 +323,26 @@ describe('TransferResult (offline e erro)', () => {
     expect(screen.getByRole('heading', { name: 'Transferência Salva!' })).toBeInTheDocument();
     expect(raiz?.textContent).toMatch(/enviada automaticamente quando você estiver online/);
     expect(screen.queryByText(/Concluída/)).not.toBeInTheDocument();
+  });
+
+  it('incerto: avisa que pode ter chegado, sem o texto de "ainda não moveu" e sem nova transferência', () => {
+    const verPendencia = vi.fn();
+    render(
+      <TransferResult
+        status="incerto"
+        onNewTransfer={noop}
+        onViewPending={verPendencia}
+        onBackToPastures={noop}
+      />
+    );
+    const raiz = document.querySelector('[data-status="incerto"]');
+    expect(raiz).toBeInTheDocument();
+    expect(raiz?.textContent).toMatch(/Não deu para confirmar o envio\./);
+    expect(raiz?.textContent).toMatch(/Não lance de novo/);
+    expect(raiz?.textContent).not.toMatch(/só mudam de pasto depois do envio/);
+    expect(screen.queryByRole('button', { name: /Nova Transferência/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver pendência' }));
+    expect(verPendencia).toHaveBeenCalledTimes(1);
   });
 
   it('erro: mostra a mensagem recebida', () => {

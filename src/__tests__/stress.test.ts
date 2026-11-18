@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cacheOfflineData, getCachedData, clearCache, getAllCachedMetadata, checkQuota } from '@/lib/CacheEngine';
 import { resetIdbStore } from './setup';
+import { MAX_TENTATIVAS_TEMPORARIO } from '@/lib/outbox/constantes';
 import { abastecimento, montarOutboxDeTeste, simularSupabase } from './outbox/outboxDeTeste';
 
 beforeEach(() => {
@@ -124,7 +125,7 @@ describe('Stress: concorrência', () => {
    ─────────────────────────────────────────────────────────────── */
 
 describe('Stress: erros seguidos', () => {
-  it('10 erros temporários seguidos: o item não congela nem some e sobe quando o servidor volta', async () => {
+  it('erros temporários abaixo do teto: o item não some e sobe quando o servidor volta; ao estourar o teto vai para "com problema" e "Tentar de novo" o envia', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
     let servidorFora = true;
@@ -134,7 +135,7 @@ describe('Stress: erros seguidos', () => {
     const { outbox } = montarOutboxDeTeste();
     const item = await outbox.enfileirar('abastecimento', abastecimento('lot-fail', 100));
 
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i < MAX_TENTATIVAS_TEMPORARIO; i++) {
       await outbox.processarAgora();
       const [atual] = await outbox.listarPendencias();
       expect(atual.id).toBe(item.id);
@@ -144,7 +145,15 @@ describe('Stress: erros seguidos', () => {
       vi.setSystemTime(Date.now() + 31 * 60_000);
     }
 
+    // Estoura o teto: não some, vira "com problema" e preserva as tentativas.
+    await outbox.processarAgora();
+    const [estourado] = await outbox.listarPendencias();
+    expect(estourado.estado).toBe('falhou');
+    expect(estourado.tentativas).toBe(MAX_TENTATIVAS_TEMPORARIO);
+    expect(estourado.erro?.classe).toBe('temporario');
+
     servidorFora = false;
+    await outbox.tentarDeNovo(item.id);
     await outbox.processarAgora();
     expect(escritas.map((e) => e.chave)).toEqual([item.id]);
     expect((await outbox.contarPendencias()).total).toBe(0);
@@ -173,43 +182,30 @@ describe('Stress: erros seguidos', () => {
    ─────────────────────────────────────────────────────────────── */
 
 describe('Stress: Quota simulada', () => {
-  it('deve detectar quando storage está acima de 80%', async () => {
-    // Encher o cache com dados grandes para simular alta ocupação
-    const largeData = { data: 'x'.repeat(100000) }; // ~100KB por entrada
-
-    for (let i = 0; i < 30; i++) {
-      await cacheOfflineData(`quota-test-${i}`, largeData);
-    }
-
-    const quota = await checkQuota();
-
-    expect(quota.usageBytes).toBeGreaterThan(0);
-    expect(typeof quota.usagePct).toBe('number');
-    expect(typeof quota.isNearLimit).toBe('boolean');
-
-    // Limpar após o teste
-    await clearCache();
+  afterEach(() => {
+    delete (navigator as unknown as Record<string, unknown>).storage;
   });
 
-  it('deve emitir aviso no console.warn quando cota > 80%', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  function simularEstimate(usage: number, quota: number) {
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { estimate: vi.fn(async () => ({ usage, quota })) },
+    });
+  }
 
-    // Encher com muitos dados
-    const largeData = { data: 'x'.repeat(200000) };
-    for (let i = 0; i < 40; i++) {
-      await cacheOfflineData(`quota-warn-${i}`, largeData);
-    }
-
-    // Verificar cota
+  it('deve detectar quando storage está acima de 80%', async () => {
+    simularEstimate(85 * 1024 * 1024, 100 * 1024 * 1024);
     const quota = await checkQuota();
-    // Se isNearLimit → aviso já deveria ter sido emitido pelo monitor
-    if (quota.isNearLimit) {
-      // O aviso é emitido pelo monitor, não pelo check direto
-      // Mas verificamos que a detecção funciona
-      expect(quota.usagePct).toBeGreaterThanOrEqual(0.8);
-    }
+    expect(quota.usagePct).toBeCloseTo(0.85);
+    expect(quota.isNearLimit).toBe(true);
+  });
 
-    warnSpy.mockRestore();
+  it('não acusa cota alta só porque o cache do CacheEngine é grande', async () => {
+    simularEstimate(10 * 1024 * 1024, 1000 * 1024 * 1024);
+    const largeData = { data: 'x'.repeat(200000) };
+    for (let i = 0; i < 40; i++) await cacheOfflineData(`quota-warn-${i}`, largeData);
+    const quota = await checkQuota();
+    expect(quota.isNearLimit).toBe(false);
     await clearCache();
   });
 });

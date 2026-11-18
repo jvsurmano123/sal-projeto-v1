@@ -19,6 +19,7 @@ import {
   dependentesDe,
   estadoDoItem,
   formatarDataHora,
+  podeCorrigir,
   type TomEstado,
 } from '../lib/estadoItem';
 import { textoAguardando, textoComProblema, textoLancamentos } from '../lib/textos';
@@ -173,6 +174,11 @@ export const PendenciasPage: React.FC = () => {
           {itens.map((item) => {
             const estado = estadoDoItem(item, agora, porId);
             const comProblema = item.estado === 'falhou';
+            // Condição única (#53 + #55): com problema ou já tentou (teto de retry) mostra "Tentar de novo";
+            // o item bloqueado editável também pode ser corrigido (a correção recalcula as dependências).
+            const mostrarRetentar = comProblema || item.tentativas > 0;
+            const mostrarCorrigir =
+              mostrarRetentar || Boolean(item.bloqueadoPor && item.editavel !== false && podeCorrigir(item));
             const desabilitado = ocupado === item.id || item.estado === 'enviando';
             return (
               <li
@@ -208,31 +214,31 @@ export const PendenciasPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {comProblema && (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 gap-1.5"
-                        disabled={desabilitado}
-                        onClick={() => aoTentarDeNovo(item)}
-                        aria-label={`Tentar de novo: ${item.rotulo}`}
-                      >
-                        <RotateCcw size={16} aria-hidden="true" />
-                        Tentar de novo
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 gap-1.5"
-                        disabled={desabilitado}
-                        onClick={() => setParaCorrigir(item)}
-                        aria-label={`Corrigir: ${item.rotulo}`}
-                      >
-                        <Pencil size={16} aria-hidden="true" />
-                        Corrigir
-                      </Button>
-                    </>
+                  {mostrarRetentar && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 gap-1.5"
+                      disabled={desabilitado}
+                      onClick={() => aoTentarDeNovo(item)}
+                      aria-label={`Tentar de novo: ${item.rotulo}`}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Tentar de novo
+                    </Button>
+                  )}
+                  {mostrarCorrigir && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 gap-1.5"
+                      disabled={desabilitado}
+                      onClick={() => setParaCorrigir(item)}
+                      aria-label={`Corrigir: ${item.rotulo}`}
+                    >
+                      <Pencil size={16} aria-hidden="true" />
+                      Corrigir
+                    </Button>
                   )}
                   <Button
                     type="button"

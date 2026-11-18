@@ -5,6 +5,13 @@ import type { PayloadNascimento, PayloadNascimentoReverter } from '@/lib/outbox/
 import { agregarNascimentosPorRaca, type ItemNascimentoPorRaca } from '../utils/lotesLocais';
 import type { BirthInput, BirthRecord, BirthDetail, RespostaRpcNascimento } from '@/types';
 
+export const MENSAGEM_REVERSAO_LOTE_ARQUIVADO =
+  'O lote deste nascimento está arquivado. Reverta quando tiver conexão.';
+export const MENSAGEM_REVERSAO_QUANTIDADE_INSUFICIENTE =
+  'O lote não tem animais suficientes para desfazer este nascimento (a contagem ficaria negativa). Reverta quando tiver conexão.';
+export const MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL =
+  'Precisa de conexão para reverter um nascimento que não está neste aparelho.';
+
 /** Nascimento ainda na outbox (o id do item é a chave de idempotência). */
 export interface NascimentoPendente {
   id: string;
@@ -81,7 +88,8 @@ export async function reversoesDeNascimentoPendentes(): Promise<Set<string>> {
   const itens = await listarPendencias();
   return new Set(
     itens
-      .filter((i) => i.tipo === 'nascimento_reverter')
+      // `falhou`: o efeito foi desfeito, o nascimento volta a contar e aparecer
+      .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
       .map((i) => (i.payload as PayloadNascimentoReverter).birth_id),
   );
 }
@@ -105,6 +113,39 @@ async function getLotBirthBreakdown(escopo: Escopo | null, lotId: string): Promi
     .filter((n) => n.lot_id === lotId)
     .flatMap((n) => (Array.isArray(n.details) ? n.details : []));
   return agregarNascimentosPorRaca(detalhes, racas);
+}
+
+export interface DadosNascimentosDoLote {
+  breakdown: LotBirthBreakdownItem[];
+  /** Data (AAAA-MM-DD) do nascimento mais antigo do lote no pacote; null sem nascimentos. */
+  primeiroNascimento: string | null;
+  /** Nascimento mais antigo de cada grupo raça+sexo (chave `breed_id:sex`), AAAA-MM-DD. */
+  primeiroNascimentoPorGrupo: Record<string, string>;
+}
+
+/** Como `getLotBirthBreakdown`, mais a data do nascimento mais antigo (para validar mortes fora da janela). */
+async function getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
+  if (!escopo || !lotId) return { breakdown: [], primeiroNascimento: null, primeiroNascimentoPorGrupo: {} };
+  const [nascimentos, racas] = await Promise.all([lerTabela('nascimentos', escopo), lerTabela('breeds', escopo)]);
+  const doLote = nascimentos.filter((n) => n.lot_id === lotId);
+  const detalhes = doLote.flatMap((n) => (Array.isArray(n.details) ? n.details : []));
+  const datas = doLote
+    .filter((n) => Array.isArray(n.details) && n.details.length > 0 && n.birth_date)
+    .map((n) => String(n.birth_date).slice(0, 10))
+    .sort();
+  const primeiroNascimentoPorGrupo: Record<string, string> = {};
+  for (const n of doLote) {
+    if (!n.birth_date || !Array.isArray(n.details)) continue;
+    const data = String(n.birth_date).slice(0, 10);
+    for (const d of n.details) {
+      if (!d.breed_id || !d.sex || !(Number(d.quantity) > 0)) continue;
+      const chave = `${d.breed_id}:${d.sex}`;
+      if (!primeiroNascimentoPorGrupo[chave] || data < primeiroNascimentoPorGrupo[chave]) {
+        primeiroNascimentoPorGrupo[chave] = data;
+      }
+    }
+  }
+  return { breakdown: agregarNascimentosPorRaca(detalhes, racas), primeiroNascimento: datas[0] ?? null, primeiroNascimentoPorGrupo };
 }
 
 export interface ResultadoRegistroNascimento {
@@ -157,7 +198,12 @@ export const birthService = {
    * reversão vai para a outbox (`nascimento_reverter`). Online: RPC
    * `reverter_nascimento` direto (o admin vê a recusa na hora).
    */
-  async revert(farmId: string, id: string): Promise<{ offline: boolean; cancelado: boolean }> {
+  async revert(
+    farmId: string,
+    id: string,
+    escopo: Escopo | null = null,
+    usuarioId?: string,
+  ): Promise<{ offline: boolean; cancelado: boolean }> {
     const pendente = (await listarPendencias()).find((i) => i.tipo === 'nascimento' && i.id === id);
     if (pendente) {
       await descartar(pendente.id);
@@ -165,8 +211,28 @@ export const birthService = {
     }
 
     if (!estaOnline()) {
-      const payload: PayloadNascimentoReverter = { birth_id: id, farm_id: farmId };
-      await enfileirar('nascimento_reverter', payload, { farmId });
+      // O lote e as cabeças vêm do banco local: sem eles não há como mostrar o efeito.
+      const local = escopo ? (await lerTabela('nascimentos', escopo)).find((n) => n.id === id) : undefined;
+      if (!local) throw new Error(MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL);
+      const quantity = (Array.isArray(local.details) ? local.details : []).reduce(
+        (s, d) => s + (Number(d.quantity) || 0),
+        0,
+      ) || Number(local.quantity) || 0;
+      const [lotes, pastos] = await Promise.all([lerTabela('lots', escopo!), lerTabela('pastures', escopo!)]);
+      const loteDoNascimento = lotes.find((l) => l.id === local.lot_id);
+      if (loteDoNascimento?.arquivado_em) throw new Error(MENSAGEM_REVERSAO_LOTE_ARQUIVADO);
+      if (loteDoNascimento && (Number(loteDoNascimento.animal_count) || 0) - quantity < 0) {
+        throw new Error(MENSAGEM_REVERSAO_QUANTIDADE_INSUFICIENTE);
+      }
+      const payload: PayloadNascimentoReverter = {
+        birth_id: id,
+        farm_id: farmId,
+        lot_id: local.lot_id ?? null,
+        quantity,
+        lote_nome: lotes.find((l) => l.id === local.lot_id)?.name,
+        pasto_nome: pastos.find((p) => p.id === local.pasture_id)?.name,
+      };
+      await enfileirar('nascimento_reverter', payload, { farmId, usuarioId });
       return { offline: true, cancelado: false };
     }
     await reverterNoServidor(id);
@@ -179,5 +245,9 @@ export const birthService = {
    */
   async getLotBirthBreakdown(escopo: Escopo | null, lotId: string): Promise<LotBirthBreakdownItem[]> {
     return getLotBirthBreakdown(escopo, lotId);
+  },
+
+  async getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
+    return getLotBirthData(escopo, lotId);
   },
 };

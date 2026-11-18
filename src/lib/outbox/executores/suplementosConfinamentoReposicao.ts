@@ -24,6 +24,7 @@
 import { supabase } from '@/lib/supabase';
 import { PeriodoOcupadoError, ehViolacaoDeUnicidade, type EntidadeMensal } from '@/lib/registrosMensais';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
+import { ehDuplicidadeDeChavePrimaria, ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
 import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Tipos dos payloads ────────────────────────────────────────────────────
@@ -129,11 +130,11 @@ export function tratarRespostaRpc(data: unknown, mensagemPadrao: string): void {
 const CODIGOS_JWT = new Set(['PGRST301', 'PGRST302', 'PGRST303']);
 
 /** Erro de transporte da RPC: JWT vira sem-sessão; o resto o núcleo classifica. */
-function lancarErroDeRpc(error: ErroSupabase): never {
+function lancarErroDeRpc(error: ErroSupabase, status?: number): never {
   if (error.code && CODIGOS_JWT.has(error.code)) {
     throw new ErroSemSessao(error.message || undefined, error.code);
   }
-  throw error;
+  throw erroDaResposta(error, status);
 }
 
 /** Códigos do Postgres que reenviar não resolve. */
@@ -151,14 +152,14 @@ const MENSAGENS_PERMANENTES: Record<string, string> = {
  * `ErroPermanente`; o resto (rede, 5xx, JWT expirado…) segue cru para o núcleo
  * classificar (`classificarErroDeSync`).
  */
-function lancarErroDeTabela(error: ErroSupabase, mensagem23503: string): never {
+function lancarErroDeTabela(error: ErroSupabase, mensagem23503: string, status?: number): never {
   const codigo = error.code;
   if (codigo && CODIGOS_JWT.has(codigo)) throw new ErroSemSessao(error.message || undefined, codigo);
   if (codigo === '23503') throw new ErroPermanente(mensagem23503, codigo);
   if (codigo && MENSAGENS_PERMANENTES[codigo]) {
     throw new ErroPermanente(MENSAGENS_PERMANENTES[codigo], codigo);
   }
-  throw error;
+  throw erroDaResposta(error, status);
 }
 
 // ─── Helpers de texto ──────────────────────────────────────────────────────
@@ -211,24 +212,26 @@ const executorSuplemento: Executor<PayloadSuplemento> = {
   validarCorrecao: validarSuplemento,
   async executar(p) {
     if (p.acao === 'criar') {
-      const { error } = await supabase.from('supplements').insert({
+      const { error, status } = await supabase.from('supplements').insert({
         id: p.id,
         farm_id: p.farm_id,
         name: p.name.trim(),
         consumption_g_day: p.consumption_g_day,
       });
       if (!error) return;
-      // Único índice único da tabela é a PK: 23505 = este id já subiu.
-      if (error.code === '23505') return;
-      lancarErroDeTabela(error, 'A fazenda deste suplemento não existe mais.');
+      // 23505 da PK (supplements_pkey / Key (id)) = este id já subiu. Outra
+      // restrição única segue como erro (permanente via classificação).
+      if (ehDuplicidadeDeChavePrimaria(error)) return;
+      lancarErroDeTabela(error, 'A fazenda deste suplemento não existe mais.', status);
     }
 
     if (p.acao === 'excluir') {
-      const { error } = await supabase.from('supplements').delete().eq('id', p.id);
+      const { error, status } = await supabase.from('supplements').delete().eq('id', p.id);
       if (!error) return; // 0 linhas = já excluído antes: sucesso.
       lancarErroDeTabela(
         error,
         'Este suplemento está em uso (lotes, fórmulas ou batidas) e não pode ser excluído.',
+        status,
       );
     }
 
@@ -310,10 +313,12 @@ const executorBatida: Executor<PayloadBatida> = {
   validarCorrecao: validarBatida,
   efeitos: efeitosDaBatida,
   async executar(p, item: ItemOutbox<PayloadBatida>) {
-    const { data, error } = await supabase.rpc('criar_batida', {
+    const { data, error, status } = await supabase.rpc('criar_batida', {
       p_dados: montarDadosBatida(p, item.id),
     });
-    if (error) lancarErroDeRpc(error);
+    // 23505 da idempotency_key = a batida já foi criada por um envio anterior.
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
+    if (error) lancarErroDeRpc(error, status);
     // ESTOQUE_INSUFICIENTE, DADOS_INVALIDOS, PERMISSAO_NEGADA… → Pendências com problema.
     tratarRespostaRpc(data, 'O servidor recusou a batida.');
   },
@@ -378,7 +383,7 @@ function criarExecutorPeriodo(cfg: {
     async executar(p) {
       if (p.acao === 'salvar') {
         const linha = filtrarColunas(p.dados, cfg.colunas);
-        const { error } = await supabase
+        const { error, status } = await supabase
           .from(cfg.tabela)
           .upsert(linha, { onConflict: linha.id ? 'id' : 'farm_id,retiro_id,year,month' });
         if (!error) return;
@@ -388,12 +393,12 @@ function criarExecutorPeriodo(cfg: {
             'PERIODO_OCUPADO',
           );
         }
-        lancarErroDeTabela(error, 'O retiro ou a fazenda deste lançamento não existe mais.');
+        lancarErroDeTabela(error, 'O retiro ou a fazenda deste lançamento não existe mais.', status);
       }
       if (p.acao === 'excluir') {
-        const { error } = await supabase.from(cfg.tabela).delete().eq('id', p.id);
+        const { error, status } = await supabase.from(cfg.tabela).delete().eq('id', p.id);
         if (!error) return; // 0 linhas = já excluído antes: sucesso.
-        lancarErroDeTabela(error, 'Este lançamento não pode ser excluído.');
+        lancarErroDeTabela(error, 'Este lançamento não pode ser excluído.', status);
       }
       throw new ErroPermanente('Operação desconhecida.');
     },

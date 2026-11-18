@@ -1,9 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useTabelaLocal } from '@/hooks/useBancoLocal';
 import { useEstadoDoCampo } from '@/features/herd/hooks/useEstadoDoCampo';
 import { montarMortes, semEscopo } from '@/features/herd/utils/lotesLocais';
-import { mortalityService } from '../services/mortalityService';
+import { assinarPendencias } from '@/lib/outbox';
+import {
+  mortalityService,
+  mortesPendentes,
+  pendingDeathToRecord,
+  acharMortePendenteIgual,
+  type MortePendente,
+} from '../services/mortalityService';
 import type { DeathInput, Lot, Profile } from '../../../types';
 
 interface UseMortalityOptions {
@@ -27,16 +34,63 @@ export function useMortality({ profile }: UseMortalityOptions) {
   const { linhas: mortesLocais, carregando: mortesCarregando } = useTabelaLocal('mortes', escopo);
   const { linhas: lotesLocais, carregando: lotesCarregando } = useTabelaLocal('lots', escopo);
 
-  const deaths = useMemo(
-    () => montarMortes(mortesLocais.map((m) => semEscopo(m)), lotesLocais.map((l) => semEscopo(l) as Lot)),
-    [mortesLocais, lotesLocais],
-  );
+  const lotes = useMemo(() => lotesLocais.map((l) => semEscopo(l) as Lot), [lotesLocais]);
+
+  // Mortes ainda na outbox, para exibição imediata (selo "Não enviada")
+  const farmId = profile?.farm_id ?? '';
+  const [pendentes, setPendentes] = useState<MortePendente[]>([]);
+  const carregarPendentes = useCallback(async () => {
+    try {
+      setPendentes(await mortesPendentes(farmId || undefined));
+    } catch {
+      // Outbox indisponível: mostra só o que está no banco local
+    }
+  }, [farmId]);
+
+  useEffect(() => {
+    carregarPendentes();
+    let cancelar = () => {};
+    try {
+      cancelar = assinarPendencias(() => { carregarPendentes(); });
+    } catch {
+      // Outbox indisponível: sem atualização automática
+    }
+    return cancelar;
+  }, [carregarPendentes]);
+
+  const deaths = useMemo(() => {
+    const base = montarMortes(mortesLocais.map((m) => semEscopo(m)), lotes);
+    // Quando o pacote traz a morte enviada, o id do banco difere da chave local do item
+    // (mortes.id é gerado no servidor); o vínculo é a idempotency_key. Some a duplicata.
+    const idsLocais = new Set<string>(base.map((d) => d.id));
+    for (const m of mortesLocais) {
+      const chave = (m as { idempotency_key?: string | null }).idempotency_key;
+      if (chave) idsLocais.add(chave);
+    }
+    const nomePorLote = new Map(lotes.map((l) => [l.id, l.name]));
+    const pendentesVisiveis = pendentes
+      .filter((p) => !idsLocais.has(p.id))
+      .map((p) => pendingDeathToRecord(p, nomePorLote.get(p.payload.input.lot_id)));
+    return [...pendentesVisiveis, ...base].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
+  }, [mortesLocais, lotes, pendentes]);
 
   const loading = aguardandoPacote || mortesCarregando || lotesCarregando;
   const error: string | null = null;
 
   const registerDeath = async (input: DeathInput): Promise<boolean> => {
     if (!profile?.id || !profile?.farm_id) return false;
+    // Baixa dupla: morte igual (lote + data + quantidade) já espera envio com outra chave
+    try {
+      const igual = acharMortePendenteIgual(await mortesPendentes(profile.farm_id), input);
+      if (igual && !window.confirm(
+        'Já existe uma morte igual (mesmo lote, data e quantidade) aguardando envio. ' +
+        'Registrar de novo vai descontar os animais duas vezes. Deseja registrar mesmo assim?',
+      )) {
+        return false;
+      }
+    } catch {
+      // Outbox indisponível: segue (o enfileirar acusa o problema)
+    }
     setIsSubmitting(true);
     try {
       const result = await mortalityService.registerDeath(
@@ -44,7 +98,9 @@ export function useMortality({ profile }: UseMortalityOptions) {
         input,
         profile.id,
         profile.full_name,
+        { loteNome: lotes.find((l) => l.id === input.lot_id)?.name },
       );
+      await carregarPendentes();
       // Salva na outbox: a recusa do banco, se vier, aparece em Pendências.
       // Depois do envio, o pacote é baixado de novo e a lista se atualiza.
       if (result.offline) toast.info(result.message);
@@ -65,6 +121,11 @@ export function useMortality({ profile }: UseMortalityOptions) {
     try {
       const result = await mortalityService.revertDeath(deathId);
       if (result.success) {
+        if (result.cancelado) {
+          toast.info(result.message);
+          await carregarPendentes();
+          return true;
+        }
         toast.success('Morte revertida com sucesso!');
         await recarregar();
         return true;

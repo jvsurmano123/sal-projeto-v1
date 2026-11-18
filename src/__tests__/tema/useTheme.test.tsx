@@ -1,11 +1,29 @@
-// tests/unit/useTheme.test.ts
+
 /** @jsxImportSource react */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '../../src/contexts/ThemeContext';
-import { useTheme } from '../../src/hooks/useTheme';
+import { ThemeProvider } from '@/contexts/ThemeContext';
+import { useTheme } from '@/hooks/useTheme';
 import React from 'react';
+
+/** matchMedia não existe no jsdom; cada teste parte de "sistema claro". */
+function mockMatchMedia(prefereEscuro: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (query: string) => ({
+      matches: prefereEscuro && query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+    }),
+  });
+}
 
 /**
  * T013: Testes do hook useTheme
@@ -39,7 +57,8 @@ function TestComponent({ onRender }: { onRender?: (value: ReturnType<typeof useT
 describe('useTheme Hook', () => {
   beforeEach(() => {
     localStorage.clear();
-    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.classList.remove('dark');
+    mockMatchMedia(false);
   });
 
   afterEach(() => {
@@ -94,7 +113,7 @@ describe('useTheme Hook', () => {
     });
   });
 
-  it('T013: deve aplicar atributo data-theme no HTML', async () => {
+  it("T013: deve aplicar a classe 'dark' no <html>", async () => {
     render(
       <ThemeProvider>
         <TestComponent />
@@ -103,12 +122,12 @@ describe('useTheme Hook', () => {
 
     screen.getByTestId('set-dark').click();
     await waitFor(() => {
-      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
     });
 
     screen.getByTestId('set-light').click();
     await waitFor(() => {
-      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
     });
   });
 
@@ -141,19 +160,7 @@ describe('useTheme Hook', () => {
   });
 
   it('T013: deve detectar preferência do sistema (dark)', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: query === '(prefers-color-scheme: dark)',
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
+    mockMatchMedia(true);
 
     render(
       <ThemeProvider>
@@ -166,19 +173,7 @@ describe('useTheme Hook', () => {
   });
 
   it('T013: deve detectar preferência do sistema (light)', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: vi.fn().mockImplementation((query: string) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      })),
-    });
+    mockMatchMedia(false);
 
     render(
       <ThemeProvider>

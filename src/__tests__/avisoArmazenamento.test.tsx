@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { garantirEventosReais } from './helpers/eventosReais';
 import { AvisoArmazenamento } from '../components/AvisoArmazenamento';
 import {
   avaliarSituacaoArmazenamento,
@@ -11,11 +12,8 @@ import {
 // Aviso de armazenamento / instalação do PWA
 // =============================================================================
 
-// O setup.ts troca os eventos da window por mocks; aqui eles precisam funcionar.
-const alvoDeEventos = new EventTarget();
-vi.stubGlobal('addEventListener', alvoDeEventos.addEventListener.bind(alvoDeEventos));
-vi.stubGlobal('removeEventListener', alvoDeEventos.removeEventListener.bind(alvoDeEventos));
-vi.stubGlobal('dispatchEvent', alvoDeEventos.dispatchEvent.bind(alvoDeEventos));
+// Listeners reais (independe de o setup.ts ainda stubar os eventos).
+garantirEventosReais();
 
 const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36';
 const UA_IPHONE =
@@ -135,5 +133,89 @@ describe('AvisoArmazenamento', () => {
     const botao = await screen.findByRole('button', { name: 'Instalar' });
     fireEvent.click(botao);
     await waitFor(() => expect(prompt).toHaveBeenCalled());
+  });
+
+  describe('aviso de espaço', () => {
+    const MB = 1024 * 1024;
+    function comEstimativa(usoMb: number, cotaMb: number) {
+      montarCenario({ persistente: true, instalado: true });
+      Object.defineProperty(nav, 'storage', {
+        configurable: true,
+        value: {
+          persisted: vi.fn(async () => true),
+          persist: vi.fn(async () => true),
+          estimate: vi.fn(async () => ({ usage: usoMb * MB, quota: cotaMb * MB })),
+        },
+      });
+    }
+
+    it('estimate acima de 80%: mostra o percentual real e orienta enviar e baixar de novo', async () => {
+      comEstimativa(850, 1000);
+      render(<AvisoArmazenamento />);
+      const aviso = await screen.findByRole('status');
+      expect(aviso.textContent).toContain('85%');
+      expect(aviso.textContent).toMatch(/envie os lançamentos/i);
+      expect(aviso.textContent).toMatch(/baixe os dados de novo/i);
+    });
+
+    it('estimate abaixo de 80%: sem aviso', async () => {
+      comEstimativa(100, 1000);
+      render(<AvisoArmazenamento />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('fechar o alerta de espaço usa chave própria e ele reaparece quando o uso sobe (80% -> 95%)', async () => {
+      comEstimativa(800, 1000);
+      render(<AvisoArmazenamento />);
+      await screen.findByRole('status');
+      fireEvent.click(screen.getByRole('button', { name: /fechar aviso/i }));
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(sessionStorage.getItem('aviso-armazenamento-fechado')).toBeNull();
+      expect(sessionStorage.getItem('aviso-espaco-dispensado-pct')).not.toBeNull();
+
+      // Subida pequena: continua dispensado.
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.82 } }));
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+
+      // Subiu bastante: reaparece.
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.95 } }));
+      });
+      expect((await screen.findByRole('status')).textContent).toContain('95%');
+    });
+
+    it('dispensar o aviso de instalar não esconde o alerta de espaço', async () => {
+      comEstimativa(100, 1000);
+      Object.defineProperty(nav, 'storage', {
+        configurable: true,
+        value: { persisted: vi.fn(async () => false), estimate: vi.fn(async () => ({ usage: 100 * MB, quota: 1000 * MB })) },
+      });
+      render(<AvisoArmazenamento />);
+      await screen.findByRole('status');
+      fireEvent.click(screen.getByRole('button', { name: /fechar aviso/i }));
+      expect(screen.queryByRole('status')).toBeNull();
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.9 } }));
+      });
+      expect((await screen.findByRole('status')).textContent).toContain('90%');
+    });
+
+    it('evento cache:quota-warning do monitor liga o aviso', async () => {
+      comEstimativa(100, 1000);
+      render(<AvisoArmazenamento />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.92 } }));
+      });
+      const aviso = await screen.findByRole('status');
+      expect(aviso.textContent).toContain('92%');
+    });
   });
 });

@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CowIcon } from '@/components/icons/CowIcon';
 import { Activity, Package, Users, Weight } from 'lucide-react';
+import { calcularComposicaoDoLote } from '../utils/composicaoDoLote';
+import { DIAS_JANELA_PACOTE } from '@/lib/gestaoLocal';
 import { useLotBirthBreakdown } from '../hooks/useLotBirthBreakdown';
 import type { Escopo } from '@/lib/bancoLocal';
 import type { DeathRecord } from '@/types';
@@ -69,26 +71,21 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
   deaths = [],
   escopo = null,
 }) => {
-  const { breakdown, loading } = useLotBirthBreakdown(escopo, lot?.id ?? null);
+  const { breakdown, primeiroNascimento, primeiroNascimentoPorGrupo, loading } = useLotBirthBreakdown(escopo, lot?.id ?? null);
 
-  // Mortes do lote com raça/sexo, para descontar do detalhamento de nascimentos
-  const netBreakdown = useMemo(() => {
-    const deathMap = new Map<string, number>();
-    for (const d of deaths) {
-      if (!d.breed_id || d.lot_id !== lot?.id) continue;
-      const key = `${d.breed_id}:${d.sex ?? ''}`;
-      deathMap.set(key, (deathMap.get(key) || 0) + d.quantity);
-    }
-
-    return breakdown
-      .map((b) => {
-        const dead = deathMap.get(`${b.breed_id}:${b.sex}`) || 0;
-        return { ...b, quantity: Math.max(0, b.quantity - dead) };
-      })
-      .filter((b) => b.quantity > 0);
-  }, [breakdown, deaths, lot?.id]);
-
-  const totalHead = netBreakdown.reduce((s, b) => s + b.quantity, 0);
+  const composicao = useMemo(
+    () =>
+      calcularComposicaoDoLote({
+        breakdown,
+        mortes: deaths,
+        loteId: lot?.id,
+        animalCount: lot?.animal_count ?? 0,
+        primeiroNascimento,
+        primeiroNascimentoPorGrupo,
+      }),
+    [breakdown, deaths, lot?.id, lot?.animal_count, primeiroNascimento, primeiroNascimentoPorGrupo],
+  );
+  const totalHead = composicao.totalEstimado;
 
   const categoryLabel = lot?.animal_category
     ? CATEGORY_LABELS[lot.animal_category] || lot.animal_category
@@ -121,13 +118,13 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
           <InfoCard label="Cabeças" value={String(lot?.animal_count ?? 0)} icon={<Activity size={12} className="text-signal" />} />
         </div>
 
-        {/* Composição por raça + sexo (nascimentos - mortes) */}
+        {/* Composição por raça + sexo (estimativa: nascimentos - mortes) */}
         <div className="mt-4">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-extrabold uppercase tracking-[1.5px] text-card-foreground">
               Composição por Raça e Sexo
             </h4>
-            {totalHead > 0 && (
+            {composicao.totalNascimentos > 0 && (
               <Badge variant="secondary" className="font-bold rounded-[3px]">
                 {totalHead} {totalHead === 1 ? 'cabeça' : 'cabeças'}
               </Badge>
@@ -139,24 +136,65 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
               <Skeleton className="h-9 w-full rounded-none" />
               <Skeleton className="h-9 w-full rounded-none" />
             </div>
-          ) : netBreakdown.length === 0 ? (
+          ) : composicao.linhas.length === 0 && composicao.totalNascimentos === 0 ? (
             <p className="text-sm text-muted-foreground py-4 text-center">
               Nenhum nascimento registrado neste lote.
             </p>
           ) : (
             <div className="divide-y divide-border border border-border">
-              {netBreakdown.map((item) => (
-                <div
-                  key={`${item.breed_id}-${item.sex}`}
-                  className="flex items-center justify-between px-3 py-2"
-                >
-                  <span className="text-sm text-foreground">
-                    <span className="font-semibold">{item.breed_name}</span>
-                    <span className="text-muted-foreground"> · {SEX_LABELS[item.sex] || item.sex}</span>
+              {composicao.linhas
+                .filter((item) => item.quantity > 0)
+                .map((item) => (
+                  <div
+                    key={`${item.breed_id}-${item.sex}`}
+                    className="flex items-center justify-between px-3 py-2"
+                  >
+                    <span className="text-sm text-foreground">
+                      <span className="font-semibold">{item.breed_name}</span>
+                      <span className="text-muted-foreground"> · {SEX_LABELS[item.sex] || item.sex}</span>
+                    </span>
+                    <Badge variant="secondary" className="font-bold rounded-[3px]">{item.quantity}</Badge>
+                  </div>
+                ))}
+              {composicao.mortesSemClassificacao > 0 && (
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-sm text-muted-foreground">
+                    Mortes sem raça/sexo informado (não abatidas de nenhum grupo)
                   </span>
-                  <Badge variant="secondary" className="font-bold rounded-[3px]">{item.quantity}</Badge>
+                  <Badge variant="secondary" className="font-bold rounded-[3px]">
+                    −{composicao.mortesSemClassificacao}
+                  </Badge>
                 </div>
-              ))}
+              )}
+            </div>
+          )}
+
+          {!loading && (
+            <div className="mt-2 space-y-1 text-xs text-muted-foreground" aria-live="polite">
+              <p>
+                Estimativa a partir dos nascimentos dos últimos {DIAS_JANELA_PACOTE.nascimentos} dias
+                {composicao.totalNascimentos > 0 ? `: ${composicao.totalEstimado} ${composicao.totalEstimado === 1 ? 'cabeça' : 'cabeças'}` : ''}
+                . Cabeças do lote: {lot?.animal_count ?? 0}.
+              </p>
+              {composicao.naoClassificadas > 0 && (
+                <p className="text-foreground font-semibold">
+                  {composicao.naoClassificadas} {composicao.naoClassificadas === 1 ? 'cabeça não classificada' : 'cabeças não classificadas'} —
+                  vieram de transferência/entrada manual.
+                </p>
+              )}
+              {composicao.excedente > 0 && (
+                <p className="text-destructive font-semibold">
+                  A estimativa tem {composicao.excedente} {composicao.excedente === 1 ? 'cabeça' : 'cabeças'} a mais que o lote —
+                  verifique saídas, vendas ou mortes não lançadas.
+                </p>
+              )}
+              {composicao.mortesForaDaJanela > 0 && (
+                <p>
+                  {composicao.mortesForaDaJanela} {composicao.mortesForaDaJanela === 1 ? 'morte' : 'mortes'} anterior
+                  {composicao.mortesForaDaJanela === 1 ? '' : 'es'} ao primeiro nascimento do lote ou do grupo — não descontada
+                  {composicao.mortesForaDaJanela === 1 ? '' : 's'} desta estimativa.
+                </p>
+              )}
             </div>
           )}
         </div>

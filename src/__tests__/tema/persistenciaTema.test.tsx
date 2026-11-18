@@ -1,12 +1,30 @@
-// tests/integration/theme-persistence.test.ts
+
 /** @jsxImportSource react */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
-import { ThemeProvider } from '../../src/contexts/ThemeContext';
-import { useTheme } from '../../src/hooks/useTheme';
-import { getStoredPreference, storePreference } from '../../src/lib/theme';
+import { ThemeProvider } from '@/contexts/ThemeContext';
+import { useTheme } from '@/hooks/useTheme';
+import { getStoredPreference, storePreference } from '@/lib/theme';
 import React from 'react';
+
+/** matchMedia não existe no jsdom; cada teste parte de "sistema claro". */
+function mockMatchMedia(prefereEscuro: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (query: string) => ({
+      matches: prefereEscuro && query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+    }),
+  });
+}
 
 /**
  * T014: Testes de persistência de tema
@@ -35,7 +53,8 @@ function TestComponent() {
 describe('Theme Persistence', () => {
   beforeEach(() => {
     localStorage.clear();
-    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.classList.remove('dark');
+    mockMatchMedia(false);
   });
 
   afterEach(() => {
@@ -118,19 +137,7 @@ describe('Theme Persistence', () => {
   });
 
   it('T014: preferência manual deve sobrescrever preferência do sistema', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: (query: string) => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => true,
-      }),
-    });
+    mockMatchMedia(false);
 
     storePreference({
       theme: 'dark',
@@ -149,19 +156,7 @@ describe('Theme Persistence', () => {
   });
 
   it('T014: deve usar preferência do sistema quando não há preferência manual', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: (query: string) => ({
-        matches: query === '(prefers-color-scheme: dark)',
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => true,
-      }),
-    });
+    mockMatchMedia(true);
 
     render(
       <ThemeProvider>
@@ -204,19 +199,7 @@ describe('Theme Persistence', () => {
   });
 
   it('T014: deve persistir apenas preferências manuais', () => {
-    Object.defineProperty(window, 'matchMedia', {
-      writable: true,
-      value: (query: string) => ({
-        matches: query === '(prefers-color-scheme: dark)',
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => true,
-      }),
-    });
+    mockMatchMedia(true);
 
     render(
       <ThemeProvider>
@@ -232,6 +215,8 @@ describe('Theme Persistence', () => {
 describe('Theme Persistence - Edge Cases', () => {
   beforeEach(() => {
     localStorage.clear();
+    document.documentElement.classList.remove('dark');
+    mockMatchMedia(false);
   });
 
   afterEach(() => {
