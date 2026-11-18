@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +10,17 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { corrigir, type ItemOutboxVisivel } from '@/lib/outbox';
-import { camposEditaveis, podeCorrigir, type ValorEditavel } from '../lib/estadoItem';
+import {
+  camposEditaveis,
+  camposIdentificadores,
+  destinosDe,
+  ingredientesDe,
+  montarPayloadCorrigido,
+  podeCorrigir,
+  rascunhoInicial,
+  somaDestinos,
+  tipoFormulario,
+} from '../lib/estadoItem';
 
 interface CorrigirPendenciaDialogProps {
   item: ItemOutboxVisivel | null;
@@ -19,12 +30,11 @@ interface CorrigirPendenciaDialogProps {
 
 type Rascunho = Record<string, string | boolean>;
 
-function paraRascunho(campos: Array<[string, ValorEditavel]>): Rascunho {
-  const r: Rascunho = {};
-  for (const [chave, valor] of campos) {
-    r[chave] = typeof valor === 'boolean' ? valor : valor === null ? '' : String(valor);
-  }
-  return r;
+const CLASSE_INPUT =
+  'min-h-11 rounded-none border border-dashed border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
+function texto(v: unknown): string {
+  return v === null || v === undefined || v === '' ? '—' : String(v);
 }
 
 /**
@@ -38,48 +48,49 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
   onCorrigido,
 }) => {
   const idBase = useId();
-  const campos = item ? camposEditaveis(item.payload) : [];
   const [rascunho, setRascunho] = useState<Rascunho>({});
   const [erro, setErro] = useState<string | null>(null);
+  const [campoErro, setCampoErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    if (item) setRascunho(paraRascunho(camposEditaveis(item.payload)));
+    setRascunho(item ? rascunhoInicial(item) : {});
     setErro(null);
+    setCampoErro(null);
   }, [item]);
 
   const editavel = item ? podeCorrigir(item) : false;
+  const tipo = item ? tipoFormulario(item) : 'generico';
   const idErro = `${idBase}-erro`;
+  const payload = item?.payload;
+  const camposGenericos = tipo === 'generico' && item ? camposEditaveis(payload) : [];
+  const identificadores = item ? camposIdentificadores(payload) : [];
+  const registro = (payload && typeof payload === 'object' && !Array.isArray(payload)
+    ? (payload as Record<string, unknown>)
+    : {});
+  const ingredientes = ingredientesDe(payload);
+  const destinos = destinosDe(payload);
+  const sugereEntrada = item?.erro?.codigo === 'ESTOQUE_INSUFICIENTE';
+
+  const mudar = (chave: string, valor: string | boolean) => {
+    setRascunho((r) => ({ ...r, [chave]: valor }));
+    if (campoErro === chave) { setErro(null); setCampoErro(null); }
+  };
 
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!item) return;
-    const original = item.payload as Record<string, unknown>;
-    const novo: Record<string, unknown> = { ...original };
-
-    for (const [chave, valorOriginal] of campos) {
-      const valor = rascunho[chave];
-      if (typeof valorOriginal === 'number') {
-        const texto = String(valor).trim().replace(',', '.');
-        const numero = Number(texto);
-        if (texto === '' || !Number.isFinite(numero)) {
-          setErro(`Informe um número válido em "${chave}".`);
-          return;
-        }
-        novo[chave] = numero;
-      } else if (typeof valorOriginal === 'boolean') {
-        novo[chave] = Boolean(valor);
-      } else if (valorOriginal === null) {
-        novo[chave] = valor === '' ? null : valor;
-      } else {
-        novo[chave] = valor;
-      }
+    const r = montarPayloadCorrigido(item, rascunho);
+    if (!r.ok) {
+      setErro(r.erro);
+      setCampoErro(r.campo ?? null);
+      return;
     }
-
     setSalvando(true);
     setErro(null);
+    setCampoErro(null);
     try {
-      await corrigir(item.id, novo);
+      await corrigir(item.id, r.payload);
       onCorrigido(item);
     } catch (falha) {
       setErro(falha instanceof Error && falha.message ? falha.message : 'Não foi possível salvar a correção.');
@@ -88,9 +99,54 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
     }
   };
 
+  const campoNumero = (chave: string, rotulo: string, inteiro = false) => {
+    const id = `${idBase}-${chave}`;
+    const comErro = campoErro === chave;
+    return (
+      <div key={chave} className="flex flex-col gap-1.5">
+        <label htmlFor={id} className="text-sm font-medium">{rotulo}</label>
+        <input
+          id={id}
+          type="text"
+          inputMode={inteiro ? 'numeric' : 'decimal'}
+          aria-describedby={comErro ? idErro : undefined}
+          aria-invalid={comErro ? true : undefined}
+          className={CLASSE_INPUT}
+          value={String(rascunho[chave] ?? '')}
+          onChange={(ev) => mudar(chave, ev.target.value)}
+        />
+        {comErro && erro && <p id={idErro} role="alert" className="text-sm text-destructive">{erro}</p>}
+      </div>
+    );
+  };
+
+  const somenteLeitura = (pares: Array<[string, unknown]>) =>
+    pares.length > 0 && (
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        {pares.map(([chave, valor]) => (
+          <React.Fragment key={chave}>
+            <dt className="text-muted-foreground">{chave}</dt>
+            <dd className="break-all text-foreground">{texto(valor)}</dd>
+          </React.Fragment>
+        ))}
+      </dl>
+    );
+
+  const leituraBatida: Array<[string, unknown]> = [
+    ['Nome da batida', registro.batch_name],
+    ['Data', registro.batch_date],
+    ['Custo total', registro.total_cost],
+    ['Observações', registro.notes],
+  ];
+  const leituraTransferencia: Array<[string, unknown]> = [
+    ['Origem', registro.pasture_origem_nome ?? registro.pasture_origem_id],
+    ['Tipo', registro.tipo],
+    ['Lote de origem', registro.lote_origem_nome],
+  ];
+
   return (
     <Dialog open={item !== null} onOpenChange={(aberto) => { if (!aberto) onFechar(); }}>
-      <DialogContent className="max-w-md rounded-none">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-none">
         <DialogHeader>
           <DialogTitle className="font-display text-xl font-bold">Corrigir lançamento</DialogTitle>
           <DialogDescription>
@@ -115,39 +171,95 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
             {item?.erro?.mensagem && (
               <p className="text-sm text-destructive">Problema: {item.erro.mensagem}</p>
             )}
-            {campos.map(([chave, valorOriginal]) => {
-              const id = `${idBase}-${chave}`;
-              if (typeof valorOriginal === 'boolean') {
+            {sugereEntrada && (
+              <p className="text-sm text-foreground">
+                Falta estoque de algum ingrediente. Se o estoque físico está certo, registre uma{' '}
+                <Link to="/suplementos/estoque" className="font-medium text-signal underline">
+                  Entrada de estoque
+                </Link>{' '}
+                e depois use "Tentar de novo"; ou reduza as quantidades abaixo.
+              </p>
+            )}
+
+            {tipo === 'batida' && (
+              <>
+                {somenteLeitura(leituraBatida)}
+                <fieldset className="flex flex-col gap-3">
+                  <legend className="text-sm font-medium">Ingredientes usados (kg)</legend>
+                  {ingredientes.map((_ing, i) =>
+                    campoNumero(`ing.${i}`, `Ingrediente ${i + 1} (kg)`),
+                  )}
+                </fieldset>
+                {campoNumero('bags_produced', 'Sacos produzidos', true)}
+                {campoNumero('bag_weight_kg', 'Peso do saco (kg)')}
+              </>
+            )}
+
+            {tipo === 'transferencia' && (
+              <>
+                {somenteLeitura(leituraTransferencia)}
+                {destinos.length > 0 ? (
+                  <fieldset className="flex flex-col gap-3">
+                    <legend className="text-sm font-medium">Quantidade por destino (animais)</legend>
+                    {destinos.map((d, i) =>
+                      campoNumero(`dest.${i}`, `${d.pasture_destino_nome || `Destino ${i + 1}`} (animais)`, true),
+                    )}
+                    <p className="text-sm text-foreground" aria-live="polite">
+                      Total: <strong>{somaDestinos(payload, rascunho)}</strong> animais
+                    </p>
+                  </fieldset>
+                ) : (
+                  campoNumero('quantidade_total', 'Quantidade total (animais)', true)
+                )}
+              </>
+            )}
+
+            {tipo === 'generico' &&
+              camposGenericos.map(([chave, valorOriginal]) => {
+                const id = `${idBase}-${chave}`;
+                if (typeof valorOriginal === 'boolean') {
+                  return (
+                    <label key={chave} htmlFor={id} className="flex min-h-11 items-center gap-3 text-sm font-medium">
+                      <input
+                        id={id}
+                        type="checkbox"
+                        className="size-5 accent-primary"
+                        checked={Boolean(rascunho[chave])}
+                        onChange={(ev) => mudar(chave, ev.target.checked)}
+                      />
+                      {chave}
+                    </label>
+                  );
+                }
+                const comErro = campoErro === chave;
                 return (
-                  <label key={chave} htmlFor={id} className="flex min-h-11 items-center gap-3 text-sm font-medium">
+                  <div key={chave} className="flex flex-col gap-1.5">
+                    <label htmlFor={id} className="text-sm font-medium">{chave}</label>
                     <input
                       id={id}
-                      type="checkbox"
-                      className="size-5 accent-primary"
-                      checked={Boolean(rascunho[chave])}
-                      onChange={(ev) => setRascunho((r) => ({ ...r, [chave]: ev.target.checked }))}
+                      type="text"
+                      inputMode={typeof valorOriginal === 'number' ? 'decimal' : undefined}
+                      aria-describedby={comErro ? idErro : undefined}
+                      aria-invalid={comErro ? true : undefined}
+                      className={CLASSE_INPUT}
+                      value={String(rascunho[chave] ?? '')}
+                      onChange={(ev) => mudar(chave, ev.target.value)}
                     />
-                    {chave}
-                  </label>
+                    {comErro && erro && <p id={idErro} role="alert" className="text-sm text-destructive">{erro}</p>}
+                  </div>
                 );
-              }
-              return (
-                <div key={chave} className="flex flex-col gap-1.5">
-                  <label htmlFor={id} className="text-sm font-medium">{chave}</label>
-                  <input
-                    id={id}
-                    type="text"
-                    inputMode={typeof valorOriginal === 'number' ? 'decimal' : undefined}
-                    aria-describedby={erro ? idErro : undefined}
-                    aria-invalid={erro ? true : undefined}
-                    className="min-h-11 rounded-none border border-dashed border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    value={String(rascunho[chave] ?? '')}
-                    onChange={(ev) => setRascunho((r) => ({ ...r, [chave]: ev.target.value }))}
-                  />
-                </div>
-              );
-            })}
-            {erro && (
+              })}
+
+            {identificadores.length > 0 && (
+              <details className="text-sm">
+                <summary className="min-h-11 cursor-pointer py-2 text-muted-foreground">
+                  Identificadores (somente leitura)
+                </summary>
+                {somenteLeitura(identificadores)}
+              </details>
+            )}
+
+            {erro && !campoErro && (
               <p id={idErro} role="alert" className="text-sm text-destructive">{erro}</p>
             )}
             <DialogFooter>

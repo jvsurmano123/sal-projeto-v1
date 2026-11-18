@@ -264,6 +264,107 @@ describe('Tela de Pendências', () => {
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('A quantidade precisa ser maior que zero.');
   });
 
+  describe('"Corrigir" por tipo', () => {
+    const batida = (extra: Partial<ItemOutboxVisivel> = {}) =>
+      item({
+        id: 'BAT', seq: 1, tipo: 'batida', rotulo: 'Batida', descricao: 'Batida 1', estado: 'falhou',
+        erro: { classe: 'permanente', mensagem: 'Estoque insuficiente de milho.', codigo: 'ESTOQUE_INSUFICIENTE', em: AGORA },
+        payload: {
+          farm_id: 'f1', supplement_id: 's1', batch_name: 'Batida 1', batch_date: '2026-11-17',
+          total_cost: 150, bags_produced: 10, bag_weight_kg: 25, notes: null, created_by: 'u1',
+          ingredients: [
+            { ingredient_id: 'i1', quantity_used: 100, unit_cost_at_time: 1 },
+            { ingredient_id: 'i2', quantity_used: 50, unit_cost_at_time: 1 },
+          ],
+        },
+        ...extra,
+      });
+    const transferencia = () =>
+      item({
+        id: 'TR', seq: 1, tipo: 'transferencia', rotulo: 'Transferência', descricao: '10 animais', estado: 'falhou',
+        erro: { classe: 'permanente', mensagem: 'Recusada.', em: AGORA },
+        payload: {
+          id: 'TR', farm_id: 'f1', usuario_id: 'u1', lote_origem_id: 'l1', pasture_origem_id: 'p0',
+          tipo: 'parcial', quantidade_total: 10,
+          destinos: [
+            { pasture_destino_id: 'p1', pasture_destino_nome: 'Pasto 1', quantidade: 6 },
+            { pasture_destino_id: 'p2', pasture_destino_nome: 'Pasto 2', quantidade: 4 },
+          ],
+        },
+      });
+    async function abrir(i: ItemOutboxVisivel) {
+      outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+      outbox.listarPendencias.mockResolvedValue([i]);
+      renderizar();
+      fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+      return screen.findByRole('dialog');
+    }
+
+    it('batida com ESTOQUE_INSUFICIENTE lista ingredientes, sugere Entrada de estoque e salva quantidade menor', async () => {
+      const dialogo = await abrir(batida());
+      expect(dialogo).toHaveTextContent('Estoque insuficiente de milho.');
+      expect(within(dialogo).getByRole('link', { name: /Entrada de estoque/ })).toHaveAttribute('href', '/suplementos/estoque');
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      const [id, payload] = outbox.corrigir.mock.calls[0];
+      expect(id).toBe('BAT');
+      expect(payload.ingredients).toEqual([
+        { ingredient_id: 'i1', quantity_used: 80, unit_cost_at_time: 1 },
+        { ingredient_id: 'i2', quantity_used: 50, unit_cost_at_time: 1 },
+      ]);
+      expect(payload.farm_id).toBe('f1');
+      expect(payload.created_by).toBe('u1');
+      expect(payload.total_cost).toBe(130);
+    });
+
+    it('batida: quantidade inválida barra o envio com a mensagem no campo', async () => {
+      const dialogo = await abrir(batida());
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 2 (kg)'), { target: { value: '0' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Ingrediente 2');
+      expect(within(dialogo).getByLabelText('Ingrediente 2 (kg)')).toHaveAttribute('aria-invalid', 'true');
+      expect(outbox.corrigir).not.toHaveBeenCalled();
+    });
+
+    it('nenhum identificador vira campo editável (batida, transferência e genérico)', async () => {
+      const ids = /^(id|farm_id|usuario_id|created_by|supplement_id|lote_origem_id|pasture_origem_id|lot_id)$/;
+      for (const i of [batida(), transferencia(), item({ id: 'G', seq: 1, estado: 'falhou', payload: { id: 'x', farm_id: 'f', lot_id: 'l', quantidade: 2 }, erro: { classe: 'permanente', mensagem: 'x', em: AGORA } })]) {
+        outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+        outbox.listarPendencias.mockResolvedValue([i]);
+        const view = renderizar();
+        fireEvent.click(await screen.findByRole('button', { name: /Corrigir/ }));
+        const dialogo = await screen.findByRole('dialog');
+        for (const campo of within(dialogo).queryAllByRole('textbox')) {
+          const rotulo = (campo as HTMLInputElement).labels?.[0]?.textContent ?? '';
+          expect(rotulo).not.toMatch(ids);
+        }
+        view.unmount();
+      }
+    });
+
+    it('transferência corrige a quantidade por destino e recalcula o total', async () => {
+      const dialogo = await abrir(transferencia());
+      fireEvent.change(within(dialogo).getByLabelText('Pasto 1 (animais)'), { target: { value: '5' } });
+      expect(dialogo).toHaveTextContent('Total: 9 animais');
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      const payload = outbox.corrigir.mock.calls[0][1];
+      expect(payload.quantidade_total).toBe(9);
+      expect(payload.destinos.map((d: { quantidade: number }) => d.quantidade)).toEqual([5, 4]);
+      expect(payload.destinos[0].pasture_destino_id).toBe('p1');
+      expect(payload.farm_id).toBe('f1');
+    });
+
+    it('transferência: quantidade fracionada é barrada no campo', async () => {
+      const dialogo = await abrir(transferencia());
+      fireEvent.change(within(dialogo).getByLabelText('Pasto 2 (animais)'), { target: { value: '2,5' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      expect(await within(dialogo).findByRole('alert')).toHaveTextContent('Pasto 2');
+      expect(outbox.corrigir).not.toHaveBeenCalled();
+    });
+  });
+
   it('"Corrigir" explica quando o lançamento não é editável', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
     outbox.listarPendencias.mockResolvedValue([

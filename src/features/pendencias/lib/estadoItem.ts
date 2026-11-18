@@ -98,7 +98,16 @@ export function dependentesDe(id: string, itens: readonly ItemOutboxVisivel[]): 
 /** Campos do payload que o formulário "Corrigir" consegue editar. */
 export type ValorEditavel = string | number | boolean | null;
 
-export function camposEditaveis(payload: unknown): Array<[string, ValorEditavel]> {
+/**
+ * Identificadores (id, farm_id, usuario_id, created_by, supplement_id,
+ * lote_origem_id, pasture_origem_id…) nunca são editáveis: trocar um deles
+ * só gera outra falha permanente (PERMISSAO_NEGADA, 23502, FK).
+ */
+export function ehIdentificador(chave: string): boolean {
+  return chave === 'id' || chave === 'created_by' || chave === 'delivered_by' || /(^|_)id$/.test(chave);
+}
+
+function primitivos(payload: unknown): Array<[string, ValorEditavel]> {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return [];
   return Object.entries(payload as Record<string, unknown>).filter(
     (par): par is [string, ValorEditavel] => {
@@ -108,13 +117,186 @@ export function camposEditaveis(payload: unknown): Array<[string, ValorEditavel]
   );
 }
 
+/** Campos simples do payload que o usuário pode editar (sem identificadores). */
+export function camposEditaveis(payload: unknown): Array<[string, ValorEditavel]> {
+  return primitivos(payload).filter(([chave]) => !ehIdentificador(chave));
+}
+
+/** Identificadores do payload, exibidos só como texto. */
+export function camposIdentificadores(payload: unknown): Array<[string, ValorEditavel]> {
+  return primitivos(payload).filter(([chave]) => ehIdentificador(chave));
+}
+
+export type TipoFormulario = 'batida' | 'transferencia' | 'generico';
+
+export function tipoFormulario(item: Pick<ItemOutboxVisivel, 'tipo'>): TipoFormulario {
+  if (item.tipo === 'batida') return 'batida';
+  if (item.tipo === 'transferencia') return 'transferencia';
+  return 'generico';
+}
+
+/** Número digitado (aceita vírgula). `NaN` se vazio ou inválido. */
+export function lerNumero(texto: string | boolean | undefined): number {
+  const t = String(texto ?? '').trim().replace(',', '.');
+  return t === '' ? NaN : Number(t);
+}
+
+export type ResultadoCorrecao =
+  | { ok: true; payload: Record<string, unknown> }
+  | { ok: false; erro: string; campo?: string };
+
+type Rascunho = Record<string, string | boolean>;
+
+interface IngredienteLinha {
+  ingredient_id?: string;
+  quantity_used?: number;
+  unit_cost_at_time?: number;
+}
+
+interface DestinoLinha {
+  pasture_destino_id?: string;
+  pasture_destino_nome?: string;
+  quantidade?: number;
+}
+
+export function ingredientesDe(payload: unknown): IngredienteLinha[] {
+  const v = (payload as { ingredients?: unknown } | null)?.ingredients;
+  return Array.isArray(v) ? (v as IngredienteLinha[]) : [];
+}
+
+export function destinosDe(payload: unknown): DestinoLinha[] {
+  const v = (payload as { destinos?: unknown } | null)?.destinos;
+  return Array.isArray(v) ? (v as DestinoLinha[]) : [];
+}
+
+/** Rascunho inicial (texto) dos campos editáveis do tipo. */
+export function rascunhoInicial(item: Pick<ItemOutboxVisivel, 'tipo' | 'payload'>): Rascunho {
+  const r: Rascunho = {};
+  const p = (item.payload ?? {}) as Record<string, unknown>;
+  const tipo = tipoFormulario(item);
+  if (tipo === 'batida') {
+    ingredientesDe(p).forEach((ing, i) => { r[`ing.${i}`] = String(ing.quantity_used ?? ''); });
+    r.bags_produced = String(p.bags_produced ?? '');
+    r.bag_weight_kg = String(p.bag_weight_kg ?? '');
+    return r;
+  }
+  if (tipo === 'transferencia') {
+    const destinos = destinosDe(p);
+    if (destinos.length === 0) r.quantidade_total = String(p.quantidade_total ?? '');
+    destinos.forEach((d, i) => { r[`dest.${i}`] = String(d.quantidade ?? ''); });
+    return r;
+  }
+  for (const [chave, valor] of camposEditaveis(p)) {
+    r[chave] = typeof valor === 'boolean' ? valor : valor === null ? '' : String(valor);
+  }
+  return r;
+}
+
+/** Soma das quantidades por destino digitadas (ignora o que não é número). */
+export function somaDestinos(payload: unknown, rascunho: Rascunho): number {
+  return destinosDe(payload).reduce((s, _d, i) => {
+    const n = lerNumero(rascunho[`dest.${i}`]);
+    return s + (Number.isFinite(n) ? n : 0);
+  }, 0);
+}
+
+function arredondar(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/**
+ * Monta o payload corrigido a partir do rascunho, só mexendo nos campos
+ * editáveis do tipo. Valida por campo, apontando qual está errado.
+ */
+export function montarPayloadCorrigido(
+  item: Pick<ItemOutboxVisivel, 'tipo' | 'payload'>,
+  rascunho: Rascunho,
+): ResultadoCorrecao {
+  const original = (item.payload ?? {}) as Record<string, unknown>;
+  const novo: Record<string, unknown> = { ...original };
+  const tipo = tipoFormulario(item);
+
+  if (tipo === 'batida') {
+    const ings = ingredientesDe(original);
+    const novos: IngredienteLinha[] = [];
+    for (let i = 0; i < ings.length; i++) {
+      const n = lerNumero(rascunho[`ing.${i}`]);
+      if (!Number.isFinite(n) || n <= 0) {
+        return { ok: false, campo: `ing.${i}`, erro: `Ingrediente ${i + 1}: informe uma quantidade (kg) maior que zero.` };
+      }
+      novos.push({ ...ings[i], quantity_used: n });
+    }
+    const sacos = lerNumero(rascunho.bags_produced);
+    if (!Number.isFinite(sacos) || sacos < 0) {
+      return { ok: false, campo: 'bags_produced', erro: 'Sacos produzidos: informe um número maior ou igual a zero.' };
+    }
+    const peso = lerNumero(rascunho.bag_weight_kg);
+    if (!Number.isFinite(peso) || peso <= 0) {
+      return { ok: false, campo: 'bag_weight_kg', erro: 'Peso do saco: informe um número maior que zero.' };
+    }
+    const custo = (lista: IngredienteLinha[]) =>
+      lista.reduce((s, i) => s + (Number(i.quantity_used) || 0) * (Number(i.unit_cost_at_time) || 0), 0);
+    // Se o custo total era derivado dos ingredientes, acompanha a nova quantidade.
+    if (Math.abs(arredondar(custo(ings)) - arredondar(Number(original.total_cost))) <= 0.01) {
+      novo.total_cost = arredondar(custo(novos));
+    }
+    novo.ingredients = novos;
+    novo.bags_produced = sacos;
+    novo.bag_weight_kg = peso;
+    return { ok: true, payload: novo };
+  }
+
+  if (tipo === 'transferencia') {
+    const destinos = destinosDe(original);
+    if (destinos.length === 0) {
+      const n = lerNumero(rascunho.quantidade_total);
+      if (!Number.isInteger(n) || n <= 0) {
+        return { ok: false, campo: 'quantidade_total', erro: 'Quantidade total: informe um número inteiro maior que zero.' };
+      }
+      novo.quantidade_total = n;
+      return { ok: true, payload: novo };
+    }
+    const novos: DestinoLinha[] = [];
+    for (let i = 0; i < destinos.length; i++) {
+      const n = lerNumero(rascunho[`dest.${i}`]);
+      if (!Number.isInteger(n) || n <= 0) {
+        const nome = destinos[i].pasture_destino_nome || `destino ${i + 1}`;
+        return { ok: false, campo: `dest.${i}`, erro: `Quantidade em ${nome}: informe um número inteiro maior que zero.` };
+      }
+      novos.push({ ...destinos[i], quantidade: n });
+    }
+    novo.destinos = novos;
+    novo.quantidade_total = novos.reduce((s, d) => s + (d.quantidade ?? 0), 0);
+    return { ok: true, payload: novo };
+  }
+
+  for (const [chave, valorOriginal] of camposEditaveis(original)) {
+    const valor = rascunho[chave];
+    if (typeof valorOriginal === 'number') {
+      const n = lerNumero(valor);
+      if (!Number.isFinite(n)) return { ok: false, campo: chave, erro: `Informe um número válido em "${chave}".` };
+      novo[chave] = n;
+    } else if (typeof valorOriginal === 'boolean') {
+      novo[chave] = Boolean(valor);
+    } else if (valorOriginal === null) {
+      novo[chave] = valor === '' ? null : valor;
+    } else {
+      novo[chave] = valor;
+    }
+  }
+  return { ok: true, payload: novo };
+}
+
 /**
  * Pode abrir "Corrigir"? Se o núcleo informar `editavel` no item, vale o que
- * ele disser; senão, depende de haver campos simples no payload (e o núcleo
+ * ele disser; senão, depende de haver algo editável no payload (e o núcleo
  * ainda valida com `Executor.validarCorrecao` ao salvar).
  */
 export function podeCorrigir(item: ItemOutboxVisivel): boolean {
   const editavel = (item as ItemOutboxVisivel & { editavel?: boolean }).editavel;
   if (editavel === false) return false;
+  const tipo = tipoFormulario(item);
+  if (tipo === 'batida' && ingredientesDe(item.payload).length > 0) return true;
+  if (tipo === 'transferencia' && (item.payload as { quantidade_total?: unknown } | null)?.quantidade_total !== undefined) return true;
   return camposEditaveis(item.payload).length > 0;
 }
