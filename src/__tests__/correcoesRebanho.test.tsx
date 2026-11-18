@@ -379,11 +379,16 @@ describe('LotForm (edição)', () => {
     fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
+    // Issue #44: dois itens — edição só de campos e ajuste dependente dela
     const [item] = itensDoTipo<PayloadLoteEditar>('lote_editar');
-    expect(item.payload.ajuste_quantidade).toEqual({ nova_quantidade: 47, motivo: 'contagem' });
+    expect(item.payload.ajuste_quantidade).toBeUndefined();
     expect(item.payload.campos).not.toHaveProperty('animal_count');
+    const [ajuste] = itensDoTipo<Record<string, unknown>>('lote_ajustar_quantidade');
+    expect(ajuste.payload).toMatchObject({ lote_id: 'lote-1', nova_quantidade: 47, motivo: 'contagem' });
+    expect(ajuste.dependeDe).toEqual([item.id]);
 
     await enviarPeloExecutor(item);
+    await enviarPeloExecutor(ajuste);
     expect((update.mock.calls[0] as unknown[])[0]).not.toHaveProperty('animal_count');
     expect(mockSupabase.rpc).toHaveBeenCalledWith('ajustar_quantidade_lote', {
       p_lot_id: 'lote-1', p_nova_quantidade: 47, p_motivo: 'contagem',

@@ -8,8 +8,11 @@
  * - lote_criar  → insert com o id gerado no cliente e `ignoreDuplicates`
  *                 (ON CONFLICT (id) DO NOTHING): reenviar nunca regrava a contagem;
  * - lote_editar → update SEM `animal_count` (o banco recusa mudar a quantidade fora
- *                 de RPC). Se a edição trouxe ajuste de quantidade, chama
- *                 `ajustar_quantidade_lote` com o novo saldo ABSOLUTO;
+ *                 de RPC). Itens ANTIGOS ainda podem trazer `ajuste_quantidade`
+ *                 no payload: nesse caso chama `ajustar_quantidade_lote` depois;
+ * - lote_ajustar_quantidade → RPC `ajustar_quantidade_lote` (saldo ABSOLUTO). É um
+ *                 item PRÓPRIO que depende do `lote_editar` (issue #44): cada um
+ *                 tem efeito otimista e estado (pendente/com problema) separados;
  * - lote_excluir → RPC `excluir_lote` (o banco decide apagar ou arquivar).
  *
  * Respostas `{success:false, code}` das RPCs:
@@ -82,7 +85,21 @@ export interface PayloadLoteEditar {
   campos: Record<string, unknown>;
   /** Nome do lote na hora do lançamento (descrição). */
   nome?: string;
+  /**
+   * LEGADO (itens salvos antes da issue #44): o ajuste ia junto da edição, no
+   * mesmo item. Itens novos usam `lote_ajustar_quantidade`. Mantido para os
+   * itens já guardados no IndexedDB continuarem executando.
+   */
   ajuste_quantidade?: AjusteQuantidade;
+}
+
+export interface PayloadLoteAjustarQuantidade extends AjusteQuantidade {
+  lote_id: string;
+  farm_id?: string;
+  /** Nome do lote na hora do lançamento (descrição). */
+  nome?: string;
+  /** Veio junto de uma edição do lote (item `lote_editar` anterior): ajusta a mensagem de erro. */
+  apos_edicao?: boolean;
 }
 
 export interface PayloadLoteExcluir {
@@ -360,6 +377,31 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
   },
 };
 
+/**
+ * Chama `ajustar_quantidade_lote` com o novo saldo ABSOLUTO.
+ *
+ * RISCO CONHECIDO: a RPC não tem chave de idempotência. Se a resposta se perder
+ * e o reenvio acontecer depois de uma morte/transferência vinda de OUTRO
+ * aparelho, o reenvio desfaz esse movimento. Por isso nunca mandamos delta (que
+ * somaria duas vezes).
+ */
+async function enviarAjusteDeQuantidade(loteId: string, ajuste: AjusteQuantidade): Promise<void> {
+  const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
+    p_lot_id: loteId,
+    p_nova_quantidade: ajuste.nova_quantidade,
+    p_motivo: ajuste.motivo?.trim() || null,
+  });
+  if (error) throw error;
+  conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
+}
+
+function erroDeAjusteQuantidade(p: AjusteQuantidade): string | null {
+  const n = Number(p.nova_quantidade);
+  if (!Number.isInteger(n) || n < 0) return 'A quantidade precisa ser um número inteiro, zero ou maior.';
+  if (!String(p.motivo ?? '').trim()) return 'Informe o motivo do ajuste da quantidade.';
+  return null;
+}
+
 const executorLoteEditar: Executor<PayloadLoteEditar> = {
   tipo: 'lote_editar',
   rotulo: 'Alteração de lote',
@@ -380,20 +422,8 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       }
     }
 
-    if (p.ajuste_quantidade) {
-      // RISCO CONHECIDO: `ajustar_quantidade_lote` não tem chave de idempotência
-      // e grava um saldo absoluto. Se a resposta se perder e o reenvio acontecer
-      // depois de uma morte/transferência vinda de OUTRO aparelho, o reenvio
-      // desfaz esse movimento. Por isso nunca mandamos delta (que somaria duas
-      // vezes) e o ajuste só entra na outbox junto da edição do lote.
-      const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
-        p_lot_id: p.lote_id,
-        p_nova_quantidade: p.ajuste_quantidade.nova_quantidade,
-        p_motivo: p.ajuste_quantidade.motivo?.trim() || null,
-      });
-      if (error) throw error;
-      conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
-    }
+    // Itens antigos (antes da issue #44) ainda trazem o ajuste junto da edição.
+    if (p.ajuste_quantidade) await enviarAjusteDeQuantidade(p.lote_id, p.ajuste_quantidade);
   },
   entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
   efeitos(p): EfeitoOtimista[] {
@@ -404,12 +434,40 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
   validarCorrecao(p) {
     if (!p?.lote_id) return 'Lote sem identificador.';
     if ('name' in (p.campos ?? {}) && !String(p.campos.name ?? '').trim()) return 'Informe o nome do lote.';
-    if (p.ajuste_quantidade) {
-      const n = Number(p.ajuste_quantidade.nova_quantidade);
-      if (!Number.isInteger(n) || n < 0) return 'A quantidade precisa ser um número inteiro, zero ou maior.';
-      if (!String(p.ajuste_quantidade.motivo ?? '').trim()) return 'Informe o motivo do ajuste da quantidade.';
-    }
+    if (p.ajuste_quantidade) return erroDeAjusteQuantidade(p.ajuste_quantidade);
     return null;
+  },
+};
+
+/** Ajuste manual da quantidade do lote: item próprio, depois da edição dos campos (issue #44). */
+const executorLoteAjustarQuantidade: Executor<PayloadLoteAjustarQuantidade> = {
+  tipo: 'lote_ajustar_quantidade',
+  rotulo: 'Ajuste de quantidade do lote',
+  descrever(p) {
+    const base = p.nome ? `Lote ${p.nome}` : 'Lote';
+    return `${base} · quantidade para ${p.nova_quantidade}`;
+  },
+  async executar(p) {
+    try {
+      await enviarAjusteDeQuantidade(p.lote_id, p);
+    } catch (erro) {
+      if (p.apos_edicao && erro instanceof ErroPermanente) {
+        // A edição (nome, pasto…) é outro item e já subiu: avisa o que já foi aplicado.
+        throw new ErroPermanente(
+          `A edição do lote já foi aplicada; só a quantidade não: ${erro.message}`,
+          erro.codigo,
+        );
+      }
+      throw erro;
+    }
+  },
+  entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
+  efeitos: (p): EfeitoOtimista[] => [
+    { tipo: 'lote_alterado', loteId: p.lote_id, campos: { animal_count: p.nova_quantidade } },
+  ],
+  validarCorrecao(p) {
+    if (!p?.lote_id) return 'Lote sem identificador.';
+    return erroDeAjusteQuantidade(p);
   },
 };
 
@@ -454,6 +512,7 @@ export const executoresRebanho: Executor[] = [
   executorNascimento,
   executorLoteCriar,
   executorLoteEditar,
+  executorLoteAjustarQuantidade,
   executorLoteExcluir,
   executorNascimentoReverter,
 ] as Executor[];
@@ -464,6 +523,7 @@ export const TIPOS_REBANHO = {
   nascimento: 'nascimento',
   loteCriar: 'lote_criar',
   loteEditar: 'lote_editar',
+  loteAjustarQuantidade: 'lote_ajustar_quantidade',
   loteExcluir: 'lote_excluir',
   nascimentoReverter: 'nascimento_reverter',
 } as const;

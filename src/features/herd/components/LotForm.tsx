@@ -163,8 +163,9 @@ export const LotForm: React.FC<LotFormProps> = ({
     setIsSubmitting(true);
     try {
       if (editandoId) {
-        // Uma operação só na outbox: update dos campos (sem animal_count) e, se
-        // a quantidade mudou, o ajuste pela RPC com o novo saldo absoluto.
+        // Dois itens na outbox (issue #44): a edição dos campos (sem animal_count)
+        // e, se a quantidade mudou, o ajuste pela RPC (novo saldo absoluto) como
+        // item próprio que depende da edição. Cada um tem estado em Pendências.
         const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form), {
           nome: editingLot?.name,
           ajuste: ajustandoQuantidade

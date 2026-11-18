@@ -6,6 +6,7 @@ import {
   type LoteNovo,
   type PayloadLoteCriar,
   type PayloadLoteEditar,
+  type PayloadLoteAjustarQuantidade,
   type PayloadLoteExcluir,
 } from '@/lib/outbox/executores/rebanho';
 import { idOuNulo } from '@/entities/lots/campos';
@@ -99,7 +100,8 @@ export interface OpcoesUpdateLote {
   nome?: string;
   /**
    * Ajuste manual da quantidade (novo saldo ABSOLUTO + motivo), enviado pela
-   * RPC `ajustar_quantidade_lote` no mesmo item da outbox, depois do update.
+   * RPC `ajustar_quantidade_lote` em um item PRÓPRIO da outbox
+   * (`lote_ajustar_quantidade`) que depende da edição (issue #44).
    */
   ajuste?: AjusteQuantidade;
 }
@@ -133,7 +135,8 @@ export const herdService = {
   /**
    * Update comum do lote (nome, pasto, suplemento, categoria, sexo, peso, raças),
    * salvo na outbox (`lote_editar`). Nunca envia `animal_count`; para mudar a
-   * quantidade, passe `opcoes.ajuste` (vai pela RPC `ajustar_quantidade_lote`).
+   * quantidade, passe `opcoes.ajuste`: vira um 2º item, dependente da edição, que
+   * chama a RPC `ajustar_quantidade_lote` (cada um com estado próprio em Pendências).
    * Lote criado offline: a edição depende do item que cria o lote (automático).
    */
   async update(farmId: string, lotId: string, lotData: LotUpdateInput, opcoes: OpcoesUpdateLote = {}) {
@@ -143,6 +146,7 @@ export const herdService = {
       campos: sanitizarUpdateDeLote(lotData as Record<string, unknown>),
       nome: opcoes.nome,
     };
+    let ajuste: PayloadLoteAjustarQuantidade | undefined;
     if (opcoes.ajuste) {
       const nova = opcoes.ajuste.nova_quantidade;
       if (!Number.isInteger(nova) || nova < 0) {
@@ -150,9 +154,18 @@ export const herdService = {
       }
       const motivo = opcoes.ajuste.motivo.trim();
       if (!motivo) throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
-      payload.ajuste_quantidade = { nova_quantidade: nova, motivo };
+      ajuste = { lote_id: lotId, farm_id: farmId, nova_quantidade: nova, motivo, nome: opcoes.nome };
     }
-    await enfileirar('lote_editar', payload, { farmId });
+    const temCampos = Object.keys(payload.campos).length > 0;
+    // Sem campos para gravar, só o ajuste entra (não sobra um item de edição vazio).
+    const edicao = temCampos || !ajuste ? await enfileirar('lote_editar', payload, { farmId }) : undefined;
+    if (ajuste) {
+      await enfileirar(
+        'lote_ajustar_quantidade',
+        { ...ajuste, apos_edicao: !!edicao },
+        { farmId, dependeDe: edicao ? [edicao.id] : undefined },
+      );
+    }
     return { id: lotId, offline: !estaOnline() };
   },
 
