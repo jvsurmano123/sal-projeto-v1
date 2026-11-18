@@ -8,6 +8,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { useEscopo } from '@/hooks/useBancoLocal';
+import { metaSemConteudo } from '@/lib/bancoLocal';
 import { usePacoteDeCampo } from '@/hooks/usePacoteDeCampo';
 import type { Profile } from '@/types';
 
@@ -33,7 +34,8 @@ export function useEstadoDoCampo(profile: Profile | null) {
   const escopo = useEscopo(profile);
   const { meta, carregandoMeta, atualizando, atualizar } = usePacoteDeCampo(profile);
 
-  const semPacote = !!escopo && !carregandoMeta && !meta;
+  // Sem pacote, ou pacote gravado sem nenhuma linha (ex.: servidor devolveu tudo vazio num aparelho virgem)
+  const semPacote = !!escopo && !carregandoMeta && (!meta || metaSemConteudo(meta));
 
   /** Baixa o pacote de novo (ex.: depois de criar ou editar um lote online). */
   const recarregar = useCallback(async (): Promise<void> => {
