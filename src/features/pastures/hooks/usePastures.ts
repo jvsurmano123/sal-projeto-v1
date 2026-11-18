@@ -46,16 +46,20 @@ export function usePastures({ profile }: UsePasturesProps) {
     [pasturesLocal.linhas, retirosLocal.linhas, farmId, perfilLeitura],
   );
 
-  // Sem lote provisório (id local, issue #42): daqui saem escritas por id.
   // Pasto mostra e reatribui só lotes ativos: um lote arquivado nunca pode
   // ser "o lote do pasto" (nem perder o pasto ao editar outro lote).
   const lots = useMemo<Lot[]>(
     () =>
-      lotesParaEscrita(lotesAtivos(
+      lotesAtivos(
         ordenarPorNome(lotsLocal.linhas.filter((l) => l.farm_id === farmId).map((l) => semEscopo(l) as Lot)),
-      )),
+      ),
     [lotsLocal.linhas, farmId],
   );
+
+  // Ocupação do pasto (`lots`) inclui o lote provisório de nascimento (issue #42): o pasto
+  // não aparece livre. Já o que alimenta ESCRITA por id (reatribuir/editar lote) o exclui,
+  // pois o id local não existe no servidor.
+  const lotsParaEscrita = useMemo(() => lotesParaEscrita(lots), [lots]);
 
   const supplements = useMemo<Supplement[]>(
     () => supplementsLocal.linhas.filter((s) => s.farm_id === farmId).map((s) => semEscopo(s) as Supplement),
@@ -128,6 +132,7 @@ export function usePastures({ profile }: UsePasturesProps) {
       retiros,
       pastures,
       lots,
+      lotsParaEscrita,
       supplements,
       reservoirs,
       loading,

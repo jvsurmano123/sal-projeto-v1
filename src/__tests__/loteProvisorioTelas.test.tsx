@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, renderHook, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { mockSupabase } from './setup';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, ADMIN_A } from './helpers/bancoLocalDeTeste';
@@ -126,11 +126,19 @@ describe('lote provisório não alimenta escrita (issue #42)', { timeout: 20_000
     expect(opcoesDe(selectLote)).toEqual(['Lote Engorda (25 cab.)', 'Lote Recria (40 cab.)']);
   });
 
-  it('usePastures: o lote provisório fica fora de lots (base de reatribuir/editar lote do pasto)', async () => {
+  it('usePastures: pasto só com o lote provisório aparece ocupado, mas o provisório não é oferecido para escrita', async () => {
     await prepararComProvisorio();
     const { result } = renderHook(() => usePastures({ profile: perfil() }));
     await waitFor(() => expect(result.current.state.lots.length).toBeGreaterThan(0));
-    const ids = result.current.state.lots.map((l) => l.id);
+    const { state, actions } = result.current;
+
+    // Ocupação: o provisório conta como lote ativo do pasto 2
+    expect(state.lots.map((l) => l.id)).toContain(ID_LOCAL);
+    act(() => actions.setPastureListSearch('Bezerros'));
+    await waitFor(() => expect(result.current.state.pasturesDisplayedInList.map((p) => p.id)).toEqual([`${FAZENDA_A}:pasto-2`]));
+
+    // Escrita: reatribuir/editar lote só enxerga lotes com id de servidor
+    const ids = result.current.state.lotsParaEscrita.map((l) => l.id);
     expect(ids).toContain(`${FAZENDA_A}:lote-1`);
     expect(ids).not.toContain(ID_LOCAL);
   });
