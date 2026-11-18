@@ -127,9 +127,14 @@ export function registrarMigradores(migradores: MigradorFilaAntiga[]): void {
   obterOutbox().registrarMigradores(migradores);
 }
 
-/** Efeitos dos itens ainda não enviados (inclusive `falhou`), em ordem de `seq`. */
-export async function efeitosPendentes(): Promise<Array<EfeitoOtimista & { itemId: string }>> {
-  return obterOutbox().efeitosPendentes();
+/**
+ * Efeitos dos itens ainda não enviados, em ordem de `seq`. Itens `falhou` ficam
+ * de fora (não contam cabeças nem bloqueiam pasto), salvo `incluirFalhos`.
+ */
+export async function efeitosPendentes(opcoes?: {
+  incluirFalhos?: boolean;
+}): Promise<Array<EfeitoOtimista & { itemId: string }>> {
+  return obterOutbox().efeitosPendentes(opcoes);
 }
 
 /**
