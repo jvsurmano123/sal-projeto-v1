@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { ROTA_ENTRADA_ESTOQUE } from '@/features/supplements/components/BatidasEmConflito';
 import { corrigir, type ItemOutboxVisivel } from '@/lib/outbox';
 import {
   camposEditaveis,
@@ -174,7 +175,7 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
             {sugereEntrada && (
               <p className="text-sm text-foreground">
                 Falta estoque de algum ingrediente. Se o estoque físico está certo, registre uma{' '}
-                <Link to="/suplementos/estoque" className="font-medium text-signal underline">
+                <Link to={ROTA_ENTRADA_ESTOQUE} className="font-medium text-signal underline">
                   Entrada de estoque
                 </Link>{' '}
                 e depois use "Tentar de novo"; ou reduza as quantidades abaixo.

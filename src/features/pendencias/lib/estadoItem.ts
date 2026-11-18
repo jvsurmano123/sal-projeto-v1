@@ -236,8 +236,8 @@ export function montarPayloadCorrigido(
     }
     const custo = (lista: IngredienteLinha[]) =>
       lista.reduce((s, i) => s + (Number(i.quantity_used) || 0) * (Number(i.unit_cost_at_time) || 0), 0);
-    // Se o custo total era derivado dos ingredientes, acompanha a nova quantidade.
-    if (Math.abs(arredondar(custo(ings)) - arredondar(Number(original.total_cost))) <= 0.01) {
+    // O custo total acompanha sempre as quantidades editadas (quantidade x custo unitário).
+    if (novos.every((i) => Number.isFinite(Number(i.unit_cost_at_time)))) {
       novo.total_cost = arredondar(custo(novos));
     }
     novo.ingredients = novos;
@@ -254,6 +254,7 @@ export function montarPayloadCorrigido(
         return { ok: false, campo: 'quantidade_total', erro: 'Quantidade total: informe um número inteiro maior que zero.' };
       }
       novo.quantidade_total = n;
+      novo.tipo = original.tipo; // preserva 'total'/'parcial': só as quantidades mudam
       return { ok: true, payload: novo };
     }
     const novos: DestinoLinha[] = [];
@@ -267,6 +268,7 @@ export function montarPayloadCorrigido(
     }
     novo.destinos = novos;
     novo.quantidade_total = novos.reduce((s, d) => s + (d.quantidade ?? 0), 0);
+    novo.tipo = original.tipo; // preserva 'total'/'parcial': só as quantidades mudam
     return { ok: true, payload: novo };
   }
 

@@ -27,6 +27,7 @@ vi.mock('sonner', () => ({
 
 import { ContadorPendencias } from '@/features/pendencias/components/ContadorPendencias';
 import { PendenciasPage } from '@/features/pendencias';
+import { ROTA_ENTRADA_ESTOQUE } from '@/features/supplements/components/BatidasEmConflito';
 import { nomeArquivoPendencias } from '@/features/pendencias/lib/exportar';
 import { useSair } from '@/features/auth/hooks/useSair';
 import { authService } from '@/features/auth/services/authService';
@@ -279,13 +280,13 @@ describe('Tela de Pendências', () => {
         },
         ...extra,
       });
-    const transferencia = () =>
+    const transferencia = (tipo: 'parcial' | 'total' = 'parcial') =>
       item({
         id: 'TR', seq: 1, tipo: 'transferencia', rotulo: 'Transferência', descricao: '10 animais', estado: 'falhou',
         erro: { classe: 'permanente', mensagem: 'Recusada.', em: AGORA },
         payload: {
           id: 'TR', farm_id: 'f1', usuario_id: 'u1', lote_origem_id: 'l1', pasture_origem_id: 'p0',
-          tipo: 'parcial', quantidade_total: 10,
+          tipo, quantidade_total: 10,
           destinos: [
             { pasture_destino_id: 'p1', pasture_destino_nome: 'Pasto 1', quantidade: 6 },
             { pasture_destino_id: 'p2', pasture_destino_nome: 'Pasto 2', quantidade: 4 },
@@ -303,7 +304,7 @@ describe('Tela de Pendências', () => {
     it('batida com ESTOQUE_INSUFICIENTE lista ingredientes, sugere Entrada de estoque e salva quantidade menor', async () => {
       const dialogo = await abrir(batida());
       expect(dialogo).toHaveTextContent('Estoque insuficiente de milho.');
-      expect(within(dialogo).getByRole('link', { name: /Entrada de estoque/ })).toHaveAttribute('href', '/suplementos/estoque');
+      expect(within(dialogo).getByRole('link', { name: /Entrada de estoque/ })).toHaveAttribute('href', ROTA_ENTRADA_ESTOQUE);
       fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
       fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
       await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
@@ -316,6 +317,24 @@ describe('Tela de Pendências', () => {
       expect(payload.farm_id).toBe('f1');
       expect(payload.created_by).toBe('u1');
       expect(payload.total_cost).toBe(130);
+    });
+
+    it('batida: total_cost é recalculado mesmo quando estava desatualizado', async () => {
+      const dialogo = await abrir(batida({ payload: { ...(batida().payload as object), total_cost: 999 } }));
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      expect(outbox.corrigir.mock.calls[0][1].total_cost).toBe(130);
+    });
+
+    it('transferência total: editar quantidades mantém tipo "total" e atualiza o total', async () => {
+      const dialogo = await abrir(transferencia('total'));
+      fireEvent.change(within(dialogo).getByLabelText('Pasto 1 (animais)'), { target: { value: '5' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      const payload = outbox.corrigir.mock.calls[0][1];
+      expect(payload.tipo).toBe('total');
+      expect(payload.quantidade_total).toBe(9);
     });
 
     it('batida: quantidade inválida barra o envio com a mensagem no campo', async () => {
