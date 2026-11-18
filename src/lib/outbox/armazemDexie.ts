@@ -45,17 +45,29 @@ export interface TabelasOutbox {
   db: Dexie;
   outbox: Table<ItemOutbox, string>;
   meta: Table<RegistroMeta, string>;
+  /** Tabelas dos efeitos otimistas (mesmo banco): entram em `transacaoComEfeitos`. */
+  tabelasDeEfeito?: Table[];
 }
 
 export class ArmazemDexie implements ArmazemOutbox {
   private readonly db: Dexie;
   private readonly outbox: Table<ItemOutbox, string>;
   private readonly meta: Table<RegistroMeta, string>;
+  private readonly tabelasDeEfeito: Table[];
 
   constructor(tabelas: TabelasOutbox) {
     this.db = tabelas.db;
     this.outbox = tabelas.outbox;
     this.meta = tabelas.meta;
+    this.tabelasDeEfeito = tabelas.tabelasDeEfeito ?? [];
+  }
+
+  get efeitosNaTransacao(): boolean {
+    return this.tabelasDeEfeito.length > 0;
+  }
+
+  transacaoComEfeitos<T>(fn: () => Promise<T>): Promise<T> {
+    return this.db.transaction('rw', [this.outbox, this.meta, ...this.tabelasDeEfeito], fn);
   }
 
   /** Atalho para o banco próprio (`criarBancoOutbox`). */
@@ -162,6 +174,12 @@ export class ArmazemDexiePreguicoso implements ArmazemOutbox {
     return new ArmazemDexie(this.tabelas());
   }
 
+  get efeitosNaTransacao(): boolean {
+    return this.atual().efeitosNaTransacao;
+  }
+  transacaoComEfeitos<T>(fn: () => Promise<T>): Promise<T> {
+    return this.atual().transacaoComEfeitos(fn);
+  }
   transacao<T>(fn: () => Promise<T>): Promise<T> {
     return this.atual().transacao(fn);
   }

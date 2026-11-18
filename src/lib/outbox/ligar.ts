@@ -70,7 +70,8 @@ async function itensDoEscopo(db: BancoLocal, escopo: Escopo): Promise<ItemOutbox
 export function criarReaplicadorDoPacote(outbox: Pick<Outbox, 'reaplicarEfeitosPendentes'>) {
   return async (escopo: Escopo, db: BancoLocal): Promise<void> => {
     const itens = await itensDoEscopo(db, escopo);
-    if (itens.length) await outbox.reaplicarEfeitosPendentes(bancoDoEscopo(db, escopo), itens);
+    // Sempre chama: com a fila vazia ainda limpa as marcas órfãs (#57).
+    await outbox.reaplicarEfeitosPendentes(bancoDoEscopo(db, escopo), itens);
   };
 }
 

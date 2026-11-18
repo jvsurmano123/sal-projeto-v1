@@ -137,6 +137,20 @@ pendentes saem só da visão calculada.
 - `definirContadorDePendencias`: pendências do escopo (`aguardando`,
   `comProblema`) contadas na fila.
 
+### Descartar e corrigir: transação única (#57)
+
+No app a fila (`outbox`) e as linhas dos efeitos (`lots`, `distribuicoes`,
+`supplement_ingredients`) vivem no mesmo banco `sal-campo`. Por isso `descartar`
+e `corrigir` rodam numa **única transação** (`armazem.transacaoComEfeitos`):
+remover/atualizar o item e desfazer/aplicar o efeito andam juntos. Se o desfazer
+falhar, ou o app cair no meio, nada muda (item e efeito continuam como eram) e o
+erro chega ao usuário. Quando fila e efeitos estão em bancos separados (testes),
+vale o caminho antigo, com compensação (recria o item e refaz o efeito).
+
+O reaplicador do pacote de campo também faz uma faxina: id de item que não está
+mais na fila sai de `_pendentes` (e de `_aplicado`/`_desfazer`). O saldo da linha
+não é mexido (o item pode ter sido enviado ou descartado; a linha não diz qual).
+
 Conjunto que o pacote **não** traz (ex.: `supplement_ingredients` com o
 servidor de volta na 0040) mantém as linhas como estavam, com `_pendentes`; por
 isso o reaplicador não desconta de novo. Sem a linha no aparelho (pacote que
