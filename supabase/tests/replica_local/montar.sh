@@ -139,10 +139,14 @@ aplica "$MIG/0038_remover_leitura_anonima.sql"
 aplica "$MIG/0039_ajustes_revisao_2.sql"
 aplica "$MIG/0040_rpc_pacote_de_campo.sql"
 aplica "$MIG/0041_pacote_de_campo_estoque.sql"
+aplica "$MIG/0043_fecha_delete_de_retiros.sql"
+# 0043 é idempotente: reaplicar não muda nada
+aplica "$MIG/0043_fecha_delete_de_retiros.sql"
 
-echo ">> Testes (estado final: 0031 → 0041)"
+echo ">> Testes (estado final: 0031 → 0041 e 0043)"
 for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas \
-         mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo; do
+         mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo \
+         fecha_delete_retiros; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
