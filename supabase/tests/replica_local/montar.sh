@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Monta uma réplica mínima do banco de produção num Postgres local descartável,
-# aplica as migrations 0031+ (até a 0044) e roda os testes de supabase/tests/.
+# aplica as migrations 0031+ (até a 0045) e roda os testes de supabase/tests/.
 #
 # Uso:
 #   supabase/tests/replica_local/montar.sh            # monta, testa e derruba
@@ -145,12 +145,14 @@ aplica "$MIG/0043_fecha_delete_de_retiros.sql"
 aplica "$MIG/0043_fecha_delete_de_retiros.sql"
 aplica "$MIG/0044_estoque_so_por_rpc.sql"
 aplica "$MIG/0044_estoque_so_por_rpc.sql"   # idempotente
+aplica "$MIG/0045_farms_settings_admin.sql"
 
-echo ">> Testes (estado final: 0031 → 0044)"
+echo ">> Testes (estado final: 0031 → 0045)"
 for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas \
          mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon \
          fecha_delete_retiros \
-         estoque_so_por_rpc; do
+         estoque_so_por_rpc \
+         farms_admin_configuracoes; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
