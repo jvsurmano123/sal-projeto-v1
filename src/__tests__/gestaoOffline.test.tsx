@@ -9,8 +9,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, waitFor, act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { resetIdbStore, mockSupabase } from './setup';
-import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, FAZENDA_B, ADMIN_A } from './helpers/bancoLocalDeTeste';
-import { gravarPacote } from '@/lib/bancoLocal';
+import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, FAZENDA_B, ADMIN_A, CAPATAZ_A } from './helpers/bancoLocalDeTeste';
+import { gravarPacote, escopoDe } from '@/lib/bancoLocal';
 import { cacheOfflineData, getCachedData } from '@/lib/CacheEngine';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard';
@@ -306,5 +306,125 @@ describe('useOfflineData: troca de chave e erros', () => {
     });
     expect(result.current.retiroDistribution).toEqual([expect.objectContaining({ nome: 'Retiro do Servidor', kg: 500 })]);
     expect(result.current.dadosDoAparelho).toBe(false);
+  });
+});
+
+describe('Capataz (foreman) offline: só o retiro dele', () => {
+  const R1 = id(FAZENDA_A, 'retiro-1');
+  const capataz: Profile = { ...perfil(FAZENDA_A, CAPATAZ_A, 'foreman'), retiro_ids: [R1] };
+
+  /** Pacote do capataz com pastos/lotes em retiro-1 (pasto-1, lote-1) e retiro-2 (pasto-3, lote-2). */
+  beforeEach(async () => {
+    vi.setSystemTime(T);
+    await gravarPacote(
+      criarPacoteFalso({ farmId: FAZENDA_A, userId: CAPATAZ_A, role: 'foreman', retiroIds: [R1], geradoEm: T.toISOString() }),
+      { farmId: FAZENDA_A, userId: CAPATAZ_A },
+    );
+    vi.setSystemTime(new Date(T.getTime() + TRES_DIAS));
+    expect(escopoDe(FAZENDA_A, CAPATAZ_A)).toBeTruthy();
+  });
+
+  it('Dashboard: retiros e pastos só do retiro-1', async () => {
+    const { result } = renderHook(() => useDashboard(capataz));
+    await waitFor(() => expect(result.current.state.loading).toBe(false));
+    expect(result.current.state.dadosDoAparelho).toBe(true);
+    expect(result.current.state.retiros.map((r) => r.id)).toEqual([R1]);
+    expect(result.current.state.pastures.map((p) => p.name).sort()).toEqual(['Pasto 1', 'Pasto 2']);
+    expect(result.current.state.pastures.every((p) => p.retiro_id === R1)).toBe(true);
+  });
+
+  // Gap: lerLotesLocais só filtra por fazenda (o comentário em gestaoLocal.ts supõe que o
+  // pacote já veio filtrado pelo RLS). Se o pacote trouxer lote de outro retiro, o capataz vê.
+  it.fails('Dashboard: lotes de pastos de outro retiro não aparecem (GAP: só filtra por fazenda)', async () => {
+    const { result } = renderHook(() => useDashboard(capataz));
+    await waitFor(() => expect(result.current.state.loading).toBe(false));
+    expect(result.current.state.lots.map((l) => l.name)).toEqual(['Lote Recria']);
+  });
+
+  it('Relatórios: retiros e pastos só do retiro-1', async () => {
+    const { result } = renderHook(() => useReports({ profile: capataz }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.distribuicoesDoAparelho).toBe(true);
+    expect(result.current.retiros.map((r) => r.id)).toEqual([R1]);
+    expect(result.current.pastures.map((p) => p.name).sort()).toEqual(['Pasto 1', 'Pasto 2']);
+    // a distribuição do lote-1 (retiro-1) aparece com o retiro certo
+    expect(result.current.filteredRecords).toHaveLength(1);
+    expect(result.current.filteredRecords[0].retiroInfo?.name).toBe('Retiro Sede');
+  });
+
+  // Gap: tela de gestão da equipe lista todos os retiros de propósito
+  // (`role: 'admin'` em useTeam.ts), então o capataz vê o retiro-2.
+  it.fails('Equipe: só o retiro-1 (GAP: useTeam lista todos os retiros da fazenda)', async () => {
+    const { result } = renderHook(() => useTeam(capataz));
+    await waitFor(() => expect(result.current.teamLoading).toBe(false));
+    await waitFor(() => expect(result.current.retiros.length).toBeGreaterThan(0));
+    expect(result.current.retiros.map((r) => r.name)).toEqual(['Retiro Sede']);
+  });
+
+  // Gap: usePastureAgronomic chama lerPastosComRetiro sem role/retiro_ids
+  // ("o RLS/pacote já restringe"), então pasto do retiro-2 aparece no pacote local.
+  it.fails('Agronomia: só pastos do retiro-1 (GAP: leitura local sem filtro de capataz)', async () => {
+    const { result } = renderHook(() => usePastureAgronomic({ profile: capataz }));
+    await waitFor(() => expect(result.current.state.loading).toBe(false));
+    await waitFor(() => expect(result.current.state.pastures.length).toBeGreaterThan(0));
+    expect(result.current.state.pastures.map((p) => p.name).sort()).toEqual(['Pasto 1', 'Pasto 2']);
+  });
+
+  it('pasto de retiro inexistente não aparece no Dashboard nem na Agronomia (inner join)', async () => {
+    await gravarPacote(
+      criarPacoteFalso({
+        farmId: FAZENDA_A, userId: ADMIN_A, geradoEm: T.toISOString(),
+        conjuntos: {
+          pastures: [
+            { id: id(FAZENDA_A, 'pasto-1'), retiro_id: R1, name: 'Pasto 1', geometry: null, capacity: 100 },
+            { id: id(FAZENDA_A, 'pasto-orfao'), retiro_id: id(FAZENDA_A, 'retiro-fantasma'), name: 'Pasto Órfão', geometry: null, capacity: 10 },
+          ],
+        },
+      }),
+      { farmId: FAZENDA_A, userId: ADMIN_A },
+    );
+    const dash = renderHook(() => useDashboard(perfilA));
+    await waitFor(() => expect(dash.result.current.state.loading).toBe(false));
+    expect(dash.result.current.state.pastures.map((p) => p.name)).toEqual(['Pasto 1']);
+
+    const agro = renderHook(() => usePastureAgronomic({ profile: perfilA }));
+    await waitFor(() => expect(agro.result.current.state.pastures).toHaveLength(1));
+    expect(agro.result.current.state.pastures[0].name).toBe('Pasto 1');
+  });
+});
+
+describe('Relatórios offline: janela do servidor (meta.janelas)', () => {
+  it('janela distribuicoes_desde do pacote define o aviso; sem ela vale ultimoPacoteEm − 60 dias', async () => {
+    // Pacote novo da fazenda A com a janela do servidor em 2026-01-01.
+    vi.setSystemTime(T);
+    const pacote = pacoteDaFazenda(FAZENDA_A, ADMIN_A);
+    pacote.janelas = { distribuicoes_desde: '2026-01-01T00:00:00Z' };
+    await gravarPacote(pacote, { farmId: FAZENDA_A, userId: ADMIN_A });
+    vi.setSystemTime(new Date(T.getTime() + TRES_DIAS));
+
+    const { result } = renderHook(() => useReports({ profile: perfilA }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.periodoAlemDoAparelho).toBe(false);
+
+    // 2026-01-01 não é "antes" da janela do servidor...
+    act(() => result.current.setStartDate('2026-01-01'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.periodoAlemDoAparelho).toBe(false);
+
+    // ...mas 2025-12-31 é, e o aviso cita 01/01/2026.
+    act(() => result.current.setStartDate('2025-12-31'));
+    await waitFor(() => expect(result.current.periodoAlemDoAparelho).toBe(true));
+    expect(result.current.avisoOffline).toContain('01/01/2026');
+  });
+
+  it('sem janela do servidor, o fallback (−60 dias) vale: 2026-09-11 ainda cabe, 2026-09-10 não', async () => {
+    const { result } = renderHook(() => useReports({ profile: perfilA }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.setStartDate('2026-09-11'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.periodoAlemDoAparelho).toBe(false);
+    act(() => result.current.setStartDate('2026-09-10'));
+    await waitFor(() => expect(result.current.periodoAlemDoAparelho).toBe(true));
+    expect(result.current.avisoOffline).toContain('11/09/2026');
   });
 });
