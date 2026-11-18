@@ -108,12 +108,27 @@ describe('transação única (issue #57, proposta 2)', () => {
       return chamadas === 1 ? putReal(...args) : Promise.reject(new Error('cota excedida'));
     }) as typeof db.outbox.put);
 
-    await expect(outbox.corrigir(item.id, morte(5))).rejects.toThrow(/Não foi possível desfazer/);
+    await expect(outbox.corrigir(item.id, morte(5))).rejects.toThrow(/Nada foi alterado/);
     vi.restoreAllMocks();
 
     const guardado = await db.outbox.get(item.id);
     expect((guardado?.payload as PayloadMorte).input.quantity).toBe(3);
     expect(await animais()).toBe(37);
+  });
+
+  it('corrigir: o desfazer passa mas aplicar o efeito novo falha -> a linha do lote e o payload voltam ao que eram', async () => {
+    const { outbox } = montar();
+    const item = await outbox.enfileirar('morte', morte(3), { farmId: FAZENDA_A, usuarioId: ADMIN_A });
+    const putReal = db.lots.put.bind(db.lots);
+    let n = 0;
+    vi.spyOn(db.lots, 'put').mockImplementation(((...a: Parameters<typeof putReal>) => {
+      n += 1;
+      return n === 1 ? putReal(...a) : Promise.reject(new Error('cota excedida'));
+    }) as typeof db.lots.put);
+    await expect(outbox.corrigir(item.id, morte(5))).rejects.toThrow(/Nada foi alterado/);
+    vi.restoreAllMocks();
+    expect(await animais()).toBe(37);
+    expect(((await db.outbox.get(item.id))?.payload as PayloadMorte).input.quantity).toBe(3);
   });
 
   it('corrigir: caminho feliz troca payload e efeito juntos', async () => {
@@ -169,6 +184,9 @@ describe('faxina de _pendentes órfãos (issue #57, proposta 4)', () => {
     delete (pacote as unknown as Record<string, unknown>).supplement_ingredients;
     await gravarPacote(pacote, { farmId: FAZENDA_A, userId: ADMIN_A });
     const insumo = (await lerLinha('supplement_ingredients', ESCOPO, MILHO)) as unknown as { current_stock: number };
+    const insumoVivo = (await lerLinha('supplement_ingredients', ESCOPO, MILHO)) as unknown as { _pendentes?: string[]; _aplicado?: Record<string, number> };
+    expect(insumoVivo._pendentes).toEqual([item.id]);
+    expect(insumoVivo._aplicado).toEqual({ [item.id]: -100 });
     expect(insumo.current_stock).toBe(900);
     expect(await animais()).toBe(37);
   });

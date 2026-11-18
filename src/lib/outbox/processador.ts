@@ -253,6 +253,7 @@ function avisar(mensagem: string, erro?: unknown) {
 
 // ─── Fábrica ───────────────────────────────────────────────────────────────
 
+const MSG_FALHA_CORRIGIR = 'Não foi possível salvar a correção no aparelho. Nada foi alterado; tente de novo.';
 const MSG_FALHA_DESFAZER = 'Não foi possível desfazer o lançamento no aparelho. Tente de novo.';
 
 export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
@@ -284,6 +285,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   // Estado da instância.
   let inicio: Promise<void> = Promise.resolve();
   let iniciada = false;
+  /** Falso enquanto o `iniciar` recupera/migra a fila: a faxina de órfãos espera (itens migrados ainda não têm marca). */
+  let inicioConcluido = true;
   let execucao: Promise<void> | null = null;
   let pedirDeNovo = false;
   let timerAcordar: ReturnType<typeof setTimeout> | null = null;
@@ -340,13 +343,18 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   }
 
   /** Banco local do escopo do item (ou o banco único, nos testes). */
-  function bancoDo(item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>): BancoLocalOtimista | null {
+  function bancoDo(
+    item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>,
+    estrito = false,
+  ): BancoLocalOtimista | null {
     if (!bancoLocal) return null;
     if ('doItem' in bancoLocal) {
       try {
         return bancoLocal.doItem(item);
       } catch (erro) {
         avisar('falha ao escolher o banco local do lançamento', erro);
+        // Em descartar/corrigir, falhar aqui NÃO pode virar "desfez com sucesso".
+        if (estrito) throw erro;
         return null;
       }
     }
@@ -375,9 +383,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     acao: (banco: BancoLocalOtimista) => Promise<void>,
     rotulo: string,
   ) {
-    const banco = bancoDo(item);
-    if (!banco) return;
     try {
+      const banco = bancoDo(item, true);
+      if (!banco) return;
       await acao(banco);
     } catch (erro) {
       avisar(`falha ao ${rotulo} efeitos otimistas`, erro);
@@ -957,7 +965,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         });
       } catch (erro) {
         avisar('falha ao corrigir (transação revertida)', erro);
-        throw new ErroCorrecaoInvalida(MSG_FALHA_DESFAZER);
+        throw new ErroCorrecaoInvalida(MSG_FALHA_CORRIGIR);
       }
       avisoDeResultado(resultado);
       notificar();
@@ -1216,6 +1224,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   function iniciar(): () => void {
     if (iniciada) return parar;
     iniciada = true;
+    inicioConcluido = false;
     abrirCanal();
     inicio = (async () => {
       try {
@@ -1228,6 +1237,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       } catch (erro) {
         avisar('falha ao migrar as filas antigas', erro);
       }
+      inicioConcluido = true;
     })();
     pararDisparos = instalarDisparos();
     notificar();
@@ -1281,7 +1291,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       const lista = [...todos].filter((item) => item.estado !== 'falhou').sort((a, b) => a.seq - b.seq);
       if (banco) {
         // #57: marca de item que não existe mais na fila (queda de versões antigas) sai.
-        await limparPendentesOrfaos(banco, new Set(todos.map((i) => i.id)));
+        if (inicioConcluido) await limparPendentesOrfaos(banco, new Set(todos.map((i) => i.id)));
         await reaplicarEfeitos(
           banco,
           lista.flatMap((item) => efeitosDe(item).map((e) => ({ ...e, itemId: item.id }))),
