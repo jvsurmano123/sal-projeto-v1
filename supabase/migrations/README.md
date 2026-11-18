@@ -10,7 +10,7 @@ O histórico de migrations do banco (`list_migrations`, tabela `supabase_migrati
 - "Existe um arquivo aqui" **não prova** que foi aplicado em produção.
 - **A fonte da verdade do esquema é o próprio banco**, extraído com `pg_dump --schema-only` (ver "Como reconstruir").
 
-A numeração dos arquivos (`0000`…`0041` em `main`) é do repo; as versões do banco são timestamps (`2026MMDDhhmmss`) e os nomes nem sempre coincidem. O número `0029` não está neste diretório: ele está **reservado** à migração `0029_fechar_acesso_anonimo.sql` (e ao ADR 0002) da branch local `fix/fechar-acesso-anonimo`, que **não foi publicada nem aplicada**. Os números `0042` a `0046` também ainda não estão em `main`: estão em PRs abertos (lista na seção "Migrations em PRs abertos").
+A numeração dos arquivos (`0000`…`0046` em `main`) é do repo; as versões do banco são timestamps (`2026MMDDhhmmss`) e os nomes nem sempre coincidem. O número `0029` não está neste diretório: ele está **reservado** à migração `0029_fechar_acesso_anonimo.sql` (e ao ADR 0002) da branch local `fix/fechar-acesso-anonimo`, que **não foi publicada nem aplicada**. Os números `0042` a `0046` foram integrados em `main` (PR #91) e aplicados em produção em 18/11/2026 (versões `20261118182318` a `20261118182416`, mesmos nomes dos arquivos).
 
 ## Exceções documentadas
 
@@ -64,19 +64,11 @@ As policies RLS da tabela `farms` existem apenas no banco (e no dump de réplica
 3. Para ambientes de teste leves, `supabase/migrations/*.sql` aplicado em ordem cobre as partes versionadas; depois compare com o dump (`diff` de `pg_dump --schema-only` dos dois) e trate cada diferença como débito de versionamento.
 4. Toda alteração nova de esquema deve entrar aqui como arquivo numerado (próximo número livre) **e** ser aplicada pelo fluxo normal; operações destrutivas/manuais ficam em `supabase/operacoes/` e nunca neste diretório.
 
-## Migrations em PRs abertos (ainda não estão neste diretório)
+## Migrations em PRs abertos
 
-Reservam os números abaixo; não reutilizar. Ficam **fora** da lista de arquivos mais adiante porque o arquivo ainda não existe em `main`; ao integrar cada PR, mover a linha para a lista.
+Nenhuma no momento. As migrations `0042` a `0046` (antes nos PRs #59, #61, #65, #66 e #76) foram integradas em `main` pelo PR #91 e aplicadas em produção em 18/11/2026. Se surgir um PR novo com migration, reservar o número aqui. A `0029` continua reservada (acima).
 
-| Número | Arquivo | PR |
-|---|---|---|
-| 0042 | `0042_rls_fecha_anon.sql` | #59 |
-| 0043 | `0043_fecha_delete_de_retiros.sql` | #61 |
-| 0044 | `0044_estoque_so_por_rpc.sql` | #65 |
-| 0045 | `0045_farms_settings_admin.sql` | #66 |
-| 0046 | `0046_criar_batida_autor.sql` | #76 |
-
-Se um PR for fechado ou renumerado, atualizar esta tabela. Há também a `0029` reservada (acima).
+**Conferência de 18/11/2026 (repo x `supabase_migrations.schema_migrations`):** todo arquivo `0028`, `0030` e `0032`…`0046` tem versão homônima no banco; `0031` e `0021` são as exceções documentadas acima; `0029` não existe em nenhum dos dois lados; o único item do banco sem arquivo é `backup_20261117_antes_correcoes` (documentado).
 
 ## Lista de arquivos (verificada por teste)
 
@@ -125,4 +117,9 @@ O teste `src/__tests__/migrationsReadme.test.ts` confere que o README existe e q
 0039_ajustes_revisao_2.sql
 0040_rpc_pacote_de_campo.sql
 0041_pacote_de_campo_estoque.sql
+0042_rls_fecha_anon.sql
+0043_fecha_delete_de_retiros.sql
+0044_estoque_so_por_rpc.sql
+0045_farms_settings_admin.sql
+0046_criar_batida_autor.sql
 ```
