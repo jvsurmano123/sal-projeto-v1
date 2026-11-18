@@ -86,7 +86,7 @@ describe('isolamento do banco local', () => {
     const fotoCap = await fotografar(eCap);
     const fotoB = await fotografar(eB);
 
-    await gravarPacote(criarPacoteFalso({ ...adminA, conjuntos: { lots: [], pastures: [] } }), adminA);
+    await gravarPacote(criarPacoteFalso({ ...adminA, conjuntos: { lots: [] } }), adminA);
 
     expect(await lerTabela('lots', eA)).toEqual([]);
     expect(await fotografar(eCap)).toEqual(fotoCap);

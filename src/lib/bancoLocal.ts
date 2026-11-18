@@ -424,6 +424,53 @@ export function validarPacote(pacote: unknown, esperado: { farmId: string; userI
 }
 
 /**
+ * O pacote novo veio vazio onde o aparelho tinha dados recentes (ex.: capataz
+ * sem vínculo em nenhum retiro). Gravar apagaria um pacote bom; a troca é
+ * recusada e os dados antigos ficam.
+ */
+export class PacoteSuspeitoError extends Error {
+  constructor(motivo: string) {
+    super(`Pacote de campo suspeito: ${motivo}`);
+    this.name = 'PacoteSuspeitoError';
+  }
+}
+
+/** Pacote anterior mais velho que isto não protege: aceita o vazio (o dado já está velho). */
+export const IDADE_MAXIMA_PACOTE_PROTEGIDO_MS = 30 * 24 * 60 * 60 * 1000; // 30 dias
+
+/** Conjuntos que a RPC filtra por vínculo de retiro: zerar todos de uma vez é sinal de vínculo perdido. */
+const CONJUNTOS_DE_CAMPO: readonly TabelaDoPacote[] = ['lots', 'pastures'];
+
+const TABELAS_OBRIGATORIAS = TABELAS_DO_PACOTE.filter((t) => !TABELAS_OPCIONAIS_DO_PACOTE.has(t));
+
+/**
+ * Lança `PacoteSuspeitoError` se o pacote novo troca um pacote bom por vazio:
+ * a soma das contagens obrigatórias vai de >0 para 0, ou os conjuntos de campo
+ * (lotes e pastos) que tinham linhas ficam todos zerados. Aparelho virgem
+ * (sem `anterior`) e pacote anterior com mais de 30 dias aceitam qualquer coisa.
+ */
+function conferirPacoteNaoSuspeito(
+  anterior: MetaEscopo | undefined,
+  novo: Partial<Record<TabelaDoPacote, number>>,
+  agora: number,
+): void {
+  if (!anterior) return;
+  if (agora - anterior.ultimoPacoteEm >= IDADE_MAXIMA_PACOTE_PROTEGIDO_MS) return;
+  const antes = (t: TabelaDoPacote) => anterior.contagens?.[t] ?? 0;
+  const depois = (t: TabelaDoPacote) => novo[t] ?? 0;
+  const somaAntes = TABELAS_OBRIGATORIAS.reduce((n, t) => n + antes(t), 0);
+  const somaDepois = TABELAS_OBRIGATORIAS.reduce((n, t) => n + depois(t), 0);
+  if (somaAntes > 0 && somaDepois === 0) {
+    throw new PacoteSuspeitoError(`todos os conjuntos vieram vazios (antes: ${somaAntes} linhas)`);
+  }
+  const campoAntes = CONJUNTOS_DE_CAMPO.reduce((n, t) => n + antes(t), 0);
+  const campoDepois = CONJUNTOS_DE_CAMPO.reduce((n, t) => n + depois(t), 0);
+  if (campoAntes > 0 && campoDepois === 0) {
+    throw new PacoteSuspeitoError(`lotes e pastos vieram vazios (antes: ${campoAntes} linhas)`);
+  }
+}
+
+/**
  * Chamado dentro da transação de troca do pacote, depois de gravar as linhas
  * novas e antes do commit. A frente "outbox" registra aqui a reaplicação dos
  * efeitos otimistas dos itens ainda não enviados (ex.: morte pendente reduz
@@ -480,6 +527,14 @@ export async function gravarPacote(
   const tabelas = [...TABELAS_DO_PACOTE.map((t) => db[t]), db.meta, db.outbox, db.outbox_meta];
   await db.transaction('rw', tabelas, async () => {
     const anterior = await db.meta.get(escopo);
+    // Antes de apagar qualquer coisa: pacote vazio não substitui pacote bom.
+    const novasContagens: Partial<Record<TabelaDoPacote, number>> = {};
+    for (const tabela of TABELAS_DO_PACOTE) {
+      const novas = pacote[tabela];
+      if (Array.isArray(novas)) novasContagens[tabela] = novas.length;
+      else if (anterior?.contagens?.[tabela] !== undefined) novasContagens[tabela] = anterior.contagens[tabela];
+    }
+    conferirPacoteNaoSuspeito(anterior, novasContagens, Date.now());
     for (const tabela of TABELAS_DO_PACOTE) {
       // Conjunto opcional ausente (servidor sem a 0041): fica como está no
       // aparelho, e a contagem anterior (se havia) continua valendo.

@@ -199,7 +199,7 @@ export function montarContagens(contagens: MetaEscopo['contagens'] | undefined):
 
 export const MENSAGEM_SUCESSO = 'Pronto! Dados salvos no aparelho.';
 
-export type MotivoDeFalha = 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro';
+export type MotivoDeFalha = 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro' | 'pacote-suspeito';
 
 /** Texto para o peão quando o download do pacote não deu certo. */
 export function mensagemDeFalha(motivo: MotivoDeFalha): string {
@@ -210,6 +210,8 @@ export function mensagemDeFalha(motivo: MotivoDeFalha): string {
       return 'Sua sessão expirou. Entre de novo com internet.';
     case 'em-andamento':
       return 'Os dados já estão sendo baixados. Aguarde terminar.';
+    case 'pacote-suspeito':
+      return 'O servidor devolveu um pacote vazio — confira seus vínculos de retiro. Os dados que já estavam no aparelho foram mantidos.';
     case 'erro':
     default:
       return 'Não foi possível baixar os dados. Os dados que já estavam no aparelho foram mantidos.';
