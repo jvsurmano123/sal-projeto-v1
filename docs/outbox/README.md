@@ -79,7 +79,7 @@ seguem. `descartar` remove o item e todos os dependentes.
 |---|---|---|
 | `sem-sessao` | `ErroSemSessao`, `NAO_AUTENTICADO`, JWT expirado | volta a `pendente`, **não conta tentativa**, para o passe |
 | `sem-rede` | `Failed to fetch`, aparelho offline | volta a `pendente`, **não conta tentativa**, para o passe |
-| `temporario` | `ErroTemporario`, `CONFLITO_TENTE_NOVAMENTE`, 5xx | `tentativas + 1`, backoff 30 s × 2ⁿ (teto 30 min, +até 10%), para o passe (fila parada). Na 8ª tentativa (`MAX_TENTATIVAS_TEMPORARIO`) vai para `falhou` com "Não foi possível enviar depois de 8 tentativas. Verifique a conexão e tente de novo", preserva `tentativas` e a fila segue |
+| `temporario` | `ErroTemporario`, `CONFLITO_TENTE_NOVAMENTE`, 5xx | `tentativas + 1`, backoff 30 s × 2ⁿ (teto 30 min, +até 10%), para o passe (fila parada). Na 8ª tentativa (`MAX_TENTATIVAS_TEMPORARIO`) vai para `falhou` com "Não foi possível enviar depois de 8 tentativas. Último motivo: <motivo do último erro>", preserva `tentativas` e a fila segue |
 | `permanente` | `ErroPermanente`, RLS, FK, tipo sem executor | `falhou` com mensagem em pt-BR, **segue com os próximos** |
 
 Executores lançam `ErroPermanente(mensagem, codigo)` com a `message` da RPC (já
