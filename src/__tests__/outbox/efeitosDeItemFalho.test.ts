@@ -115,4 +115,30 @@ describe('item falho deixa de contar (issue #36)', () => {
     await outbox.descartar(item.id);
     expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 50 });
   });
+  it('item pendente que depende de item falho: fica pendente, não é enviado e seu efeito é no-op sobre o lote inexistente', async () => {
+    const chamadas: string[] = [];
+    simularSupabase((alvo) => {
+      chamadas.push(alvo);
+      return alvo === 'lots' ? ERRO_PASTO : null;
+    });
+    const banco = criarBancoLocalFalso();
+    const { outbox, ambiente } = montarOutboxDeTeste({ bancoLocal: banco });
+    ambiente.internet = false;
+    await outbox.enfileirar('lote_criar', { lote: LOTE_NOVO });
+    const morte = await outbox.enfileirar('morte', {
+      ...MORTE,
+      input: { ...MORTE.input, lot_id: 'lote-novo', quantity: 3 },
+    });
+    ambiente.internet = true;
+    await outbox.processarAgora();
+
+    const pendencias = await outbox.listarPendencias();
+    expect(pendencias.find((p) => p.id === morte.id)).toMatchObject({ estado: 'pendente' });
+    // A morte do lote que não existe não foi enviada ao servidor.
+    expect(chamadas).not.toContain('registrar_morte');
+    // O lote fantasma não volta: o efeito da morte do dependente não cria nada.
+    expect(banco.linha('lots', 'lote-novo')).toBeUndefined();
+    await outbox.reaplicarEfeitosPendentes();
+    expect(banco.linha('lots', 'lote-novo')).toBeUndefined();
+  });
 });
