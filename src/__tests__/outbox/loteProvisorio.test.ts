@@ -10,7 +10,7 @@ import {
   executorAbastecimento,
   executorTransferencia,
 } from '@/lib/outbox/executores/campoETransferencia';
-import { aplicarEfeitos, calcularVisaoOtimista, criarBancoLocalFalso } from '@/lib/outbox/otimista';
+import { aplicarEfeitos, calcularVisaoOtimista, confirmarEfeitos, criarBancoLocalFalso } from '@/lib/outbox/otimista';
 import { motivoAmigavel, classificarErroOutbox } from '@/lib/outbox/classificacao';
 import { ErroPermanente } from '@/lib/outbox/erros';
 import type { ItemOutbox } from '@/lib/outbox/tipos';
@@ -63,6 +63,19 @@ describe('lote provisório do nascimento', () => {
 
     const visao = calcularVisaoOtimista([], efeitos.map((e) => ({ ...e, itemId: 'item-1' })));
     expect(visao[0]).toMatchObject({ id: ID_LOCAL, _provisorio: true });
+  });
+
+  it('ao confirmar o envio, a linha local perde a marca _provisorio (e _otimista)', async () => {
+    const efeitos = executor('nascimento').efeitos?.(nascimentoPastoVazio) ?? [];
+    const banco = criarBancoLocalFalso();
+    await aplicarEfeitos(banco, 'item-1', efeitos);
+    expect(banco.linha('lots', ID_LOCAL)).toMatchObject({ _provisorio: true });
+
+    await confirmarEfeitos(banco, 'item-1', efeitos);
+    const linha = banco.linha('lots', ID_LOCAL) as Record<string, unknown>;
+    expect(linha).toBeDefined();
+    expect(linha._provisorio).toBeUndefined();
+    expect(linha._otimista).toBeUndefined();
   });
 
   it('seletor de escrita esconde o provisório e mantém os reais', () => {

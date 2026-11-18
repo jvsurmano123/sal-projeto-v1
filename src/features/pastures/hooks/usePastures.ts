@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useOfflineData } from '@/hooks/useOfflineData';
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lotesParaEscrita } from '@/entities/lots/provisorio';
 import { mapaLoteAtivoPorPasto } from '@/entities/lots/loteDoPasto';
 import { getHerdContextKey } from '@/lib/offlineContext';
 import { ordenarPorNome } from '@/lib/bancoLocal';
@@ -45,13 +46,14 @@ export function usePastures({ profile }: UsePasturesProps) {
     [pasturesLocal.linhas, retirosLocal.linhas, farmId, perfilLeitura],
   );
 
+  // Sem lote provisório (id local, issue #42): daqui saem escritas por id.
   // Pasto mostra e reatribui só lotes ativos: um lote arquivado nunca pode
   // ser "o lote do pasto" (nem perder o pasto ao editar outro lote).
   const lots = useMemo<Lot[]>(
     () =>
-      lotesAtivos(
+      lotesParaEscrita(lotesAtivos(
         ordenarPorNome(lotsLocal.linhas.filter((l) => l.farm_id === farmId).map((l) => semEscopo(l) as Lot)),
-      ),
+      )),
     [lotsLocal.linhas, farmId],
   );
 
