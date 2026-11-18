@@ -5,6 +5,7 @@ import { useTabelaLocal } from '@/hooks/useBancoLocal';
 import { ordenarPorNome } from '@/lib/bancoLocal';
 import { lotesAtivos, lotesArquivados } from '@/entities/lots/arquivamento';
 import { useEstadoDoCampo } from './useEstadoDoCampo';
+import { useMarcasDosLotes } from './useMarcasDosLotes';
 import { montarLotes, montarPastos, semEscopo } from '../utils/lotesLocais';
 import type { Lot, Supplement, Profile, Retiro, Breed } from '@/types';
 
@@ -63,6 +64,8 @@ export function useHerd(profile: Profile | null) {
   // já gravados nas linhas do banco local (`_pendentes`) não são somados de
   // novo; a visão só completa o que ainda não está gravado.
   const lotesOtimistas = useVisaoOtimistaLotes(lots);
+  // Lotes com lançamento não enviado ou com problema (selo na listagem, issue #36)
+  const { marcas: marcasDeLote, parados: lancamentosParados } = useMarcasDosLotes();
 
   const mergedLots = useMemo(() => {
     const pastureById = new Map(pastures.map((pa) => [pa.id, pa]));
@@ -94,6 +97,8 @@ export function useHerd(profile: Profile | null) {
 
   return {
     lots: activeLots,
+    marcasDeLote,
+    lancamentosParados,
     archivedLots,
     pastures,
     supplements: mergedSupplements,

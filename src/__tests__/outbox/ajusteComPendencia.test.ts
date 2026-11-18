@@ -8,7 +8,7 @@ import { resetIdbStore } from '../setup';
 
 vi.mock('@/lib/outbox', () => import('./outboxFalsa'));
 
-import { enfileirar, itensDaOutbox, itensDoTipo, limparOutboxFalsa } from './outboxFalsa';
+import { efeitosPendentes, enfileirar, itensDaOutbox, itensDoTipo, limparOutboxFalsa } from './outboxFalsa';
 import { herdService } from '@/features/herd/services/herdService';
 import { LoteRecusadoError } from '@/features/herd/services/herdService';
 
@@ -76,6 +76,12 @@ describe('ajuste de quantidade com lançamento pendente no mesmo lote', () => {
     await enfileirar('lote_criar', { lote: { id: 'lote-1', farm_id: 'fazenda-1', name: 'X', pasture_id: null, animal_count: 10 } });
     await herdService.update('fazenda-1', 'lote-1', { name: 'X' }, { ajuste: AJUSTE });
     expect(itensDoTipo('lote_ajustar_quantidade')).toHaveLength(1);
+  });
+
+  it('a guarda pede os efeitos INCLUINDO os de itens bloqueados por raiz falha (#36 × #34)', async () => {
+    efeitosPendentes.mockClear();
+    await herdService.update('fazenda-1', 'lote-1', { name: 'X' }, { ajuste: AJUSTE });
+    expect(efeitosPendentes).toHaveBeenCalledWith({ incluirBloqueados: true });
   });
 
   it('editar só os campos (sem ajuste) continua livre mesmo com morte pendente', async () => {

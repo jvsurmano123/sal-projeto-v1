@@ -26,19 +26,33 @@
 --   backup_20261117.births                       0     0
 --   backup_20261117.lots                       324   303   (backup > viva)
 --   backup_20261117.notificacoes                88    25   (backup > viva)
---   backup_20261117.profiles                    51    51
+--   backup_20261117.profiles                    51    52   (viva ganhou 1 usuário desde o backup)
 --   backup_20261117.retiro_capatazes            24    12   (backup > viva)
 --   backup_20261117.supplement_ingredients      27    27
 --   backup_20261117.transferencias             242    87   (backup > viva)
 --   backup_20261117.transferencias_aprovacoes   28     0   (backup > viva)
---   backup_20261117.funcoes                     28    -    (snapshot; pg_proc public hoje: 41)
---   backup_20261117.politicas                  100    -    (snapshot; pg_policies public hoje: 87)
+--   backup_20261117.funcoes                     28    -    (snapshot de pg_proc)
+--   backup_20261117.politicas                  100    -    (snapshot de pg_policies)
 --   backup_20261117.privilegios_profiles        96    -    (snapshot)
 --   backup_agrochapada_20261117.distributions         289  1699
 --   backup_agrochapada_20261117.lots                   60   303
 --   backup_agrochapada_20261117.notificacoes           63    25  (backup > viva)
 --   backup_agrochapada_20261117.transferencias        155    87  (backup > viva)
 --   backup_agrochapada_20261117.transferencias_aprovacoes 28 0   (backup > viva)
+--
+-- Reconferido em 18/11/2026 (somente leitura, após as migrations 0042-0046):
+--   * 2 schemas, 16 tabelas, ~0,6 MB no total; nenhuma view/função/policy/trigger/FK/
+--     publicação/job do pg_cron depende deles (os 2 jobs de cron são keepalive);
+--     sem GRANT para anon/authenticated/PUBLIC e sem RLS (acesso só via service_role/postgres).
+--   * Linhas do backup que NÃO existem mais (por id) na tabela viva: b1.lots 60,
+--     b1.transferencias 155, b1.notificacoes 63, b1.retiro_capatazes 12,
+--     b1.transferencias_aprovacoes 28, b2.distributions 289 (TODAS), b2.lots 60.
+--     Ou seja, nesses casos o backup é a única cópia: o passo 2 é obrigatório.
+--   * Colunas com dados pessoais (nomes de pessoas/retiros/lotes, geolocalização):
+--     profiles.full_name, births.registered_by_name, transferencias.usuario_nome/
+--     retiro_*_nome/pasture_origem_nome/lote_origem_nome, lots.name,
+--     distributions.latitude (geolocalização; demais colunas não inspecionadas), além de politicas/funcoes
+--     (retrato do modelo de segurança).
 --
 -- Nota: a issue cita 1.988 entregas em backup_agrochapada; a contagem exata
 -- encontrada foi 289 (viva: 1699). Os números acima são os medidos.

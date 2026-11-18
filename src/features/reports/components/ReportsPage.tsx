@@ -36,8 +36,8 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
     retiros: reports.retiros,
     profiles: reports.profiles,
     transfers: reports.transfers,
-    startDate: reports.startDate,
-    endDate: reports.endDate,
+    startDate: reports.periodo.inicio,
+    endDate: reports.periodo.fim,
     selectedRetiroId: reports.selectedRetiroId,
     totalKg: reports.totalKg,
     totalBags: reports.totalBags,
@@ -126,7 +126,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
             onExportExcel={exportHook.handleExportExcel}
             isExporting={exportHook.isExporting}
             isExportingExcel={exportHook.isExportingExcel}
-            hasRecords={reports.filteredRecords.length > 0}
+            hasRecords={reports.filteredRecords.length > 0 && !reports.periodoPendente && !reports.atualizando}
           />
         </div>
       </header>
@@ -139,13 +139,15 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
         className="mb-6"
       />
 
-      {/* KPI Cards */}
-      <StatCards
-        totalBags={reports.totalBags}
-        totalKg={reports.totalKg}
-        uniquePastures={reports.uniquePastures}
-        recordsCount={reports.filteredRecords.length}
-      />
+      {/* KPI Cards (atenuados enquanto recarrega, para não parecerem zero de verdade) */}
+      <div aria-busy={reports.atualizando} className={reports.atualizando ? 'opacity-40 transition-opacity' : 'transition-opacity'}>
+        <StatCards
+          totalBags={reports.totalBags}
+          totalKg={reports.totalKg}
+          uniquePastures={reports.uniquePastures}
+          recordsCount={reports.filteredRecords.length}
+        />
+      </div>
 
       {/* Filters */}
       <DistributionFilters
@@ -158,8 +160,19 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
         onRetiroChange={reports.setSelectedRetiroId}
       />
 
+      {/* Período digitado que ainda não vale: inválido ou aguardando a pausa */}
+      {!reports.periodoValido ? (
+        <p role="alert" className="mb-4 text-sm font-semibold text-destructive">
+          Período inválido: confira as datas (o início não pode ser depois do fim). Mostrando o último período válido.
+        </p>
+      ) : reports.periodoPendente ? (
+        <p role="status" className="mb-4 text-sm font-semibold text-muted-foreground">
+          Aguardando você terminar de digitar...
+        </p>
+      ) : null}
+
       {/* Pasture Status (when retiro is selected) */}
-      {reports.pastureStatus && (
+      {reports.pastureStatus && !reports.atualizando && (
         <PastureStatus
           withLaunches={reports.pastureStatus.withLaunches}
           withoutLaunches={reports.pastureStatus.withoutLaunches}
@@ -196,7 +209,11 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
       )}
 
       {/* Distribution List */}
-      {reports.filteredRecords.length === 0 ? (
+      {reports.atualizando ? (
+        <div role="status" aria-live="polite" className="py-10 text-center text-muted-foreground font-semibold">
+          Atualizando histórico...
+        </div>
+      ) : reports.filteredRecords.length === 0 ? (
         <div className="py-10 text-center text-muted-foreground">
           Nenhum histórico encontrado para este período.
         </div>

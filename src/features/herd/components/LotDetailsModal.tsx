@@ -156,6 +156,16 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
                     <Badge variant="secondary" className="font-bold rounded-[3px]">{item.quantity}</Badge>
                   </div>
                 ))}
+              {composicao.mortesForaDaJanela > 0 && (
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-sm text-muted-foreground">
+                    Mortes de animais que não constam nos nascimentos (nasceram antes do primeiro registro do lote ou do grupo)
+                  </span>
+                  <Badge variant="secondary" className="font-bold rounded-[3px]">
+                    −{composicao.mortesForaDaJanela}
+                  </Badge>
+                </div>
+              )}
               {composicao.mortesSemClassificacao > 0 && (
                 <div className="flex items-center justify-between px-3 py-2">
                   <span className="text-sm text-muted-foreground">
@@ -186,13 +196,6 @@ export const LotDetailsModal: React.FC<LotDetailsModalProps> = ({
                 <p className="text-destructive font-semibold">
                   A estimativa tem {composicao.excedente} {composicao.excedente === 1 ? 'cabeça' : 'cabeças'} a mais que o lote —
                   verifique saídas, vendas ou mortes não lançadas.
-                </p>
-              )}
-              {composicao.mortesForaDaJanela > 0 && (
-                <p>
-                  {composicao.mortesForaDaJanela} {composicao.mortesForaDaJanela === 1 ? 'morte' : 'mortes'} anterior
-                  {composicao.mortesForaDaJanela === 1 ? '' : 'es'} ao primeiro nascimento do lote ou do grupo — não descontada
-                  {composicao.mortesForaDaJanela === 1 ? '' : 's'} desta estimativa.
                 </p>
               )}
             </div>

@@ -23,6 +23,9 @@ export function tabelasOutboxDe(db: BancoLocal): TabelasOutbox {
     db,
     outbox: db.outbox as unknown as Table<ItemOutbox, string>,
     meta: db.outbox_meta as unknown as Table<RegistroMeta, string>,
+    // Tabelas que os efeitos otimistas gravam: entram na transação de
+    // descartar/corrigir para o item e o efeito andarem juntos (#57).
+    tabelasDeEfeito: [db.lots, db.distribuicoes, db.supplement_ingredients] as unknown as Table[],
   };
 }
 
@@ -47,6 +50,9 @@ export function bancoDoEscopo(db: BancoLocal, escopo: Escopo): BancoLocalOtimist
     },
     async remover(nome: TabelaLocal, id: string) {
       await tabela(nome).delete([escopo, id]);
+    },
+    async listar<T extends { id: string }>(nome: TabelaLocal) {
+      return (await tabela(nome).where('escopo').equals(escopo).toArray()) as unknown as T[];
     },
   };
 }

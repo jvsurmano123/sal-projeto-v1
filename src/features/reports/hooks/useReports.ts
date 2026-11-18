@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useOfflineData } from '../../../hooks/useOfflineData';
 import { usePullToRefresh } from '../../../hooks/usePullToRefresh';
 import { useEscopo, useMetaPacote } from '../../../hooks/useBancoLocal';
@@ -10,11 +10,13 @@ import {
   lerLotesLocais,
   lerPastosComRetiro,
   lerRetirosLocais,
+  retiroIdsParaConsulta,
   semEscopo,
   type PastoComRetiro,
 } from '../../../lib/gestaoLocal';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement, Farm, Transferencia } from '../../../types';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { usePeriodoAplicado, ehPeriodoValido } from './usePeriodoAplicado';
 
 /** Distribuição como volta do servidor com o join de filtro `lots!inner(farm_id)`. */
 type DistribuicaoComFiltro = DistributionLog & { lots?: unknown };
@@ -34,8 +36,22 @@ export function useReports({ profile }: UseReportsOptions) {
   const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const [startDate, setStartDate] = useState(firstDayOfMonth.toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState(today.toISOString().split('T')[0]);
+  // `startDate`/`endDate` são o que está nos campos (muda a cada tecla). O que vai para a
+  // consulta é `periodo`: só muda com um período válido e depois de uma pausa na digitação.
+  // Sem isso, cada dígito do ano refazia a consulta e a tela virava "Carregando histórico...".
+  const periodo = usePeriodoAplicado(startDate, endDate);
   const [selectedRetiroId, setSelectedRetiroId] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  /** O que está nos campos é um período válido, só falta a pausa para ele valer. */
+  const periodoValido = ehPeriodoValido(startDate, endDate);
+  /** Campos e período aplicado divergem: a tela e a exportação ainda mostram o período antigo. */
+  const periodoPendente = startDate !== periodo.inicio || endDate !== periodo.fim;
+
+  // Trocar o período esvazia a seleção: não pode sobrar id que saiu da lista (e seria excluído sem aparecer).
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [periodo.inicio, periodo.fim]);
 
   const farmId = profile?.farm_id ?? null;
   const escopo = useEscopo(profile);
@@ -48,15 +64,15 @@ export function useReports({ profile }: UseReportsOptions) {
   // Distribuições: só da fazenda (`lots!inner(farm_id)`) e do período escolhido,
   // filtrado NO SERVIDOR (antes vinha a tabela inteira).
   const { data: distributionsRaw, loading: distLoading, isStale: distStale, refresh: refreshDistributions, origem: origemDistribuicoes } = useOfflineData<DistribuicaoComFiltro>({
-    key: `history-dists-${farmId}_${contextKey}_${startDate}_${endDate}`,
+    key: `history-dists-${farmId}_${contextKey}_${periodo.inicio}_${periodo.fim}`,
     tableName: 'distributions',
     select: '*, lots!inner(farm_id)',
     filter: (q) => q
       .eq('lots.farm_id', farmId)
-      .gte('delivery_date', startDate)
-      .lt('delivery_date', diaSeguinte(endDate))
+      .gte('delivery_date', periodo.inicio)
+      .lt('delivery_date', diaSeguinte(periodo.fim))
       .order('delivery_date', { ascending: false }),
-    dependencies: [farmId, contextKey, startDate, endDate, escopo],
+    dependencies: [farmId, contextKey, periodo.inicio, periodo.fim, escopo],
     enabled: habilitado,
     local: {
       escopo,
@@ -66,7 +82,7 @@ export function useReports({ profile }: UseReportsOptions) {
           .filter((d) => lotesDaFazenda.has(d.lot_id))
           .filter((d) => {
             const dia = d.delivery_date.slice(0, 10);
-            return dia >= startDate && dia <= endDate;
+            return dia >= periodo.inicio && dia <= periodo.fim;
           })
           .map((d) => semEscopo(d) as DistributionLog)
           .sort((a, b) => b.delivery_date.localeCompare(a.delivery_date));
@@ -113,8 +129,9 @@ export function useReports({ profile }: UseReportsOptions) {
     select: '*, retiros!inner(*)',
     filter: (q) => {
       let query = q.select('*, retiros!inner(*)').eq('retiros.farm_id', farmId);
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('retiro_id', profile.retiro_ids);
+      const retiroIds = retiroIdsParaConsulta(profile);
+      if (retiroIds) {
+        query = query.in('retiro_id', retiroIds);
       }
       return query;
     },
@@ -128,8 +145,9 @@ export function useReports({ profile }: UseReportsOptions) {
     tableName: 'retiros',
     filter: (q) => {
       let query = q.eq('farm_id', farmId);
-      if (profile?.role === 'foreman' && profile.retiro_ids?.length) {
-        query = query.in('id', profile.retiro_ids);
+      const retiroIds = retiroIdsParaConsulta(profile);
+      if (retiroIds) {
+        query = query.in('id', retiroIds);
       }
       return query;
     },
@@ -185,13 +203,23 @@ export function useReports({ profile }: UseReportsOptions) {
   const distribuicoesDoAparelho = origemDistribuicoes === 'local';
   const inicioJanelaAparelho = inicioJanelaLocal(metaPacote, 'distribuicoes');
   /** O período pedido começa antes do histórico que o aparelho tem. */
-  const periodoAlemDoAparelho = distribuicoesDoAparelho && !!inicioJanelaAparelho && startDate < inicioJanelaAparelho;
+  const periodoAlemDoAparelho = distribuicoesDoAparelho && !!inicioJanelaAparelho && periodo.inicio < inicioJanelaAparelho;
   const avisoOffline = !distribuicoesDoAparelho
     ? null
     : periodoAlemDoAparelho
       ? `${avisoJanelaOffline('distribuicoes')} O período pedido começa antes disso: entregas anteriores a ${inicioJanelaAparelho!.split('-').reverse().join('/')} não aparecem.`
       : avisoJanelaOffline('distribuicoes');
-  const loading = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || profilesLoading || transfersLoading;
+  const carregando = distLoading || lotsLoading || pasturesLoading || retirosLoading || farmLoading || supplementsLoading || profilesLoading || transfersLoading;
+
+  // Tela cheia de "Carregando" só na PRIMEIRA carga. Depois (mudou o período, puxou para
+  // atualizar...) a tela continua montada e só avisa que está atualizando: se ela sumisse,
+  // os campos de data seriam desmontados e o usuário perderia o foco no meio da digitação.
+  const [jaCarregou, setJaCarregou] = useState(false);
+  useEffect(() => {
+    if (!carregando) setJaCarregou(true);
+  }, [carregando]);
+  const loading = carregando && !jaCarregou;
+  const atualizando = carregando && jaCarregou;
 
   const pulling = usePullToRefresh(async () => {
     await refreshDistributions();
@@ -222,11 +250,11 @@ export function useReports({ profile }: UseReportsOptions) {
   const filteredRecords = useMemo(() => {
     return records.filter(r => {
       const d = r.delivery_date.split('T')[0];
-      const matchesDate = d >= startDate && d <= endDate;
+      const matchesDate = d >= periodo.inicio && d <= periodo.fim;
       const matchesRetiro = selectedRetiroId === 'all' || r.retiroInfo?.id === selectedRetiroId;
       return matchesDate && matchesRetiro;
     });
-  }, [records, startDate, endDate, selectedRetiroId]);
+  }, [records, periodo.inicio, periodo.fim, selectedRetiroId]);
 
   /** Pasture status: which pastures have/without launches in the selected retiro */
   const pastureStatus = useMemo(() => {
@@ -282,6 +310,8 @@ export function useReports({ profile }: UseReportsOptions) {
     profiles,
     transfers,
     loading,
+    /** Recarregando depois da primeira carga (a tela segue montada). */
+    atualizando,
     pulling,
     distStale,
     refreshDistributions,
@@ -310,6 +340,11 @@ export function useReports({ profile }: UseReportsOptions) {
     setStartDate,
     endDate,
     setEndDate,
+    /** Período que está valendo na consulta (válido e já aplicado após a pausa). */
+    periodo,
+    /** Os campos têm um período válido que ainda não foi aplicado (pausa na digitação). */
+    periodoValido,
+    periodoPendente,
     selectedRetiroId,
     setSelectedRetiroId,
 

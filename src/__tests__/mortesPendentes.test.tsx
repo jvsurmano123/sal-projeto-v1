@@ -21,7 +21,7 @@ import {
 import type { DeathInput, Profile } from '@/types';
 
 vi.mock('@/lib/outbox', () => import('./outbox/outboxFalsa'));
-import { itensDoTipo, limparOutboxFalsa, enfileirar, descartar } from './outbox/outboxFalsa';
+import { itensDoTipo, limparOutboxFalsa, enfileirar, descartar, listarPendencias } from './outbox/outboxFalsa';
 import type { PayloadMorte } from '@/lib/outbox/executores/rebanho';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
@@ -40,6 +40,7 @@ function Tela() {
     <DeathHistoryTab
       deaths={acoes.deaths}
       loading={acoes.loading}
+      error={acoes.error}
       profile={perfil}
       onRevert={acoes.revertDeath}
       isSubmitting={acoes.isSubmitting}
@@ -208,5 +209,33 @@ describe('histórico de mortes com a outbox', () => {
     await act(async () => { ok = await acoes.registerDeath(entrada({ idempotency_key: 'chave-2' })); });
     expect(ok).toBe(true);
     expect(itensDoTipo('morte')).toHaveLength(2);
+  });
+});
+
+describe('erro de leitura da outbox chega à aba (ponta a ponta)', () => {
+  const implOriginal = listarPendencias.getMockImplementation()!;
+  afterEach(() => { listarPendencias.mockImplementation(implOriginal); });
+
+  it('se a outbox não puder ser lida, a aba avisa que o histórico pode estar incompleto e continua listando o banco local', async () => {
+    const original = listarPendencias.getMockImplementation()!;
+    listarPendencias.mockRejectedValue(new Error('IndexedDB indisponível'));
+    render(<Tela />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/mortes pendentes/i);
+    // a lista do banco local segue visível (a morte-1 do pacote)
+    expect(screen.getByText('Usuário Logado')).toBeInTheDocument();
+    expect(acoes.deaths.length).toBeGreaterThan(0);
+    listarPendencias.mockImplementation(original);
+  });
+
+  it('o aviso some quando a outbox volta a ser lida', async () => {
+    const original = listarPendencias.getMockImplementation()!;
+    listarPendencias.mockRejectedValue(new Error('IndexedDB indisponível'));
+    render(<Tela />);
+    await screen.findByRole('alert');
+    listarPendencias.mockImplementation(original);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await act(async () => { await acoes.registerDeath(entrada({ idempotency_key: 'chave-ok' })); });
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(await screen.findByText('Não enviada')).toBeInTheDocument();
   });
 });

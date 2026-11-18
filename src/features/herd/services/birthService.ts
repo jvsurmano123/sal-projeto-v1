@@ -18,6 +18,8 @@ export interface NascimentoPendente {
   payload: PayloadNascimento;
   /** Epoch ms do lançamento. */
   criadoEm: number;
+  /** Estado do item na outbox (`falhou` = o servidor recusou; as cabeças já saíram do lote). */
+  estado?: string;
 }
 
 /** Recusa de regra vinda do banco (dado inválido, sem permissão, lote arquivado…). */
@@ -79,8 +81,23 @@ export async function nascimentosPendentes(farmId?: string): Promise<NascimentoP
   const itens = await listarPendencias();
   return itens
     .filter((i) => i.tipo === 'nascimento')
-    .map((i) => ({ id: i.id, payload: i.payload as PayloadNascimento, criadoEm: i.criadoEm }))
+    .map((i) => ({ id: i.id, payload: i.payload as PayloadNascimento, criadoEm: i.criadoEm, estado: i.estado }))
     .filter((n) => !farmId || n.payload.farm_id === farmId);
+}
+
+/**
+ * FONTE ÚNICA: "esta reversão de nascimento ainda está em andamento?" — o item
+ * `nascimento_reverter` esconde o nascimento e
+ * liga a marca "Reversão pendente" no lote enquanto isto for verdadeiro.
+ * Hoje: tipo certo e estado diferente de `falhou` (o efeito foi desfeito, o
+ * nascimento volta a contar). Esta função decide o ESCONDER do nascimento e a
+ * MARCA do lote. O DESCONTO das cabeças segue o filtro genérico do processador
+ * (`efeitosPendentes`/`reaplicarEfeitosPendentes`: `estado !== 'falhou'` para todo
+ * item). Quem mudar a regra (ex.: item bloqueado por raiz falha, #36) deve mudar
+ * os dois lados juntos; este arquivo é o lugar para a marca e o esconder.
+ */
+export function reversaoDeNascimentoEmAndamento(item: { tipo: string; estado: string }): boolean {
+  return item.tipo === 'nascimento_reverter' && item.estado !== 'falhou';
 }
 
 /** ids de nascimentos com reversão ainda não enviada. */
@@ -88,10 +105,22 @@ export async function reversoesDeNascimentoPendentes(): Promise<Set<string>> {
   const itens = await listarPendencias();
   return new Set(
     itens
-      // `falhou`: o efeito foi desfeito, o nascimento volta a contar e aparecer
-      .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
+      .filter(reversaoDeNascimentoEmAndamento)
       .map((i) => (i.payload as PayloadNascimentoReverter).birth_id),
   );
+}
+
+/**
+ * ids dos lotes com reversão de nascimento em andamento (marca "Reversão
+ * pendente" na linha do lote). Item antigo, sem `lot_id`, não conta.
+ */
+export async function lotesComReversaoDeNascimentoPendente(): Promise<Set<string>> {
+  const itens = await listarPendencias();
+  const ids = itens
+    .filter(reversaoDeNascimentoEmAndamento)
+    .map((i) => (i.payload as PayloadNascimentoReverter).lot_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  return new Set(ids);
 }
 
 function estaOnline(): boolean {
@@ -123,11 +152,46 @@ export interface DadosNascimentosDoLote {
   primeiroNascimentoPorGrupo: Record<string, string>;
 }
 
-/** Como `getLotBirthBreakdown`, mais a data do nascimento mais antigo (para validar mortes fora da janela). */
-async function getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
+/** O que ainda está na outbox e muda a composição do lote (visão otimista). */
+export interface ExtrasDaOutboxParaComposicao {
+  /** Nascimentos lançados e ainda não enviados. */
+  pendentes: readonly NascimentoPendente[];
+  /** ids de nascimentos com reversão pendente (saem da composição, como saem das cabeças do lote). */
+  revertidos: ReadonlySet<string>;
+}
+
+/** Nascimento (do banco local ou da outbox) no formato que a composição usa. */
+type NascimentoDaComposicao = { id: string; birth_date?: string | null; details?: ReadonlyArray<{ breed_id: string; sex: 'macho' | 'femea'; quantity: number }> };
+
+/**
+ * Como `getLotBirthBreakdown`, mais a data do nascimento mais antigo (para validar mortes fora da janela).
+ * Com `extras`, compõe pela visão otimista: soma os nascimentos pendentes do lote (que não falharam e ainda
+ * não chegaram no pacote) e tira os com reversão pendente.
+ */
+async function getLotBirthData(
+  escopo: Escopo | null,
+  lotId: string,
+  extras?: ExtrasDaOutboxParaComposicao,
+): Promise<DadosNascimentosDoLote> {
   if (!escopo || !lotId) return { breakdown: [], primeiroNascimento: null, primeiroNascimentoPorGrupo: {} };
   const [nascimentos, racas] = await Promise.all([lerTabela('nascimentos', escopo), lerTabela('breeds', escopo)]);
-  const doLote = nascimentos.filter((n) => n.lot_id === lotId);
+  const revertidos = extras?.revertidos ?? new Set<string>();
+  const chaveDe = (n: unknown) => (n as { idempotency_key?: string | null }).idempotency_key ?? null;
+  const foiRevertido = (n: { id: string }) => revertidos.has(n.id) || (chaveDe(n) !== null && revertidos.has(chaveDe(n)!));
+  const doBanco: NascimentoDaComposicao[] = nascimentos.filter((n) => n.lot_id === lotId && !foiRevertido(n));
+  // O id do nascimento é gerado no servidor; o vínculo com o item da outbox é a idempotency_key
+  // (que o pacote traz via to_jsonb(t.*)). Aceita os dois para não contar em dobro.
+  const idsDoBanco = new Set<string>();
+  for (const n of nascimentos) {
+    // Qualquer lote: o servidor pode ter alocado o nascimento em outro lote que o previsto
+    idsDoBanco.add(n.id);
+    const chave = chaveDe(n);
+    if (chave) idsDoBanco.add(chave);
+  }
+  const pendentes: NascimentoDaComposicao[] = (extras?.pendentes ?? [])
+    .filter((p) => p.estado !== 'falhou' && p.payload.lote_previsto_id === lotId && !revertidos.has(p.id) && !idsDoBanco.has(p.id))
+    .map((p) => ({ id: p.id, birth_date: p.payload.input.birth_date, details: p.payload.input.details }));
+  const doLote = [...doBanco, ...pendentes];
   const detalhes = doLote.flatMap((n) => (Array.isArray(n.details) ? n.details : []));
   const datas = doLote
     .filter((n) => Array.isArray(n.details) && n.details.length > 0 && n.birth_date)
@@ -247,7 +311,7 @@ export const birthService = {
     return getLotBirthBreakdown(escopo, lotId);
   },
 
-  async getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
-    return getLotBirthData(escopo, lotId);
+  async getLotBirthData(escopo: Escopo | null, lotId: string, extras?: ExtrasDaOutboxParaComposicao): Promise<DadosNascimentosDoLote> {
+    return getLotBirthData(escopo, lotId, extras);
   },
 };
