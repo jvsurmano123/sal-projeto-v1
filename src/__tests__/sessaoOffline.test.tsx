@@ -9,6 +9,7 @@ import { renderHook, waitFor, act, render, screen, fireEvent } from '@testing-li
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthApiError, AuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { store, resetIdbStore, mockSupabase } from './setup';
+import { espiarListeners } from './helpers/listeners';
 import type { Profile } from '@/types';
 
 vi.mock('@/lib/rede', () => ({
@@ -283,13 +284,80 @@ describe('RequireRole sem perfil', () => {
   });
 });
 
+describe('useAuth reage aos eventos reais da window', () => {
+  /** Monta o hook offline com usuário local e perfil antigo (nada baixado do servidor). */
+  async function montarOffline() {
+    await salvarUsuarioLocal(sessao('u1'), perfil('u1'));
+    mockSupabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: erroRetryable() });
+    const hook = renderHook(() => useAuth());
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    await esperarAssentar();
+    expect(hook.result.current.profile?.full_name).toBe('Peão Teste');
+    return hook;
+  }
+
+  it('app:sessao-pronta baixa o perfil do servidor e re-renderiza com o dado novo', async () => {
+    const { result } = await montarOffline();
+    mockPerfilNoServidor({ data: { ...perfil('u1'), full_name: 'Nome Novo' }, error: null });
+
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(EVENTO_SESSAO_PRONTA));
+    });
+
+    await waitFor(() => expect(result.current.profile?.full_name).toBe('Nome Novo'));
+  });
+
+  it('online chama garantirSessaoPronta (renova o token ao reconectar)', async () => {
+    await montarOffline();
+    mockInternet.mockResolvedValue(true);
+    mockSupabase.auth.getSession.mockClear();
+    mockSupabase.auth.getSession.mockResolvedValue({ data: { session: sessao('u1', 3600) }, error: null });
+
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() => expect(mockSupabase.auth.getSession).toHaveBeenCalled());
+  });
+
+  it('unmount remove os listeners: depois dele, app:sessao-pronta não baixa perfil', async () => {
+    const espia = espiarListeners();
+    try {
+      const { unmount } = await montarOffline();
+      expect(espia.pendentes().sort()).toEqual(['window:app:sessao-pronta', 'window:online']);
+      const perfilServidor = mockPerfilNoServidor({ data: { ...perfil('u1'), full_name: 'Nome Novo' }, error: null });
+
+      unmount();
+      expect(espia.pendentes()).toEqual([]);
+
+      window.dispatchEvent(new CustomEvent(EVENTO_SESSAO_PRONTA));
+      await new Promise((r) => setTimeout(r, 30));
+      expect(perfilServidor.single).not.toHaveBeenCalled();
+    } finally {
+      espia.limpar();
+    }
+  });
+});
+
 describe('garantirSessaoPronta', () => {
+  // Listener REAL na window (o jsdom entrega o evento de verdade): o teste
+  // verifica que alguém que escuta `app:sessao-pronta` recebe o evento.
+  let recebidos: Event[] = [];
+  const ouvinte = (e: Event) => { recebidos.push(e); };
+  beforeEach(() => {
+    recebidos = [];
+    window.addEventListener(EVENTO_SESSAO_PRONTA, ouvinte);
+  });
+  afterEach(() => {
+    window.removeEventListener(EVENTO_SESSAO_PRONTA, ouvinte);
+  });
+
   it('sem internet → false, sem chamar refresh nem getSession', async () => {
     mockInternet.mockResolvedValue(false);
     expect(await garantirSessaoPronta()).toBe(false);
     expect(mockSupabase.auth.refreshSession).not.toHaveBeenCalled();
     expect(mockSupabase.auth.getSession).not.toHaveBeenCalled();
-    expect(window.dispatchEvent).not.toHaveBeenCalled();
+    expect(recebidos).toHaveLength(0);
   });
 
   it('com internet e token perto de vencer → chama refreshSession e dispara o evento', async () => {
@@ -302,8 +370,8 @@ describe('garantirSessaoPronta', () => {
 
     expect(await garantirSessaoPronta()).toBe(true);
     expect(mockSupabase.auth.refreshSession).toHaveBeenCalledTimes(1);
-    const evento = (window.dispatchEvent as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as Event;
-    expect(evento.type).toBe(EVENTO_SESSAO_PRONTA);
+    expect(recebidos).toHaveLength(1);
+    expect(recebidos[0].type).toBe(EVENTO_SESSAO_PRONTA);
   });
 
   it('token ainda válido → não renova, mas dispara o evento', async () => {
@@ -312,7 +380,7 @@ describe('garantirSessaoPronta', () => {
 
     expect(await garantirSessaoPronta()).toBe(true);
     expect(mockSupabase.auth.refreshSession).not.toHaveBeenCalled();
-    expect(window.dispatchEvent).toHaveBeenCalledTimes(1);
+    expect(recebidos).toHaveLength(1);
   });
 
   it('erro retryable ou recusado → false, sem evento', async () => {
@@ -326,7 +394,7 @@ describe('garantirSessaoPronta', () => {
       error: erroRecusado(),
     });
     expect(await garantirSessaoPronta()).toBe(false);
-    expect(window.dispatchEvent).not.toHaveBeenCalled();
+    expect(recebidos).toHaveLength(0);
   });
 
   it('sem sessão guardada → false', async () => {
