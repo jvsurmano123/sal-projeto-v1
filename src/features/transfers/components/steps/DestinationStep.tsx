@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { mensagemDestinosExcedentes } from '@/hooks/useTransferWizard';
 
 interface DestinationStepProps {
   origemId: string;
@@ -396,6 +397,29 @@ const DestinationStep: React.FC<DestinationStepProps> = ({
           <div className="mt-2 text-sm text-muted-foreground">
             Todos os {quantidadeDisponivel} animais serão movidos para {destinos[0].pasture_destino_nome}
           </div>
+        </div>
+      )}
+
+      {/* Pasto flow - total type with 2+ destinations (defesa): permite remover o excedente */}
+      {emFluxoPasto && tipo === 'total' && destinos.length > 1 && (
+        <div className="mb-4 space-y-3">
+          <div role="alert" className="text-sm font-semibold text-destructive">
+            {mensagemDestinosExcedentes(destinos.length)}
+          </div>
+          {destinos.map((d) => (
+            <DestinationRow
+              key={d.pasture_destino_id}
+              destino={d}
+              onRemove={onRemoveDestino}
+              onQuantityChange={onQuantidadeChange}
+              maxAvailable={quantidadeDisponivel}
+              canRemove
+              hideQuantity
+              onNomeLoteChange={onNomeLoteChange}
+              loteOrigemNome={loteOrigemNome}
+              loteSeraMovido={d.pasto_vazio === true}
+            />
+          ))}
         </div>
       )}
 

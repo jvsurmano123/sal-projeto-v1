@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useTransferWizard } from '@/hooks/useTransferWizard';
+import { useTransferWizard, mensagemDestinosExcedentes, destinoBloqueiaAvanco } from '@/hooks/useTransferWizard';
 import { TransferService } from '@/services/transferService';
 import { aplicarVisaoOtimista } from '@/lib/outbox';
 import type { PastureDisponivel, Profile, TransferenciaDestino } from '@/types';
@@ -157,7 +157,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
 
     if (tipo === 'total') {
       if (destinos.length !== 1) {
-        setStepError('Transferência total permite apenas um destino');
+        setStepError(mensagemDestinosExcedentes(destinos.length));
         return false;
       }
       const d = destinos[0];
@@ -335,7 +335,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
     wizard.currentStep === 'origin'
       ? !wizard.state.pastureOrigemId
       : wizard.currentStep === 'destination'
-      ? wizard.state.destinos.length === 0 && !wizard.state.retiroDestinoId
+      ? destinoBloqueiaAvanco(wizard.state)
       : false;
 
   return (
