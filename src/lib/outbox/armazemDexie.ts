@@ -8,7 +8,17 @@
  * (`migracao/bancoOutboxAntigo.ts`) e pelos testes do núcleo.
  */
 import Dexie, { type Table } from 'dexie';
-import { CHAVE_SEQ, mesclarItem, type ArmazemOutbox, type RegistroMeta } from './armazem';
+import {
+  CHAVE_SEQ,
+  itemEDependentes,
+  mesclarItem,
+  payloadConfere,
+  type ArmazemOutbox,
+  type EsperadoCas,
+  type RegistroMeta,
+  type ResultadoCas,
+  type ResultadoDescarte,
+} from './armazem';
 import type { ItemOutbox } from './tipos';
 
 export const NOME_BANCO_OUTBOX = 'maxima_outbox';
@@ -89,6 +99,32 @@ export class ArmazemDexie implements ArmazemOutbox {
     await this.outbox.bulkDelete(Array.isArray(ids) ? ids : [ids]);
   }
 
+  atualizarSeNaoEnviando(
+    id: string,
+    mudancas: Partial<ItemOutbox>,
+    esperado?: EsperadoCas,
+  ): Promise<ResultadoCas> {
+    return this.transacao(async () => {
+      const atual = await this.outbox.get(id);
+      if (!atual) return 'ausente' as const;
+      if (!payloadConfere(atual, esperado)) return 'alterado' as const;
+      if (atual.estado === 'enviando') return 'enviando' as const;
+      await this.outbox.put(mesclarItem(atual, mudancas));
+      return 'ok' as const;
+    });
+  }
+
+  removerComDependentesSeNenhumEnviando(id: string): Promise<ResultadoDescarte> {
+    return this.transacao(async () => {
+      const todos = await this.outbox.orderBy('seq').toArray();
+      if (!todos.some((i) => i.id === id)) return { resultado: 'ausente' as const, removidos: [] };
+      const alvos = itemEDependentes(todos, id);
+      if (alvos.some((i) => i.estado === 'enviando')) return { resultado: 'enviando' as const, removidos: [] };
+      await this.outbox.bulkDelete(alvos.map((i) => i.id));
+      return { resultado: 'ok' as const, removidos: alvos };
+    });
+  }
+
   obter(id: string): Promise<ItemOutbox | undefined> {
     return this.outbox.get(id);
   }
@@ -140,6 +176,16 @@ export class ArmazemDexiePreguicoso implements ArmazemOutbox {
   }
   remover(ids: string | string[]): Promise<void> {
     return this.atual().remover(ids);
+  }
+  atualizarSeNaoEnviando(
+    id: string,
+    mudancas: Partial<ItemOutbox>,
+    esperado?: EsperadoCas,
+  ): Promise<ResultadoCas> {
+    return this.atual().atualizarSeNaoEnviando(id, mudancas, esperado);
+  }
+  removerComDependentesSeNenhumEnviando(id: string): Promise<ResultadoDescarte> {
+    return this.atual().removerComDependentesSeNenhumEnviando(id);
   }
   obter(id: string): Promise<ItemOutbox | undefined> {
     return this.atual().obter(id);

@@ -9,6 +9,18 @@ type P = { loteId: string; qtd: number };
 
 const MSG = 'Não foi possível desfazer o lançamento no aparelho. Tente de novo.';
 
+const dupla: Executor = {
+  tipo: 'transferencia',
+  rotulo: 'Dupla',
+  descrever: () => 'dupla',
+  async executar() {},
+  validarCorrecao: () => null,
+  efeitos: (p: P) => [
+    { tipo: 'animais_lote', loteId: 'L1', delta: -p.qtd },
+    { tipo: 'animais_lote', loteId: 'L2', delta: p.qtd },
+  ],
+} as unknown as Executor;
+
 const morte: Executor = {
   tipo: 'morte',
   rotulo: 'Morte',
@@ -19,7 +31,10 @@ const morte: Executor = {
 } as unknown as Executor;
 
 function montar() {
-  const banco = criarBancoLocalFalso({ lots: [{ id: 'L1', name: 'Recria', animal_count: 50 }] });
+  const banco = criarBancoLocalFalso({ lots: [
+      { id: 'L1', name: 'Recria', animal_count: 50 },
+      { id: 'L2', name: 'Cria', animal_count: 10 },
+    ] });
   // `falharEm`: nº de gravações que ainda passam antes de UMA falha (null = nunca falha).
   let falharEm: number | null = null;
   const bancoComFalha = {
@@ -51,7 +66,7 @@ function montar() {
     aleatorio: () => 0,
     estimarEspaco: async () => undefined,
     gerarId: () => `id-${++n}`,
-    executores: [morte],
+    executores: [morte, dupla],
     bancoLocal: bancoComFalha,
   });
   return { outbox, armazem, banco, quebrar: (v: boolean | number) => (falharEm = v === true ? 0 : v === false ? null : v) };
@@ -102,15 +117,51 @@ describe('falha ao desfazer efeito otimista (issue #57)', () => {
     expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47, _pendentes: [item.id] });
   });
 
-  it('corrigir: se gravar o payload novo falhar depois do desfazer, o efeito antigo é refeito e o erro sobe', async () => {
+  it('corrigir: se gravar o payload novo falhar, o erro sobe e item e efeito antigos ficam intactos (o armazém vem primeiro)', async () => {
     const { outbox, armazem, banco } = montar();
     const item = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 3 });
-    vi.spyOn(armazem, 'atualizar').mockRejectedValueOnce(new Error('falha idb'));
+    vi.spyOn(armazem, 'atualizarSeNaoEnviando').mockRejectedValueOnce(new Error('falha idb'));
 
     await expect(outbox.corrigir(item.id, { loteId: 'L1', qtd: 5 })).rejects.toThrow('falha idb');
 
     expect((await armazem.obter(item.id))?.payload).toEqual({ loteId: 'L1', qtd: 3 });
     expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47, _pendentes: [item.id] });
+  });
+
+  it('descartar: se o desfazer falha, os itens removidos são RECRIADOS (mesmos id e seq) e a fila volta como estava', async () => {
+    const { outbox, armazem, banco, quebrar } = montar();
+    const a = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 1 });
+    const b = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 2 }, { dependeDe: [a.id] });
+    const antes = await armazem.listarPorSeq();
+    quebrar(1);
+    await expect(outbox.descartar(a.id)).rejects.toThrow(MSG);
+    quebrar(false);
+    expect(await armazem.listarPorSeq()).toEqual(antes);
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47, _pendentes: [a.id, b.id] });
+  });
+
+  it('descartar com 2 efeitos: se o 2º desfazer falha, o 1º é reaplicado e o item é recriado', async () => {
+    const { outbox, armazem, banco, quebrar } = montar();
+    const item = await outbox.enfileirar('transferencia', { loteId: 'L1', qtd: 3 });
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47 });
+    expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 13 });
+    quebrar(1); // desfaz L2 (ordem inversa), falha em L1
+    await expect(outbox.descartar(item.id)).rejects.toThrow(MSG);
+    quebrar(false);
+    expect(await armazem.obter(item.id)).toBeDefined();
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47, _pendentes: [item.id] });
+    expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 13, _pendentes: [item.id] });
+  });
+
+  it('corrigir com 2 efeitos: se o 2º desfazer falha, o 1º é reaplicado e o item volta ao payload antigo', async () => {
+    const { outbox, armazem, banco, quebrar } = montar();
+    const item = await outbox.enfileirar('transferencia', { loteId: 'L1', qtd: 3 });
+    quebrar(1);
+    await expect(outbox.corrigir(item.id, { loteId: 'L1', qtd: 5 })).rejects.toThrow(MSG);
+    quebrar(false);
+    expect((await armazem.obter(item.id))?.payload).toEqual({ loteId: 'L1', qtd: 3 });
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47, _pendentes: [item.id] });
+    expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 13, _pendentes: [item.id] });
   });
 
   it('caminho feliz: corrigir e descartar continuam funcionando', async () => {
