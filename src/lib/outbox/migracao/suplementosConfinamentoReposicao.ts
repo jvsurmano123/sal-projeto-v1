@@ -49,8 +49,6 @@ export const CHAVE_FILA_GENERICA = 'hermes_offline_queue';
 /** Entidades da fila genérica que este migrador assume. */
 export const ENTIDADES_DESTE_MIGRADOR = new Set(['supplement', 'confinement', 'replacement']);
 
-/** Idade máxima do retrato `_backup` aproveitado (igual ao SyncEngine). */
-
 /** Campos de controle das filas antigas que não fazem parte do registro. */
 const CAMPOS_DE_CONTROLE = new Set([
   'id', 'retryCount', 'lastAttempt', 'syncError', 'createdAt', 'adiadoPor',

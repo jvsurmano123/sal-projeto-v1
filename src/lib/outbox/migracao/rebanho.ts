@@ -19,9 +19,16 @@
  * Os migradores NÃO apagam nada em `ler()`: o núcleo chama `limpar()` só
  * depois de gravar os itens na outbox.
  */
-import { del, get } from 'idb-keyval';
+import { get } from 'idb-keyval';
 import type { BirthInput, DeathInput } from '@/types';
-import { IDADE_MAXIMA_BACKUP_MS } from './leituraSegura';
+import {
+  IDADE_MAXIMA_BACKUP_MS,
+  impressao,
+  limparFilaIdb,
+  novoRegistro,
+  registrarNaoConvertidas,
+  type RegistroDeLeitura,
+} from './leituraSegura';
 import type { ItemMigrado, MigradorFilaAntiga } from '../tipos';
 import type {
   PayloadLoteCriar,
@@ -120,43 +127,63 @@ function morteMigrada(m: MorteAntiga): ItemMigrado<PayloadMorte> | null {
   };
 }
 
-export const migradorMortesIdb: MigradorFilaAntiga = {
-  nome: `IDB ${CHAVE_IDB_MORTES}`,
-  async ler() {
-    const fila = await lerIdb<MorteAntiga[]>(CHAVE_IDB_MORTES);
-    const falhas = await lerIdb<FalhaAntiga[]>(`${CHAVE_IDB_MORTES}_falhas`);
-    const backup = await lerIdb<{ snapshot?: MorteAntiga[]; timestamp?: number }>(`${CHAVE_IDB_MORTES}_backup`);
+function criarMigradorMortesIdb(): MigradorFilaAntiga {
+  let lidas: RegistroDeLeitura = novoRegistro();
+  const nome = `IDB ${CHAVE_IDB_MORTES}`;
+  return {
+    nome,
+    async ler() {
+      lidas = novoRegistro();
+      const fila = await lerIdb<unknown>(CHAVE_IDB_MORTES);
+      const falhas = await lerIdb<unknown>(`${CHAVE_IDB_MORTES}_falhas`);
+      const backup = await lerIdb<{ snapshot?: unknown; timestamp?: number }>(`${CHAVE_IDB_MORTES}_backup`);
 
-    const itens: ItemMigrado[] = [];
-    const vistos = new Set<string>();
-    const adicionar = (item: ItemMigrado | null) => {
-      if (!item || vistos.has(item.id)) return;
-      vistos.add(item.id);
-      itens.push(item);
-    };
+      const itens: ItemMigrado[] = [];
+      const vistos = new Set<string>();
+      let naoConvertidas = 0;
+      const adicionar = (item: ItemMigrado | null) => {
+        if (!item || vistos.has(item.id)) return;
+        vistos.add(item.id);
+        itens.push(item);
+      };
 
-    for (const m of Array.isArray(fila) ? fila : []) adicionar(morteMigrada(m));
+      for (const m of Array.isArray(fila) ? fila : []) {
+        const item = morteMigrada(m as MorteAntiga);
+        if (item) lidas.fila.add(impressao(m));
+        else naoConvertidas++;
+        adicionar(item);
+      }
 
-    for (const f of Array.isArray(falhas) ? falhas : []) {
-      const base = morteMigrada(f?.item);
-      if (!base) continue;
-      const mensagem = (f.motivo || f.erroOriginal || 'O servidor recusou o registro.').replace(PREFIXO_RECUSA, '');
-      adicionar({ ...base, falhou: { mensagem, codigo: f.codigo } });
-    }
+      for (const f of Array.isArray(falhas) ? (falhas as FalhaAntiga[]) : []) {
+        const base = morteMigrada(f?.item);
+        if (!base) {
+          naoConvertidas++;
+          continue;
+        }
+        lidas.falhas.add(impressao(f));
+        const mensagem = (f.motivo || f.erroOriginal || 'O servidor recusou o registro.').replace(PREFIXO_RECUSA, '');
+        adicionar({ ...base, falhou: { mensagem, codigo: f.codigo } });
+      }
 
-    if (backup && Array.isArray(backup.snapshot) && Date.now() - (backup.timestamp ?? 0) <= IDADE_MAXIMA_BACKUP_MS) {
-      for (const m of backup.snapshot) adicionar(morteMigrada(m));
-    }
+      if (backup && Array.isArray(backup.snapshot) && Date.now() - (backup.timestamp ?? 0) <= IDADE_MAXIMA_BACKUP_MS) {
+        for (const m of backup.snapshot as MorteAntiga[]) {
+          const item = morteMigrada(m);
+          if (item) lidas.backup.add(impressao(m));
+          else naoConvertidas++;
+          adicionar(item);
+        }
+      }
 
-    itens.sort((a, b) => a.criadoEm - b.criadoEm);
-    return itens;
-  },
-  async limpar() {
-    for (const sufixo of ['', '_falhas', '_backup', '_schedule']) {
-      await del(`${CHAVE_IDB_MORTES}${sufixo}`);
-    }
-  },
-};
+      registrarNaoConvertidas(nome, naoConvertidas);
+      itens.sort((a, b) => a.criadoEm - b.criadoEm);
+      return itens;
+    },
+    // Só o que foi lido e entregue à outbox sai; o resto permanece na chave antiga.
+    limpar: () => limparFilaIdb(CHAVE_IDB_MORTES, lidas),
+  };
+}
+
+export const migradorMortesIdb: MigradorFilaAntiga = criarMigradorMortesIdb();
 
 // ─── (b) localStorage hermes_offline_queue (lot e birth) ───────────────────
 
