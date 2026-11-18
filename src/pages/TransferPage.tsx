@@ -11,7 +11,11 @@ const TransferPage: React.FC<TransferPageProps> = ({ profile }) => {
   const navigate = useNavigate();
   return (
     <div>
-      <TransferWizardPage profile={profile} onComplete={() => navigate('/pastos')} />
+      <TransferWizardPage
+        profile={profile}
+        onComplete={() => navigate('/pastos')}
+        onVerPendencias={() => navigate('/pendencias')}
+      />
     </div>
   );
 };

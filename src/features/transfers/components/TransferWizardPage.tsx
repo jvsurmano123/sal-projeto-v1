@@ -16,12 +16,15 @@ import { useEscopo } from '@/hooks/useBancoLocal';
 interface TransferWizardPageProps {
   profile: Profile | null;
   onComplete: () => void;
+  /** Abre a tela de Pendências (usada no resultado incerto). */
+  onVerPendencias?: () => void;
   onPhaseChange?: (phase: TransferWizardPhase) => void;
 }
 
 export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
   profile,
   onComplete,
+  onVerPendencias,
   onPhaseChange,
 }) => {
   const wizard = useTransferWizard();
@@ -284,7 +287,9 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         status: !result.success
           ? 'erro'
           : result.offline
-          ? 'offline'
+          ? result.incerto
+          ? 'incerto'
+          : 'offline'
           : result.status === 'aguardando_aprovacao'
           ? 'aguardando_aprovacao'
           : 'concluida',
@@ -319,6 +324,7 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
           errorMessage={result.errorMessage}
           retiroDestinoNome={wizard.state.retiroDestinoNome || undefined}
           onNewTransfer={handleReset}
+          onViewPending={onVerPendencias}
           onBackToPastures={onComplete}
         />
       </div>
