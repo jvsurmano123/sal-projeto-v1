@@ -2,6 +2,7 @@
  * Regras puras do Modo Campo (sem React, sem Supabase), para poder testar.
  */
 import { lotesAtivos } from '@/entities/lots/arquivamento';
+import { lotesParaEscrita } from '@/entities/lots/provisorio';
 import type { Farm, Lot, Pasture, Supplement } from '@/types';
 
 /** Situação da entrega de um lote no dia escolhido. */
@@ -49,7 +50,8 @@ export function lotesDaRotaDeCampo(
   const pastosConhecidos = pastures ? new Set(pastures.map((p) => p.id)) : null;
   const porPasto = new Map<string, Lot>();
 
-  for (const lote of lotesAtivos(lots)) {
+  // Lote provisório (nascimento offline em pasto vazio) tem id local: não recebe abastecimento.
+  for (const lote of lotesParaEscrita(lotesAtivos(lots))) {
     if (!lote.pasture_id) continue;
     if (pastosConhecidos && !pastosConhecidos.has(lote.pasture_id)) continue;
     const atual = porPasto.get(lote.pasture_id);

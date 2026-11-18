@@ -23,6 +23,7 @@ import {
 } from '@/features/transfers/lib/executarTransferenciaRpc';
 import type { Transferencia } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
+import { exigirIdDeServidor } from '../idLocal';
 import type { EfeitoOtimista, Executor } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
@@ -251,6 +252,7 @@ export const executorAbastecimento: Executor<PayloadAbastecimento> = {
   efeitos: efeitosAbastecimento,
   validarCorrecao: validarAbastecimento,
   async executar(p, item) {
+    exigirIdDeServidor(p.lot_id, 'um lote');
     const usuarioId = await usuarioDaSessao();
     const { error, status } = (await supabase.from('distributions').insert({
       id: item.id,
@@ -288,6 +290,8 @@ export const executorTransferencia: Executor<PayloadTransferencia> = {
   efeitos: efeitosTransferencia,
   validarCorrecao: validarTransferencia,
   async executar(t, item) {
+    exigirIdDeServidor(t.lote_origem_id, 'o lote de origem');
+    for (const d of t.destinos ?? []) exigirIdDeServidor(d.lote_destino_id, 'o lote de destino');
     const usuarioId = await usuarioDaSessao();
     // `p_transferencia_id` é SEMPRE o id do item (chave de idempotência).
     const { data, error, status } = (await supabase.rpc(

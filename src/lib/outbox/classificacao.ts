@@ -178,6 +178,12 @@ export function motivoAmigavel(error: unknown): string {
   if (codigo === '23514' || /check constraint/i.test(mensagem)) {
     return 'O banco recusou os valores do registro.';
   }
+  if (codigo === '22P02' || /invalid input syntax for type uuid/i.test(mensagem)) {
+    return 'O lançamento aponta para um registro com identificador inválido (ainda não enviado ao servidor). Descarte e refaça.';
+  }
+  if (codigo === '22007' || /invalid input syntax for type (date|timestamp)/i.test(mensagem)) {
+    return 'O lançamento tem uma data inválida. Corrija a data e tente de novo.';
+  }
   if (PADROES_SEM_REDE.some((p) => p.test(mensagem))) {
     return 'Sem conexão com a internet.';
   }
