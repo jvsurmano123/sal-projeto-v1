@@ -841,6 +841,106 @@ describe('classificação de erros', () => {
   });
 });
 
+// ─── corrigir() recalcula dependeDe (issue #55) ────────────────────────────
+
+describe('corrigir recalcula dependeDe', () => {
+  type PL = { loteId?: string; qtd?: number };
+  function exs(chamadas: Chamada[], comportamento: Parameters<typeof executorFalso>[2] = {}) {
+    const criador = executorFalso('lote_criar', chamadas, {
+      entidadesCriadas: (p: PL) => (p.loteId ? [p.loteId] : []),
+      ...comportamento,
+    });
+    const morte = executorFalso('morte', chamadas, {
+      entidadesUsadas: (p: PL) => (p.loteId ? [p.loteId] : []),
+      validarCorrecao: () => null,
+    });
+    return [criador, morte];
+  }
+
+  it('dependência automática antiga some quando o payload novo não usa mais a entidade', async () => {
+    const chamadas: Chamada[] = [];
+    const { outbox, armazem, ambiente } = montar({
+      executores: exs(chamadas, {
+        comportamento: () => {
+          throw new ErroPermanente('Pasto ocupado.', 'PASTO_OCUPADO');
+        },
+      }),
+    });
+    ambiente.internet = false;
+    const a = await outbox.enfileirar('lote_criar', { loteId: 'L1' });
+    const b = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 9 });
+    expect((await armazem.obter(b.id))?.dependeDe).toEqual([a.id]);
+    await armazem.atualizar(b.id, { estado: 'falhou' });
+
+    await outbox.corrigir(b.id, { loteId: 'L2', qtd: 1 });
+    expect((await armazem.obter(b.id))?.dependeDe).toBeUndefined();
+
+    ambiente.internet = true;
+    await outbox.processarAgora();
+    // A falhou, mas B (que já não usa A) subiu.
+    expect((await armazem.obter(a.id))?.estado).toBe('falhou');
+    expect(await armazem.obter(b.id)).toBeUndefined();
+    expect(chamadas.some((c) => c.id === b.id)).toBe(true);
+  });
+
+  it('não deixa dependeDe órfão (id que já saiu da fila)', async () => {
+    const chamadas: Chamada[] = [];
+    const morte = executorFalso('morte', chamadas, {
+      validarCorrecao: () => null,
+      comportamento: (p: PL) => {
+        if ((p.qtd ?? 0) > 5) throw new ErroPermanente('Quantidade insuficiente.', 'QUANTIDADE_INSUFICIENTE');
+      },
+    });
+    const { outbox, armazem } = montar({ executores: [morte] });
+    const a = await outbox.enfileirar('morte', { qtd: 1 });
+    const b = await outbox.enfileirar('morte', { qtd: 9 }, { dependeDe: [a.id] });
+    await outbox.processarAgora();
+    expect(await armazem.obter(a.id)).toBeUndefined(); // A subiu e saiu da fila
+    expect((await armazem.obter(b.id))?.estado).toBe('falhou');
+    expect((await armazem.obter(b.id))?.dependeDe).toEqual([a.id]);
+
+    await outbox.corrigir(b.id, { qtd: 2 });
+    const depois = await armazem.obter(b.id);
+    expect(depois?.dependeDe).toBeUndefined();
+    expect(depois?.dependeDeExplicito).toBeUndefined();
+  });
+
+  it('mantém dependências explícitas e recalcula as automáticas', async () => {
+    const chamadas: Chamada[] = [];
+    const { outbox, armazem, ambiente } = montar({ executores: exs(chamadas) });
+    ambiente.internet = false;
+    const x = await outbox.enfileirar('lote_criar', { loteId: 'LX' });
+    const a = await outbox.enfileirar('lote_criar', { loteId: 'L1' });
+    const b = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 1 }, { dependeDe: [x.id] });
+    expect((await armazem.obter(b.id))?.dependeDe).toEqual([x.id, a.id]);
+    await armazem.atualizar(b.id, { estado: 'falhou' });
+
+    // Troca de lote: a automática (A) sai, a explícita (X) fica.
+    await outbox.corrigir(b.id, { loteId: 'LX2', qtd: 1 });
+    expect((await armazem.obter(b.id))?.dependeDe).toEqual([x.id]);
+
+    // Volta a usar L1: a automática (A) reaparece, a explícita continua.
+    await armazem.atualizar(b.id, { estado: 'falhou' });
+    await outbox.corrigir(b.id, { loteId: 'L1', qtd: 1 });
+    expect((await armazem.obter(b.id))?.dependeDe).toEqual([x.id, a.id]);
+  });
+
+  it('item legado (sem dependeDeExplicito): só o que não é automática do usa antigo é explícito', async () => {
+    const chamadas: Chamada[] = [];
+    const { outbox, armazem, ambiente } = montar({ executores: exs(chamadas) });
+    ambiente.internet = false;
+    const x = await outbox.enfileirar('lote_criar', { loteId: 'LX' });
+    const a = await outbox.enfileirar('lote_criar', { loteId: 'L1' });
+    const b = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 1 }, { dependeDe: [x.id] });
+    // Simula item gravado antes do campo existir.
+    await armazem.atualizar(b.id, { estado: 'falhou', dependeDeExplicito: undefined });
+
+    await outbox.corrigir(b.id, { loteId: 'LX2', qtd: 1 });
+    expect((await armazem.obter(b.id))?.dependeDe).toEqual([x.id]);
+    expect(a.id).toBeTruthy();
+  });
+});
+
 // ─── Notificação ───────────────────────────────────────────────────────────
 
 describe('notificação', () => {

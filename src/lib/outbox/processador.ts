@@ -313,6 +313,25 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     return fila.filter((i) => i.id !== proprioId && intersecta(i.cria, usa)).map((i) => i.id);
   }
 
+  /**
+   * Dependências explícitas do item que ainda valem (só ids que ainda estão na
+   * fila: as órfãs saem). Itens gravados antes de `dependeDeExplicito` existir
+   * não distinguem origem; heurística: o `dependeDe` antigo menos o que as
+   * automáticas do `usa` ANTIGO produziriam hoje é tratado como explícito.
+   * (Limite: se uma automática antiga já saiu da fila, ela cai como "explícita"
+   * e, por ser órfã, é descartada pelo filtro de fila.)
+   */
+  function dependenciasExplicitasAtuais(item: ItemOutbox, fila: ItemOutbox[], anteriores: ItemOutbox[]) {
+    const naFila = new Set(fila.map((i) => i.id));
+    const antigas =
+      item.dependeDeExplicito ??
+      (() => {
+        const automaticasAntigas = new Set(dependenciasAutomaticas(anteriores, item.usa, item.id));
+        return (item.dependeDe ?? []).filter((d) => !automaticasAntigas.has(d));
+      })();
+    return semVazios(antigas.filter((d) => naFila.has(d) && d !== item.id));
+  }
+
   /** Banco local do escopo do item (ou o banco único, nos testes). */
   function bancoDo(item: Pick<ItemOutbox, 'farmId' | 'usuarioId'>): BancoLocalOtimista | null {
     if (!bancoLocal) return null;
@@ -556,6 +575,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         criadoEm: agora(),
       };
       if (dependeDe) item.dependeDe = dependeDe;
+      const explicitas = semVazios(opcoesItem.dependeDe ?? []);
+      if (explicitas) item.dependeDeExplicito = explicitas;
       if (opcoesItem.usuarioId) item.usuarioId = opcoesItem.usuarioId;
       if (opcoesItem.farmId) item.farmId = opcoesItem.farmId;
       // O fluxo não disse quem lançou: usa quem está logado (mesma fazenda).
@@ -779,8 +800,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     await armazem.transacao(async () => {
       const fila = await armazem.listarPorSeq();
       const anteriores = fila.filter((i) => i.seq < item.seq);
+      const explicitas = dependenciasExplicitasAtuais(item, fila, anteriores);
       const dependeDe = semVazios([
-        ...(item.dependeDe ?? []),
+        ...(explicitas ?? []),
         ...dependenciasAutomaticas(anteriores, usa, item.id),
       ]);
       await armazem.atualizar(id, {
@@ -788,6 +810,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         cria,
         usa,
         dependeDe,
+        dependeDeExplicito: explicitas,
         estado: 'pendente',
         tentativas: 0,
         proximaTentativa: 0,
@@ -887,6 +910,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
             if (antigo.falhou.codigo) item.erro.codigo = antigo.falhou.codigo;
           }
           if (dependeDe) item.dependeDe = dependeDe;
+          const explicitas = semVazios((antigo.dependeDe ?? []).filter((d) => naFila.has(d)));
+          if (explicitas) item.dependeDeExplicito = explicitas;
           if (antigo.usuarioId) item.usuarioId = antigo.usuarioId;
           if (antigo.farmId) item.farmId = antigo.farmId;
           if (cria) item.cria = cria;

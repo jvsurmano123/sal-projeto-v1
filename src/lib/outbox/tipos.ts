@@ -64,8 +64,14 @@ export interface ItemOutbox<P = unknown> {
   seq: number;
   tipo: TipoOperacao;
   payload: P;
-  /** ids de outros itens da outbox que precisam ser enviados antes. */
+  /** ids de outros itens da outbox que precisam ser enviados antes (explícitas + automáticas). */
   dependeDe?: string[];
+  /**
+   * Subconjunto de `dependeDe` que o CHAMADOR pediu (`OpcoesEnfileirar.dependeDe`).
+   * Permite recalcular só as automáticas (por `cria`/`usa`) em `corrigir`. Ausente
+   * em itens antigos: veja a heurística em `dependeDeAoCorrigir` (processador).
+   */
+  dependeDeExplicito?: string[];
   estado: EstadoItem;
   /** Só conta erros `temporario` (sem-rede e sem-sessão não contam). */
   tentativas: number;

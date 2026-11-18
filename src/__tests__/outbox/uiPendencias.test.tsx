@@ -206,6 +206,9 @@ describe('Tela de Pendências', () => {
     expect(within(a).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
     expect(within(e).queryByRole('button', { name: /Tentar de novo/ })).toBeNull();
     expect(within(e).queryByRole('button', { name: /Corrigir/ })).toBeNull();
+    // Item bloqueado e editável também pode ser corrigido (sai do bloqueio sem descartar).
+    expect(within(b).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
+    expect(within(b).queryByRole('button', { name: /Tentar de novo/ })).toBeNull();
     expect(screen.getByText('4 aguardando envio · 1 com problema')).toBeInTheDocument();
   });
 
