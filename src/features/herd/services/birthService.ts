@@ -83,26 +83,36 @@ export async function nascimentosPendentes(farmId?: string): Promise<NascimentoP
     .filter((n) => !farmId || n.payload.farm_id === farmId);
 }
 
+/**
+ * FONTE ÚNICA: "esta reversão de nascimento ainda está em andamento?" — o item
+ * `nascimento_reverter` esconde o nascimento, desconta as cabeças do lote e
+ * liga a marca "Reversão pendente" enquanto isto for verdadeiro.
+ * Hoje: tipo certo e estado diferente de `falhou` (o efeito foi desfeito, o
+ * nascimento volta a contar). Quem mudar a regra (ex.: item bloqueado por raiz
+ * falha, #36) muda AQUI e as três saídas abaixo acompanham.
+ */
+export function reversaoDeNascimentoEmAndamento(item: { tipo: string; estado: string }): boolean {
+  return item.tipo === 'nascimento_reverter' && item.estado !== 'falhou';
+}
+
 /** ids de nascimentos com reversão ainda não enviada. */
 export async function reversoesDeNascimentoPendentes(): Promise<Set<string>> {
   const itens = await listarPendencias();
   return new Set(
     itens
-      // `falhou`: o efeito foi desfeito, o nascimento volta a contar e aparecer
-      .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
+      .filter(reversaoDeNascimentoEmAndamento)
       .map((i) => (i.payload as PayloadNascimentoReverter).birth_id),
   );
 }
 
 /**
- * ids dos lotes com reversão de nascimento ainda não enviada (para a marca
- * "Reversão pendente" na linha do lote). Item antigo, sem `lot_id`, não conta;
- * `falhou`: o efeito foi desfeito, então não há mais reversão em andamento.
+ * ids dos lotes com reversão de nascimento em andamento (marca "Reversão
+ * pendente" na linha do lote). Item antigo, sem `lot_id`, não conta.
  */
 export async function lotesComReversaoDeNascimentoPendente(): Promise<Set<string>> {
   const itens = await listarPendencias();
   const ids = itens
-    .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
+    .filter(reversaoDeNascimentoEmAndamento)
     .map((i) => (i.payload as PayloadNascimentoReverter).lot_id)
     .filter((id): id is string => typeof id === 'string' && id.length > 0);
   return new Set(ids);

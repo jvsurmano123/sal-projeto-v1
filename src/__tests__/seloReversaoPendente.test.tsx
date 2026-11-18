@@ -65,3 +65,14 @@ describe('Rebanho: linha do lote', () => {
     expect(screen.queryByText('Reversão pendente')).toBeNull();
   });
 });
+
+import { reversaoDeNascimentoEmAndamento } from '@/features/herd/services/birthService';
+
+describe('reversaoDeNascimentoEmAndamento (fonte única)', () => {
+  it('só o tipo nascimento_reverter fora de `falhou` está em andamento', () => {
+    expect(reversaoDeNascimentoEmAndamento({ tipo: 'nascimento_reverter', estado: 'pendente' })).toBe(true);
+    expect(reversaoDeNascimentoEmAndamento({ tipo: 'nascimento_reverter', estado: 'enviando' })).toBe(true);
+    expect(reversaoDeNascimentoEmAndamento({ tipo: 'nascimento_reverter', estado: 'falhou' })).toBe(false);
+    expect(reversaoDeNascimentoEmAndamento({ tipo: 'morte', estado: 'pendente' })).toBe(false);
+  });
+});
