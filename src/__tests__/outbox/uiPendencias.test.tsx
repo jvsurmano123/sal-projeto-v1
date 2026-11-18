@@ -290,8 +290,9 @@ describe('Tela de Pendências', () => {
 
     await waitFor(() => expect(outbox.exportarPendencias).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(baixado).toBeDefined());
-    expect(baixado!.nome).toBe(nomeArquivoPendencias(new Date(AGORA)));
-    expect(baixado!.nome).toBe('pendencias-2026-11-17.json');
+    // Não depende da data do dia: o componente usa `new Date()` (relógio real).
+    expect(baixado!.nome).toMatch(/^pendencias-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(baixado!.nome).toBe(nomeArquivoPendencias(new Date()));
     expect(baixado!.href).toBe('blob:pendencias');
     const blob = (criarUrl.mock.calls[0] as unknown[])[0] as Blob;
     expect(blob.type).toBe('application/json');

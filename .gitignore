@@ -34,3 +34,4 @@ src/sw.js
 # Saídas do Playwright
 test-results/
 playwright-report/
+coverage
