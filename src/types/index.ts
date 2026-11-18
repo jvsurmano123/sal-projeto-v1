@@ -324,6 +324,11 @@ export interface DeathRecord {
   synced_at?: string | null;
   breed_id?: string | null;
   sex?: 'macho' | 'femea' | null;
+  /**
+   * Só para morte ainda na outbox (não existe no banco): 'aguardando' = salva
+   * no aparelho, ainda não enviada; 'problema' = o servidor recusou.
+   */
+  envio?: 'aguardando' | 'problema';
   // Join fields
   lots?: {
     name: string;
