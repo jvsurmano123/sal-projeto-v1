@@ -193,7 +193,7 @@ export interface ContextoEnvio {
    * isto para não tratar como conflito o que um item anterior falho nunca
    * aplicou no servidor. Ausente fora do processador.
    */
-  efeitosDeFalhosAnteriores?: () => Promise<EfeitoOtimista[]>;
+  efeitosDeFalhosAnteriores?: () => Promise<Array<EfeitoOtimista & { itemId?: string }>>;
 }
 
 /**

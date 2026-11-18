@@ -51,6 +51,16 @@ export const descartar = vi.fn(async (id: string) => {
   return { descartados: idx >= 0 ? [id] : [] };
 });
 
+/** Efeitos dos itens não enviados, como o núcleo: `falhou` fica de fora (salvo `incluirFalhos`). */
+export const efeitosPendentes = vi.fn(async (opcoes?: { incluirFalhos?: boolean }) =>
+  itensDaOutbox
+    .filter((i) => opcoes?.incluirFalhos || i.estado !== 'falhou')
+    .flatMap((i) => {
+      const ex = executoresRebanho.find((e) => e.tipo === i.tipo);
+      return (ex?.efeitos?.(i.payload) ?? []).map((e) => ({ ...e, itemId: i.id }));
+    }),
+);
+
 export const assinarPendencias = vi.fn(() => () => {});
 export const aplicarVisaoOtimista = vi.fn(async <L>(lotes: L[]) => lotes);
 export const processarAgora = vi.fn(async () => {});

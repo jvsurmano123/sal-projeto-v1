@@ -87,6 +87,14 @@ export interface AjusteQuantidade {
    * senão vira conflito para o usuário revisar. Ausente em itens antigos.
    */
   quantidade_base?: number;
+  /**
+   * Ids dos itens da outbox cujo efeito já estava somado na `quantidade_base`
+   * (o `_pendentes` do lote quando o formulário abriu). Só o delta de item
+   * não enviado que está AQUI sai da conferência: item que falhou ANTES de o
+   * formulário abrir já não estava na base. Ausente em itens antigos: desconta
+   * todos os que falharam antes (comportamento anterior).
+   */
+  itens_na_base?: string[];
 }
 
 export interface PayloadLoteEditar {
@@ -432,9 +440,19 @@ function erroDeAjusteQuantidade(p: AjusteQuantidade): string | null {
  * A base lida pelo formulário inclui o efeito de itens ainda pendentes; se algum
  * deles falhou de vez, o servidor nunca recebeu esse efeito (não é conflito).
  */
-async function deltaDeFalhosAnteriores(ctx: ContextoEnvio | undefined, loteId: string): Promise<number> {
+async function deltaDeFalhosAnteriores(
+  ctx: ContextoEnvio | undefined,
+  loteId: string,
+  itensNaBase?: string[],
+): Promise<number> {
   const efeitos = (await ctx?.efeitosDeFalhosAnteriores?.()) ?? [];
-  return efeitos.reduce((s, e) => (e.tipo === 'animais_lote' && e.loteId === loteId ? s + e.delta : s), 0);
+  const naBase = itensNaBase ? new Set(itensNaBase) : null;
+  return efeitos.reduce((s, e) => {
+    if (e.tipo !== 'animais_lote' || e.loteId !== loteId) return s;
+    // Com a lista, só conta o que a tela já tinha somado na base (borda do #34).
+    if (naBase && !(e.itemId && naBase.has(e.itemId))) return s;
+    return s + e.delta;
+  }, 0);
 }
 
 /**
@@ -458,7 +476,7 @@ async function ajusteJaAplicado(
   if (atual === ajuste.nova_quantidade) return true;
   if (
     typeof ajuste.quantidade_base === 'number' &&
-    ajuste.quantidade_base - (await deltaDeFalhosAnteriores(ctx, loteId)) !== atual
+    ajuste.quantidade_base - (await deltaDeFalhosAnteriores(ctx, loteId, ajuste.itens_na_base)) !== atual
   ) {
     throw new ErroPermanente(
       'O lote mudou desde que você abriu o formulário; revise a contagem.',

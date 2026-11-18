@@ -173,7 +173,7 @@ export const CorrigirPendenciaDialog: React.FC<CorrigirPendenciaDialogProps> = (
     setSalvando(true);
     setErro(null);
     try {
-      await corrigir(item.id, payloadAjusteConfirmado(conflito.payload, conflito.tipo));
+      await corrigir(item.id, payloadAjusteConfirmado(conflito.payload));
       onCorrigido(item);
     } catch (falha) {
       setErro(falha instanceof Error && falha.message ? falha.message : 'Não foi possível salvar a correção.');

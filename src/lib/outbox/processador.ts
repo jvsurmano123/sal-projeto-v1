@@ -745,10 +745,15 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       try {
         await executor.executar(item.payload, item, {
           tentativa: item.tentativas + 1,
-          efeitosDeFalhosAnteriores: async () =>
-            (await armazem.listarPorSeq())
-              .filter((outro) => outro.estado === 'falhou' && outro.seq < item.seq)
-              .flatMap((outro) => efeitosDe(outro)),
+          // Itens anteriores que NÃO vão chegar ao servidor antes deste: os que
+          // falharam e os bloqueados por um que falhou (com o `itemId` de cada efeito).
+          efeitosDeFalhosAnteriores: async () => {
+            const fila = await armazem.listarPorSeq();
+            const bloqueados = calcularBloqueios(fila);
+            return fila
+              .filter((outro) => outro.seq < item.seq && (outro.estado === 'falhou' || bloqueados.has(outro.id)))
+              .flatMap((outro) => efeitosDe(outro).map((e) => ({ ...e, itemId: outro.id })));
+          },
         });
       } catch (erro) {
         const classe = classificarErroOutbox(erro);

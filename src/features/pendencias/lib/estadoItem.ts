@@ -117,14 +117,25 @@ function primitivos(payload: unknown): Array<[string, ValorEditavel]> {
   );
 }
 
-/** Campos simples do payload que o usuário pode editar (sem identificadores). */
-export function camposEditaveis(payload: unknown): Array<[string, ValorEditavel]> {
-  return primitivos(payload).filter(([chave]) => !ehIdentificador(chave));
+/**
+ * Campos internos do ajuste de quantidade: guardam o que o formulário leu
+ * (base da conferência de conflito) e de onde o ajuste veio. Editá-los à mão
+ * burlaria a conferência; ficam só como leitura.
+ */
+const CAMPOS_SOMENTE_LEITURA = new Set(['quantidade_base', 'apos_edicao']);
+
+function ehSomenteLeitura(chave: string): boolean {
+  return ehIdentificador(chave) || CAMPOS_SOMENTE_LEITURA.has(chave);
 }
 
-/** Identificadores do payload, exibidos só como texto. */
+/** Campos simples do payload que o usuário pode editar (sem identificadores nem campos internos). */
+export function camposEditaveis(payload: unknown): Array<[string, ValorEditavel]> {
+  return primitivos(payload).filter(([chave]) => !ehSomenteLeitura(chave));
+}
+
+/** Identificadores e campos internos do payload, exibidos só como texto. */
 export function camposIdentificadores(payload: unknown): Array<[string, ValorEditavel]> {
-  return primitivos(payload).filter(([chave]) => ehIdentificador(chave));
+  return primitivos(payload).filter(([chave]) => ehSomenteLeitura(chave));
 }
 
 export type TipoFormulario = 'batida' | 'transferencia' | 'generico';
@@ -340,12 +351,16 @@ export function ajusteEmConflito(
  * Mesmo ajuste, confirmado pelo usuário depois de ver a contagem atual: sem
  * `quantidade_base`, o executor não confere a base de novo (o saldo é absoluto).
  */
-export function payloadAjusteConfirmado(payload: Record<string, unknown>, tipo?: string): Record<string, unknown> {
+export function payloadAjusteConfirmado(payload: Record<string, unknown>): Record<string, unknown> {
   if (payload.ajuste_quantidade) {
-    const { quantidade_base: _descartada, ...ajuste } = payload.ajuste_quantidade as Record<string, unknown>;
+    const { quantidade_base: _base, itens_na_base: _itensAninhados, ...ajuste } =
+      payload.ajuste_quantidade as Record<string, unknown>;
+    void _base;
+    void _itensAninhados;
     return { ...payload, ajuste_quantidade: ajuste };
   }
-  const { quantidade_base: _descartada, ...resto } = payload;
-  void tipo;
+  const { quantidade_base: _descartada, itens_na_base: _itens, ...resto } = payload;
+  void _descartada;
+  void _itens;
   return resto;
 }
