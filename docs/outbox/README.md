@@ -46,12 +46,17 @@ servidor), `seq` (ordem global), `tipo`, `payload`, `estado`, `tentativas`,
 - `enviando` só existe durante o envio. Se o app fechar no meio, ao abrir de
   novo o item volta a `pendente` e é reenviado com o **mesmo id**.
 - `falhou` **nunca some sozinho**: fica em "Pendências com problema" até o
-  usuário tentar de novo, corrigir ou descartar.
+  usuário tentar de novo, corrigir ou descartar. A tela de Pendências também
+  oferece essas três ações a itens ainda em espera com `tentativas > 0`.
 
 ## Ordem
 
 FIFO estrito por `seq`. Um item em espera (backoff de erro temporário) **segura
-os seguintes**: nada passa na frente. Antes de cada passe, sem internet ou sem
+os seguintes**: nada passa na frente. Mas a espera tem teto: na
+`MAX_TENTATIVAS_TEMPORARIO`-ésima falha temporária (8, ~2 h de backoff) o item
+vai para `falhou` ("Pendências com problema"), deixa de segurar a fila e os
+seguintes sobem. Offline (`sem-rede`/`sem-sessao`) não conta tentativa, então
+ficar sem sinal nunca esgota o teto. Antes de cada passe, sem internet ou sem
 sessão, nada é enviado.
 
 ## Dependências
@@ -74,7 +79,7 @@ seguem. `descartar` remove o item e todos os dependentes.
 |---|---|---|
 | `sem-sessao` | `ErroSemSessao`, `NAO_AUTENTICADO`, JWT expirado | volta a `pendente`, **não conta tentativa**, para o passe |
 | `sem-rede` | `Failed to fetch`, aparelho offline | volta a `pendente`, **não conta tentativa**, para o passe |
-| `temporario` | `ErroTemporario`, `CONFLITO_TENTE_NOVAMENTE`, 5xx | `tentativas + 1`, backoff 30 s × 2ⁿ (teto 30 min, +até 10%), para o passe |
+| `temporario` | `ErroTemporario`, `CONFLITO_TENTE_NOVAMENTE`, 5xx | `tentativas + 1`, backoff 30 s × 2ⁿ (teto 30 min, +até 10%), para o passe (fila parada). Na 8ª tentativa (`MAX_TENTATIVAS_TEMPORARIO`) vai para `falhou` com "Não foi possível enviar depois de 8 tentativas. Verifique a conexão e tente de novo", preserva `tentativas` e a fila segue |
 | `permanente` | `ErroPermanente`, RLS, FK, tipo sem executor | `falhou` com mensagem em pt-BR, **segue com os próximos** |
 
 Executores lançam `ErroPermanente(mensagem, codigo)` com a `message` da RPC (já

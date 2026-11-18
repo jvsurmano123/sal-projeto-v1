@@ -174,6 +174,11 @@ export const PendenciasPage: React.FC = () => {
           {itens.map((item) => {
             const estado = estadoDoItem(item, agora, porId);
             const comProblema = item.estado === 'falhou';
+            // Condição única (#53 + #55): com problema ou já tentou (teto de retry) mostra "Tentar de novo";
+            // o item bloqueado editável também pode ser corrigido (a correção recalcula as dependências).
+            const mostrarRetentar = comProblema || item.tentativas > 0;
+            const mostrarCorrigir =
+              mostrarRetentar || Boolean(item.bloqueadoPor && item.editavel !== false && podeCorrigir(item));
             const desabilitado = ocupado === item.id || item.estado === 'enviando';
             return (
               <li
@@ -209,7 +214,7 @@ export const PendenciasPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {comProblema && (
+                  {mostrarRetentar && (
                     <Button
                       type="button"
                       variant="outline"
@@ -222,8 +227,7 @@ export const PendenciasPage: React.FC = () => {
                       Tentar de novo
                     </Button>
                   )}
-                  {/* Bloqueado também pode ser corrigido: a correção recalcula as dependências (issue #55). */}
-                  {(comProblema || (item.bloqueadoPor && item.editavel !== false && podeCorrigir(item))) && (
+                  {mostrarCorrigir && (
                     <Button
                       type="button"
                       variant="outline"
