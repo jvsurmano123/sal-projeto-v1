@@ -98,7 +98,7 @@ describe('executor batida (criar_batida)', () => {
     ['ESTOQUE_INSUFICIENTE', 'Estoque insuficiente de MILHO: disponível 10, necessário 100.'],
     ['DADOS_INVALIDOS', 'Suplemento não encontrado nesta fazenda.'],
     ['INGREDIENTE_NAO_ENCONTRADO', 'Ingrediente não encontrado nesta fazenda.'],
-    ['PERMISSAO_NEGADA', 'A batida precisa ser da sua fazenda e registrada no seu nome.'],
+    ['PERMISSAO_NEGADA', 'A batida precisa ser da sua fazenda.'],
   ])('%s → ErroPermanente com a mensagem do servidor (vai para Pendências)', async (code, message) => {
     mockSupabase.rpc.mockResolvedValue({ data: { success: false, code, message }, error: null });
     const erro = await executar('batida', batida).catch((e) => e);
