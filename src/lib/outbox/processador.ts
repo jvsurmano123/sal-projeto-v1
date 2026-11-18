@@ -141,7 +141,11 @@ export interface Outbox {
   pronto(): Promise<void>;
   registrarExecutores(executores: Executor[]): void;
   registrarMigradores(migradores: MigradorFilaAntiga[]): void;
-  efeitosPendentes(): Promise<EfeitoDoItem[]>;
+  /**
+   * Efeitos dos itens ainda não enviados, em ordem de `seq`. Itens `falhou`
+   * ficam de fora (não contam cabeças nem bloqueiam pasto) salvo `incluirFalhos`.
+   */
+  efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]>;
   aplicarVisaoOtimista<L extends { id: string; animal_count?: number | null; _pendentes?: string[] }>(
     lotes: L[],
   ): Promise<L[]>;
@@ -456,8 +460,10 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     });
   }
 
-  async function efeitosPendentes(): Promise<EfeitoDoItem[]> {
-    const itens = await armazem.listarPorSeq();
+  async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]> {
+    const itens = (await armazem.listarPorSeq()).filter(
+      (item) => opcoes?.incluirFalhos || item.estado !== 'falhou',
+    );
     return itens.flatMap((item) => efeitosDe(item).map((e) => ({ ...e, itemId: item.id })));
   }
 
@@ -663,6 +669,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         }
         // Permanente: vai para "Pendências com problema" e os outros seguem.
         await armazem.atualizar(item.id, { estado: 'falhou', erro: erroDoItem });
+        // O que falhou de vez não é verdade: devolve cabeças/pasto/estoque.
+        // "Tentar de novo" e "corrigir" reaplicam; o payload fica na fila.
+        await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
         travados.add(item.id);
         notificar();
         continue;
@@ -732,6 +741,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   async function tentarDeNovo(id: string): Promise<void> {
     const item = await obterOuFalhar(id);
     if (item.estado === 'enviando') return;
+    if (item.estado === 'falhou') {
+      await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
+    }
     await armazem.atualizar(id, {
       estado: 'pendente',
       tentativas: 0,
@@ -994,7 +1006,10 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       identidade = fn;
     },
     async reaplicarEfeitosPendentes(banco, itens) {
-      const lista = [...(itens ?? (await armazem.listarPorSeq()))].sort((a, b) => a.seq - b.seq);
+      // Itens `falhou` não são reaplicados (voltam só em "Tentar de novo"/"corrigir").
+      const lista = [...(itens ?? (await armazem.listarPorSeq()))]
+        .filter((item) => item.estado !== 'falhou')
+        .sort((a, b) => a.seq - b.seq);
       if (banco) {
         await reaplicarEfeitos(
           banco,
