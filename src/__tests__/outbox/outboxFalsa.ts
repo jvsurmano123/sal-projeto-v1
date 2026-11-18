@@ -42,7 +42,7 @@ export const enfileirar = vi.fn(
 );
 
 export const listarPendencias = vi.fn(async (): Promise<ItemOutboxVisivel[]> =>
-  itensDaOutbox.map((i) => ({ ...i, rotulo: i.tipo, descricao: '' })),
+  itensDaOutbox.map((i) => ({ ...i, rotulo: i.tipo, descricao: '', editavel: false })),
 );
 
 export const descartar = vi.fn(async (id: string) => {

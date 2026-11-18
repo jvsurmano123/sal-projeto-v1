@@ -538,7 +538,7 @@ describe('dependência automática e efeito otimista', () => {
       ['L2', 14],
     ]);
     // Visão sobre dados do servidor (sem `_pendentes`): calcula tudo.
-    const visaoServidor = await outbox.aplicarVisaoOtimista([{ id: 'L1', animal_count: 50 }]);
+    const visaoServidor = await outbox.aplicarVisaoOtimista<{ id: string; animal_count: number; _pendentes?: string[] }>([{ id: 'L1', animal_count: 50 }]);
     expect(visaoServidor.map((l) => [l.id, l.animal_count])).toEqual([
       ['L1', 42],
       ['L2', 14],

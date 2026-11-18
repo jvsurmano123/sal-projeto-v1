@@ -60,7 +60,10 @@ const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
 // Import SW — triggers all registerRoute, setCatchHandler, addEventListener calls
 // Importa o fonte (sw.ts). Sem a extensão, o Vite resolvia src/sw.js, que é a saída do `tsc -b` e pode estar desatualizada.
-import '../sw.ts';
+// Import dinâmico com caminho em variável: o sw.ts é tipado com lib WebWorker (tsconfig.sw.json)
+// e não pode entrar no programa de tipos de teste (lib DOM), senão geraria falsos erros.
+const caminhoDoSw = '../sw.ts';
+await import(/* @vite-ignore */ caminhoDoSw);
 import { registerRoute, setCatchHandler, NavigationRoute } from 'workbox-routing';
 import { createHandlerBoundToURL, matchPrecache } from 'workbox-precaching';
 

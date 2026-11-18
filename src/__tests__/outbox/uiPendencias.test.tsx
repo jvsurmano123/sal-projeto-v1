@@ -49,6 +49,7 @@ function item(extra: Partial<ItemOutboxVisivel> & { id: string; seq: number }): 
     criadoEm: AGORA - 60 * 60_000,
     rotulo: 'Morte',
     descricao: '1 animal · Lote Recria',
+    editavel: true,
     ...extra,
   };
 }

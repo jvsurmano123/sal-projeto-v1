@@ -128,7 +128,7 @@ describe('baixa otimista de estoque da batida', () => {
 
     expect(await estoque(ESCOPO_ADMIN, MILHO)).toBe(850);
     expect(await estoque(ESCOPO_ADMIN, UREIA)).toBe(180);
-    expect((await lerLinha('supplement_ingredients', ESCOPO_ADMIN, MILHO))?._pendentes).toEqual([item.id]);
+    expect(((await lerLinha('supplement_ingredients', ESCOPO_ADMIN, MILHO)) as { _pendentes?: string[] } | undefined)?._pendentes).toEqual([item.id]);
     // Outro usuário no mesmo aparelho: intacto
     expect(await estoque(ESCOPO_CAPATAZ, MILHO)).toBe(1000);
     expect(await db.outbox.count()).toBe(1);
@@ -166,7 +166,7 @@ describe('baixa otimista de estoque da batida', () => {
     expect(await db.outbox.count()).toBe(0);
     const linha = await lerLinha('supplement_ingredients', ESCOPO_ADMIN, MILHO);
     expect(linha?.current_stock).toBe(900);
-    expect(linha?._pendentes).toEqual([]);
+    expect((linha as { _pendentes?: string[] } | undefined)?._pendentes).toEqual([]);
 
     await gravarPacote(pacote(ADMIN_A, { milho: 900 }), { farmId: FAZENDA_A, userId: ADMIN_A });
     expect(await estoque(ESCOPO_ADMIN, MILHO)).toBe(900);
