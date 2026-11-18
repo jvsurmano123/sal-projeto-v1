@@ -36,7 +36,7 @@ vi.mock('@/hooks/usePacoteDeCampo', () => ({
 }));
 
 import { toast } from 'sonner';
-import { definirContadorDePendencias, gravarPacote, type MetaEscopo } from '@/lib/bancoLocal';
+import { definirContadorDePendencias, gravarPacote, TABELAS_DO_PACOTE, TABELAS_OPCIONAIS_DO_PACOTE, type MetaEscopo } from '@/lib/bancoLocal';
 import { ProntoParaCampoPage } from '@/features/field/components/ProntoParaCampoPage';
 import { CardProntoParaCampo } from '@/features/field/components/CardProntoParaCampo';
 import {
@@ -138,6 +138,16 @@ describe('ProntoParaCampoPage', () => {
     expect(screen.getByText('Este aparelho ainda não tem dados do campo')).toBeInTheDocument();
     expect(screen.getByText('Baixar os dados do campo neste aparelho.')).toBeInTheDocument();
     expect(screen.getByText('Instalar o app na tela inicial do celular.')).toBeInTheDocument();
+  });
+
+  it('pacote gravado sem nenhuma linha: não está pronto e diz que o aparelho não tem dados', async () => {
+    definirInstalado(true);
+    const vazios: Record<string, Record<string, unknown>[]> = {};
+    for (const t of TABELAS_DO_PACOTE) if (!TABELAS_OPCIONAIS_DO_PACOTE.has(t)) vazios[t] = [];
+    await gravarPacoteDeTeste(vazios);
+    renderPagina();
+    expect(await screen.findByRole('heading', { name: 'Ainda não está pronto' })).toBeInTheDocument();
+    expect(screen.getByText('Este aparelho ainda não tem dados do campo')).toBeInTheDocument();
   });
 
   it('com pacote gravado e app instalado mostra pronto, data e contagens', async () => {
