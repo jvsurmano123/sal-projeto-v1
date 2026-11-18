@@ -39,3 +39,16 @@ export function ehDuplicidadeDeIdempotencia(error: unknown): boolean {
   const texto = `${typeof e.message === 'string' ? e.message : ''} ${typeof e.details === 'string' ? e.details : ''}`;
   return /idempotency_key/i.test(texto);
 }
+
+/**
+ * `23505` da chave primária (`*_pkey` ou detalhe `Key (id)=`): a linha com este
+ * id já existe, ou seja, o envio anterior chegou. Outra restrição única (ex.:
+ * nome repetido na fazenda) é conflito real e NÃO conta como "já aplicado".
+ */
+export function ehDuplicidadeDeChavePrimaria(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { code?: unknown; message?: unknown; details?: unknown };
+  if (e.code !== '23505') return false;
+  const texto = `${typeof e.message === 'string' ? e.message : ''} ${typeof e.details === 'string' ? e.details : ''}`;
+  return /_pkey\b/i.test(texto) || /Key \(id\)=/i.test(texto);
+}

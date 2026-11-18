@@ -24,7 +24,7 @@
 import { supabase } from '@/lib/supabase';
 import { PeriodoOcupadoError, ehViolacaoDeUnicidade, type EntidadeMensal } from '@/lib/registrosMensais';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
-import { ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
+import { ehDuplicidadeDeChavePrimaria, ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
 import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Tipos dos payloads ────────────────────────────────────────────────────
@@ -219,8 +219,9 @@ const executorSuplemento: Executor<PayloadSuplemento> = {
         consumption_g_day: p.consumption_g_day,
       });
       if (!error) return;
-      // Único índice único da tabela é a PK: 23505 = este id já subiu.
-      if (error.code === '23505') return;
+      // 23505 da PK (supplements_pkey / Key (id)) = este id já subiu. Outra
+      // restrição única segue como erro (permanente via classificação).
+      if (ehDuplicidadeDeChavePrimaria(error)) return;
       lancarErroDeTabela(error, 'A fazenda deste suplemento não existe mais.', status);
     }
 
