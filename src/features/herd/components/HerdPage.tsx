@@ -31,6 +31,7 @@ import { loteAtivoDoPasto } from '@/entities/lots/loteDoPasto';
 import { isLoteProvisorio, MENSAGEM_LOTE_PROVISORIO } from '@/entities/lots/provisorio';
 import type { BirthInput, DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
 import { MarcaDoLoteBadge } from './MarcaDoLote';
+import { AvisoLancamentosParados } from './AvisoLancamentosParados';
 
 type LotWithJoins = Lot & {
   pastures?: { name?: string; retiro_id?: string } | null;
@@ -44,7 +45,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
-  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots, marcasDeLote } = useHerd(profile);
+  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots, marcasDeLote, lancamentosParados } = useHerd(profile);
   const {
     selectedRetiroId,
     setSelectedRetiroId,
@@ -343,6 +344,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
           />
 
           {/* Lot Table */}
+          <AvisoLancamentosParados quantidade={lancamentosParados} />
           <Card>
             <CardContent className="p-0">
               <div className="px-5 py-4 border-b border-border">

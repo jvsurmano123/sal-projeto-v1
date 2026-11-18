@@ -149,7 +149,7 @@ export interface Outbox {
    * Efeitos dos itens ainda não enviados, em ordem de `seq`. Itens `falhou`
    * ficam de fora (não contam cabeças nem bloqueiam pasto) salvo `incluirFalhos`.
    */
-  efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]>;
+  efeitosPendentes(opcoes?: { incluirFalhos?: boolean; incluirBloqueados?: boolean }): Promise<EfeitoDoItem[]>;
   aplicarVisaoOtimista<L extends { id: string; animal_count?: number | null; _pendentes?: string[] }>(
     lotes: L[],
   ): Promise<L[]>;
@@ -579,9 +579,15 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     });
   }
 
-  async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]> {
+  async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean; incluirBloqueados?: boolean }): Promise<EfeitoDoItem[]> {
     const fila = await armazem.listarPorSeq();
-    const inativos = opcoes?.incluirFalhos ? new Set<string>() : inativosDe(fila);
+    // `incluirBloqueados`: itens parados por dependência falha entram (a guarda do ajuste de
+    // quantidade precisa enxergá-los: voltam a contar quando a raiz for resolvida).
+    const inativos = opcoes?.incluirFalhos
+      ? new Set<string>()
+      : opcoes?.incluirBloqueados
+        ? new Set(fila.filter((i) => i.estado === 'falhou').map((i) => i.id))
+        : inativosDe(fila);
     const itens = fila.filter((item) => !inativos.has(item.id));
     return itens.flatMap((item) => efeitosDe(item).map((e) => ({ ...e, itemId: item.id })));
   }
@@ -924,18 +930,34 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     for (let leitura = 0; leitura < 3; leitura++) {
       const item = await obterOuFalhar(id);
       if (item.estado === 'enviando') return;
-      const resultado = await armazem.atualizarSeNaoEnviando(
-        id,
-        { estado: 'pendente', tentativas: 0, proximaTentativa: 0, erro: undefined },
-        { payload: item.payload },
-      );
+      // CAS e reaplicação do efeito no MESMO passo: se outra aba enviar/remover a raiz entre as
+      // duas coisas, a transação (quando fila e efeitos estão no mesmo banco) as serializa.
+      const passo = async (estrito: boolean): Promise<ResultadoCas> => {
+        const r = await armazem.atualizarSeNaoEnviando(
+          id,
+          { estado: 'pendente', tentativas: 0, proximaTentativa: 0, erro: undefined },
+          { payload: item.payload },
+        );
+        // #36: item que falhou teve o efeito otimista desfeito (e o dos dependentes);
+        // ao tentar de novo eles voltam, os que ainda não estiverem bloqueados por outra raiz.
+        if (r === 'ok' && item.estado === 'falhou') {
+          await aplicarOsAtivos(itemEDependentes(await armazem.listarPorSeq(), id), estrito);
+        }
+        return r;
+      };
+      let resultado: ResultadoCas;
+      if (temTransacaoUnica()) {
+        try {
+          resultado = await armazem.transacaoComEfeitos!(() => passo(true));
+        } catch (erro) {
+          avisar('falha ao tentar de novo (transação revertida)', erro);
+          throw new Error('Não foi possível reativar o lançamento no aparelho. Nada foi alterado; tente de novo.');
+        }
+      } else {
+        resultado = await passo(false);
+      }
       if (resultado === 'alterado') continue;
       if (resultado !== 'ok') return; // subiu em outra aba (ou sumiu): nada a refazer
-      // #36: item que falhou teve o efeito otimista desfeito (e o dos dependentes);
-      // ao tentar de novo eles voltam, os que ainda não estiverem bloqueados por outra raiz.
-      if (item.estado === 'falhou') {
-        await aplicarOsAtivos(itemEDependentes(await armazem.listarPorSeq(), id));
-      }
       notificar();
       void processarAgora();
       return;

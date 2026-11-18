@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { assinarPendencias, efeitosPendentes, listarPendencias } from '@/lib/outbox';
 import { calcularMarcasDosLotes, type MarcaDoLote } from '../utils/marcasDosLotes';
 
-const VAZIO: ReadonlyMap<string, MarcaDoLote> = new Map();
+export interface MarcasDosLotes {
+  marcas: ReadonlyMap<string, MarcaDoLote>;
+  /** Lançamentos pendentes PARADOS por outro que foi recusado: não entram na contagem de animais. */
+  parados: number;
+}
+
+const VAZIO: MarcasDosLotes = { marcas: new Map(), parados: 0 };
 
 /** Marca de cada lote com lançamento pendente ou com problema na outbox (atualiza a cada mudança da fila). */
-export function useMarcasDosLotes(): ReadonlyMap<string, MarcaDoLote> {
-  const [marcas, setMarcas] = useState<ReadonlyMap<string, MarcaDoLote>>(VAZIO);
+export function useMarcasDosLotes(): MarcasDosLotes {
+  const [marcas, setMarcas] = useState<MarcasDosLotes>(VAZIO);
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
@@ -22,7 +28,7 @@ export function useMarcasDosLotes(): ReadonlyMap<string, MarcaDoLote> {
     (async () => {
       try {
         const [itens, efeitos] = await Promise.all([listarPendencias(), efeitosPendentes({ incluirFalhos: true })]);
-        if (ativo) setMarcas(calcularMarcasDosLotes(itens, efeitos));
+        if (ativo) setMarcas({ marcas: calcularMarcasDosLotes(itens, efeitos), parados: itens.filter((i) => i.estado !== 'falhou' && i.bloqueadoPor).length });
       } catch {
         if (ativo) setMarcas(VAZIO);
       }

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { calcularMarcasDosLotes } from '@/features/herd/utils/marcasDosLotes';
 import { MarcaDoLoteBadge } from '@/features/herd/components/MarcaDoLote';
+import { AvisoLancamentosParados } from '@/features/herd/components/AvisoLancamentosParados';
+import { MemoryRouter } from 'react-router-dom';
 
 const item = (id: string, estado: 'pendente' | 'falhou', bloqueadoPor?: string) => ({ id, estado, bloqueadoPor }) as never;
 
@@ -29,6 +31,19 @@ describe('MarcaDoLoteBadge', () => {
     rerender(<MarcaDoLoteBadge marca="falhou" />);
     expect(screen.getByText('Com problema')).toBeInTheDocument();
     rerender(<MarcaDoLoteBadge />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('AvisoLancamentosParados', () => {
+  it('avisa claramente que os parados não entram na contagem e leva a Pendências; zero não mostra nada', () => {
+    const { rerender, container } = render(<MemoryRouter><AvisoLancamentosParados quantidade={2} /></MemoryRouter>);
+    expect(screen.getByRole('status')).toHaveTextContent('2 lançamentos estão parados');
+    expect(screen.getByRole('status')).toHaveTextContent(/não entram na contagem de animais/);
+    expect(screen.getByRole('link', { name: /Resolver em Pendências/ })).toHaveAttribute('href', '/pendencias');
+    rerender(<MemoryRouter><AvisoLancamentosParados quantidade={1} /></MemoryRouter>);
+    expect(screen.getByRole('status')).toHaveTextContent('1 lançamento está parado');
+    rerender(<MemoryRouter><AvisoLancamentosParados quantidade={0} /></MemoryRouter>);
     expect(container).toBeEmptyDOMElement();
   });
 });

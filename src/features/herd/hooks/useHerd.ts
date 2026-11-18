@@ -65,7 +65,7 @@ export function useHerd(profile: Profile | null) {
   // novo; a visão só completa o que ainda não está gravado.
   const lotesOtimistas = useVisaoOtimistaLotes(lots);
   // Lotes com lançamento não enviado ou com problema (selo na listagem, issue #36)
-  const marcasDeLote = useMarcasDosLotes();
+  const { marcas: marcasDeLote, parados: lancamentosParados } = useMarcasDosLotes();
 
   const mergedLots = useMemo(() => {
     const pastureById = new Map(pastures.map((pa) => [pa.id, pa]));
@@ -98,6 +98,7 @@ export function useHerd(profile: Profile | null) {
   return {
     lots: activeLots,
     marcasDeLote,
+    lancamentosParados,
     archivedLots,
     pastures,
     supplements: mergedSupplements,
