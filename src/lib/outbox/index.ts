@@ -30,7 +30,7 @@ import { criarTravaNavegador } from './trava';
 
 export * from './tipos';
 export * from './erros';
-export { LIMITE_OUTBOX, AVISO_OUTBOX, EVENTO_DADOS_ENVIADOS } from './constantes';
+export { LIMITE_OUTBOX, AVISO_OUTBOX, MAX_TENTATIVAS_TEMPORARIO, EVENTO_DADOS_ENVIADOS } from './constantes';
 export type { IdentidadeOutbox, OpcoesEnfileirar, Outbox } from './processador';
 
 let instancia: Outbox | null = null;

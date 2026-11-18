@@ -208,7 +208,7 @@ export const PendenciasPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {comProblema && (
+                  {(comProblema || item.tentativas > 0) && (
                     <>
                       <Button
                         type="button"

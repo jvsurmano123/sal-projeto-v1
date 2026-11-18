@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cacheOfflineData, getCachedData, clearCache, getAllCachedMetadata, checkQuota } from '@/lib/CacheEngine';
 import { resetIdbStore } from './setup';
+import { MAX_TENTATIVAS_TEMPORARIO } from '@/lib/outbox/constantes';
 import { abastecimento, montarOutboxDeTeste, simularSupabase } from './outbox/outboxDeTeste';
 
 beforeEach(() => {
@@ -124,7 +125,7 @@ describe('Stress: concorrência', () => {
    ─────────────────────────────────────────────────────────────── */
 
 describe('Stress: erros seguidos', () => {
-  it('10 erros temporários seguidos: o item não congela nem some e sobe quando o servidor volta', async () => {
+  it('erros temporários abaixo do teto: o item não some e sobe quando o servidor volta; ao estourar o teto vai para "com problema" e "Tentar de novo" o envia', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-17T12:00:00Z'));
     let servidorFora = true;
@@ -134,7 +135,7 @@ describe('Stress: erros seguidos', () => {
     const { outbox } = montarOutboxDeTeste();
     const item = await outbox.enfileirar('abastecimento', abastecimento('lot-fail', 100));
 
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i < MAX_TENTATIVAS_TEMPORARIO; i++) {
       await outbox.processarAgora();
       const [atual] = await outbox.listarPendencias();
       expect(atual.id).toBe(item.id);
@@ -144,7 +145,15 @@ describe('Stress: erros seguidos', () => {
       vi.setSystemTime(Date.now() + 31 * 60_000);
     }
 
+    // Estoura o teto: não some, vira "com problema" e preserva as tentativas.
+    await outbox.processarAgora();
+    const [estourado] = await outbox.listarPendencias();
+    expect(estourado.estado).toBe('falhou');
+    expect(estourado.tentativas).toBe(MAX_TENTATIVAS_TEMPORARIO);
+    expect(estourado.erro?.classe).toBe('temporario');
+
     servidorFora = false;
+    await outbox.tentarDeNovo(item.id);
     await outbox.processarAgora();
     expect(escritas.map((e) => e.chave)).toEqual([item.id]);
     expect((await outbox.contarPendencias()).total).toBe(0);

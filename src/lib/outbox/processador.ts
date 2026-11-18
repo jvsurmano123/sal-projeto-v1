@@ -45,6 +45,7 @@ import {
   EVENTO_DADOS_ENVIADOS,
   INTERVALO_PROCESSAMENTO_MS,
   LIMITE_OUTBOX,
+  MAX_TENTATIVAS_TEMPORARIO,
   VERSAO_EXPORTACAO,
 } from './constantes';
 
@@ -106,6 +107,8 @@ export interface OpcoesOutbox {
   relogio?: () => number;
   /** Fonte do jitter do backoff, em [0, 1). Padrão: `Math.random`. */
   aleatorio?: () => number;
+  /** Teto de tentativas de erro temporário. Padrão: `MAX_TENTATIVAS_TEMPORARIO` (8). */
+  maxTentativasTemporario?: number;
   /** Onde ouvir `online` e disparar `EVENTO_DADOS_ENVIADOS`. Padrão: `window`. */
   janela?: AlvoDeEventos | null;
   /** Onde ouvir `visibilitychange`. Padrão: `document`. */
@@ -249,6 +252,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   const { armazem, ambiente, trava } = opcoes;
   const agora = opcoes.relogio ?? (() => ambiente.agora());
   const aleatorio = opcoes.aleatorio ?? Math.random;
+  const maxTentativasTemporario = opcoes.maxTentativasTemporario ?? MAX_TENTATIVAS_TEMPORARIO;
   const limite = opcoes.limite ?? LIMITE_OUTBOX;
   const intervaloMs = opcoes.intervaloMs ?? INTERVALO_PROCESSAMENTO_MS;
   const gerarId = opcoes.gerarId ?? gerarIdPadrao;
@@ -650,6 +654,21 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         }
         if (classe === 'temporario') {
           const tentativas = item.tentativas + 1;
+          if (tentativas >= maxTentativasTemporario) {
+            // Estourou o teto: vira "com problema" (mantém `tentativas`) e a fila segue.
+            await armazem.atualizar(item.id, {
+              estado: 'falhou',
+              tentativas,
+              proximaTentativa: 0,
+              erro: {
+                ...erroDoItem,
+                mensagem: `Não foi possível enviar depois de ${tentativas} tentativas. Verifique a conexão e tente de novo`,
+              },
+            });
+            travados.add(item.id);
+            notificar();
+            continue;
+          }
           const proximaTentativa = agora() + atrasoDeBackoff(tentativas, aleatorio);
           await armazem.atualizar(item.id, {
             estado: 'pendente',

@@ -207,6 +207,34 @@ describe('Tela de Pendências', () => {
     expect(screen.getByText('4 aguardando envio · 1 com problema')).toBeInTheDocument();
   });
 
+  it('item em backoff com tentativas > 0 oferece Tentar de novo, Corrigir e Descartar (issue #53)', async () => {
+    const [, , , d] = await comCenario();
+    expect(within(d).getByRole('button', { name: /Tentar de novo/ })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: /Descartar/ })).toBeInTheDocument();
+  });
+
+  it('item falhou por estouro de tentativas oferece as três ações', async () => {
+    outbox.contarPendencias.mockResolvedValue(resumo(0, 1));
+    outbox.listarPendencias.mockResolvedValue([
+      item({
+        id: 'T', seq: 1, estado: 'falhou', tentativas: 8,
+        erro: {
+          classe: 'temporario',
+          mensagem: 'Não foi possível enviar depois de 8 tentativas. Verifique a conexão e tente de novo',
+          em: AGORA,
+        },
+      }),
+    ]);
+    renderizar();
+    const [t] = await screen.findAllByRole('listitem');
+    expect(t).toHaveTextContent('Com problema');
+    expect(t).toHaveTextContent('depois de 8 tentativas');
+    expect(within(t).getByRole('button', { name: /Tentar de novo/ })).toBeInTheDocument();
+    expect(within(t).getByRole('button', { name: /Corrigir/ })).toBeInTheDocument();
+    expect(within(t).getByRole('button', { name: /Descartar/ })).toBeInTheDocument();
+  });
+
   it('"Tentar de novo" chama tentarDeNovo com o id do item', async () => {
     const [a] = await comCenario();
     fireEvent.click(within(a).getByRole('button', { name: /Tentar de novo/ }));
