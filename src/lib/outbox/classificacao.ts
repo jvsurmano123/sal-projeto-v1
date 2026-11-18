@@ -79,7 +79,19 @@ const CODIGOS_PERMANENTES = new Set([
   '22007', // invalid_datetime_format
   '22003', // numeric_value_out_of_range
   'PGRST204', // coluna inexistente
+  'PGRST202', // função (RPC) não encontrada no schema cache (404)
+  'PGRST205', // tabela não encontrada no schema cache (404)
+  'PGRST102', // corpo da requisição inválido (400)
+  '42883', // undefined_function
+  '42P01', // undefined_table
+  '3F000', // invalid_schema_name
+  '23P01', // exclusion_violation
+  // unique_violation (409): os executores que tratam "já aplicado" capturam
+  // antes; o que chega aqui é conflito real e repetir não resolve.
+  '23505',
 ]);
+/** Status HTTP de recusa definitiva (anexado pelos executores via erroDaResposta). */
+const STATUS_PERMANENTES = new Set([400, 403, 404, 409]);
 /** Mesmos padrões "não adianta repetir" que os engines antigos usavam. */
 const PADROES_NAO_RETRYAVEIS = [
   /^4\d\d$/,
@@ -128,7 +140,7 @@ export function classificarErroDeSync(
   }
 
   if (
-    status === 403 ||
+    (status !== undefined && STATUS_PERMANENTES.has(status)) ||
     (codigo && CODIGOS_PERMANENTES.has(codigo)) ||
     PADROES_PERMISSAO.some((p) => p.test(mensagem))
   ) {
@@ -168,6 +180,21 @@ export function motivoAmigavel(error: unknown): string {
   const { mensagem, codigo, status } = extrairDadosDoErro(error);
   if (codigo === '42501' || status === 403 || PADROES_PERMISSAO.some((p) => p.test(mensagem))) {
     return 'Sem permissão para gravar este registro. Confira se o usuário logado é quem fez o lançamento.';
+  }
+  if (codigo === '23505') {
+    return 'Este registro já existe ou conflita com outro já gravado (valor duplicado).';
+  }
+  if (codigo === 'PGRST202' || codigo === '42883') {
+    return 'O servidor não reconhece esta operação. O aplicativo e o banco podem estar em versões diferentes; atualize o aplicativo ou avise o suporte.';
+  }
+  if (codigo === 'PGRST205' || codigo === '42P01' || codigo === '3F000') {
+    return 'O servidor não encontrou a tabela deste lançamento. O aplicativo e o banco podem estar em versões diferentes; avise o suporte.';
+  }
+  if (codigo === 'PGRST102') {
+    return 'O servidor recusou o formato dos dados deste lançamento.';
+  }
+  if (codigo === '23P01') {
+    return 'O banco recusou o registro por conflitar com outro já existente.';
   }
   if (codigo === '23503' || /foreign key/i.test(mensagem)) {
     return 'O registro aponta para um lote ou pasto que não existe mais.';
