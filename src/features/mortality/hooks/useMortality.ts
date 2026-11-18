@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTabelaLocal } from '@/hooks/useBancoLocal';
 import { useEstadoDoCampo } from '@/features/herd/hooks/useEstadoDoCampo';
@@ -16,6 +16,9 @@ import type { DeathInput, Lot, Profile } from '../../../types';
 interface UseMortalityOptions {
   profile: Profile | null;
 }
+
+export const MENSAGEM_PENDENTES_ILEGIVEIS =
+  'Não foi possível ler as mortes pendentes deste aparelho. O histórico pode estar incompleto: confira antes de lançar de novo.';
 
 function mensagemDe(err: unknown, padrao: string): string {
   return err instanceof Error && err.message ? err.message : padrao;
@@ -39,11 +42,21 @@ export function useMortality({ profile }: UseMortalityOptions) {
   // Mortes ainda na outbox, para exibição imediata (selo "Não enviada")
   const farmId = profile?.farm_id ?? '';
   const [pendentes, setPendentes] = useState<MortePendente[]>([]);
+  const [erroPendentes, setErroPendentes] = useState<string | null>(null);
+  const sequencia = useRef(0);
   const carregarPendentes = useCallback(async () => {
+    // Resposta velha (de uma leitura anterior mais lenta) não sobrescreve a mais nova
+    const minha = ++sequencia.current;
     try {
-      setPendentes(await mortesPendentes(farmId || undefined));
+      const lista = await mortesPendentes(farmId || undefined);
+      if (minha !== sequencia.current) return;
+      setPendentes(lista);
+      setErroPendentes(null);
     } catch {
-      // Outbox indisponível: mostra só o que está no banco local
+      if (minha !== sequencia.current) return;
+      // Outbox indisponível: mostra só o que está no banco local, mas AVISA: sem as pendentes
+      // o usuário pode achar que a morte não foi salva e lançar de novo (baixa dupla).
+      setErroPendentes(MENSAGEM_PENDENTES_ILEGIVEIS);
     }
   }, [farmId]);
 
@@ -75,7 +88,7 @@ export function useMortality({ profile }: UseMortalityOptions) {
   }, [mortesLocais, lotes, pendentes]);
 
   const loading = aguardandoPacote || mortesCarregando || lotesCarregando;
-  const error: string | null = null;
+  const error: string | null = erroPendentes;
 
   const registerDeath = async (input: DeathInput): Promise<boolean> => {
     if (!profile?.id || !profile?.farm_id) return false;
