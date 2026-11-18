@@ -88,3 +88,24 @@ describe('SeloIdadeDados com pacote recusado', () => {
     expect(mensagemDeFalha('pacote-suspeito')).toBe(MENSAGEM_PACOTE_VAZIO);
   });
 });
+
+describe('telas com pacote gravado sem conteúdo (aparelho sem internet)', () => {
+  beforeEach(async () => {
+    Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true });
+    await gravarPacote(pacoteTodoVazio(), alvo);
+  });
+
+  it('Rebanho mostra "Sem dados do campo" e o botão "Tentar de novo"', async () => {
+    const { HerdPage } = await import('@/features/herd/components/HerdPage');
+    render(<HerdPage profile={perfil} />);
+    expect(await screen.findByText(/Sem dados do campo neste aparelho\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+
+  it('useDadosDoAparelho (Campo e Pastos) também conta como sem dados', async () => {
+    const { useDadosDoAparelho } = await import('@/features/field/hooks/useDadosDoAparelho');
+    const { result } = renderHook(() => useDadosDoAparelho(perfil));
+    await waitFor(() => expect(result.current.meta).toBeDefined());
+    expect(result.current.semDadosLocais).toBe(true);
+  });
+});
