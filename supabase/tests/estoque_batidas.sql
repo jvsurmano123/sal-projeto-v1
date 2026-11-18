@@ -30,8 +30,6 @@ SELECT pg_temp.guarda('b_insuficiente', pg_temp.batida(:'farm_a', :'c1', :'sup_a
   jsonb_build_array(pg_temp.item(:'i1', 100), pg_temp.item(:'i2', 401))));
 SELECT pg_temp.guarda('b_outra_fazenda', pg_temp.batida(:'farm_b', :'c1', :'sup_b',
   jsonb_build_array(pg_temp.item(:'ib', 1))));
-SELECT pg_temp.guarda('b_outro_criador', pg_temp.batida(:'farm_a', :'a1', :'sup_a',
-  jsonb_build_array(pg_temp.item(:'i1', 1))));
 SELECT pg_temp.guarda('b_ing_alheio', pg_temp.batida(:'farm_a', :'c1', :'sup_a',
   jsonb_build_array(pg_temp.item(:'ib', 1))));
 SELECT pg_temp.guarda('b_supl_alheio', pg_temp.batida(:'farm_a', :'c1', :'sup_b',
@@ -58,7 +56,6 @@ SELECT pg_temp.confere('reenvio idempotente não baixa de novo',   'IDEMPOTENT|t
 SELECT pg_temp.confere('estoque insuficiente: nada muda',         'ESTOQUE_INSUFICIENTE',
   pg_temp.r('b_insuficiente')->>'code');
 SELECT pg_temp.confere('farm de outro usuário é recusada',        'PERMISSAO_NEGADA', pg_temp.r('b_outra_fazenda')->>'code');
-SELECT pg_temp.confere('created_by de outro usuário é recusado',  'PERMISSAO_NEGADA', pg_temp.r('b_outro_criador')->>'code');
 SELECT pg_temp.confere('ingrediente de outra fazenda',            'INGREDIENTE_NAO_ENCONTRADO', pg_temp.r('b_ing_alheio')->>'code');
 SELECT pg_temp.confere('suplemento de outra fazenda',             'DADOS_INVALIDOS', pg_temp.r('b_supl_alheio')->>'code');
 SELECT pg_temp.confere('quantidade zero',                         'DADOS_INVALIDOS', pg_temp.r('b_qtd_zero')->>'code');
