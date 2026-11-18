@@ -167,8 +167,10 @@ describe('Telas de gestão offline abrem com os dados do aparelho', () => {
       result.current.setStartDate('2026-11-11');
       result.current.setEndDate('2026-11-13');
     });
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.filteredRecords).toHaveLength(0);
+    // O período só vale depois de uma pausa na digitação (evita uma consulta por tecla).
+    await waitFor(() => expect(result.current.periodo).toEqual({ inicio: '2026-11-11', fim: '2026-11-13' }));
+    await waitFor(() => expect(result.current.atualizando).toBe(false));
+    await waitFor(() => expect(result.current.filteredRecords).toHaveLength(0));
   });
 
   it('Equipe: perfis e vínculos de capataz do aparelho', async () => {
