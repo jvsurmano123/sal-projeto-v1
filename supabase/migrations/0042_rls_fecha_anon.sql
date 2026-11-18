@@ -17,11 +17,27 @@
 --
 -- Ordem (importa): 1) policies -> authenticated; 2) REVOKE; 3) endurecer o atalho.
 --
--- Relação com a 0029 (branch fix/fechar-acesso-anonimo, ainda NÃO aplicada, Painel-Maxima-V2):
--- a 0029 também revoga EXECUTE de anon nestas 4 funções (e mais 16) e revoga tabelas de anon.
--- Esta migração é idempotente e compatível: os REVOKE/GRANT são os mesmos; a 0029 não troca
--- policies TO public nem mexe em _contexto_privilegiado. Não altera nada que a 0029 faria.
--- Efeito para o Painel: nenhum além do que a 0029 já previa (anon já não tem policy de leitura desde a 0038).
+-- Relação com a 0029 (branch local fix/fechar-acesso-anonimo; NÃO foi publicada nem aplicada):
+-- Essa branch tem supabase/migrations/0029_fechar_acesso_anonimo.sql (+ ADR 0002) e o número
+-- 0029 está reservado a ela. Ela é mais ampla que esta migração. O que a 0029 faz:
+--   (1) DROP POLICY IF EXISTS das 7 policies de leitura anônima (*_anon_select, allow_anon_read_mortes);
+--   (2) REVOKE ALL em TODAS as tabelas e sequências de public para anon;
+--   (3) DROP das 3 funções _migration_export_*;
+--   (4) REVOKE EXECUTE de PUBLIC/anon + GRANT a authenticated/service_role em 20 funções de public;
+--   (5) remove as policies "Public Insert/Read Access" do bucket field_photos.
+-- Sobreposição exata com esta 0042: só o item (4) para get_farm_name, listar_mortes,
+-- get_user_farm_id e get_user_role (mesmos REVOKE/GRANT; repetir é inofensivo, nesta ordem
+-- ou na inversa). A 0029 NÃO troca as policies TO public por TO authenticated e NÃO mexe em
+-- _contexto_privilegiado; isso é exclusivo desta 0042.
+-- ATENÇÃO: as duas NÃO são equivalentes. A 0029 (item 2) revoga o SELECT que o anon tem hoje nas
+-- tabelas, o que derruba qualquer leitura feita com a chave pública, como a do Painel-Maxima-V2
+-- (se ele ainda lê pelo anon). Esta 0042 NÃO revoga SELECT de tabela: o anon continua com GRANT e a
+-- RLS devolve 0 linhas, sem erro. Antes de aplicar a 0029, confirmar com o dono do Painel; esta
+-- 0042 não depende dela. (Se as 7 policies do item 1 já tiverem sumido, o DROP IF EXISTS é no-op;
+-- não verificado aqui.) Conferir a 0029 antes de mesclar as duas: se ela recriar policies
+-- sem TO authenticated, o teste "nenhuma policy TO public" volta a falhar.
+-- Sobre o app: listDeaths (mortalityService) não é chamado por nenhuma tela; o histórico de mortes
+-- lê o banco local, então o REVOKE de anon não afeta o app. Para usuário logado nada muda.
 
 SET search_path = public;
 
