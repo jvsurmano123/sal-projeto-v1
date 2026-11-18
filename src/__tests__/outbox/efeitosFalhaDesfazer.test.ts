@@ -37,9 +37,11 @@ function montar() {
     ] });
   // `falharEm`: nº de gravações que ainda passam antes de UMA falha (null = nunca falha).
   let falharEm: number | null = null;
+  let sempre = false; // toda gravação falha (inclusive a reaplicação best-effort)
   const bancoComFalha = {
     ...banco,
     async gravar(...args: Parameters<typeof banco.gravar>) {
+      if (sempre) throw new Error('QuotaExceededError');
       if (falharEm !== null) {
         if (falharEm <= 0) {
           falharEm = null; // falha uma única vez (a reversão best-effort passa)
@@ -69,7 +71,12 @@ function montar() {
     executores: [morte, dupla],
     bancoLocal: bancoComFalha,
   });
-  return { outbox, armazem, banco, quebrar: (v: boolean | number) => (falharEm = v === true ? 0 : v === false ? null : v) };
+  return { outbox, armazem, banco, quebrar: (v: boolean | number) => {
+      sempre = false;
+      falharEm = v === true ? 0 : v === false ? null : v;
+    },
+    quebrarSempre: (v: boolean) => (sempre = v),
+  };
 }
 
 beforeEach(() => {
@@ -162,6 +169,62 @@ describe('falha ao desfazer efeito otimista (issue #57)', () => {
     expect((await armazem.obter(item.id))?.payload).toEqual({ loteId: 'L1', qtd: 3 });
     expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 47, _pendentes: [item.id] });
     expect(banco.linha('lots', 'L2')).toMatchObject({ animal_count: 13, _pendentes: [item.id] });
+  });
+
+  it('corrigir: rollback restaura estado, dependeDe, tentativas e erro (item em falhou)', async () => {
+    const { outbox, armazem, banco, quebrar } = montar();
+    const dep = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 1 });
+    const item = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 3 }, { dependeDe: [dep.id] });
+    await armazem.atualizar(item.id, {
+      estado: 'falhou',
+      tentativas: 3,
+      proximaTentativa: 12345,
+      erro: { mensagem: 'x', classe: 'permanente', em: 1 } as never,
+    });
+    const antes = await armazem.obter(item.id);
+    quebrar(true);
+    await expect(outbox.corrigir(item.id, { loteId: 'L1', qtd: 5 })).rejects.toThrow(MSG);
+    quebrar(false);
+    expect(await armazem.obter(item.id)).toEqual(antes);
+    expect(banco.linha('lots', 'L1')).toMatchObject({ animal_count: 46 });
+  });
+
+  it('corrigir: rollback que não restaura (item já enviando) NÃO manda "tentar de novo"', async () => {
+    const { outbox, armazem, quebrar } = montar();
+    const item = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 3 });
+    const real = armazem.atualizarSeNaoEnviando.bind(armazem);
+    let n = 0;
+    vi.spyOn(armazem, 'atualizarSeNaoEnviando').mockImplementation(async (...a) =>
+      ++n === 2 ? 'enviando' : real(...a),
+    );
+    quebrar(true);
+    const erro = await outbox.corrigir(item.id, { loteId: 'L1', qtd: 5 }).catch((e) => e);
+    expect(erro).toBeInstanceOf(Error);
+    expect((erro as Error).message).not.toMatch(/Tente de novo/);
+    expect((erro as Error).message).toMatch(/enviada agora/);
+  });
+
+  it('falha também na reaplicação: corrigir e descartar mantêm o item na fila (o boot reaplica) e sobem o erro', async () => {
+    const { outbox, armazem, quebrar, quebrarSempre } = montar();
+    const item = await outbox.enfileirar('transferencia', { loteId: 'L1', qtd: 3 });
+    quebrar(1);
+    quebrarSempre(true); // desfazer do 2º falha E a reaplicação também
+    await expect(outbox.corrigir(item.id, { loteId: 'L1', qtd: 5 })).rejects.toThrow(MSG);
+    await expect(outbox.descartar(item.id)).rejects.toThrow(MSG);
+    quebrarSempre(false);
+    expect((await armazem.obter(item.id))?.payload).toEqual({ loteId: 'L1', qtd: 3 });
+  });
+
+  it('descartar: se a recriação dos itens também falha, a mensagem diz a verdade (sem "tente de novo")', async () => {
+    const { outbox, armazem, quebrar } = montar();
+    const item = await outbox.enfileirar('morte', { loteId: 'L1', qtd: 3 });
+    vi.spyOn(armazem, 'inserirSeAusente').mockRejectedValue(new Error('idb caiu'));
+    quebrar(true);
+    const erro = await outbox.descartar(item.id).catch((e) => e);
+    quebrar(false);
+    expect((erro as Error).message).not.toMatch(/Tente de novo/);
+    expect((erro as Error).message).toMatch(/removidos da fila/);
+    expect(await armazem.obter(item.id)).toBeUndefined();
   });
 
   it('caminho feliz: corrigir e descartar continuam funcionando', async () => {

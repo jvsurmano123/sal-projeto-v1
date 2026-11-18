@@ -84,6 +84,33 @@ function marcarEnviandoApos(armazem: ArmazemMemoria, metodo: 'obter' | 'listarPo
   );
 }
 
+/**
+ * Roda `acao` UMA vez no intervalo entre a leitura do `descartar` e a sua escrita:
+ * logo depois de `listarPorSeq` (implementação antiga: lê a fila e depois remove) ou
+ * logo antes de `removerComDependentesSeNenhumEnviando` (implementação atômica).
+ * Em qualquer das duas, a mudança concorrente acontece depois do que o descartar
+ * "viu" e antes de ele escrever.
+ */
+function entreLeituraEEscrita(armazem: ArmazemMemoria, acao: () => Promise<void>) {
+  let feito = false;
+  const dispara = async () => {
+    if (feito) return;
+    feito = true;
+    await acao();
+  };
+  const lerOriginal = armazem.listarPorSeq.bind(armazem);
+  vi.spyOn(armazem, 'listarPorSeq').mockImplementation(async () => {
+    const lido = await lerOriginal();
+    await dispara();
+    return lido;
+  });
+  const remover = armazem.removerComDependentesSeNenhumEnviando.bind(armazem);
+  vi.spyOn(armazem, 'removerComDependentesSeNenhumEnviando').mockImplementation(async (id: string) => {
+    await dispara();
+    return remover(id);
+  });
+}
+
 describe('corrigir/descartar contra item que sobe em outra aba (#56)', () => {
   it('corrigir: B marca enviando depois da leitura de A → A recusa em pt-BR e não altera o item', async () => {
     const armazem = new ArmazemMemoria();
@@ -110,7 +137,7 @@ describe('corrigir/descartar contra item que sobe em outra aba (#56)', () => {
     const a = criarAba(armazem, executorMorte(), banco);
     const item = await a.outbox.enfileirar('morte', { qtd: 2 });
 
-    await armazem.atualizar(item.id, { estado: 'enviando' }); // aba B marcou
+    entreLeituraEEscrita(armazem, () => armazem.atualizar(item.id, { estado: 'enviando' })); // aba B marca DEPOIS da leitura
     await expect(a.outbox.descartar(item.id)).rejects.toThrow(/sendo enviado agora/);
 
     const depois = (await armazem.obter(item.id)) as ItemOutbox;
@@ -264,6 +291,34 @@ describe('revisão #56: resíduo enviando, versão do payload, dependentes novos
     expect(await armazem.obter(item.id)).toBeUndefined();
   });
 
+  it('item que muda a cada leitura: não envia versão velha e a rodada termina (acorda depois)', async () => {
+    const armazem = new ArmazemMemoria();
+    const chamadas: P[] = [];
+    const b = criarAba(armazem, executorMorte(chamadas));
+    await b.outbox.enfileirar('morte', { qtd: 2 });
+    vi.spyOn(armazem, 'atualizarSeNaoEnviando').mockResolvedValue('alterado');
+    b.amb.internet = true;
+    await b.outbox.processarAgora();
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it('item corrigido para falhou entre a leitura e a marca é reavaliado: não é enviado', async () => {
+    const armazem = new ArmazemMemoria();
+    const chamadas: P[] = [];
+    const b = criarAba(armazem, executorMorte(chamadas));
+    const item = await b.outbox.enfileirar('morte', { qtd: 2 });
+    const original = armazem.obter.bind(armazem);
+    vi.spyOn(armazem, 'obter').mockImplementationOnce(async (id: string) => {
+      const lido = await original(id);
+      await armazem.atualizar(id, { payload: { qtd: 9 }, estado: 'falhou' });
+      return lido;
+    });
+    b.amb.internet = true;
+    await b.outbox.processarAgora();
+    expect(chamadas).toHaveLength(0);
+    expect((await armazem.obter(item.id))?.estado).toBe('falhou');
+  });
+
   it('corrigir é recusado se o item foi alterado em outra aba depois da leitura', async () => {
     const armazem = new ArmazemMemoria();
     const banco = bancoComLote();
@@ -284,9 +339,11 @@ describe('revisão #56: resíduo enviando, versão do payload, dependentes novos
     const banco = bancoComLote();
     const a = criarAba(armazem, executorMorte(), banco);
     const pai = await a.outbox.enfileirar('morte', { qtd: 2 });
-    // Dependente que chega ANTES do descarte mas que um instantâneo anterior não veria:
-    // o cálculo agora é feito dentro da transação, sobre a fila atual.
-    await a.outbox.enfileirar('morte', { qtd: 1 }, { dependeDe: [pai.id] });
+    // O dependente chega ENTRE a leitura e a remoção do descartar; com a fila lida
+    // antes (implementação antiga) ele ficaria com `dependeDe` órfão.
+    entreLeituraEEscrita(armazem, async () => {
+      await a.outbox.enfileirar('morte', { qtd: 1 }, { dependeDe: [pai.id] });
+    });
     const r = await a.outbox.descartar(pai.id);
     expect(r.descartados).toHaveLength(2);
     expect(await armazem.contar()).toBe(0);

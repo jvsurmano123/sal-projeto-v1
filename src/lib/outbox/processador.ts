@@ -6,7 +6,7 @@
  * sem sinal, duas abas e app fechado no meio do envio. `index.ts` mantém a
  * instância única do app (Dexie + navegador).
  */
-import type { ArmazemOutbox } from './armazem';
+import type { ArmazemOutbox, ResultadoCas } from './armazem';
 import type { AmbienteOutbox } from './ambiente';
 import type { TravaOutbox } from './trava';
 import type {
@@ -644,62 +644,66 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     /** Falhou ou bloqueado por algo que falhou (direta ou indiretamente). */
     const travados = new Set<string>();
 
-    for (const instantaneo of itens) {
+    proximo: for (const instantaneo of itens) {
       // Relê: pode ter sido descartado/corrigido enquanto o anterior subia.
-      let item = await armazem.obter(instantaneo.id);
-      if (!item) {
+      let lido = await armazem.obter(instantaneo.id);
+      if (!lido) {
         naFila.delete(instantaneo.id);
         continue;
       }
-      if (item.estado === 'falhou') {
-        travados.add(item.id);
-        continue;
-      }
-      const deps = item.dependeDe ?? [];
-      if (deps.some((d) => travados.has(d))) {
-        travados.add(item.id);
-        continue;
-      }
-      // Dependência ainda na fila e não enviada (só acontece com dependência
-      // explícita para um item posterior): espera, sem segurar os outros.
-      if (deps.some((d) => naFila.has(d) && !enviados.has(d))) continue;
+      let item: ItemOutbox = lido;
+      let executor: Executor | undefined;
+      let marca: ResultadoCas = 'alterado';
+      // Até 4 leituras: se outra aba corrige o item entre a leitura e a marca
+      // (`alterado`), TODA a avaliação (falhou, dependências, backoff, executor)
+      // é refeita sobre o item relido, nunca sobre a versão velha.
+      for (let tentativa = 0; tentativa < 4; tentativa++) {
+        if (item.estado === 'falhou') {
+          travados.add(item.id);
+          continue proximo;
+        }
+        const deps = item.dependeDe ?? [];
+        if (deps.some((d) => travados.has(d))) {
+          travados.add(item.id);
+          continue proximo;
+        }
+        // Dependência ainda na fila e não enviada (só acontece com dependência
+        // explícita para um item posterior): espera, sem segurar os outros.
+        if (deps.some((d) => naFila.has(d) && !enviados.has(d))) continue proximo;
 
-      if (item.proximaTentativa > agora()) {
-        agendarAcordar(item.proximaTentativa);
-        return { enviados: enviados.size, parou: true };
-      }
+        if (item.proximaTentativa > agora()) {
+          agendarAcordar(item.proximaTentativa);
+          return { enviados: enviados.size, parou: true };
+        }
 
-      const executor = executores.get(item.tipo);
-      if (!executor) {
-        await armazem.atualizar(item.id, { estado: 'falhou', erro: erroSemExecutor(item.tipo, agora()) });
-        travados.add(item.id);
-        notificar();
-        continue;
-      }
+        executor = executores.get(item.tipo);
+        if (!executor) {
+          await armazem.atualizar(item.id, { estado: 'falhou', erro: erroSemExecutor(item.tipo, agora()) });
+          travados.add(item.id);
+          notificar();
+          continue proximo;
+        }
 
-      // CAS: só marca se o item ainda existe, o payload é o que lemos (outra
-      // aba pode ter corrigido no meio) e ninguém o marcou `enviando`.
-      let marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
-      for (let k = 0; marca === 'alterado' && k < 3; k++) {
-        const atual = await armazem.obter(item.id);
-        if (!atual) {
+        // CAS: só marca se o item ainda existe, o payload é o que lemos e
+        // ninguém o marcou `enviando`.
+        marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
+        if (marca !== 'alterado') break;
+        lido = await armazem.obter(item.id);
+        if (!lido) {
           marca = 'ausente';
           break;
         }
-        item = atual;
-        if (item.estado === 'falhou') break;
-        marca = await armazem.atualizarSeNaoEnviando(item.id, { estado: 'enviando' }, { payload: item.payload });
+        item = lido;
       }
       if (marca === 'ausente') {
         naFila.delete(item.id);
         continue;
       }
-      if (item.estado === 'falhou') {
-        travados.add(item.id);
-        continue;
+      // Ainda mudando a cada leitura: acorda de novo logo, sem enviar versão velha.
+      if (marca === 'alterado' || !executor) {
+        agendarAcordar(agora());
+        return { enviados: enviados.size, parou: true };
       }
-      // Ainda mudando a cada leitura: deixa para o próximo passe (sem enviar versão velha).
-      if (marca === 'alterado') return { enviados: enviados.size, parou: true };
       // `marca === 'enviando'` aqui é RESÍDUO: estamos dentro da trava, então
       // nenhuma outra aba está enviando. Sobrou de uma aba que morreu ou de um
       // `catch` cujo `atualizar` também falhou. Assume o item e envia (a
@@ -865,8 +869,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       await desfazerTudoOuReverter(item);
     } catch {
       // Devolve o item ao que era antes da correção (só se ninguém mexeu nele desde então).
+      let volta: ResultadoCas | 'erro' = 'erro';
       try {
-        await armazem.atualizarSeNaoEnviando(
+        volta = await armazem.atualizarSeNaoEnviando(
           id,
           {
             payload: item.payload,
@@ -883,7 +888,16 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       } catch (erro) {
         avisar('falha ao devolver o item ao estado anterior depois de desfazer falho', erro);
       }
-      throw new ErroCorrecaoInvalida(MSG_FALHA_DESFAZER);
+      // Só diz "tente de novo" se nada mudou de fato (item restaurado).
+      if (volta === 'ok') throw new ErroCorrecaoInvalida(MSG_FALHA_DESFAZER);
+      if (volta === 'ausente') {
+        throw new ErroCorrecaoInvalida('Este lançamento saiu da fila de envio enquanto você o corrigia.');
+      }
+      throw new ErroCorrecaoInvalida(
+        'Não foi possível desfazer o lançamento antigo no aparelho e a correção já ficou salva na fila' +
+          (volta === 'enviando' ? ' (está sendo enviada agora)' : '') +
+          '. Não tente corrigir de novo; confira os dados do lote depois do envio.',
+      );
     }
     const corrigido = { ...item, payload };
     await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
@@ -897,8 +911,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     // (CAS, #56). Com a remoção confirmada, os efeitos são desfeitos; se o desfazer
     // falhar, os itens removidos são RECRIADOS (mesmos `id`/`seq`) e os efeitos já
     // desfeitos, refeitos (#57): nada some quando o desfazer falha.
-    // Limitação: sem transação única com o `bancoLocal`; se o app fechar entre a
-    // remoção e o desfazer, o efeito fica órfão até a próxima reconciliação.
+    // Limitação: sem transação única com o `bancoLocal`. Se o app fechar entre a
+    // remoção e o desfazer, o item já não existe na fila e o efeito otimista fica
+    // órfão (nada o refaz nem o desfaz; não há reconciliação de `_pendentes` órfãos).
     const { resultado, removidos } = await armazem.removerComDependentesSeNenhumEnviando(id);
     if (resultado === 'ausente') return { descartados: [] };
     if (resultado === 'enviando') {
@@ -911,17 +926,26 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         desfeitos.push(item);
       } catch {
         // Recria os itens primeiro (é o que não pode se perder), depois refaz os efeitos já desfeitos.
+        let recriados = true;
         try {
           await armazem.transacao(async () => {
             for (const r of removidos) await armazem.inserirSeAusente(r);
           });
         } catch (erro) {
+          recriados = false;
           avisar('falha ao recriar os itens depois de desfazer falho', erro);
         }
         for (const feito of [...desfeitos].reverse()) {
           await comBanco(feito, (banco) => aplicarEfeitos(banco, feito.id, efeitosDe(feito)), 'reaplicar');
         }
         notificar();
+        if (!recriados) {
+          // Verdade: os lançamentos saíram da fila e não voltaram; tentar de novo não os traz de volta.
+          throw new Error(
+            'Os lançamentos foram removidos da fila, mas não foi possível desfazê-los no aparelho nem restaurá-los. ' +
+              'Atualize os dados do aparelho e confira o lote.',
+          );
+        }
         throw new Error(MSG_FALHA_DESFAZER);
       }
     }
