@@ -48,7 +48,7 @@ interface ProntoParaCampoPageProps {
 }
 
 /** Resultado do último clique em "Preparar para o campo", para a região `aria-live`. */
-type Aviso = { tipo: 'sucesso' | 'falha' | 'pendencia'; texto: string } | null;
+type Aviso = { tipo: 'sucesso' | 'falha' | 'pendencia'; texto: string; semEspaco?: boolean } | null;
 
 function TituloSecao({ icone: Icone, children }: { icone: typeof Database; children: ReactNode }) {
   return (
@@ -127,7 +127,11 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
         setAviso({ tipo: 'sucesso', texto: MENSAGEM_SUCESSO });
       }
     } else {
-      setAviso({ tipo: 'falha', texto: mensagemDeFalha(resultado.motivo) });
+      setAviso({
+        tipo: 'falha',
+        texto: mensagemDeFalha(resultado.motivo),
+        semEspaco: resultado.motivo === 'sem-espaco',
+      });
     }
     await reler();
   };
@@ -217,6 +221,12 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
         >
           {atualizando ? 'Baixando dados do campo…' : (aviso?.texto ?? '')}
         </p>
+        {!atualizando && aviso?.semEspaco && (
+          <p className="text-sm text-foreground">
+            O que fazer: confira os envios pendentes abaixo e envie com sinal; apague fotos, vídeos e apps
+            sem uso do celular e toque em "Preparar para o campo" de novo.
+          </p>
+        )}
       </section>
 
       {/* 2 e 3. Último pacote e contagens */}

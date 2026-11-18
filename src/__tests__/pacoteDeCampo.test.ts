@@ -27,6 +27,10 @@ import {
 import { temInternetDeVerdade } from '@/lib/rede';
 import { garantirSessaoPronta } from '@/lib/sessaoPronta';
 
+import { garantirEventosReais } from './helpers/eventosReais';
+// Listeners reais (independe de o setup.ts ainda stubar os eventos).
+garantirEventosReais();
+
 vi.mock('@/lib/rede', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rede')>()),
   temInternetDeVerdade: vi.fn(),
@@ -120,6 +124,23 @@ describe('atualizarPacoteDeCampo — sucesso', () => {
     expect(avisos).toHaveLength(1);
     expect(avisos[0].detail.escopo).toBe(escopo);
     expect(estadoDaAtualizacao(escopo)).toMatchObject({ atualizando: false, ultimoResultado: { ok: true } });
+  });
+});
+
+describe('atualizarPacoteDeCampo — sem espaço', () => {
+  it('QuotaExceededError ao gravar: motivo sem-espaco e dados antigos mantidos', async () => {
+    await gravarPacote(criarPacoteFalso(alvo), alvo);
+    const antes = await fotografar(escopo);
+
+    definirReaplicadorOtimista(async () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+    rpcResponde({ data: pacoteNovo(), error: null });
+
+    const r = await atualizarPacoteDeCampo(alvo);
+
+    expect(r).toMatchObject({ ok: false, motivo: 'sem-espaco' });
+    expect(await fotografar(escopo)).toEqual(antes);
   });
 });
 

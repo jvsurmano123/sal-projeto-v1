@@ -29,7 +29,6 @@ const CLEANUP_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos
 
 // ─── Constantes de cota IndexedDB ────────────────────────────
 const QUOTA_WARN_THRESHOLD = 0.8; // 80%
-const QUOTA_ESTIMATED_MAX = 50 * 1024 * 1024; // 50MB (estimativa conservadora)
 
 let nextAccessOrder = Date.now();
 let cleanupTimer: ReturnType<typeof setInterval> | null = null;
@@ -299,18 +298,28 @@ export async function isDataStale(
 // ─── Auto-cleanup periódico ────────────────────────────────────
 
 /**
- * Verifica a cota atual do IndexedDB em relação ao máximo estimado.
- * @returns Uso em bytes, percentual e flag se está próximo do limite
+ * Lê a cota real do origin (`navigator.storage.estimate()`): soma o Dexie
+ * (pacote de campo e outbox), o idb-keyval e o cache do service worker. O
+ * percentual é `usage / quota` do navegador, não um teto fixo.
+ *
+ * Sem a API (navegador antigo) devolve zeros e `isNearLimit: false`.
  */
 export async function checkQuota(): Promise<{
   usageBytes: number;
+  quotaBytes: number;
   usagePct: number;
   isNearLimit: boolean;
 }> {
-  const usageBytes = await getCacheSize();
-  const usagePct = usageBytes / QUOTA_ESTIMATED_MAX;
-  const isNearLimit = usagePct >= QUOTA_WARN_THRESHOLD;
-  return { usageBytes, usagePct, isNearLimit };
+  const vazio = { usageBytes: 0, quotaBytes: 0, usagePct: 0, isNearLimit: false };
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.storage?.estimate !== 'function') return vazio;
+    const { usage, quota } = await navigator.storage.estimate();
+    if (typeof usage !== 'number' || typeof quota !== 'number' || quota <= 0) return vazio;
+    const usagePct = usage / quota;
+    return { usageBytes: usage, quotaBytes: quota, usagePct, isNearLimit: usagePct >= QUOTA_WARN_THRESHOLD };
+  } catch {
+    return vazio;
+  }
 }
 
 /**
@@ -323,11 +332,11 @@ export async function cleanupExpiredEntries(): Promise<number> {
   const removed = 0;
 
   // ─ Verifica cota ───────────────────────────────────────────
-  const { usageBytes, usagePct, isNearLimit } = await checkQuota();
+  const { usageBytes, quotaBytes, usagePct, isNearLimit } = await checkQuota();
   if (isNearLimit) {
     console.warn(
       `[CacheEngine] Cota elevada: ` +
-        `${(usageBytes / 1024 / 1024).toFixed(1)}MB / ${(QUOTA_ESTIMATED_MAX / 1024 / 1024).toFixed(0)}MB ` +
+        `${(usageBytes / 1024 / 1024).toFixed(1)}MB / ${(quotaBytes / 1024 / 1024).toFixed(0)}MB ` +
         `(${(usagePct * 100).toFixed(0)}%) — considere limpar cache manualmente.`,
     );
   }
@@ -379,7 +388,7 @@ export function startQuotaMonitor(intervalMs?: number): () => void {
       const quota = await checkQuota();
       if (quota.isNearLimit) {
         const usageMb = (quota.usageBytes / 1024 / 1024).toFixed(1);
-        const maxMb = (QUOTA_ESTIMATED_MAX / 1024 / 1024).toFixed(0);
+        const maxMb = (quota.quotaBytes / 1024 / 1024).toFixed(0);
         const pct = (quota.usagePct * 100).toFixed(0);
 
         console.warn(
