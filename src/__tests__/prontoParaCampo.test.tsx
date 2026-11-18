@@ -193,6 +193,17 @@ describe('ProntoParaCampoPage', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it('sem-espaco: mostra a mensagem própria e a ação (enviar pendências, liberar espaço)', async () => {
+    atualizar.mockResolvedValue({ ok: false, motivo: 'sem-espaco', erro: 'QuotaExceededError' });
+    renderPagina();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Preparar para o campo/ }));
+
+    expect(await screen.findByText(mensagemDeFalha('sem-espaco'))).toHaveClass('text-destructive');
+    expect(mensagemDeFalha('sem-espaco')).toMatch(/sem espaço/);
+    expect(screen.getByText(/apague fotos, vídeos e apps/)).toBeInTheDocument();
+  });
+
   it('enquanto baixa mostra o aviso e desabilita o botão', async () => {
     estadoDoHook.atualizando = true;
     renderPagina();

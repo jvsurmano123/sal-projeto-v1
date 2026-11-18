@@ -49,7 +49,9 @@ export type ResultadoAtualizacao =
        * `em-andamento` fica reservado: hoje a chamada simultânea recebe a
        * mesma promessa da que já está rodando, em vez desse motivo.
        */
-      motivo: 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro';
+      motivo: 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro'
+        // O aparelho está sem espaço: gravar o pacote estourou a cota (os dados antigos ficam).
+        | 'sem-espaco';
       erro?: string;
     };
 
@@ -125,6 +127,17 @@ function pedirArmazenamentoPersistente(): void {
   }
 }
 
+/** `QuotaExceededError` do IndexedDB (direto, embrulhado pelo Dexie ou em `inner`). */
+export function ehFaltaDeEspaco(err: unknown): boolean {
+  let atual: unknown = err;
+  for (let i = 0; i < 4 && atual && typeof atual === 'object'; i++) {
+    const e = atual as { name?: unknown; inner?: unknown; cause?: unknown };
+    if (e.name === 'QuotaExceededError') return true;
+    atual = e.inner ?? e.cause;
+  }
+  return false;
+}
+
 async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<ResultadoAtualizacao> {
   try {
     if (!(await temInternetDeVerdade())) return { ok: false, motivo: 'sem-internet' };
@@ -166,6 +179,7 @@ async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<Resultad
     return { ok: true, meta };
   } catch (err) {
     console.warn('[pacoteDeCampo] Falha ao atualizar o pacote de campo:', err);
+    if (ehFaltaDeEspaco(err)) return { ok: false, motivo: 'sem-espaco', erro: mensagemDe(err) };
     return { ok: false, motivo: 'erro', erro: mensagemDe(err) };
   }
 }

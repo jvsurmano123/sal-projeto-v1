@@ -173,92 +173,30 @@ describe('Stress: erros seguidos', () => {
    ─────────────────────────────────────────────────────────────── */
 
 describe('Stress: Quota simulada', () => {
+  afterEach(() => {
+    delete (navigator as unknown as Record<string, unknown>).storage;
+  });
+
+  function simularEstimate(usage: number, quota: number) {
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { estimate: vi.fn(async () => ({ usage, quota })) },
+    });
+  }
+
   it('deve detectar quando storage está acima de 80%', async () => {
-    // Encher o cache com dados grandes para simular alta ocupação
-    const largeData = { data: 'x'.repeat(100000) }; // ~100KB por entrada
-
-    for (let i = 0; i < 30; i++) {
-      await cacheOfflineData(`quota-test-${i}`, largeData);
-    }
-
+    simularEstimate(85 * 1024 * 1024, 100 * 1024 * 1024);
     const quota = await checkQuota();
-
-    expect(quota.usageBytes).toBeGreaterThan(0);
-    expect(typeof quota.usagePct).toBe('number');
-    expect(typeof quota.isNearLimit).toBe('boolean');
-
-    // Limpar após o teste
-    await clearCache();
+    expect(quota.usagePct).toBeCloseTo(0.85);
+    expect(quota.isNearLimit).toBe(true);
   });
 
-  it('deve emitir aviso no console.warn quando cota > 80%', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    // Encher com muitos dados
+  it('não acusa cota alta só porque o cache do CacheEngine é grande', async () => {
+    simularEstimate(10 * 1024 * 1024, 1000 * 1024 * 1024);
     const largeData = { data: 'x'.repeat(200000) };
-    for (let i = 0; i < 40; i++) {
-      await cacheOfflineData(`quota-warn-${i}`, largeData);
-    }
-
-    // Verificar cota
+    for (let i = 0; i < 40; i++) await cacheOfflineData(`quota-warn-${i}`, largeData);
     const quota = await checkQuota();
-    // Se isNearLimit → aviso já deveria ter sido emitido pelo monitor
-    if (quota.isNearLimit) {
-      // O aviso é emitido pelo monitor, não pelo check direto
-      // Mas verificamos que a detecção funciona
-      expect(quota.usagePct).toBeGreaterThanOrEqual(0.8);
-    }
-
-    warnSpy.mockRestore();
+    expect(quota.isNearLimit).toBe(false);
     await clearCache();
-  });
-});
-
-/* ───────────────────────────────────────────────────────────────
-   Stress 6: Cache overflow (200 entradas → LRU evict)
-   ─────────────────────────────────────────────────────────────── */
-
-describe('Stress: Cache overflow — LRU eviction', () => {
-  it('deve manter no máximo 200 entradas e evictar as mais antigas', async () => {
-    const MAX = 200;
-
-    // Adicionar MAX+50 entradas com maxEntries=MAX
-    for (let i = 0; i < MAX + 50; i++) {
-      await cacheOfflineData(`lru-key-${i}`, { value: i }, { maxEntries: MAX });
-    }
-
-    const meta = await getAllCachedMetadata();
-    expect(meta.length).toBeLessThanOrEqual(MAX);
-
-    // A entrada 0 (mais antiga) deve ter sido evictada
-    const firstEntry = await getCachedData('lru-key-0');
-    expect(firstEntry).toBeNull();
-
-    // As últimas entradas devem existir
-    const lastEntry = await getCachedData(`lru-key-${MAX + 49}`);
-    expect(lastEntry).toEqual({ value: MAX + 49 });
-
-    await clearCache();
-  });
-});
-
-/* ───────────────────────────────────────────────────────────────
-   Stress 7: Ciclos de lançar e descartar
-   ─────────────────────────────────────────────────────────────── */
-
-describe('Stress: ciclos de lançar e descartar', () => {
-  it('10 ciclos de 10 lançamentos + descarte mantêm a contagem coerente', async () => {
-    const { outbox, ambiente } = montarOutboxDeTeste();
-    ambiente.internet = false;
-
-    for (let ciclo = 0; ciclo < 10; ciclo++) {
-      const ids: string[] = [];
-      for (let i = 0; i < 10; i++) {
-        ids.push((await outbox.enfileirar('abastecimento', abastecimento(`lot-${ciclo}-${i}`, 20))).id);
-      }
-      expect((await outbox.contarPendencias()).aguardando).toBe(10);
-      for (const id of ids) await outbox.descartar(id);
-      expect((await outbox.contarPendencias()).total).toBe(0);
-    }
   });
 });

@@ -17,6 +17,11 @@ import {
   type EventoPromptInstalacao,
   type SituacaoArmazenamento,
 } from '@/lib/instalacaoPwa';
+import {
+  LIMITE_AVISO_ESPACO,
+  lerEstimativa,
+  percentualDeEspaco,
+} from '@/features/field/lib/statusDoAparelho';
 
 /** Chave do sessionStorage: aviso fechado nesta sessão. */
 const CHAVE_AVISO_FECHADO = 'aviso-armazenamento-fechado';
@@ -45,12 +50,41 @@ function gravarFechado(): void {
   }
 }
 
+/** Aviso de pouco espaço: "o aparelho está com X% de espaço ocupado". */
+function textoEspaco(pct: number): string {
+  return `O aparelho está com ${Math.round(pct * 100)}% do espaço ocupado. Envie os lançamentos pendentes e baixe os dados de novo (tela "Antes de sair para o campo").`;
+}
+
 export const AvisoArmazenamento: React.FC = () => {
   const [situacao, setSituacao] = useState<SituacaoArmazenamento>(null);
   const [fechado, setFechado] = useState(lerFechado);
   const [promptInstalacao, setPromptInstalacao] = useState<EventoPromptInstalacao | null>(
     obterPromptDeInstalacao,
   );
+
+  // Fração de espaço usada quando passa do limite (leitura real do navegador).
+  const [espacoPct, setEspacoPct] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (fechado) return;
+    let ativo = true;
+    const avaliarEspaco = (pct: number) => {
+      if (ativo) setEspacoPct(pct >= LIMITE_AVISO_ESPACO ? pct : null);
+    };
+    lerEstimativa()
+      .then((e) => avaliarEspaco(percentualDeEspaco(e)))
+      .catch(() => {});
+    // O monitor de cota (CacheEngine) emite este evento a cada 5 minutos com o uso real.
+    const aoAvisarCota = (ev: Event) => {
+      const pct = (ev as CustomEvent<{ usagePct?: number }>).detail?.usagePct;
+      if (typeof pct === 'number') avaliarEspaco(pct);
+    };
+    window.addEventListener('cache:quota-warning', aoAvisarCota);
+    return () => {
+      ativo = false;
+      window.removeEventListener('cache:quota-warning', aoAvisarCota);
+    };
+  }, [fechado]);
 
   useEffect(() => {
     if (fechado) return;
@@ -73,21 +107,22 @@ export const AvisoArmazenamento: React.FC = () => {
     };
   }, [fechado]);
 
-  if (fechado || !situacao) return null;
+  if (fechado || (!situacao && espacoPct === null)) return null;
 
   const fechar = () => {
     gravarFechado();
     setFechado(true);
   };
 
-  const mostrarInstalar = situacao === 'instalar' && promptInstalacao !== null;
+  const texto = espacoPct !== null ? textoEspaco(espacoPct) : TEXTOS[situacao!];
+  const mostrarInstalar = espacoPct === null && situacao === 'instalar' && promptInstalacao !== null;
 
   return (
     <div
       role="status"
       className="fixed inset-x-0 top-0 z-50 flex items-center gap-2 rounded-none border-b border-border bg-secondary px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-xs text-foreground sm:text-sm"
     >
-      <p className="min-w-0 flex-1 leading-snug">{TEXTOS[situacao]}</p>
+      <p className="min-w-0 flex-1 leading-snug">{texto}</p>
       {mostrarInstalar && (
         <Button size="sm" className="rounded-none" onClick={() => void abrirPromptDeInstalacao()}>
           Instalar

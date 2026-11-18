@@ -136,4 +136,50 @@ describe('AvisoArmazenamento', () => {
     fireEvent.click(botao);
     await waitFor(() => expect(prompt).toHaveBeenCalled());
   });
+
+  describe('aviso de espaço', () => {
+    const MB = 1024 * 1024;
+    function comEstimativa(usoMb: number, cotaMb: number) {
+      montarCenario({ persistente: true, instalado: true });
+      Object.defineProperty(nav, 'storage', {
+        configurable: true,
+        value: {
+          persisted: vi.fn(async () => true),
+          persist: vi.fn(async () => true),
+          estimate: vi.fn(async () => ({ usage: usoMb * MB, quota: cotaMb * MB })),
+        },
+      });
+    }
+
+    it('estimate acima de 80%: mostra o percentual real e orienta enviar e baixar de novo', async () => {
+      comEstimativa(850, 1000);
+      render(<AvisoArmazenamento />);
+      const aviso = await screen.findByRole('status');
+      expect(aviso.textContent).toContain('85%');
+      expect(aviso.textContent).toMatch(/envie os lançamentos/i);
+      expect(aviso.textContent).toMatch(/baixe os dados de novo/i);
+    });
+
+    it('estimate abaixo de 80%: sem aviso', async () => {
+      comEstimativa(100, 1000);
+      render(<AvisoArmazenamento />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('evento cache:quota-warning do monitor liga o aviso', async () => {
+      comEstimativa(100, 1000);
+      render(<AvisoArmazenamento />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      act(() => {
+        window.dispatchEvent(new CustomEvent('cache:quota-warning', { detail: { usagePct: 0.92 } }));
+      });
+      const aviso = await screen.findByRole('status');
+      expect(aviso.textContent).toContain('92%');
+    });
+  });
 });

@@ -160,20 +160,48 @@ describe('CacheEngine', () => {
   });
 
   describe('Quota Monitor', () => {
-    it('checkQuota deve retornar métricas de uso', async () => {
-      const quota = await checkQuota();
-      expect(quota).toHaveProperty('usageBytes');
-      expect(quota).toHaveProperty('usagePct');
-      expect(quota).toHaveProperty('isNearLimit');
-      expect(quota.usageBytes).toBe(0); // Empty cache
+    const MB = 1024 * 1024;
+    function mockEstimate(usage: number, quota: number) {
+      Object.defineProperty(navigator, 'storage', {
+        configurable: true,
+        value: { estimate: vi.fn(async () => ({ usage, quota })) },
+      });
+    }
+    afterEach(() => {
+      delete (navigator as unknown as Record<string, unknown>).storage;
     });
 
-    it('checkQuota deve reportar isNearLimit=false quando abaixo de 80%', async () => {
-      // Cache a small amount
-      await cacheOfflineData('farm', { name: 'Fazenda' });
-      
+    it('checkQuota usa usage/quota reais do navegador (sem teto fixo)', async () => {
+      mockEstimate(30 * MB, 1000 * MB);
       const quota = await checkQuota();
+      expect(quota.usageBytes).toBe(30 * MB);
+      expect(quota.quotaBytes).toBe(1000 * MB);
+      expect(quota.usagePct).toBeCloseTo(0.03);
       expect(quota.isNearLimit).toBe(false);
+    });
+
+    it('Dexie cheio e idb-keyval vazio: isNearLimit dispara', async () => {
+      expect(await getCacheSize()).toBe(0); // idb-keyval vazio
+      mockEstimate(850 * MB, 1000 * MB); // o resto (Dexie) ocupa o origin
+      const quota = await checkQuota();
+      expect(quota.usagePct).toBeCloseTo(0.85);
+      expect(quota.isNearLimit).toBe(true);
+    });
+
+    it('startQuotaMonitor emite cache:quota-warning com o percentual do estimate', async () => {
+      mockEstimate(900 * MB, 1000 * MB);
+      const stop = startQuotaMonitor(1000);
+      await vi.advanceTimersByTimeAsync(1000);
+      stop();
+      const evento = vi
+        .mocked(window.dispatchEvent)
+        .mock.calls.map(([e]) => e as CustomEvent)
+        .find((e) => e.type === 'cache:quota-warning');
+      expect(evento?.detail.usagePct).toBeCloseTo(0.9);
+    });
+
+    it('sem navigator.storage: não avisa', async () => {
+      expect(await checkQuota()).toMatchObject({ usageBytes: 0, isNearLimit: false });
     });
 
     it('startQuotaMonitor deve retornar função stop()', () => {

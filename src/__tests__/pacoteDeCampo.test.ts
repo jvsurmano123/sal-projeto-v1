@@ -118,6 +118,23 @@ describe('atualizarPacoteDeCampo — sucesso', () => {
   });
 });
 
+describe('atualizarPacoteDeCampo — sem espaço', () => {
+  it('QuotaExceededError ao gravar: motivo sem-espaco e dados antigos mantidos', async () => {
+    await gravarPacote(criarPacoteFalso(alvo), alvo);
+    const antes = await fotografar(escopo);
+
+    definirReaplicadorOtimista(async () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+    rpcResponde({ data: pacoteNovo(), error: null });
+
+    const r = await atualizarPacoteDeCampo(alvo);
+
+    expect(r).toMatchObject({ ok: false, motivo: 'sem-espaco' });
+    expect(await fotografar(escopo)).toEqual(antes);
+  });
+});
+
 describe('atualizarPacoteDeCampo — atomicidade (falha DENTRO da transação)', () => {
   it('reaplicador otimista lançando erro depois de trocar as tabelas: tudo volta ao antigo', async () => {
     await gravarPacote(criarPacoteFalso(alvo), alvo);
