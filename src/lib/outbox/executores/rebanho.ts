@@ -28,6 +28,7 @@ import { idOuNulo } from '@/entities/lots/campos';
 import { ehErroPastoOcupado, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import type { BirthInput, DeathInput } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
+import { ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
 import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
@@ -219,7 +220,7 @@ interface ErroPostgrest {
 const CODIGOS_POSTGRES_PERMANENTES = new Set(['23502', '23503', '23514', '22P02', '22007', '22003', '42501', 'PGRST204']);
 
 /** Traduz erro do PostgREST num insert/update de lote. Erros de rede/5xx passam como estão. */
-function tratarErroDeLote(error: ErroPostgrest, padrao: string): never {
+function tratarErroDeLote(error: ErroPostgrest, padrao: string, status?: number): never {
   const codigo = error.code ?? '';
   if (ehErroPastoOcupado(error)) throw new ErroPermanente(MENSAGEM_PASTO_OCUPADO, '23505');
   if (CODIGOS_POSTGRES_PERMANENTES.has(codigo)) {
@@ -233,7 +234,7 @@ function tratarErroDeLote(error: ErroPostgrest, padrao: string): never {
   }
   if (CODIGOS_CONFLITO.has(codigo)) throw new ErroTemporario(error.message || padrao, codigo);
   // Rede, sessão, 5xx: o núcleo classifica (classificarErroDeSync)
-  throw error;
+  throw erroDaResposta(error, status);
 }
 
 // ─── Executores ────────────────────────────────────────────────────────────
@@ -250,7 +251,7 @@ const executorMorte: Executor<PayloadMorte> = {
   },
   async executar(p, item) {
     const input = p.input;
-    const { data, error } = await supabase.rpc('registrar_morte', {
+    const { data, error, status } = await supabase.rpc('registrar_morte', {
       p_farm_id: p.farm_id,
       p_lot_id: input.lot_id,
       p_quantity: input.quantity,
@@ -264,7 +265,9 @@ const executorMorte: Executor<PayloadMorte> = {
       p_breed_id: input.breed_id || null,
       p_sex: input.sex || null,
     });
-    if (error) throw error;
+    // 23505 da idempotency_key = envio anterior já gravou (resposta se perdeu).
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
+    if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'O servidor recusou o registro da morte.', new Set(['IDEMPOTENT']));
   },
   entidadesUsadas: (p) => (p.input?.lot_id ? [p.input.lot_id] : []),
@@ -292,7 +295,7 @@ const executorNascimento: Executor<PayloadNascimento> = {
   },
   async executar(p, item) {
     const input = p.input;
-    const { data, error } = await supabase.rpc('registrar_nascimento', {
+    const { data, error, status } = await supabase.rpc('registrar_nascimento', {
       p_idempotency_key: item.id,
       p_farm_id: p.farm_id,
       p_pasture_id: input.pasture_id,
@@ -300,7 +303,10 @@ const executorNascimento: Executor<PayloadNascimento> = {
       p_details: (input.details ?? []).map((d) => ({ breed_id: d.breed_id, sex: d.sex, quantity: d.quantity })),
       p_notes: input.notes?.trim() || null,
     });
-    if (error) throw error;
+    // 23505 da idempotency_key = envio anterior já gravou. O 23505 do índice
+    // lots_um_ativo_por_pasto (pasto ocupado) NÃO entra aqui: segue permanente.
+    if (error && ehDuplicidadeDeIdempotencia(error)) return;
+    if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'O servidor recusou o registro do nascimento.', new Set(['IDEMPOTENT']));
   },
   entidadesUsadas: (p) => (typeof p.lote_previsto_id === 'string' && p.lote_previsto_id ? [p.lote_previsto_id] : []),
@@ -353,7 +359,7 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
     return `Lote ${p.lote?.name ?? ''} · ${plural(qtd, 'animal', 'animais')}`;
   },
   async executar(p) {
-    const { error } = await supabase
+    const { error, status } = await supabase
       .from('lots')
       .upsert(linhaDeInsert(p.lote), { onConflict: 'id', ignoreDuplicates: true });
     if (!error) return;
@@ -362,7 +368,7 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
       // 23505 da própria chave primária: o lote já foi criado num envio anterior
       return;
     }
-    tratarErroDeLote(e, 'Não foi possível criar o lote.');
+    tratarErroDeLote(e, 'Não foi possível criar o lote.', status);
   },
   entidadesCriadas: (p) => (p.lote?.id ? [p.lote.id] : []),
   efeitos: (p): EfeitoOtimista[] => [
@@ -415,8 +421,8 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
   async executar(p) {
     const campos = sanitizarUpdateDeLote(p.campos ?? {});
     if (Object.keys(campos).length > 0) {
-      const { data, error } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
-      if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível alterar o lote.');
+      const { data, error, status } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
+      if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível alterar o lote.', status);
       if (Array.isArray(data) && data.length === 0) {
         throw new ErroPermanente('O lote não existe mais ou você não tem acesso a ele.', 'NAO_ENCONTRADO');
       }
@@ -482,12 +488,12 @@ const executorLoteExcluir: Executor<PayloadLoteExcluir> = {
     return p.zerar_animais ? `${base} · arquivar zerando os animais` : base;
   },
   async executar(p) {
-    const { data, error } = await supabase.rpc('excluir_lote', {
+    const { data, error, status } = await supabase.rpc('excluir_lote', {
       p_lot_id: p.lote_id,
       p_motivo: p.motivo?.trim() || null,
       p_zerar_animais: p.zerar_animais === true,
     });
-    if (error) throw error;
+    if (error) throw erroDaResposta(error, status);
     conferirResposta(data, 'Não foi possível excluir o lote.', EXCLUSAO_JA_FEITA);
   },
   entidadesUsadas: (p) => (p.lote_id ? [p.lote_id] : []),
@@ -500,8 +506,10 @@ const executorNascimentoReverter: Executor<PayloadNascimentoReverter> = {
   rotulo: 'Reversão de nascimento',
   descrever: () => 'Desfazer nascimento',
   async executar(p) {
-    const { data, error } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
-    if (error) throw error;
+    const { data, error, status } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
+    // Sem chave de idempotência: um 23505 aqui (ex.: pasto de origem ocupado) é
+    // conflito real, não "já aplicado". Reversão repetida volta como NAO_ENCONTRADO.
+    if (error) throw erroDaResposta(error, status);
     // Já revertido (ou nunca chegou): nada a fazer
     conferirResposta(data, 'Não foi possível reverter o nascimento.', new Set(['NAO_ENCONTRADO']));
   },
