@@ -9,7 +9,9 @@
  *                 (ON CONFLICT (id) DO NOTHING): reenviar nunca regrava a contagem;
  * - lote_editar → update SEM `animal_count` (o banco recusa mudar a quantidade fora
  *                 de RPC). Se a edição trouxe ajuste de quantidade, chama
- *                 `ajustar_quantidade_lote` com o novo saldo ABSOLUTO;
+ *                 `ajustar_quantidade_lote` com o novo saldo ABSOLUTO,
+ *                 depois de conferir a contagem atual (CONFLITO_QUANTIDADE se o
+ *                 lote mudou desde a leitura do formulário);
  * - lote_excluir → RPC `excluir_lote` (o banco decide apagar ou arquivar).
  *
  * Respostas `{success:false, code}` das RPCs:
@@ -73,6 +75,12 @@ export interface AjusteQuantidade {
   /** Novo saldo ABSOLUTO (a RPC não aceita delta nem chave de idempotência). */
   nova_quantidade: number;
   motivo: string;
+  /**
+   * Contagem do lote que o formulário leu ao abrir (a base do cálculo). O
+   * executor só aplica o ajuste se o servidor ainda estiver nessa contagem;
+   * senão vira conflito para o usuário revisar. Ausente em itens antigos.
+   */
+  quantidade_base?: number;
 }
 
 export interface PayloadLoteEditar {
@@ -371,6 +379,29 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       : base;
   },
   async executar(p) {
+    // Antes de gravar QUALQUER coisa: com ajuste de quantidade, confere a
+    // contagem atual do servidor (ver "RISCO CONHECIDO" abaixo).
+    let ajusteJaAplicado = false;
+    if (p.ajuste_quantidade) {
+      const { data, error } = await supabase.from('lots').select('animal_count').eq('id', p.lote_id).maybeSingle();
+      if (error) tratarErroDeLote(error as ErroPostgrest, 'Não foi possível ler a quantidade do lote.');
+      const atual = (data as { animal_count?: number | null } | null)?.animal_count;
+      if (typeof atual === 'number') {
+        if (atual === p.ajuste_quantidade.nova_quantidade) {
+          // Reenvio após resposta perdida: o ajuste já foi aplicado
+          ajusteJaAplicado = true;
+        } else if (
+          typeof p.ajuste_quantidade.quantidade_base === 'number' &&
+          p.ajuste_quantidade.quantidade_base !== atual
+        ) {
+          throw new ErroPermanente(
+            'O lote mudou desde que você abriu o formulário; revise a contagem.',
+            'CONFLITO_QUANTIDADE',
+          );
+        }
+      }
+    }
+
     const campos = sanitizarUpdateDeLote(p.campos ?? {});
     if (Object.keys(campos).length > 0) {
       const { data, error } = await supabase.from('lots').update(campos).eq('id', p.lote_id).select('id');
@@ -380,12 +411,16 @@ const executorLoteEditar: Executor<PayloadLoteEditar> = {
       }
     }
 
-    if (p.ajuste_quantidade) {
+    if (p.ajuste_quantidade && !ajusteJaAplicado) {
       // RISCO CONHECIDO: `ajustar_quantidade_lote` não tem chave de idempotência
-      // e grava um saldo absoluto. Se a resposta se perder e o reenvio acontecer
-      // depois de uma morte/transferência vinda de OUTRO aparelho, o reenvio
-      // desfaz esse movimento. Por isso nunca mandamos delta (que somaria duas
-      // vezes) e o ajuste só entra na outbox junto da edição do lote.
+      // e grava um saldo absoluto. Mitigação no cliente: antes de gravar, lemos
+      // `lots.animal_count`. (a) Já igual à nova quantidade → o ajuste foi
+      // aplicado num envio anterior (resposta perdida): não chama a RPC.
+      // (b) `quantidade_base` (contagem lida pelo formulário) diferente da atual
+      // → o lote mudou (morte, nascimento, transferência, outro aparelho): falha
+      // com CONFLITO_QUANTIDADE, sem gravar nada, para o usuário revisar na
+      // tela de Pendências. Limitação restante: sobra a janela entre a leitura
+      // e a RPC; idempotência de verdade (chave/esperado na RPC) exige migração.
       const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
         p_lot_id: p.lote_id,
         p_nova_quantidade: p.ajuste_quantidade.nova_quantidade,

@@ -168,7 +168,7 @@ export const LotForm: React.FC<LotFormProps> = ({
         const result = await herdService.update(farmId, editandoId, montarUpdateDeLote(form), {
           nome: editingLot?.name,
           ajuste: ajustandoQuantidade
-            ? { nova_quantidade: Math.trunc(form.animalCount), motivo: motivoAjuste }
+            ? { nova_quantidade: Math.trunc(form.animalCount), motivo: motivoAjuste, quantidade_base: quantidadeOriginal }
             : undefined,
         });
         toast.success(result.offline

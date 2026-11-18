@@ -151,6 +151,10 @@ export const herdService = {
       const motivo = opcoes.ajuste.motivo.trim();
       if (!motivo) throw new LoteRecusadoError('DADOS_INVALIDOS', 'Informe o motivo do ajuste da quantidade.');
       payload.ajuste_quantidade = { nova_quantidade: nova, motivo };
+      // Contagem que o formulário leu: o executor recusa o ajuste se o lote mudou desde então
+      if (typeof opcoes.ajuste.quantidade_base === 'number') {
+        payload.ajuste_quantidade.quantidade_base = opcoes.ajuste.quantidade_base;
+      }
     }
     await enfileirar('lote_editar', payload, { farmId });
     return { id: lotId, offline: !estaOnline() };
