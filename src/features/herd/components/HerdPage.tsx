@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import { loteAtivoDoPasto } from '@/entities/lots/loteDoPasto';
 import { isLoteProvisorio, MENSAGEM_LOTE_PROVISORIO } from '@/entities/lots/provisorio';
 import type { BirthInput, DeathInput, Lot, Profile, Pasture, Retiro } from '@/types';
+import { MarcaDoLoteBadge } from './MarcaDoLote';
 
 type LotWithJoins = Lot & {
   pastures?: { name?: string; retiro_id?: string } | null;
@@ -43,7 +44,7 @@ interface HerdPageProps {
 }
 
 export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
-  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots } = useHerd(profile);
+  const { lots, archivedLots, pastures, supplements, retiros, breeds, loading, semDadosLocais, escopo, refreshLots, marcasDeLote } = useHerd(profile);
   const {
     selectedRetiroId,
     setSelectedRetiroId,
@@ -384,7 +385,7 @@ export const HerdPage: React.FC<HerdPageProps> = ({ profile }) => {
                             className="hover:bg-muted/50 cursor-pointer"
                             onClick={() => setSelectedLot(lot as LotWithJoins)}
                           >
-                            <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}</TableCell>
+                            <TableCell className="font-semibold text-sm py-3 pl-5">{lot.name}<MarcaDoLoteBadge marca={marcasDeLote.get(lot.id)} /></TableCell>
                             <TableCell className="text-sm text-muted-foreground py-3">{pasture?.name || '—'}</TableCell>
                             <TableCell className="text-right py-3">
                               <Badge variant="secondary" className="font-bold">{lot.animal_count || 0}</Badge>

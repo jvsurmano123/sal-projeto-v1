@@ -6,7 +6,7 @@
  * sem sinal, duas abas e app fechado no meio do envio. `index.ts` mantém a
  * instância única do app (Dexie + navegador).
  */
-import type { ArmazemOutbox, ResultadoCas } from './armazem';
+import { itemEDependentes, type ArmazemOutbox, type ResultadoCas } from './armazem';
 import type { AmbienteOutbox } from './ambiente';
 import type { TravaOutbox } from './trava';
 import type {
@@ -418,6 +418,42 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     }
   }
 
+  /**
+   * Itens cujo efeito otimista NÃO deve estar aplicado: os `falhou` e os que
+   * dependem (direta ou indiretamente) de um que falhou, pois não serão
+   * enviados até a raiz ser resolvida (#36).
+   */
+  function inativosDe(fila: ItemOutbox[]): Set<string> {
+    const bloqueados = calcularBloqueios(fila);
+    return new Set(fila.filter((i) => i.estado === 'falhou' || bloqueados.has(i.id)).map((i) => i.id));
+  }
+
+  /** Item acabou de virar `falhou`: tira o efeito dele e dos itens que ficaram bloqueados por ele. */
+  async function desfazerDoFalhoEDependentes(item: ItemOutbox): Promise<void> {
+    const fila = await armazem.listarPorSeq();
+    const bloqueados = calcularBloqueios(fila);
+    const alvos = [item, ...fila.filter((i) => bloqueados.get(i.id) === item.id)];
+    for (const alvo of [...alvos].reverse()) {
+      await comBanco(alvo, (banco) => desfazerEfeitos(banco, alvo.id, efeitosDe(alvo)), 'desfazer');
+    }
+  }
+
+  /**
+   * Reaplica o efeito dos candidatos (em ordem de `seq`) que agora estão ativos:
+   * a raiz foi retomada/corrigida, ou o item é novo. Idempotente (`_pendentes`).
+   */
+  async function aplicarOsAtivos(candidatos: ItemOutbox[], estrito = false): Promise<void> {
+    if (!candidatos.length) return;
+    const inativos = inativosDe(await armazem.listarPorSeq());
+    const ids = new Set(candidatos.map((c) => c.id));
+    const atuais = (await armazem.listarPorSeq()).filter((i) => ids.has(i.id) && !inativos.has(i.id));
+    for (const alvo of atuais) {
+      const aplicar = (banco: BancoLocalOtimista) => aplicarEfeitos(banco, alvo.id, efeitosDe(alvo));
+      if (estrito) await comBancoOuFalhar(alvo, aplicar, 'aplicar');
+      else await comBanco(alvo, aplicar, 'aplicar');
+    }
+  }
+
   /** Fila e banco local na MESMA transação (app): a falha reverte os dois lados. */
   function temTransacaoUnica(): boolean {
     return armazem.efeitosNaTransacao === true && typeof armazem.transacaoComEfeitos === 'function';
@@ -543,9 +579,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   }
 
   async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean }): Promise<EfeitoDoItem[]> {
-    const itens = (await armazem.listarPorSeq()).filter(
-      (item) => opcoes?.incluirFalhos || item.estado !== 'falhou',
-    );
+    const fila = await armazem.listarPorSeq();
+    const inativos = opcoes?.incluirFalhos ? new Set<string>() : inativosDe(fila);
+    const itens = fila.filter((item) => !inativos.has(item.id));
     return itens.flatMap((item) => efeitosDe(item).map((e) => ({ ...e, itemId: item.id })));
   }
 
@@ -661,7 +697,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
 
     if (novo) {
       const item = gravado as ItemOutbox<P>;
-      await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
+      await aplicarOsAtivos([item as ItemOutbox]);
       notificar();
       void processarAgora();
     }
@@ -791,6 +827,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
                 mensagem: `Não foi possível enviar depois de ${tentativas} tentativas. Último motivo: ${erroDoItem.mensagem}`,
               },
             });
+            // Falhou de vez: o efeito (e o dos que ficaram bloqueados por ele) sai (#36).
+            await desfazerDoFalhoEDependentes(item);
             travados.add(item.id);
             notificar();
             continue;
@@ -810,7 +848,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         await armazem.atualizar(item.id, { estado: 'falhou', erro: erroDoItem });
         // O que falhou de vez não é verdade: devolve cabeças/pasto/estoque.
         // "Tentar de novo" e "corrigir" reaplicam; o payload fica na fila.
-        await comBanco(item, (banco) => desfazerEfeitos(banco, item.id, efeitosDe(item)), 'desfazer');
+        await desfazerDoFalhoEDependentes(item);
         travados.add(item.id);
         notificar();
         continue;
@@ -890,9 +928,10 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       );
       if (resultado === 'alterado') continue;
       if (resultado !== 'ok') return; // subiu em outra aba (ou sumiu): nada a refazer
-      // #36: item que falhou teve o efeito otimista desfeito; ao tentar de novo ele volta.
+      // #36: item que falhou teve o efeito otimista desfeito (e o dos dependentes);
+      // ao tentar de novo eles voltam, os que ainda não estiverem bloqueados por outra raiz.
       if (item.estado === 'falhou') {
-        await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
+        await aplicarOsAtivos(itemEDependentes(await armazem.listarPorSeq(), id));
       }
       notificar();
       void processarAgora();
@@ -938,7 +977,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
           { payload: item.payload },
         );
       });
-    const corrigido = { ...item, payload };
+    const semEfeito = inativosDe(await armazem.listarPorSeq());
     const avisoDeResultado = (resultado: ResultadoCas) => {
       if (resultado === 'alterado') {
         throw new ErroCorrecaoInvalida('Este lançamento foi alterado em outra aba. Abra de novo e corrija.');
@@ -960,7 +999,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
           if (r !== 'ok') return r;
           const efeitosAntigos = efeitosDe(item);
           await comBancoOuFalhar(item, (banco) => desfazerEfeitos(banco, item.id, efeitosAntigos), 'desfazer');
-          await comBancoOuFalhar(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
+          // O item (e quem depende dele) volta a contar, se nenhuma raiz falha o bloqueia.
+          await aplicarOsAtivos(itemEDependentes(await armazem.listarPorSeq(), id), true);
           return r;
         });
       } catch (erro) {
@@ -981,7 +1021,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     const resultado = await gravarPayload();
     avisoDeResultado(resultado);
     try {
-      await desfazerTudoOuReverter(item, item.estado !== 'falhou');
+      await desfazerTudoOuReverter(item, !semEfeito.has(item.id));
     } catch {
       // Devolve o item ao que era antes da correção (só se ninguém mexeu nele desde então).
       let volta: ResultadoCas | 'erro' = 'erro';
@@ -1015,7 +1055,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
           '. Não tente corrigir de novo; confira os dados do lote depois do envio.',
       );
     }
-    await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(corrigido)), 'aplicar');
+    await aplicarOsAtivos(itemEDependentes(await armazem.listarPorSeq(), id));
     notificar();
     void processarAgora();
   }
@@ -1054,9 +1094,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     // remove se nenhum alvo está `enviando` (CAS, #56). Com a remoção confirmada,
     // os efeitos são desfeitos; se o desfazer falhar, os itens removidos são
     // RECRIADOS (mesmos `id`/`seq`) e os efeitos já desfeitos, refeitos (#57).
-    const semEfeito = new Set(
-      (await armazem.listarPorSeq()).filter((i) => i.estado === 'falhou').map((i) => i.id),
-    );
+    const semEfeito = inativosDe(await armazem.listarPorSeq());
     const { resultado, removidos } = await armazem.removerComDependentesSeNenhumEnviando(id);
     if (resultado === 'ausente') return { descartados: [] };
     if (resultado === 'enviando') {
@@ -1176,9 +1214,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       avisar('falha ao gravar os itens migrados', erro);
     }
 
-    for (const item of inseridos) {
-      await comBanco(item, (banco) => aplicarEfeitos(banco, item.id, efeitosDe(item)), 'aplicar');
-    }
+    await aplicarOsAtivos(inseridos);
     if (inseridos.length) notificar();
 
     // Só apaga as filas antigas se TUDO foi lido e gravado.
@@ -1288,7 +1324,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     async reaplicarEfeitosPendentes(banco, itens) {
       const todos = itens ?? (await armazem.listarPorSeq());
       // Itens `falhou` não são reaplicados (voltam só em "Tentar de novo"/"corrigir").
-      const lista = [...todos].filter((item) => item.estado !== 'falhou').sort((a, b) => a.seq - b.seq);
+      // Nem os bloqueados por um item que falhou (#36). Bloqueio vem da fila toda.
+      const inativos = inativosDe(await armazem.listarPorSeq());
+      const lista = [...todos].filter((item) => !inativos.has(item.id)).sort((a, b) => a.seq - b.seq);
       if (banco) {
         // #57: marca de item que não existe mais na fila (queda de versões antigas) sai.
         if (inicioConcluido) await limparPendentesOrfaos(banco, new Set(todos.map((i) => i.id)));
