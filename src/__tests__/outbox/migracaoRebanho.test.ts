@@ -111,6 +111,33 @@ describe('migrador IDB pending_deaths_queue', () => {
     expect((await migradorMortesIdb.ler()).map((i) => i.id)).not.toContain('chave-4');
   });
 
+  it('limpar preserva a entrada sem `input` (não convertida) e avisa', async () => {
+    const semInput = { id: 'quebrada', farm_id: 'fazenda-1', registered_by: 'u1' };
+    await set(CHAVE_IDB_MORTES, [morteAntiga('local-1', 'chave-1'), semInput]);
+    await set(`${CHAVE_IDB_MORTES}_falhas`, [{ item: morteAntiga('local-2', 'chave-2'), motivo: 'x' }, { item: semInput }]);
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect((await migradorMortesIdb.ler()).map((i) => i.id).sort()).toEqual(['chave-1', 'chave-2']);
+    await migradorMortesIdb.limpar();
+
+    expect(await get(CHAVE_IDB_MORTES)).toEqual([semInput]);
+    expect(await get(`${CHAVE_IDB_MORTES}_falhas`)).toEqual([{ item: semInput }]);
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('não puderam ser lidos'));
+    aviso.mockRestore();
+  });
+
+  it('limpar preserva a morte gravada entre ler() e limpar() (aba antiga ainda aberta)', async () => {
+    await set(CHAVE_IDB_MORTES, [morteAntiga('local-1', 'chave-1')]);
+    expect(await migradorMortesIdb.ler()).toHaveLength(1);
+
+    const nova = morteAntiga('local-9', 'chave-9');
+    await set(CHAVE_IDB_MORTES, [morteAntiga('local-1', 'chave-1'), nova]);
+    await migradorMortesIdb.limpar();
+
+    expect(await get(CHAVE_IDB_MORTES)).toEqual([nova]);
+    expect((await migradorMortesIdb.ler()).map((i) => i.id)).toEqual(['chave-9']);
+  });
+
   it('limpar apaga fila, falhas, backup e agenda; rodar de novo não devolve nada', async () => {
     await set(CHAVE_IDB_MORTES, [morteAntiga('local-1', 'chave-1')]);
     await set(`${CHAVE_IDB_MORTES}_falhas`, [{ item: morteAntiga('local-2', 'chave-2'), motivo: 'x' }]);

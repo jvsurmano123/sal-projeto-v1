@@ -183,6 +183,7 @@ describe('hermes_offline_queue (localStorage)', () => {
   });
 
   it('limpar() preserva lote, nascimento e outras entidades', async () => {
+    await migradorFilaGenerica.ler();
     await migradorFilaGenerica.limpar();
     const resto = JSON.parse(localStorage.getItem(CHAVE_FILA_GENERICA)!);
     expect(resto.map((o: { id: string }) => o.id)).toEqual(['op-lote', 'op-nasc']);
@@ -194,6 +195,7 @@ describe('hermes_offline_queue (localStorage)', () => {
       CHAVE_FILA_GENERICA,
       JSON.stringify(fila.filter((o) => o.entity !== 'lot' && o.entity !== 'birth')),
     );
+    await migradorFilaGenerica.ler();
     await migradorFilaGenerica.limpar();
     expect(localStorage.getItem(CHAVE_FILA_GENERICA)).toBeNull();
   });

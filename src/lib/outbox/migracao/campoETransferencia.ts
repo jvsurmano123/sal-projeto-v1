@@ -17,14 +17,21 @@
  * - transferência: o id da TRANSFERÊNCIA (`payload.id` = `p_transferencia_id`),
  *   não o id do item da fila antiga, que era outro uuid.
  */
-import { del, get } from 'idb-keyval';
+import { get } from 'idb-keyval';
 import type { ItemMigrado, MigradorFilaAntiga } from '../tipos';
 import type { PayloadAbastecimento, PayloadTransferencia } from '../executores/campoETransferencia';
+import {
+  impressao,
+  limparFilaIdb,
+  novoRegistro,
+  registrarNaoConvertidas,
+  IDADE_MAXIMA_BACKUP_MS,
+  type RegistroDeLeitura,
+} from './leituraSegura';
 
 export const CHAVE_FILA_ABASTECIMENTO = 'pending_distributions_queue';
 export const CHAVE_FILA_TRANSFERENCIA = 'transfer_sync_queue';
 
-const IDADE_MAXIMA_BACKUP_MS = 3_600_000;
 
 /** Falha como o antigo `SyncEngine` gravava. */
 interface FalhaAntiga<T> {
@@ -58,10 +65,6 @@ interface TransferenciaAntiga {
   created_at?: string;
 }
 
-function lista<T>(valor: unknown): T[] {
-  return Array.isArray(valor) ? (valor.filter((v) => v && typeof v === 'object') as T[]) : [];
-}
-
 function epoch(...datas: Array<string | number | null | undefined>): number {
   for (const d of datas) {
     if (typeof d === 'number' && Number.isFinite(d)) return d;
@@ -73,37 +76,63 @@ function epoch(...datas: Array<string | number | null | undefined>): number {
   return Date.now();
 }
 
-/** Lê uma fila antiga completa: fila, falhas e backup recente. */
-async function lerFilaAntiga<T>(chave: string): Promise<{
-  fila: T[];
-  falhas: FalhaAntiga<T>[];
-  backup: T[];
-}> {
-  const [fila, falhas, backup] = await Promise.all([
+/**
+ * Lê uma fila antiga completa (fila, falhas e backup recente) já convertida.
+ * Registra em `registro` a impressão de cada entrada que converteu (é só isso
+ * que `limpar()` remove) e contabiliza as que não converteram.
+ */
+async function lerFilaAntiga<T, P>(
+  chave: string,
+  converter: (item: T) => ItemMigrado<P> | null,
+  comFalha: (item: ItemMigrado<P>, falha: FalhaAntiga<T>) => ItemMigrado<P>,
+  registro: RegistroDeLeitura,
+): Promise<{ fila: ItemMigrado<P>[]; falhas: ItemMigrado<P>[]; backup: ItemMigrado<P>[]; descartadas: number }> {
+  const [filaBruta, falhasBrutas, backupBruto] = await Promise.all([
     get<unknown>(chave),
     get<unknown>(`${chave}_falhas`),
     get<BackupAntigo<T> | null>(`${chave}_backup`),
   ]);
-  let doBackup: T[] = [];
-  if (
-    backup &&
-    typeof backup === 'object' &&
-    typeof backup.timestamp === 'number' &&
-    Date.now() - backup.timestamp <= IDADE_MAXIMA_BACKUP_MS
-  ) {
-    doBackup = lista<T>(backup.snapshot);
-  }
-  return {
-    fila: lista<T>(fila),
-    falhas: lista<FalhaAntiga<T>>(falhas).filter((f) => f.item && typeof f.item === 'object'),
-    backup: doBackup,
+  let descartadas = 0;
+  const lerSecao = <E>(
+    bruto: unknown,
+    secao: Set<string>,
+    converterEntrada: (e: E) => ItemMigrado<P> | null,
+  ): ItemMigrado<P>[] => {
+    if (bruto === undefined || bruto === null) return [];
+    if (!Array.isArray(bruto)) {
+      descartadas++; // formato inesperado: fica onde está
+      return [];
+    }
+    const itens: ItemMigrado<P>[] = [];
+    for (const entrada of bruto) {
+      const item = entrada && typeof entrada === 'object' ? converterEntrada(entrada as E) : null;
+      if (item) {
+        secao.add(impressao(entrada));
+        itens.push(item);
+      } else {
+        descartadas++;
+      }
+    }
+    return itens;
   };
-}
 
-async function apagarFilaAntiga(chave: string): Promise<void> {
-  await Promise.all(
-    [chave, `${chave}_falhas`, `${chave}_backup`, `${chave}_schedule`].map((k) => del(k)),
-  );
+  const fila = lerSecao<T>(filaBruta, registro.fila, converter);
+  const falhas = lerSecao<FalhaAntiga<T>>(falhasBrutas, registro.falhas, (f) => {
+    const item = f.item && typeof f.item === 'object' ? converter(f.item) : null;
+    return item ? comFalha(item, f) : null;
+  });
+
+  let backup: ItemMigrado<P>[] = [];
+  if (
+    backupBruto &&
+    typeof backupBruto === 'object' &&
+    typeof backupBruto.timestamp === 'number' &&
+    Date.now() - backupBruto.timestamp <= IDADE_MAXIMA_BACKUP_MS &&
+    Array.isArray(backupBruto.snapshot)
+  ) {
+    backup = lerSecao<T>(backupBruto.snapshot, registro.backup, converter);
+  }
+  return { fila, falhas, backup, descartadas };
 }
 
 /**
@@ -143,29 +172,34 @@ function converterAbastecimento(antigo: AbastecimentoAntigo): ItemMigrado<Payloa
   };
 }
 
-export const migradorAbastecimento: MigradorFilaAntiga = {
-  nome: `IDB ${CHAVE_FILA_ABASTECIMENTO}`,
-  async ler() {
-    const { fila, falhas, backup } = await lerFilaAntiga<AbastecimentoAntigo>(CHAVE_FILA_ABASTECIMENTO);
-    const converter = (lst: AbastecimentoAntigo[]) =>
-      lst.map(converterAbastecimento).filter((i): i is ItemMigrado<PayloadAbastecimento> => !!i);
-    const dasFalhas = falhas.flatMap((f) => {
-      const item = converterAbastecimento(f.item);
-      if (!item) return [];
-      return [
-        {
+function criarMigradorAbastecimento(): MigradorFilaAntiga {
+  let lidas: RegistroDeLeitura = novoRegistro();
+  const nome = `IDB ${CHAVE_FILA_ABASTECIMENTO}`;
+  return {
+    nome,
+    async ler() {
+      lidas = novoRegistro();
+      const { fila, falhas, backup, descartadas } = await lerFilaAntiga<AbastecimentoAntigo, PayloadAbastecimento>(
+        CHAVE_FILA_ABASTECIMENTO,
+        converterAbastecimento,
+        (item, f) => ({
           ...item,
           falhou: {
             mensagem: f.motivo || f.erroOriginal || 'O servidor recusou este abastecimento.',
             codigo: f.codigo,
           },
-        },
-      ];
-    });
-    return juntar(converter(fila), dasFalhas, converter(backup));
-  },
-  limpar: () => apagarFilaAntiga(CHAVE_FILA_ABASTECIMENTO),
-};
+        }),
+        lidas,
+      );
+      registrarNaoConvertidas(nome, descartadas);
+      return juntar(fila, falhas, backup);
+    },
+    // Só o que foi lido sai; o que não converteu continua na chave antiga.
+    limpar: () => limparFilaIdb(CHAVE_FILA_ABASTECIMENTO, lidas),
+  };
+}
+
+export const migradorAbastecimento: MigradorFilaAntiga = criarMigradorAbastecimento();
 
 // ─── Transferência ─────────────────────────────────────────────────────────
 
@@ -207,20 +241,27 @@ function motivoDaFalhaDeTransferencia(f: FalhaAntiga<TransferenciaAntiga>): {
   };
 }
 
-export const migradorTransferencia: MigradorFilaAntiga = {
-  nome: `IDB ${CHAVE_FILA_TRANSFERENCIA}`,
-  async ler() {
-    const { fila, falhas, backup } = await lerFilaAntiga<TransferenciaAntiga>(CHAVE_FILA_TRANSFERENCIA);
-    const converter = (lst: TransferenciaAntiga[]) =>
-      lst.map(converterTransferencia).filter((i): i is ItemMigrado<PayloadTransferencia> => !!i);
-    const dasFalhas = falhas.flatMap((f) => {
-      const item = converterTransferencia(f.item);
-      return item ? [{ ...item, falhou: motivoDaFalhaDeTransferencia(f) }] : [];
-    });
-    return juntar(converter(fila), dasFalhas, converter(backup));
-  },
-  limpar: () => apagarFilaAntiga(CHAVE_FILA_TRANSFERENCIA),
-};
+function criarMigradorTransferencia(): MigradorFilaAntiga {
+  let lidas: RegistroDeLeitura = novoRegistro();
+  const nome = `IDB ${CHAVE_FILA_TRANSFERENCIA}`;
+  return {
+    nome,
+    async ler() {
+      lidas = novoRegistro();
+      const { fila, falhas, backup, descartadas } = await lerFilaAntiga<TransferenciaAntiga, PayloadTransferencia>(
+        CHAVE_FILA_TRANSFERENCIA,
+        converterTransferencia,
+        (item, f) => ({ ...item, falhou: motivoDaFalhaDeTransferencia(f) }),
+        lidas,
+      );
+      registrarNaoConvertidas(nome, descartadas);
+      return juntar(fila, falhas, backup);
+    },
+    limpar: () => limparFilaIdb(CHAVE_FILA_TRANSFERENCIA, lidas),
+  };
+}
+
+export const migradorTransferencia: MigradorFilaAntiga = criarMigradorTransferencia();
 
 export const migradoresCampoETransferencia: MigradorFilaAntiga[] = [
   migradorAbastecimento,
