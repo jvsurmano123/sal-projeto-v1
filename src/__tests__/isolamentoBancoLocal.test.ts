@@ -83,12 +83,31 @@ describe('isolamento do banco local', () => {
   });
 
   it('pacote novo de um escopo não apaga nem aparece nos outros', async () => {
+    const fotoA = await fotografar(eA);
+    const fotoB = await fotografar(eB);
+
+    // Capataz desvinculado de todos os retiros: lotes e pastos zerados são legítimos.
+    await gravarPacote(
+      criarPacoteFalso({ ...capatazA, role: 'foreman', retiroIds: [], conjuntos: { lots: [], pastures: [] } }),
+      capatazA,
+    );
+
+    expect(await lerTabela('lots', eCap)).toEqual([]);
+    expect(await lerTabela('pastures', eCap)).toEqual([]);
+    expect(await fotografar(eA)).toEqual(fotoA);
+    expect(await fotografar(eB)).toEqual(fotoB);
+  });
+
+  it('pacote de admin com lotes e pastos zerados é recusado e não toca nenhum escopo', async () => {
+    const fotoA = await fotografar(eA);
     const fotoCap = await fotografar(eCap);
     const fotoB = await fotografar(eB);
 
-    await gravarPacote(criarPacoteFalso({ ...adminA, conjuntos: { lots: [] } }), adminA);
+    await expect(
+      gravarPacote(criarPacoteFalso({ ...adminA, conjuntos: { lots: [], pastures: [] } }), adminA),
+    ).rejects.toThrow(/suspeito/);
 
-    expect(await lerTabela('lots', eA)).toEqual([]);
+    expect(await fotografar(eA)).toEqual(fotoA);
     expect(await fotografar(eCap)).toEqual(fotoCap);
     expect(await fotografar(eB)).toEqual(fotoB);
   });

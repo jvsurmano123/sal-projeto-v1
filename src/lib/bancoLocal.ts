@@ -444,6 +444,20 @@ const CONJUNTOS_DE_CAMPO: readonly TabelaDoPacote[] = ['lots', 'pastures'];
 const TABELAS_OBRIGATORIAS = TABELAS_DO_PACOTE.filter((t) => !TABELAS_OPCIONAIS_DO_PACOTE.has(t));
 
 /**
+ * Capataz que tinha retiros e agora vem com `retiro_ids` vazio foi desvinculado
+ * de todos eles: lotes e pastos zerados são esperados, não suspeitos. Só vale
+ * para capataz; admin sem lotes/pastos continua suspeito.
+ */
+function perdeuTodosOsVinculos(
+  antes: Pick<PerfilDoPacote, 'role' | 'retiro_ids'> | undefined,
+  depois: Pick<PerfilDoPacote, 'role' | 'retiro_ids'> | undefined,
+): boolean {
+  if (!antes || !depois) return false;
+  if (depois.role !== 'foreman') return false;
+  return (antes.retiro_ids?.length ?? 0) > 0 && (depois.retiro_ids?.length ?? 0) === 0;
+}
+
+/**
  * Lança `PacoteSuspeitoError` se o pacote novo troca um pacote bom por vazio:
  * a soma das contagens obrigatórias vai de >0 para 0, ou os conjuntos de campo
  * (lotes e pastos) que tinham linhas ficam todos zerados. Aparelho virgem
@@ -453,6 +467,7 @@ function conferirPacoteNaoSuspeito(
   anterior: MetaEscopo | undefined,
   novo: Partial<Record<TabelaDoPacote, number>>,
   agora: number,
+  perfilNovo?: Pick<PerfilDoPacote, 'role' | 'retiro_ids'>,
 ): void {
   if (!anterior) return;
   if (agora - anterior.ultimoPacoteEm >= IDADE_MAXIMA_PACOTE_PROTEGIDO_MS) return;
@@ -465,7 +480,7 @@ function conferirPacoteNaoSuspeito(
   }
   const campoAntes = CONJUNTOS_DE_CAMPO.reduce((n, t) => n + antes(t), 0);
   const campoDepois = CONJUNTOS_DE_CAMPO.reduce((n, t) => n + depois(t), 0);
-  if (campoAntes > 0 && campoDepois === 0) {
+  if (campoAntes > 0 && campoDepois === 0 && !perdeuTodosOsVinculos(anterior.perfil, perfilNovo)) {
     throw new PacoteSuspeitoError(`lotes e pastos vieram vazios (antes: ${campoAntes} linhas)`);
   }
 }
@@ -534,7 +549,7 @@ export async function gravarPacote(
       if (Array.isArray(novas)) novasContagens[tabela] = novas.length;
       else if (anterior?.contagens?.[tabela] !== undefined) novasContagens[tabela] = anterior.contagens[tabela];
     }
-    conferirPacoteNaoSuspeito(anterior, novasContagens, Date.now());
+    conferirPacoteNaoSuspeito(anterior, novasContagens, Date.now(), meta.perfil);
     for (const tabela of TABELAS_DO_PACOTE) {
       // Conjunto opcional ausente (servidor sem a 0041): fica como está no
       // aparelho, e a contagem anterior (se havia) continua valendo.

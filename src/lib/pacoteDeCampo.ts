@@ -54,7 +54,8 @@ export type ResultadoAtualizacao =
     };
 
 /** Mensagem da UI quando o servidor devolve pacote vazio e o aparelho mantém os dados antigos. */
-export const MENSAGEM_PACOTE_VAZIO = 'O servidor devolveu um pacote vazio — confira seus vínculos de retiro';
+export const MENSAGEM_PACOTE_VAZIO =
+  'O servidor devolveu um pacote vazio — confira seus vínculos de retiro. Os dados que já estavam no aparelho foram mantidos.';
 
 export interface DetalheEventoPacote {
   escopo: Escopo;

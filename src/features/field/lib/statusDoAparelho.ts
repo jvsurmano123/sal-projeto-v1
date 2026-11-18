@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { MetaEscopo, TabelaDoPacote } from '@/lib/bancoLocal';
+import { MENSAGEM_PACOTE_VAZIO } from '@/lib/pacoteDeCampo';
 import { IDADE_DADOS_VELHOS_MS } from '@/lib/idadeDados';
 
 /** Pacote mais novo que isso conta como "pronto para o campo". */
@@ -211,7 +212,7 @@ export function mensagemDeFalha(motivo: MotivoDeFalha): string {
     case 'em-andamento':
       return 'Os dados já estão sendo baixados. Aguarde terminar.';
     case 'pacote-suspeito':
-      return 'O servidor devolveu um pacote vazio — confira seus vínculos de retiro. Os dados que já estavam no aparelho foram mantidos.';
+      return MENSAGEM_PACOTE_VAZIO;
     case 'erro':
     default:
       return 'Não foi possível baixar os dados. Os dados que já estavam no aparelho foram mantidos.';

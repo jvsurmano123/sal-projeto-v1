@@ -17,6 +17,7 @@ import {
 import { atualizarPacoteDeCampo, _reiniciarPacoteDeCampoParaTeste, MENSAGEM_PACOTE_VAZIO } from '@/lib/pacoteDeCampo';
 import { temInternetDeVerdade } from '@/lib/rede';
 import { garantirSessaoPronta } from '@/lib/sessaoPronta';
+import { mensagemDeFalha } from '@/features/field/lib/statusDoAparelho';
 
 vi.mock('@/lib/rede', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rede')>()),
@@ -85,6 +86,39 @@ describe('gravarPacote — guarda contra pacote vazio', () => {
     expect(await fotografar()).toEqual(antes);
   });
 
+  it('recusa admin com lotes e pastos zerados (pacote anterior com dados)', async () => {
+    await gravarPacote(criarPacoteFalso(alvo), alvo);
+    const antes = await fotografar();
+    const semCampo = criarPacoteFalso({ ...alvo, conjuntos: { lots: [], pastures: [] } });
+    await expect(gravarPacote(semCampo, alvo)).rejects.toBeInstanceOf(PacoteSuspeitoError);
+    expect(await fotografar()).toEqual(antes);
+  });
+
+  it('capataz que tinha retiros e agora vem sem nenhum (desvinculado) é aceito com lotes/pastos vazios', async () => {
+    await gravarPacote(criarPacoteFalso({ ...alvo, role: 'foreman', retiroIds: ['r1'] }), alvo);
+    const desvinculado = criarPacoteFalso({
+      ...alvo,
+      role: 'foreman',
+      retiroIds: [],
+      conjuntos: { lots: [], pastures: [], distribuicoes: [], pastos_disponiveis: [] },
+    });
+    await gravarPacote(desvinculado, alvo);
+    expect(await lerTabela('lots', escopo)).toEqual([]);
+    expect(await lerTabela('pastures', escopo)).toEqual([]);
+    expect((await lerMeta(escopo))?.perfil.retiro_ids).toEqual([]);
+  });
+
+  it('capataz que continua vinculado e vem com lotes/pastos zerados é recusado', async () => {
+    await gravarPacote(criarPacoteFalso({ ...alvo, role: 'foreman', retiroIds: ['r1'] }), alvo);
+    const suspeito = criarPacoteFalso({
+      ...alvo,
+      role: 'foreman',
+      retiroIds: ['r1'],
+      conjuntos: { lots: [], pastures: [], distribuicoes: [], pastos_disponiveis: [] },
+    });
+    await expect(gravarPacote(suspeito, alvo)).rejects.toBeInstanceOf(PacoteSuspeitoError);
+  });
+
   it('aceita pacote vazio em aparelho virgem (sem meta)', async () => {
     const meta = await gravarPacote(pacoteTotalmenteVazio(), alvo);
     expect(meta.contagens.lots).toBe(0);
@@ -121,7 +155,8 @@ describe('atualizarPacoteDeCampo — pacote suspeito', () => {
     const r = await atualizarPacoteDeCampo(alvo);
 
     expect(r).toEqual({ ok: false, motivo: 'pacote-suspeito', erro: MENSAGEM_PACOTE_VAZIO });
-    expect(MENSAGEM_PACOTE_VAZIO).toBe('O servidor devolveu um pacote vazio — confira seus vínculos de retiro');
+    expect(mensagemDeFalha('pacote-suspeito')).toBe(MENSAGEM_PACOTE_VAZIO);
+    expect(MENSAGEM_PACOTE_VAZIO).toContain('O servidor devolveu um pacote vazio — confira seus vínculos de retiro');
     expect(await fotografar()).toEqual(antes);
   });
 });
