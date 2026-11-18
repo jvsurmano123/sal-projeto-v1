@@ -1,5 +1,5 @@
 import { supabase } from '../../../lib/supabase';
-import { enfileirar } from '@/lib/outbox';
+import { descartar, enfileirar, listarPendencias } from '@/lib/outbox';
 import type { PayloadMorte } from '@/lib/outbox/executores/rebanho';
 import type { DeathRecord, DeathInput, RespostaRpcMorte } from '../../../types';
 
@@ -36,6 +36,64 @@ export function mapearMorte(row: any): DeathRecord {
       pasture_id: row.lot_pasture_id,
     } : null,
   } as DeathRecord;
+}
+
+/** Morte ainda na outbox (o id do item é a chave de idempotência). */
+export interface MortePendente {
+  id: string;
+  payload: PayloadMorte;
+  /** Epoch ms do lançamento. */
+  criadoEm: number;
+  /** `falhou` = o servidor recusou; ainda não saiu do aparelho. */
+  estado: 'pendente' | 'enviando' | 'falhou';
+}
+
+/** Mortes da fazenda que ainda não subiram (inclusive as com problema). */
+export async function mortesPendentes(farmId?: string): Promise<MortePendente[]> {
+  const itens = await listarPendencias();
+  return itens
+    .filter((i) => i.tipo === 'morte')
+    .map((i) => ({ id: i.id, payload: i.payload as PayloadMorte, criadoEm: i.criadoEm, estado: i.estado }))
+    .filter((m) => !farmId || m.payload.farm_id === farmId);
+}
+
+/** Converte uma morte da outbox em registro para exibição imediata na UI. */
+export function pendingDeathToRecord(pendente: MortePendente, nomeDoLote?: string): DeathRecord {
+  const { id, payload } = pendente;
+  const input = payload.input;
+  const nome = payload.lote_nome || nomeDoLote;
+  return {
+    id,
+    farm_id: payload.farm_id,
+    lot_id: input.lot_id,
+    quantity: Number(input.quantity) || 0,
+    death_date: input.death_date,
+    cause: input.cause,
+    cause_details: input.cause_details ?? null,
+    notes: input.notes ?? null,
+    registered_by: payload.registered_by,
+    registered_by_name: payload.registered_by_name,
+    created_at: new Date(pendente.criadoEm).toISOString(),
+    breed_id: input.breed_id ?? null,
+    sex: input.sex ?? null,
+    envio: pendente.estado === 'falhou' ? 'problema' : 'aguardando',
+    lots: nome ? { name: nome, pasture_id: '' } : null,
+  };
+}
+
+/**
+ * Morte pendente igual (mesmo lote, data e quantidade) a uma que o usuário está
+ * lançando agora com OUTRA chave de idempotência: provável lançamento em
+ * dobro (o formulário gera uma chave nova a cada abertura).
+ */
+export function acharMortePendenteIgual(pendentes: readonly MortePendente[], input: DeathInput): MortePendente | undefined {
+  return pendentes.find(
+    (m) =>
+      m.id !== input.idempotency_key &&
+      m.payload.input.lot_id === input.lot_id &&
+      m.payload.input.death_date === input.death_date &&
+      Number(m.payload.input.quantity) === Number(input.quantity),
+  );
 }
 
 /** Mensagem do lançamento salvo no aparelho (com ou sem conexão). */
@@ -84,7 +142,13 @@ export const mortalityService = {
     return data.map(mapearMorte);
   },
 
-  async revertDeath(deathId: string): Promise<{ success: boolean; code: string; message: string }> {
+  async revertDeath(deathId: string): Promise<{ success: boolean; code: string; message: string; cancelado?: boolean }> {
+    // Morte ainda na outbox: descarta antes de subir (sem RPC); as cabeças voltam ao lote
+    const pendente = (await listarPendencias()).find((i) => i.tipo === 'morte' && i.id === deathId);
+    if (pendente) {
+      await descartar(pendente.id);
+      return { success: true, code: 'MORTE_PENDENTE_CANCELADA', message: 'Morte pendente removida antes de ser enviada.', cancelado: true };
+    }
     const { data, error } = await supabase.rpc('reverter_morte', {
       p_morte_id: deathId,
     });

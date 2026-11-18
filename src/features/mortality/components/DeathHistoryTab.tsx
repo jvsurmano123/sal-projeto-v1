@@ -130,7 +130,18 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground py-3">
-                      {death.registered_by_name}
+                      <span>{death.registered_by_name}</span>
+                      {death.envio && (
+                        <span
+                          className={`ml-2 inline-block rounded-[3px] px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide border ${
+                            death.envio === 'problema'
+                              ? 'border-destructive/40 text-destructive'
+                              : 'border-border text-muted-foreground'
+                          }`}
+                        >
+                          {death.envio === 'problema' ? 'Com problema' : 'Não enviada'}
+                        </span>
+                      )}
                     </TableCell>
                     {isAdmin && (
                       <TableCell className="py-3 pr-3">
@@ -139,8 +150,12 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
                           size="icon"
                           className="h-8 w-8 text-destructive"
                           disabled={isSubmitting}
+                          aria-label={death.envio ? 'Descartar morte pendente' : 'Reverter morte'}
                           onClick={async () => {
-                            if (confirm('Tem certeza que deseja reverter esta morte? Os animais serão devolvidos ao lote.')) {
+                            const msg = death.envio
+                              ? 'Esta morte ainda não foi enviada. Descartar? Os animais voltam ao lote e nada será enviado.'
+                              : 'Tem certeza que deseja reverter esta morte? Os animais serão devolvidos ao lote.';
+                            if (confirm(msg)) {
                               await onRevert(death.id);
                             }
                           }}
