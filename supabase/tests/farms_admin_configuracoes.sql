@@ -19,7 +19,13 @@ RESET ROLE;
 SELECT pg_temp.confere('admin não dono: valores gravados', '25|2000',
   (SELECT bag_weight_kg || '|' || vehicle_capacity_kg FROM farms WHERE id = :'farm_a'));
 
--- admin não vira dono, nem muda nome/outras colunas
+-- admin não vira dono, mas renomeia a fazenda (coluna `name` concedida, como propunha a issue #47)
+SELECT pg_temp.como(:'a2');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.confere('admin não dono: renomeia a fazenda', 'ok',
+  pg_temp.tenta(format('UPDATE farms SET name = %L WHERE id = %L', 'Fazenda A Renomeada', :'farm_a')));
+RESET ROLE;
+SELECT pg_temp.confere('admin não dono: nome gravado', 'Fazenda A Renomeada', (SELECT name FROM farms WHERE id = :'farm_a'));
 SELECT pg_temp.como(:'a2');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.confere('admin não altera owner_id', '42501',
@@ -35,6 +41,15 @@ SELECT pg_temp.confere('admin não apaga a fazenda (0 linhas)', '0', current_set
 SELECT pg_temp.confere('owner_id continua o dono', :'a1', (SELECT owner_id::text FROM farms WHERE id = :'farm_a'));
 SELECT pg_temp.confere('admin da fazenda A não atualiza a fazenda B (0 linhas)', '0|30',
   current_setting('t.a2_outra') || '|' || (SELECT bag_weight_kg::int FROM farms WHERE id = :'farm_b'));
+
+-- vaqueiro não renomeia (policy filtra: 0 linhas)
+SELECT pg_temp.como(:'c1');
+SET LOCAL ROLE authenticated;
+WITH x AS (UPDATE farms SET name = 'Invadida' WHERE id = :'farm_a' RETURNING 1)
+  SELECT set_config('t.c1_nome', (SELECT count(*)::text FROM x), true);
+RESET ROLE;
+SELECT pg_temp.confere('vaqueiro não renomeia (0 linhas)', '0|Fazenda A Renomeada',
+  current_setting('t.c1_nome') || '|' || (SELECT name FROM farms WHERE id = :'farm_a'));
 
 -- o dono continua salvando
 SELECT pg_temp.como(:'a1');
@@ -77,6 +92,6 @@ SELECT pg_temp.como(:'c1');
 SET LOCAL ROLE authenticated;
 SELECT set_config('t.vistas', (SELECT string_agg(name, ',' ORDER BY name) FROM farms), true);
 RESET ROLE;
-SELECT pg_temp.confere('membro enxerga só a própria fazenda', 'Fazenda A', current_setting('t.vistas'));
+SELECT pg_temp.confere('membro enxerga só a própria fazenda', 'Fazenda A Renomeada', current_setting('t.vistas'));
 
 \ir replica_local/fim.sql

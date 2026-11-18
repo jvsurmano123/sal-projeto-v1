@@ -8,11 +8,12 @@
 -- Decisão:
 --   1. Versionar as duas policies existentes, idênticas às de produção (idempotente).
 --   2. Nova policy de UPDATE para o admin da própria fazenda.
---   3. Privilégio de UPDATE só nas colunas que o app realmente altera
---      (bag_weight_kg, vehicle_capacity_kg). Assim ninguém, nem o dono, troca
+--   3. Privilégio de UPDATE só em name, bag_weight_kg e vehicle_capacity_kg
+--      (name conforme a issue #47; o app hoje só grava as duas últimas). Assim ninguém, nem o dono, troca
 --      owner_id/painel_farm_id/id pela API (erro 42501). `criar_fazenda` e
 --      `handle_new_user` são SECURITY DEFINER e continuam gravando normalmente.
 --      INSERT/DELETE seguem como estão (só o dono, pela policy ALL).
+-- Nada foi aplicado em produção: a migração foi editada em vez de criar uma nova.
 -- Idempotente: pode ser reaplicada.
 
 SET search_path = public;
@@ -41,7 +42,8 @@ CREATE POLICY "Admins update same-farm farm" ON public.farms
   USING (id = public.get_user_farm_id(auth.uid()) AND public.get_user_role(auth.uid()) = 'admin')
   WITH CHECK (id = public.get_user_farm_id(auth.uid()) AND public.get_user_role(auth.uid()) = 'admin');
 
--- 3. UPDATE por coluna (o app só envia estas duas)
+-- 3. UPDATE por coluna. O app hoje só envia bag_weight_kg e vehicle_capacity_kg; `name` entra
+--    porque a issue #47 propôs (admin pode renomear a fazenda; vaqueiro/capataz não, a policy filtra).
 REVOKE UPDATE ON public.farms FROM authenticated;
 REVOKE UPDATE ON public.farms FROM anon;
-GRANT UPDATE (bag_weight_kg, vehicle_capacity_kg) ON public.farms TO authenticated;
+GRANT UPDATE (name, bag_weight_kg, vehicle_capacity_kg) ON public.farms TO authenticated;
