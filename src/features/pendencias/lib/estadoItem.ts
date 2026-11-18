@@ -237,7 +237,8 @@ export function montarPayloadCorrigido(
     const custo = (lista: IngredienteLinha[]) =>
       lista.reduce((s, i) => s + (Number(i.quantity_used) || 0) * (Number(i.unit_cost_at_time) || 0), 0);
     // O custo total acompanha sempre as quantidades editadas (quantidade x custo unitário).
-    if (novos.every((i) => Number.isFinite(Number(i.unit_cost_at_time)))) {
+    // Sem custo unitário conhecido (nulo/ausente) não dá para recalcular: mantém o valor original.
+    if (novos.every((i) => i.unit_cost_at_time != null && Number.isFinite(Number(i.unit_cost_at_time)))) {
       novo.total_cost = arredondar(custo(novos));
     }
     novo.ingredients = novos;

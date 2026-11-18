@@ -327,6 +327,18 @@ describe('Tela de Pendências', () => {
       expect(outbox.corrigir.mock.calls[0][1].total_cost).toBe(130);
     });
 
+    it('batida: custo unitário nulo mantém o total_cost original (não zera)', async () => {
+      const base = batida().payload as { ingredients: Array<Record<string, unknown>> };
+      const dialogo = await abrir(batida({ payload: {
+        ...base,
+        ingredients: [{ ...base.ingredients[0], unit_cost_at_time: null }, base.ingredients[1]],
+      } }));
+      fireEvent.change(within(dialogo).getByLabelText('Ingrediente 1 (kg)'), { target: { value: '80' } });
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar e enviar' }));
+      await waitFor(() => expect(outbox.corrigir).toHaveBeenCalledTimes(1));
+      expect(outbox.corrigir.mock.calls[0][1].total_cost).toBe(150);
+    });
+
     it('transferência total: editar quantidades mantém tipo "total" e atualiza o total', async () => {
       const dialogo = await abrir(transferencia('total'));
       fireEvent.change(within(dialogo).getByLabelText('Pasto 1 (animais)'), { target: { value: '5' } });
