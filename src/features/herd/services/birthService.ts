@@ -5,6 +5,10 @@ import type { PayloadNascimento, PayloadNascimentoReverter } from '@/lib/outbox/
 import { agregarNascimentosPorRaca, type ItemNascimentoPorRaca } from '../utils/lotesLocais';
 import type { BirthInput, BirthRecord, BirthDetail, RespostaRpcNascimento } from '@/types';
 
+export const MENSAGEM_REVERSAO_LOTE_ARQUIVADO =
+  'O lote deste nascimento está arquivado. Reverta quando tiver conexão.';
+export const MENSAGEM_REVERSAO_QUANTIDADE_INSUFICIENTE =
+  'O lote não tem animais suficientes para desfazer este nascimento (a contagem ficaria negativa). Reverta quando tiver conexão.';
 export const MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL =
   'Precisa de conexão para reverter um nascimento que não está neste aparelho.';
 
@@ -84,7 +88,8 @@ export async function reversoesDeNascimentoPendentes(): Promise<Set<string>> {
   const itens = await listarPendencias();
   return new Set(
     itens
-      .filter((i) => i.tipo === 'nascimento_reverter')
+      // `falhou`: o efeito foi desfeito, o nascimento volta a contar e aparecer
+      .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
       .map((i) => (i.payload as PayloadNascimentoReverter).birth_id),
   );
 }
@@ -181,6 +186,11 @@ export const birthService = {
         0,
       ) || Number(local.quantity) || 0;
       const [lotes, pastos] = await Promise.all([lerTabela('lots', escopo!), lerTabela('pastures', escopo!)]);
+      const loteDoNascimento = lotes.find((l) => l.id === local.lot_id);
+      if (loteDoNascimento?.arquivado_em) throw new Error(MENSAGEM_REVERSAO_LOTE_ARQUIVADO);
+      if (loteDoNascimento && (Number(loteDoNascimento.animal_count) || 0) - quantity < 0) {
+        throw new Error(MENSAGEM_REVERSAO_QUANTIDADE_INSUFICIENTE);
+      }
       const payload: PayloadNascimentoReverter = {
         birth_id: id,
         farm_id: farmId,

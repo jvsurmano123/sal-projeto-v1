@@ -4,7 +4,7 @@
  * novo, descartar devolve, e sem o nascimento no banco local nada é enfileirado.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import '../setup';
+import { mockSupabase } from '../setup';
 import { usarBancoLocalDeTeste, criarPacoteFalso, FAZENDA_A, ADMIN_A } from '../helpers/bancoLocalDeTeste';
 import { bancoLocal, escopoDe, gravarPacote, lerLinha } from '@/lib/bancoLocal';
 import { ArmazemDexiePreguicoso } from '@/lib/outbox/armazemDexie';
@@ -12,7 +12,7 @@ import { bancoLocalPorEscopo, tabelasOutboxDe } from '@/lib/outbox/bancoLocalSal
 import { ligarBancoLocal } from '@/lib/outbox/ligar';
 import { executoresRebanho, type PayloadNascimentoReverter } from '@/lib/outbox/executores/rebanho';
 import type { Outbox } from '@/lib/outbox/processador';
-import { montarOutboxDeTeste } from './outboxDeTeste';
+import { montarOutboxDeTeste, simularSupabase } from './outboxDeTeste';
 
 const atual = vi.hoisted(() => ({ outbox: null as unknown as Outbox }));
 vi.mock('@/lib/outbox', () => ({
@@ -22,7 +22,13 @@ vi.mock('@/lib/outbox', () => ({
   assinarPendencias: () => () => {},
 }));
 
-import { birthService, reversoesDeNascimentoPendentes, MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL } from '@/features/herd/services/birthService';
+import {
+  birthService,
+  reversoesDeNascimentoPendentes,
+  MENSAGEM_REVERSAO_LOTE_ARQUIVADO,
+  MENSAGEM_REVERSAO_QUANTIDADE_INSUFICIENTE,
+  MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL,
+} from '@/features/herd/services/birthService';
 
 const ESCOPO = escopoDe(FAZENDA_A, ADMIN_A);
 const LOTE = `${FAZENDA_A}:lote-1`;
@@ -30,6 +36,7 @@ const NASC = `${FAZENDA_A}:nasc-1`;
 
 const animais = async () => (await lerLinha('lots', ESCOPO, LOTE))?.animal_count;
 let desligar: () => void = () => {};
+let ambienteDeTeste: ReturnType<typeof montarOutboxDeTeste>['ambiente'];
 
 function definirOnline(v: boolean) {
   Object.defineProperty(navigator, 'onLine', { get: () => v, configurable: true });
@@ -43,6 +50,7 @@ beforeEach(async () => {
     bancoLocal: bancoLocalPorEscopo,
   });
   atual.outbox = m.outbox;
+  ambienteDeTeste = m.ambiente;
   m.ambiente.internet = false;
   desligar = ligarBancoLocal(m.outbox);
   definirOnline(false);
@@ -106,5 +114,34 @@ describe('birthService.revert offline', () => {
     );
     expect(await atual.outbox.listarPendencias()).toHaveLength(0);
     expect(await animais()).toBe(40);
+  });
+  it('lote arquivado: recusa e nada vai para a outbox', async () => {
+    await bancoLocal().lots.update([ESCOPO, LOTE], { arquivado_em: '2026-11-01T00:00:00Z' });
+    await expect(birthService.revert(FAZENDA_A, NASC, ESCOPO, ADMIN_A)).rejects.toThrow(MENSAGEM_REVERSAO_LOTE_ARQUIVADO);
+    expect(await atual.outbox.listarPendencias()).toHaveLength(0);
+    expect(await animais()).toBe(40);
+  });
+
+  it('contagem ficaria negativa (QUANTIDADE_INSUFICIENTE): recusa e não enfileira', async () => {
+    await bancoLocal().lots.update([ESCOPO, LOTE], { animal_count: 1 });
+    await expect(birthService.revert(FAZENDA_A, NASC, ESCOPO, ADMIN_A)).rejects.toThrow(
+      MENSAGEM_REVERSAO_QUANTIDADE_INSUFICIENTE,
+    );
+    expect(await atual.outbox.listarPendencias()).toHaveLength(0);
+    expect(await animais()).toBe(1);
+  });
+
+  it('reversão que falhou deixa de esconder o nascimento (reversoesDeNascimentoPendentes ignora falhou)', async () => {
+    simularSupabase();
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: false, code: 'PERMISSAO_NEGADA', message: 'Sem permissão.' },
+      error: null,
+    });
+    await birthService.revert(FAZENDA_A, NASC, ESCOPO, ADMIN_A);
+    expect((await reversoesDeNascimentoPendentes()).has(NASC)).toBe(true);
+    ambienteDeTeste.internet = true;
+    await atual.outbox.processarAgora();
+    expect((await atual.outbox.listarPendencias())[0]).toMatchObject({ estado: 'falhou' });
+    expect((await reversoesDeNascimentoPendentes()).size).toBe(0);
   });
 });
