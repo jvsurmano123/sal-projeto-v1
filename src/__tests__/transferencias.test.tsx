@@ -43,6 +43,7 @@ import { TransferService } from '@/services/transferService';
 import { outboxFalsa } from './outbox/outboxFalsaCampoETransferencia';
 import { ErroOutboxCheia, ErroSemEspaco } from '@/lib/outbox/erros';
 import { wizardReducer, initialWizardState } from '@/hooks/useTransferWizard';
+import DestinationStep from '@/features/transfers/components/steps/DestinationStep';
 import TransferResult from '@/features/transfers/components/TransferResult';
 import { TransferCard } from '@/features/transfer-history/components/TransferCard';
 import type { Transferencia, TransferenciaDestino } from '@/types';
@@ -434,6 +435,79 @@ describe('wizardReducer', () => {
       nomeLote: 'Recria B',
     });
     expect(state.destinos[0].nome_lote).toBe('Recria B');
+  });
+});
+
+describe('wizardReducer SET_TIPO (issue #31)', () => {
+  const dest = (id: string, q: number): TransferenciaDestino => ({
+    pasture_destino_id: id,
+    pasture_destino_nome: id,
+    quantidade: q,
+    pasto_vazio: false,
+    nome_lote: '',
+  });
+
+  it('parcial com 3 destinos -> total mantém só o primeiro com a quantidade total', () => {
+    const state = wizardReducer(
+      { ...initialWizardState, tipo: 'parcial', quantidadeTotal: 30, destinos: [dest('a', 5), dest('b', 10), dest('c', 15)] },
+      { type: 'SET_TIPO', tipo: 'total' }
+    );
+    expect(state.tipo).toBe('total');
+    expect(state.destinos).toHaveLength(1);
+    expect(state.destinos[0].pasture_destino_id).toBe('a');
+    expect(state.destinos[0].quantidade).toBe(30);
+  });
+
+  it('sem quantidadeTotal definida preserva a quantidade do primeiro destino', () => {
+    const state = wizardReducer(
+      { ...initialWizardState, tipo: 'parcial', destinos: [dest('a', 5), dest('b', 10)] },
+      { type: 'SET_TIPO', tipo: 'total' }
+    );
+    expect(state.destinos).toEqual([dest('a', 5)]);
+  });
+
+  it('com 1 destino ou para parcial não altera a lista', () => {
+    const um = { ...initialWizardState, destinos: [dest('a', 5)] };
+    expect(wizardReducer(um, { type: 'SET_TIPO', tipo: 'total' }).destinos).toHaveLength(1);
+    const dois = { ...initialWizardState, destinos: [dest('a', 5), dest('b', 6)] };
+    expect(wizardReducer(dois, { type: 'SET_TIPO', tipo: 'parcial' }).destinos).toHaveLength(2);
+  });
+});
+
+describe('DestinationStep em modo total com 2+ destinos (issue #31)', () => {
+  it('mostra a mensagem específica e um botão de remover por destino', () => {
+    const destinos = ['a', 'b'].map((id) => ({
+      pasture_destino_id: id,
+      pasture_destino_nome: `Pasto ${id}`,
+      quantidade: 5,
+      pasto_vazio: false,
+      nome_lote: '',
+    }));
+    const { container } = render(
+      <DestinationStep
+        origemId="o"
+        origemNome="Origem"
+        quantidadeDisponivel={10}
+        tipo="total"
+        destinos={destinos}
+        onAddDestino={vi.fn()}
+        onRemoveDestino={vi.fn()}
+        onQuantidadeChange={vi.fn()}
+        onTipoChange={vi.fn()}
+        isValid={false}
+        onRetiroChange={vi.fn()}
+        onQuantidadeTotalChange={vi.fn()}
+        retiroDestinoId={null}
+        retiroDestinoNome=""
+        farmId="farm-1"
+      />
+    );
+    expect(
+      screen.getByText("Você tem 2 destinos. Deixe só um para transferir tudo, ou volte para 'Dividir o lote'.")
+    ).toBeTruthy();
+    expect(screen.getByText('Pasto a')).toBeTruthy();
+    expect(screen.getByText('Pasto b')).toBeTruthy();
+    expect(container.querySelectorAll('button[aria-label*="emover"]').length).toBe(2);
   });
 });
 
