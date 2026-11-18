@@ -8,6 +8,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { resetIdbStore, mockSupabase } from '../setup';
 import { executoresRebanho } from '@/lib/outbox/executores/rebanho';
+import { classificarErroOutbox, erroSemExecutor } from '@/lib/outbox/classificacao';
 import { ErroPermanente } from '@/lib/outbox/erros';
 import { criarBancoLocalFalso } from '@/lib/outbox/otimista';
 import type { Executor, ItemOutbox } from '@/lib/outbox/tipos';
@@ -66,6 +67,37 @@ describe('executor lote_ajustar_quantidade', () => {
     const p = executor('lote_ajustar_quantidade').executar(payload, item('lote_ajustar_quantidade', payload), CTX);
     await expect(p).rejects.toBeInstanceOf(ErroPermanente);
     await expect(p).rejects.toThrow(/edição do lote já foi aplicada/i);
+  });
+
+  it('recusa id local (lote provisório de nascimento) sem chamar a RPC', async () => {
+    const local = { ...payload, lote_id: 'nascimento-abc' };
+    const erro = await executor('lote_ajustar_quantidade')
+      .executar(local, item('lote_ajustar_quantidade', local), CTX)
+      .catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroPermanente);
+    expect(erro.codigo).toBe('ID_LOCAL_INVALIDO');
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('erro cru do PostgREST (400) leva o status e diz que só o ajuste falhou', async () => {
+    mockSupabase.rpc.mockResolvedValue({
+      data: null,
+      error: Object.assign(new Error('invalid input syntax'), { code: 'XX000', details: '', hint: '' }),
+      status: 400,
+    });
+    const erro = await executor('lote_ajustar_quantidade')
+      .executar(payload, item('lote_ajustar_quantidade', payload), CTX)
+      .catch((e) => e);
+    expect(classificarErroOutbox(erro)).toBe('permanente');
+    expect(erro.message).toMatch(/edição do lote já foi aplicada/i);
+  });
+
+  it('erro temporário (503) não vira permanente nem some a mensagem', async () => {
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: Object.assign(new Error('x'), { code: 'XX000' }), status: 503 });
+    const erro = await executor('lote_ajustar_quantidade')
+      .executar(payload, item('lote_ajustar_quantidade', payload), CTX)
+      .catch((e) => e);
+    expect(classificarErroOutbox(erro)).toBe('temporario');
   });
 
   it('descreve o ajuste e exige motivo/inteiro na correção', () => {
@@ -166,5 +198,15 @@ describe('dois itens na outbox real', () => {
     expect(update).toHaveBeenCalledTimes(1);
     expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
     expect(await outbox.listarPendencias()).toEqual([]);
+  });
+});
+
+describe('item de tipo novo em aba antiga (sem executor)', () => {
+  it('erroSemExecutor é permanente, recuperável e orienta atualizar o aplicativo', () => {
+    const erro = erroSemExecutor('lote_ajustar_quantidade', 0);
+    expect(erro.classe).toBe('permanente');
+    expect(erro.codigo).toBe('TIPO_SEM_EXECUTOR');
+    expect(erro.mensagem).toMatch(/atualize o aplicativo/i);
+    expect(erro.mensagem).toMatch(/tentar de novo/i);
   });
 });

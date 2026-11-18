@@ -28,7 +28,9 @@ import { idOuNulo } from '@/entities/lots/campos';
 import { ehErroPastoOcupado, MENSAGEM_PASTO_OCUPADO } from '@/entities/lots/loteDoPasto';
 import type { BirthInput, DeathInput } from '@/types';
 import { ErroPermanente, ErroSemSessao, ErroTemporario } from '../erros';
+import { classificarErroOutbox, motivoAmigavel } from '../classificacao';
 import { ehDuplicidadeDeIdempotencia, erroDaResposta } from '../erroDaResposta';
+import { exigirIdDeServidor } from '../idLocal';
 import type { EfeitoOtimista, Executor, ItemOutbox } from '../tipos';
 
 // ─── Payloads ──────────────────────────────────────────────────────────────
@@ -392,12 +394,13 @@ const executorLoteCriar: Executor<PayloadLoteCriar> = {
  * somaria duas vezes).
  */
 async function enviarAjusteDeQuantidade(loteId: string, ajuste: AjusteQuantidade): Promise<void> {
-  const { data, error } = await supabase.rpc('ajustar_quantidade_lote', {
+  const { data, error, status } = await supabase.rpc('ajustar_quantidade_lote', {
     p_lot_id: loteId,
     p_nova_quantidade: ajuste.nova_quantidade,
     p_motivo: ajuste.motivo?.trim() || null,
   });
-  if (error) throw error;
+  // `erroDaResposta` anexa o status HTTP: sem ele o erro cru cairia sempre em "temporário".
+  if (error) throw erroDaResposta(error, status);
   conferirResposta(data, 'Não foi possível ajustar a quantidade do lote.');
 }
 
@@ -454,14 +457,19 @@ const executorLoteAjustarQuantidade: Executor<PayloadLoteAjustarQuantidade> = {
     return `${base} · quantidade para ${p.nova_quantidade}`;
   },
   async executar(p) {
+    // Mesma guarda do `lote_editar`: id local (lote provisório de nascimento) nunca vai ao servidor.
+    exigirIdDeServidor(p.lote_id, 'um lote');
     try {
       await enviarAjusteDeQuantidade(p.lote_id, p);
     } catch (erro) {
-      if (p.apos_edicao && erro instanceof ErroPermanente) {
+      // Erro cru do PostgREST (400/403/404…) também é recusa definitiva: vale a mesma
+      // mensagem, não só para `ErroPermanente` das respostas jsonb das RPCs.
+      if (p.apos_edicao && classificarErroOutbox(erro) === 'permanente') {
         // A edição (nome, pasto…) é outro item e já subiu: avisa o que já foi aplicado.
+        const codigo = erro instanceof ErroPermanente ? erro.codigo : (erro as { code?: string })?.code;
         throw new ErroPermanente(
-          `A edição do lote já foi aplicada; só a quantidade não: ${erro.message}`,
-          erro.codigo,
+          `A edição do lote já foi aplicada; só a quantidade não: ${motivoAmigavel(erro)}`,
+          codigo,
         );
       }
       throw erro;

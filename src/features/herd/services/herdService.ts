@@ -160,11 +160,21 @@ export const herdService = {
     // Sem campos para gravar, só o ajuste entra (não sobra um item de edição vazio).
     const edicao = temCampos || !ajuste ? await enfileirar('lote_editar', payload, { farmId }) : undefined;
     if (ajuste) {
-      await enfileirar(
-        'lote_ajustar_quantidade',
-        { ...ajuste, apos_edicao: !!edicao },
-        { farmId, dependeDe: edicao ? [edicao.id] : undefined },
-      );
+      try {
+        await enfileirar(
+          'lote_ajustar_quantidade',
+          { ...ajuste, apos_edicao: !!edicao },
+          { farmId, dependeDe: edicao ? [edicao.id] : undefined },
+        );
+      } catch (erro) {
+        // Os dois enfileirar não são atômicos: se este falhar depois da edição já
+        // gravada, a edição segue na fila. Diga isso, para o usuário não refazer tudo.
+        if (!edicao) throw erro;
+        throw new LoteRecusadoError(
+          'AJUSTE_NAO_SALVO',
+          'A alteração do lote foi salva, mas o ajuste da quantidade não. Abra o lote e ajuste a quantidade de novo.',
+        );
+      }
     }
     return { id: lotId, offline: !estaOnline() };
   },
