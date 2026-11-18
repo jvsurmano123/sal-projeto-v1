@@ -163,6 +163,8 @@ export function useFieldMode(profile: Profile | null): UseFieldModeReturn {
   const userId = profile?.id ?? null;
   const role = profile?.role ?? null;
   const farmId = profile?.farm_id ?? null;
+  // `retiro_ids: []` de um capataz significa "sem acesso a nenhum retiro" (as
+  // leituras locais falham fechado), NUNCA "acesso total".
   const retiroKey = (profile?.retiro_ids ?? []).join(',');
   const perfilCampo = useMemo<PerfilCampo | null>(
     () =>

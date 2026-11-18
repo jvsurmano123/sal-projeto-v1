@@ -22,13 +22,31 @@ export function semEscopo<T extends { escopo?: unknown }>(linha: T): Omit<T, 'es
 }
 
 /** Campos do perfil que os filtros usam (fazenda e retiros do capataz). */
-export type PerfilLeitura = Partial<Pick<Profile, 'farm_id' | 'role' | 'retiro_ids'>> | null | undefined;
+export type PerfilLeitura =
+  | (Partial<Pick<Profile, 'farm_id' | 'retiro_ids'>> & { role?: Profile['role'] | null })
+  | null
+  | undefined;
 
-/** Retiros que o perfil enxerga: `null` = todos (admin e demais); conjunto = capataz. */
+/**
+ * Retiros que o perfil enxerga: `null` = todos (admin e demais papéis);
+ * conjunto = capataz. FALHA FECHADA: capataz com `retiro_ids` vazio ou ausente
+ * recebe um conjunto VAZIO (nenhum retiro), nunca `null`. Regra única, usada
+ * por todos os leitores locais (gestão e campo).
+ */
 export function retirosDoCapataz(profile: PerfilLeitura): Set<string> | null {
-  if (profile?.role !== 'foreman' || !profile.retiro_ids?.length) return null;
-  return new Set(profile.retiro_ids);
+  if (profile?.role !== 'foreman') return null;
+  return new Set(profile.retiro_ids ?? []);
 }
+
+/** Capataz sem nenhum retiro vinculado (vazio/ausente, p.ex. fallback `select('*')` ou cache antigo). */
+export function capatazSemRetiros(profile: PerfilLeitura): boolean {
+  const ids = retirosDoCapataz(profile);
+  return ids !== null && ids.size === 0;
+}
+
+/** Texto do estado vazio mostrado ao capataz sem retiros (nunca a lista completa). */
+export const MENSAGEM_CAPATAZ_SEM_RETIROS =
+  'Você ainda não está vinculado a nenhum retiro — peça ao administrador.';
 
 
 /** Retiros da fazenda (só os do capataz, se for capataz), em ordem de nome. */
