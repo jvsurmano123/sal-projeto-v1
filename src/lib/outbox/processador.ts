@@ -940,7 +940,9 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
         );
         // #36: item que falhou teve o efeito otimista desfeito (e o dos dependentes);
         // ao tentar de novo eles voltam, os que ainda não estiverem bloqueados por outra raiz.
-        if (r === 'ok' && item.estado === 'falhou') {
+        // Sempre que o CAS dá `ok` (não pelo estado lido antes: outra aba pode tê-lo mudado);
+        // é idempotente (`_pendentes`) e `aplicarOsAtivos` já pula os inativos.
+        if (r === 'ok') {
           await aplicarOsAtivos(itemEDependentes(await armazem.listarPorSeq(), id), estrito);
         }
         return r;

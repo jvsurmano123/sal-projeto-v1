@@ -104,6 +104,26 @@ describe('dependentes de item falho (transação única do Dexie)', () => {
     expect(await destino()).toBe(25);
   });
 
+  it('estado lido velho (pendente) mas a raiz já falhou: o efeito volta mesmo assim', async () => {
+    const c = await cenario();
+    await raizFalha(c);
+    const real = (await db.outbox.get(c.raiz.id))!;
+    // A leitura de fora da transação ainda vê o item `pendente` (outra aba acabou de o falhar).
+    vi.spyOn(db.outbox, 'get').mockResolvedValueOnce({ ...real, estado: 'pendente' });
+    aceitar.valor = true;
+    await c.outbox.tentarDeNovo(c.raiz.id);
+    expect(await destino()).toBe(35);
+  });
+
+  it('efeitosPendentes: incluirBloqueados traz o do dependente parado; o padrão não', async () => {
+    const c = await cenario();
+    await raizFalha(c);
+    expect(await c.outbox.efeitosPendentes()).toEqual([]);
+    const com = await c.outbox.efeitosPendentes({ incluirBloqueados: true });
+    expect(com.map((e) => e.itemId)).toEqual([c.transf.id, c.transf.id]);
+    expect((await c.outbox.efeitosPendentes({ incluirFalhos: true })).length).toBeGreaterThan(com.length - 1);
+  });
+
   it('corrigir a raiz: o dependente volta a contar', async () => {
     const c = await cenario();
     await raizFalha(c);
