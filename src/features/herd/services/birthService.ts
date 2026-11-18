@@ -5,6 +5,9 @@ import type { PayloadNascimento, PayloadNascimentoReverter } from '@/lib/outbox/
 import { agregarNascimentosPorRaca, type ItemNascimentoPorRaca } from '../utils/lotesLocais';
 import type { BirthInput, BirthRecord, BirthDetail, RespostaRpcNascimento } from '@/types';
 
+export const MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL =
+  'Precisa de conexão para reverter um nascimento que não está neste aparelho.';
+
 /** Nascimento ainda na outbox (o id do item é a chave de idempotência). */
 export interface NascimentoPendente {
   id: string;
@@ -157,7 +160,12 @@ export const birthService = {
    * reversão vai para a outbox (`nascimento_reverter`). Online: RPC
    * `reverter_nascimento` direto (o admin vê a recusa na hora).
    */
-  async revert(farmId: string, id: string): Promise<{ offline: boolean; cancelado: boolean }> {
+  async revert(
+    farmId: string,
+    id: string,
+    escopo: Escopo | null = null,
+    usuarioId?: string,
+  ): Promise<{ offline: boolean; cancelado: boolean }> {
     const pendente = (await listarPendencias()).find((i) => i.tipo === 'nascimento' && i.id === id);
     if (pendente) {
       await descartar(pendente.id);
@@ -165,8 +173,23 @@ export const birthService = {
     }
 
     if (!estaOnline()) {
-      const payload: PayloadNascimentoReverter = { birth_id: id, farm_id: farmId };
-      await enfileirar('nascimento_reverter', payload, { farmId });
+      // O lote e as cabeças vêm do banco local: sem eles não há como mostrar o efeito.
+      const local = escopo ? (await lerTabela('nascimentos', escopo)).find((n) => n.id === id) : undefined;
+      if (!local) throw new Error(MENSAGEM_REVERSAO_SEM_REGISTRO_LOCAL);
+      const quantity = (Array.isArray(local.details) ? local.details : []).reduce(
+        (s, d) => s + (Number(d.quantity) || 0),
+        0,
+      ) || Number(local.quantity) || 0;
+      const [lotes, pastos] = await Promise.all([lerTabela('lots', escopo!), lerTabela('pastures', escopo!)]);
+      const payload: PayloadNascimentoReverter = {
+        birth_id: id,
+        farm_id: farmId,
+        lot_id: local.lot_id ?? null,
+        quantity,
+        lote_nome: lotes.find((l) => l.id === local.lot_id)?.name,
+        pasto_nome: pastos.find((p) => p.id === local.pasture_id)?.name,
+      };
+      await enfileirar('nascimento_reverter', payload, { farmId, usuarioId });
       return { offline: true, cancelado: false };
     }
     await reverterNoServidor(id);

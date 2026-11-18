@@ -97,6 +97,12 @@ export interface PayloadLoteExcluir {
 export interface PayloadNascimentoReverter {
   birth_id: string;
   farm_id?: string;
+  /** Lote do nascimento (do banco local na hora da reversão). Ausente em itens antigos: sem efeito local. */
+  lot_id?: string | null;
+  /** Soma dos `details` do nascimento: quantas cabeças saem do lote. */
+  quantity?: number;
+  lote_nome?: string;
+  pasto_nome?: string;
 }
 
 // ─── Utilidades ────────────────────────────────────────────────────────────
@@ -436,11 +442,25 @@ const executorLoteExcluir: Executor<PayloadLoteExcluir> = {
   efeitos: (p): EfeitoOtimista[] => [{ tipo: 'lote_removido', loteId: p.lote_id }],
 };
 
-/** Reversão de nascimento feita offline (só admin). Não tem efeito local: o lote é desconhecido. */
+/**
+ * Reversão de nascimento feita offline (só admin). O efeito local desconta do
+ * lote as cabeças do nascimento (como `reverter_nascimento` faz no servidor).
+ * Itens antigos, sem `lot_id`/`quantity`, seguem sem efeito.
+ */
 const executorNascimentoReverter: Executor<PayloadNascimentoReverter> = {
   tipo: 'nascimento_reverter',
   rotulo: 'Reversão de nascimento',
-  descrever: () => 'Desfazer nascimento',
+  descrever(p) {
+    const qtd = Number(p.quantity) || 0;
+    const base = qtd > 0 ? `Desfazer nascimento de ${qtd} ${qtd === 1 ? 'bezerro' : 'bezerros'}` : 'Desfazer nascimento';
+    const onde = [p.pasto_nome, p.lote_nome].filter(Boolean).join(' · ');
+    return onde ? `${base} · ${onde}` : base;
+  },
+  entidadesUsadas: (p) => (p.lot_id ? [p.lot_id] : []),
+  efeitos(p): EfeitoOtimista[] {
+    const qtd = Number(p.quantity) || 0;
+    return p.lot_id && qtd > 0 ? [{ tipo: 'animais_lote', loteId: p.lot_id, delta: -qtd }] : [];
+  },
   async executar(p) {
     const { data, error } = await supabase.rpc('reverter_nascimento', { p_birth_id: p.birth_id });
     if (error) throw error;

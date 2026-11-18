@@ -102,7 +102,7 @@ export function useBirths(profile: Profile | null) {
   const revertBirth = useCallback(async (id: string) => {
     setIsSubmitting(true);
     try {
-      const result = await birthService.revert(farmId, id);
+      const result = await birthService.revert(farmId, id, escopo, profile?.id);
       if (result.cancelado) toast.info('Nascimento pendente removido antes de ser enviado.');
       else if (result.offline) toast.info('Reversão salva no aparelho. Ela será enviada quando a conexão voltar.');
       else {
@@ -116,7 +116,7 @@ export function useBirths(profile: Profile | null) {
     } finally {
       setIsSubmitting(false);
     }
-  }, [farmId, refresh]);
+  }, [farmId, refresh, escopo, profile?.id]);
 
   const birthMonths = useMemo(() => {
     const now = new Date();
