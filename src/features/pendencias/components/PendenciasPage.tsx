@@ -19,6 +19,7 @@ import {
   dependentesDe,
   estadoDoItem,
   formatarDataHora,
+  podeCorrigir,
   type TomEstado,
 } from '../lib/estadoItem';
 import { textoAguardando, textoComProblema, textoLancamentos } from '../lib/textos';
@@ -209,30 +210,31 @@ export const PendenciasPage: React.FC = () => {
 
                 <div className="flex flex-wrap gap-2">
                   {comProblema && (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 gap-1.5"
-                        disabled={desabilitado}
-                        onClick={() => aoTentarDeNovo(item)}
-                        aria-label={`Tentar de novo: ${item.rotulo}`}
-                      >
-                        <RotateCcw size={16} aria-hidden="true" />
-                        Tentar de novo
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11 gap-1.5"
-                        disabled={desabilitado}
-                        onClick={() => setParaCorrigir(item)}
-                        aria-label={`Corrigir: ${item.rotulo}`}
-                      >
-                        <Pencil size={16} aria-hidden="true" />
-                        Corrigir
-                      </Button>
-                    </>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 gap-1.5"
+                      disabled={desabilitado}
+                      onClick={() => aoTentarDeNovo(item)}
+                      aria-label={`Tentar de novo: ${item.rotulo}`}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Tentar de novo
+                    </Button>
+                  )}
+                  {/* Bloqueado também pode ser corrigido: a correção recalcula as dependências (issue #55). */}
+                  {(comProblema || (item.bloqueadoPor && item.editavel !== false && podeCorrigir(item))) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 gap-1.5"
+                      disabled={desabilitado}
+                      onClick={() => setParaCorrigir(item)}
+                      aria-label={`Corrigir: ${item.rotulo}`}
+                    >
+                      <Pencil size={16} aria-hidden="true" />
+                      Corrigir
+                    </Button>
                   )}
                   <Button
                     type="button"
