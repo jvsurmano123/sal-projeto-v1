@@ -94,6 +94,20 @@ export async function reversoesDeNascimentoPendentes(): Promise<Set<string>> {
   );
 }
 
+/**
+ * ids dos lotes com reversão de nascimento ainda não enviada (para a marca
+ * "Reversão pendente" na linha do lote). Item antigo, sem `lot_id`, não conta;
+ * `falhou`: o efeito foi desfeito, então não há mais reversão em andamento.
+ */
+export async function lotesComReversaoDeNascimentoPendente(): Promise<Set<string>> {
+  const itens = await listarPendencias();
+  const ids = itens
+    .filter((i) => i.tipo === 'nascimento_reverter' && i.estado !== 'falhou')
+    .map((i) => (i.payload as PayloadNascimentoReverter).lot_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  return new Set(ids);
+}
+
 function estaOnline(): boolean {
   return typeof navigator === 'undefined' || navigator.onLine !== false;
 }
