@@ -2,10 +2,11 @@
  * Selo "Dados de X atrás": mostra a idade do último pacote de campo deste
  * aparelho. Use no topo das telas que leem do banco local.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils';
 import type { Escopo } from '@/lib/bancoLocal';
 import { useMetaPacote } from '@/hooks/useBancoLocal';
+import { assinarEstadoDaAtualizacao, estadoDaAtualizacao } from '@/lib/pacoteDeCampo';
 import { IDADE_DADOS_VELHOS_MS, textoIdadeDados } from '@/lib/idadeDados';
 
 /** Atualiza o texto a cada minuto. */
@@ -21,6 +22,13 @@ function useAgora(intervaloMs = 60_000): number {
 export function SeloIdadeDados({ escopo, className }: { escopo: Escopo | null; className?: string }) {
   const { meta, carregando } = useMetaPacote(escopo);
   const agora = useAgora();
+  const estado = useSyncExternalStore(
+    assinarEstadoDaAtualizacao,
+    () => estadoDaAtualizacao(escopo),
+    () => estadoDaAtualizacao(escopo),
+  );
+  const resultado = estado.ultimoResultado;
+  const pacoteRecusado = resultado !== null && !resultado.ok && resultado.motivo === 'pacote-suspeito';
   if (!escopo || carregando) return null;
 
   if (!meta) {
@@ -49,6 +57,9 @@ export function SeloIdadeDados({ escopo, className }: { escopo: Escopo | null; c
       )}
     >
       {textoIdadeDados(meta.ultimoPacoteEm, agora)}
+      {pacoteRecusado && (
+        <span className="ml-2 text-destructive">{resultado.erro}</span>
+      )}
     </span>
   );
 }

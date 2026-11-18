@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { MetaEscopo, TabelaDoPacote } from '@/lib/bancoLocal';
+import { MENSAGEM_PACOTE_VAZIO } from '@/lib/pacoteDeCampo';
 import { IDADE_DADOS_VELHOS_MS } from '@/lib/idadeDados';
 
 /** Pacote mais novo que isso conta como "pronto para o campo". */
@@ -199,7 +200,7 @@ export function montarContagens(contagens: MetaEscopo['contagens'] | undefined):
 
 export const MENSAGEM_SUCESSO = 'Pronto! Dados salvos no aparelho.';
 
-export type MotivoDeFalha = 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro';
+export type MotivoDeFalha = 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro' | 'pacote-suspeito';
 
 /** Texto para o peão quando o download do pacote não deu certo. */
 export function mensagemDeFalha(motivo: MotivoDeFalha): string {
@@ -210,6 +211,8 @@ export function mensagemDeFalha(motivo: MotivoDeFalha): string {
       return 'Sua sessão expirou. Entre de novo com internet.';
     case 'em-andamento':
       return 'Os dados já estão sendo baixados. Aguarde terminar.';
+    case 'pacote-suspeito':
+      return MENSAGEM_PACOTE_VAZIO;
     case 'erro':
     default:
       return 'Não foi possível baixar os dados. Os dados que já estavam no aparelho foram mantidos.';

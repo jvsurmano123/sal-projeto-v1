@@ -19,7 +19,7 @@
  *    sucesso; incondicional, viraria um laço de downloads.
  */
 import { supabase } from './supabase';
-import { escopoDe, gravarPacote, lerMeta, type Escopo, type MetaEscopo, type PerfilDoPacote } from './bancoLocal';
+import { escopoDe, gravarPacote, lerMeta, PacoteSuspeitoError, type Escopo, type MetaEscopo, type PerfilDoPacote } from './bancoLocal';
 import { temInternetDeVerdade } from './rede';
 import { EVENTO_SESSAO_PRONTA, garantirSessaoPronta } from './sessaoPronta';
 import { migrarCacheAntigo } from './migrarCacheAntigo';
@@ -49,9 +49,13 @@ export type ResultadoAtualizacao =
        * `em-andamento` fica reservado: hoje a chamada simultânea recebe a
        * mesma promessa da que já está rodando, em vez desse motivo.
        */
-      motivo: 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro';
+      motivo: 'sem-internet' | 'sem-sessao' | 'em-andamento' | 'erro' | 'pacote-suspeito';
       erro?: string;
     };
+
+/** Mensagem da UI quando o servidor devolve pacote vazio e o aparelho mantém os dados antigos. */
+export const MENSAGEM_PACOTE_VAZIO =
+  'O servidor devolveu um pacote vazio — confira seus vínculos de retiro. Os dados que já estavam no aparelho foram mantidos.';
 
 export interface DetalheEventoPacote {
   escopo: Escopo;
@@ -154,6 +158,12 @@ async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<Resultad
 
     // Valida e troca tudo numa transação: se falhar, os dados antigos ficam.
     const meta = await gravarPacote(resposta.data, alvo, { origem: 'servidor' });
+    console.info('[pacoteDeCampo] Pacote aceito', {
+      geradoEm: meta.geradoNoServidorEm,
+      papel: meta.perfil.role,
+      retiros: meta.perfil.retiro_ids.length,
+      contagens: meta.contagens,
+    });
 
     try {
       window.dispatchEvent(
@@ -165,6 +175,10 @@ async function baixarEGravar(alvo: AlvoPacote, escopo: Escopo): Promise<Resultad
     pedirArmazenamentoPersistente();
     return { ok: true, meta };
   } catch (err) {
+    if (err instanceof PacoteSuspeitoError) {
+      console.warn('[pacoteDeCampo] Pacote vazio recusado; dados antigos mantidos:', err.message);
+      return { ok: false, motivo: 'pacote-suspeito', erro: MENSAGEM_PACOTE_VAZIO };
+    }
     console.warn('[pacoteDeCampo] Falha ao atualizar o pacote de campo:', err);
     return { ok: false, motivo: 'erro', erro: mensagemDe(err) };
   }
