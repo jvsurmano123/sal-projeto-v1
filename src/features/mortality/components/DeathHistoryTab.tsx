@@ -35,7 +35,6 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
     return d.toLocaleDateString('pt-BR');
   };
 
-  if (loading) {
   if (error) {
     return (
       <Card className="border-destructive/40 bg-card">
@@ -58,7 +57,8 @@ export const DeathHistoryTab: React.FC<DeathHistoryTabProps> = ({
     );
   }
 
-  return (
+  if (loading) {
+    return (
       <Card>
         <CardContent className="p-0">
           <div className="px-5 py-4 border-b border-border">
