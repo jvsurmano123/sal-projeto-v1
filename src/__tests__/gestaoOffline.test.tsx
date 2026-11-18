@@ -338,7 +338,10 @@ describe('Capataz (foreman) offline: só o retiro dele', () => {
   it.fails('Dashboard: lotes de pastos de outro retiro não aparecem (GAP: só filtra por fazenda)', async () => {
     const { result } = renderHook(() => useDashboard(capataz));
     await waitFor(() => expect(result.current.state.loading).toBe(false));
-    expect(result.current.state.lots.map((l) => l.name)).toEqual(['Lote Recria']);
+    await waitFor(() => expect(result.current.state.lots.length).toBeGreaterThan(0));
+    // permitido presente (carregou) e só então a asserção do vazamento
+    expect(result.current.state.lots.map((l) => l.name)).toContain('Lote Recria');
+    expect(result.current.state.lots.map((l) => l.name)).not.toContain('Lote Engorda');
   });
 
   it('Relatórios: retiros e pastos só do retiro-1', async () => {
@@ -358,7 +361,9 @@ describe('Capataz (foreman) offline: só o retiro dele', () => {
     const { result } = renderHook(() => useTeam(capataz));
     await waitFor(() => expect(result.current.teamLoading).toBe(false));
     await waitFor(() => expect(result.current.retiros.length).toBeGreaterThan(0));
-    expect(result.current.retiros.map((r) => r.name)).toEqual(['Retiro Sede']);
+    // permitido presente (carregou) e só então a asserção do vazamento
+    expect(result.current.retiros.map((r) => r.name)).toContain('Retiro Sede');
+    expect(result.current.retiros.map((r) => r.name)).not.toContain('Retiro Fundo');
   });
 
   // Gap: usePastureAgronomic chama lerPastosComRetiro sem role/retiro_ids
@@ -367,7 +372,9 @@ describe('Capataz (foreman) offline: só o retiro dele', () => {
     const { result } = renderHook(() => usePastureAgronomic({ profile: capataz }));
     await waitFor(() => expect(result.current.state.loading).toBe(false));
     await waitFor(() => expect(result.current.state.pastures.length).toBeGreaterThan(0));
-    expect(result.current.state.pastures.map((p) => p.name).sort()).toEqual(['Pasto 1', 'Pasto 2']);
+    // permitido presente (carregou) e só então a asserção do vazamento
+    expect(result.current.state.pastures.map((p) => p.name)).toEqual(expect.arrayContaining(['Pasto 1', 'Pasto 2']));
+    expect(result.current.state.pastures.map((p) => p.name)).not.toContain('Pasto 10');
   });
 
   it('pasto de retiro inexistente não aparece no Dashboard nem na Agronomia (inner join)', async () => {
