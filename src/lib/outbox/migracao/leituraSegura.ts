@@ -16,6 +16,9 @@
  */
 import { del, get, update } from 'idb-keyval';
 
+/** Idade máxima (1 hora) de um `_backup` da fila antiga para ainda valer como fonte de itens. */
+export const IDADE_MAXIMA_BACKUP_MS = 3_600_000;
+
 /** Impressão estável de uma entrada bruta (identifica "a mesma entrada" ao reler). */
 export function impressao(entrada: unknown): string {
   try {
@@ -97,7 +100,7 @@ export async function limparFilaIdb(chave: string, lidas: RegistroDeLeitura): Pr
       // Itens do retrato que não foram lidos (não converteram) permanecem.
       const sobra = backup.snapshot.filter((e) => !lidas.backup.has(impressao(e)));
       const idade = typeof backup.timestamp === 'number' ? Date.now() - backup.timestamp : Infinity;
-      if (sobra.length > 0 && idade <= 3_600_000) {
+      if (sobra.length > 0 && idade <= IDADE_MAXIMA_BACKUP_MS) {
         await update<unknown>(chaveBackup, (atual) => {
           const a = atual as { snapshot?: unknown[] } | undefined;
           if (!a || !Array.isArray(a.snapshot)) return atual;

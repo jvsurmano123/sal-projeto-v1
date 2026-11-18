@@ -36,6 +36,7 @@ import {
   removerLidasDaChave,
   novoRegistro,
   registrarNaoConvertidas,
+  IDADE_MAXIMA_BACKUP_MS,
   type RegistroDeLeitura,
 } from './leituraSegura';
 
@@ -49,7 +50,6 @@ export const CHAVE_FILA_GENERICA = 'hermes_offline_queue';
 export const ENTIDADES_DESTE_MIGRADOR = new Set(['supplement', 'confinement', 'replacement']);
 
 /** Idade máxima do retrato `_backup` aproveitado (igual ao SyncEngine). */
-const IDADE_MAXIMA_BACKUP_MS = 3_600_000;
 
 /** Campos de controle das filas antigas que não fazem parte do registro. */
 const CAMPOS_DE_CONTROLE = new Set([

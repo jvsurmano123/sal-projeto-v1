@@ -21,6 +21,7 @@
  */
 import { del, get } from 'idb-keyval';
 import type { BirthInput, DeathInput } from '@/types';
+import { IDADE_MAXIMA_BACKUP_MS } from './leituraSegura';
 import type { ItemMigrado, MigradorFilaAntiga } from '../tipos';
 import type {
   PayloadLoteCriar,
@@ -69,7 +70,6 @@ const PREFIXO_RECUSA = /^\[RECUSADO\]\s*/;
 
 /** `storageKey` do antigo MortalitySyncEngine (já removido). */
 export const CHAVE_IDB_MORTES = 'pending_deaths_queue';
-const BACKUP_VALIDO_MS = 3_600_000;
 
 interface MorteAntiga {
   id: string;
@@ -144,7 +144,7 @@ export const migradorMortesIdb: MigradorFilaAntiga = {
       adicionar({ ...base, falhou: { mensagem, codigo: f.codigo } });
     }
 
-    if (backup && Array.isArray(backup.snapshot) && Date.now() - (backup.timestamp ?? 0) <= BACKUP_VALIDO_MS) {
+    if (backup && Array.isArray(backup.snapshot) && Date.now() - (backup.timestamp ?? 0) <= IDADE_MAXIMA_BACKUP_MS) {
       for (const m of backup.snapshot) adicionar(morteMigrada(m));
     }
 

@@ -25,13 +25,13 @@ import {
   limparFilaIdb,
   novoRegistro,
   registrarNaoConvertidas,
+  IDADE_MAXIMA_BACKUP_MS,
   type RegistroDeLeitura,
 } from './leituraSegura';
 
 export const CHAVE_FILA_ABASTECIMENTO = 'pending_distributions_queue';
 export const CHAVE_FILA_TRANSFERENCIA = 'transfer_sync_queue';
 
-const IDADE_MAXIMA_BACKUP_MS = 3_600_000;
 
 /** Falha como o antigo `SyncEngine` gravava. */
 interface FalhaAntiga<T> {
