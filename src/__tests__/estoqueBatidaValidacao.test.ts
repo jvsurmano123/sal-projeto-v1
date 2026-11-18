@@ -145,6 +145,8 @@ describe('decidirEstoqueBatida (papéis)', () => {
     expect(d.bloquear).toBe(true);
     expect(d.mensagem).toContain('Faltam');
     expect(d.mensagem).toContain('negativo');
+    expect(d.mensagem).not.toMatch(/\.\./);
+    expect(decidirEstoqueBatida(negativoComFalta, false).mensagem).not.toMatch(/\.\./);
     expect(decidirEstoqueBatida(negativoComFalta, false).bloquear).toBe(false);
   });
 });

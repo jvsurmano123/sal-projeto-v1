@@ -285,6 +285,7 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
     if (lines.length === 0) { toast.error('Adicione pelo menos 1 ingrediente'); return; }
     if (lines.some(l => !(l.quantity > 0))) { toast.error('Todos os ingredientes precisam de quantidade maior que 0 kg'); return; }
     if (!profile?.farm_id || !profile.id) { toast.error('Usuário ou fazenda não identificados. Entre novamente.'); return; }
+    if (bagsEstimate === 0) { toast.error(mensagemSacosZero(parseFloat(bagWeight) || 30)); return; }
     const decisao = decidirEstoqueBatida(validacaoEstoque, podeGerirEstoque(profile.role));
     if (decisao.mensagem) {
       if (decisao.nivel === 'erro') {
@@ -296,7 +297,6 @@ export const FabricacaoPage: React.FC<{ profile: Profile | null }> = ({ profile 
       }
     }
     if (decisao.bloquear) return;
-    if (bagsEstimate === 0) { toast.error(mensagemSacosZero(parseFloat(bagWeight) || 30)); return; }
 
     setSubmitting(true);
     setSyncStatus(null);

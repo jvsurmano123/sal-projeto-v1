@@ -114,7 +114,7 @@ export function decidirEstoqueBatida(
   const temNegativo = r.saldoNegativo.length > 0;
   if (temFalta) {
     const texto = mensagemFaltas(r.faltas);
-    const mensagem = temNegativo ? `${texto}. ${mensagemSaldoNegativo(r.saldoNegativo)}` : texto;
+    const mensagem = (temNegativo ? `${texto}. ${mensagemSaldoNegativo(r.saldoNegativo)}` : texto).replace(/\.+$/, '');
     return podeLancarEntrada
       ? { bloquear: true, mensagem, nivel: 'erro', oferecerEntrada: true }
       : {
