@@ -55,8 +55,10 @@ vi.mock('workbox-strategies', () => ({
 vi.mock('workbox-expiration', () => ({ ExpirationPlugin: class {} }));
 vi.mock('workbox-cacheable-response', () => ({ CacheableResponsePlugin: class {} }));
 
-// Spy on window.addEventListener BEFORE importing sw.ts
-const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
+// Spy no addEventListener real da window ANTES de importar o sw.ts. Os imports
+// são içados (hoisted), então o spy precisa nascer em vi.hoisted para existir
+// quando o sw.ts registrar seus handlers. Chama o original (listener real).
+const addEventListenerSpy = vi.hoisted(() => vi.spyOn(globalThis, 'addEventListener'));
 
 // Import SW — triggers all registerRoute, setCatchHandler, addEventListener calls
 // Importa o fonte (sw.ts). Sem a extensão, o Vite resolvia src/sw.js, que é a saída do `tsc -b` e pode estar desatualizada.
