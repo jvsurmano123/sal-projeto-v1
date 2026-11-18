@@ -14,9 +14,13 @@ const perfil: Profile = { id: 'u', farm_id: 'f', role: 'admin', full_name: 'U', 
 const noop = async () => true;
 
 describe('pacote de campo: mortes com idempotency_key', () => {
-  it('a RPC mais recente serializa a linha inteira de `mortes` (to_jsonb(t.*)), que inclui idempotency_key', () => {
+  it('0041 (última definição de pacote_de_campo) serializa a linha inteira de `mortes` (to_jsonb(t.*)), que inclui idempotency_key', () => {
     const sql = readFileSync('supabase/migrations/0041_pacote_de_campo_estoque.sql', 'utf8');
-    const bloco = sql.slice(sql.indexOf("'mortes', ("), sql.indexOf("'nascimentos', ("));
+    const ini = sql.indexOf("'mortes', (");
+    const fim = sql.indexOf("'nascimentos', (");
+    expect(ini).toBeGreaterThan(0);
+    expect(fim).toBeGreaterThan(ini);
+    const bloco = sql.slice(ini, fim);
     expect(bloco).toMatch(/to_jsonb\(t\.\*\)/);
     expect(bloco).not.toMatch(/jsonb_build_object/); // lista explícita de colunas poderia esquecer a chave
     const coluna = readFileSync('supabase/migrations/0027_add_idempotency_mortes.sql', 'utf8');
@@ -32,6 +36,8 @@ describe('DeathHistoryTab: estados', () => {
 
   it('mostra o esqueleto ao carregar, sem erro', () => {
     render(<DeathHistoryTab deaths={[]} loading error={null} profile={perfil} onRevert={noop} isSubmitting={false} />);
+    expect(screen.getByText('Histórico de Mortes')).toBeInTheDocument();
     expect(screen.queryByText('Nenhuma morte registrada.')).toBeNull();
+    expect(document.querySelectorAll('.animate-pulse').length).toBeGreaterThan(0);
   });
 });
