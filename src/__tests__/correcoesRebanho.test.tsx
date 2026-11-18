@@ -552,11 +552,12 @@ describe('nascimentos', () => {
     expect(itensDaOutbox).toHaveLength(0);
   });
 
-  it('reverter offline um nascimento já enviado vai para a outbox', async () => {
+  it('reverter offline um nascimento que não está no banco local recusa e não enfileira', async () => {
     definirOnline(false);
-    const r = await birthService.revert('fazenda-1', 'birth-1');
-    expect(r).toEqual({ offline: true, cancelado: false });
-    expect(itensDoTipo('nascimento_reverter')[0].payload).toEqual({ birth_id: 'birth-1', farm_id: 'fazenda-1' });
+    await expect(birthService.revert('fazenda-1', 'birth-1')).rejects.toThrow(
+      'Precisa de conexão para reverter um nascimento que não está neste aparelho',
+    );
+    expect(itensDoTipo('nascimento_reverter')).toHaveLength(0);
   });
 
   it('reverter online usa reverter_nascimento e repassa a recusa', async () => {
