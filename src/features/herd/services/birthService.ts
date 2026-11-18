@@ -107,6 +107,25 @@ async function getLotBirthBreakdown(escopo: Escopo | null, lotId: string): Promi
   return agregarNascimentosPorRaca(detalhes, racas);
 }
 
+export interface DadosNascimentosDoLote {
+  breakdown: LotBirthBreakdownItem[];
+  /** Data (AAAA-MM-DD) do nascimento mais antigo do lote no pacote; null sem nascimentos. */
+  primeiroNascimento: string | null;
+}
+
+/** Como `getLotBirthBreakdown`, mais a data do nascimento mais antigo (para validar mortes fora da janela). */
+async function getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
+  if (!escopo || !lotId) return { breakdown: [], primeiroNascimento: null };
+  const [nascimentos, racas] = await Promise.all([lerTabela('nascimentos', escopo), lerTabela('breeds', escopo)]);
+  const doLote = nascimentos.filter((n) => n.lot_id === lotId);
+  const detalhes = doLote.flatMap((n) => (Array.isArray(n.details) ? n.details : []));
+  const datas = doLote
+    .filter((n) => Array.isArray(n.details) && n.details.length > 0 && n.birth_date)
+    .map((n) => String(n.birth_date).slice(0, 10))
+    .sort();
+  return { breakdown: agregarNascimentosPorRaca(detalhes, racas), primeiroNascimento: datas[0] ?? null };
+}
+
 export interface ResultadoRegistroNascimento {
   /** id do item na outbox (é a chave de idempotência do nascimento). */
   id: string;
@@ -179,5 +198,9 @@ export const birthService = {
    */
   async getLotBirthBreakdown(escopo: Escopo | null, lotId: string): Promise<LotBirthBreakdownItem[]> {
     return getLotBirthBreakdown(escopo, lotId);
+  },
+
+  async getLotBirthData(escopo: Escopo | null, lotId: string): Promise<DadosNascimentosDoLote> {
+    return getLotBirthData(escopo, lotId);
   },
 };
