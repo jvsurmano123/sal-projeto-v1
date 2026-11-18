@@ -457,7 +457,9 @@ const executorLoteAjustarQuantidade: Executor<PayloadLoteAjustarQuantidade> = {
     return `${base} · quantidade para ${p.nova_quantidade}`;
   },
   async executar(p) {
-    // Mesma guarda do `lote_editar`: id local (lote provisório de nascimento) nunca vai ao servidor.
+    // Guarda contra id local (lote provisório de nascimento): nunca vai ao servidor.
+    // Obs.: no `lote_editar` essa mesma guarda só existe depois do #74 (que ainda não
+    // foi mergeado); aqui ela vale desde já, usando o `idLocal.ts` idêntico ao do #74.
     exigirIdDeServidor(p.lote_id, 'um lote');
     try {
       await enviarAjusteDeQuantidade(p.lote_id, p);

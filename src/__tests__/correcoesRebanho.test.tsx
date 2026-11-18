@@ -360,6 +360,31 @@ describe('LotForm (edição)', () => {
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
   });
 
+  it('AJUSTE_NAO_SALVO (2º enfileirar falhou): mostra a mensagem, atualiza a lista e fecha o modal, sem duplicar a edição', async () => {
+    mockTabelaLots();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    vi.mocked(enfileirar)
+      .mockResolvedValueOnce({ id: 'ed-1' } as never)
+      .mockRejectedValueOnce(new Error('sem espaço'));
+
+    render(
+      <LotForm isOpen onClose={onClose} editingLot={editado} pastures={pastures} supplements={[]} breeds={[]}
+        lots={[editado]} farmId="fazenda-1" onSave={onSave} />,
+    );
+    fireEvent.change(screen.getByDisplayValue('50'), { target: { value: '47' } });
+    fireEvent.change(screen.getByLabelText('Motivo do ajuste'), { target: { value: 'contagem' } });
+    fireEvent.click(screen.getByRole('button', { name: /atualizar dados/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.error).toHaveBeenCalledWith(
+      'Alteração salva, mas a quantidade não',
+      expect.objectContaining({ description: expect.stringMatching(/alteração do lote foi salva/i) }),
+    );
+    expect(onSave).toHaveBeenCalled();
+    expect(enfileirar).toHaveBeenCalledTimes(2);
+  });
+
   it('mudar a quantidade pede motivo e usa ajustar_quantidade_lote com o saldo absoluto', async () => {
     const { update } = mockTabelaLots();
     mockSupabase.rpc.mockResolvedValue({ data: { success: true, code: 'QUANTIDADE_AJUSTADA', message: 'Quantidade ajustada.' }, error: null });
