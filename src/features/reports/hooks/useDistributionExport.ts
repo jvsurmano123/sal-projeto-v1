@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { exportService } from '../services/exportService';
 import type { Profile, Farm, Lot, Supplement, Retiro, Pasture } from '../../../types';
 import type { Escopo } from '../../../lib/bancoLocal';
 import type { MorteParaEfetivo, NascimentoParaEfetivo } from '@/entities/lots/efetivoDoRebanho';
@@ -47,6 +46,9 @@ interface UseDistributionExportOptions {
   pastosAtendidos: number;
 }
 
+/** jsPDF/jspdf-autotable/exceljs (~1,5 MB) só são baixados quando o usuário exporta (issue #8). */
+const carregarExportService = async () => (await import('../services/exportService')).exportService;
+
 export function useDistributionExport(options: UseDistributionExportOptions) {
   const {
     profile, farm, records, filteredRecords, lots, supplements,
@@ -63,7 +65,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
     setIsExporting(true);
     try {
       const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
-      await exportService.generateAuditPDF({
+      await (await carregarExportService()).generateAuditPDF({
         ...movimentos,
         transfers,
         records,
@@ -94,7 +96,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
     setIsExporting(true);
     try {
       const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
-      await exportService.generateDeviationsPDF({
+      await (await carregarExportService()).generateDeviationsPDF({
         ...movimentos,
         records,
         lots,
@@ -126,7 +128,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
       );
 
       const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
-      await exportService.exportToExcel({
+      await (await carregarExportService()).exportToExcel({
         ...movimentos,
         records: recordsForExcel,
         retiros,
