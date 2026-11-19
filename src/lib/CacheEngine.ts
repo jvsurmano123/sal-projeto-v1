@@ -244,6 +244,23 @@ export async function clearCache(): Promise<void> {
 }
 
 /**
+ * Remove as entradas do cache cuja chave contém `trecho` (ex.: o id de uma
+ * fazenda de que a pessoa saiu). Devolve quantas removeu.
+ */
+export async function removerCachePorTrecho(trecho: string): Promise<number> {
+  if (!trecho) return 0;
+  const todas = await keys();
+  const alvo = todas.filter(
+    (k): k is string => typeof k === 'string' && k.startsWith(PREFIX) && k !== METADATA_KEY && k.includes(trecho),
+  );
+  for (const k of alvo) await del(k);
+  await alterarMeta((meta) => {
+    for (const k of Object.keys(meta)) if (prefixed(k).includes(trecho)) delete meta[k];
+  });
+  return alvo.length;
+}
+
+/**
  * Remove UMA entrada específica do cache.
  * @param key        - Identificador principal
  * @param contextKey - Contexto opcional (se omitido, remove apenas a entrada sem contexto)

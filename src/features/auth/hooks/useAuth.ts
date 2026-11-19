@@ -27,8 +27,19 @@ import {
   salvarUsuarioLocal,
   atualizarPerfilLocal,
   apagarUsuarioLocal,
+  situacaoDoUsuarioLocal,
+  situacaoPorData,
+  validadoEmDe,
+  DIA_MS,
   type UsuarioLocal,
 } from '../usuarioLocal';
+import { purgarEscopoLocal } from '../purgarEscopoLocal';
+import { limparDadosLocais } from '@/lib/limparDadosLocais';
+
+/** O perfil é revalidado com o servidor pelo menos a cada 24 h (com internet). */
+const REVALIDAR_PERFIL_A_CADA_MS = DIA_MS;
+/** Quanto em quanto tempo o app confere se já passou da hora de revalidar. */
+const CONFERIR_A_CADA_MS = 30 * 60 * 1000;
 
 /** Chave antiga (duplicava a sessão do supabase-js). Só lida uma vez, na migração. */
 const CHAVE_SESSAO_ANTIGA = 'sb-session';
@@ -43,6 +54,12 @@ export interface EstadoAuth {
    * baixar (sem internet ou servidor sem perfil). A tela deve pedir conexão.
    */
   perfilIndisponivel: boolean;
+  /**
+   * `true` quando o usuário local passou de 7 dias sem validar com o servidor:
+   * o app não libera as telas até haver internet (a tela de sessão expirada
+   * permite exportar as pendências). Ver `usuarioLocal.ts`.
+   */
+  sessaoExpirada: boolean;
   /** Baixa o perfil do servidor e atualiza o usuário local (sem rede: mantém o atual). */
   fetchProfile: (userId: string) => Promise<void>;
   /** Renova a sessão (se houver internet) e tenta baixar o perfil de novo. */
@@ -110,6 +127,7 @@ export function useAuth(): EstadoAuth {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [perfilIndisponivel, setPerfilIndisponivel] = useState(false);
+  const [sessaoExpirada, setSessaoExpirada] = useState(false);
 
   // Espelhos para callbacks assíncronos (evitam closures velhas).
   const uidRef = useRef<string | null>(null);
@@ -120,6 +138,10 @@ export function useAuth(): EstadoAuth {
   /** Usuário cujo perfil já foi baixado nesta abertura do app. */
   const perfilBaixadoDeRef = useRef<string | null>(null);
   const buscaPerfilRef = useRef<Promise<void> | null>(null);
+  /** Quando o perfil foi confirmado pelo servidor pela última vez (ms). */
+  const validadoEmRef = useRef<number>(Date.now());
+  /** Perfil do snapshot local: referência para detectar mudança de fazenda mesmo com a sessão expirada. */
+  const perfilLocalRef = useRef<Profile | null>(null);
 
   const definirPerfil = useCallback((perfil: Profile | null) => {
     profileRef.current = perfil;
@@ -136,6 +158,7 @@ export function useAuth(): EstadoAuth {
       setSession(null);
       setProfile(null);
       setPerfilIndisponivel(false);
+      setSessaoExpirada(false);
       setLoading(false);
     }
     void apagarUsuarioLocal();
@@ -158,8 +181,17 @@ export function useAuth(): EstadoAuth {
         if (geracao !== geracaoRef.current || uidRef.current !== userId) return;
 
         if (perfil) {
+          // Saiu da fazenda (removido) ou trocou de fazenda: o que o aparelho guardava da antiga sai (#20).
+          const anterior = profileRef.current ?? perfilLocalRef.current;
+          if (anterior?.farm_id && anterior.farm_id !== perfil.farm_id) {
+            await purgarEscopoLocal(anterior.farm_id, perfil.id);
+            if (geracao !== geracaoRef.current || uidRef.current !== userId) return;
+          }
           perfilBaixadoDeRef.current = userId;
+          validadoEmRef.current = Date.now();
+          perfilLocalRef.current = perfil;
           definirPerfil(perfil);
+          if (montadoRef.current) setSessaoExpirada(false);
           await atualizarPerfilLocal(perfil);
         } else if (!profileRef.current && montadoRef.current) {
           setPerfilIndisponivel(true);
@@ -212,6 +244,25 @@ export function useAuth(): EstadoAuth {
         }
       }
       if (cancelado) return;
+
+      // Prazo da sessão local (#20): mais de 30 dias sem validar = apaga tudo;
+      // de 7 a 30 = exige internet para revalidar antes de liberar as telas.
+      if (local) {
+        const situacao = situacaoDoUsuarioLocal(local);
+        if (situacao === 'descartar') {
+          await limparDadosLocais();
+          local = null;
+        } else {
+          validadoEmRef.current = validadoEmDe(local);
+          perfilLocalRef.current = local.perfil;
+          if (situacao === 'expirado') {
+            uidRef.current = local.session.user.id;
+            setSessaoExpirada(true);
+            local = null; // não libera sessão nem perfil
+          }
+        }
+        if (cancelado) return;
+      }
 
       if (local && uidRef.current === null) {
         uidRef.current = local.session.user.id;
@@ -269,6 +320,43 @@ export function useAuth(): EstadoAuth {
       if (uidRef.current && !profileRef.current) setPerfilIndisponivel(true);
     };
 
+    /**
+     * Revalidação periódica (#20): com internet, o perfil é rebuscado pelo menos a
+     * cada 24 h (rebaixamento de cargo, remoção da fazenda), sem precisar fechar o
+     * app. Também reavalia o prazo offline (7 dias expira; 30 dias apaga).
+     */
+    const conferirValidade = async () => {
+      const uid = uidRef.current;
+      if (!uid || cancelado) return;
+      const idade = Date.now() - validadoEmRef.current;
+      if (idade >= REVALIDAR_PERFIL_A_CADA_MS) {
+        let online = false;
+        try {
+          online = await temInternetDeVerdade();
+        } catch {
+          online = false;
+        }
+        if (cancelado || uidRef.current !== uid) return;
+        if (online) {
+          perfilBaixadoDeRef.current = null;
+          await baixarPerfil(uid);
+          if (cancelado || uidRef.current !== uid) return;
+        }
+      }
+      const situacao = situacaoPorData(validadoEmRef.current);
+      if (situacao === 'descartar') {
+        await limparDadosLocais();
+        if (!cancelado) deslogar();
+      } else if (situacao === 'expirado' && montadoRef.current) {
+        setSessaoExpirada(true);
+      }
+    };
+    const aoVoltarAoApp = () => {
+      if (document.visibilityState !== 'hidden') void conferirValidade();
+    };
+    const timerValidade = setInterval(() => void conferirValidade(), CONFERIR_A_CADA_MS);
+    document.addEventListener('visibilitychange', aoVoltarAoApp);
+
     void iniciar();
 
     // ── 3. Eventos do supabase-js ──────────────────────────────────
@@ -305,6 +393,8 @@ export function useAuth(): EstadoAuth {
       cancelado = true;
       montadoRef.current = false;
       subscription.unsubscribe();
+      clearInterval(timerValidade);
+      document.removeEventListener('visibilitychange', aoVoltarAoApp);
       window.removeEventListener('online', aoVoltarInternet);
       window.removeEventListener(EVENTO_SESSAO_PRONTA, aoSessaoPronta);
     };
@@ -333,5 +423,5 @@ export function useAuth(): EstadoAuth {
     await baixarPerfil(uid);
   }, [baixarPerfil]);
 
-  return { session, profile, loading, perfilIndisponivel, fetchProfile, tentarBaixarPerfil };
+  return { session, profile, loading, perfilIndisponivel, sessaoExpirada, fetchProfile, tentarBaixarPerfil };
 }

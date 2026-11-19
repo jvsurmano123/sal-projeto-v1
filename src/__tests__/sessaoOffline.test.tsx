@@ -324,7 +324,8 @@ describe('useAuth reage aos eventos reais da window', () => {
     const espia = espiarListeners();
     try {
       const { unmount } = await montarOffline();
-      expect(espia.pendentes().sort()).toEqual(['window:app:sessao-pronta', 'window:online']);
+      // visibilitychange: revalidação do perfil em até 24 h (#20)
+      expect(espia.pendentes().sort()).toEqual(['document:visibilitychange', 'window:app:sessao-pronta', 'window:online']);
       const perfilServidor = mockPerfilNoServidor({ data: { ...perfil('u1'), full_name: 'Nome Novo' }, error: null });
 
       unmount();
