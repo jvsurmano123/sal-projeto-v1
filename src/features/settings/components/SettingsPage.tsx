@@ -8,6 +8,7 @@ import { AvisoDadosLocais } from '../../../components/AvisoDadosLocais';
 import { AtualizacaoDoApp } from '../../../components/AtualizacaoDoApp';
 import { FarmSettingsForm } from './FarmSettingsForm';
 import { ProfileInfo } from './ProfileInfo';
+import { EstadoOfflineDoApp } from '../../../components/EstadoOfflineDoApp';
 
 interface SettingsPageProps {
   profile: Profile | null;
@@ -39,6 +40,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile, onProfileUp
 
       {/* Aviso: fazenda lida do banco do aparelho */}
       <AvisoDadosLocais escopo={settings.escopo} visivel={settings.dadosDoAparelho} className="mb-6" />
+
+      {/* Estado do shell offline (service worker) */}
+      <section aria-label="App offline" className="mb-6 border border-border bg-card p-4">
+        <EstadoOfflineDoApp />
+      </section>
 
       {/* Tabs: Fazenda (admin only) + Perfil */}
       <Tabs defaultValue={isAdmin ? 'fazenda' : 'perfil'} className="space-y-6">
