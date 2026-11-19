@@ -5,7 +5,6 @@ import { useEscopo, useMetaPacote } from '../../../hooks/useBancoLocal';
 import { lerTabela } from '../../../lib/bancoLocal';
 import {
   avisoJanelaOffline,
-  diaSeguinte,
   inicioJanelaLocal,
   lerLotesLocais,
   lerPastosComRetiro,
@@ -16,6 +15,8 @@ import {
 } from '../../../lib/gestaoLocal';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement, Farm, Transferencia } from '../../../types';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { diaLocal } from '../../herd/utils/dataLocal';
+import { entregaNoPeriodo, limitesDoPeriodoLocal } from '../utils/periodo';
 import { usePeriodoAplicado, ehPeriodoValido } from './usePeriodoAplicado';
 
 /** Distribuição como volta do servidor com o join de filtro `lots!inner(farm_id)`. */
@@ -34,8 +35,9 @@ export function useReports({ profile }: UseReportsOptions) {
   // Filter states
   const today = new Date();
   const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  const [startDate, setStartDate] = useState(firstDayOfMonth.toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState(today.toISOString().split('T')[0]);
+  // Dias do relógio LOCAL (toISOString viraria o dia às 21h, no fuso de Brasília).
+  const [startDate, setStartDate] = useState(diaLocal(firstDayOfMonth));
+  const [endDate, setEndDate] = useState(diaLocal(today));
   // `startDate`/`endDate` são o que está nos campos (muda a cada tecla). O que vai para a
   // consulta é `periodo`: só muda com um período válido e depois de uma pausa na digitação.
   // Sem isso, cada dígito do ano refazia a consulta e a tela virava "Carregando histórico...".
@@ -53,6 +55,13 @@ export function useReports({ profile }: UseReportsOptions) {
     setSelectedIds(new Set());
   }, [periodo.inicio, periodo.fim]);
 
+  // Período em instantes: 00:00 local do primeiro dia até 00:00 local do dia seguinte ao último.
+  // `delivery_date` é timestamptz; comparar com 'AAAA-MM-DD' cortaria no dia UTC (3h de erro).
+  const limitesConsulta = useMemo(
+    () => (ehPeriodoValido(periodo.inicio, periodo.fim) ? limitesDoPeriodoLocal(periodo.inicio, periodo.fim) : null),
+    [periodo.inicio, periodo.fim],
+  );
+
   const farmId = profile?.farm_id ?? null;
   const escopo = useEscopo(profile);
   const { meta: metaPacote } = useMetaPacote(escopo);
@@ -69,8 +78,8 @@ export function useReports({ profile }: UseReportsOptions) {
     select: '*, lots!inner(farm_id)',
     filter: (q) => q
       .eq('lots.farm_id', farmId)
-      .gte('delivery_date', periodo.inicio)
-      .lt('delivery_date', diaSeguinte(periodo.fim))
+      .gte('delivery_date', limitesConsulta?.de ?? periodo.inicio)
+      .lt('delivery_date', limitesConsulta?.ate ?? periodo.fim)
       .order('delivery_date', { ascending: false }),
     dependencies: [farmId, contextKey, periodo.inicio, periodo.fim, escopo],
     enabled: habilitado,
@@ -80,10 +89,7 @@ export function useReports({ profile }: UseReportsOptions) {
         const lotesDaFazenda = new Set((await lerLotesLocais(e, farmId)).map((l) => l.id));
         return (await lerTabela('distribuicoes', e))
           .filter((d) => lotesDaFazenda.has(d.lot_id))
-          .filter((d) => {
-            const dia = d.delivery_date.slice(0, 10);
-            return dia >= periodo.inicio && dia <= periodo.fim;
-          })
+          .filter((d) => entregaNoPeriodo(d.delivery_date, periodo.inicio, periodo.fim))
           .map((d) => semEscopo(d) as DistributionLog)
           .sort((a, b) => b.delivery_date.localeCompare(a.delivery_date));
       },
@@ -249,8 +255,7 @@ export function useReports({ profile }: UseReportsOptions) {
   /** Records filtered by date range and retiro */
   const filteredRecords = useMemo(() => {
     return records.filter(r => {
-      const d = r.delivery_date.split('T')[0];
-      const matchesDate = d >= periodo.inicio && d <= periodo.fim;
+      const matchesDate = entregaNoPeriodo(r.delivery_date, periodo.inicio, periodo.fim);
       const matchesRetiro = selectedRetiroId === 'all' || r.retiroInfo?.id === selectedRetiroId;
       return matchesDate && matchesRetiro;
     });
