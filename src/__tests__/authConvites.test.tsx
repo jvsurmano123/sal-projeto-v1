@@ -12,7 +12,7 @@ import { SemFazenda } from '@/features/auth/components/SemFazenda';
 import { SignupForm } from '@/features/auth/components/SignupForm';
 import { useSair } from '@/features/auth/hooks/useSair';
 import { authService } from '@/features/auth/services/authService';
-import { MENSAGEM_CONVITE_INVALIDO } from '@/features/auth/services/conviteService';
+import { MENSAGEM_CONVITE_EMAIL_DIVERGENTE, MENSAGEM_CONVITE_INVALIDO } from '@/features/auth/services/conviteService';
 import type { Profile } from '@/types';
 
 const { mockContarPendencias } = vi.hoisted(() => ({ mockContarPendencias: vi.fn() }));
@@ -112,6 +112,32 @@ describe('ConvitePage', () => {
 });
 
 // ─── SemFazenda ──────────────────────────────────────────────────────────────
+
+describe('ConvitePage e SemFazenda: e-mail diferente do convite', () => {
+  it('ConvitePage: CONVITE_EMAIL_DIVERGENTE explica, esquece o token e não entra', async () => {
+    localStorage.setItem(CHAVE_CONVITE, 'tok-123');
+    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'CONVITE_EMAIL_DIVERGENTE', message: 'x' }, error: null });
+    render(
+      <MemoryRouter initialEntries={['/convite/tok-123']}>
+        <Routes>
+          <Route path="/convite/:token" element={<ConvitePage logado={true} profile={perfil()} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(MENSAGEM_CONVITE_EMAIL_DIVERGENTE);
+    expect(assign).not.toHaveBeenCalled();
+    expect(localStorage.getItem(CHAVE_CONVITE)).toBeNull();
+  });
+
+  it('SemFazenda: CONVITE_EMAIL_DIVERGENTE explica, limpa o token guardado e não entra', async () => {
+    localStorage.setItem(CHAVE_CONVITE, 'tok-de-outro');
+    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'CONVITE_EMAIL_DIVERGENTE', message: 'x' }, error: null });
+    render(<MemoryRouter><SemFazenda profile={perfil()} /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent(MENSAGEM_CONVITE_EMAIL_DIVERGENTE);
+    expect(localStorage.getItem(CHAVE_CONVITE)).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+  });
+});
 
 describe('SemFazenda', () => {
   const abrir = () => render(<MemoryRouter><SemFazenda profile={perfil()} /></MemoryRouter>);

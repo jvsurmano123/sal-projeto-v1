@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Monta uma réplica mínima do banco de produção num Postgres local descartável,
-# aplica as migrations 0031+ (até a 0047) e roda os testes de supabase/tests/.
+# aplica as migrations 0031+ (até a 0048) e roda os testes de supabase/tests/.
 #
 # Uso:
 #   supabase/tests/replica_local/montar.sh            # monta, testa e derruba
@@ -149,8 +149,10 @@ aplica "$MIG/0045_farms_settings_admin.sql"
 aplica "$MIG/0046_criar_batida_autor.sql"
 aplica "$MIG/0047_ajuste_quantidade_versionado.sql"
 aplica "$MIG/0047_ajuste_quantidade_versionado.sql"   # idempotente
+aplica "$MIG/0048_convite_vinculado_a_email.sql"
+aplica "$MIG/0048_convite_vinculado_a_email.sql"   # idempotente
 
-echo ">> Testes (estado final: 0031 → 0047)"
+echo ">> Testes (estado final: 0031 → 0048)"
 for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas \
          mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon \
          fecha_delete_retiros \

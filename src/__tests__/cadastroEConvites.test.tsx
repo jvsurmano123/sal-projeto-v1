@@ -108,15 +108,85 @@ describe('InviteSection', () => {
 
     fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: 'foreman' } });
     fireEvent.change(screen.getByLabelText('Validade'), { target: { value: '30' } });
+    fireEvent.change(screen.getByLabelText(/e-mail da pessoa/i), { target: { value: '  Gerente@Fazenda.com ' } });
     fireEvent.click(screen.getByRole('button', { name: /gerar convite/i }));
 
     await waitFor(() => {
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('criar_convite', { p_role: 'foreman', p_validade_dias: 30 });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('criar_convite', {
+        p_role: 'foreman', p_validade_dias: 30, p_email: 'gerente@fazenda.com',
+      });
     });
     const campo = await screen.findByLabelText('Link do convite');
     expect((campo as HTMLInputElement).value).toContain('/convite/tok-xyz');
     // O link antigo (id da fazenda) não é mais gerado.
     expect((campo as HTMLInputElement).value).not.toContain('farm-1');
+  });
+
+  it('cowboy sem e-mail: o campo é opcional e o app não manda p_email', async () => {
+    mockSelectConvites();
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'CONVITE_CRIADO', token: 'tok-1', expira_em: '2026-12-01T12:00:00Z' },
+      error: null,
+    });
+    render(<InviteSection profile={admin} />);
+    fireEvent.click(screen.getByRole('button', { name: /gerar convite/i }));
+    await waitFor(() => {
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('criar_convite', { p_role: 'cowboy', p_validade_dias: 7 });
+    });
+  });
+
+  it.each(['admin', 'foreman', 'controller'])('%s: sem e-mail não chama o servidor e pede o e-mail', async (cargo) => {
+    mockSelectConvites();
+    render(<InviteSection profile={admin} />);
+    fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: cargo } });
+    fireEvent.click(screen.getByRole('button', { name: /gerar convite/i }));
+    expect(await screen.findByText(/informe o e-mail/i)).toBeInTheDocument();
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('e-mail inválido não chama o servidor', async () => {
+    mockSelectConvites();
+    render(<InviteSection profile={admin} />);
+    fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: 'foreman' } });
+    fireEvent.change(screen.getByLabelText(/e-mail da pessoa/i), { target: { value: 'isso-nao-e-email' } });
+    fireEvent.click(screen.getByRole('button', { name: /gerar convite/i }));
+    expect(await screen.findByText(/e-mail inválido/i)).toBeInTheDocument();
+    expect(mockSupabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('convite de administrador só oferece 1 dia de validade', () => {
+    mockSelectConvites();
+    render(<InviteSection profile={admin} />);
+    fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: 'admin' } });
+    const validade = screen.getByLabelText('Validade') as HTMLSelectElement;
+    expect(Array.from(validade.options).map((o) => o.value)).toEqual(['1']);
+    expect(validade.value).toBe('1');
+  });
+
+  it('avisa que o link é uma credencial e mostra o e-mail do convite criado', async () => {
+    mockSelectConvites();
+    mockSupabase.rpc.mockResolvedValue({
+      data: { success: true, code: 'CONVITE_CRIADO', token: 'tok-1', expira_em: '2026-12-01T12:00:00Z', email: 'a@b.com' },
+      error: null,
+    });
+    render(<InviteSection profile={admin} />);
+    expect(screen.getByText(/quem tiver este link entra na fazenda/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Cargo'), { target: { value: 'controller' } });
+    fireEvent.change(screen.getByLabelText(/e-mail da pessoa/i), { target: { value: 'a@b.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /gerar convite/i }));
+    expect(await screen.findByText(/só funciona para a@b\.com/i)).toBeInTheDocument();
+  });
+
+  it('a lista de convites ativos mostra o e-mail de destino', async () => {
+    mockSelectConvites([
+      {
+        id: 'conv-2', farm_id: 'farm-1', token: 't2', role: 'foreman', created_by: 'admin-1', email: 'chefe@fazenda.com',
+        created_at: '2026-11-01T10:00:00Z', expira_em: '2026-11-30T10:00:00Z',
+        usado_por: null, usado_em: null, revogado_em: null,
+      },
+    ]);
+    render(<InviteSection profile={admin} />);
+    expect(await screen.findByText(/chefe@fazenda\.com/)).toBeInTheDocument();
   });
 
   it('lista convites ativos e revoga pela RPC revogar_convite', async () => {
@@ -158,6 +228,7 @@ describe('Ações de equipe/configuração offline', () => {
     await expect(usersService.removeMember('u2')).rejects.toThrow(/Precisa de internet/);
     await expect(usersService.addRetiro('u2', 'r1')).rejects.toThrow(/Precisa de internet/);
     await expect(usersService.criarConvite('cowboy', 7)).rejects.toThrow(/Precisa de internet/);
+    await expect(usersService.criarConvite('admin', 1, 'a@b.com')).rejects.toThrow(/Precisa de internet/);
     await expect(settingsService.updateFarmSettings('farm-1', { bag_weight_kg: 30, vehicle_capacity_kg: 1000 }))
       .rejects.toThrow(/Precisa de internet/);
     await expect(settingsService.updateProfile('u1', { full_name: 'X' })).rejects.toThrow(/Precisa de internet/);
