@@ -15,7 +15,7 @@ import {
   type PastoComRetiro,
 } from '../../../lib/gestaoLocal';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement, Farm, Transferencia } from '../../../types';
-import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { pesoDoSacoDaFazenda, sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
 import { usePeriodoAplicado, ehPeriodoValido } from './usePeriodoAplicado';
 
 /** Distribuição como volta do servidor com o join de filtro `lots!inner(farm_id)`. */
@@ -272,7 +272,7 @@ export function useReports({ profile }: UseReportsOptions) {
 
   // ── KPI Calculations ──
 
-  const bagWeight = farm?.bag_weight_kg || 30;
+  const bagWeight = pesoDoSacoDaFazenda(farm);
   // Sacos e kg GRAVADOS em cada entrega (não sacos × peso atual do saco)
   const totalBags = filteredRecords.reduce((acc, curr) => acc + sacosDaEntrega(curr, bagWeight), 0);
   const totalKg = totalKgEntregue(filteredRecords);

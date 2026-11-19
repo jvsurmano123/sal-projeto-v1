@@ -5,7 +5,7 @@ import { saveAs } from 'file-saver';
 import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm } from '../../../types';
 import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 import { diaLocal, lerDiaLocal } from '@/features/herd/utils/dataLocal';
-import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { pesoDoSacoDaFazenda, sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
 
 // ── Types ──
 
@@ -851,7 +851,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   const colorNeon = 'FF76AB3D';
   const colorBrown = 'FFB38053';
   const colorGray = 'FFDDE2DD';
-  const bagWeight = farm?.bag_weight_kg || 30;
+  const bagWeight = pesoDoSacoDaFazenda(farm);
 
   // ABA 1: DASHBOARD
   const dashSheet = workbook.addWorksheet('RESUMO EXECUTIVO', { views: [{ showGridLines: false }] });

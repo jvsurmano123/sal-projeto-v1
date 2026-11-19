@@ -242,6 +242,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
               onToggle={reports.toggleSelection}
               onDelete={handleDeleteRecord}
               isAdmin={isAdmin}
+              bagWeight={reports.bagWeight}
             />
           </div>
         </>

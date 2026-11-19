@@ -6,10 +6,11 @@
  * animal-dia. Todas as datas são no fuso do aparelho e nunca passam de hoje.
  */
 import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
+import { PESO_SACO_PADRAO_KG, sacosDaEntrega } from '@/features/reports/utils/sacos';
+
+export { PESO_SACO_PADRAO_KG };
 
 export const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-/** Peso do saco usado só quando a fazenda não informou o dela. */
-export const PESO_SACO_PADRAO_KG = 30;
 
 export interface LoteDashboard {
   id: string;
@@ -71,19 +72,12 @@ export function mesesDoGrafico(agora: Date = new Date()): MesDoGrafico[] {
   return meses;
 }
 
-/**
- * Sacos de uma distribuição: os sacos gravados (cocho + reservatório). Só para
- * registros antigos, sem sacos gravados, estima pelos kg e o peso do saco.
- */
+/** Sacos de uma distribuição: a mesma regra de todo o app (ver `sacosDaEntrega`). */
 export function sacosDaDistribuicao(
   d: Pick<DistribuicaoDashboard, 'amount_delivered_kg' | 'cocho_bags_added' | 'reservoir_bags_added'>,
   pesoSacoKg: number = PESO_SACO_PADRAO_KG,
 ): number {
-  if (d.cocho_bags_added != null || d.reservoir_bags_added != null) {
-    return (d.cocho_bags_added || 0) + (d.reservoir_bags_added || 0);
-  }
-  const peso = pesoSacoKg > 0 ? pesoSacoKg : PESO_SACO_PADRAO_KG;
-  return Math.round((d.amount_delivered_kg || 0) / peso);
+  return sacosDaEntrega(d, pesoSacoKg);
 }
 
 /** Transferências que mexem no pasto do lote, da mais recente para a mais antiga. */
