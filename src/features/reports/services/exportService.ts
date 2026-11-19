@@ -6,6 +6,7 @@ import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm }
 import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 import { diaLocal, lerDiaLocal } from '@/features/herd/utils/dataLocal';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { entregaNoPeriodo, kgPorSemana, semanasDoPeriodo } from '../utils/periodo';
 
 // ── Types ──
 
@@ -285,27 +286,14 @@ async function generateAuditPDF(data: AuditPDFData): Promise<void> {
   }, 0);
   const totalExpectedPeriod = totalExpectedDaily * numDays;
 
-  const weeksData: { label: string; expected: number; delivered: number }[] = [];
-  const currentDateObj = new Date(startD);
-  let weekIndex = 0;
-
-  while (currentDateObj <= endD) {
-    const weekStart = new Date(currentDateObj);
-    const weekEnd = new Date(currentDateObj);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
-    const actualWeekEnd = weekEnd > endD ? new Date(endD) : weekEnd;
-    const daysInWeek = Math.max(1, Math.ceil((actualWeekEnd.getTime() - weekStart.getTime()) / (1000 * 60 * 60 * 24)));
-    const expected = totalExpectedDaily * daysInWeek;
-    const delivered = filteredRecords.filter(r => {
-      const d = new Date(r.delivery_date);
-      return d >= weekStart && d <= actualWeekEnd;
-    }).reduce((acc, r) => acc + r.amount_delivered_kg, 0);
-
-    weeksData.push({ label: `Semana ${weekIndex + 1}`, expected, delivered });
-    currentDateObj.setDate(currentDateObj.getDate() + 7);
-    weekIndex++;
-  }
+  // Semanas e kg por semana pelo MESMO corte por dia local do KPI: a soma das barras fecha com o total.
+  const semanas = semanasDoPeriodo(startDate, endDate);
+  const kgDasSemanas = kgPorSemana(filteredRecords, semanas);
+  const weeksData: { label: string; expected: number; delivered: number }[] = semanas.map((semana, i) => ({
+    label: `Semana ${i + 1}`,
+    expected: totalExpectedDaily * semana.dias,
+    delivered: kgDasSemanas[i],
+  }));
 
   const periodData = [{ label: `${numDays} dias`, expected: totalExpectedPeriod, delivered: totalKg }];
 
@@ -870,10 +858,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   const startP = new Date(startDate + 'T00:00:00');
   const endP = new Date(endDate + 'T23:59:59');
 
-  const filteredRecords = records.filter(r => {
-    const d = new Date(r.delivery_date);
-    return d >= startP && d <= endP;
-  });
+  const filteredRecords = records.filter(r => entregaNoPeriodo(r.delivery_date, startDate, endDate));
 
   const totalBags = filteredRecords.reduce((acc, curr) => acc + sacosDaEntrega(curr, bagWeight), 0);
   // Kg GRAVADOS em cada entrega (não sacos × peso atual do saco)
