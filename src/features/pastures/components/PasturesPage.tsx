@@ -28,7 +28,6 @@ import {
 import { toast } from 'sonner';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePastures } from '../hooks/usePastures';
-import { PastureMap } from './PastureMap';
 import { PastureList } from './PastureList';
 import { PastureFilters } from './PastureFilters';
 import { PastureDetail } from './PastureDetail';
@@ -41,6 +40,7 @@ import { pastureService, ExclusaoPastoRecusadaError } from '../services/pastureS
 import { novoLoteVazio, type NovoLoteDoPasto } from '../utils/novoLoteDoPasto';
 import { SeloIdadeDados } from '@/components/SeloIdadeDados';
 import { SemDadosDoCampo } from '@/components/SemDadosDoCampo';
+import { PastureMapLazy as PastureMap } from './PastureMapLazy';
 
 interface PasturesPageProps {
   profile: Profile | null;

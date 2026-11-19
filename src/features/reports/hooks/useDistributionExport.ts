@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { exportService } from '../services/exportService';
 import type { Profile, Farm, Lot, Supplement, Retiro, Pasture } from '../../../types';
 
 interface UseDistributionExportOptions {
@@ -22,6 +21,9 @@ interface UseDistributionExportOptions {
   uniquePastures: number;
 }
 
+/** jsPDF/jspdf-autotable/exceljs (~1,5 MB) só são baixados quando o usuário exporta (issue #8). */
+const carregarExportService = async () => (await import('../services/exportService')).exportService;
+
 export function useDistributionExport(options: UseDistributionExportOptions) {
   const {
     profile, farm, records, filteredRecords, lots, supplements,
@@ -37,7 +39,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
     if (filteredRecords.length === 0) return;
     setIsExporting(true);
     try {
-      await exportService.generateAuditPDF({
+      await (await carregarExportService()).generateAuditPDF({
         records,
         filteredRecords,
         farm,
@@ -65,7 +67,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
   const generateDeviationsReport = async () => {
     setIsExporting(true);
     try {
-      await exportService.generateDeviationsPDF({
+      await (await carregarExportService()).generateDeviationsPDF({
         records,
         lots,
         supplements,
@@ -95,7 +97,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
         selectedRetiroId === 'all' || r.retiroInfo?.id === selectedRetiroId
       );
 
-      await exportService.exportToExcel({
+      await (await carregarExportService()).exportToExcel({
         records: recordsForExcel,
         retiros,
         pastures: pastures as Pasture[],

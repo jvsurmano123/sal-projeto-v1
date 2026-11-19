@@ -75,6 +75,31 @@ export default defineConfig(({ command }) => ({
       }
     })
   ],
+  build: {
+    // Único chunk acima de 500 kB de propósito: `exceljs` (~900 kB), só baixado quando o usuário
+    // exporta Excel. O limite sobe para 1000 kB para que QUALQUER outro chunk que passe de
+    // 500 kB (ou o exceljs passar de 1 MB) volte a gerar aviso. Orçamento do bundle inicial:
+    // scripts/verificar-bundle.mjs (`pnpm run verificar:bundle`).
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
+      output: {
+        // Bibliotecas pesadas em chunks próprios e estáveis: um deploy de correção no app não
+        // invalida o hash delas, e nenhuma entra no bundle inicial (só via import()).
+        // `includeDependenciesRecursively: false` evita que o React e o helper de preload do Vite
+        // (compartilhados) sejam puxados para dentro desses chunks, o que os tornaria
+        // dependência estática do entry.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'lib-exceljs', test: /node_modules[\\/]exceljs[\\/]/, priority: 40 },
+            { name: 'lib-pdf', test: /node_modules[\\/](jspdf|jspdf-autotable)[\\/]/, priority: 30 },
+            { name: 'lib-charts', test: /node_modules[\\/](recharts|d3-[a-z-]+|victory-vendor)[\\/]/, priority: 20 },
+            { name: 'lib-leaflet', test: /node_modules[\\/](leaflet|react-leaflet|@react-leaflet)[\\/]/, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
