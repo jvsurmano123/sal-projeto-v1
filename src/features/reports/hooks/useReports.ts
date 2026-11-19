@@ -16,6 +16,7 @@ import {
 } from '../../../lib/gestaoLocal';
 import type { DistributionLog, Profile, Lot, Pasture, Retiro, Supplement, Farm, Transferencia } from '../../../types';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { pastosAtendidos as contarPastosAtendidos } from '../utils/pastos';
 import { usePeriodoAplicado, ehPeriodoValido } from './usePeriodoAplicado';
 
 /** Distribuição como volta do servidor com o join de filtro `lots!inner(farm_id)`. */
@@ -261,11 +262,13 @@ export function useReports({ profile }: UseReportsOptions) {
     if (selectedRetiroId === 'all') return null;
 
     const activePastureIds = new Set(lots.filter(l => (l.animal_count || 0) > 0).map(l => l.pasture_id));
-    const retiroPastures = pastures.filter((p) => p.retiro_id === selectedRetiroId && activePastureIds.has(p.id));
-    const pasturesWithLaunches = new Set(filteredRecords.map(r => r.lotInfo?.pasture_id));
+    const pasturesWithLaunches = new Set(filteredRecords.map(r => r.pastureInfo?.id ?? r.lotInfo?.pasture_id));
+    const doRetiro = pastures.filter((p) => p.retiro_id === selectedRetiroId);
 
-    const withLaunches = retiroPastures.filter((p) => pasturesWithLaunches.has(p.id));
-    const withoutLaunches = retiroPastures.filter((p) => !pasturesWithLaunches.has(p.id));
+    // Atendidos: todo pasto do retiro com entrega no período (mesma conta do KPI "Pastos Atendidos",
+    // mesmo que o lote dele tenha sido arquivado). Pendentes: só pastos com animais hoje e sem entrega.
+    const withLaunches = doRetiro.filter((p) => pasturesWithLaunches.has(p.id));
+    const withoutLaunches = doRetiro.filter((p) => activePastureIds.has(p.id) && !pasturesWithLaunches.has(p.id));
 
     return { withLaunches, withoutLaunches };
   }, [selectedRetiroId, pastures, lots, filteredRecords]);
@@ -276,7 +279,8 @@ export function useReports({ profile }: UseReportsOptions) {
   // Sacos e kg GRAVADOS em cada entrega (não sacos × peso atual do saco)
   const totalBags = filteredRecords.reduce((acc, curr) => acc + sacosDaEntrega(curr, bagWeight), 0);
   const totalKg = totalKgEntregue(filteredRecords);
-  const uniquePastures = new Set(filteredRecords.map(r => r.lot_id)).size;
+  // Pastos distintos com entrega (não lotes): definição única em utils/pastos.ts
+  const pastosAtendidos = contarPastosAtendidos(filteredRecords);
 
   // ── Selection Actions ──
 
@@ -332,7 +336,7 @@ export function useReports({ profile }: UseReportsOptions) {
     // KPIs
     totalBags,
     totalKg,
-    uniquePastures,
+    pastosAtendidos,
     bagWeight,
 
     // Filters

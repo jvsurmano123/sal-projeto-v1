@@ -5,11 +5,11 @@ import { BarChart3, CheckCircle2, Calendar } from 'lucide-react';
 interface StatCardsProps {
   totalBags: number;
   totalKg: number;
-  uniquePastures: number;
+  pastosAtendidos: number;
   recordsCount: number;
 }
 
-export const StatCards: React.FC<StatCardsProps> = ({ totalBags, totalKg, uniquePastures, recordsCount }) => {
+export const StatCards: React.FC<StatCardsProps> = ({ totalBags, totalKg, pastosAtendidos, recordsCount }) => {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
       {/* Carga Distribuída (Mês) — gradiente */}
@@ -40,10 +40,10 @@ export const StatCards: React.FC<StatCardsProps> = ({ totalBags, totalKg, unique
             <CheckCircle2 size={20} className="text-primary" />
           </div>
           <div className="text-4xl font-black tracking-tight text-foreground">
-            {uniquePastures}
+            {pastosAtendidos}
           </div>
           <p className="mt-2 text-sm text-muted-foreground font-semibold">
-            Unidades produtivas visitadas
+            Pastos com entrega no período
           </p>
         </CardContent>
       </Card>

@@ -19,7 +19,7 @@ interface UseDistributionExportOptions {
   selectedRetiroId: string;
   totalKg: number;
   totalBags: number;
-  uniquePastures: number;
+  pastosAtendidos: number;
 }
 
 export function useDistributionExport(options: UseDistributionExportOptions) {
@@ -27,7 +27,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
     profile, farm, records, filteredRecords, lots, supplements,
     pastures, retiros, profiles, transfers,
     startDate, endDate, selectedRetiroId,
-    totalKg, totalBags, uniquePastures
+    totalKg, totalBags, pastosAtendidos
   } = options;
 
   const [isExporting, setIsExporting] = useState(false);
@@ -50,7 +50,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
         retiros,
         totalKg,
         totalBags,
-        uniquePastures,
+        pastosAtendidos,
         selectedRetiroId,
       });
       toast.success('Relatório PDF gerado com sucesso!');

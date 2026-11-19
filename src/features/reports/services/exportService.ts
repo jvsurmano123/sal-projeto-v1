@@ -6,6 +6,7 @@ import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm }
 import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
 import { diaLocal, lerDiaLocal } from '@/features/herd/utils/dataLocal';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
+import { pastosAtendidos as contarPastosAtendidos } from '../utils/pastos';
 
 // ── Types ──
 
@@ -28,7 +29,7 @@ interface AuditPDFData {
   retiros: Retiro[];
   totalKg: number;
   totalBags: number;
-  uniquePastures: number;
+  pastosAtendidos: number;
   /** Retiro filtrado na tela ('all' ou ausente = todos). A meta só soma os lotes dele. */
   selectedRetiroId?: string;
 }
@@ -173,7 +174,7 @@ const generateChartImage = (data: { label: string; value: number }[], title: str
 // ── Audit PDF ──
 
 async function generateAuditPDF(data: AuditPDFData): Promise<void> {
-  const { filteredRecords, farm, profile, startDate, endDate, lots, supplements, pastures, totalKg, totalBags, uniquePastures, selectedRetiroId } = data;
+  const { filteredRecords, farm, profile, startDate, endDate, lots, supplements, pastures, totalKg, totalBags, pastosAtendidos, selectedRetiroId } = data;
   if (filteredRecords.length === 0) return;
 
   const doc = new jsPDF();
@@ -233,7 +234,7 @@ async function generateAuditPDF(data: AuditPDFData): Promise<void> {
   const kpiWidth = (pageWidth - 40) / 3;
   const kpiColors = [colorDark, colorNeon, colorBrown];
   const kpiLabels = ['TOTAL DISTRIBUÍDO', 'SACOS ENTREGUES', 'PASTOS ATENDIDOS'];
-  const kpiValues = [`${totalKg.toLocaleString()} KG`, `${totalBags} SC`, uniquePastures.toString()];
+  const kpiValues = [`${totalKg.toLocaleString()} KG`, `${totalBags} SC`, pastosAtendidos.toString()];
 
   kpiLabels.forEach((label, i) => {
     const x = 15 + (i * (kpiWidth + 5));
@@ -878,7 +879,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   const totalBags = filteredRecords.reduce((acc, curr) => acc + sacosDaEntrega(curr, bagWeight), 0);
   // Kg GRAVADOS em cada entrega (não sacos × peso atual do saco)
   const totalKg = totalKgEntregue(filteredRecords);
-  const uniquePastures = new Set(filteredRecords.map(r => r.lot_id)).size;
+  const pastosAtendidos = contarPastosAtendidos(filteredRecords);
   const totalAudits = filteredRecords.length;
 
   const drawKPICard = (col: number, label: string, value: string, color: string) => {
@@ -898,7 +899,7 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
 
   drawKPICard(2, 'TOTAL SACOS', `${totalBags} SC`, colorNeon);
   drawKPICard(4, 'CARGA TOTAL', `${totalKg.toLocaleString()} KG`, colorDark);
-  drawKPICard(6, 'PASTOS ATENDIDOS', `${uniquePastures}`, colorBrown);
+  drawKPICard(6, 'PASTOS ATENDIDOS', `${pastosAtendidos}`, colorBrown);
   drawKPICard(8, 'AUDITORIAS', `${totalAudits}`, 'FF444444');
 
   const retiroAgg = new Map<string, number>();
