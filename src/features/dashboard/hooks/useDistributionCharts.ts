@@ -6,11 +6,14 @@ import { useEscopo } from '@/hooks/useBancoLocal';
 import {
   calcularGraficosDashboard,
   type DistribuicaoDashboard,
+  type MorteDashboard,
+  type NascimentoDashboard,
   type LoteDashboard,
   type SuplementoDashboard,
   type TransferenciaDashboard,
 } from '../utils/calculosDashboard';
 import type { Profile, Transferencia } from '@/types';
+import { carregarMovimentosDoAparelho, carregarMovimentosDoServidor } from './movimentosDoRebanho';
 
 /** Linhas das consultas paginadas do dashboard. */
 interface LinhaDistribuicaoDashboard {
@@ -37,7 +40,7 @@ export interface ChartDataResult {
   escopo: Escopo | null;
 }
 
-const SEM_DADOS_GRAFICOS: DashboardData = { distributions: [], lots: [], supplements: [], transfers: [] };
+const SEM_DADOS_GRAFICOS: DashboardData = { distributions: [], lots: [], supplements: [], transfers: [], mortes: [], nascimentos: [] };
 
 
 /** Dados que alimentam os gráficos (vindos do servidor ou do banco local). */
@@ -46,6 +49,9 @@ interface DashboardData {
   lots: LoteDashboard[];
   supplements: SuplementoDashboard[];
   transfers: TransferenciaDashboard[];
+  /** Mortes e nascimentos: sem eles o efetivo reconstruído tem um degrau em cada baixa. */
+  mortes: MorteDashboard[];
+  nascimentos: NascimentoDashboard[];
 }
 
 /** Junta o nome do retiro em cada distribuição (lote → pasto → retiro). */
@@ -71,6 +77,7 @@ function comNomeDoRetiro(
  * Distribuições só dos últimos 60 dias e transferências de 90 (janela do pacote).
  */
 export async function carregarGraficosDoAparelho(escopo: Escopo, farmId: string): Promise<DashboardData> {
+  const movimentos = await carregarMovimentosDoAparelho(escopo, farmId);
   const [retiros, pastures, lots, supplements, transfers, dists] = await Promise.all([
     lerTabela('retiros', escopo),
     lerTabela('pastures', escopo),
@@ -85,6 +92,8 @@ export async function carregarGraficosDoAparelho(escopo: Escopo, farmId: string)
     lots: lotesDaFazenda,
     supplements: supplements.filter((s) => s.farm_id === farmId),
     transfers: transfers.filter((t) => t.farm_id === farmId && t.status === 'concluida'),
+    mortes: movimentos.mortes,
+    nascimentos: movimentos.nascimentos,
     distributions: comNomeDoRetiro(
       dists.filter((d) => lotIds.has(d.lot_id)),
       lotesDaFazenda,
@@ -106,7 +115,7 @@ async function loadFromServer(farmId: string): Promise<DashboardData> {
   const retiros = (retRes.data ?? []) as { id: string; name: string }[];
   const retiroIds = retiros.map((r) => r.id);
 
-  const [lotRes, suppRes, pastRes, transf] = await Promise.all([
+  const [lotRes, suppRes, pastRes, transf, movimentos] = await Promise.all([
     supabase.from('lots').select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar').eq('farm_id', farmId),
     supabase.from('supplements').select('id, consumption_g_day').eq('farm_id', farmId),
     retiroIds.length > 0
@@ -122,6 +131,7 @@ async function loadFromServer(farmId: string): Promise<DashboardData> {
         .order('id', { ascending: true })
         .range(de, ate),
     ),
+    carregarMovimentosDoServidor(farmId, `${currentYear - 1}-01-01`),
   ]);
 
   // Erro em qualquer consulta: não mostra dado incompleto.
@@ -152,6 +162,8 @@ async function loadFromServer(farmId: string): Promise<DashboardData> {
     lots: lotes,
     supplements: supps,
     transfers: transf,
+    mortes: movimentos.mortes,
+    nascimentos: movimentos.nascimentos,
   };
 }
 
@@ -231,9 +243,11 @@ export function useDistributionCharts(profile: Profile | null, bagWeightKg?: num
       supplements: atuais.supplements,
       transfers: atuais.transfers,
       distributions: atuais.distributions,
+      mortes: atuais.mortes,
+      nascimentos: atuais.nascimentos,
       bagWeightKg,
     }),
-    [atuais.distributions, atuais.lots, atuais.supplements, atuais.transfers, bagWeightKg],
+    [atuais.distributions, atuais.lots, atuais.supplements, atuais.transfers, atuais.mortes, atuais.nascimentos, bagWeightKg],
   );
 
   return {

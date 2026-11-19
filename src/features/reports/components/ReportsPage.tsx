@@ -34,6 +34,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
     supplements: reports.supplements,
     pastures: reports.pastures,
     retiros: reports.retiros,
+    escopo: reports.escopo,
     profiles: reports.profiles,
     transfers: reports.transfers,
     startDate: reports.periodo.inicio,
