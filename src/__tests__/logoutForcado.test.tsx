@@ -151,7 +151,8 @@ describe('um único caminho de encerramento', () => {
   it('um login novo espera a limpeza em andamento terminar', async () => {
     await semearAparelho();
     let liberar!: () => void;
-    vi.spyOn(limpeza, 'limparDadosLocais').mockImplementation(() => new Promise<void>((r) => { liberar = r; }));
+    const ok = { ok: true, falhas: [], bloqueados: [] };
+    vi.spyOn(limpeza, 'limparDadosLocais').mockImplementation(() => new Promise<typeof ok>((r) => { liberar = () => r(ok); }));
     mockSupabase.auth.signInWithPassword = vi.fn().mockResolvedValue({ data: { user: {} }, error: null });
 
     void encerrarSessaoLocal();
