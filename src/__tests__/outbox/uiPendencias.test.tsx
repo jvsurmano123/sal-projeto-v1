@@ -18,6 +18,8 @@ const outbox = vi.hoisted(() => ({
   efeitosPendentes: vi.fn(),
   descartar: vi.fn(),
   exportarPendencias: vi.fn(),
+  contarItensSemDono: vi.fn(),
+  adotarItensSemDono: vi.fn(),
 }));
 
 vi.mock('@/lib/outbox', () => ({ ...outbox, AVISO_OUTBOX: 500 }));
@@ -92,6 +94,8 @@ beforeEach(() => {
   outbox.efeitosPendentes.mockResolvedValue([]);
   outbox.descartar.mockResolvedValue({ descartados: [] });
   outbox.exportarPendencias.mockResolvedValue('[{"id":"A"}]');
+  outbox.contarItensSemDono.mockResolvedValue(0);
+  outbox.adotarItensSemDono.mockResolvedValue(0);
 });
 
 // ─── Contador global ─────────────────────────────────────────────────────────
@@ -176,6 +180,23 @@ describe('Tela de Pendências', () => {
     renderizar();
     return screen.findAllByRole('listitem');
   }
+
+  it('lançamentos antigos sem dono: aviso à parte e só entram na fila ao tocar em "Assumir como meus" (#15)', async () => {
+    outbox.contarItensSemDono.mockResolvedValue(2);
+    outbox.adotarItensSemDono.mockResolvedValue(2);
+    renderizar();
+    expect(await screen.findByText(/2 lançamentos antigos sem dono/)).toBeInTheDocument();
+    expect(outbox.adotarItensSemDono).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Assumir como meus' }));
+    await waitFor(() => expect(outbox.adotarItensSemDono).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/lançamentos antigos sem dono/)).toBeNull());
+  });
+
+  it('sem itens sem dono não mostra o aviso', async () => {
+    renderizar();
+    await screen.findByRole('heading', { name: 'Nada aguardando envio' });
+    expect(screen.queryByText(/sem dono/)).toBeNull();
+  });
 
   it('estado vazio: "Nada aguardando envio"', async () => {
     renderizar();

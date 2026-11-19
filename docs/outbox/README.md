@@ -59,6 +59,17 @@ seguintes sobem. Offline (`sem-rede`/`sem-sessao`) não conta tentativa, então
 ficar sem sinal nunca esgota o teto. Antes de cada passe, sem internet ou sem
 sessão, nada é enviado.
 
+## Dono da fila (escopo por usuário e fazenda)
+
+Cada item guarda `usuarioId` e `farmId`. A fila é **escopada** pela identidade de quem está logado
+(`definirIdentidadeOutbox`): só os itens desse usuário/fazenda são enviados, listados, contados,
+exportados, descartados, corrigidos e entram na visão otimista. Itens de outra identidade ficam
+**congelados** (nada os envia, conta ou mostra) e voltam quando o dono volta. Sem ninguém logado
+(identidade `null`) a fila fica parada. Itens antigos **sem dono** (migrados de versões anteriores)
+também não sobem sozinhos: a tela de Pendências oferece "Assumir como meus"
+(`adotarItensSemDono`). Sem identidade nunca configurada (`criarOutbox` puro, testes) a fila não é
+filtrada.
+
 ## Dependências
 
 `dependeDe` lista itens que precisam subir antes. Vem de duas fontes:
