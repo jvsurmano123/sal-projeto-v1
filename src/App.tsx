@@ -12,7 +12,6 @@ import Pastures from './pages/Pastures';
 import PasturesLayout from './pages/PasturesLayout';
 import PastureRetirosPage from './pages/PastureRetirosPage';
 import PastureCadastroPage from './pages/PastureCadastroPage';
-import PastureImportacaoPage from './pages/PastureImportacaoPage';
 import { FieldModePage } from './features/field';
 import ProntoParaCampoPage from './features/field/components/ProntoParaCampoPage';
 import TransferPage from './pages/TransferPage';
@@ -24,6 +23,25 @@ const TransferHistory   = React.lazy(() => import('./pages/TransferHistory'));
 const ApprovalsPage     = React.lazy(() => import('./pages/ApprovalsPage'));
 const Confinement        = React.lazy(() => import('./pages/Confinement'));
 const Replacement        = React.lazy(() => import('./pages/Replacement'));
+
+// Rotas pesadas (issue #8): carregam só ao abrir a tela. Os chunks entram no precache do
+// service worker, então continuam abrindo offline. Imports diretos do componente (não do
+// barrel `features/*/index.ts`), que arrastaria a página de volta para o bundle inicial.
+const PastureImportacaoPage = React.lazy(() => import('./pages/PastureImportacaoPage'));
+const HerdPage = React.lazy(() =>
+  import('./features/herd/components/HerdPage').then((m) => ({ default: m.HerdPage })),
+);
+const ReportsPage = React.lazy(() =>
+  import('./features/reports/components/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+const SettingsPage = React.lazy(() =>
+  import('./features/settings/components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const PastureAnalyticsPage = React.lazy(() =>
+  import('./features/dashboard/components/PastureAnalyticsPage').then((m) => ({
+    default: m.PastureAnalyticsPage,
+  })),
+);
 
 // Pages - Dev (só no `vite dev`; no build de produção a rota e o chunk nem existem)
 const DevComponents = import.meta.env.DEV
@@ -40,16 +58,14 @@ import { escopoDoPerfil } from './hooks/useBancoLocal';
 import { toast } from 'sonner';
 import { Toaster } from 'sonner';
 import { AvisoArmazenamento } from './components/AvisoArmazenamento';
+import { AvisoServiceWorker } from './components/AvisoServiceWorker';
 import PWAUpdateToast from './components/PWAUpdateToast';
 import { startAutoCleanup, startQuotaMonitor } from './lib/CacheEngine';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { HerdPage } from './features/herd';
-import { ReportsPage } from './features/reports';
-import { SettingsPage } from './features/settings';
 import { DashboardPage } from './features/dashboard';
-import { PastureAnalyticsPage } from './features/dashboard/components/PastureAnalyticsPage';
 import { useAuth } from './features/auth/hooks/useAuth';
 import { RequireRole } from './features/auth/components/RequireRole';
+import { SessaoExpirada } from './features/auth/components/SessaoExpirada';
 import { ConvitePage } from './features/auth/components/ConvitePage';
 import { SemFazenda } from './features/auth/components/SemFazenda';
 import { esquecerConvitePendente } from './features/auth/services/conviteService';
@@ -148,6 +164,7 @@ const AppContent: React.FC = () => {
     profile,
     loading: authLoading,
     perfilIndisponivel,
+    sessaoExpirada,
     fetchProfile,
     tentarBaixarPerfil,
   } = useAuth();
@@ -254,6 +271,9 @@ const AppContent: React.FC = () => {
     );
   }
 
+  // Mais de 7 dias sem confirmar com o servidor: nada das telas até revalidar (#20).
+  if (sessaoExpirada) return <SessaoExpirada onTentarDeNovo={tentarBaixarPerfil} />;
+
   return (
     <BrowserRouter>
       <AppRoutes
@@ -273,6 +293,7 @@ const App: React.FC = () => {
     <ThemeProvider>
       <AppContent />
       <AvisoArmazenamento />
+      <AvisoServiceWorker />
       {/* Fora do layout logado: o aviso de versão nova aparece também na tela de login. */}
       <PWAUpdateToast />
       <Toaster

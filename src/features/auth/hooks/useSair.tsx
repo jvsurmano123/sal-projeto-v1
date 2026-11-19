@@ -47,7 +47,14 @@ export function useSair() {
   const sair = async () => {
     setSaindo(true);
     try {
-      await authService.sair();
+      const limpeza = await authService.sair();
+      if (limpeza && !limpeza.ok) {
+        // A sessão já foi encerrada, mas parte dos dados ficou no aparelho (#17).
+        toast.error(
+          'Não foi possível apagar todos os dados deste aparelho. Feche as outras abas do app e tente sair de novo.',
+          { duration: Infinity },
+        );
+      }
     } finally {
       setSaindo(false);
     }
@@ -106,6 +113,7 @@ export function useSair() {
               <p>
                 Ao sair, os dados deste aparelho são apagados e esses lançamentos serão perdidos.
                 Conecte-se à internet e espere o envio, ou exporte um arquivo com eles antes de sair.
+                Se a limpeza não puder ser concluída, feche as outras abas do app e repita.
               </p>
             </div>
           </AlertDialogDescription>

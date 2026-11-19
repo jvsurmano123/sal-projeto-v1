@@ -18,6 +18,8 @@ const outbox = vi.hoisted(() => ({
   efeitosPendentes: vi.fn(),
   descartar: vi.fn(),
   exportarPendencias: vi.fn(),
+  contarItensSemDono: vi.fn(),
+  adotarItensSemDono: vi.fn(),
 }));
 
 vi.mock('@/lib/outbox', () => ({ ...outbox, AVISO_OUTBOX: 500 }));
@@ -92,6 +94,8 @@ beforeEach(() => {
   outbox.efeitosPendentes.mockResolvedValue([]);
   outbox.descartar.mockResolvedValue({ descartados: [] });
   outbox.exportarPendencias.mockResolvedValue('[{"id":"A"}]');
+  outbox.contarItensSemDono.mockResolvedValue(0);
+  outbox.adotarItensSemDono.mockResolvedValue(0);
 });
 
 // ─── Contador global ─────────────────────────────────────────────────────────
@@ -176,6 +180,23 @@ describe('Tela de Pendências', () => {
     renderizar();
     return screen.findAllByRole('listitem');
   }
+
+  it('lançamentos antigos sem dono: aviso à parte e só entram na fila ao tocar em "Assumir como meus" (#15)', async () => {
+    outbox.contarItensSemDono.mockResolvedValue(2);
+    outbox.adotarItensSemDono.mockResolvedValue(2);
+    renderizar();
+    expect(await screen.findByText(/2 lançamentos antigos sem dono/)).toBeInTheDocument();
+    expect(outbox.adotarItensSemDono).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Assumir como meus' }));
+    await waitFor(() => expect(outbox.adotarItensSemDono).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/lançamentos antigos sem dono/)).toBeNull());
+  });
+
+  it('sem itens sem dono não mostra o aviso', async () => {
+    renderizar();
+    await screen.findByRole('heading', { name: 'Nada aguardando envio' });
+    expect(screen.queryByText(/sem dono/)).toBeNull();
+  });
 
   it('estado vazio: "Nada aguardando envio"', async () => {
     renderizar();
@@ -589,7 +610,7 @@ describe('Logout com pendências', () => {
   }
 
   it('sem pendências, sai direto', async () => {
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(sair).toHaveBeenCalledTimes(1));
@@ -598,7 +619,7 @@ describe('Logout com pendências', () => {
 
   it('com pendências, explica a perda e só sai com confirmação explícita', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(2, 1));
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
@@ -621,7 +642,7 @@ describe('Logout com pendências', () => {
     outbox.contarPendencias.mockResolvedValue(resumo(1));
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
     const clicar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
@@ -636,7 +657,7 @@ describe('Logout com pendências', () => {
 
   it('"Ver pendências" leva à tela /pendencias sem sair', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(1));
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
@@ -649,7 +670,7 @@ describe('Logout com pendências', () => {
   it('se não der para conferir a outbox, não sai direto: pede confirmação', async () => {
     outbox.contarPendencias.mockRejectedValue(new Error('IndexedDB indisponível'));
     const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));

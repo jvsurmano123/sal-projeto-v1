@@ -990,4 +990,28 @@ describe('timeout do fetch conta como sem rede', () => {
     ).toBe('sem-rede');
     expect(classificarErroDeSync({ message: 'AbortError: signal is aborted without reason' })).toBe('sem-rede');
   });
+  it('contarPendencias informa quantos itens estão em envio agora (usado pelo aviso de atualização, #7)', async () => {
+    const chamadas: Chamada[] = [];
+    let liberar!: () => void;
+    const { outbox, ambiente } = montar();
+    ambiente.internet = false;
+    outbox.registrarExecutores([
+      executorFalso('morte', chamadas, { comportamento: () => new Promise<void>((r) => (liberar = r)) }),
+    ]);
+    await outbox.enfileirar('morte', { n: 1 });
+    await outbox.enfileirar('morte', { n: 2 });
+    expect(await outbox.contarPendencias()).toMatchObject({ aguardando: 2, emEnvio: 0 });
+
+    ambiente.internet = true;
+    const processando = outbox.processarAgora();
+    await vi.waitFor(async () => expect((await outbox.contarPendencias()).emEnvio).toBe(1));
+    // Item em voo e item na fila: os dois continuam contados, nada some.
+    expect(await outbox.contarPendencias()).toMatchObject({ aguardando: 2, emEnvio: 1 });
+
+    liberar();
+    await vi.waitFor(() => expect(chamadas.length).toBe(2));
+    liberar();
+    await processando;
+    expect(await outbox.contarPendencias()).toMatchObject({ aguardando: 0, emEnvio: 0 });
+  });
 });

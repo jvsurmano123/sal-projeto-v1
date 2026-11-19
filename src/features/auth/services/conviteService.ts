@@ -61,9 +61,21 @@ export function esquecerConvitePendente(): void {
 export const MENSAGEM_CONVITE_INVALIDO =
   'Este convite não vale mais: ele expirou, foi revogado ou já foi usado. Peça um novo link ao administrador da fazenda ou crie a sua fazenda.';
 
+/** Texto para `CONVITE_EMAIL_DIVERGENTE`: o convite foi feito para outro e-mail. */
+export const MENSAGEM_CONVITE_EMAIL_DIVERGENTE =
+  'Este convite foi feito para outro e-mail. Entre com o e-mail que recebeu o convite ou peça um novo link ao administrador da fazenda.';
+
+/** O convite não adianta tentar de novo nesta conta (inválido, ou feito para outro e-mail). */
+export function conviteNaoServeMais(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  return code === 'CONVITE_INVALIDO' || code === 'CONVITE_EMAIL_DIVERGENTE';
+}
+
 /** Mensagem para o erro de aceitar um convite. */
 export function mensagemErroConvite(err: unknown, padrao: string): string {
-  if ((err as { code?: string } | null)?.code === 'CONVITE_INVALIDO') return MENSAGEM_CONVITE_INVALIDO;
+  const code = (err as { code?: string } | null)?.code;
+  if (code === 'CONVITE_INVALIDO') return MENSAGEM_CONVITE_INVALIDO;
+  if (code === 'CONVITE_EMAIL_DIVERGENTE') return MENSAGEM_CONVITE_EMAIL_DIVERGENTE;
   if (err instanceof Error && err.message) return err.message;
   return padrao;
 }

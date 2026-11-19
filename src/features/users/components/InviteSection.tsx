@@ -18,6 +18,14 @@ interface InviteSectionProps {
 /** Papéis que podem ser convidados (o mais comum primeiro). */
 const PAPEIS_CONVITE: Profile['role'][] = ['cowboy', 'supplementer', 'foreman', 'controller', 'admin'];
 
+/** Cargos que só podem ser convidados com o e-mail da pessoa (o servidor também exige). */
+const PAPEIS_EXIGEM_EMAIL: Profile['role'][] = ['admin', 'foreman', 'controller'];
+
+/** Convite de administrador vale no máximo 1 dia (regra do servidor). */
+const VALIDADE_ADMIN_DIAS = 1;
+
+const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+$/;
+
 const VALIDADES = [
   { dias: 1, rotulo: '1 dia' },
   { dias: 7, rotulo: '7 dias' },
@@ -44,14 +52,19 @@ async function copiarTexto(texto: string): Promise<boolean> {
  * Convites da fazenda (só admin).
  *
  * O admin escolhe o papel e a validade; o servidor gera um token aleatório
- * (`criar_convite`) e o link fica `/convite/<token>`. Cada convite vale para
- * uma pessoa. A lista mostra os convites ativos, que podem ser revogados.
+ * (`criar_convite`) e o link fica `/convite/<token>`. Para administrador,
+ * capataz e controlador o e-mail da pessoa é obrigatório e o convite só vale
+ * para ele (administrador: no máximo 1 dia); nos demais cargos é opcional.
+ * O link é uma credencial: a tela avisa para enviar só à pessoa certa.
+ * A lista mostra os convites ativos, que podem ser revogados.
  */
 export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
   const [papel, setPapel] = useState<Profile['role']>('cowboy');
-  const [validadeDias, setValidadeDias] = useState(7);
+  const [validadeEscolhida, setValidadeEscolhida] = useState(7);
+  const [email, setEmail] = useState('');
+  const [erroForm, setErroForm] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
-  const [ultimoConvite, setUltimoConvite] = useState<{ link: string; expiraEm: string; papel: Profile['role'] } | null>(null);
+  const [ultimoConvite, setUltimoConvite] = useState<{ link: string; expiraEm: string; papel: Profile['role']; email?: string | null } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [convites, setConvites] = useState<Convite[]>([]);
   const [carregandoLista, setCarregandoLista] = useState(false);
@@ -59,6 +72,9 @@ export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
   const online = estaOnline();
   const farmId = profile?.farm_id;
   const isAdmin = profile?.role === 'admin';
+  const exigeEmail = PAPEIS_EXIGEM_EMAIL.includes(papel);
+  const validadeDias = papel === 'admin' ? VALIDADE_ADMIN_DIAS : validadeEscolhida;
+  const validadesDisponiveis = papel === 'admin' ? VALIDADES.filter((v) => v.dias === VALIDADE_ADMIN_DIAS) : VALIDADES;
 
   const carregarConvites = useCallback(async () => {
     if (!farmId || !isAdmin || !estaOnline()) return;
@@ -79,12 +95,23 @@ export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
   if (!isAdmin) return null;
 
   const handleCriar = async () => {
+    const emailLimpo = email.trim().toLowerCase();
+    if (exigeEmail && !emailLimpo) {
+      setErroForm('Informe o e-mail da pessoa: este cargo só pode ser convidado com e-mail.');
+      return;
+    }
+    if (emailLimpo && !EMAIL_VALIDO.test(emailLimpo)) {
+      setErroForm('E-mail inválido. Confira o endereço.');
+      return;
+    }
+    setErroForm(null);
     setCriando(true);
     try {
-      const resposta = await usersService.criarConvite(papel, validadeDias);
+      const resposta = await usersService.criarConvite(papel, validadeDias, emailLimpo || undefined);
       const link = linkDoConvite(resposta.token);
-      setUltimoConvite({ link, expiraEm: resposta.expira_em, papel });
+      setUltimoConvite({ link, expiraEm: resposta.expira_em, papel, email: resposta.email ?? (emailLimpo || null) });
       setCopiado(false);
+      setEmail('');
       toast.success('Convite criado!');
       void carregarConvites();
     } catch (err) {
@@ -131,6 +158,9 @@ export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
           <p className="text-base text-muted-foreground font-medium leading-relaxed">
             Gere um link de convite com o cargo da pessoa. Cada link vale para um cadastro e expira no prazo escolhido.
           </p>
+          <p className="mt-2 text-sm font-semibold text-foreground">
+            Quem tiver este link entra na fazenda com o cargo escolhido. Envie só para a pessoa certa.
+          </p>
         </div>
 
         {!online && (
@@ -139,13 +169,13 @@ export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
           </p>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-4 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
           <div className="space-y-2">
             <Label htmlFor="convite-papel" className="text-xs font-bold uppercase tracking-wide">Cargo</Label>
             <select
               id="convite-papel"
               value={papel}
-              onChange={(e) => setPapel(e.target.value as Profile['role'])}
+              onChange={(e) => { setPapel(e.target.value as Profile['role']); setErroForm(null); }}
               className={selectClass}
             >
               {PAPEIS_CONVITE.map((r) => (
@@ -158,24 +188,48 @@ export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
             <select
               id="convite-validade"
               value={validadeDias}
-              onChange={(e) => setValidadeDias(Number(e.target.value))}
+              onChange={(e) => setValidadeEscolhida(Number(e.target.value))}
               className={selectClass}
             >
-              {VALIDADES.map((v) => (
+              {validadesDisponiveis.map((v) => (
                 <option key={v.dias} value={v.dias}>{v.rotulo}</option>
               ))}
             </select>
           </div>
-          <Button onClick={handleCriar} disabled={criando || !online} className="h-11 rounded-none font-bold gap-2">
+          <div className="space-y-2 sm:col-span-3">
+            <Label htmlFor="convite-email" className="text-xs font-bold uppercase tracking-wide">
+              E-mail da pessoa {exigeEmail ? '(obrigatório para este cargo)' : '(opcional)'}
+            </Label>
+            <Input
+              id="convite-email"
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              placeholder="nome@exemplo.com"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setErroForm(null); }}
+              className="h-11"
+            />
+            <p className="text-xs text-muted-foreground">
+              Com e-mail, o convite só funciona para quem entrar com esse e-mail.
+              {papel === 'admin' && ' Convite de administrador vale por 1 dia.'}
+            </p>
+          </div>
+          <Button onClick={handleCriar} disabled={criando || !online} className="h-11 rounded-none font-bold gap-2 sm:col-span-3">
             {criando ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />}
             Gerar convite
           </Button>
         </div>
 
+        {erroForm && (
+          <p role="alert" className="text-sm font-semibold text-destructive">{erroForm}</p>
+        )}
+
         {ultimoConvite && (
           <div className="space-y-2 border border-border p-4 bg-background">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               Convite para {roleLabels[ultimoConvite.papel] ?? ultimoConvite.papel} — válido até {formatarDataHora(ultimoConvite.expiraEm)}
+              {ultimoConvite.email ? ` — só funciona para ${ultimoConvite.email}` : ''}
             </p>
             <div className="flex gap-2">
               <Input readOnly value={ultimoConvite.link} aria-label="Link do convite" className="h-11 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
@@ -198,7 +252,10 @@ export const InviteSection: React.FC<InviteSectionProps> = ({ profile }) => {
               {convites.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground">{roleLabels[c.role] ?? c.role}</p>
+                    <p className="text-sm font-bold text-foreground">
+                      {roleLabels[c.role] ?? c.role}
+                      {c.email ? <span className="font-medium text-muted-foreground"> · {c.email}</span> : null}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       Criado em {formatarDataHora(c.created_at)} · expira em {formatarDataHora(c.expira_em)}
                     </p>

@@ -15,6 +15,8 @@ export interface Convite {
   farm_id: string;
   token: string;
   role: Profile['role'];
+  /** E-mail a quem o convite se destina (obrigatório para admin/capataz/controlador). */
+  email?: string | null;
   created_by: string | null;
   created_at: string;
   expira_em: string;
@@ -26,6 +28,7 @@ export interface Convite {
 export interface RespostaCriarConvite extends RespostaRpc {
   token: string;
   expira_em: string;
+  email?: string | null;
 }
 
 const ACAO_EQUIPE = 'alterar a equipe';
@@ -79,11 +82,16 @@ export const usersService = {
 
   // ─── Convites ─────────────────────────────────────────────────────────────
 
-  /** Cria um convite para a fazenda do admin logado (RPC `criar_convite`). */
-  async criarConvite(role: Profile['role'], validadeDias: number): Promise<RespostaCriarConvite> {
+  /**
+   * Cria um convite para a fazenda do admin logado (RPC `criar_convite`).
+   * `email` vincula o convite a uma pessoa (obrigatório para admin, capataz e controlador).
+   */
+  async criarConvite(role: Profile['role'], validadeDias: number, email?: string): Promise<RespostaCriarConvite> {
+    const params: Record<string, unknown> = { p_role: role, p_validade_dias: validadeDias };
+    if (email) params.p_email = email;
     return chamarRpc<RespostaCriarConvite>(
       'criar_convite',
-      { p_role: role, p_validade_dias: validadeDias },
+      params,
       { acao: 'criar convites', mensagemPadrao: 'Não foi possível criar o convite.' },
     );
   },

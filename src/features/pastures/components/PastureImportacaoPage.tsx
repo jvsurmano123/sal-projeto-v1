@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
-import { PastureMap } from './PastureMap';
+import { PastureMapLazy as PastureMap } from './PastureMapLazy';
 import { Upload, Layers, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRetirosEPastosLocais } from '../hooks/useRetirosEPastosLocais';

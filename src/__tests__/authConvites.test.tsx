@@ -12,7 +12,7 @@ import { SemFazenda } from '@/features/auth/components/SemFazenda';
 import { SignupForm } from '@/features/auth/components/SignupForm';
 import { useSair } from '@/features/auth/hooks/useSair';
 import { authService } from '@/features/auth/services/authService';
-import { MENSAGEM_CONVITE_INVALIDO } from '@/features/auth/services/conviteService';
+import { MENSAGEM_CONVITE_EMAIL_DIVERGENTE, MENSAGEM_CONVITE_INVALIDO } from '@/features/auth/services/conviteService';
 import type { Profile } from '@/types';
 
 const { mockContarPendencias } = vi.hoisted(() => ({ mockContarPendencias: vi.fn() }));
@@ -113,6 +113,32 @@ describe('ConvitePage', () => {
 
 // ─── SemFazenda ──────────────────────────────────────────────────────────────
 
+describe('ConvitePage e SemFazenda: e-mail diferente do convite', () => {
+  it('ConvitePage: CONVITE_EMAIL_DIVERGENTE explica, esquece o token e não entra', async () => {
+    localStorage.setItem(CHAVE_CONVITE, 'tok-123');
+    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'CONVITE_EMAIL_DIVERGENTE', message: 'x' }, error: null });
+    render(
+      <MemoryRouter initialEntries={['/convite/tok-123']}>
+        <Routes>
+          <Route path="/convite/:token" element={<ConvitePage logado={true} profile={perfil()} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(MENSAGEM_CONVITE_EMAIL_DIVERGENTE);
+    expect(assign).not.toHaveBeenCalled();
+    expect(localStorage.getItem(CHAVE_CONVITE)).toBeNull();
+  });
+
+  it('SemFazenda: CONVITE_EMAIL_DIVERGENTE explica, limpa o token guardado e não entra', async () => {
+    localStorage.setItem(CHAVE_CONVITE, 'tok-de-outro');
+    mockSupabase.rpc.mockResolvedValue({ data: { success: false, code: 'CONVITE_EMAIL_DIVERGENTE', message: 'x' }, error: null });
+    render(<MemoryRouter><SemFazenda profile={perfil()} /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent(MENSAGEM_CONVITE_EMAIL_DIVERGENTE);
+    expect(localStorage.getItem(CHAVE_CONVITE)).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+  });
+});
+
 describe('SemFazenda', () => {
   const abrir = () => render(<MemoryRouter><SemFazenda profile={perfil()} /></MemoryRouter>);
 
@@ -167,16 +193,26 @@ describe('useSair', () => {
 
   it('sem lançamentos pendentes, sai direto', async () => {
     mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     render(<Tela />);
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(sair).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Sair com lançamentos não enviados?')).toBeNull();
   });
 
+  it('limpeza falhou: avisa para fechar as outras abas e tentar de novo (não finge que saiu) (#17)', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
+    vi.spyOn(authService, 'sair').mockResolvedValue({ ok: false, falhas: ['sal-campo'], bloqueados: ['sal-campo'] });
+    const { toast } = await import('sonner');
+    render(<Tela />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/feche as outras abas/i);
+  });
+
   it('com lançamentos pendentes (contados pela outbox), só sai com confirmação explícita', async () => {
     mockContarPendencias.mockResolvedValue({ aguardando: 1, comProblema: 1, total: 2, bloqueados: 0 });
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     render(<Tela />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));

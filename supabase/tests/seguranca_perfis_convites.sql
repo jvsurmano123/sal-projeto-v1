@@ -41,12 +41,21 @@ RESET ROLE;
 
 SELECT pg_temp.como(:'a1');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.guarda('cv1', criar_convite('foreman', 7));
+SELECT pg_temp.guarda('cv1', criar_convite('foreman', 7, ' N1@Teste '));
 SELECT pg_temp.guarda('cv2', criar_convite());
 SELECT pg_temp.guarda('cv3', criar_convite('cowboy', 1));
 SELECT pg_temp.guarda('cv4', criar_convite('supplementer', 3));
 SELECT pg_temp.guarda('cv_cargo', criar_convite('superadmin', 7));
 SELECT pg_temp.guarda('cv_dias', criar_convite('cowboy', 0));
+-- #21: e-mail obrigatório para chefia, admin só 1 dia, e-mail válido
+SELECT pg_temp.guarda('cv_foreman_sem_email', criar_convite('foreman', 7));
+SELECT pg_temp.guarda('cv_admin_sem_email', criar_convite('admin', 1));
+SELECT pg_temp.guarda('cv_controller_sem_email', criar_convite('controller', 7));
+SELECT pg_temp.guarda('cv_admin_30d', criar_convite('admin', 30, 'novo.admin@teste'));
+SELECT pg_temp.guarda('cv_email_ruim', criar_convite('cowboy', 7, 'isso-nao-e-email'));
+SELECT pg_temp.guarda('cv_admin_ok', criar_convite('admin', 1, 'Gerente@Teste'));
+SELECT pg_temp.guarda('cv_vinculado', criar_convite('cowboy', 7, 'peao@teste'));
+SELECT pg_temp.guarda('cv_chamada_antiga', criar_convite(p_role => 'supplementer', p_validade_dias => 2));
 SELECT pg_temp.guarda('cv_admin_ve', jsonb_build_object('n', (SELECT count(*) FROM convites)));
 SELECT pg_temp.guarda('cv_revoga', revogar_convite((SELECT id FROM convites WHERE token = pg_temp.r('cv2')->>'token')));
 SELECT pg_temp.confere('admin não troca token/cargo do convite',  '42501',
@@ -92,7 +101,7 @@ SELECT pg_temp.confere('convite padrão: cowboy, 7 dias',          'cowboy|7',
   (SELECT role || '|' || round(extract(epoch FROM expira_em - created_at) / 86400)::text FROM convites WHERE token = pg_temp.r('cv2')->>'token'));
 SELECT pg_temp.confere('cargo inválido no convite',               'DADOS_INVALIDOS', pg_temp.r('cv_cargo')->>'code');
 SELECT pg_temp.confere('validade inválida',                       'DADOS_INVALIDOS', pg_temp.r('cv_dias')->>'code');
-SELECT pg_temp.confere('admin vê os convites da fazenda',         '4', pg_temp.r('cv_admin_ve')->>'n');
+SELECT pg_temp.confere('admin vê os convites da fazenda',         '7', pg_temp.r('cv_admin_ve')->>'n');
 SELECT pg_temp.confere('admin de outra fazenda não vê',           '0', pg_temp.r('cv_b_ve')->>'n');
 SELECT pg_temp.confere('admin de outra fazenda não revoga',       'NAO_ENCONTRADO|false',
   (pg_temp.r('cv_b_revoga')->>'code') || '|' || (SELECT (revogado_em IS NOT NULL)::text FROM convites WHERE id = current_setting('t.cv3_id')::uuid));
@@ -108,10 +117,10 @@ SELECT pg_temp.confere('quem já tem fazenda não aceita',          'JA_TEM_FAZE
 SELECT pg_temp.confere('n2 continua sem fazenda',                 'cowboy|null', (SELECT role || '|' || coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'n2'));
 
 -- ═══ handle_new_user ═════════════════════════════════════════════════════════
-INSERT INTO auth.users (id, raw_user_meta_data) VALUES
-  (:'novo1', jsonb_build_object('full_name', 'Convidado', 'invite_token', pg_temp.r('cv4')->>'token')),
-  (:'novo2', jsonb_build_object('full_name', 'Dono', 'farm_name', 'Fazenda Nova')),
-  (:'novo3', jsonb_build_object('full_name', 'Avulso'));
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  (:'novo1', 'convidado@teste', jsonb_build_object('full_name', 'Convidado', 'invite_token', pg_temp.r('cv4')->>'token')),
+  (:'novo2', 'dono@teste', jsonb_build_object('full_name', 'Dono', 'farm_name', 'Fazenda Nova')),
+  (:'novo3', 'avulso@teste', jsonb_build_object('full_name', 'Avulso'));
 SELECT pg_temp.confere('cadastro com convite entra na fazenda',   'Convidado|supplementer|' || :'farm_a' || '|' || :'novo1',
   (SELECT full_name || '|' || role || '|' || farm_id FROM profiles WHERE id = :'novo1') || '|'
   || (SELECT usado_por::text FROM convites WHERE token = pg_temp.r('cv4')->>'token'));
@@ -194,6 +203,129 @@ SELECT pg_temp.confere('cargo deixa de ser foreman: vínculos apagados', 'true|c
   (pg_temp.r('cg_n1_controller')->>'success') || '|' || (SELECT role FROM profiles WHERE id = :'n1') || '|'
   || (SELECT count(*)::text FROM retiro_capatazes WHERE profile_id = :'n1'));
 
+
+-- ═══ #21: convite vinculado ao e-mail ════════════════════════════════════════
+\set u_peao   'dddddddd-0000-0000-0000-0000000000a1'
+\set u_atac   'dddddddd-0000-0000-0000-0000000000a2'
+\set u_dest   'dddddddd-0000-0000-0000-0000000000a3'
+\set u_ger    'dddddddd-0000-0000-0000-0000000000a4'
+\set u_legado 'dddddddd-0000-0000-0000-0000000000a5'
+
+SELECT pg_temp.confere('criar_convite: foreman sem e-mail é recusado',    'DADOS_INVALIDOS|0',
+  (pg_temp.r('cv_foreman_sem_email')->>'code') || '|' || (SELECT count(*)::text FROM convites WHERE role = 'foreman' AND email IS NULL));
+SELECT pg_temp.confere('criar_convite: admin sem e-mail é recusado',      'DADOS_INVALIDOS', pg_temp.r('cv_admin_sem_email')->>'code');
+SELECT pg_temp.confere('criar_convite: controller sem e-mail é recusado', 'DADOS_INVALIDOS', pg_temp.r('cv_controller_sem_email')->>'code');
+SELECT pg_temp.confere('criar_convite: admin por 30 dias é recusado',     'DADOS_INVALIDOS', pg_temp.r('cv_admin_30d')->>'code');
+SELECT pg_temp.confere('criar_convite: e-mail inválido é recusado',       'DADOS_INVALIDOS', pg_temp.r('cv_email_ruim')->>'code');
+SELECT pg_temp.confere('criar_convite: admin com e-mail por 1 dia (e-mail normalizado)', 'CONVITE_CRIADO|gerente@teste|1',
+  (pg_temp.r('cv_admin_ok')->>'code') || '|' || (pg_temp.r('cv_admin_ok')->>'email') || '|'
+  || (SELECT round(extract(epoch FROM expira_em - created_at) / 86400)::text FROM convites WHERE token = pg_temp.r('cv_admin_ok')->>'token'));
+SELECT pg_temp.confere('criar_convite: e-mail do foreman normalizado',    'n1@teste',
+  (SELECT email FROM convites WHERE token = pg_temp.r('cv1')->>'token'));
+SELECT pg_temp.confere('app antigo (sem e-mail) ainda cria convite de cowboy/supplementer', 'CONVITE_CRIADO|true',
+  (pg_temp.r('cv_chamada_antiga')->>'code') || '|' || ((SELECT email FROM convites WHERE token = pg_temp.r('cv_chamada_antiga')->>'token') IS NULL)::text);
+SELECT pg_temp.confere('aceitar_convite do foreman com e-mail certo (case-insensitive) funcionou', 'n1@teste',
+  (SELECT aceito_email FROM convites WHERE token = pg_temp.r('cv1')->>'token'));
+
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('cv_dest', criar_convite('cowboy', 7, 'dest@teste'));
+RESET ROLE;
+
+-- cadastro com o MESMO e-mail do convite (maiúsculas ignoradas): entra
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  (:'u_peao', 'Peao@Teste', jsonb_build_object('full_name', 'Peão', 'invite_token', pg_temp.r('cv_vinculado')->>'token'));
+SELECT pg_temp.confere('cadastro com o e-mail do convite entra na fazenda', 'cowboy|' || :'farm_a' || '|peao@teste|' || :'u_peao',
+  (SELECT role || '|' || farm_id FROM profiles WHERE id = :'u_peao') || '|'
+  || (SELECT aceito_email || '|' || usado_por FROM convites WHERE token = pg_temp.r('cv_vinculado')->>'token'));
+SELECT pg_temp.confere('aceite gera notificação para o admin',            '1|convite_aceito',
+  (SELECT count(*)::text || '|' || min(tipo) FROM notificacoes WHERE usuario_id = :'a1' AND tipo = 'convite_aceito' AND metadados->>'email' = 'peao@teste'));
+SELECT pg_temp.confere('notificação não vai para quem não é admin da fazenda', '0',
+  (SELECT count(*)::text FROM notificacoes WHERE tipo = 'convite_aceito' AND usuario_id IN (:'c1', :'b1')));
+
+-- cadastro com e-mail DIFERENTE: nasce sem fazenda e o convite segue válido
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  (:'u_atac', 'atacante@teste', jsonb_build_object('full_name', 'Atacante', 'invite_token', pg_temp.r('cv_dest')->>'token'));
+SELECT pg_temp.confere('cadastro com e-mail diferente NÃO entra na fazenda', 'cowboy|null|null',
+  (SELECT role || '|' || coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_atac') || '|'
+  || coalesce((SELECT usado_por::text FROM convites WHERE token = pg_temp.r('cv_dest')->>'token'), 'null'));
+SELECT pg_temp.confere('... e o convite continua válido',                 'true',
+  (SELECT (usado_em IS NULL AND revogado_em IS NULL AND expira_em > now())::text FROM convites WHERE token = pg_temp.r('cv_dest')->>'token'));
+
+-- aceitar_convite com e-mail errado: CONVITE_EMAIL_DIVERGENTE e nada muda
+SELECT pg_temp.como(:'u_atac');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('ac_atac', aceitar_convite(pg_temp.r('cv_dest')->>'token'));
+SELECT pg_temp.guarda('ac_atac_admin', aceitar_convite(pg_temp.r('cv_admin_ok')->>'token'));
+RESET ROLE;
+SELECT pg_temp.confere('aceitar_convite com e-mail errado',               'CONVITE_EMAIL_DIVERGENTE|cowboy|null|null',
+  (pg_temp.r('ac_atac')->>'code') || '|' || (SELECT role || '|' || coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_atac') || '|'
+  || coalesce((SELECT usado_por::text FROM convites WHERE token = pg_temp.r('cv_dest')->>'token'), 'null'));
+SELECT pg_temp.confere('convite de admin com e-mail errado',              'CONVITE_EMAIL_DIVERGENTE|null',
+  (pg_temp.r('ac_atac_admin')->>'code') || '|' || (SELECT coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_atac'));
+SELECT pg_temp.confere('a mensagem de divergência não revela o e-mail do convite', 'false',
+  (pg_temp.r('ac_atac')->>'message' LIKE '%dest@teste%')::text);
+
+-- o dono do e-mail aceita depois: funciona (convite não foi gasto pelo atacante)
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  (:'u_dest', 'DEST@teste', jsonb_build_object('full_name', 'Destinatário'));
+SELECT pg_temp.como(:'u_dest');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('ac_dest', aceitar_convite(pg_temp.r('cv_dest')->>'token'));
+RESET ROLE;
+SELECT pg_temp.confere('o e-mail certo aceita: perfil, usado_por e e-mail gravados', 'CONVITE_ACEITO|cowboy|dest@teste|' || :'u_dest',
+  (pg_temp.r('ac_dest')->>'code') || '|' || (SELECT role FROM profiles WHERE id = :'u_dest') || '|'
+  || (SELECT aceito_email || '|' || usado_por FROM convites WHERE token = pg_temp.r('cv_dest')->>'token'));
+SELECT pg_temp.confere('... e o admin foi notificado',                    '1',
+  (SELECT count(*)::text FROM notificacoes WHERE usuario_id = :'a1' AND tipo = 'convite_aceito' AND metadados->>'email' = 'dest@teste'));
+
+-- e-mail ainda NÃO confirmado: o cadastro não vincula, nem o aceite
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'u_ger', 'gerente@teste', NULL, jsonb_build_object('full_name', 'Gerente', 'invite_token', pg_temp.r('cv_admin_ok')->>'token'));
+SELECT pg_temp.confere('e-mail não confirmado: cadastro não vira admin',  'cowboy|null',
+  (SELECT role || '|' || coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_ger'));
+SELECT pg_temp.como(:'u_ger');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('ac_ger_nao_conf', aceitar_convite(pg_temp.r('cv_admin_ok')->>'token'));
+RESET ROLE;
+SELECT pg_temp.confere('e-mail não confirmado: aceitar_convite recusa',   'CONVITE_EMAIL_DIVERGENTE', pg_temp.r('ac_ger_nao_conf')->>'code');
+UPDATE auth.users SET email_confirmed_at = now() WHERE id = :'u_ger';
+SELECT pg_temp.como(:'u_ger');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('ac_ger', aceitar_convite(pg_temp.r('cv_admin_ok')->>'token'));
+RESET ROLE;
+SELECT pg_temp.confere('e-mail confirmado e igual: vira admin',           'CONVITE_ACEITO|admin|' || :'farm_a',
+  (pg_temp.r('ac_ger')->>'code') || '|' || (SELECT role || '|' || farm_id FROM profiles WHERE id = :'u_ger'));
+
+-- convite de chefia no formato antigo (sem e-mail) não vale mais, em nenhum caminho
+INSERT INTO convites (farm_id, role, created_by, token, expira_em) VALUES
+  (:'farm_a', 'admin', :'a1', 'legado-admin-sem-email', now() + interval '30 days');
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  (:'u_legado', 'legado@teste', jsonb_build_object('invite_token', 'legado-admin-sem-email'));
+SELECT pg_temp.confere('convite antigo de admin sem e-mail: cadastro não entra', 'null',
+  (SELECT coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_legado'));
+SELECT pg_temp.como(:'u_legado');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('ac_legado', aceitar_convite('legado-admin-sem-email'));
+RESET ROLE;
+SELECT pg_temp.confere('convite antigo de admin sem e-mail: aceitar recusa', 'CONVITE_INVALIDO', pg_temp.r('ac_legado')->>'code');
+UPDATE convites SET revogado_em = now() WHERE token = 'legado-admin-sem-email';
+
+-- limite de convites ativos por fazenda
+INSERT INTO convites (farm_id, role, created_by, expira_em)
+SELECT :'farm_a', 'cowboy', :'a1', now() + interval '1 day'
+FROM generate_series(1, 20 - (SELECT count(*)::int FROM convites WHERE farm_id = :'farm_a' AND usado_em IS NULL AND revogado_em IS NULL AND expira_em > now()));
+SELECT pg_temp.como(:'a1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('cv_limite', criar_convite('cowboy', 7));
+RESET ROLE;
+SELECT pg_temp.confere('limite de 20 convites ativos por fazenda',        'LIMITE_CONVITES', pg_temp.r('cv_limite')->>'code');
+SELECT pg_temp.como(:'b1');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.guarda('cv_limite_b', criar_convite('cowboy', 7));
+RESET ROLE;
+SELECT pg_temp.confere('o limite é por fazenda: outra fazenda ainda cria', 'CONVITE_CRIADO', pg_temp.r('cv_limite_b')->>'code');
+
 SELECT pg_temp.confere('policy "System insert notificacoes" removida', '0',
   (SELECT count(*)::text FROM pg_policies WHERE tablename = 'notificacoes' AND policyname = 'System insert notificacoes'));
 SELECT pg_temp.confere('policies de profiles restantes',          'Members view same-farm profiles;Users update own profile;Users view own profile',
@@ -201,7 +333,7 @@ SELECT pg_temp.confere('policies de profiles restantes',          'Members view 
 SELECT pg_temp.confere('anon não executa as RPCs de equipe',      'false',
   (has_function_privilege('anon', 'public.criar_fazenda(text)', 'EXECUTE')
    OR has_function_privilege('anon', 'public.aceitar_convite(text)', 'EXECUTE')
-   OR has_function_privilege('anon', 'public.criar_convite(text,integer)', 'EXECUTE')
+   OR has_function_privilege('anon', 'public.criar_convite(text,integer,text)', 'EXECUTE')
    OR has_function_privilege('anon', 'public.atualizar_cargo_membro(uuid,text)', 'EXECUTE')
    OR has_function_privilege('anon', 'public.remover_membro_equipe(uuid)', 'EXECUTE'))::text);
 

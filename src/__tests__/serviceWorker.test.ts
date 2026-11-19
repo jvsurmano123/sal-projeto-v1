@@ -30,6 +30,7 @@ vi.mock('workbox-precaching', () => ({
   precacheAndRoute: vi.fn(),
   createHandlerBoundToURL: vi.fn(() => handlerDoIndex),
   matchPrecache: vi.fn(async () => respostaDoPrecache),
+  cleanupOutdatedCaches: vi.fn(),
 }));
 
 vi.mock('workbox-routing', () => ({
@@ -67,7 +68,7 @@ const addEventListenerSpy = vi.hoisted(() => vi.spyOn(globalThis, 'addEventListe
 const caminhoDoSw = '../sw.ts';
 await import(/* @vite-ignore */ caminhoDoSw);
 import { registerRoute, setCatchHandler, NavigationRoute } from 'workbox-routing';
-import { createHandlerBoundToURL, matchPrecache } from 'workbox-precaching';
+import { createHandlerBoundToURL, matchPrecache, cleanupOutdatedCaches } from 'workbox-precaching';
 
 /** Catch handler registrado pelo sw.ts (tipado só com o que o teste usa). */
 type CatchHandlerDoSw = (opcoes: { request: { destination: string } }) => Promise<unknown>;
@@ -80,6 +81,10 @@ interface RotaDeNavegacaoMock {
 }
 
 describe('Service Worker', () => {
+  it('limpa os precaches de versões antigas (cleanupOutdatedCaches)', () => {
+    expect(cleanupOutdatedCaches).toHaveBeenCalledTimes(1);
+  });
+
   afterAll(() => {
     addEventListenerSpy.mockRestore();
     delete originalSelf.__WB_MANIFEST;

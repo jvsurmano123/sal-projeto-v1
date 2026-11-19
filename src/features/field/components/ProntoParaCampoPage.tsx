@@ -24,6 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { EstadoOfflineDoApp } from '@/components/EstadoOfflineDoApp';
 import { contarPendencias } from '@/lib/bancoLocal';
 import { textoIdadeDados } from '@/lib/idadeDados';
 import { useEscopo, useMetaPacote } from '@/hooks/useBancoLocal';
@@ -289,6 +290,16 @@ export function ProntoParaCampoPage({ profile }: ProntoParaCampoPageProps) {
               </p>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Shell offline (service worker) */}
+      <Card className="gap-4">
+        <CardHeader>
+          <TituloSecao icone={ShieldCheck}>App offline</TituloSecao>
+        </CardHeader>
+        <CardContent>
+          <EstadoOfflineDoApp />
         </CardContent>
       </Card>
 

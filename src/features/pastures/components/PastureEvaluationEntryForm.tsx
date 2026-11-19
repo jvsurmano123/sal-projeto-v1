@@ -48,6 +48,10 @@ const CROP_OPTIONS = [
   'Soja', 'Milho', 'Algodão', 'Sorgo', 'Girassol', 'Outra',
 ];
 
+// Sem eval: o zod testaria `Function('')` para ligar o modo JIT, o que a CSP (script-src sem
+// 'unsafe-eval', vercel.json) barra e registra como violação em todo carregamento.
+z.config({ jitless: true });
+
 const schema = z.object({
   grass_species: z.string().optional(),
   grass_type: z.string().optional(),
