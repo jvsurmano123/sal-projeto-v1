@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Valores fictícios: o build só precisa que as variáveis existam. Nenhum segredo é usado.
+env:
+  VITE_SUPABASE_URL: https://example.supabase.co
+  VITE_SUPABASE_ANON_KEY: dummy
+
+# E2E (Playwright, `pnpm test:e2e:pwa`) NÃO roda aqui de propósito: exige build + navegador.
+# Para habilitar: criar um job `e2e` com `pnpm exec playwright install --with-deps chromium`.
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # A versão do pnpm vem do `packageManager` do package.json.
+      # NÃO informar `version:` aqui: conflita com o packageManager e a action falha.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      # TODO: o lint tem erros preexistentes (235 erros em 18/11/2026). Remover
+      # `continue-on-error` quando zerar.
+      - name: Lint (informativo, não bloqueia)
+        run: pnpm lint
+        continue-on-error: true
+      - name: Checagem de tipos
+        run: pnpm exec tsc -b
+      - name: Testes com cobertura (limites em vitest.config.ts)
+        run: pnpm exec vitest run --coverage
+      - name: Build
+        run: pnpm run build
