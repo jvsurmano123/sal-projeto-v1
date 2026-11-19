@@ -11,14 +11,17 @@
  *
  *   if (await garantirSessaoPronta()) { ...envia/baixa... }
  *
- * ou escute `EVENTO_SESSAO_PRONTA` (disparado em `window` a cada sucesso).
+ * ou escute `EVENTO_SESSAO_PRONTA` (disparado em `window` só quando a sessão MUDA:
+ * ficou pronta depois de não estar, ou o token foi renovado; nunca a cada chamada,
+ * senão quem escuta e chama `garantirSessaoPronta` de novo entra em laço).
  *
  * `garantirSessaoPronta()`:
  * - sem internet de verdade (`temInternetDeVerdade`) → `false`, sem tocar no auth;
  * - sem sessão guardada no supabase-js → `false`;
  * - `getSession()` já renova o token se faltar menos de 90 s (margem do
  *   auth-js); se mesmo assim faltar ≤ 60 s, chama `refreshSession()`;
- * - sucesso → dispara `EVENTO_SESSAO_PRONTA` e devolve `true`;
+ * - sem sessão no supabase-js, mas com cópia local → tenta restaurá-la (`definirRecuperadorDeSessao`);
+ * - sucesso → devolve `true` (e dispara `EVENTO_SESSAO_PRONTA` se a sessão mudou);
  * - erro "retryable" (rede) → `false`, o usuário continua logado localmente;
  * - erro NÃO retryable (refresh token recusado) → `false`; o próprio auth-js
  *   apaga a sessão e emite `SIGNED_OUT`, que o `useAuth` trata como logout.
@@ -35,6 +38,24 @@ export const EVENTO_SESSAO_PRONTA = 'app:sessao-pronta';
 export const MARGEM_RENOVACAO_MS = 60_000;
 
 let emAndamento: Promise<boolean> | null = null;
+/**
+ * Restaura a sessão do supabase-js a partir da cópia local (registrado pelo
+ * `useAuth`). Devolve a sessão restaurada ou `null` (sem cópia, sem rede, recusada).
+ */
+type RecuperadorDeSessao = () => Promise<Session | null>;
+let recuperadorDeSessao: RecuperadorDeSessao | null = null;
+
+export function definirRecuperadorDeSessao(fn: RecuperadorDeSessao | null): void {
+  recuperadorDeSessao = fn;
+}
+
+/** A última chamada terminou com a sessão pronta? Só a MUDANÇA de estado dispara o evento. */
+let estavaPronta = false;
+
+/** Volta ao estado inicial (nenhuma sessão pronta ainda). Usado nos testes. */
+export function reiniciarEstadoDaSessaoPronta(): void {
+  estavaPronta = false;
+}
 
 function tokenValeMaisQueMargem(session: Session): boolean {
   if (!session.expires_at) return true;
@@ -49,31 +70,50 @@ function registrarErro(origem: string, error: unknown): void {
   }
 }
 
+/** Resultado "ainda não": zera a memória, para o próximo sucesso valer como "ficou pronta". */
+function aindaNao(): false {
+  estavaPronta = false;
+  return false;
+}
+
 async function prepararSessao(): Promise<boolean> {
   try {
-    if (!(await temInternetDeVerdade())) return false;
+    if (!(await temInternetDeVerdade())) return aindaNao();
 
-    const { data, error } = await supabase.auth.getSession();
+    let { data, error } = await supabase.auth.getSession();
     if (error) {
       registrarErro('getSession', error);
-      return false;
+      return aindaNao();
     }
-    if (!data.session) return false;
+    // O supabase-js perdeu a sessão (ex.: o sistema limpou o localStorage), mas o
+    // app tem a cópia local: tenta restaurar por ela antes de desistir.
+    if (!data.session && recuperadorDeSessao) {
+      const recuperada = await recuperadorDeSessao();
+      if (recuperada) data = { session: recuperada };
+    }
+    if (!data.session) return aindaNao();
 
+    let renovou = false;
     if (!tokenValeMaisQueMargem(data.session)) {
       const renovado = await supabase.auth.refreshSession();
       if (renovado.error || !renovado.data.session) {
         if (renovado.error) registrarErro('refreshSession', renovado.error);
-        return false;
+        return aindaNao();
       }
+      renovou = true;
     }
 
-    window.dispatchEvent(new CustomEvent(EVENTO_SESSAO_PRONTA));
+    // O evento marca uma MUDANÇA (ficou pronta ou foi renovada). Quem escuta o
+    // evento chama `garantirSessaoPronta` de novo (a outbox faz isso em
+    // `processarAgora`): se todo sucesso disparasse, seria um laço infinito.
+    const mudou = renovou || !estavaPronta;
+    estavaPronta = true;
+    if (mudou) window.dispatchEvent(new CustomEvent(EVENTO_SESSAO_PRONTA));
     return true;
   } catch (err) {
     // Exceção inesperada (rede, lock do auth): trata como "ainda não".
     console.warn('[sessaoPronta] Falha ao preparar a sessão:', err);
-    return false;
+    return aindaNao();
   }
 }
 
