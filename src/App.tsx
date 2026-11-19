@@ -50,6 +50,7 @@ import { DashboardPage } from './features/dashboard';
 import { PastureAnalyticsPage } from './features/dashboard/components/PastureAnalyticsPage';
 import { useAuth } from './features/auth/hooks/useAuth';
 import { RequireRole } from './features/auth/components/RequireRole';
+import { SessaoExpirada } from './features/auth/components/SessaoExpirada';
 import { ConvitePage } from './features/auth/components/ConvitePage';
 import { SemFazenda } from './features/auth/components/SemFazenda';
 import { esquecerConvitePendente } from './features/auth/services/conviteService';
@@ -148,6 +149,7 @@ const AppContent: React.FC = () => {
     profile,
     loading: authLoading,
     perfilIndisponivel,
+    sessaoExpirada,
     fetchProfile,
     tentarBaixarPerfil,
   } = useAuth();
@@ -253,6 +255,9 @@ const AppContent: React.FC = () => {
       </div>
     );
   }
+
+  // Mais de 7 dias sem confirmar com o servidor: nada das telas até revalidar (#20).
+  if (sessaoExpirada) return <SessaoExpirada onTentarDeNovo={tentarBaixarPerfil} />;
 
   return (
     <BrowserRouter>
