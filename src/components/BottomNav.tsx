@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Map as MapIcon, Tractor, Archive,
   LogOut, Sun, Moon, ArrowRightLeft, ShieldCheck,
@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { CowIcon } from './icons/CowIcon';
 import type { Profile } from '../types';
-import { supabase } from '../lib/supabase';
+import { authService } from '@/features/auth/services/authService';
 import { TransferService } from '../services/transferService';
 import { useTheme } from '../hooks/useTheme';
 import { podeAcessar, podeAprovarTransferencias } from '@/features/auth/permissoes';
@@ -22,7 +22,6 @@ interface BottomNavProps {
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [pendingApprovals, setPendingApprovals] = React.useState(0);
@@ -78,8 +77,8 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
         onLogout();
         return;
       }
-      await supabase.auth.signOut();
-      navigate('/login');
+      // Mesmo caminho do botão "Sair": encerra a sessão E limpa o aparelho (#12).
+      await authService.sair();
     }
   };
 

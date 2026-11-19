@@ -4,7 +4,8 @@
  * Regras:
  * 1. Na abertura, lê o usuário local (`usuarioLocal.ts`, sem expiração) e
  *    libera o app na hora com ele. O online roda depois, em segundo plano.
- * 2. Só desloga (zera sessão/perfil e apaga o usuário local) quando:
+ * 2. Só desloga (zera sessão/perfil e apaga TODOS os dados locais, como o botão
+ *    "Sair": `encerrarSessaoLocal`) quando:
  *    - o supabase-js emite `SIGNED_OUT` (logout ou refresh token recusado); ou
  *    - `getSession()` volta erro NÃO retryable (servidor recusou a sessão); ou
  *    - o supabase-js não tem sessão guardada E a internet responde (dá para
@@ -22,11 +23,11 @@ import { getCachedData } from '@/lib/CacheEngine';
 import { temInternetDeVerdade } from '@/lib/rede';
 import { garantirSessaoPronta, EVENTO_SESSAO_PRONTA } from '@/lib/sessaoPronta';
 import type { Profile } from '@/types';
+import { encerrarSessaoLocal } from '../encerrarSessaoLocal';
 import {
   lerUsuarioLocal,
   salvarUsuarioLocal,
   atualizarPerfilLocal,
-  apagarUsuarioLocal,
   type UsuarioLocal,
 } from '../usuarioLocal';
 
@@ -138,7 +139,8 @@ export function useAuth(): EstadoAuth {
       setPerfilIndisponivel(false);
       setLoading(false);
     }
-    void apagarUsuarioLocal();
+    // Logout forçado também limpa o aparelho (fila, caches, pacote de campo): #12.
+    void encerrarSessaoLocal();
   }, []);
 
   /** Baixa o perfil; sem rede ou sem perfil, marca indisponível só se não houver um no aparelho. */
