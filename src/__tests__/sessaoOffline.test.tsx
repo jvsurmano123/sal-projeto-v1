@@ -25,7 +25,7 @@ import {
   lerUsuarioLocal,
   atualizarPerfilLocal,
 } from '@/features/auth/usuarioLocal';
-import { garantirSessaoPronta, EVENTO_SESSAO_PRONTA } from '@/lib/sessaoPronta';
+import { garantirSessaoPronta, EVENTO_SESSAO_PRONTA, reiniciarEstadoDaSessaoPronta } from '@/lib/sessaoPronta';
 import { cacheOfflineData } from '@/lib/CacheEngine';
 
 const mockInternet = temInternetDeVerdade as unknown as ReturnType<typeof vi.fn>;
@@ -346,6 +346,7 @@ describe('garantirSessaoPronta', () => {
   let recebidos: Event[] = [];
   const ouvinte = (e: Event) => { recebidos.push(e); };
   beforeEach(() => {
+    reiniciarEstadoDaSessaoPronta();
     recebidos = [];
     window.addEventListener(EVENTO_SESSAO_PRONTA, ouvinte);
   });
