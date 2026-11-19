@@ -5,6 +5,7 @@ import type { Profile } from '../../../types';
 
 import { useSettings } from '../hooks/useSettings';
 import { AvisoDadosLocais } from '../../../components/AvisoDadosLocais';
+import { AtualizacaoDoApp } from '../../../components/AtualizacaoDoApp';
 import { FarmSettingsForm } from './FarmSettingsForm';
 import { ProfileInfo } from './ProfileInfo';
 
@@ -74,6 +75,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ profile, onProfileUp
           />
         </TabsContent>
       </Tabs>
+
+      <AtualizacaoDoApp />
     </div>
   );
 };
