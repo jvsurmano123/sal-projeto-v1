@@ -4,7 +4,8 @@ import { Badge } from '../../../components/ui/badge';
 import { Avatar, AvatarFallback } from '../../../components/ui/avatar';
 import { Input } from '../../../components/ui/input';
 import { Button } from '../../../components/ui/button';
-import { Mail, Shield, Pencil } from 'lucide-react';
+import { Mail, Shield, Pencil, Database } from 'lucide-react';
+import { hostDoSupabase } from '../../../lib/supabaseConfig';
 import type { Profile } from '../../../types';
 
 interface ProfileInfoProps {
@@ -147,6 +148,19 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ profile, onUpdateProfi
             <p className="text-sm font-semibold text-foreground">{roleLabels[profile.role] || profile.role}</p>
           </div>
         </div>
+
+        {/* Projeto Supabase em uso: ajuda a perceber na hora se o app está no banco errado (issue #10) */}
+        {hostDoSupabase(import.meta.env.VITE_SUPABASE_URL) && (
+          <div className="flex items-center gap-3 p-3 bg-background rounded-none border border-border/40">
+            <Database size={16} className="text-muted-foreground shrink-0" />
+            <div>
+              <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">Conectado a</p>
+              <p className="text-sm font-semibold text-foreground" data-testid="host-supabase">
+                {hostDoSupabase(import.meta.env.VITE_SUPABASE_URL)}
+              </p>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

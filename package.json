@@ -6,7 +6,7 @@
   "packageManager": "pnpm@10.34.9",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/verificar-env.mjs && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "verificar:bundle": "node scripts/verificar-bundle.mjs",
