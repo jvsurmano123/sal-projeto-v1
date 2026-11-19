@@ -4,9 +4,11 @@
  * O animal-dia vem da reconstrução única do rebanho (`@/entities/lots/efetivoDoRebanho`),
  * que desfaz transferências, arquivamento, mortes e nascimentos; é a mesma do Dashboard.
  */
-import { diasAnimalNoPeriodo, type FontesDeMovimento } from '@/entities/lots/efetivoDoRebanho';
+import type { FontesDeMovimento } from '@/entities/lots/efetivoDoRebanho';
 import type { DistributionLog, Lot, Pasture, Retiro, Supplement } from '@/types';
-import { diaLocalDe, lerDiaLocal } from '@/features/herd/utils/dataLocal';
+import { lerDiaLocal } from '@/features/herd/utils/dataLocal';
+import { entregaNoPeriodo } from './periodo';
+import { metaDoLote } from './metaDoPeriodo';
 
 export interface LinhaDeDesvio {
   lot: Lot;
@@ -27,19 +29,6 @@ export interface LinhaDeDesvio {
   diasNoPeriodo: number;
 }
 
-/** Meta em g/cab/dia do lote (suplemento, ou o consumo semanal fixo do lote). 0 = sem meta. */
-export function metaGPorCabecaDia(lot: Lot, supplements: ReadonlyArray<Supplement>): number {
-  if (lot.supplement_id) return supplements.find((s) => s.id === lot.supplement_id)?.consumption_g_day || 0;
-  if (lot.weekly_consumption_kg) return ((lot.weekly_consumption_kg / 7) * 1000) / (lot.animal_count || 1);
-  return 0;
-}
-
-/** A entrega caiu (no dia LOCAL) entre `inicio` e `fim`, inclusive? */
-function noPeriodo(deliveryDate: string, inicio: string, fim: string): boolean {
-  const dia = diaLocalDe(deliveryDate);
-  return dia !== null && dia >= inicio && dia <= fim;
-}
-
 export function desviosPorLote(dados: {
   lots: ReadonlyArray<Lot>;
   supplements: ReadonlyArray<Supplement>;
@@ -57,14 +46,14 @@ export function desviosPorLote(dados: {
   const linhas: LinhaDeDesvio[] = [];
 
   for (const lot of dados.lots) {
-    const esperadoG = metaGPorCabecaDia(lot, dados.supplements);
-    if (!esperadoG) continue;
-
-    const diasAnimal = diasAnimalNoPeriodo(lot, dados.fontes, inicio, fim);
-    if (diasAnimal <= 0) continue;
+    // Meta e animal-dia pela mesma conta do PDF de auditoria (rebanho da época; ver metaDoPeriodo.ts)
+    const meta = metaDoLote(lot, dados.supplements, dados.fontes, dados.inicio, dados.fim);
+    if (meta.totalKg <= 0 || meta.diasAnimal <= 0) continue;
+    const diasAnimal = meta.diasAnimal;
+    const esperadoG = (meta.totalKg * 1000) / diasAnimal;
 
     const entregueKg = dados.records
-      .filter((r) => r.lot_id === lot.id && noPeriodo(r.delivery_date, dados.inicio, dados.fim))
+      .filter((r) => r.lot_id === lot.id && entregaNoPeriodo(r.delivery_date, dados.inicio, dados.fim))
       .reduce((soma, r) => soma + (Number(r.amount_delivered_kg) || 0), 0);
     const realizadoG = (entregueKg * 1000) / diasAnimal;
 
@@ -79,7 +68,7 @@ export function desviosPorLote(dados: {
     linhas.push({
       lot, retiro, pasture,
       esperadoG, realizadoG, diasAnimal,
-      esperadoKg: (esperadoG * diasAnimal) / 1000,
+      esperadoKg: meta.totalKg,
       entregueKg,
       desvio: (realizadoG - esperadoG) / esperadoG,
       diasNoPeriodo,

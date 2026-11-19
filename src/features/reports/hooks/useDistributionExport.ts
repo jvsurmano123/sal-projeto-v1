@@ -62,7 +62,10 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
     if (filteredRecords.length === 0) return;
     setIsExporting(true);
     try {
+      const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
       await exportService.generateAuditPDF({
+        ...movimentos,
+        transfers,
         records,
         filteredRecords,
         farm,

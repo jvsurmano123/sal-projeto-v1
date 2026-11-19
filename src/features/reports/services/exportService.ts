@@ -5,6 +5,7 @@ import { saveAs } from 'file-saver';
 import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm } from '../../../types';
 import type { MorteParaEfetivo, NascimentoParaEfetivo } from '@/entities/lots/efetivoDoRebanho';
 import { desviosPorLote } from '../utils/desvios';
+import { metaDoPeriodo, metaKgNosDias } from '../utils/metaDoPeriodo';
 import { lerDiaLocal } from '@/features/herd/utils/dataLocal';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
 import { entregaNoPeriodo, kgPorSemana, semanasDoPeriodo } from '../utils/periodo';
@@ -33,6 +34,10 @@ interface AuditPDFData {
   uniquePastures: number;
   /** Retiro filtrado na tela ('all' ou ausente = todos). A meta só soma os lotes dele. */
   selectedRetiroId?: string;
+  /** Para a meta com o rebanho da época (transferências, mortes e nascimentos). */
+  transfers?: any[];
+  mortes?: MorteParaEfetivo[];
+  nascimentos?: NascimentoParaEfetivo[];
 }
 
 interface DeviationsPDFData {
@@ -180,7 +185,7 @@ const generateChartImage = (data: { label: string; value: number }[], title: str
 // ── Audit PDF ──
 
 async function generateAuditPDF(data: AuditPDFData): Promise<void> {
-  const { filteredRecords, farm, profile, startDate, endDate, lots, supplements, pastures, totalKg, totalBags, uniquePastures, selectedRetiroId } = data;
+  const { filteredRecords, farm, profile, startDate, endDate, lots, supplements, pastures, totalKg, totalBags, uniquePastures, selectedRetiroId, transfers, mortes, nascimentos } = data;
   if (filteredRecords.length === 0) return;
 
   const doc = new jsPDF();
@@ -282,22 +287,21 @@ async function generateAuditPDF(data: AuditPDFData): Promise<void> {
   const lotsDoFiltro = !selectedRetiroId || selectedRetiroId === 'all'
     ? lots
     : lots.filter(l => pastures.find((p) => p.id === l.pasture_id)?.retiro_id === selectedRetiroId);
-  const totalExpectedDaily = lotsDoFiltro.reduce((acc, l) => {
-    let weekly = l.weekly_consumption_kg;
-    if (!weekly && l.supplement_id) {
-      const supp = supplements.find(s => s.id === l.supplement_id);
-      if (supp) weekly = (l.animal_count * supp.consumption_g_day * 7) / 1000;
-    }
-    return acc + ((weekly || 0) / 7);
-  }, 0);
-  const totalExpectedPeriod = totalExpectedDaily * numDays;
+  // Meta = Σ(meta por cabeça × animal-dias DA ÉPOCA): mesma reconstrução do Dashboard (ver metaDoPeriodo.ts).
+  // Lote criado depois ou arquivado antes do período não soma; o rebanho de hoje não entra na conta.
+  const meta = metaDoPeriodo({
+    lots: lotsDoFiltro, supplements,
+    fontes: { transfers: transfers || [], mortes: mortes || [], nascimentos: nascimentos || [] },
+    inicio: startDate, fim: endDate,
+  });
+  const totalExpectedPeriod = meta.totalKg;
 
   // Semanas e kg por semana pelo MESMO corte por dia local do KPI: a soma das barras fecha com o total.
   const semanas = semanasDoPeriodo(startDate, endDate);
   const kgDasSemanas = kgPorSemana(filteredRecords, semanas);
   const weeksData: { label: string; expected: number; delivered: number }[] = semanas.map((semana, i) => ({
     label: `Semana ${i + 1}`,
-    expected: totalExpectedDaily * semana.dias,
+    expected: metaKgNosDias(meta.porDia, semana.inicio, semana.fim),
     delivered: kgDasSemanas[i],
   }));
 
