@@ -193,16 +193,26 @@ describe('useSair', () => {
 
   it('sem lançamentos pendentes, sai direto', async () => {
     mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     render(<Tela />);
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(sair).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Sair com lançamentos não enviados?')).toBeNull();
   });
 
+  it('limpeza falhou: avisa para fechar as outras abas e tentar de novo (não finge que saiu) (#17)', async () => {
+    mockContarPendencias.mockResolvedValue({ aguardando: 0, comProblema: 0, total: 0, bloqueados: 0 });
+    vi.spyOn(authService, 'sair').mockResolvedValue({ ok: false, falhas: ['sal-campo'], bloqueados: ['sal-campo'] });
+    const { toast } = await import('sonner');
+    render(<Tela />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/feche as outras abas/i);
+  });
+
   it('com lançamentos pendentes (contados pela outbox), só sai com confirmação explícita', async () => {
     mockContarPendencias.mockResolvedValue({ aguardando: 1, comProblema: 1, total: 2, bloqueados: 0 });
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     render(<Tela />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));

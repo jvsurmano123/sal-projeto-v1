@@ -589,7 +589,7 @@ describe('Logout com pendências', () => {
   }
 
   it('sem pendências, sai direto', async () => {
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(sair).toHaveBeenCalledTimes(1));
@@ -598,7 +598,7 @@ describe('Logout com pendências', () => {
 
   it('com pendências, explica a perda e só sai com confirmação explícita', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(2, 1));
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
@@ -621,7 +621,7 @@ describe('Logout com pendências', () => {
     outbox.contarPendencias.mockResolvedValue(resumo(1));
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
     const clicar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
@@ -636,7 +636,7 @@ describe('Logout com pendências', () => {
 
   it('"Ver pendências" leva à tela /pendencias sem sair', async () => {
     outbox.contarPendencias.mockResolvedValue(resumo(1));
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
@@ -649,7 +649,7 @@ describe('Logout com pendências', () => {
   it('se não der para conferir a outbox, não sai direto: pede confirmação', async () => {
     outbox.contarPendencias.mockRejectedValue(new Error('IndexedDB indisponível'));
     const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const sair = vi.spyOn(authService, 'sair').mockResolvedValue();
+    const sair = vi.spyOn(authService, 'sair').mockResolvedValue({ ok: true, falhas: [], bloqueados: [] });
     renderizar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
