@@ -298,6 +298,7 @@ describe('useOfflineData: troca de chave e erros', () => {
       transferencias: { data: [], error: null },
       distributions: { data: [{ id: 'srv-d', lot_id: 'srv-lote', amount_delivered_kg: 500, delivery_date: '2026-11-12T10:00:00Z' }], error: null },
     });
+    mockSupabase.rpc.mockResolvedValue({ data: [], error: null }); // listar_mortes: nenhuma morte
     const { result } = renderHook(() => useDistributionCharts(perfilA, 30));
     await waitFor(() => expect(result.current.retiroDistribution[0]?.nome).toBe('Retiro do Servidor'));
     expect(result.current.dadosDoAparelho).toBe(false);

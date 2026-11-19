@@ -161,6 +161,8 @@ describe('useMonthlyConsumption com lote arquivado com animais', () => {
       ],
     };
     mockSupabase.from.mockImplementation((tabela: string) => consulta(dados[tabela] ?? []));
+    // Mortes vêm pela RPC listar_mortes (nenhuma neste cenário); nascimentos pela tabela births (vazia).
+    mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
 
     const { result } = renderHook(() => useMonthlyConsumption({ farm_id: 'fazenda-1' } as Profile));
 

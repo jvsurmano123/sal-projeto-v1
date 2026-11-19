@@ -3,8 +3,9 @@ import autoTable from 'jspdf-autotable';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import type { DistributionLog, Retiro, Pasture, Lot, Supplement, Profile, Farm } from '../../../types';
-import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
-import { diaLocal, lerDiaLocal } from '@/features/herd/utils/dataLocal';
+import type { MorteParaEfetivo, NascimentoParaEfetivo } from '@/entities/lots/efetivoDoRebanho';
+import { desviosPorLote } from '../utils/desvios';
+import { lerDiaLocal } from '@/features/herd/utils/dataLocal';
 import { sacosDaEntrega, totalKgEntregue } from '../utils/sacos';
 
 // ── Types ──
@@ -40,6 +41,9 @@ interface DeviationsPDFData {
   pastures: any[];
   retiros: Retiro[];
   transfers: any[];
+  /** Mortes e nascimentos do lote: o efetivo reconstruído desfaz as duas coisas. */
+  mortes?: MorteParaEfetivo[];
+  nascimentos?: NascimentoParaEfetivo[];
   farm: Farm | null;
   profile: Profile | null;
   startDate: string;
@@ -57,6 +61,8 @@ interface ExcelExportData {
   startDate: string;
   endDate: string;
   transfers: any[];
+  mortes?: MorteParaEfetivo[];
+  nascimentos?: NascimentoParaEfetivo[];
 }
 
 // ── Helpers ──
@@ -567,7 +573,7 @@ async function generateAuditPDF(data: AuditPDFData): Promise<void> {
 // ── Deviations PDF ──
 
 async function generateDeviationsPDF(data: DeviationsPDFData): Promise<void> {
-  const { records, lots, supplements, pastures, retiros, transfers, farm, profile, startDate, endDate } = data;
+  const { records, lots, supplements, pastures, retiros, transfers, mortes, nascimentos, farm, profile, startDate, endDate } = data;
 
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -579,79 +585,17 @@ async function generateDeviationsPDF(data: DeviationsPDFData): Promise<void> {
   const startPeriod = new Date(startDate + 'T00:00:00');
   const endPeriod = new Date(endDate + 'T23:59:59');
 
-  const deviationsData = lots.map(lot => {
-    let expectedGcabDay = 0;
-    if (lot.supplement_id) {
-      const supp = supplements.find(s => s.id === lot.supplement_id);
-      if (supp) expectedGcabDay = supp.consumption_g_day;
-    } else if (lot.weekly_consumption_kg) {
-      expectedGcabDay = ((lot.weekly_consumption_kg / 7) * 1000) / (lot.animal_count || 1);
-    }
-    if (!expectedGcabDay) return null;
-
-    const daysList: Date[] = [];
-    const tempDate = new Date(startPeriod);
-    while (tempDate <= endPeriod) { daysList.push(new Date(tempDate)); tempDate.setDate(tempDate.getDate() + 1); }
-
-    const transferenciasDoPasto = (transfers || [])
-      .filter((t: any) => t.pasture_origem_id === lot.pasture_id || (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
-      .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    // Lote arquivado: os animais zerados contam até a data do arquivamento
-    const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
-
-    let runningCount = lot.animal_count || 0;
-    let lotAnimalDays = 0;
-    let expectedTotalKg = 0;
-    let transferIdx = 0;
-
-    for (let i = daysList.length - 1; i >= 0; i--) {
-      const day = daysList[i];
-      const dayStr = diaLocal(day);
-      const dayStart = new Date(dayStr + 'T00:00:00');
-      const dayEnd = new Date(dayStr + 'T23:59:59');
-
-      while (transferIdx < lotTransfers.length) {
-        const t = lotTransfers[transferIdx];
-        const transferDate = new Date(t.created_at);
-        if (transferDate >= dayStart) {
-          if (t.pasture_origem_id === lot.pasture_id) runningCount += t.quantidade_total;
-          const dest = t.destinos?.find((d: any) => d.pasture_destino_id === lot.pasture_id);
-          if (dest) runningCount -= dest.quantidade;
-          transferIdx++;
-        } else break;
-      }
-
-      const countForDay = Math.max(0, runningCount);
-      const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
-      if (dayEnd >= lotCreatedAt) {
-        lotAnimalDays += countForDay;
-        expectedTotalKg += (countForDay * expectedGcabDay) / 1000;
-      }
-    }
-
-    if (lotAnimalDays <= 0) return null;
-
-    const deliveredKg = records.filter(r => {
-      if (r.lot_id !== lot.id) return false;
-      const d = new Date(r.delivery_date);
-      return d >= startPeriod && d <= endPeriod;
-    }).reduce((sum, r) => sum + r.amount_delivered_kg, 0);
-
-    const deliveredGcabDay = (deliveredKg * 1000) / lotAnimalDays;
-    const deviationPercent = expectedGcabDay > 0 ? ((deliveredGcabDay - expectedGcabDay) / expectedGcabDay) * 100 : 0;
-
-    const pasture = pastures.find((p: any) => p.id === lot.pasture_id);
-    const retiro = retiros.find(r => r.id === pasture?.retiro_id);
-    if (!retiro) return null;
-
-    const numDays = Math.max(1, Math.ceil((endPeriod.getTime() - (new Date(lot.created_at || '1970-01-01T00:00:00') > startPeriod ? new Date(lot.created_at || '1970-01-01T00:00:00') : startPeriod).getTime()) / (1000 * 60 * 60 * 24)));
-
-    return {
-      retiroName: retiro.name, pastureName: pasture?.name || 'N/A', lotName: lot.name,
-      animalCount: lot.animal_count, daysInPeriod: numDays, lotAnimalDays,
-      expectedGcabDay, deliveredGcabDay, expectedTotalKg, deliveredKg, deviationPercent
-    };
-  }).filter(Boolean) as any[];
+  // Animal-dia pela reconstrução única do rebanho (transferências, arquivamento, mortes e nascimentos).
+  const deviationsData = desviosPorLote({
+    lots, supplements, pastures, retiros, records,
+    fontes: { transfers: transfers || [], mortes: mortes || [], nascimentos: nascimentos || [] },
+    inicio: startDate, fim: endDate,
+  }).map((l) => ({
+    retiroName: l.retiro.name, pastureName: l.pasture?.name || 'N/A', lotName: l.lot.name,
+    animalCount: l.lot.animal_count, daysInPeriod: l.diasNoPeriodo, lotAnimalDays: l.diasAnimal,
+    expectedGcabDay: l.esperadoG, deliveredGcabDay: l.realizadoG, expectedTotalKg: l.esperadoKg,
+    deliveredKg: l.entregueKg, deviationPercent: l.desvio * 100,
+  }));
 
   deviationsData.sort((a, b) => a.retiroName.localeCompare(b.retiroName) || a.pastureName.localeCompare(b.pastureName));
 
@@ -840,7 +784,7 @@ async function generateDeviationsPDF(data: DeviationsPDFData): Promise<void> {
 // ── Excel Export ──
 
 async function exportToExcel(data: ExcelExportData): Promise<void> {
-  const { records, retiros, pastures, lots, supplements, profiles, farm, startDate, endDate, transfers } = data;
+  const { records, retiros, pastures, lots, supplements, profiles, farm, startDate, endDate, transfers, mortes, nascimentos } = data;
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Máxima Agronegócios';
@@ -948,61 +892,12 @@ async function exportToExcel(data: ExcelExportData): Promise<void> {
   ];
   devSheet.getRow(1).eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorDark } }; c.font = { color: { argb: 'FFFFFFFF' }, bold: true }; });
 
-  lots.forEach(lot => {
-    let expG = 0;
-    if (lot.supplement_id) expG = supplements.find(s => s.id === lot.supplement_id)?.consumption_g_day || 0;
-    else if (lot.weekly_consumption_kg) expG = ((lot.weekly_consumption_kg / 7) * 1000) / (lot.animal_count || 1);
-    if (!expG) return;
-
-    const daysList: Date[] = [];
-    const tempDate = new Date(startP);
-    while (tempDate <= endP) { daysList.push(new Date(tempDate)); tempDate.setDate(tempDate.getDate() + 1); }
-
-    const transferenciasDoPasto = (transfers || [])
-      .filter((t: any) => t.pasture_origem_id === lot.pasture_id || (t.destinos && t.destinos.some((d: any) => d.pasture_destino_id === lot.pasture_id)))
-      .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    // Lote arquivado: os animais zerados contam até a data do arquivamento
-    const lotTransfers = comSaidaDoArquivamento(lot, transferenciasDoPasto);
-
-    let runningCount = lot.animal_count || 0;
-    let lotAnimalDays = 0;
-    let transferIdx = 0;
-
-    for (let i = daysList.length - 1; i >= 0; i--) {
-      const day = daysList[i];
-      const dayStr = diaLocal(day);
-      const dayStart = new Date(dayStr + 'T00:00:00');
-      const dayEnd = new Date(dayStr + 'T23:59:59');
-
-      while (transferIdx < lotTransfers.length) {
-        const t = lotTransfers[transferIdx];
-        const transferDate = new Date(t.created_at);
-        if (transferDate >= dayStart) {
-          if (t.pasture_origem_id === lot.pasture_id) runningCount += t.quantidade_total;
-          const dest = t.destinos?.find((d: any) => d.pasture_destino_id === lot.pasture_id);
-          if (dest) runningCount -= dest.quantidade;
-          transferIdx++;
-        } else break;
-      }
-
-      const countForDay = Math.max(0, runningCount);
-      const lotCreatedAt = new Date(lot.created_at || '1970-01-01T00:00:00');
-      if (dayEnd >= lotCreatedAt) lotAnimalDays += countForDay;
-    }
-
-    if (lotAnimalDays <= 0) return;
-
-    const delKg = filteredRecords.filter(r => r.lot_id === lot.id).reduce((s, r) => s + r.amount_delivered_kg, 0);
-    const delG = (delKg * 1000) / lotAnimalDays;
-    const devP = ((delG - expG) / expG);
-
-    const past = pastures.find(p => p.id === lot.pasture_id);
-    const ret = retiros.find(r => r.id === past?.retiro_id);
-    if (!ret) return;
-
-    const numDays = Math.max(1, Math.ceil((endP.getTime() - (new Date(lot.created_at || '1970-01-01T00:00:00') > startP ? new Date(lot.created_at || '1970-01-01T00:00:00') : startP).getTime()) / (1000 * 60 * 60 * 24)));
-
-    const row = devSheet.addRow({ retiro: ret.name, pasture: past?.name || 'N/A', lot: lot.name, animals: Math.round(lotAnimalDays / numDays), days: numDays, exp_g: Math.round(expG), real_g: Math.round(delG), dev: devP, visual: devP });
+  desviosPorLote({
+    lots, supplements, pastures, retiros, records: filteredRecords,
+    fontes: { transfers: transfers || [], mortes: mortes || [], nascimentos: nascimentos || [] },
+    inicio: startDate, fim: endDate,
+  }).forEach((l) => {
+    const row = devSheet.addRow({ retiro: l.retiro.name, pasture: l.pasture?.name || 'N/A', lot: l.lot.name, animals: Math.round(l.diasAnimal / l.diasNoPeriodo), days: l.diasNoPeriodo, exp_g: Math.round(l.esperadoG), real_g: Math.round(l.realizadoG), dev: l.desvio, visual: l.desvio });
     row.getCell('dev').numFmt = '0.0%';
     row.getCell('visual').numFmt = '0.0%';
   });

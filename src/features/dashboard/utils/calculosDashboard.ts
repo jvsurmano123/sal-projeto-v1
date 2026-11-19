@@ -2,10 +2,16 @@
  * Cálculos puros do Dashboard (gráficos e consumo médio).
  *
  * Mesma regra do relatório de desvios: para cada lote, reconstrói o número de
- * animais dia a dia (de hoje para trás, desfazendo as transferências) e soma
- * animal-dia. Todas as datas são no fuso do aparelho e nunca passam de hoje.
+ * animais dia a dia (de hoje para trás, desfazendo transferências, mortes e
+ * nascimentos — ver `@/entities/lots/efetivoDoRebanho`) e soma animal-dia.
+ * Todas as datas são no fuso do aparelho e nunca passam de hoje.
  */
-import { comSaidaDoArquivamento } from '@/entities/lots/arquivamento';
+import {
+  diasAnimalDoLote,
+  movimentosReversosDoLote,
+  type MorteParaEfetivo,
+  type NascimentoParaEfetivo,
+} from '@/entities/lots/efetivoDoRebanho';
 
 export const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 /** Peso do saco usado só quando a fazenda não informou o dela. */
@@ -42,6 +48,10 @@ export interface SuplementoDashboard {
   id: string;
   consumption_g_day?: number | null;
 }
+
+/** Mortes e nascimentos do lote (mexem em `animal_count` sem gerar transferência). */
+export type MorteDashboard = MorteParaEfetivo;
+export type NascimentoDashboard = NascimentoParaEfetivo;
 
 export interface MesDoGrafico {
   rotulo: string;
@@ -86,63 +96,6 @@ export function sacosDaDistribuicao(
   return Math.round((d.amount_delivered_kg || 0) / peso);
 }
 
-/** Transferências que mexem no pasto do lote, da mais recente para a mais antiga. */
-export function transferenciasDoLote<T extends TransferenciaDashboard>(
-  lote: LoteDashboard,
-  transferencias: readonly T[],
-): TransferenciaDashboard[] {
-  const doPasto = transferencias
-    .filter((t) =>
-      t.pasture_origem_id === lote.pasture_id ||
-      (t.destinos ?? []).some((d) => d.pasture_destino_id === lote.pasture_id),
-    )
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  // Lote arquivado: os animais zerados contam até a data do arquivamento
-  return comSaidaDoArquivamento({ ...lote, pasture_id: lote.pasture_id ?? null }, doPasto);
-}
-
-/**
- * Animal-dia do lote entre `inicio` e `fim` (dias locais, inclusive).
- * `transferencias` já filtradas e ordenadas por `transferenciasDoLote`, e devem
- * incluir as posteriores a `fim` (a reconstrução parte do efetivo atual).
- */
-export function diasAnimalDoLote(
-  lote: LoteDashboard,
-  transferencias: readonly TransferenciaDashboard[],
-  inicio: Date,
-  fim: Date,
-): number {
-  const dias: Date[] = [];
-  const cursor = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
-  while (cursor <= fim) {
-    dias.push(new Date(cursor));
-    cursor.setDate(cursor.getDate() + 1);
-  }
-
-  let efetivo = lote.animal_count || 0;
-  let total = 0;
-  let idx = 0;
-  const criadoEm = new Date(lote.created_at || '1970-01-01T00:00:00');
-
-  for (let i = dias.length - 1; i >= 0; i--) {
-    const inicioDoDia = dias[i];
-    const fimDoDia = new Date(inicioDoDia.getFullYear(), inicioDoDia.getMonth(), inicioDoDia.getDate(), 23, 59, 59);
-
-    while (idx < transferencias.length) {
-      const t = transferencias[idx];
-      if (new Date(t.created_at) >= inicioDoDia) {
-        if (t.pasture_origem_id === lote.pasture_id) efetivo += t.quantidade_total;
-        const destino = t.destinos?.find((d) => d.pasture_destino_id === lote.pasture_id);
-        if (destino) efetivo -= destino.quantidade;
-        idx++;
-      } else break;
-    }
-
-    if (fimDoDia >= criadoEm) total += Math.max(0, efetivo);
-  }
-  return total;
-}
-
 export interface ResumoConsumo {
   entregueKg: number;
   diasAnimal: number;
@@ -160,6 +113,8 @@ export function resumoConsumo(
     supplements: SuplementoDashboard[];
     transfers: TransferenciaDashboard[];
     distributions: DistribuicaoDashboard[];
+    mortes?: MorteDashboard[];
+    nascimentos?: NascimentoDashboard[];
   },
   inicio: Date,
   fim: Date,
@@ -179,7 +134,7 @@ export function resumoConsumo(
       const metaG = lote.supplement_id ? metaPorSuplemento.get(lote.supplement_id) || 0 : 0;
       if (!metaG) continue;
 
-      const dias = diasAnimalDoLote(lote, transferenciasDoLote(lote, dados.transfers), inicio, fimReal);
+      const dias = diasAnimalDoLote(lote, movimentosReversosDoLote(lote, dados), inicio, fimReal);
       if (dias <= 0) continue;
 
       for (const d of dados.distributions) {
@@ -206,6 +161,8 @@ export interface DadosGraficos {
   supplements: SuplementoDashboard[];
   transfers: TransferenciaDashboard[];
   distributions: DistribuicaoDashboard[];
+  mortes?: MorteDashboard[];
+  nascimentos?: NascimentoDashboard[];
   bagWeightKg?: number | null;
 }
 
@@ -245,13 +202,13 @@ export function calcularGraficosDashboard(dados: DadosGraficos, agora: Date = ne
   });
 
   // Efetivo de cada mês: média de animais por dia (reconstruída), não o de hoje.
-  const transferenciasPorLote = new Map(dados.lots.map((l) => [l.id, transferenciasDoLote(l, dados.transfers)]));
+  const movimentosPorLote = new Map(dados.lots.map((l) => [l.id, movimentosReversosDoLote(l, dados)]));
   const headcount = meses.map((m) => {
     const numDias = Math.max(1, Math.round((m.fim.getTime() - m.inicio.getTime()) / 86_400_000));
     let diasAnimal = 0;
     let lotes = 0;
     for (const lote of dados.lots) {
-      const dias = diasAnimalDoLote(lote, transferenciasPorLote.get(lote.id) ?? [], m.inicio, m.fim);
+      const dias = diasAnimalDoLote(lote, movimentosPorLote.get(lote.id) ?? [], m.inicio, m.fim);
       if (dias > 0) lotes++;
       diasAnimal += dias;
     }

@@ -6,11 +6,14 @@ import type { Profile, Transferencia } from '@/types';
 import {
   resumoConsumo,
   type DistribuicaoDashboard,
+  type MorteDashboard,
+  type NascimentoDashboard,
   type LoteDashboard,
   type SuplementoDashboard,
   type TransferenciaDashboard,
 } from '../utils/calculosDashboard';
 import { carregarGraficosDoAparelho } from './useDistributionCharts';
+import { carregarMovimentosDoServidor } from './movimentosDoRebanho';
 
 /** Linhas das consultas paginadas do dashboard. */
 interface LinhaDistribuicaoDashboard {
@@ -52,6 +55,8 @@ interface DadosConsumo {
   supplements: SuplementoDashboard[];
   distributions: DistribuicaoDashboard[];
   transfers: TransferenciaDashboard[];
+  mortes: MorteDashboard[];
+  nascimentos: NascimentoDashboard[];
 }
 
 /**
@@ -61,7 +66,7 @@ interface DadosConsumo {
  *
  * MESMA lógica do relatório de desvios:
  *   1. Para cada lote, obtém expectedGcabDay do suplemento
- *   2. Reconstrói histórico de animais por dia (ajustado por transferências)
+ *   2. Reconstrói histórico de animais por dia (ajustado por transferências, mortes e nascimentos)
  *   3. lotAnimalDays = soma de (animais × dias)
  *   4. actualGramsPerHeadDay = (totalDeliveredKg × 1000) / totalAnimalDays
  */
@@ -117,7 +122,7 @@ export function useMonthlyConsumption(
     // ─── Online: servidor ───
     if (navigator.onLine) {
       try {
-        const [lotRes, suppRes, transRes] = await Promise.all([
+        const [lotRes, suppRes, transRes, movimentos] = await Promise.all([
           supabase.from('lots')
             .select('id, animal_count, pasture_id, supplement_id, created_at, arquivado_em, animais_ao_arquivar')
             .eq('farm_id', farmId),
@@ -134,6 +139,7 @@ export function useMonthlyConsumption(
               .order('id', { ascending: true })
               .range(de, ate),
           ),
+          carregarMovimentosDoServidor(farmId, `${year - 1}-01-01`),
         ]);
 
         if (lotRes.error) throw lotRes.error;
@@ -157,7 +163,7 @@ export function useMonthlyConsumption(
           );
         }
 
-        computeFromData({ lots, supplements, distributions, transfers: transRes });
+        computeFromData({ lots, supplements, distributions, transfers: transRes, ...movimentos });
         temDadoDoServidorRef.current = chaveResultado;
         setDadosDoAparelho(false);
         setError(null);
