@@ -29,7 +29,12 @@
  * Com o app aberto, o evento `online` + o backoff do SyncEngine já cobrem.
  */
 
-import { precacheAndRoute, createHandlerBoundToURL, matchPrecache } from 'workbox-precaching';
+import {
+  precacheAndRoute,
+  createHandlerBoundToURL,
+  matchPrecache,
+  cleanupOutdatedCaches,
+} from 'workbox-precaching';
 import { registerRoute, NavigationRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
@@ -41,6 +46,9 @@ declare const self: ServiceWorkerGlobalScope;
 // =============================================================================
 
 precacheAndRoute(self.__WB_MANIFEST);
+
+// Apaga do Cache Storage os precaches de versões antigas (a cota do celular é apertada).
+cleanupOutdatedCaches();
 
 // =============================================================================
 // NAVEGAÇÃO — App Shell servido do PRECACHE

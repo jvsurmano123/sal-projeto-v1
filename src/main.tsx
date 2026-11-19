@@ -28,6 +28,7 @@ import {
   marcarAtualizacaoDisponivel,
 } from './lib/atualizacaoPwa';
 import { iniciarCapturaDoPromptDeInstalacao, pedirArmazenamentoPersistente } from './lib/instalacaoPwa';
+import { iniciarMonitorSw, registrarErroSw } from './lib/estadoServiceWorker';
 
 // =============================================================================
 // REGISTRO DO SERVICE WORKER
@@ -35,6 +36,10 @@ import { iniciarCapturaDoPromptDeInstalacao, pedirArmazenamentoPersistente } fro
 
 if (typeof registerSW === 'function') {
   const updateSW = registerSW({
+    // Falha ao registrar o service worker: aviso visível + erro guardado (issue #9).
+    onRegisterError(erro) {
+      registrarErroSw(erro, 'registro');
+    },
     onNeedRefresh() {
       marcarAtualizacaoDisponivel();
     },
@@ -46,6 +51,7 @@ if (typeof registerSW === 'function') {
     },
   });
   definirAplicador(updateSW);
+  iniciarMonitorSw(typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined);
 }
 
 window.__pwaUpdateSW = () => {
