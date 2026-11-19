@@ -6,6 +6,11 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
+    // Os testes NUNCA falam com o Supabase real: valores fictícios, independentes de .env.
+    env: {
+      VITE_SUPABASE_URL: 'https://teste.supabase.co',
+      VITE_SUPABASE_ANON_KEY: 'chave-anon-de-teste',
+    },
     environment: 'jsdom',
     setupFiles: ['./src/__tests__/setup.ts'],
     include: ['src/__tests__/**/*.test.ts', 'src/__tests__/**/*.test.tsx'],

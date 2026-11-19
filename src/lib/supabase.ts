@@ -1,11 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
 import { fetchComTimeout } from './rede';
+import { validarConfigSupabase } from './supabaseConfig';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables');
+// Além de exigir as variáveis, confere o FORMATO (projeto *.supabase.co, nunca a chave de serviço).
+// O build faz a mesma checagem (scripts/verificar-env.mjs), então isto é a segunda barreira.
+const configuracao = validarConfigSupabase(supabaseUrl, supabaseAnonKey);
+if (!configuracao.ok) {
+  throw new Error(`Configuração do Supabase inválida: ${configuracao.erro}`);
 }
 
 /**

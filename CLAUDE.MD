@@ -4,6 +4,12 @@ Use sempre o mcp do supabase para fazer migrações e entender o banco de dados.
 Use o mcp do context 7 para achar documentações de dependencias antes de instalar e para resolver problemas de versões ou conflitos.
 Sempre use @DESIGN.md como padrão de design do meu sistema --> Ele é a fonte de verdade para qualquer coisa relacionado ao nosso sistema.
 
+# AMBIENTE E VARIÁVEIS
+
+- Gerenciador de pacotes: SOMENTE pnpm (`pnpm install --frozen-lockfile`).
+- O `.env` NÃO é versionado. Copie `.env.example` para `.env.local` e use um projeto Supabase de TESTE; nunca o de produção. Guia e passo da Vercel em `docs/deploy-ambientes.md`.
+- Nunca grave nem exiba chaves em código, logs ou PRs. Chave `service_role`/`secret` jamais vai para o front-end (o build recusa).
+
 # REGRAS DE ESTILIZAÇÃO — NUNCA USE CSS HARDCODED
 
 ## 1. SEMPRE use tokens semânticos do Tailwind (nunca hex codes diretos)
