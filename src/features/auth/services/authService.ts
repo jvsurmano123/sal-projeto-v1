@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { atualizarPerfilLocal } from '../usuarioLocal';
-import { limparDadosLocais, type ResultadoLimpeza } from '@/lib/limparDadosLocais';
+import type { ResultadoLimpeza } from '@/lib/limparDadosLocais';
+import { aguardarEncerramento, encerrarSessaoLocal } from '../encerrarSessaoLocal';
 import type { Profile } from '@/types';
 
 /** Dados do formulário de cadastro. */
@@ -46,6 +47,8 @@ export function montarDadosCadastro(
 
 export const authService = {
   async signIn(email: string, password: string) {
+    // Não entra enquanto a limpeza de quem saiu ainda está rodando (#12).
+    await aguardarEncerramento();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
     return data;
@@ -70,7 +73,7 @@ export const authService = {
     } catch {
       /* segue para a limpeza local de qualquer forma */
     }
-    const limpeza = await limparDadosLocais();
+    const limpeza = await encerrarSessaoLocal();
     if (limpeza.ok && opcoes.redirecionar !== false) window.location.href = '/login';
     return limpeza;
   },
