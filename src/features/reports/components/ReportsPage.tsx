@@ -34,6 +34,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
     supplements: reports.supplements,
     pastures: reports.pastures,
     retiros: reports.retiros,
+    escopo: reports.escopo,
     profiles: reports.profiles,
     transfers: reports.transfers,
     startDate: reports.periodo.inicio,
@@ -41,7 +42,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
     selectedRetiroId: reports.selectedRetiroId,
     totalKg: reports.totalKg,
     totalBags: reports.totalBags,
-    uniquePastures: reports.uniquePastures,
+    pastosAtendidos: reports.pastosAtendidos,
   });
 
   /**
@@ -144,7 +145,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
         <StatCards
           totalBags={reports.totalBags}
           totalKg={reports.totalKg}
-          uniquePastures={reports.uniquePastures}
+          pastosAtendidos={reports.pastosAtendidos}
           recordsCount={reports.filteredRecords.length}
         />
       </div>
@@ -242,6 +243,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ profile }) => {
               onToggle={reports.toggleSelection}
               onDelete={handleDeleteRecord}
               isAdmin={isAdmin}
+              bagWeight={reports.bagWeight}
             />
           </div>
         </>

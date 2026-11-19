@@ -183,6 +183,72 @@ describe('Dashboard com relógio falso (datas locais, nunca além de hoje)', () 
   });
 });
 
+describe('Dashboard: mortes e nascimentos entram na reconstrução do rebanho (issue #14)', () => {
+  const lote90 = { id: 'L', animal_count: 90, pasture_id: 'p1', supplement_id: 's1', created_at: '2025-01-01T00:00:00' };
+  const suplemento = { id: 's1', consumption_g_day: 300 };
+  const entrega486 = { id: 'd1', lot_id: 'L', amount_delivered_kg: 486, delivery_date: new Date(2026, 10, 5, 10, 0).toISOString() };
+  const morte10 = { lot_id: 'L', quantity: 10, death_date: '2026-11-10' };
+
+  it('cenário da issue: 100 cabeças, 10 mortes em 10/11, 486 kg de 01 a 18/11 = 1.720 animal-dias e 283 g/cab/dia', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    const r = resumoConsumo(
+      { lots: [lote90], supplements: [suplemento], transfers: [], distributions: [entrega486], mortes: [morte10] },
+      new Date(2026, 10, 1), new Date(2026, 10, 18, 23, 59, 59),
+    );
+    expect(r.diasAnimal).toBe(1720);
+    expect(r.realizadoG).toBe(283);
+    // a meta usa os mesmos animal-dias: 300 g/cab/dia
+    expect(r.metaG).toBe(300);
+    expect(r.esperadoKg).toBeCloseTo((300 * 1720) / 1000);
+  });
+
+  it('sem as mortes (dado antigo) o resultado é o de antes: 1.620 e 300 g', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    const r = resumoConsumo(
+      { lots: [lote90], supplements: [suplemento], transfers: [], distributions: [entrega486] },
+      new Date(2026, 10, 1), new Date(2026, 10, 18, 23, 59, 59),
+    );
+    expect(r.diasAnimal).toBe(1620);
+    expect(r.realizadoG).toBe(300);
+  });
+
+  it('nascimento no meio do período não infla os dias anteriores', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    const r = resumoConsumo(
+      {
+        lots: [{ ...lote90, animal_count: 110 }], supplements: [suplemento], transfers: [], distributions: [entrega486],
+        nascimentos: [{ lot_id: 'L', quantity: 10, birth_date: '2026-11-10' }],
+      },
+      new Date(2026, 10, 1), new Date(2026, 10, 18, 23, 59, 59),
+    );
+    expect(r.diasAnimal).toBe(10 * 100 + 8 * 110);
+  });
+
+  it('efetivo por mês: a morte de novembro não rebaixa o efetivo de outubro', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 30, 12, 0));
+    const g = calcularGraficosDashboard({
+      lots: [lote90], supplements: [suplemento], transfers: [], distributions: [],
+      mortes: [morte10],
+    });
+    expect(g.headcount[10].animais).toBe(100); // outubro
+    expect(g.headcount[11].animais).toBe(Math.round((10 * 100 + 20 * 90) / 30)); // novembro: 93
+  });
+
+  it('Meta × Realizado do gráfico usa o mesmo animal-dia do card', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 18, 12, 0));
+    const dadosComMorte = { lots: [lote90], supplements: [suplemento], transfers: [], distributions: [entrega486], mortes: [morte10] };
+    const card = resumoConsumo(dadosComMorte, new Date(2026, 10, 1), new Date(2026, 10, 18, 23, 59, 59));
+    const g = calcularGraficosDashboard(dadosComMorte);
+    expect(g.planVsActual[11].realizado).toBe(card.realizadoG);
+    expect(g.planVsActual[11].realizado).toBe(283);
+  });
+});
+
 describe('Analytics de pastagens: AEE', () => {
   const pastos = [
     { total_area_ha: 100, effective_area_pct: 80 },

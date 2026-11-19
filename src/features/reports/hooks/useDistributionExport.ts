@@ -2,6 +2,30 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { exportService } from '../services/exportService';
 import type { Profile, Farm, Lot, Supplement, Retiro, Pasture } from '../../../types';
+import type { Escopo } from '../../../lib/bancoLocal';
+import type { MorteParaEfetivo, NascimentoParaEfetivo } from '@/entities/lots/efetivoDoRebanho';
+import { carregarMovimentosDoAparelho, carregarMovimentosDoServidor } from '@/features/dashboard/hooks/movimentosDoRebanho';
+
+/**
+ * Mortes e nascimentos desde `desde`: o desvio de ração reconstrói o rebanho de hoje para trás
+ * e precisa desfazê-los. Online busca no servidor; sem rede (ou servidor fora) usa o aparelho.
+ */
+async function carregarMovimentos(
+  farmId: string | null | undefined,
+  escopo: Escopo | null | undefined,
+  desde: string,
+): Promise<{ mortes: MorteParaEfetivo[]; nascimentos: NascimentoParaEfetivo[] }> {
+  if (!farmId) return { mortes: [], nascimentos: [] };
+  if (navigator.onLine) {
+    try {
+      return await carregarMovimentosDoServidor(farmId, desde);
+    } catch (e) {
+      console.error('[useDistributionExport] mortes/nascimentos do servidor:', e);
+    }
+  }
+  if (!escopo) throw new Error('Sem mortes e nascimentos para calcular o desvio (sem rede e sem dados do aparelho).');
+  return carregarMovimentosDoAparelho(escopo, farmId);
+}
 
 interface UseDistributionExportOptions {
   profile: Profile | null;
@@ -14,20 +38,21 @@ interface UseDistributionExportOptions {
   retiros: Retiro[];
   profiles: Profile[];
   transfers: any[];
+  escopo?: Escopo | null;
   startDate: string;
   endDate: string;
   selectedRetiroId: string;
   totalKg: number;
   totalBags: number;
-  uniquePastures: number;
+  pastosAtendidos: number;
 }
 
 export function useDistributionExport(options: UseDistributionExportOptions) {
   const {
     profile, farm, records, filteredRecords, lots, supplements,
-    pastures, retiros, profiles, transfers,
+    pastures, retiros, profiles, transfers, escopo,
     startDate, endDate, selectedRetiroId,
-    totalKg, totalBags, uniquePastures
+    totalKg, totalBags, pastosAtendidos
   } = options;
 
   const [isExporting, setIsExporting] = useState(false);
@@ -37,7 +62,10 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
     if (filteredRecords.length === 0) return;
     setIsExporting(true);
     try {
+      const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
       await exportService.generateAuditPDF({
+        ...movimentos,
+        transfers,
         records,
         filteredRecords,
         farm,
@@ -50,7 +78,7 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
         retiros,
         totalKg,
         totalBags,
-        uniquePastures,
+        pastosAtendidos,
         selectedRetiroId,
       });
       toast.success('Relatório PDF gerado com sucesso!');
@@ -65,7 +93,9 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
   const generateDeviationsReport = async () => {
     setIsExporting(true);
     try {
+      const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
       await exportService.generateDeviationsPDF({
+        ...movimentos,
         records,
         lots,
         supplements,
@@ -95,7 +125,9 @@ export function useDistributionExport(options: UseDistributionExportOptions) {
         selectedRetiroId === 'all' || r.retiroInfo?.id === selectedRetiroId
       );
 
+      const movimentos = await carregarMovimentos(profile?.farm_id, escopo, startDate);
       await exportService.exportToExcel({
+        ...movimentos,
         records: recordsForExcel,
         retiros,
         pastures: pastures as Pasture[],

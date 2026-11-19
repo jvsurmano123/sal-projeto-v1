@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from '../../../components/ui/alert-dialog';
 import { Trash2, CheckCircle2, AlertCircle, Warehouse, MapPin } from 'lucide-react';
+import { PESO_SACO_PADRAO_KG, sacosDaEntrega } from '../utils/sacos';
 
 interface DistributionTableProps {
   records: any[];
@@ -28,6 +29,8 @@ interface DistributionTableProps {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   isAdmin: boolean;
+  /** Peso do saco da fazenda: só estima os sacos de registros antigos sem sacos gravados. */
+  bagWeight?: number;
 }
 
 export const DistributionTable: React.FC<DistributionTableProps> = ({
@@ -36,6 +39,7 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
   onToggle,
   onDelete,
   isAdmin,
+  bagWeight = PESO_SACO_PADRAO_KG,
 }) => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -84,8 +88,13 @@ export const DistributionTable: React.FC<DistributionTableProps> = ({
                   <TableCell className="text-muted-foreground">
                     {record.retiroInfo?.name || 'N/A'}
                   </TableCell>
-                  <TableCell className="text-right font-bold">
-                    {record.cocho_bags_added || 0}
+                  <TableCell className="text-right font-bold" data-testid="sacos-da-entrega">
+                    {sacosDaEntrega(record, bagWeight)}
+                    {record.has_reservoir && (
+                      <div className="text-xs font-normal text-muted-foreground">
+                        cocho {record.cocho_bags_added || 0} + reserv. {record.reservoir_bags_added || 0}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     {record.cocho_quality === 'good' ? (
