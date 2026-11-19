@@ -1,12 +1,11 @@
 /**
- * Issue #12: logout forçado (SIGNED_OUT, refresh token recusado, sessão sumiu
- * e há internet) limpa o aparelho inteiro, como o botão "Sair": usuário local,
+ * Issue #12: logout forçado (SIGNED_OUT, refresh token recusado) limpa o aparelho inteiro, como o botão "Sair": usuário local,
  * caches, convite pendente, pacote de campo e a OUTBOX.
  */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { AuthApiError, type Session } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { store, resetIdbStore, mockSupabase } from './setup';
 import type { Profile } from '@/types';
 
@@ -110,18 +109,29 @@ describe('logout forçado limpa o aparelho (#12)', () => {
     await conferirAparelhoLimpo();
   });
 
-  it('sem sessão guardada e COM internet: limpa tudo', async () => {
+  it('sem sessão guardada, COM internet e a cópia recusada: vai ao login SEM limpar (só "Sair" e a recusa da sessão do supabase-js limpam)', async () => {
     await semearAparelho();
     mockSupabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
-    renderHook(() => useAuth());
-    await esperarLimpar();
-    await conferirAparelhoLimpo();
+    mockSupabase.auth.setSession = vi.fn().mockResolvedValue({
+      data: { session: null, user: null },
+      error: new AuthApiError('Invalid Refresh Token: Already Used', 400, 'refresh_token_already_used'),
+    });
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(store.has(CHAVE_USUARIO_LOCAL)).toBe(false));
+    await aguardarEncerramento();
+    expect(result.current.session).toBeNull();
+    expect(await bancoLocal().outbox.count()).toBe(1);
+    expect(store.has('cache_lots_farm-1')).toBe(true);
   });
 
   it('sem sessão guardada e SEM internet: NÃO limpa (segue offline com o usuário local)', async () => {
     await semearAparelho();
     (temInternetDeVerdade as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(false);
     mockSupabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    mockSupabase.auth.setSession = vi.fn().mockResolvedValue({
+      data: { session: null, user: null },
+      error: new AuthRetryableFetchError('Failed to fetch', 0),
+    });
     const { result } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(async () => new Promise((r) => setTimeout(r, 30)));

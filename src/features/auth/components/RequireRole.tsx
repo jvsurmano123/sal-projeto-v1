@@ -16,13 +16,16 @@ interface RequireRoleProps {
   perfilIndisponivel?: boolean;
   /** Ação do botão "Tentar de novo". Se omitida, recarrega a página. */
   onTentarDeNovo?: () => void | Promise<void>;
+  /** Ação do botão "Entrar de novo" (login sem apagar dados). Sem ela, o botão não aparece. */
+  onEntrarDeNovo?: () => void | Promise<void>;
   /** Conteúdo protegido. Se omitido, renderiza o `<Outlet />` (uso como rota de layout). */
   children?: React.ReactNode;
 }
 
-const PerfilIndisponivel: React.FC<{ onTentarDeNovo?: () => void | Promise<void> }> = ({
-  onTentarDeNovo,
-}) => {
+const PerfilIndisponivel: React.FC<{
+  onTentarDeNovo?: () => void | Promise<void>;
+  onEntrarDeNovo?: () => void | Promise<void>;
+}> = ({ onTentarDeNovo, onEntrarDeNovo }) => {
   const [tentando, setTentando] = useState(false);
 
   const tentar = async () => {
@@ -49,6 +52,16 @@ const PerfilIndisponivel: React.FC<{ onTentarDeNovo?: () => void | Promise<void>
         {tentando && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
         {tentando ? 'Tentando...' : 'Tentar de novo'}
       </Button>
+      {onEntrarDeNovo && (
+        <Button variant="outline" className="rounded-none" onClick={() => void onEntrarDeNovo()}>
+          Entrar de novo
+        </Button>
+      )}
+      {onEntrarDeNovo && (
+        <p className="text-sm text-muted-foreground max-w-sm">
+          Entrar de novo não apaga nada: seus lançamentos ainda não enviados continuam no aparelho.
+        </p>
+      )}
     </div>
   );
 };
@@ -56,7 +69,7 @@ const PerfilIndisponivel: React.FC<{ onTentarDeNovo?: () => void | Promise<void>
 /**
  * Guard central de rotas por papel.
  *
- * - Sem perfil e sem como baixar (`perfilIndisponivel`): aviso para conectar.
+ * - Sem perfil e sem como baixar (`perfilIndisponivel`): aviso com "Tentar de novo" e "Entrar de novo".
  * - Sem perfil carregado (ainda baixando): mostra "Carregando perfil...".
  * - Papel sem acesso: mostra "Acesso restrito" com link para o início.
  * - Papel com acesso: renderiza a página.
@@ -66,12 +79,13 @@ export const RequireRole: React.FC<RequireRoleProps> = ({
   roles,
   perfilIndisponivel = false,
   onTentarDeNovo,
+  onEntrarDeNovo,
   children,
 }) => {
   const { pathname } = useLocation();
 
   if (!profile && perfilIndisponivel) {
-    return <PerfilIndisponivel onTentarDeNovo={onTentarDeNovo} />;
+    return <PerfilIndisponivel onTentarDeNovo={onTentarDeNovo} onEntrarDeNovo={onEntrarDeNovo} />;
   }
 
   if (!profile) {

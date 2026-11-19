@@ -4,26 +4,31 @@
  * Regras:
  * 1. Na abertura, lê o usuário local (`usuarioLocal.ts`, sem expiração) e
  *    libera o app na hora com ele. O online roda depois, em segundo plano.
- * 2. Só desloga (zera sessão/perfil e apaga TODOS os dados locais, como o botão
- *    "Sair": `encerrarSessaoLocal`) quando:
+ * 2. Só APAGA os dados do aparelho (como o botão "Sair": `encerrarSessaoLocal`) quando:
  *    - o supabase-js emite `SIGNED_OUT` (logout ou refresh token recusado); ou
- *    - `getSession()` volta erro NÃO retryable (servidor recusou a sessão); ou
- *    - o supabase-js não tem sessão guardada E a internet responde (dá para
- *      entrar de novo na hora).
- *    Erro retryable ou exceção de rede = continua com o usuário local.
- * 3. Eventos com sessão `null` (ex.: `INITIAL_SESSION` sem rede) são ignorados
- *    quando há usuário local; só `SIGNED_OUT` desloga.
- * 4. Sessão válida online → atualiza o snapshot e baixa o perfil (com os
- *    retiros do capataz), gravando no usuário local.
+ *    - `getSession()` volta erro NÃO retryable (servidor recusou a sessão).
+ *    Erro retryable, exceção de rede, timeout ("lie-fi") = continua com o usuário local.
+ * 3. Se o supabase-js perdeu a sessão (localStorage limpo) mas há cópia local,
+ *    tenta `setSession` com ela (`recuperarSessaoDaCopia`). Só vai ao login se
+ *    o servidor recusar, e mesmo assim SEM apagar fila nem dados
+ *    (`suspenderSessaoLocal`): quando a mesma pessoa entra, tudo volta.
+ * 4. Eventos com sessão `null` (ex.: `INITIAL_SESSION` sem rede) são ignorados
+ *    quando há usuário local; só `SIGNED_OUT` desloga. Eventos COM sessão só
+ *    são tratados depois de o usuário local ser lido (senão o hook regravava o
+ *    usuário local sem perfil: causa do "perfil não baixado").
+ * 5. Sessão válida → espelha tokens e perfil no usuário local a cada
+ *    TOKEN_REFRESHED/SIGNED_IN e baixa o perfil (com os retiros do capataz).
  */
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { getCachedData } from '@/lib/CacheEngine';
 import { temInternetDeVerdade } from '@/lib/rede';
-import { garantirSessaoPronta, EVENTO_SESSAO_PRONTA } from '@/lib/sessaoPronta';
+import { garantirSessaoPronta, definirRecuperadorDeSessao, EVENTO_SESSAO_PRONTA } from '@/lib/sessaoPronta';
+import { pedirArmazenamentoPersistenteAposLogin } from '@/lib/instalacaoPwa';
 import type { Profile } from '@/types';
-import { encerrarSessaoLocal } from '../encerrarSessaoLocal';
+import { encerrarSessaoLocal, suspenderSessaoLocal } from '../encerrarSessaoLocal';
+import { recuperarSessaoDaCopia } from '../recuperarSessao';
 import {
   lerUsuarioLocal,
   salvarUsuarioLocal,
@@ -65,6 +70,11 @@ export interface EstadoAuth {
   fetchProfile: (userId: string) => Promise<void>;
   /** Renova a sessão (se houver internet) e tenta baixar o perfil de novo. */
   tentarBaixarPerfil: () => Promise<void>;
+  /**
+   * Vai para a tela de login SEM apagar fila nem dados do aparelho (saída da
+   * tela "Perfil não baixado"). Quem entra de novo recupera tudo.
+   */
+  entrarDeNovo: () => Promise<void>;
 }
 
 type LinhaPerfil = Profile & { retiro_capatazes?: { retiro_id: string }[] | null };
@@ -149,7 +159,15 @@ export function useAuth(): EstadoAuth {
     if (montadoRef.current) setProfile(perfil);
   }, []);
 
-  const deslogar = useCallback(() => {
+  /** `true` enquanto o próprio app encerra/recupera a sessão: o `SIGNED_OUT` que isso provoca não é recusa do servidor. */
+  const ignorarSignedOutRef = useRef(false);
+  const persistenciaPedidaRef = useRef(false);
+
+  /**
+   * Zera o estado e vai para o login. `apagarDados` (padrão): logout de verdade,
+   * limpa o aparelho (#12). `false`: logout automático, preserva fila e dados.
+   */
+  const deslogar = useCallback((apagarDados: boolean = true) => {
     geracaoRef.current += 1;
     uidRef.current = null;
     perfilBaixadoDeRef.current = null;
@@ -162,8 +180,9 @@ export function useAuth(): EstadoAuth {
       setSessaoExpirada(false);
       setLoading(false);
     }
-    // Logout forçado também limpa o aparelho (fila, caches, pacote de campo): #12.
-    void encerrarSessaoLocal();
+    // Recusa explícita do servidor limpa o aparelho (fila, caches, pacote de campo): #12.
+    // Sessão que só sumiu não: mantém tudo para quando a pessoa entrar de novo.
+    void (apagarDados ? encerrarSessaoLocal() : suspenderSessaoLocal());
   }, []);
 
   /** Baixa o perfil; sem rede ou sem perfil, marca indisponível só se não houver um no aparelho. */
@@ -195,8 +214,21 @@ export function useAuth(): EstadoAuth {
           definirPerfil(perfil);
           if (montadoRef.current) setSessaoExpirada(false);
           await atualizarPerfilLocal(perfil);
-        } else if (!profileRef.current && montadoRef.current) {
-          setPerfilIndisponivel(true);
+        } else if (!profileRef.current) {
+          // Sem perfil guardado e sem rede: última chance, o cache antigo `profile_<id>`.
+          let doCache: Profile | null = null;
+          try {
+            doCache = await getCachedData<Profile>(`profile_${userId}`);
+          } catch {
+            /* sem cache */
+          }
+          if (geracao !== geracaoRef.current || uidRef.current !== userId || profileRef.current) return;
+          if (doCache?.id === userId) {
+            perfilLocalRef.current = doCache;
+            definirPerfil(doCache);
+          } else if (montadoRef.current) {
+            setPerfilIndisponivel(true);
+          }
         }
       })().finally(() => {
         if (buscaPerfilRef.current === busca) buscaPerfilRef.current = null;
@@ -222,7 +254,14 @@ export function useAuth(): EstadoAuth {
         setSession(nova);
         setLoading(false);
       }
-      void salvarUsuarioLocal(nova, trocouUsuario ? null : undefined);
+      // Sem perfil: o `salvarUsuarioLocal` mantém o do mesmo usuário e zera o de outro.
+      // (Nunca passar `null` aqui: se o INITIAL_SESSION chegasse antes de o usuário
+      // local ser lido, apagaria o perfil guardado.)
+      void salvarUsuarioLocal(nova);
+      if (!persistenciaPedidaRef.current) {
+        persistenciaPedidaRef.current = true;
+        void pedirArmazenamentoPersistenteAposLogin();
+      }
 
       if (perfilBaixadoDeRef.current === nova.user.id) return Promise.resolve();
       return baixarPerfil(nova.user.id);
@@ -233,6 +272,33 @@ export function useAuth(): EstadoAuth {
   useEffect(() => {
     montadoRef.current = true;
     let cancelado = false;
+    /** Resolve quando o usuário local já foi lido e aplicado (eventos com sessão esperam por isto). */
+    let liberarLocal: () => void = () => {};
+    const localPronto = new Promise<void>((resolve) => {
+      liberarLocal = resolve;
+    });
+
+    /**
+     * Tenta restaurar a sessão do supabase-js pela cópia local. Devolve a sessão
+     * restaurada, ou `null` (sem rede: segue com o local; recusada: vai ao login
+     * sem apagar os dados).
+     */
+    const recuperarPelaCopia = async (copia?: UsuarioLocal | null): Promise<Session | null> => {
+      ignorarSignedOutRef.current = true;
+      let resultado: Awaited<ReturnType<typeof recuperarSessaoDaCopia>>;
+      try {
+        resultado = await recuperarSessaoDaCopia(copia);
+      } finally {
+        ignorarSignedOutRef.current = false;
+      }
+      if (cancelado) return null;
+      if (resultado.tipo === 'recuperada') {
+        await aplicarSessao(resultado.session);
+        return resultado.session;
+      }
+      if (resultado.tipo === 'recusada' || resultado.tipo === 'sem-copia') deslogar(false);
+      return null;
+    };
 
     const iniciar = async () => {
       // ── 1. Usuário local (sem rede, sem expiração) ───────────────
@@ -246,6 +312,7 @@ export function useAuth(): EstadoAuth {
         }
       }
       if (cancelado) return;
+      const copiaDoDisco = local;
 
       // Prazo da sessão local (#20): mais de 30 dias sem validar = apaga tudo;
       // de 7 a 30 = exige internet para revalidar antes de liberar as telas.
@@ -273,6 +340,7 @@ export function useAuth(): EstadoAuth {
         setProfile(local.perfil);
         setLoading(false);
       }
+      liberarLocal();
 
       // ── 2. Online em segundo plano ──────────────────────────────
       let resultado: Awaited<ReturnType<typeof supabase.auth.getSession>>;
@@ -302,18 +370,16 @@ export function useAuth(): EstadoAuth {
         return;
       }
 
-      // Sem erro e sem sessão: o supabase-js não tem sessão guardada.
+      // Sem erro e sem sessão: o supabase-js não tem sessão guardada (ex.: o
+      // sistema limpou o localStorage). Dados e cópia local seguem no IndexedDB.
       if (!uidRef.current) {
         setLoading(false);
         return;
       }
-      // Há usuário local, mas não há como sincronizar. Com internet dá para
-      // entrar de novo agora; sem internet, segue trabalhando com o local.
-      if (await temInternetDeVerdade()) {
-        if (!cancelado) deslogar();
-      } else if (!cancelado) {
-        aoFicarSemSessaoOnline();
-      }
+      // Há usuário local: tenta restaurar a sessão pela cópia. Sem rede (ou
+      // servidor travado), segue trabalhando com o usuário local.
+      const recuperada = await recuperarPelaCopia(copiaDoDisco);
+      if (!recuperada && !cancelado && uidRef.current) aoFicarSemSessaoOnline();
     };
 
     /** Sem resposta online: mantém o local e, se não houver perfil, avisa. */
@@ -366,6 +432,8 @@ export function useAuth(): EstadoAuth {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((evento, novaSessao) => {
       if (evento === 'SIGNED_OUT') {
+        // Saída iniciada pelo próprio app (sem apagar dados) ou durante a recuperação.
+        if (ignorarSignedOutRef.current) return;
         deslogar();
         return;
       }
@@ -374,25 +442,35 @@ export function useAuth(): EstadoAuth {
         return;
       }
       // Não chamar o supabase dentro do callback (o lock do auth está preso):
-      // adia para a próxima volta do event loop.
-      setTimeout(() => {
-        if (!cancelado) void aplicarSessao(novaSessao);
-      }, 0);
+      // adia para a próxima volta do event loop, e para depois de o usuário
+      // local ser lido (o IndexedDB pode demorar mais que o localStorage).
+      void localPronto.then(() => {
+        setTimeout(() => {
+          if (!cancelado) void aplicarSessao(novaSessao);
+        }, 0);
+      });
     });
 
     // ── 4. Reconexão: renova o token; com sessão pronta, atualiza o perfil ──
-    const aoVoltarInternet = () => {
-      void garantirSessaoPronta();
-    };
     const aoSessaoPronta = () => {
       const uid = uidRef.current;
       if (uid && perfilBaixadoDeRef.current !== uid) void baixarPerfil(uid);
     };
+    const aoVoltarInternet = () => {
+      // O evento só sai quando a sessão muda; ao reconectar, confere o perfil de qualquer forma.
+      void garantirSessaoPronta().then((pronta) => {
+        if (pronta && !cancelado) aoSessaoPronta();
+      });
+    };
+    // Sessão perdida no supabase-js: quem sincroniza (outbox, pacote) pode restaurá-la pela cópia local.
+    definirRecuperadorDeSessao(() => (uidRef.current ? recuperarPelaCopia() : Promise.resolve(null)));
     window.addEventListener('online', aoVoltarInternet);
     window.addEventListener(EVENTO_SESSAO_PRONTA, aoSessaoPronta);
 
     return () => {
       cancelado = true;
+      liberarLocal();
+      definirRecuperadorDeSessao(null);
       montadoRef.current = false;
       subscription.unsubscribe();
       clearInterval(timerValidade);
@@ -425,5 +503,27 @@ export function useAuth(): EstadoAuth {
     await baixarPerfil(uid);
   }, [baixarPerfil]);
 
-  return { session, profile, loading, perfilIndisponivel, sessaoExpirada, fetchProfile, tentarBaixarPerfil };
+  const entrarDeNovo = useCallback(async () => {
+    // O signOut local provoca um SIGNED_OUT: não é recusa do servidor, não apaga nada.
+    ignorarSignedOutRef.current = true;
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      /* segue: o objetivo é só ir para o login */
+    } finally {
+      ignorarSignedOutRef.current = false;
+    }
+    deslogar(false);
+  }, [deslogar]);
+
+  return {
+    session,
+    profile,
+    loading,
+    perfilIndisponivel,
+    sessaoExpirada,
+    fetchProfile,
+    tentarBaixarPerfil,
+    entrarDeNovo,
+  };
 }

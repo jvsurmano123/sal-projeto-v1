@@ -53,6 +53,28 @@ export function pedirArmazenamentoPersistente(): Promise<boolean | null> {
   return pedidoPersistencia;
 }
 
+let jaPediuAposLogin = false;
+
+/**
+ * Pede de novo, UMA vez, depois do login. Antes do login o navegador ainda não
+ * viu o usuário usar o app (o Chrome decide pelo engajamento) e costuma negar;
+ * depois de logar a chance de conceder é maior. Nunca rejeita; as chamadas
+ * seguintes devolvem o resultado do mesmo pedido.
+ */
+export function pedirArmazenamentoPersistenteAposLogin(): Promise<boolean | null> {
+  if (!jaPediuAposLogin) {
+    jaPediuAposLogin = true;
+    pedidoPersistencia = null; // descarta o "não" de antes do login e pergunta de novo
+  }
+  return pedirArmazenamentoPersistente();
+}
+
+/** Volta ao estado inicial (testes). */
+export function reiniciarPedidosDePersistencia(): void {
+  pedidoPersistencia = null;
+  jaPediuAposLogin = false;
+}
+
 /** iPhone, iPod ou iPad (o iPadOS se apresenta como Mac com tela de toque). */
 export function ehAparelhoIOS(): boolean {
   if (typeof navigator === 'undefined') return false;

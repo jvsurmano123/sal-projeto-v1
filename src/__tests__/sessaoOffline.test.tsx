@@ -212,21 +212,22 @@ describe('useAuth offline', () => {
     expect(result.current.profile).toBeNull();
   });
 
-  it('supabase-js sem sessão guardada: mantém o local sem internet, desloga com internet', async () => {
+  it('supabase-js sem sessão guardada: sem internet mantém o local; com internet e cópia recusada vai ao login', async () => {
     await salvarUsuarioLocal(sessao('u1'), perfil('u1'));
     mockSupabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
 
-    mockInternet.mockResolvedValue(false);
+    mockSupabase.auth.setSession = vi.fn().mockResolvedValue({ data: { session: null, user: null }, error: erroRetryable() });
     const primeiro = renderHook(() => useAuth());
-    await waitFor(() => expect(mockInternet).toHaveBeenCalled());
+    await waitFor(() => expect(mockSupabase.auth.setSession).toHaveBeenCalled());
     await esperarAssentar();
     expect(primeiro.result.current.session?.user.id).toBe('u1');
     primeiro.unmount();
 
-    mockInternet.mockResolvedValue(true);
+    mockSupabase.auth.setSession = vi.fn().mockResolvedValue({ data: { session: null, user: null }, error: erroRecusado() });
     const segundo = renderHook(() => useAuth());
-    await waitFor(() => expect(segundo.result.current.session).toBeNull());
-    expect(await lerUsuarioLocal()).toBeNull();
+    await waitFor(() => expect(mockSupabase.auth.setSession).toHaveBeenCalled());
+    await waitFor(async () => expect(await lerUsuarioLocal()).toBeNull());
+    expect(segundo.result.current.session).toBeNull();
   });
 
   it('migra a chave antiga sb-session para o usuário local e apaga a chave', async () => {

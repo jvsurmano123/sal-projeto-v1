@@ -79,6 +79,8 @@ interface AppRoutesProps {
   perfilIndisponivel?: boolean;
   /** Ação do botão "Tentar de novo" do guard. */
   onTentarBaixarPerfil?: () => void | Promise<void>;
+  /** Ação do botão "Entrar de novo" do guard (login sem apagar dados). */
+  onEntrarDeNovo?: () => void | Promise<void>;
 }
 
 /**
@@ -92,6 +94,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   onProfileUpdate: handleProfileUpdate,
   perfilIndisponivel = false,
   onTentarBaixarPerfil,
+  onEntrarDeNovo,
 }) => {
   // Logado, perfil carregado e sem fazenda: só a tela "Criar fazenda / Tenho um convite".
   const semFazenda = !!session && !!profile && !profile.farm_id;
@@ -117,7 +120,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           <Route path="/convite/:token" element={<ConvitePage logado profile={profile} />} />
           <Route element={<AppLayout profile={profile} isOffline={isGlobalOffline} />}>
             {/* Guard central: papéis por rota em features/auth/permissoes.ts (PAPEIS_POR_ROTA) */}
-            <Route element={<RequireRole profile={profile} perfilIndisponivel={perfilIndisponivel} onTentarDeNovo={onTentarBaixarPerfil} />}>
+            <Route element={<RequireRole profile={profile} perfilIndisponivel={perfilIndisponivel} onTentarDeNovo={onTentarBaixarPerfil} onEntrarDeNovo={onEntrarDeNovo} />}>
               <Route path="/" element={<Dashboard profile={profile} />} />
               <Route path="/dashboard" element={<DashboardPage profile={profile} />} />
               <Route path="/pastagens-analytics" element={<PastureAnalyticsPage profile={profile} />} />
@@ -167,6 +170,7 @@ const AppContent: React.FC = () => {
     sessaoExpirada,
     fetchProfile,
     tentarBaixarPerfil,
+    entrarDeNovo,
   } = useAuth();
   const [isGlobalOffline, setIsGlobalOffline] = useState(!navigator.onLine);
   const [offlineReadyShown, setOfflineReadyShown] = useState(false);
@@ -283,6 +287,7 @@ const AppContent: React.FC = () => {
         onProfileUpdate={handleProfileUpdate}
         perfilIndisponivel={perfilIndisponivel}
         onTentarBaixarPerfil={tentarBaixarPerfil}
+        onEntrarDeNovo={entrarDeNovo}
       />
     </BrowserRouter>
   );
