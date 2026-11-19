@@ -122,6 +122,8 @@ export interface ResumoPendencias {
   bloqueados: number;
   /** criadoEm do item mais antigo ainda não enviado, se houver. */
   maisAntigoEm?: number;
+  /** Dos aguardando, quantos estão sendo enviados neste instante (`enviando`). */
+  emEnvio?: number;
 }
 
 // ─── Efeito otimista ───────────────────────────────────────────────────────

@@ -13,6 +13,8 @@
  * "verificar": no modo prompt ele força a troca de versão e recarrega a página.
  */
 
+import { limparRegistro } from './politicaAtualizacao';
+
 export type AplicarAtualizacao = (recarregar?: boolean) => Promise<void>;
 
 type Ouvinte = (disponivel: boolean) => void;
@@ -46,6 +48,47 @@ export function ouvirAtualizacao(ouvinte: Ouvinte): () => void {
   };
 }
 
+/** Pede para o aviso reaparecer (ex.: botão "Verificar atualização" em Ajustes). */
+const ouvintesPedidoDeAviso = new Set<() => void>();
+export function ouvirPedidoDeAviso(fn: () => void): () => void {
+  ouvintesPedidoDeAviso.add(fn);
+  return () => {
+    ouvintesPedidoDeAviso.delete(fn);
+  };
+}
+export function pedirAviso(): void {
+  for (const fn of [...ouvintesPedidoDeAviso]) fn();
+}
+
+interface RegistroDoSw {
+  update: () => Promise<unknown>;
+  installing?: ServiceWorker | null;
+  waiting?: ServiceWorker | null;
+}
+let registroAtual: RegistroDoSw | undefined;
+export function definirRegistro(registro: RegistroDoSw | undefined): void {
+  registroAtual = registro;
+}
+
+export type ResultadoVerificacao = 'nova' | 'baixando' | 'atual' | 'offline' | 'indisponivel' | 'erro';
+
+/**
+ * Verificação manual (Ajustes). Usa `registration.update()`, NUNCA `updateSW()`:
+ * este, no modo prompt, forçaria a troca e recarregaria a página.
+ */
+export async function verificarAtualizacao(): Promise<ResultadoVerificacao> {
+  if (!registroAtual) return 'indisponivel';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+  try {
+    await registroAtual.update();
+  } catch {
+    return 'erro';
+  }
+  if (disponivel || registroAtual.waiting) return 'nova';
+  if (registroAtual.installing) return 'baixando';
+  return 'atual';
+}
+
 export function definirAplicador(fn: AplicarAtualizacao | undefined): void {
   aplicar = fn;
 }
@@ -70,9 +113,13 @@ function recarregarUmaVez() {
 export async function aplicarAtualizacao(): Promise<void> {
   const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
   if (!aplicar || !sw) {
+    limparRegistro();
     recarregarUmaVez();
     return;
   }
+  // A troca vai acontecer: o registro de escalonamento acaba aqui. Se a troca não
+  // "pegar", a próxima detecção recria o registro (e o anti-laço evita recarga em loop).
+  limparRegistro();
   sw.addEventListener('controllerchange', recarregarUmaVez, { once: true });
   setTimeout(recarregarUmaVez, ESPERA_MAXIMA_TROCA_MS);
   await aplicar(true);
@@ -123,5 +170,7 @@ export function __reiniciarAtualizacaoPwa(): void {
   disponivel = false;
   recarregando = false;
   aplicar = undefined;
+  registroAtual = undefined;
   ouvintes.clear();
+  ouvintesPedidoDeAviso.clear();
 }

@@ -25,6 +25,7 @@ import {
   agendarVerificacoes,
   aplicarAtualizacao,
   definirAplicador,
+  definirRegistro,
   marcarAtualizacaoDisponivel,
 } from './lib/atualizacaoPwa';
 import { iniciarCapturaDoPromptDeInstalacao, pedirArmazenamentoPersistente } from './lib/instalacaoPwa';
@@ -42,7 +43,10 @@ if (typeof registerSW === 'function') {
       console.log('[PWA] App pronto para funcionar offline');
     },
     onRegisteredSW(_swUrl, registro) {
-      if (registro) agendarVerificacoes(registro);
+      if (registro) {
+        definirRegistro(registro);
+        agendarVerificacoes(registro);
+      }
     },
   });
   definirAplicador(updateSW);

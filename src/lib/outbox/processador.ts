@@ -573,9 +573,11 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     let aguardando = 0;
     let comProblema = 0;
     let maisAntigoEm: number | undefined;
+    let emEnvio = 0;
     for (const item of itens) {
       if (item.estado === 'falhou') comProblema++;
       else aguardando++;
+      if (item.estado === 'enviando') emEnvio++;
       if (maisAntigoEm === undefined || item.criadoEm < maisAntigoEm) maisAntigoEm = item.criadoEm;
     }
     const resumo: ResumoPendencias = {
@@ -583,6 +585,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       comProblema,
       total: aguardando + comProblema,
       bloqueados: bloqueios.size,
+      emEnvio,
     };
     if (maisAntigoEm !== undefined) resumo.maisAntigoEm = maisAntigoEm;
     return resumo;
