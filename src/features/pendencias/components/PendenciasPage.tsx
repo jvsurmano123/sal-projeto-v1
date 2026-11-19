@@ -12,7 +12,14 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { AVISO_OUTBOX, descartar, tentarDeNovo, type ItemOutboxVisivel } from '@/lib/outbox';
+import {
+  AVISO_OUTBOX,
+  adotarItensSemDono,
+  contarItensSemDono,
+  descartar,
+  tentarDeNovo,
+  type ItemOutboxVisivel,
+} from '@/lib/outbox';
 import { usePendencias } from '@/hooks/usePendencias';
 import { baixarPendencias } from '../lib/exportar';
 import {
@@ -56,6 +63,34 @@ export const PendenciasPage: React.FC = () => {
   const [exportando, setExportando] = useState(false);
   const [paraDescartar, setParaDescartar] = useState<ItemOutboxVisivel | null>(null);
   const [paraCorrigir, setParaCorrigir] = useState<ItemOutboxVisivel | null>(null);
+
+  const [semDono, setSemDono] = useState(0);
+  const [adotando, setAdotando] = useState(false);
+
+  // Lançamentos antigos sem dono não aparecem na lista nem sobem sozinhos (#15).
+  useEffect(() => {
+    let vivo = true;
+    contarItensSemDono()
+      .then((n) => vivo && setSemDono(n))
+      .catch(() => vivo && setSemDono(0));
+    return () => {
+      vivo = false;
+    };
+  }, [resumo]);
+
+  const aoAdotar = async () => {
+    setAdotando(true);
+    try {
+      const n = await adotarItensSemDono();
+      toast.success(n === 1 ? '1 lançamento antigo entrou na sua fila.' : `${n} lançamentos antigos entraram na sua fila.`);
+      setSemDono(0);
+    } catch (e) {
+      toast.error(mensagemDeErro(e, 'Não foi possível assumir os lançamentos antigos.'));
+    } finally {
+      setAdotando(false);
+      void recarregar();
+    }
+  };
 
   const itens = useMemo(() => lista ?? [], [lista]);
   const porId = useMemo(() => new Map(itens.map((i) => [i.id, i])), [itens]);
@@ -153,6 +188,21 @@ export const PendenciasPage: React.FC = () => {
           Há {resumo.aguardando} lançamentos acumulados. Conecte o aparelho à internet para enviar
           antes de lançar muito mais.
         </p>
+      )}
+
+      {semDono > 0 && (
+        <section aria-label="Lançamentos antigos sem dono" className="mb-4 border border-border bg-muted px-4 py-3 text-sm text-foreground">
+          <p className="font-semibold">
+            {semDono === 1 ? 'Há 1 lançamento antigo sem dono neste aparelho.' : `Há ${semDono} lançamentos antigos sem dono neste aparelho.`}
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            Eles foram feitos numa versão anterior e não sobem sozinhos, para não irem na conta de outra pessoa.
+            Se foram lançados por você, assuma-os para enviar.
+          </p>
+          <Button type="button" variant="outline" className="mt-3 min-h-11" onClick={aoAdotar} disabled={adotando}>
+            {adotando ? 'Assumindo…' : 'Assumir como meus'}
+          </Button>
+        </section>
       )}
 
       {erro && (
