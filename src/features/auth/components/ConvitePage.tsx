@@ -9,6 +9,7 @@ import {
   conviteService,
   esquecerConvitePendente,
   guardarConvitePendente,
+  conviteNaoServeMais,
   mensagemErroConvite,
 } from '../services/conviteService';
 import { AuthLayout } from './AuthLayout';
@@ -49,7 +50,7 @@ export const ConvitePage: React.FC<ConvitePageProps> = ({ logado, profile }) => 
         await authService.recarregarPerfil(profile.id);
         window.location.assign('/');
       } catch (err) {
-        if ((err as { code?: string })?.code === 'CONVITE_INVALIDO') esquecerConvitePendente();
+        if (conviteNaoServeMais(err)) esquecerConvitePendente();
         setEstado({ tipo: 'erro', mensagem: mensagemErroConvite(err, 'Não foi possível aceitar o convite.') });
       }
     })();

@@ -16,6 +16,7 @@ import {
 } from '../../../components/ui/alert-dialog';
 import { MapPin, Package, AlertCircle, CheckCircle2, Trash2, Warehouse, MessageSquare } from 'lucide-react';
 import type { Farm } from '../../../types';
+import { pesoDoSacoDaFazenda, sacosDaEntrega } from '../utils/sacos';
 
 interface DistributionCardProps {
   record: any;
@@ -36,8 +37,8 @@ export const DistributionCard: React.FC<DistributionCardProps> = ({
 }) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const deliveryDate = new Date(record.delivery_date);
-  const farmBagWeight = farm?.bag_weight_kg || 30;
-  const bags = Math.ceil(record.amount_delivered_kg / farmBagWeight);
+  // Sacos GRAVADOS na entrega (cocho + reservatório): não recalcula pelo peso atual do saco.
+  const bags = sacosDaEntrega(record, pesoDoSacoDaFazenda(farm));
 
   return (
     <>

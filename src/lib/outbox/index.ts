@@ -34,6 +34,8 @@ export { LIMITE_OUTBOX, AVISO_OUTBOX, MAX_TENTATIVAS_TEMPORARIO, EVENTO_DADOS_EN
 export type { IdentidadeOutbox, OpcoesEnfileirar, Outbox } from './processador';
 
 let instancia: Outbox | null = null;
+/** Quem está logado agora. Começa vazio: a fila fica parada até haver login (#15). */
+let identidadeAtual: IdentidadeOutbox | null = null;
 
 /** A outbox do app (criada na primeira chamada; o banco só abre no primeiro uso). */
 export function obterOutbox(): Outbox {
@@ -44,6 +46,8 @@ export function obterOutbox(): Outbox {
       ambiente: ambienteNavegador,
       trava: criarTravaNavegador('outbox'),
       canal: 'outbox',
+      // Sempre escopada: sem identidade (ninguém logado) nada sobe nem aparece.
+      identidade: () => identidadeAtual,
     });
   }
   return instancia;
@@ -171,12 +175,26 @@ export function definirBancoLocalOutbox(banco: BancoLocalOtimista | BancoLocalPo
 }
 
 /**
- * Quem está logado (o `App.tsx` atualiza a cada troca de perfil). Completa
+ * Quem está logado (o `App.tsx` atualiza a cada troca de perfil). A fila é
+ * ESCOPADA por essa identidade (#15): só os itens do usuário/fazenda atuais são
+ * enviados, listados, contados, descartados ou corrigidos; `null` = ninguém
+ * logado = fila parada. Completa
  * fazenda e usuário dos lançamentos cujo fluxo não os passou, para o efeito
  * otimista cair no escopo certo do banco local.
  */
 export function definirIdentidadeOutbox(identidade: IdentidadeOutbox | null): void {
-  obterOutbox().definirIdentidade(identidade ? () => identidade : null);
+  identidadeAtual = identidade;
+  obterOutbox().definirIdentidade(() => identidadeAtual);
+}
+
+/** Lançamentos antigos sem dono (de versões anteriores): não sobem sozinhos. */
+export async function contarItensSemDono(): Promise<number> {
+  return obterOutbox().contarItensSemDono();
+}
+
+/** O usuário confirma que são dele: passam para a identidade atual e entram na fila. */
+export async function adotarItensSemDono(): Promise<number> {
+  return obterOutbox().adotarItensSemDono();
 }
 
 /**

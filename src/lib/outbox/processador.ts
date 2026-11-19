@@ -156,8 +156,17 @@ export interface Outbox {
   pastosAbastecidosPendentes(data: string): Promise<Set<string>>;
   /** Define (ou tira, com `null`) o banco local dos efeitos otimistas. */
   definirBancoLocal(banco: BancoLocalOtimista | BancoLocalPorEscopo | null): void;
-  /** Define (ou tira) a identidade de quem está logado. */
+  /**
+   * Define (ou tira) a identidade de quem está logado. A partir da primeira vez
+   * que há uma identidade configurada a fila é ESCOPADA (#15): só os itens do
+   * usuário/fazenda atuais são enviados, listados, contados, descartados ou
+   * corrigidos. `null` depois disso congela tudo (ninguém logado).
+   */
   definirIdentidade(fn: (() => IdentidadeOutbox | null) | null): void;
+  /** Itens sem dono (migrados de versões antigas): não sobem sozinhos. Quantos há? */
+  contarItensSemDono(): Promise<number>;
+  /** Passa os itens sem dono para a identidade atual (ação explícita do usuário). Devolve quantos. */
+  adotarItensSemDono(): Promise<number>;
   /**
    * Reaplica no banco local os efeitos dos itens não enviados (idempotente).
    * `banco`: aplica tudo nele (já preso a um escopo); sem ele, cada item vai
@@ -278,6 +287,12 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   const migradores: MigradorFilaAntiga[] = [];
   let bancoLocal: BancoLocalOtimista | BancoLocalPorEscopo | null = opcoes.bancoLocal ?? null;
   let identidade: (() => IdentidadeOutbox | null) | null = opcoes.identidade ?? null;
+  /**
+   * Fila escopada por dono (#15): ligada assim que existe uma identidade
+   * configurada. Sem identidade nunca configurada (testes, uso simples) a fila
+   * não é filtrada. Depois de ligada, "ninguém logado" = nada é do escopo.
+   */
+  let escopar = identidade !== null;
 
   for (const e of opcoes.executores ?? []) executores.set(e.tipo, e);
   migradores.push(...(opcoes.migradores ?? []));
@@ -469,6 +484,23 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
     }
   }
 
+  /** O item é de quem está logado agora? (sem escopo configurado: tudo é.) */
+  function doEscopoAtual(item: ItemOutbox): boolean {
+    if (!escopar) return true;
+    const logado = quemEstaLogado();
+    if (!logado?.usuarioId) return false;
+    // Item sem dono (migrado): só vira de alguém por adoção explícita.
+    if (!item.usuarioId || item.usuarioId !== logado.usuarioId) return false;
+    if (item.farmId && item.farmId !== logado.farmId) return false;
+    return true;
+  }
+
+  /** A fila só com os itens de quem está logado (leitura, envio, contagem, efeitos). */
+  async function filaDoEscopo(): Promise<ItemOutbox[]> {
+    const todos = await armazem.listarPorSeq();
+    return escopar ? todos.filter(doEscopoAtual) : todos;
+  }
+
   // ── Notificação ──
 
   const assinantes = new Set<(resumo: ResumoPendencias) => void>();
@@ -536,14 +568,16 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   // ── Leitura ──
 
   async function contarPendencias(): Promise<ResumoPendencias> {
-    const itens = await armazem.listarPorSeq();
+    const itens = await filaDoEscopo();
     const bloqueios = calcularBloqueios(itens);
     let aguardando = 0;
     let comProblema = 0;
     let maisAntigoEm: number | undefined;
+    let emEnvio = 0;
     for (const item of itens) {
       if (item.estado === 'falhou') comProblema++;
       else aguardando++;
+      if (item.estado === 'enviando') emEnvio++;
       if (maisAntigoEm === undefined || item.criadoEm < maisAntigoEm) maisAntigoEm = item.criadoEm;
     }
     const resumo: ResumoPendencias = {
@@ -551,13 +585,14 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       comProblema,
       total: aguardando + comProblema,
       bloqueados: bloqueios.size,
+      emEnvio,
     };
     if (maisAntigoEm !== undefined) resumo.maisAntigoEm = maisAntigoEm;
     return resumo;
   }
 
   async function listarPendencias(): Promise<ItemOutboxVisivel[]> {
-    const itens = await armazem.listarPorSeq();
+    const itens = await filaDoEscopo();
     const bloqueios = calcularBloqueios(itens);
     return itens.map((item) => {
       const executor = executores.get(item.tipo);
@@ -580,7 +615,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   }
 
   async function efeitosPendentes(opcoes?: { incluirFalhos?: boolean; incluirBloqueados?: boolean }): Promise<EfeitoDoItem[]> {
-    const fila = await armazem.listarPorSeq();
+    const fila = await filaDoEscopo();
     // `incluirBloqueados`: itens parados por dependência falha entram (a guarda do ajuste de
     // quantidade precisa enxergá-los: voltam a contar quando a raiz for resolvida).
     const inativos = opcoes?.incluirFalhos
@@ -730,7 +765,7 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   }
 
   async function rodada(): Promise<ResultadoRodada> {
-    const itens = await armazem.listarPorSeq();
+    const itens = await filaDoEscopo();
     const naFila = new Set(itens.map((i) => i.id));
     const enviados = new Set<string>();
     /** Falhou ou bloqueado por algo que falhou (direta ou indiretamente). */
@@ -882,6 +917,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       for (;;) {
         if (!(await ambiente.temInternet())) break;
         if (!(await ambiente.sessaoPronta())) break;
+        // Ninguém logado (ou troca de usuário em andamento): a fila fica parada.
+        if (escopar && !quemEstaLogado()?.usuarioId) break;
         const r = await rodada();
         total += r.enviados;
         // Mais uma rodada só se algo subiu (pode ter chegado item novo no meio).
@@ -925,7 +962,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
 
   async function obterOuFalhar(id: string): Promise<ItemOutbox> {
     const item = await armazem.obter(id);
-    if (!item) throw new Error('Lançamento não encontrado na fila de envio.');
+    // Item de outra pessoa/fazenda: é como se não existisse (não vaza nem altera).
+    if (!item || !doEscopoAtual(item)) throw new Error('Lançamento não encontrado na fila de envio.');
     return item;
   }
 
@@ -1093,6 +1131,8 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
   }
 
   async function descartar(id: string): Promise<{ descartados: string[] }> {
+    // Só o dono descarta (item de outro escopo é tratado como inexistente).
+    await obterOuFalhar(id);
     if (temTransacaoUnica()) {
       // Fila e efeitos no mesmo banco (#57, proposta 2): remover os itens e desfazer
       // os efeitos numa transação só. Falhou o desfazer (ou o app caiu no meio):
@@ -1351,10 +1391,39 @@ export function criarOutbox(opcoes: OpcoesOutbox): Outbox {
       bancoLocal = banco;
     },
     definirIdentidade(fn) {
-      identidade = fn;
+      if (fn) escopar = true;
+      // Depois de escopada, "sem identidade" é "ninguém logado", nunca "sem escopo".
+      identidade = fn ?? (escopar ? () => null : null);
+      // O contador/tela passam a mostrar a fila do novo dono; o dono novo envia a dele.
+      agendarNotificacao();
+      if (iniciada && fn) void processarAgora();
+    },
+    async contarItensSemDono() {
+      return (await armazem.listarPorSeq()).filter((i) => !i.usuarioId).length;
+    },
+    async adotarItensSemDono() {
+      const logado = quemEstaLogado();
+      if (!logado?.usuarioId) return 0;
+      let adotados = 0;
+      await armazem.transacao(async () => {
+        for (const item of await armazem.listarPorSeq()) {
+          if (item.usuarioId) continue;
+          // Item gravado com outra fazenda continua sendo daquela fazenda.
+          if (item.farmId && item.farmId !== logado.farmId) continue;
+          const mudancas: Partial<ItemOutbox> = { usuarioId: logado.usuarioId };
+          if (!item.farmId && logado.farmId) mudancas.farmId = logado.farmId;
+          await armazem.atualizar(item.id, mudancas);
+          adotados++;
+        }
+      });
+      if (adotados > 0) {
+        notificar();
+        void processarAgora();
+      }
+      return adotados;
     },
     async reaplicarEfeitosPendentes(banco, itens) {
-      const todos = itens ?? (await armazem.listarPorSeq());
+      const todos = itens ?? (await filaDoEscopo());
       // Itens `falhou` não são reaplicados (voltam só em "Tentar de novo"/"corrigir").
       // Nem os bloqueados por um item que falhou (#36). Bloqueio vem da fila toda.
       const inativos = inativosDe(await armazem.listarPorSeq());

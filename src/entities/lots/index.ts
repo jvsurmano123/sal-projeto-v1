@@ -9,6 +9,19 @@ export {
 } from './arquivamento';
 export type { MovimentoDeRebanho } from './arquivamento';
 export {
+  movimentosReversosDoLote,
+  efetivoPorDia,
+  diasAnimalDoLote,
+  diasAnimalNoPeriodo,
+} from './efetivoDoRebanho';
+export type {
+  LoteParaEfetivo,
+  MorteParaEfetivo,
+  NascimentoParaEfetivo,
+  FontesDeMovimento,
+  MovimentoReverso,
+} from './efetivoDoRebanho';
+export {
   loteAtivoDoPasto,
   mapaLoteAtivoPorPasto,
   mensagemErroLote,

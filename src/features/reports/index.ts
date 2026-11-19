@@ -8,4 +8,5 @@ export { StatCards } from './components/StatCards';
 export { PastureStatus } from './components/PastureStatus';
 export { useReports } from './hooks/useReports';
 export { useDistributionExport } from './hooks/useDistributionExport';
-export { exportService } from './services/exportService';
+// `exportService` NÃO é reexportado aqui de propósito: importa jsPDF/exceljs (~1,5 MB) e
+// arrastaria essas bibliotecas para o bundle inicial (issue #8). Use import() dinâmico.

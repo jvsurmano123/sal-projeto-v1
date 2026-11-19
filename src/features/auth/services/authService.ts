@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { atualizarPerfilLocal } from '../usuarioLocal';
-import { limparDadosLocais } from '@/lib/limparDadosLocais';
+import type { ResultadoLimpeza } from '@/lib/limparDadosLocais';
+import { aguardarEncerramento, encerrarSessaoLocal } from '../encerrarSessaoLocal';
 import type { Profile } from '@/types';
 
 /** Dados do formulário de cadastro. */
@@ -46,6 +47,8 @@ export function montarDadosCadastro(
 
 export const authService = {
   async signIn(email: string, password: string) {
+    // Não entra enquanto a limpeza de quem saiu ainda está rodando (#12).
+    await aguardarEncerramento();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
     return data;
@@ -57,8 +60,12 @@ export const authService = {
    *
    * Quem chama deve avisar antes se houver registros não enviados
    * (`contarPendentesDeSync`), porque eles são apagados junto.
+   *
+   * Devolve o resultado da limpeza. Se `ok` for `false` (ex.: outra aba
+   * segurando o banco local) NÃO navega para o login: quem chama avisa para
+   * fechar as outras abas e tentar de novo (#17).
    */
-  async sair(opcoes: { redirecionar?: boolean } = {}): Promise<void> {
+  async sair(opcoes: { redirecionar?: boolean } = {}): Promise<ResultadoLimpeza> {
     try {
       const { error } = await supabase.auth.signOut();
       // Sem internet o signOut global falha; encerra ao menos a sessão local.
@@ -66,8 +73,9 @@ export const authService = {
     } catch {
       /* segue para a limpeza local de qualquer forma */
     }
-    await limparDadosLocais();
-    if (opcoes.redirecionar !== false) window.location.href = '/login';
+    const limpeza = await encerrarSessaoLocal();
+    if (limpeza.ok && opcoes.redirecionar !== false) window.location.href = '/login';
+    return limpeza;
   },
 
   async signUp(dados: DadosCadastro) {

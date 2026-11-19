@@ -121,6 +121,9 @@ export const SignupForm: React.FC = () => {
             >
               Prefiro criar uma fazenda nova
             </button>
+            <p className="w-full text-xs text-muted-foreground">
+              Use o mesmo e-mail para o qual o convite foi enviado. Convites com e-mail definido não valem para outro endereço.
+            </p>
           </div>
         )}
       </CardHeader>

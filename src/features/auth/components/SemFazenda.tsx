@@ -10,6 +10,7 @@ import { mensagemDeErro } from '@/lib/acoesOnline';
 import type { Profile } from '@/types';
 import { authService } from '../services/authService';
 import {
+  conviteNaoServeMais,
   conviteService,
   esquecerConvitePendente,
   extrairTokenDoConvite,
@@ -55,7 +56,7 @@ export const SemFazenda: React.FC<SemFazendaProps> = ({ profile }) => {
       toast.success('Convite aceito! Bem-vindo à fazenda.');
       await entrarNaFazenda(profile.id);
     } catch (err) {
-      const invalido = (err as { code?: string })?.code === 'CONVITE_INVALIDO';
+      const invalido = conviteNaoServeMais(err);
       const msg = mensagemErroConvite(err, 'Não foi possível aceitar o convite.');
       setErro(msg);
       toast.error(msg);
