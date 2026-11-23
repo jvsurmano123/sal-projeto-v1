@@ -51,5 +51,6 @@ O banco do Sal **já tem** as tabelas com os mesmos campos do Painel, carregadas
 
 ## O que migrar
 - **Reimplementar no padrão da Central, sem copiar o código:** a **troca de fazenda** (`src/components/FarmSelector.tsx`, guardada em `localStorage`: um usuário, várias fazendas, que é o modelo do consultor, mas lá sem vínculo nem RLS), as fórmulas dos KPIs (com teste), Meta × Real, plano de ação, escala tática e os filtros por período e peso. A lista bate com a auditoria do Designer na #120.
+- **Financeiro:** é produto de consultoria (decisão do dono na #120), e o que ele contém fica **a definir na spec**. O Painel não tem uma versão em uso: a página existente não tem rota.
 - **Dados:** só depois de ter acesso ao projeto `miscreleiftjmzkmtyyh` (ler o schema e as contagens e decidir o que migra).
-- **Descartar:** os 49 componentes `ui/`, Dyad, os 3 sistemas de aviso, o cliente com chave fixa, as páginas sem rota (`DataEntry`, `Financeiro` com IA falsa, `Upload`) e o react-leaflet 4.
+- **Descartar:** os 49 componentes `ui/`, Dyad, os 3 sistemas de aviso, o cliente com chave fixa, o **código** das páginas sem rota (`DataEntry`, `Financeiro` com IA falsa, `Upload`; descarta-se o código, não o produto Financeiro) e o react-leaflet 4.
