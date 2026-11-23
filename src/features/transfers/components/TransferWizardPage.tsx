@@ -401,9 +401,10 @@ export const TransferWizardPage: React.FC<TransferWizardPageProps> = ({
         )}
       </div>
 
-      {/* Navigation buttons */}
+      {/* Botões de navegação. No mobile ficam presos no rodapé da área rolável, logo
+          acima do menu inferior (o padding-bottom do AppLayout reserva o espaço dele). */}
       {(wizard.currentStep === 'origin' || wizard.currentStep === 'destination') && (
-        <div className="flex flex-wrap gap-3 pt-4">
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap gap-3 border-t border-border bg-background px-4 py-3 md:static md:mx-0 md:mt-0 md:border-t-0 md:bg-transparent md:px-0 md:pb-0 md:pt-4">
           {wizard.canGoPrev && (
             <Button
               variant="outline"

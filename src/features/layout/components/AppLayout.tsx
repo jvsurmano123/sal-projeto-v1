@@ -71,8 +71,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
   const firstName = profile?.full_name?.split(' ')[0] || 'Usuário';
   const userInitial = profile?.full_name?.charAt(0) || 'U';
 
+  // h-dvh (e não h-screen/100vh): no navegador do celular 100vh inclui a área atrás
+  // da barra de endereço, e o fim da página ficava escondido sob o menu inferior.
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       {isOffline && (
         <div
           role="alert"
