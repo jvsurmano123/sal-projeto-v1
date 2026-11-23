@@ -121,10 +121,10 @@ Nenhuma tabela, coluna ou policy do app muda. Sai do banco: 16 tabelas sem RLS e
 |---|---|---|---|---|
 | T1 | Réplica local em `postgres:17` via Docker (`montar.sh` aceita `PGBIN` do container) + job de CI que roda `supabase/tests/` | Dev Back | — | job verde no PR, com todos os cenários `OK` |
 | T2 | Migration `<ts>_remove_schemas_backup.sql` (contrato §1) + teste SQL da remoção e da trava + README das migrations e remoção do runbook antigo | Dev Back | T1 | testes do §1 verdes no CI |
-| R1 | Release T2: dump (§3) → aplicar → conferir `pg_namespace` e advisor → registrar no PR | Dev Back | merge do dono em T2 | `backup%` vazio em produção; contagens do app iguais às de antes |
+| R1 | Release T2: dump (§3) → aplicar → conferir `pg_namespace` e advisor → registrar no PR | Dev Back | merge do Aprovador na T2 + resposta do dono à escalada (manual 10, migration destrutiva) | `backup%` vazio em produção; contagens do app iguais às de antes |
 | T3 | `supabase init` (`config.toml`) + mover `0000…0048` para `migrations_historico/` + `montar.sh` montando da baseline + ajuste de `migrationsReadme.test.ts` | Dev Back | R1 | CI verde |
 | T4 | Baseline gerada de produção (exceção de tamanho, §2) + prova do `diff` vazio | Dev Back | T3 | `diff` vazio no CI; testes de `supabase/tests/` verdes sobre a baseline |
-| R2 | Release T4: cópia de `schema_migrations` → `migration repair` → `migration list --remote` sem divergência | Dev Back | merge do dono em T4 | `migration list --remote` alinhado; registro no PR |
+| R2 | Release T4: cópia de `schema_migrations` → `migration repair` → `migration list --remote` sem divergência | Dev Back | merge do Aprovador na T4 (o repair só escreve em `supabase_migrations.schema_migrations` e não apaga dados do app, então não entra na escalada do manual 10) | `migration list --remote` alinhado; registro no PR |
 | T5 | Atualizar `docs/arquitetura.md` §7/§7.1 | Arquiteto | R2 | doc confere com o banco |
 
 ### ADRs
