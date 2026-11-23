@@ -27,7 +27,7 @@ Observação: várias migrations do repo constam no histórico com nome diferent
 
 | Versão no histórico | Nome | Observação |
 |---|---|---|
-| `20261117142345` | `backup_20261117_antes_correcoes` | Criou os schemas `backup_20261117` e `backup_agrochapada_20261117` (cópias integrais, com dados pessoais, sem RLS). **Não está versionada de propósito.** `0032a_preparacao_dados_producao.sql` apenas cita o schema. Remoção: migration `20261123182034_remove_schemas_backup.sql` (hotfix #48, design 0001 §1; sem cópia externa, por decisão do dono), aplicada só na release, depois do merge do dono. Ela substitui o antigo runbook `supabase/operacoes/remover_backups_20261117.sql`, removido. |
+| `20261117142345` | `backup_20261117_antes_correcoes` | Criou os schemas `backup_20261117` e `backup_agrochapada_20261117` (cópias integrais, com dados pessoais, sem RLS). **Não está versionada de propósito.** `0032a_preparacao_dados_producao.sql` apenas cita o schema. Remoção: migration `20261123182034_remove_schemas_backup.sql` (hotfix #48, design 0001 §1; sem cópia externa, por decisão do dono), aplicada só na release, depois do merge do dono. Ela substitui o antigo runbook `supabase/operacoes/remover_backups_20261117.sql`, que fica obsoleto e é removido num PR à parte da #125. |
 
 Há ainda dezenas de versões do histórico anteriores a 2026-06 (`initial_schema`, `add_fazendas_table`, `fix_*`, `supplement_*`, `confinement_*`, `pasture_*`, `births`/`breeds` etc.) sem arquivo correspondente neste diretório. Seus efeitos, quando reais, estão no banco e são capturados pelo `pg_dump`.
 
