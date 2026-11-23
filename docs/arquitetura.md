@@ -3,6 +3,7 @@
 > Dono: Arquiteto · Atualizado em 23/11/2026 · Origem: issue #120 (descoberta da Central Máxima)
 > Fontes: código em `main` (`e2dcaa3`) e banco de produção `sal-distribuicao` (`vyqhrmmhimrrmdufnzdn`), lido **só com SELECT** em 23/11/2026.
 > Documento que não bate com o código é bug: abra issue.
+> Decisão que se apoia neste mapa: [ADR 0004 · Central Máxima: evoluir o Sal](adr/0004-central-maxima-evoluir-o-sal.md) (#122).
 
 ## 1. O que o sistema faz hoje
 
@@ -18,10 +19,10 @@ Usuários e papéis (`src/types/index.ts:20`, `src/features/auth/permissoes.ts:1
 |---|---|---|
 | UI | React 19.2, React Router 7, Tailwind 4, shadcn/Radix, Recharts, Leaflet | `package.json:20-62` |
 | Build | Vite 8, TypeScript 6 (`strict: true`) | `package.json:83-86`, `tsconfig.app.json:5` |
-| Formulários / validação | react-hook-form + Zod 4 | `package.json:21,61` |
+| Formulários / validação | react-hook-form + Zod 4 | `package.json:21,43,61` |
 | Offline | `vite-plugin-pwa` (`injectManifest`, SW próprio), Workbox, Dexie 4 (IndexedDB) | `vite.config.ts:26-34`, `src/sw.ts:33-48`, `src/lib/bancoLocal.ts:208` |
 | Backend | Supabase (Postgres 17, Auth, RPCs `SECURITY DEFINER`, pg_cron) — sem servidor próprio, sem Edge Functions | `src/lib/supabase.ts:23`, schema real |
-| Testes | Vitest + Testing Library + fake-indexeddb; Playwright só para PWA (fora do CI) | `package.json:9-18`, `.github/workflows/ci.yml:17-18` |
+| Testes | Vitest + Testing Library + fake-indexeddb; Playwright só para PWA (fora do CI) | `package.json:9-18`, `.github/workflows/ci.yml:20-21` |
 | Hospedagem | Vercel | `vercel.json`, `docs/deploy-ambientes.md` |
 
 Tamanho: ~50 mil linhas em `src/` (sem testes) e ~25,8 mil linhas de teste (`find src … | xargs wc -l`, 23/11/2026).
@@ -50,7 +51,7 @@ Rotas: `src/App.tsx:132-157`. Papéis por rota: `src/features/auth/permissoes.ts
 | `supplements` | 2.467 | fórmulas, fabricação (batida), estoque |
 | `auth` | 2.185 | login, sessão offline, convites, guard de papel |
 | `dashboard` | 1.879 | KPIs de distribuição e pastagem |
-| `confinement`, `replacement`, `mortality`, `pendencias`, `users`, `settings`, `transfer-history`, `layout`, `approvals` | 7.658 | demais telas |
+| `confinement`, `replacement`, `mortality`, `pendencias`, `users`, `settings`, `transfer-history`, `layout`, `approvals` | 7.158 | demais telas |
 | `src/lib/outbox` | 6.250 | fila única de escrita offline |
 
 ### Camadas e dependências (comparado com o manual 03)
@@ -79,13 +80,13 @@ Este é o **ativo mais valioso** do repo para a Central: offline de verdade, tes
 
 ## 5. Banco (produção, 23/11/2026)
 
-- **29 tabelas em `public`**, todas com RLS ligado. 45 funções, 37 `SECURITY DEFINER`. 0 views. 2 jobs pg_cron (keepalive). Histórico de migrations: 165 versões (não confiável, ver §7).
+- **30 tabelas em `public`**, todas com RLS ligado. 45 funções, 37 `SECURITY DEFINER`. 0 views. 2 jobs pg_cron (keepalive). Histórico de migrations: 165 versões (não confiável, ver §7).
 - Maiores tabelas (estimativa `reltuples`): `distributions` ~1,7 mil, `pastures` ~1,3 mil, `lots` ~300, `transferencias` ~90.
 - Grupos: fazenda (`farms`, `retiros`, `retiro_capatazes`, `pastures`, `pasture_*`, `reservoirs`), rebanho (`lots`, `lot_ajustes_quantidade`, `births`, `birth_details`, `mortes`, `breeds`, `transferencias*`), suplemento (`supplements`, `supplement_*`, `estoque_movimentos`), operação (`distributions`, `confinement_data`, `replacement_data`, `daily_snapshots`), pessoas (`profiles`, `convites`, `notificacoes`), técnico (`sync_logs`, `_supabase_keepalive`).
 - **Multi-tenant = 1 usuário ↔ 1 fazenda.** `profiles.farm_id` é uma coluna só (`src/types/index.ts:19`), e as policies e RPCs filtram por `get_user_farm_id(auth.uid())`, que devolve **uma** fazenda (`supabase/migrations/0039_ajustes_revisao_2.sql:86-99`). O código usa `farm_id` em 324 lugares, 132 deles lendo `profile.farm_id`.
 - **Vínculo com o Painel já existe no schema:** `farms.painel_farm_id` e `profiles.painel_profile_id`/`painel_farm_id` (1 fazenda e 1 perfil preenchidos). O Painel lia o banco com a chave `anon`, acesso fechado pelas migrations `0038` e `0042` (`supabase/migrations/0042_rls_fecha_anon.sql:33`, `0038_remover_leitura_anonima.sql:7-8`).
 - **Storage:** bucket `field_photos` **público**, 385 objetos, último em 11/04/2026, e nenhuma `distributions` aponta para foto (colunas `*_photo_url` vazias). O código atual não usa storage. Bucket `expense-originals` (privado) é resto de outro produto.
-- **Advisor de segurança (23/11/2026):** 31 funções `SECURITY DEFINER` executáveis por `authenticated` (WARN; a maioria valida papel e fazenda por dentro, mas isso não está provado por teste para todas); proteção de senha vazada desligada no Auth (WARN); `lot_ajustes_quantidade` com RLS e sem policy (só RPC escreve, o que é intencional).
+- **Advisor de segurança (23/11/2026):** 31 funções `SECURITY DEFINER` executáveis por `authenticated` (WARN; a maioria valida papel e fazenda por dentro, mas isso não está provado por teste para todas); proteção de senha vazada desligada no Auth (WARN); `lot_ajustes_quantidade` com RLS e sem policy (só RPC escreve, o que é intencional); `_supabase_keepalive` com RLS e sem policy (INFO; usada só pelo job de keepalive do `pg_cron`).
 
 ## 6. Qualidade comparada ao padrão da Máxima (manual 03)
 
@@ -95,9 +96,9 @@ Este é o **ativo mais valioso** do repo para a Central: offline de verdade, tes
 | Zero `any` | — 154 ocorrências fora de testes | `grep ': any\|as any\|<any>'` |
 | Arquivo ≤300 linhas | — 44 arquivos acima; maior: `src/lib/outbox/processador.ts` com 1.455 | `wc -l` |
 | ESLint com limites do manual | — só `recommended`; sem `max-lines`, `complexity` etc. | `eslint.config.js:12-16` |
-| Lint bloqueia o CI | — `continue-on-error`; **227 erros e 17 avisos** em 23/11 (193 são `no-explicit-any`, 15 `exhaustive-deps`) | `.github/workflows/ci.yml:31-35`, `pnpm lint` |
+| Lint bloqueia o CI | — `continue-on-error`; **227 erros e 17 avisos** em 23/11 (193 são `no-explicit-any`, 15 `exhaustive-deps`) | `.github/workflows/ci.yml:38-42`, `pnpm lint` |
 | Cobertura ≥90% na regra | — limites atuais 62/54/64/64 | `vitest.config.ts:22` |
-| E2E no CI | — Playwright fora do CI | `.github/workflows/ci.yml:17-18` |
+| E2E no CI | — Playwright fora do CI | `.github/workflows/ci.yml:20-21` |
 | Busca de segredos no CI | — inexistente; o build só recusa a chave `service_role` | `scripts/verificar-env.mjs:45` |
 | Clean/Hexagonal | — só `entities/lots` | §3 |
 | Tipos gerados do Supabase | — `src/types/index.ts` escrito à mão (454 linhas) | `src/types/index.ts` |
@@ -118,9 +119,9 @@ Este é o **ativo mais valioso** do repo para a Central: offline de verdade, tes
 
 **Uso real em produção** (contagens por `created_at` em 23/11/2026, só leitura; "30 d" = últimos 30 dias):
 
-| Módulo | Linhas | 30 d | Fazendas | Leitura |
+| Módulo | Linhas | 30 d | Fazendas (total desde o início) | Leitura |
 |---|---|---|---|---|
-| Distribuição de sal (`distributions`) | 1.767 | 434 | 5 | **núcleo em uso diário** |
+| Distribuição de sal (`distributions`) | 1.767 | 434 | 5 (3 nos últimos 30 d) | **núcleo em uso diário** |
 | Transferências | 103 | 32 | 7 | em uso |
 | Lotes ativos | 286 | — | 8 | em uso |
 | Pastos | 1.370 | 9 | — | cadastro feito, pouco muda |
