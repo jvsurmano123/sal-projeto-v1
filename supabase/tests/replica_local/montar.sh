@@ -6,7 +6,10 @@
 #   supabase/tests/replica_local/montar.sh            # monta, testa e derruba
 #   MANTER=1 supabase/tests/replica_local/montar.sh   # deixa o servidor no ar
 #
-# Variáveis: PGBIN (binários do Postgres 16), PORTA (padrão 54329),
+#   supabase/tests/replica_local/docker.sh            # o mesmo, dentro de postgres:17
+#
+# Variáveis: PGBIN (binários do Postgres 17; padrão: onde estiver o initdb do PATH,
+#            senão o Homebrew), PORTA (padrão 54329),
 #            DADOS (diretório do cluster; padrão: um temporário novo).
 set -euo pipefail
 # macOS: sem LC_ALL o postmaster aborta ("became multithreaded during startup")
@@ -16,7 +19,26 @@ AQUI="$(cd "$(dirname "$0")" && pwd)"
 RAIZ="$(cd "$AQUI/../../.." && pwd)"
 MIG="$RAIZ/supabase/migrations"
 TESTES="$RAIZ/supabase/tests"
-PGBIN="${PGBIN:-/opt/homebrew/opt/postgresql@16/bin}"
+
+TESTES_ESTADO_FINAL=(transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas
+  mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon
+  fecha_delete_retiros estoque_so_por_rpc farms_admin_configuracoes batida_autor ajuste_quantidade_versionado)
+# Rodam no banco com dados comitados (sal_dados), mais abaixo.
+TESTES_COM_DADOS=(arquivamento_de_lotes)
+
+# Trava: arquivo novo em supabase/tests/ sem entrar numa das listas ficaria fora do CI sem ninguém ver.
+for f in "$TESTES"/*.sql; do
+  case " ${TESTES_ESTADO_FINAL[*]} ${TESTES_COM_DADOS[*]} " in
+    *" $(basename "$f" .sql) "*) ;;
+    *) echo "FALHOU: $(basename "$f") não está em TESTES_ESTADO_FINAL nem em TESTES_COM_DADOS"; exit 1 ;;
+  esac
+done
+
+if [ -z "${PGBIN:-}" ]; then
+  if command -v initdb >/dev/null; then PGBIN="$(dirname "$(command -v initdb)")"
+  else PGBIN=/opt/homebrew/opt/postgresql@17/bin; fi
+fi
+[ -x "$PGBIN/initdb" ] || { echo "initdb não encontrado em $PGBIN: defina PGBIN"; exit 1; }
 PORTA="${PORTA:-54329}"
 DADOS="${DADOS:-$(mktemp -d /tmp/sal-replica-XXXXXX)}"
 DB=sal
@@ -153,13 +175,7 @@ aplica "$MIG/0048_convite_vinculado_a_email.sql"
 aplica "$MIG/0048_convite_vinculado_a_email.sql"   # idempotente
 
 echo ">> Testes (estado final: 0031 → 0048)"
-for t in transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas \
-         mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon \
-         fecha_delete_retiros \
-         estoque_so_por_rpc \
-         farms_admin_configuracoes \
-         batida_autor \
-         ajuste_quantidade_versionado; do
+for t in "${TESTES_ESTADO_FINAL[@]}"; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
@@ -170,12 +186,14 @@ echo ">> Banco clonado com dados comitados (sal_dados)"
 PSQLD=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d sal_dados -X -q -v ON_ERROR_STOP=1)
 (cd "$AQUI" && "${PSQLD[@]}" -f dados_comitados.sql) > "$DADOS/dados_comitados.out" 2>&1 || { cat "$DADOS/dados_comitados.out"; exit 1; }
 
-echo "   - arquivamento_de_lotes"
-(cd "$TESTES" && "${PSQLD[@]}" -f arquivamento_de_lotes.sql) > "$DADOS/arquivamento.out" 2>&1 || { cat "$DADOS/arquivamento.out"; exit 1; }
-FALHAS_ARQ=$(grep -cE '\| f$' "$DADOS/arquivamento.out" || true)
-OK_ARQ=$(grep -cE '\| t$' "$DADOS/arquivamento.out" || true)
-if [ "$FALHAS_ARQ" != "0" ] || [ "$OK_ARQ" = "0" ]; then cat "$DADOS/arquivamento.out"; echo "     FALHOU"; exit 1; fi
-echo "     OK: $OK_ARQ cenário(s) passaram"
+for t in "${TESTES_COM_DADOS[@]}"; do
+  echo "   - $t"
+  (cd "$TESTES" && "${PSQLD[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
+  FALHAS=$(grep -cE '\| f$' "$DADOS/$t.out" || true)
+  OKS=$(grep -cE '\| t$' "$DADOS/$t.out" || true)
+  if [ "$FALHAS" != "0" ] || [ "$OKS" = "0" ]; then cat "$DADOS/$t.out"; echo "     FALHOU"; exit 1; fi
+  echo "     OK: $OKS cenário(s) passaram"
+done
 
 echo ">> Concorrência (duas sessões em sal_dados)"
 "$AQUI/concorrencia.sh" "${PSQLD[@]}"

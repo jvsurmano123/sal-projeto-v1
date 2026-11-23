@@ -7,12 +7,18 @@ novas e rodar os testes de `supabase/tests/` sem tocar em produção.
 ## Rodar
 
 ```bash
-supabase/tests/replica_local/montar.sh            # monta, aplica, testa e derruba
+supabase/tests/replica_local/docker.sh            # dentro de postgres:17; só precisa de Docker
+supabase/tests/replica_local/montar.sh            # Postgres 17 instalado na máquina
 MANTER=1 supabase/tests/replica_local/montar.sh   # deixa o servidor no ar para inspecionar
 ```
 
-Precisa do Postgres 16 (`PGBIN`, padrão `/opt/homebrew/opt/postgresql@16/bin`). Porta padrão
-`54329` (`PORTA=...`). O cluster fica num diretório temporário novo e é apagado no fim.
+O `docker.sh` é o que o job `banco` do CI (`.github/workflows/ci.yml`) roda em todo PR e push na `main`.
+O `montar.sh` usa os binários de `PGBIN`; sem `PGBIN`, usa os do `initdb` que estiver no PATH e, se não
+houver, `/opt/homebrew/opt/postgresql@17/bin`. Porta padrão `54329` (`PORTA=...`). O cluster fica num
+diretório temporário novo e é apagado no fim.
+
+Todo `supabase/tests/*.sql` precisa estar em `TESTES_ESTADO_FINAL` ou `TESTES_COM_DADOS` no `montar.sh`;
+se não estiver, o script falha antes de montar o banco (para nenhum teste ficar fora do CI).
 
 ## O que o script faz
 
