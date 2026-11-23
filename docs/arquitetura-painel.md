@@ -23,7 +23,12 @@ Tabelas: `profiles`, `farms`, `pasture_data`, `confinement_data`, `replacement_d
 React 18.3, Vite 6, TS 5.5 com **`strict: false`** (`tsconfig.app.json:18,21`, `tsconfig.json:12,17`), Tailwind 3, Recharts 2, react-leaflet 4.2.1 (só aceita React 18), gerado pelo Dyad. **0 testes, sem CI** (sem `.github/`), sem PWA/offline. ~7,5 mil linhas fora de `ui/`. 232 commits, último em 29/01/2026: **parado há 10 meses**.
 
 ## Riscos
-- URL e chave `anon` fixas no código (`src/integrations/supabase/client.ts:4-5`); não é `service_role`.
+- **URL e chave pública fixas no código** (`src/integrations/supabase/client.ts:4-10`, arquivo gerado pelo Dyad; também apontado na auditoria do Designer, #120). Avaliação:
+  - **Para onde aponta:** o payload da chave diz `role: anon` e `ref: miscreleiftjmzkmtyyh`, então **não** é `service_role` e **não** é o `maxima-agro-intel` (`omnbwnwskhckqgekqidx`). Nenhum commit do repo cita `maxima-agro-intel` nem `sal-distribuicao` (`git log -S` nos três refs). A ligação Painel ↔ `maxima-agro-intel` **não se confirma pelo código**.
+  - **Risco real:** a chave `anon` é pública por desenho (vai para o navegador de qualquer forma), então o problema não é o vazamento dela. O problema é que **tudo depende da RLS do projeto `miscreleiftjmzkmtyyh`**, que não conseguimos ler. O código sugere que a RLS é fraca ou inexistente: `FarmSelector.tsx:25-28` lista todas as `farms` sem filtro, e não há policy versionada. Se a RLS estiver desligada, qualquer pessoa com essa chave (presente em todo build publicado) lê e altera os dados de todas as fazendas. **Gravidade: alta até alguém provar o contrário lendo as policies.**
+  - **Agravantes:** o repo é privado, mas o build publicado expõe a chave; a URL fixa impede separar teste de produção (manual 06: chaves só em variáveis de ambiente).
+  - **Não testei a RLS com a chave.** Usá-la contra um projeto fora da conta do time exige autorização do dono.
+  - **Ação:** o dono dá acesso ao projeto (ou confirma quem é dono dele). Com acesso, ler as policies e, se a RLS estiver aberta, fechar antes de qualquer migração. Na Central, o cliente lê URL e chave de variáveis de ambiente, como o Sal já faz (`src/lib/supabaseConfig.ts` no repo do Sal).
 - HTML montado com dado do usuário em tooltips/popups do Leaflet (`src/components/PastureDashboard.tsx:173-195`, `src/pages/Mapeamento.tsx:338-341`): risco de XSS.
 - Aviso de erro/sucesso que provavelmente não aparece (react-hot-toast chamado, só sonner montado: `src/utils/toast.ts:1`, `src/App.tsx:9,44`). Não rodei o app.
 
@@ -45,6 +50,6 @@ O banco do Sal **já tem** as tabelas com os mesmos campos do Painel, carregadas
 | Escala do plano tático | — |
 
 ## O que migrar
-- **Reimplementar no padrão da Central, sem copiar o código:** fórmulas dos KPIs (com teste), Meta × Real, plano de ação, escala tática e os filtros por fazenda, período e peso.
+- **Reimplementar no padrão da Central, sem copiar o código:** a **troca de fazenda** (`src/components/FarmSelector.tsx`, guardada em `localStorage`: um usuário, várias fazendas, que é o modelo do consultor, mas lá sem vínculo nem RLS), as fórmulas dos KPIs (com teste), Meta × Real, plano de ação, escala tática e os filtros por período e peso. A lista bate com a auditoria do Designer na #120.
 - **Dados:** só depois de ter acesso ao projeto `miscreleiftjmzkmtyyh` (ler o schema e as contagens e decidir o que migra).
 - **Descartar:** os 49 componentes `ui/`, Dyad, os 3 sistemas de aviso, o cliente com chave fixa, as páginas sem rota (`DataEntry`, `Financeiro` com IA falsa, `Upload`) e o react-leaflet 4.
