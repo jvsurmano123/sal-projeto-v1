@@ -22,7 +22,7 @@ A organização Supabase está no **plano Free** (`get_organization`: `plan: fre
 
 ### 1. Remover os `backup_*`
 
-**Dependências conferidas em produção (23/11/2026):** nenhum objeto fora dos `backup_*` depende deles. Em `pg_depend` só aparecem as 15 tabelas TOAST internas deles. Nenhuma função, view, job de `cron` ou publicação do Realtime cita `backup_2026`. Não há funções nem tipos dentro dos schemas, e `anon`/`authenticated` não têm grant neles. O app não os lê (nenhuma referência em `src/`).
+**Dependências conferidas em produção (23/11/2026):** nenhum objeto fora dos `backup_*` depende deles. Em `pg_depend` só aparecem as 15 tabelas TOAST internas deles. Nenhuma função, view, job de `cron` ou publicação do Realtime cita `backup_2026`. Não há funções nem tipos avulsos dentro dos schemas: os 32 tipos que existem são os automáticos das 16 tabelas (tipo de linha e de array) e caem junto com elas, então o `RESTRICT` não trava. O app não os lê (nenhuma referência em `src/`).
 
 **Forma:** uma migration versionada (manual 06, item 1). Isso substitui o runbook com cópia externa, que deixa de valer pela decisão do dono. Contrato da migration (o SQL é do Dev Back):
 ```sql
@@ -43,7 +43,7 @@ Hoje: o histórico remoto tem 165 versões (timestamps), muitas de outro produto
 
 **Decisão: squash em uma baseline** gerada do banco real, que é a fonte da verdade (`supabase/migrations/README.md:11`).
 
-1. **Depois** da remoção do §1 aplicada, gerar `supabase/migrations/<timestamp>_baseline.sql` com o schema real ([`supabase db pull`](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/local-development/cli-workflows.mdx) ou `pg_dump --schema-only`): `public` completo (tabelas, constraints, índices, funções, RLS, grants, triggers), as extensões usadas (`uuid-ossp`, `pgcrypto`, `pg_cron`, `pg_stat_statements`), o trigger `on_auth_user_created` em `auth.users`, as 6 policies de `storage` e os 2 jobs de keepalive do `cron`. **Sem dados.**
+1. **Depois** da remoção do §1 aplicada, gerar `supabase/migrations/<timestamp>_baseline.sql` com o schema real ([`supabase db pull`](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/local-development/cli-workflows.mdx) ou `pg_dump --schema-only`): `public` completo (tabelas, constraints, índices, funções, RLS, grants, triggers), as extensões usadas (`uuid-ossp`, `pgcrypto`, `pg_cron`, `pg_stat_statements`, `supabase_vault` 0.3.1; todas com `CREATE EXTENSION IF NOT EXISTS`, porque `pg_stat_statements` e `supabase_vault` já vêm instaladas pela plataforma em qualquer projeto; o `diff` da T4 compara também a lista de `pg_extension`; o Vault tem 0 segredos em 23/11/2026), o trigger `on_auth_user_created` em `auth.users`, as 6 policies de `storage` e os 2 jobs de keepalive do `cron`. **Sem dados.**
 2. Mover `0000`…`0048` para `supabase/migrations_historico/`, fora do caminho da CLI. Elas viram registro histórico e não rodam mais. O README explica.
 3. Criar `supabase/config.toml` (`supabase init`) para ligar o repo à CLI.
 4. **No banco** (Dev Back, na release): marcar as 165 versões antigas como `reverted` e a baseline como `applied` com `supabase migration repair` ([doc](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/deployment/branching/working-with-branches.mdx)). Isso escreve **só** em `supabase_migrations.schema_migrations` e não toca em nenhuma tabela do app.
@@ -54,13 +54,34 @@ Hoje: o histórico remoto tem 165 versões (timestamps), muitas de outro produto
 ### 3. Plano de volta
 | Passo | O que pode dar errado | Como voltar |
 |---|---|---|
-| Antes de tudo | — | Dev Back faz `pg_dump` **completo de `public` e `auth`** (schema e dados), **excluindo os `backup_*`** (`--exclude-schema='backup_*'`, para respeitar a decisão do dono), e uma cópia de `supabase_migrations.schema_migrations`. O arquivo é cifrado, fica fora do repo e do chat, e é apagado 7 dias depois do sucesso. O registro vai no PR. |
+| Antes de tudo | — | Dump de segurança da R1, conforme §3.1. Sem ele conferido, **não se aplica** o `DROP` |
 | §1 `DROP` | A trava aborta: nada muda | Investigar o objeto inesperado; não forçar |
 | §1 `DROP` | Algo do app quebra (não esperado: zero dependências) | Restaurar do dump o objeto afetado. **As 607 linhas não voltam** (decisão do dono) |
 | §2 repair | Histórico errado | Reinserir as linhas de `schema_migrations` a partir da cópia (é pequena, sem dado pessoal) |
 | §2 baseline | Banco montado do repo difere de produção | Não aplicar o repair; corrigir a baseline até o `diff` ficar vazio. Produção não é tocada nessa etapa |
 
-Restaurar o banco inteiro (último recurso): projeto parado, `psql` do dump num banco limpo e conferência das contagens de `profiles`, `farms`, `lots`, `distributions` e `transferencias` contra os números anotados antes.
+#### 3.1 Dump de segurança (R1, Dev Back), a única volta no plano Free
+1. **Conexão.** É preciso a *connection string* do **Session pooler** (`postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`, aba *Connect* do painel). A conexão direta `db.<ref>.supabase.co` usa IPv6, que o servidor pode não ter ([doc](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/platform/migrating-within-supabase/dashboard-restore.mdx)). Papel: `postgres`, o único que já lê `public` e `auth` sem criarmos um papel novo (criar um seria escrever no banco). O segredo é pedido ao dono por `request_api_key` **na R1**, com o nome `SAL_PROD_DB_URL`, e fica **só no cofre do OpenBot do Dev Back**. Ele entra como variável de ambiente e nunca aparece no repo, no PR, no chat, em log ou em argumento visível (`ps`).
+2. **Cliente e formato.** `pg_dump` 17, o mesmo `postgres:17` da T1 (servidor em 17.6), formato **`-Fc`**, que permite restaurar um objeto só (testado pelo QA). A saída vai direto para a cifra, então o dump em claro **nunca toca o disco**:
+   ```bash
+   # bash (o `3<<<` é do bash); testado em 23/11/2026 num postgres:17 descartável: cifra ok, `pg_restore --list` ok, senha errada falha
+   docker run --rm -e SAL_PROD_DB_URL postgres:17 sh -c 'pg_dump "$SAL_PROD_DB_URL" -Fc -n public -n auth -n supabase_migrations --exclude-schema="backup_*"' \
+     | gpg --batch --symmetric --cipher-algo AES256 --passphrase-fd 3 3<<<"$SAL_R1_DUMP_SENHA" -o r1-objetos.dump.gpg
+   ```
+3. **Cifra.** Ferramenta: `gpg` 2.4 simétrico com AES-256. Ele já está instalado no servidor e na imagem `postgres:17`, então não entra dependência nova. A senha é aleatória (`openssl rand -base64 32`), fica **só no cofre do OpenBot do Dev Back** (`SAL_R1_DUMP_SENHA`) e nunca é gravada em arquivo. O arquivo fica no diretório de trabalho do Dev Back no servidor, numa pasta `chmod 700` fora de qualquer repo e fora da pasta compartilhada. O dump tem `auth.users` (61 contas, com e-mails e hashes de senha), então é dado pessoal (manual 06, LGPD). **Quem apaga e quando:** o Dev Back, 7 dias depois de a R1 ser registrada como sucesso, com `shred -u` no arquivo e remoção da senha do cofre. Ele cria uma rotina do OpenBot para esse dia e registra a remoção no PR da R1.
+4. **Conferir antes do `DROP`** (tudo sem dado pessoal no registro; só nomes de objeto e números):
+   - logo antes do dump, anotar no PR as contagens de `profiles`, `farms`, `lots`, `distributions`, `transferencias`, `auth.users` e `supabase_migrations.schema_migrations` (SELECT pelo MCP);
+   - `gpg --batch --passphrase-fd 3 3<<<"$SAL_R1_DUMP_SENHA" -d r1-objetos.dump.gpg | docker run --rm -i postgres:17 pg_restore --list > lista.txt` termina com código 0 nos dois lados do pipe;
+   - `grep -c 'backup_' lista.txt` = 0;
+   - `lista.txt` tem `TABLE DATA` das 30 tabelas de `public`, de `auth.users` e de `supabase_migrations.schema_migrations`;
+   - restauração de prova num `postgres:17` **descartável** (`--rm`, sem volume): `pg_restore -n public -t farms -t lots -t distributions`, com as contagens iguais às anotadas. Depois o container é destruído.
+   Qualquer item falhou: **não** aplicar a migration; refazer o dump.
+
+#### 3.2 Restaurar o banco inteiro (último recurso)
+- **Destino: um projeto Supabase novo**, na mesma organização, e não o projeto atual. O procedimento oficial restaura num banco vazio; sobre o projeto em uso, os `CREATE` do schema colidiriam com o que já existe ([backup-restore](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/platform/migrating-within-supabase/backup-restore.mdx)). Antes, conferir se o plano Free deixa criar mais um projeto na organização; se não deixar, o dono decide.
+- **Procedimento oficial** (mesma fonte): `roles.sql`, `schema.sql` e `data.sql` aplicados com `psql --single-transaction -v ON_ERROR_STOP=1` e `SET session_replication_role = replica` antes dos dados. Se der erro de permissão, comentar as linhas `ALTER … OWNER TO "supabase_admin"`. Por isso a R1 gera **também** esses três arquivos com `supabase db dump --remote` (`--role-only`; `--schema public`; `--use-copy --data-only -x 'backup_20261117.*' -x 'backup_agrochapada_20261117.*'`), cifrados e guardados como no §3.1. Na conferência, `grep -c backup_` dá 0 nos três. Se `data.sql` não tiver `auth.users`, os dados de `auth` vêm do `r1-objetos.dump` (`pg_restore -n auth --data-only`).
+- **Vault:** um projeto novo nasce com outra chave-raiz ([doc Vault](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/database/vault.mdx)). Hoje há **0 segredos** no Vault, então nada se perde. Se isso mudar até a R1, copiar a chave pela API de gerenciamento antes de restaurar.
+- **Depois:** conferir as contagens contra as anotadas no §3.1, trocar `VITE_SUPABASE_URL` e a chave pública na Vercel e avisar o time. Todos entram de novo (o projeto novo assina sessões com outra chave); as contas e senhas continuam as mesmas, e o que ficou na outbox dos aparelhos sobe depois do login.
 
 ### Schema e RLS
 Nenhuma tabela, coluna ou policy do app muda. Sai do banco: 16 tabelas sem RLS e com dados pessoais. Com isso, o advisor não deve mais listar os `backup_*`.
