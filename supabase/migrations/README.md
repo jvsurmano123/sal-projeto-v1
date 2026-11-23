@@ -27,7 +27,7 @@ Observação: várias migrations do repo constam no histórico com nome diferent
 
 | Versão no histórico | Nome | Observação |
 |---|---|---|
-| `20261117142345` | `backup_20261117_antes_correcoes` | Criou os schemas `backup_20261117` e `backup_agrochapada_20261117` (cópias integrais, com dados pessoais, sem RLS). **Não está versionada de propósito.** `0032a_preparacao_dados_producao.sql` apenas cita o schema. Remoção planejada: `supabase/operacoes/remover_backups_20261117.sql` (runbook manual, **nunca** migration). |
+| `20261117142345` | `backup_20261117_antes_correcoes` | Criou os schemas `backup_20261117` e `backup_agrochapada_20261117` (cópias integrais, com dados pessoais, sem RLS). **Não está versionada de propósito.** `0032a_preparacao_dados_producao.sql` apenas cita o schema. Remoção: migration `20261123182034_remove_schemas_backup.sql` (hotfix #48, design 0001 §1; sem cópia externa, por decisão do dono), aplicada só na release, depois do merge do dono. Ela substitui o antigo runbook `supabase/operacoes/remover_backups_20261117.sql`, removido. |
 
 Há ainda dezenas de versões do histórico anteriores a 2026-06 (`initial_schema`, `add_fazendas_table`, `fix_*`, `supplement_*`, `confinement_*`, `pasture_*`, `births`/`breeds` etc.) sem arquivo correspondente neste diretório. Seus efeitos, quando reais, estão no banco e são capturados pelo `pg_dump`.
 
@@ -62,11 +62,13 @@ As policies RLS da tabela `farms` existem apenas no banco (e no dump de réplica
    (ajuste `--schema` conforme necessário; para um clone fiel use também `--schema=supabase_migrations` se quiser o histórico).
 2. Criar o ambiente novo a partir desse dump, **não** reaplicando o histórico do banco nem este diretório às cegas.
 3. Para ambientes de teste leves, `supabase/migrations/*.sql` aplicado em ordem cobre as partes versionadas; depois compare com o dump (`diff` de `pg_dump --schema-only` dos dois) e trate cada diferença como débito de versionamento.
-4. Toda alteração nova de esquema deve entrar aqui como arquivo numerado (próximo número livre) **e** ser aplicada pelo fluxo normal; operações destrutivas/manuais ficam em `supabase/operacoes/` e nunca neste diretório.
+4. Toda alteração nova de esquema, inclusive destrutiva, entra aqui como migration **e** é aplicada pelo fluxo normal (manual 06: nunca SQL solto no painel; destrutiva exige plano de volta no design). Desde o hotfix #48 os arquivos novos usam o formato de timestamp da CLI do Supabase (`AAAAMMDDhhmmss_nome.sql`), e não mais `00NN_` (design 0001 §2).
 
 ## Migrations em PRs abertos
 
-Nenhuma no momento. As migrations `0042` a `0046` (antes nos PRs #59, #61, #65, #66 e #76) foram integradas em `main` pelo PR #91 e aplicadas em produção em 18/11/2026. Se surgir um PR novo com migration, reservar o número aqui. A `0029` continua reservada (acima).
+- `20261123182034_remove_schemas_backup.sql`: hotfix #48 / issue #125. **Não aplicada em produção** até a release R1, depois do merge do dono.
+
+Fora ela, nenhuma. As migrations `0042` a `0046` (antes nos PRs #59, #61, #65, #66 e #76) foram integradas em `main` pelo PR #91 e aplicadas em produção em 18/11/2026. Se surgir um PR novo com migration, reservar o número aqui. A `0029` continua reservada (acima).
 
 **Conferência de 18/11/2026 (repo x `supabase_migrations.schema_migrations`):** todo arquivo `0028`, `0030` e `0032`…`0046` tem versão homônima no banco; `0031` e `0021` são as exceções documentadas acima; `0029` não existe em nenhum dos dois lados; o único item do banco sem arquivo é `backup_20261117_antes_correcoes` (documentado).
 
@@ -122,4 +124,5 @@ O teste `src/__tests__/migrationsReadme.test.ts` confere que o README existe e q
 0044_estoque_so_por_rpc.sql
 0045_farms_settings_admin.sql
 0046_criar_batida_autor.sql
+20261123182034_remove_schemas_backup.sql
 ```
