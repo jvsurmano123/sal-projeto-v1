@@ -712,6 +712,8 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 
 Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de aprovada.
 
+ADRs escritas: [0005 · Reconstrução no monorepo](../../adr/0005-central-maxima-reconstrucao-no-monorepo.md) (AR1) · [0006 · Núcleo de domínio](../../adr/0006-central-maxima-nucleo-de-dominio-compartilhado.md) (AR2, AR6, AR7) · [0007 · Livro de eventos](../../adr/0007-central-maxima-livro-de-eventos.md) (AR3, AR12) · [0008 · Sincronização offline](../../adr/0008-central-maxima-sincronizacao-offline.md) (AR4, em aberto até a prova de conceito) · [0009 · Modelo de acesso](../../adr/0009-central-maxima-modelo-de-acesso.md) (AR5). As demais decisões AR ficam registradas só nesta seção até virarem ADR, se for preciso.
+
 ### AR1 · Estratégia de reconstrução
 
 | Código | Decisão |
