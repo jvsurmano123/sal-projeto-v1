@@ -662,3 +662,22 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 |---|---|
 | D-644 | A **base de conhecimento interna entra na v1**, só para a equipe Máxima. Ela tem **materiais técnicos** (artigos, planilhas de referência, apresentações), **casos de clientes** documentados e anonimizados, e uma **trilha de formação** para consultor novo. |
 | D-645 | A **conclusão da trilha é registrada** e se liga ao "consultor marcado" (D-171): o gestor usa isso para decidir quando a aprovação de entregas deixa de ser necessária. O conteúdo é mantido pela diretoria técnica. |
+
+### A1 · Conversa dentro do sistema
+
+| Código | Decisão |
+|---|---|
+| D-646 | A **conversa dentro do sistema fica para depois da v1**. Na v1, a conversa continua no WhatsApp, e os comentários das ações (D-184) seguem valendo. |
+| D-647 | Desenho já definido para quando entrar: **conversa geral por fazenda + conversas por item** (entrega, ação, lote, pasto, alerta). Participam os **consultores e quem a fazenda incluir**. Aceita **texto, foto/arquivo e áudio**, e funciona **offline**. |
+
+### A2 · Assistente de IA
+
+| Código | Decisão |
+|---|---|
+| D-648 | O **assistente de IA entra na v1** e é **só da equipe Máxima** (consultores, gestores, diretoria). |
+| D-649 | Capacidades na v1: **rascunho do relatório de visita** (a partir de fotos, áudio e checklist), **detecção de lançamento suspeito** (alimenta D-337), **perguntas em linguagem natural** sobre os dados e **rascunho do resumo/comentário do mês** (fechamento e PBC). |
+| D-650 | **A IA age com confirmação**: prepara ações (criar ação do plano, marcar lançamento suspeito, rascunhos) e um humano confirma. Nada é publicado, entregue ou alterado sem confirmação. A auditoria marca "sugerido por IA". |
+| D-651 | **Dados**: o provedor precisa ter contrato que **proíba usar os dados para treino**; cada pergunta envia só os dados mínimos necessários; o uso aparece no termo de uso (D-215). |
+| D-652 | **Custo**: **cota mensal por usuário** e **painel de consumo** para a diretoria. |
+| D-653 | **Lançamento suspeito = regras + IA**: regras simples (fora de faixa, salto em relação ao histórico) rodam sempre e sem custo; a IA só analisa os casos ambíguos. |
+| D-654 | A IA usa o **mesmo núcleo de regras e permissões** que telas, API e MCP (D-221): só enxerga o que o usuário enxerga. |
