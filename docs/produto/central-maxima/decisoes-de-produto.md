@@ -283,6 +283,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-103 | **Aproveitamento de pastejo** (perdas por pisoteio e rejeição) definido **por fazenda** pelo consultor. |
 | D-104 | **ILP**: o consultor cadastra cada **área integrada** com hectares, tipo (palhada de soja/milho, capim safrinha, silagem), meses disponíveis para pastejo e produção em kg MS/ha. O pasto fica indisponível nos meses de lavoura. |
 | D-105 | As **entradas do Plano Tático tiram cabeças do pasto** no balanço (é o mesmo dado). |
+| D-356 | **Tabela de forragem nacional única** (padrão Máxima). Diferenças regionais entram como **ajuste local por cliente, com justificativa** (D-048). |
 | D-349 | O planejamento alimentar é feito **no início do ano** (depois da projeção de rebanho) e **revisado a cada época** com as avaliações de pasto. Cada revisão publicada é uma **versão**. |
 | D-350 | O balanço é calculado e mostrado **só no nível da fazenda** (sem detalhe por retiro). |
 | D-351 | Visual: **gráfico** mês a mês de oferta (pasto + ILP) × demanda, com a faixa de déficit destacada, e **tabela** com os números e o equivalente em silagem/ha nos meses de déficit. |
@@ -315,6 +316,8 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-121 | **MaxSync** é software da Máxima. Na v1 a baixa é **manual**; a **integração automática vem depois**. |
 | D-122 | A **dieta planejada por sistema de terminação × fase** (adaptação, crescimento, terminação), em kg/cab/dia + composição, fica na Central **só para projetar compra de insumos**, cruzada com as entradas do Plano Tático. |
 | D-123 | O **módulo de Confinamento deixa de ser digitado** (hoje são números mensais por retiro). Os indicadores (GMD, custo/cab/dia, @) são **calculados** dos lotes, das pesagens de entrada e saída, do romaneio e das baixas de insumos. |
+| D-357 | O **Plano Tático vira produto de consultoria completo**: rascunho, publicação, versões e entrega (D-170 a D-175). |
+| D-358 | **Quem preenche o Plano Tático é o consultor** (é planejamento, D-040); a fazenda só vê. A capacidade do sistema de terminação continua **informada**, e não calculada pelos currais. A categoria das entradas passa a usar a lista Máxima por coerência com D-060. |
 | D-124 | **Plano Tático ligado ao lote**: quando a fazenda move um lote para o sistema de terminação, a entrada vira **Realizada** sozinha, com as cabeças reais. O abate aparece como **saída real** no cronograma (plano vs. real). |
 
 ## 13. Calendário sanitário
@@ -418,7 +421,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-192 | O alerta **fecha sozinho** quando a condição some. O consultor também pode marcá-lo como **tratado com justificativa** ou **gerar uma ação** a partir dele. |
 | D-193 | Os limites dos alertas são **padrão da diretoria + ajuste por cliente** pelo consultor. |
 | D-195 | **Consultor**: avisos **críticos** (mortalidade anormal, estoque furando, conflito de sincronização) vão na hora por **push e WhatsApp**. O resto fica **no app** e num **resumo diário por e-mail**. |
-| D-196 | **Fazenda** é avisada de: entrega nova do consultor, ação atribuída ou vencendo (para o responsável), aprovação pendente (para o admin) e pendências de campo (sanitário do mês, fórmula alterada, celular sem sincronizar). _Canal para a fazenda a confirmar (app + push; WhatsApp?)._ |
+| D-196 | **Fazenda** é avisada de: entrega nova do consultor, ação atribuída ou vencendo (para o responsável), aprovação pendente (para o admin) e pendências de campo (sanitário do mês, fórmula alterada, celular sem sincronizar). Canal: **app + push para todos**; o **dono também por WhatsApp** (entregas e aprovações pendentes). |
 | D-197 | **Gestor e diretoria** recebem um **resumo semanal** (equipe, clientes no vermelho, entregas atrasadas). O detalhe fica no painel. |
 | D-194 | Canais: **no app** (sino), **push no celular** (PWA), **e-mail** e **WhatsApp**. O WhatsApp exige API paga (ver D-241). |
 
@@ -525,7 +528,6 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 
 ### Perguntas abertas
 - [ ] Lista final de perfis da fazenda e matriz de permissões padrão (D-053).
-- [ ] Canal dos avisos para a fazenda (D-196): app + push, ou WhatsApp também?
 
 ### Próximos tópicos de descoberta
 - [ ] Fluxos de tela detalhados de cada produto (passo a passo do consultor e da fazenda).
