@@ -852,3 +852,16 @@ Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de apr
 | Código | Decisão |
 |---|---|
 | D-742 | **API REST versionada** (`/v1`), com documentação OpenAPI, e **webhooks** para avisar outros sistemas de eventos (ex.: abate registrado, PAN publicado). Parceiros **não acessam o banco direto**. A API usa o mesmo núcleo e a mesma autorização (D-704, D-714). |
+
+### AR19 · Orçamento de desempenho
+
+| Código | Decisão |
+|---|---|
+| D-743 | **O CI bloqueia o PR que estoura os limites de desempenho**: **tamanho do app** (ex.: JavaScript inicial ≤ 250 KB comprimido, telas pesadas sob demanda), **tempo de abertura** (ex.: tela inicial utilizável em ≤ 3 s num Android de entrada simulado) e **tamanho do pacote offline** por fazenda (limite definido pela prova de conceito, D-711). |
+
+### AR20 · Sistema de design
+
+| Código | Decisão |
+|---|---|
+| D-744 | **Antes de qualquer tela nova**: (1) **reescrever o `DESIGN.md`** para a marca Máxima, com modo escuro e uso no sol do campo (D-400, D-402); (2) **biblioteca de componentes** base documentada e testada (botão, formulário, tabela, grade de PAN, cartão de indicador, semáforo, linha do tempo); (3) **protótipos navegáveis de 5 a 8 telas-chave** (home do consultor, PAN, PBC, instrução de cocho, fechamento, visita), **validados pelo dono antes de codar**. |
+| D-745 | **Acessibilidade WCAG 2.1 AA**: contraste, alvos de toque ≥ 44 px e suporte a leitores de tela. |
