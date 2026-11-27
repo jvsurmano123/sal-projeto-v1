@@ -615,3 +615,27 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 | D-626 | A **biblioteca de recomendações padrão entra na v1**. É mantida pela diretoria técnica, como os demais padrões (D-046). |
 | D-627 | O consultor **escolhe da lista ou escreve livre**. A ação livre continua permitida, mas **não entra na medição de efetividade** (M3). |
 | D-628 | Cada recomendação padrão traz **área, prioridade e prazo sugeridos**, o **indicador que deve melhorar** (base do M3) e o **POP relacionado** (F1). |
+
+### M3 · Efetividade das recomendações
+
+| Código | Decisão |
+|---|---|
+| D-629 | A **efetividade das recomendações fica para depois da v1**. A v1 **já guarda o necessário** para medir depois: ação vinda da biblioteca, indicador-alvo (D-628) e datas de criação e conclusão. O método de medição e quem vê serão decididos quando o M3 for retomado. |
+
+### M4 · Retrospectiva anual
+
+| Código | Decisão |
+|---|---|
+| D-630 | A **retrospectiva anual entra na v1**. |
+| D-631 | É gerada **no fim do ano civil** (dezembro) para todos os clientes. Na renovação (D-624), o sistema sugere a retrospectiva mais recente. |
+| D-632 | Conteúdo: **antes × depois** contra a linha de base (D-168), **o que a Máxima fez** (visitas, entregas, ações recomendadas e concluídas), **atingimento das metas do ano** e **próximos passos** escritos pelo consultor. |
+| D-633 | Chega ao cliente **como as outras entregas**: rascunho automático, revisão do consultor e entrega (app + PDF). |
+
+### M5 · Roteiro de visitas e despesas
+
+| Código | Decisão |
+|---|---|
+| D-634 | O **roteiro de visitas entra na v1**: sugestão da **ordem das visitas** da semana pela menor distância (serviço de mapas), **km por visita**, **despesas da viagem** (pedágio, hospedagem, alimentação, com foto do recibo) e **relatório mensal de reembolso**. |
+| D-635 | **Km pelo odômetro informado**: o consultor registra o km inicial e o final do veículo, com foto do painel. |
+| D-636 | Km e despesas do mês **passam pela aprovação do gestor** antes de irem para o relatório de reembolso. |
+| D-637 | Cada despesa e cada km **se ligam à visita e ao cliente**. O gestor vê o **custo de atendimento por cliente**, que é a base do M6. |
