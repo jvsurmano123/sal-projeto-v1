@@ -707,3 +707,49 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 | Entra na v1 | Depois da v1 | Não entra |
 |---|---|---|
 | F1 POPs · F2 Linha do tempo · F3 Previsão do tempo · F4 Cotações · F5 Cofre de documentos · F6 Dossiê de crédito · M1 Contratos · M2 Biblioteca de recomendações · M4 Retrospectiva · M5 Roteiro e despesas · M6 Capacidade da equipe · M7 Satisfação · M8 Base de conhecimento · A2 Assistente de IA · A3 Voz · A4 Busca | M3 Efetividade · A1 Conversa · A5 Simulador | F7 Balança eletrônica |
+
+## 27. Decisões de arquitetura
+
+Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de aprovada.
+
+### AR1 · Estratégia de reconstrução
+
+| Código | Decisão |
+|---|---|
+| D-700 | **Mesmo repositório, reorganizado como monorepo** com pacotes (domínio, app, servidor). O app atual continua em produção na `main` até a virada, e a Central cresce ao lado. Ficam aproveitados o histórico, o CI, os testes e o aprendizado do offline. Revisa a ADR 0004 (D-002). |
+| D-701 | **Mesmo banco (projeto Supabase atual), com um schema novo ao lado** das tabelas atuais. A migração das 15 fazendas (D-217) roda dentro do mesmo banco, do schema atual para o novo, no dia D (D-505). |
+| D-702 | **A plataforma continua Supabase** (Postgres, Auth, Storage, Realtime). Um servidor próprio cobre só o que o Supabase não faz: API, MCP, filas, PDFs e integrações. |
+| D-703 | **Front-end continua React + Vite + PWA** (Tailwind, shadcn), reorganizado dentro do monorepo. |
+
+**Cuidados obrigatórios de D-701** (mesmo banco, dois modelos):
+- O schema novo **não tem chave estrangeira para as tabelas antigas**. Só o script de migração lê as duas.
+- O RLS e as funções do schema novo são independentes das antigas, para que uma mudança num modelo não quebre o outro.
+- Os ensaios de migração (D-504) rodam numa **cópia do banco** (branch do Supabase), nunca na produção.
+- Depois da virada e do período só leitura (D-505), o schema antigo é arquivado e removido, com uma trava, como foi feito com os backups (#131).
+
+### AR2 · Onde mora a regra de negócio
+
+| Código | Decisão |
+|---|---|
+| D-704 | **Núcleo de domínio em TypeScript puro e compartilhado** (sem React, sem Supabase), com todas as regras e cálculos. Ele roda no **celular** (offline), no **servidor** (API, MCP, IA) e nos **testes**. O banco guarda os dados e garante o acesso (RLS), sem regra de negócio pesada. |
+| D-705 | **O servidor revalida toda escrita** com o mesmo núcleo, venha do celular, da API ou do MCP. O celular valida só para dar resposta rápida; quem decide é o servidor. _Consequência: as escritas passam por um servidor que roda TypeScript (funções ou serviço), e não mais direto do app para tabelas e RPCs._ |
+| D-706 | **Cálculos pesados rodam no servidor** (fechamento, projeções, saúde, previsão de núcleo, indicadores). Eles são recalculados quando os dados mudam e **guardados prontos para leitura**. O celular só calcula o que precisa offline: instrução de cocho e validações. |
+
+### AR3 · Registro de eventos
+
+| Código | Decisão |
+|---|---|
+| D-707 | **Rebanho, estoque e consumo são um livro de eventos imutável + foto atual.** Todo fato (compra, venda, transferência, pesagem, nascimento, morte, desmama, mudança de categoria, abate, distribuição, batida, entrada, baixa, ajuste) é um **evento imutável**. A **foto atual** (lote hoje, saldo de estoque) é calculada dos eventos e guardada. É a base de D-062 (histórico), D-093 (recálculo com atraso), D-206 (conflitos) e D-216 (auditoria). |
+| D-708 | **Cadastros e planos** (clientes, fazendas, pastos, fórmulas, PAN, metas, contratos, padrões) usam **tabelas tradicionais com auditoria completa** e o **mecanismo genérico de versões** (rascunho → publicado → entregue). |
+| D-709 | **Correção = evento de correção.** O evento original nunca muda: um novo evento o anula ou substitui, e a foto atual e os cálculos são refeitos. O "apagar" do admin (D-336) vira um **evento de anulação**: some das telas normais, mas continua no histórico e na auditoria. |
+| D-710 | **Todo evento guarda duas datas**: **quando aconteceu**, no "dia da fazenda" (fuso da fazenda, nunca UTC nem o fuso do aparelho), e **quando foi registrado e sincronizado**. Os cálculos usam a data do fato. |
+
+### AR4 · Sincronização offline
+
+| Código | Decisão |
+|---|---|
+| D-711 | **O motor de sincronização será decidido por prova de conceito**: evolução da fila própria (outbox + Dexie) vs. um motor pronto compatível com Supabase (ex.: PowerSync). O teste roda em **Android de entrada real**, com o volume de uma fazenda de **30 mil cabeças e 300 pastos** (D-232). A escolha final vira ADR. |
+| D-712 | **Cada aparelho baixa a fazenda com o histórico completo** (cadastros, foto atual e todos os eventos). _Risco: no Android barato, com fazenda grande e anos de eventos, o pacote pode ficar pesado. A prova de conceito precisa medir isso. Se não couber, a alternativa é baixar uma janela de histórico, e a decisão volta para o dono._ |
+| D-713 | **Conflito detectado pela versão da entidade**: cada evento leva a versão do lote, pasto ou item de estoque que o aparelho conhecia. Se o servidor já tem outra versão, vinda de outro aparelho, o evento vai para revisão (D-206). Isso confirma a interpretação de D-206. |
+
+**Critérios da prova de conceito (D-711):** tamanho do pacote e tempo do primeiro download; tempo para abrir telas com a fazenda grande; 7 dias offline com centenas de eventos e depois a sincronização; conflito entre dois aparelhos; consumo de memória e bateria no Android de entrada; esforço para adicionar um tipo novo de evento; custo mensal do motor pronto.
