@@ -37,6 +37,9 @@ const ReportsPage = React.lazy(() =>
 const SettingsPage = React.lazy(() =>
   import('./features/settings/components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const PlanoTaticoPage = React.lazy(() =>
+  import('./features/plano-tatico/components/PlanoTaticoPage').then((m) => ({ default: m.PlanoTaticoPage })),
+);
 const PastureAnalyticsPage = React.lazy(() =>
   import('./features/dashboard/components/PastureAnalyticsPage').then((m) => ({
     default: m.PastureAnalyticsPage,
@@ -136,6 +139,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               <Route path="/historico" element={<ReportsPage profile={profile} />} />
               <Route path="/confinamento" element={<Confinement profile={profile} />} />
               <Route path="/reposicao" element={<Replacement profile={profile} />} />
+              <Route path="/plano-tatico" element={<PlanoTaticoPage profile={profile} />} />
               <Route path="/suplementos" element={<Supplements profile={profile} />} />
               <Route path="/suplementos/fabricacao" element={<Supplements profile={profile} />} />
               <Route path="/suplementos/estoque" element={<Supplements profile={profile} />} />

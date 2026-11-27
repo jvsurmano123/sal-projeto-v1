@@ -301,6 +301,7 @@ export const CONJUNTOS_DO_CAMPO: readonly ConjuntoDoCampo[] = [
   { tabela: 'pasture_assessments', rotulo: 'Avaliações de pasto', esconderSeZero: true },
   { tabela: 'confinement_data', rotulo: 'Confinamento', esconderSeZero: true },
   { tabela: 'replacement_data', rotulo: 'Reposição', esconderSeZero: true },
+  { tabela: 'entradas_planejadas', rotulo: 'Plano tático (entradas)', esconderSeZero: true },
 ];
 
 export interface LinhaDeContagem {

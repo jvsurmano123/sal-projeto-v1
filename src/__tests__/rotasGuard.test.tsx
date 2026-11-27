@@ -41,6 +41,7 @@ vi.mock('@/pages/TransferHistory', () => ({ default: marcador('HistoricoTransfer
 vi.mock('@/pages/ApprovalsPage', () => ({ default: marcador('Aprovacoes') }));
 vi.mock('@/pages/Confinement', () => ({ default: marcador('Confinamento') }));
 vi.mock('@/pages/Replacement', () => ({ default: marcador('Reposicao') }));
+vi.mock('@/features/plano-tatico/components/PlanoTaticoPage', () => ({ PlanoTaticoPage: marcador('PlanoTatico') }));
 vi.mock('@/pages/DevComponents', () => ({ default: marcador('Dev') }));
 vi.mock('@/features/field', () => ({ FieldModePage: marcador('Campo') }));
 vi.mock('@/features/field/components/ProntoParaCampoPage', () => ({ default: marcador('ProntoParaCampo') }));
@@ -104,6 +105,11 @@ describe('Tabela de papéis por rota', () => {
     expect(PAPEIS_POR_ROTA['/confinamento']).toEqual(['admin']);
     expect(PAPEIS_POR_ROTA['/reposicao']).toEqual(['admin']);
     expect(PAPEIS_POR_ROTA['/pendencias']).toEqual(TODOS_OS_PAPEIS);
+  });
+
+  it('Plano tático: admin, controller e capataz entram; vaqueiro, salgador e visualizador não', () => {
+    for (const papel of ['admin', 'controller', 'foreman'] as const) expect(podeAcessar('/plano-tatico', papel)).toBe(true);
+    for (const papel of ['cowboy', 'supplementer', 'viewer'] as const) expect(podeAcessar('/plano-tatico', papel)).toBe(false);
   });
 
   it('sub-rotas herdam da rota pai', () => {
@@ -202,6 +208,7 @@ const PAGINA_POR_CAMINHO: Record<string, string> = {
   '/historico': 'Historico',
   '/confinamento': 'Confinamento',
   '/reposicao': 'Reposicao',
+  '/plano-tatico': 'PlanoTatico',
   '/suplementos': 'Suplementos',
   '/suplementos/fabricacao': 'Suplementos',
   '/suplementos/estoque': 'Suplementos',
@@ -260,7 +267,7 @@ describe('Rotas reais do App.tsx × PAPEIS_POR_ROTA', () => {
 
 /** Rotas que o BottomNav oferece (na ordem do menu). */
 const ROTAS_BOTTOMNAV = ['/', '/pastos', '/rebanho', '/transferencia', '/campo', '/historico', '/confinamento',
-  '/reposicao', '/transferencias', '/suplementos', '/aprovacoes', '/usuarios', '/configuracoes'];
+  '/reposicao', '/plano-tatico', '/transferencias', '/suplementos', '/aprovacoes', '/usuarios', '/configuracoes'];
 
 describe('BottomNav e MobileHome usam PAPEIS_POR_ROTA', () => {
   beforeEach(() => {

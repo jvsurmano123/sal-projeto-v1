@@ -11,6 +11,7 @@ export const CATEGORIAS_ANIMAIS: ReadonlyArray<{ value: string; label: string }>
   { value: 'touro', label: 'Touro' },
   { value: 'bezerro', label: 'Bezerro(a)' },
   { value: 'boi_magro', label: 'Boi Magro' },
+  { value: 'boi', label: 'Boi' },
 ];
 
 export const SEXOS_ANIMAIS: ReadonlyArray<{ value: 'macho' | 'femea'; label: string }> = [

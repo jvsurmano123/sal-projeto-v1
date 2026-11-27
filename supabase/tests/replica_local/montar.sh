@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Monta uma réplica mínima do banco de produção num Postgres local descartável,
-# aplica as migrations 0031+ (até a 0048) e roda os testes de supabase/tests/.
+# aplica as migrations 0031+ (e as de timestamp) e roda os testes de supabase/tests/.
 #
 # Uso:
 #   supabase/tests/replica_local/montar.sh            # monta, testa e derruba
@@ -23,7 +23,7 @@ TESTES="$RAIZ/supabase/tests"
 TESTES_ESTADO_FINAL=(transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas
   mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon
   fecha_delete_retiros estoque_so_por_rpc farms_admin_configuracoes batida_autor ajuste_quantidade_versionado
-  remove_schemas_backup)
+  remove_schemas_backup plano_tatico)
 # Rodam no banco com dados comitados (sal_dados), mais abaixo.
 TESTES_COM_DADOS=(arquivamento_de_lotes)
 
@@ -175,8 +175,10 @@ aplica "$MIG/0047_ajuste_quantidade_versionado.sql"   # idempotente
 aplica "$MIG/0048_convite_vinculado_a_email.sql"
 aplica "$MIG/0048_convite_vinculado_a_email.sql"   # idempotente
 aplica "$MIG/20261123182034_remove_schemas_backup.sql"   # hotfix #48: no-op sem os backup_*
+aplica "$MIG/20261127120000_plano_tatico.sql"   # Plano tático (issue #135); NÃO aplicada em produção
+aplica "$MIG/20261127120000_plano_tatico.sql"   # idempotente
 
-echo ">> Testes (estado final: 0031 → 0048 + remove_schemas_backup)"
+echo ">> Testes (estado final: 0031 → 0048 + remove_schemas_backup + plano_tatico)"
 for t in "${TESTES_ESTADO_FINAL[@]}"; do
   echo "   - $t"
   (cd "$TESTES" && "${PSQL[@]}" -f "$t.sql") > "$DADOS/$t.out" 2>&1 || { cat "$DADOS/$t.out"; exit 1; }
