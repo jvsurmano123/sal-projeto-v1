@@ -681,3 +681,29 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 | D-652 | **Custo**: **cota mensal por usuário** e **painel de consumo** para a diretoria. |
 | D-653 | **Lançamento suspeito = regras + IA**: regras simples (fora de faixa, salto em relação ao histórico) rodam sempre e sem custo; a IA só analisa os casos ambíguos. |
 | D-654 | A IA usa o **mesmo núcleo de regras e permissões** que telas, API e MCP (D-221): só enxerga o que o usuário enxerga. |
+
+### A3 · Lançamento por voz
+
+| Código | Decisão |
+|---|---|
+| D-655 | O **lançamento por voz entra na v1**, para **todos os tipos de lançamento** da fazenda. |
+| D-656 | Fluxo: **áudio → rascunho → confirmar**. Sem sinal, o app grava o áudio; com sinal, transcreve e preenche o formulário como rascunho; o funcionário confere e confirma. **Nada entra sem confirmação.** |
+| D-657 | Os funcionários da fazenda usam **só a transcrição** de voz em lançamento. O assistente de perguntas continua só da Máxima (D-648). O consumo de transcrição entra na cota e no painel de custo (D-652). |
+
+### A4 · Busca global
+
+| Código | Decisão |
+|---|---|
+| D-658 | A **busca global entra na v1**: cliente, fazenda, lote, pasto, entrega e documento, respeitando as permissões. Funciona **só online**. |
+
+### A5 · Simulador "e se"
+
+| Código | Decisão |
+|---|---|
+| D-659 | O **simulador "e se" fica para depois da v1**. Na v1 existe só o cenário oficial de projeção (D-077, D-320). |
+
+### Resumo da rodada de valor
+
+| Entra na v1 | Depois da v1 | Não entra |
+|---|---|---|
+| F1 POPs · F2 Linha do tempo · F3 Previsão do tempo · F4 Cotações · F5 Cofre de documentos · F6 Dossiê de crédito · M1 Contratos · M2 Biblioteca de recomendações · M4 Retrospectiva · M5 Roteiro e despesas · M6 Capacidade da equipe · M7 Satisfação · M8 Base de conhecimento · A2 Assistente de IA · A3 Voz · A4 Busca | M3 Efetividade · A1 Conversa · A5 Simulador | F7 Balança eletrônica |
