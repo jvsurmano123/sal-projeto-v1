@@ -123,10 +123,35 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 | D-051 | Cada cliente tem um **consultor responsável** e pode ter um **consultor secundário** (apoio ou férias) com o mesmo acesso. |
 | D-052 | **Dono e funcionários da fazenda continuam no app atual**, com o acesso que já têm. Eles ganham o PBC e o plano de ação (D-160, D-183). |
 | D-053 | Perfis da fazenda: **perfis padrão** (dono/admin, gerente, capataz, vaqueiro, suplementador, só leitura), e o **admin da fazenda liga e desliga permissões por usuário**. |
-| D-054 | Dentro da fazenda, **só dono/admin vê valores em R$** (preços, custos). |
+| D-058 | **Matriz de permissões padrão da fazenda** (o admin ajusta por pessoa, D-053). Tabela logo abaixo desta. |
+| D-054 | Dentro da fazenda, **só dono/admin e gerente veem valores em R$** (preços, custos). _O gerente foi incluído na rodada de permissões._ |
+| D-335 | **Correção do próprio lançamento**: quem lançou corrige livremente **até o mês ser fechado**. Depois, só admin/gerente. _(Interpretação: "fechado" = o consultor entregou o fechamento de consumo daquele mês.)_ |
+| D-336 | **Excluir**: só o **admin apaga**, com registro na auditoria (D-216). |
+| D-337 | **O consultor sugere a correção** de um lançamento suspeito (ex.: 500 sacos em vez de 5): marca o lançamento e sugere o valor, e o admin/gerente aceita. |
 | D-055 | Aprovação do admin da fazenda para: transferência entre pastos (já existe), **compra e venda de animais**, **abate** e **ajuste de estoque**. |
 | D-056 | Cliente que cancela: a fazenda fica **inativa, com histórico preservado** (para eventual retorno e para os números da Máxima). |
 | D-057 | O capataz continua limitado aos retiros dele, como hoje. |
+
+**Matriz padrão (D-058)** — ✅ pode · ⏳ pode, sujeito à aprovação (D-055) · — não pode
+
+| Ação | Dono/admin | Gerente | Capataz | Vaqueiro | Suplementador | Só leitura |
+|---|---|---|---|---|---|---|
+| Cocho/sal (distribuição) | ✅ | ✅ | ✅ | — | ✅ | — |
+| Pesagem, nascimento, morte, desmama | ✅ | ✅ | ✅ | ✅ | — | — |
+| Avaliação de pasto, chuva | ✅ | ✅ | ✅ | ✅ | — | — |
+| Baixa sanitária | ✅ | ✅ | ✅ | ✅ | — | — |
+| Baixa de tratos culturais | ✅ | ✅ | ✅ | — | — | — |
+| Transferência entre pastos | ✅ | ⏳ | ⏳ | ⏳ (pedido) | — | — |
+| Compra/venda de animais, abate | ✅ | ⏳ | ⏳ | — | — | — |
+| Batida de suplemento | ✅ | ✅ | — | — | ✅ | — |
+| Entrada e baixa de insumo | ✅ | ✅ | — | — | ✅ | — |
+| Ajuste de estoque (inventário) | ✅ | ⏳ | — | — | — | — |
+| Aprovar | ✅ | ✅ | — | — | — | — |
+| Ver PBC e entregas | ✅ | ✅ | — | — | — | ✅ |
+| Ver valores em R$ | ✅ | ✅ | — | — | — | — |
+| Marcar ações do plano como feitas | ✅ | ✅ | se responsável | se responsável | se responsável | — |
+
+_O capataz e os demais perfis de campo não veem o PBC por padrão. O admin pode liberar._
 
 ## 6. Fundação de dados
 
