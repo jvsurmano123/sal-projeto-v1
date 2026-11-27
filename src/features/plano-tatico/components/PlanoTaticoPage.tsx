@@ -39,7 +39,16 @@ export function PlanoTaticoPage({ profile }: PlanoTaticoPageProps) {
         </p>
       </header>
 
-      <AvisoDadosLocais escopo={escopo} visivel={dadosDoAparelho} />
+      <AvisoDadosLocais
+        escopo={escopo}
+        visivel={dadosDoAparelho}
+        mensagem={isOffline ? undefined : 'Não foi possível buscar no servidor. Mostrando os dados salvos no aparelho.'}
+      />
+      {dadosDoAparelho && !isOffline && (
+        <Button variant="outline" size="sm" className="rounded-none" onClick={() => void actions.recarregar()}>
+          Tentar de novo
+        </Button>
+      )}
 
       {permissoes.podeEditar && isOffline && (
         <p role="status" className="flex items-center gap-2 border border-border bg-secondary px-3 py-2 font-body text-sm text-muted-foreground">

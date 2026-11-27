@@ -25,6 +25,9 @@
 -- mas NO ACTION confere no fim do comando; com RESTRICT, apagar a FAZENDA (que apaga em
 -- cascata sistemas e entradas no mesmo comando) poderia falhar conforme a ordem da cascata.
 --
+-- Limites (os mesmos de src/features/plano-tatico/lib/limites.ts): dias 1–1000,
+-- cabeças e capacidade 1–1.000.000, datas de 2000 a 2100.
+--
 -- Idempotente: pode ser reaplicada (IF NOT EXISTS, CREATE OR REPLACE, DROP ... IF EXISTS,
 -- ON CONFLICT DO NOTHING).
 -- =============================================================================
@@ -42,8 +45,8 @@ CREATE TABLE IF NOT EXISTS public.sistemas_terminacao (
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT sistemas_terminacao_nome_nao_vazio  CHECK (btrim(nome) <> ''),
-  CONSTRAINT sistemas_terminacao_dias_positivo   CHECK (dias_padrao > 0),
-  CONSTRAINT sistemas_terminacao_capacidade_positiva CHECK (capacidade > 0)
+  CONSTRAINT sistemas_terminacao_dias_positivo   CHECK (dias_padrao BETWEEN 1 AND 1000),
+  CONSTRAINT sistemas_terminacao_capacidade_positiva CHECK (capacidade BETWEEN 1 AND 1000000)
 );
 
 COMMENT ON TABLE public.sistemas_terminacao IS
@@ -76,13 +79,18 @@ CREATE TABLE IF NOT EXISTS public.entradas_planejadas (
   criado_por        uuid        NULL DEFAULT auth.uid(),
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT entradas_planejadas_cabecas_positivo   CHECK (cabecas > 0),
-  CONSTRAINT entradas_planejadas_dias_positivo      CHECK (dias > 0),
+  CONSTRAINT entradas_planejadas_cabecas_positivo   CHECK (cabecas BETWEEN 1 AND 1000000),
+  CONSTRAINT entradas_planejadas_dias_positivo      CHECK (dias BETWEEN 1 AND 1000),
   CONSTRAINT entradas_planejadas_sexo_valido        CHECK (sexo IN ('macho', 'femea')),
   CONSTRAINT entradas_planejadas_peso_positivo      CHECK (peso_entrada_kg > 0),
   CONSTRAINT entradas_planejadas_gmd_positivo       CHECK (gmd_kg > 0),
   CONSTRAINT entradas_planejadas_situacao_valida    CHECK (situacao IN ('planejada', 'realizada', 'cancelada')),
-  CONSTRAINT entradas_planejadas_cabecas_reais_positivo CHECK (cabecas_reais > 0),
+  CONSTRAINT entradas_planejadas_cabecas_reais_positivo CHECK (cabecas_reais BETWEEN 1 AND 1000000),
+  -- Datas plausíveis (um ano digitado errado sumiria do cronograma)
+  CONSTRAINT entradas_planejadas_data_plausivel
+    CHECK (data_entrada BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'),
+  CONSTRAINT entradas_planejadas_data_real_plausivel
+    CHECK (data_entrada_real BETWEEN DATE '2000-01-01' AND DATE '2100-12-31'),
   -- Realizada guarda o planejado E o que aconteceu: data e cabeças reais obrigatórias
   CONSTRAINT entradas_planejadas_realizada_com_dados_reais
     CHECK (situacao <> 'realizada' OR (data_entrada_real IS NOT NULL AND cabecas_reais IS NOT NULL))

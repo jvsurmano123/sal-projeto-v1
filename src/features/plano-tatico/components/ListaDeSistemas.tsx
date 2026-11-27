@@ -138,10 +138,10 @@ export function ListaDeSistemas({ sistemas, entradas, podeEditar, escritaLiberad
               if (!v) setEmEdicao(null);
             }}
             sistema={emEdicao}
-            onSalvar={(dados) =>
+            onSalvar={(dados, idNovo) =>
               emEdicao
                 ? comAviso(() => actions.atualizarSistema(emEdicao.id, dados), 'Sistema atualizado.')
-                : comAviso(() => actions.criarSistema(dados), 'Sistema cadastrado.')
+                : comAviso(() => actions.criarSistema(dados, idNovo), 'Sistema cadastrado.')
             }
           />
           <ConfirmarAcao

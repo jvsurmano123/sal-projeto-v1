@@ -3,6 +3,8 @@
  * sempre como dia de calendário: nada de fuso).
  */
 
+import { ANO_MAXIMO, ANO_MINIMO, CABECAS_MAXIMO } from '../lib/limites';
+
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 function doisDigitos(n: number): string {
@@ -19,10 +21,11 @@ export function mesAtualLocal(agora: Date = new Date()): string {
   return hojeLocal(agora).slice(0, 7);
 }
 
-/** AAAA-MM-DD válido (dia que existe no calendário)? */
+/** AAAA-MM-DD que existe no calendário, de 2000 a 2100? */
 export function ehDiaValido(dia: string | null | undefined): dia is string {
   if (!dia || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return false;
   const [a, m, d] = dia.split('-').map(Number);
+  if (a < ANO_MINIMO || a > ANO_MAXIMO) return false;
   const data = new Date(Date.UTC(a, m - 1, d));
   return data.getUTCFullYear() === a && data.getUTCMonth() === m - 1 && data.getUTCDate() === d;
 }
@@ -53,12 +56,12 @@ export function formatarUmaCasa(n: number): string {
   return umaCasa.format(n);
 }
 
-/** Inteiro positivo digitado (aceita só dígitos); senão `null`. */
-export function lerInteiroPositivo(valor: string): number | null {
+/** Inteiro de 1 até `maximo` digitado (aceita só dígitos); senão `null`. */
+export function lerInteiroPositivo(valor: string, maximo: number = CABECAS_MAXIMO): number | null {
   const v = valor.trim();
   if (!/^\d+$/.test(v)) return null;
   const n = Number(v);
-  return n > 0 ? n : null;
+  return n > 0 && n <= maximo ? n : null;
 }
 
 /** Decimal positivo digitado (vírgula ou ponto); vazio → `undefined`, inválido → `null`. */

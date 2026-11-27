@@ -107,14 +107,14 @@ export function usePlanoTatico(profile: Profile | null) {
   const actions = useMemo(
     () => ({
       recarregar,
-      criarEntrada: (dados: DadosEntrada) => gravar(() => servico.criarEntrada(farmId, dados)),
+      criarEntrada: (dados: DadosEntrada, id: string) => gravar(() => servico.criarEntrada(farmId, dados, id)),
       atualizarEntrada: (id: string, dados: DadosEntrada) => gravar(() => servico.atualizarEntrada(id, dados)),
       marcarRealizada: (id: string, dataReal: string, cabecasReais: number) =>
         gravar(() => servico.marcarRealizada(id, dataReal, cabecasReais)),
       cancelarEntrada: (id: string) => gravar(() => servico.cancelarEntrada(id)),
       voltarParaPlanejada: (id: string) => gravar(() => servico.voltarParaPlanejada(id)),
       apagarEntrada: (id: string) => gravar(() => servico.apagarEntrada(id)),
-      criarSistema: (dados: DadosSistema) => gravar(() => servico.criarSistema(farmId, dados)),
+      criarSistema: (dados: DadosSistema, id: string) => gravar(() => servico.criarSistema(farmId, dados, id)),
       atualizarSistema: (id: string, dados: DadosSistema) => gravar(() => servico.atualizarSistema(id, dados)),
       definirSistemaAtivo: (id: string, ativo: boolean) => gravar(() => servico.definirSistemaAtivo(id, ativo)),
       apagarSistema: (id: string) => gravar(() => servico.apagarSistema(id)),

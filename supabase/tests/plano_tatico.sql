@@ -150,6 +150,14 @@ SELECT pg_temp.confere('2. nome vazio é recusado', '23514', pg_temp.linhas(form
 SELECT pg_temp.confere('2. dias padrão e capacidade precisam ser > 0', '23514|23514',
   pg_temp.linhas(format('INSERT INTO sistemas_terminacao (farm_id, nome, dias_padrao) VALUES (%L, %L, 0)', :'farm_a', 'X')) || '|' ||
   pg_temp.linhas(format('INSERT INTO sistemas_terminacao (farm_id, nome, capacidade) VALUES (%L, %L, -1)', :'farm_a', 'Y')));
+SELECT pg_temp.confere('2. limites do sistema: dias até 1000 e capacidade até 1.000.000', '23514|23514',
+  pg_temp.linhas(format('INSERT INTO sistemas_terminacao (farm_id, nome, dias_padrao) VALUES (%L, %L, 1001)', :'farm_a', 'X2')) || '|' ||
+  pg_temp.linhas(format('INSERT INTO sistemas_terminacao (farm_id, nome, capacidade) VALUES (%L, %L, 1000001)', :'farm_a', 'Y2')));
+SELECT pg_temp.confere('2. limites da entrada: dias, cabeças e datas', '23514|23514|23514|23514',
+  pg_temp.linhas(format('INSERT INTO entradas_planejadas (farm_id, sistema_id, data_entrada, cabecas, dias) VALUES (%L, %L, %L, 10, 1001)', :'farm_a', :'st_tip', '2027-05-01')) || '|' ||
+  pg_temp.linhas(format('INSERT INTO entradas_planejadas (farm_id, sistema_id, data_entrada, cabecas, dias) VALUES (%L, %L, %L, 1000001, 90)', :'farm_a', :'st_tip', '2027-05-01')) || '|' ||
+  pg_temp.linhas(format('INSERT INTO entradas_planejadas (farm_id, sistema_id, data_entrada, cabecas, dias) VALUES (%L, %L, %L, 10, 90)', :'farm_a', :'st_tip', '0206-05-01')) || '|' ||
+  pg_temp.linhas(format('INSERT INTO entradas_planejadas (farm_id, sistema_id, data_entrada, cabecas, dias, situacao, data_entrada_real, cabecas_reais) VALUES (%L, %L, %L, 10, 90, %L, %L, 10)', :'farm_a', :'st_tip', '2027-05-01', 'realizada', '2101-01-01')));
 SELECT pg_temp.confere('2. admin edita sistema', '1', pg_temp.linhas(format(
   'UPDATE sistemas_terminacao SET capacidade = 600, dias_padrao = 95 WHERE id = %L', :'st_tip')));
 SELECT pg_temp.confere('2. admin cria entrada completa', '1', pg_temp.linhas(format(

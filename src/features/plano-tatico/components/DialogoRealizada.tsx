@@ -34,8 +34,8 @@ export function DialogoRealizada({ entrada, onFechar, onConfirmar }: DialogoReal
     e.preventDefault();
     const n = lerInteiroPositivo(cabecas);
     const novos: { data?: string; cabecas?: string } = {};
-    if (!ehDiaValido(data)) novos.data = 'Informe a data em que as cabeças entraram.';
-    if (n == null) novos.cabecas = 'Informe as cabeças que entraram (número inteiro maior que zero).';
+    if (!ehDiaValido(data)) novos.data = 'Informe a data em que as cabeças entraram (ano de 2000 a 2100).';
+    if (n == null) novos.cabecas = 'Informe as cabeças que entraram (número inteiro de 1 a 1.000.000).';
     setErros(novos);
     if (novos.data || novos.cabecas || n == null) return;
     setSalvando(true);
@@ -66,6 +66,8 @@ export function DialogoRealizada({ entrada, onFechar, onConfirmar }: DialogoReal
             <Input
               id="realizada-data"
               type="date"
+              min="2000-01-01"
+              max="2100-12-31"
               value={data}
               onChange={(e) => setData(e.target.value)}
               aria-invalid={!!erros.data}

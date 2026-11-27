@@ -28,6 +28,8 @@ export type DadosEntrada = Pick<
 export type DadosSistema = Pick<SistemaTerminacao, 'nome' | 'dias_padrao' | 'capacidade'>;
 
 export const MENSAGEM_SISTEMA_COM_ENTRADAS = 'Este sistema já tem entradas: desative em vez de apagar';
+export const MENSAGEM_VINCULO_INEXISTENTE =
+  'O sistema ou o retiro escolhido não existe mais. Atualize a página e escolha de novo.';
 export const MENSAGEM_SISTEMA_DUPLICADO = 'Já existe um sistema com esse nome nesta fazenda.';
 export const MENSAGEM_SEM_PERMISSAO = 'Seu papel não pode alterar o Plano tático.';
 export const MENSAGEM_SEM_INTERNET = 'Editar o plano exige internet';
@@ -49,10 +51,10 @@ export class ErroPlanoTatico extends Error {
   }
 }
 
-function traduzir(erro: ErroDoBanco, padrao: string): ErroPlanoTatico {
+function traduzir(erro: ErroDoBanco, padrao: string, mensagemDeVinculo: string): ErroPlanoTatico {
   switch (erro.code) {
     case '23503':
-      return new ErroPlanoTatico(MENSAGEM_SISTEMA_COM_ENTRADAS, erro.code);
+      return new ErroPlanoTatico(mensagemDeVinculo, erro.code);
     case '23505':
       return new ErroPlanoTatico(MENSAGEM_SISTEMA_DUPLICADO, erro.code);
     case '42501':
@@ -74,12 +76,30 @@ interface Resposta {
   error: ErroDoBanco | null;
 }
 
+/** O id do formulário já está no banco: um envio anterior gravou e a resposta se perdeu. */
+class JaGravado extends Error {}
+
+/** Insere; se aquele id já foi gravado, aplica os dados atuais por cima (não duplica). */
+async function inserirSemDuplicar(inserir: () => Promise<void>, atualizar: () => Promise<void>): Promise<void> {
+  try {
+    await inserir();
+  } catch (err) {
+    if (!(err instanceof JaGravado)) throw err;
+    await atualizar();
+  }
+}
+
 /**
  * Roda a consulta e traduz o erro. Com `exigirLinhas`, a consulta precisa
  * vir com `.select()`: UPDATE/DELETE que a RLS barra não dá erro, devolve 0
  * linhas — isso também vira erro.
  */
-async function executar(consulta: PromiseLike<Resposta>, padrao: string, exigirLinhas = false): Promise<void> {
+async function executar(
+  consulta: PromiseLike<Resposta>,
+  padrao: string,
+  exigirLinhas = false,
+  mensagemDeVinculo = MENSAGEM_VINCULO_INEXISTENTE,
+): Promise<void> {
   let resposta: Resposta;
   try {
     resposta = await consulta;
@@ -87,7 +107,10 @@ async function executar(consulta: PromiseLike<Resposta>, padrao: string, exigirL
     const mensagem = err instanceof Error ? err.message : String(err);
     throw new ErroPlanoTatico(`${padrao} ${mensagem}`);
   }
-  if (resposta.error) throw traduzir(resposta.error, padrao);
+  if (resposta.error) {
+    if (resposta.error.code === '23505' && resposta.error.message?.includes('_pkey')) throw new JaGravado();
+    throw traduzir(resposta.error, padrao, mensagemDeVinculo);
+  }
   if (exigirLinhas && (!Array.isArray(resposta.data) || resposta.data.length === 0)) {
     throw new ErroPlanoTatico(MENSAGEM_NADA_ALTERADO);
   }
@@ -96,11 +119,15 @@ async function executar(consulta: PromiseLike<Resposta>, padrao: string, exigirL
 // ─── Entradas planejadas ────────────────────────────────────────────────────
 
 /** `criado_por` é preenchido pelo trigger do banco (migration do Plano tático); não é enviado. */
-export async function criarEntrada(farmId: string, dados: DadosEntrada): Promise<void> {
+export async function criarEntrada(farmId: string, dados: DadosEntrada, id: string): Promise<void> {
   exigirInternet();
-  await executar(
-    supabase.from('entradas_planejadas').insert({ ...dados, farm_id: farmId }),
-    'Não foi possível salvar a entrada.',
+  await inserirSemDuplicar(
+    () =>
+      executar(
+        supabase.from('entradas_planejadas').insert({ ...dados, id, farm_id: farmId }),
+        'Não foi possível salvar a entrada.',
+      ),
+    () => atualizarEntrada(id, dados),
   );
 }
 
@@ -159,11 +186,15 @@ export async function apagarEntrada(id: string): Promise<void> {
 
 // ─── Sistemas de terminação ─────────────────────────────────────────────────
 
-export async function criarSistema(farmId: string, dados: DadosSistema): Promise<void> {
+export async function criarSistema(farmId: string, dados: DadosSistema, id: string): Promise<void> {
   exigirInternet();
-  await executar(
-    supabase.from('sistemas_terminacao').insert({ ...dados, farm_id: farmId }),
-    'Não foi possível salvar o sistema.',
+  await inserirSemDuplicar(
+    () =>
+      executar(
+        supabase.from('sistemas_terminacao').insert({ ...dados, id, farm_id: farmId }),
+        'Não foi possível salvar o sistema.',
+      ),
+    () => atualizarSistema(id, dados),
   );
 }
 
@@ -189,5 +220,10 @@ export async function definirSistemaAtivo(id: string, ativo: boolean): Promise<v
 /** Apaga um sistema sem entradas. Com entradas, o banco recusa (23503). */
 export async function apagarSistema(id: string): Promise<void> {
   exigirInternet();
-  await executar(supabase.from('sistemas_terminacao').delete().eq('id', id).select('id'), 'Não foi possível apagar o sistema.', true);
+  await executar(
+    supabase.from('sistemas_terminacao').delete().eq('id', id).select('id'),
+    'Não foi possível apagar o sistema.',
+    true,
+    MENSAGEM_SISTEMA_COM_ENTRADAS,
+  );
 }

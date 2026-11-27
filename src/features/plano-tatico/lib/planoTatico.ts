@@ -20,12 +20,15 @@ function numeroDoDia(dia: string): number {
   return Math.round(Date.UTC(a, m - 1, d) / MS_POR_DIA);
 }
 
-/** AAAA-MM-DD de um número de dia. */
+/** AAAA-MM-DD de um número de dia; `''` se não couber no calendário (nunca lança). */
 function diaDoNumero(n: number): string {
-  return new Date(n * MS_POR_DIA).toISOString().slice(0, 10);
+  const data = new Date(n * MS_POR_DIA);
+  const ano = data.getUTCFullYear();
+  if (!(ano >= 0 && ano <= 9999)) return '';
+  return data.toISOString().slice(0, 10);
 }
 
-/** AAAA-MM-DD + `n` dias de calendário. */
+/** AAAA-MM-DD + `n` dias de calendário; `''` se o resultado for impossível. */
 export function somarDias(dia: string, n: number): string {
   return diaDoNumero(numeroDoDia(dia) + n);
 }
@@ -157,6 +160,8 @@ export function cronogramaMensal(dados: DadosDoCronograma): MesDoCronograma[] {
     const diaSaida = dataDeSaida(e);
     const nEntrada = numeroDoDia(diaEntrada) - primeiroDia;
     const nSaida = numeroDoDia(diaSaida) - primeiroDia;
+    // Linha com data ou dias impossíveis: fica fora das contas, sem derrubar a tela.
+    if (!diaSaida || Number.isNaN(nEntrada)) continue;
     // Fora do período por completo: não contribui com nada.
     if (nSaida < 0 || nEntrada >= totalDeDias) continue;
 

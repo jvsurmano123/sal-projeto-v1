@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { SistemaTerminacao } from '../types';
 import type { DadosSistema } from '../services/planoTaticoService';
+import { CABECAS_MAXIMO, DIAS_MAXIMO } from '../lib/limites';
 import { Campo } from './Campo';
 import { lerInteiroPositivo } from './formatar';
 
@@ -14,15 +15,16 @@ interface FormularioSistemaProps {
   /** Sistema em edição; `null` = novo. */
   sistema: SistemaTerminacao | null;
   /** Se lançar erro, o formulário fica aberto (quem chama mostra o erro). */
-  onSalvar: (dados: DadosSistema) => Promise<void>;
+  /** `idNovo`: id do sistema novo, o mesmo em todo reenvio deste formulário (não duplica). */
+  onSalvar: (dados: DadosSistema, idNovo: string) => Promise<void>;
 }
 
 type Erros = { nome?: string; dias_padrao?: string; capacidade?: string };
 
 /** Opcional: vazio → null; preenchido precisa ser inteiro > 0. */
-function lerOpcional(valor: string): { ok: true; valor: number | null } | { ok: false } {
+function lerOpcional(valor: string, maximo: number): { ok: true; valor: number | null } | { ok: false } {
   if (!valor.trim()) return { ok: true, valor: null };
-  const n = lerInteiroPositivo(valor);
+  const n = lerInteiroPositivo(valor, maximo);
   return n == null ? { ok: false } : { ok: true, valor: n };
 }
 
@@ -32,6 +34,7 @@ export function FormularioSistema({ aberto, onAbertoChange, sistema, onSalvar }:
   const [capacidade, setCapacidade] = useState('');
   const [erros, setErros] = useState<Erros>({});
   const [salvando, setSalvando] = useState(false);
+  const [idNovo, setIdNovo] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
     if (aberto) {
@@ -39,6 +42,7 @@ export function FormularioSistema({ aberto, onAbertoChange, sistema, onSalvar }:
       setDias(sistema?.dias_padrao != null ? String(sistema.dias_padrao) : '');
       setCapacidade(sistema?.capacidade != null ? String(sistema.capacidade) : '');
       setErros({});
+      setIdNovo(crypto.randomUUID());
     }
   }, [aberto, sistema]);
 
@@ -47,15 +51,15 @@ export function FormularioSistema({ aberto, onAbertoChange, sistema, onSalvar }:
     const novos: Erros = {};
     const nomeLimpo = nome.replace(/\s+/g, ' ').trim();
     if (!nomeLimpo) novos.nome = 'Informe o nome do sistema.';
-    const d = lerOpcional(dias);
-    if (!d.ok) novos.dias_padrao = 'Use um número inteiro maior que zero, ou deixe em branco.';
-    const c = lerOpcional(capacidade);
-    if (!c.ok) novos.capacidade = 'Use um número inteiro maior que zero, ou deixe em branco.';
+    const d = lerOpcional(dias, DIAS_MAXIMO);
+    if (!d.ok) novos.dias_padrao = 'Use um número inteiro de 1 a 1.000, ou deixe em branco.';
+    const c = lerOpcional(capacidade, CABECAS_MAXIMO);
+    if (!c.ok) novos.capacidade = 'Use um número inteiro de 1 a 1.000.000, ou deixe em branco.';
     setErros(novos);
     if (Object.keys(novos).length > 0 || !d.ok || !c.ok) return;
     setSalvando(true);
     try {
-      await onSalvar({ nome: nomeLimpo, dias_padrao: d.valor, capacidade: c.valor });
+      await onSalvar({ nome: nomeLimpo, dias_padrao: d.valor, capacidade: c.valor }, idNovo);
       onAbertoChange(false);
     } catch {
       /* a página mostra o erro; o formulário fica aberto */
@@ -92,6 +96,7 @@ export function FormularioSistema({ aberto, onAbertoChange, sistema, onSalvar }:
               type="number"
               inputMode="numeric"
               min={1}
+              max={DIAS_MAXIMO}
               step={1}
               value={dias}
               onChange={(e) => setDias(e.target.value)}
@@ -106,6 +111,7 @@ export function FormularioSistema({ aberto, onAbertoChange, sistema, onSalvar }:
               type="number"
               inputMode="numeric"
               min={1}
+              max={CABECAS_MAXIMO}
               step={1}
               value={capacidade}
               onChange={(e) => setCapacidade(e.target.value)}

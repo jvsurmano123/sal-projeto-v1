@@ -190,10 +190,10 @@ export function ListaDeEntradas({ entradas, sistemas, retiros, podeEditar, escri
             entrada={emEdicao}
             sistemas={sistemas}
             retiros={retiros}
-            onSalvar={(dados) =>
+            onSalvar={(dados, idNovo) =>
               emEdicao
                 ? comAviso(() => actions.atualizarEntrada(emEdicao.id, dados), 'Entrada atualizada.')
-                : comAviso(() => actions.criarEntrada(dados), 'Entrada lançada no plano.')
+                : comAviso(() => actions.criarEntrada(dados, idNovo), 'Entrada lançada no plano.')
             }
           />
           <DialogoRealizada

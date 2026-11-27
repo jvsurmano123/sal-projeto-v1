@@ -10,6 +10,7 @@ import type { Retiro } from '@/types';
 import type { EntradaPlanejada, SistemaTerminacao } from '../types';
 import type { DadosEntrada } from '../services/planoTaticoService';
 import { arrobasPorCabeca, pesoDeSaidaPrevisto, somarDias } from '../lib/planoTatico';
+import { CABECAS_MAXIMO, DIAS_MAXIMO } from '../lib/limites';
 import { Campo } from './Campo';
 import {
   ehDiaValido,
@@ -30,7 +31,8 @@ interface FormularioEntradaProps {
   sistemas: SistemaTerminacao[];
   retiros: Retiro[];
   /** Se lançar erro, o formulário fica aberto (quem chama mostra o erro). */
-  onSalvar: (dados: DadosEntrada) => Promise<void>;
+  /** `idNovo`: id da entrada nova, o mesmo em todo reenvio deste formulário (não duplica). */
+  onSalvar: (dados: DadosEntrada, idNovo: string) => Promise<void>;
 }
 
 interface Formulario {
@@ -66,12 +68,12 @@ function formularioDe(entrada: EntradaPlanejada | null): Formulario {
 /** Valida e monta o que vai para o banco; ou devolve os erros por campo. */
 function validar(f: Formulario): { dados: DadosEntrada } | { erros: Erros } {
   const erros: Erros = {};
-  if (!ehDiaValido(f.data_entrada)) erros.data_entrada = 'Informe a data de entrada.';
+  if (!ehDiaValido(f.data_entrada)) erros.data_entrada = 'Informe a data de entrada (ano de 2000 a 2100).';
   if (!f.sistema_id) erros.sistema_id = 'Escolha o sistema de terminação.';
   const cabecas = lerInteiroPositivo(f.cabecas);
-  if (cabecas == null) erros.cabecas = 'Informe as cabeças (número inteiro maior que zero).';
-  const dias = lerInteiroPositivo(f.dias);
-  if (dias == null) erros.dias = 'Informe os dias de terminação (número inteiro maior que zero).';
+  if (cabecas == null) erros.cabecas = 'Informe as cabeças (número inteiro de 1 a 1.000.000).';
+  const dias = lerInteiroPositivo(f.dias, DIAS_MAXIMO);
+  if (dias == null) erros.dias = 'Informe os dias de terminação (número inteiro de 1 a 1.000).';
   const peso = lerDecimalPositivo(f.peso_entrada_kg);
   if (peso === null) erros.peso_entrada_kg = 'Peso inválido: use um número maior que zero.';
   const gmd = lerDecimalPositivo(f.gmd_kg);
@@ -98,11 +100,13 @@ export function FormularioEntrada({ aberto, onAbertoChange, entrada, sistemas, r
   const [form, setForm] = useState<Formulario>(() => formularioDe(entrada));
   const [erros, setErros] = useState<Erros>({});
   const [salvando, setSalvando] = useState(false);
+  const [idNovo, setIdNovo] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
     if (aberto) {
       setForm(formularioDe(entrada));
       setErros({});
+      setIdNovo(crypto.randomUUID());
     }
   }, [aberto, entrada]);
 
@@ -127,7 +131,7 @@ export function FormularioEntrada({ aberto, onAbertoChange, entrada, sistemas, r
   };
 
   // Cálculos ao vivo (mesmas regras do cronograma).
-  const dias = lerInteiroPositivo(form.dias);
+  const dias = lerInteiroPositivo(form.dias, DIAS_MAXIMO);
   const saida = ehDiaValido(form.data_entrada) && dias != null ? somarDias(form.data_entrada, dias) : null;
   const cabecas = lerInteiroPositivo(form.cabecas);
   const peso = lerDecimalPositivo(form.peso_entrada_kg);
@@ -149,7 +153,7 @@ export function FormularioEntrada({ aberto, onAbertoChange, entrada, sistemas, r
     setErros({});
     setSalvando(true);
     try {
-      await onSalvar(r.dados);
+      await onSalvar(r.dados, idNovo);
       onAbertoChange(false);
     } catch {
       /* a página mostra o erro; o formulário fica aberto */
@@ -178,6 +182,8 @@ export function FormularioEntrada({ aberto, onAbertoChange, entrada, sistemas, r
               <Input
                 id="entrada-data_entrada"
                 type="date"
+                min="2000-01-01"
+                max="2100-12-31"
                 value={form.data_entrada}
                 onChange={mudar('data_entrada')}
                 aria-invalid={!!erros.data_entrada}
@@ -211,6 +217,7 @@ export function FormularioEntrada({ aberto, onAbertoChange, entrada, sistemas, r
                 type="number"
                 inputMode="numeric"
                 min={1}
+                max={CABECAS_MAXIMO}
                 step={1}
                 value={form.cabecas}
                 onChange={mudar('cabecas')}
@@ -225,6 +232,7 @@ export function FormularioEntrada({ aberto, onAbertoChange, entrada, sistemas, r
                 type="number"
                 inputMode="numeric"
                 min={1}
+                max={DIAS_MAXIMO}
                 step={1}
                 value={form.dias}
                 onChange={mudar('dias')}
