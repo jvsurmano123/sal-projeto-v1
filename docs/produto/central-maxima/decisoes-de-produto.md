@@ -61,6 +61,10 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 | D-012 | Tamanho: **15 consultores**, vários gestores, **mais de 50 clientes ativos** em todas as regiões. Sede em Goiânia. Só 15 fazendas estão no app hoje. |
 | D-013 | Operações atendidas: **cria**, **recria/engorda a pasto**, **confinamento/terminação intensiva** (confinamento, semiconfinamento, sequestro) e **integração lavoura-pecuária (ILP)**. |
 | D-014 | A Central é de uso **exclusivo da Máxima** (não é plataforma para várias consultorias). |
+| D-016 | **Por que o cliente renova**: resultado zootécnico, economia de custo, organização e controle, e presença do consultor. |
+| D-017 | **Por que o cliente cancela**: não enxerga resultado, preço, a fazenda não executa o plano, e pouco contato. A Central precisa atacar os quatro: mostrar resultado (D-167), mostrar custo, medir a execução da fazenda e cobrar a rotina do consultor. |
+| D-018 | **Cliente típico**: **2 mil a 10 mil cabeças**, com capataz e equipe. |
+| D-019 | **Como medir o sucesso da Central**: retenção de clientes (antes e depois da Central), uso real (fazendas lançando toda semana, consultores usando todo dia), entregas e visitas em dia, e evolução média dos indicadores da carteira. |
 | D-015 | Os produtos de consultoria são vendidos em **pacote único**: todo cliente recebe todos. |
 
 ## 3. Escopo: dentro e fora
@@ -304,6 +308,9 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-163 | **Período livre**: o usuário escolhe as datas. |
 | D-164 | **Drill-down**: fazenda → retiro → pasto/lote → histórico. Todo número abre o seu detalhe. |
 | D-165 | O consultor **comenta indicadores** com nota **pública** (o cliente vê) ou **privada** (interna). |
+| D-167 | **Prova de valor: antes × depois.** O PBC guarda uma **linha de base** de quando o cliente entrou na Máxima e mostra a evolução desde então (lotação, GMD, custo, @). |
+| D-168 | **Linha de base = primeiro período medido no sistema** (os primeiros 3 meses após a implantação). Para as 15 fazendas migradas, vale o histórico que já existe. |
+| D-169 | **Índice de execução da fazenda**: combina aderência à instrução de cocho, sanitário no prazo, tratos executados, ações concluídas e lançamentos em dia. Aparece no PBC e compõe a saúde do cliente (D-156). |
 | D-166 | **O PBC é a tela inicial do dono da fazenda** (com entregas recebidas, ações e aprovações pendentes). |
 
 ## 17. Entregas (ciclo de vida dos produtos)
@@ -442,8 +449,6 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] Lista padrão de **causas de morte** (D-334).
 
 ### Perguntas abertas
-- [ ] O que faz um cliente **renovar ou cancelar** (define o destaque no PBC e nas metas)?
-- [ ] **Cliente típico**: cabeças, hectares e uso de celular pelos funcionários.
 - [ ] Lista final de perfis da fazenda e matriz de permissões padrão (D-053).
 - [ ] Canal dos avisos para a fazenda (D-196): app + push, ou WhatsApp também?
 
