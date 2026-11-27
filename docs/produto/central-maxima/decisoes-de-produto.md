@@ -753,3 +753,12 @@ Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de apr
 | D-713 | **Conflito detectado pela versão da entidade**: cada evento leva a versão do lote, pasto ou item de estoque que o aparelho conhecia. Se o servidor já tem outra versão, vinda de outro aparelho, o evento vai para revisão (D-206). Isso confirma a interpretação de D-206. |
 
 **Critérios da prova de conceito (D-711):** tamanho do pacote e tempo do primeiro download; tempo para abrir telas com a fazenda grande; 7 dias offline com centenas de eventos e depois a sincronização; conflito entre dois aparelhos; consumo de memória e bateria no Android de entrada; esforço para adicionar um tipo novo de evento; custo mensal do motor pronto.
+
+### AR5 · Modelo de acesso
+
+| Código | Decisão |
+|---|---|
+| D-714 | **Serviço único de autorização no núcleo + RLS como barreira.** Uma única função de autorização (papel + permissões ajustáveis + escopo de fazendas) decide tudo, e telas, API, MCP, IA e offline a usam. O RLS do banco garante que, mesmo com erro no código, ninguém lê ou grava fora do próprio escopo. |
+| D-715 | **Escopo por vínculos explícitos**: uma tabela de vínculos usuário ↔ fazenda com o papel (usuário da fazenda, consultor responsável ou secundário, gestor por região, diretoria global). Trocar o consultor (D-342) ou mudar a região muda os vínculos, com auditoria. O RLS e o núcleo leem a mesma fonte. |
+| D-716 | **Permissões = perfil + exceções**: o perfil define o padrão (matriz D-058) e cada usuário guarda só as exceções (liga/desliga), com auditoria. Mudar a matriz padrão atualiza todos os que não têm exceção. |
+| D-717 | **Agentes (MCP) e IA usam token delegado do usuário** (OAuth): o usuário autoriza o agente, que recebe um token com as permissões dele, **revogável a qualquer momento**. A auditoria marca "via agente" (D-218). |
