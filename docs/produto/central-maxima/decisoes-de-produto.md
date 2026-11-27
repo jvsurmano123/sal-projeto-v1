@@ -501,7 +501,10 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 | D-501 | **Sem piloto**: toda a Máxima entra no mesmo lançamento. |
 | D-502 | **Sem data fixa de negócio**: a qualidade vem primeiro, e a data sai do plano. |
 | D-503 | **Ordem de construção interna**: Fundação → Nutrição → Carteira/PBC → Pastagem → Alimentar/Sanitário/Insumos. Cada bloco é **testado e aceito pela diretoria técnica** antes do próximo. |
-| D-504 | **Validação antes do lançamento**: ensaio com dados reais, num ambiente de teste com cópia migrada das 15 fazendas. Consultores e diretoria técnica conferem PAN, fechamento e carga suporte contra as planilhas atuais. |
+| D-504 | **Validação antes do lançamento**: ensaio com dados reais, num ambiente de teste com cópia migrada das 15 fazendas. A diretoria técnica e o dono fazem a **revisão técnica** dos números (D-507). _Ajustado na rodada de aceite: a comparação com as planilhas deixou de ser obrigatória._ |
+| D-507 | **Aceite dos números por revisão técnica**: a diretoria técnica avalia se PAN, fechamento, carga suporte etc. fazem sentido, **sem exigir que batam com as planilhas atuais**. |
+| D-508 | **Quem aceita cada bloco**: a **diretoria técnica** e o **dono do produto (@jvsurmano123), que valida tudo**. |
+| D-509 | **Obrigatório para aceitar um bloco**: funciona **offline** (lançamentos testados sem sinal e sincronizando certo); testado num **Android de entrada real**; **permissões** testadas perfil a perfil conforme a matriz; toda alteração aparece na **auditoria**. |
 | D-505 | **Virada das 15 fazendas planejada**: data marcada; antes dela, todos os celulares sincronizam as pendências; a migração roda fora do horário de trabalho; o app antigo fica **só leitura** por um tempo. |
 | D-506 | Não foram escolhidos **ensaio de migração** separado nem **treinamento antes do dia D**. _Recomendação registrada: os dois reduzem muito o risco de D-500/D-501 e custam pouco. Vale reconsiderar._ |
 
@@ -533,4 +536,4 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] Fluxos de tela detalhados de cada produto (passo a passo do consultor e da fazenda).
 - [ ] Comportamento offline em conflito (dois usuários editando o mesmo dado).
 - [ ] Desempenho e limites (tamanho do pacote offline, número de fazendas por consultor).
-- [ ] Critérios de aceite de cada bloco pela diretoria técnica (D-503).
+- [ ] Lista de verificação detalhada de aceite por bloco (a partir de D-507 a D-509), para montar na spec.
