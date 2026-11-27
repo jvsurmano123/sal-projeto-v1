@@ -98,7 +98,7 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 
 | Código | Princípio |
 |---|---|
-| D-040 | **A fazenda lança o operacional; o consultor planeja.** O consultor **vê tudo** das fazendas da carteira, mas **edita só planejamento** (PAN, projeções, metas, tabelas, planos). Exceção única: a fórmula de suplemento (D-085). |
+| D-040 | **A fazenda lança o operacional; o consultor planeja.** O consultor **vê tudo** das fazendas da carteira, mas **edita só planejamento** (PAN, projeções, metas, tabelas, planos). Exceções: a fórmula de suplemento (D-085) e os lançamentos de campo feitos durante a visita (D-318). |
 | D-041 | **Dado calculado não é digitado.** Indicadores, confinamento, lotação e realizado do plano tático saem dos eventos, não de lançamentos agregados. |
 | D-042 | **Plano vivo + versão entregue.** Todo produto é um plano vivo no sistema e, ao ser entregue, gera uma versão congelada (PDF com data e versão). |
 | D-043 | **Número sem base é mostrado como tal.** Quando falta dado, a tela mostra "sem pesagem" ou "estimado", e nunca um número inventado. É o caso do "Peso médio: 8 kg" do Painel antigo. |
@@ -156,6 +156,10 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-076 | Os índices da projeção (natalidade, mortalidade, desmama, descarte, compras/vendas) são **calculados pelo sistema a partir dos últimos 12 meses** e **ajustados pelo consultor**. |
 | D-077 | **Um cenário oficial** de projeção por ano, que alimenta PAN, insumos e alimentar. |
 | D-078 | Horizonte de todos os planos: **ano civil (jan–dez)**. |
+| D-319 | **Ordem obrigatória**: **projeção de rebanho → PAN → insumos**. O PAN só pode ser publicado se houver uma projeção publicada para o ano. |
+| D-320 | **Projeção rolante**: os meses passados usam o **rebanho real** e os futuros são **reprojetados** a partir dele com os mesmos índices. A versão publicada no início do ano fica guardada para comparar **plano original × atual**. Isso complementa D-077: existe um cenário oficial com a versão original e a versão atual. |
+| D-321 | **Compras e vendas planejadas** (reposição, venda de bezerros, descarte) são lançadas **dentro da projeção de rebanho**. Os abates vêm do Plano Tático. |
+| D-322 | Real distante da projeção acima de um limite (padrão da diretoria) gera **alerta ao consultor** para revisar a projeção e o PAN. |
 
 ## 8. Nutrição: PAN, instrução de campo e fechamento de consumo
 
@@ -174,6 +178,16 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-090 | **Sugestão de ajuste de fórmula**: o sistema recalcula a fórmula para **manter a entrega-alvo de núcleo em g/cab/dia**, mesmo com o consumo total diferente. O **consultor decide** se aceita ou edita. |
 | D-091 | O fechamento é apresentado **por categoria, abrindo por lote/pasto**. |
 | D-092 | O fechamento mostra **custo**: R$/cab/dia e total, real vs. planejado, com o preço dos ingredientes da tabela do cliente (D-114). |
+| D-300 | **Criar o PAN**: o consultor parte **em branco** (sem copiar ano anterior nem modelo). |
+| D-301 | **Para publicar**, toda categoria com cabeças projetadas em cada mês precisa ter um suplemento ou **"sem suplementação" explícito**. Não há buraco na instrução de campo. |
+| D-302 | **Antes de publicar**, o consultor vê um **resumo comparativo**: núcleo/ano, kg de cada suplemento, custo total e por cabeça, e a diferença para a versão anterior. |
+| D-303 | **Vigência**: a nova versão vale **da data de publicação em diante**. Os meses passados continuam medidos contra a versão que valia na época. |
+| D-304 | **Atalho de preenchimento do PAN**: ao escolher o suplemento, o g/cab/dia vem com o **consumo de referência da fórmula** (editável). Não há preencher período nem copiar categoria. |
+| D-305 | Categoria no rebanho real **sem plano no PAN** (ex.: compra inesperada): o cocho mostra **"sem plano para esta categoria"**, o suplementador lança livremente e o consultor recebe **alerta** para ajustar o PAN. |
+| D-306 | **Divergência da instrução**: o suplementador só registra a quantidade real, **sem motivo**. A diferença aparece no fechamento. |
+| D-307 | O **fechamento de consumo é iniciado pelo consultor** quando ele quiser; o sistema calcula na hora. Não há rascunho automático, mas o prazo de D-176 continua sendo cobrado. |
+| D-308 | Sugestão de ajuste aceita → **nova versão da fórmula vale na próxima batida**, e a fazenda é avisada da mudança. |
+| D-309 | **Sacos já batidos com a fórmula antiga continuam válidos até acabar.** O núcleo consumido é calculado pela versão de cada batida. _(Interpretação: a baixa do produto pronto segue a ordem de produção, "primeiro que entra, primeiro que sai", para saber qual versão foi ao cocho.)_ |
 | D-093 | **Dados atrasados** (celular que estava offline): o fechamento vivo **recalcula automaticamente**, e o PDF já entregue fica como registro, com aviso ao consultor (D-172). |
 
 ## 9. Pastagem: avaliação, carga suporte e tratos culturais
@@ -185,6 +199,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-097 | **Capacidade de suporte** = capacidade derivada da tabela de forragem (D-100) × **fator de condição** (ex.: bom 1,0 / regular 0,8 / degradado 0,5) × (1 − % de invasoras). |
 | D-098 | **Área efetiva** = área de pasto **descontando invasoras**. |
 | D-099 | O **fechamento de carga suporte** entrega o **status por pasto** (sublotado / ok / superlotado) e a **recomendação de manejo escrita pelo consultor**. Não há sugestão automática de movimento. |
+| D-310 | **Carga suporte**: lotação vs. suporte **sempre visível e atualizada (mensal vivo)**. O **fechamento formal** (entrega ao cliente) acontece **por época**, junto com as avaliações. |
 | D-099a | **Tratos culturais**: o consultor informa produto e dose/ha por pasto e época; o sistema multiplica pela área. Não há análise de solo. **A fazenda dá baixa no app** quando executa, e o insumo sai do estoque. |
 
 ## 10. Planejamento alimentar
@@ -299,6 +314,14 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-186 | **Home do gestor** em abas: **Equipe** (por consultor: visitas feitas vs. contratadas, entregas em dia, alertas, clientes no vermelho), **Carteira** e **Previsão de núcleo**. |
 | D-187 | **Relatório gerencial** é **interno da Máxima** (carteira e equipe, para gestor e diretoria), não do cliente. |
 | D-188 | **Implantação de cliente novo** é feita pelo consultor com um **assistente**, em **uma visita**: retiros, pastos (desenho/KML), lotes com composição e era, estoque inicial e usuários. PAN, metas, tabelas e calendário vêm depois. |
+| D-311 | **Assistente de implantação**: etapas em ordem (fazenda → retiros → pastos → lotes → estoque → usuários), cada uma **salva sozinha**, **funciona offline** e pode ser **retomada**. A fazenda só "abre" para lançamentos quando o mínimo está completo. |
+| D-312 | **Rebanho inicial com era estimada**: animais existentes podem ter era aproximada, marcada como **estimada**, e a sugestão por idade (D-070) a usa com cautela. |
+| D-313 | **Estoque inicial opcional**: sem contagem, a projeção mostra **"saldo inicial desconhecido"** até alguém contar. |
+| D-314 | **Login dos funcionários pelo celular** (convite e código por SMS/WhatsApp). _Custo por mensagem a validar; hoje o login é por e-mail._ |
+| D-315 | A **visita começa pela agenda ou de forma avulsa** (não agendada); as duas contam para a frequência. |
+| D-316 | **Item do roteiro**: status **ok / atenção / problema**, fotos opcionais, observação e botão **"gerar ação"** (a ação já nasce com a origem). |
+| D-317 | O **relatório de visita** fica em **rascunho no check-out**; o consultor completa no escritório e **entrega depois**, dentro do prazo do calendário Máxima. |
+| D-318 | **Exceção ao D-040**: durante a visita, o consultor **pode lançar** avaliação de pasto, pesagem e contagem de estoque, marcados como **"lançado pelo consultor"**. |
 | D-189 | **Offline do consultor**: ele **escolhe a fazenda a baixar** antes de sair. Não há download automático da carteira. |
 
 ## 19. Alertas e avisos
@@ -321,6 +344,14 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-203 | **Mapa**: pinta os pastos **por indicador** (lotação vs. suporte, condição, invasoras, descanso, lote/categoria). Infraestrutura, fotos e ILP não aparecem no mapa. |
 | D-204 | **Área do pasto** é calculada do polígono, mas o consultor pode **sobrescrever com a área oficial** (fica registrado qual vale). |
 | D-205 | **Mapa offline**, com imagem de satélite baixada antes de sair; polígonos e GPS funcionam sem sinal. |
+| D-206 | **Conflito de sincronização vai todo para revisão**. Há conflito quando eventos vindos de aparelhos diferentes, feitos offline sobre um estado desatualizado, mexem no **mesmo lote, pasto/curral ou item de estoque** (ex.: transferência e mortes no mesmo lote). Eventos sem conflito entram direto. Os conflitantes só valem depois da revisão. _(A definição de "conflito" é interpretação a confirmar.)_ |
+| D-207 | Quem resolve as pendências de sincronização: **admin da fazenda ou consultor**, com registro de quem resolveu. |
+| D-208 | **Edição de planos**: há **um rascunho por plano**, e quem abre primeiro trava a edição; o outro vê como somente leitura. Offline, a trava é feita quando o consultor baixa a fazenda (D-189). |
+| D-222 | A trava de rascunho **só é liberada pelo gestor**, manualmente. Quando o consultor travado voltar, o rascunho offline dele vira uma **cópia separada** (nada se perde). |
+| D-230 | **Aparelhos**: Android de entrada (pouca memória, tela pequena), iPhone, tablet e PC/notebook, todos de primeira classe. |
+| D-231 | **Distribuição: só PWA** (instalação pelo navegador), sem lojas. _Atenção: no iPhone, o push só funciona com o app instalado na tela inicial (iOS 16.4+), e o armazenamento offline é mais limitado; isso precisa ser testado cedo._ |
+| D-232 | **Escala-alvo com folga**: até **~200 clientes**, consultor com até ~20 clientes, fazendas de até ~30 mil cabeças e ~300 pastos. |
+| D-209 | **Sem limite de dias offline**: o app sempre deixa lançar. Depois de X dias sem sincronizar, mostra um aviso forte, e o alerta "fazenda sem lançamentos" dispara na Central (D-191). |
 
 ## 21. Relatórios, exportação, API, MCP, LGPD e auditoria
 
@@ -330,7 +361,11 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-211 | **PDF das entregas** (D-175). |
 | D-212 | **Exportar tudo de um cliente** (pacote completo da fazenda, para cancelamento ou pedido do cliente). |
 | D-213 | **API** para outros sistemas (ex.: MaxSync, BI da Máxima). |
-| D-214 | **MCP**: fazenda e consultor podem conectar **agentes de IA** ao sistema via MCP (um MCP por produto), para consultar e operar o software. O escopo será detalhado (seção 25). |
+| D-214 | **MCP**: fazenda e consultor podem conectar **agentes de IA** ao sistema via MCP, para consultar e operar o software. |
+| D-218 | O agente pode **consultar e operar**: faz tudo que o usuário faria (lançar, publicar, entregar). A auditoria marca a ação como **"feita por agente"** em nome do usuário. |
+| D-219 | O agente age **com as permissões do usuário que o conectou**: o mesmo acesso, nem mais nem menos. |
+| D-220 | É **um único MCP da Central**, com ferramentas **agrupadas por módulo/produto** e ativadas conforme a permissão do usuário. Isso substitui o "um MCP por produto" citado na conversa. |
+| D-221 | O MCP entra **depois da v1**, mas a arquitetura **já nasce pronta para ele**: as regras de negócio ficam fora das telas, num núcleo que telas, API e MCP usam da mesma forma. |
 | D-215 | **LGPD**: o uso **anonimizado** dos dados (benchmark, referências, estudos) é **previsto em contrato**, e o sistema registra o **aceite** do cliente. |
 | D-216 | **Auditoria completa**: **toda** criação, edição e exclusão guarda autor, data e antes/depois. |
 | D-217 | **Migração**: os dados das 15 fazendas atuais são **migrados por inteiro, convertidos** para o modelo novo (ex.: categoria texto livre → lista Máxima, com revisão do consultor). Nada se perde. |
@@ -386,7 +421,6 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 ### Perguntas abertas
 - [ ] O que faz um cliente **renovar ou cancelar** (define o destaque no PBC e nas metas)?
 - [ ] **Cliente típico**: cabeças, hectares e uso de celular pelos funcionários.
-- [ ] **MCP (D-214)**: só leitura ou também escrita? Com que permissões (as mesmas do usuário)? Entra na v1 ou depois?
 - [ ] Lista final de perfis da fazenda e matriz de permissões padrão (D-053).
 - [ ] Gatilhos e conteúdo de push, e-mail e WhatsApp (quem recebe o quê).
 
