@@ -103,6 +103,9 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 | D-042 | **Plano vivo + versão entregue.** Todo produto é um plano vivo no sistema e, ao ser entregue, gera uma versão congelada (PDF com data e versão). |
 | D-043 | **Número sem base é mostrado como tal.** Quando falta dado, a tela mostra "sem pesagem" ou "estimado", e nunca um número inventado. É o caso do "Peso médio: 8 kg" do Painel antigo. |
 | D-044 | **Padrão Máxima comparável.** Categorias, catálogo de insumos, tabelas de forragem, tolerâncias e núcleo de metas são padrões da Máxima, para que a carteira inteira seja comparável. |
+| D-046 | **Governança dos padrões Máxima**: um papel de **diretoria técnica** mantém todos os padrões (categorias, tabela de forragem, % PV, tolerâncias, fatores de condição, modelos sanitários, núcleo de metas, faixas de semáforo, limites de alerta, calendário de prazos, catálogo de insumos, roteiro de visita, causas de morte) numa área de configuração. Gestores e consultores só usam. |
+| D-047 | **Padrões têm versão.** Uma mudança vale na hora para os **cálculos vivos** (carga suporte, alertas). Os **planos publicados mantêm a versão que usaram**, e o consultor recebe aviso para revisar, se quiser. |
+| D-048 | O consultor pode fazer um **ajuste local de padrão para um cliente, com justificativa registrada**. Se o ajuste afetar a comparabilidade, o cliente **sai do benchmark** naquele indicador. |
 | D-045 | **Uso em dois mundos.** O consultor usa o celular no campo (offline) e o PC no escritório, e as duas experiências são de primeira classe. |
 
 ## 5. Pessoas, papéis e acesso
@@ -343,6 +346,9 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-191 | **Alertas de operação e rotina**: estoque/data de compra, fazenda sem lançamentos há X dias, prazos do consultor (visita, entrega, ação vencida), plano tático (capacidade estourada, entrada não realizada após a data), sanitário atrasado (D-135). |
 | D-192 | O alerta **fecha sozinho** quando a condição some. O consultor também pode marcá-lo como **tratado com justificativa** ou **gerar uma ação** a partir dele. |
 | D-193 | Os limites dos alertas são **padrão da diretoria + ajuste por cliente** pelo consultor. |
+| D-195 | **Consultor**: avisos **críticos** (mortalidade anormal, estoque furando, conflito de sincronização) vão na hora por **push e WhatsApp**. O resto fica **no app** e num **resumo diário por e-mail**. |
+| D-196 | **Fazenda** é avisada de: entrega nova do consultor, ação atribuída ou vencendo (para o responsável), aprovação pendente (para o admin) e pendências de campo (sanitário do mês, fórmula alterada, celular sem sincronizar). _Canal para a fazenda a confirmar (app + push; WhatsApp?)._ |
+| D-197 | **Gestor e diretoria** recebem um **resumo semanal** (equipe, clientes no vermelho, entregas atrasadas). O detalhe fica no painel. |
 | D-194 | Canais: **no app** (sino), **push no celular** (PWA), **e-mail** e **WhatsApp**. O WhatsApp exige API paga (ver D-241). |
 
 ## 20. App da fazenda, mapas e offline
@@ -434,7 +440,7 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] O que faz um cliente **renovar ou cancelar** (define o destaque no PBC e nas metas)?
 - [ ] **Cliente típico**: cabeças, hectares e uso de celular pelos funcionários.
 - [ ] Lista final de perfis da fazenda e matriz de permissões padrão (D-053).
-- [ ] Gatilhos e conteúdo de push, e-mail e WhatsApp (quem recebe o quê).
+- [ ] Canal dos avisos para a fazenda (D-196): app + push, ou WhatsApp também?
 
 ### Próximos tópicos de descoberta
 - [ ] Fluxos de tela detalhados de cada produto (passo a passo do consultor e da fazenda).
