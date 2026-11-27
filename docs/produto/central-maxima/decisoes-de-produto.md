@@ -762,3 +762,19 @@ Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de apr
 | D-715 | **Escopo por vínculos explícitos**: uma tabela de vínculos usuário ↔ fazenda com o papel (usuário da fazenda, consultor responsável ou secundário, gestor por região, diretoria global). Trocar o consultor (D-342) ou mudar a região muda os vínculos, com auditoria. O RLS e o núcleo leem a mesma fonte. |
 | D-716 | **Permissões = perfil + exceções**: o perfil define o padrão (matriz D-058) e cada usuário guarda só as exceções (liga/desliga), com auditoria. Mudar a matriz padrão atualiza todos os que não têm exceção. |
 | D-717 | **Agentes (MCP) e IA usam token delegado do usuário** (OAuth): o usuário autoriza o agente, que recebe um token com as permissões dele, **revogável a qualquer momento**. A auditoria marca "via agente" (D-218). |
+
+### AR6 · Camada de servidor
+
+| Código | Decisão |
+|---|---|
+| D-718 | **O servidor roda em Supabase Edge Functions** (TypeScript/Deno), sem servidor próprio para manter. Elas validam e gravam eventos (D-705), servem a API (D-213) e o MCP (D-221) e executam as tarefas da fila. Isso **ajusta D-702**: o "servidor próprio" passa a ser Edge Functions. _Atenção: as Edge Functions têm limite de tempo e memória por chamada. Recálculos longos e envios em massa precisam ser **quebrados em partes pela fila**. PDFs precisam de uma biblioteca que rode no Deno (sem navegador embutido) ou de um serviço de renderização atrás de adaptador. Isso é validado junto com a prova de conceito da AR4._ |
+| D-719 | **A fila de tarefas fica no próprio Postgres** (ex.: pgmq) + o agendador pg_cron, que já usamos. Nenhum serviço externo novo para filas. |
+| D-720 | **Serviços externos atrás de adaptador + fila + cache.** Cada serviço (previsão do tempo, cotações, mapas e rotas, IA, transcrição, WhatsApp, SMS, imagem de satélite, e-mail, push) fica atrás de um **adaptador próprio e trocável**. As chamadas passam pela fila com nova tentativa, e o último resultado fica em cache. Se o serviço cair, a tela mostra o último dado com aviso, e o resto do sistema segue funcionando. |
+
+### AR7 · Motor de cálculo
+
+| Código | Decisão |
+|---|---|
+| D-721 | **Os testes dos cálculos são escritos pelo time de desenvolvimento**, a partir das fórmulas deste documento (seções 8 a 15), cobrindo casos normais e casos-limite. Junto com a revisão técnica (D-507), são a garantia de que os números estão certos. _Sem casos de ouro da Máxima, a fidelidade às planilhas não é testada automaticamente._ |
+| D-722 | **Todo resultado calculado guarda as versões usadas** (padrões D-047, fórmulas, PAN, regra de cálculo). Dá para refazer exatamente o mesmo cálculo depois. |
+| D-723 | **Mudou a regra de cálculo, recalcula tudo**, inclusive o histórico mostrado nas telas. **Os PDFs já entregues continuam como foram** (D-172), com a versão da regra registrada. |
