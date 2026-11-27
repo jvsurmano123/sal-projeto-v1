@@ -584,3 +584,34 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 | D-615 | Cada documento se liga **ao evento ou à fazenda**: romaneio ao abate, GTA à compra/venda/transferência, nota à entrada de estoque; CAR, licenças e laudos à fazenda. Os documentos aparecem na linha do tempo (D-604). |
 | D-616 | Documento com validade gera **aviso de vencimento** ao dono e ao consultor X dias antes (padrão da diretoria). |
 | D-617 | **Dono, gerente e consultor** veem e enviam documentos. Os funcionários de campo só anexam ao próprio lançamento (ex.: foto da GTA). |
+
+### F6 · Dossiê para crédito rural
+
+| Código | Decisão |
+|---|---|
+| D-618 | O **dossiê para crédito rural e certificadora entra na v1**. |
+| D-619 | Conteúdo, por seções escolhidas na hora de gerar: **estrutura e rebanho** (área, pastos, rebanho por categoria, evolução em 12 a 36 meses), **indicadores zootécnicos** (lotação, GMD, natalidade, mortalidade, @ vendidas), **plano e projeção** (projeção de rebanho e Plano Tático) e **documentos** do cofre (CAR, licenças, certidões). |
+| D-620 | **Dono, gerente ou consultor** geram o dossiê, escolhendo período e seções. Sai em PDF no modelo Máxima. |
+
+### F7 · Balança eletrônica
+
+| Código | Decisão |
+|---|---|
+| D-621 | **A integração com balança eletrônica não entra** (nem na v1 nem no roadmap). A pesagem continua digitada como média por lote/categoria (D-071). |
+
+### M1 · Contratos e renovação
+
+| Código | Decisão |
+|---|---|
+| D-622 | **Contratos entram na v1**, um por cliente (D-344). |
+| D-623 | O contrato guarda: **vigência** (início, fim, renovação automática ou não), **valor da mensalidade** e reajuste, **fazendas cobertas e frequência de visita** de cada uma (D-347) e o **PDF assinado**. |
+| D-624 | **Renovação próxima**: X dias antes (padrão da diretoria), alerta ao consultor e ao gestor. Com saúde baixa (D-155), o cliente vira **"cliente em risco"**. A retrospectiva anual (M4) é sugerida para a conversa de renovação. |
+| D-625 | **Acesso**: gestor e diretoria veem tudo. O consultor vê vigência e escopo, **sem o valor**. |
+
+### M2 · Biblioteca de recomendações
+
+| Código | Decisão |
+|---|---|
+| D-626 | A **biblioteca de recomendações padrão entra na v1**. É mantida pela diretoria técnica, como os demais padrões (D-046). |
+| D-627 | O consultor **escolhe da lista ou escreve livre**. A ação livre continua permitida, mas **não entra na medição de efetividade** (M3). |
+| D-628 | Cada recomendação padrão traz **área, prioridade e prazo sugeridos**, o **indicador que deve melhorar** (base do M3) e o **POP relacionado** (F1). |
