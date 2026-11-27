@@ -804,3 +804,30 @@ Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de apr
 | Código | Decisão |
 |---|---|
 | D-729 | **Fotos comprimidas no aparelho** (ex.: ~1600 px, boa qualidade) mantendo a localização, guardadas localmente e **enviadas em segundo plano** quando houver sinal. Há opção de "só no Wi-Fi" e um **limite de espaço local com aviso**. Vale para avaliações, visitas, recibos, GTAs e romaneios. |
+
+### AR12 · Datas e fuso
+
+| Código | Decisão |
+|---|---|
+| D-730 | **"Dia da fazenda" em tudo**: toda data de negócio é um dia local no **fuso cadastrado da fazenda** (sem hora e sem UTC). Horários técnicos (registro, sincronização, auditoria) ficam em UTC. Uma **biblioteca única de datas no núcleo** é obrigatória, e conversões soltas são proibidas (regra de lint). Isso elimina o bug do dia que vira depois das 21h. |
+
+### AR13 · Ambientes e entrega
+
+| Código | Decisão |
+|---|---|
+| D-731 | **Três ambientes**: **dev** (local + branch do Supabase por PR), **homologação** (cópia controlada para o ensaio D-504 e o aceite D-503) e **produção**. **Toda migration é versionada e aplicada por pipeline**, nunca à mão. Os tipos são **gerados do banco**, sem tipos escritos à mão. |
+| D-732 | **Feature flags por bloco**: o código novo entra na `main` desligado. Cada bloco é ligado em homologação para o aceite e **todos são ligados juntos no dia D** (D-500). Não há branch longa da Central. |
+
+### AR14 · Observabilidade
+
+| Código | Decisão |
+|---|---|
+| D-733 | Obrigatório desde o início: **rastreio de erros** do app e do servidor (com aparelho e versão), **painel de saúde da sincronização** por fazenda e aparelho (última sincronização, fila pendente, falhas), **métricas de produto** (D-019) e **logs estruturados com alertas** para o time (fila parada, integração fora do ar, erro em massa). |
+
+### AR15 · Qualidade
+
+| Código | Decisão |
+|---|---|
+| D-734 | **O CI bloqueia o PR sem**: TypeScript estrito **sem `any`** e lint bloqueante; testes do núcleo com **cobertura mínima** (ex.: ≥ 90%); **testes de permissão (RLS)** perfil a perfil; **testes offline ponta a ponta** (fluxos de campo sem rede e sincronizando, num navegador emulando Android de entrada). |
+| D-735 | **As regras valem para todo o código, inclusive o legado.** _Atenção: o app atual será desligado na virada (D-505). Limpar o legado (154 `any`, lint) é esforço que some no dia D. Sugestão: aplicar as regras ao legado só nos arquivos que forem tocados até a virada._ |
+| D-736 | **Revisão obrigatória**: todo PR passa por revisão (humana ou de agente de IA com os critérios do projeto) antes de entrar na `main`. **O dono aprova os PRs de regra de negócio.** |
