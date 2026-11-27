@@ -14,6 +14,7 @@ import { somarDias, cronogramaMensal } from '@/features/plano-tatico/lib/planoTa
 import { ehDiaValido, lerInteiroPositivo } from '@/features/plano-tatico/components/formatar';
 import { DIAS_MAXIMO } from '@/features/plano-tatico/lib/limites';
 import * as servico from '@/features/plano-tatico/services/planoTaticoService';
+import * as pacote from '@/lib/pacoteDeCampo';
 import type { Profile } from '@/types';
 
 vi.mock('sonner', () => ({
@@ -108,6 +109,7 @@ const BOTOES_DE_ESCRITA = [
 ];
 
 beforeEach(() => {
+  vi.clearAllMocks();
   resetIdbStore();
   usarBancoLocalDeTeste();
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -234,5 +236,38 @@ describe('erros de escrita', () => {
     expect(ids[0]).toBeTruthy();
     expect(ids[1]).toBe(ids[0]);
     expect(toast.error).toHaveBeenCalled();
+  });
+});
+
+describe('cópia offline do plano', () => {
+  async function criarSistemaPelaTela() {
+    render(<PlanoTaticoPage profile={perfil('admin')} />);
+    await screen.findByText('mar/2026');
+    abrirAba('Sistemas');
+    fireEvent.click(await screen.findByRole('button', { name: /Novo sistema/ }));
+    const dialogo = await screen.findByRole('dialog');
+    fireEvent.change(within(dialogo).getByLabelText('Nome'), { target: { value: 'Novo' } });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar sistema' }));
+  }
+
+  it('depois de gravar, baixa o pacote do aparelho de novo', async () => {
+    const baixar = vi.spyOn(pacote, 'atualizarPacoteDeCampo').mockResolvedValue({ ok: false, motivo: 'erro', erro: 'x' });
+    await criarSistemaPelaTela();
+    await waitFor(() =>
+      expect(baixar).toHaveBeenCalledWith({ farmId: FAZENDA_A, userId: ADMIN_A }, { forcar: true }),
+    );
+    // A falha ao baixar o pacote não vira erro da gravação.
+    expect(toast.success).toHaveBeenCalledWith('Sistema cadastrado.');
+  });
+
+  it('gravação recusada não baixa o pacote', async () => {
+    servidorResponde(
+      { sistemas_terminacao: SISTEMAS, entradas_planejadas: ENTRADAS, retiros: [] },
+      { sistemas_terminacao: { data: null, error: { code: '42501', message: 'rls' } } },
+    );
+    const baixar = vi.spyOn(pacote, 'atualizarPacoteDeCampo').mockResolvedValue({ ok: false, motivo: 'erro', erro: 'x' });
+    await criarSistemaPelaTela();
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(baixar).not.toHaveBeenCalled();
   });
 });
