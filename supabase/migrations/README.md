@@ -68,7 +68,9 @@ As policies RLS da tabela `farms` existem apenas no banco (e no dump de réplica
 
 - `20261123182034_remove_schemas_backup.sql`: hotfix #48 / issue #125. **Não aplicada em produção** até a release R1, depois do merge do Aprovador e da escalada ao dono (manual 10).
 
-Fora ela, nenhuma. As migrations `0042` a `0046` (antes nos PRs #59, #61, #65, #66 e #76) foram integradas em `main` pelo PR #91 e aplicadas em produção em 18/11/2026. Se surgir um PR novo com migration, reservar o número aqui. A `0029` continua reservada (acima).
+- `20261127120000_plano_tatico.sql`: Plano tático (issue #135, branch `feat/plano-tatico`). **Não aplicada em produção**; só com autorização explícita do dono. Teste: `supabase/tests/plano_tatico.sql`.
+
+Fora elas, nenhuma. As migrations `0042` a `0046` (antes nos PRs #59, #61, #65, #66 e #76) foram integradas em `main` pelo PR #91 e aplicadas em produção em 18/11/2026. Se surgir um PR novo com migration, reservar o número aqui. A `0029` continua reservada (acima).
 
 **Conferência de 18/11/2026 (repo x `supabase_migrations.schema_migrations`):** todo arquivo `0028`, `0030` e `0032`…`0046` tem versão homônima no banco; `0031` e `0021` são as exceções documentadas acima; `0029` não existe em nenhum dos dois lados; o único item do banco sem arquivo é `backup_20261117_antes_correcoes` (documentado).
 
@@ -125,4 +127,5 @@ O teste `src/__tests__/migrationsReadme.test.ts` confere que o README existe e q
 0045_farms_settings_admin.sql
 0046_criar_batida_autor.sql
 20261123182034_remove_schemas_backup.sql
+20261127120000_plano_tatico.sql
 ```

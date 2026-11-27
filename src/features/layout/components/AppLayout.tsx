@@ -4,7 +4,7 @@ import {
   ChevronsLeft, LogOut,
   LayoutDashboard, Map as MapIcon, Tractor, Archive,
   MoveRight, History, ShieldCheck, Package, CircleUser, Settings,
-  Sun, Moon, Warehouse, RefreshCw
+  Sun, Moon, Warehouse, RefreshCw, CalendarRange
 } from 'lucide-react';
 import { CowIcon } from '../../../components/icons/CowIcon';
 import { Badge } from '../../../components/ui/badge';
@@ -60,6 +60,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ profile, children, isOffli
     { to: '/historico', icon: Archive, label: 'Histórico', roles: papeisDaRota('/historico') },
     { to: '/confinamento', icon: Warehouse, label: 'Confinamento', roles: papeisDaRota('/confinamento') },
     { to: '/reposicao', icon: RefreshCw, label: 'Reposição', roles: papeisDaRota('/reposicao') },
+    { to: '/plano-tatico', icon: CalendarRange, label: 'Plano tático', roles: papeisDaRota('/plano-tatico') },
     { to: '/transferencia', icon: MoveRight, label: 'Transferir', roles: papeisDaRota('/transferencia') },
     { to: '/transferencias', icon: History, label: 'Transferências', roles: papeisDaRota('/transferencias') },
     { to: '/aprovacoes', icon: ShieldCheck, label: 'Aprovações', roles: papeisDaRota('/aprovacoes'), badge: pendingApprovals > 0 ? pendingApprovals : null },

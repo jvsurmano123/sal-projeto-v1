@@ -38,6 +38,7 @@ import type {
   Breed,
   Transferencia,
 } from '@/types';
+import type { EntradaPlanejada, SistemaTerminacao } from '@/features/plano-tatico/types';
 
 export const NOME_BANCO_LOCAL = 'sal-campo';
 
@@ -149,6 +150,11 @@ export type LinhaBatida = ComEscopo<BatidaFabricacao>;
 export type LinhaInsumoDaBatida = ComEscopo<InsumoDaBatida>;
 export type LinhaMovimentoEstoque = ComEscopo<MovimentoEstoque>;
 
+// Plano tático (migration 20261127120000_plano_tatico; esquema local v3)
+
+export type LinhaSistemaTerminacao = ComEscopo<SistemaTerminacao>;
+export type LinhaEntradaPlanejada = ComEscopo<EntradaPlanejada>;
+
 /** Perfil do dono do escopo, como o servidor o viu no momento do pacote. */
 export interface PerfilDoPacote {
   id: string;
@@ -228,6 +234,8 @@ export class BancoLocal extends Dexie {
   supplement_batches!: Table<LinhaBatida, [Escopo, string]>;
   supplement_batch_ingredients!: Table<LinhaInsumoDaBatida, [Escopo, string]>;
   estoque_movimentos!: Table<LinhaMovimentoEstoque, [Escopo, string]>;
+  sistemas_terminacao!: Table<LinhaSistemaTerminacao, [Escopo, string]>;
+  entradas_planejadas!: Table<LinhaEntradaPlanejada, [Escopo, string]>;
   outbox!: Table<ItemOutboxArmazenado, string>;
   outbox_meta!: Table<LinhaKv, string>;
   kv!: Table<LinhaKv, string>;
@@ -268,6 +276,13 @@ export class BancoLocal extends Dexie {
       supplement_batch_ingredients: '[escopo+id], escopo, [escopo+batch_id]',
       estoque_movimentos: '[escopo+id], escopo, [escopo+ingredient_id], [escopo+created_at]',
     });
+
+    // v3 — Plano tático (pacote da migration do Plano tático). Só acrescenta tabelas,
+    // como a v2: as anteriores e os dados do aparelho ficam como estão.
+    this.version(3).stores({
+      sistemas_terminacao: '[escopo+id], escopo',
+      entradas_planejadas: '[escopo+id], escopo, [escopo+sistema_id]',
+    });
   }
 }
 
@@ -294,15 +309,18 @@ export const TABELAS_DO_PACOTE = [
   'supplement_batches',
   'supplement_batch_ingredients',
   'estoque_movimentos',
+  'sistemas_terminacao',
+  'entradas_planejadas',
 ] as const;
 
 export type TabelaDoPacote = (typeof TABELAS_DO_PACOTE)[number];
 
 /**
- * Conjuntos que só vêm no pacote depois da migration 0041 (fabricação e
- * estoque). Enquanto o servidor estiver na 0040, eles faltam no pacote: o app
- * aceita o pacote assim mesmo e deixa essas tabelas como estão no aparelho
- * (não apaga). Os demais conjuntos continuam obrigatórios.
+ * Conjuntos que só vêm no pacote depois de uma migration nova: 0041
+ * (fabricação e estoque) e 20261127120000_plano_tatico (Plano tático). Enquanto o servidor não tiver
+ * a migration, eles faltam no pacote: o app aceita o pacote assim mesmo e
+ * deixa essas tabelas como estão no aparelho (não apaga). Os demais conjuntos
+ * continuam obrigatórios.
  */
 export const TABELAS_OPCIONAIS_DO_PACOTE: ReadonlySet<TabelaDoPacote> = new Set<TabelaDoPacote>([
   'supplement_ingredients',
@@ -310,6 +328,8 @@ export const TABELAS_OPCIONAIS_DO_PACOTE: ReadonlySet<TabelaDoPacote> = new Set<
   'supplement_batches',
   'supplement_batch_ingredients',
   'estoque_movimentos',
+  'sistemas_terminacao',
+  'entradas_planejadas',
 ]);
 
 /** Tipo da linha local de um conjunto. */

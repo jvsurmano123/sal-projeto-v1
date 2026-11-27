@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Map as MapIcon, Tractor, Archive,
   LogOut, Sun, Moon, ArrowRightLeft, ShieldCheck,
-  Package, CircleUser, Settings, History, Warehouse, RefreshCw
+  Package, CircleUser, Settings, History, Warehouse, RefreshCw, CalendarRange
 } from 'lucide-react';
 import { CowIcon } from './icons/CowIcon';
 import type { Profile } from '../types';
@@ -103,6 +103,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ profile, onLogout }) => {
     { to: '/historico',      icon: Archive,         label: 'Hist.' },
     { to: '/confinamento',   icon: Warehouse,       label: 'Confin.' },
     { to: '/reposicao',      icon: RefreshCw,       label: 'Repos.' },
+    { to: '/plano-tatico',   icon: CalendarRange,   label: 'Plano' },
     { to: '/transferencias', icon: History,         label: 'Transf. Hist.' },
     { to: '/suplementos',    icon: Package,         label: 'Suplem.' },
     { to: '/aprovacoes',     icon: ShieldCheck,     label: 'Aprovar', badge: pendingApprovals > 0 ? pendingApprovals : null },

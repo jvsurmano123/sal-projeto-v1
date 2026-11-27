@@ -23,6 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   touro: 'Touro',
   bezerro: 'Bezerro(a)',
   boi_magro: 'Boi Magro',
+  boi: 'Boi',
 };
 
 const SEX_LABELS: Record<string, string> = {

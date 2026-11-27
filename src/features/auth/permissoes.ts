@@ -35,6 +35,17 @@ export function podeAprovarTransferencias(papel: Papel | null | undefined): bool
 }
 
 /**
+ * Quem cria, edita e apaga no Plano tático (entradas e sistemas). O capataz
+ * abre a página (`/plano-tatico` é GESTAO), mas só consulta. O banco (RLS)
+ * aplica a mesma regra.
+ */
+export const PAPEIS_QUE_EDITAM_PLANO_TATICO: readonly Papel[] = ['admin', 'controller'];
+
+export function podeEditarPlanoTatico(papel: Papel | null | undefined): boolean {
+  return !!papel && PAPEIS_QUE_EDITAM_PLANO_TATICO.includes(papel);
+}
+
+/**
  * Rota → papéis. Sub-rotas herdam da rota pai (ex.: `/pastos/retiros` usa `/pastos`).
  *
  * `/` (início) é aberto a todos: quem não tem acesso ao Dashboard vê a grade de módulos.
@@ -53,6 +64,7 @@ export const PAPEIS_POR_ROTA: Readonly<Record<string, readonly Papel[]>> = {
   '/pronto-para-o-campo': TODOS_OS_PAPEIS,
   '/historico': GESTAO,
   '/confinamento': SO_ADMIN,
+  '/plano-tatico': GESTAO,
   '/reposicao': SO_ADMIN,
   '/transferencia': OPERACAO,
   '/transferencias': GESTAO,
