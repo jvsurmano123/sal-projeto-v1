@@ -754,6 +754,8 @@ ADRs escritas: [0005 · Reconstrução no monorepo](../../adr/0005-central-maxim
 | D-712 | **Cada aparelho baixa a fazenda com o histórico completo** (cadastros, foto atual e todos os eventos). _Risco: no Android barato, com fazenda grande e anos de eventos, o pacote pode ficar pesado. A prova de conceito precisa medir isso. Se não couber, a alternativa é baixar uma janela de histórico, e a decisão volta para o dono._ |
 | D-713 | **Conflito detectado pela versão da entidade**: cada evento leva a versão do lote, pasto ou item de estoque que o aparelho conhecia. Se o servidor já tem outra versão, vinda de outro aparelho, o evento vai para revisão (D-206). Isso confirma a interpretação de D-206. |
 
+**Plano da prova de conceito:** [`docs/specs/0002-poc-sincronizacao-offline/plano.md`](../../specs/0002-poc-sincronizacao-offline/plano.md). Emulador Android de entrada (D-746), fila própria vs. PowerSync (D-747), até 2 semanas (D-748), código descartável (D-749).
+
 **Critérios da prova de conceito (D-711):** tamanho do pacote e tempo do primeiro download; tempo para abrir telas com a fazenda grande; 7 dias offline com centenas de eventos e depois a sincronização; conflito entre dois aparelhos; consumo de memória e bateria no Android de entrada; esforço para adicionar um tipo novo de evento; custo mensal do motor pronto.
 
 ### AR5 · Modelo de acesso
