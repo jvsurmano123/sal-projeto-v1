@@ -283,6 +283,10 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-103 | **Aproveitamento de pastejo** (perdas por pisoteio e rejeição) definido **por fazenda** pelo consultor. |
 | D-104 | **ILP**: o consultor cadastra cada **área integrada** com hectares, tipo (palhada de soja/milho, capim safrinha, silagem), meses disponíveis para pastejo e produção em kg MS/ha. O pasto fica indisponível nos meses de lavoura. |
 | D-105 | As **entradas do Plano Tático tiram cabeças do pasto** no balanço (é o mesmo dado). |
+| D-349 | O planejamento alimentar é feito **no início do ano** (depois da projeção de rebanho) e **revisado a cada época** com as avaliações de pasto. Cada revisão publicada é uma **versão**. |
+| D-350 | O balanço é calculado e mostrado **só no nível da fazenda** (sem detalhe por retiro). |
+| D-351 | Visual: **gráfico** mês a mês de oferta (pasto + ILP) × demanda, com a faixa de déficit destacada, e **tabela** com os números e o equivalente em silagem/ha nos meses de déficit. |
+| D-352 | O **cliente só vê a versão entregue**; o balanço vivo é só do consultor. |
 | D-106 | O **déficit é só mostrado**, junto com o equivalente informativo em **toneladas de silagem e hectares a plantar**. Esse valor **não entra** na projeção de insumos. O sistema não monta a solução: a decisão fica com o consultor. |
 
 ## 11. Insumos, estoque e projeção
@@ -322,6 +326,9 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-132 | **Campanhas oficiais obrigatórias** por estado vêm incluídas, destacadas e **não removíveis** pelo consultor. |
 | D-133 | Quantidade = **dose × cabeças projetadas da categoria** no mês, arredondada para embalagens. |
 | D-134 | A **baixa é simples**: lote, data, produto e cabeças (sem carência nem partida). O insumo sai do estoque. |
+| D-353 | **Montagem**: o consultor aplica o modelo Máxima da operação (ou a soma de modelos, se a fazenda tem mais de uma operação) e ajusta numa **grade categoria × mês**: adiciona, remove ou muda o mês. As obrigatórias ficam travadas. |
+| D-354 | **Na fazenda**: no início do mês, o app lista **por lote** as aplicações previstas (produto e cabeças da categoria no lote). A fazenda dá baixa lote a lote, inclusive parcial. |
+| D-355 | O calendário é **publicado e entregue para o ano** (PDF + app), com **nova versão** se mudar. |
 | D-135 | Aplicação não registrada no prazo gera **pendência no app da fazenda e alerta para o consultor**. |
 
 ## 14. Indicadores e fórmulas
