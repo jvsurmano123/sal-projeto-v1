@@ -153,12 +153,41 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 
 _O capataz e os demais perfis de campo não veem o PBC por padrão. O admin pode liberar._
 
+**Lado da Máxima**
+
+| Código | Decisão |
+|---|---|
+| D-338 | O **gestor só vê, comenta e aprova** (para consultores marcados, D-171). Ele **não edita nem publica** planos dos clientes. |
+| D-339 | O **consultor secundário edita rascunhos e registra visitas**, mas **não publica nem entrega**: só o responsável faz isso. |
+| D-340 | O **gestor cadastra consultores da sua equipe e distribui a carteira** da região; a diretoria pode fazer isso em qualquer região. |
+| D-341 | O **consultor cadastra cliente novo livremente** e já começa a implantar. |
+| D-342 | **Ausência do responsável** (férias etc.): o **gestor troca o responsável temporariamente**, e essa pessoa publica e entrega no período. |
+| D-343 | Cliente identificado por **CPF/CNPJ** do produtor. O sistema **bloqueia duplicado** e **avisa o gestor** de cada cliente novo. |
+| D-344 | **Um cliente (produtor/empresa) pode ter várias fazendas.** Contrato e carteira são **por cliente**; o PBC mostra **por fazenda ou consolidado**. A espinha da seção 6 passa a ser **Cliente → Fazenda → Retiro → …** |
+| D-345 | Num cliente com várias fazendas, **todos os planos são por fazenda** (projeção, PAN, metas, tratos, sanitário, estoque). O consolidado do cliente é a soma (ex.: núcleo do cliente = soma das fazendas). |
+| D-346 | **Transferência entre fazendas do mesmo cliente** é um evento próprio (não é compra/venda): tira o lote de uma fazenda e coloca na outra, mantendo o histórico. As projeções consideram esse fluxo. |
+| D-347 | A **frequência de visita contratada é por fazenda**. |
+| D-348 | **Um usuário da fazenda pertence a uma única fazenda** (como hoje). O dono vê todas pelo consolidado do cliente. |
+
+| Ação | Consultor resp. | Consultor sec. | Gestor | Diretoria | Diretoria técnica |
+|---|---|---|---|---|---|
+| Ver dados dos clientes | carteira | clientes onde é secundário | região | todos | todos |
+| Editar rascunho de plano | ✅ | ✅ | — | — | — |
+| Publicar plano / entregar | ✅ | — | — | — | — |
+| Aprovar entrega (consultor marcado) | — | — | ✅ | ✅ | — |
+| Lançar dados de campo na visita (D-318) | ✅ | ✅ | — | — | — |
+| Cadastrar cliente | ✅ | — | ✅ | ✅ | — |
+| Cadastrar consultor / distribuir carteira | — | — | região | todos | — |
+| Quebrar trava de rascunho (D-222) | — | — | ✅ | ✅ | — |
+| Editar padrões Máxima (D-046) | — | — | — | — | ✅ |
+| Benchmark | carteira | — | região | todos | todos |
+
 ## 6. Fundação de dados
 
 A espinha dorsal única que todos os produtos usam:
 
 ```
-Fazenda → Retiro → Pasto / Curral → Lote (composição por categoria, era, cochos)
+Cliente (CPF/CNPJ, contrato, consultores) → Fazenda → Retiro → Pasto / Curral → Lote (composição por categoria, era, cochos)
         → Eventos (compra, venda, nascimento, desmama, morte, transferência, mudança de categoria, pesagem, abate)
         → Consumo (distribuição por cocho, baixas de insumo) → Estoque (catálogo de insumos)
 Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sanitário · Dieta planejada · Planejamento alimentar
