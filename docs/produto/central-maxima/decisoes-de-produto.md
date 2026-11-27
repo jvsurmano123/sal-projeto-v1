@@ -106,6 +106,9 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 | D-046 | **Governança dos padrões Máxima**: um papel de **diretoria técnica** mantém todos os padrões (categorias, tabela de forragem, % PV, tolerâncias, fatores de condição, modelos sanitários, núcleo de metas, faixas de semáforo, limites de alerta, calendário de prazos, catálogo de insumos, roteiro de visita, causas de morte) numa área de configuração. Gestores e consultores só usam. |
 | D-047 | **Padrões têm versão.** Uma mudança vale na hora para os **cálculos vivos** (carga suporte, alertas). Os **planos publicados mantêm a versão que usaram**, e o consultor recebe aviso para revisar, se quiser. |
 | D-048 | O consultor pode fazer um **ajuste local de padrão para um cliente, com justificativa registrada**. Se o ajuste afetar a comparabilidade, o cliente **sai do benchmark** naquele indicador. |
+| D-400 | **Identidade visual = marca Máxima Agronegócios** (verde, marrom e dourado, como no slide e nos tokens do `AGENTS.md`). O `DESIGN.md` atual descreve a marca Datashake e **precisa ser reescrito para a Máxima** antes de qualquer tela nova. |
+| D-401 | **Nome único: "Central Máxima"**. É um só app/PWA, e cada pessoa vê o que o seu papel permite (fazenda, consultor, gestor, diretoria). |
+| D-402 | **Tema claro e escuro**: segue o aparelho, com opção manual. |
 | D-045 | **Uso em dois mundos.** O consultor usa o celular no campo (offline) e o PC no escritório, e as duas experiências são de primeira classe. |
 
 ## 5. Pessoas, papéis e acesso
@@ -435,6 +438,8 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] **Núcleo fixo de metas** e faixas de semáforo por indicador (D-151, D-154).
 - [ ] **Calendário padrão de prazos** dos produtos (D-176).
 - [ ] Catálogo de núcleos e insumos (D-067, D-068).
+- [ ] **Manual de marca da Máxima**: logo em vetor, cores oficiais e fontes, para reescrever o `DESIGN.md` (D-400).
+- [ ] Lista padrão de **causas de morte** (D-334).
 
 ### Perguntas abertas
 - [ ] O que faz um cliente **renovar ou cancelar** (define o destaque no PBC e nas metas)?
