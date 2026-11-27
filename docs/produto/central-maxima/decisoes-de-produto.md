@@ -639,3 +639,26 @@ Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8
 | D-635 | **Km pelo odômetro informado**: o consultor registra o km inicial e o final do veículo, com foto do painel. |
 | D-636 | Km e despesas do mês **passam pela aprovação do gestor** antes de irem para o relatório de reembolso. |
 | D-637 | Cada despesa e cada km **se ligam à visita e ao cliente**. O gestor vê o **custo de atendimento por cliente**, que é a base do M6. |
+
+### M6 · Capacidade da equipe
+
+| Código | Decisão |
+|---|---|
+| D-638 | A **capacidade da equipe entra na v1**. |
+| D-639 | **Horas por cliente** = duração das visitas (check-in/out, D-183) + **tempo de escritório estimado** por tipo de entrega (ex.: PAN = 4h), num padrão definido pela diretoria. Não há apontamento manual de horas. |
+| D-640 | O gestor vê a **carga por consultor** (clientes, horas e visitas contra uma capacidade-alvo) e o **custo por cliente** (horas + despesas, D-637). A **margem por cliente** (mensalidade D-623 − custo) é **só da diretoria**. |
+
+### M7 · Satisfação do cliente
+
+| Código | Decisão |
+|---|---|
+| D-641 | A **satisfação do cliente entra na v1**: **NPS trimestral** (0–10, "recomendaria a Máxima?") ao dono e uma **nota rápida (1–5)** após cada visita e entrega. |
+| D-642 | **Só gestor e diretoria** veem as notas e os comentários. O consultor não vê, para o cliente responder com liberdade. |
+| D-643 | A satisfação entra como **4º componente da nota de saúde** (resultados + alertas + rotina + satisfação), com pesos da diretoria. Isso **amplia D-156**. O **consultor vê a nota calculada sem a satisfação** (resultados + alertas + rotina); gestor e diretoria veem a nota completa. |
+
+### M8 · Base de conhecimento e formação
+
+| Código | Decisão |
+|---|---|
+| D-644 | A **base de conhecimento interna entra na v1**, só para a equipe Máxima. Ela tem **materiais técnicos** (artigos, planilhas de referência, apresentações), **casos de clientes** documentados e anonimizados, e uma **trilha de formação** para consultor novo. |
+| D-645 | A **conclusão da trilha é registrada** e se liga ao "consultor marcado" (D-171): o gestor usa isso para decidir quando a aprovação de entregas deixa de ser necessária. O conteúdo é mantido pela diretoria técnica. |
