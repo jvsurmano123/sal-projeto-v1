@@ -1,0 +1,397 @@
+# Central Máxima · Registro de decisões de produto
+
+> Dono: @jvsurmano123 · Registro: 27/11/2026 · Status: **em descoberta** (nenhuma linha de código até o mapa fechar)
+> Origem: rodadas de perguntas de descoberta de produto (sessão de 27/11/2026), a issue #120 e a [ADR 0004](../../adr/0004-central-maxima-evoluir-o-sal.md).
+> Regra deste documento: cada decisão tem um código `D-xxx` e é citada por ele em spec, ADR e PR. Para mudar uma decisão, **não apague**: marque como _Substituída por D-yyy_ e registre a nova. Decisões já substituídas estão na seção 22.
+
+---
+
+## Sumário
+
+1. [Visão e contexto](#1-visão-e-contexto)
+2. [A Máxima](#2-a-máxima)
+3. [Escopo: dentro e fora](#3-escopo-dentro-e-fora)
+4. [Princípios do produto](#4-princípios-do-produto)
+5. [Pessoas, papéis e acesso](#5-pessoas-papéis-e-acesso)
+6. [Fundação de dados](#6-fundação-de-dados)
+7. [Rebanho e eventos](#7-rebanho-e-eventos)
+8. [Nutrição: PAN, instrução de campo e fechamento de consumo](#8-nutrição-pan-instrução-de-campo-e-fechamento-de-consumo)
+9. [Pastagem: avaliação, carga suporte e tratos culturais](#9-pastagem-avaliação-carga-suporte-e-tratos-culturais)
+10. [Planejamento alimentar](#10-planejamento-alimentar)
+11. [Insumos, estoque e projeção](#11-insumos-estoque-e-projeção)
+12. [Confinamento, Plano Tático e MaxSync](#12-confinamento-plano-tático-e-maxsync)
+13. [Calendário sanitário](#13-calendário-sanitário)
+14. [Indicadores e fórmulas](#14-indicadores-e-fórmulas)
+15. [Metas e saúde do cliente](#15-metas-e-saúde-do-cliente)
+16. [PBC · Painel de Bordo do Cliente](#16-pbc--painel-de-bordo-do-cliente)
+17. [Entregas (ciclo de vida dos produtos)](#17-entregas-ciclo-de-vida-dos-produtos)
+18. [Rotina do consultor, gestor e diretoria](#18-rotina-do-consultor-gestor-e-diretoria)
+19. [Alertas e avisos](#19-alertas-e-avisos)
+20. [App da fazenda, mapas e offline](#20-app-da-fazenda-mapas-e-offline)
+21. [Relatórios, exportação, API, MCP, LGPD e auditoria](#21-relatórios-exportação-api-mcp-lgpd-e-auditoria)
+22. [Decisões substituídas](#22-decisões-substituídas)
+23. [Diagnóstico do sistema atual](#23-diagnóstico-do-sistema-atual)
+24. [Consequências técnicas e alertas de escopo](#24-consequências-técnicas-e-alertas-de-escopo)
+25. [Pendências, materiais e próximos tópicos](#25-pendências-materiais-e-próximos-tópicos)
+
+---
+
+## 1. Visão e contexto
+
+O sistema atual (app "Sal") nasceu como protótipo para o **dono da fazenda e seus funcionários** lançarem dados e verem um painel. A Central Máxima muda o centro de gravidade:
+
+- **Os dados continuam sendo coletados na fazenda**, pelo app de campo, que funciona offline.
+- **Cada consultor da Máxima gerencia a sua carteira de clientes** numa central: distribuição de sal, pastagens, plano tático, insumos e projeções, além das ferramentas de trabalho dele (agenda, visitas, plano de ação, metas).
+- **Gestores e diretoria** acompanham a equipe, a carteira e a previsão de núcleo.
+
+Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa ser um produto profissional com **um modelo de dados único**, em que cada produto de consultoria é uma camada sobre os mesmos dados.
+
+| Código | Decisão |
+|---|---|
+| D-001 | Nenhuma linha de código até todos os pontos da Central estarem definidos e documentados. |
+| D-002 | **Refatoração liberada**: o produto pode passar por reformas completas para ficar profissional, desde que **não se percam os conceitos e as funcionalidades** existentes. Isso revisa a premissa "evoluir sem reescrever" da ADR 0004, e uma ADR nova vai registrar o caminho técnico (seção 24). |
+| D-003 | Todos os dados de todas as partes devem conversar entre si: um modelo integrado, sem ilhas, sem duplicidade e sem números digitados que poderiam ser calculados. |
+
+## 2. A Máxima
+
+| Código | Decisão / fato |
+|---|---|
+| D-010 | A Máxima Agronegócios atende o agro brasileiro com **3 produtos principais**: (1) consultoria orçamentária e técnica de fazendas de pecuária ou integração; (2) venda de nutrição personalizada (**núcleos**); (3) venda de software. Também tem o **MaxScan** (diagnóstico de propriedades) e o **MaxSync** (controle de confinamento). |
+| D-011 | Receita: **mensalidade recorrente** de consultoria + **venda de nutrição**. |
+| D-012 | Tamanho: **15 consultores**, vários gestores, **mais de 50 clientes ativos** em todas as regiões. Sede em Goiânia. Só 15 fazendas estão no app hoje. |
+| D-013 | Operações atendidas: **cria**, **recria/engorda a pasto**, **confinamento/terminação intensiva** (confinamento, semiconfinamento, sequestro) e **integração lavoura-pecuária (ILP)**. |
+| D-014 | A Central é de uso **exclusivo da Máxima** (não é plataforma para várias consultorias). |
+| D-015 | Os produtos de consultoria são vendidos em **pacote único**: todo cliente recebe todos. |
+
+## 3. Escopo: dentro e fora
+
+**Produtos de consultoria (do slide da Central Máxima):**
+
+| Código | Produto | Resumo |
+|---|---|---|
+| D-020 | **PAN** (Programa Anual de Nutrição) | Suplemento e consumo-alvo por categoria × mês (seção 8). |
+| D-021 | **Fechamento de consumo e ajuste de fórmula** | Fechamento mensal real vs. alvo, com sugestão de ajuste (seção 8). |
+| D-022 | **PBC** (Painel de Bordo do Cliente) | Painel da fazenda (seção 16). |
+| D-023 | **Tratos culturais** | Plano de manutenção/reforma de pasto (seção 9). |
+| D-024 | **Fechamento de carga suporte (manejo)** | Lotação vs. capacidade por pasto (seção 9). |
+| D-025 | **Planejamento alimentar** | Orçamento forrageiro em matéria seca (seção 10). |
+| D-026 | **Calendário sanitário sugerido** | Aplicações por categoria × mês (seção 13). |
+
+**Ferramentas do consultor:** agenda de visitas, relatório de visita, plano de ação/tarefas, metas e indicadores, assistente de implantação (D-027).
+
+**Projeções:** projeção de rebanho → projeção de insumos → previsão de núcleo (D-028).
+
+**Fica FORA da Central:**
+
+| Código | Fora | Observação |
+|---|---|---|
+| D-030 | Consultoria orçamentária (orçamento, receitas, caixa) | Continua em outra ferramenta. |
+| D-031 | MaxScan | Fora por enquanto. |
+| D-032 | "Venda de software" | É outro produto, sem relação com este app. Por isso, **toda fazenda no sistema é cliente de consultoria**. |
+| D-033 | Gestão da lavoura (talhões, safras, produtividade agrícola) | A lavoura entra só como oferta de alimento (D-101). |
+| D-034 | Controle de ração do confinamento (trato, dieta, vagão, leitura de cocho) | Fica no **MaxSync** (seção 12). |
+| D-035 | Reprodução (estação de monta, diagnóstico de gestação, IATF) | Fora agora; só nascimentos e desmama. |
+| D-036 | NDVI / imagem de satélite para condição de pasto | Depois da v1. |
+| D-037 | Dados do Painel antigo | **Descartados**: a Central começa limpa nesse aspecto. O Painel será desligado. |
+
+## 4. Princípios do produto
+
+| Código | Princípio |
+|---|---|
+| D-040 | **A fazenda lança o operacional; o consultor planeja.** O consultor **vê tudo** das fazendas da carteira, mas **edita só planejamento** (PAN, projeções, metas, tabelas, planos). Exceção única: a fórmula de suplemento (D-085). |
+| D-041 | **Dado calculado não é digitado.** Indicadores, confinamento, lotação e realizado do plano tático saem dos eventos, não de lançamentos agregados. |
+| D-042 | **Plano vivo + versão entregue.** Todo produto é um plano vivo no sistema e, ao ser entregue, gera uma versão congelada (PDF com data e versão). |
+| D-043 | **Número sem base é mostrado como tal.** Quando falta dado, a tela mostra "sem pesagem" ou "estimado", e nunca um número inventado. É o caso do "Peso médio: 8 kg" do Painel antigo. |
+| D-044 | **Padrão Máxima comparável.** Categorias, catálogo de insumos, tabelas de forragem, tolerâncias e núcleo de metas são padrões da Máxima, para que a carteira inteira seja comparável. |
+| D-045 | **Uso em dois mundos.** O consultor usa o celular no campo (offline) e o PC no escritório, e as duas experiências são de primeira classe. |
+
+## 5. Pessoas, papéis e acesso
+
+| Código | Decisão |
+|---|---|
+| D-050 | Hierarquia da Máxima em **3 níveis**: **diretoria** (vê tudo) > **gestor** por região/equipe (vê os consultores e clientes dela) > **consultor** (vê só a própria carteira). |
+| D-051 | Cada cliente tem um **consultor responsável** e pode ter um **consultor secundário** (apoio ou férias) com o mesmo acesso. |
+| D-052 | **Dono e funcionários da fazenda continuam no app atual**, com o acesso que já têm. Eles ganham o PBC e o plano de ação (D-160, D-183). |
+| D-053 | Perfis da fazenda: **perfis padrão** (dono/admin, gerente, capataz, vaqueiro, suplementador, só leitura), e o **admin da fazenda liga e desliga permissões por usuário**. |
+| D-054 | Dentro da fazenda, **só dono/admin vê valores em R$** (preços, custos). |
+| D-055 | Aprovação do admin da fazenda para: transferência entre pastos (já existe), **compra e venda de animais**, **abate** e **ajuste de estoque**. |
+| D-056 | Cliente que cancela: a fazenda fica **inativa, com histórico preservado** (para eventual retorno e para os números da Máxima). |
+| D-057 | O capataz continua limitado aos retiros dele, como hoje. |
+
+## 6. Fundação de dados
+
+A espinha dorsal única que todos os produtos usam:
+
+```
+Fazenda → Retiro → Pasto / Curral → Lote (composição por categoria, era, cochos)
+        → Eventos (compra, venda, nascimento, desmama, morte, transferência, mudança de categoria, pesagem, abate)
+        → Consumo (distribuição por cocho, baixas de insumo) → Estoque (catálogo de insumos)
+Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sanitário · Dieta planejada · Planejamento alimentar
+             → Projeção de insumos → Previsão de núcleo
+```
+
+| Código | Decisão |
+|---|---|
+| D-060 | **Categoria animal** é uma **lista padrão Máxima fixa**, comparável entre fazendas. Ela deixa de ser texto livre. A lista oficial ainda precisa ser enviada pela Máxima (seção 25). |
+| D-061 | **Lote com composição**: um lote pode ter várias categorias, e cada linha tem cabeças, sexo e peso. |
+| D-062 | **Histórico do lote**: pasto, categoria, suplemento e peso passam a ter histórico por evento. Hoje só existe o valor atual, que reescreve o passado. |
+| D-063 | Controle **por lote com era** (mês/ano de nascimento do grupo), **sem brinco individual**. |
+| D-064 | **Currais** são um cadastro separado (dentro do sistema de terminação), distinto dos pastos. |
+| D-065 | **Um lote pode ter vários cochos**, um por suplemento (ex.: cocho geral + creep privativo), e cada cocho registra as categorias que atende. |
+| D-066 | **Vínculo consultor ↔ fazenda** com acesso protegido no banco. Gestores e diretoria herdam o acesso pela hierarquia (D-050). |
+| D-067 | **Catálogo Máxima central de insumos**, com unidade, tipo e prazo de entrega padrão, mais **itens próprios da fazenda**. Os itens próprios não somam nas visões de carteira. |
+| D-068 | **Núcleos Máxima** fazem parte do catálogo central e entram como **ingrediente** nas fórmulas da fazenda. |
+| D-069 | **Unidades padronizadas** (kg, g/cab/dia, sacos com peso definido), acabando com a mistura atual de ton/kg/saco. |
+
+## 7. Rebanho e eventos
+
+| Código | Decisão |
+|---|---|
+| D-070 | A mudança de categoria acontece por **evento registrado pela fazenda** (desmama, apartação, parição etc.), com **sugestão automática por idade** a partir da era ("estes animais já têm idade de desmama"). |
+| D-071 | **Pesagem**: peso médio por lote/categoria, lançado pela fazenda. É um módulo novo. |
+| D-072 | **Desmama** é um evento **sem peso**: bezerros mudam de categoria/lote. |
+| D-073 | **Compra e venda de animais vivos** são eventos com **lote e peso**. A compra cria ou abastece um lote (cabeças, categoria, era, peso) e a venda tira cabeças de um lote. Isso **substitui o lançamento mensal agregado de "Reposição"**. |
+| D-074 | **Abate** é registrado com o **romaneio do frigorífico**: cabeças, peso vivo, peso de carcaça, rendimento e PDF anexo. |
+| D-075 | **Projeção de rebanho completa**, por categoria × mês: nascimentos, desmama, mudanças de categoria, compras, vendas e abates do plano tático. |
+| D-076 | Os índices da projeção (natalidade, mortalidade, desmama, descarte, compras/vendas) são **calculados pelo sistema a partir dos últimos 12 meses** e **ajustados pelo consultor**. |
+| D-077 | **Um cenário oficial** de projeção por ano, que alimenta PAN, insumos e alimentar. |
+| D-078 | Horizonte de todos os planos: **ano civil (jan–dez)**. |
+
+## 8. Nutrição: PAN, instrução de campo e fechamento de consumo
+
+| Código | Decisão |
+|---|---|
+| D-080 | O **PAN** é definido por **categoria animal × mês**: qual suplemento e qual consumo-alvo. |
+| D-081 | O consumo-alvo é **sempre em g/cab/dia**. |
+| D-082 | **O PAN vira instrução no app de campo**: para cada cocho de cada lote, mostra qual suplemento e quanto colocar. O suplementador segue a instrução ou registra a divergência. |
+| D-083 | Quantidade da instrução = **Σ (cabeças da categoria atendida pelo cocho × g/cab/dia do PAN) × dias desde a última entrega**, convertida em sacos. |
+| D-084 | As **fórmulas são de cada fazenda**. O núcleo Máxima entra nelas como ingrediente do catálogo (D-068). |
+| D-085 | **Exceção ao D-040**: o consultor **altera a fórmula e ela vale direto** para a batida da fazenda, com histórico de versões e auditoria. |
+| D-086 | O **fechamento de consumo é mensal**. |
+| D-087 | Consumo real = **entregue ÷ cabeças ÷ dias**, sem leitura de sobra. |
+| D-088 | Quando um cocho atende várias categorias, o consumo é **rateado por cabeça** entre as categorias atendidas por aquele cocho (D-065). |
+| D-089 | O alerta de desvio dispara pela **tolerância padrão Máxima por tipo de suplemento** (ex.: mineral ±15%, proteinado ±20%; valores finais a definir pela Máxima). |
+| D-090 | **Sugestão de ajuste de fórmula**: o sistema recalcula a fórmula para **manter a entrega-alvo de núcleo em g/cab/dia**, mesmo com o consumo total diferente. O **consultor decide** se aceita ou edita. |
+| D-091 | O fechamento é apresentado **por categoria, abrindo por lote/pasto**. |
+| D-092 | O fechamento mostra **custo**: R$/cab/dia e total, real vs. planejado, com o preço dos ingredientes da tabela do cliente (D-114). |
+| D-093 | **Dados atrasados** (celular que estava offline): o fechamento vivo **recalcula automaticamente**, e o PDF já entregue fica como registro, com aviso ao consultor (D-172). |
+
+## 9. Pastagem: avaliação, carga suporte e tratos culturais
+
+| Código | Decisão |
+|---|---|
+| D-095 | **A avaliação de pastagem é feita pela fazenda**, no app, **por época (2 a 4 vezes por ano)**. Ela coleta: escore de condição (bom/regular/degradado); % e tipo de invasoras (mole/dura/mista); capim predominante; altura (cm); % de solo exposto, cupins, erosão; estado de cerca, cocho e aguada; **fotos georreferenciadas**. |
+| D-096 | **Chuva**: pluviômetro registrado pela fazenda, **só como registro e comparativo** (mês vs. média histórica e vs. ano anterior). Não entra em cálculo. |
+| D-097 | **Capacidade de suporte** = capacidade derivada da tabela de forragem (D-100) × **fator de condição** (ex.: bom 1,0 / regular 0,8 / degradado 0,5) × (1 − % de invasoras). |
+| D-098 | **Área efetiva** = área de pasto **descontando invasoras**. |
+| D-099 | O **fechamento de carga suporte** entrega o **status por pasto** (sublotado / ok / superlotado) e a **recomendação de manejo escrita pelo consultor**. Não há sugestão automática de movimento. |
+| D-099a | **Tratos culturais**: o consultor informa produto e dose/ha por pasto e época; o sistema multiplica pela área. Não há análise de solo. **A fazenda dá baixa no app** quando executa, e o insumo sai do estoque. |
+
+## 10. Planejamento alimentar
+
+| Código | Decisão |
+|---|---|
+| D-100 | **Tabela única de forragem**: **kg MS/ha por capim × mês** (12 valores por capim, padrão Máxima). A capacidade em UA/ha é **derivada** dela (oferta × aproveitamento ÷ consumo de 1 UA). Um dado, duas visões. |
+| D-101 | O **balanço é em kg de matéria seca**, mês a mês. Oferta = pastos (tabela × área efetiva × condição × aproveitamento) + **áreas de ILP**. |
+| D-102 | **Demanda** = **% do peso vivo por categoria** (padrão Máxima) × peso × cabeças da projeção de rebanho. |
+| D-103 | **Aproveitamento de pastejo** (perdas por pisoteio e rejeição) definido **por fazenda** pelo consultor. |
+| D-104 | **ILP**: o consultor cadastra cada **área integrada** com hectares, tipo (palhada de soja/milho, capim safrinha, silagem), meses disponíveis para pastejo e produção em kg MS/ha. O pasto fica indisponível nos meses de lavoura. |
+| D-105 | As **entradas do Plano Tático tiram cabeças do pasto** no balanço (é o mesmo dado). |
+| D-106 | O **déficit é só mostrado**, junto com o equivalente informativo em **toneladas de silagem e hectares a plantar**. Esse valor **não entra** na projeção de insumos. O sistema não monta a solução: a decisão fica com o consultor. |
+
+## 11. Insumos, estoque e projeção
+
+| Código | Decisão |
+|---|---|
+| D-110 | Os insumos planejados cobrem **todos os tipos**: suplementos/núcleos, dieta de confinamento, insumos de pastagem (adubo, calcário, semente, herbicida) e sanidade. |
+| D-111 | **A fazenda controla o estoque de todos os insumos** no app, com entrada (compra) e saída (uso/baixa). É um módulo novo. |
+| D-112 | **Um estoque por fazenda** (sem depósitos por retiro). |
+| D-113 | Fluxo do suplemento: **ingrediente → batida → produto pronto (sacos) → distribuição no cocho**. A batida baixa os ingredientes e cria estoque de produto pronto, e a distribuição baixa o produto pronto. |
+| D-114 | **Preço estimado** vem da **tabela de preços do consultor, por cliente**. |
+| D-115 | A **projeção de insumos** responde "**quanto comprar e quando**", com **quantidade + preço estimado** (desembolso mensal). Ela não gera pedido de compra. |
+| D-116 | **Quando comprar** = data em que o saldo projetado fura o **estoque de segurança**, menos o **prazo de entrega** do insumo. |
+| D-117 | A projeção soma automaticamente: PAN (via fórmulas → núcleo e ingredientes), dieta planejada do confinamento (D-122), tratos culturais e calendário sanitário, sobre o rebanho projetado. |
+| D-118 | A **previsão de núcleo** (soma da demanda de núcleo por cliente, consultor e região, mês a mês) vai para **gestores e diretoria como visão de vendas**. É **só previsão**: não há comparação com vendas ou consumo real e não há pedido. |
+
+## 12. Confinamento, Plano Tático e MaxSync
+
+| Código | Decisão |
+|---|---|
+| D-120 | O **controle de ração** do confinamento é feito no **MaxSync**. A Central só lança a **baixa de insumos para confinamento, em total por período**. Não há leitura de cocho. |
+| D-121 | **MaxSync** é software da Máxima. Na v1 a baixa é **manual**; a **integração automática vem depois**. |
+| D-122 | A **dieta planejada por sistema de terminação × fase** (adaptação, crescimento, terminação), em kg/cab/dia + composição, fica na Central **só para projetar compra de insumos**, cruzada com as entradas do Plano Tático. |
+| D-123 | O **módulo de Confinamento deixa de ser digitado** (hoje são números mensais por retiro). Os indicadores (GMD, custo/cab/dia, @) são **calculados** dos lotes, das pesagens de entrada e saída, do romaneio e das baixas de insumos. |
+| D-124 | **Plano Tático ligado ao lote**: quando a fazenda move um lote para o sistema de terminação, a entrada vira **Realizada** sozinha, com as cabeças reais. O abate aparece como **saída real** no cronograma (plano vs. real). |
+
+## 13. Calendário sanitário
+
+| Código | Decisão |
+|---|---|
+| D-130 | Parte de **modelos Máxima por tipo de operação**. O consultor aplica o modelo ao cliente e ajusta. |
+| D-131 | O gatilho é **só por mês fixo** (categoria × mês). |
+| D-132 | **Campanhas oficiais obrigatórias** por estado vêm incluídas, destacadas e **não removíveis** pelo consultor. |
+| D-133 | Quantidade = **dose × cabeças projetadas da categoria** no mês, arredondada para embalagens. |
+| D-134 | A **baixa é simples**: lote, data, produto e cabeças (sem carência nem partida). O insumo sai do estoque. |
+| D-135 | Aplicação não registrada no prazo gera **pendência no app da fazenda e alerta para o consultor**. |
+
+## 14. Indicadores e fórmulas
+
+| Código | Indicador | Fórmula decidida |
+|---|---|---|
+| D-140 | **UA** | Peso real da última pesagem ÷ 450 kg. Sem pesagem, usa a **tabela de equivalência por categoria** como reserva, marcada como **"estimada"**. |
+| D-141 | **Lotação** | UA nos pastos ÷ **área efetiva** de pasto. Currais não entram. |
+| D-142 | **GMD de período** | (Peso médio atual − peso médio anterior) ÷ dias entre pesagens, por lote/categoria. Usado no acompanhamento mensal e nas metas. |
+| D-143 | **GMD de ciclo** | (Peso de saída − peso de entrada) ÷ dias de permanência, por lote que sai. É o resultado final. |
+| D-144 | **Natalidade** | Nascidos no ano ÷ matrizes em 1º de janeiro. |
+| D-145 | **Mortalidade** | Mortes ÷ rebanho médio do período, **por categoria**. |
+| D-146 | **Arrobas** | **Só arrobas vendidas/abatidas**. No abate: kg de carcaça do romaneio ÷ 15. Não se usa o balanço de peso do rebanho. |
+| D-147 | **Consumo real** | Entregue ÷ cabeças ÷ dias (D-087), rateado por cabeça entre as categorias do cocho (D-088). |
+| D-148 | **Capacidade de suporte** | D-097, a partir da tabela única de forragem D-100. |
+| D-149 | **Área efetiva** | D-098. |
+
+## 15. Metas e saúde do cliente
+
+| Código | Decisão |
+|---|---|
+| D-150 | Metas cobrem **zootecnia** (GMD, natalidade, desmama, mortalidade, peso e idade de abate), **pastagem** (lotação, aproveitamento de área), **nutrição** (consumo real vs. alvo, custo de suplementação) e **produção/abate** (abates vs. plano tático, arrobas). |
+| D-151 | Um **núcleo fixo de metas padrão Máxima** é obrigatório para todos (comparável), e o consultor ativa **opcionais** conforme a operação. |
+| D-152 | As metas são **anuais, abertas mês a mês** (metas sazonais), e o realizado é comparado mês a mês e no acumulado. |
+| D-153 | O valor da meta nasce de uma **sugestão do sistema** (histórico do cliente + referência Máxima) e é **acordado com o cliente** pelo consultor. |
+| D-154 | O **semáforo** usa **faixas por indicador**, definidas pela diretoria (ex.: GMD verde ≥ 100% da meta; mortalidade com lógica inversa). |
+| D-155 | **Saúde do cliente** = **nota 0–100** + **semáforo por área** (nutrição, pastagem, sanidade, rebanho, rotina). |
+| D-156 | A nota de saúde combina **resultados (metas) + alertas abertos (pesados por gravidade) + rotina/disciplina** (lançamentos em dia, ações concluídas). Os pesos são ajustáveis pela diretoria (ex.: 50/30/20). |
+| D-157 | **Benchmark entre clientes só interno** (consultor, gestor e diretoria); o cliente não vê. |
+
+## 16. PBC · Painel de Bordo do Cliente
+
+| Código | Decisão |
+|---|---|
+| D-160 | O PBC aparece **no app do cliente** (só leitura) **e** é exportável/compartilhável. |
+| D-161 | Tem **4 blocos**: **Área e pastagem** (eficiência de área, lotação vs. suporte por pasto, mapa, capim e invasoras, chuva); **Rebanho e zootecnia** (cabeças e UA por categoria, evolução, GMD, natalidade, mortalidade); **Nutrição e insumos** (consumo vs. PAN, custo, estoque, próximas compras); **Produção e metas** (abates vs. plano tático, @ vendidas, metas com semáforo, ações abertas). |
+| D-162 | O cliente vê **o mesmo PBC do consultor, sem as visões internas**: alertas internos, benchmark, notas privadas e, para quem não é admin, R$. |
+| D-163 | **Período livre**: o usuário escolhe as datas. |
+| D-164 | **Drill-down**: fazenda → retiro → pasto/lote → histórico. Todo número abre o seu detalhe. |
+| D-165 | O consultor **comenta indicadores** com nota **pública** (o cliente vê) ou **privada** (interna). |
+| D-166 | **O PBC é a tela inicial do dono da fazenda** (com entregas recebidas, ações e aprovações pendentes). |
+
+## 17. Entregas (ciclo de vida dos produtos)
+
+| Código | Decisão |
+|---|---|
+| D-170 | Os planos são editados em **rascunho**. Só ao **publicar** nasce uma **nova versão**, que passa a valer no campo (instruções) e nas projeções. |
+| D-171 | **Aprovação do gestor só para consultores marcados** (ex.: em treinamento). Os demais entregam direto. |
+| D-172 | Ao entregar, gera-se uma **versão congelada**. Se os dados mudarem depois, o PDF entregue **fica como registro**, o consultor recebe aviso e pode emitir uma **revisão (v2)**. |
+| D-173 | A entrega **aparece no app do cliente** e gera um **PDF/link** para o consultor compartilhar por onde quiser. |
+| D-174 | **Ciência do cliente** = registro automático de visualização (quando abriu). |
+| D-175 | **PDF no modelo padrão Máxima** (logo, cliente, período, consultor responsável, versão e data) + **seção de comentário livre** do consultor. |
+| D-176 | Os **prazos dos produtos** seguem um **calendário padrão Máxima configurável pela diretoria** (ex.: PAN do ano seguinte até 15/dez; fechamento até o dia 10 do mês seguinte). |
+
+## 18. Rotina do consultor, gestor e diretoria
+
+| Código | Decisão |
+|---|---|
+| D-180 | **Agenda**: o consultor monta livremente e **o sistema cobra** (cliente sem visita dentro da frequência contratada, entrega atrasada). |
+| D-181 | A **frequência de visita varia por cliente** e a Central controla o cumprimento. |
+| D-182 | **Relatório de visita** = **roteiro padrão Máxima** (checklist) + campo livre + fotos. O roteiro oficial ainda precisa ser enviado pela Máxima. |
+| D-183 | **Check-in e check-out da visita com GPS** e horário, funcionando offline. |
+| D-184 | **Plano de ação**: as ações nascem de **qualquer lugar** (visita, fechamento, carga suporte, meta, alerta) e **guardam a origem**. Cada ação tem responsável, prazo, **prioridade**, **área** e **comentários**. A **fazenda vê e marca como feita no app**, e o consultor valida. |
+| D-185 | **Home do consultor** em abas: **"Meu dia"** (agenda, alertas novos, entregas a vencer, ações vencidas) como padrão + **Carteira** (clientes com saúde). |
+| D-186 | **Home do gestor** em abas: **Equipe** (por consultor: visitas feitas vs. contratadas, entregas em dia, alertas, clientes no vermelho), **Carteira** e **Previsão de núcleo**. |
+| D-187 | **Relatório gerencial** é **interno da Máxima** (carteira e equipe, para gestor e diretoria), não do cliente. |
+| D-188 | **Implantação de cliente novo** é feita pelo consultor com um **assistente**, em **uma visita**: retiros, pastos (desenho/KML), lotes com composição e era, estoque inicial e usuários. PAN, metas, tabelas e calendário vêm depois. |
+| D-189 | **Offline do consultor**: ele **escolhe a fazenda a baixar** antes de sair. Não há download automático da carteira. |
+
+## 19. Alertas e avisos
+
+| Código | Decisão |
+|---|---|
+| D-190 | **Alertas de animais e pasto**: desvio de consumo, lotação acima do suporte, mortalidade anormal, avaliação de pasto vencida. |
+| D-191 | **Alertas de operação e rotina**: estoque/data de compra, fazenda sem lançamentos há X dias, prazos do consultor (visita, entrega, ação vencida), plano tático (capacidade estourada, entrada não realizada após a data), sanitário atrasado (D-135). |
+| D-192 | O alerta **fecha sozinho** quando a condição some. O consultor também pode marcá-lo como **tratado com justificativa** ou **gerar uma ação** a partir dele. |
+| D-193 | Os limites dos alertas são **padrão da diretoria + ajuste por cliente** pelo consultor. |
+| D-194 | Canais: **no app** (sino), **push no celular** (PWA), **e-mail** e **WhatsApp**. O WhatsApp exige API paga (ver D-241). |
+
+## 20. App da fazenda, mapas e offline
+
+| Código | Decisão |
+|---|---|
+| D-200 | A fazenda continua coletando **tudo** no app atual. São telas **novas**: pesagem, avaliação de pastagem, chuva, estoque de todos os insumos (entrada, baixa, ajuste), compra/venda, abate com romaneio, desmama, aplicação sanitária, baixa de tratos culturais, baixa de insumos de confinamento e ações do plano. |
+| D-201 | A **home do app de campo é um menu por módulo** (não uma lista de tarefas). |
+| D-202 | **Todos os lançamentos novos funcionam offline**, com sincronização depois (como a distribuição de sal hoje). |
+| D-203 | **Mapa**: pinta os pastos **por indicador** (lotação vs. suporte, condição, invasoras, descanso, lote/categoria). Infraestrutura, fotos e ILP não aparecem no mapa. |
+| D-204 | **Área do pasto** é calculada do polígono, mas o consultor pode **sobrescrever com a área oficial** (fica registrado qual vale). |
+| D-205 | **Mapa offline**, com imagem de satélite baixada antes de sair; polígonos e GPS funcionam sem sinal. |
+
+## 21. Relatórios, exportação, API, MCP, LGPD e auditoria
+
+| Código | Decisão |
+|---|---|
+| D-210 | **Excel por módulo**: toda lista exporta com os filtros aplicados. |
+| D-211 | **PDF das entregas** (D-175). |
+| D-212 | **Exportar tudo de um cliente** (pacote completo da fazenda, para cancelamento ou pedido do cliente). |
+| D-213 | **API** para outros sistemas (ex.: MaxSync, BI da Máxima). |
+| D-214 | **MCP**: fazenda e consultor podem conectar **agentes de IA** ao sistema via MCP (um MCP por produto), para consultar e operar o software. O escopo será detalhado (seção 25). |
+| D-215 | **LGPD**: o uso **anonimizado** dos dados (benchmark, referências, estudos) é **previsto em contrato**, e o sistema registra o **aceite** do cliente. |
+| D-216 | **Auditoria completa**: **toda** criação, edição e exclusão guarda autor, data e antes/depois. |
+| D-217 | **Migração**: os dados das 15 fazendas atuais são **migrados por inteiro, convertidos** para o modelo novo (ex.: categoria texto livre → lista Máxima, com revisão do consultor). Nada se perde. |
+
+## 22. Decisões substituídas
+
+| Antes | Substituída por | Motivo |
+|---|---|---|
+| "Peso só das pesagens, sem peso padrão de reserva" | D-140 | Fazenda sem pesagem ficaria sem lotação; a tabela por categoria entra como reserva marcada como "estimada". |
+| "Capacidade de suporte por tabela de UA/ha por capim × época" | D-100 + D-097 | Para os dados conversarem, existe uma tabela só (kg MS/ha por capim × mês) e a UA/ha é derivada dela. |
+| "GMD só entrada → saída" | D-142 + D-143 | Metas mensais precisam de GMD todo mês: dois GMDs. |
+| "Hierarquia consultor + gestor" | D-050 | Passou a ter três níveis (diretoria > gestor por região > consultor). |
+| "Fórmulas só da fazenda, sem catálogo Máxima" | D-068 + D-084 | A fórmula continua da fazenda, mas o núcleo vem do catálogo Máxima. |
+| "Mistura de dieta (vagão) na Central" | D-120 | O controle de ração fica no MaxSync. |
+| ADR 0004 "evoluir sem reescrever" | D-002 | O dono liberou refatoração completa, mantendo conceitos e funcionalidades. |
+
+## 23. Diagnóstico do sistema atual
+
+Feito em 27/11/2026, só com leitura de código e migrations (sem acesso ao banco). Confirma que **os dados não conversam**:
+
+1. **O lote não tem memória**: pasto, categoria, suplemento e peso guardam só o valor de hoje, e mudar reescreve o passado.
+2. **Categoria animal é texto livre** em 4 colunas, sem cadastro nem composição por lote.
+3. **Consumo desligado do estoque**: a distribuição não registra suplemento nem batida, não existe estoque de produto pronto e as unidades se misturam (ton/kg/saco). Não há nada para dieta, pastagem ou sanidade.
+4. **Ilhas**: confinamento e reposição são números mensais digitados por retiro; o plano tático não se liga aos lotes; os destinos das transferências ficam em JSON sem chave.
+5. **Faltam fundações**: não há pesagem nem chuva; a avaliação de pasto está vazia e sem tela; cada usuário pertence a uma única fazenda; o schema-base não está todo versionado; os tipos foram escritos à mão e divergem do banco.
+6. Menores: meta de consumo duplicada em dois lugares, nomes copiados como texto em transferências, datas em UTC que viram o dia seguinte depois das 21h em uma tela.
+
+Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-painel.md`](../../arquitetura-painel.md) e a réplica do schema em `supabase/tests/replica_local/01_tabelas.sql`.
+
+## 24. Consequências técnicas e alertas de escopo
+
+- **Nova ADR necessária**: D-002 (refatoração liberada) e o volume de mudanças no modelo de dados revisam a ADR 0004. A opção B dela (mudar a tenancy) deixa de ser "depois da v1" e passa a ser parte da fundação (D-066).
+- **Fase 0 = fundação de dados (seção 6)**, antes de qualquer produto. Quase todos os produtos dependem dela.
+- **Escopo vs. prazo**: o dono marcou os 4 blocos (nutrição, pastagem, planejamento/sanidade, carteira/rotina) como v1. Isso **não cabe** no prazo de 30 dias citado na ADR 0004. Quando o mapa fechar, será proposto um **fatiamento em entregas**, e a decisão de prazo é do dono.
+- **Custos recorrentes a validar**: API do WhatsApp (D-194), imagem de satélite offline (D-205), envio de push e e-mail.
+- **App da fazenda cresce muito** (D-200): o offline (outbox, pacote de campo) precisa absorver muitos tipos novos de lançamento.
+
+## 25. Pendências, materiais e próximos tópicos
+
+### Materiais que a Máxima precisa enviar
+- [ ] Apresentação completa da Central Máxima (o slide 22 já foi visto).
+- [ ] **Lista oficial de categorias animais** (D-060) e **tabela de equivalência em UA por categoria** (D-140).
+- [ ] **Tabela de forragem** kg MS/ha por capim × mês (D-100) e **% PV de consumo de MS por categoria** (D-102).
+- [ ] **Fatores de condição** de pasto (D-097).
+- [ ] **Tolerâncias de desvio por tipo de suplemento** (D-089).
+- [ ] Planilhas atuais de **PAN**, **fechamento de consumo**, **carga suporte** e **planejamento alimentar**, com as fórmulas exatas.
+- [ ] **Roteiro padrão de visita** (D-182).
+- [ ] **Modelos de calendário sanitário por operação** e campanhas obrigatórias por estado (D-130, D-132).
+- [ ] **Núcleo fixo de metas** e faixas de semáforo por indicador (D-151, D-154).
+- [ ] **Calendário padrão de prazos** dos produtos (D-176).
+- [ ] Catálogo de núcleos e insumos (D-067, D-068).
+
+### Perguntas abertas
+- [ ] O que faz um cliente **renovar ou cancelar** (define o destaque no PBC e nas metas)?
+- [ ] **Cliente típico**: cabeças, hectares e uso de celular pelos funcionários.
+- [ ] **MCP (D-214)**: só leitura ou também escrita? Com que permissões (as mesmas do usuário)? Entra na v1 ou depois?
+- [ ] Lista final de perfis da fazenda e matriz de permissões padrão (D-053).
+- [ ] Gatilhos e conteúdo de push, e-mail e WhatsApp (quem recebe o quê).
+
+### Próximos tópicos de descoberta
+- [ ] Fluxos de tela detalhados de cada produto (passo a passo do consultor e da fazenda).
+- [ ] Comportamento offline em conflito (dois usuários editando o mesmo dado).
+- [ ] Desempenho e limites (tamanho do pacote offline, número de fazendas por consultor).
+- [ ] Fatiamento em entregas e prazo.
