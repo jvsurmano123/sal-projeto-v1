@@ -778,3 +778,29 @@ Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de apr
 | D-721 | **Os testes dos cálculos são escritos pelo time de desenvolvimento**, a partir das fórmulas deste documento (seções 8 a 15), cobrindo casos normais e casos-limite. Junto com a revisão técnica (D-507), são a garantia de que os números estão certos. _Sem casos de ouro da Máxima, a fidelidade às planilhas não é testada automaticamente._ |
 | D-722 | **Todo resultado calculado guarda as versões usadas** (padrões D-047, fórmulas, PAN, regra de cálculo). Dá para refazer exatamente o mesmo cálculo depois. |
 | D-723 | **Mudou a regra de cálculo, recalcula tudo**, inclusive o histórico mostrado nas telas. **Os PDFs já entregues continuam como foram** (D-172), com a versão da regra registrada. |
+
+### AR8 · Documento versionado
+
+| Código | Decisão |
+|---|---|
+| D-724 | **Um mecanismo genérico único de "documento versionado"** cobre estados (rascunho → publicado → entregue), trava (D-208, D-222), aprovação (D-171), versões, publicação com vigência (D-303), entrega, PDF e ciência (D-174). PAN, Plano Tático, sanitário, alimentar, tratos, metas, fechamentos, relatório de visita e retrospectiva **só definem o conteúdo e as validações**. |
+
+### AR9 · PDFs e links
+
+| Código | Decisão |
+|---|---|
+| D-725 | **PDFs gerados no servidor e imutáveis**: a partir de modelos da marca Máxima, guardados no Storage com versão e hash. O mesmo PDF é servido sempre. Vale para entregas, dossiê, retrospectiva e reembolso. |
+| D-726 | **Link compartilhado com validade, sem login**: link secreto que expira (ex.: 30 dias, padrão da diretoria) e pode ser revogado. É fácil de mandar por WhatsApp. Cada abertura é registrada (alimenta D-174). |
+
+### AR10 · Camada analítica
+
+| Código | Decisão |
+|---|---|
+| D-727 | **As visões que cruzam fazendas usam tabelas de leitura pré-calculadas no mesmo Postgres** (carteira, benchmark, saúde, previsão de núcleo, capacidade da equipe), atualizadas pela fila quando os dados mudam (D-706). Não há data warehouse na v1, o que é suficiente para a escala de D-232. |
+| D-728 | A **base anonimizada para estudos fica para depois da v1**. Na v1, o aceite do cliente é registrado (D-215), e o benchmark interno (D-157) usa os dados normais, só para a equipe Máxima. |
+
+### AR11 · Fotos e arquivos offline
+
+| Código | Decisão |
+|---|---|
+| D-729 | **Fotos comprimidas no aparelho** (ex.: ~1600 px, boa qualidade) mantendo a localização, guardadas localmente e **enviadas em segundo plano** quando houver sinal. Há opção de "só no Wi-Fi" e um **limite de espaço local com aviso**. Vale para avaliações, visitas, recibos, GTAs e romaneios. |
