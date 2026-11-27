@@ -427,7 +427,21 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 
 - **Nova ADR necessária**: D-002 (refatoração liberada) e o volume de mudanças no modelo de dados revisam a ADR 0004. A opção B dela (mudar a tenancy) deixa de ser "depois da v1" e passa a ser parte da fundação (D-066).
 - **Fase 0 = fundação de dados (seção 6)**, antes de qualquer produto. Quase todos os produtos dependem dela.
-- **Escopo vs. prazo**: o dono marcou os 4 blocos (nutrição, pastagem, planejamento/sanidade, carteira/rotina) como v1. Isso **não cabe** no prazo de 30 dias citado na ADR 0004. Quando o mapa fechar, será proposto um **fatiamento em entregas**, e a decisão de prazo é do dono.
+- **Escopo vs. prazo**: o dono marcou os 4 blocos como v1. Isso **não cabe** no prazo de 30 dias da ADR 0004. A estratégia decidida está abaixo (D-500 a D-506).
+
+### Estratégia de entrega
+
+| Código | Decisão |
+|---|---|
+| D-500 | **Lançamento único ("tudo de uma vez")**: a Central vai para produção quando todo o escopo da v1 estiver pronto. |
+| D-501 | **Sem piloto**: toda a Máxima entra no mesmo lançamento. |
+| D-502 | **Sem data fixa de negócio**: a qualidade vem primeiro, e a data sai do plano. |
+| D-503 | **Ordem de construção interna**: Fundação → Nutrição → Carteira/PBC → Pastagem → Alimentar/Sanitário/Insumos. Cada bloco é **testado e aceito pela diretoria técnica** antes do próximo. |
+| D-504 | **Validação antes do lançamento**: ensaio com dados reais, num ambiente de teste com cópia migrada das 15 fazendas. Consultores e diretoria técnica conferem PAN, fechamento e carga suporte contra as planilhas atuais. |
+| D-505 | **Virada das 15 fazendas planejada**: data marcada; antes dela, todos os celulares sincronizam as pendências; a migração roda fora do horário de trabalho; o app antigo fica **só leitura** por um tempo. |
+| D-506 | Não foram escolhidos **ensaio de migração** separado nem **treinamento antes do dia D**. _Recomendação registrada: os dois reduzem muito o risco de D-500/D-501 e custam pouco. Vale reconsiderar._ |
+
+**Riscos aceitos pelo dono (D-500 + D-501):** nenhum uso real antes do lançamento; todos os consultores e fazendas mudam no mesmo dia; um erro de cálculo ou de migração atinge a carteira inteira; o app atual segue sem melhorias até a virada. As mitigações são D-503 (aceite por bloco), D-504 (ensaio com dados reais) e D-505 (virada planejada).
 - **Custos recorrentes a validar**: API do WhatsApp (D-194), imagem de satélite offline (D-205), envio de push e e-mail.
 - **App da fazenda cresce muito** (D-200): o offline (outbox, pacote de campo) precisa absorver muitos tipos novos de lançamento.
 
@@ -456,4 +470,4 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] Fluxos de tela detalhados de cada produto (passo a passo do consultor e da fazenda).
 - [ ] Comportamento offline em conflito (dois usuários editando o mesmo dado).
 - [ ] Desempenho e limites (tamanho do pacote offline, número de fazendas por consultor).
-- [ ] Fatiamento em entregas e prazo.
+- [ ] Critérios de aceite de cada bloco pela diretoria técnica (D-503).
