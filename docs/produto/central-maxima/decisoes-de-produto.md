@@ -829,5 +829,26 @@ Rodada de 27/11/2026. Cada decisão AR vira uma ADR em `docs/adr/` depois de apr
 | Código | Decisão |
 |---|---|
 | D-734 | **O CI bloqueia o PR sem**: TypeScript estrito **sem `any`** e lint bloqueante; testes do núcleo com **cobertura mínima** (ex.: ≥ 90%); **testes de permissão (RLS)** perfil a perfil; **testes offline ponta a ponta** (fluxos de campo sem rede e sincronizando, num navegador emulando Android de entrada). |
-| D-735 | **As regras valem para todo o código, inclusive o legado.** _Atenção: o app atual será desligado na virada (D-505). Limpar o legado (154 `any`, lint) é esforço que some no dia D. Sugestão: aplicar as regras ao legado só nos arquivos que forem tocados até a virada._ |
+| D-735 | **Código novo cumpre todas as regras. No legado vale a regra do escoteiro**: arquivo legado alterado até a virada sai limpo, e o resto é desligado no dia D (D-505) sem esforço extra. _Ajustado na mesma rodada: antes era "tudo"._ |
 | D-736 | **Revisão obrigatória**: todo PR passa por revisão (humana ou de agente de IA com os critérios do projeto) antes de entrar na `main`. **O dono aprova os PRs de regra de negócio.** |
+
+### AR16 · Segurança e LGPD
+
+| Código | Decisão |
+|---|---|
+| D-737 | **Backup contínuo (PITR)** com **ensaio de restauração a cada trimestre**. |
+| D-738 | **Exportação e exclusão de dados** a pedido do titular (D-212), com prazo e registro. |
+| D-739 | **Política de retenção escrita**: por quanto tempo guardar dados de cliente inativo (D-056), fotos, áudios, PDFs e logs. Os prazos serão definidos com o jurídico. |
+| D-740 | **2FA obrigatório para a equipe Máxima** (consultores, gestores, diretoria), porque eles acessam muitos clientes. |
+
+### AR17 · Mapas offline
+
+| Código | Decisão |
+|---|---|
+| D-741 | **Imagem de satélite de fonte gratuita** (ex.: Esri World Imagery, Sentinel-2). _Pré-requisito: confirmar que a licença permite **uso comercial com cache offline**. Se não permitir, a decisão volta para o dono, com cotação de um fornecedor comercial._ |
+
+### AR18 · API e integrações
+
+| Código | Decisão |
+|---|---|
+| D-742 | **API REST versionada** (`/v1`), com documentação OpenAPI, e **webhooks** para avisar outros sistemas de eventos (ex.: abate registrado, PAN publicado). Parceiros **não acessam o banco direto**. A API usa o mesmo núcleo e a mesma autorização (D-704, D-714). |
