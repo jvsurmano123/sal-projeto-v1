@@ -537,3 +537,50 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] Comportamento offline em conflito (dois usuários editando o mesmo dado).
 - [ ] Desempenho e limites (tamanho do pacote offline, número de fazendas por consultor).
 - [ ] Lista de verificação detalhada de aceite por bloco (a partir de D-507 a D-509), para montar na spec.
+
+## 26. Funcionalidades de valor agregado
+
+Rodada de 27/11/2026, a partir da lista de sugestões F1–F7 (fazenda), M1–M8 (Máxima) e A1–A5 (ambos). Cada item é decidido um por um.
+
+### F1 · POPs e treinamento
+
+| Código | Decisão |
+|---|---|
+| D-600 | **POPs no app entram na v1**: procedimentos curtos com texto, foto e vídeo, abertos direto da tela de lançamento correspondente. |
+| D-601 | **Só a Máxima cria POPs** (diretoria técnica). É conteúdo oficial, igual para todos os clientes. |
+| D-602 | **POPs só online**: não entram no pacote offline. |
+| D-603 | **Confirmação "li e entendi"**: o funcionário confirma cada POP do seu perfil, e admin e consultor veem quem está treinado. A confirmação **entra no índice de execução** (D-169). |
+
+### F2 · Linha do tempo
+
+| Código | Decisão |
+|---|---|
+| D-604 | A **linha do tempo entra na v1**: um feed único com eventos, entregas, visitas, ações e alertas. |
+| D-605 | Existe em **três níveis**: **cliente/fazenda**, **lote** (compra, pastos, pesagens, sanitário, consumo, mortes, abate) e **pasto** (lotes que passaram, avaliações, tratos, vedações). |
+| D-606 | **Todos veem, conforme a permissão**: cada perfil vê só os itens que já poderia ver (sem R$ para quem não vê R$, sem notas privadas para o cliente). |
+| D-607 | Interação: **filtrar** (tipo, período) e **abrir o item**. Sem comentários no feed. |
+
+### F3 · Previsão do tempo
+
+| Código | Decisão |
+|---|---|
+| D-608 | A **previsão do tempo entra na v1**: chuva e temperatura dos próximos **7 a 15 dias**, na home do dono e na ficha do cliente, via serviço externo (fornecedor e custo a escolher). |
+| D-609 | Sem alertas climáticos e sem chuva estimada por satélite. A previsão é **só informativa**. |
+| D-610 | A previsão é **pela sede da fazenda** (um ponto por fazenda). |
+
+### F4 · Indicadores de mercado
+
+| Código | Decisão |
+|---|---|
+| D-611 | **Cotações de mercado entram na v1**: boi gordo (@) por praça/estado, reposição (bezerro, garrote, vaca) e grãos/insumos (milho, soja, farelo, ureia). A fonte de dados e a licença ainda precisam ser escolhidas. |
+| D-612 | As cotações são **só informativas**: não entram em nenhum cálculo. |
+| D-613 | **Só quem vê R$** vê as cotações (dono, gerente e equipe Máxima). |
+
+### F5 · Cofre de documentos
+
+| Código | Decisão |
+|---|---|
+| D-614 | O **cofre de documentos entra na v1**. |
+| D-615 | Cada documento se liga **ao evento ou à fazenda**: romaneio ao abate, GTA à compra/venda/transferência, nota à entrada de estoque; CAR, licenças e laudos à fazenda. Os documentos aparecem na linha do tempo (D-604). |
+| D-616 | Documento com validade gera **aviso de vencimento** ao dono e ao consultor X dias antes (padrão da diretoria). |
+| D-617 | **Dono, gerente e consultor** veem e enviam documentos. Os funcionários de campo só anexam ao próprio lançamento (ex.: foto da GTA). |
