@@ -156,6 +156,10 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-076 | Os índices da projeção (natalidade, mortalidade, desmama, descarte, compras/vendas) são **calculados pelo sistema a partir dos últimos 12 meses** e **ajustados pelo consultor**. |
 | D-077 | **Um cenário oficial** de projeção por ano, que alimenta PAN, insumos e alimentar. |
 | D-078 | Horizonte de todos os planos: **ano civil (jan–dez)**. |
+| D-330 | **Transferência**: o lote inteiro muda de local e o **histórico registra** a mudança. Transferência **parcial divide o lote** (cria um novo), e juntar lotes no mesmo pasto **funde** os lotes, tudo com histórico. |
+| D-332 | **Dois lotes no mesmo pasto**: ao transferir para um pasto ocupado, o app **pergunta** se funde os lotes ou mantém separados (dividindo os cochos). Isso muda a regra atual de "um lote ativo por pasto". |
+| D-333 | **Nascimento**: registrado no lote das mães, **no dia, por sexo**. Os bezerros entram na composição como **"bezerro ao pé"**, com era = mês do nascimento. |
+| D-334 | **Morte**: causa de uma **lista padrão Máxima** + opção **"outra" com texto livre**. |
 | D-319 | **Ordem obrigatória**: **projeção de rebanho → PAN → insumos**. O PAN só pode ser publicado se houver uma projeção publicada para o ano. |
 | D-320 | **Projeção rolante**: os meses passados usam o **rebanho real** e os futuros são **reprojetados** a partir dele com os mesmos índices. A versão publicada no início do ano fica guardada para comparar **plano original × atual**. Isso complementa D-077: existe um cenário oficial com a versão original e a versão atual. |
 | D-321 | **Compras e vendas planejadas** (reposição, venda de bezerros, descarte) são lançadas **dentro da projeção de rebanho**. Os abates vêm do Plano Tático. |
@@ -177,7 +181,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-089 | O alerta de desvio dispara pela **tolerância padrão Máxima por tipo de suplemento** (ex.: mineral ±15%, proteinado ±20%; valores finais a definir pela Máxima). |
 | D-090 | **Sugestão de ajuste de fórmula**: o sistema recalcula a fórmula para **manter a entrega-alvo de núcleo em g/cab/dia**, mesmo com o consumo total diferente. O **consultor decide** se aceita ou edita. |
 | D-091 | O fechamento é apresentado **por categoria, abrindo por lote/pasto**. |
-| D-092 | O fechamento mostra **custo**: R$/cab/dia e total, real vs. planejado, com o preço dos ingredientes da tabela do cliente (D-114). |
+| D-092 | O fechamento mostra **custo**: R$/cab/dia e total, real vs. planejado. O **real** usa o custo médio pago (D-324) e o **planejado** usa a tabela do cliente (D-114). |
 | D-300 | **Criar o PAN**: o consultor parte **em branco** (sem copiar ano anterior nem modelo). |
 | D-301 | **Para publicar**, toda categoria com cabeças projetadas em cada mês precisa ter um suplemento ou **"sem suplementação" explícito**. Não há buraco na instrução de campo. |
 | D-302 | **Antes de publicar**, o consultor vê um **resumo comparativo**: núcleo/ano, kg de cada suplemento, custo total e por cabeça, e a diferença para a versão anterior. |
@@ -200,6 +204,9 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-098 | **Área efetiva** = área de pasto **descontando invasoras**. |
 | D-099 | O **fechamento de carga suporte** entrega o **status por pasto** (sublotado / ok / superlotado) e a **recomendação de manejo escrita pelo consultor**. Não há sugestão automática de movimento. |
 | D-310 | **Carga suporte**: lotação vs. suporte **sempre visível e atualizada (mensal vivo)**. O **fechamento formal** (entrega ao cliente) acontece **por época**, junto com as avaliações. |
+| D-327 | **Plano de tratos por operação**: o consultor cria a operação (ex.: "Adubação de manutenção out/26") com produto e dose/ha e **seleciona os pastos**. |
+| D-328 | **Execução real do trato**: a fazenda informa data, área realmente feita e quantidade usada (pode ser parcial). O plano mostra **planejado × executado**. |
+| D-331 | **Pasto vedado ou em reforma** (entre datas) **sai das contas** no período: fica fora da oferta do planejamento alimentar e da área de lotação. A transferência para ele continua permitida, mas **com aviso**. Substitui D-329 (seção 22). |
 | D-099a | **Tratos culturais**: o consultor informa produto e dose/ha por pasto e época; o sistema multiplica pela área. Não há análise de solo. **A fazenda dá baixa no app** quando executa, e o insumo sai do estoque. |
 
 ## 10. Planejamento alimentar
@@ -226,6 +233,10 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-115 | A **projeção de insumos** responde "**quanto comprar e quando**", com **quantidade + preço estimado** (desembolso mensal). Ela não gera pedido de compra. |
 | D-116 | **Quando comprar** = data em que o saldo projetado fura o **estoque de segurança**, menos o **prazo de entrega** do insumo. |
 | D-117 | A projeção soma automaticamente: PAN (via fórmulas → núcleo e ingredientes), dieta planejada do confinamento (D-122), tratos culturais e calendário sanitário, sobre o rebanho projetado. |
+| D-323 | **Entrada de estoque** (compra): insumo, quantidade, **preço pago** e data. Sem fornecedor nem nota fiscal. |
+| D-324 | **Custo real = custo médio ponderado do preço pago** nas entradas. A tabela do consultor (D-114) vale só para o **planejado**. |
+| D-325 | **Embalagens no catálogo**: cada insumo tem uma unidade de uso e embalagens de compra com fator (ex.: saco = 25 kg; frasco = 50 doses). A fazenda lança na embalagem e o sistema converte. |
+| D-326 | **Inventário quando a fazenda quiser**, sem rotina. Diferenças viram ajuste com aprovação do admin (D-055). |
 | D-118 | A **previsão de núcleo** (soma da demanda de núcleo por cliente, consultor e região, mês a mês) vai para **gestores e diretoria como visão de vendas**. É **só previsão**: não há comparação com vendas ou consumo real e não há pedido. |
 
 ## 12. Confinamento, Plano Tático e MaxSync
@@ -380,6 +391,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | "Hierarquia consultor + gestor" | D-050 | Passou a ter três níveis (diretoria > gestor por região > consultor). |
 | "Fórmulas só da fazenda, sem catálogo Máxima" | D-068 + D-084 | A fórmula continua da fazenda, mas o núcleo vem do catálogo Máxima. |
 | "Mistura de dieta (vagão) na Central" | D-120 | O controle de ração fica no MaxSync. |
+| D-329 "pasto vedado é só informativo" | D-331 | O pasto vedado mascarava o déficit da seca no planejamento alimentar. |
 | ADR 0004 "evoluir sem reescrever" | D-002 | O dono liberou refatoração completa, mantendo conceitos e funcionalidades. |
 
 ## 23. Diagnóstico do sistema atual
