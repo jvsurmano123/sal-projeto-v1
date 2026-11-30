@@ -913,3 +913,19 @@ Plano em [`docs/specs/0004-migracao-15-fazendas/plano.md`](../../specs/0004-migr
 O inventário completo de telas (T-001 a T-613), cascas, componentes, design system e a ordem das sessões de protótipo no paper.design está em [`inventario-de-telas.md`](inventario-de-telas.md). Decisões de navegação: D-840 (menu lateral no PC e barra inferior no celular), D-841 (página do cliente com abas e seletor de fazenda), D-842 (campo em grade de botões grandes) e D-843 (planos editáveis também no celular).
 
 **Combinado com o dono (30/11/2026):** os protótipos de todas as telas, componentes e do design system serão feitos em **sessões novas com o paper.design**, usando o inventário como entrada.
+
+## 33. Design system aprovado (onda 1 dos protótipos)
+
+Aprovado pelo dono em 30/11/2026 (gate D-744). Base: página `01 · Design system` do arquivo do Paper e [`DESIGN.md`](../../../DESIGN.md). O diário de cada onda está em [`prototipos.md`](prototipos.md).
+
+| Código | Decisão |
+|---|---|
+| D-850 | **Raio 0 px** (cantos retos, como o `AGENTS.md`); badge 3 px; avatar, switch e botão de voz circulares. Na implementação, `--radius` vai a 0 no `src/index.css`. |
+| D-851 | **Quatro correções de contraste (WCAG AA)**: texto escuro sobre o dourado (`--accent-foreground`); texto escuro sobre o vermelho no tema escuro (`--destructive-foreground`); borda de campo mais forte (`--input` separado de `--border`); nova paleta de 5 séries de gráfico, sem reaproveitar o vermelho de perigo. |
+| D-852 | **Tokens de status** `--status-{ok, warning, danger, info, estimated, offline, conflict}` + `-soft`, nos dois temas. **Conflito em ameixa** e **offline em cinza-terra neutro**, separados de erro. |
+| D-853 | **Títulos de página em Newsreader** em todas as telas (hoje o código usa Inter 700). |
+| D-854 | No lote, **"Excluir" vira "Encerrar lote"** com motivo. O lote vai para Lotes encerrados (T-213), coerente com D-826. |
+| D-855 | **Modo correção (lançamento retroativo) em âmbar** (atenção); o vermelho fica só para falha. |
+| D-856 | **No campo, o tema padrão é o claro** (leitura ao sol), com o escuro como opção do usuário. Fora do campo continua valendo D-402. |
+| D-857 | **"Aguardando envio" é estado offline (neutro)**, não dourado. O dourado nunca é usado como cor de texto. |
+| D-858 | **Manual de marca** continua pendente: o design system usa as cores e fontes do `src/index.css`. Se o manual oficial divergir, a onda 1 é revisada. |

@@ -9,7 +9,7 @@
 ## Onda 1 · Design system (30/11/2026)
 
 **Página do Paper:** `01 · Design system`
-**Status:** aguardando aprovação do dono (D-744). As ondas 2 a 4 só começam depois dela.
+**Status:** **aprovado pelo dono em 30/11/2026** (D-850 a D-858). As ondas 2 a 4 estão liberadas.
 **Documento gerado:** [`DESIGN.md`](../../../DESIGN.md) reescrito para a marca Máxima (v0.1).
 
 ### Pranchetas desenhadas
