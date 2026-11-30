@@ -105,7 +105,7 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 4. **Contagem de estoque precisa de internet hoje** (o app atual avisa isso). Mantive o aviso; o resto do campo funciona sem sinal.
 5. Inventei, marcado ⚠: "nº de animais pesados" na pesagem e o destino "Uso na fazenda" na baixa de estoque.
 6. Os ícones copiados da página 02 nas grades T-500 ainda têm traço com cor fixa (= `--foreground`).
-7. O MCP do Paper caiu várias vezes; uma prancheta precisou ser refeita. Se aparecer artboard duplicado na página, é sobra de reconexão.
+7. **O MCP do Paper desconectou de vez no fim da sessão.** Consequências: (a) a prancheta "Estados do campo" ficou com 4 de 8 estados (carregando, vazio, offline, erro); faltam **sem permissão, capataz sem retiro, sem peso do saco e aparelho sem dados** (o texto deles está pronto e está descrito neste diário); (b) essa prancheta não foi reposicionada: está em x 3520, y 0, possivelmente sobre outra; o lugar previsto é x 1320, y 6600; (c) não deu para chamar `finish_working_on_nodes`, então o indicador "trabalhando" pode continuar nas pranchetas desta página; (d) falta conferir com screenshot as últimas correções de texto (T-590 rascunho, T-580, T-560).
 
 ## 5. Dúvidas para o dono
 
