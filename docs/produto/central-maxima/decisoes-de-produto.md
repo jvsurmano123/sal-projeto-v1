@@ -912,4 +912,6 @@ Plano em [`docs/specs/0004-migracao-15-fazendas/plano.md`](../../specs/0004-migr
 
 O inventário completo de telas (T-001 a T-613), cascas, componentes, design system e a ordem das sessões de protótipo no paper.design está em [`inventario-de-telas.md`](inventario-de-telas.md). Decisões de navegação: D-840 (menu lateral no PC e barra inferior no celular), D-841 (página do cliente com abas e seletor de fazenda), D-842 (campo em grade de botões grandes) e D-843 (planos editáveis também no celular).
 
+**D-844 · Paridade (30/11/2026):** o redesenho precisa cobrir **tudo o que está ativo hoje** no produto. A seção 11 do inventário liga cada rota atual a uma tela nova, e toda sessão de protótipo confere essa tabela antes de entregar.
+
 **Combinado com o dono (30/11/2026):** os protótipos de todas as telas, componentes e do design system serão feitos em **sessões novas com o paper.design**, usando o inventário como entrada.
