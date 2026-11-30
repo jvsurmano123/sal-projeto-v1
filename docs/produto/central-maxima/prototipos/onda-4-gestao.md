@@ -33,7 +33,13 @@ Todas as telas de PC usam a moldura S-01 copiada da página 02 (logo original `s
 | T-608 · Pesos da nota de saúde e tempos · editor · PC | T-608 | D-156, D-643, D-639, D-640 | Pesos dos 4 componentes com soma 100%; satisfação "só gestor e diretoria"; prévia do efeito na carteira real; tempos de escritório por entrega; capacidade-alvo por tipo de consultor |
 | T-609 · Roteiro de visita · editor · PC | T-609 | D-182 | Seções e itens arrastáveis; tipo de resposta (ok/atenção/problema, número, escala, calculado); foto obrigatória; gera ação; painel do item selecionado com recomendação ligada (T-610) |
 | T-611 · POPs · editor de um POP · PC | T-611 | D-600 a D-603, D-862 | Editor com passos numerados, foto, vídeo e bloco de atenção; propriedades: módulo do campo, quem vê, mídia (só com sinal), vínculo com insumo |
-| T-603 a T-613 · demais editores de padrão (mesmo modelo da T-601) | T-603, T-604, T-605, T-607, T-610, T-612, T-613 | ver seção 6 do inventário | **Prancheta criada, conteúdo não concluído** (o servidor do Paper caiu durante a escrita). Ver seção 4 |
+| T-603 a T-613 · demais editores de padrão (mesmo modelo da T-601) | T-603, T-604, T-605, T-607, T-610, T-612, T-613 | D-047, D-102, D-111, D-140, D-151, D-171, D-182, D-184, D-802 | ✅ **Concluída no fechamento B.** Galeria dos 7 editores com a mesma barra do documento da T-601 (rascunho/publicado, alterações, Publicar vN ou Criar rascunho): T-603 fator de condição (escore 1–5) + tolerância mín./máx. g/cab/dia com célula alterada e inválida (publicar desligado); T-604 insumos (tipo, kg/saco, fabricante, ativo/desativado em uso); T-605 modelo sanitário (vacina, categoria·idade, mês, obrigatória por UF); T-607 alertas (limite, gravidade com ícone + palavra, prazo); T-610 recomendações (área, gatilho do roteiro, texto padrão); T-612 causas de morte e raças (abas, liga/desliga, nunca apaga item usado); T-613 artigos e trilha (ordem arrastável, trilha, público) |
+| Entregas · modelo de PDF Máxima (capa · página interna · última página) | Entregas, T-308 | D-173, D-859, D-043 | ✅ A4 em 3 páginas. **Capa**: faixa dourada, logo original, tipo da entrega, título Newsreader, fazenda, ficha (consultora, versão, vigência), selo original no rodapé. **Página interna**: cabeçalho (logo + fazenda + entrega), tabela categoria × mês com total em sacos, comentário da consultora, rodapé "v3 · publicada em … por … · gerado em …" + "página N de M". **Última página**: o que mudou desde a versão anterior, tabela de versões, assinatura da consultora e "recebido no app" |
+| T-300 · Equipe · celular (gestor) | T-300 | D-186, D-640, D-342 | ✅ Casca S-02 com barra inferior do gestor (Meu dia · **Equipe** · **Aprovações** · Alertas · Mais, ⚠ a confirmar); abas Equipe/Carteira/Núcleo; 2 indicadores com semáforo; lista por consultor (situação, visitas, entregas em dia, clientes no vermelho, **barra de carga**, troca temporária); "Ver os 7 consultores"; distribuir e exportar ficam no PC |
+| T-303 · Aprovações · celular (gestor) | T-303 | D-171, D-338 | ✅ Chips Entregas (4) / Despesas e km (2); entrega mais antiga aberta (impacto, ver diferença, comentário obrigatório para devolver, Devolver desligado sem comentário, Aprovar 48 px); fila das demais; responder precisa de internet |
+| T-304 · Contratos e renovações · celular (gestor, via Mais) | T-304 | D-622 a D-625 | ✅ Indicadores (renovam em 90 dias, em risco); chips de filtro 44 px; cartões por cliente com vencimento, saúde, fazendas, frequência, selo (em risco / renova em N d / renovado) e "Preparar retrospectiva"; R$ só para quem pode ver |
+| Estados · Gestão e padrões | — | D-642, D-638, D-118 | ✅ Carregando (T-300), vazio (T-302 sem PAN publicado), offline (editor de padrão só leitura), erro (T-308 PDF que falhou, com Tentar de novo e Exportar planilha), sem permissão (consultor abre T-306 por link; gestor na T-305 não vê Mensalidade/Margem) |
+| Componentes novos · Gestão e padrões | — | — | ✅ Barra de carga (4 estados, inclusive estimado tracejado), selos de versão e de acesso, barra de cota, linha de distribuição de carteira, cabeçalho e rodapé de PDF |
 
 ## 2. Paridade (D-844)
 
@@ -54,16 +60,20 @@ Nenhuma rota atual é substituída por telas desta onda (seção 11.1 do invent�
 - **Barra de cota** (uso × cota mensal) · T-309.
 - Item de menu "Padrões e versões" aberto com subitens · moldura dos padrões.
 
-Uma prancheta "Componentes novos" separada **não foi feita** (ficou para a próxima rodada).
+✅ Fechamento B (30/11/2026): prancheta **"Componentes novos · Gestão e padrões"** feita, com barra de carga, selos de versão e de acesso ("Rascunho vN", "Publicado vN", "N planos na vX", "Só diretoria", "Desativado · em uso", "Troca temporária"), barra de cota, linha de distribuição de carteira e cabeçalho/rodapé de PDF.
 
 ## 4. O que ficou de fora (e por quê)
 
-O MCP do Paper desconectou no fim da sessão; ficaram pendentes:
-- **T-603, T-604, T-605, T-607, T-610, T-612, T-613**: prancheta criada vazia. Seguem o mesmo editor da T-601. Colunas previstas: T-603 fator de condição (escore 1–5 → fator) e tolerância por suplemento (mín./máx. g/cab/dia); T-604 insumo, tipo (núcleo, mineral, proteinado), embalagem (kg/saco), fabricante; T-605 modelo, vacina/procedimento, idade/categoria, mês, UF obrigatória; T-607 alerta, limite, gravidade, prazo de entrega (dias); T-610 recomendação, área, gatilho, texto padrão; T-612 lista de causas de morte e de raças (ativar/desativar, nunca apagar com uso); T-613 artigo, trilha, ordem, público.
-- **Layout de PDF das entregas (modelo Máxima)**: não desenhado. Existe só a prévia do relatório gerencial na T-308 (logo original, cabeçalho com sobretítulo, título Newsreader, rodapé "gerado em… · página").
-- **Celular** (consulta rápida): T-300 Equipe, T-303 Aprovações e T-304 Contratos no celular não foram desenhados.
-- **Estados** (carregando, vazio, offline, erro, sem permissão) desta onda: não desenhados; seguem a prancheta "Estados transversais" da página 02. Casos próprios a desenhar: consultor que abre T-306 por link (sem permissão), gestor que abre a Margem (sem permissão), Previsão de núcleo sem nenhum PAN publicado (vazio), editor de padrão offline (só leitura).
-- Prancheta "Componentes novos".
+**Fechamento B (30/11/2026): todas as pendências abaixo foram desenhadas** (ver as linhas marcadas com ✅ na seção 1).
+
+Continua de fora: o celular das outras telas do gestor e da diretoria (T-301, T-302, T-305 a T-309) e dos editores de padrão. Motivo: são telas de PC por natureza (tabelas largas; um padrão mexe no cálculo de 148 fazendas). No celular fica só a consulta rápida de T-300, T-303 e T-304.
+
+Registro do que estava pendente antes do fechamento B:
+- ✅ **T-603, T-604, T-605, T-607, T-610, T-612, T-613**: prancheta criada vazia. Seguem o mesmo editor da T-601. Colunas previstas: T-603 fator de condição (escore 1–5 → fator) e tolerância por suplemento (mín./máx. g/cab/dia); T-604 insumo, tipo (núcleo, mineral, proteinado), embalagem (kg/saco), fabricante; T-605 modelo, vacina/procedimento, idade/categoria, mês, UF obrigatória; T-607 alerta, limite, gravidade, prazo de entrega (dias); T-610 recomendação, área, gatilho, texto padrão; T-612 lista de causas de morte e de raças (ativar/desativar, nunca apagar com uso); T-613 artigo, trilha, ordem, público.
+- ✅ **Layout de PDF das entregas (modelo Máxima)**: não desenhado. Existe só a prévia do relatório gerencial na T-308 (logo original, cabeçalho com sobretítulo, título Newsreader, rodapé "gerado em… · página").
+- ✅ **Celular** (consulta rápida): T-300 Equipe, T-303 Aprovações e T-304 Contratos no celular não foram desenhados.
+- ✅ **Estados** (carregando, vazio, offline, erro, sem permissão) desta onda: não desenhados; seguem a prancheta "Estados transversais" da página 02. Casos próprios a desenhar: consultor que abre T-306 por link (sem permissão), gestor que abre a Margem (sem permissão), Previsão de núcleo sem nenhum PAN publicado (vazio), editor de padrão offline (só leitura).
+- ✅ Prancheta "Componentes novos".
 
 ## 5. Conflitos
 
@@ -77,3 +87,5 @@ O MCP do Paper desconectou no fim da sessão; ficaram pendentes:
 2. **Margem baixa:** a partir de qual margem o cliente deve aparecer em vermelho para a diretoria? Usamos 20% como exemplo.
 3. **Cota de IA estourada:** quando a pessoa chega a 100% da cota do mês, o assistente para até o dia 1º e a diretoria pode liberar. Está bom assim, ou ela deveria só receber um aviso e continuar usando?
 4. **Troca temporária:** no fim das férias, a carteira volta sozinha para o consultor titular. Está certo, ou o gestor prefere devolver manualmente?
+5. **Barra de baixo do celular do gestor:** desenhamos com Meu dia, Equipe, Aprovações, Alertas e Mais (Contratos fica dentro de Mais). Está bom assim, ou prefere outro atalho no lugar de Equipe (por exemplo, Carteira)?
+6. **Rodapé dos PDFs:** toda página leva "versão · publicada em … por … · gerado em …" e "página N de M"; a última página tem a assinatura da consultora e quem abriu no app. Falta alguma coisa (por exemplo, registro profissional da consultora ou telefone da Máxima)?

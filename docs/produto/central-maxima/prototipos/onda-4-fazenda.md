@@ -47,13 +47,17 @@ As duas pranchetas "Base · moldura S-03…" no topo (y = −1400) são cópias 
 | Cadastrar celular (1º acesso) | T-003 | Confirmação do número, erro de validação com como resolver, "fazer depois" |
 | 2FA da equipe Máxima | T-004 | Código do autenticador, confiar no aparelho, QR e códigos de reserva no primeiro uso |
 | Aceitar convite | T-005 | Quem convidou, fazenda, papel e retiro, validade e número, aviso "já está em outra fazenda" |
-| Termo de uso e dados anonimizados | T-006 | Resumo, link do termo, dois aceites, registro de quem aceitou e versão |
-| Perfil e preferências | T-007 | Tema, fotos só no Wi-Fi, avisos, agentes, **sair com lançamentos não enviados** |
-| Agentes conectados | T-008 | Agente autorizado, permissões, revogar, auditoria "via agente" (onda 2) |
-| Sem fazenda (complemento) | T-009 | Colar link ou código do convite; "criar fazenda" removido |
-| Sessão expirada (complemento) | T-009 | Tentar de novo + **Exportar pendências** |
+| Termo de uso e dados anonimizados | T-006 | ✅ Resumo, link do termo (versão 3 · 01/11/2026), aceite obrigatório marcado + autorização de dados anonimizados (pode mudar no perfil), registro de quem aceitou, versão, data e hora; Aceitar e continuar / Agora não (sair) |
+| Perfil e preferências | T-007 | ✅ Avatar e papel, tema (claro/escuro/aparelho), fotos só no Wi-Fi, avisos, agentes conectados; bloco **"Sair com 4 lançamentos não enviados"** (paridade `useSair`: aviso, caixa "Entendo que 4 lançamentos serão perdidos", Ver pendências, Exportar pendências); "Enviar agora" e "Sair da conta" desligado até marcar o aviso |
+| Agentes conectados | T-008 | ✅ Agente autorizado com selo Ativo, data e último uso, permissões (lê / lança / não vê R$ nem aprova), "Ver o que ele fez (38)", Revogar, aviso de que o já lançado fica marcado "via agente"; Conectar um agente (onda 2) |
+| Sessão expirada (complemento) | T-009 | ✅ "21 dias sem internet", 12 lançamentos guardados (offline neutro), aviso ⚠ a confirmar com D-209, **Tentar de novo** + **Exportar pendências (12)** |
+| Sem fazenda · colar convite ou peça um convite (complemento) | T-009 | ✅ Campo "Link ou código do convite", bloco "Não tem convite?" (peça ao dono ou à consultora; pedir pelo WhatsApp da Máxima), Usar convite / Sair; "criar fazenda" removido (D-845) |
 
-Os outros estados de T-009 (sem fazenda, sessão expirada, convite vencido, "peça um convite") já estão na página 02 (onda 2) e foram reaproveitados, não redesenhados.
+Os cinco cartões acima foram desenhados no **fechamento B (30/11/2026)** dentro da mesma prancheta "T-001 a T-009 · Acesso e conta · celular", copiando o cartão do T-005 (mesmo logo original, tipografia e botões de 48 px). Os outros estados de T-009 (convite vencido etc.) continuam os da página 02.
+
+### Login no PC (T-001) · fechamento B
+
+Prancheta **"T-001 · Entrar com celular · PC"** (1440 × 900): à esquerda, selo original da Máxima sobre `--foreground` (regra da marca: o "M" creme não vai sobre fundo claro), sobretítulo "Central Máxima", frase em Newsreader 48 e texto curto; à direita, o mesmo cartão do T-001 do celular, centralizado (400 px) sobre `--secondary`.
 
 ## Paridade (D-844): tela atual → onde foi coberto
 
@@ -96,7 +100,22 @@ Não foi preciso uma prancheta "Componentes novos" separada: todos estão desenh
 
 ## Estados (carregando, vazio, offline, erro, sem permissão)
 
-Reaproveitados os estados transversais da página 02 ("Estados transversais · aplicados à página do cliente") e os de acesso (T-009). Nas telas desta onda os estados estão escritos nos próprios desenhos: aprovações offline ("Responder precisa de internet"), aguardando envio neutro, conflito em revisão, documento vencido, ajuda sem sinal, botão desligado com o que falta ("Confirmar alocação · falta 6"), rejeição sem motivo. **Ficou de fora** um quadro único de estados desta onda (ver "Telas que ficaram de fora").
+Reaproveitados os estados transversais da página 02 ("Estados transversais · aplicados à página do cliente") e os de acesso (T-009). Nas telas desta onda os estados estão escritos nos próprios desenhos: aprovações offline ("Responder precisa de internet"), aguardando envio neutro, conflito em revisão, documento vencido, ajuda sem sinal, botão desligado com o que falta ("Confirmar alocação · falta 6"), rejeição sem motivo.
+
+✅ **Fechamento B (30/11/2026):** prancheta **"Estados · Fazenda e acesso (carregando · vazio · offline · erro · sem permissão)"** com 10 casos, textos do app atual (paridade):
+
+| Caso | Tela | O que mostra |
+|---|---|---|
+| Carregando | T-403 | Skeleton com a forma do cartão de aprovação |
+| Vazio | T-403 | "Tudo respondido" · "Nenhuma transferência aguardando sua aprovação" + ver respondidas |
+| Offline | T-403 | "As aprovações precisam de internet"; pedidos visíveis, Rejeitar/Aprovar desligados |
+| Erro | T-406 | "Não deu para carregar a equipe" + Tentar novamente |
+| Sem permissão | T-406 por link (capataz) | "Esta área é do dono" + Voltar ao início (item some do menu) |
+| Vazio | T-411 | "Nenhuma distribuição neste período"; Exportar desligado sem registros |
+| Dados antigos | T-411 | "Dados desatualizados · 3 h" + Atualizar; "Sincronizando…" |
+| Só leitura | T-403 (gerente) | Venda só o dono aprova; botões não aparecem (D-058) |
+| Offline | T-001 | Primeiro acesso precisa de sinal; botão tracejado "espere o sinal" |
+| Erro | T-001 (código) | Muitas tentativas erradas, esperar 10 min |
 
 ## Conflitos encontrados
 
@@ -108,10 +127,10 @@ Reaproveitados os estados transversais da página 02 ("Estados transversais · a
 
 ## Telas que ficaram de fora ou parciais
 
-- **Quadro de estados dedicado desta onda** (carregando, vazio, offline, erro, sem permissão para cada tela T-400 a T-411): não deu tempo; os estados estão descritos dentro das telas e na página 02.
-- **T-001 a T-009 no PC**: só celular. No PC, a mesma casca de acesso vai centralizada (cartão de 400 px sobre o fundo), como na página 02.
+- ✅ **Quadro de estados dedicado desta onda**: feito no fechamento B (ver "Estados").
+- ✅ **T-001 no PC**: feito no fechamento B (prancheta "T-001 · Entrar com celular · PC"). T-002 a T-009 no PC usam o mesmo lado direito trocando só o cartão (não redesenhados).
 - **Celulares de T-401, T-404, T-405, T-407, T-408 e T-410**: desenhados como conteúdo numa prancheta conjunta, sem repetir a casca completa (cabeçalho e barra inferior são iguais às outras telas do celular).
-- **T-006, T-007, T-008 e os dois complementos de T-009 (colar convite; exportar pendências)**: o conteúdo está definido na tabela acima, mas **não chegou a ser desenhado**: a conexão com o Paper caiu no fim da sessão. A prancheta de acesso tem hoje T-001 (2 cartões), T-002, T-003, T-004 e T-005. Falta também o `finish_working_on_nodes` (indicador de "trabalhando" pode ter ficado aceso nas pranchetas).
+- ✅ **T-006, T-007, T-008 e os dois complementos de T-009**: desenhados no fechamento B (30/11/2026). A prancheta de acesso agora tem T-001 (2 cartões), T-002, T-003, T-004, T-005, T-006, T-007, T-008 e T-009 (sessão expirada; sem fazenda/peça um convite). O `finish_working_on_nodes` foi chamado para as pranchetas desta página.
 
 ## Dúvidas para o dono (linguagem simples)
 
@@ -121,3 +140,5 @@ Reaproveitados os estados transversais da página 02 ("Estados transversais · a
 4. **Cotações na tela inicial.** Coloquei boi gordo, garrote, milho e ureia, da praça de Goiás. Quais produtos e qual praça o senhor quer ver por padrão?
 5. **Nota rápida depois da entrega.** Coloquei a pergunta "Esta entrega ajudou?" (de 1 a 5) dentro da própria entrega, e a pergunta de 0 a 10 uma vez por trimestre, na tela inicial do celular. Está bom nesses lugares?
 6. **Revisões de sincronização no menu.** Hoje elas aparecem pelo aviso "conflito enviado para revisão" e pelas pendências; não criei item no menu lateral. Prefere um item fixo no menu do dono?
+7. **Termo de uso e dados para comparação.** No primeiro acesso a pessoa aceita o termo (obrigatório) e pode autorizar, à parte, que os números da fazenda entrem sem o nome nos comparativos da Máxima. Essa segunda autorização deve ser opcional (como desenhado) ou obrigatória?
+8. **Agentes de IA no perfil.** Desenhamos uma tela onde a pessoa vê o "assistente" que ela autorizou, o que ele pode fazer e um botão para cortar o acesso. Quem pode conectar um agente: só o dono, ou qualquer pessoa da equipe?
