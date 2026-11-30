@@ -3,7 +3,7 @@
 
 SEMPRE FALE COMIGO EM PORTUGUES DO BRASIL.
 SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR
-Use sempre o mcp do supabase para fazer migrações e entender o banco de dados.
+Use o MCP do Supabase só para consultar e entender o banco de dados. Mudanças no banco só por migration versionada, revisada e aplicada pelo pipeline (D-731; manual ENG-070 e seguintes).
 Use o mcp do context 7 para achar documentações de dependencias antes de instalar e para resolver problemas de versões ou conflitos.
 Sempre use @DESIGN.md como padrão de design do meu sistema --> Ele é a fonte de verdade para qualquer coisa relacionado ao nosso sistema.
 

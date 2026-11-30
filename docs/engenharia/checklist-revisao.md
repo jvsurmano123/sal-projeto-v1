@@ -6,7 +6,7 @@
 ### Checklist (docs/engenharia/checklist-revisao.md)
 
 **Todo PR**
-- [ ] Faz uma coisa só e tem até ~400 linhas alteradas, sem contar gerados (ENG-132, ENG-133)
+- [ ] Faz uma coisa só (sem limite de linhas), em commits legíveis, e a descrição diz onde o dono deve focar (ENG-132, ENG-133, ENG-134)
 - [ ] Commits no formato `tipo(escopo): descrição em pt-BR` (ENG-131)
 - [ ] Cita as decisões D-xxx / ADR / T-xxx que cobre (ENG-005, ENG-134)
 - [ ] CI verde, sem `skip`, `only`, `--no-verify` nem `eslint-disable` sem motivo (ENG-120, ENG-123)
@@ -32,6 +32,7 @@
 
 **Banco (migration)**
 - [ ] Um assunto, comentário com o porquê, migration antiga não editada (ENG-070)
+- [ ] Mudança só por migration versionada aplicada pelo pipeline; MCP do Supabase usado só para consultar (ENG-070, D-731)
 - [ ] RLS ligado, leitura por vínculo, escrita direta negada, DELETE bloqueado (ENG-071 a ENG-073)
 - [ ] Nomes em português singular; índices de FK e RLS (ENG-074, ENG-075)
 - [ ] Testes de RLS perfil a perfil; advisors sem alerta novo (ENG-104)
@@ -47,11 +48,11 @@
 **Tela e componente** — aprovação do dono obrigatória
 - [ ] Prancheta T-xxx aprovada no Paper, citada no arquivo e no PR (ENG-161, ENG-166)
 - [ ] Valores extraídos do Paper (`get_computed_styles`/`get_jsx`), nunca de screenshot (ENG-163)
-- [ ] Capturas lado a lado com o Paper: celular e PC, claro e escuro (ENG-165)
+- [ ] Capturas lado a lado com o Paper: celular e PC, claro e escuro; é a garantia visual, sem regressão automática (ENG-107, ENG-165)
 - [ ] Só tokens semânticos; nenhum hex, cor do Tailwind ou `style` fixo (ENG-054, ENG-055)
 - [ ] Os cinco estados: carregando, vazio, offline, erro, sem permissão (ENG-059)
 - [ ] Teclado, leitor de tela, alvos ≥ 44 px, axe sem violação (ENG-053)
-- [ ] Componente novo existe no Paper e está no catálogo com todos os estados (ENG-056, ENG-058)
+- [ ] Componente novo existe no Paper e está no Storybook com todos os estados (ENG-056, ENG-058)
 - [ ] R$ só para quem pode; todo número abre o detalhe (ENG-060, ENG-061)
 - [ ] Mensagens de erro em pt-BR com o que fazer (ENG-154)
 - [ ] Linha da tabela de paridade coberta (ENG-006)

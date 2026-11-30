@@ -13,7 +13,7 @@
 - Cada regra segue o formato **Regra → Por quê → Como verificar**. "Como verificar" diz **quem pega o erro**: o compilador (`tsc`), o lint, um teste, um passo do CI ou o checklist de revisão.
 - Os códigos **nunca são renumerados**. Regra nova recebe o próximo número livre da seção; regra revogada fica riscada com a data e o motivo.
 - Quando uma regra depende de uma ferramenta que **ainda não existe** no repositório, ela aparece marcada como **(alvo)**. A tabela da [seção 9](#9-qualidade-contínua-no-ci) mostra o que já existe hoje e o que falta criar. Até a ferramenta existir, a regra vale pelo checklist de revisão.
-- Uma regra deste manual **não passa por cima** de uma decisão D-xxx ou de uma ADR. Onde houve atrito, ele está na [seção 18 · Pontos para o dono](#18-pontos-para-o-dono).
+- Uma regra deste manual **não passa por cima** de uma decisão D-xxx ou de uma ADR. Os pontos de atrito foram decididos pelo dono em 01/12/2026 e estão registrados na [seção 18 · Pontos para o dono](#18-pontos-para-o-dono).
 - Para mudar uma regra: PR que altera este arquivo, com o motivo, aprovado pelo dono.
 
 ### Ordem das fontes da verdade
@@ -101,7 +101,7 @@
 │       │   ├── plataforma/         # adaptadores: supabase, banco local/sincronização (ADR 0008), rastreio de erros, voz, câmera
 │       │   ├── index.css           # tokens do design system (vindos do Paper) — arquivo único de tema
 │       │   └── main.tsx
-│       └── tests/                  # e2e e regressão visual da Central (Playwright)
+│       └── tests/                  # e2e e testes offline da Central (Playwright)
 ├── packages/
 │   ├── dominio/                    # @central/dominio — núcleo puro (ADR 0006)
 │   │   └── src/
@@ -119,7 +119,7 @@
 │   └── ui/                         # @central/ui — design system (componentes do Paper, sem regra de negócio)
 │       └── src/
 │           ├── componentes/        # botão, campo, tabela, cartão de indicador... (inventário §7, grupo Base/Dados)
-│           └── catalogo/           # histórias de cada componente com todos os estados
+│           └── catalogo/           # histórias do Storybook de cada componente com todos os estados
 ├── supabase/
 │   ├── functions/                  # Edge Functions (Deno), D-718
 │   │   ├── _compartilhado/         # autenticação, resposta padrão, log estruturado, cliente supabase
@@ -132,7 +132,7 @@
 └── scripts/                        # verificações do CI (bundle, env, glossário...)
 ```
 
-A Central fica num app separado (`apps/central`) e o legado continua em `src/` até ser desligado. Ver o ponto 6 da [seção 18](#18-pontos-para-o-dono): a escolha entre um app ou dois ainda depende do dono.
+A Central fica num app novo e separado (`apps/central`), por decisão do dono ([seção 18](#18-pontos-para-o-dono), ponto 6), e o legado continua em `src/` até ser desligado no dia D.
 
 ### 2.2 Regras
 
@@ -167,7 +167,7 @@ Proibido: `dominio` importar qualquer pacote; `ui` importar `dominio`, `contrato
 - Como verificar: (alvo) `dependency-cruiser` ou `eslint-plugin-boundaries` com estas regras, bloqueante no CI.
 
 **ENG-013 · Organização por funcionalidade.** Dentro do app, o código é agrupado por **funcionalidade de negócio** (ex.: `nutricao-pan`, `campo-distribuicao`, `carteira`), não por tipo técnico (`hooks/`, `services/` globais). Pastas globais só para o que é de fato transversal (`app/`, `plataforma/`).
-- Por quê: uma mudança de negócio mexe numa pasta só; o PR fica pequeno e fácil de revisar.
+- Por quê: uma mudança de negócio mexe numa pasta só; o PR fica focado e fácil de revisar.
 - Como verificar: revisão; pasta nova em `apps/central/src/` fora de `app/`, `funcionalidades/` e `plataforma/` é recusada.
 
 **ENG-014 · API pública explícita.** Cada pacote e cada funcionalidade expõe o que é público em `index.ts`. Quem está fora importa só de `@central/dominio`, `@central/ui` ou de `funcionalidades/<nome>`; nunca de um caminho interno.
@@ -194,8 +194,8 @@ Proibido: `dominio` importar qualquer pacote; `ui` importar `dominio`, `contrato
 5. Banco: migration do schema `central` com RLS e testes de RLS (seção 6).
 6. Edge Function do comando, usando contratos + domínio (ENG-016).
 7. App: `funcionalidades/<nome>/` com `README.md`, `index.ts`, `dados/`, `componentes/`, `telas/`.
-8. Catálogo, e2e e regressão visual (seção 8).
-- Cada passo pode (e deve) ser um PR separado (ENG-132).
+8. Storybook (ENG-058), e2e (seção 8) e comparação lado a lado com o Paper (ENG-165).
+- Cada passo é uma coisa só e pode ser um PR separado (ENG-132).
 - Como verificar: checklist de revisão + Definição de Pronto (seção 11).
 
 **ENG-019 · Um nome de pasta, um idioma.** Pastas e arquivos novos em português, `kebab-case` para pastas (ver nomes de arquivos em ENG-042).
@@ -327,7 +327,7 @@ Os erros são uniões discriminadas por `codigo` em `snake_case` português (ex.
 ## 5. React e UI
 
 **ENG-050 · Apresentação × contêiner.** Componente de **apresentação** (`@central/ui` e `funcionalidades/*/componentes/`) recebe dados por props e avisa por eventos (`onSalvar`); não busca dado, não chama Supabase nem banco local, não conhece permissão. **Contêiner** (`telas/`) busca dados pelos hooks de `dados/`, chama `autorizar` e decide qual estado mostrar.
-- Por quê: o componente de apresentação aparece no catálogo e na regressão visual sem montar o mundo inteiro.
+- Por quê: o componente de apresentação aparece no Storybook e é testado sem montar o mundo inteiro.
 - Como verificar: lint de importação (ENG-012/ENG-015) proíbe `dados/` e `plataforma/` dentro de `componentes/`; todo componente de apresentação tem entrada no catálogo (ENG-058).
 
 **ENG-051 · Três tipos de estado, três lugares.**
@@ -339,7 +339,7 @@ Os erros são uniões discriminadas por `codigo` em `snake_case` português (ex.
 | Offline e pendências | banco local + fila de sincronização em `plataforma/` | eventos não enviados |
 | Global | só sessão, tema, fazenda ativa e flags, por `Context` | usuário logado |
 
-Nenhuma biblioteca de estado global nova sem ADR.
+Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás dos hooks de `dados/` (ex.: TanStack Query ou leitura direta do banco local) **só começa a ser construída depois da prova de conceito do offline** (ADR 0008), por decisão do dono; a escolha vira ADR. Até lá, telas e componentes não dependem dela.
 - Por quê: estado duplicado entre servidor e tela é a fonte mais comum de tela mostrando dado velho; filtros na URL deixam o link compartilhável.
 - Como verificar: revisão; ENG-205 para qualquer biblioteca nova.
 
@@ -349,7 +349,7 @@ Nenhuma biblioteca de estado global nova sem ADR.
 
 **ENG-053 · Acessibilidade WCAG 2.1 AA.** Contraste AA nos dois temas, alvo de toque ≥ 44 × 44 px, foco visível só por teclado (`:focus-visible`), rótulo visível em todo campo, erro ligado por `aria-describedby`, `<button>` para ação e `<a>` para navegação, ícone sozinho com `aria-label`, `prefers-reduced-motion` respeitado, hierarquia de títulos sem pular níveis (D-745, DESIGN.md §9).
 - Por quê: D-745; uso no sol do campo e com luva.
-- Como verificar: (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante; (alvo) `@axe-core/playwright` no catálogo e nos e2e, **zero violações** sérias/críticas; teclado no checklist de revisão.
+- Como verificar: (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante; (alvo) axe no Storybook (`@storybook/addon-a11y`) e nos e2e (`@axe-core/playwright`), **zero violações** sérias/críticas; teclado no checklist de revisão.
 
 **ENG-054 · Só tokens semânticos.** Cores, raios, fontes, sombras e espaçamentos vêm dos tokens de `src/index.css` por classes semânticas (`bg-primary`, `text-muted-foreground`, `border-border`, `rounded-none`, `font-display`), como manda o `AGENTS.md`. Proibido: hex, `rgb()`, `bg-[#...]`, cores não semânticas do Tailwind (`text-green-500`), raio arbitrário fora das exceções do `AGENTS.md`.
 - Por quê: trocar o design system é editar um arquivo só; o tema escuro funciona sozinho (D-402).
@@ -367,13 +367,13 @@ Nenhuma biblioteca de estado global nova sem ADR.
 - Por quê: uma família só de botões, campos e tabelas.
 - Como verificar: (alvo) lint proíbe `radix-ui` e `@radix-ui/*` fora de `packages/ui`.
 
-**ENG-058 · Catálogo de componentes com todos os estados.** Todo componente de `@central/ui` (e todo componente de domínio reutilizado, inventário §7) tem página no catálogo com: padrão, hover, foco, desabilitado, carregando, erro, vazio, texto longo, **tema claro e escuro**, **celular e PC**. A ferramenta do catálogo é o ponto 1 da [seção 18](#18-pontos-para-o-dono).
-- Por quê: o catálogo é o que a regressão visual e a acessibilidade automática testam.
-- Como verificar: (alvo) script do CI falha se um componente exportado de `@central/ui` não tem entrada no catálogo.
+**ENG-058 · Catálogo de componentes com todos os estados.** Todo componente de `@central/ui` (e todo componente de domínio reutilizado, inventário §7) tem página no catálogo com: padrão, hover, foco, desabilitado, carregando, erro, vazio, texto longo, **tema claro e escuro**, **celular e PC**. O catálogo é o **Storybook** (decisão do dono, [seção 18](#18-pontos-para-o-dono)).
+- Por quê: é onde o dono e o revisor conferem cada peça sozinha, e onde a acessibilidade automática (axe) testa os componentes.
+- Como verificar: (alvo) script do CI falha se um componente exportado de `@central/ui` não tem história no Storybook.
 
 **ENG-059 · Toda tela desenha os cinco estados.** Carregando (skeleton), vazio (com a ação que resolve), offline (o que funciona e o que não), erro (com saída) e sem permissão (inventário §0). Mais o status de sincronização visível nas telas de campo (D-733).
 - Por quê: são os estados que o usuário de campo mais vê.
-- Como verificar: teste de componente da tela para cada estado; os cinco estados entram na regressão visual.
+- Como verificar: teste de componente da tela para cada estado; os cinco estados aparecem na comparação lado a lado com o Paper (ENG-165).
 
 **ENG-060 · Dinheiro só para quem pode ver.** Valor em R$ só renderiza se `autorizar(..., 'ver_valores')` permitir (D-054). A checagem fica no contêiner, não no componente.
 - Por quê: D-054.
@@ -391,9 +391,9 @@ Nenhuma biblioteca de estado global nova sem ADR.
 
 ## 6. Dados e Supabase
 
-**ENG-070 · Migrations versionadas, pequenas e revisáveis.** Toda mudança de banco é um arquivo em `supabase/migrations/AAAAMMDDHHMMSS_descricao_em_portugues.sql`, criado com `supabase migration new`. Uma migration trata **um assunto**, tem comentário no topo dizendo o porquê (D-xxx) e é **só para frente**: migration já aplicada nunca é editada; corrigir é escrever outra. Aplicação em homologação e produção só por pipeline, nunca à mão (D-731).
+**ENG-070 · Migrations versionadas, pequenas e revisáveis.** Toda mudança de banco é um arquivo em `supabase/migrations/AAAAMMDDHHMMSS_descricao_em_portugues.sql`, criado com `supabase migration new`. Uma migration trata **um assunto**, tem comentário no topo dizendo o porquê (D-xxx) e é **só para frente**: migration já aplicada nunca é editada; corrigir é escrever outra. Aplicação em homologação e produção só por pipeline, nunca à mão (D-731). O **MCP do Supabase serve só para consultar** e entender o banco (estrutura, advisors, logs); nenhuma mudança de banco é aplicada por ele (decisão do dono, [seção 18](#18-pontos-para-o-dono)).
 - Por quê: D-731; revisão possível pelo dono e por agente.
-- Como verificar: (alvo) passo do CI que falha se um arquivo de migration já presente na `main` foi alterado; job `banco` aplica todas as migrations numa réplica limpa (já existe). O uso do MCP do Supabase está no ponto 4 da [seção 18](#18-pontos-para-o-dono).
+- Como verificar: (alvo) passo do CI que falha se um arquivo de migration já presente na `main` foi alterado; job `banco` aplica todas as migrations numa réplica limpa (já existe); revisão recusa mudança de banco sem arquivo de migration no PR.
 
 **ENG-071 · RLS sempre.** Toda tabela do schema `central` tem RLS ligado e ao menos uma política de leitura por vínculo (ADR 0009). Toda tabela com dado de fazenda tem `fazenda_id` (modelo §1).
 - Por quê: o RLS é a barreira final mesmo com erro no código (D-714).
@@ -501,11 +501,11 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor sai d
 | Contrato | cada Edge Function e cada versão de payload | Vitest/Deno test | 100% das funções e versões |
 | Banco | RLS por perfil, triggers, integridade | SQL em `supabase/tests/` (job `banco`) | 100% das tabelas do `central` |
 | Componente | componentes e telas nos seus estados | Vitest + Testing Library | estados de ENG-059 |
-| Visual + a11y | catálogo e telas | Playwright | todas as pranchetas codificadas |
+| a11y | componentes e telas | axe no Storybook e nos e2e (Playwright) | zero violações sérias/críticas |
 | Ponta a ponta | fluxos principais, offline | Playwright (Android de entrada emulado) | fluxos de campo da v1 |
 
 - Por quê: muito teste barato embaixo, poucos e2e caros em cima.
-- Como verificar: CI (seção 9); (alvo) limites de cobertura **por pacote** no Vitest (`@central/dominio` ≥ 90%; `apps/central` ≥ 70% de linhas de código novo).
+- Como verificar: CI (seção 9); (alvo) limites de cobertura **por pacote** no Vitest (`@central/dominio` ≥ 90%, D-734; `apps/central` ≥ 70% de linhas de código novo, decisão do dono).
 
 **ENG-101 · TDD no domínio.** Regra e cálculo de domínio nascem do teste: primeiro o teste que falha, escrito a partir da decisão D-xxx ou da fórmula (seções 8 a 15 do registro; D-721), depois o código. Cada cálculo tem casos normais, casos-limite (zero, vazio, máximo, sem pesagem) e o caso de erro.
 - Por quê: D-721 põe os testes como garantia de que os números estão certos; não há casos de ouro da Máxima.
@@ -531,9 +531,9 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor sai d
 - Por quê: D-734.
 - Como verificar: (alvo) job `e2e` no CI. Hoje o e2e do PWA existe (`pnpm test:e2e:pwa`) mas não roda no CI.
 
-**ENG-107 · Regressão visual contra o protótipo.** Cada componente do catálogo e cada tela codificada tem captura de referência nos dois temas, em celular (360 × 800) e PC (1440 × 900), com dados do seed. A **primeira** referência de cada tela só é aceita depois de comparada, lado a lado, com a exportação da prancheta do Paper (ENG-165). Depois disso, qualquer diferença acima da tolerância bloqueia o PR até ser aprovada como intencional. Ferramenta: ponto 2 da [seção 18](#18-pontos-para-o-dono).
-- Por quê: diferença entre código e Paper é bug (ENG-164).
-- Como verificar: (alvo) job visual no CI, rodando em imagem Docker fixa (fontes e renderização iguais).
+**ENG-107 · Garantia visual pela revisão, sem fotos automáticas.** Não se adota regressão visual automática: nada de capturas de referência no CI nem comparação de imagem (Playwright, Chromatic, Argos), por decisão do dono. A garantia de que a tela ficou igual ao Paper é a **comparação lado a lado no PR de tela** (ENG-165): celular (360 × 800) e PC (1440 × 900), tema claro e escuro, com dados do seed. Quando um componente de `@central/ui` muda de aparência, o PR traz a captura do Storybook antes e depois. O Playwright continua para e2e e offline (ENG-106).
+- Por quê: decisão do dono (seção 18); diferença entre código e Paper continua sendo bug (ENG-164).
+- Como verificar: checklist de revisão de tela; o revisor-agente devolve PR de tela sem as capturas lado a lado.
 
 **ENG-108 · Dados de teste realistas e anônimos.** Testes e e2e usam os seeds (ENG-081) ou fábricas do domínio (`criarLoteDeTeste({...})`) com valores plausíveis (cabeças, kg, g/cab/dia reais), nunca "lorem ipsum", `foo` ou dado real de cliente.
 - Por quê: valor plausível pega erro de unidade e de escala.
@@ -571,17 +571,17 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor sai d
 | Contrato das Edge Functions | ❌ não existe | bloqueia (ENG-103) |
 | Build | ✅ bloqueia | — |
 | Orçamento de desempenho | ⚠️ `verificar:bundle` existe (limite 500 KB), **fora do CI** | bloqueia: JS inicial ≤ 250 KB comprimido e abertura ≤ 3 s no Android de entrada simulado (D-743) |
-| Acessibilidade automática | ❌ não existe | bloqueia: `jsx-a11y` + axe sem violação séria (ENG-053) |
-| Regressão visual | ❌ não existe | bloqueia (ENG-107) |
+| Acessibilidade automática | ❌ não existe | bloqueia: `jsx-a11y` + axe no Storybook e nos e2e sem violação séria (ENG-053) |
+| Regressão visual | ❌ não existe | **não adotada**, decisão do dono; a garantia visual é a comparação lado a lado no PR (ENG-107, ENG-165) |
 | E2E offline | ❌ fora do CI | bloqueia nos fluxos de campo (ENG-106) |
 | Segredos (`gitleaks`) e auditoria de dependências | ❌ não existe | bloqueia (ENG-170, ENG-208) |
-| Commits e tamanho do PR | ❌ não existe | bloqueia (ENG-131, ENG-132) |
+| Commits | ❌ não existe | bloqueia (ENG-131); tamanho do PR **sem limite**, decisão do dono (ENG-132) |
 
 - Por quê: D-734, D-743; o dono revisa regra de negócio e tela, não formatação (D-800).
 - Como verificar: proteção da branch `main` no GitHub exige os jobs acima como obrigatórios. Cada linha "alvo" vira uma tarefa de CI antes da primeira tela da Central.
 
 **ENG-121 · Tempo máximo do CI.** O PR recebe a resposta completa em **até 15 minutos**. Os jobs correm em paralelo; job que passar de 10 minutos é dividido ou otimizado (cache do pnpm, do Playwright e da imagem do banco; testes em shards).
-- Por quê: com agentes abrindo muitos PRs pequenos, CI lento vira fila.
+- Por quê: com agentes abrindo muitos PRs, CI lento vira fila.
 - Como verificar: `timeout-minutes` de cada job (hoje 20 e 15); revisão mensal do tempo médio nos Actions.
 
 **ENG-122 · Vermelho na `main` para tudo.** Se a `main` quebrar, a prioridade é consertar ou reverter, antes de qualquer outro PR.
@@ -608,9 +608,9 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor sai d
 - Por quê: histórico legível e changelog automático; já é o padrão do repositório.
 - Como verificar: (alvo) `commitlint` no CI com `@commitlint/config-conventional` e escopos permitidos.
 
-**ENG-132 · PR pequeno.** Um PR faz **uma coisa**. Limite sugerido: **até 400 linhas alteradas**, sem contar `pnpm-lock.yaml`, `banco.gerado.ts`, capturas da regressão visual e seeds gerados. Acima disso, o PR é dividido (domínio → contratos → banco → function → tela) ou justifica no corpo por que não dá. O limite exato é o ponto 3 da [seção 18](#18-pontos-para-o-dono).
-- Por quê: o dono é o gargalo de revisão (D-800).
-- Como verificar: (alvo) ação do CI que conta as linhas e marca o PR acima do limite.
+**ENG-132 · PR faz uma coisa só, sem limite de linhas.** Um PR faz **uma coisa**. Não há limite de linhas (decisão do dono, ciente de que PR grande demora mais a revisar). Em troca: o autor organiza o PR em **commits legíveis**, cada um com um passo coerente (ex.: domínio → contratos → banco → function → tela), e a descrição diz **onde o dono deve focar** (regra de negócio e telas, D-800), apontando arquivos ou commits. O revisor-agente revisa o PR inteiro.
+- Por quê: o dono é o gargalo de revisão (D-800); com PR grande, o foco indicado e os commits legíveis são o que tornam a revisão possível.
+- Como verificar: revisão; PR sem a seção "Onde focar" (ENG-134) ou com commits do tipo "ajustes" e "wip" é devolvido.
 
 **ENG-133 · Um PR não mistura tipos.** Refatoração, formatação, atualização de dependência e funcionalidade vão em PRs separados.
 - Por quê: revisão de regra de negócio não pode ficar escondida atrás de 300 linhas de formatação.
@@ -625,8 +625,11 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor sai d
 ## Por quê
 Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no Paper: <link>)
 
+## Onde focar na revisão
+<arquivos ou commits com regra de negócio e telas que o dono deve ler; o resto fica com o revisor-agente>
+
 ## Como verifiquei
-- [ ] testes (quais) · [ ] e2e/visual · [ ] rodei o app (captura de tela em celular e PC)
+- [ ] testes (quais) · [ ] e2e · [ ] lado a lado com o Paper (tela) · [ ] rodei o app (captura de tela em celular e PC)
 
 ## Riscos e o que fica para depois
 <ou "nenhum">
@@ -667,9 +670,9 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - [ ] Acessível: teclado, leitor de tela, alvos ≥ 44 px, axe sem violação (ENG-053).
 - [ ] Linha da tabela de paridade coberta (ENG-006).
 - [ ] Atrás da flag do bloco (ENG-017).
-- [ ] Testes de componente dos estados + regressão visual + e2e do fluxo principal.
+- [ ] Testes de componente dos estados + e2e do fluxo principal.
 - [ ] Dentro do orçamento de desempenho (ENG-185).
-- [ ] Capturas de celular e PC no PR; aprovação do dono.
+- [ ] Capturas lado a lado com o Paper no PR: celular e PC, claro e escuro (ENG-107, ENG-165); aprovação do dono.
 
 **ENG-141 · Regra de negócio.**
 - [ ] Decisão D-xxx citada; dúvidas viraram pergunta ao dono antes do código.
@@ -697,7 +700,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-144 · Componente do design system.**
 - [ ] Existe no Paper (ENG-056), com valores extraídos de lá (ENG-163).
-- [ ] Página no catálogo com todos os estados (ENG-058), regressão visual e axe.
+- [ ] História no Storybook com todos os estados (ENG-058) e axe sem violação.
 - [ ] Sem regra de negócio e sem dado (ENG-050).
 
 ---
@@ -712,11 +715,11 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - Por quê: LGPD (seção 14) e `AGENTS.md`.
 - Como verificar: o logger recebe um tipo que não aceita esses campos; revisão.
 
-**ENG-152 · Rastreio de erros em app e servidor.** Todo erro não tratado do app (inclusive dentro do service worker) e das Edge Functions vai para a ferramenta de rastreio com versão do app, aparelho, rota e fazenda (D-733). Erro de regra (`Resultado` com erro) **não** é erro de sistema e não polui o rastreio. A ferramenta é o ponto 5 da [seção 18](#18-pontos-para-o-dono).
+**ENG-152 · Rastreio de erros em app e servidor.** Todo erro não tratado do app (inclusive dentro do service worker) e das Edge Functions vai para a ferramenta de rastreio com versão do app, aparelho, rota e fazenda (D-733). A ferramenta é o **Sentry** (decisão do dono), atrás do adaptador de `plataforma/` e de `_compartilhado/` (ENG-015). Erro de regra (`Resultado` com erro) **não** é erro de sistema e não polui o rastreio.
 - Por quê: D-733; o consultor diagnostica com o painel (D-802).
 - Como verificar: teste do `ErrorBoundary` e do adaptador de rastreio (simulado).
 
-**ENG-153 · Métricas e alertas.** Medir, desde o início: uso por fazenda e por consultor (D-019), duração e falhas das Edge Functions, tamanho da fila de tarefas, sincronizações por aparelho. Alertas para o time: fila parada, integração fora do ar, erro em massa (D-733).
+**ENG-153 · Métricas e alertas.** Medir, desde o início: uso por fazenda e por consultor (D-019), duração e falhas das Edge Functions, tamanho da fila de tarefas, sincronizações por aparelho. Alertas para o time: fila parada, integração fora do ar, erro em massa (D-733). As métricas de uso ficam **no nosso próprio banco** e aparecem no painel da diretoria; sem serviço de analytics externo (decisão do dono).
 - Por quê: D-019, D-733.
 - Como verificar: revisão; cada métrica nova tem dono e limite de alerta escritos no README do pacote.
 
@@ -736,7 +739,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 ## 13. Fluxo design → código
 
-**ENG-160 · O Paper é a fonte da verdade visual.** O protótipo **aprovado pelo dono** no Paper manda na aparência: layout, tamanhos, cores, tipografia, espaçamento, estados e textos. Enquanto o `DESIGN.md` não for reescrito para a marca Máxima (D-400, D-744), ele não vale para a Central; depois de reescrito, ele **descreve** o Paper, não o substitui. O conflito com o `AGENTS.md` atual está no ponto 7 da [seção 18](#18-pontos-para-o-dono).
+**ENG-160 · O Paper é a fonte da verdade visual.** O protótipo **aprovado pelo dono** no Paper manda na aparência: layout, tamanhos, cores, tipografia, espaçamento, estados e textos. Por decisão do dono, o `DESIGN.md` será **reescrito a partir do Paper** para a marca Máxima (D-400, D-744); até lá, ele não vale para a Central, e depois disso ele **descreve** o Paper, não o substitui. As regras de "só tokens semânticos" do `AGENTS.md` continuam valendo.
 - Por quê: D-744; o dono aprova pelo que vê.
 - Como verificar: revisão; ENG-164.
 
@@ -754,9 +757,9 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-164 · Diferença entre código e Paper é bug.** Se a tela codificada difere da prancheta aprovada, é bug, com o rótulo `bug:design`, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do dono, e depois o código.
 - Por quê: uma fonte só (ENG-002).
-- Como verificar: comparação lado a lado no PR (ENG-165); regressão visual (ENG-107).
+- Como verificar: comparação lado a lado no PR (ENG-165, ENG-107).
 
-**ENG-165 · Comparação lado a lado no PR de tela.** O PR de tela traz, para celular e PC, a exportação da prancheta (`export` do Paper) e a captura da tela codificada com os mesmos dados. Essa captura, depois de aprovada, vira a referência da regressão visual.
+**ENG-165 · Comparação lado a lado no PR de tela.** O PR de tela traz, para celular e PC, nos temas claro e escuro, a exportação da prancheta (`export` do Paper) e a captura da tela codificada com os mesmos dados. É a garantia visual do projeto (não há regressão visual automática, ENG-107): o revisor-agente confere primeiro, o dono aprova.
 - Por quê: o dono aprova olhando os dois juntos.
 - Como verificar: checklist de revisão de tela.
 
@@ -926,66 +929,19 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 ## 18. Pontos para o dono
 
-Estas são as escolhas que **dependem de você**. Para cada uma: a situação, as opções e a minha recomendação. Enquanto não houver resposta, vale a recomendação marcada com ⭐, e o manual será atualizado com a sua escolha.
+**Decididos pelo dono em 01/12/2026.** As opções e recomendações desta seção foram substituídas pelas escolhas abaixo; as regras afetadas já estão atualizadas.
 
-### 1. Onde ver todos os componentes, um por um
-**Situação:** o sistema vai ter dezenas de peças repetidas (botão, campo, tabela, cartão de indicador, semáforo...). Precisamos de uma "vitrine" onde cada peça aparece sozinha, em todas as situações (normal, desabilitada, com erro, no escuro, no celular). É nela que os testes automáticos tiram as fotos para comparar.
-**Opções:**
-- ⭐ **A. Storybook**: a vitrine mais usada no mercado, com extensões prontas para testar acessibilidade e tirar fotos. Pesa um pouco no tempo do CI.
-- **B. Ladle**: parecida, mais leve e mais rápida, com menos extensões.
-- **C. Uma página escondida dentro do próprio app**: sem ferramenta nova, mas tudo (organização, testes) feito por nós.
-
-### 2. Como conferir automaticamente se a tela ficou igual ao desenho
-**Situação:** a regra é "a tela do código tem de ficar igual à do Paper". Para garantir isso sempre, o computador tira uma foto de cada tela e compara com a foto aprovada; se mudar sem querer, o PR é barrado.
-**Opções:**
-- ⭐ **A. Playwright (grátis, já instalado)**: as fotos ficam no próprio repositório. A primeira foto de cada tela é aprovada por você comparando com o Paper lado a lado; depois disso, a comparação é automática.
-- **B. Chromatic ou Argos (serviço pago)**: guardam as fotos fora do repositório e mostram a diferença numa página bonita para aprovar com um clique. Custo mensal (entra no teto de D-804).
-- **C. Comparar direto com a imagem exportada do Paper, pixel a pixel**: parece o ideal, mas fontes e textos renderizam um pouco diferente no navegador, e haveria muitos alarmes falsos. Não recomendo como bloqueio, só como apoio visual no PR.
-
-### 3. Tamanho máximo de um PR
-**Situação:** você revisa tudo (D-800). PR grande demora e esconde erro. Exemplo: um PR de 1.500 linhas misturando cálculo do PAN, banco e tela leva horas para ler; três PRs de 400 linhas se leem em minutos cada.
-**Opções:**
-- ⭐ **A. Até 400 linhas**: acima disso, o CI marca o PR e o autor divide ou explica por quê.
-- **B. Até 250 linhas**: revisão ainda mais rápida, mas muitos PRs pequenos.
-- **C. Sem limite automático**, só a orientação.
-
-### 4. Quem aplica as mudanças no banco
-**Situação:** o `AGENTS.md` diz "use sempre o MCP do Supabase para fazer migrações", mas a decisão D-731 diz "toda migration é versionada e aplicada por pipeline, **nunca à mão**". Se um agente aplicar uma mudança direto pelo MCP, ela pode não ficar registrada no repositório, e a produção fica diferente do código.
-**Opções:**
-- ⭐ **A. MCP para olhar, pipeline para mudar**: o agente usa o MCP para entender o banco, ver os avisos de segurança e testar numa **cópia** (branch do Supabase); a mudança de verdade vira arquivo no repositório e é aplicada em homologação e produção só pelo pipeline. Exige ajustar a frase do `AGENTS.md`.
-- **B. Manter o MCP como está**, inclusive para aplicar em produção (contraria D-731).
-
-### 5. Ferramenta para avisar quando dá erro e medir o uso
-**Situação:** D-733 pede que todo erro do app e do servidor seja registrado (com aparelho e versão), e D-019 pede medir o uso (fazendas lançando, consultores usando). Precisamos de uma ferramenta para isso.
-**Opções:**
-- ⭐ **A. Sentry para erros** (plano gratuito cobre o começo; padrão do mercado) **+ métricas de uso guardadas no nosso próprio banco**, mostradas no painel da diretoria. Sem mais um serviço pago.
-- **B. Sentry + PostHog** (uso e funis prontos, mais um serviço e mais um custo).
-- **C. Tudo no nosso banco e nos logs do Supabase**: zero custo, mas o rastreio de erros do celular fica bem mais pobre.
-
-### 6. Um app só ou dois apps até o dia D
-**Situação:** o app atual continua em produção até a virada (ADR 0005), e a Central entra na `main` atrás de chaves liga/desliga (D-732). Dá para construir a Central **dentro** do app atual ou como um **app novo** ao lado.
-**Opções:**
-- ⭐ **A. App novo (`apps/central`)**: começa limpo, com as regras deste manual desde a primeira linha, sem misturar com o código antigo nem com o offline antigo. No dia D, o endereço passa a abrir a Central.
-- **B. Dentro do app atual**: um endereço só desde já, mas o código novo convive com 235 erros de lint e com o offline antigo, e a separação depende de disciplina.
-
-### 7. Qual documento manda no visual hoje
-**Situação:** o `AGENTS.md` diz que o `DESIGN.md` é "a fonte da verdade", mas o `DESIGN.md` atual é de outra marca (Datashake), e D-400/D-744 mandam reescrevê-lo para a Máxima. Você também combinou que os protótipos no Paper mandam. As tabelas de cores do `AGENTS.md` usam a paleta antiga.
-**Opções:**
-- ⭐ **A. Paper manda; o `DESIGN.md` é reescrito a partir dele** na 1ª sessão de design, e a frase do `AGENTS.md` passa a dizer isso. As regras de "só tokens semânticos" do `AGENTS.md` continuam valendo igual.
-- **B. `DESIGN.md` manda**, e o Paper tem de seguir o que estiver escrito nele.
-
-### 8. Como a tela pega os dados (depende do teste do offline)
-**Situação:** a forma de ler dados na tela (uma biblioteca de cache como o TanStack Query, ou ler direto do banco local do celular) depende do motor de sincronização que a prova de conceito vai escolher (ADR 0008). Escolher antes pode gerar retrabalho.
-**Opções:**
-- ⭐ **A. Esperar o resultado da prova de conceito** e registrar a escolha numa ADR; até lá, as telas usam só os hooks da pasta `dados/` (ENG-051), que escondem essa escolha.
-- **B. Adotar o TanStack Query já**, sabendo que pode mudar.
-
-### 9. Cobertura mínima de testes fora do núcleo
-**Situação:** D-734 fixa ≥ 90% para o núcleo de regras. Para as telas, não há número decidido. Exigir demais gera testes inúteis; exigir de menos deixa tela sem teste.
-**Opções:**
-- ⭐ **A. 70% no app da Central**, além dos estados obrigatórios de cada tela e dos testes visuais.
-- **B. 80%**.
-- **C. Sem número**, só os estados obrigatórios e os testes visuais.
+| # | Ponto | Decisão | Regras afetadas |
+|---|---|---|---|
+| 1 | Catálogo de componentes | **Storybook** | ENG-018, ENG-050, ENG-053, ENG-058, ENG-144 |
+| 2 | Conferir se a tela ficou igual ao Paper | **Sem regressão visual automática.** A garantia é a comparação lado a lado com o Paper no PR de tela. Playwright segue para e2e e offline | ENG-059, ENG-100, ENG-107, ENG-120, ENG-140, ENG-164, ENG-165 |
+| 3 | Tamanho do PR | **Sem limite de linhas**, mesmo com o alerta de que PR grande demora a revisar. Um PR faz uma coisa só, em commits legíveis, e a descrição aponta onde o dono deve focar | ENG-120, ENG-132, ENG-134 |
+| 4 | Quem aplica mudanças no banco | **MCP do Supabase só para consultar.** Mudança só por migration versionada e pipeline (D-731); `AGENTS.md` e `CLAUDE.MD` ajustados | ENG-070 |
+| 5 | Erros e métricas de uso | **Sentry para erros + métricas de uso no nosso próprio banco** | ENG-152, ENG-153 |
+| 6 | Um app ou dois até o dia D | **App novo em `apps/central`** | seção 2.1 |
+| 7 | Qual documento manda no visual | **O Paper aprovado manda; o `DESIGN.md` será reescrito a partir dele** | ENG-160 |
+| 8 | Como a tela pega os dados | **A camada de dados das telas só começa depois da prova de conceito do offline** (ADR 0008) | ENG-051 |
+| 9 | Cobertura fora do núcleo | **70% no `apps/central`** (núcleo em 90%, D-734) | ENG-100, ENG-120 |
 
 ---
 
@@ -1000,9 +956,9 @@ Estas são as escolhas que **dependem de você**. Para cada uma: a situação, a
 | 5. React e UI | 050 apresentação × contêiner · 051 estado · 052 formulários · 053 acessibilidade · 054 tokens · 055 sem estilo solto · 056 só se existir no Paper · 057 reaproveitar · 058 catálogo · 059 cinco estados · 060 R$ · 061 drill-down · 062 textos |
 | 6. Dados | 070 migrations · 071 RLS · 072 escrita por function · 073 sem DELETE · 074 nomes · 075 índices · 076 tipos gerados no CI · 077 sem FK antiga · 078 SECURITY DEFINER · 079 integridade × regra · 080 auditoria · 081 seeds · 082 nada de produção · 083 colunas explícitas |
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
-| 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 regressão visual · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
+| 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular · 124 CI revisado |
-| 10. Git e PR | 130 branches · 131 commits · 132 PR pequeno · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash |
+| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash |
 | 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
 | 13. Design → código | 160 Paper manda · 161 tela aprovada · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente cita nó · 167 textos · 168 ícones e logos |
