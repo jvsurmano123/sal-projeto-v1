@@ -507,7 +507,7 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 | D-508 | **Quem aceita cada bloco**: a **diretoria técnica** e o **dono do produto (@jvsurmano123), que valida tudo**. |
 | D-509 | **Obrigatório para aceitar um bloco**: funciona **offline** (lançamentos testados sem sinal e sincronizando certo); testado num **Android de entrada real**; **permissões** testadas perfil a perfil conforme a matriz; toda alteração aparece na **auditoria**. |
 | D-505 | **Virada das 15 fazendas planejada**: data marcada; antes dela, todos os celulares sincronizam as pendências; a migração roda fora do horário de trabalho; o app antigo fica **só leitura** por um tempo. |
-| D-506 | Não foram escolhidos **ensaio de migração** separado nem **treinamento antes do dia D**. _Recomendação registrada: os dois reduzem muito o risco de D-500/D-501 e custam pouco. Vale reconsiderar._ |
+| D-506 | Não foi escolhido **ensaio de migração** separado. _Recomendação registrada: reduz muito o risco de D-500/D-501 e custa pouco._ O **treinamento antes do dia D foi incluído** em 30/11/2026 (D-803). |
 
 **Riscos aceitos pelo dono (D-500 + D-501):** nenhum uso real antes do lançamento; todos os consultores e fazendas mudam no mesmo dia; um erro de cálculo ou de migração atinge a carteira inteira; o app atual segue sem melhorias até a virada. As mitigações são D-503 (aceite por bloco), D-504 (ensaio com dados reais) e D-505 (virada planejada).
 - **Custos recorrentes a validar**: API do WhatsApp (D-194), imagem de satélite offline (D-205), envio de push e e-mail.
@@ -538,6 +538,7 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 - [ ] Comportamento offline em conflito (dois usuários editando o mesmo dado).
 - [ ] Desempenho e limites (tamanho do pacote offline, número de fazendas por consultor).
 - [ ] Lista de verificação detalhada de aceite por bloco (a partir de D-507 a D-509), para montar na spec.
+- [ ] **Teto de custo mensal** de infraestrutura e serviços externos (D-804): o dono vai definir o valor.
 
 ## 26. Funcionalidades de valor agregado
 
@@ -870,3 +871,15 @@ ADRs escritas: [0005 · Reconstrução no monorepo](../../adr/0005-central-maxim
 |---|---|
 | D-744 | **Antes de qualquer tela nova**: (1) **reescrever o `DESIGN.md`** para a marca Máxima, com modo escuro e uso no sol do campo (D-400, D-402); (2) **biblioteca de componentes** base documentada e testada (botão, formulário, tabela, grade de PAN, cartão de indicador, semáforo, linha do tempo); (3) **protótipos navegáveis de 5 a 8 telas-chave** (home do consultor, PAN, PBC, instrução de cocho, fechamento, visita), **validados pelo dono antes de codar**. |
 | D-745 | **Acessibilidade WCAG 2.1 AA**: contraste, alvos de toque ≥ 44 px e suporte a leitores de tela. |
+
+## 28. Execução e operação
+
+Rodada de 30/11/2026.
+
+| Código | Decisão |
+|---|---|
+| D-800 | **Quem constrói: o dono + agentes de IA.** Os agentes escrevem código e testes, e o dono é produto, revisor e aprovador (D-736). _Consequência: o dono vira o gargalo de revisão e aceite (D-508), num escopo de lançamento único (D-500). Para não travar, os PRs precisam ser pequenos, com revisão de agente antes da humana, e a revisão do dono concentrada em regra de negócio e telas._ |
+| D-801 | **Suporte, 1º nível = consultor**: a fazenda fala com o seu consultor, que escala os problemas técnicos para o dono e o time. |
+| D-802 | **Central de ajuda** com perguntas frequentes e tutoriais, reaproveitando os POPs (F1, D-600). Não há botão de "reportar problema" nem WhatsApp de suporte na v1. _O painel de saúde da sincronização (D-733) e o rastreio de erros ajudam o consultor a diagnosticar o problema da fazenda._ |
+| D-803 | **Treinamento antes do dia D**: consultores treinados no ambiente de homologação e material curto para as fazendas (POPs + vídeos) antes da virada. Atualiza D-506. |
+| D-804 | **Teto de custo mensal** para infraestrutura e serviços externos (Supabase, IA, transcrição, WhatsApp, SMS, mapas, previsão do tempo, cotações, motor de sincronização), **valor a definir pelo dono**. O plano estima o custo por serviço e mostra onde cortar se passar do teto. |
