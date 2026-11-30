@@ -976,3 +976,15 @@ Rodada de 01/12/2026, a partir dos diários das ondas 3 e 4.
 **Propostas dos agentes aceitas por padrão** (podem ser revistas): o consultor publica o PAN depois da aprovação do gestor; troca temporária de consultor volta sozinha no fim das férias; margem baixa em vermelho a partir de 20% (padrão da diretoria); recomendação de carga suporte só nos pastos fora da faixa e uma geral; referência de silagem (33% MS, 40 t/ha) como padrão Máxima ajustável por cliente (D-048); "antes × depois" ligado por filtro no PBC; abate travado na projeção (vem do Plano Tático); célula do PAN sem animais mostra "— 0 cab"; gráfico de GMD do confinamento mantido (paridade); raça pode ficar em branco na implantação e ser preenchida depois; importação de pastos guardada no aparelho sem internet; edição do PAN offline com a trava de rascunho (D-208); barra inferior do gestor (Meu dia, Equipe, Aprovações, Alertas, Mais); rodapé dos PDFs com versão, publicação, geração e página N de M; nota rápida dentro da entrega e NPS trimestral na tela inicial; sem item fixo de "revisões" no menu do dono.
 
 **Erros de desenho corrigidos**: o gerente **vê** preços e custos (D-054); o antigo cargo "Controller" vira **consultor** na migração, não gerente.
+
+### 35.1 Fechamento do desenho (rodada de 01/12/2026)
+
+| Código | Decisão |
+|---|---|
+| D-886 | **"Antes × depois" sai da tela inicial do dono** e vira o filtro "Comparar com a entrada" na barra do PBC, ligado quando a pessoa quiser (confirma a correção do comentário do dono). |
+| D-887 | **O "antes × depois" do PBC do consultor segue o mesmo padrão do dono**: filtro "Comparar com a entrada", sem faixa fixa. |
+| D-888 | **A tela de entrar no celular segue o mesmo estilo limpo da tela do computador** (logo original, campo do celular com +55, "Receber código", conta antiga, "Peça um convite", rodapé). |
+| D-889 | **"Nova ação" e o detalhe da ação também no celular do dono**, como folha que sobe de baixo, com os mesmos campos do computador. |
+| D-890 | **A baixa de estoque fora do cocho não tem lista de destinos**: o funcionário escreve o motivo (texto obrigatório), para todos os casos, inclusive o confinamento. Substitui a lista "confinamento, perda, uso na fazenda, outro" de T-531. _Consequência: relatórios de consumo do confinamento não conseguem separar a baixa automaticamente; a integração com o MaxSync (D-811) volta a tratar isso na onda 2._ |
+| D-891 | **Na visita, o consultor pode lançar tudo o que o funcionário lança** no campo (distribuição, rebanho, estoque, pasto, chuva, sanitário, tratos), com o registro de que foi ele quem lançou. |
+| D-892 | **As 5 variações de visual ficam guardadas** no arquivo "Variacoes design system", só como referência. O design system oficial é o original (página 01 do arquivo "Central máxima"). |
