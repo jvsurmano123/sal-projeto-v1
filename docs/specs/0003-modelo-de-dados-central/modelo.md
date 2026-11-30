@@ -101,6 +101,7 @@ Cada conjunto de padrões é publicado pela diretoria técnica como uma **versã
 | Condição de pasto | `fator_condicao` | bom/regular/degradado → fator (D-097) |
 | Tolerâncias | `tolerancia_suplemento` | tipo de suplemento → ±% (D-089) |
 | Causas de morte | `causa_morte` | lista + "outra" (D-334) |
+| Raças | `raca` | lista padrão Máxima + raças próprias da fazenda (`raca.fazenda_id` preenchido), D-835 |
 | Sanitário | `modelo_sanitario`, `modelo_sanitario_item`, `campanha_obrigatoria` | por operação; obrigatórias por UF (D-130, D-132) |
 | Metas | `indicador`, `indicador_faixa` | núcleo fixo + opcionais; faixas do semáforo (D-151, D-154) |
 | Alertas | `alerta_limite` | limites padrão por tipo (D-193) |
@@ -121,7 +122,7 @@ A foto atual é **derivada do livro de eventos** (ADR 0007) e mantida pelo servi
 | Entidade | Campos principais | Notas |
 |---|---|---|
 | `lote` | id, fazenda_id, codigo (ex.: `L-0231`, único na fazenda, D-822), nome, local_tipo (`pasto` \| `curral`), local_id, situacao (`ativo` \| `encerrado`), versao, criado_por_evento_id | `versao` sobe a cada evento aceito: é a base do conflito (D-713). |
-| `lote_composicao` | lote_id, categoria_id, sexo, era (mês/ano), era_estimada, cabecas, peso_medio_kg, peso_data, peso_estimado | D-061, D-063, D-312. Uma linha por categoria × sexo × era. |
+| `lote_composicao` | lote_id, categoria_id, sexo, era (mês/ano), era_estimada, raca_id, cabecas, peso_medio_kg, peso_data, peso_estimado | D-061, D-063, D-312, D-835. Uma linha por categoria × sexo × era × raça. |
 | `lote_cocho` | lote_id, cocho_id, suplemento_id, categorias_atendidas[] | **Quais cochos do local o lote usa, com qual suplemento e para quais categorias** (D-065, D-821). Muda por evento `cocho_configurado`. |
 | `pasto_ocupacao` | pasto_id, lote_id, desde | Derivado; permite dois lotes no mesmo pasto (D-332). |
 
@@ -179,6 +180,7 @@ A foto atual é **derivada do livro de eventos** (ADR 0007) e mantida pelo servi
 | `chuva` | pluviometro_id, mm (D-096, D-829) | série de chuva por pluviômetro e média da fazenda | — |
 | `vedacao` | pasto, início, fim, motivo | `periodo_vedacao` | — |
 | `lote_encerrado` | lote (gerado pelo sistema quando as cabeças chegam a zero, D-828) | lote vira `encerrado` | — |
+| `contagem_ajustada` | lote, linha, cabeças contadas, motivo (D-836) | corrige cabeças | conforme a matriz (admin/gerente) |
 | `correcao` / `anulacao` | evento alvo, novos dados | refaz a foto | conforme o tipo |
 
 Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (D-604 a D-607), sem tabela extra.
@@ -284,6 +286,8 @@ Fica **fora** do pacote do funcionário: contratos, NPS, preços (exceto para qu
 
 | D-827 | **Uma fazenda pertence a um único cliente contratante** (pessoa ou empresa), com **um contrato**. Vários sócios ou familiares são **donos** do cliente (`cliente_socio`), com perfil admin, e todos veem tudo. Rebanhos separados de clientes diferentes na mesma fazenda (arrendamento, parceria) **não** são suportados. |
 | D-828 | **Lote com zero cabeças encerra sozinho**, com o evento `lote_encerrado` gerado pelo sistema. Continua visível no histórico. |
+| D-835 | **Raça entra na composição do lote** (categoria × sexo × era × raça), com lista padrão Máxima + raças próprias da fazenda. |
+| D-836 | Novo tipo de evento **`contagem_ajustada`**: corrige o número de cabeças de um lote após uma contagem (equivale ao ajuste de quantidade atual, `lot_ajustes_quantidade`). |
 | D-829 | **Chuva por pluviômetro cadastrado** (sede, retiros). A fazenda vê a média dos pluviômetros. |
 
 ## 14. Questões resolvidas nesta etapa

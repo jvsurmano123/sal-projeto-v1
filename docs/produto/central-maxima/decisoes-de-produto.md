@@ -507,7 +507,7 @@ Referências: [`docs/arquitetura.md`](../../arquitetura.md), [`docs/arquitetura-
 | D-508 | **Quem aceita cada bloco**: a **diretoria técnica** e o **dono do produto (@jvsurmano123), que valida tudo**. |
 | D-509 | **Obrigatório para aceitar um bloco**: funciona **offline** (lançamentos testados sem sinal e sincronizando certo); testado num **Android de entrada real**; **permissões** testadas perfil a perfil conforme a matriz; toda alteração aparece na **auditoria**. |
 | D-505 | **Virada das 15 fazendas planejada**: data marcada; antes dela, todos os celulares sincronizam as pendências; a migração roda fora do horário de trabalho; o app antigo fica **só leitura** por um tempo. |
-| D-506 | Não foi escolhido **ensaio de migração** separado. _Recomendação registrada: reduz muito o risco de D-500/D-501 e custa pouco._ O **treinamento antes do dia D foi incluído** em 30/11/2026 (D-803). |
+| D-506 | Não foi escolhido **ensaio de migração** separado (_na prática, ele passou a existir via D-839: 2 ensaios seguidos em homologação_). _Recomendação registrada: reduz muito o risco de D-500/D-501 e custa pouco._ O **treinamento antes do dia D foi incluído** em 30/11/2026 (D-803). |
 
 **Riscos aceitos pelo dono (D-500 + D-501):** nenhum uso real antes do lançamento; todos os consultores e fazendas mudam no mesmo dia; um erro de cálculo ou de migração atinge a carteira inteira; o app atual segue sem melhorias até a virada. As mitigações são D-503 (aceite por bloco), D-504 (ensaio com dados reais) e D-505 (virada planejada).
 - **Custos recorrentes a validar**: API do WhatsApp (D-194), imagem de satélite offline (D-205), envio de push e e-mail.
@@ -903,3 +903,7 @@ Rodada de 30/11/2026.
 ## 30. Modelo de dados
 
 O modelo integrado está em [`docs/specs/0003-modelo-de-dados-central/modelo.md`](../../specs/0003-modelo-de-dados-central/modelo.md), aprovado como rascunho em 30/11/2026. Decisões D-820 a D-829 (retiro obrigatório, cocho físico no local, código do lote, estoque de produto pronto por suplemento com FIFO, schema `central`, escrita só via Edge Functions, sem DELETE, fazenda com um contratante e vários sócios, lote vazio encerra sozinho, chuva por pluviômetro) estão registradas na seção 13 daquele documento.
+
+## 31. Migração das 15 fazendas
+
+Plano em [`docs/specs/0004-migracao-15-fazendas/plano.md`](../../specs/0004-migracao-15-fazendas/plano.md), aprovado como rascunho em 30/11/2026. Decisões D-830 a D-839 estão na seção 8 daquele documento: revisão de 100% dos lotes pelos consultores antes do dia D, suplemento inferido nas distribuições antigas, login por e-mail com celular cadastrado no 1º acesso, clientes cadastrados pelos consultores, "Cocho principal" por pasto, histórico de lote reconstruído, rollback até a conferência manual, app antigo só leitura por 30 dias e 10 conferências automáticas em 2 ensaios seguidos. Na mesma etapa, o modelo ganhou **raça na composição** (D-835) e o evento **`contagem_ajustada`** (D-836).
