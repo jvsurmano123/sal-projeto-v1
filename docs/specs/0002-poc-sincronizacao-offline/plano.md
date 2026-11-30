@@ -1,6 +1,6 @@
 # Prova de conceito · Sincronização offline da Central Máxima
 
-> Dono: @jvsurmano123 · Plano: 27/11/2026 · Status: **planejada**
+> Dono: @jvsurmano123 · Plano: 27/11/2026 · Status: **cancelada em 01/12/2026** (D-893). O motor é a fila própria (D-894), validada por testes automáticos durante a construção do módulo de campo (D-895 a D-897); ver a [ADR 0008](../../adr/0008-central-maxima-sincronizacao-offline.md). Este plano fica só como registro; os cenários da seção 3.3 viraram os testes obrigatórios da ADR.
 > Decide a [ADR 0008](../../adr/0008-central-maxima-sincronizacao-offline.md) (motor de sincronização e limite do pacote offline).
 > Decisões de origem: D-711, D-712, D-713, D-718, D-743 e as decisões da rodada de planejamento abaixo (D-746 a D-749).
 

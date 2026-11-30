@@ -266,7 +266,7 @@ O que vai para o aparelho de quem usa a fazenda (ou do consultor que a baixou, D
 - estrutura da fazenda (retiros, pastos com polígono, currais, cochos, períodos de vedação);
 - padrões vigentes necessários no campo (categorias, causas de morte, POPs **não**, porque são só online, D-602);
 - foto atual (lotes, composição, lote_cocho, saldos de estoque com versões);
-- **livro de eventos completo** da fazenda (D-712, sujeito à prova de conceito);
+- **livro de eventos completo** da fazenda (D-712, sujeito aos testes de fazenda grande, D-896);
 - versões **publicadas e vigentes** de PAN, calendário sanitário, tratos e plano de ação (para instruções e pendências);
 - itens que o perfil do usuário pode ver (o núcleo filtra antes de empacotar, ADR 0009).
 
