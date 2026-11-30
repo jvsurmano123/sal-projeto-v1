@@ -97,7 +97,7 @@ As pranchetas estão em linhas:
 
 | # | Dúvida | Resposta | Aplicado no Paper (página 05) |
 |---|---|---|---|
-| 1 | "Antes × depois" sempre visível ou por filtro | Proposta aceita: **ligado por filtro** no PBC | Aplicado no PBC do dono (página 08, comentário do dono). No PBC do consultor (T-200) a faixa continua visível; ⚠ alinhar na implementação |
+| 1 | "Antes × depois" sempre visível ou por filtro | Proposta aceita: **ligado por filtro** no PBC | Aplicado no PBC do dono (página 08, comentário do dono). **D-887 (01/12/2026):** aplicado também no PBC do consultor (T-200 PC: chip ativo "Antes × depois" trocado pelo filtro "Comparar com a entrada", faixa fixa removida, índice de execução mantido e marcado "só Máxima"; T-200 celular: faixa trocada pelo filtro) e no PBC "fazenda · só leitura" (D-886) |
 | 2 | Índice de execução para o dono | **D-876**: só para a Máxima (ajusta D-169) | T-200 "fazenda · só leitura": cartão do índice removido; no T-200 do consultor (PC e celular) continua |
 | 3 | Abate travado na projeção | Proposta aceita: travado, vem do Plano Tático | Sem mudança |
 | 4 | Célula do PAN sem animais "— 0 cab" | Proposta aceita | Sem mudança |

@@ -31,7 +31,7 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 | T-513 · Lançamento retroativo · celular | T-513 | D-855, D-710 | Faixa **âmbar** "Modo correção ligado"; painel só admin com switch; "Dia da fazenda em que aconteceu"; explicação das duas datas; "Voltar para hoje" |
 | T-510 + T-511 · Distribuição · tablet | T-510, T-511 | D-842 | 1024 px em duas colunas: rota + cochos à esquerda, lançamento à direita |
 | T-520 · Batida · celular | T-520 | D-308 | **Aviso de fórmula nova (v4)**; suplemento; sacos a fabricar; ingredientes com saldo e "insuficiente"; adicionar ingrediente; observação; resumo; botão bloqueado com o motivo; ficha da batida em PDF |
-| T-530 · Estoque · entrada · celular | T-530 | D-323, D-325, D-054 | Abas Entrada/Baixa/Contagem; insumo + saldo; embalagem (saco 25 kg, big bag, kg) com conversão; **preço pago ⚠ a confirmar** (só dono/gerente); dia; observação (NF) |
+| T-530 · Estoque · entrada · celular | T-530 | D-323, D-325, D-054 | Abas Entrada/Baixa/Contagem; insumo + saldo; embalagem (saco 25 kg, big bag, kg) com conversão; **preço pendente** (D-870: a suplementadora lança sem preço); dia; observação (NF) |
 | T-531 · Estoque · baixa (confinamento) · celular | T-531 | D-120 | Destino (confinamento, perda, uso na fazenda, outro); confinamento = total do período (de/até); vários insumos |
 | T-532 · Estoque · contagem · celular | T-532 | D-326, D-055 | Sistema × contado, diferença, motivo; "bate"; "não contado"; enviar para aprovação; precisa de sinal |
 | T-540 · Rebanho · menu · celular | T-540 | D-058 | Nascimento, Morte, Transferência, Pesagem, Desmama e categoria (contador de sugestões), Compra/venda/abate; regra do vaqueiro; lotes do retiro com selos (com problema, não enviado) |
@@ -100,7 +100,7 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 ## 4. Conflitos
 
 1. A grade da página 02 trocou o tile POP pelo tile "Como fazer" (D-862). Mantive assim; o POP abre de dentro dos formulários (T-591) e do atalho "?" no cabeçalho.
-2. **Preço pago (D-323) × suplementador sem R$ (D-054).** Desenhei o campo só para dono/gerente, marcado ⚠ a confirmar.
+2. **Preço pago (D-323) × suplementador sem R$ (D-054).** Desenhei o campo só para dono/gerente, → **resolvido (D-870):** sem preço no campo; preço pendente até o gerente ou dono completar.
 3. **D-306 × formulário atual:** o app pede qualidade do cocho, reservatório e observação. Mantive por paridade; o "motivo da divergência" não existe.
 4. **Contagem de estoque precisa de internet hoje** (o app atual avisa isso). Mantive o aviso; o resto do campo funciona sem sinal.
 5. Inventei, marcado ⚠: "nº de animais pesados" na pesagem e o destino "Uso na fazenda" na baixa de estoque.
@@ -114,10 +114,10 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 | 1 | Preço na entrada de estoque | **D-870**: a suplementadora lança só a quantidade; o preço fica pendente até o gerente ou o dono completar | T-530: campo de preço some; bloco "Preço — pendente" com a explicação |
 | 2 | Qualidade do cocho e do reservatório | **D-871**: opcional, como "reportar problema no cocho" | T-511 (celular) e T-510+T-511 (tablet): "Como está o cocho? Bom/Ruim" virou o botão "Reportar problema no cocho" (só se houver); exemplo da observação ajustado |
 | 3 | Pesagem com amostra | **D-872**: informa quantos animais foram pesados | T-544 já pedia "Quantos animais pesou? (amostra)"; mantido |
-| 4 | Destinos da baixa de estoque | Sem resposta nesta rodada | Continua em aberto (T-531 mostra confinamento) |
+| 4 | Destinos da baixa de estoque | **D-890**: sem lista de destinos; motivo escrito obrigatório para todos os casos, inclusive confinamento | T-531: saíram "Para onde foi?" (Confinamento, Perda/avaria, Uso na fazenda, Outro), o aviso do confinamento e o período de/até; ficam insumos, quantidade, "Dia da baixa" e "Motivo (obrigatório)" com exemplos ("Confinamento de 01/11 a 15/11", "Sacos molhados na chuva") |
 | 5 | Contagem de estoque sem sinal | **D-873**: funciona sem internet e é enviada depois; o ajuste continua indo para a aprovação | T-532: aviso "Funciona sem sinal…"; quadro de estados (offline) deixou de listar a contagem como "só online" |
 
-**Pendente:** dúvida 4 (destinos da baixa além do confinamento) não foi respondida na seção 35.
+**Resolvida em 01/12/2026 (seção 35.1, D-890).** Consequência registrada no D-890: o consumo do confinamento não sai separado automaticamente até a integração com o MaxSync (onda 2).
 
 ## 6. O que ficou de fora
 

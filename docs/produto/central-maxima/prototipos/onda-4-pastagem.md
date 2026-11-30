@@ -74,7 +74,7 @@ A barra do documento versionado (T-290) foi aplicada nos três estados: rascunho
 1. **Mapa no celular:** hoje o mapa só aparece no PC ("Mapa no computador"). D-205 pede mapa offline no campo, então o celular ganhou mapa. **Confirmado (D-883).**
 2. **"Arquivar" lote vs. "Encerrar" (D-854):** os textos de exclusão de pasto dizem "lote sem animais é **encerrado**".
 3. **Cartão "Cabeças" da análise:** hoje soma os lotes dos pastos. Mantido como "Cabeças nos pastos" (3.920), diferente do total da fazenda (4.210, que inclui curral e confinamento).
-4. **Faixas de lotação × suporte** (sublotado < 70%, atenção 90–100%, superlotado > 100%) foram escolhidas para o desenho. ⚠ a confirmar no Padrão Máxima.
+4. **Faixas de lotação × suporte** (sublotado < 70%, atenção 90–100%, superlotado > 100%) foram escolhidas para o desenho → **resolvido (D-882):** < 70% sobrando pasto, 70–100% ok, > 100% lotado demais.
 5. Cor da rosca: hoje usa `--chart-3` (o vermelho antigo) para "Baixa"; trocado pelas cores de status (DESIGN.md 4.4).
 
 ## 5. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)

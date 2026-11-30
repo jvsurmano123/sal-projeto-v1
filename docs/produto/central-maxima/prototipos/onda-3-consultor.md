@@ -93,7 +93,7 @@ Acréscimos pedidos pela tarefa (não existem hoje): **era (mês/ano) estimada**
 | 2 | Raça do lote na implantação | Proposta aceita: pode ficar em branco e ser preenchida depois | Sem mudança |
 | 3 | Importar pastos sem internet | Proposta aceita: o importado fica guardado no aparelho | T-121 celular: texto "sem internet, o importado fica guardado no aparelho e é salvo quando conectar" |
 | 4 | Foto do painel no check-out | **D-875**: opcional (ajusta D-635) | T-104 check-out: "Foto do painel · Opcional (D-875)"; botão de sair virou "Fazer check-out" (primário, sempre ativo) |
-| 5 | Outros lançamentos do consultor na visita | Sem resposta nesta rodada | Continua em aberto |
+| 5 | Outros lançamentos do consultor na visita | **D-891**: o consultor lança tudo o que o funcionário lança, com o registro de quem lançou | T-104 · 3: os 3 botões (Morte, Pesagem, Pasto) viraram uma grade de 13 atalhos (Distribuição, Nascimento, Morte, Transferência, Pesagem, Desmama, Compra/venda/abate, Estoque, Avaliação de pasto, Chuva, Vedação, Sanitário, Tratos), igual à grade do campo; texto "lançado pelo consultor". Não há T-104 de PC |
 
 Os conflitos 3 e 4 da seção 4 ficam resolvidos por estas respostas.
 
