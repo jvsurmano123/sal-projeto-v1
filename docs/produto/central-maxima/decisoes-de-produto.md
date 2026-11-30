@@ -932,3 +932,18 @@ Aprovado pelo dono em 30/11/2026 (gate D-744). Base: página `01 · Design syste
 | D-857 | **"Aguardando envio" é estado offline (neutro)**, não dourado. O dourado nunca é usado como cor de texto. |
 | D-859 | **Logos, favicon e ícones são sempre os originais da Máxima**: `src/assets/logo.svg` (logo horizontal), `public/SUBLOGO PNG 2.png` (selo circular) e `src/assets/logo-m.png` (símbolo "M"). Nunca trocar por texto, redesenhar ou recolorir fora dos tokens. `public/favicon.svg` é o ícone padrão do Vite e será trocado na implementação. Prancheta `10 · Marca` no Paper. |
 | D-858 | **Manual de marca** continua pendente: o design system usa as cores e fontes do `src/index.css`. Se o manual oficial divergir, a onda 1 é revisada. |
+
+## 34. Navegação (dúvidas da onda 2 dos protótipos)
+
+Respondidas pelo dono em 30/11/2026.
+
+| Código | Decisão |
+|---|---|
+| D-860 | **Menu do dono/gerente** ganha o grupo **"Operação"** com Rebanho, Pastagem, Nutrição e suplementos, Plano Tático e Estoque e compras, mantendo tudo o que ele usa hoje (D-844). |
+| D-861 | **"As duas juntas" (Consolidado) é só para olhar.** Para lançar ou editar plano, a pessoa escolhe uma fazenda. |
+| D-862 | **Botão "Como fazer"** na tela inicial do campo (instruções com foto e vídeo, só online), além do atalho dentro de cada formulário. |
+| D-863 | **Busca para o dono/gerente**, restrita à fazenda dele. |
+| D-864 | **Confinamento** e **Compras e vendas** ficam dentro de Rebanho (fazenda) e nas abas Rebanho/Nutrição (Máxima). _Proposta do agente, aceita por padrão._ |
+| D-865 | **Barra inferior do dono no celular**: Início · Aprovações · Ações · Campo · Mais. O gerente sem permissão de aprovar vê "Entregas" no lugar. _Proposta do agente, aceita por padrão._ |
+| D-866 | **Assistente de IA no celular**: ícone no cabeçalho, ao lado da busca. _Proposta do agente, aceita por padrão._ |
+| D-867 | **Diretoria**: seletor "Todas as regiões" no topo do menu, que filtra tudo. _Proposta do agente, aceita por padrão._ |
