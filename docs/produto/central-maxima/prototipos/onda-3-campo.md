@@ -1,64 +1,122 @@
-# Onda 3A · App do campo (30/11/2026) · PAUSADA
+# Onda 3A · App do campo (30/11/2026)
 
 > Diário da onda 3A dos protótipos da Central Máxima (app do campo, S-04).
 > Arquivo do Paper: **Central máxima** (`https://app.paper.design/file/01M8P3HZYJBMDDT4JM5XRG7KFN`).
 > **Página do Paper:** `03 · Campo`.
-> **Status:** **pausada pelo coordenador** (a direção de arte vai ser refeita antes de continuar). Nada foi apagado. Nada de código, `DESIGN.md`, inventário ou registro de decisões foi alterado.
+> **Base visual:** design system **original** da página `01 · Design system` e cascas da página `02` (decisão do dono ao retomar). As páginas "00 · Direção de arte" e o arquivo "Variacoes design system" **não** foram usados.
+> **Status:** concluída para revisão do dono. Nada de código, `DESIGN.md`, inventário ou registro de decisões foi alterado. Sem git.
+
+Regras aplicadas em todas as pranchetas: tema claro (D-856); celular 360 px; alvos ≥ 48 px (botão principal 72 px, largura cheia); texto ≥ 14 px e, no corpo do campo, 15–18 px; nada em cinza claro (texto secundário vira `--foreground` no sol); cantos retos; selos 3 px; status sempre cor + ícone + palavra; faixa de sincronização (T-501) no topo de toda tela; botão de voz dourado (T-590) no rodapé de todo formulário (D-655); só tokens (`--status-*`, `--primary`, `--input` etc.).
 
 ---
 
-## 1. Pranchetas prontas
+## 1. Pranchetas (página `03 · Campo`)
 
-| Prancheta (nome no Paper) | Código | Decisões | O que mostra |
+Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribuição; linha 3 = Batida e Estoque; linha 4 = Rebanho; linha 5 = Pasto, Sanitário, Tratos e Ações; linha 6 = Voz, POP e estados.
+
+| Prancheta | Código | Decisões | O que mostra |
 |---|---|---|---|
-| T-500 · Grade · capataz · celular | T-500, T-501 | D-842, D-058, D-862, D-856 | Cópia da grade da página 02 (tiles Distribuição, Rebanho, Pasto, Sanitário, Tratos, Ações, Sincronizar, **Como fazer**), faixa "Tudo enviado", botão "Lançar falando" |
-| T-500 · Grade · vaqueiro · celular | T-500, T-501 | D-058, D-209 | Rebanho, Pasto, Sanitário, Ações, Sincronizar, Como fazer (precisa de sinal); faixa "Sem sinal · 12 no aparelho" |
+| T-500 · Grade · capataz · celular | T-500, T-501 | D-842, D-058, D-862 | Grade da página 02 (Distribuição, Rebanho, Pasto, Sanitário, Tratos, Ações, Sincronizar, **Como fazer**), faixa "Tudo enviado", "Lançar falando" |
+| T-500 · Grade · vaqueiro · celular | T-500, T-501 | D-058, D-209 | Rebanho, Pasto, Sanitário, Ações, Sincronizar, Como fazer (precisa de sinal); faixa "Sem sinal" |
 | T-500 · Grade · suplementador · celular | T-500, T-501 | D-058 | Distribuição, Batida, Estoque, Ações, Sincronizar, Como fazer; faixa "Enviando 3 de 12…" |
-| T-510 · Distribuição · lista de cochos · celular | T-510 (+ resumo da T-512) | D-082, D-083, D-305, D-733, D-857 | Cabeçalho de tela do campo (voltar, título, retiro e dia, atalho "Como fazer"); faixa offline; **Rota de hoje 4 de 9** com barra empilhada (enviados × no aparelho × faltam); cocho a fazer com a **instrução em sacos** (9 sacos · 225 kg · 2 dias, PAN 180 g/cab/dia); cocho **"sem plano"** com aviso de que o consultor foi avisado; feitos hoje com os três selos: **Falha · ver** (perigo), **No aparelho** (neutro, D-857), **Enviado** (ok) |
+| Menu ☰ do campo · celular | — | D-402, D-856 | Pronto para o campo (estado do pacote), Pendências de envio (contador), Trocar retiro, Tema (claro/escuro), Como fazer, **Sair** com aviso de não enviados |
+| T-501 · Faixa de sincronização · todos os estados | T-501 | D-733, D-206, D-209, D-855, D-857 | 8 estados: tudo enviado; enviando; sem sinal (neutro); falha; conflito enviado para revisão; muitos acumulados; **aviso forte de 5 dias sem enviar**; modo correção |
+| T-502 · Pronto para o campo · celular | T-502 | — | "Ainda não está pronto" + o que falta + **Preparar para o campo**; dados no aparelho (último pacote e contagens); envios pendentes; app offline; app no celular; proteção dos dados (espaço usado + "Proteger dados no aparelho") |
+| T-592 · Sincronização e pendências · celular | T-592 | D-206 | Enviar agora; lançamentos antigos sem dono ("Assumir como meus"); fila: falha (tentar de novo / corrigir / descartar), conflito em revisão, na fila, foto só no Wi-Fi; exportar pendências |
+| T-592 · Corrigir pendência (2 casos) · celular | T-592 | D-206 | Caso A: editar campos com erro, identificadores só leitura, salvar correção; Caso B: "o lote mudou" (servidor 410 × ajuste 405), aplicar mesmo assim, descartar com aviso de dependentes |
+| T-510 · Distribuição · lista de cochos · celular | T-510, T-512 | D-082, D-083, D-305, D-857 | Resumo da rota (4 de 9, barra enviados × no aparelho × faltam); cocho com **instrução em sacos**; cocho **"sem plano"**; feitos com selos Falha · ver / No aparelho / Enviado |
+| T-510 · Distribuição · escolher retiro + confirmar · celular | T-510 | D-057 | Retiros com nº de cochos do dia; gaveta "Começar no Retiro Norte?" (9 cochos, 74 sacos) |
+| T-511 · Distribuição · lançar · celular | T-511 | D-306, D-655 | Instrução 9 sacos; contador − 7 +; "não precisa explicar a diferença"; cocho bom/ruim; reservatório sim/não + tinha antes/colocou; observação; GPS; voz + "Salvar · 7 sacos" |
+| T-512 · Rota do dia · celular | T-512 | — | Paradas na ordem com estado (enviado, falha, no aparelho, **próxima**, a fazer, sem plano) |
+| T-513 · Lançamento retroativo · celular | T-513 | D-855, D-710 | Faixa **âmbar** "Modo correção ligado"; painel só admin com switch; "Dia da fazenda em que aconteceu"; explicação das duas datas; "Voltar para hoje" |
+| T-510 + T-511 · Distribuição · tablet | T-510, T-511 | D-842 | 1024 px em duas colunas: rota + cochos à esquerda, lançamento à direita |
+| T-520 · Batida · celular | T-520 | D-308 | **Aviso de fórmula nova (v4)**; suplemento; sacos a fabricar; ingredientes com saldo e "insuficiente"; adicionar ingrediente; observação; resumo; botão bloqueado com o motivo; ficha da batida em PDF |
+| T-530 · Estoque · entrada · celular | T-530 | D-323, D-325, D-054 | Abas Entrada/Baixa/Contagem; insumo + saldo; embalagem (saco 25 kg, big bag, kg) com conversão; **preço pago ⚠ a confirmar** (só dono/gerente); dia; observação (NF) |
+| T-531 · Estoque · baixa (confinamento) · celular | T-531 | D-120 | Destino (confinamento, perda, uso na fazenda, outro); confinamento = total do período (de/até); vários insumos |
+| T-532 · Estoque · contagem · celular | T-532 | D-326, D-055 | Sistema × contado, diferença, motivo; "bate"; "não contado"; enviar para aprovação; precisa de sinal |
+| T-540 · Rebanho · menu · celular | T-540 | D-058 | Nascimento, Morte, Transferência, Pesagem, Desmama e categoria (contador de sugestões), Compra/venda/abate; regra do vaqueiro; lotes do retiro com selos (com problema, não enviado) |
+| T-541 · Nascimento · celular | T-541 | D-333 | Dia (não futuro), lote das mães, linhas raça + sexo + quantidade, adicionar raça, total "ao pé · era", observações |
+| T-542 · Morte · celular | T-542 | D-334, D-729 | Lote, dia, linha da composição, quantidade com **erro** (passa do lote), causa (lista + **Outra** com texto), foto, observações, botão bloqueado com motivo |
+| T-543 · Transferência · 1 origem · celular | T-543 | D-330 | Assistente Origem → Destino → Revisão; busca; pasto selecionado; **pasto bloqueado até**; lote que será transferido |
+| T-543 · Transferência · 2 destino · celular | T-543 | D-330, D-331, D-332 | Todos para um pasto / **dividir (parcial)** / outro retiro (aprovação); pasto ocupado → **Juntar ou Separar**; **pasto vedado com aviso**; nome do lote novo; soma 412 de 412 |
+| T-543 · Transferência · 3 revisão · celular | T-543 | D-055 | Sai de / vai para / total; aviso vedado; **precisa de aprovação**; salvar no aparelho sem sinal |
+| T-543 · Transferência · resultado (4 casos) · celular | T-543 | — | Salva no aparelho; aguardando aprovação; concluída; envio não confirmado (ver pendência); não foi possível (corrigir) |
+| T-543 · Transferência · aprovar e alocar · celular | T-543 | D-055 | Capataz do retiro de destino escolhe pastos e quantidades; soma deve fechar; rejeitar com motivo |
+| T-544 · Pesagem · celular | T-544 | D-071, D-043 | Peso médio **por linha da composição**; linha em branco fica "sem pesagem"; nº de animais pesados ⚠ |
+| T-545 · Compra, venda e abate · abate · celular | T-545 | D-073, D-074, D-055 | Abas Compra/Venda/Abate; linhas que saíram; romaneio (peso vivo, carcaça, rendimento); GTA e **foto do romaneio**; aprovação do dono |
+| T-546 · Desmama e mudança de categoria · celular | T-546 | D-070, D-072 | **Sugestões pela idade**; desmama/apartação/categoria; de → para por linha; lote de destino; sem peso |
+| T-550 · Avaliação de pasto · celular | T-550 | D-095, D-729 | Condição, capim, altura, infestação 0–5, tipo e % de invasoras, perfil, solo exposto, cupins, erosão, cerca, cocho, aguada, agricultura; **fotos com localização** (enviada, falhou), fila só no Wi-Fi, espaço |
+| T-551 · Chuva · celular | T-551 | D-829 | Dia da leitura; mm por pluviômetro com total do mês; "não lido" |
+| T-552 · Vedação de pasto · celular | T-552 | D-331 | Pasto, motivo, início e fim, efeito nas contas |
+| T-560 · Sanitário do mês · celular | T-560 | D-354 | Por lote: feito; **baixa parcial** (faltam 162); a fazer |
+| T-570 · Tratos · baixa · celular | T-570 | D-328 | Operação do plano, planejado × feito, área e quantidade (parcial) |
+| T-580 · Ações · celular | T-580 | D-184 | Atrasada / vence em 3 dias / aberta; prazo, prioridade, área, origem, comentários; marcar feita; feitas do mês |
+| T-590 · Lançar falando · gravando sem sinal · celular | T-590 | D-656 | Gravando 0:07 (botão de parar), onda, aviso offline "vira rascunho quando conectar", áudios guardados |
+| T-590 · Lançar falando · rascunho para conferir · celular | T-590 | D-656 | "Preenchido pela voz · confira", transcrição, ouvir áudio, campos marcados (faixa azul), dia estimado (≈), **Corrigir / Confirmar** |
+| T-591 · POP · celular | T-591 | D-600 a D-603, D-862 | Vídeo, passos, **Li e entendi**, confirmar leitura; estado sem sinal |
+| Estados do campo · celular | — | Inventário seção 0 | Carregando, vazio, offline (o que funciona e o que não), erro, sem permissão, capataz sem retiro, sem peso do saco, aparelho sem dados (ver nota na seção 5) |
 
-Ajustes feitos nas cópias da página 02: cores fixas (hex) da faixa de sincronização e dos contadores trocadas pelos tokens `--status-*`, `--destructive` e `--primary-foreground`. Os ícones SVG copiados ainda têm traço `#2B1F14` (= `--foreground`), herdado da página 02.
+## 2. Paridade: componente atual → onde ficou
 
-## 2. Paridade: componente atual → prancheta
-
-| Componente atual | Onde foi coberto | Situação |
+| Componente atual | Prancheta | Situação |
 |---|---|---|
-| `field/LotSelector` (alvo em sacos e kg, status enviado / salvo aguardando / falha, cabeças) | T-510 (cartões de cocho e selos) | **Coberto** |
-| `field/RouteProgress` ("N de M", %) | T-510 (resumo "Rota de hoje") | Coberto no resumo; tela T-512 própria **falta** |
-| `field/CacheStatus` (online/offline, pendentes, falhas, forçar envio) | Faixa T-501 nas grades e na T-510 | Parcial: "forçar envio" e o detalhe das falhas vão para a T-592 (**falta**) |
-| `field/RetiroSelector` ("Selecione o setor", N alvos por retiro, "nenhum retiro disponível") + modal "Confirmar início" | — | **Falta** |
-| `field/FulfillmentForm` (meta × no cocho em sacos, suplemento, cabeças, qualidade do cocho boa/ruim, tem reservatório, sacos antes/colocou no reservatório, quantidade no cocho, observação, GPS de auditoria, aviso de bloqueio sem peso do saco, "Concluir abastecimento") | T-511 | **Falta** |
-| `field/RetroactivePanel` (só admin, switch, data do abastecimento) | T-513 (âmbar, D-855) | **Falta** |
-| `field/ProntoParaCampoPage` + `CardProntoParaCampo` | T-502 | **Falta** |
-| `transfers/**` (origem → destino → revisão → resultado; lote inteiro, vários pastos, outro retiro com aprovação; pasto bloqueado; somar ao lote; resultado salvo / aguardando aprovação / envio não confirmado / erro) | T-543 | **Falta** |
-| `herd/BirthFormModal` (data não futura, pasto, raça + sexo + quantidade por linha, observações) | T-541 | **Falta** |
-| `mortality/DeathFormModal` (lote, raça, sexo, quantidade ≤ disponível, data, causa Doença/Acidente/Predador/Desnutrição/Velhice/Outros + texto, observações) | T-542 | **Falta** |
-| `supplements/FabricacaoPage` (suplemento, sacos pela fórmula, ingredientes com saldo e "insuficiente", observação, resumo, registrar N sacos, ficha PDF, estado do envio) | T-520 | **Falta** |
-| `supplements/EstoquePage` (entrada: quantidade e observação; ajustar saldo: novo saldo e motivo, precisa de internet) | T-530, T-532 | **Falta** |
-| `pendencias/**` (fila na ordem de envio, tentar de novo, corrigir, descartar com dependentes, exportar, assumir lançamentos sem dono, aviso de muitos acumulados, conflito "o lote mudou") | T-592 | **Falta** |
-| `pastures/PastureEvaluationEntryForm` (gramínea, altura, infestação 0–5, perfil de invasoras, cocho, aguada, tipo e condição da cerca, agricultura e cultura) | T-550 | **Falta** |
+| `field/FieldModePage` (setor, confirmar início, "operação em progresso N/M", aguardando envio) | T-510 escolher retiro + confirmar, T-510, T-512 | Coberto |
+| `field/RetiroSelector` (setor, N alvos, nenhum retiro) | T-510 escolher retiro; Estados · capataz sem retiro | Coberto |
+| `field/LotSelector` (alvo sacos/kg, enviado / salvo aguardando / falha, cabeças) | T-510, T-512 | Coberto |
+| `field/FulfillmentForm` (meta × cocho, suplemento, cabeças, qualidade do cocho, reservatório antes/colocou, quantidade, observação, GPS, bloqueio sem peso do saco, concluir) | T-511, tablet; Estados · sem peso do saco | Coberto |
+| `field/RouteProgress` | T-510 (resumo), T-512 | Coberto |
+| `field/RetroactivePanel` (só admin, switch, data) | T-513 (âmbar) | Coberto |
+| `field/CacheStatus` (online/offline, cache, pendentes, falhas, forçar envio) | T-501, T-592 ("Enviar agora") | Coberto |
+| `field/ProntoParaCampoPage` + `CardProntoParaCampo` | T-502; menu ☰; Estados · aparelho sem dados | Coberto |
+| `transfers/TransferWizardPage`, `TransferStepper`, `OriginStep`, `DestinationStep`, `ReviewStep`, `PastoSelector`, `PastoCard` (bloqueado), `DestinationRow` (nome do lote, somar ao lote), `QuantityInput`, `RetiroSelector`, `TransferSummary` | T-543 (1, 2, 3) | Coberto |
+| `transfers/TransferResult` (concluída, aguardando aprovação, salva, envio não confirmado, erro) | T-543 resultado | Coberto |
+| `transfers/TransferApprovals` + `AllocationModal` (aprovar, rejeitar com motivo, alocar com soma) | T-543 aprovar e alocar | Coberto no campo; a tela de gestão é T-403 (outra onda) |
+| `herd/BirthFormModal` | T-541 | Coberto |
+| `mortality/DeathFormModal` (lote, raça, sexo, quantidade ≤ disponível, data, causa + detalhe, observações) | T-542 | Coberto (raça e sexo dentro da "linha da composição", com "não informar") |
+| `mortality/DeathHistoryTab` | — | Fica no histórico de eventos T-215 (outra onda) |
+| `supplements/FabricacaoPage` (suplemento, fórmula, ingredientes com saldo, insuficiente, observação, resumo, registrar N sacos, ficha PDF, estado do envio, offline) | T-520 | Coberto |
+| `supplements/EstoquePage` (entrada, ajustar saldo com motivo, precisa de internet) | T-530, T-532 | Coberto; gráficos, histórico de batidas e cadastro de insumos ficam no PC (T-250, outra onda) |
+| `pendencias/PendenciasPage` (fila, tentar de novo, corrigir, descartar com dependentes, exportar, assumir sem dono, muitos acumulados, erro de leitura) | T-592; T-501 estado 6; Estados · erro | Coberto |
+| `pendencias/CorrigirPendenciaDialog` (campos, lote mudou, só leitura, não corrigível) | T-592 corrigir (casos A e B) | Coberto |
+| `pendencias/ContadorPendencias` | Faixa T-501, menu ☰ | Coberto |
+| `pastures/PastureEvaluationEntryForm` (gramínea, altura, infestação, perfil, cocho, aguada, cerca tipo/condição, agricultura/cultura) | T-550 | Coberto; campos novos do D-095 acrescentados |
 
-## 3. Componentes novos (desenhados na T-510)
+## 3. Componentes novos
 
 | Componente | Regra |
 |---|---|
-| Cabeçalho de tela do campo | 60 px, voltar 48 px, título 18 px 600 + contexto (retiro · dia), atalho "Como fazer" 48 px à direita, traço inferior de 2 px `foreground` |
-| Cartão de cocho a fazer | Borda 2 px `foreground`; pasto 18 px 600; lote · cabeças; suplemento; **instrução em sacos 32 px 700** + kg e dias; rodapé com g/cab/dia do PAN e "Lançar ›" |
-| Cartão de cocho "sem plano" | Borda tracejada, "sem plano" no lugar do número, aviso âmbar com o que fazer |
-| Linha de cocho feito | 64 px, selo à direita: Falha · ver / No aparelho / Enviado |
-| Resumo da rota | "N de M" 24 px tabular, barra empilhada de 12 px e legenda com quadrado + palavra |
+| Cabeçalho de tela do campo | 60 px; voltar 48 px; título 18 px 600 + contexto; atalho "Como fazer" 48 px; traço inferior 2 px `foreground` |
+| Cartão de cocho (a fazer / sem plano) e linha de cocho feito | Instrução em sacos 32 px 700; "sem plano" tracejado + aviso âmbar; selos Falha · ver / No aparelho / Enviado |
+| Resumo da rota | "N de M" + barra empilhada de 12 px + legenda |
+| Contador grande (− N +) | 72 px, botões de 72 px |
+| Escolha em blocos (Bom/Ruim, Sim/Não, causas) | 48–56 px; escolhido = `primary` com ✓ ou `foreground` invertido |
+| Número com unidade | 52–56 px, sufixo em `secondary`; vazio tracejado = "sem pesagem / não lido" |
+| Rodapé do formulário de campo | Voz dourada 60 px + botão principal 72 px; desabilitado tracejado dizendo o que falta |
+| Assistente em etapas (campo) | Círculos 28 px numerados/✓ + linha; dica da etapa abaixo |
+| Cartão de resultado | Faixa superior 3 px na cor do status + ícone + título + ação |
+| Campo preenchido pela voz | Fundo `status-info-soft` + traço 3 px `status-info` |
+| Linha de pendência | Selo de estado + ações (tentar de novo, corrigir, descartar) |
 
-## 4. O que falta (não começado por causa da pausa)
+## 4. Conflitos
 
-Menu ☰ (Pronto para o campo, Pendências, Trocar retiro, Tema, Sair); T-501 com todos os estados (incluindo "2 com problema", conflito e o aviso forte de dias sem enviar); T-502; T-510 versão tablet e escolha de retiro; T-511; T-512 tela própria; T-513; T-520; T-530 a T-532; T-540 a T-546; T-550 a T-552; T-560; T-570; T-580; T-590; T-591; T-592; estados (carregando, vazio, erro, sem permissão) e prancheta "Componentes novos".
+1. A grade da página 02 trocou o tile POP pelo tile "Como fazer" (D-862). Mantive assim; o POP abre de dentro dos formulários (T-591) e do atalho "?" no cabeçalho.
+2. **Preço pago (D-323) × suplementador sem R$ (D-054).** Desenhei o campo só para dono/gerente, marcado ⚠ a confirmar.
+3. **D-306 × formulário atual:** o app pede qualidade do cocho, reservatório e observação. Mantive por paridade; o "motivo da divergência" não existe.
+4. **Contagem de estoque precisa de internet hoje** (o app atual avisa isso). Mantive o aviso; o resto do campo funciona sem sinal.
+5. Inventei, marcado ⚠: "nº de animais pesados" na pesagem e o destino "Uso na fazenda" na baixa de estoque.
+6. Os ícones copiados da página 02 nas grades T-500 ainda têm traço com cor fixa (= `--foreground`).
+7. O MCP do Paper caiu várias vezes; uma prancheta precisou ser refeita. Se aparecer artboard duplicado na página, é sobra de reconexão.
 
-## 5. Conflitos encontrados
+## 5. Dúvidas para o dono
 
-1. **A grade da página 02 já trocou o tile POP pelo tile "Como fazer"** (D-862). Não acrescentei outro botão para não duplicar; o POP fica dentro de cada formulário (T-591).
-2. **Preço pago na entrada de estoque (D-323) × suplementador não vê R$ (D-054, D-058).** O suplementador lança entrada de insumo, mas não pode ver valores. Proposta: o campo de preço só aparece para dono e gerente.
-3. **Formulário atual da distribuição tem "qualidade do cocho", reservatório e observação**, e o D-306 diz que o suplementador só registra a quantidade real, sem motivo. Pela paridade (D-844), esses campos continuam na T-511; o "motivo da divergência" não entra.
-4. Nas cópias da página 02, os ícones ainda usam cor fixa no traço (igual ao marrom do texto). Corrigir junto com a nova direção de arte.
+1. **Preço na entrada de estoque:** quando a suplementadora lança a chegada de 40 sacos, ela digita o preço? (a) não, o gerente completa depois; (b) sim, mas ela não vê totais.
+2. **Qualidade do cocho e reservatório:** o app continua perguntando em cada cocho, ou fica só a quantidade?
+3. **Pesagem:** além do peso médio, pedir quantos animais foram pesados (amostra)?
+4. **Baixa de estoque:** quais destinos existem além de confinamento? (perda, uso na fazenda, outro…)
+5. **Contagem de estoque sem sinal:** pode guardar no aparelho e enviar depois, ou continua exigindo sinal?
 
-## 6. Dúvidas para o dono
+## 6. O que ficou de fora
 
-1. **Preço na entrada de estoque:** quando a Dona Lúcia (suplementadora) lança a chegada de 40 sacos de sal, ela deve digitar o preço pago? Opções: (a) não aparece para ela, o gerente completa depois; (b) aparece e ela digita, mas não vê o total nos relatórios.
-2. **Qualidade do cocho e reservatório:** hoje o app pergunta, em cada cocho, se ele está bom ou ruim e quantos sacos tem no reservatório. Continua perguntando no app novo, ou fica só a quantidade colocada?
+- Telas de gestão ligadas ao campo (aprovações T-403, históricos T-215, estoque no PC T-250): outras ondas.
+- Tema escuro do campo: não desenhado (padrão é claro, D-856).
+- Compra e Venda aparecem só como abas na T-545 (o conteúdo desenhado é o Abate, que tem mais campos); seguem o mesmo padrão de linhas + peso + GTA.
