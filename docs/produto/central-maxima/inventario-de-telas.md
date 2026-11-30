@@ -270,3 +270,69 @@ Cada padrão tem lista, editor e **publicar nova versão** (D-047), com aviso ao
 3. Desenhar cada tela em **PC e celular** (os editores pesados também no celular, D-843), com os estados obrigatórios (seção 0).
 4. Usar dados realistas (fazenda de 2 a 10 mil cabeças, D-018), nunca "lorem ipsum".
 5. Entregar a lista das telas feitas com o código T-xxx e as dúvidas que surgirem, para virarem decisões D-xxx no registro.
+
+---
+
+## 11. Paridade com o app atual (nada que está ativo pode sumir)
+
+> Regra do dono (30/11/2026, **D-844**): o redesenho precisa **cobrir tudo o que está ativo hoje no produto**. Toda rota e funcionalidade atual tem uma tela correspondente abaixo. As telas novas desta seção (T-0xx com sufixo de paridade) entram nas mesmas ondas das telas vizinhas. **Toda sessão de protótipo confere esta tabela** antes de entregar.
+
+### 11.1 Rota atual → tela nova
+
+| Rota / funcionalidade atual | Arquivo(s) atual(is) | Tela(s) nova(s) |
+|---|---|---|
+| `/login`, `/signup`, `/convite/:token` | `features/auth` | T-001 a T-005 (o cadastro aberto vira convite; ver 11.3) |
+| Sem fazenda, sessão expirada | `SemFazenda`, `SessaoExpirada` | **T-009** (estados de acesso) |
+| `/` e `/dashboard` (KPIs, consumo, planejado × real) | `features/dashboard` | T-200 PBC (bloco nutrição), T-400 home do dono, T-221 fechamento |
+| `/pastagens-analytics` (eficiência de área, gramíneas, invasoras, estrutura) | `PastureAnalyticsPage`, `AreaEfficiencyDonut`, `BotanicalInsights`, `WeedInfestationCrossChart`, `StructuralInsights` | **T-236 Análise de pastagens** |
+| `/pastos` (lista, mapa, detalhe, filtros, avaliação) | `PasturesPage`, `PastureMap`, `PastureDetail`, `PastureEvaluationEntryForm` | T-230, T-231, T-550 |
+| `/pastos/retiros` | `PastureRetirosPage` | T-280 (estrutura) |
+| `/pastos/cadastro` | `PastureCadastroPage` | T-280 |
+| `/pastos/importacao` (KML/KMZ/GeoJSON) | `PastureImportacaoPage` | **T-283 Importar pastos** (também no assistente T-121) |
+| `/rebanho` (lotes, cartões, filtros, detalhe, marca do lote) | `HerdPage`, `LotCard`, `LotDetailsModal`, `LotFilters`, `MarcaDoLote` | T-210, T-211 |
+| Rebanho · lotes arquivados | `ArchivedLotsTab` | **T-213 Lotes encerrados** |
+| Rebanho · cadastro de lotes em massa | `BulkLotForm` | **T-214 Cadastro de lotes em massa** |
+| Rebanho · nascimentos e mortes (formulários e históricos) | `BirthFormModal`, `BirthHistoryTab`, `DeathFormModal`, `DeathHistoryTab` | T-541, T-542 + **T-215 Históricos de eventos** |
+| Aviso de lançamentos parados | `AvisoLancamentosParados` | T-501 (faixa de sincronização) + alerta D-191 |
+| `/campo` (modo campo: retiro, lote, formulário de distribuição, **rota do dia**, **retroativo**, status do cache) | `FieldModePage`, `RetiroSelector`, `LotSelector`, `FulfillmentForm`, `RouteProgress`, `RetroactivePanel`, `CacheStatus` | T-510, T-511 + **T-512 Rota do dia** + **T-513 Lançamento retroativo** (dia do fato no passado, D-710) |
+| `/pronto-para-o-campo` | `ProntoParaCampoPage`, `CardProntoParaCampo` | **T-502 Pronto para o campo** (preparar o aparelho para ficar offline) |
+| `/historico` (distribuições, filtros, cartões, situação dos pastos, **exportar PDF/Excel**) | `features/reports` | **T-265 Histórico de distribuições** (consultor) e **T-411** (fazenda), com exportação (D-210) |
+| `/confinamento` (painel, gráfico, métricas, histórico) | `features/confinement` | **T-224 Confinamento** (indicadores calculados, D-123: lotes em currais, baixas de insumo, GMD, custo) |
+| `/reposicao` (painel, gráficos, histórico) | `features/replacement` | **T-216 Compras e vendas de animais** (calculado dos eventos, D-073) |
+| `/plano-tatico` (sistemas, entradas, cronograma, realizada) | `features/plano-tatico` | T-240 (+ sistemas de terminação em T-280) |
+| `/suplementos` (suplementos, fórmulas) | `SupplementsPage`, `SupplementForm` | T-222 |
+| `/suplementos/fabricacao` (batidas, **batidas em conflito**) | `FabricacaoPage`, `BatidasEmConflito` | T-520 (campo), T-263 (revisões) |
+| `/suplementos/estoque` | `EstoquePage` | T-250, T-530 a T-532 |
+| `/usuarios` (equipe, convites, **retiros do capataz**) | `UsersPage`, `TeamTable`, `InviteSection`, `RetiroManager` | T-406 (inclui atribuição de retiros ao capataz, D-057) |
+| `/transferencia` (assistente em etapas) | `TransferWizardPage`, `TransferStepper` | T-543 |
+| `/transferencias` (histórico) | `TransferHistoryPage` | T-215 |
+| `/aprovacoes` | `ApprovalsPage`, `TransferApprovals` | T-403 |
+| `/pendencias` (falhas de sincronização, corrigir) | `PendenciasPage`, `CorrigirPendenciaDialog`, `ContadorPendencias` | T-592 + T-263 |
+| `/configuracoes` (perfil, tema, **peso do saco, capacidade do veículo**) | `SettingsPage`, `FarmSettingsForm`, `ProfileInfo` | T-007 + **T-284 Configurações da fazenda** |
+| Notificações | tabela `notificacoes` | T-112 |
+| `/dev/components` | `DevComponents` | Não é tela de produto (substituído pelo design system no Paper) |
+
+### 11.2 Telas novas criadas pela paridade
+
+| Código | Tela | Onda |
+|---|---|---|
+| T-009 | Estados de acesso: sem fazenda, sessão expirada, convite inválido | 7 |
+| T-213 | Lotes encerrados (antigos "arquivados"), com motivo e histórico | 5 |
+| T-214 | Cadastro de lotes em massa | 5 |
+| T-215 | Históricos de eventos (nascimentos, mortes, transferências, ajustes) com filtros | 5 |
+| T-216 | Compras e vendas de animais (antiga Reposição) | 5 |
+| T-224 | Confinamento (indicadores calculados) | 5 |
+| T-236 | Análise de pastagens (eficiência de área, gramíneas, invasoras, estrutura) | 6 |
+| T-265 | Histórico de distribuições com exportação | 6 |
+| T-283 | Importar pastos (KML/KMZ/GeoJSON) | 6 |
+| T-284 | Configurações da fazenda (peso do saco, capacidade do veículo) | 6 |
+| T-411 | Histórico de distribuições (fazenda) com exportação | 7 |
+| T-502 | Pronto para o campo | 3 |
+| T-512 | Rota do dia (progresso da distribuição por retiro) | 3 |
+| T-513 | Lançamento retroativo | 3 |
+
+### 11.3 Ponto para o dono decidir
+- **Cadastro aberto (`/signup`)**: **decidido em 30/11/2026 (D-845)**. O cadastro aberto é desativado: a entrada é só por **convite** (fazenda) ou pelo **consultor** (cliente novo, D-341). Quem chegar pelo `/signup` vê T-009 com "peça um convite".
+
+### 11.4 Componentes que as telas atuais exigem (para o design system)
+Assistente em etapas (stepper, da transferência), gráfico de rosca (eficiência de área), gráfico cruzado (invasoras), cartão de lote com marca, seletor de retiro/lote do campo, barra de progresso da rota, painel de lançamento retroativo, painel de exportação (PDF/Excel), contador de pendências.
