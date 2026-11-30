@@ -155,6 +155,14 @@ Também nesta rodada: PBC do dono (T-400) **sem o índice de execução** (D-876
 | "Cadê o botão de nova ação, os componentes de criar ação e tela?" | 08 · T-402 · Ações · PC · dono | Botão principal "+ Nova ação" na barra dos filtros; nova prancheta **T-402 · Nova ação (gaveta)** com o formulário (o que fazer, detalhes, área, onde, responsável, prazo, prioridade, foto, aviso de quem é notificado, Cancelar/Criar ação); nova prancheta **T-402 · Ação · detalhe (gaveta)** (dados, origem, descrição, fotos, comentários, Editar / Mudar prazo / Marcar feita). Removido um quadrado verde solto no fim da lista |
 | "Não gostei nada dessa tela de entrar… refatorar para algo mais profissional." | 08 · T-001 · Entrar com celular · PC | Tela refeita na mesma prancheta: uma marca só (logo principal original), sem o código "T-001" e sem slogan; formulário à esquerda (título Newsreader, campo com "+55" fixo, ajuda do WhatsApp, "Receber código", "Entrar com e-mail e senha (conta antiga)", "Peça um convite"), rodapé com termo, privacidade e ajuda; à direita um recorte real do PBC (3 indicadores + faixa de envio) em vez de texto de marketing |
 
+### Segunda rodada de comentários (01/12/2026)
+
+| Comentário do dono | Página / prancheta | O que foi feito |
+|---|---|---|
+| "ainda nao gostei disso" (sobre o lado direito da tela de entrar, com o recorte do PBC) | 08 · T-001 · Entrar com celular · PC | O lado do produto saiu. A tela ficou só com o essencial: logo original no canto, um cartão central com o formulário (título, celular com +55, "Receber código", "Entrar com e-mail e senha (conta antiga)", "Peça um convite") e o rodapé com termo, privacidade e ajuda numa linha |
+
+Nenhum comentário novo respondeu às dúvidas 9, 10 e 11 acima; elas continuam em aberto.
+
 ### Dúvidas novas (dos comentários)
 9. **Qual componente o senhor não gostou na tela inicial do dono?** O comentário ficou em cima da faixa que comparava "antes × depois" (e o índice de execução). Tirei a faixa e deixei a comparação como um botão "Comparar com a entrada", que a pessoa liga quando quiser. Se era outro bloco (cotações, tempo ou os 4 blocos do PBC), me diga qual.
 10. **Tela de entrar no celular.** Refiz só a do computador. A do celular segue o desenho anterior (com o código da tela em cima). Quer que ela siga o mesmo estilo novo?
