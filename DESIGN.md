@@ -1,971 +1,528 @@
 ---
-name: "Máxima"
+name: "Máxima Agronegócios · Central Máxima"
+versao: "0.1 (onda 1, aguardando aprovação do dono)"
+fonte-de-verdade-visual: "paper.design · arquivo Central Máxima · página 01 · Design system"
 colors:
+  # Claro (:root) — valores atuais de src/index.css
+  background: "#fafaf5"
+  foreground: "#2b1f14"
+  card: "#ffffff"
+  popover: "#ffffff"
   primary: "#4a7c3f"
-  secondary: "#f0ede6"
-  tertiary: "#c4943a"
-  neutral: "#d4cec2"
-  surface: "#fafaf5"
-  text: "#2b1f14"
-  text-muted: "#6b5e4f"
-  border: "#d4cec2"
-  error: "#a83a2a"
+  primary-foreground: "#ffffff"
+  signal: "#4a7c3f"
   success: "#3d6b35"
-  orange: "#c4943a"
-  yellow: "#d4a84b"
-  purple: "#6b5e4f"
-  light-orange: "#faf3e7"
-  light-green: "#edf5e8"
-  light-blue: "#f0ede6"
-  light-purple: "#f5f2ec"
-  light-yellow: "#faf7ed"
-  grey-light: "#f0ede6"
-  dark-green: "#2a4a22"
-  focus-ring: "#4a7c3f"
-  link: "#4a7c3f"
-  # Dark mode
-  dark-surface: "#1a1814"
-  dark-surface-raised: "#24211c"
-  dark-surface-sunken: "#141210"
-  dark-text: "#fafaf5"
-  dark-text-muted: "#a09888"
-  dark-border: "#3a3630"
-  dark-focus-ring: "#5c9a4a"
-  dark-blue-link: "#5c9a4a"
-  dark-error: "#d4654f"
+  secondary: "#f0ede6"
+  muted: "#f0ede6"
+  muted-foreground: "#6b5e4f"
+  accent: "#c4943a"
+  accent-foreground: "#2b1f14"   # PROPOSTA (hoje #ffffff, 2.75:1, reprova)
+  destructive: "#a83a2a"
+  destructive-foreground: "#ffffff"
+  border: "#d4cec2"
+  input: "#857c6d"               # PROPOSTA (hoje = border, 1.5:1, reprova 1.4.11)
+  ring: "#4a7c3f"
+  # Escuro (.dark)
+  dark-background: "#1a1814"
+  dark-foreground: "#fafaf5"
+  dark-card: "#24211c"
+  dark-primary: "#5c9a4a"
+  dark-primary-foreground: "#1a1814"
   dark-success: "#4a8a3f"
+  dark-secondary: "#24211c"
+  dark-muted-foreground: "#a09888"
+  dark-accent: "#c4943a"
+  dark-accent-foreground: "#1a1814"
+  dark-destructive: "#d4654f"
+  dark-destructive-foreground: "#1a1814"  # PROPOSTA (hoje #fafaf5, 3.47:1, reprova)
+  dark-border: "#3a3630"
+  dark-input: "#7a7264"                   # PROPOSTA
+status:                           # PROPOSTA de tokens novos (--status-*)
+  ok:         { claro: ["#3d6b35", "#e6eedf"], escuro: ["#8fc47a", "#1f2a1b"] }
+  warning:    { claro: ["#8a5a00", "#f7ecd2"], escuro: ["#e3b45c", "#2e2516"] }
+  danger:     { claro: ["#a83a2a", "#f6e1dc"], escuro: ["#e88470", "#331d18"] }
+  info:       { claro: ["#2f5d7c", "#e1eaf0"], escuro: ["#8dbadb", "#1a2530"] }
+  estimated:  { claro: ["#6b5e4f", "#f0ede6"], escuro: ["#b8ad9a", "#24211c"] }
+  offline:    { claro: ["#4f4a43", "#e6e3dd"], escuro: ["#c2bab0", "#2c2924"] }
+  conflict:   { claro: ["#7a3b69", "#f2e4ee"], escuro: ["#d9a0ca", "#2d1d29"] }
+  syncing:    "usa info + ícone girando"
+charts:                           # PROPOSTA (substitui chart-1…5)
+  claro:  ["#3d6b35", "#9a6b22", "#3f6e8c", "#8a4f7d", "#6b5e4f"]
+  escuro: ["#5c9a4a", "#d1a24a", "#7fb0d0", "#c48ab8", "#b8ad9a"]
+typography:
+  display:   { fontFamily: "Newsreader", fontSize: 48px, fontWeight: 600, lineHeight: 52px, letterSpacing: -0.01em }
+  title-1:   { fontFamily: "Newsreader", fontSize: 32px, fontWeight: 600, lineHeight: 38px }
+  title-2:   { fontFamily: "Newsreader", fontSize: 24px, fontWeight: 600, lineHeight: 30px }
+  title-3:   { fontFamily: "Inter", fontSize: 18px, fontWeight: 600, lineHeight: 26px }
+  body:      { fontFamily: "Inter", fontSize: 16px, fontWeight: 400, lineHeight: 24px }
+  body-sm:   { fontFamily: "Inter", fontSize: 14px, fontWeight: 400, lineHeight: 20px }
+  label:     { fontFamily: "Inter", fontSize: 14px, fontWeight: 500, lineHeight: 20px }
+  caption:   { fontFamily: "Inter", fontSize: 12px, fontWeight: 400, lineHeight: 16px }
+  overline:  { fontFamily: "Inter", fontSize: 12px, fontWeight: 600, lineHeight: 16px, letterSpacing: 0.1em, textTransform: uppercase }
+  number:    { fontFamily: "Inter", fontWeight: 600, fontVariantNumeric: tabular-nums }
+rounded:
+  default: 0px      # rounded-none (AGENTS.md)
+  badge: 3px        # rounded-[3px]
+  circle: 9999px    # rounded-full: avatar, switch, botão de voz, contador
+spacing: { 1: 4px, 2: 8px, 3: 12px, 4: 16px, 6: 24px, 8: 32px, 12: 48px }
+density:
+  office: { control: 40px, table-row: 36px, text: 14px, icon: 16-20px }
+  field:  { control: 56px, big-button: 72px, min-target: 48px, text: 18px, icon: 24-32px, border: "2px foreground" }
 animation:
   duration-instant: 100ms
-  duration-fast: 200ms
-  duration-normal: 300ms
-  duration-slow: 500ms
-  duration-deliberate: 800ms
+  duration-fast: 150ms
+  duration-normal: 200ms
   easing-default: "cubic-bezier(0.4, 0, 0.2, 1)"
-  easing-in: "cubic-bezier(0.4, 0, 1, 1)"
-  easing-out: "cubic-bezier(0, 0, 0.2, 1)"
-  easing-spring: "cubic-bezier(0.34, 1.56, 0.64, 1)"
 accessibility:
-  min-touch-target: 44px
-  min-button-height: 48px
-  focus-ring: "0.125rem solid #4d65ff"
-  focus-ring-offset: 0.125rem
-  wcag-target: "AA"
-  contrast-ratio-body: "18.86:1"
-  contrast-ratio-muted: "5.74:1"
-typography:
-  display-hero:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 4rem
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: 0em
-    features: null
-  display-large:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 3rem
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: 0em
-    features: null
-  section-heading:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 2rem
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: 0em
-    features: null
-  subheading-large:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 1.5rem
-    fontWeight: 700
-    lineHeight: 1.4
-    letterSpacing: 0em
-    features: null
-  subheading:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 1.25rem
-    fontWeight: 700
-    lineHeight: 1.5
-    letterSpacing: 0em
-    features: null
-  body-large:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1.125rem
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "-0.015em"
-    features: null
-  body:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1rem
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "-0.015em"
-    features: null
-  body-small:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 0.875rem
-    fontWeight: 400
-    lineHeight: 1.42857
-    letterSpacing: 0em
-    features: null
-  button:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1.125rem
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: "-0.02em"
-    features: null
-  button-small:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1rem
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: "-0.02em"
-    features: null
-  link:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1rem
-    fontWeight: 500
-    lineHeight: 1.5
-    letterSpacing: 0em
-    features: null
-  caption:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 0.75rem
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: 0em
-    features: null
-  caption-small:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 0.625rem
-    fontWeight: 400
-    lineHeight: 1.2
-    letterSpacing: 0em
-    features: null
-  label:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 0.875rem
-    fontWeight: 500
-    lineHeight: 1.5
-    letterSpacing: 0em
-    features: null
-  # Legacy aliases
-  h1:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 4rem
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: 0em
-    features: null
-  h2:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 3rem
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: 0em
-    features: null
-  h3:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 2rem
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: 0em
-    features: null
-  h4:
-    fontFamily: "Altriviera Bf 6527666 De 181 E, Arial, sans-serif"
-    fontSize: 1.5rem
-    fontWeight: 700
-    lineHeight: 1.4
-    letterSpacing: 0em
-    features: null
-  body-lg:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1.125rem
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "-0.015em"
-    features: null
-  body-md:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 1rem
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "-0.015em"
-    features: null
-  body-sm:
-    fontFamily: "Inter, Arial, sans-serif"
-    fontSize: 0.875rem
-    fontWeight: 400
-    lineHeight: 1.42857
-    letterSpacing: 0em
-    features: null
-rounded:
-  none: 0px
-  sm: 3px
-  md: 3px
-  lg: 3px
-  full: 9999px
-spacing:
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 32px
-  xxl: 48px
-preview_tokens:
-  button_primary_bg: "#3fe844"
-  button_primary_text: "#0d0d0d"
-  button_primary_border: "transparent"
-  button_secondary_bg: "transparent"
-  button_secondary_text: "#666666"
-  button_secondary_border: "transparent"
-  button_tertiary_text: "#0d0d0d"
-  surface_bg: "#ffffff"
-  card_bg: "#ffffff"
-  text: "#0d0d0d"
-  text_muted: "#666666"
-  border: "#d9d9d9"
-  accent: "#3fe844"
-  button_radius: 0px
-  card_radius: 0px
-  input_radius: 0px
-components:
-  button-primary:
-    bg: "#3fe844"
-    text: "#0d0d0d"
-    border: "transparent"
-    radius: 0px
-    padding: 12px 24px
-    font: "18px Inter weight 500"
-  button-primary-hover:
-    bg: "#2FAE33"
-    text: "#0d0d0d"
-    border: "transparent"
-    radius: 0px
-    padding: 12px 24px
-    font: "18px Inter weight 500"
-  button-secondary:
-    bg: "transparent"
-    text: "#666666"
-    border: "transparent"
-    radius: 0px
-    padding: 12px 24px
-    font: "18px Inter weight 500"
-  button-secondary-black:
-    bg: "#0d0d0d"
-    text: "#ffffff"
-    border: "transparent"
-    radius: 0px
-    padding: 16px 16px
-    font: "16px Inter weight 500"
-  button-secondary-green:
-    bg: "#3fe844"
-    text: "#0d0d0d"
-    border: "transparent"
-    radius: 0px
-    padding: 16px 16px
-    font: "16px Inter weight 500"
-  button-text:
-    bg: "transparent"
-    text: "#0d0d0d"
-    border: "transparent"
-    radius: 0px
-    padding: 12px 24px
-    font: "18px Inter weight 500"
-  card:
-    bg: "#ffffff"
-    border: "#d9d9d9"
-    radius: 0px
-    shadow: "none"
-    padding: 48px 24px
-  input-text:
-    bg: "#ffffff"
-    text: "#0d0d0d"
-    border: "#d9d9d9"
-    radius: 0px
-    padding: 8px 12px
-    focus_border: "#4d65ff"
-  badge-default:
-    bg: "#ffffff"
-    text: "#aaadb0"
-    border: "transparent"
-    radius: 3px
-    padding: 6px 12px
-    font: "12px Inter weight 400"
-  nav-header:
-    bg: "#ffffff"
-    text: "#0d0d0d"
-    border_bottom: "#d9d9d9"
-    backdrop_filter: "none"
-    height: "auto"
+  wcag-target: "2.1 AA"
+  min-touch-target: 44px   # 48px no campo
+  focus-ring: "2px solid var(--ring), offset 2px"  # campo: 3px var(--foreground)
+icons: "lucide-react"
 ---
 
-## 1. Visual Theme & Atmosphere
+# Design system · Máxima Agronegócios (Central Máxima)
 
-Datashake presents a confident, data-infrastructure brand voice through a deliberately restrained palette anchored by a singular electric green (`#3fe844`). The green acts as a beacon — deployed sparingly on primary CTAs and brand moments — against an expansive white canvas. This is a system that understands signal-to-noise ratio: nearly every surface defaults to white or near-white (`#fafafa`), letting the green carry all the attention it needs without competing with decorative chroma.
+> Versão 0.1 da **onda 1** (design system). Os valores vêm de `src/index.css` e do que foi desenhado no paper.design, no arquivo **Central Máxima**, página **01 · Design system**. Tudo marcado como **PROPOSTA** ainda não está no código: entra na onda de implementação depois da aprovação do dono (D-744).
+> Regras de código (tokens semânticos, sem cor fixa) estão no [`AGENTS.md`](AGENTS.md). Vocabulário obrigatório: [`GLOSSARY.md`](GLOSSARY.md).
 
-The typographic pairing is the system's most distinctive design choice. Headlines are set in Altriviera, a custom condensed serif with architectural letterforms that evoke precision engineering. At weight 700 and tight line-heights (1.1–1.2), headlines feel dense and declarative — a data company's voice rendered as typography. Body and UI text fall back to Inter at weights 400–600, chosen for its neutral, highly readable grotesk skeleton that disappears into the content. The weight jump from Altriviera 700 to Inter 400 creates a dramatic hierarchy without needing size alone.
+## 1. Tema visual e atmosfera
 
-Surface treatment is flat and unapologetically so. Buttons are square (0px radius), cards are sharp-edged, borders are hairline 0.5px dashes or solid `#d9d9d9` lines. There is no glassmorphism, no backdrop blur, no layered shadow system — depth comes from border contrast and generous whitespace, not from z-axis tricks. The apple-glass archetype classification is earned through the roomy spacing, low color saturation, and clean surface treatment, not through literal translucency.
+A Central Máxima é a ferramenta de trabalho dos consultores da Máxima Agronegócios e das fazendas que eles atendem. O tom é o de um **caderno de campo técnico**: papel creme, tinta marrom, um verde-oliva de pasto e um dourado de cocho de sal. Não é um app de marketing. É uma ferramenta que o consultor usa o dia inteiro no PC e que o vaqueiro usa com uma mão, no sol, num Android barato.
 
-The single most distinctive visual choice is the square button. In an ecosystem where rounded CTAs are the default, Datashake's sharp-cornered green buttons (`border-radius: 0`) make the brand feel architectural and uncompromising — a deliberate rejection of soft SaaS convention in favor of a data-engineering aesthetic.
+A paleta tem **uma cor forte só**: o verde-oliva `--primary` (`#4a7c3f`), usado em ação principal, foco, link e "dentro da meta". O dourado `--accent` (`#c4943a`) é a segunda voz da marca e aparece pouco: avatar, botão de voz e destaque de marca. O marrom `--foreground` (`#2b1f14`) faz todo o texto. O resto é creme e branco.
 
-**Key Characteristics:**
-- Electric green (`#3fe844`) as the sole brand accent, used sparingly on CTAs
-- Altriviera condensed serif for headlines — weight 700, tight tracking, architectural letterforms
-- Inter grotesk for body/UI — weight 400–600, neutral and highly readable
-- Square buttons (0px radius) — sharp, architectural, anti-SaaS convention
-- Hairline 0.5px borders throughout, often dashed, creating a blueprint/engineering feel
-- Generous whitespace and roomy padding — content breathes
-- No glassmorphism, no heavy shadows — depth via contrast, not elevation
-- Webflow-built, with GSAP/Lottie animation for interactive moments
+A tipografia junta **Newsreader** (serifada, 600) nos títulos, com cara de relatório técnico impresso, e **Inter** em tudo o que é interface e número, sempre com algarismos tabulares nas tabelas.
 
-## 2. Color Palette & Roles
+A superfície é **plana e reta**: cantos de 0 px, bordas finas, quase nenhuma sombra. A profundidade vem da borda e do espaço em branco. O sinal visual é reservado para o que importa: semáforo, estimado, offline e conflito.
 
-### Primary
+**Características-chave**
+- Verde-oliva como única cor de ação; dourado só como acento de marca.
+- Newsreader 600 nos títulos e Inter 400/500/600 no resto.
+- Cantos retos (0 px); badges com 3 px; círculo só em avatar, switch, voz e contador.
+- Duas densidades com os mesmos tokens: **escritório** (PC) e **campo** (celular ao sol).
+- Status sempre com **cor + ícone + palavra**, nunca só cor.
+- Número sem base aparece como **"sem pesagem"** ou **"≈ estimado"**, nunca inventado (D-043, D-140).
+
+## 2. Paleta de cores e papéis
+
+Use **sempre a classe semântica do Tailwind** (`bg-primary`, `text-foreground`, `border-border`…). O hex só aparece neste documento e em `src/index.css`.
+
+### Superfícies
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--background` | `#fafaf5` | `#1a1814` | Fundo da página |
+| `--card` · `--popover` | `#ffffff` | `#24211c` | Cartão, modal, gaveta, campo, menu |
+| `--secondary` · `--muted` | `#f0ede6` | `#24211c` | Faixas, cabeçalho de tabela, hover, skeleton |
+| `--sidebar` | `#f0ede6` | `#1a1814` | Menu lateral do PC (S-01) |
+
+### Texto
+
+| Token | Claro | Escuro | Contraste |
+|---|---|---|---|
+| `--foreground` | `#2b1f14` | `#fafaf5` | 15.3:1 / 16.6:1 |
+| `--muted-foreground` | `#6b5e4f` | `#a09888` | 6.0:1 / 6.2:1 (5.4 sobre `--secondary`) |
 
-The Datashake brand identity is green. The primary brand color `#3fe844` (`--green`) is an electric, almost neon green that signals growth, data flow, and action. It is deployed on primary CTA buttons, brand accent moments, and the logo mark — and almost nowhere else. This restraint is the brand's color philosophy: green anchors, it does not dominate.
+### Marca e ação
 
-- **Primary Green** (`#3fe844`): `--green`. Primary CTA background, brand accent, logo mark. Used on `.button` background.
-- **Primary Hover** (`#2FAE33`): No CSS var. Darker green for button hover state, 200ms ease transition.
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--primary` = `--signal` = `--ring` | `#4a7c3f` | `#5c9a4a` | Ação principal, foco, link, "na meta". Texto verde sobre creme: 4.7:1 |
+| `--primary-foreground` | `#ffffff` | `#1a1814` | Texto sobre o primário: 4.95:1 / 5.2:1 |
+| `--success` | `#3d6b35` | `#4a8a3f` | Confirmação, semáforo verde |
+| `--accent` | `#c4943a` | `#c4943a` | Dourado: avatar, voz, destaque. **Nunca como texto sobre creme** (2.6:1) |
+| `--accent-foreground` | **PROPOSTA** `#2b1f14` (hoje `#ffffff`, 2.75:1 ✕) | `#1a1814` (6.5:1) | Texto sobre o dourado |
+| `--destructive` | `#a83a2a` | `#d4654f` | Perigo, erro, excluir |
+| `--destructive-foreground` | `#ffffff` (6.4:1) | **PROPOSTA** `#1a1814` (hoje `#fafaf5`, 3.47:1 ✕) | Texto sobre o perigo |
 
-### Brand & Dark
+### Bordas
 
-Dark moments use the near-black `#0d0d0d` (`--black`) rather than pure `#000`. This slight warmth keeps dark sections from feeling sterile. Secondary buttons and dark-section CTAs use black backgrounds with white text.
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `--border` | `#d4cec2` | `#3a3630` | Divisória **decorativa** (1.5:1). Não serve para delimitar controle |
+| `--input` | **PROPOSTA** `#857c6d` (3.9:1) | **PROPOSTA** `#7a7264` (3.7:1) | Borda de campo, botão secundário, checkbox. Hoje `--input` = `--border` e reprova WCAG 1.4.11 |
 
-- **Black** (`#0d0d0d`): `--black`. Primary text color, dark section backgrounds, secondary button fill.
-- **Dark Green** (`#103a11`): `--dark-green`. Deep green for status labels, data highlights, badge text.
-- **White** (`#ffffff`): `--color` (resolves to `white`). Text on dark backgrounds, surface default.
+### Filosofia
+Uma cor de ação (verde), uma cor de marca (dourado), um texto (marrom) e o resto neutro. Cor extra só para **status** (seção 2.1) e **gráficos** (seção 2.2), e sempre de uma família controlada.
 
-### Accent Colors
+### 2.1 Semântica de status (PROPOSTA: tokens `--status-*`)
 
-Four accent hues provide semantic color-coding for tabs, badges, and data visualization without competing with the primary green.
+Oito estados. Cada um tem **uma cor, um ícone lucide e uma palavra**. O badge usa o fundo suave com o texto forte (`rounded-[3px]`).
 
-- **Blue** (`#3981ff`): `--blue`. Link accent, tertiary button fill, data highlight.
-- **Orange** (`#ff930f`): `--orange`. Warning/attention accent, testimonial card background.
-- **Purple** (`#a72bff`): `--purple`. Decorative accent, testimonial card background.
-- **Yellow** (`#ffd521`): `--yellow`. Highlight accent, testimonial card background.
+| Estado | Palavra | Ícone (lucide) | Claro: texto / fundo | Escuro: texto / fundo | Contraste (claro / escuro) |
+|---|---|---|---|---|---|
+| ok | Na meta | `CircleCheck` | `#3d6b35` / `#e6eedf` | `#8fc47a` / `#1f2a1b` | 5.3 / 7.4 |
+| warning | Atenção | `TriangleAlert` | `#8a5a00` / `#f7ecd2` | `#e3b45c` / `#2e2516` | 5.1 / 7.9 |
+| danger | Crítico | `CircleX` | `#a83a2a` / `#f6e1dc` | `#e88470` / `#331d18` | 5.1 / 6.0 |
+| info | Informativo | `Info` | `#2f5d7c` / `#e1eaf0` | `#8dbadb` / `#1a2530` | 5.8 / 7.5 |
+| estimated | Estimado (≈) | `Equal`/`≈` | `#6b5e4f` / `#f0ede6` + **borda tracejada** | `#b8ad9a` / `#24211c` + tracejada | 5.4 / 7.2 |
+| offline | Offline | `WifiOff` | `#4f4a43` / `#e6e3dd` | `#c2bab0` / `#2c2924` | 6.9 / 7.6 |
+| conflict | Conflito | `GitMerge` | `#7a3b69` / `#f2e4ee` | `#d9a0ca` / `#2d1d29` | 6.4 / 7.5 |
+| syncing | Sincronizando | `RefreshCw` (girando) | = info | = info | 5.8 / 7.5 |
 
-### Light Accent Backgrounds
+Regras:
+- **Semáforo** do PBC, metas e saúde = ok / warning / danger. As faixas vêm do Padrão Máxima (D-151, D-154).
+- **Estimado** é sempre tracejado e o número leva "≈" na frente. "Sem pesagem" é texto em `--muted-foreground`, sem número.
+- **Offline não é erro**: é neutro. Erro de envio é danger e conflito é conflict (pede decisão humana, D-206).
+- **Sincronizando** é o único ícone com animação infinita permitida. Com `prefers-reduced-motion`, fica parado e o texto termina em "…".
 
-Each accent has a desaturated pastel companion for background washes — used in tab content areas, feature cards, and section backdrops.
+### 2.2 Paleta de gráficos (PROPOSTA: substitui `--chart-1…5`)
 
-- **Light Orange** (`#fff4e7`): `--light-orange`. Warm section background, tab content.
-- **Light Green** (`#ecfdec`): `--light-green`. Success-state background, green section wash.
-- **Light Blue** (`#ebf2ff`): `--light-blue`. Info-state background, tab content.
-- **Light Purple** (`#f6eaff`): `--light-purple`. Decorative section background, tab content.
-- **Light Yellow** (`#fffbe9`): `--light-yellow`. Highlight background, tab content.
+| Série | Claro | Escuro | Papel fixo |
+|---|---|---|---|
+| 1 · verde | `#3d6b35` (6.0) | `#5c9a4a` (5.2) | "A fazenda", "real", oferta |
+| 2 · dourado | `#9a6b22` (4.5) | `#d1a24a` (7.6) | Comparação, fora da tolerância |
+| 3 · ardósia | `#3f6e8c` (5.3) | `#7fb0d0` (7.6) | Chuva, água, terceira série |
+| 4 · ameixa | `#8a4f7d` (5.7) | `#c48ab8` (6.5) | Quarta série |
+| 5 · terra | `#6b5e4f` (6.0) | `#b8ad9a` (8.0) | Quinta série, "outros" |
 
-### Interactive
+Todas têm ≥ 3:1 sobre o fundo (WCAG 1.4.11). O `--chart-5` atual (`#d4cec2`, 1.5:1) e o `--chart-3` atual (igual ao vermelho de perigo) saem.
 
-- **Hover Green** (`#2FAE33`): Button primary hover background. 200–300ms ease transition.
-- **Focus Ring** (`#4d65ff`): Input focus-visible outline, 0.125rem solid, offset 0.125rem.
-- **Link Default** (`#2d62ff`): `--base-color-brand--blue` (deleted Webflow var, still referenced). Default link color.
+Pares padrão:
+- **Oferta × demanda** (planejamento alimentar): oferta = série 1 em **área** (opacidade 18%) + linha; demanda = `--foreground` em linha; déficit = faixa `--status-danger-soft` com rótulo.
+- **Real × alvo** (fechamento): real = barra da série 1; alvo = linha **tracejada** em `--foreground`; fora da tolerância = barra da série 2 + rótulo com a variação ("−25%").
+- **Semáforo em gráfico** (rosca de eficiência, invasoras): use as cores de status, não as séries, e escreva o valor ao lado.
 
-### Neutral Scale
+## 3. Regras de tipografia
 
-- **Text Primary** (`#0d0d0d`): `--black`. Headings, body text, labels.
-- **Text Secondary** (`#666666`): `--grey-v2`. Muted body text, secondary button text, placeholder copy.
-- **Surface Light** (`#fafafa`): `--grey-v1`. Alternate section background, card background variant.
-- **Border** (`#d9d9d9`): `--border`. Hairline borders, dividers, table rules.
+### Famílias
+- **Display / títulos**: Newsreader (`font-display`), peso 600. Só em títulos ≥ 24 px.
+- **Interface e leitura**: Inter (`font-body`), pesos 400, 500 e 600 (700 só para número grande no campo).
+- **Números**: Inter com `font-variant-numeric: tabular-nums` (`tabular-nums`) em tabela, cartão de indicador e grade.
+- Fallback: `Georgia, serif` (display) e `Arial, sans-serif` (corpo), como em `src/index.css`.
 
-### Surface & Borders
-
-- **Surface Default** (`#ffffff`): Page background, card fill, input fill.
-- **Border Default** (`#d9d9d9`): `--border`. 0.5px solid or dashed borders throughout.
-- **Border Dashed**: The newsletter form uses `0.5px dashed #d9d9d9` for input borders — a blueprint/data-schematic motif.
-
-### Shadow Colors
+### Hierarquia
 
-Shadows are minimal and neutral. The badge component uses a subtle `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)` for a hairline + soft drop. Navigation elements use `0 0 3px rgba(51,51,51,0.4)`. No colored shadows, no heavy elevation — the system is intentionally low-elevation.
+| Papel | Fonte | Tamanho | Peso | Altura | Espaçamento | Uso |
+|---|---|---|---|---|---|---|
+| Display | Newsreader | 48 px | 600 | 52 px | −0.01em | Nome da fazenda, capa de entrega |
+| Título 1 | Newsreader | 32 px | 600 | 38 px | 0 | Título de página |
+| Título 2 | Newsreader | 24 px | 600 | 30 px | 0 | Título de seção, modal |
+| Título 3 | Inter | 18 px | 600 | 26 px | 0 | Título de cartão, cabeçalho no campo |
+| Corpo | Inter | 16 px | 400 | 24 px | 0 | Texto padrão |
+| Corpo pequeno | Inter | 14 px | 400 | 20 px | 0 | Tabela densa, detalhe |
+| Rótulo | Inter | 14 px | 500 | 20 px | 0 | Label de campo, botão |
+| Legenda | Inter | 12 px | 400 | 16 px | 0 | Metadado. **Mínimo absoluto** |
+| Sobretítulo | Inter | 12 px | 600 | 16 px | +0.1em, caixa alta | Rótulo de seção |
+| Número | Inter | 14–40 px | 600–700 | 1.1 | 0 | Valor de indicador, sempre tabular |
 
-### Color Philosophy
+### Princípios
+- Newsreader declara, Inter explica. Nunca Newsreader em botão, rótulo ou tabela.
+- Unidade junto do número, menor e em `--muted-foreground`: **182** g/cab/dia.
+- O `.page-title` atual usa Inter 700. Na Central, o título de página passa a Newsreader 600 (mudança de código para a onda de implementação).
+- Nada abaixo de 12 px. No campo, nada abaixo de 16 px.
 
-Datashake's palette follows a "one accent, everything else serves it" model. Green is the only color with brand permission to dominate; every other hue (blue, orange, purple, yellow) is a utility accent used for semantic coding in tabs, badges, and data displays. The neutral scale is deliberately narrow — `#0d0d0d` to `#ffffff` with only two grey stops (`#666666` and `#d9d9d9`). This compression forces contrast through typography and spacing rather than through color gradation, producing a system that feels precise and uncluttered — appropriate for a data infrastructure company whose product is clean, normalized data.
-
-## 3. Typography Rules
-
-### Font Family
-
-- **Display**: "Altriviera Bf 6527666 De 181 E" — a custom condensed serif with architectural, precision-engineered letterforms. Self-hosted woff2, weight 400 (used at 700 via CSS `font-weight`). Used exclusively for headlines and hero text.
-- **Body/UI**: Inter — a neutral grotesk in weights 400, 500, 600. Self-hosted woff2 with Google Fonts fallback. Used for body text, buttons, labels, navigation, and all UI elements.
-- **System Fallback**: `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif` — applied to `body` as the base stack.
-- **Icon**: webflow-icons — base64-encoded TTF for Webflow's native icon set.
-- **OpenType Features**: None explicitly enabled via `font-feature-settings`. Inter's `tnum` and `ss01` are not activated in the source CSS.
+## 4. Componentes
 
-### Hierarchy
-
-| Role | Font | Size | Weight | Line Height | Letter Spacing | Features | Notes |
-|------|------|------|--------|-------------|----------------|----------|-------|
-| Display Hero | Altriviera | 4rem (64px) | 700 | 1.1 | 0em | — | Hero headlines, max 2 lines |
-| Display Large | Altriviera | 3rem (48px) | 700 | 1.2 | 0em | — | Section-opening headlines |
-| Section Heading | Altriviera | 2rem (32px) | 700 | 1.2 | 0em | — | Major section titles |
-| Subheading Large | Altriviera | 1.5rem (24px) | 700 | 1.4 | 0em | — | Card titles, feature headings |
-| Subheading | Altriviera | 1.25rem (20px) | 700 | 1.5 | 0em | — | Minor headings, testimonial names |
-| Body Large | Inter | 1.125rem (18px) | 400 | 1.5 | -0.015em | — | Lead paragraphs, feature descriptions |
-| Body | Inter | 1rem (16px) | 400 | 1.5 | -0.015em | — | Default body text |
-| Body Small | Inter | 0.875rem (14px) | 400 | 1.42857 | 0em | — | Table text, secondary content |
-| Button | Inter | 1.125rem (18px) | 500 | 1 | -0.02em | — | Primary CTA text |
-| Button Small | Inter | 1rem (16px) | 500 | 1 | -0.02em | — | Secondary/small button text |
-| Link | Inter | 1rem (16px) | 500 | 1.5 | 0em | — | Inline text links |
-| Caption | Inter | 0.75rem (12px) | 400 | 1.5 | 0em | — | Image captions, metadata |
-| Caption Small | Inter | 0.625rem (10px) | 400 | 1.2 | 0em | — | Legal footnotes, micro copy |
-| Label | Inter | 0.875rem (14px) | 500 | 1.5 | 0em | — | Form labels, field headers |
-
-### Principles
-
-- Altriviera is for declaration, Inter is for explanation — never swap these roles
-- Weight 700 on Altriviera headlines is non-negotiable; 400-weight Altriviera would lose the font's architectural character
-- Body text sits at 16px with `-0.015em` letter-spacing — a subtle tightening that signals precision without feeling cramped
-- Inter weight 500 is the UI workhorse (buttons, labels, links); weight 400 is for reading (body, captions); weight 600 is reserved for emphasis only
-- Button text at 18px weight 500 with `-0.02em` letter-spacing and `line-height: 1` creates a compact, confident CTA that feels engineered, not decorative
-- Line-heights tighten as sizes increase: 1.5 at body size → 1.1 at display — this is a premium-brand pattern that creates density at scale
-
-## 4. Components
-
-### Buttons
-
-**Primary Green** (`button-primary`)
-- Background: `#3fe844`
-- Text: `#0d0d0d`
-- Border: transparent
-- Padding: 12px 24px
-- Radius: 0px (square)
-- Font: 18px Inter weight 500, letter-spacing -0.02em
-- Hover: `#2FAE33` background, 200ms ease transition
-- Use: Primary CTA ("Book a demo", "Start free trial", "Get started")
-
-**Secondary** (`button-secondary`)
-- Background: transparent
-- Text: `#666666`
-- Border: transparent
-- Padding: 12px 24px
-- Radius: 0px (square)
-- Font: 18px Inter weight 500
-- Min Height: 56px
-- Use: De-emphasized actions, navigation CTAs
-
-**Secondary Black** (`button-secondary-black`)
-- Background: `#0d0d0d`
-- Text: `#ffffff`
-- Border: transparent
-- Padding: 16px 16px
-- Radius: 0px (square)
-- Font: 16px Inter weight 500
-- Use: Dark-section CTAs, footer CTAs
-
-**Secondary Green** (`button-secondary-green`)
-- Background: `#3fe844`
-- Text: `#0d0d0d`
-- Border: transparent
-- Padding: 16px 16px
-- Radius: 0px (square)
-- Font: 16px Inter weight 500
-- Use: Compact green CTA variant
-
-**Text Button** (`button-text`)
-- Background: transparent
-- Text: `#0d0d0d`
-- Border: 2px transparent
-- Padding: 12px 24px
-- Radius: 0px (square)
-- Font: 18px Inter weight 500
-- Use: Inline actions, "Explore the platform" style links
-
-**Button Sizes:**
-- Small (`.is-small`): padding 8px 20px
-- Large (`.is-large`): padding 16px 32px
-
-### Cards & Containers
-
-**Default Card** (`card`)
-- Background: `#ffffff`
-- Border: `#d9d9d9` (hairline, 0.5px)
-- Radius: 0px
-- Shadow: none
-- Padding: 48px 24px (3rem 1.5rem)
-- The system uses generous internal padding with no external ornament — cards are distinguished by border and whitespace, not by elevation or radius.
-
-**Testimonial Cards** use colored backgrounds from the light accent palette: `#fff4e7` (orange), `#f6eaff` (purple), `#fffbe9` (yellow), `#ecfdec` (green).
-
-### Inputs & Forms
-
-**Text Input** (`input-text`)
-- Background: `#ffffff`
-- Text: `#0d0d0d` (inherited)
-- Border: 0.5px dashed `#d9d9d9`
-- Radius: 0px
-- Padding: 8px 12px
-- Font: 14px, weight 400
-- Focus: outline `0.125rem solid #4d65ff`, offset `0.125rem`
-- The dashed border is a deliberate blueprint/data-schematic motif unique to Datashake's form aesthetic.
-
-### Badges / Tags / Pills
-
-**Default Badge** (`badge-default`)
-- Background: `#ffffff`
-- Text: `#aaadb0`
-- Border: transparent
-- Radius: 3px
-- Padding: 6px 12px
-- Font: 12px Inter weight 400
-- Shadow: `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)`
-
-The system does not define color-coded badge variants (success, error, warning) in the core CSS. Colored tags are achieved by applying the light-accent background palette directly.
-
-### Navigation
-
-**Header Nav** (`nav-header`)
-- Background: `#ffffff`
-- Text: `#0d0d0d`
-- Border bottom: 0.5px solid `#d9d9d9`
-- Navigation items use a circular hover state (border-radius: 100%) for icon buttons
-- Dropdown menus use `rgba(34,34,34,0.4)` background with white text
-
-### Tab System
-
-Tabs use a content-area variant system with colored backgrounds:
-- Tab menu items: 1.25rem Inter weight 400, color `#0d0d0d`
-- Tab content areas: light accent backgrounds (`#ebf2ff`, `#fff4e7`, `#f6eaff`, `#fffbe9`)
-- Tab progress bars: light accent backgrounds with 0.5px borders
-- Tab transitions: `height .8s, width .8s` for accordion-style reveals
-
-### Tables
-
-The comparison table uses alternating row styles with colored text:
-- Datashake rows: green text (`var(--green)`)
-- Competitor rows: red text (`var(--red)` or `#c0392b`)
-- Neutral rows: grey text (`var(--grey-v2)`)
-- Row borders: 0.5px solid `#d9d9d9`
-
-### Decorative Elements
-
-- Section dividers use SVG line illustrations rather than CSS borders — an organic brand motif
-- Eyebrow icons (small SVG markers flanking section labels like "The Problem" / "The Solution") use green accent color
-- Background illustrations use green square patterns (`Squares-Background-Green.svg`) for brand texture
-- Dashed border motif on inputs creates a blueprint/schematic aesthetic unique to the brand
-
-## 5. Layout Principles
-
-### Spacing System
-
-Base unit: 8px. The scale follows a compressed geometric progression:
-
-| Token | Value | Use |
-|-------|-------|-----|
-| xs | 4px | Icon padding, tight gaps |
-| sm | 8px | Internal component padding, list gaps |
-| md | 16px | Standard section padding, card gutters |
-| lg | 24px | Section margins, component separation |
-| xl | 32px | Large section spacing |
-| xxl | 48px | Hero padding, major section divisions |
-
-Additional values (64px, 80px, 96px, 128px, 160px) appear for hero sections and large feature blocks.
-
-### Grid & Container
-
-- Webflow's native grid system with a max-width content container
-- Hero sections use full-bleed layouts with centered text blocks
-- Feature sections alternate between two-column (text + illustration) and single-column centered layouts
-- Comparison tables span full width with sticky column behavior
-- Multi-column card grids for use-case sections (3-4 cards per row)
-
-### Whitespace Philosophy
-
-Datashake treats whitespace as a structural material, not an absence. Section padding is generous (3rem–5rem), hero areas breathe with 4rem+ vertical space, and card interiors use 3rem padding. This roominess is the primary depth cue in a system that otherwise avoids shadows — objects separate through distance, not through elevation. The effect is premium and unhurried, appropriate for a company selling data reliability rather than urgency.
-
-### Border Radius Scale
-
-The system is intentionally sharp. There are effectively three radius values:
-
-- **None** (`0px`): Buttons, inputs, cards, containers — the default. Square corners signal engineering precision.
-- **Subtle** (`3px`): Badges and small labels. The only concession to softness.
-- **Full** (`9999px`): Navigation icon buttons, circular avatars. Used exclusively for circular elements.
-
-The 3px badge radius is the only rounding in the entire component system. This is a deliberate anti-SaaS posture — most B2B products default to 4–8px radius, but Datashake's squareness communicates "we build infrastructure, not interfaces."
-
-## 6. Depth & Elevation
-
-| Level | Treatment | Use |
-|-------|-----------|-----|
-| Flat | No shadow, hairline border | Cards, inputs, sections — default state |
-| Ambient | `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)` | Badges — subtle elevation for small UI |
-| Standard | `0 0 3px rgba(51,51,51,0.4)` | Navigation elements, dropdown toggles |
-| Elevated | Not defined | — |
-| Deep | Not defined | — |
-| Ring (focus) | `0.125rem solid #4d65ff`, offset `0.125rem` | Input focus-visible |
-
-### Shadow Philosophy
-
-The system is intentionally low-elevation. Depth is communicated through border contrast and generous whitespace, not through layered shadows. The only shadow in the component library is a subtle badge treatment (`rgba(0,0,0,0.1)` hairline + soft 3px drop). This flatness aligns with the brand's data-engineering identity — shadows imply UI decoration, and Datashake is selling infrastructure, not ornament. If your context requires modal dialogs or dropdowns, use the badge shadow formula at increased blur and spread, but never introduce colored or multi-layered shadows.
-
-## 7. Do's and Don'ts
-
-**Do's:**
-- Do use Altriviera at weight 700 for all headlines — the font's architectural character depends on bold weight
-- Do use `#3fe844` green exclusively for primary CTAs and brand moments — it loses impact when overused
-- Do set body text at 16px Inter weight 400 with `-0.015em` letter-spacing — this is the reading baseline
-- Do keep buttons square (0px border-radius) — round buttons break the architectural brand posture
-- Do use 0.5px dashed `#d9d9d9` borders for input fields — the blueprint motif is brand-specific
-- Do pair generous whitespace (3rem+ section padding) with hairline borders for depth — space is the elevation system
-- Do use the light accent backgrounds (`#ebf2ff`, `#fff4e7`, `#f6eaff`, `#fffbe9`) for tab content and colored card sections
-- Do set link text at Inter weight 500 — weight 400 links feel too passive for clickable text
-
-**Don'ts:**
-- Don't round buttons beyond 0px — Datashake's square buttons are a deliberate anti-SaaS brand choice
-- Don't use Altriviera for body text or UI labels — it is a display-only font and becomes illegible below 20px
-- Don't add `backdrop-filter: blur()` or glassmorphism effects — the visual language relies on solid, opaque surfaces
-- Don't use `#3fe844` green for body links — green is brand-presence, `#2d62ff` blue is for links
-- Don't add layered box-shadows to cards — depth comes from borders and whitespace, not z-axis tricks
-- Don't set Inter below weight 400 for body text — the font becomes too fragile at weight 300
-- Don't use pure black `#000000` for text — `#0d0d0d` (`--black`) is the designated text color with slight warmth
-- Don't apply positive letter-spacing to headlines — Altriviera's condensed forms are already wide enough
-- Don't use colored shadows — the shadow system uses neutral `rgba(0,0,0,x)` exclusively
-- Don't increase border-radius beyond 3px on any non-circular element — the system is intentionally sharp
-
-## 8. Responsive Behavior
-
-### Breakpoints
-
-| Name | Width | Key Changes |
-|------|-------|-------------|
-| Desktop | 1440px+ | Full layout, 4rem headings, multi-column grids |
-| Desktop Small | 960px–1440px | Font scaling via fluid `clamp()` / viewport units, reduced padding |
-| Tablet | 479px–960px | Stacked layouts, reduced heading sizes, hamburger navigation |
-| Mobile | < 479px | Single-column, minimum 12px body, compact padding |
-
-The site uses a custom fluid typography system with CSS variables (`--font-from`, `--font-to`, `--vw-from`, `--vw-to`, `--coefficient`, `--base`) that scale font sizes linearly between breakpoints. This produces a `clamp()`-like effect: fonts scale from 13px→16px at 960px–1440px viewport, and 12px→16px at 479px–960px viewport.
-
-### Touch Targets
-
-- Buttons maintain a minimum 56px height on secondary variants for touch accessibility
-- Navigation links use `.2em .5em` padding with generous hit areas
-- Form inputs target 50px height for newsletter forms
-
-### Collapsing Strategy
-
-- Multi-column grids collapse to single-column at tablet breakpoint (960px)
-- Hero headlines downscale from 4rem to proportionally smaller sizes via fluid typography
-- Navigation converts to hamburger at mobile widths
-- Tab content padding reduces from `3rem 5rem 3rem 8rem` to more compact values
-- Card padding reduces from `3rem 1.5rem` to `2rem 1rem` then `1.5rem 1.25rem`
-
-### Image Behavior
-
-- Hero and illustration images use `max-width: 100%` for fluid scaling
-- Logo grids in the partner section maintain fixed aspect ratios with SVG sources
-- Decorative background illustrations (squares pattern) are positioned absolutely within containers
-
-## 9. Accessibility
-
-### WCAG Compliance Target
-
-Target **WCAG 2.1 AA** compliance across all components and pages.
-
-### Color Contrast
-
-| Element | Foreground | Background | Ratio | Pass |
-|---------|-----------|------------|-------|------|
-| Body text | `#0d0d0d` | `#ffffff` | 18.86:1 | AAA |
-| Muted text | `#666666` | `#ffffff` | 5.74:1 | AA |
-| Green CTA text | `#0d0d0d` | `#3fe844` | 13.84:1 | AAA |
-| Blue link | `#2d62ff` | `#ffffff` | 4.68:1 | AA |
-| Focus ring | `#4d65ff` | `#ffffff` | 4.02:1 | AA |
-| Error text | `#c0392b` | `#ffffff` | 4.97:1 | AA |
-| Badge text | `#aaadb0` | `#ffffff` | 2.92:1 | Fail — decorative only |
-
-### Focus Management
-
-- **Focus ring**: `0.125rem solid #4d65ff` with `0.125rem` offset on all interactive elements
-- **Focus-visible only**: Use `:focus-visible` to avoid showing rings on mouse click
-- **Skip link**: Include a visually hidden "Skip to main content" link as the first focusable element
-- **Focus trap**: Trap focus within modals and mobile navigation when open
-- **Return focus**: On modal close, return focus to the triggering element
-
-### Keyboard Navigation
-
-- All interactive elements must be reachable via `Tab`/`Shift+Tab`
-- `Enter`/`Space` activates buttons and links
-- `Escape` closes modals, dropdowns, and mobile navigation
-- Arrow keys navigate within tab lists and menu items
-- No keyboard traps — users can always navigate away from any component
-
-### Semantic HTML
-
-- Use `<main>`, `<nav>`, `<header>`, `<footer>`, `<section>`, `<article>` landmarks
-- Use `<h1>`–`<h6>` in hierarchical order (no skipped levels)
-- Use `<button>` for actions, `<a>` for navigation — never `<div>` with click handlers
-- Use `<label>` paired with `<input>` via `for`/`id` — never placeholder-only inputs
-- Use `aria-label` or `aria-labelledby` on elements without visible text labels
-- Use `aria-expanded`, `aria-controls` on disclosure widgets (hamburger menus, accordions)
-- Use `aria-hidden="true"` on decorative SVGs and icons
-- Use `role="menubar"` / `role="menuitem"` on navigation menus
-
-### Touch Targets
-
-- Minimum touch target: **44×44px** (WCAG 2.5.5)
-- Button minimum height: **48px** for primary CTAs
-- Navigation links: padding `.2em .5em` for generous hit areas
-- Form inputs: minimum **44px** height on mobile
-
-### Reduced Motion
-
-Respect `prefers-reduced-motion: reduce` — disable or simplify all animations:
-
-```css
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-```
-
-### Screen Reader Considerations
-
-- Visible labels on all form fields (not placeholder-only)
-- Error messages associated via `aria-describedby`
-- Status messages use `aria-live="polite"` for non-urgent updates
-- Decorative images use `alt=""`; informative images use descriptive `alt` text
-- Data tables use `<th>` with `scope` attributes
-
-## 10. Animation & Motion
-
-### Duration Scale
-
-| Token | Value | Use |
-|-------|-------|-----|
-| instant | 100ms | Micro-interactions (color changes, opacity) |
-| fast | 200ms | Button hover, focus transitions, small state changes |
-| normal | 300ms | Panel opens, navigation transitions, form feedback |
-| slow | 500ms | Page-level transitions, hero entrance animations |
-| deliberate | 800ms | Complex orchestrated sequences, scroll-triggered reveals |
-
-### Easing
-
-| Token | Value | Use |
-|-------|-------|-----|
-| ease-default | `cubic-bezier(0.4, 0, 0.2, 1)` | General-purpose transitions |
-| ease-in | `cubic-bezier(0.4, 0, 1, 1)` | Exiting elements |
-| ease-out | `cubic-bezier(0, 0, 0.2, 1)` | Entering elements |
-| ease-spring | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Playful bounces (use sparingly) |
-
-### Animation Principles
-
-- **Purposeful**: Every animation must communicate a state change, spatial relationship, or hierarchy
-- **Subtle**: Animations should be felt, not seen — avoid distracting spectacle
-- **Consistent**: Use the same duration/easing for the same type of interaction across the product
-- **Accessible**: All animations respect `prefers-reduced-motion`
-
-### Approved Patterns
-
-| Pattern | Duration | Easing | Use |
-|---------|----------|--------|-----|
-| Button hover | 200ms | ease-default | Background color shift |
-| Focus ring | 100ms | ease-default | Outline appearance |
-| Dropdown open | 300ms | ease-out | Panel slide-down |
-| Mobile nav | 300ms | ease-default | Menu slide-in |
-| Card entrance | 500ms | ease-out | Scroll-triggered fade-up |
-| Hero text | 800ms | ease-out | Staggered letter reveal |
-| Tab content | 300ms | ease-default | Content crossfade |
-| Tooltip | 100ms | ease-default | Appear/disappear |
-
-###禁止 Patterns
-
-- No infinite animations (except loading spinners)
-- No parallax scrolling (accessibility concern)
-- No animations on `color` alone — pair with opacity or transform
-- No bounce/spring on premium-brand surfaces (reserved for playful micro-moments only)
-- No entrance animations on above-the-fold content (hinders LCP)
-
-## 11. Iconography
-
-### Style
-
-- **Stroke-based**: 1.5px stroke weight, round line caps and joins
-- **Size grid**: 16×16, 20×20, 24×24, 32×32
-- **Color**: inherit from parent (default `#0d0d0d`)
-- **Optical alignment**: Icons align to a 24px bounding box with 2px breathing room
-
-### Usage Rules
-
-- Icons paired with text use 20×20 size
-- Standalone icons use 24×24 or 32×32
-- Icon-only buttons require `aria-label`
-- Decorative icons use `aria-hidden="true"`
-- Never use icons as the sole indicator of meaning — always pair with text or `aria-label`
-
-### Approved Icon Sources
-
-- Phosphor Icons (MIT license) — primary set
-- Heroicons (MIT license) — alternate set
-- Custom SVGs for brand-specific marks (logo, data icons)
-
-## 12. Form States
-
-### Input States
-
-| State | Border | Background | Text | Focus Ring |
-|-------|--------|------------|------|------------|
-| Default | 0.5px dashed `#d9d9d9` | `#ffffff` | `#0d0d0d` | none |
-| Focus | 0.5px dashed `#d9d9d9` | `#ffffff` | `#0d0d0d` | `0.125rem solid #4d65ff` |
-| Error | 1px solid `#c0392b` | `#ffffff` | `#0d0d0d` | `0.125rem solid #c0392b` |
-| Success | 1px solid `#207422` | `#ffffff` | `#0d0d0d` | `0.125rem solid #207422` |
-| Disabled | 0.5px dashed `#d9d9d9` | `#fafafa` | `#666666` (50% opacity) | none |
-| Loading | 0.5px dashed `#d9d9d9` | `#ffffff` | `#0d0d0d` | none |
-
-### Error Handling
-
-- Error message appears below the input, not in a tooltip
-- Error message: 14px Inter weight 400, color `#c0392b`
-- Error state switches border from dashed to solid `#c0392b`
-- Error message uses `aria-describedby` for screen reader association
-- Error icon (optional): 16×16, color `#c0392b`, positioned inside input right edge
-
-### Validation Timing
-
-- Validate on blur (not on every keystroke)
-- Show success state after error is corrected
-- Inline validation message appears immediately below the field
-- Form-level error summary at the top of the form for multiple errors
-
-### Button States
-
-| State | Background | Text | Cursor | Opacity |
-|-------|------------|------|--------|---------|
-| Default | `#3fe844` | `#0d0d0d` | pointer | 100% |
-| Hover | `#2FAE33` | `#0d0d0d` | pointer | 100% |
-| Active/Pressed | `#2FAE33` | `#0d0d0d` | pointer | 95% (scale 0.98) |
-| Focus-visible | `#3fe844` | `#0d0d0d` | pointer | 100% + ring |
-| Disabled | `#d9d9d9` | `#666666` | not-allowed | 50% |
-| Loading | `#3fe844` | `#0d0d0d` | wait | 80% |
-
-## 13. Loading & Empty States
-
-### Loading Indicators
-
-- **Inline loading**: Spinner (20×20, 2px stroke, color `#0d0d0d`) inside buttons
-- **Page loading**: Skeleton screens with `#fafafa` background and `#d9d9d9` shimmer
-- **Content loading**: Pulse animation on placeholder blocks (opacity 0.4 → 1 → 0.4, 1.5s loop)
-- **Data fetch**: Progress bar at top of page (2px height, color `#3fe844`)
-
-### Skeleton Patterns
-
-| Element | Skeleton Shape | Size |
-|---------|---------------|------|
-| Heading | Rectangle | 60% width × 32px height |
-| Body text | Rectangle | 100% width × 16px height × 3 lines |
-| Avatar | Circle | 40×40px |
-| Button | Rectangle | 120×48px |
-| Card | Rectangle | 100% × 200px |
-| Image | Rectangle | 100% × aspect-ratio |
-
-### Empty States
-
-- Illustration: line-art style, color `#d9d9d9`, max 120×120px
-- Heading: 1.25rem Altriviera weight 700, color `#0d0d0d`
-- Description: 1rem Inter weight 400, color `#666666`
-- Action: primary CTA button to resolve the empty state
-- Example: "No projects yet — create your first one"
-
-### Error States
-
-- Illustration: line-art style, color `#c0392b`, max 120×120px
-- Heading: "Something went wrong"
-- Description: 1rem Inter weight 400, color `#666666`, include error context
-- Action: "Try again" button (primary) + "Contact support" link (secondary)
-
-## 14. Dark Mode
-
-### Color Palette (Dark)
-
-| Token | Light Value | Dark Value | Notes |
-|-------|-------------|------------|-------|
-| `--surface` | `#ffffff` | `#0d0d0d` | Page background |
-| `--surface-raised` | `#ffffff` | `#1a1a1a` | Cards, panels |
-| `--surface-sunken` | `#fafafa` | `#111111` | Alternate sections |
-| `--text-primary` | `#0d0d0d` | `#ffffff` | Headings, body |
-| `--text-muted` | `#666666` | `#a0a0a0` | Secondary text |
-| `--border` | `#d9d9d9` | `#333333` | Hairline borders |
-| `--border-focus` | `#4d65ff` | `#6b8aff` | Focus rings (brightened) |
-| `--green` | `#3fe844` | `#3fe844` | Primary CTA (unchanged) |
-| `--green-hover` | `#2FAE33` | `#2FAE33` | CTA hover (unchanged) |
-| `--blue-link` | `#2d62ff` | `#5b8cff` | Links (brightened) |
-| `--error` | `#c0392b` | `#e74c3c` | Error (brightened) |
-| `--success` | `#207422` | `#2ecc71` | Success (brightened) |
-
-### Dark Mode Rules
-
-- Green `#3fe844` remains unchanged in dark mode — it is the brand constant
-- Text switches from `#0d0d0d` to `#ffffff` — maintain contrast ratios
-- Borders switch from `#d9d9d9` to `#333333` — reduced but still visible
-- Shadows become more subtle or replaced with border-based depth
-- Light accent backgrounds (`#ebf2ff`, etc.) darken to desaturated equivalents
-- Focus ring brightens to `#6b8aff` for visibility on dark surfaces
-- Skeleton loading uses `#1a1a1a` → `#2a2a2a` shimmer
-
-### Implementation
-
-```css
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #0d0d0d;
-    --surface-raised: #1a1a1a;
-    --text-primary: #ffffff;
-    --text-muted: #a0a0a0;
-    --border: #333333;
-    /* ... */
-  }
-}
-```
-
-Also support manual toggle via `data-theme="dark"` on `<html>` for user preference persistence.
-
-## 15. Agent Prompt Guide
-
-### Quick Color Reference
-
-- Primary CTA: Datashake Green (`#3fe844`)
-- CTA Hover: Dark Green (`#2FAE33`)
-- CTA Text: Near-Black (`#0d0d0d`)
-- Background: Pure White (`#ffffff`)
-- Alternate Background: Light Grey (`#fafafa`)
-- Heading Text: Near-Black (`#0d0d0d`)
-- Body Text: Near-Black (`#0d0d0d`)
-- Muted Text: Grey (`#666666`)
-- Border: Light Grey (`#d9d9d9`)
-- Link: Blue (`#2d62ff`)
-- Focus Ring: Blue (`#4d65ff`)
-- Error: Red (`#c0392b`)
-- Success: Dark Green (`#207422`)
-
-### Example Component Prompts
-
-> "Create a hero section on white (`#ffffff`) background. Headline at 4rem Altriviera Bf 6527666 De 181 E weight 700, line-height 1.1, color `#0d0d0d`. Subtitle at 1.125rem Inter weight 400, line-height 1.5, letter-spacing -0.015em, color `#0d0d0d`. Green CTA button: background `#3fe844`, text `#0d0d0d`, 0px border-radius, 12px 24px padding, 18px Inter weight 500, letter-spacing -0.02em, line-height 1. Hover transitions to `#2FAE33` background over 200ms ease. Below the CTA, a secondary text link at 18px Inter weight 500, color `#0d0d0d`, with transparent background."
-
-> "Create a feature card on white (`#ffffff`) background with 0.5px solid `#d9d9d9` border, 0px border-radius, 48px 24px padding. Card title at 1.5rem Altriviera weight 700, color `#0d0d0d`. Body text at 1rem Inter weight 400, line-height 1.5, letter-spacing -0.015em, color `#0d0d0d`. No shadow. Vertical spacing between title and body: 16px."
-
-> "Create a badge on white (`#ffffff`) background with subtle shadow: `0 0 0 1px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.1)`. 3px border-radius, 6px 12px padding. Text at 12px Inter weight 400, color `#aaadb0`. No border."
-
-> "Create a dark-section CTA block with `#0d0d0d` background. Headline at 2rem Altriviera weight 700, color `#ffffff`. Body at 1rem Inter weight 400, color `#ffffff` with 0.85 opacity. CTA button: background `#3fe844`, text `#0d0d0d`, 0px border-radius, 16px 16px padding, 16px Inter weight 500. Section padding: 80px 48px."
-
-> "Create a navigation header with white (`#ffffff`) background, 0.5px solid `#d9d9d9` bottom border. Nav links at 1rem Inter weight 500, color `#0d0d0d`, with 200ms ease color transition to `#666666` on hover. CTA button in header: background `#0d0d0d`, text `#ffffff`, 0px border-radius, 16px 16px padding."
-
-> "Create a text input field with white (`#ffffff`) background, 0.5px dashed `#d9d9d9` border, 0px border-radius, 8px 12px padding, 14px Inter weight 400 text in `#0d0d0d`. Focus state: 0.125rem solid `#4d65ff` outline with 0.125rem offset. Label above at 14px Inter weight 500, color `#0d0d0d`."
-
-> "Create a comparison table with 0.5px solid `#d9d9d9` borders between rows. Header row: 14px Inter weight 500, color `#0d0d0d`. Datashake row cells: 14px Inter weight 400, color `#3fe844`. Competitor row cells: 14px Inter weight 400, color `#c0392b`. Neutral row cells: 14px Inter weight 400, color `#666666`. Cell padding: 16px."
-
-### Iteration Guide
-
-1. Always set `border-radius: 0` on buttons and cards — square corners are Datashake's most distinctive anti-convention
-2. Use Altriviera at weight 700 only for headlines at 20px and above — the condensed serif loses legibility at smaller sizes
-3. The primary green `#3fe844` should appear on CTAs and brand moments only — if more than 5% of the visible UI is green, you're overusing it
-4. Body text defaults to Inter weight 400 with `-0.015em` letter-spacing — this creates the brand's precise, data-oriented reading texture
-5. Border hierarchy: 0.5px solid for containers, 0.5px dashed for inputs — the dashed convention is distinctively Datashake
-6. Whitespace is the depth system — use 48px+ padding to separate sections rather than adding shadows or elevation
-7. The accent palette (blue `#3981ff`, orange `#ff930f`, purple `#a72bff`, yellow `#ffd521`) is for semantic color-coding only — tabs, status indicators, data visualization — never for decorative gradients
-8. Link color is `#2d62ff` blue, not green — green is reserved for brand presence; blue is the action affordance
+Todos os componentes estão desenhados com estados na página **01 · Design system** do Paper (pranchetas 06 a 09). Esta seção traz a regra; o desenho é a referência visual.
+
+### 4.1 Base (prancheta 06)
+
+**Botões** · altura 40 px (escritório) / 56 px (campo) · `rounded-none` · Inter 14 px 500 · padding 0 16 px
+
+| Variante | Padrão | Hover | Foco | Desabilitado | Carregando |
+|---|---|---|---|---|---|
+| Primário | `bg-primary text-primary-foreground` | `bg-success` (verde mais escuro) | anel 2 px `ring` com 2 px de folga | opacidade 50%, `cursor-not-allowed` | spinner 16 px + verbo no gerúndio ("Publicando…"), opacidade 85% |
+| Secundário | `bg-card border-input text-foreground` | `bg-secondary border-foreground` | idem | idem | idem |
+| Perigo | `bg-destructive text-destructive-foreground` | 10% mais escuro | anel em `destructive` | idem | idem |
+| Texto / link | `text-primary` 500 | sublinhado | anel | idem | — |
+| Ícone | 40×40, `border-input`, **`aria-label` obrigatório** | `bg-secondary` | anel | idem | spinner no lugar do ícone |
+
+**Botão grande de campo** · 72 px de altura, largura total, Inter 20 px 600. Pressionado: escala 0,98 + verde escuro. Foco: anel de 3 px em `--foreground` (visível ao sol). Desabilitado: fundo `secondary`, borda tracejada e **texto dizendo o que falta** ("Informe a quantidade"). Carregando: "Salvando no aparelho…" (nunca espera a rede). Sucesso: fundo `status-ok-soft` + "Salvo · 9 sacos" por 1,5 s.
+
+**Campo de texto** · 40 px, `bg-card`, `border-input`, rótulo **sempre visível** acima (13–14 px 500). Foco: borda `foreground` + anel `ring`. Erro: borda 2 px `destructive` e mensagem abaixo, ligada por `aria-describedby`. Desabilitado: `bg-secondary`, opacidade 55%.
+
+**Número com unidade** · valor alinhado à direita, tabular, e a unidade num sufixo fixo (`bg-secondary`, `text-muted-foreground`): `200 | g/cab/dia`. Valor estimado: borda tracejada e "≈".
+
+**Seletor de data (dia da fazenda)** · mostra a data sem hora e o dia da semana ("28/11/2026 · sáb"), com a legenda "fuso da fazenda". Hoje com contorno; selecionado com `bg-primary`; dias futuros bloqueados quando o evento não pode ser no futuro (D-710, D-730).
+
+**Seletor de mês / época** · setas ‹ › + rótulo "outubro 2026". O popover mostra os 12 meses com a **época** colorida (águas = info, seca = warning), igual à grade do PAN.
+
+**Chip / badge** · `rounded-[3px]`, 12–13 px 500–600, padding 4 × 10. Estados de documento: Rascunho (`secondary`), Publicado vN (ok), Entregue dd/mm (info), Não enviado (contorno). **Chip de filtro**: 32 px no PC e 44 px no celular; ativo = `bg-foreground text-background` com "✕".
+
+**Abas** (D-841) · texto 14 px; ativa = 600 + traço inferior de 2 px `primary`; hover = `bg-secondary`; foco = anel; desabilitada = 50%. Setas ← → navegam (`role="tablist"`). Com muitas abas: "Mais ▾".
+
+**Modal** · `bg-card`, sombra "sobreposta", título em Newsreader 24 px, rodapé `bg-secondary` com ações à direita (secundária + principal). Foco preso, Esc fecha e o foco volta ao gatilho. Confirmação irreversível descreve **o impacto** ("412 garrotes saem das contas…").
+
+**Gaveta** · detalhe sem sair da lista: à direita no PC (380–480 px) e de baixo no celular. Cabeçalho com sobretítulo + título Newsreader + fechar 32 px.
+
+**Toast** · canto inferior, `bg-card` com faixa de 3 px à esquerda na cor do status, ícone, título 14 px 600, descrição 13 px e uma ação opcional ("Desfazer", "Tentar de novo"). `aria-live="polite"`. Offline usa o neutro: "Salvo no aparelho".
+
+**Skeleton** · blocos `bg-secondary` com a **mesma forma** do conteúdo final; pulso de opacidade de 1,5 s, parado com reduced-motion.
+
+### 4.2 Dados (prancheta 07)
+
+**Cartão de indicador** · `bg-card`, borda 1 px e **faixa superior de 3 px na cor do semáforo**. Rótulo (13 px 500 muted) + badge de status, valor (32 px 600 tabular) + unidade, e linha de variação ("**−9%** vs alvo 200 do PAN"). Variantes: na meta, atenção, crítico, **estimado** (borda tracejada, "≈ 0,94 UA/ha" e a explicação "3 de 11 lotes sem pesagem") e **sem base** ("sem pesagem" + ação "Lançar pesagem →"). O cartão inteiro é clicável e abre o detalhe (D-164).
+
+**Tabela densa** · linha de 36 px, padding 8 × 12, cabeçalho `bg-secondary` 12 px 600 com seta de ordenação, números à direita e tabulares, coluna de situação com badge, linha de total com borda superior em `foreground`. Barra acima: busca, chips de filtro, contador ("5 lotes · 2.188 cab") e **Exportar** (D-210). Hover da linha = `bg-secondary`; a linha abre a gaveta. Total com valor estimado também leva "≈".
+
+**Grade editável categoria × mês** (base do PAN, do sanitário e das metas) · coluna fixa de categoria (nome + cabeças) e 12 meses; faixa de **épocas** acima (águas/seca). Cada célula mostra o valor (g/cab/dia) e o suplemento abaixo (10–11 px). Estados de célula: padrão; **alterada no rascunho** (`status-warning-soft` + "•"); **editando** (borda 2 px `primary`); **inválida** (borda 2 px `destructive` + fundo `danger-soft` + "acima do máx."); **linha vazia** (tracejada, com ação "Preencher a partir de…"). Barra acima: estado do documento ("Rascunho · 3 alterações", "baseado na v2"), "Copiar mês →" e "Publicar v3". Teclado: Tab/Enter navegam e colar do Excel funciona. **Celular** (D-843): uma categoria por vez, meses em lista vertical.
+
+**Nota de saúde** (D-156, D-643) · anel de 120 px com a nota 0–100 no centro (36 px 700) na cor do semáforo, ao lado da lista de componentes (resultados, alertas, rotina, satisfação) com bolinha de status, valor e palavra. O consultor vê a nota **sem satisfação** (bolinha tracejada + "só gestor").
+
+**Gráficos** · ver 2.2. Eixos 11 px `muted-foreground`, grade tracejada em `border`, legenda abaixo com amostra + texto. O mês em andamento usa barra vazada tracejada.
+
+### 4.3 Campo (prancheta 08) · densidade "campo"
+
+**Faixa de sincronização** (T-501, D-733) · 48 px, no topo de toda tela de campo, fundo suave do status + traço inferior de 2 px + ícone + texto 15 px 600. Estados: Tudo enviado (ok, "há 4 min"); Enviando 3 de 12… (syncing); Sem sinal · 12 no aparelho (offline, com hora); 2 com problema · ver (danger); 1 conflito enviado para revisão (conflict); e o **aviso forte** após X dias sem enviar (D-209): bloco `bg-destructive` com texto branco e instrução ("Leve o celular até o Wi-Fi da sede hoje."). Tocar abre T-592.
+
+**Tile da grade de módulos** (T-500, D-842) · 3 colunas em 360 px, tiles de 112 px, borda 2 px `foreground`, ícone lucide de 32 px + rótulo de 16 px 600. Contador circular no canto (âmbar = a fazer, vermelho = atrasado). Pressionado = `bg-secondary`; foco = anel verde de 3 px; indisponível offline = tracejado + "só online" (ex.: POP, D-603). Módulo sem permissão **não aparece** (D-058).
+
+**Botão de voz + gravação** (T-590, D-655, D-656) · repouso: círculo dourado de 56–64 px com `Mic`. Gravando: círculo `destructive` com quadrado de parar, anel suave, "Gravando · 0:07", onda e a transcrição parcial em itálico. Sem sinal: "Áudio guardado. Sem sinal: vira rascunho quando conectar." (offline). Rascunho pronto: bloco info "Rascunho preenchido pela voz · confira" + **Confirmar** / **Corrigir**. Nada entra sem confirmação.
+
+**Captura de foto** (D-729) · botão tracejado "Tirar foto" de 104 px + miniaturas com selo de estado (enviada, na fila, falhou · tentar), legenda com local, coordenadas, precisão, data/hora e tamanho comprimido ("1600 px · 340 KB"), faixa "2 fotos aguardando · só no Wi-Fi · Enviar agora" e aviso de espaço ("82% cheio").
+
+### 4.4 Paridade com o app atual (prancheta 09, D-844)
+
+Componentes que as telas de hoje exigem. Cada um mantém **as mesmas informações e ações** do componente atual:
+
+| Componente | Hoje (`src/features/…`) | O que se mantém | O que muda |
+|---|---|---|---|
+| Assistente em etapas | `transfers/TransferStepper` | Etapas Origem → Destino → Revisão (→ Resultado), dica da etapa em `aria-live`, `aria-current="step"` | Círculos numerados, linha de progresso e aviso de pasto vedado (D-331) dentro do fluxo |
+| Contador de pendências | `pendencias/ContadorPendencias` | "N aguardando envio · N com problema", link "Ver pendências", some quando zerado, `role="status"`, aviso "Muitos lançamentos acumulados…" | No campo, vive dentro da faixa T-501 |
+| Status do cache | `field/CacheStatus` | online/offline, pendentes, falhas, forçar envio | Absorvido pela faixa de sincronização |
+| Seletor de retiro / lote | `field/RetiroSelector`, `field/LotSelector` | Alvos por retiro, status do lote (enviado / salvo aguardando / falha), sacos ou kg, aviso de capataz sem retiro | "Salvo · aguardando envio" passa do dourado para o neutro offline; "sem plano" quando faltar PAN |
+| Barra de progresso da rota | `field/RouteProgress` | % e "N de M" | Barra empilhada: enviados × no aparelho × faltam |
+| Painel de lançamento retroativo | `field/RetroactivePanel` | Só admin, switch, data até hoje | Atenção (âmbar) em vez de perigo; rótulo "Dia da fazenda em que aconteceu" |
+| Cartão de lote com marca | `herd/LotCard` + `MarcaDoLote` | Nome, pasto, cabeças, criado em, demanda 7 d, suplemento, editar/excluir; selo único com prioridade Com problema > Reversão pendente > Não enviado | Selos com as cores de status (danger / conflict / offline) |
+| Painel de exportação | `reports/ExportPanel` | Auditoria (PDF), Desvios (PDF), Planilha (XLSX); desabilitado sem registros; indicador de "gerando" | Descrição de cada saída e período no rótulo |
+| Gráfico de rosca | `pastures/AreaEfficiencyDonut` | % efetiva/total, Boa/Média/Baixa, legenda em ha | Cor do semáforo; "restante" neutro com borda |
+| Gráfico cruzado | `pastures/WeedInfestationCrossChart` | Nível médio 0–5 por perfil, nº de pastos, clique abre a lista com nível e Alta/Média/Baixa | Cor por nível (status) e valor escrito ao lado |
+
+### Estados que toda tela precisa ter
+Carregando (skeleton) · vazio (com ação para resolver) · offline (o que funciona e o que não) · erro (com caminho de saída) · sem permissão.
+
+## 5. Layout
+
+### Espaçamento (base 4 px)
+
+| Token | Valor | Uso |
+|---|---|---|
+| 1 | 4 px | Ícone ↔ texto curto |
+| 2 | 8 px | Dentro do componente, entre chips |
+| 3 | 12 px | Padding de célula densa |
+| 4 | 16 px | Padding de cartão no campo, margem lateral no celular |
+| 6 | 24 px | Padding de cartão no PC, entre grupos |
+| 8 | 32 px | Entre seções |
+| 12 | 48 px | Topo de página no PC |
+
+### Grade e cascas
+- **PC** (S-01): menu lateral recolhível + conteúdo com largura máxima de 1440 px; a página do cliente tem abas (D-841) e seletor de fazenda no topo.
+- **Celular** (S-02, S-03): barra inferior com 4–5 atalhos + "Mais" (D-840).
+- **Campo** (S-04): faixa de sincronização + grade de módulos; uma tarefa por tela.
+- Prefira informação direto na superfície a caixas dentro de caixas.
+
+### Raio de borda (decisão desta onda)
+Segue o **`AGENTS.md`**: `rounded-none` em tudo; `rounded-[3px]` em badge e chip; `rounded-full` só em avatar, switch, botão de voz e contador.
+**Conflito registrado:** `src/index.css` define `--radius: 4px` (e `--radius-sm…3xl` de 4 a 24 px). A onda de implementação deve alinhar o token (ex.: `--radius: 0px`) e revisar o uso de `rounded-md/lg` nos componentes shadcn.
+
+## 6. Profundidade e elevação
+
+| Nível | Tratamento | Uso |
+|---|---|---|
+| Plano | Sem sombra, borda 1 px `border` | Cartões, tabelas, seções (padrão) |
+| Flutuante | `0 1px 3px rgba(43,31,20,.12), 0 0 0 1px rgba(43,31,20,.08)` | Menu, popover, calendário, toast |
+| Sobreposto | `0 8px 24px rgba(43,31,20,.16), 0 0 0 1px rgba(43,31,20,.08)` + véu `rgba(43,31,20,.45)` | Modal, gaveta |
+| Foco | Anel 2 px `ring`, folga 2 px (campo: 3 px `foreground`) | Todo elemento interativo |
+
+Sombra sempre na cor do marrom da marca, nunca colorida. No escuro, a sombra quase some e a borda faz o trabalho.
+
+## 7. Faça e não faça
+
+**Faça**
+- Use `bg-primary` só para a **ação principal** de cada área (uma por tela).
+- Mostre o status com cor + ícone + palavra.
+- Marque número estimado com "≈" e borda tracejada; sem base, escreva "sem pesagem".
+- Use números tabulares e alinhados à direita em tabela e grade.
+- Use o vocabulário do glossário: **Distribuição** (cocho) × **Entrega** (produto de consultoria), Evento, Dia da fazenda, Lote, Retiro…
+- Desenhe cada tela nas duas densidades quando ela existir no PC e no campo.
+
+**Não faça**
+- Não use hex, `bg-[#…]`, `text-green-500` e afins (ver `AGENTS.md`).
+- Não arredonde botão, campo ou cartão (`rounded-md/lg/xl`).
+- Não use o dourado como cor de texto sobre fundo claro, nem texto branco sobre o dourado.
+- Não use `--border` para delimitar campo ou botão: use `--input`.
+- Não use vermelho para "offline" ou "aguardando envio": offline é neutro.
+- Não use Newsreader abaixo de 24 px, nem texto abaixo de 12 px (16 px no campo).
+- Não esconda ação atrás de hover no campo (não existe hover no toque).
+
+## 8. Responsivo
+
+| Faixa | Largura | Mudança |
+|---|---|---|
+| Celular | < 640 px | Barra inferior, uma coluna, gavetas de baixo, grade do PAN por categoria |
+| Tablet | 640–1024 px | Duas colunas, menu lateral recolhido |
+| PC | ≥ 1024 px | Menu lateral, tabelas densas, gaveta lateral |
+| PC largo | ≥ 1440 px | Conteúdo limitado a 1440 px, gráficos lado a lado |
+
+O breakpoint `md` (768 px) já é usado em `.page-header` em `src/index.css`. Densidade **campo** não depende da largura: é ligada pela casca S-04 (`data-density="field"`), mesmo num tablet.
+
+### Alvos de toque
+- Mínimo 44 × 44 px em qualquer tela de toque; **48 px** no campo, com 8 px entre alvos.
+- Botão principal do campo: 72 px de altura, largura total.
+
+## 9. Acessibilidade (WCAG 2.1 AA, D-745)
+
+### Contraste medido (texto / fundo)
+
+| Par | Claro | Escuro | |
+|---|---|---|---|
+| Texto / fundo | 15.3 | 16.6 | AAA |
+| Texto secundário / fundo | 6.0 | 6.2 | AA |
+| Primário (texto) / fundo | 4.7 | 5.2 | AA |
+| Texto sobre o primário | 4.95 | 5.2 | AA |
+| Texto sobre o dourado | 2.75 ✕ → **5.8 com a proposta** | 6.5 | — |
+| Texto sobre o perigo | 6.4 | 3.47 ✕ → **4.9 com a proposta** | — |
+| Borda de campo (1.4.11) | 1.5 ✕ → **3.9 com `--input` proposto** | 1.5 ✕ → **3.7** | — |
+| Status (8 estados) | 5.1 a 6.9 | 6.0 a 7.9 | AA |
+| Séries de gráfico vs fundo | 4.5 a 6.0 | 5.2 a 8.0 | ≥ 3:1 |
+
+### Foco e teclado
+- `:focus-visible` com anel de 2 px `ring` e folga de 2 px; no campo, 3 px em `foreground`.
+- Link "Pular para o conteúdo" no início; foco preso em modal e gaveta; Esc fecha; o foco volta ao gatilho.
+- Abas e grade navegam por setas; a grade do PAN aceita Tab/Enter e colar.
+
+### Semântica
+- `<button>` para ação e `<a>` para navegação; tabelas com `<th scope>`.
+- Rótulo visível em todo campo; erro com `aria-describedby`.
+- Faixa de sincronização e contador de pendências com `role="status"` e `aria-live="polite"`.
+- Ícone decorativo com `aria-hidden="true"`; botão só de ícone com `aria-label`.
+- Estado nunca só por cor (o semáforo sempre tem a palavra).
+
+### Sol do campo
+No campo: texto secundário vira `--foreground` (o cinza some ao sol), bordas de 2 px, texto ≥ 16 px, números ≥ 24 px e nenhuma informação só em cor clara.
+
+## 10. Movimento
+
+Leve por regra (Android de entrada, D-743).
+
+| Token | Valor | Uso |
+|---|---|---|
+| instant | 100 ms | Cor, opacidade, foco |
+| fast | 150 ms | Hover, pressionado |
+| normal | 200 ms | Abrir menu, gaveta, toast |
+
+- Easing padrão `cubic-bezier(0.4, 0, 0.2, 1)`.
+- A classe `.reveal` (fadeIn de 0,3 s) atual fica só para conteúdo carregado depois, nunca acima da dobra.
+- Loop infinito só no ícone de sincronizando e no spinner.
+- Com `prefers-reduced-motion: reduce`: sem transição, ícones parados.
+
+## 11. Ícones
+
+- Biblioteca: **`lucide-react`** (já no projeto), traço padrão de 2 px.
+- Tamanhos: 16 px (tabela, badge), 20 px (com texto), 24 px (isolado, campo), 32 px (grade de módulos).
+- Cor herdada do texto (`currentColor`).
+- Mapa de domínio: Distribuição `Truck` · Batida `CookingPot` · Estoque `Package` · Rebanho `UsersRound` · Pasto `Sprout` · Sanitário `Syringe` · Tratos `Tractor` · Ações `ListChecks` · POP `BookOpen` · Voz `Mic` · Foto `Camera` · Offline `WifiOff` · Sincronizando `RefreshCw` · Conflito `GitMerge` · Enviar `CloudUpload` · Data `Calendar`.
+- Ícone sozinho sempre com `aria-label`; nunca emoji como ícone.
+
+## 12. Formulários
+
+| Estado | Borda | Fundo | Observação |
+|---|---|---|---|
+| Padrão | 1 px `input` | `card` | Rótulo acima, sempre visível |
+| Foco | 1 px `foreground` + anel `ring` | `card` | |
+| Erro | 2 px `destructive` | `card` | Mensagem abaixo, 13–14 px `destructive`, `aria-describedby` |
+| Desabilitado | 1 px `border` | `secondary` | Opacidade 55% |
+| Estimado / sugerido | 1 px **tracejada** `muted-foreground` | `secondary` | Valor com "≈" |
+| Preenchido por voz | 3 px à esquerda `status-info` | `status-info-soft` | "Preenchido pela voz · confira" |
+
+- Validar na saída do campo (blur), não a cada tecla.
+- Mensagem de erro diz como resolver ("Acima da tolerância (máx. 600 g/cab/dia).").
+- Todo formulário de campo tem botão de voz (D-655).
+- **Salvar ≠ Publicar** (glossário): "Salvar rascunho" é secundário; "Publicar vN" é primário.
+
+## 13. Carregamento, vazio e erro
+
+- **Skeleton** com a forma do conteúdo, em `bg-secondary`; pulso de 1,5 s.
+- **Vazio**: título em Newsreader 24 px, frase curta em `muted-foreground` e **uma ação** que resolve ("Preencher a partir de Garrote", "Lançar pesagem").
+- **Offline**: diz o que funciona ("pode lançar normalmente") e o que não ("POP só online").
+- **Erro**: o que aconteceu + caminho de saída ("Tentar de novo"); no campo, nunca perde o que foi digitado.
+- **Sem permissão**: o módulo não aparece; se a pessoa chegar por link, a tela explica e oferece voltar.
+
+## 14. Modo escuro (D-402)
+
+Segue o aparelho (`prefers-color-scheme`) com opção manual (classe `.dark` em `<html>`, já suportada por `@custom-variant dark` em `src/index.css`).
+
+| Token | Claro | Escuro |
+|---|---|---|
+| `--background` | `#fafaf5` | `#1a1814` |
+| `--card` | `#ffffff` | `#24211c` |
+| `--foreground` | `#2b1f14` | `#fafaf5` |
+| `--muted-foreground` | `#6b5e4f` | `#a09888` |
+| `--border` | `#d4cec2` | `#3a3630` |
+| `--input` (proposta) | `#857c6d` | `#7a7264` |
+| `--primary` | `#4a7c3f` | `#5c9a4a` |
+| `--primary-foreground` | `#ffffff` | `#1a1814` |
+| `--accent` | `#c4943a` | `#c4943a` |
+| `--destructive` | `#a83a2a` | `#d4654f` |
+
+Regras: o dourado não muda; o verde clareia; texto sobre verde e sobre vermelho vira escuro; status e gráficos têm a sua versão escura (seções 2.1 e 2.2); a sombra some e a borda faz a separação. No campo, o escuro é opção do usuário, mas o padrão ao sol é o claro.
+
+## 15. Guia para agentes
+
+### Referência rápida
+- Ação principal: `bg-primary text-primary-foreground` (verde-oliva).
+- Texto: `text-foreground`; secundário: `text-muted-foreground`.
+- Fundo: `bg-background`; cartão: `bg-card`; faixa: `bg-secondary`.
+- Borda decorativa: `border-border`; borda de controle: `border-input`.
+- Perigo: `bg-destructive` / `text-destructive`.
+- Status: `--status-{ok|warning|danger|info|estimated|offline|conflict}` e `-soft` (após a implementação dos tokens).
+- Títulos: `font-display` 600; resto: `font-body`.
+- Raio: `rounded-none`; badge: `rounded-[3px]`; círculo: `rounded-full`.
+
+### Exemplos de pedido
+> "Crie um cartão de indicador: `bg-card border border-border` com faixa superior de 3 px na cor do status; rótulo `text-sm font-medium text-muted-foreground`; valor `text-3xl font-semibold tabular-nums text-foreground` + unidade `text-sm text-muted-foreground`; badge de status `rounded-[3px]` com fundo `-soft` e texto forte; o cartão inteiro é um link para o detalhe."
+
+> "Crie a faixa de sincronização do campo: altura 48 px, fundo do status suave, borda inferior de 2 px na cor do status, ícone lucide de 20 px e texto 15 px 600; `role="status"`; tocar abre a fila (T-592)."
+
+> "Crie a grade do PAN: tabela com coluna de categoria fixa e 12 meses, faixa de épocas acima, células com valor tabular e suplemento abaixo, estados alterado / editando / inválido / vazio; no celular, uma categoria por vez."
+
+### Checklist antes de entregar uma tela
+1. Só tokens semânticos (sem hex, sem cores do Tailwind cru).
+2. Cantos retos; badge 3 px.
+3. Duas densidades quando a tela existe no PC e no campo.
+4. Estados: carregando, vazio, offline, erro, sem permissão.
+5. Número sem base = "sem pesagem" / "≈ estimado".
+6. Vocabulário do `GLOSSARY.md`.
+7. Contraste AA nos dois temas e alvos ≥ 44 px (48 no campo).
+8. Nada do app atual some (inventário, seção 11, D-844).
+9. Logos e ícones são os arquivos originais da Máxima (seção 16, D-859).
+
+## 16. Marca e logos (D-859)
+
+Logos, favicon e ícones são **sempre os arquivos originais da Máxima**. Nunca redesenhe, recolora fora dos tokens, distorça, aplique efeito ou troque o logo por texto digitado. Referência visual: prancheta **10 · Marca** no Paper.
+
+### Arquivos
+
+| Arquivo | O que é | Onde usar | Como inserir |
+|---|---|---|---|
+| `src/assets/logo.svg` (mesmo desenho de `src/components/Logo.tsx`) | **Logo principal** horizontal "MÁXIMA AGRONEGÓCIOS", vetor | Menu lateral aberto, cabeçalho, login, capas, PDFs | SVG inline ou o componente `Logo`; as cores vêm dos tokens `--foreground` (texto), `--accent` (barra de "AGRO" e acento do "Á") e `--signal` (folhas), por isso funciona nos dois temas |
+| `public/SUBLOGO PNG 2.png` | **Selo circular**: anel marrom com o nome, "M" creme e folha verde; miolo transparente | Ícone do app, tela de carregamento, menu recolhido, avatar da organização, PDFs | PNG; em espaço pequeno, sobre `--foreground` ou `--primary` |
+| `src/assets/logo-m.png` | **Símbolo "M" com folha**, creme, fundo transparente, 2000 px (desenho ocupa ~30% do quadro) | Favicon, espaços pequenos, marca d'água discreta | PNG recortado na margem transparente, **sempre sobre fundo escuro** (`--foreground` ou `--primary`) |
+| `public/pwa-192x192.png`, `public/pwa-512x512.png`, `public/apple-touch-icon.png` | Ícones do app (manifest PWA e iOS) | Tela inicial do Android e do iPhone | Hoje são cópias do selo em 1086 px (ver pendências) |
+
+### Área de proteção e tamanhos mínimos
+- **Proteção:** `x` = altura da barra dourada de "AGRO" (≈ 30% da altura do logo) em volta de todo o logo. No selo e no símbolo, `x` = 15% do diâmetro/largura. Nada entra nessa margem.
+- **Mínimos:** logo 120 px de largura na tela (30 mm impresso); selo 32 px (o nome do anel só é legível a partir de 64 px); símbolo "M" 16 px, recortado e sobre fundo escuro. Abaixo do mínimo, troque pela peça menor: logo → selo → símbolo.
+
+### Usos
+- ✓ Arquivo original com a proporção mantida, sobre `--background` ou `--card`.
+- ✓ No tema escuro, o mesmo `logo.svg` com os tokens do escuro.
+- ✓ Selo em avatar, menu recolhido e carregamento.
+- ✕ Distorcer, achatar ou girar.
+- ✕ Recolorir com cores fora dos tokens, ou usar degradê, sombra e contorno.
+- ✕ Usar a versão clara (texto marrom) sobre fundo escuro.
+- ✕ Trocar o logo por "Máxima" digitado.
+- ✕ Usar o símbolo "M" creme sobre fundo claro.
+
+### Favicon e ícones do app
+
+| Peça | Proposta | Situação hoje |
+|---|---|---|
+| Favicon (16/32/48 px) | Símbolo "M" (`logo-m.png`) recortado na margem, sobre quadrado `--foreground` | O `index.html` usa o logo horizontal (`src/assets/logo.svg`), ilegível em 16 px |
+| `public/favicon.svg` | **Não usar.** É o ícone roxo padrão do **Vite**, não da Máxima | Ainda está no `includeAssets` do PWA (`vite.config.ts`); trocar na implementação |
+| PWA 192 | Selo em 192 × 192 de verdade, sobre `--foreground` | Arquivo de 1086 px |
+| PWA 512 (maskable) | Selo com 80% do quadro sobre `--foreground` (zona segura) | O selo vai até a borda e a máscara corta o nome do anel |
+| Apple (180 × 180) | `apple-touch-icon.png` com fundo `--foreground` (o iOS pinta o transparente de preto) | O `index.html` aponta para `pwa-192x192.png` |
+
+A troca dos arquivos é da onda de implementação: o design system só define a regra.

@@ -915,3 +915,76 @@ O inventário completo de telas (T-001 a T-613), cascas, componentes, design sys
 **D-844 · Paridade (30/11/2026):** o redesenho precisa cobrir **tudo o que está ativo hoje** no produto. A seção 11 do inventário liga cada rota atual a uma tela nova, e toda sessão de protótipo confere essa tabela antes de entregar.
 
 **Combinado com o dono (30/11/2026):** os protótipos de todas as telas, componentes e do design system serão feitos em **sessões novas com o paper.design**, usando o inventário como entrada.
+
+## 33. Design system aprovado (onda 1 dos protótipos)
+
+Aprovado pelo dono em 30/11/2026 (gate D-744). Base: página `01 · Design system` do arquivo do Paper e [`DESIGN.md`](../../../DESIGN.md). O diário de cada onda está em [`prototipos.md`](prototipos.md).
+
+| Código | Decisão |
+|---|---|
+| D-850 | **Raio 0 px** (cantos retos, como o `AGENTS.md`); badge 3 px; avatar, switch e botão de voz circulares. Na implementação, `--radius` vai a 0 no `src/index.css`. |
+| D-851 | **Quatro correções de contraste (WCAG AA)**: texto escuro sobre o dourado (`--accent-foreground`); texto escuro sobre o vermelho no tema escuro (`--destructive-foreground`); borda de campo mais forte (`--input` separado de `--border`); nova paleta de 5 séries de gráfico, sem reaproveitar o vermelho de perigo. |
+| D-852 | **Tokens de status** `--status-{ok, warning, danger, info, estimated, offline, conflict}` + `-soft`, nos dois temas. **Conflito em ameixa** e **offline em cinza-terra neutro**, separados de erro. |
+| D-853 | **Títulos de página em Newsreader** em todas as telas (hoje o código usa Inter 700). |
+| D-854 | No lote, **"Excluir" vira "Encerrar lote"** com motivo. O lote vai para Lotes encerrados (T-213), coerente com D-826. |
+| D-855 | **Modo correção (lançamento retroativo) em âmbar** (atenção); o vermelho fica só para falha. |
+| D-856 | **No campo, o tema padrão é o claro** (leitura ao sol), com o escuro como opção do usuário. Fora do campo continua valendo D-402. |
+| D-857 | **"Aguardando envio" é estado offline (neutro)**, não dourado. O dourado nunca é usado como cor de texto. |
+| D-859 | **Logos, favicon e ícones são sempre os originais da Máxima**: `src/assets/logo.svg` (logo horizontal), `public/SUBLOGO PNG 2.png` (selo circular) e `src/assets/logo-m.png` (símbolo "M"). Nunca trocar por texto, redesenhar ou recolorir fora dos tokens. `public/favicon.svg` é o ícone padrão do Vite e será trocado na implementação. Prancheta `10 · Marca` no Paper. |
+| D-858 | **Manual de marca** continua pendente: o design system usa as cores e fontes do `src/index.css`. Se o manual oficial divergir, a onda 1 é revisada. |
+
+## 34. Navegação (dúvidas da onda 2 dos protótipos)
+
+Respondidas pelo dono em 30/11/2026.
+
+| Código | Decisão |
+|---|---|
+| D-860 | **Menu do dono/gerente** ganha o grupo **"Operação"** com Rebanho, Pastagem, Nutrição e suplementos, Plano Tático e Estoque e compras, mantendo tudo o que ele usa hoje (D-844). |
+| D-861 | **"As duas juntas" (Consolidado) é só para olhar.** Para lançar ou editar plano, a pessoa escolhe uma fazenda. |
+| D-862 | **Botão "Como fazer"** na tela inicial do campo (instruções com foto e vídeo, só online), além do atalho dentro de cada formulário. |
+| D-863 | **Busca para o dono/gerente**, restrita à fazenda dele. |
+| D-864 | **Confinamento** e **Compras e vendas** ficam dentro de Rebanho (fazenda) e nas abas Rebanho/Nutrição (Máxima). _Proposta do agente, aceita por padrão._ |
+| D-865 | **Barra inferior do dono no celular**: Início · Aprovações · Ações · Campo · Mais. O gerente sem permissão de aprovar vê "Entregas" no lugar. _Proposta do agente, aceita por padrão._ |
+| D-866 | **Assistente de IA no celular**: ícone no cabeçalho, ao lado da busca. _Proposta do agente, aceita por padrão._ |
+| D-867 | **Diretoria**: seletor "Todas as regiões" no topo do menu, que filtra tudo. _Proposta do agente, aceita por padrão._ |
+
+## 35. Dúvidas dos protótipos (respondidas pelo dono)
+
+Rodada de 01/12/2026, a partir dos diários das ondas 3 e 4.
+
+| Código | Decisão |
+|---|---|
+| D-870 | **Entrada de estoque pelo campo sem preço**: a suplementadora lança só a quantidade; o **preço fica pendente** até o gerente ou dono completar. Ajusta D-323. |
+| D-871 | **Qualidade do cocho e do reservatório é opcional**: aparece como "reportar problema no cocho", só quando houver. |
+| D-872 | **Pesagem informa quantos animais foram pesados** (amostra), além do peso médio. |
+| D-873 | **Contagem de estoque funciona sem internet** e é enviada depois; o ajuste continua passando pela aprovação do admin (D-055). |
+| D-874 | **Nota de saúde de cliente novo só depois de 30 dias de lançamentos**; até lá, "em implantação · sem base ainda". |
+| D-875 | **Foto do painel (km) no check-out é opcional.** Ajusta D-635. |
+| D-876 | **Índice de execução só para a Máxima**: o dono não vê. Ajusta D-169 (sai do PBC do cliente). |
+| D-877 | **Fechamento com distribuição pendente calcula assim mesmo**, marcado "≈ incompleto". |
+| D-878 | **Convite só pelo número do celular**; o convite funciona só para aquele número. |
+| D-879 | **O app nunca apaga os dados do aparelho** por tempo sem internet; só avisa forte (coerente com D-209). O apagamento atual sai. |
+| D-880 | **Cotações pela praça mais próxima da fazenda** (boi gordo, garrote, milho, ureia); o dono pode trocar. |
+| D-881 | **Só o dono/admin conecta agentes de IA** à conta da fazenda. Completa D-717. |
+| D-882 | **Faixas de lotação (padrão Máxima)**: abaixo de 70% da capacidade = sobrando pasto; 70% a 100% = ok; acima de 100% = lotado demais. |
+| D-883 | **Mapa de pastos também no celular**, com a imagem de satélite baixada antes de ir ao campo. |
+| D-884 | **O dono vê o mapa de pastos ao vivo**; carga suporte e planejamento alimentar continuam só na versão entregue (D-352). |
+| D-885 | **Cota de IA estourada**: o assistente para até o dia 1º, e a diretoria pode liberar mais. |
+
+**Respondidas pelas decisões já existentes** (sem pergunta ao dono): Plano Tático com rascunho e publicação (D-357); revisões de sincronização decididas pelo admin ou consultor (D-207); metas mensais já cobrem a seca (D-152); consultor vê o contrato sem o valor (D-625); uso anonimizado previsto em contrato, com aceite registrado (D-215).
+
+**Propostas dos agentes aceitas por padrão** (podem ser revistas): o consultor publica o PAN depois da aprovação do gestor; troca temporária de consultor volta sozinha no fim das férias; margem baixa em vermelho a partir de 20% (padrão da diretoria); recomendação de carga suporte só nos pastos fora da faixa e uma geral; referência de silagem (33% MS, 40 t/ha) como padrão Máxima ajustável por cliente (D-048); "antes × depois" ligado por filtro no PBC; abate travado na projeção (vem do Plano Tático); célula do PAN sem animais mostra "— 0 cab"; gráfico de GMD do confinamento mantido (paridade); raça pode ficar em branco na implantação e ser preenchida depois; importação de pastos guardada no aparelho sem internet; edição do PAN offline com a trava de rascunho (D-208); barra inferior do gestor (Meu dia, Equipe, Aprovações, Alertas, Mais); rodapé dos PDFs com versão, publicação, geração e página N de M; nota rápida dentro da entrega e NPS trimestral na tela inicial; sem item fixo de "revisões" no menu do dono.
+
+**Erros de desenho corrigidos**: o gerente **vê** preços e custos (D-054); o antigo cargo "Controller" vira **consultor** na migração, não gerente.
+
+### 35.1 Fechamento do desenho (rodada de 01/12/2026)
+
+| Código | Decisão |
+|---|---|
+| D-886 | **"Antes × depois" sai da tela inicial do dono** e vira o filtro "Comparar com a entrada" na barra do PBC, ligado quando a pessoa quiser (confirma a correção do comentário do dono). |
+| D-887 | **O "antes × depois" do PBC do consultor segue o mesmo padrão do dono**: filtro "Comparar com a entrada", sem faixa fixa. |
+| D-888 | **A tela de entrar no celular segue o mesmo estilo limpo da tela do computador** (logo original, campo do celular com +55, "Receber código", conta antiga, "Peça um convite", rodapé). |
+| D-889 | **"Nova ação" e o detalhe da ação também no celular do dono**, como folha que sobe de baixo, com os mesmos campos do computador. |
+| D-890 | **A baixa de estoque fora do cocho não tem lista de destinos**: o funcionário escreve o motivo (texto obrigatório), para todos os casos, inclusive o confinamento. Substitui a lista "confinamento, perda, uso na fazenda, outro" de T-531. _Consequência: relatórios de consumo do confinamento não conseguem separar a baixa automaticamente; a integração com o MaxSync (D-811) volta a tratar isso na onda 2._ |
+| D-891 | **Na visita, o consultor pode lançar tudo o que o funcionário lança** no campo (distribuição, rebanho, estoque, pasto, chuva, sanitário, tratos), com o registro de que foi ele quem lançou. |
+| D-892 | **As 5 variações de visual ficam guardadas** no arquivo "Variacoes design system", só como referência. O design system oficial é o original (página 01 do arquivo "Central máxima"). |

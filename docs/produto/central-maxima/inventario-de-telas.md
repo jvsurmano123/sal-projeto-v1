@@ -332,7 +332,7 @@ Cada padrão tem lista, editor e **publicar nova versão** (D-047), com aviso ao
 | T-513 | Lançamento retroativo | 3 |
 
 ### 11.3 Ponto para o dono decidir
-- **Cadastro aberto (`/signup`)**: hoje qualquer pessoa pode criar conta. Na Central, a entrada é por **convite** (fazenda) ou pelo **consultor** (cliente novo, D-341). Proposta: o `/signup` deixa de existir, e quem chegar por ele vê T-009 com "peça um convite". _A confirmar com o dono._
+- **Cadastro aberto (`/signup`)**: **decidido em 30/11/2026 (D-845)**. O cadastro aberto é desativado: a entrada é só por **convite** (fazenda) ou pelo **consultor** (cliente novo, D-341). Quem chegar pelo `/signup` vê T-009 com "peça um convite".
 
 ### 11.4 Componentes que as telas atuais exigem (para o design system)
 Assistente em etapas (stepper, da transferência), gráfico de rosca (eficiência de área), gráfico cruzado (invasoras), cartão de lote com marca, seletor de retiro/lote do campo, barra de progresso da rota, painel de lançamento retroativo, painel de exportação (PDF/Excel), contador de pendências.
