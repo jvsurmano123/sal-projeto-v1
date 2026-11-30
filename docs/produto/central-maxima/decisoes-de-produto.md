@@ -907,3 +907,9 @@ O modelo integrado está em [`docs/specs/0003-modelo-de-dados-central/modelo.md`
 ## 31. Migração das 15 fazendas
 
 Plano em [`docs/specs/0004-migracao-15-fazendas/plano.md`](../../specs/0004-migracao-15-fazendas/plano.md), aprovado como rascunho em 30/11/2026. Decisões D-830 a D-839 estão na seção 8 daquele documento: revisão de 100% dos lotes pelos consultores antes do dia D, suplemento inferido nas distribuições antigas, login por e-mail com celular cadastrado no 1º acesso, clientes cadastrados pelos consultores, "Cocho principal" por pasto, histórico de lote reconstruído, rollback até a conferência manual, app antigo só leitura por 30 dias e 10 conferências automáticas em 2 ensaios seguidos. Na mesma etapa, o modelo ganhou **raça na composição** (D-835) e o evento **`contagem_ajustada`** (D-836).
+
+## 32. Telas e protótipos
+
+O inventário completo de telas (T-001 a T-613), cascas, componentes, design system e a ordem das sessões de protótipo no paper.design está em [`inventario-de-telas.md`](inventario-de-telas.md). Decisões de navegação: D-840 (menu lateral no PC e barra inferior no celular), D-841 (página do cliente com abas e seletor de fazenda), D-842 (campo em grade de botões grandes) e D-843 (planos editáveis também no celular).
+
+**Combinado com o dono (30/11/2026):** os protótipos de todas as telas, componentes e do design system serão feitos em **sessões novas com o paper.design**, usando o inventário como entrada.
