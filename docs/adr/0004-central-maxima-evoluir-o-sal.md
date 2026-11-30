@@ -1,6 +1,7 @@
 # ADR 0004 · Central Máxima: evoluir o Sal por módulo novo (não reescrever)
 
 > Autor: Arquiteto · Data: 23/11/2026 · Status: **aceita** em 23/11/2026 pelo dono (@jvsurmano123) · Issue: #120
+> **Revisada em 27/11/2026 pela [ADR 0005](0005-central-maxima-reconstrucao-no-monorepo.md)**: a refatoração completa foi liberada (D-002), e a Central será reconstruída no mesmo repositório com schema novo. O contexto e o diagnóstico abaixo continuam válidos.
 > Base: [`docs/arquitetura.md`](../arquitetura.md) e [`docs/arquitetura-painel.md`](../arquitetura-painel.md)
 > Número `0002` reservado a outra branch (`supabase/migrations/README.md:13`).
 
