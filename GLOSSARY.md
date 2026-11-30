@@ -2,6 +2,8 @@
 
 Vocabulário do sistema de gestão das fazendas de gado: rebanho, pastos, suplementação e planejamento da terminação para abate.
 
+Os termos da Central Máxima vêm do [registro de decisões de produto](docs/produto/central-maxima/decisoes-de-produto.md); o código `D-xxx` entre parênteses aponta a decisão de origem.
+
 ## Planejamento da terminação
 
 **Plano tático**:
@@ -45,5 +47,170 @@ _Evite_: Embarque, abate (o abate acontece no frigorífico)
 ## Pessoas
 
 **Consultor**:
-Profissional externo que acompanha várias fazendas e planeja com elas o Plano tático.
-_Evite_: Controller (é o papel no sistema, não a pessoa)
+Profissional da Máxima que atende uma Carteira de Clientes, planeja com eles (PAN, Plano tático, metas) e faz as Entregas. Vê todos os dados das fazendas da Carteira e edita só o planejamento (D-040).
+_Evite_: Controller (é o papel antigo no sistema, não a pessoa), técnico
+
+**Consultor responsável / Consultor secundário**:
+O responsável publica planos e faz Entregas; o secundário apoia (rascunhos, visitas) sem publicar nem entregar (D-051, D-339).
+_Evite_: Consultor titular, substituto
+
+**Carteira**:
+O conjunto de Clientes atendidos por um Consultor.
+_Evite_: Portfólio, lista de clientes
+
+**Gestor**:
+Pessoa da Máxima que acompanha os Consultores e Clientes de uma região ou equipe; vê, comenta e aprova, mas não edita planos (D-050, D-338).
+_Evite_: Coordenador, supervisor
+
+**Diretoria / Diretoria técnica**:
+A Diretoria vê toda a Máxima. A Diretoria técnica mantém os Padrões Máxima (D-046).
+
+**Dono do cliente / Admin da fazenda**:
+Quem responde pela fazenda no app: aprova lançamentos sensíveis, vê valores em R$ e ajusta permissões dos funcionários (D-053 a D-055).
+_Evite_: Proprietário (pode não ser quem usa o app)
+
+## Cliente e acompanhamento
+
+**Cliente**:
+O produtor ou empresa que contrata a consultoria da Máxima, identificado por CPF/CNPJ; pode ter várias Fazendas (D-344).
+_Evite_: Fazenda (é uma das propriedades do Cliente), conta
+
+**Fazenda**:
+Uma propriedade de um Cliente, com retiros, pastos, rebanho e estoque próprios; todos os planos são por Fazenda (D-345).
+_Evite_: Propriedade, unidade
+
+**Contrato**:
+O acordo do Cliente com a Máxima: vigência, mensalidade, Fazendas cobertas e frequência de visita de cada uma (D-623).
+
+**Implantação**:
+O cadastro inicial de um Cliente novo pelo Consultor, em uma visita, até a Fazenda poder lançar (D-188, D-311).
+_Evite_: Onboarding, cadastro inicial
+
+**Visita**:
+Ida do Consultor à Fazenda, com check-in e check-out por GPS e um relatório de visita (D-183, D-315 a D-317).
+
+**Ação**:
+Uma tarefa do plano de ação, com responsável, prazo, prioridade, área e origem (D-184).
+_Evite_: Tarefa, pendência (pendência é o que falta lançar no campo)
+
+**Alerta**:
+Aviso de uma condição fora do esperado (desvio de consumo, lotação acima do suporte, estoque furando…); fecha sozinho quando a condição some (D-190 a D-193).
+_Evite_: Notificação (é o meio pelo qual o aviso chega)
+
+**Saúde do cliente**:
+Nota de 0 a 100 mais semáforo por área, que combina resultados, Alertas, rotina e satisfação (D-155, D-156, D-643).
+
+**Cliente em risco**:
+Cliente com Saúde baixa e renovação de Contrato próxima (D-624).
+
+**Linha de base**:
+Os indicadores dos primeiros 3 meses medidos no sistema, usados no antes × depois (D-168).
+
+**Índice de execução**:
+Quanto a Fazenda cumpre o plano: instrução de cocho, sanitário no prazo, tratos, ações e lançamentos em dia (D-169).
+
+## Planos e entregas
+
+**Produto de consultoria**:
+Cada serviço que a Máxima presta ao Cliente: PAN, Fechamento de consumo, PBC, Tratos culturais, Fechamento de carga suporte, Planejamento alimentar, Calendário sanitário, Plano tático e Retrospectiva (D-020 a D-026, D-357, D-630).
+
+**Rascunho / Publicar / Versão**:
+Um plano é editado em Rascunho e só passa a valer ao Publicar, que cria uma nova Versão (D-170).
+_Evite_: Salvar (salvar não publica)
+
+**Entrega**:
+O envio de um Produto de consultoria ao Cliente: versão congelada no app e em PDF, com data e versão (D-042, D-172, D-173). Decisão de 30/11/2026: "Entrega" é só isso; o sal no cocho é Distribuição.
+_Evite_: Envio, relatório (relatório é um tipo de conteúdo)
+
+**Padrão Máxima**:
+Referência mantida pela Diretoria técnica e usada por todos os Clientes (categorias, tabela de forragem, tolerâncias, modelos sanitários, faixas de meta…), com versão (D-044, D-046, D-047).
+_Evite_: Configuração, parâmetro
+
+**PAN (Programa Anual de Nutrição)**:
+Qual suplemento e quanto (g/cab/dia) cada Categoria animal recebe em cada mês do ano (D-080, D-081).
+_Evite_: Plano de suplementação, plano nutricional
+
+**Instrução de cocho**:
+O que o app de campo manda colocar em cada Cocho: suplemento e quantidade, calculados pelo PAN (D-082, D-083).
+_Evite_: Ordem de trato, sugestão
+
+**Fechamento de consumo**:
+Comparação mensal do Consumo real com o alvo do PAN, por categoria, com custo e sugestão de ajuste de fórmula (D-086 a D-092).
+
+**Projeção de rebanho / Projeção de insumos / Previsão de núcleo**:
+A evolução planejada do rebanho por categoria e mês; o que comprar e quando a partir dela e dos planos; e a soma de Núcleo que a carteira vai consumir (D-075, D-115, D-118).
+
+**Calendário sanitário**:
+Aplicações de vacinas e vermífugos por categoria e mês, a partir de modelos da Máxima, com as campanhas obrigatórias travadas (D-130 a D-135).
+
+**POP (Procedimento Operacional Padrão)**:
+Instrução curta da Máxima, com foto e vídeo, para executar um lançamento ou tarefa de campo (D-600 a D-603).
+
+## Rebanho e eventos
+
+**Categoria animal**:
+Lista padrão Máxima, fixa e igual para todos (vaca, novilha, bezerro ao pé, garrote…) (D-060).
+_Evite_: Tipo de animal, classe
+
+**Lote**:
+Grupo de animais manejado junto num local, com Composição por categoria (D-061).
+_Evite_: Rebanho (é o total da fazenda), turma
+
+**Composição**:
+As linhas de um Lote: categoria, sexo, cabeças e peso (D-061).
+
+**Era**:
+Mês e ano de nascimento de um grupo de animais, usado para sugerir mudança de categoria (D-063, D-070).
+_Evite_: Idade (a idade muda; a era não)
+
+**Cocho**:
+Ponto de distribuição de suplemento de um Lote; um Lote pode ter vários, um por suplemento (D-065).
+
+**Evento**:
+Fato registrado sobre rebanho, estoque ou consumo (compra, transferência, pesagem, morte, Distribuição, batida…); nunca é alterado, só corrigido por outro Evento (D-707, D-709).
+_Evite_: Lançamento (é o ato de registrar; o que fica gravado é o Evento)
+
+**Dia da fazenda**:
+A data de um fato no fuso da Fazenda, sem hora; é a data que vale nos cálculos (D-710, D-730).
+_Evite_: Data UTC, data do celular
+
+## Nutrição e estoque
+
+**Distribuição**:
+Colocar suplemento no Cocho. Decisão de 30/11/2026: substitui o uso de "entrega" para o cocho.
+_Evite_: Entrega (é o envio de um Produto de consultoria), trato
+
+**Núcleo**:
+Produto de nutrição vendido pela Máxima, usado como ingrediente nas fórmulas da Fazenda (D-068).
+
+**Fórmula / Batida / Produto pronto**:
+A Fórmula diz os ingredientes; a Batida é a produção na Fazenda, que baixa ingredientes e gera Produto pronto em sacos (D-084, D-113).
+_Evite_: Receita, mistura (mistura de dieta fica no MaxSync)
+
+**Consumo real**:
+Quantidade distribuída ÷ cabeças ÷ dias, em g/cab/dia (D-087).
+_Evite_: Consumo efetivo, ingestão
+
+## Pastagem
+
+**Área efetiva**:
+Área de pasto descontando invasoras (D-098).
+
+**Capacidade de suporte**:
+UA/ha que um pasto aguenta no mês: tabela de forragem × fator de condição × (1 − % de invasoras) (D-097, D-100).
+_Evite_: Lotação (é quanto o pasto tem; capacidade é quanto aguenta)
+
+**Lotação**:
+UA nos pastos ÷ Área efetiva (D-141).
+
+**UA (unidade animal)**:
+450 kg de peso vivo; sem pesagem, usa a equivalência da categoria, marcada como estimada (D-140).
+
+**Pasto vedado**:
+Pasto fora de uso entre datas (vedação ou reforma); sai das contas de oferta e lotação (D-331).
+
+**Área integrada**:
+Área de integração lavoura-pecuária que oferece alimento em alguns meses (palhada, capim safrinha, silagem) (D-104).
+
+**Planejamento alimentar**:
+Balanço mensal de matéria seca entre oferta (pastos e áreas integradas) e demanda do rebanho (D-101, D-102).

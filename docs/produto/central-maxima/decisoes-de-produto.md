@@ -113,6 +113,7 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 | D-400 | **Identidade visual = marca Máxima Agronegócios** (verde, marrom e dourado, como no slide e nos tokens do `AGENTS.md`). O `DESIGN.md` atual descreve a marca Datashake e **precisa ser reescrito para a Máxima** antes de qualquer tela nova. |
 | D-401 | **Nome único: "Central Máxima"**. É um só app/PWA, e cada pessoa vê o que o seu papel permite (fazenda, consultor, gestor, diretoria). |
 | D-402 | **Tema claro e escuro**: segue o aparelho, com opção manual. |
+| D-403 | **Vocabulário (30/11/2026)**: sal/suplemento no cocho = **Distribuição**; Produto de consultoria enviado ao Cliente = **Entrega**. Isso **substitui** a regra da #120 ("entrega só para suplemento", citada na ADR 0004). Os termos oficiais da Central estão no [`GLOSSARY.md`](../../../GLOSSARY.md). |
 | D-045 | **Uso em dois mundos.** O consultor usa o celular no campo (offline) e o PC no escritório, e as duas experiências são de primeira classe. |
 
 ## 5. Pessoas, papéis e acesso
@@ -125,7 +126,7 @@ Hoje os dados **não conversam entre si** (ver seção 23). A Central precisa se
 | D-053 | Perfis da fazenda: **perfis padrão** (dono/admin, gerente, capataz, vaqueiro, suplementador, só leitura), e o **admin da fazenda liga e desliga permissões por usuário**. |
 | D-058 | **Matriz de permissões padrão da fazenda** (o admin ajusta por pessoa, D-053). Tabela logo abaixo desta. |
 | D-054 | Dentro da fazenda, **só dono/admin e gerente veem valores em R$** (preços, custos). _O gerente foi incluído na rodada de permissões._ |
-| D-335 | **Correção do próprio lançamento**: quem lançou corrige livremente **até o mês ser fechado**. Depois, só admin/gerente. _(Interpretação: "fechado" = o consultor entregou o fechamento de consumo daquele mês.)_ |
+| D-335 | **Correção do próprio lançamento**: quem lançou corrige livremente **até o mês ser fechado**. Depois, só admin/gerente. **Confirmado em 30/11/2026:** "mês fechado" = o consultor **entregou o fechamento de consumo** daquele mês. |
 | D-336 | **Excluir**: só o **admin apaga**, com registro na auditoria (D-216). |
 | D-337 | **O consultor sugere a correção** de um lançamento suspeito (ex.: 500 sacos em vez de 5): marca o lançamento e sugere o valor, e o admin/gerente aceita. |
 | D-055 | Aprovação do admin da fazenda para: transferência entre pastos (já existe), **compra e venda de animais**, **abate** e **ajuste de estoque**. |
@@ -236,14 +237,14 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-080 | O **PAN** é definido por **categoria animal × mês**: qual suplemento e qual consumo-alvo. |
 | D-081 | O consumo-alvo é **sempre em g/cab/dia**. |
 | D-082 | **O PAN vira instrução no app de campo**: para cada cocho de cada lote, mostra qual suplemento e quanto colocar. O suplementador segue a instrução ou registra a divergência. |
-| D-083 | Quantidade da instrução = **Σ (cabeças da categoria atendida pelo cocho × g/cab/dia do PAN) × dias desde a última entrega**, convertida em sacos. |
+| D-083 | Quantidade da instrução = **Σ (cabeças da categoria atendida pelo cocho × g/cab/dia do PAN) × dias desde a última distribuição**, convertida em sacos. |
 | D-084 | As **fórmulas são de cada fazenda**. O núcleo Máxima entra nelas como ingrediente do catálogo (D-068). |
 | D-085 | **Exceção ao D-040**: o consultor **altera a fórmula e ela vale direto** para a batida da fazenda, com histórico de versões e auditoria. |
 | D-086 | O **fechamento de consumo é mensal**. |
-| D-087 | Consumo real = **entregue ÷ cabeças ÷ dias**, sem leitura de sobra. |
+| D-087 | Consumo real = **distribuído ÷ cabeças ÷ dias**, sem leitura de sobra. |
 | D-088 | Quando um cocho atende várias categorias, o consumo é **rateado por cabeça** entre as categorias atendidas por aquele cocho (D-065). |
 | D-089 | O alerta de desvio dispara pela **tolerância padrão Máxima por tipo de suplemento** (ex.: mineral ±15%, proteinado ±20%; valores finais a definir pela Máxima). |
-| D-090 | **Sugestão de ajuste de fórmula**: o sistema recalcula a fórmula para **manter a entrega-alvo de núcleo em g/cab/dia**, mesmo com o consumo total diferente. O **consultor decide** se aceita ou edita. |
+| D-090 | **Sugestão de ajuste de fórmula**: o sistema recalcula a fórmula para **manter o núcleo-alvo por cabeça em g/cab/dia**, mesmo com o consumo total diferente. O **consultor decide** se aceita ou edita. |
 | D-091 | O fechamento é apresentado **por categoria, abrindo por lote/pasto**. |
 | D-092 | O fechamento mostra **custo**: R$/cab/dia e total, real vs. planejado. O **real** usa o custo médio pago (D-324) e o **planejado** usa a tabela do cliente (D-114). |
 | D-300 | **Criar o PAN**: o consultor parte **em branco** (sem copiar ano anterior nem modelo). |
@@ -255,7 +256,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-306 | **Divergência da instrução**: o suplementador só registra a quantidade real, **sem motivo**. A diferença aparece no fechamento. |
 | D-307 | O **fechamento de consumo é iniciado pelo consultor** quando ele quiser; o sistema calcula na hora. Não há rascunho automático, mas o prazo de D-176 continua sendo cobrado. |
 | D-308 | Sugestão de ajuste aceita → **nova versão da fórmula vale na próxima batida**, e a fazenda é avisada da mudança. |
-| D-309 | **Sacos já batidos com a fórmula antiga continuam válidos até acabar.** O núcleo consumido é calculado pela versão de cada batida. _(Interpretação: a baixa do produto pronto segue a ordem de produção, "primeiro que entra, primeiro que sai", para saber qual versão foi ao cocho.)_ |
+| D-309 | **Sacos já batidos com a fórmula antiga continuam válidos até acabar.** O núcleo consumido é calculado pela versão de cada batida. **Confirmado em 30/11/2026:** a baixa do produto pronto segue "primeiro que entra, primeiro que sai" (FIFO), e o suplementador não informa a batida. |
 | D-093 | **Dados atrasados** (celular que estava offline): o fechamento vivo **recalcula automaticamente**, e o PDF já entregue fica como registro, com aviso ao consultor (D-172). |
 
 ## 9. Pastagem: avaliação, carga suporte e tratos culturais
@@ -345,7 +346,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-144 | **Natalidade** | Nascidos no ano ÷ matrizes em 1º de janeiro. |
 | D-145 | **Mortalidade** | Mortes ÷ rebanho médio do período, **por categoria**. |
 | D-146 | **Arrobas** | **Só arrobas vendidas/abatidas**. No abate: kg de carcaça do romaneio ÷ 15. Não se usa o balanço de peso do rebanho. |
-| D-147 | **Consumo real** | Entregue ÷ cabeças ÷ dias (D-087), rateado por cabeça entre as categorias do cocho (D-088). |
+| D-147 | **Consumo real** | Distribuído ÷ cabeças ÷ dias (D-087), rateado por cabeça entre as categorias do cocho (D-088). |
 | D-148 | **Capacidade de suporte** | D-097, a partir da tabela única de forragem D-100. |
 | D-149 | **Área efetiva** | D-098. |
 
@@ -435,7 +436,7 @@ Planos por cima: Plano Tático · Projeção de rebanho · PAN · Tratos · Sani
 | D-203 | **Mapa**: pinta os pastos **por indicador** (lotação vs. suporte, condição, invasoras, descanso, lote/categoria). Infraestrutura, fotos e ILP não aparecem no mapa. |
 | D-204 | **Área do pasto** é calculada do polígono, mas o consultor pode **sobrescrever com a área oficial** (fica registrado qual vale). |
 | D-205 | **Mapa offline**, com imagem de satélite baixada antes de sair; polígonos e GPS funcionam sem sinal. |
-| D-206 | **Conflito de sincronização vai todo para revisão**. Há conflito quando eventos vindos de aparelhos diferentes, feitos offline sobre um estado desatualizado, mexem no **mesmo lote, pasto/curral ou item de estoque** (ex.: transferência e mortes no mesmo lote). Eventos sem conflito entram direto. Os conflitantes só valem depois da revisão. _(A definição de "conflito" é interpretação a confirmar.)_ |
+| D-206 | **Conflito de sincronização vai todo para revisão**. Há conflito quando eventos vindos de aparelhos diferentes, feitos offline sobre um estado desatualizado, mexem no **mesmo lote, pasto/curral ou item de estoque** (ex.: transferência e mortes no mesmo lote). Eventos sem conflito entram direto. Os conflitantes só valem depois da revisão. **Confirmado em 30/11/2026: não há exceção por tipo de evento.** Qualquer conflito de versão (D-713) vai para revisão, inclusive chuva, distribuição e pesagem. |
 | D-207 | Quem resolve as pendências de sincronização: **admin da fazenda ou consultor**, com registro de quem resolveu. |
 | D-208 | **Edição de planos**: há **um rascunho por plano**, e quem abre primeiro trava a edição; o outro vê como somente leitura. Offline, a trava é feita quando o consultor baixa a fazenda (D-189). |
 | D-222 | A trava de rascunho **só é liberada pelo gestor**, manualmente. Quando o consultor travado voltar, o rascunho offline dele vira uma **cópia separada** (nada se perde). |
