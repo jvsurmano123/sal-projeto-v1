@@ -884,3 +884,18 @@ Rodada de 30/11/2026.
 | D-803 | **Treinamento antes do dia D**: consultores treinados no ambiente de homologação e material curto para as fazendas (POPs + vídeos) antes da virada. Atualiza D-506. |
 | D-804 | **Teto de custo mensal** para infraestrutura e serviços externos (Supabase, IA, transcrição, WhatsApp, SMS, mapas, previsão do tempo, cotações, motor de sincronização), **valor a definir pelo dono**. O plano estima o custo por serviço e mostra onde cortar se passar do teto. |
 | D-805 | **Lançamento único reafirmado** em 30/11/2026, já considerando a equipe de D-800. A construção segue em blocos com aceite interno e feature flags (D-503, D-732). A estimativa de custo por serviço (D-804) fica para depois da prova de conceito e do modelo de dados. |
+
+## 29. Roadmap depois da v1
+
+Rodada de 30/11/2026.
+
+| Código | Decisão |
+|---|---|
+| D-810 | **Gatilho da onda 2**: começa **depois de estabilizar a v1** (ex.: 1 a 2 meses sem incidente grave após o dia D). Até lá, só correções e ajustes. |
+| D-811 | **Onda 2 = MCP (D-214, D-218 a D-221) + integração automática com o MaxSync (D-121).** Abre o sistema para agentes e elimina a baixa manual de insumos do confinamento. |
+| D-812 | **Backlog sem previsão**: efetividade das recomendações (M3, D-629), conversa no sistema (A1, D-646), simulador "e se" (A5, D-659), NDVI/satélite (D-036) e estudos anonimizados (D-728). A ordem será decidida depois da onda 2. |
+| D-813 | **Continuam fora do produto**: reprodução (D-035), MaxScan (D-031), consultoria orçamentária (D-030) e balança eletrônica (D-621). Nenhum foi trazido de volta na revisão do roadmap. |
+
+| v1 (lançamento único) | Onda 2 (após estabilizar) | Backlog sem previsão | Fora |
+|---|---|---|---|
+| Fundação, 7 produtos + Plano Tático, rotina do consultor, 16 funcionalidades de valor (seção 26) | MCP · Integração MaxSync | M3 · A1 · A5 · NDVI · Estudos anonimizados | Reprodução · MaxScan · Orçamento · Balança |
