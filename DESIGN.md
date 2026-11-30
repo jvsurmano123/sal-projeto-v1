@@ -486,3 +486,43 @@ Regras: o dourado não muda; o verde clareia; texto sobre verde e sobre vermelho
 6. Vocabulário do `GLOSSARY.md`.
 7. Contraste AA nos dois temas e alvos ≥ 44 px (48 no campo).
 8. Nada do app atual some (inventário, seção 11, D-844).
+9. Logos e ícones são os arquivos originais da Máxima (seção 16, D-859).
+
+## 16. Marca e logos (D-859)
+
+Logos, favicon e ícones são **sempre os arquivos originais da Máxima**. Nunca redesenhe, recolora fora dos tokens, distorça, aplique efeito ou troque o logo por texto digitado. Referência visual: prancheta **10 · Marca** no Paper.
+
+### Arquivos
+
+| Arquivo | O que é | Onde usar | Como inserir |
+|---|---|---|---|
+| `src/assets/logo.svg` (mesmo desenho de `src/components/Logo.tsx`) | **Logo principal** horizontal "MÁXIMA AGRONEGÓCIOS", vetor | Menu lateral aberto, cabeçalho, login, capas, PDFs | SVG inline ou o componente `Logo`; as cores vêm dos tokens `--foreground` (texto), `--accent` (barra de "AGRO" e acento do "Á") e `--signal` (folhas), por isso funciona nos dois temas |
+| `public/SUBLOGO PNG 2.png` | **Selo circular**: anel marrom com o nome, "M" creme e folha verde; miolo transparente | Ícone do app, tela de carregamento, menu recolhido, avatar da organização, PDFs | PNG; em espaço pequeno, sobre `--foreground` ou `--primary` |
+| `src/assets/logo-m.png` | **Símbolo "M" com folha**, creme, fundo transparente, 2000 px (desenho ocupa ~30% do quadro) | Favicon, espaços pequenos, marca d'água discreta | PNG recortado na margem transparente, **sempre sobre fundo escuro** (`--foreground` ou `--primary`) |
+| `public/pwa-192x192.png`, `public/pwa-512x512.png`, `public/apple-touch-icon.png` | Ícones do app (manifest PWA e iOS) | Tela inicial do Android e do iPhone | Hoje são cópias do selo em 1086 px (ver pendências) |
+
+### Área de proteção e tamanhos mínimos
+- **Proteção:** `x` = altura da barra dourada de "AGRO" (≈ 30% da altura do logo) em volta de todo o logo. No selo e no símbolo, `x` = 15% do diâmetro/largura. Nada entra nessa margem.
+- **Mínimos:** logo 120 px de largura na tela (30 mm impresso); selo 32 px (o nome do anel só é legível a partir de 64 px); símbolo "M" 16 px, recortado e sobre fundo escuro. Abaixo do mínimo, troque pela peça menor: logo → selo → símbolo.
+
+### Usos
+- ✓ Arquivo original com a proporção mantida, sobre `--background` ou `--card`.
+- ✓ No tema escuro, o mesmo `logo.svg` com os tokens do escuro.
+- ✓ Selo em avatar, menu recolhido e carregamento.
+- ✕ Distorcer, achatar ou girar.
+- ✕ Recolorir com cores fora dos tokens, ou usar degradê, sombra e contorno.
+- ✕ Usar a versão clara (texto marrom) sobre fundo escuro.
+- ✕ Trocar o logo por "Máxima" digitado.
+- ✕ Usar o símbolo "M" creme sobre fundo claro.
+
+### Favicon e ícones do app
+
+| Peça | Proposta | Situação hoje |
+|---|---|---|
+| Favicon (16/32/48 px) | Símbolo "M" (`logo-m.png`) recortado na margem, sobre quadrado `--foreground` | O `index.html` usa o logo horizontal (`src/assets/logo.svg`), ilegível em 16 px |
+| `public/favicon.svg` | **Não usar.** É o ícone roxo padrão do **Vite**, não da Máxima | Ainda está no `includeAssets` do PWA (`vite.config.ts`); trocar na implementação |
+| PWA 192 | Selo em 192 × 192 de verdade, sobre `--foreground` | Arquivo de 1086 px |
+| PWA 512 (maskable) | Selo com 80% do quadro sobre `--foreground` (zona segura) | O selo vai até a borda e a máscara corta o nome do anel |
+| Apple (180 × 180) | `apple-touch-icon.png` com fundo `--foreground` (o iOS pinta o transparente de preto) | O `index.html` aponta para `pwa-192x192.png` |
+
+A troca dos arquivos é da onda de implementação: o design system só define a regra.

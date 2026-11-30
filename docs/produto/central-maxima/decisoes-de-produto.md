@@ -930,4 +930,5 @@ Aprovado pelo dono em 30/11/2026 (gate D-744). Base: página `01 · Design syste
 | D-855 | **Modo correção (lançamento retroativo) em âmbar** (atenção); o vermelho fica só para falha. |
 | D-856 | **No campo, o tema padrão é o claro** (leitura ao sol), com o escuro como opção do usuário. Fora do campo continua valendo D-402. |
 | D-857 | **"Aguardando envio" é estado offline (neutro)**, não dourado. O dourado nunca é usado como cor de texto. |
+| D-859 | **Logos, favicon e ícones são sempre os originais da Máxima**: `src/assets/logo.svg` (logo horizontal), `public/SUBLOGO PNG 2.png` (selo circular) e `src/assets/logo-m.png` (símbolo "M"). Nunca trocar por texto, redesenhar ou recolorir fora dos tokens. `public/favicon.svg` é o ícone padrão do Vite e será trocado na implementação. Prancheta `10 · Marca` no Paper. |
 | D-858 | **Manual de marca** continua pendente: o design system usa as cores e fontes do `src/index.css`. Se o manual oficial divergir, a onda 1 é revisada. |

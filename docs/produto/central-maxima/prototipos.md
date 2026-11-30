@@ -16,7 +16,7 @@
 
 | Prancheta | Conteúdo | Códigos / decisões |
 |---|---|---|
-| 00 · Capa e decisões | Princípios do sistema e a **decisão de raio** (0 px; badge 3 px; círculo em avatar, switch e voz) com o conflito do `index.css` | D-043, D-140, D-743, D-745 |
+| 00 · Capa e decisões | **Logo original** (`src/assets/logo.svg`) no topo, princípios do sistema e a **decisão de raio** (0 px; badge 3 px; círculo em avatar, switch e voz) com o conflito do `index.css` | D-043, D-140, D-743, D-745 |
 | 01 · Cores (claro × escuro) | Todos os tokens de `src/index.css` lado a lado, com valor, papel e contraste; pares marcados como **proposta** | D-400, D-402 |
 | 02 · Tipografia, espaço, raio, borda, sombra, ícones | Escala tipográfica (Newsreader 48/32/24 + Inter 18/16/14/12), espaçamento de 4 px, raios, 4 tipos de borda, 3 níveis de sombra, 10 ícones lucide do domínio | — |
 | 03 · Semântica de status | 8 estados (na meta, atenção, crítico, informativo, **estimado**, **offline**, **conflito**, sincronizando) nos dois temas, com contraste medido (todos ≥ 5:1) | D-043, D-140, D-206, D-733 |
@@ -26,6 +26,7 @@
 | 07 · Componentes · Dados | Cartão de indicador (5 variantes, inclusive estimado e sem pesagem); tabela densa com busca, filtro e exportar; **grade editável categoria × mês** (PAN) com estados de célula; nota de saúde; gráfico de chuva | D-151, D-156, D-164, D-210, D-643, D-843 |
 | 08 · Componentes · Campo | Faixa de sincronização (6 estados, inclusive aviso forte); tile da grade de módulos; botão grande de campo (6 estados); botão de voz com gravação → rascunho → confirmar; captura de foto com localização e fila | T-500, T-501, T-590, D-209, D-655, D-656, D-729 |
 | 09 · Componentes · Paridade (D-844) | Assistente em etapas, contador de pendências, seletor de retiro/lote, barra de progresso da rota, painel retroativo, cartão de lote com marca, painel de exportação, gráfico de rosca e gráfico cruzado | T-210, T-236, T-265, T-411, T-510, T-512, T-513, T-543 |
+| 10 · Marca | Logo principal nos temas claro e escuro; selo circular e símbolo "M"; área de proteção; tamanhos mínimos; 3 usos corretos e 5 incorretos; favicon e ícones do app (PWA 192, PWA 512 maskable, Apple) com o estado atual e a proposta | D-859 |
 
 Tokens criados no arquivo do Paper: cores do tema claro, as principais do escuro (`--dark-*`), `--status-*` (+ `-soft`), `--chart-1…5` (nova paleta), fontes, espaçamento e raio.
 
@@ -74,7 +75,26 @@ Não coberto nesta onda (são telas, não componentes base, e ficam com as ondas
 5. **Cartão de lote:** "Excluir" vira **"Encerrar lote"** com motivo (T-213, lotes encerrados)?
 6. **Modo correção (retroativo) em âmbar** em vez de vermelho?
 7. **Escuro no campo:** o padrão ao sol fica o claro, com o escuro como opção do usuário. Está bom?
-8. Quando chega o **manual de marca** (logo vetorial, cores oficiais, fontes)? Sem ele, a capa usa só o nome em texto.
+8. Quando chega o **manual de marca** (cores oficiais, fontes, regras de proteção)? Os logos originais já estão no repositório e no Paper (D-859); o manual confirmaria as medidas de proteção e os mínimos propostos na prancheta 10.
+
+### Complemento · Marca (D-859, 30/11/2026)
+
+Regra do dono: logos, favicon e ícones são **sempre os originais da Máxima**. Feito:
+- Prancheta **10 · Marca** na página `01 · Design system`, com os arquivos originais:
+  - `src/assets/logo.svg` (logo principal, vetor) inserido como SVG, nos temas claro e escuro (só as cores dos tokens mudam);
+  - `public/SUBLOGO PNG 2.png` (selo circular) e `src/assets/logo-m.png` (símbolo "M"), enviados ao Paper a partir dos arquivos originais, apenas reduzidos (o "M" também foi recortado na margem transparente);
+  - área de proteção, tamanhos mínimos, usos corretos e incorretos, favicon e ícones do app.
+- Prancheta **00 · Capa e decisões**: o logo original entrou no topo, no lugar do nome em texto.
+- `DESIGN.md`: nova seção **16 · Marca e logos**.
+
+Achados sobre os arquivos de marca (para a onda de implementação):
+1. **`public/favicon.svg` é o ícone padrão do Vite**, não da Máxima, e ainda está no `includeAssets` do PWA (`vite.config.ts`). Trocar.
+2. O favicon do `index.html` aponta para o **logo horizontal** (`src/assets/logo.svg`), ilegível em 16 px. Proposta: símbolo "M" recortado sobre quadrado `--foreground`.
+3. `pwa-192x192.png`, `pwa-512x512.png`, `apple-touch-icon.png` e `SUBLOGO PNG 2.png` são **o mesmo arquivo** (1086 × 1087 px). Gerar os tamanhos reais.
+4. O 512 está declarado como **maskable**, mas o selo vai até a borda: a máscara corta o nome do anel. Usar o selo com 80% do quadro sobre `--foreground`.
+5. O ícone da Apple tem fundo transparente (o iOS pinta de preto) e o `index.html` usa `pwa-192x192.png` como `apple-touch-icon`. Usar `apple-touch-icon.png` com fundo `--foreground`.
+6. O "M" do selo e do símbolo é **creme sobre transparente**: em fundo claro fica com contraste baixo. Em espaço pequeno, usar sobre `--foreground` ou `--primary`. O `logo-m.png` também tem ~70% de margem transparente.
+7. No logo, as letras de "AGRO" ficam sobre a barra dourada: no tema escuro (creme sobre dourado), o contraste cai. É o desenho original; só registro.
 
 ### O que não foi feito
 - Nenhum código, migration ou outro documento foi alterado (só `DESIGN.md` e este diário).
