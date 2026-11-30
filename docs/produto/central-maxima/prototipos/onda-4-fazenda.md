@@ -111,7 +111,7 @@ Reaproveitados os estados transversais da página 02 ("Estados transversais · a
 - **Quadro de estados dedicado desta onda** (carregando, vazio, offline, erro, sem permissão para cada tela T-400 a T-411): não deu tempo; os estados estão descritos dentro das telas e na página 02.
 - **T-001 a T-009 no PC**: só celular. No PC, a mesma casca de acesso vai centralizada (cartão de 400 px sobre o fundo), como na página 02.
 - **Celulares de T-401, T-404, T-405, T-407, T-408 e T-410**: desenhados como conteúdo numa prancheta conjunta, sem repetir a casca completa (cabeçalho e barra inferior são iguais às outras telas do celular).
-- **T-009 complementos e T-006/T-007/T-008**: se não aparecerem na prancheta de acesso, é porque a conexão com o Paper caiu no fim da sessão (ver "Status").
+- **T-006, T-007, T-008 e os dois complementos de T-009 (colar convite; exportar pendências)**: o conteúdo está definido na tabela acima, mas **não chegou a ser desenhado**: a conexão com o Paper caiu no fim da sessão. A prancheta de acesso tem hoje T-001 (2 cartões), T-002, T-003, T-004 e T-005. Falta também o `finish_working_on_nodes` (indicador de "trabalhando" pode ter ficado aceso nas pranchetas).
 
 ## Dúvidas para o dono (linguagem simples)
 
