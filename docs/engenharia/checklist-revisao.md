@@ -1,0 +1,64 @@
+# Checklist de revisão · Central Máxima
+
+> Derivado do [manual de engenharia](manual.md). Cole no PR e marque. Item que não se aplica: risque (`~~item~~`). Item não cumprido: explique no PR, com a regra ENG citada.
+
+```markdown
+### Checklist (docs/engenharia/checklist-revisao.md)
+
+**Todo PR**
+- [ ] Faz uma coisa só (sem limite de linhas), em commits legíveis, e a descrição diz onde o dono deve focar (ENG-132, ENG-133, ENG-134)
+- [ ] Commits no formato `tipo(escopo): descrição em pt-BR` (ENG-131)
+- [ ] Cita as decisões D-xxx / ADR / T-xxx que cobre (ENG-005, ENG-134)
+- [ ] CI verde, sem `skip`, `only`, `--no-verify` nem `eslint-disable` sem motivo (ENG-120, ENG-123)
+- [ ] Li o meu próprio diff inteiro antes de pedir revisão (ENG-136)
+- [ ] Termos do glossário; termo novo já está no `GLOSSARY.md` (ENG-003, ENG-196)
+- [ ] Simples: nenhuma abstração, opção ou dependência sem uso hoje (ENG-001)
+- [ ] Nenhum segredo, dado pessoal real ou dado de produção (ENG-170, ENG-176)
+- [ ] Docs, README e glossário atualizados junto (ENG-198, ENG-200)
+
+**Código (TypeScript e arquitetura)**
+- [ ] Sem `any`; `as`/`!` só com motivo na linha; `switch` exaustivo (ENG-036, ENG-037, ENG-039)
+- [ ] Respeita a direção das dependências; importa só pelo `index.ts` público (ENG-012, ENG-014)
+- [ ] Supabase e banco local só em `plataforma/`; escrita só por Edge Function (ENG-015, ENG-016)
+- [ ] Código novo atrás da flag do bloco (ENG-017)
+
+**Regra de negócio (domínio)** — aprovação do dono obrigatória
+- [ ] Teste escrito primeiro: casos normais, limite, "sem dado" e erro (ENG-101, ENG-031)
+- [ ] Função pura; hora, fuso e ids injetados; sem plataforma (ENG-011, ENG-023)
+- [ ] Erro de regra devolvido como `Resultado`, com código tipado (ENG-024)
+- [ ] Datas só pelo módulo do dia da fazenda (ENG-026)
+- [ ] `VERSAO_REGRA` subiu se a saída mudou (ENG-027)
+- [ ] Permissão só por `autorizar` (ENG-028)
+
+**Banco (migration)**
+- [ ] Um assunto, comentário com o porquê, migration antiga não editada (ENG-070)
+- [ ] Mudança só por migration versionada aplicada pelo pipeline; MCP do Supabase usado só para consultar (ENG-070, D-731)
+- [ ] RLS ligado, leitura por vínculo, escrita direta negada, DELETE bloqueado (ENG-071 a ENG-073)
+- [ ] Nomes em português singular; índices de FK e RLS (ENG-074, ENG-075)
+- [ ] Testes de RLS perfil a perfil; advisors sem alerta novo (ENG-104)
+- [ ] Tipos gerados e seeds atualizados (ENG-076, ENG-081)
+
+**Offline e Edge Functions**
+- [ ] Evento idempotente pelo id, com `versoes_conhecidas` e `dia_fato` no fuso da fazenda (ENG-090 a ENG-092)
+- [ ] Nova `payload_versao` se o formato mudou, com teste de cada versão (ENG-093)
+- [ ] Migração do banco local sem perda de pendências, testada (ENG-094, ENG-095)
+- [ ] Function: valida (Zod) → autentica/autoriza → aplica (domínio) → grava → audita → loga (ENG-025, ENG-171, ENG-080, ENG-150)
+- [ ] Testes de contrato: 200, 400, 401, 403, idempotência (ENG-103)
+
+**Tela e componente** — aprovação do dono obrigatória
+- [ ] Prancheta T-xxx aprovada no Paper, citada no arquivo e no PR (ENG-161, ENG-166)
+- [ ] Valores extraídos do Paper (`get_computed_styles`/`get_jsx`), nunca de screenshot (ENG-163)
+- [ ] Capturas lado a lado com o Paper: celular e PC, claro e escuro; é a garantia visual, sem regressão automática (ENG-107, ENG-165)
+- [ ] Só tokens semânticos; nenhum hex, cor do Tailwind ou `style` fixo (ENG-054, ENG-055)
+- [ ] Os cinco estados: carregando, vazio, offline, erro, sem permissão (ENG-059)
+- [ ] Teclado, leitor de tela, alvos ≥ 44 px, axe sem violação (ENG-053)
+- [ ] Componente novo existe no Paper e está no Storybook com todos os estados (ENG-056, ENG-058)
+- [ ] R$ só para quem pode; todo número abre o detalhe (ENG-060, ENG-061)
+- [ ] Mensagens de erro em pt-BR com o que fazer (ENG-154)
+- [ ] Linha da tabela de paridade coberta (ENG-006)
+- [ ] Dentro do orçamento: JS inicial ≤ 250 KB, listas > 100 linhas virtualizadas (ENG-185, ENG-188)
+
+**Dependência nova**
+- [ ] Responde aos 8 critérios e consultou o Context7 (ENG-205)
+- [ ] Versão exata, lockfile atualizado, sem vulnerabilidade alta (ENG-206, ENG-208)
+```
