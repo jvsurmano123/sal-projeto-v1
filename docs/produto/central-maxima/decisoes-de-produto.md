@@ -899,3 +899,7 @@ Rodada de 30/11/2026.
 | v1 (lançamento único) | Onda 2 (após estabilizar) | Backlog sem previsão | Fora |
 |---|---|---|---|
 | Fundação, 7 produtos + Plano Tático, rotina do consultor, 16 funcionalidades de valor (seção 26) | MCP · Integração MaxSync | M3 · A1 · A5 · NDVI · Estudos anonimizados | Reprodução · MaxScan · Orçamento · Balança |
+
+## 30. Modelo de dados
+
+O modelo integrado está em [`docs/specs/0003-modelo-de-dados-central/modelo.md`](../../specs/0003-modelo-de-dados-central/modelo.md), aprovado como rascunho em 30/11/2026. Decisões D-820 a D-829 (retiro obrigatório, cocho físico no local, código do lote, estoque de produto pronto por suplemento com FIFO, schema `central`, escrita só via Edge Functions, sem DELETE, fazenda com um contratante e vários sócios, lote vazio encerra sozinho, chuva por pluviômetro) estão registradas na seção 13 daquele documento.
