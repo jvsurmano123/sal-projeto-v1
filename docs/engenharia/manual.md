@@ -339,7 +339,7 @@ Os erros são uniões discriminadas por `codigo` em `snake_case` português (ex.
 | Offline e pendências | banco local + fila de sincronização em `plataforma/` | eventos não enviados |
 | Global | só sessão, tema, fazenda ativa e flags, por `Context` | usuário logado |
 
-Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás dos hooks de `dados/` (ex.: TanStack Query ou leitura direta do banco local) **só começa a ser construída depois da prova de conceito do offline** (ADR 0008), por decisão do dono; a escolha vira ADR. Até lá, telas e componentes não dependem dela.
+Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás dos hooks de `dados/` (ex.: TanStack Query ou leitura direta do banco local) **começa com o módulo de campo, já sobre a fila própria** (D-894, D-898) (ADR 0008), por decisão do dono; a escolha vira ADR. Até lá, telas e componentes não dependem dela.
 - Por quê: estado duplicado entre servidor e tela é a fonte mais comum de tela mostrando dado velho; filtros na URL deixam o link compartilhável.
 - Como verificar: revisão; ENG-205 para qualquer biblioteca nova.
 
@@ -451,7 +451,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 
 ## 7. Offline
 
-As regras abaixo valem **para qualquer motor** de sincronização; o motor sai da prova de conceito (ADR 0008).
+As regras abaixo valem **para qualquer motor** de sincronização; o motor é a evolução da fila própria (ADR 0008, D-894). Critério de aprovado: nenhum lançamento perdido nem duplicado (D-897).
 
 **ENG-090 · O id do evento é a chave de idempotência.** O aparelho gera o `id` (uuid v7) do evento uma vez só e o reenvia igual em toda nova tentativa. O servidor, ao receber um id já gravado, devolve o mesmo resultado e não grava de novo.
 - Por quê: com sinal ruim o envio se repete; evento duplicado vira cabeça ou consumo em dobro.
@@ -527,9 +527,9 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor sai d
 - Por quê: D-740.
 - Como verificar: job `banco`.
 
-**ENG-106 · Testes offline ponta a ponta.** Fluxos de campo da v1 rodam no Playwright com perfil de Android de entrada (tela 360 × 800, CPU 4× mais lenta, rede lenta) e incluem: lançar sem rede, fechar e reabrir o app, sincronizar; conflito entre dois aparelhos no mesmo lote; sete dias offline com centenas de eventos (D-734, critérios da prova de conceito D-711).
-- Por quê: D-734.
-- Como verificar: (alvo) job `e2e` no CI. Hoje o e2e do PWA existe (`pnpm test:e2e:pwa`) mas não roda no CI.
+**ENG-106 · Testes offline ponta a ponta.** Fluxos de campo da v1 rodam no Playwright com perfil de Android de entrada (tela 360 × 800, CPU 4× mais lenta, rede lenta) e incluem: lançar sem rede, fechar e reabrir o app, sincronizar; conflito entre dois aparelhos no mesmo lote; sete dias offline com centenas de eventos; sinal caindo durante o envio; reenvio; atualização do app com fila pendente; fazenda grande (D-232). Critério: **nenhum lançamento perdido nem duplicado** (D-896, D-897). Escritos junto com o código do módulo de campo, não depois.
+- Por quê: D-734; o offline é validado por estes testes, sem prova de conceito separada (D-893).
+- Como verificar: (alvo) job `e2e` no CI, **bloqueante** para o módulo de campo. Hoje o e2e do PWA existe (`pnpm test:e2e:pwa`) mas não roda no CI.
 
 **ENG-107 · Garantia visual pela revisão, sem fotos automáticas.** Não se adota regressão visual automática: nada de capturas de referência no CI nem comparação de imagem (Playwright, Chromatic, Argos), por decisão do dono. A garantia de que a tela ficou igual ao Paper é a **comparação lado a lado no PR de tela** (ENG-165): celular (360 × 800) e PC (1440 × 900), tema claro e escuro, com dados do seed. Quando um componente de `@central/ui` muda de aparência, o PR traz a captura do Storybook antes e depois. O Playwright continua para e2e e offline (ENG-106).
 - Por quê: decisão do dono (seção 18); diferença entre código e Paper continua sendo bug (ENG-164).
@@ -833,7 +833,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 ## 15. Desempenho
 
-**ENG-185 · Orçamento de desempenho.** JavaScript inicial ≤ **250 KB comprimido**; tela inicial utilizável em ≤ **3 s** num Android de entrada simulado; pacote offline por fazenda dentro do limite da prova de conceito (D-743, D-711).
+**ENG-185 · Orçamento de desempenho.** JavaScript inicial ≤ **250 KB comprimido**; tela inicial utilizável em ≤ **3 s** num Android de entrada simulado; pacote offline por fazenda dentro do limite medido nos testes de fazenda grande (D-896) (D-743, D-711).
 - Por quê: D-743; Android de entrada (D-230).
 - Como verificar: (alvo) `verificar:bundle` no CI com limite de 250 KB para a Central (hoje 500 KB para o legado, fora do CI); (alvo) Lighthouse CI ou Playwright com CPU 4× e rede lenta medindo o tempo até a tela utilizável; (alvo) medição do pacote offline com o seed da fazenda grande.
 
@@ -940,7 +940,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 5 | Erros e métricas de uso | **Sentry para erros + métricas de uso no nosso próprio banco** | ENG-152, ENG-153 |
 | 6 | Um app ou dois até o dia D | **App novo em `apps/central`** | seção 2.1 |
 | 7 | Qual documento manda no visual | **O Paper aprovado manda; o `DESIGN.md` será reescrito a partir dele** | ENG-160 |
-| 8 | Como a tela pega os dados | **A camada de dados das telas só começa depois da prova de conceito do offline** (ADR 0008) | ENG-051 |
+| 8 | Como a tela pega os dados | ~~A camada de dados das telas só começa depois da prova de conceito do offline~~ · revisto em 01/12/2026: sem prova separada; a camada começa com o módulo de campo sobre a fila própria (D-893 a D-898) | ENG-051 |
 | 9 | Cobertura fora do núcleo | **70% no `apps/central`** (núcleo em 90%, D-734) | ENG-100, ENG-120 |
 
 ---

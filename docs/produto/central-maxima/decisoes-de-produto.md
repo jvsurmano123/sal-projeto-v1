@@ -752,7 +752,7 @@ ADRs escritas: [0005 · Reconstrução no monorepo](../../adr/0005-central-maxim
 
 | Código | Decisão |
 |---|---|
-| D-711 | **O motor de sincronização será decidido por prova de conceito**: evolução da fila própria (outbox + Dexie) vs. um motor pronto compatível com Supabase (ex.: PowerSync). O teste roda em **Android de entrada real**, com o volume de uma fazenda de **30 mil cabeças e 300 pastos** (D-232). A escolha final vira ADR. |
+| D-711 | ~~**O motor de sincronização será decidido por prova de conceito**~~ _(substituída por D-893 a D-898: fila própria, validada por testes automáticos)_: evolução da fila própria (outbox + Dexie) vs. um motor pronto compatível com Supabase (ex.: PowerSync). O teste roda em **Android de entrada real**, com o volume de uma fazenda de **30 mil cabeças e 300 pastos** (D-232). A escolha final vira ADR. |
 | D-712 | **Cada aparelho baixa a fazenda com o histórico completo** (cadastros, foto atual e todos os eventos). _Risco: no Android barato, com fazenda grande e anos de eventos, o pacote pode ficar pesado. A prova de conceito precisa medir isso. Se não couber, a alternativa é baixar uma janela de histórico, e a decisão volta para o dono._ |
 | D-713 | **Conflito detectado pela versão da entidade**: cada evento leva a versão do lote, pasto ou item de estoque que o aparelho conhecia. Se o servidor já tem outra versão, vinda de outro aparelho, o evento vai para revisão (D-206). Isso confirma a interpretação de D-206. |
 
@@ -988,3 +988,16 @@ Rodada de 01/12/2026, a partir dos diários das ondas 3 e 4.
 | D-890 | **A baixa de estoque fora do cocho não tem lista de destinos**: o funcionário escreve o motivo (texto obrigatório), para todos os casos, inclusive o confinamento. Substitui a lista "confinamento, perda, uso na fazenda, outro" de T-531. _Consequência: relatórios de consumo do confinamento não conseguem separar a baixa automaticamente; a integração com o MaxSync (D-811) volta a tratar isso na onda 2._ |
 | D-891 | **Na visita, o consultor pode lançar tudo o que o funcionário lança** no campo (distribuição, rebanho, estoque, pasto, chuva, sanitário, tratos), com o registro de que foi ele quem lançou. |
 | D-892 | **As 5 variações de visual ficam guardadas** no arquivo "Variacoes design system", só como referência. O design system oficial é o original (página 01 do arquivo "Central máxima"). |
+
+## 36. Sincronização offline sem prova de conceito separada
+
+Rodada de 01/12/2026. O dono trocou a abordagem da prova de conceito (D-711, D-746 a D-749): a prova separada tomava 2 semanas, jogava o código fora, usava celular simulado e comparava duas opções quando o caminho já estava claro.
+
+| Código | Decisão |
+|---|---|
+| D-893 | **Sem prova de conceito separada.** A spec 0002 (D-746 a D-749) é cancelada. Substitui o "decidido por prova de conceito" de D-711. |
+| D-894 | **Motor do offline: evolução da fila própria** (outbox + Dexie, já em uso nas fazendas), adaptada para eventos com versão da entidade (ADR 0007, D-713). Sem PowerSync e sem mensalidade de motor de sincronização. |
+| D-895 | **O offline é validado construindo o módulo de campo de verdade**, com o **campo inteiro** (distribuição no cocho, rebanho, estoque, pasto, chuva, vedação, sanitário, tratos, ações, voz). Nenhum código descartável. |
+| D-896 | **A validação é por testes automáticos no código, feitos junto com o desenvolvimento**, não por aparelhos reais nem por piloto. Os testes simulam: dias sem sinal, sinal caindo no meio do envio, reenvio, dois aparelhos no mesmo lote (conflito), atualização do app com fila pendente e fazenda grande (D-232). O lançamento único sem piloto (D-500) continua valendo. |
+| D-897 | **Critério de aprovado: nenhum lançamento perdido nem duplicado**, em todos os cenários acima. Desempenho (D-743) e usabilidade seguem as regras gerais do manual, mas não travam a aprovação do offline. _Os celulares do campo são bem variados; os testes de desempenho usam o perfil de Android de entrada._ |
+| D-898 | **Consequência para o manual**: a camada de dados das telas (ENG-051) não espera mais uma prova; ela começa com o módulo de campo, já sobre a fila própria. |
