@@ -1,3 +1,6 @@
+> **Antes de codar, leia [`docs/engenharia/manual.md`](docs/engenharia/manual.md)** (regras `ENG-xxx`) e use [`docs/engenharia/checklist-revisao.md`](docs/engenharia/checklist-revisao.md) no PR.
+> **O protótipo aprovado no Paper é a fonte da verdade visual** da Central Máxima: só se codifica tela aprovada, e diferença entre código e Paper é bug.
+
 SEMPRE FALE COMIGO EM PORTUGUES DO BRASIL.
 SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR
 Use sempre o mcp do supabase para fazer migrações e entender o banco de dados.
