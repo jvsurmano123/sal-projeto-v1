@@ -4,7 +4,7 @@
 > Arquivo do Paper: **Central máxima** (`https://app.paper.design/file/01M8P3HZYJBMDDT4JM5XRG7KFN`).
 > **Página do Paper:** `03 · Campo`.
 > **Base visual:** design system **original** da página `01 · Design system` e cascas da página `02` (decisão do dono ao retomar). As páginas "00 · Direção de arte" e o arquivo "Variacoes design system" **não** foram usados.
-> **Status:** concluída para revisão do dono. Nada de código, `DESIGN.md`, inventário ou registro de decisões foi alterado. Sem git.
+> **Status:** concluída para revisão do dono (estados completados no fechamento A, 30/11/2026). Nada de código, `DESIGN.md`, inventário ou registro de decisões foi alterado. Sem git.
 
 Regras aplicadas em todas as pranchetas: tema claro (D-856); celular 360 px; alvos ≥ 48 px (botão principal 72 px, largura cheia); texto ≥ 14 px e, no corpo do campo, 15–18 px; nada em cinza claro (texto secundário vira `--foreground` no sol); cantos retos; selos 3 px; status sempre cor + ícone + palavra; faixa de sincronização (T-501) no topo de toda tela; botão de voz dourado (T-590) no rodapé de todo formulário (D-655); só tokens (`--status-*`, `--primary`, `--input` etc.).
 
@@ -54,7 +54,7 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 | T-590 · Lançar falando · gravando sem sinal · celular | T-590 | D-656 | Gravando 0:07 (botão de parar), onda, aviso offline "vira rascunho quando conectar", áudios guardados |
 | T-590 · Lançar falando · rascunho para conferir · celular | T-590 | D-656 | "Preenchido pela voz · confira", transcrição, ouvir áudio, campos marcados (faixa azul), dia estimado (≈), **Corrigir / Confirmar** |
 | T-591 · POP · celular | T-591 | D-600 a D-603, D-862 | Vídeo, passos, **Li e entendi**, confirmar leitura; estado sem sinal |
-| Estados do campo · celular | — | Inventário seção 0 | Carregando, vazio, offline (o que funciona e o que não), erro, sem permissão, capataz sem retiro, sem peso do saco, aparelho sem dados (ver nota na seção 5) |
+| Estados do campo · celular | — | Inventário seção 0, D-058, D-857 | 8 estados (concluída no fechamento A, 30/11/2026; prancheta em x 1320, y 6600): 1 carregando; 2 vazio; 3 offline (o que funciona e o que não); 4 erro; **5 sem permissão** (Estoque aberto por link: explica e volta ao início); **6 capataz sem retiro** (avisar o gerente); **7 sem peso do saco** (aviso âmbar + botão principal bloqueado dizendo o que falta); **8 aparelho sem dados** (neutro, leva a "Preparar para o campo") |
 
 ## 2. Paridade: componente atual → onde ficou
 
@@ -105,7 +105,7 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 4. **Contagem de estoque precisa de internet hoje** (o app atual avisa isso). Mantive o aviso; o resto do campo funciona sem sinal.
 5. Inventei, marcado ⚠: "nº de animais pesados" na pesagem e o destino "Uso na fazenda" na baixa de estoque.
 6. Os ícones copiados da página 02 nas grades T-500 ainda têm traço com cor fixa (= `--foreground`).
-7. **O MCP do Paper desconectou de vez no fim da sessão.** Consequências: (a) a prancheta "Estados do campo" ficou com 4 de 8 estados (carregando, vazio, offline, erro); faltam **sem permissão, capataz sem retiro, sem peso do saco e aparelho sem dados** (o texto deles está pronto e está descrito neste diário); (b) essa prancheta não foi reposicionada: está em x 3520, y 0, possivelmente sobre outra; o lugar previsto é x 1320, y 6600; (c) não deu para chamar `finish_working_on_nodes`, então o indicador "trabalhando" pode continuar nas pranchetas desta página; (d) falta conferir com screenshot as últimas correções de texto (T-590 rascunho, T-580, T-560).
+7. **O MCP do Paper desconectou no fim da sessão.** Resolvido no **fechamento A (30/11/2026)**: (a) ✅ os 4 estados que faltavam (sem permissão, capataz sem retiro, sem peso do saco, aparelho sem dados) foram desenhados na prancheta "Estados do campo", que agora tem os 8; o texto do estado 1 (carregando), que estava cortado, foi corrigido; (b) ✅ a prancheta foi movida para x 1320, y 6600 (linha 6, ao lado do POP); (c) ✅ os indicadores "trabalhando" desta página foram liberados; (d) pendente: conferir com screenshot as últimas correções de texto de T-590 rascunho, T-580 e T-560 (não fazia parte do fechamento A).
 
 ## 5. Dúvidas para o dono
 
