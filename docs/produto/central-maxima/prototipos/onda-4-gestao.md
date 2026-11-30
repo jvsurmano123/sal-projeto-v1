@@ -81,11 +81,13 @@ Registro do que estava pendente antes do fechamento B:
 2. **Faixas da margem (T-305).** Não há decisão sobre quando a margem é "crítica". Usei Crítico abaixo de 20% e Atenção abaixo de 35% (⚠ a confirmar).
 3. **Capacidade-alvo e tempos de escritório** foram postos dentro do padrão T-608 (nota de saúde e tempos), porque D-639 diz que o tempo padrão é da diretoria e o inventário junta "pesos da nota de saúde e tempo padrão por entrega" na T-608.
 
-## 6. Dúvidas para o dono
+## 6. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
 
-1. **Aprovação de entrega:** quando o gestor aprova o PAN de um consultor novo, quem aperta "Publicar": o gestor, na mesma hora, ou o consultor, depois? Desenhamos o consultor publicando depois.
-2. **Margem baixa:** a partir de qual margem o cliente deve aparecer em vermelho para a diretoria? Usamos 20% como exemplo.
-3. **Cota de IA estourada:** quando a pessoa chega a 100% da cota do mês, o assistente para até o dia 1º e a diretoria pode liberar. Está bom assim, ou ela deveria só receber um aviso e continuar usando?
-4. **Troca temporária:** no fim das férias, a carteira volta sozinha para o consultor titular. Está certo, ou o gestor prefere devolver manualmente?
-5. **Barra de baixo do celular do gestor:** desenhamos com Meu dia, Equipe, Aprovações, Alertas e Mais (Contratos fica dentro de Mais). Está bom assim, ou prefere outro atalho no lugar de Equipe (por exemplo, Carteira)?
-6. **Rodapé dos PDFs:** toda página leva "versão · publicada em … por … · gerado em …" e "página N de M"; a última página tem a assinatura da consultora e quem abriu no app. Falta alguma coisa (por exemplo, registro profissional da consultora ou telefone da Máxima)?
+| # | Dúvida | Resposta | Aplicado no Paper (página 09) |
+|---|---|---|---|
+| 1 | Quem publica o PAN aprovado | Proposta aceita: o consultor publica depois da aprovação do gestor | "⚠ a confirmar" retirado dos dois textos da aprovação |
+| 2 | Margem baixa em vermelho | Proposta aceita: a partir de 20% (padrão da diretoria) | Nota da tela de margem: "margem abaixo de 20% fica Crítico (padrão da diretoria)", sem "⚠" |
+| 3 | Cota de IA estourada | **D-885**: para até o dia 1º e a diretoria pode liberar mais | Textos da cota citam D-885 (já desenhado assim) |
+| 4 | Troca temporária | Proposta aceita: volta sozinha no fim das férias | Sem mudança |
+| 5 | Barra do celular do gestor | Proposta aceita: Meu dia, Equipe, Aprovações, Alertas, Mais | Sem mudança |
+| 6 | Rodapé dos PDFs | Proposta aceita: versão, publicação, geração e página N de M | Sem mudança |

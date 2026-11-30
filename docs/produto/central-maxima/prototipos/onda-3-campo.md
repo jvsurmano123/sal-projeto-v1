@@ -107,13 +107,17 @@ Organização no quadro: linha 1 = casca e sincronização; linha 2 = Distribui�
 6. Os ícones copiados da página 02 nas grades T-500 ainda têm traço com cor fixa (= `--foreground`).
 7. **O MCP do Paper desconectou no fim da sessão.** Resolvido no **fechamento A (30/11/2026)**: (a) ✅ os 4 estados que faltavam (sem permissão, capataz sem retiro, sem peso do saco, aparelho sem dados) foram desenhados na prancheta "Estados do campo", que agora tem os 8; o texto do estado 1 (carregando), que estava cortado, foi corrigido; (b) ✅ a prancheta foi movida para x 1320, y 6600 (linha 6, ao lado do POP); (c) ✅ os indicadores "trabalhando" desta página foram liberados; (d) pendente: conferir com screenshot as últimas correções de texto de T-590 rascunho, T-580 e T-560 (não fazia parte do fechamento A).
 
-## 5. Dúvidas para o dono
+## 5. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
 
-1. **Preço na entrada de estoque:** quando a suplementadora lança a chegada de 40 sacos, ela digita o preço? (a) não, o gerente completa depois; (b) sim, mas ela não vê totais.
-2. **Qualidade do cocho e reservatório:** o app continua perguntando em cada cocho, ou fica só a quantidade?
-3. **Pesagem:** além do peso médio, pedir quantos animais foram pesados (amostra)?
-4. **Baixa de estoque:** quais destinos existem além de confinamento? (perda, uso na fazenda, outro…)
-5. **Contagem de estoque sem sinal:** pode guardar no aparelho e enviar depois, ou continua exigindo sinal?
+| # | Dúvida | Resposta | Aplicado no Paper (página 03) |
+|---|---|---|---|
+| 1 | Preço na entrada de estoque | **D-870**: a suplementadora lança só a quantidade; o preço fica pendente até o gerente ou o dono completar | T-530: campo de preço some; bloco "Preço — pendente" com a explicação |
+| 2 | Qualidade do cocho e do reservatório | **D-871**: opcional, como "reportar problema no cocho" | T-511 (celular) e T-510+T-511 (tablet): "Como está o cocho? Bom/Ruim" virou o botão "Reportar problema no cocho" (só se houver); exemplo da observação ajustado |
+| 3 | Pesagem com amostra | **D-872**: informa quantos animais foram pesados | T-544 já pedia "Quantos animais pesou? (amostra)"; mantido |
+| 4 | Destinos da baixa de estoque | Sem resposta nesta rodada | Continua em aberto (T-531 mostra confinamento) |
+| 5 | Contagem de estoque sem sinal | **D-873**: funciona sem internet e é enviada depois; o ajuste continua indo para a aprovação | T-532: aviso "Funciona sem sinal…"; quadro de estados (offline) deixou de listar a contagem como "só online" |
+
+**Pendente:** dúvida 4 (destinos da baixa além do confinamento) não foi respondida na seção 35.
 
 ## 6. O que ficou de fora
 

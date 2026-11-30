@@ -80,18 +80,22 @@ Acréscimos pedidos pela tarefa (não existem hoje): **era (mês/ano) estimada**
 
 1. **Era e raça não existem no cadastro em massa atual**; foram acrescentadas na implantação (D-312).
 2. **KMZ/GeoJSON**: o componente atual só lê KML; o inventário pede os três. Desenhei "Aceita KML, KMZ e GeoJSON".
-3. **Importação exige internet** hoje, mas a implantação precisa funcionar sem sinal (D-311). Desenhei: desenhar e digitar funcionam offline; salvar o importado precisa de internet (⚠ a confirmar, dúvida 3).
-4. **Nota de cliente em implantação**: mostrei "sem base ainda" (D-043) ⚠ a confirmar o prazo.
+3. **Importação exige internet** hoje, mas a implantação precisa funcionar sem sinal (D-311). Desenhei: desenhar e digitar funcionam offline; salvar o importado precisa de internet → **resolvido (seção 35):** o importado fica guardado no aparelho e é salvo quando conectar.
+4. **Nota de cliente em implantação**: mostrei "sem base ainda" (D-043) → **resolvido (D-874):** nota só depois de 30 dias de lançamentos.
 5. **Limitação do Paper**: rótulos dos pinos do mapa (T-103) saíram na fonte serifada do SVG; e no protótipo alguns cartões com faixa superior colorida perderam as bordas laterais (T-100). Na implementação, seguir o `DESIGN.md` (borda 1 px + faixa de 3 px).
 6. O véu dos modais e as sombras usam os valores `rgba(43,31,20,…)` do `DESIGN.md` seção 6 (não há token para eles).
 
-## 5. Dúvidas para o dono
+## 5. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
 
-1. **Cliente novo sem nota:** na Carteira, quem está em implantação aparece "sem base ainda". A nota deve começar quando a fazenda abrir ou depois de uns 30 dias de lançamentos?
-2. **Raça do lote na implantação:** é obrigatória ou pode ficar em branco e ser preenchida depois?
-3. **Importar pastos sem internet:** o consultor pode guardar o arquivo importado no celular e salvar depois, ou continua exigindo internet como hoje? (Desenhar e digitar pastos já funcionam sem sinal.)
-4. **Foto do painel no check-out:** desenhei como obrigatória para sair (sem ela, o km não vai para o reembolso). Pode ser assim, ou o consultor pode sair sem foto e mandar depois?
-5. **Lançamentos do consultor na visita:** mostrei Morte, Pesagem e Pasto. Há outros tipos que o consultor pode lançar na visita?
+| # | Dúvida | Resposta | Aplicado no Paper (página 04) |
+|---|---|---|---|
+| 1 | Quando começa a nota de cliente novo | **D-874**: só depois de 30 dias de lançamentos; até lá "em implantação · sem base ainda" | T-101 PC: "sem base ainda · 12 de 30 dias" + nota "a nota só aparece depois de 30 dias de lançamentos (D-874)"; T-101 celular: "sem base ainda (12 de 30 dias)" |
+| 2 | Raça do lote na implantação | Proposta aceita: pode ficar em branco e ser preenchida depois | Sem mudança |
+| 3 | Importar pastos sem internet | Proposta aceita: o importado fica guardado no aparelho | T-121 celular: texto "sem internet, o importado fica guardado no aparelho e é salvo quando conectar" |
+| 4 | Foto do painel no check-out | **D-875**: opcional (ajusta D-635) | T-104 check-out: "Foto do painel · Opcional (D-875)"; botão de sair virou "Fazer check-out" (primário, sempre ativo) |
+| 5 | Outros lançamentos do consultor na visita | Sem resposta nesta rodada | Continua em aberto |
+
+Os conflitos 3 e 4 da seção 4 ficam resolvidos por estas respostas.
 
 ## 6. O que ficou de fora
 

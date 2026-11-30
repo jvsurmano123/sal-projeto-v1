@@ -99,6 +99,12 @@ Fonte: `src/features/layout/components/AppLayout.tsx` (menu lateral), `src/compo
 | 7 | POP na grade do campo | **D-862**: botão "Como fazer" na grade (só online), além do atalho no formulário | Tile "Como fazer" nos 3 perfis; desativado no vaqueiro offline; menu ☰ do campo completo |
 | 8 | "Todas as regiões" da diretoria | **D-867**: seletor no topo do menu, filtra tudo | S-01 · Menus por papel (já estava assim) |
 
+## 5b. Comentário do dono no Paper (01/12/2026)
+
+| Comentário do dono | Página / prancheta | O que foi feito |
+|---|---|---|
+| "Aqui deve ser só o M mesmo." (sobre o selo circular no menu recolhido) | 02 · S-01 · Máxima · PC · menu recolhido · gestor | O selo circular (SUBLOGO PNG 2) saiu do topo do menu recolhido; no lugar entrou o **símbolo "M" original** (`src/assets/logo-m.png`, recortado) sobre quadrado `--foreground`, 44 px. Segue a regra de marca (símbolo M creme só sobre fundo escuro, D-859) |
+
 ## 6. O que ficou de fora
 
 - Conteúdo das telas (T-100, T-200 etc.): fica com as ondas 3 a 8; aqui só esqueleto.

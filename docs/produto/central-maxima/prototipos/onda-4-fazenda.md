@@ -50,7 +50,7 @@ As duas pranchetas "Base · moldura S-03…" no topo (y = −1400) são cópias 
 | Termo de uso e dados anonimizados | T-006 | ✅ Resumo, link do termo (versão 3 · 01/11/2026), aceite obrigatório marcado + autorização de dados anonimizados (pode mudar no perfil), registro de quem aceitou, versão, data e hora; Aceitar e continuar / Agora não (sair) |
 | Perfil e preferências | T-007 | ✅ Avatar e papel, tema (claro/escuro/aparelho), fotos só no Wi-Fi, avisos, agentes conectados; bloco **"Sair com 4 lançamentos não enviados"** (paridade `useSair`: aviso, caixa "Entendo que 4 lançamentos serão perdidos", Ver pendências, Exportar pendências); "Enviar agora" e "Sair da conta" desligado até marcar o aviso |
 | Agentes conectados | T-008 | ✅ Agente autorizado com selo Ativo, data e último uso, permissões (lê / lança / não vê R$ nem aprova), "Ver o que ele fez (38)", Revogar, aviso de que o já lançado fica marcado "via agente"; Conectar um agente (onda 2) |
-| Sessão expirada (complemento) | T-009 | ✅ "21 dias sem internet", 12 lançamentos guardados (offline neutro), aviso ⚠ a confirmar com D-209, **Tentar de novo** + **Exportar pendências (12)** |
+| Sessão expirada (complemento) | T-009 | ✅ "21 dias sem internet", 12 lançamentos guardados (offline neutro), aviso forte de muitos dias sem enviar (o app nunca apaga, D-879), **Tentar de novo** + **Exportar pendências (12)** |
 | Sem fazenda · colar convite ou peça um convite (complemento) | T-009 | ✅ Campo "Link ou código do convite", bloco "Não tem convite?" (peça ao dono ou à consultora; pedir pelo WhatsApp da Máxima), Usar convite / Sair; "criar fazenda" removido (D-845) |
 
 Os cinco cartões acima foram desenhados no **fechamento B (30/11/2026)** dentro da mesma prancheta "T-001 a T-009 · Acesso e conta · celular", copiando o cartão do T-005 (mesmo logo original, tipografia e botões de 48 px). Os outros estados de T-009 (convite vencido etc.) continuam os da página 02.
@@ -68,8 +68,8 @@ Prancheta **"T-001 · Entrar com celular · PC"** (1440 × 900): à esquerda, se
 | `users/UsersPage` | Título, subtítulo, carregando ("Sincronizando equipe…"), erro com "Tentar novamente", vazio "Sua equipe parece estar vazia", offline | T-406 + quadro de estados |
 | `users/TeamTable` e `TeamCard` | Busca por nome ou cargo, colaborador com "(Você)", troca de cargo por menu, status ATIVO, remover com confirmação | T-406 PC (tabela) e celular (lista); remover na gaveta de permissões |
 | `users/RetiroManager` | Retiros do capataz como chips com remover, "Vincular a…" | T-406 PC (coluna Retiros) e celular (chips); também no convite |
-| `users/InviteSection` | Cargo, validade (1, 7, 30 dias; admin só 1 dia), e-mail obrigatório para admin/capataz/controller, gerar convite, link + copiar, convites ativos com criado/expira e revogar | T-406 · Convidar pessoa (modal) e linha "convite pendente" da tabela (o e-mail vira celular, ver dúvida 1) |
-| `users/RoleBadge` | Administrador, Controller, Capataz Geral, Vaqueiro, Salgador, Visualizador | Papéis com os nomes do D-053 (Dono/admin, Gerente, Capataz, Vaqueiro, Suplementador, Só leitura). Ver conflito 1 |
+| `users/InviteSection` | Cargo, validade (1, 7, 30 dias; admin só 1 dia), e-mail obrigatório para admin/capataz/controller, gerar convite, link + copiar, convites ativos com criado/expira e revogar | T-406 · Convidar pessoa (modal) e linha "convite pendente" da tabela (o e-mail vira celular para todos, D-878) |
+| `users/RoleBadge` | Administrador, Controller, Capataz Geral, Vaqueiro, Salgador, Visualizador | Papéis com os nomes do D-053 (Dono/admin, Gerente, Capataz, Vaqueiro, Suplementador, Só leitura); "Controller" migra para consultor (seção 35) |
 | `auth/LoginForm` | E-mail e senha, "Acessar painel", "Cadastre sua fazenda" | T-002 (e-mail dos migrados); T-001 (celular); "cadastre" vira "Peça um convite" (D-845) |
 | `auth/SignupForm` | Criar conta ou aceitar convite, nome, e-mail, senha, nome da fazenda, "Confirme seu e-mail" | Cadastro aberto desativado (D-845): T-009 "peça um convite" (página 02) e T-005 aceitar convite |
 | `auth/ConvitePage` | Aceita convite logado; "Você já faz parte de uma fazenda"; "Convite aceito! Abrindo a fazenda…"; erro | T-005 (com o aviso de outra fazenda); convite vencido na página 02 |
@@ -119,9 +119,9 @@ Reaproveitados os estados transversais da página 02 ("Estados transversais · a
 
 ## Conflitos encontrados
 
-1. **Nomes dos papéis.** O app hoje usa "Controller", "Capataz Geral", "Salgador" e "Visualizador"; o D-053 usa Gerente, Capataz, Suplementador e Só leitura. Usei os do D-053. Falta confirmar que "Controller" = Gerente.
-2. **Convite por e-mail × celular.** Hoje o convite de admin/capataz/controller exige e-mail; o D-314 diz que o funcionário entra pelo celular. Desenhei o convite com **celular obrigatório** para admin, gerente e capataz. ⚠ a confirmar.
-3. **Dados apagados depois de muitos dias offline.** O `SessaoExpirada` atual apaga os dados do aparelho depois de um limite de dias; o D-209 diz "sem limite de dias offline". Mantive o aviso de apagar (paridade) marcado "⚠ a confirmar com D-209".
+1. **Nomes dos papéis.** O app hoje usa "Controller", "Capataz Geral", "Salgador" e "Visualizador"; o D-053 usa Gerente, Capataz, Suplementador e Só leitura. Usei os do D-053. **Resolvido (seção 35):** o antigo "Controller" vira **consultor** na migração, não gerente.
+2. **Convite por e-mail × celular.** Hoje o convite de admin/capataz/controller exige e-mail; o D-314 diz que o funcionário entra pelo celular. **Resolvido (D-878):** convite só pelo número do celular, para todos os papéis.
+3. **Dados apagados depois de muitos dias offline.** O `SessaoExpirada` atual apaga os dados do aparelho depois de um limite de dias; o D-209 diz "sem limite de dias offline". **Resolvido (D-879):** o apagamento sai; fica só o aviso forte de muitos dias sem enviar.
 4. **Criar fazenda na tela "Sem fazenda".** Existe hoje; o D-845 tira o cadastro aberto. Desenhei sem o botão de criar fazenda.
 5. **Ícone ativo da barra inferior.** Nas bases usadas, o item ativo do menu/barra marca o traço verde e o texto em negrito, mas o ícone ficou na cor neutra. Diferença pequena em relação à página 02 (lá o ícone ativo é verde); corrigir na implementação.
 
@@ -132,13 +132,30 @@ Reaproveitados os estados transversais da página 02 ("Estados transversais · a
 - **Celulares de T-401, T-404, T-405, T-407, T-408 e T-410**: desenhados como conteúdo numa prancheta conjunta, sem repetir a casca completa (cabeçalho e barra inferior são iguais às outras telas do celular).
 - ✅ **T-006, T-007, T-008 e os dois complementos de T-009**: desenhados no fechamento B (30/11/2026). A prancheta de acesso agora tem T-001 (2 cartões), T-002, T-003, T-004, T-005, T-006, T-007, T-008 e T-009 (sessão expirada; sem fazenda/peça um convite). O `finish_working_on_nodes` foi chamado para as pranchetas desta página.
 
-## Dúvidas para o dono (linguagem simples)
+## Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
 
-1. **Convite pelo celular ou pelo e-mail?** Hoje, para convidar um capataz, o app pede o e-mail dele. Como o pessoal do campo vai entrar pelo celular, desenhei o convite pedindo o **número do celular** (o convite só funciona para aquele número). Pode ser assim? Ou o e-mail continua valendo para quem já tem?
-2. **"Controller" vira "Gerente"?** No app de hoje existe o cargo "Controller". Nas decisões, o cargo parecido se chama "Gerente". Posso tratar os dois como a mesma coisa?
-3. **Apagar o celular depois de muito tempo sem internet.** Hoje, se o aparelho fica muitos dias sem internet, o app avisa que vai apagar os dados dele. Mas foi decidido que o app deixa lançar sem limite de dias. Mantemos o aviso de apagar (com o botão de exportar antes) ou tiramos?
-4. **Cotações na tela inicial.** Coloquei boi gordo, garrote, milho e ureia, da praça de Goiás. Quais produtos e qual praça o senhor quer ver por padrão?
-5. **Nota rápida depois da entrega.** Coloquei a pergunta "Esta entrega ajudou?" (de 1 a 5) dentro da própria entrega, e a pergunta de 0 a 10 uma vez por trimestre, na tela inicial do celular. Está bom nesses lugares?
-6. **Revisões de sincronização no menu.** Hoje elas aparecem pelo aviso "conflito enviado para revisão" e pelas pendências; não criei item no menu lateral. Prefere um item fixo no menu do dono?
-7. **Termo de uso e dados para comparação.** No primeiro acesso a pessoa aceita o termo (obrigatório) e pode autorizar, à parte, que os números da fazenda entrem sem o nome nos comparativos da Máxima. Essa segunda autorização deve ser opcional (como desenhado) ou obrigatória?
-8. **Agentes de IA no perfil.** Desenhamos uma tela onde a pessoa vê o "assistente" que ela autorizou, o que ele pode fazer e um botão para cortar o acesso. Quem pode conectar um agente: só o dono, ou qualquer pessoa da equipe?
+| # | Dúvida | Resposta | Aplicado no Paper (página 08) |
+|---|---|---|---|
+| 1 | Convite pelo celular ou e-mail | **D-878**: só pelo número do celular; vale só para aquele número | T-406: "Celular da pessoa (obrigatório)" para todos os papéis; textos citam D-878. Login antigo por e-mail continua só para contas migradas (T-002) |
+| 2 | "Controller" vira "Gerente"? | **Não**: o antigo Controller vira **consultor** na migração | T-406: nota "Na migração, o antigo 'Controller' vira consultor da Máxima, não gerente". Conflito 1 resolvido |
+| 3 | Apagar o celular depois de muitos dias | **D-879**: o app nunca apaga; só avisa forte (D-209) | T-009 sessão expirada: aviso "⚠ a confirmar… apaga os dados" removido; no lugar, o aviso forte (fundo `destructive`): "21 dias sem enviar · Leve o celular até o Wi-Fi da sede hoje. O app nunca apaga o que está guardado no aparelho." Conflito 3 resolvido |
+| 4 | Cotações | **D-880**: praça mais próxima da fazenda (boi gordo, garrote, milho, ureia); o dono pode trocar | T-400: "Cotações · Rio Verde" + "Trocar praça"; nota cita D-880 |
+| 5 | Nota rápida e NPS | Proposta aceita | Sem mudança |
+| 6 | Revisões no menu | Proposta aceita: sem item fixo | Sem mudança |
+| 7 | Termo e uso anonimizado | **D-215**: previsto em contrato, com aceite registrado | T-006: a caixa opcional virou aviso informativo — ao aceitar o termo, o uso anonimizado também é aceito e registrado |
+| 8 | Quem conecta agentes de IA | **D-881**: só o dono/admin | T-008: texto "Só o dono/admin conecta agentes (D-881)", botão "Conectar um agente · dono/admin", "Gerente e equipe só veem esta lista" |
+
+Também nesta rodada: PBC do dono (T-400) **sem o índice de execução** (D-876) e com a barra de lotação nas faixas do D-882.
+
+## Comentários do dono no Paper (01/12/2026)
+
+| Comentário do dono | Página / prancheta | O que foi feito |
+|---|---|---|
+| "Não gostei desse componente aqui não." (pino sobre a faixa antes × depois do PBC) | 08 · T-400 · home PBC (dono) | A faixa fixa "índice + antes × depois" saiu da home; o "antes × depois" virou o filtro "Comparar com a entrada" na barra do PBC (proposta aceita na seção 35). Barra do PBC refeita numa linha só. **Dúvida 9** abaixo |
+| "Cadê o botão de nova ação, os componentes de criar ação e tela?" | 08 · T-402 · Ações · PC · dono | Botão principal "+ Nova ação" na barra dos filtros; nova prancheta **T-402 · Nova ação (gaveta)** com o formulário (o que fazer, detalhes, área, onde, responsável, prazo, prioridade, foto, aviso de quem é notificado, Cancelar/Criar ação); nova prancheta **T-402 · Ação · detalhe (gaveta)** (dados, origem, descrição, fotos, comentários, Editar / Mudar prazo / Marcar feita). Removido um quadrado verde solto no fim da lista |
+| "Não gostei nada dessa tela de entrar… refatorar para algo mais profissional." | 08 · T-001 · Entrar com celular · PC | Tela refeita na mesma prancheta: uma marca só (logo principal original), sem o código "T-001" e sem slogan; formulário à esquerda (título Newsreader, campo com "+55" fixo, ajuda do WhatsApp, "Receber código", "Entrar com e-mail e senha (conta antiga)", "Peça um convite"), rodapé com termo, privacidade e ajuda; à direita um recorte real do PBC (3 indicadores + faixa de envio) em vez de texto de marketing |
+
+### Dúvidas novas (dos comentários)
+9. **Qual componente o senhor não gostou na tela inicial do dono?** O comentário ficou em cima da faixa que comparava "antes × depois" (e o índice de execução). Tirei a faixa e deixei a comparação como um botão "Comparar com a entrada", que a pessoa liga quando quiser. Se era outro bloco (cotações, tempo ou os 4 blocos do PBC), me diga qual.
+10. **Tela de entrar no celular.** Refiz só a do computador. A do celular segue o desenho anterior (com o código da tela em cima). Quer que ela siga o mesmo estilo novo?
+11. **Nova ação no celular do dono.** Desenhei a criação e o detalhe da ação só no computador. No celular, a ideia é a mesma, como folha que sobe de baixo. Precisa de prancheta própria?

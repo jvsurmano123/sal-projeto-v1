@@ -84,7 +84,7 @@ As pranchetas estão em linhas:
 ## 5. Conflitos
 1. **Copiar mês × D-304.** O `DESIGN.md` (grade do PAN) cita "Copiar mês →", mas D-304 diz que não há preencher período nem copiar categoria. Segui D-304 (sem cópia).
 2. **Confinamento:** a tarefa coloca T-224 em Nutrição; D-864 diz Rebanho (fazenda) e Rebanho/Nutrição (Máxima). Ficou na aba Nutrição da Máxima.
-3. **Gráficos do confinamento e da reposição:** a evolução mensal de GMD/preço virou tabela de giros (confinamento) e dois gráficos (compras e vendas). ⚠ a confirmar se o dono quer o gráfico de evolução do GMD de volta.
+3. **Gráficos do confinamento e da reposição:** a evolução mensal de GMD/preço virou tabela de giros (confinamento) e dois gráficos (compras e vendas). **Resolvido (seção 35):** gráfico de GMD mantido (paridade).
 4. **Secundário não entrega:** no T-292 quem envia para aprovação é a responsável (D-339).
 
 ## 6. O que ficou de fora (motivo)
@@ -93,11 +93,16 @@ As pranchetas estão em linhas:
 - ✅ **Estados** (carregando, vazio, offline, erro, sem permissão) aplicados a Rebanho e Nutrição, na prancheta "Estados · Rebanho e Nutrição" (linha de Nutrição, x 10200).
 - Prancheta própria de "Componentes novos": continua sem prancheta separada (os componentes estão listados na seção 4 e desenhados dentro das telas).
 
-## 7. Dúvidas para o dono
-1. No PBC, o "antes × depois" fica sempre visível no topo, ou só quando a pessoa liga o filtro?
-2. O **índice de execução** aparece para o dono da fazenda (desenhei que sim) ou só para a Máxima?
-3. Na projeção de rebanho, o abate vem do Plano Tático e fica travado. Está certo o consultor não poder mexer nele ali?
-4. No PAN, quando uma categoria fica sem animais em alguns meses, a célula mostra "— 0 cab" e não pede plano. Está bom?
-5. No confinamento, o gráfico de evolução do GMD por mês ainda é usado, ou a tabela dos giros basta?
-6. **PAN sem internet no computador:** se a consultora estiver sem sinal, ela pode continuar mexendo no rascunho do PAN (fica guardado e envia depois), ou o editor fica só para olhar até a internet voltar? Desenhei que ela pode mexer, com aviso de conflito se alguém publicar antes (⚠ a confirmar).
-7. **Fechamento com distribuição pendente:** se algum lançamento de cocho do mês está com problema no envio, o fechamento espera (desenhei assim, mandando resolver as pendências) ou calcula mesmo assim marcando "≈"?
+## 7. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
+
+| # | Dúvida | Resposta | Aplicado no Paper (página 05) |
+|---|---|---|---|
+| 1 | "Antes × depois" sempre visível ou por filtro | Proposta aceita: **ligado por filtro** no PBC | Aplicado no PBC do dono (página 08, comentário do dono). No PBC do consultor (T-200) a faixa continua visível; ⚠ alinhar na implementação |
+| 2 | Índice de execução para o dono | **D-876**: só para a Máxima (ajusta D-169) | T-200 "fazenda · só leitura": cartão do índice removido; no T-200 do consultor (PC e celular) continua |
+| 3 | Abate travado na projeção | Proposta aceita: travado, vem do Plano Tático | Sem mudança |
+| 4 | Célula do PAN sem animais "— 0 cab" | Proposta aceita | Sem mudança |
+| 5 | Gráfico de GMD do confinamento | Proposta aceita: mantido (paridade) | Sem mudança |
+| 6 | PAN sem internet no PC | Proposta aceita: edição offline com a trava de rascunho (D-208) | Quadro de estados: "⚠ a confirmar" trocado pela regra (D-208) |
+| 7 | Fechamento com distribuição pendente | **D-877**: calcula assim mesmo, marcado "≈ incompleto" | Quadro de estados, caso 4: de "Erro · não calculou" para "≈ Incompleto · distribuição pendente" (fundo estimado, borda tracejada, "Abrir fechamento ≈" + "Ver as 3 pendências") |
+
+Também nesta rodada: a barra "Lotação × suporte" dos PBCs (consultor e só leitura) passou às faixas do **D-882** ("3 sobrando pasto · 2 lotados demais"; sem "atenção").

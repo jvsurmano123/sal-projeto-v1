@@ -71,18 +71,21 @@ Desenhados dentro das telas (não há prancheta separada; nomes de camada no Pap
 A barra do documento versionado (T-290) foi aplicada nos três estados: rascunho (T-232), publicado (T-233) e entregue (T-234).
 
 ## 4. Conflitos e escolhas
-1. **Mapa no celular:** hoje o mapa só aparece no PC ("Mapa no computador"). D-205 pede mapa offline no campo, então o celular ganhou mapa. ⚠ a confirmar.
+1. **Mapa no celular:** hoje o mapa só aparece no PC ("Mapa no computador"). D-205 pede mapa offline no campo, então o celular ganhou mapa. **Confirmado (D-883).**
 2. **"Arquivar" lote vs. "Encerrar" (D-854):** os textos de exclusão de pasto dizem "lote sem animais é **encerrado**".
 3. **Cartão "Cabeças" da análise:** hoje soma os lotes dos pastos. Mantido como "Cabeças nos pastos" (3.920), diferente do total da fazenda (4.210, que inclui curral e confinamento).
 4. **Faixas de lotação × suporte** (sublotado < 70%, atenção 90–100%, superlotado > 100%) foram escolhidas para o desenho. ⚠ a confirmar no Padrão Máxima.
 5. Cor da rosca: hoje usa `--chart-3` (o vermelho antigo) para "Baixa"; trocado pelas cores de status (DESIGN.md 4.4).
 
-## 5. Dúvidas para o dono
-1. **Mapa no celular.** Hoje o mapa de pastos só abre no computador. Desenhamos o mapa também no celular, com a imagem de satélite baixada antes de ir para o campo. Pode ficar assim, ou o celular deve mostrar só a lista?
-2. **Quando um pasto está "lotado demais".** Usamos: abaixo de 70% do que o pasto aguenta = sobrando pasto; de 90% a 100% = atenção; acima de 100% = lotado demais. Esses números estão bons ou a Máxima usa outros?
-3. **Recomendação por pasto.** No fechamento da carga suporte, o consultor escreve uma recomendação para cada pasto com problema e uma geral para a fazenda. Precisa de recomendação em todos os pastos ou só nos que estão fora da faixa?
-4. **Silagem equivalente.** Mostramos o déficit em toneladas de silagem (com 33% de matéria seca) e em hectares de milho (40 t/ha). Esses dois números de referência servem para todas as fazendas ou cada consultor ajusta?
-5. **Dono da fazenda.** O dono vê a carga suporte e o planejamento alimentar só na versão entregue. Ele deve ver também o mapa ao vivo (como está hoje) ou só o que o consultor entregou?
+## 5. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
+
+| # | Dúvida | Resposta | Aplicado no Paper (página 06) |
+|---|---|---|---|
+| 1 | Mapa no celular | **D-883**: sim, com a imagem de satélite baixada antes | Já desenhado assim; sem mudança |
+| 2 | Faixas de lotação | **D-882**: < 70% sobrando pasto; 70% a 100% ok; > 100% lotado demais | Faixa "atenção 90–100%" removida em todas as pranchetas: legendas ("Sobrando pasto < 70%", "Na meta 70–100%", "Lotado demais > 100%"), contagens ("2 sobrando pasto · 6 na meta · 2 lotados demais"), selos "Superlotado" → "Lotado demais", "Atenção · 94%" → "Na meta · 94%", polígonos de Capão Alto e Cumbuca no mapa passaram a verde |
+| 3 | Recomendação por pasto | Proposta aceita: só nos pastos fora da faixa e uma geral | Sem mudança |
+| 4 | Silagem equivalente | Proposta aceita: padrão Máxima ajustável por cliente (D-048) | Sem mudança |
+| 5 | Dono vê o mapa ao vivo? | **D-884**: sim; carga suporte e planejamento alimentar só na versão entregue (D-352) | Estado "Dono · mapa ao vivo, carga só entregue" reescrito |
 
 ## 6. O que ficou de fora
 - Formulário de avaliação de pasto (T-550) e telas de Cadastro (T-280) e Importação (T-283): são de outras ondas; aqui só há os atalhos.

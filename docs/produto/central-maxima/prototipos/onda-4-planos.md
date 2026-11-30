@@ -86,12 +86,15 @@ Prancheta **Componentes novos (onda 4B)**:
 5. **T-283** mantém só KML (como o código atual); o inventário cita KMZ/GeoJSON. Hoje o código recusa .kmz com mensagem; a tela mostra essa mensagem.
 6. Os estados de lifecycle (Ativo/Desativado, Planejada/Realizada) usam cor + palavra; os ícones ficaram nas linhas de semáforo (Na meta/Atenção/Crítico).
 
-## 5. Dúvidas para o dono (linguagem simples)
-1. **Plano Tático: quem pode mudar uma entrada já publicada?** Hoje qualquer administrador edita a lista na hora. No novo desenho, mudanças viram um **rascunho** que alguém precisa **publicar** (como o PAN). Pode ser assim, ou o Plano Tático deve continuar sendo editado direto, sem rascunho?
-2. **Revisões de sincronização: quem decide?** Desenhamos que o **consultor marcado ou o gerente da fazenda** escolhe entre o número do celular do capataz e o que já estava no sistema. O capataz só recebe o aviso. Está certo, ou o dono também deve decidir?
-3. **Metas por época:** o GMD despenca na seca e deixa o ano inteiro "Crítico". Quer metas separadas para **águas** e **seca** (ex.: 0,60 nas águas e 0,30 na seca), ou uma meta só para o ano?
-4. **Tabela de preços para o gerente:** desenhamos que o gerente **não vê** preços nem custos (some a aba e a coluna de custo). O dono quer liberar isso para algum gerente específico?
-5. **Contrato:** o consultor vê a vigência, o escopo e quantas visitas faltam, mas **não o valor**. Está bom assim?
+## 5. Dúvidas para o dono (respondidas pelo dono em 01/12/2026, seção 35 do registro)
+
+| # | Dúvida | Resposta | Aplicado no Paper (página 07) |
+|---|---|---|---|
+| 1 | Plano Tático com rascunho | Respondida por D-357 (rascunho e publicação) | Sem mudança |
+| 2 | Quem decide as revisões de sincronização | Respondida por D-207 (admin ou consultor) | Sem mudança |
+| 3 | Metas por época | Respondida por D-152 (metas mensais já cobrem a seca) | Sem mudança |
+| 4 | Preços para o gerente | **Erro de desenho corrigido**: o gerente **vê** preços e custos (D-054) | T-250: nota diz que dono, gerente e consultor veem "Custo médio" e custos das batidas; quem não vê é capataz, vaqueiro, suplementador e só leitura. T-252: rótulo "dono, gerente e consultor". Estado "sem permissão" passou a ser do capataz |
+| 5 | Contrato sem valor para o consultor | Respondida por D-625 | Sem mudança |
 
 ## 6. Telas que ficaram de fora ou simplificadas
 - **Celular de T-252, T-260 a T-262, T-264, T-271 a T-273, T-280 a T-283:** não desenhados; seguem o padrão dos recortes de celular (lista em cartões, um item por linha, botão principal de 48 px). Prioridade dada aos editores (T-240, T-241, T-242) e às telas de paridade (T-265, T-284).
