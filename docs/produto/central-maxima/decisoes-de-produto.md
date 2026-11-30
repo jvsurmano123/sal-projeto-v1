@@ -947,3 +947,32 @@ Respondidas pelo dono em 30/11/2026.
 | D-865 | **Barra inferior do dono no celular**: Início · Aprovações · Ações · Campo · Mais. O gerente sem permissão de aprovar vê "Entregas" no lugar. _Proposta do agente, aceita por padrão._ |
 | D-866 | **Assistente de IA no celular**: ícone no cabeçalho, ao lado da busca. _Proposta do agente, aceita por padrão._ |
 | D-867 | **Diretoria**: seletor "Todas as regiões" no topo do menu, que filtra tudo. _Proposta do agente, aceita por padrão._ |
+
+## 35. Dúvidas dos protótipos (respondidas pelo dono)
+
+Rodada de 01/12/2026, a partir dos diários das ondas 3 e 4.
+
+| Código | Decisão |
+|---|---|
+| D-870 | **Entrada de estoque pelo campo sem preço**: a suplementadora lança só a quantidade; o **preço fica pendente** até o gerente ou dono completar. Ajusta D-323. |
+| D-871 | **Qualidade do cocho e do reservatório é opcional**: aparece como "reportar problema no cocho", só quando houver. |
+| D-872 | **Pesagem informa quantos animais foram pesados** (amostra), além do peso médio. |
+| D-873 | **Contagem de estoque funciona sem internet** e é enviada depois; o ajuste continua passando pela aprovação do admin (D-055). |
+| D-874 | **Nota de saúde de cliente novo só depois de 30 dias de lançamentos**; até lá, "em implantação · sem base ainda". |
+| D-875 | **Foto do painel (km) no check-out é opcional.** Ajusta D-635. |
+| D-876 | **Índice de execução só para a Máxima**: o dono não vê. Ajusta D-169 (sai do PBC do cliente). |
+| D-877 | **Fechamento com distribuição pendente calcula assim mesmo**, marcado "≈ incompleto". |
+| D-878 | **Convite só pelo número do celular**; o convite funciona só para aquele número. |
+| D-879 | **O app nunca apaga os dados do aparelho** por tempo sem internet; só avisa forte (coerente com D-209). O apagamento atual sai. |
+| D-880 | **Cotações pela praça mais próxima da fazenda** (boi gordo, garrote, milho, ureia); o dono pode trocar. |
+| D-881 | **Só o dono/admin conecta agentes de IA** à conta da fazenda. Completa D-717. |
+| D-882 | **Faixas de lotação (padrão Máxima)**: abaixo de 70% da capacidade = sobrando pasto; 70% a 100% = ok; acima de 100% = lotado demais. |
+| D-883 | **Mapa de pastos também no celular**, com a imagem de satélite baixada antes de ir ao campo. |
+| D-884 | **O dono vê o mapa de pastos ao vivo**; carga suporte e planejamento alimentar continuam só na versão entregue (D-352). |
+| D-885 | **Cota de IA estourada**: o assistente para até o dia 1º, e a diretoria pode liberar mais. |
+
+**Respondidas pelas decisões já existentes** (sem pergunta ao dono): Plano Tático com rascunho e publicação (D-357); revisões de sincronização decididas pelo admin ou consultor (D-207); metas mensais já cobrem a seca (D-152); consultor vê o contrato sem o valor (D-625); uso anonimizado previsto em contrato, com aceite registrado (D-215).
+
+**Propostas dos agentes aceitas por padrão** (podem ser revistas): o consultor publica o PAN depois da aprovação do gestor; troca temporária de consultor volta sozinha no fim das férias; margem baixa em vermelho a partir de 20% (padrão da diretoria); recomendação de carga suporte só nos pastos fora da faixa e uma geral; referência de silagem (33% MS, 40 t/ha) como padrão Máxima ajustável por cliente (D-048); "antes × depois" ligado por filtro no PBC; abate travado na projeção (vem do Plano Tático); célula do PAN sem animais mostra "— 0 cab"; gráfico de GMD do confinamento mantido (paridade); raça pode ficar em branco na implantação e ser preenchida depois; importação de pastos guardada no aparelho sem internet; edição do PAN offline com a trava de rascunho (D-208); barra inferior do gestor (Meu dia, Equipe, Aprovações, Alertas, Mais); rodapé dos PDFs com versão, publicação, geração e página N de M; nota rápida dentro da entrega e NPS trimestral na tela inicial; sem item fixo de "revisões" no menu do dono.
+
+**Erros de desenho corrigidos**: o gerente **vê** preços e custos (D-054); o antigo cargo "Controller" vira **consultor** na migração, não gerente.
