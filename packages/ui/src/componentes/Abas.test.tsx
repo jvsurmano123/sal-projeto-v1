@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { corDoToken } from '../testes/estilos';
+import { corCalculada, corDoToken } from '../testes/estilos';
 import { Abas, noPaper, type Aba } from './Abas';
 import historias from './Abas.stories';
 
@@ -114,7 +114,7 @@ describe('DESIGN.md 4.1 · aparência das abas', () => {
     expect(ativa.borderBottomWidth).toBe('2px');
     expect(ativa.borderBottomColor).toBe(corDoToken('--primary'));
     expect(inativa.color).toBe(corDoToken('--muted-foreground'));
-    expect(inativa.borderBottomColor).toBe('rgba(0, 0, 0, 0)');
+    expect(inativa.borderBottomColor).toBe(corCalculada('transparent'));
   });
 
   it('a desabilitada fica com 50% de opacidade e não pode ser escolhida', () => {
