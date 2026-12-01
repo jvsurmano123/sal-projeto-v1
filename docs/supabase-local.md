@@ -15,6 +15,7 @@ Supabase de verdade na sua máquina, só com o que os testes usam: **banco (Post
 | `pnpm banco:testar` | Monta a réplica de produção, aplica as migrations 0031+ e roda todos os testes de `supabase/tests/` dentro do Supabase local |
 | `pnpm banco:tipos` | Gera `packages/contratos/src/banco.gerado.ts` a partir do schema `central` do banco local (`supabase gen types`, formatado pelo Prettier). Precisa do banco montado com `banco:testar` (ENG-038) |
 | `pnpm banco:tipos:conferir` | Regenera os tipos e compara com o arquivo commitado; diferença falha. É o que o job `banco` do CI roda (ENG-076) |
+| `pnpm banco:semear` | Apaga os dados do schema `central` e recria a **fazenda típica** sintética (ver abaixo). Só roda em banco local |
 | `pnpm banco:status` | Mostra URLs e as chaves locais (chaves de demonstração do Supabase, iguais em toda máquina; não são segredo) |
 | `pnpm banco:derrubar` | Derruba tudo e apaga os volumes (`--no-backup`) |
 
@@ -30,6 +31,45 @@ Argumentos extras vão para a CLI. Exemplo, numa máquina em que a rede padrão 
 docker network create --subnet 172.29.0.0/16 sal-local
 pnpm banco:subir --network-id sal-local
 ```
+
+## Fazenda típica sintética (`pnpm banco:semear`)
+
+Dado de desenvolvimento e de e2e (ENG-081, ENG-108; issue #207). Fica em `supabase/seed/fazenda_tipica.sql` e é **fictício**: nenhum nome, CNPJ ou e-mail de cliente real (ENG-176).
+
+| O quê | Valor |
+|---|---|
+| Fazenda | Fazenda Serra Dourada (Nova Xavantina, MT), do cliente fictício Agropecuária Serra Dourada Ltda (CNPJ com dígito verificador inválido) |
+| Retiros | Sede, Retiro da Mata e Retiro do Brejão |
+| Pastos | 24 (8 por retiro), de 38,5 a 392,2 ha, ≈ 4.470 ha no total |
+| Lotes | 18, com **4.800 cabeças** em 16 categorias da D-906 (cria, recria e terminação), pesos dentro da faixa de referência; os touros ficam **sem pesagem** (D-043) |
+| Cochos | 30: um por pasto e um a mais nos 6 lotes grandes (dois deles de creep para os bezerros ao pé) |
+| PAN | Publicado para o **ano corrente**, versão 1 vigente desde 1º de janeiro: sal mineral nas águas, proteinado na seca, creep e proteico-energético de terminação. Cada cocho usa o suplemento que o PAN manda para o mês |
+| Lotação | ≈ 0,86 UA/ha, perto do suporte dos casos dourados da spec 0005 |
+
+Usuários, todos com a senha local `semente-local-207` (só existe no banco local):
+
+| Perfil | E-mail |
+|---|---|
+| admin (e dono do cliente) | `admin@serradourada.test` |
+| gerente | `gerente@serradourada.test` |
+| capataz (Retiro da Mata, D-057) | `capataz@serradourada.test` |
+| vaqueiro | `vaqueiro@serradourada.test` |
+| suplementador | `suplementador@serradourada.test` |
+| só leitura | `leitura@serradourada.test` |
+| consultor responsável (Máxima) | `consultor@maxima.test` |
+
+Como usar:
+
+```bash
+pnpm banco:subir && pnpm banco:testar   # o seed precisa do schema central, que o banco:testar aplica
+pnpm banco:semear                       # pode repetir: apaga e recria com os mesmos ids
+```
+
+- O alvo padrão é `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; outro banco local vai em `BANCO_URL`. O comando **recusa** qualquer host que não seja `localhost`, `127.0.0.1` ou `[::1]`, e também URL que troque o servidor por parâmetro (`host`, `hostaddr`, `service`); as variáveis `PG*` do ambiente são ignoradas.
+- Usa o `psql` da máquina; sem ele, roda o `psql` da imagem `postgres:17` com `--network host`.
+- Os ids são fixos (prefixo `5eed`), as datas são relativas a hoje no fuso da fazenda (o PAN é sempre do ano corrente).
+- O e2e importa os usuários e a senha de `scripts/semear-banco.mjs` (`USUARIOS_DO_SEED`, `SENHA_LOCAL_DO_SEED`). `node scripts/semear-banco.mjs --conferir-login` (com `API_URL` e `ANON_KEY` de `pnpm banco:status -o env`) confere o login de cada um no Auth local; o job `banco` do CI semeia duas vezes e roda essa conferência.
+- O teste `supabase/tests/seed_fazenda_tipica.sql` (no `banco:testar`) confere cada critério: contagens, PAN, perfis, valores plausíveis, recriação e leitura pelo RLS.
 
 ## O que fica desligado e por quê
 

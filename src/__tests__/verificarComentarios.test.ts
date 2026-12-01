@@ -122,7 +122,7 @@ describe('ENG-199 · única exceção: /// <reference types="…" /> em *.d.ts',
 });
 
 describe('ENG-199 · caminhos verificados e saída com arquivo e linha', () => {
-  it('verifica packages/, apps/central/, supabase/functions/ e só as migrations *_central_*.sql', () => {
+  it('verifica packages/, apps/central/, supabase/functions/, supabase/seed/ e só as migrations *_central_*.sql', () => {
     const pasta = criarRaiz({
       'packages/dominio/src/a.ts': 'export const a = 1;\n',
       'packages/dominio/node_modules/x/b.ts': '// fora\n',
@@ -130,6 +130,7 @@ describe('ENG-199 · caminhos verificados e saída com arquivo e linha', () => {
       'apps/central/src/b.tsx': 'export const B = () => <p />;\n',
       'apps/central/estilo.css': '.a {}\n',
       'supabase/functions/f/index.ts': 'export {};\n',
+      'supabase/seed/fazenda.sql': 'select 1;\n',
       'supabase/migrations/20261210120000_central_cria_livro.sql': 'select 1;\n',
       'supabase/migrations/0048_convite.sql': '-- app atual\n',
       'src/app.ts': '// app atual\n',
@@ -140,6 +141,7 @@ describe('ENG-199 · caminhos verificados e saída com arquivo e linha', () => {
       'packages/dominio/src/a.ts',
       'supabase/functions/f/index.ts',
       'supabase/migrations/20261210120000_central_cria_livro.sql',
+      'supabase/seed/fazenda.sql',
     ]);
   });
 

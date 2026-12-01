@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ErroInterno } from '../compartilhado/erroInterno';
-import { diaDeTeste, fusoDeTeste, idDeEventoDeTeste, instanteDeTeste } from '.';
+import {
+  cabecasDeTeste,
+  diaDeTeste,
+  fusoDeTeste,
+  idDeEventoDeTeste,
+  instanteDeTeste,
+  kgPvPorHaDeTeste,
+  pesoMedioDeTeste,
+} from '.';
 
 describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
   it('diaDeTeste cria o dia da fazenda pelo texto AAAA-MM-DD', () => {
@@ -21,7 +29,16 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(idDeEventoDeTeste(2) > idDeEventoDeTeste(1)).toBe(true);
   });
 
+  it('cabecasDeTeste, kgPvPorHaDeTeste e pesoMedioDeTeste criam os objetos de valor do núcleo', () => {
+    expect(cabecasDeTeste(111)).toBe(111);
+    expect(kgPvPorHaDeTeste(448.92)).toBe(448.92);
+    expect(pesoMedioDeTeste(240, 'estimado')).toEqual({ quilos: 240, origem: 'estimado' });
+  });
+
   it.each([
+    ['cabeças fracionadas', () => cabecasDeTeste(1.5)],
+    ['kg PV/ha negativo', () => kgPvPorHaDeTeste(-1)],
+    ['peso médio zero', () => pesoMedioDeTeste(0, 'pesagem')],
     ['dia inválido', () => diaDeTeste('2026-02-30')],
     ['instante sem fuso', () => instanteDeTeste('2026-11-29T03:30:00')],
     ['instante ilegível', () => instanteDeTeste('ontem')],

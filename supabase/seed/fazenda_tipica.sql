@@ -1,0 +1,341 @@
+DO $$
+BEGIN
+  IF to_regnamespace('central') IS NULL THEN
+    RAISE EXCEPTION 'o schema central não existe neste banco: rode pnpm banco:testar antes de pnpm banco:semear';
+  END IF;
+END $$;
+
+SET LOCAL search_path = public, extensions, pg_temp;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM central.cliente WHERE id::text NOT LIKE '5eed%')
+     OR EXISTS (SELECT 1 FROM central.fazenda WHERE id::text NOT LIKE '5eed%')
+     OR EXISTS (SELECT 1 FROM central.usuario WHERE id::text NOT LIKE '5eed%') THEN
+    RAISE EXCEPTION 'o central deste banco tem cliente, fazenda ou usuário que não é do seed: nada foi apagado (ENG-082)'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+END $$;
+
+DO $$
+DECLARE v_tabelas text;
+BEGIN
+  SELECT string_agg(format('central.%I', c.relname), ', ' ORDER BY c.relname) INTO v_tabelas
+  FROM pg_class c
+  WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p');
+  EXECUTE 'TRUNCATE ' || v_tabelas;
+END $$;
+
+CREATE TEMP TABLE semente_data AS
+SELECT (now() AT TIME ZONE 'America/Cuiaba')::date AS hoje,
+       extract(year FROM (now() AT TIME ZONE 'America/Cuiaba'))::int AS ano,
+       'America/Cuiaba'::text AS fuso,
+       '5eed0003-0000-4000-8000-000000000001'::uuid AS fazenda_id,
+       '5eed0002-0000-4000-8000-000000000001'::uuid AS cliente_id;
+
+CREATE TEMP TABLE semente_usuario (n int PRIMARY KEY, nome text, email text, tipo text, perfil text, retiro_n int, papel text, origem text);
+INSERT INTO semente_usuario VALUES
+  (1, 'Helena Prado Duarte', 'admin@serradourada.test', 'fazenda', 'admin', NULL, 'usuario_fazenda', 'usuario_fazenda'),
+  (2, 'Marcos Vieira Lima', 'gerente@serradourada.test', 'fazenda', 'gerente', NULL, 'usuario_fazenda', 'usuario_fazenda'),
+  (3, 'Joaquim Ferreira Rocha', 'capataz@serradourada.test', 'fazenda', 'capataz', 2, 'usuario_fazenda', 'usuario_fazenda'),
+  (4, 'Valdir Souza Campos', 'vaqueiro@serradourada.test', 'fazenda', 'vaqueiro', NULL, 'usuario_fazenda', 'usuario_fazenda'),
+  (5, 'Antônio Batista Neves', 'suplementador@serradourada.test', 'fazenda', 'suplementador', NULL, 'usuario_fazenda', 'usuario_fazenda'),
+  (6, 'Cláudia Ramos Teixeira', 'leitura@serradourada.test', 'fazenda', 'leitura', NULL, 'usuario_fazenda', 'usuario_fazenda'),
+  (7, 'Rafael Moreira Castro', 'consultor@maxima.test', 'maxima', NULL, NULL, 'consultor_responsavel', 'atribuicao_cliente');
+
+CREATE TEMP TABLE semente_categoria (codigo text PRIMARY KEY, id uuid, sexo text);
+INSERT INTO semente_categoria VALUES
+  ('bezerro_mamando', '5eed00ca-0000-4000-8000-000000000001', 'macho'),
+  ('bezerra_mamando', '5eed00ca-0000-4000-8000-000000000002', 'femea'),
+  ('bezerro_desmamado', '5eed00ca-0000-4000-8000-000000000003', 'macho'),
+  ('bezerra_desmamada', '5eed00ca-0000-4000-8000-000000000004', 'femea'),
+  ('garrote', '5eed00ca-0000-4000-8000-000000000005', 'macho'),
+  ('tourinho', '5eed00ca-0000-4000-8000-000000000006', 'macho'),
+  ('novilha', '5eed00ca-0000-4000-8000-000000000007', 'femea'),
+  ('boi_magro', '5eed00ca-0000-4000-8000-000000000008', 'macho'),
+  ('novilha_erada', '5eed00ca-0000-4000-8000-000000000009', 'femea'),
+  ('boi_terminacao', '5eed00ca-0000-4000-8000-000000000010', 'macho'),
+  ('vaca_solteira', '5eed00ca-0000-4000-8000-000000000011', 'femea'),
+  ('vaca_prenhe', '5eed00ca-0000-4000-8000-000000000012', 'femea'),
+  ('vaca_com_cria', '5eed00ca-0000-4000-8000-000000000013', 'femea'),
+  ('primipara', '5eed00ca-0000-4000-8000-000000000014', 'femea'),
+  ('vaca_descarte', '5eed00ca-0000-4000-8000-000000000015', 'femea'),
+  ('touro', '5eed00ca-0000-4000-8000-000000000016', 'macho');
+
+CREATE TEMP TABLE semente_suplemento (codigo text PRIMARY KEY, id uuid, nome text);
+INSERT INTO semente_suplemento VALUES
+  ('mineral', '5eed00cb-0000-4000-8000-000000000001', 'Sal mineral 80'),
+  ('proteinado', '5eed00cb-0000-4000-8000-000000000002', 'Proteinado da seca 40'),
+  ('creep', '5eed00cb-0000-4000-8000-000000000003', 'Ração de creep-feeding 20'),
+  ('terminacao', '5eed00cb-0000-4000-8000-000000000004', 'Proteico-energético de terminação');
+
+CREATE TEMP TABLE semente_retiro (n int PRIMARY KEY, nome text);
+INSERT INTO semente_retiro VALUES (1, 'Sede'), (2, 'Retiro da Mata'), (3, 'Retiro do Brejão');
+
+CREATE TEMP TABLE semente_pasto (n int PRIMARY KEY, retiro_n int, nome text, area_ha numeric);
+INSERT INTO semente_pasto VALUES
+  (1, 1, 'Piquete da Sede', 38.50),
+  (2, 1, 'Pasto do Curral', 52.30),
+  (3, 1, 'Pasto da Aroeira', 237.40),
+  (4, 1, 'Pasto do Angico', 210.10),
+  (5, 1, 'Pasto da Represa', 194.90),
+  (6, 1, 'Pasto do Pequi', 109.00),
+  (7, 1, 'Pasto da Estrada', 94.70),
+  (8, 1, 'Maternidade', 61.20),
+  (9, 2, 'Pasto da Mata 1', 126.80),
+  (10, 2, 'Pasto da Mata 2', 105.00),
+  (11, 2, 'Pasto do Jatobá', 164.10),
+  (12, 2, 'Pasto da Cabeceira', 201.40),
+  (13, 2, 'Pasto do Ipê', 156.80),
+  (14, 2, 'Pasto da Baixada', 155.80),
+  (15, 2, 'Pasto do Cedro', 205.10),
+  (16, 2, 'Pasto do Buritizal', 132.60),
+  (17, 3, 'Pasto do Brejão', 349.60),
+  (18, 3, 'Pasto da Lagoa', 392.20),
+  (19, 3, 'Pasto do Capão', 375.50),
+  (20, 3, 'Pasto da Divisa', 208.70),
+  (21, 3, 'Pasto do Tamboril', 148.80),
+  (22, 3, 'Pasto da Serra', 186.40),
+  (23, 3, 'Pasto do Barreiro', 84.30),
+  (24, 3, 'Pasto do Chapadão', 96.60);
+
+CREATE TEMP TABLE semente_cocho_extra (n int PRIMARY KEY, pasto_n int, so_bezerros boolean);
+INSERT INTO semente_cocho_extra VALUES
+  (25, 17, true), (26, 18, true), (27, 19, false), (28, 9, false), (29, 11, false), (30, 13, false);
+
+CREATE TEMP TABLE semente_lote (n int PRIMARY KEY, nome text, pasto_n int);
+INSERT INTO semente_lote VALUES
+  (1, 'Vacas paridas do Brejão', 17),
+  (2, 'Vacas paridas da Lagoa', 18),
+  (3, 'Vacas prenhes do Capão', 19),
+  (4, 'Vacas solteiras da Divisa', 20),
+  (5, 'Novilhas de reposição', 21),
+  (6, 'Touros', 23),
+  (7, 'Vacas de descarte', 24),
+  (8, 'Bezerros desmamados', 9),
+  (9, 'Bezerras desmamadas', 10),
+  (10, 'Garrotes do Jatobá', 11),
+  (11, 'Garrotes da Cabeceira', 12),
+  (12, 'Novilhas do Ipê', 13),
+  (13, 'Novilhas da Baixada', 14),
+  (14, 'Bois magros do Cedro', 15),
+  (15, 'Bois magros da Aroeira', 3),
+  (16, 'Terminação do Angico', 4),
+  (17, 'Terminação da Represa', 5),
+  (18, 'Garrotes e tourinhos do Pequi', 6);
+
+CREATE TEMP TABLE semente_composicao (n int PRIMARY KEY, lote_n int, categoria text, meses_de_idade int, era_estimada boolean, cabecas int, peso_kg numeric, dias_da_pesagem int);
+INSERT INTO semente_composicao VALUES
+  (1, 1, 'vaca_com_cria', 66, false, 300, 450.0, 18),
+  (2, 1, 'bezerro_mamando', 5, false, 150, 160.0, 18),
+  (3, 1, 'bezerra_mamando', 5, false, 146, 150.0, 18),
+  (4, 2, 'vaca_com_cria', 62, false, 260, 445.0, 25),
+  (5, 2, 'primipara', 36, false, 50, 410.0, 25),
+  (6, 2, 'bezerro_mamando', 4, false, 158, 140.0, 25),
+  (7, 2, 'bezerra_mamando', 4, false, 150, 130.0, 25),
+  (8, 3, 'vaca_prenhe', 72, true, 380, 480.0, 32),
+  (9, 4, 'vaca_solteira', 60, true, 210, 430.0, 32),
+  (10, 5, 'novilha_erada', 28, false, 230, 350.0, 21),
+  (11, 6, 'touro', 60, true, 48, NULL, NULL),
+  (12, 7, 'vaca_descarte', 108, true, 103, 470.0, 40),
+  (13, 8, 'bezerro_desmamado', 9, false, 260, 215.0, 12),
+  (14, 9, 'bezerra_desmamada', 9, false, 250, 200.0, 12),
+  (15, 10, 'garrote', 16, false, 280, 310.0, 15),
+  (16, 11, 'garrote', 18, false, 270, 335.0, 15),
+  (17, 12, 'novilha', 17, false, 270, 285.0, 20),
+  (18, 13, 'novilha', 19, false, 240, 300.0, 20),
+  (19, 14, 'boi_magro', 28, false, 250, 420.0, 27),
+  (20, 15, 'boi_magro', 30, false, 240, 440.0, 10),
+  (21, 16, 'boi_terminacao', 34, false, 200, 505.0, 8),
+  (22, 17, 'boi_terminacao', 36, false, 175, 525.0, 8),
+  (23, 18, 'garrote', 14, false, 120, 295.0, 30),
+  (24, 18, 'tourinho', 17, false, 60, 330.0, 30);
+
+CREATE TEMP TABLE semente_pan (categoria text PRIMARY KEY, suplemento_aguas text, g_aguas numeric, suplemento_seca text, g_seca numeric);
+INSERT INTO semente_pan VALUES
+  ('vaca_com_cria', 'mineral', 100, 'proteinado', 450),
+  ('primipara', 'mineral', 100, 'proteinado', 420),
+  ('vaca_prenhe', 'mineral', 90, 'proteinado', 480),
+  ('vaca_solteira', 'mineral', 90, 'proteinado', 400),
+  ('vaca_descarte', 'mineral', 90, 'proteinado', 400),
+  ('novilha_erada', 'mineral', 90, 'proteinado', 350),
+  ('touro', 'mineral', 120, 'proteinado', 800),
+  ('bezerro_mamando', 'creep', 250, 'creep', 400),
+  ('bezerra_mamando', 'creep', 250, 'creep', 400),
+  ('bezerro_desmamado', 'mineral', 70, 'proteinado', 220),
+  ('bezerra_desmamada', 'mineral', 70, 'proteinado', 200),
+  ('garrote', 'mineral', 80, 'proteinado', 320),
+  ('tourinho', 'mineral', 80, 'proteinado', 340),
+  ('novilha', 'mineral', 80, 'proteinado', 290),
+  ('boi_magro', 'mineral', 90, 'proteinado', 430),
+  ('boi_terminacao', 'terminacao', 1000, 'terminacao', 1500);
+
+CREATE FUNCTION pg_temp.semente_id(p_tabela int, p_n int) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
+  SELECT ('5eed' || lpad(to_hex(p_tabela), 4, '0') || '-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid
+$$;
+
+CREATE FUNCTION pg_temp.semente_mes_de_seca(p_mes int) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+  SELECT p_mes BETWEEN 5 AND 10
+$$;
+
+INSERT INTO auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change
+)
+SELECT pg_temp.semente_id(1, u.n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', u.email,
+       crypt('semente-local-207', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}',
+       jsonb_build_object('full_name', u.nome), now(), now(), '', '', '', ''
+FROM semente_usuario u
+ON CONFLICT (id) DO UPDATE SET
+  email = EXCLUDED.email,
+  encrypted_password = EXCLUDED.encrypted_password,
+  email_confirmed_at = EXCLUDED.email_confirmed_at,
+  raw_app_meta_data = EXCLUDED.raw_app_meta_data,
+  raw_user_meta_data = EXCLUDED.raw_user_meta_data,
+  updated_at = now();
+
+INSERT INTO auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+SELECT pg_temp.semente_id(16, u.n), pg_temp.semente_id(1, u.n)::text, pg_temp.semente_id(1, u.n),
+       jsonb_build_object('sub', pg_temp.semente_id(1, u.n)::text, 'email', u.email, 'email_verified', true),
+       'email', now(), now(), now()
+FROM semente_usuario u
+ON CONFLICT (provider_id, provider) DO UPDATE SET identity_data = EXCLUDED.identity_data, updated_at = now();
+
+INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio)
+SELECT pg_temp.semente_id(1, u.n), u.nome, u.email, u.tipo, u.tipo = 'maxima'
+FROM semente_usuario u;
+
+INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
+SELECT d.cliente_id, 'Agropecuária Serra Dourada Ltda', '48370521000100', 'juridica' FROM semente_data d;
+
+INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso)
+SELECT d.fazenda_id, d.cliente_id, 'Fazenda Serra Dourada', 'Nova Xavantina', 'MT', d.fuso FROM semente_data d;
+
+INSERT INTO central.retiro (id, fazenda_id, nome)
+SELECT pg_temp.semente_id(6, r.n), d.fazenda_id, r.nome FROM semente_retiro r CROSS JOIN semente_data d;
+
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros)
+SELECT pg_temp.semente_id(4, u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, u.perfil,
+       CASE WHEN u.retiro_n IS NULL THEN '{}'::uuid[] ELSE ARRAY[pg_temp.semente_id(6, u.retiro_n)] END
+FROM semente_usuario u CROSS JOIN semente_data d
+WHERE u.perfil IS NOT NULL;
+
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
+SELECT pg_temp.semente_id(5, u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, u.papel, u.origem
+FROM semente_usuario u CROSS JOIN semente_data d
+UNION ALL
+SELECT pg_temp.semente_id(5, 100 + u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, 'dono_cliente', 'cliente_socio'
+FROM semente_usuario u CROSS JOIN semente_data d
+WHERE u.perfil = 'admin';
+
+INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
+SELECT pg_temp.semente_id(7, p.n), d.fazenda_id, pg_temp.semente_id(6, p.retiro_n), p.nome, p.area_ha
+FROM semente_pasto p CROSS JOIN semente_data d;
+
+INSERT INTO central.cocho (id, fazenda_id, pasto_id, nome)
+SELECT pg_temp.semente_id(8, c.n), d.fazenda_id, pg_temp.semente_id(7, c.pasto_n), 'C-' || lpad(c.n::text, 2, '0')
+FROM (SELECT n, n AS pasto_n FROM semente_pasto UNION ALL SELECT n, pasto_n FROM semente_cocho_extra) c
+CROSS JOIN semente_data d;
+
+INSERT INTO central.evento (
+  id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
+)
+SELECT pg_temp.semente_id(9, l.n), d.fazenda_id, 'lote_criado', d.hoje - 30,
+       ((d.hoje - 30) + time '09:30') AT TIME ZONE d.fuso, ((d.hoje - 30) + time '09:31') AT TIME ZONE d.fuso,
+       pg_temp.semente_id(1, 2), 'central',
+       jsonb_build_object('codigo', 'L-' || lpad(l.n::text, 4, '0'), 'nome', l.nome, 'local_tipo', 'pasto',
+                          'local_id', pg_temp.semente_id(7, l.pasto_n),
+                          'composicao', (
+                            SELECT jsonb_agg(jsonb_build_object(
+                                     'categoria_id', k.id, 'sexo', k.sexo,
+                                     'era', (date_trunc('month', d.hoje) - make_interval(months => c.meses_de_idade))::date,
+                                     'era_estimada', c.era_estimada, 'cabecas', c.cabecas, 'peso_medio_kg', c.peso_kg,
+                                     'peso_data', d.hoje - c.dias_da_pesagem) ORDER BY c.n)
+                            FROM semente_composicao c JOIN semente_categoria k ON k.codigo = c.categoria
+                            WHERE c.lote_n = l.n)),
+       1, 'aceito', '1.0.0'
+FROM semente_lote l CROSS JOIN semente_data d;
+
+INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id)
+SELECT pg_temp.semente_id(10, l.n), d.fazenda_id, 'L-' || lpad(l.n::text, 4, '0'), l.nome, 'pasto',
+       pg_temp.semente_id(7, l.pasto_n), pg_temp.semente_id(9, l.n)
+FROM semente_lote l CROSS JOIN semente_data d;
+
+INSERT INTO central.lote_composicao (
+  id, fazenda_id, lote_id, categoria_id, sexo, era, era_estimada, cabecas, peso_medio_kg, peso_data, peso_estimado
+)
+SELECT pg_temp.semente_id(11, c.n), d.fazenda_id, pg_temp.semente_id(10, c.lote_n), k.id, k.sexo,
+       (date_trunc('month', d.hoje) - make_interval(months => c.meses_de_idade))::date, c.era_estimada, c.cabecas,
+       c.peso_kg, d.hoje - c.dias_da_pesagem, false
+FROM semente_composicao c
+JOIN semente_categoria k ON k.codigo = c.categoria
+CROSS JOIN semente_data d;
+
+INSERT INTO central.documento (id, fazenda_id, tipo, ano)
+SELECT pg_temp.semente_id(13, 1), d.fazenda_id, 'pan', d.ano FROM semente_data d;
+
+INSERT INTO central.documento_versao (
+  id, fazenda_id, documento_id, numero, estado, vigente_desde, publicado_por, publicado_em, regra_versao, resumo_impacto
+)
+SELECT pg_temp.semente_id(14, 1), d.fazenda_id, pg_temp.semente_id(13, 1), 1, 'publicada', make_date(d.ano, 1, 1),
+       pg_temp.semente_id(1, 7), (make_date(d.ano - 1, 12, 15) + time '14:00') AT TIME ZONE d.fuso, '1.0.0',
+       'Primeira versão do PAN do ano: sal mineral nas águas, proteinado na seca, creep para os bezerros ao pé e proteico-energético na terminação'
+FROM semente_data d;
+
+UPDATE central.documento
+SET estado = 'publicado', versao_publicada_id = pg_temp.semente_id(14, 1)
+WHERE id = pg_temp.semente_id(13, 1);
+
+INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, g_cab_dia)
+SELECT pg_temp.semente_id(15, k.n * 100 + m.mes), d.fazenda_id, pg_temp.semente_id(14, 1), k.id, m.mes, s.id,
+       CASE WHEN pg_temp.semente_mes_de_seca(m.mes) THEN p.g_seca ELSE p.g_aguas END
+FROM semente_pan p
+JOIN (SELECT codigo, id, row_number() OVER (ORDER BY id)::int AS n FROM semente_categoria) k ON k.codigo = p.categoria
+CROSS JOIN generate_series(1, 12) AS m(mes)
+JOIN semente_suplemento s
+  ON s.codigo = CASE WHEN pg_temp.semente_mes_de_seca(m.mes) THEN p.suplemento_seca ELSE p.suplemento_aguas END
+CROSS JOIN semente_data d;
+
+WITH cocho_do_lote AS (
+  SELECT l.n AS lote_n, c.n AS cocho_n, coalesce(e.so_bezerros, false) AS so_bezerros,
+         EXISTS (SELECT 1 FROM semente_cocho_extra x WHERE x.pasto_n = l.pasto_n AND x.so_bezerros) AS lote_com_creep
+  FROM semente_lote l
+  JOIN (SELECT n, n AS pasto_n FROM semente_pasto UNION ALL SELECT n, pasto_n FROM semente_cocho_extra) c
+    ON c.pasto_n = l.pasto_n
+  LEFT JOIN semente_cocho_extra e ON e.n = c.n
+),
+categorias AS (
+  SELECT cl.lote_n, cl.cocho_n,
+         array_agg(k.id ORDER BY k.id) AS ids,
+         min(k.codigo) AS uma_categoria
+  FROM cocho_do_lote cl
+  JOIN semente_composicao c ON c.lote_n = cl.lote_n
+  JOIN semente_categoria k ON k.codigo = c.categoria
+  WHERE NOT cl.lote_com_creep OR (cl.so_bezerros = (c.categoria LIKE 'bezerr%_mamando'))
+  GROUP BY cl.lote_n, cl.cocho_n
+)
+INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id, categorias_atendidas)
+SELECT pg_temp.semente_id(12, c.cocho_n), d.fazenda_id, pg_temp.semente_id(10, c.lote_n), pg_temp.semente_id(8, c.cocho_n),
+       i.suplemento_id, c.ids
+FROM categorias c
+CROSS JOIN semente_data d
+JOIN semente_categoria k ON k.codigo = c.uma_categoria
+JOIN central.pan_item i
+  ON i.documento_versao_id = pg_temp.semente_id(14, 1) AND i.categoria_id = k.id
+ AND i.mes = extract(month FROM d.hoje)::int;
+
+INSERT INTO central.evento (
+  id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
+)
+SELECT pg_temp.semente_id(9, 100 + row_number() OVER (ORDER BY lc.cocho_id)::int), lc.fazenda_id, 'cocho_configurado',
+       d.hoje - 30, ((d.hoje - 30) + time '09:45') AT TIME ZONE d.fuso, ((d.hoje - 30) + time '09:46') AT TIME ZONE d.fuso,
+       pg_temp.semente_id(1, 2), 'central',
+       jsonb_build_object('lote_id', lc.lote_id, 'cocho_id', lc.cocho_id, 'suplemento_id', lc.suplemento_id,
+                          'categorias_atendidas', to_jsonb(lc.categorias_atendidas)),
+       1, 'aceito', '1.0.0'
+FROM central.lote_cocho lc CROSS JOIN semente_data d;
+
+DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_categoria, pg_temp.semente_suplemento,
+  pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote, pg_temp.semente_composicao, pg_temp.semente_pan,
+  pg_temp.semente_cocho_extra;
+DROP FUNCTION pg_temp.semente_id(int, int), pg_temp.semente_mes_de_seca(int);
