@@ -1,0 +1,10 @@
+/*
+!/packages
+!/apps
+/apps/*
+!/apps/central
+!/supabase
+/supabase/*
+!/supabase/functions
+!/tsconfig.base.json
+node_modules
