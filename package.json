@@ -28,7 +28,9 @@
     "banco:tipos": "bash scripts/banco.sh tipos",
     "banco:tipos:conferir": "bash scripts/banco.sh conferir-tipos",
     "arquitetura": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json",
-    "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid"
+    "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid",
+    "ui:storybook": "pnpm --filter @central/ui storybook",
+    "ui:storybook:testar": "pnpm --filter @central/ui storybook:testar"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

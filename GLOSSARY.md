@@ -182,6 +182,14 @@ _Evite_: Fuso do aparelho, sigla (BRT), deslocamento fixo (-04:00)
 O momento técnico em UTC em que algo foi registrado ou sincronizado; não é data de negócio (D-710).
 _Evite_: Data do fato (use Dia da fazenda)
 
+**Peso médio**:
+Quilos de peso vivo por cabeça de um Lote, com a origem: da pesagem ou estimado; conta com peso estimado sai estimada (D-043, D-140).
+_Evite_: Peso (sozinho, sem dizer de onde veio)
+
+**Arroba (@)**:
+30 kg de peso vivo (D-915).
+_Evite_: 30,42 kg (engano da planilha)
+
 ## Nutrição e estoque
 
 **Distribuição**:
@@ -229,6 +237,10 @@ Limite de cabeças do lote pela classe da categoria (bezerros 240, garrotes 120,
 **Ajuste local**:
 Valor de um Padrão Máxima trocado para uma fazenda ou um pasto, sempre com justificativa e autor (D-048, D-913).
 _Evite_: Exceção, customização
+
+**Época**:
+Águas ou seca: o período do ano que define o suporte do pasto no núcleo (D-911).
+_Evite_: Estação, safra/entressafra (são os nomes da planilha)
 
 **Pasto vedado**:
 Pasto fora de uso entre datas (vedação ou reforma); sai das contas de oferta e lotação (D-331).
