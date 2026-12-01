@@ -10,6 +10,9 @@ import { ErroInterno } from '../compartilhado/erroInterno';
 import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
 import type { Resultado } from '../compartilhado/resultado';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
+import { criarFracao, type Fracao } from '../compartilhado/fracao';
+import { criarHectares, type Hectares } from '../compartilhado/hectares';
+import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
 import {
   criarParametrosDaForrageira,
@@ -21,6 +24,12 @@ import {
   type ParametrosDeManejo,
   type ParametrosDeManejoInformados,
 } from '../pastagem/parametrosDeManejo';
+import {
+  parametrosEfetivosDoPasto,
+  type AjusteLocalDoPasto,
+  type PadraoDoPasto,
+  type ParametrosDoPasto,
+} from '../pastagem/parametrosDoPasto';
 import { criarPesoMedio, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
@@ -52,6 +61,18 @@ export function cabecasDeTeste(cabecas: number): Cabecas {
   return valorDaFabrica(criarCabecas(cabecas), String(cabecas));
 }
 
+export function fracaoDeTeste(fracao: number): Fracao {
+  return valorDaFabrica(criarFracao(fracao), String(fracao));
+}
+
+export function hectaresDeTeste(hectares: number): Hectares {
+  return valorDaFabrica(criarHectares(hectares), String(hectares));
+}
+
+export function kgMsPorHaDeTeste(materiaSecaPorHectare: number): KgMsPorHa {
+  return valorDaFabrica(criarKgMsPorHa(materiaSecaPorHectare), String(materiaSecaPorHectare));
+}
+
 export function kgPvPorHaDeTeste(pesoVivoPorHectare: number): KgPvPorHa {
   return valorDaFabrica(criarKgPvPorHa(pesoVivoPorHectare), String(pesoVivoPorHectare));
 }
@@ -66,6 +87,10 @@ export function parametrosDaForrageiraDeTeste(informado: ParametrosDaForrageiraI
 
 export function parametrosDeManejoDeTeste(informado: ParametrosDeManejoInformados): ParametrosDeManejo {
   return valorDaFabrica(criarParametrosDeManejo(informado), JSON.stringify(informado));
+}
+
+export function parametrosDoPastoDeTeste(padrao: PadraoDoPasto, ajuste?: AjusteLocalDoPasto): ParametrosDoPasto {
+  return valorDaFabrica(parametrosEfetivosDoPasto(padrao, ajuste), JSON.stringify(ajuste ?? 'padrão'));
 }
 
 export function idDeEventoDeTeste(numero: number): IdDeEvento {
