@@ -45,6 +45,8 @@ Dado de desenvolvimento e de e2e (ENG-081, ENG-108; issue #207). Fica em `supaba
 | Cochos | 30: um por pasto e um a mais nos 6 lotes grandes (dois deles de creep para os bezerros ao pé) |
 | PAN | Publicado para o **ano corrente**, versão 1 vigente desde 1º de janeiro: sal mineral nas águas, proteinado na seca, creep e proteico-energético de terminação. Cada cocho usa o suplemento que o PAN manda para o mês |
 | Lotação | ≈ 0,86 UA/ha, perto do suporte dos casos dourados da spec 0005 |
+| Segunda fazenda | Fazenda Santa Luzia (Paraíso do Tocantins, TO), do cliente fictício Pecuária Santa Luzia Ltda: retiro Único, 4 pastos com cocho e ainda sem lote. Existe para provar que um consultor não lê a fazenda do outro |
+| Equipe Máxima | Regiões Centro-Oeste (Serra Dourada) e Norte (Santa Luzia); consultor A responsável pela Serra Dourada, consultora B responsável pela Santa Luzia, gestor do Centro-Oeste e diretoria técnica. Os vínculos deles com as fazendas **não são gravados à mão**: saem da `atribuicao_cliente` e da `equipe_maxima` (D-715) |
 
 Usuários, todos com a senha local `semente-local-207` (só existe no banco local):
 
@@ -56,7 +58,10 @@ Usuários, todos com a senha local `semente-local-207` (só existe no banco loca
 | vaqueiro | `vaqueiro@serradourada.test` |
 | suplementador | `suplementador@serradourada.test` |
 | só leitura | `leitura@serradourada.test` |
-| consultor responsável (Máxima) | `consultor@maxima.test` |
+| consultor A, responsável pela Serra Dourada (Máxima) | `consultor@maxima.test` |
+| consultora B, responsável pela Santa Luzia (Máxima) | `consultora-b@maxima.test` |
+| gestor do Centro-Oeste: lê a Serra Dourada, não edita (Máxima) | `gestor@maxima.test` |
+| diretoria técnica: lê as duas fazendas (Máxima) | `diretoria-tecnica@maxima.test` |
 
 Como usar:
 
@@ -67,7 +72,7 @@ pnpm banco:semear                       # pode repetir: apaga e recria com os me
 
 - O alvo padrão é `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; outro banco local vai em `BANCO_URL`. O comando **recusa** qualquer host que não seja `localhost`, `127.0.0.1` ou `[::1]`, e também URL que troque o servidor por parâmetro (`host`, `hostaddr`, `service`); as variáveis `PG*` do ambiente são ignoradas.
 - Usa o `psql` da máquina; sem ele, roda o `psql` da imagem `postgres:17` com `--network host`.
-- Os ids são fixos (prefixo `5eed`), as datas são relativas a hoje no fuso da fazenda (o PAN é sempre do ano corrente).
+- Os ids são fixos (prefixo `5eed`), menos os do `vinculo_fazenda` da equipe Máxima, que a função de recálculo cria, as datas são relativas a hoje no fuso da fazenda (o PAN é sempre do ano corrente).
 - O e2e importa os usuários e a senha de `scripts/semear-banco.mjs` (`USUARIOS_DO_SEED`, `SENHA_LOCAL_DO_SEED`). `node scripts/semear-banco.mjs --conferir-login` (com `API_URL` e `ANON_KEY` de `pnpm banco:status -o env`) confere o login de cada um no Auth local; o job `banco` do CI semeia duas vezes e roda essa conferência.
 - O teste `supabase/tests/seed_fazenda_tipica.sql` (no `banco:testar`) confere cada critério: contagens, PAN, perfis, valores plausíveis, recriação e leitura pelo RLS.
 
