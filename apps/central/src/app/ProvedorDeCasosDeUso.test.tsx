@@ -1,0 +1,28 @@
+import { render, renderHook, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { comporCasosDeUso, type CasosDeUso } from './composicao';
+import { ProvedorDeCasosDeUso, useCasosDeUso } from './ProvedorDeCasosDeUso';
+
+function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
+  return <p>{useCasosDeUso() === esperado ? 'recebeu da composição' : 'recebeu outro'}</p>;
+}
+
+describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos de uso da composição', () => {
+  it('a tela recebe pelo useCasosDeUso exatamente o objeto montado em app/composicao.ts', () => {
+    const casosDeUso = comporCasosDeUso();
+
+    render(
+      <ProvedorDeCasosDeUso casosDeUso={casosDeUso}>
+        <TelaQueUsaCasosDeUso esperado={casosDeUso} />
+      </ProvedorDeCasosDeUso>,
+    );
+
+    expect(screen.getByText('recebeu da composição')).toBeTruthy();
+  });
+
+  it('useCasosDeUso fora do provedor falha dizendo onde montar o provedor', () => {
+    expect(() => renderHook(() => useCasosDeUso())).toThrow(
+      'useCasosDeUso precisa estar dentro do ProvedorDeCasosDeUso.',
+    );
+  });
+});
