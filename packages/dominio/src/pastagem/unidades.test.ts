@@ -6,10 +6,14 @@ import { criarKgPvPorHa } from './kgPvPorHa';
 import { criarUaPorHectare, paraUaPorHectare } from './uaPorHectare';
 
 const CASAS_DECIMAIS_DOS_CASOS_DOURADOS = 6;
+const CD_15_CABECAS = 447;
+const CD_15_PESO_MEDIO_KG = 325.0872483221477;
+const CD_15_AREA_EFETIVA_HA = 323.695;
 
 const VALORES_QUE_NAO_SAO_NUMERO: [string, number][] = [
   ['NaN', Number.NaN],
   ['infinito', Number.POSITIVE_INFINITY],
+  ['infinito negativo', Number.NEGATIVE_INFINITY],
 ];
 
 describe('D-911 · ENG-021 · spec 0005 (7.1) · KgMsPorHa é maior ou igual a zero', () => {
@@ -48,6 +52,15 @@ describe('D-141 · ENG-021 · UaPorHectare é maior ou igual a zero', () => {
 describe('D-140 · CD-15 · KgPvPorHa vira UaPorHectare dividindo por 450 kg', () => {
   it('CD-15 · 448,92 kg PV/ha da fazenda = 0,998 UA/ha', () => {
     expect(paraUaPorHectare(kgPvPorHaDeTeste(448.922597))).toBeCloseTo(0.997606, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
+  });
+
+  it('CD-15 · 447 cab × 325,087 kg ÷ 323,695 ha de área efetiva = 0,998 UA/ha', () => {
+    const pesoVivoPorHectare = (CD_15_CABECAS * CD_15_PESO_MEDIO_KG) / CD_15_AREA_EFETIVA_HA;
+
+    expect(paraUaPorHectare(kgPvPorHaDeTeste(pesoVivoPorHectare))).toBeCloseTo(
+      0.997606,
+      CASAS_DECIMAIS_DOS_CASOS_DOURADOS,
+    );
   });
 
   it('450 kg PV/ha é exatamente 1 UA/ha', () => {

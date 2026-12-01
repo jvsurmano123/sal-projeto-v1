@@ -11,7 +11,7 @@ export const ehNaoNegativo: RegraDoNumero = (informado) => Number.isFinite(infor
 
 export const ehPositivo: RegraDoNumero = (informado) => Number.isFinite(informado) && informado > 0;
 
-export const ehInteiroNaoNegativo: RegraDoNumero = (informado) => Number.isInteger(informado) && informado >= 0;
+export const ehInteiroNaoNegativo: RegraDoNumero = (informado) => Number.isSafeInteger(informado) && informado >= 0;
 
 export function criarNumeroMarcado<M extends string, C extends string>(
   informado: number,
@@ -21,5 +21,5 @@ export function criarNumeroMarcado<M extends string, C extends string>(
   if (!regra(informado)) {
     return falha({ codigo, informado });
   }
-  return sucesso(marcar<number, M>(informado));
+  return sucesso(marcar<number, M>(informado === 0 ? 0 : informado));
 }

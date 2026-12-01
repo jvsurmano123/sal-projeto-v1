@@ -43,12 +43,14 @@ describe('D-911 · ENG-021 · spec 0005 (7.1) · Cabecas é inteiro maior ou igu
     expect(criarCabecas(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each<[string, number]>([['negativo', -1], ['fracionado', 12.5], ...VALORES_QUE_NAO_SAO_NUMERO])(
-    'recusa %s',
-    (_caso, informado) => {
-      expect(criarCabecas(informado)).toEqual({ ok: false, erro: { codigo: 'cabecas_invalidas', informado } });
-    },
-  );
+  it.each<[string, number]>([
+    ['negativo', -1],
+    ['fracionado', 12.5],
+    ['acima do inteiro seguro', Number.MAX_SAFE_INTEGER + 1],
+    ...VALORES_QUE_NAO_SAO_NUMERO,
+  ])('recusa %s', (_caso, informado) => {
+    expect(criarCabecas(informado)).toEqual({ ok: false, erro: { codigo: 'cabecas_invalidas', informado } });
+  });
 });
 
 describe('D-911 · ENG-021 · spec 0005 (7.1) · Dias é inteiro maior ou igual a zero', () => {
@@ -56,10 +58,24 @@ describe('D-911 · ENG-021 · spec 0005 (7.1) · Dias é inteiro maior ou igual 
     expect(criarDias(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each<[string, number]>([['negativo', -1], ['fracionado', 30.42], ...VALORES_QUE_NAO_SAO_NUMERO])(
-    'recusa %s',
-    (_caso, informado) => {
-      expect(criarDias(informado)).toEqual({ ok: false, erro: { codigo: 'dias_invalidos', informado } });
-    },
-  );
+  it.each<[string, number]>([
+    ['negativo', -1],
+    ['fracionado', 30.42],
+    ['acima do inteiro seguro', Number.MAX_SAFE_INTEGER + 1],
+    ...VALORES_QUE_NAO_SAO_NUMERO,
+  ])('recusa %s', (_caso, informado) => {
+    expect(criarDias(informado)).toEqual({ ok: false, erro: { codigo: 'dias_invalidos', informado } });
+  });
+});
+
+describe('D-043 · ENG-021 · zero negativo vira zero, para a tela nunca mostrar "-0"', () => {
+  it.each([
+    ['Fracao', criarFracao],
+    ['Cabecas', criarCabecas],
+    ['Dias', criarDias],
+  ])('%s guarda -0 como 0', (_caso, criar) => {
+    const resultado = criar(-0);
+
+    expect(resultado.ok && Object.is(resultado.valor, 0)).toBe(true);
+  });
 });
