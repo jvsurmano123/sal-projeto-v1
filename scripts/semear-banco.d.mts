@@ -21,6 +21,7 @@ export function semear(
   url: string,
   raiz: string,
   executar?: Executor,
+  arquivo?: string,
 ): { ok: true; destino: string; erro?: undefined } | { ok: false; erro: string; destino?: undefined };
 
 export function conferirLogin(
