@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../../node_modules/.tmp/tsconfig.aplicacao.tsbuildinfo"
+  },
+  "include": ["src", "*.config.ts"]
+}
