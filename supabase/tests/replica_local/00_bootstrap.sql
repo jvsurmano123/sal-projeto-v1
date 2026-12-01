@@ -30,6 +30,30 @@ CREATE TABLE IF NOT EXISTS auth.users (
   created_at timestamptz DEFAULT now()
 );
 
+ALTER TABLE auth.users
+  ADD COLUMN IF NOT EXISTS instance_id uuid,
+  ADD COLUMN IF NOT EXISTS aud varchar(255),
+  ADD COLUMN IF NOT EXISTS role varchar(255),
+  ADD COLUMN IF NOT EXISTS encrypted_password varchar(255),
+  ADD COLUMN IF NOT EXISTS raw_app_meta_data jsonb,
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz,
+  ADD COLUMN IF NOT EXISTS confirmation_token varchar(255),
+  ADD COLUMN IF NOT EXISTS recovery_token varchar(255),
+  ADD COLUMN IF NOT EXISTS email_change_token_new varchar(255),
+  ADD COLUMN IF NOT EXISTS email_change varchar(255);
+
+CREATE TABLE IF NOT EXISTS auth.identities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id text NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  identity_data jsonb NOT NULL,
+  provider text NOT NULL,
+  last_sign_in_at timestamptz,
+  created_at timestamptz,
+  updated_at timestamptz,
+  CONSTRAINT identities_provider_id_provider_unique UNIQUE (provider_id, provider)
+);
+
 -- Igual ao Supabase: lê o "sub" do JWT. Aceita tanto request.jwt.claim.sub
 -- (formato antigo) quanto request.jwt.claims (formato atual, usado nos testes).
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
