@@ -4,18 +4,18 @@ import { criarDias } from './dias';
 import { criarFracao } from './fracao';
 import { criarHectares } from './hectares';
 
-const VALORES_QUE_NAO_SAO_NUMERO = [
+const VALORES_QUE_NAO_SAO_NUMERO: [string, number][] = [
   ['NaN', Number.NaN],
   ['infinito', Number.POSITIVE_INFINITY],
   ['infinito negativo', Number.NEGATIVE_INFINITY],
-] as const;
+];
 
 describe('ENG-021 · spec 0005 (7.1) · Fracao vai de 0 a 1', () => {
   it.each([0, 0.05, 0.9, 1])('aceita %s', (informado) => {
     expect(criarFracao(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([
+  it.each<[string, number]>([
     ['negativa', -0.01],
     ['acima de 1', 1.01],
     ['porcentagem digitada como 90', 90],
@@ -30,9 +30,12 @@ describe('ENG-021 · spec 0005 (7.1) · Hectares é maior que zero', () => {
     expect(criarHectares(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([['zero', 0], ['negativo', -6.66], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
-    expect(criarHectares(informado)).toEqual({ ok: false, erro: { codigo: 'hectares_invalidos', informado } });
-  });
+  it.each<[string, number]>([['zero', 0], ['negativo', -6.66], ...VALORES_QUE_NAO_SAO_NUMERO])(
+    'recusa %s',
+    (_caso, informado) => {
+      expect(criarHectares(informado)).toEqual({ ok: false, erro: { codigo: 'hectares_invalidos', informado } });
+    },
+  );
 });
 
 describe('ENG-021 · spec 0005 (7.1) · Cabecas é inteiro maior ou igual a zero', () => {
@@ -40,9 +43,12 @@ describe('ENG-021 · spec 0005 (7.1) · Cabecas é inteiro maior ou igual a zero
     expect(criarCabecas(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([['negativo', -1], ['fracionado', 12.5], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
-    expect(criarCabecas(informado)).toEqual({ ok: false, erro: { codigo: 'cabecas_invalidas', informado } });
-  });
+  it.each<[string, number]>([['negativo', -1], ['fracionado', 12.5], ...VALORES_QUE_NAO_SAO_NUMERO])(
+    'recusa %s',
+    (_caso, informado) => {
+      expect(criarCabecas(informado)).toEqual({ ok: false, erro: { codigo: 'cabecas_invalidas', informado } });
+    },
+  );
 });
 
 describe('ENG-021 · spec 0005 (7.1) · Dias é inteiro maior ou igual a zero', () => {
@@ -50,7 +56,10 @@ describe('ENG-021 · spec 0005 (7.1) · Dias é inteiro maior ou igual a zero', 
     expect(criarDias(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([['negativo', -1], ['fracionado', 30.42], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
-    expect(criarDias(informado)).toEqual({ ok: false, erro: { codigo: 'dias_invalidos', informado } });
-  });
+  it.each<[string, number]>([['negativo', -1], ['fracionado', 30.42], ...VALORES_QUE_NAO_SAO_NUMERO])(
+    'recusa %s',
+    (_caso, informado) => {
+      expect(criarDias(informado)).toEqual({ ok: false, erro: { codigo: 'dias_invalidos', informado } });
+    },
+  );
 });

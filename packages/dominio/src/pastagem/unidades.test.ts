@@ -7,17 +7,17 @@ import { criarUaPorHectare, paraUaPorHectare } from './uaPorHectare';
 
 const CASAS_DECIMAIS_DOS_CASOS_DOURADOS = 6;
 
-const VALORES_QUE_NAO_SAO_NUMERO = [
+const VALORES_QUE_NAO_SAO_NUMERO: [string, number][] = [
   ['NaN', Number.NaN],
   ['infinito', Number.POSITIVE_INFINITY],
-] as const;
+];
 
 describe('ENG-021 · spec 0005 (7.1) · KgMsPorHa é maior ou igual a zero', () => {
   it.each([0, 6500, 11000])('aceita %s kg MS/ha', (informado) => {
     expect(criarKgMsPorHa(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([['negativo', -1], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
+  it.each<[string, number]>([['negativo', -1], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
     expect(criarKgMsPorHa(informado)).toEqual({ ok: false, erro: { codigo: 'kg_ms_por_ha_invalido', informado } });
   });
 });
@@ -27,7 +27,7 @@ describe('ENG-021 · spec 0005 (7.1) · KgPvPorHa é maior ou igual a zero', () 
     expect(criarKgPvPorHa(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([['negativo', -0.5], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
+  it.each<[string, number]>([['negativo', -0.5], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
     expect(criarKgPvPorHa(informado)).toEqual({ ok: false, erro: { codigo: 'kg_pv_por_ha_invalido', informado } });
   });
 });
@@ -37,7 +37,7 @@ describe('ENG-021 · D-141 · UaPorHectare é maior ou igual a zero', () => {
     expect(criarUaPorHectare(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([['negativo', -0.1], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
+  it.each<[string, number]>([['negativo', -0.1], ...VALORES_QUE_NAO_SAO_NUMERO])('recusa %s', (_caso, informado) => {
     expect(criarUaPorHectare(informado)).toEqual({
       ok: false,
       erro: { codigo: 'ua_por_hectare_invalida', informado },
@@ -64,7 +64,7 @@ describe('D-911 · Epoca é águas ou seca', () => {
     expect(criarEpoca(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([
+  it.each<[string, string]>([
     ['o texto com acento e maiúscula da planilha', 'Águas'],
     ['maiúscula', 'Seca'],
     ['mês em vez de época', 'outubro'],

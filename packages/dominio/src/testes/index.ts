@@ -9,6 +9,9 @@ import {
 import { ErroInterno } from '../compartilhado/erroInterno';
 import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
 import type { Resultado } from '../compartilhado/resultado';
+import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
+import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
+import { criarPesoMedio, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
 const INSTANTE_ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -33,6 +36,18 @@ export function instanteDeTeste(isoComFuso: string): Instante {
     throw new ErroInterno(`Fábrica de teste exige instante ISO com fuso: ${isoComFuso}`);
   }
   return paraInstante(Date.parse(isoComFuso));
+}
+
+export function cabecasDeTeste(cabecas: number): Cabecas {
+  return valorDaFabrica(criarCabecas(cabecas), String(cabecas));
+}
+
+export function kgPvPorHaDeTeste(pesoVivoPorHectare: number): KgPvPorHa {
+  return valorDaFabrica(criarKgPvPorHa(pesoVivoPorHectare), String(pesoVivoPorHectare));
+}
+
+export function pesoMedioDeTeste(quilos: number, origem: OrigemDoPeso): PesoMedio {
+  return valorDaFabrica(criarPesoMedio(quilos, origem), `${String(quilos)} kg (${origem})`);
 }
 
 export function idDeEventoDeTeste(numero: number): IdDeEvento {

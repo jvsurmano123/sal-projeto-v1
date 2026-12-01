@@ -1,0 +1,25 @@
+import { marcar, type Marca } from './marca';
+import { falha, sucesso, type Resultado } from './resultado';
+
+export type ErroDeNumero<C extends string> = { readonly codigo: C; readonly informado: number };
+
+export type RegraDoNumero = (informado: number) => boolean;
+
+export const ehFracao: RegraDoNumero = (informado) => Number.isFinite(informado) && informado >= 0 && informado <= 1;
+
+export const ehNaoNegativo: RegraDoNumero = (informado) => Number.isFinite(informado) && informado >= 0;
+
+export const ehPositivo: RegraDoNumero = (informado) => Number.isFinite(informado) && informado > 0;
+
+export const ehInteiroNaoNegativo: RegraDoNumero = (informado) => Number.isInteger(informado) && informado >= 0;
+
+export function criarNumeroMarcado<M extends string, C extends string>(
+  informado: number,
+  regra: RegraDoNumero,
+  codigo: C,
+): Resultado<Marca<number, M>, ErroDeNumero<C>> {
+  if (!regra(informado)) {
+    return falha({ codigo, informado });
+  }
+  return sucesso(marcar<number, M>(informado));
+}
