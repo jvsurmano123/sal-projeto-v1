@@ -1042,3 +1042,14 @@ Rodada de 01/12/2026. O dono quer o núcleo da Central pronto em 15 dias e mando
 | D-916 | **Oferta de forragem 5% e consumo 2,5% do PV** são padrão Máxima, ajustáveis por fazenda. |
 | D-917 | **"Impedimento" da planilha = pasto vedado** (D-331): sai da conta de suporte até a data de fim. |
 | D-918 | **Tamanho máximo de lote** como padrão Máxima ajustável (bezerros 240, garrotes 120, engorda 80, bezerras 360, novilhas/vacas 180), avaliado pela categoria do próprio lote. |
+
+## 40. Telas do núcleo (respostas do dono, 01/12/2026)
+
+| Código | Decisão |
+|---|---|
+| D-919 | **Águas de novembro a março (150 dias) e seca de abril a outubro** como padrão Máxima, ajustável por fazenda. |
+| D-920 | **O PAN usa o rebanho de hoje, igual nos 12 meses**, e o consultor edita o mês que quiser. A projeção automática do rebanho (D-319) fica para depois do núcleo. |
+| D-921 | **O PAN pode ser publicado com "sem preço" ou "sem peso do saco"**, mostrando o aviso no lugar do número; nada é inventado. |
+| D-922 | **O PDF de entrega mostra o custo em R$ do PAN** (por suplemento, total e por cabeça). |
+
+Dúvidas menores das telas (#311, #312, #325) seguem as propostas dos diários `nucleo-311.md`, `nucleo-312.md` e `nucleo-325.md` até o dono dizer o contrário.
