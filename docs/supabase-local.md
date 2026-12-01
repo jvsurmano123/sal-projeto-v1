@@ -41,7 +41,7 @@ Dado de desenvolvimento e de e2e (ENG-081, ENG-108; issue #207). Fica em `supaba
 | Fazenda | Fazenda Serra Dourada (Nova Xavantina, MT), do cliente fictício Agropecuária Serra Dourada Ltda (CNPJ com dígito verificador inválido) |
 | Retiros | Sede, Retiro da Mata e Retiro do Brejão |
 | Pastos | 24 (8 por retiro), de 38,5 a 392,2 ha, ≈ 4.470 ha no total |
-| Lotes | 18, com **4.800 cabeças** em 16 categorias da D-906 (cria, recria e terminação), pesos dentro da faixa de referência; os touros ficam **sem pesagem** (D-043) |
+| Lotes | 18, com **4.800 cabeças** em 16 categorias da D-906, lidas da versão publicada do padrão Máxima (cria, recria e terminação), pesos dentro da faixa de referência; os touros ficam **sem pesagem** (D-043) |
 | Cochos | 30: um por pasto e um a mais nos 6 lotes grandes (dois deles de creep para os bezerros ao pé) |
 | PAN | Publicado para o **ano corrente**, versão 1 vigente desde 1º de janeiro: sal mineral nas águas, proteinado na seca, creep e proteico-energético de terminação. Cada cocho usa o suplemento que o PAN manda para o mês |
 | Lotação | ≈ 0,86 UA/ha, perto do suporte dos casos dourados da spec 0005 |
