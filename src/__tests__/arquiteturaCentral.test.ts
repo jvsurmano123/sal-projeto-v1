@@ -94,6 +94,10 @@ const arvorePermitida = {
   'packages/dominio/package.json': pacoteFalso('@central/dominio', './src/index.ts'),
   'packages/dominio/src/index.ts': "export { regra } from './regra';\n",
   'packages/dominio/src/regra.ts': 'export const regra = 1;\n',
+  'packages/dominio/src/regra.test.ts': "import { it } from 'vitest';\nimport { regra } from './regra';\nit('regra', () => regra);\n",
+  'packages/dominio/vitest.config.ts': "import { it } from 'vitest';\nexport const configuracao = it;\n",
+  'node_modules/vitest/package.json': pacoteFalso('vitest', './index.js'),
+  'node_modules/vitest/index.js': 'export const it = () => 1;\n',
   'packages/aplicacao/src/caso.ts': "import { regra } from '@central/dominio';\nexport const caso = regra;\n",
   'packages/contratos/src/esquema.ts': "import { regra } from '../../dominio/src/regra';\nexport const esquema = regra;\n",
   'packages/ui/src/botao.ts': 'export const botao = 1;\n',
@@ -184,10 +188,10 @@ describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 11 regras de fronteira 
     expect(proibida.status).not.toBe(0);
   });
 
-  it('ENG-012 · as importações permitidas passam sem violação e são de fato seguidas', () => {
+  it('ENG-012 · ENG-101 · as importações permitidas passam sem violação e são de fato seguidas, inclusive o vitest nos testes do domínio', () => {
     expect(permitida.violacoes).toEqual([]);
     expect(permitida.status).toBe(0);
-    expect(permitida.dependencias).toBe(10);
+    expect(permitida.dependencias).toBe(13);
     expect(permitida.modulos).toContain('packages/dominio/src/index.ts');
   });
 });

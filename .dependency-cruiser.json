@@ -1,6 +1,6 @@
 {
   "forbidden": [
-    { "name": "dominio-sem-dependencias", "severity": "error", "from": { "path": "^packages/dominio/" }, "to": { "pathNot": "^packages/dominio/" } },
+    { "name": "dominio-sem-dependencias", "severity": "error", "from": { "path": "^packages/dominio/" }, "to": { "pathNot": ["^packages/dominio/", "(^|/)node_modules/vitest/"] } },
     { "name": "aplicacao-so-conhece-dominio", "severity": "error", "from": { "path": "^packages/aplicacao/" }, "to": { "pathNot": "^packages/(aplicacao|dominio)/" } },
     { "name": "contratos-nao-conhece-aplicacao", "severity": "error", "from": { "path": "^packages/contratos/" }, "to": { "path": "^packages/(aplicacao|ui)/" } },
     { "name": "ui-sem-regra", "severity": "error", "from": { "path": "^packages/ui/" }, "to": { "path": "^packages/(dominio|aplicacao|contratos)/" } },
