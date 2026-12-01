@@ -214,6 +214,22 @@ UA nos pastos ÷ Área efetiva (D-141).
 **UA (unidade animal)**:
 450 kg de peso vivo; sem pesagem, usa a equivalência da categoria, marcada como estimada (D-140).
 
+**Forrageira**:
+Capim do pasto na tabela padrão Máxima: produção potencial, diferimento, densidade, dias de safra e alturas de entrada e saída (D-913).
+
+**Oferta de forragem (OF)**:
+kg de matéria seca à disposição de cada kg de peso vivo por dia, em fração do PV (padrão 5%, D-916).
+
+**Curva de ganho**:
+Ganho anual em arrobas por grupo (Boi, Garrote, Bezerro, Desponte, Repasse) e a fração do ganho em cada mês, usada na projeção de peso (spec 0005, D-915).
+
+**Tamanho máximo de lote**:
+Limite de cabeças do lote pela classe da categoria (bezerros 240, garrotes 120, engorda 80, bezerras 360, novilhas e vacas 180) (D-918).
+
+**Ajuste local**:
+Valor de um Padrão Máxima trocado para uma fazenda ou um pasto, sempre com justificativa e autor (D-048, D-913).
+_Evite_: Exceção, customização
+
 **Pasto vedado**:
 Pasto fora de uso entre datas (vedação ou reforma); sai das contas de oferta e lotação (D-331).
 
