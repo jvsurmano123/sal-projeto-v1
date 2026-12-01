@@ -77,10 +77,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
       - name: Subir o Supabase local enxuto
         run: pnpm banco:subir
       - name: Réplica + migrations + supabase/tests/ no Supabase enxuto
         run: pnpm banco:testar
+      - name: Tipos gerados do schema central batem com as migrations (ENG-076)
+        run: pnpm banco:tipos:conferir
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
