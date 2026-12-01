@@ -2,7 +2,7 @@
 -- em 17/11/2026 via pg_catalog (colunas, defaults, constraints e índices).
 -- Só para testes locais. NÃO rodar em produção.
 
-SET search_path = public;
+SET search_path = public, extensions;
 
 CREATE TABLE public._supabase_keepalive (id uuid DEFAULT gen_random_uuid() NOT NULL, pinged_at timestamp with time zone DEFAULT now() NOT NULL);
 CREATE TABLE public.birth_details (id uuid DEFAULT gen_random_uuid() NOT NULL, birth_id uuid NOT NULL, breed_id uuid NOT NULL, sex character varying NOT NULL, quantity integer NOT NULL, created_at timestamp with time zone DEFAULT now());

@@ -48,16 +48,16 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '60s';
 
 -- Usuários (o trigger handle_new_user cria os perfis; depois ajustamos como postgres)
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
-  (:'a1', 'a1@teste', '{"full_name":"Admin A"}'),
-  (:'f1', 'f1@teste', '{"full_name":"Capataz 1"}'),
-  (:'f2', 'f2@teste', '{"full_name":"Capataz 2"}'),
-  (:'c1', 'c1@teste', '{"full_name":"Vaqueiro"}'),
-  (:'s1', 's1@teste', '{"full_name":"Suplementador"}'),
-  (:'k1', 'k1@teste', '{"full_name":"Controlador"}'),
-  (:'b1', 'b1@teste', '{"full_name":"Admin B"}'),
-  (:'n1', 'n1@teste', '{"full_name":"Novo 1"}'),
-  (:'n2', 'n2@teste', '{"full_name":"Novo 2"}');
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'a1', 'a1@teste', now(), '{"full_name":"Admin A"}'),
+  (:'f1', 'f1@teste', now(), '{"full_name":"Capataz 1"}'),
+  (:'f2', 'f2@teste', now(), '{"full_name":"Capataz 2"}'),
+  (:'c1', 'c1@teste', now(), '{"full_name":"Vaqueiro"}'),
+  (:'s1', 's1@teste', now(), '{"full_name":"Suplementador"}'),
+  (:'k1', 'k1@teste', now(), '{"full_name":"Controlador"}'),
+  (:'b1', 'b1@teste', now(), '{"full_name":"Admin B"}'),
+  (:'n1', 'n1@teste', now(), '{"full_name":"Novo 1"}'),
+  (:'n2', 'n2@teste', now(), '{"full_name":"Novo 2"}');
 
 INSERT INTO farms (id, name, owner_id) VALUES
   (:'farm_a', 'Fazenda A', :'a1'),

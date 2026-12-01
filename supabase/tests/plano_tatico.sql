@@ -33,7 +33,7 @@ BEGIN;
 \set st_nu  'ca000000-0000-0000-0000-000000000003'
 
 -- Perfil da fazenda A sem papel (no lugar do "viewer" do app)
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES (:'v1', 'v1@teste', '{"full_name":"Sem papel"}');
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES (:'v1', 'v1@teste', now(), '{"full_name":"Sem papel"}');
 UPDATE profiles SET farm_id = :'farm_a', role = NULL WHERE id = :'v1';
 
 -- ─── Utilitários deste teste ────────────────────────────────────────────────

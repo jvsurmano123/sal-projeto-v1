@@ -15,7 +15,11 @@
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e:pwa": "playwright test -c playwright.pwa.config.ts"
+    "test:e2e:pwa": "playwright test -c playwright.pwa.config.ts",
+    "banco:subir": "bash scripts/banco.sh subir",
+    "banco:derrubar": "bash scripts/banco.sh derrubar",
+    "banco:testar": "bash scripts/banco.sh testar",
+    "banco:status": "bash scripts/banco.sh status"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

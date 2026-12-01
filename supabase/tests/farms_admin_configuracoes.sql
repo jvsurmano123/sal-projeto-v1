@@ -7,7 +7,7 @@ BEGIN;
 \set a2 'aaaaaaaa-0000-0000-0000-000000000010'
 
 -- a2: segundo admin da fazenda A, que NÃO é o dono (o dono é a1)
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES (:'a2', 'a2@teste', '{"full_name":"Admin A2"}');
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES (:'a2', 'a2@teste', now(), '{"full_name":"Admin A2"}');
 UPDATE profiles SET farm_id = :'farm_a', role = 'admin' WHERE id = :'a2';
 
 -- admin não dono altera as configurações

@@ -35,35 +35,42 @@ for f in "$TESTES"/*.sql; do
   esac
 done
 
-if [ -z "${PGBIN:-}" ]; then
-  if command -v initdb >/dev/null; then PGBIN="$(dirname "$(command -v initdb)")"
-  else PGBIN=/opt/homebrew/opt/postgresql@17/bin; fi
-fi
-[ -x "$PGBIN/initdb" ] || { echo "initdb não encontrado em $PGBIN: defina PGBIN"; exit 1; }
-PORTA="${PORTA:-54329}"
-DADOS="${DADOS:-$(mktemp -d /tmp/sal-replica-XXXXXX)}"
-DB=sal
-
-derrubar() {
-  if [ -z "${MANTER:-}" ]; then
-    "$PGBIN/pg_ctl" -D "$DADOS" -m fast stop >/dev/null 2>&1 || true
-    rm -rf "$DADOS"
-  else
-    echo ">> Servidor mantido: psql -h $DADOS -p $PORTA -U postgres $DB"
+if [ -n "${CONEXAO:-}" ]; then
+  echo ">> Servidor externo (Supabase local): $(echo "$CONEXAO" | sed 's#//[^@]*@#//#')"
+  PSQL=(psql "$CONEXAO" -X -q -v ON_ERROR_STOP=1)
+  DADOS="$(mktemp -d /tmp/sal-replica-XXXXXX)"
+  trap 'rm -rf "$DADOS"' EXIT
+else
+  if [ -z "${PGBIN:-}" ]; then
+    if command -v initdb >/dev/null; then PGBIN="$(dirname "$(command -v initdb)")"
+    else PGBIN=/opt/homebrew/opt/postgresql@17/bin; fi
   fi
-}
-trap derrubar EXIT
+  [ -x "$PGBIN/initdb" ] || { echo "initdb não encontrado em $PGBIN: defina PGBIN"; exit 1; }
+  PORTA="${PORTA:-54329}"
+  DADOS="${DADOS:-$(mktemp -d /tmp/sal-replica-XXXXXX)}"
+  DB=sal
 
-echo ">> Cluster em $DADOS (porta $PORTA)"
-"$PGBIN/initdb" -D "$DADOS" -U postgres --auth=trust -E UTF8 --locale=C >/dev/null
-"$PGBIN/pg_ctl" -D "$DADOS" -o "-p $PORTA -k $DADOS -c listen_addresses=''" -l "$DADOS/log.txt" -w start >/dev/null
-"$PGBIN/createdb" -h "$DADOS" -p "$PORTA" -U postgres "$DB"
+  derrubar() {
+    if [ -z "${MANTER:-}" ]; then
+      "$PGBIN/pg_ctl" -D "$DADOS" -m fast stop >/dev/null 2>&1 || true
+      rm -rf "$DADOS"
+    else
+      echo ">> Servidor mantido: psql -h $DADOS -p $PORTA -U postgres $DB"
+    fi
+  }
+  trap derrubar EXIT
 
-PSQL=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d "$DB" -X -q -v ON_ERROR_STOP=1)
+  echo ">> Cluster em $DADOS (porta $PORTA)"
+  "$PGBIN/initdb" -D "$DADOS" -U postgres --auth=trust -E UTF8 --locale=C >/dev/null
+  "$PGBIN/pg_ctl" -D "$DADOS" -o "-p $PORTA -k $DADOS -c listen_addresses=''" -l "$DADOS/log.txt" -w start >/dev/null
+  "$PGBIN/createdb" -h "$DADOS" -p "$PORTA" -U postgres "$DB"
+
+  PSQL=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d "$DB" -X -q -v ON_ERROR_STOP=1)
+fi
 aplica() { echo "   - $(basename "$1")"; "${PSQL[@]}" -1 -f "$1" >/dev/null; }
 
 echo ">> Réplica de produção"
-aplica "$AQUI/00_bootstrap.sql"
+[ -n "${CONEXAO:-}" ] || aplica "$AQUI/00_bootstrap.sql"
 aplica "$AQUI/01_tabelas.sql"
 aplica "$AQUI/02_funcoes_producao.sql"
 aplica "$AQUI/02b_funcoes_producao_revisao2.sql"
@@ -185,9 +192,14 @@ for t in "${TESTES_ESTADO_FINAL[@]}"; do
   grep -E 'OK: |FALHOU' "$DADOS/$t.out" | sed 's/^/     /'
 done
 
-echo ">> Banco clonado com dados comitados (sal_dados)"
-"${PSQL[@]}" -c "CREATE DATABASE sal_dados TEMPLATE $DB" >/dev/null
-PSQLD=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d sal_dados -X -q -v ON_ERROR_STOP=1)
+if [ -n "${CONEXAO:-}" ]; then
+  echo ">> Dados comitados no próprio banco do Supabase (os testes acima fizeram ROLLBACK)"
+  PSQLD=("${PSQL[@]}")
+else
+  echo ">> Banco clonado com dados comitados (sal_dados)"
+  "${PSQL[@]}" -c "CREATE DATABASE sal_dados TEMPLATE $DB" >/dev/null
+  PSQLD=("$PGBIN/psql" -h "$DADOS" -p "$PORTA" -U postgres -d sal_dados -X -q -v ON_ERROR_STOP=1)
+fi
 (cd "$AQUI" && "${PSQLD[@]}" -f dados_comitados.sql) > "$DADOS/dados_comitados.out" 2>&1 || { cat "$DADOS/dados_comitados.out"; exit 1; }
 
 for t in "${TESTES_COM_DADOS[@]}"; do
@@ -199,7 +211,7 @@ for t in "${TESTES_COM_DADOS[@]}"; do
   echo "     OK: $OKS cenário(s) passaram"
 done
 
-echo ">> Concorrência (duas sessões em sal_dados)"
+echo ">> Concorrência (duas sessões no banco com dados comitados)"
 "$AQUI/concorrencia.sh" "${PSQLD[@]}"
 
 echo ">> Tudo certo"

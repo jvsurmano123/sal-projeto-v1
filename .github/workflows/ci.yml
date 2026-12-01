@@ -47,12 +47,19 @@ jobs:
       - name: Build
         run: pnpm run build
 
-  # Réplica do banco em postgres:17 (mesma major de produção) + todos os testes de
-  # supabase/tests/ (RLS, RPC e concorrência). Não usa segredo nem toca em produção.
   banco:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Réplica local + supabase/tests/
-        run: supabase/tests/replica_local/docker.sh
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Subir o Supabase local enxuto
+        run: pnpm banco:subir
+      - name: Réplica + migrations + supabase/tests/ no Supabase enxuto
+        run: pnpm banco:testar
+      - name: Derrubar o Supabase local
+        if: always()
+        run: pnpm banco:derrubar

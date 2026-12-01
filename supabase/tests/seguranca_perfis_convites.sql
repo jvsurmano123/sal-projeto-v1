@@ -117,10 +117,10 @@ SELECT pg_temp.confere('quem já tem fazenda não aceita',          'JA_TEM_FAZE
 SELECT pg_temp.confere('n2 continua sem fazenda',                 'cowboy|null', (SELECT role || '|' || coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'n2'));
 
 -- ═══ handle_new_user ═════════════════════════════════════════════════════════
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
-  (:'novo1', 'convidado@teste', jsonb_build_object('full_name', 'Convidado', 'invite_token', pg_temp.r('cv4')->>'token')),
-  (:'novo2', 'dono@teste', jsonb_build_object('full_name', 'Dono', 'farm_name', 'Fazenda Nova')),
-  (:'novo3', 'avulso@teste', jsonb_build_object('full_name', 'Avulso'));
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'novo1', 'convidado@teste', now(), jsonb_build_object('full_name', 'Convidado', 'invite_token', pg_temp.r('cv4')->>'token')),
+  (:'novo2', 'dono@teste', now(), jsonb_build_object('full_name', 'Dono', 'farm_name', 'Fazenda Nova')),
+  (:'novo3', 'avulso@teste', now(), jsonb_build_object('full_name', 'Avulso'));
 SELECT pg_temp.confere('cadastro com convite entra na fazenda',   'Convidado|supplementer|' || :'farm_a' || '|' || :'novo1',
   (SELECT full_name || '|' || role || '|' || farm_id FROM profiles WHERE id = :'novo1') || '|'
   || (SELECT usado_por::text FROM convites WHERE token = pg_temp.r('cv4')->>'token'));
@@ -233,8 +233,8 @@ SELECT pg_temp.guarda('cv_dest', criar_convite('cowboy', 7, 'dest@teste'));
 RESET ROLE;
 
 -- cadastro com o MESMO e-mail do convite (maiúsculas ignoradas): entra
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
-  (:'u_peao', 'Peao@Teste', jsonb_build_object('full_name', 'Peão', 'invite_token', pg_temp.r('cv_vinculado')->>'token'));
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'u_peao', 'Peao@Teste', now(), jsonb_build_object('full_name', 'Peão', 'invite_token', pg_temp.r('cv_vinculado')->>'token'));
 SELECT pg_temp.confere('cadastro com o e-mail do convite entra na fazenda', 'cowboy|' || :'farm_a' || '|peao@teste|' || :'u_peao',
   (SELECT role || '|' || farm_id FROM profiles WHERE id = :'u_peao') || '|'
   || (SELECT aceito_email || '|' || usado_por FROM convites WHERE token = pg_temp.r('cv_vinculado')->>'token'));
@@ -244,8 +244,8 @@ SELECT pg_temp.confere('notificação não vai para quem não é admin da fazend
   (SELECT count(*)::text FROM notificacoes WHERE tipo = 'convite_aceito' AND usuario_id IN (:'c1', :'b1')));
 
 -- cadastro com e-mail DIFERENTE: nasce sem fazenda e o convite segue válido
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
-  (:'u_atac', 'atacante@teste', jsonb_build_object('full_name', 'Atacante', 'invite_token', pg_temp.r('cv_dest')->>'token'));
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'u_atac', 'atacante@teste', now(), jsonb_build_object('full_name', 'Atacante', 'invite_token', pg_temp.r('cv_dest')->>'token'));
 SELECT pg_temp.confere('cadastro com e-mail diferente NÃO entra na fazenda', 'cowboy|null|null',
   (SELECT role || '|' || coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_atac') || '|'
   || coalesce((SELECT usado_por::text FROM convites WHERE token = pg_temp.r('cv_dest')->>'token'), 'null'));
@@ -267,8 +267,8 @@ SELECT pg_temp.confere('a mensagem de divergência não revela o e-mail do convi
   (pg_temp.r('ac_atac')->>'message' LIKE '%dest@teste%')::text);
 
 -- o dono do e-mail aceita depois: funciona (convite não foi gasto pelo atacante)
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
-  (:'u_dest', 'DEST@teste', jsonb_build_object('full_name', 'Destinatário'));
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'u_dest', 'DEST@teste', now(), jsonb_build_object('full_name', 'Destinatário'));
 SELECT pg_temp.como(:'u_dest');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.guarda('ac_dest', aceitar_convite(pg_temp.r('cv_dest')->>'token'));
@@ -300,8 +300,8 @@ SELECT pg_temp.confere('e-mail confirmado e igual: vira admin',           'CONVI
 -- convite de chefia no formato antigo (sem e-mail) não vale mais, em nenhum caminho
 INSERT INTO convites (farm_id, role, created_by, token, expira_em) VALUES
   (:'farm_a', 'admin', :'a1', 'legado-admin-sem-email', now() + interval '30 days');
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
-  (:'u_legado', 'legado@teste', jsonb_build_object('invite_token', 'legado-admin-sem-email'));
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:'u_legado', 'legado@teste', now(), jsonb_build_object('invite_token', 'legado-admin-sem-email'));
 SELECT pg_temp.confere('convite antigo de admin sem e-mail: cadastro não entra', 'null',
   (SELECT coalesce(farm_id::text, 'null') FROM profiles WHERE id = :'u_legado'));
 SELECT pg_temp.como(:'u_legado');

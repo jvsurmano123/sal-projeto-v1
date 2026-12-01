@@ -5,9 +5,9 @@
 SET search_path = public;
 
 -- proacl NULL em produção = EXECUTE para PUBLIC (padrão). Estas têm ACL explícita.
-REVOKE EXECUTE ON FUNCTION public.criar_batida(jsonb) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.criar_batida(jsonb) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.criar_batida(jsonb) TO authenticated;
-REVOKE EXECUTE ON FUNCTION public.desarquivar_lote(uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.desarquivar_lote(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.desarquivar_lote(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.listar_pastures_disponiveis(uuid) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reverter_transferencia(uuid) TO authenticated, service_role;
