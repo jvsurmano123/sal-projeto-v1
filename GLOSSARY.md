@@ -174,6 +174,14 @@ _Evite_: Lançamento (é o ato de registrar; o que fica gravado é o Evento)
 A data de um fato no fuso da Fazenda, sem hora; é a data que vale nos cálculos (D-710, D-730).
 _Evite_: Data UTC, data do celular
 
+**Fuso da fazenda**:
+O fuso horário cadastrado da Fazenda, com nome IANA (ex.: `America/Cuiaba`); é ele que define o Dia da fazenda (D-710, D-730).
+_Evite_: Fuso do aparelho, sigla (BRT), deslocamento fixo (-04:00)
+
+**Instante**:
+O momento técnico em UTC em que algo foi registrado ou sincronizado; não é data de negócio (D-710).
+_Evite_: Data do fato (use Dia da fazenda)
+
 ## Nutrição e estoque
 
 **Distribuição**:
