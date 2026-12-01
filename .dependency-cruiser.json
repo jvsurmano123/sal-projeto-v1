@@ -1,0 +1,24 @@
+{
+  "forbidden": [
+    { "name": "dominio-sem-dependencias", "severity": "error", "from": { "path": "^packages/dominio/" }, "to": { "pathNot": "^packages/dominio/" } },
+    { "name": "aplicacao-so-conhece-dominio", "severity": "error", "from": { "path": "^packages/aplicacao/" }, "to": { "pathNot": "^packages/(aplicacao|dominio)/" } },
+    { "name": "contratos-nao-conhece-aplicacao", "severity": "error", "from": { "path": "^packages/contratos/" }, "to": { "path": "^packages/(aplicacao|ui)/" } },
+    { "name": "ui-sem-regra", "severity": "error", "from": { "path": "^packages/ui/" }, "to": { "path": "^packages/(dominio|aplicacao|contratos)/" } },
+    { "name": "pacote-nao-conhece-app", "severity": "error", "from": { "path": "^packages/" }, "to": { "path": "^(apps|supabase)/" } },
+    { "name": "tela-nao-ve-plataforma", "severity": "error", "from": { "path": "^apps/central/src/funcionalidades/[^/]+/(telas|componentes|formularios)/" }, "to": { "path": "^apps/central/src/plataforma/" } },
+    { "name": "dados-so-le-pela-leitura", "severity": "error", "from": { "path": "^apps/central/src/funcionalidades/[^/]+/dados/" }, "to": { "path": "^apps/central/src/plataforma/", "pathNot": "^apps/central/src/plataforma/leitura/" } },
+    { "name": "so-composicao-liga-adaptadores", "severity": "error", "from": { "path": "^apps/central/src/app/", "pathNot": "^apps/central/src/app/composicao\\.ts$" }, "to": { "path": "^apps/central/src/plataforma/" } },
+    { "name": "function-usa-composicao", "severity": "error", "from": { "path": "^supabase/functions/[^_][^/]*/" }, "to": { "path": "^supabase/functions/_compartilhado/adaptadores/" } },
+    { "name": "central-sem-legado", "severity": "error", "from": { "path": "^(apps|packages|supabase/functions)/" }, "to": { "path": "^src/" } },
+    { "name": "sem-ciclos", "severity": "error", "from": {}, "to": { "circular": true } }
+  ],
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "tsPreCompilationDeps": true,
+    "enhancedResolveOptions": {
+      "exportsFields": ["exports"],
+      "conditionNames": ["import", "require", "node", "default", "types"],
+      "mainFields": ["module", "main", "types", "typings"]
+    }
+  }
+}

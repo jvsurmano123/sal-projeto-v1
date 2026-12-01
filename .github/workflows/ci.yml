@@ -53,6 +53,21 @@ jobs:
       - name: Build
         run: pnpm run build
 
+  arquitetura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
+        run: pnpm arquitetura
+
   banco:
     runs-on: ubuntu-latest
     timeout-minutes: 10
