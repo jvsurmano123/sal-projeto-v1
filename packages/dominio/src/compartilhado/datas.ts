@@ -32,10 +32,11 @@ export function paraInstante(milissegundosDesde1970: number): Instante {
 }
 
 export function criarFuso(informado: string): Resultado<Fuso, ErroDeFuso> {
-  if (!FORMATO_DO_FUSO_IANA.test(informado) || !ehFusoConhecido(informado)) {
+  const canonico = FORMATO_DO_FUSO_IANA.test(informado) ? nomeCanonicoDoFuso(informado) : undefined;
+  if (canonico === undefined) {
     return falha({ codigo: 'fuso_invalido', informado });
   }
-  return sucesso(marcar<string, 'Fuso'>(informado));
+  return sucesso(marcar<string, 'Fuso'>(canonico));
 }
 
 export function criarDiaDaFazenda(informado: string): Resultado<DiaDaFazenda, ErroDeDiaDaFazenda> {
@@ -53,16 +54,15 @@ export function ehDepoisDe(dia: DiaDaFazenda, referencia: DiaDaFazenda): boolean
   return dia > referencia;
 }
 
-export function diasEntre(inicio: DiaDaFazenda, fim: DiaDaFazenda): number {
+export function contarDiasEntre(inicio: DiaDaFazenda, fim: DiaDaFazenda): number {
   return (meiaNoiteEmUtc(fim) - meiaNoiteEmUtc(inicio)) / MILISSEGUNDOS_POR_DIA;
 }
 
-function ehFusoConhecido(nome: string): boolean {
+function nomeCanonicoDoFuso(nome: string): string | undefined {
   try {
-    new Intl.DateTimeFormat('en-CA', { timeZone: nome });
-    return true;
+    return new Intl.DateTimeFormat('en-CA', { timeZone: nome }).resolvedOptions().timeZone;
   } catch {
-    return false;
+    return undefined;
   }
 }
 

@@ -1,7 +1,7 @@
 export {
   criarDiaDaFazenda,
   criarFuso,
-  diasEntre,
+  contarDiasEntre,
   ehDepoisDe,
   paraDiaDaFazenda,
   paraInstante,

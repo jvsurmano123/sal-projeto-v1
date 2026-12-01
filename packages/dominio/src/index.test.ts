@@ -5,9 +5,9 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
   it('expõe as construtoras, o Resultado e as funções do dia da fazenda', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'ErroInterno',
+      'contarDiasEntre',
       'criarDiaDaFazenda',
       'criarFuso',
-      'diasEntre',
       'ehDepoisDe',
       'falha',
       'paraDiaDaFazenda',

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '../testes';
 import { ErroInterno } from './erroInterno';
-import { criarDiaDaFazenda, criarFuso, diasEntre, ehDepoisDe, paraDiaDaFazenda, paraInstante } from './datas';
+import { criarDiaDaFazenda, criarFuso, contarDiasEntre, ehDepoisDe, paraDiaDaFazenda, paraInstante } from './datas';
 
 const CUIABA = fusoDeTeste('America/Cuiaba');
 const SAO_PAULO = fusoDeTeste('America/Sao_Paulo');
@@ -49,6 +49,11 @@ describe('D-730 · D-710 · paraDiaDaFazenda usa o fuso da fazenda, nunca o do a
   it('fuso adiantado em relação a UTC também é respeitado', () => {
     expect(paraDiaDaFazenda(instanteDeTeste('2026-12-31T15:30:00Z'), fusoDeTeste('Asia/Tokyo'))).toBe('2027-01-01');
   });
+
+  it('respeita o horário de verão histórico do fuso da fazenda (Cuiabá, novembro de 2018)', () => {
+    expect(paraDiaDaFazenda(instanteDeTeste('2018-11-04T03:30:00Z'), CUIABA)).toBe('2018-11-03');
+    expect(paraDiaDaFazenda(instanteDeTeste('2018-11-05T03:30:00Z'), CUIABA)).toBe('2018-11-05');
+  });
 });
 
 describe('D-730 · comparação entre dias da fazenda', () => {
@@ -78,14 +83,14 @@ describe('D-730 · comparação entre dias da fazenda', () => {
     { caso: 'um ano inteiro', inicio: '2026-01-01', fim: '2027-01-01', dias: 365 },
     { caso: 'um ano bissexto inteiro', inicio: '2028-01-01', fim: '2029-01-01', dias: 366 },
     { caso: 'o dia anterior, com sinal negativo', inicio: '2027-01-01', fim: '2026-12-31', dias: -1 },
-  ])('diasEntre conta $caso', ({ inicio, fim, dias }) => {
-    expect(diasEntre(diaDeTeste(inicio), diaDeTeste(fim))).toBe(dias);
+  ])('contarDiasEntre conta $caso', ({ inicio, fim, dias }) => {
+    expect(contarDiasEntre(diaDeTeste(inicio), diaDeTeste(fim))).toBe(dias);
   });
 
-  it('diasEntre não muda com o horário de verão do aparelho', () => {
+  it('contarDiasEntre não muda com o horário de verão do aparelho', () => {
     vi.stubEnv('TZ', 'America/Sao_Paulo');
 
-    expect(diasEntre(diaDeTeste('2018-11-03'), diaDeTeste('2018-11-05'))).toBe(2);
+    expect(contarDiasEntre(diaDeTeste('2018-11-03'), diaDeTeste('2018-11-05'))).toBe(2);
   });
 });
 
@@ -117,6 +122,10 @@ describe('D-710 · criarFuso aceita só fuso IANA conhecido', () => {
   it('aceita o fuso cadastrado da fazenda', () => {
     expect(criarFuso('America/Cuiaba')).toEqual({ ok: true, valor: 'America/Cuiaba' });
     expect(criarFuso('UTC')).toEqual({ ok: true, valor: 'UTC' });
+  });
+
+  it('guarda o nome canônico, para dois fusos do mesmo lugar serem iguais', () => {
+    expect(criarFuso('america/cuiaba')).toEqual({ ok: true, valor: 'America/Cuiaba' });
   });
 
   it.each([

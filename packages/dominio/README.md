@@ -6,14 +6,14 @@ As pastas de contexto (`autorizacao`, `rebanho`, `nutricao`…) nascem com a pri
 
 ## O que já existe
 
-| Arquivo                            | O que é                                                                                                                                                                            | Sai no `index.ts`?           |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `src/compartilhado/resultado.ts`   | `Resultado<T, E>`, `sucesso`, `falha`: erro de regra é valor, não exceção (ENG-024)                                                                                                | sim                          |
-| `src/compartilhado/marca.ts`       | `Marca` e `marcar`: só as construtoras do domínio marcam um valor, **depois** de validar (ENG-037)                                                                                 | **não**                      |
-| `src/compartilhado/erroInterno.ts` | `ErroInterno`: a única exceção, para defeito de programação (ENG-024)                                                                                                              | sim                          |
-| `src/compartilhado/ids.ts`         | `IdDeEvento` (uuid v7, minúsculo) e `paraIdDeEvento` (ENG-020, ADR 0007)                                                                                                           | sim                          |
-| `src/compartilhado/datas.ts`       | Módulo único de datas (D-710, D-730, ENG-026): `Instante`, `DiaDaFazenda`, `Fuso`, `paraInstante`, `criarDiaDaFazenda`, `criarFuso`, `paraDiaDaFazenda`, `ehDepoisDe`, `diasEntre` | sim                          |
-| `src/testes/index.ts`              | Fábricas de teste: `diaDeTeste`, `instanteDeTeste`, `fusoDeTeste`, `idDeEventoDeTeste`                                                                                             | em `@central/dominio/testes` |
+| Arquivo                            | O que é                                                                                                                                                                                  | Sai no `index.ts`?           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `src/compartilhado/resultado.ts`   | `Resultado<T, E>`, `sucesso`, `falha`: erro de regra é valor, não exceção (ENG-024)                                                                                                      | sim                          |
+| `src/compartilhado/marca.ts`       | `Marca` e `marcar`: só as construtoras do domínio marcam um valor, **depois** de validar (ENG-037)                                                                                       | **não**                      |
+| `src/compartilhado/erroInterno.ts` | `ErroInterno`: a única exceção, para defeito de programação (ENG-024)                                                                                                                    | sim                          |
+| `src/compartilhado/ids.ts`         | `IdDeEvento` (uuid v7, minúsculo) e `paraIdDeEvento` (ENG-020, ADR 0007)                                                                                                                 | sim                          |
+| `src/compartilhado/datas.ts`       | Módulo único de datas (D-710, D-730, ENG-026): `Instante`, `DiaDaFazenda`, `Fuso`, `paraInstante`, `criarDiaDaFazenda`, `criarFuso`, `paraDiaDaFazenda`, `ehDepoisDe`, `contarDiasEntre` | sim                          |
+| `src/testes/index.ts`              | Fábricas de teste: `diaDeTeste`, `instanteDeTeste`, `fusoDeTeste`, `idDeEventoDeTeste`                                                                                                   | em `@central/dominio/testes` |
 
 Regras do módulo de datas:
 

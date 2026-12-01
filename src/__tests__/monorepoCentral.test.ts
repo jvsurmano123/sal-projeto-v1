@@ -95,7 +95,7 @@ describe('ADR 0010 · ENG-011 · o domínio não tem dependências de produção
 });
 
 describe('ADR 0010 · ENG-037 · marcar só é usado pelas construtoras do domínio', () => {
-  const importaMarca = (arquivo: string) => /from '\.{1,2}\/(compartilhado\/)?marca'/.test(lerTexto(arquivo));
+  const importaMarca = (arquivo: string) => /['"][^'"]*\/marca['"]/.test(lerTexto(arquivo));
   const quemImportaMarca = arquivosDaCentral.filter((arquivo) => /\.tsx?$/.test(arquivo) && importaMarca(arquivo));
 
   it('existe ao menos uma construtora que usa marcar', () => {

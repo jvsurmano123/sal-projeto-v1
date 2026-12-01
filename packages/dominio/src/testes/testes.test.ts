@@ -25,6 +25,7 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     ['dia inválido', () => diaDeTeste('2026-02-30')],
     ['instante sem fuso', () => instanteDeTeste('2026-11-29T03:30:00')],
     ['instante ilegível', () => instanteDeTeste('ontem')],
+    ['instante com hora 24', () => instanteDeTeste('2026-11-29T24:00Z')],
     ['fuso inválido', () => fusoDeTeste('America/Atlantida')],
     ['número de id negativo', () => idDeEventoDeTeste(-1)],
   ])('falha alto com %s, para o teste não seguir com dado errado', (_caso, criar) => {

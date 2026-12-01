@@ -11,7 +11,7 @@ import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
 import type { Resultado } from '../compartilhado/resultado';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
-const INSTANTE_ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+const INSTANTE_ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 function valorDaFabrica<T, E>(resultado: Resultado<T, E>, informado: string): T {
   if (!resultado.ok) {
