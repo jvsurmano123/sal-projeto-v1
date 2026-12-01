@@ -17,9 +17,9 @@ describe('D-915 · spec 0005 (4.3) · validarCurvaDeGanho: as 12 frações do an
   });
 
   it('aceita a soma 1 com o erro de arredondamento do ponto flutuante', () => {
-    const distribuicaoMensal = [0.1, 0.2, 0.7, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const distribuicaoMensal = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0, 0];
 
-    expect(0.1 + 0.2 + 0.7).not.toBe(1);
+    expect(distribuicaoMensal.reduce((total, fracao) => total + fracao, 0)).not.toBe(1);
     expect(validarCurvaDeGanho({ ...REPASSE, distribuicaoMensal }).ok).toBe(true);
   });
 
