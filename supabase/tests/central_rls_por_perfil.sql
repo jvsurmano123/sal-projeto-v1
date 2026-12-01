@@ -34,7 +34,7 @@ BEGIN;
 \set doc_b  'c8000000-0000-0000-0000-0000000000b1'
 \set ver_a  'c9000000-0000-0000-0000-0000000000a1'
 \set ver_b  'c9000000-0000-0000-0000-0000000000b1'
-\set cat    'ca000000-0000-0000-0000-000000000001'
+\set cat    '5a000002-0000-4000-8000-000000000005'
 \set supl   'cb000000-0000-0000-0000-000000000001'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
@@ -203,7 +203,7 @@ INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id,
   ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl', 200),
   ('d1000000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'cat', 10, :'supl', 120);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 18 tabelas da spec 0003', '18',
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 25 tabelas da spec 0003', '25',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',

@@ -38,22 +38,22 @@ END $$;
 
 CREATE TEMP TABLE faixa_de_peso (codigo text PRIMARY KEY, id uuid, minimo numeric, maximo numeric) ON COMMIT DROP;
 INSERT INTO faixa_de_peso VALUES
-  ('bezerro_mamando', '5eed00ca-0000-4000-8000-000000000001', 90, 220),
-  ('bezerra_mamando', '5eed00ca-0000-4000-8000-000000000002', 85, 200),
-  ('bezerro_desmamado', '5eed00ca-0000-4000-8000-000000000003', 180, 250),
-  ('bezerra_desmamada', '5eed00ca-0000-4000-8000-000000000004', 170, 230),
-  ('garrote', '5eed00ca-0000-4000-8000-000000000005', 250, 380),
-  ('tourinho', '5eed00ca-0000-4000-8000-000000000006', 280, 420),
-  ('novilha', '5eed00ca-0000-4000-8000-000000000007', 230, 330),
-  ('boi_magro', '5eed00ca-0000-4000-8000-000000000008', 380, 480),
-  ('novilha_erada', '5eed00ca-0000-4000-8000-000000000009', 320, 400),
-  ('boi_terminacao', '5eed00ca-0000-4000-8000-000000000010', 450, 600),
-  ('vaca_solteira', '5eed00ca-0000-4000-8000-000000000011', 400, 520),
-  ('vaca_prenhe', '5eed00ca-0000-4000-8000-000000000012', 420, 560),
-  ('vaca_com_cria', '5eed00ca-0000-4000-8000-000000000013', 400, 520),
-  ('primipara', '5eed00ca-0000-4000-8000-000000000014', 380, 460),
-  ('vaca_descarte', '5eed00ca-0000-4000-8000-000000000015', 400, 550),
-  ('touro', '5eed00ca-0000-4000-8000-000000000016', 700, 1000);
+  ('bezerro_mamando', '5a000002-0000-4000-8000-000000000001', 90, 220),
+  ('bezerra_mamando', '5a000002-0000-4000-8000-000000000002', 85, 200),
+  ('bezerro_desmamado', '5a000002-0000-4000-8000-000000000003', 180, 250),
+  ('bezerra_desmamada', '5a000002-0000-4000-8000-000000000004', 170, 230),
+  ('garrote', '5a000002-0000-4000-8000-000000000005', 250, 380),
+  ('tourinho', '5a000002-0000-4000-8000-000000000006', 280, 420),
+  ('novilha', '5a000002-0000-4000-8000-000000000007', 230, 330),
+  ('boi_magro', '5a000002-0000-4000-8000-000000000008', 380, 480),
+  ('novilha_erada', '5a000002-0000-4000-8000-000000000009', 320, 400),
+  ('boi_terminacao', '5a000002-0000-4000-8000-000000000010', 450, 600),
+  ('vaca_solteira', '5a000002-0000-4000-8000-000000000011', 400, 520),
+  ('vaca_prenhe', '5a000002-0000-4000-8000-000000000012', 420, 560),
+  ('vaca_com_cria', '5a000002-0000-4000-8000-000000000013', 400, 520),
+  ('primipara', '5a000002-0000-4000-8000-000000000014', 380, 460),
+  ('vaca_descarte', '5a000002-0000-4000-8000-000000000015', 400, 550),
+  ('touro', '5a000002-0000-4000-8000-000000000016', 700, 1000);
 
 \set serra '5eed0003-0000-4000-8000-000000000001'
 \set luzia '5eed0003-0000-4000-8000-000000000002'
@@ -92,6 +92,16 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
      UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
+
+SELECT pg_temp.confere('D-047 · semear duas vezes não apaga a carga v1 dos padrões Máxima e usa as categorias dela', '3|19|14|1|5|5|true',
+  (SELECT count(*) FROM central.padrao_versao WHERE estado = 'publicada')::text || '|' ||
+  (SELECT count(*) FROM central.categoria_animal)::text || '|' ||
+  (SELECT count(*) FROM central.forrageira)::text || '|' ||
+  (SELECT count(*) FROM central.parametro_manejo)::text || '|' ||
+  (SELECT count(*) FROM central.tamanho_maximo_lote)::text || '|' ||
+  (SELECT count(*) FROM central.curva_ganho)::text || '|' ||
+  (SELECT bool_and(c.padrao_versao_id = '5a000001-0000-4000-8000-000000000001' AND NOT c.tecnica)::text
+   FROM central.lote_composicao lc JOIN central.categoria_animal c ON c.id = lc.categoria_id));
 
 SELECT pg_temp.confere('D-707 · o livro de eventos sustenta a foto: composição de cada lote_criado e um cocho_configurado por cocho do lote',
   '4800|0|true',
