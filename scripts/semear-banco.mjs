@@ -19,6 +19,10 @@ export const USUARIOS_DO_SEED = [
 const HOSTS_LOCAIS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const PARAMETROS_QUE_TROCAM_O_HOST = ['host', 'hostaddr', 'service'];
 
+const AUTORIDADE_AMBIGUA = /@.*@|,/;
+
+const autoridadeDe = (url) => url.slice(url.indexOf('//') + 2).split(/[/?#]/)[0];
+
 export function validarUrlLocal(url) {
   let endereco;
   try {
@@ -29,6 +33,9 @@ export function validarUrlLocal(url) {
   if (!['postgres:', 'postgresql:'].includes(endereco.protocol)) {
     return { ok: false, erro: 'BANCO_URL precisa começar com postgresql://.' };
   }
+  if (AUTORIDADE_AMBIGUA.test(autoridadeDe(url))) {
+    return { ok: false, erro: 'BANCO_URL não pode ter mais de um @ nem lista de hosts com vírgula.' };
+  }
   if (PARAMETROS_QUE_TROCAM_O_HOST.some((nome) => endereco.searchParams.has(nome))) {
     return { ok: false, erro: 'BANCO_URL não pode trocar o servidor por parâmetro (host, hostaddr ou service).' };
   }
@@ -38,34 +45,61 @@ export function validarUrlLocal(url) {
       erro: `"${endereco.hostname || '(vazio)'}" não é um banco local: o seed só roda em localhost, 127.0.0.1 ou [::1] (ENG-082).`,
     };
   }
-  return { ok: true, destino: `${endereco.hostname}:${endereco.port || '5432'}${endereco.pathname}` };
+  const conexao = {
+    host: endereco.hostname.replace(/^\[(.*)\]$/, '$1'),
+    porta: endereco.port || '5432',
+    usuario: decodeURIComponent(endereco.username) || 'postgres',
+    senha: decodeURIComponent(endereco.password),
+    banco: decodeURIComponent(endereco.pathname.slice(1)) || 'postgres',
+  };
+  return { ok: true, destino: `${endereco.hostname}:${conexao.porta}/${conexao.banco}`, conexao };
 }
 
-const ambienteSemPg = () => Object.fromEntries(Object.entries(process.env).filter(([nome]) => !nome.startsWith('PG')));
+const ambienteDoPsql = (senha) => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([nome]) => !nome.startsWith('PG'))),
+  PGPASSWORD: senha,
+});
 
-const temPsql = () => spawnSync('psql', ['--version'], { stdio: 'ignore' }).status === 0;
+const argumentosDoPsql = ({ host, porta, usuario, banco }) => [
+  '-h',
+  host,
+  '-p',
+  porta,
+  '-U',
+  usuario,
+  '-d',
+  banco,
+  '-X',
+  '-q',
+  '-v',
+  'ON_ERROR_STOP=1',
+  '-1',
+  '-f',
+  '-',
+];
 
-const comandoDoPsql = (url) => {
-  const argumentos = [url, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-1', '-f', '-'];
-  return temPsql()
-    ? ['psql', argumentos]
-    : ['docker', ['run', '--rm', '-i', '--network', 'host', 'postgres:17', 'psql', ...argumentos]];
-};
+const comandoDoPsql = (conexao, executar) =>
+  executar('psql', ['--version'], { stdio: 'ignore' }).status === 0
+    ? ['psql', argumentosDoPsql(conexao)]
+    : [
+        'docker',
+        ['run', '--rm', '-i', '--network', 'host', '-e', 'PGPASSWORD', 'postgres:17', 'psql', ...argumentosDoPsql(conexao)],
+      ];
 
-export function semear(url, raiz) {
+export function semear(url, raiz, executar = spawnSync) {
   const validacao = validarUrlLocal(url);
   if (!validacao.ok) return { ok: false, erro: `recusado: ${validacao.erro}` };
-  const [programa, argumentos] = comandoDoPsql(url);
-  const execucao = spawnSync(programa, argumentos, {
+  const [programa, argumentos] = comandoDoPsql(validacao.conexao, executar);
+  const execucao = executar(programa, argumentos, {
     input: readFileSync(join(raiz, ARQUIVO_DO_SEED), 'utf8'),
-    env: ambienteSemPg(),
+    env: ambienteDoPsql(validacao.conexao.senha),
     stdio: ['pipe', 'inherit', 'inherit'],
   });
   if (execucao.status !== 0) return { ok: false, erro: `o ${programa} falhou ao semear ${validacao.destino}.` };
   return { ok: true, destino: validacao.destino };
 }
 
-export function validarApiLocal(url) {
+function validarApiLocal(url) {
   let endereco;
   try {
     endereco = new URL(url);
@@ -73,7 +107,7 @@ export function validarApiLocal(url) {
     return { ok: false, erro: 'API_URL não é uma URL válida.' };
   }
   if (endereco.protocol !== 'http:' || !HOSTS_LOCAIS.has(endereco.hostname)) {
-    return { ok: false, erro: `"${url}" não é o Auth local: o login de conferência só roda em http://127.0.0.1 (ENG-082).` };
+    return { ok: false, erro: `"${url}" não é o Auth local: o login de conferência só roda em http:// com localhost, 127.0.0.1 ou [::1] (ENG-082).` };
   }
   return { ok: true, destino: endereco.origin };
 }

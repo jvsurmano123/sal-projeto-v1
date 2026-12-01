@@ -31,7 +31,11 @@ describe('ENG-082 · pnpm banco:semear só roda no banco local (#207)', () => {
   });
 
   it('aceita o Supabase local padrão e os endereços de loopback', () => {
-    expect(validarUrlLocal(URL_LOCAL_PADRAO)).toEqual({ ok: true, destino: '127.0.0.1:54322/postgres' });
+    expect(validarUrlLocal(URL_LOCAL_PADRAO)).toEqual({
+      ok: true,
+      destino: '127.0.0.1:54322/postgres',
+      conexao: { host: '127.0.0.1', porta: '54322', usuario: 'postgres', senha: 'postgres', banco: 'postgres' },
+    });
     expect(validarUrlLocal('postgresql://postgres:postgres@localhost:54322/postgres').ok).toBe(true);
     expect(validarUrlLocal('postgres://postgres:postgres@[::1]:5432/postgres').ok).toBe(true);
   });
@@ -42,6 +46,8 @@ describe('ENG-082 · pnpm banco:semear só roda no banco local (#207)', () => {
     ['IP de outra máquina', 'postgresql://postgres:postgres@10.0.0.5:54322/postgres'],
     ['nome parecido com local', 'postgresql://postgres:postgres@localhost.exemplo.com:5432/postgres'],
     ['vários hosts', 'postgresql://postgres:postgres@127.0.0.1,db.abcdefghij.supabase.co:5432/postgres'],
+    ['remoto escondido antes do último @', 'postgresql://postgres:senha@db.abcdefghij.supabase.co:5432,x@127.0.0.1/postgres'],
+    ['lista de hosts no usuário', 'postgresql://u@db.abcdefghij.supabase.co,127.0.0.1@127.0.0.1:54322/postgres'],
     ['host vazio (cairia no PGHOST)', 'postgresql:///postgres'],
     ['host trocado por parâmetro', 'postgresql://postgres:postgres@127.0.0.1:54322/postgres?host=db.abcdefghij.supabase.co'],
     ['hostaddr trocado por parâmetro', 'postgresql://postgres:postgres@127.0.0.1:54322/postgres?hostaddr=10.0.0.5'],
@@ -52,14 +58,51 @@ describe('ENG-082 · pnpm banco:semear só roda no banco local (#207)', () => {
     expect(validarUrlLocal(url).ok).toBe(false);
   });
 
-  it('semear recusa a URL remota antes de chamar o psql', () => {
-    expect(semear('postgresql://postgres:senha@db.abcdefghij.supabase.co:5432/postgres', raiz)).toEqual({
+  it('semear recusa a URL remota sem executar nada', () => {
+    const chamadas: string[] = [];
+    const executar = (programa: string) => {
+      chamadas.push(programa);
+      return { status: 0 };
+    };
+    expect(semear('postgresql://postgres:senha@db.abcdefghij.supabase.co:5432/postgres', raiz, executar)).toEqual({
       ok: false,
       erro: expect.stringMatching(/^recusado: .*não é um banco local/),
     });
+    expect(chamadas).toEqual([]);
   });
 
-  it('o CLI sai com erro, não chama nada e não imprime a senha da URL', () => {
+  it('o psql recebe host, porta, usuário e banco já validados, a senha só no ambiente e nenhuma PG* herdada', () => {
+    const anterior = process.env.PGHOSTADDR;
+    process.env.PGHOSTADDR = '10.0.0.5';
+    const chamadas: { programa: string; argumentos: string[]; env?: Record<string, string | undefined> }[] = [];
+    const resultado = semear(URL_LOCAL_PADRAO, raiz, (programa, argumentos, opcoes) => {
+      chamadas.push({ programa, argumentos, env: opcoes.env });
+      return { status: 0 };
+    });
+    if (anterior === undefined) delete process.env.PGHOSTADDR;
+    else process.env.PGHOSTADDR = anterior;
+    expect(resultado).toEqual({ ok: true, destino: '127.0.0.1:54322/postgres' });
+    const psql = chamadas[1];
+    expect(psql.programa).toBe('psql');
+    expect(psql.argumentos.slice(0, 8)).toEqual(['-h', '127.0.0.1', '-p', '54322', '-U', 'postgres', '-d', 'postgres']);
+    expect(psql.argumentos.join(' ')).not.toContain('postgresql://');
+    expect(psql.env?.PGPASSWORD).toBe('postgres');
+    expect(psql.env?.PGHOSTADDR).toBeUndefined();
+  });
+
+  it('sem psql na máquina, usa o psql da imagem postgres:17 com os mesmos argumentos', () => {
+    const chamadas: { programa: string; argumentos: string[] }[] = [];
+    semear(URL_LOCAL_PADRAO, raiz, (programa, argumentos) => {
+      chamadas.push({ programa, argumentos });
+      return { status: programa === 'psql' ? 1 : 0 };
+    });
+    expect(chamadas[1].programa).toBe('docker');
+    expect(chamadas[1].argumentos.slice(0, 10)).toEqual([
+      'run', '--rm', '-i', '--network', 'host', '-e', 'PGPASSWORD', 'postgres:17', 'psql', '-h',
+    ]);
+  });
+
+  it('o CLI sai com erro e não imprime a senha da URL', () => {
     const r = rodar({ BANCO_URL: 'postgresql://postgres:segredo-da-nuvem@db.abcdefghij.supabase.co:5432/postgres' });
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/recusado: "db\.abcdefghij\.supabase\.co" não é um banco local/);

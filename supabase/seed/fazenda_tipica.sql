@@ -8,6 +8,16 @@ END $$;
 SET LOCAL search_path = public, extensions, pg_temp;
 
 DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM central.cliente WHERE id::text NOT LIKE '5eed%')
+     OR EXISTS (SELECT 1 FROM central.fazenda WHERE id::text NOT LIKE '5eed%')
+     OR EXISTS (SELECT 1 FROM central.usuario WHERE id::text NOT LIKE '5eed%') THEN
+    RAISE EXCEPTION 'o central deste banco tem cliente, fazenda ou usuário que não é do seed: nada foi apagado (ENG-082)'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+END $$;
+
+DO $$
 DECLARE v_tabelas text;
 BEGIN
   SELECT string_agg(format('central.%I', c.relname), ', ' ORDER BY c.relname) INTO v_tabelas
@@ -234,7 +244,15 @@ SELECT pg_temp.semente_id(9, l.n), d.fazenda_id, 'lote_criado', d.hoje - 30,
        ((d.hoje - 30) + time '09:30') AT TIME ZONE d.fuso, ((d.hoje - 30) + time '09:31') AT TIME ZONE d.fuso,
        pg_temp.semente_id(1, 2), 'central',
        jsonb_build_object('codigo', 'L-' || lpad(l.n::text, 4, '0'), 'nome', l.nome, 'local_tipo', 'pasto',
-                          'local_id', pg_temp.semente_id(7, l.pasto_n)),
+                          'local_id', pg_temp.semente_id(7, l.pasto_n),
+                          'composicao', (
+                            SELECT jsonb_agg(jsonb_build_object(
+                                     'categoria_id', k.id, 'sexo', k.sexo,
+                                     'era', (date_trunc('month', d.hoje) - make_interval(months => c.meses_de_idade))::date,
+                                     'era_estimada', c.era_estimada, 'cabecas', c.cabecas, 'peso_medio_kg', c.peso_kg,
+                                     'peso_data', d.hoje - c.dias_da_pesagem) ORDER BY c.n)
+                            FROM semente_composicao c JOIN semente_categoria k ON k.codigo = c.categoria
+                            WHERE c.lote_n = l.n)),
        1, 'aceito', '1.0.0'
 FROM semente_lote l CROSS JOIN semente_data d;
 
@@ -305,6 +323,17 @@ JOIN semente_categoria k ON k.codigo = c.uma_categoria
 JOIN central.pan_item i
   ON i.documento_versao_id = pg_temp.semente_id(14, 1) AND i.categoria_id = k.id
  AND i.mes = extract(month FROM d.hoje)::int;
+
+INSERT INTO central.evento (
+  id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
+)
+SELECT pg_temp.semente_id(9, 100 + row_number() OVER (ORDER BY lc.cocho_id)::int), lc.fazenda_id, 'cocho_configurado',
+       d.hoje - 30, ((d.hoje - 30) + time '09:45') AT TIME ZONE d.fuso, ((d.hoje - 30) + time '09:46') AT TIME ZONE d.fuso,
+       pg_temp.semente_id(1, 2), 'central',
+       jsonb_build_object('lote_id', lc.lote_id, 'cocho_id', lc.cocho_id, 'suplemento_id', lc.suplemento_id,
+                          'categorias_atendidas', to_jsonb(lc.categorias_atendidas)),
+       1, 'aceito', '1.0.0'
+FROM central.lote_cocho lc CROSS JOIN semente_data d;
 
 DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_categoria, pg_temp.semente_suplemento,
   pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote, pg_temp.semente_composicao, pg_temp.semente_pan,

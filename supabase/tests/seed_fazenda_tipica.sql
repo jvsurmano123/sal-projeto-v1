@@ -76,6 +76,21 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'usuario', id FROM central.usuario)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
 
+SELECT pg_temp.confere('D-707 · o livro de eventos sustenta a foto: composição de cada lote_criado e um cocho_configurado por cocho do lote',
+  '4800|0|true',
+  (SELECT sum((x ->> 'cabecas')::int)::text FROM central.evento e CROSS JOIN jsonb_array_elements(e.payload -> 'composicao') x
+   WHERE e.tipo = 'lote_criado') || '|' ||
+  (SELECT count(*)::text FROM central.lote_composicao c JOIN central.lote l ON l.id = c.lote_id
+   WHERE NOT EXISTS (SELECT 1 FROM central.evento e CROSS JOIN jsonb_array_elements(e.payload -> 'composicao') x
+                     WHERE e.id = l.criado_por_evento_id AND (x ->> 'categoria_id')::uuid = c.categoria_id
+                       AND (x ->> 'cabecas')::int = c.cabecas AND (x ->> 'era')::date = c.era
+                       AND (x ->> 'peso_medio_kg')::numeric IS NOT DISTINCT FROM c.peso_medio_kg)) || '|' ||
+  ((SELECT count(*) FROM central.lote_cocho lc JOIN central.evento e ON e.tipo = 'cocho_configurado'
+      AND (e.payload ->> 'lote_id')::uuid = lc.lote_id AND (e.payload ->> 'cocho_id')::uuid = lc.cocho_id
+      AND (e.payload ->> 'suplemento_id')::uuid = lc.suplemento_id)
+   = (SELECT count(*) FROM central.lote_cocho)
+   AND (SELECT count(*) FROM central.evento WHERE tipo = 'cocho_configurado') = (SELECT count(*) FROM central.lote_cocho))::text);
+
 SELECT pg_temp.confere('ENG-081 · uma fazenda fictícia de um cliente', '1|1|Fazenda Serra Dourada',
   (SELECT count(*) FROM central.cliente)::text || '|' || (SELECT count(*) FROM central.fazenda)::text || '|' ||
   (SELECT nome FROM central.fazenda));
@@ -215,5 +230,19 @@ SELECT pg_temp.confere('D-058 · o perfil só leitura lê a fazenda e o PAN', '2
 SELECT pg_temp.como(:'capataz');
 SELECT pg_temp.confere('D-715 · o capataz lê a própria fazenda', '1|18',
   (SELECT count(*) FROM central.fazenda)::text || '|' || (SELECT count(*) FROM central.lote)::text);
+
+RESET ROLE;
+SAVEPOINT antes_do_cliente_real;
+INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
+VALUES ('0b0b0000-0000-4000-8000-000000000001', 'Cliente criado fora do seed', '11111111000111', 'juridica');
+\set ON_ERROR_STOP 0
+\o /dev/null
+\ir ../seed/fazenda_tipica.sql
+\set seed_falhou :ERROR
+\o
+\set ON_ERROR_STOP 1
+ROLLBACK TO SAVEPOINT antes_do_cliente_real;
+SELECT pg_temp.confere('ENG-082 · o seed recusa apagar o central se houver cliente que não é do seed', 'true|1',
+  :'seed_falhou' || '|' || (SELECT count(*) FROM central.fazenda WHERE id::text LIKE '5eed%')::text);
 
 \ir replica_local/fim.sql
