@@ -42,6 +42,10 @@ jobs:
       - name: Lint (informativo, não bloqueia)
         run: pnpm lint
         continue-on-error: true
+      - name: Lint da Central (bloqueia)
+        run: pnpm lint:central
+      - name: Formato da Central (bloqueia)
+        run: pnpm formatar:conferir
       - name: Checagem de tipos
         run: pnpm exec tsc -b
       - name: Testes com cobertura (limites em vitest.config.ts)

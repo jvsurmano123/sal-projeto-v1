@@ -4,6 +4,11 @@
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" },
     { "path": "./tsconfig.sw.json" },
-    { "path": "./tsconfig.test.json" }
+    { "path": "./tsconfig.test.json" },
+    { "path": "./packages/dominio" },
+    { "path": "./packages/aplicacao" },
+    { "path": "./packages/contratos" },
+    { "path": "./packages/ui" },
+    { "path": "./apps/central" }
   ]
 }
