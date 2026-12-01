@@ -14,7 +14,12 @@ const TELAS = ['apps/central/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}']
 const PLATAFORMA_DO_APP = ['apps/central/src/plataforma/**']
 const ADAPTADORES_DO_SERVIDOR = ['supabase/functions/_compartilhado/adaptadores/**']
 const TESTES = ['packages/**/*.test.{ts,tsx}', 'apps/central/**/*.test.{ts,tsx}', 'supabase/functions/**/*.test.ts']
-const CONFIGURACOES_COM_DEFAULT = ['apps/central/*.config.ts', 'packages/*/*.config.ts']
+const CONFIGURACOES_COM_DEFAULT = [
+  'apps/central/*.config.ts',
+  'packages/*/*.config.ts',
+  'packages/ui/.storybook/*.ts',
+  'packages/ui/src/**/*.stories.tsx',
+]
 const CONVERSOES_DE_TIPO = ['packages/dominio/src/compartilhado/marca.ts']
 const RELOGIO_E_IDS = [
   'apps/central/src/plataforma/relogio.ts',
