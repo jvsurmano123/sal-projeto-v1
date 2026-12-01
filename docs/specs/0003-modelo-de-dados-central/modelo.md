@@ -90,6 +90,12 @@ O modelo tem **cinco camadas**:
 | `periodo_vedacao` | pasto_id, inicio, fim, motivo (`vedacao` \| `reforma`) | Sai das contas de oferta e lotação (D-331). |
 | `area_integrada` | id, fazenda_id, nome, area_ha, tipo, meses_disponiveis[], producao_kg_ms_ha, ano | ILP (D-104). |
 
+**Implementado no núcleo (#316, migrations `20261201160000` e `20261201160100`).**
+
+- `pasto_parametro` (D-913, spec 0005 §7.4): fazenda_id, pasto_id, forrageira_id (linha da `forrageira` de uma versão publicada, que fixa a versão usada, D-722), aee_fracao (área efetiva, maior que 0 e até 1), os quatro ajustes opcionais sobre o padrão (producao_potencial_kg_ms_ha, diferimento_kg_ms_ha, oferta_forragem_aguas, oferta_forragem_seca), justificativa, autor_id, ativo e criado_em. Qualquer ajuste preenchido exige justificativa não vazia, e justificativa sem ajuste é recusada; diferimento ajustado não passa da produção ajustada. Um parâmetro ativo por pasto; o parâmetro não é editado: a Edge Function inativa o antigo e grava um novo, e o histórico fica (D-216). Pasto sem linha ativa é "pasto sem forrageira" (revisão da importação, épico #303). Ele substitui o `capim_id` previsto em `pasto`, e o domínio junta o padrão e o ajuste em `parametrosEfetivosDoPasto` (#327). O ajuste por pasto mora aqui; `padrao_ajuste_fazenda` continua para o ajuste da fazenda inteira.
+- `periodo_vedacao` (D-331, D-917): fazenda_id, pasto_id, inicio, fim (obrigatório e maior ou igual ao início), motivo (`vedacao` | `reforma`), evento_id (o evento `vedacao` que o criou, D-707), ativo (falso quando o evento é anulado) e criado_em.
+- As duas tabelas: leitura por `vinculo_fazenda`, escrita só pela Edge Function (`service_role`), sem DELETE (trigger).
+
 ## 5. Padrões Máxima (versionados, D-046 a D-048)
 
 Cada conjunto de padrões é publicado pela diretoria técnica como uma **versão** (`padrao_versao`: tipo, número, vigente_desde, publicado_por, notas). As tabelas de conteúdo apontam para a versão. Cálculos e planos guardam o `padrao_versao_id` usado (D-722).
