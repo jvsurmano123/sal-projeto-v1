@@ -2,24 +2,28 @@
 
 Design system da Central Máxima: componentes visuais genéricos aprovados no Paper (botão, campo, tabela, cartão de indicador…) e o catálogo deles no Storybook, com todos os estados. Sem dados, sem rede e sem regra de negócio.
 
-Hoje o pacote tem o **tema**, o **Storybook** e os primeiros componentes: o **selo de status** (`SeloDeStatus`) e os **botões** (`Botao`, `BotaoIcone`, `BotaoDeCampo`). Cada componente só entra com a prancheta aprovada no Paper (ENG-004, ENG-056) e os tokens semânticos do `DESIGN.md`.
+Hoje o pacote tem o **tema**, o **Storybook** e os primeiros componentes: o **selo de status** (`SeloDeStatus`), os **botões** (`Botao`, `BotaoIcone`, `BotaoDeCampo`) e os **campos** (`CampoDeTexto`, `NumeroComUnidade`). Cada componente só entra com a prancheta aprovada no Paper (ENG-004, ENG-056) e os tokens semânticos do `DESIGN.md`.
 
 ## Componentes
 
-| Componente                                                                                                | Nó do Paper (`noPaper`)                                                          | Decisões                            |
-| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------- |
-| `SeloDeStatus`                                                                                            | `01 · Design system/03 · Semântica de status`                                    | D-206, D-852, D-857 · DESIGN.md 2.1 |
-| `Botao` (primário, secundário, perigo, texto) e `BotaoIcone` (40×40, `aria-label` obrigatório no tipo)    | `06 · Componentes · Base/Botões`                                                 | D-745, D-850, D-855 · DESIGN.md 4.1 |
-| `BotaoDeCampo` (72 px, largura total; desabilitado diz o que falta; "Salvando no aparelho…"; confirmação) | `08 · Componentes · Campo/Grade de módulos e botão grande/Botão grande de campo` | D-745, D-855 · DESIGN.md 4.1        |
+| Componente                                                                                                | Nó do Paper (`noPaper`)                                                          | Decisões                                 |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------- |
+| `SeloDeStatus`                                                                                            | `01 · Design system/03 · Semântica de status`                                    | D-206, D-852, D-857 · DESIGN.md 2.1      |
+| `Botao` (primário, secundário, perigo, texto) e `BotaoIcone` (40×40, `aria-label` obrigatório no tipo)    | `06 · Componentes · Base/Botões`                                                 | D-745, D-850, D-855 · DESIGN.md 4.1      |
+| `BotaoDeCampo` (72 px, largura total; desabilitado diz o que falta; "Salvando no aparelho…"; confirmação) | `08 · Componentes · Campo/Grade de módulos e botão grande/Botão grande de campo` | D-745, D-855 · DESIGN.md 4.1             |
+| `CampoDeTexto` e `NumeroComUnidade` (40 px; rótulo acima; foco, erro, estimado e desabilitado)            | `06 · Componentes · Base/Campos`                                                 | D-043, D-140, D-745 · DESIGN.md 4.1 e 12 |
 
 - `SeloDeStatus` mostra um dos oito estados (`ok`, `warning`, `danger`, `info`, `estimated`, `offline`, `conflict`, `syncing`) com cor, ícone do lucide e palavra. A palavra pode ser trocada (ex.: "Aguardando envio" no estado `offline`, D-857). Só o `syncing` gira; com `prefers-reduced-motion` ele fica parado e a palavra termina em "…".
 - Cada componente exporta `noPaper` (ENG-166). O Storybook só aceita `title` literal, então a história repete o texto e um teste confere que o `title` é igual ao `noPaper` (o do componente e `src/__tests__/componentesCentral.test.ts`, para todos).
 - Variantes dos botões com `class-variance-authority` e classes juntadas por `cn()` (`src/componentes/cn.ts`), ENG-055.
+- Os campos têm o rótulo sempre visível acima (`<label for>`), 40 px e borda `--input`. Foco: borda `foreground` e anel de 2 px `ring`. Erro (`erro="…"`): borda de 2 px `destructive`, `aria-invalid` e a mensagem abaixo ligada por `aria-describedby` (somada à descrição que quem usa já passar). Desabilitado: fundo `secondary`, borda `border` e opacidade de 55%.
+- `NumeroComUnidade` é um campo de texto com `inputMode="decimal"` (o número é digitado em pt-BR, ex.: "2.000" ou "0,75"; quem usa converte e valida na saída do campo). O valor fica à direita e tabular, a unidade é um sufixo fixo e entra na descrição acessível. `estimado` desenha a borda tracejada, o fundo `secondary` e o "≈" na frente do número, e o leitor de tela ouve "Valor estimado" (D-043, D-140).
+- `cn()` conhece os tamanhos de texto do tema (`text-rotulo`, `text-titulo-1…3`, `text-display`), para o `tailwind-merge` não confundir tamanho com cor.
 - As histórias dos botões mostram hover, foco e pressionado com o `storybook-addon-pseudo-states` (`parameters.pseudo`), sem prop só para teste, e testam o comportamento nas funções `play`.
 
 ## Tema (tokens)
 
-- `src/tema.css` é o **único arquivo com cor fixa** da Central (AGENTS.md, ENG-054, ENG-162): cores dos temas claro (`:root`) e escuro (`.dark`), status (`--status-*` e `-soft`), gráficos (`--chart-1…5`), hover do primário e do perigo (`--primary-hover`, `--destructive-hover`), raio 0 (`--raio`, que alimenta o `--radius` e toda a escala `rounded-*` do Tailwind, D-850), fontes (Newsreader 600 nos títulos e Inter no resto, D-853), escala de títulos (`text-titulo-1…3`, `text-display`), sombras (`shadow-flutuante`, `shadow-sobreposta`) e largura do conteúdo (`max-w-conteudo`).
+- `src/tema.css` é o **único arquivo com cor fixa** da Central (AGENTS.md, ENG-054, ENG-162): cores dos temas claro (`:root`) e escuro (`.dark`), status (`--status-*` e `-soft`), gráficos (`--chart-1…5`), hover do primário e do perigo (`--primary-hover`, `--destructive-hover`), raio 0 (`--raio`, que alimenta o `--radius` e toda a escala `rounded-*` do Tailwind, D-850), fontes (Newsreader 600 nos títulos e Inter no resto, D-853), escala de títulos (`text-titulo-1…3`, `text-display`) e o rótulo de campo (`text-rotulo`, 13/16 px), sombras (`shadow-flutuante`, `shadow-sobreposta`) e largura do conteúdo (`max-w-conteudo`).
 - Exportado como `@central/ui/tema.css`; o `apps/central/src/index.css` importa o Tailwind e este tema e aponta `@source` para `packages/ui/src`, para gerar as classes dos componentes.
 - Apelido com `var()` (ex.: `--ring`, `--status-syncing`) é repetido no `.dark`, para valer também dentro de um `.dark` aninhado.
 
@@ -32,7 +36,7 @@ Hoje o pacote tem o **tema**, o **Storybook** e os primeiros componentes: o **se
 
 ## Decisões
 
-D-700, D-703, D-744, D-402, D-745, D-850 a D-853, D-855, D-856, D-857 · ADR 0010 (seção 4) · ENG-010, ENG-012, ENG-056, ENG-058, ENG-166. Telas: nenhuma ainda.
+D-043, D-140, D-700, D-703, D-744, D-402, D-745, D-850 a D-853, D-855, D-856, D-857 · ADR 0010 (seção 4) · ENG-010, ENG-012, ENG-056, ENG-058, ENG-166. Telas: nenhuma ainda.
 
 ## O que pode e o que não pode importar
 
