@@ -18,6 +18,7 @@ END $$;
 -- ─── Privilégios de tabela (relacl de produção) ─────────────────────────────
 -- Tabelas com relacl NULL em produção (só o dono acessa): _supabase_keepalive,
 -- mortes, notificacoes, pasture_assessments, pasture_bloqueios, sync_logs.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated, service_role;
 GRANT ALL ON public.birth_details, public.breeds, public.confinement_data, public.distributions,
   public.farms, public.pastures, public.profiles, public.replacement_data, public.retiros,
   public.supplements, public.transferencias_aprovacoes TO anon, authenticated;
@@ -34,7 +35,7 @@ GRANT SELECT ON public.transferencias TO anon;
 
 -- ─── Privilégios de função (proacl de produção) ─────────────────────────────
 -- proacl NULL = EXECUTE para PUBLIC (padrão). As abaixo têm ACL explícita sem PUBLIC.
-REVOKE EXECUTE ON FUNCTION public.excluir_lote(uuid, text, boolean) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.excluir_lote(uuid, text, boolean) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.excluir_lote(uuid, text, boolean) TO authenticated, service_role;
 
 -- ─── Triggers ───────────────────────────────────────────────────────────────

@@ -43,7 +43,7 @@ BEGIN;
 \set mv_b  '90b00000-0000-0000-0000-000000000001'
 
 -- Capataz sem vínculo nenhum
-INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES (:'f3', 'f3@teste', '{"full_name":"Capataz sem retiro"}');
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES (:'f3', 'f3@teste', now(), '{"full_name":"Capataz sem retiro"}');
 UPDATE profiles SET farm_id = :'farm_a', role = 'foreman' WHERE id = :'f3';
 
 INSERT INTO lots (id, farm_id, name, pasture_id, animal_count) VALUES
