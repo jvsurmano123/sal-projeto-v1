@@ -104,7 +104,8 @@ describe('DESIGN.md 4.1 · carregando: spinner e verbo no gerúndio, sem clique 
     desenharBarra({ acaoEmAndamento: 'publicando' });
     const publicando = botao('Publicando…');
 
-    expect(publicando.hasAttribute('disabled')).toBe(true);
+    expect(publicando.getAttribute('aria-busy')).toBe('true');
+    expect(publicando.getAttribute('aria-disabled')).toBe('true');
     expect(publicando.querySelector('svg')?.classList).toContain('lucide-loader-circle');
     expect(getComputedStyle(publicando).opacity).toBe('0.85');
     expect(botao('Salvar rascunho').hasAttribute('disabled')).toBe(true);
@@ -114,7 +115,8 @@ describe('DESIGN.md 4.1 · carregando: spinner e verbo no gerúndio, sem clique 
   it('salvando mostra "Salvando…" e trava o Publicar', () => {
     desenharBarra({ acaoEmAndamento: 'salvando' });
 
-    expect(botao('Salvando…').hasAttribute('disabled')).toBe(true);
+    expect(botao('Salvando…').getAttribute('aria-busy')).toBe('true');
+    expect(botao('Salvando…').getAttribute('aria-disabled')).toBe('true');
     expect(botao('Publicar v3').hasAttribute('disabled')).toBe(true);
     expect(getComputedStyle(botao('Publicar v3')).opacity).toBe('0.5');
   });

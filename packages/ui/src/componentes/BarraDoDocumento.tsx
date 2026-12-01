@@ -1,5 +1,6 @@
-import { LoaderCircle } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
+
+import { Botao } from './Botao';
 
 export const noPaper = '05 · Cliente · Visão, Rebanho e Nutrição/T-290 · Barra do documento (PAN)' as const;
 
@@ -17,17 +18,6 @@ type PropsDaBarraDoDocumento = {
   aoPublicar: () => void;
 };
 
-const BOTAO =
-  'inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-3.5 font-body text-sm leading-[18px] font-medium whitespace-pre transition-colors duration-150 disabled:cursor-not-allowed';
-
-const BOTAO_SECUNDARIO = `${BOTAO} border border-input bg-card text-foreground enabled:hover:border-foreground enabled:hover:bg-secondary`;
-
-const BOTAO_PRIMARIO = `${BOTAO} bg-primary text-primary-foreground enabled:hover:bg-success`;
-
-function opacidadeDesabilitado(acaoDoBotao: AcaoEmAndamento, acaoEmAndamento: AcaoEmAndamento) {
-  return acaoDoBotao === acaoEmAndamento ? 'disabled:opacity-85' : 'disabled:opacity-50';
-}
-
 function textoDasAlteracoes(alteracoes: number) {
   if (alteracoes === 0) return 'sem alterações';
   if (alteracoes === 1) return '1 alteração';
@@ -42,7 +32,7 @@ function textoDaBase(versaoBase: number, detalheDaBase: string | undefined) {
 type PropsDoBotaoDaBarra = {
   acao: Exclude<AcaoEmAndamento, 'nenhuma'>;
   acaoEmAndamento: AcaoEmAndamento;
-  classes: string;
+  variante: 'primario' | 'secundario';
   rotulo: string;
   rotuloCarregando: string;
   bloqueio?: { id: string; motivo: string | undefined };
@@ -52,30 +42,26 @@ type PropsDoBotaoDaBarra = {
 function BotaoDaBarra({
   acao,
   acaoEmAndamento,
-  classes,
+  variante,
   rotulo,
   rotuloCarregando,
   bloqueio,
   aoClicar,
 }: PropsDoBotaoDaBarra) {
   const bloqueado = Boolean(bloqueio?.motivo);
+  const outraEmAndamento = acaoEmAndamento !== 'nenhuma' && acaoEmAndamento !== acao;
   return (
-    <button
-      type="button"
-      disabled={acaoEmAndamento !== 'nenhuma' || bloqueado}
+    <Botao
+      variante={variante}
+      carregando={acaoEmAndamento === acao}
+      textoCarregando={rotuloCarregando}
+      disabled={outraEmAndamento || bloqueado}
       aria-describedby={bloqueado ? bloqueio?.id : undefined}
       onClick={aoClicar}
-      className={`${classes} ${opacidadeDesabilitado(acao, acaoEmAndamento)}`}
+      className="px-3.5"
     >
-      {acao === acaoEmAndamento ? (
-        <>
-          <LoaderCircle aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
-          {rotuloCarregando}
-        </>
-      ) : (
-        rotulo
-      )}
-    </button>
+      {rotulo}
+    </Botao>
   );
 }
 
@@ -117,7 +103,7 @@ export function BarraDoDocumento({
       <BotaoDaBarra
         acao="salvando"
         acaoEmAndamento={acaoEmAndamento}
-        classes={BOTAO_SECUNDARIO}
+        variante="secundario"
         rotulo="Salvar rascunho"
         rotuloCarregando="Salvando…"
         aoClicar={aoSalvar}
@@ -125,7 +111,7 @@ export function BarraDoDocumento({
       <BotaoDaBarra
         acao="publicando"
         acaoEmAndamento={acaoEmAndamento}
-        classes={BOTAO_PRIMARIO}
+        variante="primario"
         rotulo={`Publicar v${String(versaoBase + 1)}`}
         rotuloCarregando="Publicando…"
         bloqueio={{ id: idDoMotivo, motivo: motivoParaNaoPublicar }}

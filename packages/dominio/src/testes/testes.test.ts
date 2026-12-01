@@ -7,8 +7,28 @@ import {
   idDeEventoDeTeste,
   instanteDeTeste,
   kgPvPorHaDeTeste,
+  parametrosDaForrageiraDeTeste,
+  parametrosDeManejoDeTeste,
   pesoMedioDeTeste,
 } from '.';
+
+const BRAQUIARAO = {
+  producaoPotencial: 11000,
+  diferimento: 6500,
+  densidadeEmKgMsPorCm: 90,
+  diasDeSafra: 150,
+  alturas: 'sem_altura',
+} as const;
+
+const MANEJO = {
+  ofertaDeForragemNasAguas: 0.05,
+  ofertaDeForragemNaSeca: 0.05,
+  consumoDoPesoVivo: 0.025,
+  faixasDeLotacao: { limiteDoVerde: 1, limiteDoAmarelo: 1.1 },
+  mesDeInicioDasAguas: 11,
+  materiaSecaDaSilagem: 0.33,
+  toneladasDeSilagemPorHectare: 40,
+};
 
 describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
   it('diaDeTeste cria o dia da fazenda pelo texto AAAA-MM-DD', () => {
@@ -35,7 +55,14 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(pesoMedioDeTeste(240, 'estimado')).toEqual({ quilos: 240, origem: 'estimado' });
   });
 
+  it('parametrosDaForrageiraDeTeste e parametrosDeManejoDeTeste criam os padrões de manejo validados', () => {
+    expect(parametrosDaForrageiraDeTeste(BRAQUIARAO).producaoPotencial).toBe(11000);
+    expect(parametrosDeManejoDeTeste(MANEJO).consumoDoPesoVivo).toBe(0.025);
+  });
+
   it.each([
+    ['diferimento acima da produção', () => parametrosDaForrageiraDeTeste({ ...BRAQUIARAO, diferimento: 12000 })],
+    ['OF zero', () => parametrosDeManejoDeTeste({ ...MANEJO, ofertaDeForragemNasAguas: 0 })],
     ['cabeças fracionadas', () => cabecasDeTeste(1.5)],
     ['kg PV/ha negativo', () => kgPvPorHaDeTeste(-1)],
     ['peso médio zero', () => pesoMedioDeTeste(0, 'pesagem')],
