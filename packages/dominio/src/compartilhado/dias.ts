@@ -2,6 +2,8 @@ import type { Marca } from './marca';
 import { criarNumeroMarcado, ehInteiroNaoNegativo, type ErroDeNumero } from './numeroMarcado';
 import type { Resultado } from './resultado';
 
+export const DIAS_DO_ANO = 365;
+
 export type Dias = Marca<number, 'Dias'>;
 
 export type ErroDeDias = ErroDeNumero<'dias_invalidos'>;

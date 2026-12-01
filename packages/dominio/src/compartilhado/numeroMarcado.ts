@@ -13,6 +13,15 @@ export const ehPositivo: RegraDoNumero = (informado) => Number.isFinite(informad
 
 export const ehInteiroNaoNegativo: RegraDoNumero = (informado) => Number.isSafeInteger(informado) && informado >= 0;
 
+export type RegrasDosCampos<C extends string> = ReadonlyArray<readonly [C, RegraDoNumero]>;
+
+export function encontrarCampoInvalido<C extends string>(
+  informado: Readonly<Record<C, number>>,
+  regras: RegrasDosCampos<C>,
+): C | undefined {
+  return regras.find(([campo, regra]) => !regra(informado[campo]))?.[0];
+}
+
 export function criarNumeroMarcado<M extends string, C extends string>(
   informado: number,
   regra: RegraDoNumero,
