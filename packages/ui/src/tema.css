@@ -9,6 +9,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -17,6 +18,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
   --color-success: var(--success);
   --color-signal: var(--signal);
   --color-border: var(--border);
@@ -101,10 +103,12 @@
   --signal: var(--primary);
   --ring: var(--primary);
   --success: #3d6b35;
+  --primary-hover: #3d6b35;
   --accent: #c4943a;
   --accent-foreground: #2b1f14;
   --destructive: #a83a2a;
   --destructive-foreground: #ffffff;
+  --destructive-hover: color-mix(in srgb, var(--destructive) 85%, black);
 
   --border: #d4cec2;
   --input: #857c6d;
@@ -157,10 +161,12 @@
   --signal: var(--primary);
   --ring: var(--primary);
   --success: #4a8a3f;
+  --primary-hover: color-mix(in srgb, var(--primary) 85%, white);
   --accent: #c4943a;
   --accent-foreground: #1a1814;
   --destructive: #d4654f;
   --destructive-foreground: #1a1814;
+  --destructive-hover: color-mix(in srgb, var(--destructive) 85%, white);
 
   --border: #3a3630;
   --input: #7a7264;
