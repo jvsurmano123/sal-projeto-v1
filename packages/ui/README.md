@@ -2,11 +2,24 @@
 
 Design system da Central Máxima: componentes visuais genéricos aprovados no Paper (botão, campo, tabela, cartão de indicador…) e o catálogo deles no Storybook, com todos os estados. Sem dados, sem rede e sem regra de negócio.
 
-Hoje o pacote só tem a estrutura (`src/index.ts` sem componente). Cada componente só entra com a prancheta aprovada no Paper (ENG-004) e os tokens semânticos do `DESIGN.md`.
+Hoje o pacote tem o **tema** e o **Storybook**, ainda sem componente (`src/index.ts` vazio). Cada componente só entra com a prancheta aprovada no Paper (ENG-004, ENG-056) e os tokens semânticos do `DESIGN.md`.
+
+## Tema (tokens)
+
+- `src/tema.css` é o **único arquivo com cor fixa** da Central (AGENTS.md, ENG-054, ENG-162): cores dos temas claro (`:root`) e escuro (`.dark`), status (`--status-*` e `-soft`), gráficos (`--chart-1…5`), raio 0 (`--raio`, que alimenta o `--radius` e toda a escala `rounded-*` do Tailwind, D-850), fontes (Newsreader 600 nos títulos e Inter no resto, D-853), escala de títulos (`text-titulo-1…3`, `text-display`), sombras (`shadow-flutuante`, `shadow-sobreposta`) e largura do conteúdo (`max-w-conteudo`).
+- Exportado como `@central/ui/tema.css`; o `apps/central/src/index.css` importa o Tailwind e este tema e aponta `@source` para `packages/ui/src`, para gerar as classes dos componentes.
+- Apelido com `var()` (ex.: `--ring`, `--status-syncing`) é repetido no `.dark`, para valer também dentro de um `.dark` aninhado.
+
+## Storybook
+
+- `pnpm ui:storybook` abre o catálogo (porta 6006); a barra de ferramentas alterna **Claro** e **Escuro** (D-402; o claro é o padrão, D-856).
+- `pnpm ui:storybook:testar` roda cada história no Chromium (Vitest + Playwright) com o **axe**: qualquer violação reprova (`a11y.test = 'error'`, ENG-053). Na primeira vez, instale o navegador com `pnpm --filter @central/ui exec playwright install chromium`.
+- Toda história tem as variantes `Claro` e `Escuro`, para o axe conferir o contraste nos dois temas.
+- Hoje há só os **Fundamentos** (cores, status, gráficos, tipografia, raio e elevação).
 
 ## Decisões
 
-D-700, D-703, D-744 · ADR 0010 (seção 4) · ENG-010, ENG-012, ENG-056, ENG-058, ENG-166. Telas: nenhuma ainda.
+D-700, D-703, D-744, D-402, D-745, D-850 a D-853, D-856 · ADR 0010 (seção 4) · ENG-010, ENG-012, ENG-056, ENG-058, ENG-166. Telas: nenhuma ainda.
 
 ## O que pode e o que não pode importar
 
@@ -16,7 +29,7 @@ D-700, D-703, D-744 · ADR 0010 (seção 4) · ENG-010, ENG-012, ENG-056, ENG-05
 
 ## Testes
 
-Cada componente terá teste dos estados (Vitest + Testing Library) e axe no Storybook (ENG-053, ENG-059). A estrutura do monorepo é conferida por `pnpm test:run` (`src/__tests__/monorepoCentral.test.ts`).
+Cada componente terá teste dos estados (Vitest + Testing Library) e axe no Storybook (ENG-053, ENG-059). Os tokens são conferidos por `pnpm test:run` (`src/__tests__/temaCentral.test.ts`: valores, contraste WCAG e nenhuma cor fixa fora do tema) e as histórias pelo job `storybook` do CI. A estrutura do monorepo é conferida por `src/__tests__/monorepoCentral.test.ts`.
 
 ## Métricas e alertas
 

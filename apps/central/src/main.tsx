@@ -5,6 +5,7 @@ import { comporCasosDeUso } from './app/composicao';
 import { flags } from './app/flags';
 import { ProvedorDeCasosDeUso } from './app/ProvedorDeCasosDeUso';
 import { montarRotas } from './app/rotas';
+import './index.css';
 
 const raiz = document.getElementById('raiz');
 if (raiz === null) throw new Error('O index.html precisa do elemento #raiz.');

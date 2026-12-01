@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
@@ -23,7 +24,7 @@ export const opcoesDoPwa = {
 } satisfies Partial<VitePWAOptions>;
 
 export default defineConfig({
-  plugins: [react(), VitePWA(opcoesDoPwa)],
+  plugins: [react(), tailwindcss(), VitePWA(opcoesDoPwa)],
   server: { port: PORTA_DE_DESENVOLVIMENTO, strictPort: true },
   preview: { port: PORTA_DA_PREVIA, strictPort: true },
 });
