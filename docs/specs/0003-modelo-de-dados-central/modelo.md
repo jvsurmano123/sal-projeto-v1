@@ -205,6 +205,17 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `estoque_camada` | suplemento_id, formula_versao_id, quantidade_restante, produzido_em | **Camadas FIFO do produto pronto** (D-309, D-823): a distribuição consome a camada mais antiga e o núcleo é contado pela versão de cada camada. |
 | `preco_cliente` | fazenda_id, insumo, preço, vigente_desde, definido_por | Tabela de preços por cliente, usada no **planejado** (D-114). O real usa o custo médio (D-324). |
 
+**Implementado no núcleo (#317, migrations `20261201161000` a `20261201161300`).** Para o PAN do núcleo (spec 0006) entraram só as tabelas que ele usa, todas com `fazenda_id`, RLS de leitura por vínculo, escrita só pela Edge Function (`service_role`) e sem `DELETE`:
+
+| Entidade | Como ficou |
+|---|---|
+| `suplemento` | nome, tipo (`mineral`, `proteinado`, `energetico`, `racao`), `consumo_referencia_g` inteiro de 1 a 5.000 (D-304, P-08), ativo. Um nome ativo por fazenda |
+| `embalagem` | suplemento, nome ("Saco 25 kg") e `peso_kg` > 0 (D-905). Uma embalagem ativa por suplemento; trocar o saco é inativar e cadastrar outra. Sem embalagem, o PAN mostra "sem peso do saco" (P-07, D-921) |
+| `insumo_fazenda` | nome, tipo (`nucleo`, `ingrediente`, `pastagem`, `sanidade`, `dieta`, D-067), `unidade_uso` = `kg` e `custo_kg` em R$/kg com 4 casas (P-04: R$/t do app atual ÷ 1000). Sem custo = nulo, "sem preço" (P-05); R$ 0,00 é recusado. `insumo_catalogo_id`, estoque de segurança e prazo de entrega entram com o catálogo (D-067) |
+| `formula` | uma por suplemento (D-084) |
+| `formula_versao` | numero, `vigente_desde`, motivo (`manual`, `ajuste_fechamento`, `importacao`), autor (D-085). Não muda depois de gravada: corrigir é a versão seguinte (sem `UPDATE` para ninguém) |
+| `formula_ingrediente` | insumo da mesma fazenda e `inclusao` em fração (0 < inclusão ≤ 1); a soma igual a 1 é validada no domínio (ENG-079) |
+
 ## 9. Planos e entregas (documento versionado, D-724)
 
 ### 9.1 Mecanismo genérico
@@ -222,7 +233,7 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | Tipo | Conteúdo normalizado |
 |---|---|
 | `projecao_rebanho` | índices (natalidade, mortalidade por categoria, desmama, descarte), eventos planejados (compra/venda por mês, D-321); resultado mensal por categoria (pré-calculado, D-320) |
-| `pan` | `pan_item(categoria_id, mes, suplemento_id \| sem_suplementacao, g_cab_dia)` (D-080, D-301) |
+| `pan` | `pan_item(categoria_id, mes, suplemento_id \| sem_suplementacao, g_cab_dia)` (D-080, D-301), com `g_cab_dia` inteiro de 1 a 5.000 e FK para `suplemento` (R-01, P-08); `pan_rebanho_planejado(categoria_id, mes, cabecas ≥ 0)` (P-01, R-09); `pan_suplemento(suplemento_id, formula_versao_id, custo_kg, peso_saco_kg)` com o R$/kg e o peso do saco usados na versão, nulos quando "sem preço" ou "sem peso do saco" (R-08, D-722, D-921) |
 | `plano_tatico` | entradas planejadas (sistema, data, cabeças, categoria, dias, peso), ligação a lote quando realizada (D-124, D-357) |
 | `dieta_planejada` | sistema × fase → kg/cab/dia + composição (D-122) |
 | `calendario_sanitario` | `item(categoria, mes, produto, dose, obrigatorio)` (D-353) |

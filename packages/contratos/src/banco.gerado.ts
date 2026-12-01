@@ -382,6 +382,52 @@ export type Database = {
           },
         ];
       };
+      embalagem: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          peso_kg: number;
+          suplemento_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          peso_kg: number;
+          suplemento_id: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          nome?: string;
+          peso_kg?: number;
+          suplemento_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'embalagem_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'embalagem_suplemento_id_fk';
+            columns: ['suplemento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       equipe_maxima: {
         Row: {
           ativo: boolean;
@@ -564,6 +610,146 @@ export type Database = {
           },
         ];
       };
+      formula: {
+        Row: {
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          suplemento_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          suplemento_id: string;
+        };
+        Update: {
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          suplemento_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'formula_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formula_suplemento_id_fk';
+            columns: ['suplemento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      formula_ingrediente: {
+        Row: {
+          fazenda_id: string;
+          formula_versao_id: string;
+          id: string;
+          inclusao: number;
+          insumo_fazenda_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          fazenda_id: string;
+          formula_versao_id: string;
+          id: string;
+          inclusao: number;
+          insumo_fazenda_id: string;
+        };
+        Update: {
+          fazenda_id?: string;
+          formula_versao_id?: string;
+          id?: string;
+          inclusao?: number;
+          insumo_fazenda_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'formula_ingrediente_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formula_ingrediente_formula_versao_id_fk';
+            columns: ['formula_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'formula_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'formula_ingrediente_insumo_fazenda_id_fk';
+            columns: ['insumo_fazenda_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      formula_versao: {
+        Row: {
+          autor_id: string;
+          criado_em: string;
+          fazenda_id: string;
+          formula_id: string;
+          id: string;
+          motivo: string;
+          numero: number;
+          vigente_desde: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id: string;
+          criado_em?: string;
+          fazenda_id: string;
+          formula_id: string;
+          id: string;
+          motivo: string;
+          numero: number;
+          vigente_desde: string;
+        };
+        Update: {
+          autor_id?: string;
+          criado_em?: string;
+          fazenda_id?: string;
+          formula_id?: string;
+          id?: string;
+          motivo?: string;
+          numero?: number;
+          vigente_desde?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'formula_versao_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formula_versao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'formula_versao_formula_id_fk';
+            columns: ['formula_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'formula';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       forrageira: {
         Row: {
           altura_entrada_cm: number | null;
@@ -621,6 +807,48 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'padrao_versao';
             referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
+      insumo_fazenda: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          custo_kg: number | null;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          tipo: string;
+          unidade_uso: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          custo_kg?: number | null;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          tipo: string;
+          unidade_uso?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          custo_kg?: number | null;
+          fazenda_id?: string;
+          id?: string;
+          nome?: string;
+          tipo?: string;
+          unidade_uso?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'insumo_fazenda_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -971,6 +1199,123 @@ export type Database = {
             referencedRelation: 'fazenda';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'pan_item_suplemento_id_fk';
+            columns: ['suplemento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      pan_rebanho_planejado: {
+        Row: {
+          cabecas: number;
+          categoria_id: string;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          mes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cabecas: number;
+          categoria_id: string;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          mes: number;
+        };
+        Update: {
+          cabecas?: number;
+          categoria_id?: string;
+          documento_versao_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          mes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pan_rebanho_planejado_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pan_rebanho_planejado_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'pan_rebanho_planejado_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      pan_suplemento: {
+        Row: {
+          custo_kg: number | null;
+          documento_versao_id: string;
+          fazenda_id: string;
+          formula_versao_id: string | null;
+          id: string;
+          peso_saco_kg: number | null;
+          suplemento_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          custo_kg?: number | null;
+          documento_versao_id: string;
+          fazenda_id: string;
+          formula_versao_id?: string | null;
+          id: string;
+          peso_saco_kg?: number | null;
+          suplemento_id: string;
+        };
+        Update: {
+          custo_kg?: number | null;
+          documento_versao_id?: string;
+          fazenda_id?: string;
+          formula_versao_id?: string | null;
+          id?: string;
+          peso_saco_kg?: number | null;
+          suplemento_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pan_suplemento_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'pan_suplemento_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pan_suplemento_formula_versao_id_fk';
+            columns: ['formula_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'formula_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'pan_suplemento_suplemento_id_fk';
+            columns: ['suplemento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
         ];
       };
       parametro_manejo: {
@@ -1255,6 +1600,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'retiro_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      suplemento: {
+        Row: {
+          ativo: boolean;
+          consumo_referencia_g: number;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          consumo_referencia_g: number;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          tipo: string;
+        };
+        Update: {
+          ativo?: boolean;
+          consumo_referencia_g?: number;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          nome?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'suplemento_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
             referencedRelation: 'fazenda';
