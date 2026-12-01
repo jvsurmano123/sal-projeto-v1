@@ -14,6 +14,7 @@ import { criarFracao, type Fracao } from '../compartilhado/fracao';
 import { criarHectares, type Hectares } from '../compartilhado/hectares';
 import { criarMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno';
 import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa';
+import type { SuporteNasEpocas } from '../pastagem/capacidadeDeSuporte';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
 import {
   criarParametrosDaForrageira,
@@ -32,6 +33,7 @@ import {
   type ParametrosDoPasto,
 } from '../pastagem/parametrosDoPasto';
 import { validarCurvaDeGanho, type CurvaDeGanho, type CurvaDeGanhoInformada } from '../planejamento/curvaDeGanho';
+import { criarVedacao, type Vedacao } from '../pastagem/vedacao';
 import {
   criarTabelaDeUaDeReferencia,
   type TabelaDeUaDeReferencia,
@@ -83,6 +85,22 @@ export function kgMsPorHaDeTeste(materiaSecaPorHectare: number): KgMsPorHa {
 
 export function kgPvPorHaDeTeste(pesoVivoPorHectare: number): KgPvPorHa {
   return valorDaFabrica(criarKgPvPorHa(pesoVivoPorHectare), String(pesoVivoPorHectare));
+}
+
+export function suporteNasEpocasDeTeste({
+  nasAguas,
+  naSeca,
+  mediaDoAno,
+}: Readonly<Record<keyof SuporteNasEpocas, number>>): SuporteNasEpocas {
+  return {
+    nasAguas: kgPvPorHaDeTeste(nasAguas),
+    naSeca: kgPvPorHaDeTeste(naSeca),
+    mediaDoAno: kgPvPorHaDeTeste(mediaDoAno),
+  };
+}
+
+export function vedacaoDeTeste(inicio: string, fim: string): Vedacao {
+  return valorDaFabrica(criarVedacao({ inicio: diaDeTeste(inicio), fim: diaDeTeste(fim) }), `${inicio} a ${fim}`);
 }
 
 export function pesoMedioDeTeste(quilos: number, origem: OrigemDoPeso): PesoMedio {

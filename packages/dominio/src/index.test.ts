@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho e a capacidade de suporte e a projeção de peso do núcleo', () => {
+  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação e a projeção de peso do núcleo', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'ErroInterno',
       'VERSAO_REGRA_DA_CAPACIDADE_DE_SUPORTE',
+      'VERSAO_REGRA_DA_LOTACAO',
       'VERSAO_REGRA_DA_PROJECAO_DE_PESO',
       'areaEfetiva',
       'arrobasDePesoVivo',
@@ -13,7 +14,10 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'balancoDeForragemDoAno',
       'capacidadeDeSuporteDaFazenda',
       'capacidadeDeSuporteDoPasto',
+      'cargaDoPasto',
+      'cargaSuporteDaFazenda',
       'classeDoLote',
+      'classificarLotacao',
       'contarDiasEntre',
       'criarCabecas',
       'criarDiaDaFazenda',
@@ -32,9 +36,12 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'criarTabelaDeUaDeReferencia',
       'criarTamanhoMaximoDeLote',
       'criarUaPorHectare',
+      'criarVedacao',
       'ehDepoisDe',
+      'estaVedadoNoDia',
       'falha',
       'ganhoDoMes',
+      'lotacaoDoPasto',
       'origemDaConta',
       'paraDiaDaFazenda',
       'paraIdDeEvento',
@@ -43,11 +50,15 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'parametrosDeManejoDaFazenda',
       'parametrosEfetivosDoPasto',
       'percentualDeLotesAdequados',
+      'percentualDePastosDentroDoSuporte',
       'pesoMedioPonderado',
       'pesoMedioProjetadoNoMes',
       'producaoEfetiva',
       'projetarPeso',
+      'relacaoCargaSuporte',
+      'saldoEmCabecas',
       'sucesso',
+      'suporteEmCabecas',
       'suporteNaEpoca',
       'uaDoLote',
       'validarCurvaDeGanho',
