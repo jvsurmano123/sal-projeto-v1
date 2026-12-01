@@ -57,6 +57,14 @@ UNION ALL SELECT 'lote', id FROM central.lote
 UNION ALL SELECT 'lote_composicao', id FROM central.lote_composicao
 UNION ALL SELECT 'lote_cocho', id FROM central.lote_cocho
 UNION ALL SELECT 'pan_item', id FROM central.pan_item
+UNION ALL SELECT 'suplemento', id FROM central.suplemento
+UNION ALL SELECT 'embalagem', id FROM central.embalagem
+UNION ALL SELECT 'insumo_fazenda', id FROM central.insumo_fazenda
+UNION ALL SELECT 'formula', id FROM central.formula
+UNION ALL SELECT 'formula_versao', id FROM central.formula_versao
+UNION ALL SELECT 'formula_ingrediente', id FROM central.formula_ingrediente
+UNION ALL SELECT 'pan_rebanho_planejado', id FROM central.pan_rebanho_planejado
+UNION ALL SELECT 'pan_suplemento', id FROM central.pan_suplemento
 UNION ALL SELECT 'usuario', id FROM central.usuario;
 
 INSERT INTO central.retiro (id, fazenda_id, nome)
@@ -73,6 +81,14 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'lote_composicao', id FROM central.lote_composicao
      UNION ALL SELECT 'lote_cocho', id FROM central.lote_cocho
      UNION ALL SELECT 'pan_item', id FROM central.pan_item
+     UNION ALL SELECT 'suplemento', id FROM central.suplemento
+     UNION ALL SELECT 'embalagem', id FROM central.embalagem
+     UNION ALL SELECT 'insumo_fazenda', id FROM central.insumo_fazenda
+     UNION ALL SELECT 'formula', id FROM central.formula
+     UNION ALL SELECT 'formula_versao', id FROM central.formula_versao
+     UNION ALL SELECT 'formula_ingrediente', id FROM central.formula_ingrediente
+     UNION ALL SELECT 'pan_rebanho_planejado', id FROM central.pan_rebanho_planejado
+     UNION ALL SELECT 'pan_suplemento', id FROM central.pan_suplemento
      UNION ALL SELECT 'usuario', id FROM central.usuario)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
 
@@ -160,6 +176,39 @@ SELECT pg_temp.confere('D-080 · o cocho usa o suplemento que o PAN vigente mand
 
 SELECT pg_temp.confere('ENG-108 · todo item do PAN tem suplemento e g/cab/dia plausível (50 a 2.000)', '0',
   (SELECT count(*)::text FROM central.pan_item WHERE sem_suplementacao OR g_cab_dia < 50 OR g_cab_dia > 2000));
+
+SELECT pg_temp.confere('D-304 · 4 suplementos com tipo e consumo de referência', 'Sal mineral 80:mineral:80,Proteinado da seca 40:proteinado:400,'
+  'Ração de creep-feeding 20:racao:300,Proteico-energético de terminação:energetico:1200',
+  (SELECT string_agg(nome || ':' || tipo || ':' || consumo_referencia_g, ',' ORDER BY id) FROM central.suplemento WHERE ativo));
+
+SELECT pg_temp.confere('D-905 · cada suplemento tem um saco ativo com o peso (25, 30, 40 e 40 kg)', '25.000,30.000,40.000,40.000',
+  (SELECT string_agg(e.peso_kg::text, ',' ORDER BY s.id) FROM central.suplemento s
+   JOIN central.embalagem e ON e.suplemento_id = s.id AND e.ativo));
+
+SELECT pg_temp.confere('D-084 · cada suplemento tem fórmula v1 com inclusões que somam 1 e insumos com custo em R$/kg', '4|4|0|0',
+  (SELECT count(*) FROM central.formula)::text || '|' ||
+  (SELECT count(*) FROM central.formula_versao WHERE numero = 1)::text || '|' ||
+  (SELECT count(*) FROM (SELECT formula_versao_id FROM central.formula_ingrediente GROUP BY 1 HAVING sum(inclusao) <> 1) x)::text || '|' ||
+  (SELECT count(*) FROM central.insumo_fazenda WHERE custo_kg IS NULL OR unidade_uso <> 'kg')::text);
+
+SELECT pg_temp.confere('P-01 · cabeças planejadas do PAN = rebanho atual de cada categoria nos 12 meses', '192|0',
+  (SELECT count(*) FROM central.pan_rebanho_planejado)::text || '|' ||
+  (SELECT count(*) FROM central.pan_rebanho_planejado r
+   WHERE r.cabecas <> (SELECT sum(c.cabecas) FROM central.lote_composicao c WHERE c.categoria_id = r.categoria_id)
+      OR NOT EXISTS (SELECT 1 FROM central.pan_item i WHERE i.documento_versao_id = r.documento_versao_id
+                       AND i.categoria_id = r.categoria_id AND i.mes = r.mes))::text);
+
+SELECT pg_temp.confere('R-08 · a versão do PAN guarda o R$/kg da fórmula v1 e o peso do saco de cada suplemento usado',
+  '2.5750:25.000,2.7925:30.000,2.2600:40.000,1.9250:40.000|0',
+  (SELECT string_agg(ps.custo_kg || ':' || ps.peso_saco_kg, ',' ORDER BY ps.suplemento_id) FROM central.pan_suplemento ps) || '|' ||
+  (SELECT count(*) FROM (SELECT DISTINCT documento_versao_id, suplemento_id FROM central.pan_item WHERE suplemento_id IS NOT NULL) u
+   WHERE NOT EXISTS (SELECT 1 FROM central.pan_suplemento ps JOIN central.formula_versao fv ON fv.id = ps.formula_versao_id
+                     JOIN central.formula f ON f.id = fv.formula_id
+                     WHERE ps.documento_versao_id = u.documento_versao_id AND ps.suplemento_id = u.suplemento_id
+                       AND f.suplemento_id = u.suplemento_id
+                       AND ps.custo_kg = (SELECT round(sum(fi.inclusao * i.custo_kg), 4) FROM central.formula_ingrediente fi
+                                          JOIN central.insumo_fazenda i ON i.id = fi.insumo_fazenda_id
+                                          WHERE fi.formula_versao_id = fv.id)))::text);
 
 SELECT pg_temp.confere('ENG-108 · peso médio dentro da faixa de referência da categoria (D-906)', '0',
   (SELECT count(*)::text FROM central.lote_composicao c LEFT JOIN faixa_de_peso f ON f.id = c.categoria_id
