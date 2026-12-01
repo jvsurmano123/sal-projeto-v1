@@ -31,6 +31,19 @@ O volume é pequeno, e a migração inteira roda em minutos. O risco está na **
 3. O script roda **várias vezes em homologação** (ensaio D-504) até as conferências da seção 6 baterem. No dia D, roda **uma vez em produção**.
 4. As revisões dos consultores ficam numa tabela de apoio (`migracao.revisao_*`), reaplicada a cada ensaio, para não se perderem entre rodadas.
 
+**Implementado no núcleo (#319, migrations `20261201171900` e `20261201172000`).** O schema `migracao` tem:
+
+| Tabela | Para quê |
+|---|---|
+| `execucao` | Uma linha por rodada do script: ambiente (`local`, `homologacao`, `producao`), quem rodou, versão do script, início, fim, situação (`rodando` → `concluida` ou `falhou`, com o erro) e as contagens em JSON. Só uma execução `rodando` por vez |
+| `de_para` | Id antigo → id novo (`tabela_origem`, `id_origem`, `tabela_destino`, `id_destino`) e a execução que criou a ligação. Um id novo vem de um só id antigo; regravar a mesma ligação não duplica (C10). Um pasto antigo pode virar `pasto` e `cocho` (D-834) |
+| `de_para_categoria` | Texto de categoria do app atual → código da lista D-906. A comparação ignora acento, caixa, sublinhado e espaços (`migracao.normalizar_texto`). Texto ambíguo (`vaca`, `bezerro`, `boi`) vai para `a_revisar` |
+| `de_para_forrageira` | `grass_type` ou `grass_species` → código da forrageira. Sem par no catálogo (ex.: `Panicum maximum` sem cultivar, Tifton) fica com o código vazio: o consultor decide na revisão |
+| `revisao_categoria_lote` | Revisão do consultor por lote antigo (D-830): uma linha por categoria × sexo × era × raça, com as cabeças. Não aceita `a_revisar` |
+| `revisao_forrageira_pasto` | Forrageira escolhida pelo consultor para cada pasto antigo |
+
+Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões apontam para `central.fazenda` e `central.usuario`. Leitura: só a equipe Máxima ativa com vínculo na fazenda (consultores, gestor, diretoria) lê as revisões; de-para e execuções são só do serviço. Escrita só pelo serviço (`service_role`), sem `DELETE`.
+
 ## 3. Mapeamento tabela a tabela
 
 ### 3.1 Pessoas e acesso
