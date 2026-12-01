@@ -95,6 +95,8 @@ INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, cr
   (:'lot_a', :'faz_a', 'L-0001', 'Importado', 'pasto', :'pas_a', :'evt_a');
 INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES (:'doc_a', :'faz_a', 'pan', 2026);
 INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES (:'ver_a', :'faz_a', :'doc_a', 1);
+INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g) VALUES
+  (:'supl', :'faz_a', 'Sal mineral 80', 'mineral', 80);
 
 INSERT INTO central.padrao_ajuste_fazenda (id, fazenda_id, padrao_versao_id, padrao_tipo, pasto_id, chave, valor, justificativa, autor_id) VALUES
   ('ee000000-0000-0000-0000-0000000000a1', :'faz_a', :'v_forr', 'forrageiras', :'pas_a', 'decumbens.diferimento_kg_ms_ha', 3200,
