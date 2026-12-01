@@ -6,6 +6,7 @@ import ts from 'typescript';
 const PASTAS_VERIFICADAS = ['packages', 'apps/central', 'supabase/functions', 'supabase/seed'];
 const PASTA_DE_MIGRATIONS = 'supabase/migrations';
 const MIGRATION_DA_CENTRAL = /_central_.*\.sql$/;
+const ARQUIVOS_GERADOS = new Set(['packages/contratos/src/banco.gerado.ts']);
 const EXCECAO_REFERENCIA_DE_TIPOS = /^\/\/\/\s*<reference\s+types="[^"]+"\s*\/>$/;
 
 const PASTAS_IGNORADAS = new Set(['node_modules', 'dist', 'coverage', '.turbo']);
@@ -193,7 +194,10 @@ export function arquivosVerificados(raiz) {
         .filter((nome) => MIGRATION_DA_CENTRAL.test(nome))
         .map((nome) => join(migrations, nome))
     : [];
-  return [...dasPastas, ...daCentral].map((caminho) => relative(raiz, caminho).split(sep).join('/')).sort();
+  return [...dasPastas, ...daCentral]
+    .map((caminho) => relative(raiz, caminho).split(sep).join('/'))
+    .filter((caminho) => !ARQUIVOS_GERADOS.has(caminho))
+    .sort();
 }
 
 export function verificarRaiz(raiz) {

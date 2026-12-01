@@ -110,9 +110,16 @@ describe('ENG-036 · ENG-037 · ENG-039 · preset strict-type-checked e regras d
   }, LIMITE);
 
   it('marca.ts é o único arquivo liberado para asserção', async () => {
-    const codigo =
-      "type DiaDaFazenda = string & { readonly marca: 'DiaDaFazenda' };\nexport const marcar = (v: string): DiaDaFazenda => v as DiaDaFazenda;\n";
-    expect(await acusar('packages/dominio/src/compartilhado/marca.ts', codigo)).toEqual([]);
+    const marca = 'packages/dominio/src/compartilhado/marca.ts';
+    const regrasDe = async (caminho: string) =>
+      ((await eslint.calculateConfigForFile(join(raiz, caminho))) as { rules: Record<string, unknown[]> }).rules;
+    expect(readFileSync(join(raiz, marca), 'utf8')).toMatch(/ as Marca</);
+    expect((await regrasDe(marca))['@typescript-eslint/consistent-type-assertions']?.[0]).toBe(0);
+    expect((await regrasDe(marca))['@typescript-eslint/no-non-null-assertion']?.[0]).toBe(0);
+    expect((await regrasDe('packages/dominio/src/compartilhado/datas.ts'))['@typescript-eslint/consistent-type-assertions']).toEqual([
+      2,
+      { assertionStyle: 'never' },
+    ]);
   }, LIMITE);
 });
 
@@ -266,7 +273,7 @@ describe('ENG-044 · sem exportação default nos módulos novos', () => {
   }, LIMITE);
 
   it('arquivo de configuração da ferramenta pode exportar default', async () => {
-    expect(await acusar('apps/central/vite.config.ts', 'const configuracao = {};\nexport default configuracao;\n')).toEqual(
+    expect(await acusar('apps/central/exemplo.config.ts', 'const configuracao = {};\nexport default configuracao;\n')).toEqual(
       [],
     );
   }, LIMITE);

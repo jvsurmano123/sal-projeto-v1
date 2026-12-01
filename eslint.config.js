@@ -109,7 +109,7 @@ const limitarTamanho = ({ linhasPorFuncao, complexidade }) => ({
 })
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'packages/contratos/src/banco.gerado.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     ignores: CENTRAL,

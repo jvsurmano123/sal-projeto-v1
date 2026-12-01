@@ -14,7 +14,7 @@ type PacoteJson = {
 const raiz = resolve(__dirname, '../..');
 
 const pastasDaCentral = [
-  { pasta: 'apps/central', nome: 'central' },
+  { pasta: 'apps/central', nome: '@central/app' },
   { pasta: 'packages/dominio', nome: '@central/dominio' },
   { pasta: 'packages/aplicacao', nome: '@central/aplicacao' },
   { pasta: 'packages/contratos', nome: '@central/contratos' },
@@ -26,7 +26,7 @@ const lerPacote = (pasta: string) => JSON.parse(lerTexto(join(pasta, 'package.js
 
 const listarArquivos = (pasta: string): string[] =>
   readdirSync(pasta).flatMap((nome) => {
-    if (nome === 'node_modules') return [];
+    if (['node_modules', 'dist', 'test-results'].includes(nome)) return [];
     const caminho = join(pasta, nome);
     return statSync(caminho).isDirectory() ? listarArquivos(caminho) : [caminho];
   });
@@ -69,8 +69,16 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
     expect(lerPacote(pasta).name).toBe(nome);
   });
 
-  it.each(pastasDaCentral)('$pasta tem src/index.ts vazio de regra', ({ pasta }) => {
-    expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
+  it.each(pastasDaCentral.filter(({ pasta }) => pasta.startsWith('packages/') && pasta !== 'packages/dominio'))(
+    '$pasta tem src/index.ts vazio de regra',
+    ({ pasta }) => {
+      expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
+    },
+  );
+
+  it('apps/central entra pelo src/main.tsx, sem src/index.ts de pacote', () => {
+    expect(existsSync(join(raiz, 'apps/central/src/main.tsx'))).toBe(true);
+    expect(existsSync(join(raiz, 'apps/central/src/index.ts'))).toBe(false);
   });
 
   it.each(pastasDaCentral)('ENG-198 · $pasta tem README.md', ({ pasta }) => {
@@ -88,6 +96,30 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
 describe('ADR 0010 · ENG-011 · o domínio não tem dependências de produção', () => {
   it('packages/dominio/package.json não declara dependencies', () => {
     expect(Object.keys(lerPacote('packages/dominio').dependencies ?? {})).toEqual([]);
+  });
+});
+
+describe('ADR 0010 · ENG-037 · marcar só é usado pelas construtoras do domínio', () => {
+  const importaMarca = (arquivo: string) => /['"][^'"]*\/marca['"]/.test(lerTexto(arquivo));
+  const quemImportaMarca = arquivosDaCentral.filter((arquivo) => /\.tsx?$/.test(arquivo) && importaMarca(arquivo));
+
+  it('existe ao menos uma construtora que usa marcar', () => {
+    expect(quemImportaMarca.length).toBeGreaterThan(0);
+  });
+
+  it('só arquivos de regra de packages/dominio importam marca.ts, nunca o index.ts, testes ou fábricas de teste', () => {
+    const foraDoLugar = quemImportaMarca.filter(
+      (arquivo) =>
+        !arquivo.startsWith('packages/dominio/src/') ||
+        arquivo === 'packages/dominio/src/index.ts' ||
+        arquivo.startsWith('packages/dominio/src/testes/') ||
+        arquivo.endsWith('.test.ts'),
+    );
+    expect(foraDoLugar).toEqual([]);
+  });
+
+  it('o index.ts do domínio não reexporta marca.ts', () => {
+    expect(lerTexto('packages/dominio/src/index.ts')).not.toMatch(/marca'/);
   });
 });
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 REPOSITORIO = "jvsurmano123/sal-projeto-v1"
 PASTA = Path(__file__).resolve().parent
-ARQUIVOS_DE_TAREFAS = ["fase-0.json", "campo.json"]
+ARQUIVOS_DE_TAREFAS = ["fase-0.json", "campo.json", "nucleo.json"]
 ARQUIVO_DE_NUMEROS = PASTA / "numeros.json"
 PAUSA_ENTRE_CRIACOES = 1.5
 ROTULO_DE_CAMADA = {
