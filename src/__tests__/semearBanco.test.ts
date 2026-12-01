@@ -111,7 +111,7 @@ describe('ENG-082 · pnpm banco:semear só roda no banco local (#207)', () => {
 });
 
 describe('ENG-108 · usuários do seed para os testes e o e2e (D-058, D-715)', () => {
-  it('um usuário de cada perfil da fazenda e o consultor responsável', () => {
+  it('um usuário de cada perfil da fazenda, os consultores A e B, o gestor e a diretoria técnica (D-050)', () => {
     expect(USUARIOS_DO_SEED.map((u) => u.perfil)).toEqual([
       'admin',
       'gerente',
@@ -120,6 +120,9 @@ describe('ENG-108 · usuários do seed para os testes e o e2e (D-058, D-715)', (
       'suplementador',
       'leitura',
       'consultor_responsavel',
+      'consultor_responsavel',
+      'gestor_regiao',
+      'diretoria_tecnica',
     ]);
   });
 
