@@ -69,16 +69,16 @@ describe('D-730 · comparação entre dias da fazenda', () => {
   });
 
   it.each([
-    ['o mesmo dia', '2026-12-01', '2026-12-01', 0],
-    ['o dia seguinte', '2026-12-01', '2026-12-02', 1],
-    ['a virada de mês de 31 dias', '2026-10-31', '2026-11-01', 1],
-    ['a virada de fevereiro comum', '2026-02-28', '2026-03-01', 1],
-    ['a virada de fevereiro bissexto', '2028-02-28', '2028-03-01', 2],
-    ['a virada de ano', '2026-12-31', '2027-01-01', 1],
-    ['um ano inteiro', '2026-01-01', '2027-01-01', 365],
-    ['um ano bissexto inteiro', '2028-01-01', '2029-01-01', 366],
-    ['o dia anterior, com sinal negativo', '2027-01-01', '2026-12-31', -1],
-  ])('diasEntre conta %s', (_caso, inicio, fim, dias) => {
+    { caso: 'o mesmo dia', inicio: '2026-12-01', fim: '2026-12-01', dias: 0 },
+    { caso: 'o dia seguinte', inicio: '2026-12-01', fim: '2026-12-02', dias: 1 },
+    { caso: 'a virada de mês de 31 dias', inicio: '2026-10-31', fim: '2026-11-01', dias: 1 },
+    { caso: 'a virada de fevereiro comum', inicio: '2026-02-28', fim: '2026-03-01', dias: 1 },
+    { caso: 'a virada de fevereiro bissexto', inicio: '2028-02-28', fim: '2028-03-01', dias: 2 },
+    { caso: 'a virada de ano', inicio: '2026-12-31', fim: '2027-01-01', dias: 1 },
+    { caso: 'um ano inteiro', inicio: '2026-01-01', fim: '2027-01-01', dias: 365 },
+    { caso: 'um ano bissexto inteiro', inicio: '2028-01-01', fim: '2029-01-01', dias: 366 },
+    { caso: 'o dia anterior, com sinal negativo', inicio: '2027-01-01', fim: '2026-12-31', dias: -1 },
+  ])('diasEntre conta $caso', ({ inicio, fim, dias }) => {
     expect(diasEntre(diaDeTeste(inicio), diaDeTeste(fim))).toBe(dias);
   });
 

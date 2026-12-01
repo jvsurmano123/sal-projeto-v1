@@ -1,0 +1,42 @@
+import {
+  criarDiaDaFazenda,
+  criarFuso,
+  paraInstante,
+  type DiaDaFazenda,
+  type Fuso,
+  type Instante,
+} from '../compartilhado/datas';
+import { ErroInterno } from '../compartilhado/erroInterno';
+import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
+import type { Resultado } from '../compartilhado/resultado';
+
+const DIGITOS_DO_FINAL_DO_UUID = 12;
+const INSTANTE_ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+function valorDaFabrica<T, E>(resultado: Resultado<T, E>, informado: string): T {
+  if (!resultado.ok) {
+    throw new ErroInterno(`Fábrica de teste recebeu valor inválido: ${informado}`);
+  }
+  return resultado.valor;
+}
+
+export function diaDeTeste(texto: string): DiaDaFazenda {
+  return valorDaFabrica(criarDiaDaFazenda(texto), texto);
+}
+
+export function fusoDeTeste(nome: string): Fuso {
+  return valorDaFabrica(criarFuso(nome), nome);
+}
+
+export function instanteDeTeste(isoComFuso: string): Instante {
+  if (!INSTANTE_ISO_COM_FUSO.test(isoComFuso)) {
+    throw new ErroInterno(`Fábrica de teste exige instante ISO com fuso: ${isoComFuso}`);
+  }
+  return paraInstante(Date.parse(isoComFuso));
+}
+
+export function idDeEventoDeTeste(numero: number): IdDeEvento {
+  const final = String(numero).padStart(DIGITOS_DO_FINAL_DO_UUID, '0');
+  const texto = `00000000-0000-7000-8000-${final}`;
+  return valorDaFabrica(paraIdDeEvento(texto), texto);
+}
