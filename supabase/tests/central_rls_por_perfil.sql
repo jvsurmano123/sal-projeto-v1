@@ -6,6 +6,15 @@ BEGIN;
 \set adm_b  'c0000000-0000-0000-0000-0000000000b1'
 \set gestor 'c0000000-0000-0000-0000-0000000000c1'
 \set sem    'c0000000-0000-0000-0000-0000000000d1'
+\set cons_b 'c0000000-0000-0000-0000-0000000000b2'
+\set sec_a  'c0000000-0000-0000-0000-0000000000a4'
+\set dir    'c0000000-0000-0000-0000-0000000000e1'
+\set dir_t  'c0000000-0000-0000-0000-0000000000e2'
+\set ex     'c0000000-0000-0000-0000-0000000000f1'
+\set futuro 'c0000000-0000-0000-0000-0000000000f2'
+\set inativ 'c0000000-0000-0000-0000-0000000000f3'
+\set reg_co 'c1100000-0000-0000-0000-0000000000a1'
+\set reg_no 'c1100000-0000-0000-0000-0000000000b1'
 \set cli_a  'c1000000-0000-0000-0000-0000000000a1'
 \set cli_b  'c1000000-0000-0000-0000-0000000000b1'
 \set faz_a  'c2000000-0000-0000-0000-0000000000a1'
@@ -52,6 +61,7 @@ CREATE FUNCTION pg_temp.coluna_da_fazenda(p_tabela text) RETURNS text LANGUAGE s
   SELECT CASE p_tabela
     WHEN 'fazenda' THEN 'id'
     WHEN 'cliente' THEN '(SELECT f.id FROM central.fazenda f WHERE f.cliente_id = t.id LIMIT 1)'
+    WHEN 'atribuicao_cliente' THEN '(SELECT f.id FROM central.fazenda f WHERE f.cliente_id = t.cliente_id LIMIT 1)'
     ELSE 'fazenda_id'
   END
 $$;
@@ -71,7 +81,12 @@ CREATE TEMP TABLE tabela_de_fazenda (nome text PRIMARY KEY) ON COMMIT DROP;
 GRANT SELECT ON tabela_de_fazenda TO anon, authenticated, service_role;
 INSERT INTO tabela_de_fazenda VALUES
   ('cliente'), ('fazenda'), ('usuario_fazenda'), ('vinculo_fazenda'), ('retiro'), ('pasto'), ('cocho'),
-  ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento');
+  ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento'),
+  ('atribuicao_cliente');
+
+CREATE TEMP TABLE tabela_da_equipe (nome text PRIMARY KEY) ON COMMIT DROP;
+GRANT SELECT ON tabela_da_equipe TO anon, authenticated, service_role;
+INSERT INTO tabela_da_equipe VALUES ('usuario'), ('regiao'), ('equipe_maxima');
 
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'sup_a', 'sup_a@central.teste', now()),
@@ -79,7 +94,14 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'dono_a', 'dono_a@central.teste', now()),
   (:'adm_b', 'adm_b@central.teste', now()),
   (:'gestor', 'gestor@central.teste', now()),
-  (:'sem', 'sem@central.teste', now());
+  (:'sem', 'sem@central.teste', now()),
+  (:'cons_b', 'cons_b@central.teste', now()),
+  (:'sec_a', 'sec_a@central.teste', now()),
+  (:'dir', 'dir@central.teste', now()),
+  (:'dir_t', 'dir_t@central.teste', now()),
+  (:'ex', 'ex@central.teste', now()),
+  (:'futuro', 'futuro@central.teste', now()),
+  (:'inativ', 'inativ@central.teste', now());
 
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'sup_a', 'Suplementador da Fazenda Boa Vista', 'fazenda', false),
@@ -87,15 +109,26 @@ INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
   (:'dono_a', 'Dono do Cliente A', 'fazenda', false),
   (:'adm_b', 'Gerente da Fazenda Santa Rita', 'fazenda', false),
   (:'gestor', 'Gestor da Região Centro-Oeste', 'maxima', true),
-  (:'sem', 'Pessoa sem vínculo', 'fazenda', false);
+  (:'sem', 'Pessoa sem vínculo', 'fazenda', false),
+  (:'cons_b', 'Consultor Responsável da Santa Rita', 'maxima', true),
+  (:'sec_a', 'Consultora Secundária da Boa Vista', 'maxima', true),
+  (:'dir', 'Diretoria da Máxima', 'maxima', true),
+  (:'dir_t', 'Diretoria Técnica da Máxima', 'maxima', true),
+  (:'ex', 'Consultor com atribuição encerrada', 'maxima', true),
+  (:'futuro', 'Consultor com atribuição que ainda não começou', 'maxima', true),
+  (:'inativ', 'Consultor desligado da equipe', 'maxima', true);
+
+INSERT INTO central.regiao (id, nome) VALUES
+  (:'reg_co', 'Centro-Oeste'),
+  (:'reg_no', 'Norte');
 
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Agropecuária Boa Vista Ltda', '11222333000181', 'juridica'),
   (:'cli_b', 'João da Silva', '12345678909', 'fisica');
 
-INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
-  (:'faz_a', :'cli_a', 'Fazenda Boa Vista', 'Cáceres', 'MT', 'America/Cuiaba'),
-  (:'faz_b', :'cli_b', 'Fazenda Santa Rita', 'Rio Verde', 'GO', 'America/Sao_Paulo');
+INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso, regiao_id) VALUES
+  (:'faz_a', :'cli_a', 'Fazenda Boa Vista', 'Cáceres', 'MT', 'America/Cuiaba', :'reg_co'),
+  (:'faz_b', :'cli_b', 'Fazenda Santa Rita', 'Araguaína', 'TO', 'America/Araguaina', :'reg_no');
 
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
   ('cd000000-0000-0000-0000-0000000000a1', :'sup_a', :'faz_a', 'suplementador'),
@@ -104,11 +137,27 @@ INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
 
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
   ('ce000000-0000-0000-0000-0000000000a1', :'sup_a', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
-  ('ce000000-0000-0000-0000-0000000000a2', :'cons_a', :'faz_a', 'consultor_responsavel', 'atribuicao_cliente'),
   ('ce000000-0000-0000-0000-0000000000a3', :'dono_a', :'faz_a', 'dono_cliente', 'cliente_socio'),
-  ('ce000000-0000-0000-0000-0000000000b1', :'adm_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda'),
-  ('ce000000-0000-0000-0000-0000000000c1', :'gestor', :'faz_a', 'gestor_regiao', 'equipe_maxima'),
-  ('ce000000-0000-0000-0000-0000000000c2', :'gestor', :'faz_b', 'gestor_regiao', 'equipe_maxima');
+  ('ce000000-0000-0000-0000-0000000000b1', :'adm_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda');
+
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id, ativo) VALUES
+  ('cc000000-0000-0000-0000-0000000000a2', :'cons_a', 'consultor', :'reg_co', true),
+  ('cc000000-0000-0000-0000-0000000000a4', :'sec_a', 'consultor', :'reg_co', true),
+  ('cc000000-0000-0000-0000-0000000000b2', :'cons_b', 'consultor', :'reg_no', true),
+  ('cc000000-0000-0000-0000-0000000000c1', :'gestor', 'gestor', :'reg_co', true),
+  ('cc000000-0000-0000-0000-0000000000e1', :'dir', 'diretoria', NULL, true),
+  ('cc000000-0000-0000-0000-0000000000e2', :'dir_t', 'diretoria_tecnica', NULL, true),
+  ('cc000000-0000-0000-0000-0000000000f1', :'ex', 'consultor', :'reg_no', true),
+  ('cc000000-0000-0000-0000-0000000000f2', :'futuro', 'consultor', :'reg_no', true),
+  ('cc000000-0000-0000-0000-0000000000f3', :'inativ', 'consultor', :'reg_co', false);
+
+INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio, fim, temporaria) VALUES
+  ('cd100000-0000-0000-0000-0000000000a2', :'cli_a', :'cons_a', 'responsavel', current_date - 400, NULL, false),
+  ('cd100000-0000-0000-0000-0000000000a4', :'cli_a', :'sec_a', 'secundario', current_date - 60, NULL, false),
+  ('cd100000-0000-0000-0000-0000000000b2', :'cli_b', :'cons_b', 'responsavel', current_date - 400, NULL, false),
+  ('cd100000-0000-0000-0000-0000000000f1', :'cli_b', :'ex', 'responsavel', current_date - 800, current_date - 400, false),
+  ('cd100000-0000-0000-0000-0000000000f2', :'cli_b', :'futuro', 'responsavel', current_date + 10, current_date + 40, true),
+  ('cd100000-0000-0000-0000-0000000000f3', :'cli_a', :'inativ', 'secundario', current_date - 60, NULL, false);
 
 INSERT INTO central.retiro (id, fazenda_id, nome) VALUES
   (:'ret_a', :'faz_a', 'Único'),
@@ -154,7 +203,7 @@ INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id,
   ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl', 200),
   ('d1000000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'cat', 10, :'supl', 120);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 15 tabelas da spec 0003', '15',
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 18 tabelas da spec 0003', '18',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
@@ -226,13 +275,62 @@ SELECT pg_temp.como(:'adm_b');
 SELECT pg_temp.confere('D-715 · usuário da fazenda B, ' || t.nome || ': lê a B e não a A', 'false|true',
   pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
 
-SELECT pg_temp.como(:'gestor');
-SELECT pg_temp.confere('D-715 · gestor da região, ' || t.nome || ': lê a A e a B', 'true|true',
+SELECT pg_temp.como(:'cons_b');
+SELECT pg_temp.confere('D-715 · consultor responsável da B, ' || t.nome || ': lê a B e não a A', 'false|true',
   pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'sec_a');
+SELECT pg_temp.confere('D-051 · consultor secundário da A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'gestor');
+SELECT pg_temp.confere('D-050 · gestor do Centro-Oeste, ' || t.nome || ': lê a A, da região, e não a B, do Norte', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'dir');
+SELECT pg_temp.confere('D-050 · diretoria, ' || t.nome || ': lê a A e a B', 'true|true',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'dir_t');
+SELECT pg_temp.confere('D-050 · diretoria técnica, ' || t.nome || ': lê a A e a B', 'true|true',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'ex');
+SELECT pg_temp.confere('D-715 · consultor com a atribuição encerrada, ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'futuro');
+SELECT pg_temp.confere('D-342 · consultor com a troca temporária que ainda não começou, ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'inativ');
+SELECT pg_temp.confere('D-715 · consultor desligado da equipe, ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'cons_a');
+SELECT pg_temp.confere('D-715 · o consultor lê a própria linha da equipe e a região; não lê a equipe dos outros',
+  'consultor|Centro-Oeste,Norte',
+  (SELECT string_agg(papel, ',') FROM central.equipe_maxima) || '|' ||
+  (SELECT string_agg(nome, ',' ORDER BY nome) FROM central.regiao));
+SELECT pg_temp.confere('D-051 · o consultor da A vê as atribuições do cliente A e nenhuma do cliente B', '3|0',
+  (SELECT count(*) FILTER (WHERE cliente_id = :'cli_a') || '|' || count(*) FILTER (WHERE cliente_id = :'cli_b')
+   FROM central.atribuicao_cliente));
 
 SELECT pg_temp.como(:'sem');
 SELECT pg_temp.confere('D-715 · sem vínculo, ' || t.nome || ': não lê nada', 'false|false',
   pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-050 · quem não é da equipe Máxima não lê região nem equipe', '0|0',
+  (SELECT count(*) FROM central.regiao)::text || '|' || (SELECT count(*) FROM central.equipe_maxima)::text);
+
+SELECT pg_temp.como(:'gestor');
+SELECT pg_temp.confere('D-825 · o gestor lê sem editar: não insere nem altera pasto da região', '42501|42501',
+  pg_temp.tenta(format($s$INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
+    VALUES ('d2000000-0000-0000-0000-000000000010', %L, %L, 'Pasto Novo', 40)$s$, :'faz_a', :'ret_a')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.pasto SET nome = 'Outro' WHERE id = %L$s$, :'pas_a')));
+SELECT pg_temp.confere('D-825 · ninguém se atribui um cliente nem muda a própria equipe direto: gestor', '42501|42501',
+  pg_temp.tenta(format($s$INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
+    VALUES ('d2000000-0000-0000-0000-000000000011', %L, %L, 'responsavel', current_date)$s$, :'cli_b', :'gestor')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.equipe_maxima SET regiao_id = %L WHERE usuario_id = %L$s$, :'reg_no', :'gestor')));
 
 SELECT pg_temp.como(:'sup_a');
 SELECT pg_temp.confere('D-825 · ninguém insere direto em evento: suplementador da A', '42501',
@@ -252,14 +350,14 @@ SELECT pg_temp.confere('D-825 · usuário vinculado não escreve direto, ' || t.
   pg_temp.tenta(format('INSERT INTO central.%I DEFAULT VALUES', t.nome)) || '|' ||
   pg_temp.tenta(format('UPDATE central.%I SET id = id', t.nome)) || '|' ||
   pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
-FROM (SELECT nome FROM tabela_de_fazenda UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+FROM (SELECT nome FROM tabela_de_fazenda UNION ALL SELECT nome FROM tabela_da_equipe) t ORDER BY t.nome;
 
 RESET ROLE;
 SET LOCAL ROLE anon;
 SELECT pg_temp.confere('D-825 · anônimo não lê nem escreve, ' || t.nome || ': select|insert', '42501|42501',
   pg_temp.tenta(format('SELECT 1 FROM central.%I', t.nome)) || '|' ||
   pg_temp.tenta(format('INSERT INTO central.%I DEFAULT VALUES', t.nome)))
-FROM (SELECT nome FROM tabela_de_fazenda UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+FROM (SELECT nome FROM tabela_de_fazenda UNION ALL SELECT nome FROM tabela_da_equipe) t ORDER BY t.nome;
 SELECT pg_temp.confere('D-825 · ninguém insere direto em evento: anônimo', '42501',
   pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
     payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000003', %L, 'chuva', '2026-11-29',
@@ -280,12 +378,12 @@ SELECT pg_temp.confere('D-709 · service_role muda só a situação do evento', 
   pg_temp.tenta(format($s$UPDATE central.evento SET payload = '{"nome":"outro"}' WHERE id = %L$s$, :'evt_a')));
 SELECT pg_temp.confere('D-826 · service_role não apaga dado de negócio, ' || t.nome, '42501',
   pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
-FROM (SELECT nome FROM tabela_de_fazenda WHERE nome <> 'vinculo_fazenda' UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+FROM (SELECT nome FROM tabela_de_fazenda WHERE nome <> 'vinculo_fazenda' UNION ALL SELECT nome FROM tabela_da_equipe) t ORDER BY t.nome;
 
 RESET ROLE;
 SELECT pg_temp.confere('D-826 · trigger recusa DELETE até para o dono das tabelas, ' || t.nome, '23001',
   pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
-FROM (SELECT nome FROM tabela_de_fazenda WHERE nome <> 'vinculo_fazenda' UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+FROM (SELECT nome FROM tabela_de_fazenda WHERE nome <> 'vinculo_fazenda' UNION ALL SELECT nome FROM tabela_da_equipe) t ORDER BY t.nome;
 SELECT pg_temp.confere('D-709 · trigger recusa mudar o conteúdo do evento até para o dono das tabelas', '23001',
   pg_temp.tenta(format($s$UPDATE central.evento SET dia_fato = '2026-11-01' WHERE id = %L$s$, :'evt_a')));
 
@@ -303,5 +401,89 @@ SELECT pg_temp.confere('D-730 · fazenda recusa fuso que não existe', '22023',
     ('d3000000-0000-0000-0000-000000000004', %L, 'Fazenda Nova', 'America/Atlantida')$s$, :'cli_a')));
 SELECT pg_temp.confere('D-724 · documento só aponta como publicada uma versão dele mesmo', '23503',
   pg_temp.tenta(format($s$UPDATE central.documento SET versao_publicada_id = %L WHERE id = %L$s$, :'ver_b', :'doc_a')));
+
+
+CREATE FUNCTION pg_temp.vinculos_de(p_usuario uuid) RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce(string_agg(f.nome || ':' || v.papel_vinculo || ':' || v.origem, ',' ORDER BY f.nome, v.papel_vinculo), '-')
+  FROM central.vinculo_fazenda v JOIN central.fazenda f ON f.id = v.fazenda_id
+  WHERE v.usuario_id = p_usuario
+$$;
+
+SELECT pg_temp.confere('D-715 · os vínculos da equipe vêm da atribuição e da equipe, com a origem certa',
+  'Fazenda Boa Vista:consultor_responsavel:atribuicao_cliente|Fazenda Boa Vista:consultor_secundario:atribuicao_cliente|'
+  'Fazenda Santa Rita:consultor_responsavel:atribuicao_cliente|Fazenda Boa Vista:gestor_regiao:equipe_maxima|'
+  'Fazenda Boa Vista:diretoria:equipe_maxima,Fazenda Santa Rita:diretoria:equipe_maxima|'
+  'Fazenda Boa Vista:diretoria_tecnica:equipe_maxima,Fazenda Santa Rita:diretoria_tecnica:equipe_maxima|-|-|-',
+  pg_temp.vinculos_de(:'cons_a') || '|' || pg_temp.vinculos_de(:'sec_a') || '|' || pg_temp.vinculos_de(:'cons_b') || '|' ||
+  pg_temp.vinculos_de(:'gestor') || '|' || pg_temp.vinculos_de(:'dir') || '|' || pg_temp.vinculos_de(:'dir_t') || '|' ||
+  pg_temp.vinculos_de(:'ex') || '|' || pg_temp.vinculos_de(:'futuro') || '|' || pg_temp.vinculos_de(:'inativ'));
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.como(:'gestor');
+SELECT pg_temp.confere('D-825 · usuário não roda o recálculo de vínculos', '42501',
+  pg_temp.tenta('SELECT central.recalcular_vinculos_da_equipe_maxima()'));
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+SELECT pg_temp.confere('D-715 · a Edge Function (service_role) encerra hoje a atribuição do consultor A e o vínculo some na hora', 'ok|-',
+  pg_temp.tenta(format($s$UPDATE central.atribuicao_cliente SET fim = (now() AT TIME ZONE 'America/Cuiaba')::date
+    WHERE id = 'cd100000-0000-0000-0000-0000000000a2'$s$)) || '|' || pg_temp.vinculos_de(:'cons_a'));
+SELECT pg_temp.confere('D-342 · a Edge Function (service_role) atribui o cliente A ao consultor B e ele ganha o vínculo', 'ok',
+  pg_temp.tenta(format($s$INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
+    VALUES ('cd100000-0000-0000-0000-0000000000b3', %L, %L, 'responsavel', current_date - 2)$s$, :'cli_a', :'cons_b')));
+SELECT pg_temp.confere('D-342 · o consultor B passa a ler a A e a B',
+  'Fazenda Boa Vista:consultor_responsavel:atribuicao_cliente,Fazenda Santa Rita:consultor_responsavel:atribuicao_cliente',
+  pg_temp.vinculos_de(:'cons_b'));
+RESET ROLE;
+
+SELECT central.recalcular_vinculos_da_equipe_maxima(now() + interval '20 days');
+SELECT pg_temp.confere('D-342 · a troca temporária vale no período: daqui a 20 dias o consultor substituto tem o vínculo',
+  'Fazenda Santa Rita:consultor_responsavel:atribuicao_cliente', pg_temp.vinculos_de(:'futuro'));
+SELECT central.recalcular_vinculos_da_equipe_maxima(now() + interval '50 days');
+SELECT pg_temp.confere('D-342 · terminado o período da troca temporária, o vínculo some', '-', pg_temp.vinculos_de(:'futuro'));
+SELECT central.recalcular_vinculos_da_equipe_maxima();
+
+INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso, regiao_id) VALUES
+  ('c2000000-0000-0000-0000-0000000000b2', :'cli_b', 'Fazenda Santa Rita II', 'Goiatins', 'TO', 'America/Araguaina', :'reg_co');
+SELECT pg_temp.confere('D-344 · fazenda nova do cliente B entra no vínculo do consultor da B, do gestor da região e da diretoria',
+  'consultor_responsavel,diretoria,diretoria_tecnica,gestor_regiao',
+  (SELECT string_agg(papel_vinculo, ',' ORDER BY papel_vinculo) FROM central.vinculo_fazenda
+   WHERE fazenda_id = 'c2000000-0000-0000-0000-0000000000b2' AND usuario_id IN (:'cons_b', :'gestor', :'dir', :'dir_t')));
+
+UPDATE central.equipe_maxima SET regiao_id = :'reg_no' WHERE usuario_id = :'gestor';
+SELECT pg_temp.confere('D-715 · o gestor muda para o Norte e os vínculos acompanham a região',
+  'Fazenda Santa Rita:gestor_regiao:equipe_maxima', pg_temp.vinculos_de(:'gestor'));
+
+UPDATE central.fazenda SET regiao_id = :'reg_no' WHERE id = :'faz_a';
+SELECT pg_temp.confere('D-715 · a fazenda muda para o Norte e entra no vínculo do gestor do Norte',
+  'Fazenda Boa Vista:gestor_regiao:equipe_maxima,Fazenda Santa Rita:gestor_regiao:equipe_maxima', pg_temp.vinculos_de(:'gestor'));
+
+UPDATE central.usuario SET ativo = false WHERE id = :'dir';
+UPDATE central.equipe_maxima SET ativo = false WHERE usuario_id = :'sec_a';
+SELECT pg_temp.confere('D-715 · usuário inativado e membro desligado da equipe perdem os vínculos', '-|-',
+  pg_temp.vinculos_de(:'dir') || '|' || pg_temp.vinculos_de(:'sec_a'));
+
+SELECT pg_temp.confere('D-050 · gestor sem região e diretoria com região são recusados', '23514|23514',
+  pg_temp.tenta(format($s$INSERT INTO central.equipe_maxima (id, usuario_id, papel) VALUES
+    ('d3000000-0000-0000-0000-000000000010', %L, 'gestor')$s$, :'dir_t')) || '|' ||
+  pg_temp.tenta(format($s$INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES
+    ('d3000000-0000-0000-0000-000000000011', %L, 'diretoria', %L)$s$, :'dir_t', :'reg_co')));
+SELECT pg_temp.confere('D-342 · atribuição recusa fim antes do início e troca temporária sem fim', '23514|23514',
+  pg_temp.tenta(format($s$INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio, fim)
+    VALUES ('d3000000-0000-0000-0000-000000000012', %L, %L, 'secundario', current_date, current_date)$s$, :'cli_a', :'cons_b')) || '|' ||
+  pg_temp.tenta(format($s$INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio, temporaria)
+    VALUES ('d3000000-0000-0000-0000-000000000013', %L, %L, 'responsavel', current_date, true)$s$, :'cli_a', :'cons_b')));
+CREATE FUNCTION pg_temp.recalculo_agendado() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v_agendado boolean;
+BEGIN
+  IF to_regclass('cron.job') IS NULL THEN
+    RETURN 'ok';
+  END IF;
+  EXECUTE $q$SELECT EXISTS (SELECT 1 FROM cron.job
+    WHERE jobname = 'central_recalcula_vinculos_da_equipe_maxima' AND schedule = '5 * * * *')$q$ INTO v_agendado;
+  RETURN CASE WHEN v_agendado THEN 'ok' ELSE 'pg_cron sem o recálculo agendado' END;
+END $$;
+SELECT pg_temp.confere('D-342 · com pg_cron no banco, o recálculo dos vínculos fica agendado de hora em hora', 'ok',
+  pg_temp.recalculo_agendado());
 
 \ir replica_local/fim.sql
