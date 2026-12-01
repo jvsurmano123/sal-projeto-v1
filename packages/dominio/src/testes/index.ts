@@ -10,6 +10,7 @@ import { ErroInterno } from '../compartilhado/erroInterno';
 import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
 import type { Resultado } from '../compartilhado/resultado';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
+import { criarFracao, type Fracao } from '../compartilhado/fracao';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
 import {
   criarParametrosDaForrageira,
@@ -21,7 +22,17 @@ import {
   type ParametrosDeManejo,
   type ParametrosDeManejoInformados,
 } from '../pastagem/parametrosDeManejo';
+import {
+  criarTabelaDeUaDeReferencia,
+  type TabelaDeUaDeReferencia,
+  type UaDeReferenciaInformada,
+} from '../rebanho/categoriaAnimal';
 import { criarPesoMedio, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
+import {
+  criarTamanhoMaximoDeLote,
+  type ClasseDeTamanhoDeLote,
+  type TamanhoMaximoDeLote,
+} from '../rebanho/tamanhoMaximoDeLote';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
 const INSTANTE_ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -58,6 +69,20 @@ export function kgPvPorHaDeTeste(pesoVivoPorHectare: number): KgPvPorHa {
 
 export function pesoMedioDeTeste(quilos: number, origem: OrigemDoPeso): PesoMedio {
   return valorDaFabrica(criarPesoMedio(quilos, origem), `${String(quilos)} kg (${origem})`);
+}
+
+export function fracaoDeTeste(informado: number): Fracao {
+  return valorDaFabrica(criarFracao(informado), String(informado));
+}
+
+export function tamanhoMaximoDeLoteDeTeste(
+  informado: Readonly<Record<ClasseDeTamanhoDeLote, number>>,
+): TamanhoMaximoDeLote {
+  return valorDaFabrica(criarTamanhoMaximoDeLote(informado), JSON.stringify(informado));
+}
+
+export function tabelaDeUaDeReferenciaDeTeste(informado: UaDeReferenciaInformada): TabelaDeUaDeReferencia {
+  return valorDaFabrica(criarTabelaDeUaDeReferencia(informado), JSON.stringify(informado));
 }
 
 export function parametrosDaForrageiraDeTeste(informado: ParametrosDaForrageiraInformados): ParametrosDaForrageira {

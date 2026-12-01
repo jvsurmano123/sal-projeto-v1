@@ -159,6 +159,12 @@ _Evite_: Rebanho (é o total da fazenda), turma
 **Composição**:
 As linhas de um Lote: categoria, sexo, cabeças e peso (D-061).
 
+**Categoria a revisar**:
+Categoria técnica de lote importado sem categoria: fica fora da lista, não tem UA de referência nem classe de tamanho e gera aviso até ser corrigida (D-906).
+
+**Tamanho máximo de lote**:
+Máximo de cabeças por lote em cada classe de tamanho (bezerros, garrotes, engorda, bezerras, novilhas/vacas), padrão Máxima ajustável; a classe vem da categoria com mais cabeças no próprio lote (D-918).
+
 **Era**:
 Mês e ano de nascimento de um grupo de animais, usado para sugerir mudança de categoria (D-063, D-070).
 _Evite_: Idade (a idade muda; a era não)
