@@ -58,6 +58,14 @@ _Evite_: Consultor titular, substituto
 O conjunto de Clientes atendidos por um Consultor.
 _Evite_: Portfólio, lista de clientes
 
+**Atribuição**:
+O período em que um Consultor atende um Cliente, como responsável ou secundário, com início e fim; enquanto vale, o Consultor tem acesso a todas as Fazendas do Cliente (D-051, D-342, D-715).
+_Evite_: Alocação, designação
+
+**Região**:
+O agrupamento de Fazendas da Máxima que um Gestor acompanha (D-050).
+_Evite_: Território, área (área é medida de pasto)
+
 **Gestor**:
 Pessoa da Máxima que acompanha os Consultores e Clientes de uma região ou equipe; vê, comenta e aprova, mas não edita planos (D-050, D-338).
 _Evite_: Coordenador, supervisor
