@@ -121,7 +121,7 @@ export function cargaSuporteDaFazenda(
   const suporte = suporteNaEpoca(suporteDosPastos.valor, referencia.epoca);
   const carga = cargaDaFazenda(pastos, areaEfetivaEmUso);
   const relacao = relacaoCargaSuporte(carga.kgPvPorHa, suporte);
-  const vedados = pastos.filter((pasto) => !emUso.includes(pasto));
+  const vedados = pastos.filter((pasto) => estaVedadoNoDia(pasto.vedacoes, referencia.dia));
   return sucesso({
     areaEfetivaEmUso,
     cabecas: somarCabecas(pastos.flatMap((pasto) => pasto.gado)),
