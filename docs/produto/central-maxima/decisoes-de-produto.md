@@ -1026,3 +1026,19 @@ Rodada de 01/12/2026, para as tarefas bloqueadas do backlog (#201, #213, #234, #
 | D-907 | **Transcrição de voz pelo Whisper que já roda na VPS** do dono, atrás de adaptador (D-720); sem custo por uso. _Risco: depende da VPS estar de pé; com a VPS fora, o áudio fica guardado e vira rascunho quando ela voltar (D-656)._ |
 | D-908 | **A fala vira campos do formulário por IA**, que lê a transcrição e preenche os campos; o funcionário sempre confere antes de salvar (D-656). Custo por uso entra no teto de D-804. |
 | D-909 | **Protótipos aprovados pelo dono em 01/12/2026**: todas as pranchetas das páginas 01 a 09 do arquivo "Central máxima" no Paper estão aprovadas e liberadas para código (ENG-161, D-744). Mudança visual depois disso volta ao Paper primeiro. |
+
+## 39. Núcleo em 15 dias e metodologia de pastagem
+
+Rodada de 01/12/2026. O dono quer o núcleo da Central pronto em 15 dias e mandou a planilha de manejo de pastagem da Máxima (spec 0005).
+
+| Código | Decisão |
+|---|---|
+| D-910 | **Lançamento em fases.** Primeiro o **Núcleo** (consultor no PC: lotação carga × suporte, planejamento forrageiro e planejamento alimentar, com dados importados do app atual), em **15 dias**. Os funcionários seguem lançando no app atual até a fase do campo. Ajusta D-500 e D-805 (lançamento único). |
+| D-911 | **Suporte calculado por 2 épocas (águas e seca)**, como a planilha da Máxima (spec 0005). Substitui o "mês a mês" de D-100/D-310 no núcleo. |
+| D-912 | **Faixas de lotação da planilha**: verde até 100% do suporte, amarelo de 100% a 110%, vermelho acima de 110%. Substitui D-882. |
+| D-913 | **Produção de capim por tabela padrão por forrageira** (padrão Máxima, D-048), com ajuste por pasto só quando ele foge do padrão (produção, diferimento, oferta). |
+| D-914 | **Módulos de rotação ficam para depois do núcleo.** No núcleo, cada pasto é calculado sozinho. Quando entrarem, a dupla contagem de suporte da planilha não pode ser copiada. |
+| D-915 | **Arroba = 30 kg de peso vivo** na projeção (a planilha usa 30,42 por engano). |
+| D-916 | **Oferta de forragem 5% e consumo 2,5% do PV** são padrão Máxima, ajustáveis por fazenda. |
+| D-917 | **"Impedimento" da planilha = pasto vedado** (D-331): sai da conta de suporte até a data de fim. |
+| D-918 | **Tamanho máximo de lote** como padrão Máxima ajustável (bezerros 240, garrotes 120, engorda 80, bezerras 360, novilhas/vacas 180), avaliado pela categoria do próprio lote. |
