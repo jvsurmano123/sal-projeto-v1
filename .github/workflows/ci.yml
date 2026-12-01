@@ -35,6 +35,8 @@ jobs:
           cache: pnpm
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
+      - name: Código novo sem comentários (ENG-199)
+        run: pnpm verificar:comentarios
       # TODO: o lint tem erros preexistentes (235 erros em 18/11/2026). Remover
       # `continue-on-error` quando zerar.
       - name: Lint (informativo, não bloqueia)
