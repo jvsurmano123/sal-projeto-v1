@@ -1,0 +1,307 @@
+BEGIN;
+
+\set sup_a  'c0000000-0000-0000-0000-0000000000a1'
+\set cons_a 'c0000000-0000-0000-0000-0000000000a2'
+\set dono_a 'c0000000-0000-0000-0000-0000000000a3'
+\set adm_b  'c0000000-0000-0000-0000-0000000000b1'
+\set gestor 'c0000000-0000-0000-0000-0000000000c1'
+\set sem    'c0000000-0000-0000-0000-0000000000d1'
+\set cli_a  'c1000000-0000-0000-0000-0000000000a1'
+\set cli_b  'c1000000-0000-0000-0000-0000000000b1'
+\set faz_a  'c2000000-0000-0000-0000-0000000000a1'
+\set faz_b  'c2000000-0000-0000-0000-0000000000b1'
+\set ret_a  'c3000000-0000-0000-0000-0000000000a1'
+\set ret_b  'c3000000-0000-0000-0000-0000000000b1'
+\set pas_a  'c4000000-0000-0000-0000-0000000000a1'
+\set pas_b  'c4000000-0000-0000-0000-0000000000b1'
+\set coc_a1 'c5000000-0000-0000-0000-0000000000a1'
+\set coc_a2 'c5000000-0000-0000-0000-0000000000a2'
+\set coc_b  'c5000000-0000-0000-0000-0000000000b1'
+\set evt_a  'c6000000-0000-0000-0000-0000000000a1'
+\set evt_b  'c6000000-0000-0000-0000-0000000000b1'
+\set lot_a  'c7000000-0000-0000-0000-0000000000a1'
+\set lot_b  'c7000000-0000-0000-0000-0000000000b1'
+\set doc_a  'c8000000-0000-0000-0000-0000000000a1'
+\set doc_b  'c8000000-0000-0000-0000-0000000000b1'
+\set ver_a  'c9000000-0000-0000-0000-0000000000a1'
+\set ver_b  'c9000000-0000-0000-0000-0000000000b1'
+\set cat    'ca000000-0000-0000-0000-000000000001'
+\set supl   'cb000000-0000-0000-0000-000000000001'
+
+CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
+GRANT ALL ON resultado TO anon, authenticated, service_role;
+GRANT ALL ON SEQUENCE resultado_n_seq TO anon, authenticated, service_role;
+
+CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO resultado (teste, esperado, obtido) VALUES (p_teste, p_esperado, p_obtido);
+$$;
+
+CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+$$;
+
+CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+
+CREATE FUNCTION pg_temp.coluna_da_fazenda(p_tabela text) RETURNS text LANGUAGE sql AS $$
+  SELECT CASE p_tabela
+    WHEN 'fazenda' THEN 'id'
+    WHEN 'cliente' THEN '(SELECT f.id FROM central.fazenda f WHERE f.cliente_id = t.id LIMIT 1)'
+    ELSE 'fazenda_id'
+  END
+$$;
+
+CREATE FUNCTION pg_temp.ve(p_tabela text, p_faz_a uuid, p_faz_b uuid) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v_a bigint; v_b bigint; v_coluna text := pg_temp.coluna_da_fazenda(p_tabela);
+BEGIN
+  EXECUTE format('SELECT count(*) FILTER (WHERE %1$s = $1), count(*) FILTER (WHERE %1$s = $2) FROM central.%2$I t',
+                 v_coluna, p_tabela)
+    INTO v_a, v_b USING p_faz_a, p_faz_b;
+  RETURN (v_a > 0)::text || '|' || (v_b > 0)::text;
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+
+CREATE TEMP TABLE tabela_de_fazenda (nome text PRIMARY KEY) ON COMMIT DROP;
+GRANT SELECT ON tabela_de_fazenda TO anon, authenticated, service_role;
+INSERT INTO tabela_de_fazenda VALUES
+  ('cliente'), ('fazenda'), ('usuario_fazenda'), ('vinculo_fazenda'), ('retiro'), ('pasto'), ('cocho'),
+  ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento');
+
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  (:'sup_a', 'sup_a@central.teste', now()),
+  (:'cons_a', 'cons_a@central.teste', now()),
+  (:'dono_a', 'dono_a@central.teste', now()),
+  (:'adm_b', 'adm_b@central.teste', now()),
+  (:'gestor', 'gestor@central.teste', now()),
+  (:'sem', 'sem@central.teste', now());
+
+INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
+  (:'sup_a', 'Suplementador da Fazenda Boa Vista', 'fazenda', false),
+  (:'cons_a', 'Consultora Responsável', 'maxima', true),
+  (:'dono_a', 'Dono do Cliente A', 'fazenda', false),
+  (:'adm_b', 'Gerente da Fazenda Santa Rita', 'fazenda', false),
+  (:'gestor', 'Gestor da Região Centro-Oeste', 'maxima', true),
+  (:'sem', 'Pessoa sem vínculo', 'fazenda', false);
+
+INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
+  (:'cli_a', 'Agropecuária Boa Vista Ltda', '11222333000181', 'juridica'),
+  (:'cli_b', 'João da Silva', '12345678909', 'fisica');
+
+INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
+  (:'faz_a', :'cli_a', 'Fazenda Boa Vista', 'Cáceres', 'MT', 'America/Cuiaba'),
+  (:'faz_b', :'cli_b', 'Fazenda Santa Rita', 'Rio Verde', 'GO', 'America/Sao_Paulo');
+
+INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil) VALUES
+  ('cd000000-0000-0000-0000-0000000000a1', :'sup_a', :'faz_a', 'suplementador'),
+  ('cd000000-0000-0000-0000-0000000000a3', :'dono_a', :'faz_a', 'admin'),
+  ('cd000000-0000-0000-0000-0000000000b1', :'adm_b', :'faz_b', 'admin');
+
+INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
+  ('ce000000-0000-0000-0000-0000000000a1', :'sup_a', :'faz_a', 'usuario_fazenda', 'usuario_fazenda'),
+  ('ce000000-0000-0000-0000-0000000000a2', :'cons_a', :'faz_a', 'consultor_responsavel', 'atribuicao_cliente'),
+  ('ce000000-0000-0000-0000-0000000000a3', :'dono_a', :'faz_a', 'dono_cliente', 'cliente_socio'),
+  ('ce000000-0000-0000-0000-0000000000b1', :'adm_b', :'faz_b', 'usuario_fazenda', 'usuario_fazenda'),
+  ('ce000000-0000-0000-0000-0000000000c1', :'gestor', :'faz_a', 'gestor_regiao', 'equipe_maxima'),
+  ('ce000000-0000-0000-0000-0000000000c2', :'gestor', :'faz_b', 'gestor_regiao', 'equipe_maxima');
+
+INSERT INTO central.retiro (id, fazenda_id, nome) VALUES
+  (:'ret_a', :'faz_a', 'Único'),
+  (:'ret_b', :'faz_b', 'Retiro do Córrego');
+
+INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha) VALUES
+  (:'pas_a', :'faz_a', :'ret_a', 'Pasto da Aroeira', 48.5),
+  (:'pas_b', :'faz_b', :'ret_b', 'Pasto do Buriti', 62.25);
+
+INSERT INTO central.cocho (id, fazenda_id, pasto_id, nome) VALUES
+  (:'coc_a1', :'faz_a', :'pas_a', 'C-01'),
+  (:'coc_a2', :'faz_a', :'pas_a', 'C-02'),
+  (:'coc_b', :'faz_b', :'pas_b', 'C-01');
+
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao) VALUES
+  (:'evt_a', :'faz_a', 'lote_criado', '2026-11-28', '2026-11-28 10:15:00+00', :'sup_a', 'app_campo', '{"nome":"Garrotes da Aroeira"}', 1, 'aceito', '1.0.0'),
+  (:'evt_b', :'faz_b', 'lote_criado', '2026-11-28', '2026-11-28 11:40:00+00', :'adm_b', 'central', '{"nome":"Vacas do Buriti"}', 1, 'aceito', '1.0.0');
+
+INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id) VALUES
+  (:'lot_a', :'faz_a', 'L-0001', 'Garrotes da Aroeira', 'pasto', :'pas_a', :'evt_a'),
+  (:'lot_b', :'faz_b', 'L-0001', 'Vacas do Buriti', 'pasto', :'pas_b', :'evt_b');
+
+INSERT INTO central.lote_composicao (id, fazenda_id, lote_id, categoria_id, sexo, era, cabecas, peso_medio_kg, peso_data) VALUES
+  ('cf000000-0000-0000-0000-0000000000a1', :'faz_a', :'lot_a', :'cat', 'macho', '2025-09-01', 412, 318.400, '2026-11-20'),
+  ('cf000000-0000-0000-0000-0000000000b1', :'faz_b', :'lot_b', :'cat', 'femea', '2021-10-01', 236, NULL, NULL);
+
+INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id, categorias_atendidas) VALUES
+  ('d0000000-0000-0000-0000-0000000000a1', :'faz_a', :'lot_a', :'coc_a1', :'supl', ARRAY[:'cat']::uuid[]),
+  ('d0000000-0000-0000-0000-0000000000b1', :'faz_b', :'lot_b', :'coc_b', :'supl', ARRAY[:'cat']::uuid[]);
+
+INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
+  (:'doc_a', :'faz_a', 'pan', 2026),
+  (:'doc_b', :'faz_b', 'pan', 2026);
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, vigente_desde, publicado_por, publicado_em) VALUES
+  (:'ver_a', :'faz_a', :'doc_a', 1, 'publicada', '2026-10-01', :'cons_a', '2026-09-28 14:00:00+00'),
+  (:'ver_b', :'faz_b', :'doc_b', 1, 'publicada', '2026-10-01', :'gestor', '2026-09-29 14:00:00+00');
+
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_a' WHERE id = :'doc_a';
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_b' WHERE id = :'doc_b';
+
+INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, g_cab_dia) VALUES
+  ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl', 200),
+  ('d1000000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'cat', 10, :'supl', 120);
+
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 15 tabelas da spec 0003', '15',
+  (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
+
+SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
+  (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
+   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r' AND NOT c.relrowsecurity));
+
+SELECT pg_temp.confere('ENG-071 · toda tabela do central tem política de leitura', '',
+  (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
+   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'
+     AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'central' AND p.tablename = c.relname AND p.cmd = 'SELECT')));
+
+SELECT pg_temp.confere('D-825 · nenhuma política de escrita no central', '0',
+  (SELECT count(*)::text FROM pg_policies WHERE schemaname = 'central' AND cmd <> 'SELECT'));
+
+SELECT pg_temp.confere('D-825 · anon e authenticated sem INSERT, UPDATE nem DELETE em nenhuma tabela', '',
+  (SELECT coalesce(string_agg(c.relname || ':' || r.papel || ':' || p.privilegio, ',' ORDER BY 1), '')
+   FROM pg_class c
+   CROSS JOIN (VALUES ('anon'), ('authenticated')) r(papel)
+   CROSS JOIN (VALUES ('INSERT'), ('UPDATE'), ('DELETE')) p(privilegio)
+   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'
+     AND (has_table_privilege(r.papel, c.oid, p.privilegio)
+          OR (p.privilegio <> 'DELETE' AND has_any_column_privilege(r.papel, c.oid, p.privilegio)))));
+
+SELECT pg_temp.confere('D-701 · nenhuma FK do central aponta para o schema antigo', '',
+  (SELECT coalesce(string_agg(c.conname, ',' ORDER BY c.conname), '') FROM pg_constraint c
+   WHERE c.contype = 'f' AND c.connamespace = 'central'::regnamespace
+     AND (SELECT relnamespace FROM pg_class WHERE oid = c.confrelid) NOT IN ('central'::regnamespace, 'auth'::regnamespace)));
+
+SELECT pg_temp.confere('ENG-075 · toda FK do central tem índice começando pelas suas colunas', '',
+  (SELECT coalesce(string_agg(c.conname, ',' ORDER BY c.conname), '') FROM pg_constraint c
+   WHERE c.contype = 'f' AND c.connamespace = 'central'::regnamespace
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_index i
+       WHERE i.indrelid = c.conrelid
+         AND (SELECT array_agg(k ORDER BY k) FROM unnest((string_to_array(i.indkey::text, ' ')::int2[])[1:cardinality(c.conkey)]) k)
+           = (SELECT array_agg(k ORDER BY k) FROM unnest(c.conkey) k))));
+
+SELECT pg_temp.confere('ENG-075 · fazenda_id, coluna do RLS, tem índice em toda tabela', '',
+  (SELECT coalesce(string_agg(a.attrelid::regclass::text, ',' ORDER BY 1), '') FROM pg_attribute a
+   JOIN pg_class c ON c.oid = a.attrelid
+   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r' AND a.attname = 'fazenda_id' AND NOT a.attisdropped
+     AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = a.attrelid AND i.indkey[0] = a.attnum)));
+
+SELECT pg_temp.confere('ENG-075 · vinculo_fazenda tem índice começando por usuario_id para o RLS', 'true',
+  EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+          WHERE i.indrelid = 'central.vinculo_fazenda'::regclass AND a.attname = 'usuario_id')::text);
+
+SET LOCAL ROLE authenticated;
+
+SELECT pg_temp.como(:'sup_a');
+SELECT pg_temp.confere('D-715 · suplementador da fazenda A lê os cochos da A', :'coc_a1' || ',' || :'coc_a2',
+  (SELECT string_agg(id::text, ',' ORDER BY id) FROM central.cocho));
+SELECT pg_temp.confere('D-715 · suplementador da fazenda A não lê os cochos da B', '0',
+  (SELECT count(*)::text FROM central.cocho WHERE fazenda_id = :'faz_b'));
+SELECT pg_temp.confere('D-715 · suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-715 · suplementador da A lê só o próprio usuario', :'sup_a',
+  (SELECT string_agg(id::text, ',') FROM central.usuario));
+
+SELECT pg_temp.como(:'cons_a');
+SELECT pg_temp.confere('D-715 · consultor responsável da A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'dono_a');
+SELECT pg_temp.confere('D-715 · dono do cliente A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'adm_b');
+SELECT pg_temp.confere('D-715 · usuário da fazenda B, ' || t.nome || ': lê a B e não a A', 'false|true',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'gestor');
+SELECT pg_temp.confere('D-715 · gestor da região, ' || t.nome || ': lê a A e a B', 'true|true',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'sem');
+SELECT pg_temp.confere('D-715 · sem vínculo, ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como(:'sup_a');
+SELECT pg_temp.confere('D-825 · ninguém insere direto em evento: suplementador da A', '42501',
+  pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
+    payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000001', %L, 'chuva', '2026-11-29',
+    now(), %L, 'app_campo', '{"mm":12}', 1, 'aceito', '1.0.0')$s$, :'faz_a', :'sup_a')));
+
+SELECT pg_temp.como(:'gestor');
+SELECT pg_temp.confere('D-825 · ninguém insere direto em evento: gestor da região', '42501',
+  pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
+    payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000002', %L, 'chuva', '2026-11-29',
+    now(), %L, 'central', '{"mm":12}', 1, 'aceito', '1.0.0')$s$, :'faz_a', :'gestor')));
+
+SELECT pg_temp.como(:'dono_a');
+SELECT pg_temp.confere('D-825 · usuário vinculado não escreve direto, ' || t.nome || ': insert|update|delete',
+  '42501|42501|42501',
+  pg_temp.tenta(format('INSERT INTO central.%I DEFAULT VALUES', t.nome)) || '|' ||
+  pg_temp.tenta(format('UPDATE central.%I SET id = id', t.nome)) || '|' ||
+  pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
+FROM (SELECT nome FROM tabela_de_fazenda UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT pg_temp.confere('D-825 · anônimo não lê nem escreve, ' || t.nome || ': select|insert', '42501|42501',
+  pg_temp.tenta(format('SELECT 1 FROM central.%I', t.nome)) || '|' ||
+  pg_temp.tenta(format('INSERT INTO central.%I DEFAULT VALUES', t.nome)))
+FROM (SELECT nome FROM tabela_de_fazenda UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+SELECT pg_temp.confere('D-825 · ninguém insere direto em evento: anônimo', '42501',
+  pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
+    payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000003', %L, 'chuva', '2026-11-29',
+    now(), %L, 'api', '{"mm":12}', 1, 'aceito', '1.0.0')$s$, :'faz_a', :'sup_a')));
+
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.confere('ENG-090 · evento.id é a chave de idempotência: o mesmo id não grava duas vezes', '23505',
+  pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
+    payload, payload_versao, situacao, regra_versao) VALUES (%L, %L, 'lote_criado', '2026-11-28', now(), %L, 'app_campo',
+    '{"nome":"Garrotes da Aroeira"}', 1, 'aceito', '1.0.0')$s$, :'evt_a', :'faz_a', :'sup_a')));
+SELECT pg_temp.confere('D-825 · a Edge Function (service_role) grava evento novo', 'ok',
+  pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
+    payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000004', %L, 'chuva', '2026-11-29',
+    now(), %L, 'app_campo', '{"mm":12}', 1, 'aceito', '1.0.0')$s$, :'faz_a', :'sup_a')));
+SELECT pg_temp.confere('D-709 · service_role muda só a situação do evento', 'ok|42501',
+  pg_temp.tenta(format($s$UPDATE central.evento SET situacao = 'anulado' WHERE id = %L$s$, :'evt_a')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.evento SET payload = '{"nome":"outro"}' WHERE id = %L$s$, :'evt_a')));
+SELECT pg_temp.confere('D-826 · service_role não apaga dado de negócio, ' || t.nome, '42501',
+  pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
+FROM (SELECT nome FROM tabela_de_fazenda WHERE nome <> 'vinculo_fazenda' UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+
+RESET ROLE;
+SELECT pg_temp.confere('D-826 · trigger recusa DELETE até para o dono das tabelas, ' || t.nome, '23001',
+  pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
+FROM (SELECT nome FROM tabela_de_fazenda WHERE nome <> 'vinculo_fazenda' UNION ALL SELECT 'usuario') t ORDER BY t.nome;
+SELECT pg_temp.confere('D-709 · trigger recusa mudar o conteúdo do evento até para o dono das tabelas', '23001',
+  pg_temp.tenta(format($s$UPDATE central.evento SET dia_fato = '2026-11-01' WHERE id = %L$s$, :'evt_a')));
+
+SELECT pg_temp.confere('D-821 · cocho não aponta para pasto de outra fazenda', '23503',
+  pg_temp.tenta(format($s$INSERT INTO central.cocho (id, fazenda_id, pasto_id, nome) VALUES
+    ('d3000000-0000-0000-0000-000000000001', %L, %L, 'C-99')$s$, :'faz_a', :'pas_b')));
+SELECT pg_temp.confere('D-821 · lote_cocho não liga lote da A a cocho da B', '23503',
+  pg_temp.tenta(format($s$INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id) VALUES
+    ('d3000000-0000-0000-0000-000000000002', %L, %L, %L, %L)$s$, :'faz_a', :'lot_a', :'coc_b', :'supl')));
+SELECT pg_temp.confere('D-822 · código do lote é único na fazenda', '23505',
+  pg_temp.tenta(format($s$INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id)
+    VALUES ('d3000000-0000-0000-0000-000000000003', %L, 'L-0001', 'Outro', 'pasto', %L, %L)$s$, :'faz_a', :'pas_a', :'evt_a')));
+SELECT pg_temp.confere('D-730 · fazenda recusa fuso que não existe', '22023',
+  pg_temp.tenta(format($s$INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES
+    ('d3000000-0000-0000-0000-000000000004', %L, 'Fazenda Nova', 'America/Atlantida')$s$, :'cli_a')));
+SELECT pg_temp.confere('D-724 · documento só aponta como publicada uma versão dele mesmo', '23503',
+  pg_temp.tenta(format($s$UPDATE central.documento SET versao_publicada_id = %L WHERE id = %L$s$, :'ver_b', :'doc_a')));
+
+\ir replica_local/fim.sql
