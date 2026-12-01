@@ -1,0 +1,86 @@
+name: Tarefa da Central
+description: Uma tarefa da Central Máxima. Cada tarefa vira um PR só.
+title: "[Bloco · Assunto] "
+labels: ["tarefa"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Uma tarefa faz **uma coisa só** e vira **um PR** com `Closes #N` (ENG-132). Como funciona o backlog: [`docs/engenharia/backlog-e-tarefas.md`](https://github.com/jvsurmano123/sal-projeto-v1/blob/main/docs/engenharia/backlog-e-tarefas.md).
+        Ligue a tarefa ao **marco** e ponha os rótulos de **área** e de **camada**.
+  - type: textarea
+    id: o-que-e
+    attributes:
+      label: O que é
+      description: Uma frase, em linguagem simples.
+      placeholder: Calcular a instrução de cocho em sacos a partir do PAN e das cabeças do lote.
+    validations:
+      required: true
+  - type: input
+    id: epico
+    attributes:
+      label: Épico
+      description: Número do épico desta tarefa.
+      placeholder: "#150"
+    validations:
+      required: true
+  - type: textarea
+    id: decisoes-e-telas
+    attributes:
+      label: Decisões e telas
+      description: Decisões D-xxx, telas T-xxx, ADRs e regras ENG-xxx que esta tarefa cumpre. Nada de decisão inventada.
+      placeholder: D-083, D-305 · T-510 · ADR 0010 · ENG-101, ENG-211
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceite
+      description: Lista verificável, em linguagem simples, com exemplos numéricos do domínio quando houver.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: camada
+    attributes:
+      label: Camada
+      description: Camada da ADR 0010 onde a maior parte do trabalho acontece.
+      options:
+        - domínio
+        - aplicação
+        - adaptador
+        - tela
+        - banco
+        - infra
+        - docs
+    validations:
+      required: true
+  - type: input
+    id: depende-de
+    attributes:
+      label: Depende de
+      description: Issues que precisam estar fechadas antes. Escreva "nada" se não houver.
+      placeholder: "#151, #152"
+    validations:
+      required: true
+  - type: textarea
+    id: pendencias
+    attributes:
+      label: Decisão pendente
+      description: Preencha só se faltar decisão do dono. Comece com "⚠ decisão pendente" e não comece a tarefa até a resposta.
+    validations:
+      required: false
+  - type: checkboxes
+    id: pronto-quando
+    attributes:
+      label: Pronto quando
+      description: Definição de Pronto (manual, seção 11).
+      options:
+        - label: Testes cobrem cada critério de aceite, com a decisão no nome do teste (ENG-005, ENG-101)
+        - label: CI verde (ENG-120)
+        - label: Checklist de revisão do manual colado e marcado no PR (docs/engenharia/checklist-revisao.md)
+        - label: Revisão de agente feita (ENG-135)
+        - label: Aprovação do dono, quando for regra de negócio ou tela (D-736)
+        - label: Sem comentários no código (ENG-199)
+        - label: PR com `Closes #N` desta tarefa

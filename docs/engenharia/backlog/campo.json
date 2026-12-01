@@ -1,0 +1,1098 @@
+[
+  {
+    "chave": "C-DOM-AUTORIZACAO",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Domínio: matriz D-058 completa, exceções por usuário e retiros do capataz",
+    "camada": "dominio",
+    "o_que_e": "Completar a função `autorizar` com todas as linhas da matriz D-058, as exceções por usuário e os retiros do capataz, incluindo o “pode, sujeito à aprovação”.",
+    "decisoes": "D-054, D-055, D-057, D-058, D-714 a D-716 · ADR 0009 · ENG-028, ENG-222",
+    "criterios": [
+      "Cada linha da matriz D-058 tem teste por perfil (ex.: vaqueiro pode pesagem e avaliação de pasto, não pode distribuição nem batida)",
+      "Resposta tem três valores: pode, pode com aprovação (⏳) e não pode; ex.: gerente fazendo transferência = pode com aprovação",
+      "Exceção por usuário liga ou desliga uma ação sem mudar o perfil (D-716)",
+      "“Marcar ações como feitas” só para o responsável nos perfis de campo",
+      "Ver valores em R$ só dono/admin e gerente (D-054)",
+      "A matriz é dado; ação nova é membro novo de união com `switch` exaustivo (ENG-222)"
+    ],
+    "depende": ["F0-DOM-AUTORIZACAO"]
+  },
+  {
+    "chave": "C-UI-CAMPO-1",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Componentes de campo: tile da grade, cabeçalho de tela e rodapé do formulário",
+    "camada": "tela",
+    "o_que_e": "Criar no `@central/ui` o tile da grade de módulos, o cabeçalho de tela do campo e o rodapé do formulário de campo (voz + botão principal).",
+    "decisoes": "D-655, D-745, D-842, D-856 · prancheta 08 e diário da onda 3 (seção 3) · ENG-144, ENG-166",
+    "criterios": [
+      "Tile de 112 px, borda 2 px `foreground`, ícone de 32 px e rótulo 16 px 600; contador no canto; pressionado `bg-secondary`; indisponível offline tracejado com “só online”",
+      "Cabeçalho de 60 px com voltar de 48 px, título 18 px 600 e atalho “Como fazer” de 48 px",
+      "Rodapé com botão de voz dourado de 60 px e botão principal de 72 px; desabilitado diz o que falta",
+      "Alvos ≥ 48 px; texto ≥ 16 px; tema claro como padrão (D-856)",
+      "Exporta `noPaper`; histórias com todos os estados; axe sem violação; lado a lado com o Paper"
+    ],
+    "depende": ["F0-DS-BOTAO"]
+  },
+  {
+    "chave": "C-UI-CAMPO-2",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Componentes de campo: contador grande, escolha em blocos, assistente em etapas e cartão de resultado",
+    "camada": "tela",
+    "o_que_e": "Criar no `@central/ui` o contador grande (− N +), a escolha em blocos, o assistente em etapas do campo e o cartão de resultado.",
+    "decisoes": "D-745, D-844 · prancheta 08, prancheta 09 e diário da onda 3 (seção 3) · paridade `TransferStepper` · ENG-144",
+    "criterios": [
+      "Contador de 72 px com botões de 72 px; aceita digitar o número",
+      "Escolha em blocos de 48–56 px; escolhido em `primary` com ✓",
+      "Assistente com círculos numerados de 28 px, linha de progresso, `aria-current=\"step\"` e dica da etapa em `aria-live`",
+      "Cartão de resultado com faixa superior de 3 px na cor do status, ícone, título e ação",
+      "Exporta `noPaper`; histórias com todos os estados; axe sem violação"
+    ],
+    "depende": ["F0-DS-BOTAO", "F0-DS-SELO"]
+  },
+  {
+    "chave": "C-PACOTE",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Pacote completo da fazenda no aparelho",
+    "camada": "adaptador",
+    "o_que_e": "Ampliar o pacote offline para tudo o que o campo usa: estrutura, foto atual com versões, livro de eventos completo, padrões vigentes e planos publicados, filtrado pelo perfil.",
+    "decisoes": "D-189, D-602, D-712 · ADR 0008 · spec 0003 (seção 12) · ENG-094, ENG-097, ENG-190",
+    "criterios": [
+      "Baixa retiros, pastos com polígono, currais, cochos, vedações, lotes, composição, lote_cocho, saldos com versões, eventos, categorias, causas de morte, raças e as versões publicadas e vigentes de PAN, calendário sanitário, tratos e ações",
+      "POPs não entram (D-602); preços só para quem vê R$; dados de outras fazendas nunca",
+      "Atualização incremental: depois do primeiro download, só baixa o que mudou",
+      "Migração do banco local da versão 1 para a nova sem perder eventos pendentes, com teste (ENG-094)",
+      "Mede tamanho do pacote e tempo do primeiro download no seed"
+    ],
+    "depende": ["F0-BANCO-LOCAL", "C-DOM-AUTORIZACAO"]
+  },
+  {
+    "chave": "C-TELA-GRADE",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Casca S-04 e grade de módulos por perfil (T-500)",
+    "camada": "tela",
+    "o_que_e": "Criar a casca do campo com a faixa de sincronização no topo e a grade de módulos que mostra só o que o perfil pode fazer.",
+    "decisoes": "D-058, D-201, D-842, D-856, D-862 · T-500 · S-04 · ENG-059, ENG-140, ENG-161",
+    "criterios": [
+      "Capataz vê Distribuição, Rebanho, Pasto, Sanitário, Tratos, Ações, Sincronizar e Como fazer; vaqueiro não vê Distribuição nem Tratos; suplementador vê Distribuição, Batida, Estoque, Ações, Sincronizar e Como fazer",
+      "Módulo sem permissão não aparece (D-058)",
+      "Contador de pendências nos tiles (a fazer, atrasado)",
+      "Estados: carregando, aparelho sem dados (leva ao T-502), sem permissão e sem sinal",
+      "Exporta `prancheta = 'T-500'`; atrás da flag do Bloco 2; lado a lado com o Paper",
+      "Pré-requisito: prancheta T-500 aprovada no Paper"
+    ],
+    "depende": ["C-UI-CAMPO-1", "C-DOM-AUTORIZACAO", "C-PACOTE"]
+  },
+  {
+    "chave": "C-TELA-PRONTO",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Pronto para o campo: preparar o aparelho (T-502)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela que diz se o aparelho está pronto para ficar sem sinal e prepara tudo com um toque.",
+    "decisoes": "D-189, D-712, D-729, D-844 · T-502 · paridade `ProntoParaCampoPage`, `CardProntoParaCampo` · ENG-097",
+    "criterios": [
+      "Mostra “Ainda não está pronto” e o que falta, ou “Pronto”, com data do último pacote e contagens (lotes, cochos, eventos)",
+      "Botão “Preparar para o campo” baixa o pacote e instala o app offline",
+      "Mostra envios pendentes, espaço usado e aviso de espaço cheio (ex.: 82%)",
+      "Estados: carregando, sem sinal (não dá para preparar), erro com tentar de novo",
+      "e2e: preparar com rede, desligar a rede e abrir a distribuição sem erro",
+      "Exporta `prancheta = 'T-502'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-PACOTE", "C-UI-CAMPO-1"]
+  },
+  {
+    "chave": "C-POP",
+    "epico": "E-CAMPO-CASCA",
+    "titulo": "[Campo · Grade] Como fazer e POP com “li e entendi” (T-591)",
+    "camada": "tela",
+    "o_que_e": "Abrir o POP do formulário pelo atalho “Como fazer”, só com sinal, e registrar o “li e entendi”.",
+    "decisoes": "D-600 a D-603, D-862 · T-591 · spec 0003 (`pop`, `pop_confirmacao`) · ENG-217",
+    "criterios": [
+      "Tabelas `pop` e `pop_confirmacao` com RLS e testes; POP de exemplo no seed",
+      "O atalho abre o POP ligado ao formulário; sem sinal mostra “precisa de sinal” e o formulário continua funcionando",
+      "“Li e entendi” grava a confirmação do usuário na versão do POP",
+      "Caminho direto (leitura online e cadastro simples), registrado no PR",
+      "Exporta `prancheta = 'T-591'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-SYNC-DOMINIO",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Domínio: livro de eventos, ordem determinística, correção e anulação",
+    "camada": "dominio",
+    "o_que_e": "Criar no domínio a aplicação genérica de eventos na foto atual, com ordem por dia do fato e id, e os eventos de correção e anulação.",
+    "decisoes": "D-335, D-336, D-707, D-709, D-713 · ADR 0007 · ENG-022, ENG-096, ENG-219, ENG-222",
+    "criterios": [
+      "A mesma lista de eventos, embaralhada, produz sempre a mesma foto atual (teste de propriedade, ENG-096)",
+      "Evento atrasado com dia do fato anterior refaz a foto na ordem certa (D-093)",
+      "Correção cria evento novo que substitui o original; anulação tira o evento das contas, mas ele continua no histórico (D-709)",
+      "Quem lançou corrige o próprio lançamento; o admin anula (D-335, D-336)",
+      "Tipo de evento novo obriga a tratar em todos os `switch` (ENG-222)"
+    ],
+    "depende": ["F0-DOM-DISTRIBUICAO"]
+  },
+  {
+    "chave": "C-SYNC-FUNCTION",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] registrar-eventos para todos os tipos: versões do payload, aprovação e saúde da sincronização",
+    "camada": "adaptador",
+    "o_que_e": "Generalizar a `registrar-eventos` para receber lotes de eventos de qualquer tipo do campo, aceitar as versões de payload ainda em uso, mandar para aprovação quando a matriz pede e registrar a saúde da sincronização.",
+    "decisoes": "D-055, D-206, D-713, D-733 · ADR 0007, ADR 0008 · ENG-091, ENG-093, ENG-098, ENG-103",
+    "criterios": [
+      "Recebe um lote de até N eventos e responde por evento (aceito, em revisão, aguardando aprovação, recusado com motivo)",
+      "Payload de versão antiga suportada é convertido para a atual; versão antiga demais responde “atualize o app” e o evento continua no aparelho (ENG-093)",
+      "Evento que a matriz marca com ⏳ fica `aguardando_aprovacao` (D-055)",
+      "Cada envio registra aparelho, versão do app, última sincronização, tamanho da fila e falhas (ENG-098)",
+      "Testes de contrato com um exemplo salvo de cada `payload_versao` (ENG-093) e idempotência por lote"
+    ],
+    "depende": ["F0-FUNCTION-REGISTRAR", "C-SYNC-DOMINIO", "C-DOM-AUTORIZACAO"]
+  },
+  {
+    "chave": "C-SYNC-FILA",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Fila: estados de pendência, reenvio, descarte e sair com pendência",
+    "camada": "adaptador",
+    "o_que_e": "Dar à fila os estados que a pessoa vê (na fila, enviando, falha, recusado, em revisão, aguardando aprovação), reenvio, descarte com confirmação e a proteção ao sair da conta com pendência.",
+    "decisoes": "D-206, D-209, D-879, D-894 a D-897 · ADR 0008 · ENG-090, ENG-094, ENG-095",
+    "criterios": [
+      "Cada item da fila tem um estado e o motivo quando falhou",
+      "“Tentar de novo” reenvia com o mesmo id; “Descartar” pede confirmação e avisa dos lançamentos que dependem dele",
+      "Sair da conta, trocar de fazenda ou limpar dados com pendências exige confirmação explícita (ENG-095)",
+      "Lançamentos antigos sem dono podem ser assumidos (“Assumir como meus”)",
+      "Nunca apaga dados por tempo sem sinal (D-879)",
+      "Testes: nenhum perdido nem duplicado em reenvio, descarte cancelado e app reaberto (D-897)"
+    ],
+    "depende": ["F0-FILA", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-SYNC-FAIXA",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Faixa de sincronização com dados reais e contador de pendências (T-501)",
+    "camada": "tela",
+    "o_que_e": "Ligar a faixa de sincronização e o contador de pendências ao estado real da fila em todas as telas do campo.",
+    "decisoes": "D-209, D-733, D-855, D-857 · T-501 · paridade `ContadorPendencias`, `CacheStatus`, `AvisoLancamentosParados` · ENG-059",
+    "criterios": [
+      "Os 8 estados desenhados: tudo enviado (há N min), enviando N de M, sem sinal com N no aparelho, N com problema, conflito enviado para revisão, muitos acumulados, aviso forte por dias sem enviar e sincronizando",
+      "Aviso forte: bloco `destructive` com instrução (“Leve o celular até o Wi-Fi da sede hoje.”)",
+      "Contador “N aguardando envio · N com problema” some quando zera; `role=\"status\"`",
+      "Tocar na faixa abre a T-592",
+      "Exporta `prancheta = 'T-501'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-SYNC-FILA", "F0-DS-FAIXA"],
+    "pendente": "⚠ decisão pendente: quantos dias sem enviar disparam o aviso forte (D-209 diz “X dias”). A prancheta T-501 usa 5 dias, mas não há decisão D-xxx com o número."
+  },
+  {
+    "chave": "C-SYNC-PENDENCIAS",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Sincronização e pendências: fila, corrigir e enviar agora (T-592)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela da fila do aparelho com enviar agora, falhas para tentar de novo, corrigir ou descartar, conflitos enviados para revisão e exportação.",
+    "decisoes": "D-206, D-207 · T-592 · paridade `PendenciasPage`, `CorrigirPendenciaDialog` · ENG-095",
+    "criterios": [
+      "Lista a fila por estado, com “Enviar agora”",
+      "Corrigir caso A: edita os campos com erro, identificadores só leitura, salva a correção",
+      "Corrigir caso B: “o lote mudou” (servidor 410 cab × ajuste 405 cab), aplicar mesmo assim ou descartar com aviso",
+      "Conflito mostra “enviado para revisão” e quem resolve (admin ou consultor, D-207)",
+      "Exportar a fila (para suporte) e “muitos acumulados” com orientação",
+      "Estados vazio, erro de leitura e sem sinal; exporta `prancheta = 'T-592'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-SYNC-FILA", "C-UI-CAMPO-2"]
+  },
+  {
+    "chave": "C-FOTOS-ADAPTADOR",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Fotos: compressão no aparelho, localização e envio em segundo plano",
+    "camada": "adaptador",
+    "o_que_e": "Criar o adaptador de fotos que comprime no aparelho mantendo a localização, guarda localmente e envia em segundo plano, com opção “só no Wi-Fi” e aviso de espaço.",
+    "decisoes": "D-729 · spec 0003 (`arquivo`) · ENG-097, ENG-187, ENG-015",
+    "criterios": [
+      "Foto de 4000 px vira cerca de 1600 px com boa qualidade e guarda ponto, precisão e hora",
+      "Tabela `arquivo` e bucket com RLS por fazenda; envio idempotente pelo `sha256`",
+      "“Só no Wi-Fi” segura as fotos até ter Wi-Fi",
+      "Aviso quando o espaço local passa do limite",
+      "Evento com foto não espera a foto subir: o evento vai e a foto segue depois",
+      "Testes com imagem de exemplo e rede simulada"
+    ],
+    "depende": ["C-SYNC-FILA", "F0-BANCO-SCHEMA"]
+  },
+  {
+    "chave": "C-FOTOS-UI",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Componente de captura de foto com fila",
+    "camada": "tela",
+    "o_que_e": "Criar o componente de captura de foto do campo com miniaturas, selo de estado de cada foto e a faixa de fotos aguardando.",
+    "decisoes": "D-729 · prancheta 08 · DESIGN.md 4.3 · ENG-144",
+    "criterios": [
+      "Botão tracejado “Tirar foto” de 104 px",
+      "Miniaturas com selo enviada, na fila ou falhou · tentar",
+      "Legenda com local, coordenadas, precisão, data e tamanho comprimido (ex.: “1600 px · 340 KB”)",
+      "Faixa “2 fotos aguardando · só no Wi-Fi · Enviar agora”",
+      "Exporta `noPaper`; histórias com todos os estados; axe sem violação"
+    ],
+    "depende": ["F0-DS-SELO"]
+  },
+  {
+    "chave": "C-E2E-REDE",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] e2e offline: 7 dias sem sinal, sinal caindo, reenvio e atualização do app com fila",
+    "camada": "infra",
+    "o_que_e": "Criar a suíte e2e de rede do campo com os cenários obrigatórios da ADR 0008, bloqueante no CI.",
+    "decisoes": "D-896, D-897 · ADR 0008 · ENG-106, ENG-109",
+    "criterios": [
+      "7 dias offline com 400 lançamentos de tipos variados, depois sincroniza: nenhum perdido nem duplicado",
+      "Sinal cai no meio do envio de um lote de 50: reenvia e o banco tem exatamente 50",
+      "Atualização do app (service worker novo) com 30 eventos na fila: nada se perde",
+      "Perfil Android de entrada; sem espera fixa",
+      "Bloqueante no job `e2e`"
+    ],
+    "depende": ["C-SYNC-FILA", "F0-E2E-AVIAO"]
+  },
+  {
+    "chave": "C-E2E-CONFLITO",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] e2e: conflito entre dois aparelhos no mesmo lote vai para revisão",
+    "camada": "infra",
+    "o_que_e": "Criar o e2e com dois aparelhos offline mexendo no mesmo lote, provando que o segundo evento vai para revisão e nada é sobrescrito.",
+    "decisoes": "D-206, D-207, D-713 · ADR 0008 · ENG-091, ENG-106",
+    "criterios": [
+      "Aparelho A lança morte de 3 cabeças no lote L-0231 e aparelho B lança transferência do mesmo lote, os dois offline",
+      "A sincroniza primeiro; B sincroniza depois e o evento de B fica `em_revisao`",
+      "A faixa de B mostra “1 conflito enviado para revisão”",
+      "Nenhum evento perdido nem duplicado"
+    ],
+    "depende": ["C-SYNC-FILA", "F0-E2E-AVIAO"]
+  },
+  {
+    "chave": "C-E2E-GRANDE",
+    "epico": "E-CAMPO-SYNC",
+    "titulo": "[Campo · Sincronização] Fazenda grande sintética: pacote, abertura e envio",
+    "camada": "infra",
+    "o_que_e": "Gerar uma fazenda sintética do tamanho máximo e medir tamanho do pacote, tempo de abertura e envio no perfil de Android de entrada.",
+    "decisoes": "D-232, D-712, D-743, D-896, D-897 · ADR 0008 · ENG-106, ENG-185",
+    "criterios": [
+      "Gerador cria 30 mil cabeças, 300 pastos e cerca de 135 mil eventos (D-232)",
+      "Mede e publica no PR: tamanho do pacote, tempo do primeiro download e tempo para abrir a distribuição",
+      "Envio de 500 eventos pendentes sem perda nem duplicação (D-897)",
+      "Se o pacote não couber, o PR registra os números e a decisão volta para o dono (ADR 0008, princípio 3)"
+    ],
+    "depende": ["C-PACOTE", "C-E2E-REDE"]
+  },
+  {
+    "chave": "C-DIST-BANCO",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Banco: configuração dos cochos, peso do saco e rota",
+    "camada": "banco",
+    "o_que_e": "Completar no banco o que a distribuição do campo precisa: evento `cocho_configurado`, peso do saco usado na instrução e a ordem dos cochos por retiro.",
+    "decisoes": "D-065, D-069, D-325, D-821 · T-284 · spec 0003 (`lote_cocho`, evento `cocho_configurado`) · ENG-070 a ENG-076, ENG-104",
+    "criterios": [
+      "`lote_cocho` muda só pelo evento `cocho_configurado`",
+      "O peso do saco fica num lugar só e entra no pacote offline",
+      "RLS e testes por perfil; tipos gerados atualizados; seed com cochos de duas categorias e um cocho sem plano"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"],
+    "pendente": "⚠ decisão pendente: onde mora o peso do saco usado na instrução. O app atual guarda por fazenda (configurações, T-284), mas D-325 põe embalagens com fator no catálogo de insumos. Ex.: o mesmo suplemento em saco de 25 kg e de 30 kg muda a instrução de 4 para 3,3 sacos."
+  },
+  {
+    "chave": "C-DIST-DOMINIO",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Domínio: rota do dia, cochos por retiro e lançamento retroativo",
+    "camada": "dominio",
+    "o_que_e": "Completar o domínio da distribuição: cochos do dia por retiro, progresso da rota, problema no cocho opcional e as regras do lançamento retroativo.",
+    "decisoes": "D-057, D-305, D-306, D-710, D-730, D-855, D-871 · T-510, T-512, T-513 · ENG-092, ENG-101",
+    "criterios": [
+      "Rota do dia por retiro: 9 cochos, 4 feitos, 3 no aparelho, 2 faltam; total de sacos do retiro (ex.: “9 cochos, 74 sacos”)",
+      "Capataz vê só os cochos dos retiros dele (D-057)",
+      "Problema no cocho é opcional e não é motivo de divergência (D-871, D-306)",
+      "Retroativo só para admin, com dia do fato no passado e nunca no futuro do dia da fazenda (D-710)",
+      "Testes escritos antes do código, citando D-710, D-871 e D-057"
+    ],
+    "depende": ["F0-DOM-DISTRIBUICAO", "C-DOM-AUTORIZACAO"]
+  },
+  {
+    "chave": "C-DIST-APLICACAO",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Aplicação: lançar distribuição completa, retroativa e configurar cocho",
+    "camada": "aplicacao",
+    "o_que_e": "Completar os casos de uso da distribuição (problema no cocho, observação, localização, retroativo) e criar `configurarCocho`, com contratos e o tipo registrado na `registrar-eventos`.",
+    "decisoes": "D-065, D-710, D-821, D-871 · ADR 0010 · ENG-093, ENG-211, ENG-217",
+    "criterios": [
+      "`lancarDistribuicao` aceita problema no cocho, observação e ponto GPS opcionais",
+      "`lancarDistribuicaoRetroativa` recusa quem não é admin e dia futuro",
+      "`configurarCocho` gera `cocho_configurado` com suplemento e categorias atendidas",
+      "Payload versão 2 da distribuição com conversão da versão 1 (ENG-093)",
+      "Testes com adaptadores em memória e testes de contrato da function"
+    ],
+    "depende": ["C-DIST-DOMINIO", "C-DIST-BANCO", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-DIST-TELA-LISTA",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Lista de cochos e escolher retiro (T-510)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela completa da distribuição: escolher o retiro, confirmar o início e ver os cochos com a instrução em sacos e o resumo da rota.",
+    "decisoes": "D-057, D-082, D-083, D-305, D-857 · T-510 · paridade `FieldModePage`, `RetiroSelector`, `LotSelector` · ENG-059, ENG-140",
+    "criterios": [
+      "Escolher retiro mostra o nº de cochos do dia; gaveta “Começar no Retiro Norte?” com 9 cochos e 74 sacos",
+      "Cartão de cocho com instrução em sacos (32 px 700); “sem plano” tracejado com aviso âmbar",
+      "Cochos feitos com selo Enviado, No aparelho ou Falha · ver",
+      "Estados: carregando, vazio, offline, erro, sem permissão, capataz sem retiro e sem peso do saco",
+      "e2e offline do fluxo: escolher retiro e lançar 3 cochos sem rede, reabrir e sincronizar",
+      "Exporta `prancheta = 'T-510'`; lado a lado com o Paper (celular e tablet 1024 px)"
+    ],
+    "depende": ["C-DIST-APLICACAO", "C-TELA-GRADE", "C-SYNC-FAIXA"]
+  },
+  {
+    "chave": "C-DIST-TELA-LANCAR",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Lançar distribuição (T-511)",
+    "camada": "tela",
+    "o_que_e": "Criar o formulário de lançamento da distribuição com a instrução, o contador da quantidade real, problema no cocho, observação, GPS e o botão de voz.",
+    "decisoes": "D-306, D-655, D-871 · T-511 · paridade `FulfillmentForm` · ENG-052, ENG-140",
+    "criterios": [
+      "Mostra a instrução (ex.: 9 sacos) e o contador − 7 +; texto “não precisa explicar a diferença” (D-306)",
+      "“Reportar problema no cocho” só se houver (D-871); reservatório e observação opcionais",
+      "Salva no aparelho e mostra “Salvo · 7 sacos” por 1,5 s",
+      "Botão de voz presente (liga ao fluxo de voz quando o épico de voz entrar)",
+      "Layout de tablet em duas colunas (rota à esquerda, lançamento à direita)",
+      "Exporta `prancheta = 'T-511'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-DIST-TELA-LISTA", "C-UI-CAMPO-2"]
+  },
+  {
+    "chave": "C-DIST-TELA-ROTA",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Rota do dia (T-512)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela da rota do dia com as paradas em ordem e o estado de cada uma, e a barra de progresso empilhada.",
+    "decisoes": "D-844 · T-512 · paridade `RouteProgress` · DESIGN.md 4.4",
+    "criterios": [
+      "Paradas na ordem com estado: enviado, falha, no aparelho, próxima, a fazer, sem plano",
+      "Barra empilhada enviados × no aparelho × faltam, com “N de M”",
+      "Funciona sem sinal",
+      "Exporta `prancheta = 'T-512'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-DIST-TELA-LISTA"]
+  },
+  {
+    "chave": "C-DIST-TELA-RETRO",
+    "epico": "E-CAMPO-DIST",
+    "titulo": "[Campo · Distribuição] Lançamento retroativo em modo correção (T-513)",
+    "camada": "tela",
+    "o_que_e": "Criar o modo correção do admin para lançar distribuição num dia passado, com a faixa âmbar e a explicação das duas datas.",
+    "decisoes": "D-710, D-730, D-855 · T-513 · paridade `RetroactivePanel`",
+    "criterios": [
+      "Só admin vê o painel com o switch (D-855: âmbar, não vermelho)",
+      "Rótulo “Dia da fazenda em que aconteceu”; dias futuros bloqueados",
+      "Explica que o registro guarda o dia do fato e a hora do lançamento",
+      "“Voltar para hoje” desliga o modo",
+      "e2e: admin lança 3 dias atrás sem rede; o evento sobe com o dia do fato certo no fuso da fazenda",
+      "Exporta `prancheta = 'T-513'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-DIST-TELA-LANCAR"]
+  },
+  {
+    "chave": "C-PASTO-BANCO",
+    "epico": "E-CAMPO-PASTO",
+    "titulo": "[Campo · Pasto] Banco: pluviômetro, vedação, capim e avaliação de pasto",
+    "camada": "banco",
+    "o_que_e": "Criar as tabelas `pluviometro`, `periodo_vedacao` e `capim` e o que a foto atual do pasto precisa para avaliação, chuva e vedação, com RLS e testes.",
+    "decisoes": "D-095, D-096, D-331, D-829 · spec 0003 (seções 4 e 5) · ENG-070 a ENG-076, ENG-104",
+    "criterios": [
+      "Tabelas com RLS por vínculo, escrita direta negada e testes por perfil",
+      "Seed com 2 pluviômetros, um pasto vedado e capins da lista provisória",
+      "Tipos gerados atualizados"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"]
+  },
+  {
+    "chave": "C-PASTO-DOMINIO",
+    "epico": "E-CAMPO-PASTO",
+    "titulo": "[Campo · Pasto] Domínio: avaliação de pasto, chuva por pluviômetro e vedação",
+    "camada": "dominio",
+    "o_que_e": "Criar as regras e eventos de avaliação de pasto, chuva e vedação, incluindo o efeito da vedação nas contas e o aviso na transferência.",
+    "decisoes": "D-095, D-096, D-331, D-829 · ENG-101",
+    "criterios": [
+      "Avaliação com condição (bom, regular, degradado), invasoras (%, tipo), capim, altura, solo exposto, cupim, erosão, cerca, cocho, aguada e fotos (D-095)",
+      "Invasoras acima de 100% ou altura negativa são recusadas",
+      "Chuva por pluviômetro em mm; a fazenda vê a média: 32 mm e 28 mm no mesmo dia dão média de 30 mm (D-829)",
+      "Chuva não entra em cálculo nenhum (D-096)",
+      "Vedação com início e fim; pasto vedado sai das contas no período e transferência para ele gera aviso, sem bloquear (D-331)",
+      "Testes citando D-095, D-829 e D-331"
+    ],
+    "depende": ["C-SYNC-DOMINIO"]
+  },
+  {
+    "chave": "C-PASTO-APLICACAO",
+    "epico": "E-CAMPO-PASTO",
+    "titulo": "[Campo · Pasto] Aplicação: lançar avaliação de pasto, chuva e vedação",
+    "camada": "aplicacao",
+    "o_que_e": "Criar os casos de uso `lancarAvaliacaoDePasto`, `lancarChuva` e `lancarVedacao`, com contratos e os tipos registrados na `registrar-eventos`.",
+    "decisoes": "D-058, D-095, D-829, D-331 · ADR 0010 · ENG-211, ENG-093",
+    "criterios": [
+      "Autorização pela matriz (avaliação de pasto e chuva: admin, gerente, capataz e vaqueiro)",
+      "Avaliação guarda os ids das fotos, que sobem depois",
+      "Esquemas Zod de cada payload na versão 1 com exemplo salvo",
+      "Testes com adaptadores em memória e de contrato da function"
+    ],
+    "depende": ["C-PASTO-DOMINIO", "C-PASTO-BANCO", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-PASTO-TELA-AVALIACAO",
+    "epico": "E-CAMPO-PASTO",
+    "titulo": "[Campo · Pasto] Avaliação de pasto com fotos georreferenciadas (T-550)",
+    "camada": "tela",
+    "o_que_e": "Criar o formulário de avaliação de pasto do campo com todos os campos de D-095 e as fotos com localização.",
+    "decisoes": "D-095, D-729 · T-550 · paridade `PastureEvaluationEntryForm` · ENG-140",
+    "criterios": [
+      "Todos os campos do desenho (condição, capim, altura, infestação 0–5, tipo e % de invasoras, solo exposto, cupins, erosão, cerca, cocho, aguada, agricultura)",
+      "Fotos pelo componente de captura, com estado de envio",
+      "Estados vazio, offline, erro e sem permissão; botão de voz",
+      "e2e offline: avaliar com 2 fotos sem rede, reabrir e sincronizar (evento e fotos)",
+      "Exporta `prancheta = 'T-550'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-PASTO-APLICACAO", "C-FOTOS-ADAPTADOR", "C-FOTOS-UI", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-PASTO-TELA-CHUVA",
+    "epico": "E-CAMPO-PASTO",
+    "titulo": "[Campo · Pasto] Chuva por pluviômetro (T-551)",
+    "camada": "tela",
+    "o_que_e": "Criar o lançamento da leitura de chuva por pluviômetro com o total do mês.",
+    "decisoes": "D-096, D-829 · T-551",
+    "criterios": [
+      "Dia da leitura (sem futuro); mm por pluviômetro; total do mês ao lado; “não lido” para quem não foi lido",
+      "Estados vazio (fazenda sem pluviômetro), offline, erro e sem permissão",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-551'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-PASTO-APLICACAO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-PASTO-TELA-VEDACAO",
+    "epico": "E-CAMPO-PASTO",
+    "titulo": "[Campo · Pasto] Vedação de pasto (T-552)",
+    "camada": "tela",
+    "o_que_e": "Criar o lançamento de vedação ou reforma de pasto com início, fim, motivo e o efeito nas contas.",
+    "decisoes": "D-331 · T-552",
+    "criterios": [
+      "Pasto, motivo (vedação ou reforma), início e fim; fim antes do início é recusado",
+      "Mostra o efeito: o pasto sai da oferta e da área de lotação no período",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-552'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-PASTO-APLICACAO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-REB-BANCO",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Banco: categorias, raças, causas de morte, composição completa e fila de aprovação",
+    "camada": "banco",
+    "o_que_e": "Criar as tabelas de padrão que o rebanho lê (categoria animal, raça, causa de morte) e completar a composição do lote e a fila de aprovação de eventos.",
+    "decisoes": "D-055, D-060, D-061, D-063, D-312, D-334, D-835 · spec 0003 (seções 5, 6 e 7.2) · ENG-070 a ENG-076, ENG-104",
+    "criterios": [
+      "`categoria_animal`, `raca` (padrão + da fazenda) e `causa_morte` com versão de padrão (D-722) e só leitura para a fazenda",
+      "`lote_composicao` com categoria, sexo, era, era estimada, raça, cabeças e peso médio",
+      "Fila de aprovação lendo eventos `aguardando_aprovacao`",
+      "RLS, testes por perfil, tipos gerados e seed com lista provisória"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"],
+    "pendente": "⚠ decisão pendente (material da Máxima): lista oficial de categorias animais com UA e idade sugerida (D-060, D-070, D-140) e lista de causas de morte (D-334), pendentes na seção 25 do registro. Até chegar, o seed usa uma lista provisória marcada como tal."
+  },
+  {
+    "chave": "C-REB-DOM-NASC-MORTE",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Domínio: agregado Lote, nascimento, morte e lote encerrado",
+    "camada": "dominio",
+    "o_que_e": "Criar o agregado Lote com a composição e os eventos de nascimento e morte, com as invariantes e o encerramento automático do lote vazio.",
+    "decisoes": "D-061, D-063, D-333, D-334, D-709, D-828, D-835 · ENG-219, ENG-101",
+    "criterios": [
+      "Nascimento no lote das mães, por sexo: 12 machos e 15 fêmeas entram como “bezerro ao pé” com era = mês do nascimento (D-333)",
+      "Morte tira cabeças da linha escolhida; morte de 5 numa linha com 3 é recusada",
+      "Cabeças de uma linha nunca ficam negativas (teste de propriedade, ENG-219)",
+      "Lote que chega a zero gera `lote_encerrado` (D-828); lote encerrado só recebe correção ou anulação (D-709)",
+      "Causa da lista ou “outra” com texto obrigatório (D-334)"
+    ],
+    "depende": ["C-SYNC-DOMINIO"]
+  },
+  {
+    "chave": "C-REB-DOM-PESAGEM",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Domínio: pesagem, desmama e mudança de categoria com sugestão por idade",
+    "camada": "dominio",
+    "o_que_e": "Criar os eventos de pesagem por linha, desmama e mudança de categoria, e a sugestão por idade a partir da era.",
+    "decisoes": "D-043, D-070 a D-072, D-312, D-872 · ENG-031, ENG-101",
+    "criterios": [
+      "Pesagem por linha da composição com peso médio e nº de animais pesados (D-872); linha sem peso fica “sem pesagem”, nunca zero (D-043)",
+      "Desmama muda categoria e lote, sem peso (D-072)",
+      "Sugestão: bezerros com era de 8 meses aparecem como “já têm idade de desmama”, conforme a idade da categoria seguinte do padrão (D-070)",
+      "Era estimada usada com cautela: a sugestão avisa que a era é estimada (D-312)"
+    ],
+    "depende": ["C-REB-DOM-NASC-MORTE"]
+  },
+  {
+    "chave": "C-REB-DOM-TRANSFERENCIA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Domínio: transferência inteira, parcial, fundir ou separar e pasto vedado",
+    "camada": "dominio",
+    "o_que_e": "Criar a regra da transferência: lote inteiro muda de local, parcial divide o lote, pasto ocupado pergunta se funde ou separa, e pasto vedado gera aviso.",
+    "decisoes": "D-055, D-330 a D-332 · ENG-219",
+    "criterios": [
+      "Transferir o lote L-0231 inteiro muda o local e registra no histórico",
+      "Transferir 80 de 200 cabeças cria um lote novo com as 80 e deixa 120 no original (D-330)",
+      "Pasto com outro lote: a pessoa escolhe juntar (funde) ou separar (divide os cochos) (D-332)",
+      "Pasto vedado no período: avisa e deixa transferir (D-331)",
+      "Fica aguardando aprovação quando a matriz pede (D-055)",
+      "Aprovar e alocar: as quantidades por pasto de destino precisam somar o total"
+    ],
+    "depende": ["C-REB-DOM-NASC-MORTE", "C-PASTO-DOMINIO"]
+  },
+  {
+    "chave": "C-REB-DOM-COMPRA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Domínio: compra, venda e abate com romaneio",
+    "camada": "dominio",
+    "o_que_e": "Criar os eventos de compra (cria ou abastece lote), venda (tira cabeças) e abate com romaneio, todos sujeitos à aprovação do admin.",
+    "decisoes": "D-055, D-073, D-074, D-146 · ENG-101, ENG-228",
+    "criterios": [
+      "Compra cria lote novo ou abastece um existente com linhas (categoria, sexo, era, cabeças, peso)",
+      "Venda de 50 cabeças de uma linha com 40 é recusada",
+      "Abate: 30 cabeças, carcaça total de 8.100 kg = 540 @ (carcaça ÷ 15, constante nomeada); rendimento = carcaça ÷ peso vivo",
+      "Os três ficam aguardando aprovação do admin (D-055)",
+      "GTA e romaneio entram como anexos (ids de arquivo)"
+    ],
+    "depende": ["C-REB-DOM-NASC-MORTE"]
+  },
+  {
+    "chave": "C-REB-APP-NASC-MORTE",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Aplicação: lançar nascimento e morte",
+    "camada": "aplicacao",
+    "o_que_e": "Criar os casos de uso `lancarNascimento` e `lancarMorte`, com contratos e os tipos registrados na `registrar-eventos`.",
+    "decisoes": "D-058, D-333, D-334 · ADR 0010 · ENG-093, ENG-211",
+    "criterios": [
+      "Autorização pela matriz (pesagem, nascimento, morte: admin, gerente, capataz e vaqueiro)",
+      "Morte guarda o id da foto, que sobe depois",
+      "Payloads versão 1 com exemplo salvo; testes com memória e de contrato"
+    ],
+    "depende": ["C-REB-DOM-NASC-MORTE", "C-REB-BANCO", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-REB-APP-PESAGEM",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Aplicação: lançar pesagem, desmama e mudança de categoria",
+    "camada": "aplicacao",
+    "o_que_e": "Criar os casos de uso `lancarPesagem`, `lancarDesmama` e `mudarCategoria`, com contratos e os tipos registrados na `registrar-eventos`.",
+    "decisoes": "D-058, D-070 a D-072, D-872 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Autorização pela matriz",
+      "Payloads versão 1 com exemplo salvo; testes com memória e de contrato"
+    ],
+    "depende": ["C-REB-DOM-PESAGEM", "C-REB-APP-NASC-MORTE"]
+  },
+  {
+    "chave": "C-REB-APP-TRANSFERENCIA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Aplicação: transferir lote e aprovar e alocar a transferência",
+    "camada": "aplicacao",
+    "o_que_e": "Criar os casos de uso `transferirLote` e `aprovarTransferencia` (com alocação por pasto e recusa com motivo).",
+    "decisoes": "D-055, D-330 a D-332 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Vaqueiro só pede; capataz e gerente transferem com aprovação; admin transfere direto (D-058)",
+      "Aprovar e alocar no retiro de destino; recusar exige motivo",
+      "Payloads versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-REB-DOM-TRANSFERENCIA", "C-REB-APP-NASC-MORTE"]
+  },
+  {
+    "chave": "C-REB-APP-COMPRA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Aplicação: registrar compra, venda e abate",
+    "camada": "aplicacao",
+    "o_que_e": "Criar os casos de uso `registrarCompra`, `registrarVenda` e `registrarAbate`, com contratos e os tipos registrados na `registrar-eventos`.",
+    "decisoes": "D-055, D-073, D-074 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Os três vão para aprovação conforme a matriz",
+      "Foto do romaneio e da GTA como anexos",
+      "Payloads versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-REB-DOM-COMPRA", "C-REB-APP-NASC-MORTE"]
+  },
+  {
+    "chave": "C-REB-TELA-MENU",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Menu do rebanho e lotes do retiro com marca (T-540)",
+    "camada": "tela",
+    "o_que_e": "Criar o menu do rebanho no campo e a lista de lotes do retiro com o cartão de lote e o selo único de situação.",
+    "decisoes": "D-058, D-844, D-854 · T-540 · paridade `LotCard` + `MarcaDoLote`",
+    "criterios": [
+      "Opções conforme o perfil: nascimento, morte, transferência, pesagem, desmama e categoria (com contador de sugestões), compra/venda/abate",
+      "Cartão de lote: nome, código, pasto, cabeças; selo com prioridade Com problema > Reversão pendente > Não enviado",
+      "Estados vazio, offline, erro e sem permissão",
+      "Exporta `prancheta = 'T-540'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-APP-NASC-MORTE", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-REB-TELA-NASCIMENTO",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Nascimento (T-541)",
+    "camada": "tela",
+    "o_que_e": "Criar o formulário de nascimento no lote das mães, por raça e sexo, com o total ao pé.",
+    "decisoes": "D-333, D-655 · T-541 · paridade `BirthFormModal`",
+    "criterios": [
+      "Dia sem futuro; lote das mães; linhas raça + sexo + quantidade; total “ao pé · era”",
+      "Botão de voz; estados offline, erro e sem permissão",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-541'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-MENU", "C-UI-CAMPO-2"]
+  },
+  {
+    "chave": "C-REB-TELA-MORTE",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Morte com causa e foto (T-542)",
+    "camada": "tela",
+    "o_que_e": "Criar o formulário de morte com lote, linha da composição, quantidade, causa e foto.",
+    "decisoes": "D-334, D-729 · T-542 · paridade `DeathFormModal`",
+    "criterios": [
+      "Quantidade acima das cabeças da linha mostra erro e bloqueia com o motivo",
+      "Causa da lista ou “Outra” com texto",
+      "Foto pelo componente de captura",
+      "e2e offline do fluxo, com a foto subindo depois",
+      "Exporta `prancheta = 'T-542'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-MENU", "C-FOTOS-ADAPTADOR", "C-FOTOS-UI"]
+  },
+  {
+    "chave": "C-REB-TELA-PESAGEM",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Pesagem por linha da composição (T-544)",
+    "camada": "tela",
+    "o_que_e": "Criar o formulário de pesagem com peso médio por linha e o número de animais pesados.",
+    "decisoes": "D-043, D-071, D-872 · T-544",
+    "criterios": [
+      "Peso médio por linha; linha em branco fica “sem pesagem”",
+      "“Quantos animais pesou? (amostra)” obrigatório quando há peso",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-544'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-MENU", "C-REB-APP-PESAGEM"]
+  },
+  {
+    "chave": "C-REB-TELA-DESMAMA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Desmama e mudança de categoria com sugestões (T-546)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela de desmama, apartação e mudança de categoria com as sugestões pela idade.",
+    "decisoes": "D-070, D-072, D-312 · T-546",
+    "criterios": [
+      "Lista as sugestões pela idade com a era (e o aviso quando a era é estimada)",
+      "De → para por linha; lote de destino; sem peso",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-546'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-MENU", "C-REB-APP-PESAGEM"]
+  },
+  {
+    "chave": "C-REB-TELA-TRANSFERENCIA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Transferência em etapas: origem, destino, revisão e resultado (T-543)",
+    "camada": "tela",
+    "o_que_e": "Criar o assistente de transferência do campo com as três etapas e os quatro resultados.",
+    "decisoes": "D-055, D-330 a D-332 · T-543 · paridade `TransferWizardPage`, `TransferStepper`, `TransferResult`",
+    "criterios": [
+      "Origem com busca e pasto bloqueado até a data; destino com todos para um pasto, dividir (parcial) ou outro retiro (com aprovação)",
+      "Pasto ocupado pergunta Juntar ou Separar; pasto vedado mostra aviso",
+      "Revisão com sai de, vai para e total; avisa quando precisa de aprovação",
+      "Resultados: salva no aparelho, aguardando aprovação, concluída, envio não confirmado, não foi possível",
+      "e2e offline do fluxo parcial (80 de 200)",
+      "Exporta `prancheta = 'T-543'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-MENU", "C-REB-APP-TRANSFERENCIA", "C-UI-CAMPO-2"]
+  },
+  {
+    "chave": "C-REB-TELA-APROVAR",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Aprovar e alocar transferência no campo (T-543)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela em que o capataz do retiro de destino escolhe pastos e quantidades, ou recusa com motivo.",
+    "decisoes": "D-055 · T-543 (aprovar e alocar) · paridade `TransferApprovals`, `AllocationModal`",
+    "criterios": [
+      "A soma por pasto precisa fechar o total (ex.: 80 = 50 + 30), senão o botão diz o que falta",
+      "Recusar exige motivo",
+      "Precisa de sinal para aprovar; sem sinal mostra o aviso",
+      "Exporta `prancheta = 'T-543'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-TRANSFERENCIA"]
+  },
+  {
+    "chave": "C-REB-TELA-COMPRA",
+    "epico": "E-CAMPO-REBANHO",
+    "titulo": "[Campo · Rebanho] Compra, venda e abate com GTA e romaneio (T-545)",
+    "camada": "tela",
+    "o_que_e": "Criar as abas de compra, venda e abate com linhas, peso, GTA e foto do romaneio.",
+    "decisoes": "D-055, D-073, D-074 · T-545",
+    "criterios": [
+      "Abate com cabeças, peso vivo, carcaça e rendimento calculado; foto do romaneio",
+      "Compra e venda com linhas, peso e GTA",
+      "Avisa que vai para aprovação do dono",
+      "e2e offline do abate",
+      "Exporta `prancheta = 'T-545'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-REB-TELA-MENU", "C-REB-APP-COMPRA", "C-FOTOS-UI"]
+  },
+  {
+    "chave": "C-EST-BANCO",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Banco: insumos, embalagens, suplementos, fórmulas, saldo e camadas FIFO",
+    "camada": "banco",
+    "o_que_e": "Criar as tabelas de estoque e batida: catálogo e embalagens, insumo da fazenda, suplemento, fórmula com versões, saldo com versão e camadas do produto pronto.",
+    "decisoes": "D-054, D-067, D-068, D-111 a D-113, D-309, D-323 a D-325, D-823 · spec 0003 (seções 5 e 8) · ENG-070 a ENG-076, ENG-104",
+    "criterios": [
+      "`insumo_catalogo`, `insumo_embalagem`, `insumo_fazenda`, `suplemento`, `formula`, `formula_versao`, `formula_ingrediente`, `estoque_saldo` (com `versao`) e `estoque_camada`",
+      "Custo e preço só para quem vê R$ (D-054), testado por perfil",
+      "Seed com 6 insumos, 2 suplementos, fórmula vigente v3 e saldos",
+      "RLS, testes e tipos gerados"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"]
+  },
+  {
+    "chave": "C-EST-DOM-SALDO",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Domínio: entrada sem preço, baixa com motivo, contagem e custo médio",
+    "camada": "dominio",
+    "o_que_e": "Criar as regras de saldo: entrada pela embalagem convertida, preço pendente, baixa com motivo escrito, contagem que vira ajuste com aprovação e custo médio ponderado.",
+    "decisoes": "D-055, D-323 a D-326, D-870, D-873, D-890 · ENG-101",
+    "criterios": [
+      "Entrada de 10 sacos de 25 kg vira 250 kg no saldo (D-325)",
+      "Entrada sem preço fica “preço pendente” e não muda o custo médio até alguém completar (D-870)",
+      "Custo médio: 100 kg a R$ 2,00 + 100 kg a R$ 3,00 = R$ 2,50/kg (D-324)",
+      "Baixa exige motivo escrito, sem lista de destinos (D-890); baixa maior que o saldo é recusada",
+      "Contagem com diferença vira ajuste que espera aprovação do admin (D-326, D-055); funciona sem sinal (D-873)"
+    ],
+    "depende": ["C-SYNC-DOMINIO"]
+  },
+  {
+    "chave": "C-EST-DOM-BATIDA",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Domínio: batida, produto pronto em camadas e baixa pela distribuição",
+    "camada": "dominio",
+    "o_que_e": "Criar a regra da batida (baixa ingredientes, cria camada de produto pronto na versão da fórmula) e a baixa do produto pronto pela distribuição, primeiro que entra, primeiro que sai.",
+    "decisoes": "D-113, D-308, D-309, D-823 · ENG-101",
+    "criterios": [
+      "Batida de 40 sacos com a fórmula v3 baixa os ingredientes e cria uma camada de 40 sacos v3",
+      "Ingrediente insuficiente bloqueia a batida com o motivo",
+      "Fórmula nova vale na próxima batida; camadas antigas continuam válidas até acabar (D-308, D-309)",
+      "Distribuição de 10 sacos com camadas v2 (6 sacos) e v3 (40) consome 6 da v2 e 4 da v3 (FIFO, D-309)"
+    ],
+    "depende": ["C-EST-DOM-SALDO", "F0-DOM-DISTRIBUICAO"]
+  },
+  {
+    "chave": "C-EST-APP-SALDO",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Aplicação: lançar entrada, baixa e contagem de estoque",
+    "camada": "aplicacao",
+    "o_que_e": "Criar os casos de uso `lancarEntradaDeEstoque`, `lancarBaixaDeEstoque` e `lancarContagemDeEstoque`, com contratos e os tipos registrados na `registrar-eventos`.",
+    "decisoes": "D-055, D-058, D-870, D-873, D-890 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Autorização pela matriz (entrada e baixa: admin, gerente, suplementador; ajuste com aprovação)",
+      "Evento leva a versão do saldo do item (conflito, D-713)",
+      "Payloads versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-EST-DOM-SALDO", "C-EST-BANCO", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-EST-APP-BATIDA",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Aplicação: lançar batida e baixa do produto pronto na distribuição",
+    "camada": "aplicacao",
+    "o_que_e": "Criar o caso de uso `lancarBatida` e ligar a baixa FIFO do produto pronto ao evento de distribuição no servidor.",
+    "decisoes": "D-113, D-308, D-309 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Batida com aviso quando há versão nova da fórmula",
+      "Distribuição aceita no servidor baixa o produto pronto pelas camadas",
+      "Payloads versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-EST-DOM-BATIDA", "C-EST-APP-SALDO", "C-DIST-APLICACAO"]
+  },
+  {
+    "chave": "C-EST-TELA-ENTRADA",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Entrada de estoque sem preço (T-530)",
+    "camada": "tela",
+    "o_que_e": "Criar a aba de entrada de estoque com insumo, embalagem convertida, dia e o bloco de preço pendente.",
+    "decisoes": "D-054, D-323, D-325, D-870 · T-530 · paridade `EstoquePage`",
+    "criterios": [
+      "Insumo com saldo atual; embalagem (saco 25 kg, big bag, kg) com a conversão na tela",
+      "Sem campo de preço; bloco “Preço — pendente” com a explicação (D-870)",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-530'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-EST-APP-SALDO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-EST-TELA-BAIXA",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Baixa de estoque com motivo obrigatório (T-531)",
+    "camada": "tela",
+    "o_que_e": "Criar a aba de baixa com insumos, quantidade, dia e motivo escrito.",
+    "decisoes": "D-890 · T-531",
+    "criterios": [
+      "Sem lista de destinos; “Motivo (obrigatório)” com exemplos (“Confinamento de 01/11 a 15/11”)",
+      "Vários insumos na mesma baixa",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-531'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-EST-APP-SALDO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-EST-TELA-CONTAGEM",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Contagem de estoque que vira ajuste com aprovação (T-532)",
+    "camada": "tela",
+    "o_que_e": "Criar a aba de contagem com sistema × contado, diferença, motivo e envio para aprovação, funcionando sem sinal.",
+    "decisoes": "D-055, D-326, D-873 · T-532",
+    "criterios": [
+      "Mostra sistema, contado e diferença; “bate” quando é igual; “não contado” permitido",
+      "Aviso “Funciona sem sinal…”; o ajuste vai para aprovação",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-532'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-EST-APP-SALDO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-EST-TELA-BATIDA",
+    "epico": "E-CAMPO-ESTOQUE",
+    "titulo": "[Campo · Estoque] Batida de suplemento (T-520)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela da batida com a fórmula vigente, aviso de versão nova, sacos a fabricar e ingredientes com saldo.",
+    "decisoes": "D-308, D-309 · T-520 · paridade `FabricacaoPage`",
+    "criterios": [
+      "Aviso de fórmula nova (ex.: v4); suplemento; sacos a fabricar; ingredientes com saldo e “insuficiente”",
+      "Botão bloqueado diz o motivo; resumo antes de salvar",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-520'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-EST-APP-BATIDA", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-SAN-BANCO",
+    "epico": "E-CAMPO-SANITARIO",
+    "titulo": "[Campo · Sanitário] Banco: calendário sanitário publicado e aplicações",
+    "camada": "banco",
+    "o_que_e": "Criar o conteúdo do documento `calendario_sanitario` (itens categoria × mês × produto × dose) para leitura do campo, com RLS e seed.",
+    "decisoes": "D-130 a D-134, D-353 a D-355 · spec 0003 (seção 9.2) · ENG-070 a ENG-076",
+    "criterios": [
+      "Itens do calendário lidos da versão publicada e vigente",
+      "Seed com um calendário publicado e uma campanha obrigatória",
+      "RLS, testes e tipos gerados"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"]
+  },
+  {
+    "chave": "C-SAN-DOMINIO",
+    "epico": "E-CAMPO-SANITARIO",
+    "titulo": "[Campo · Sanitário] Domínio: aplicações do mês por lote, baixa parcial e atraso",
+    "camada": "dominio",
+    "o_que_e": "Criar a regra que lista, por lote, as aplicações previstas no mês e a baixa (inclusive parcial), com o efeito no estoque.",
+    "decisoes": "D-134, D-135, D-354 · ENG-101",
+    "criterios": [
+      "Lote com 210 vacas e item “vacina X para vacas em novembro” mostra 210 cabeças previstas",
+      "Baixa parcial de 48: faltam 162 (D-354)",
+      "Baixa simples: lote, data, produto e cabeças, sem carência nem partida (D-134); produto sai do estoque",
+      "Item não feito até o fim do mês fica atrasado (D-135)"
+    ],
+    "depende": ["C-SYNC-DOMINIO", "C-EST-DOM-SALDO"]
+  },
+  {
+    "chave": "C-SAN-APLICACAO",
+    "epico": "E-CAMPO-SANITARIO",
+    "titulo": "[Campo · Sanitário] Aplicação: lançar aplicação sanitária",
+    "camada": "aplicacao",
+    "o_que_e": "Criar o caso de uso `lancarAplicacaoSanitaria`, com contrato e o tipo registrado na `registrar-eventos`.",
+    "decisoes": "D-058, D-134, D-354 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Autorização pela matriz (baixa sanitária: admin, gerente, capataz e vaqueiro)",
+      "Payload versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-SAN-DOMINIO", "C-SAN-BANCO", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-SAN-TELA",
+    "epico": "E-CAMPO-SANITARIO",
+    "titulo": "[Campo · Sanitário] Sanitário do mês (T-560)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela do sanitário do mês com as aplicações por lote em feito, parcial e a fazer.",
+    "decisoes": "D-354 · T-560",
+    "criterios": [
+      "Por lote: feito, baixa parcial (“faltam 162”) e a fazer",
+      "Estado vazio quando não há aplicação no mês; offline, erro e sem permissão",
+      "e2e offline da baixa parcial",
+      "Exporta `prancheta = 'T-560'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-SAN-APLICACAO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-TRATO-BANCO",
+    "epico": "E-CAMPO-TRATOS",
+    "titulo": "[Campo · Tratos] Banco: plano de tratos publicado (operações e pastos)",
+    "camada": "banco",
+    "o_que_e": "Criar o conteúdo do documento `tratos` (operação, produto, dose/ha, mês e pastos) para leitura do campo, com RLS e seed.",
+    "decisoes": "D-099a, D-327 · spec 0003 (seção 9.2) · ENG-070 a ENG-076",
+    "criterios": [
+      "Operações lidas da versão publicada e vigente",
+      "Seed com “Adubação de manutenção” em 3 pastos",
+      "RLS, testes e tipos gerados"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"]
+  },
+  {
+    "chave": "C-TRATO-DOMINIO",
+    "epico": "E-CAMPO-TRATOS",
+    "titulo": "[Campo · Tratos] Domínio: trato executado, parcial e planejado × executado",
+    "camada": "dominio",
+    "o_que_e": "Criar a regra do trato executado com área feita e quantidade, inclusive parcial, e a baixa do insumo.",
+    "decisoes": "D-099a, D-327, D-328 · ENG-101",
+    "criterios": [
+      "Operação com 150 kg/ha em pasto de 40 ha planeja 6.000 kg; feito 25 ha com 3.750 kg mostra 62,5% executado",
+      "Área feita maior que a área do pasto é recusada",
+      "O insumo usado sai do estoque"
+    ],
+    "depende": ["C-SYNC-DOMINIO", "C-EST-DOM-SALDO"]
+  },
+  {
+    "chave": "C-TRATO-APLICACAO",
+    "epico": "E-CAMPO-TRATOS",
+    "titulo": "[Campo · Tratos] Aplicação: lançar trato executado",
+    "camada": "aplicacao",
+    "o_que_e": "Criar o caso de uso `lancarTratoExecutado`, com contrato e o tipo registrado na `registrar-eventos`.",
+    "decisoes": "D-058, D-328 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Autorização pela matriz (tratos: admin, gerente e capataz)",
+      "Payload versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-TRATO-DOMINIO", "C-TRATO-BANCO", "C-SYNC-FUNCTION"]
+  },
+  {
+    "chave": "C-TRATO-TELA",
+    "epico": "E-CAMPO-TRATOS",
+    "titulo": "[Campo · Tratos] Baixa de tratos culturais (T-570)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela de baixa de trato com a operação do plano, planejado × feito, área e quantidade.",
+    "decisoes": "D-328 · T-570",
+    "criterios": [
+      "Operação do plano; planejado × feito; área e quantidade (parcial)",
+      "Estados vazio, offline, erro e sem permissão",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-570'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-TRATO-APLICACAO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-ACAO-BANCO",
+    "epico": "E-CAMPO-ACOES",
+    "titulo": "[Campo · Ações] Banco: ações e comentários",
+    "camada": "banco",
+    "o_que_e": "Criar `acao` e `acao_comentario` com RLS por vínculo e responsável, e ações de exemplo no seed.",
+    "decisoes": "D-184 · spec 0003 (seção 10) · ENG-070 a ENG-076",
+    "criterios": [
+      "Campos de D-184: responsável, prazo, prioridade, área, origem, situação, comentários",
+      "Seed com ações atrasada, vencendo em 3 dias e aberta",
+      "RLS, testes e tipos gerados"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-SEED"]
+  },
+  {
+    "chave": "C-ACAO-DOMINIO",
+    "epico": "E-CAMPO-ACOES",
+    "titulo": "[Campo · Ações] Domínio e aplicação: marcar ação como feita",
+    "camada": "aplicacao",
+    "o_que_e": "Criar a regra e o caso de uso `marcarAcaoComoFeita`, que funciona sem sinal e deixa a validação para o consultor.",
+    "decisoes": "D-058, D-184, D-202 · ADR 0010 · ENG-211",
+    "criterios": [
+      "Só o responsável marca nos perfis de campo; admin e gerente marcam qualquer uma (D-058)",
+      "Feita fica aguardando a validação do consultor (D-184)",
+      "Situação “atrasada” e “vence em 3 dias” calculadas pelo dia da fazenda",
+      "Payload versão 1; testes com memória e de contrato"
+    ],
+    "depende": ["C-ACAO-BANCO", "C-SYNC-FUNCTION", "C-DOM-AUTORIZACAO"]
+  },
+  {
+    "chave": "C-ACAO-TELA",
+    "epico": "E-CAMPO-ACOES",
+    "titulo": "[Campo · Ações] Ações atribuídas (T-580)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela de ações do campo com prazo, prioridade, área, origem e comentários, e marcar como feita.",
+    "decisoes": "D-184 · T-580",
+    "criterios": [
+      "Grupos atrasada, vence em 3 dias e aberta; feitas do mês",
+      "Marcar feita sem sinal",
+      "Estados vazio, offline, erro e sem permissão",
+      "e2e offline do fluxo",
+      "Exporta `prancheta = 'T-580'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-ACAO-DOMINIO", "C-TELA-GRADE"]
+  },
+  {
+    "chave": "C-VOZ-GRAVACAO",
+    "epico": "E-CAMPO-VOZ",
+    "titulo": "[Campo · Voz] Gravação de áudio offline e fila de transcrição",
+    "camada": "adaptador",
+    "o_que_e": "Criar o adaptador que grava o áudio no aparelho, guarda sem sinal e põe na fila para transcrever quando houver sinal.",
+    "decisoes": "D-656, D-729 · ENG-015, ENG-097",
+    "criterios": [
+      "Grava no Android de entrada; áudio comprimido guardado localmente",
+      "Sem sinal: “Áudio guardado. Sem sinal: vira rascunho quando conectar.”",
+      "Áudio guardado nunca se perde ao fechar o app",
+      "Testes com áudio de exemplo e rede simulada"
+    ],
+    "depende": ["C-SYNC-FILA"]
+  },
+  {
+    "chave": "C-VOZ-TRANSCRICAO",
+    "epico": "E-CAMPO-VOZ",
+    "titulo": "[Campo · Voz] Edge Function de transcrição atrás de adaptador, com cota",
+    "camada": "adaptador",
+    "o_que_e": "Criar a Edge Function que transcreve o áudio por um serviço externo trocável, com nova tentativa, cache e registro do consumo na cota.",
+    "decisoes": "D-652, D-657, D-720, D-804 · ENG-143",
+    "criterios": [
+      "Serviço atrás de adaptador próprio; resposta validada com Zod; segredo nos secrets",
+      "Serviço fora do ar: o áudio continua guardado e a tela avisa",
+      "Consumo registrado por usuário para o painel de custo (D-652)",
+      "Testes com o serviço simulado (sucesso, erro, demora)"
+    ],
+    "depende": ["C-VOZ-GRAVACAO", "F0-FUNCTIONS-BASE"],
+    "pendente": "⚠ decisão pendente: qual serviço de transcrição usar e quanto ele cabe no teto de custo (D-720, D-804; o teto ainda não tem valor definido pelo dono)."
+  },
+  {
+    "chave": "C-VOZ-RASCUNHO",
+    "epico": "E-CAMPO-VOZ",
+    "titulo": "[Campo · Voz] Rascunho do formulário a partir da transcrição",
+    "camada": "aplicacao",
+    "o_que_e": "Transformar a transcrição num rascunho do formulário de campo, que a pessoa confere antes de confirmar.",
+    "decisoes": "D-655, D-656 · ADR 0010",
+    "criterios": [
+      "“Coloquei sete sacos no cocho do Pasto 12” preenche o rascunho da distribuição com 7 sacos no cocho certo",
+      "Campos preenchidos pela voz ficam marcados; dia incerto aparece com “≈”",
+      "Nada vira evento sem a confirmação da pessoa (D-656)",
+      "Testes com frases de exemplo de cada tipo de formulário"
+    ],
+    "depende": ["C-VOZ-TRANSCRICAO"],
+    "pendente": "⚠ decisão pendente: como a transcrição vira campos do formulário (regras por formulário ou IA). D-656 diz que o áudio “preenche o formulário como rascunho”, mas não diz o método, e a IA tem custo e cota (D-652)."
+  },
+  {
+    "chave": "C-VOZ-TELA",
+    "epico": "E-CAMPO-VOZ",
+    "titulo": "[Campo · Voz] Lançar falando: gravar, conferir e confirmar (T-590)",
+    "camada": "tela",
+    "o_que_e": "Criar o botão de voz com gravação e a tela de rascunho para conferir, e ligá-los a todos os formulários do campo.",
+    "decisoes": "D-655, D-656 · T-590 · prancheta 08",
+    "criterios": [
+      "Repouso: círculo dourado de 60 px com microfone; gravando: círculo vermelho com parar, tempo e onda",
+      "Rascunho: “Preenchido pela voz · confira”, transcrição, ouvir áudio, campos marcados, Corrigir e Confirmar",
+      "Presente em todos os formulários do campo (D-655)",
+      "e2e: gravar sem sinal, voltar o sinal, conferir e confirmar",
+      "Exporta `prancheta = 'T-590'`; lado a lado com o Paper"
+    ],
+    "depende": ["C-VOZ-RASCUNHO", "C-UI-CAMPO-1"]
+  }
+]

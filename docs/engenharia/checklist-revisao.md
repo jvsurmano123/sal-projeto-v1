@@ -8,6 +8,7 @@
 **Todo PR**
 - [ ] Faz uma coisa só (sem limite de linhas), em commits legíveis, e a descrição diz onde o dono deve focar (ENG-132, ENG-133, ENG-134)
 - [ ] Commits no formato `tipo(escopo): descrição em pt-BR` (ENG-131)
+- [ ] A descrição tem `Closes #N` da tarefa (ENG-139)
 - [ ] Cita as decisões D-xxx / ADR / T-xxx que cobre no PR, nos commits e no nome dos testes (ENG-005, ENG-134)
 - [ ] CI verde, sem `skip`, `only`, `--no-verify`, `eslint-disable`, `@ts-ignore` nem `@ts-expect-error`; regra que não serve mudou na configuração do lint, com motivo no PR (ENG-120, ENG-123)
 - [ ] **Nenhum comentário no código** (TS, TSX, SQL, CSS, configs); o porquê está no nome do teste, no commit, no PR, na ADR ou no registro D-xxx (ENG-199)
