@@ -43,6 +43,9 @@ BEGIN;
 \set for_b  'cb300000-0000-0000-0000-0000000000b1'
 \set fv_a   'cb400000-0000-0000-0000-0000000000a1'
 \set fv_b   'cb400000-0000-0000-0000-0000000000b1'
+\set braq   '5a000003-0000-4000-8000-000000000001'
+\set ved_a  'c6000000-0000-0000-0000-0000000000a2'
+\set ved_b  'c6000000-0000-0000-0000-0000000000b2'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -89,8 +92,8 @@ GRANT SELECT ON tabela_de_fazenda TO anon, authenticated, service_role;
 INSERT INTO tabela_de_fazenda VALUES
   ('cliente'), ('fazenda'), ('usuario_fazenda'), ('vinculo_fazenda'), ('retiro'), ('pasto'), ('cocho'),
   ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento'),
-  ('atribuicao_cliente'), ('suplemento'), ('embalagem'), ('insumo_fazenda'), ('formula'), ('formula_versao'),
-  ('formula_ingrediente'), ('pan_rebanho_planejado'), ('pan_suplemento');
+  ('atribuicao_cliente'), ('pasto_parametro'), ('periodo_vedacao'), ('suplemento'), ('embalagem'), ('insumo_fazenda'),
+  ('formula'), ('formula_versao'), ('formula_ingrediente'), ('pan_rebanho_planejado'), ('pan_suplemento');
 
 CREATE TEMP TABLE tabela_da_equipe (nome text PRIMARY KEY) ON COMMIT DROP;
 GRANT SELECT ON tabela_da_equipe TO anon, authenticated, service_role;
@@ -184,6 +187,18 @@ INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor
   (:'evt_a', :'faz_a', 'lote_criado', '2026-11-28', '2026-11-28 10:15:00+00', :'sup_a', 'app_campo', '{"nome":"Garrotes da Aroeira"}', 1, 'aceito', '1.0.0'),
   (:'evt_b', :'faz_b', 'lote_criado', '2026-11-28', '2026-11-28 11:40:00+00', :'adm_b', 'central', '{"nome":"Vacas do Buriti"}', 1, 'aceito', '1.0.0');
 
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao) VALUES
+  (:'ved_a', :'faz_a', 'vedacao', '2026-11-28', '2026-11-28 10:20:00+00', :'cons_a', 'central', '{"motivo":"vedacao"}', 1, 'aceito', '1.0.0'),
+  (:'ved_b', :'faz_b', 'vedacao', '2026-11-28', '2026-11-28 11:45:00+00', :'adm_b', 'central', '{"motivo":"reforma"}', 1, 'aceito', '1.0.0');
+
+INSERT INTO central.pasto_parametro (id, fazenda_id, pasto_id, forrageira_id, aee_fracao, autor_id) VALUES
+  ('d4000000-0000-0000-0000-0000000000a1', :'faz_a', :'pas_a', :'braq', 0.9, :'cons_a'),
+  ('d4000000-0000-0000-0000-0000000000b1', :'faz_b', :'pas_b', :'braq', 1, :'gestor');
+
+INSERT INTO central.periodo_vedacao (id, fazenda_id, pasto_id, inicio, fim, motivo, evento_id) VALUES
+  ('d5000000-0000-0000-0000-0000000000a1', :'faz_a', :'pas_a', '2026-12-01', '2027-03-31', 'vedacao', :'ved_a'),
+  ('d5000000-0000-0000-0000-0000000000b1', :'faz_b', :'pas_b', '2026-12-01', '2027-05-31', 'reforma', :'ved_b');
+
 INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id) VALUES
   (:'lot_a', :'faz_a', 'L-0001', 'Garrotes da Aroeira', 'pasto', :'pas_a', :'evt_a'),
   (:'lot_b', :'faz_b', 'L-0001', 'Vacas do Buriti', 'pasto', :'pas_b', :'evt_b');
@@ -243,7 +258,7 @@ INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, supleme
   ('cb700000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'supl_a', :'fv_a', 4.2, 25),
   ('cb700000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'supl_b', :'fv_b', 5.1, 30);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 33 tabelas da spec 0003', '33',
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 35 tabelas da spec 0003', '35',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
