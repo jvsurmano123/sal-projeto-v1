@@ -1,9 +1,8 @@
 import { marcar, type Marca } from '../compartilhado/marca';
 import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado';
 import type { Resultado } from '../compartilhado/resultado';
+import { KG_POR_UA } from '../compartilhado/unidadeAnimal';
 import type { KgPvPorHa } from './kgPvPorHa';
-
-const KG_POR_UA = 450;
 
 export type UaPorHectare = Marca<number, 'UaPorHectare'>;
 

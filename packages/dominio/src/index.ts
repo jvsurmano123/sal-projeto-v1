@@ -68,6 +68,15 @@ export {
 } from './planejamento/curvaDeGanho';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas';
 export {
+  criarTabelaDeUaDeReferencia,
+  type CategoriaAnimal,
+  type CategoriaDoLote,
+  type ErroDeTabelaDeUaDeReferencia,
+  type TabelaDeUaDeReferencia,
+  type UaDeReferenciaInformada,
+} from './rebanho/categoriaAnimal';
+export { type AvisoDoLote, type ComposicaoDoLote, type LinhaDaComposicao } from './rebanho/composicaoDoLote';
+export {
   criarPesoMedio,
   origemDaConta,
   type ErroDePesoMedio,
@@ -75,8 +84,24 @@ export {
   type PesoMedio,
 } from './rebanho/pesoMedio';
 export {
+  pesoMedioPonderado,
+  type ErroDePesoMedioPonderado,
+  type ParcelaDoPesoMedio,
+  type PesoMedioPonderado,
+} from './rebanho/pesoMedioPonderado';
+export {
+  avaliarTamanhoDoLote,
+  classeDoLote,
+  percentualDeLotesAdequados,
+  type ClasseDoLote,
+  type ErroDeLotesAdequados,
+  type LotesAdequados,
+  type TamanhoDoLote,
+} from './rebanho/tamanhoDoLote';
+export {
   criarTamanhoMaximoDeLote,
   type ClasseDeTamanhoDeLote,
   type ErroDeTamanhoMaximoDeLote,
   type TamanhoMaximoDeLote,
 } from './rebanho/tamanhoMaximoDeLote';
+export { uaDoLote, type UaDoLote, type UnidadesAnimais } from './rebanho/uaDoLote';
