@@ -20,6 +20,23 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
+export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva';
+export {
+  balancoDeForragemDoAno,
+  type BalancoDeForragemDoAno,
+  type ForragemDoAno,
+  type ResiduoFinalDaSeca,
+} from './pastagem/balancoDeForragem';
+export {
+  capacidadeDeSuporteDoPasto,
+  producaoEfetiva,
+  suporteNaEpoca,
+  VERSAO_REGRA_DA_CAPACIDADE_DE_SUPORTE,
+  type ErroDeCapacidadeDeSuporte,
+  type ForragemDoPasto,
+  type SuporteDoPasto,
+  type SuporteNasEpocas,
+} from './pastagem/capacidadeDeSuporte';
 export { criarEpoca, type Epoca, type ErroDeEpoca } from './pastagem/epoca';
 export {
   criarFaixasDeLotacao,
@@ -60,6 +77,11 @@ export {
   type PadraoDoPasto,
   type ParametrosDoPasto,
 } from './pastagem/parametrosDoPasto';
+export {
+  capacidadeDeSuporteDaFazenda,
+  type ErroDeSuporteDaFazenda,
+  type SuporteDoPastoNaFazenda,
+} from './pastagem/suporteDaFazenda';
 export {
   validarCurvaDeGanho,
   type CurvaDeGanho,

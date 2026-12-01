@@ -3,6 +3,55 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   central: {
     Tables: {
+      atribuicao_cliente: {
+        Row: {
+          cliente_id: string;
+          consultor_id: string;
+          criado_em: string;
+          fim: string | null;
+          id: string;
+          inicio: string;
+          temporaria: boolean;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_id: string;
+          consultor_id: string;
+          criado_em?: string;
+          fim?: string | null;
+          id: string;
+          inicio: string;
+          temporaria?: boolean;
+          tipo: string;
+        };
+        Update: {
+          cliente_id?: string;
+          consultor_id?: string;
+          criado_em?: string;
+          fim?: string | null;
+          id?: string;
+          inicio?: string;
+          temporaria?: boolean;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'atribuicao_cliente_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'atribuicao_cliente_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categoria_animal: {
         Row: {
           classe_tamanho_lote: string | null;
@@ -333,6 +382,49 @@ export type Database = {
           },
         ];
       };
+      equipe_maxima: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          id: string;
+          papel: string;
+          regiao_id: string | null;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          id: string;
+          papel: string;
+          regiao_id?: string | null;
+          usuario_id: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          id?: string;
+          papel?: string;
+          regiao_id?: string | null;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'equipe_maxima_regiao_id_fk';
+            columns: ['regiao_id'];
+            isOneToOne: false;
+            referencedRelation: 'regiao';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'equipe_maxima_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       evento: {
         Row: {
           anula_evento_id: string | null;
@@ -429,6 +521,7 @@ export type Database = {
           id: string;
           municipio: string | null;
           nome: string;
+          regiao_id: string | null;
           uf: string | null;
         };
         ComputedFields: never;
@@ -440,6 +533,7 @@ export type Database = {
           id: string;
           municipio?: string | null;
           nome: string;
+          regiao_id?: string | null;
           uf?: string | null;
         };
         Update: {
@@ -450,6 +544,7 @@ export type Database = {
           id?: string;
           municipio?: string | null;
           nome?: string;
+          regiao_id?: string | null;
           uf?: string | null;
         };
         Relationships: [
@@ -458,6 +553,13 @@ export type Database = {
             columns: ['cliente_id'];
             isOneToOne: false;
             referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fazenda_regiao_id_fk';
+            columns: ['regiao_id'];
+            isOneToOne: false;
+            referencedRelation: 'regiao';
             referencedColumns: ['id'];
           },
         ];
@@ -968,6 +1070,28 @@ export type Database = {
           },
         ];
       };
+      regiao: {
+        Row: {
+          ativa: boolean;
+          criado_em: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativa?: boolean;
+          criado_em?: string;
+          id: string;
+          nome: string;
+        };
+        Update: {
+          ativa?: boolean;
+          criado_em?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [];
+      };
       retiro: {
         Row: {
           ativo: boolean;
@@ -1178,6 +1302,7 @@ export type Database = {
     };
     Functions: {
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

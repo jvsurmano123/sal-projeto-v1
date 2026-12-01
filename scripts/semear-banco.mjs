@@ -14,6 +14,9 @@ export const USUARIOS_DO_SEED = [
   { email: 'suplementador@serradourada.test', perfil: 'suplementador' },
   { email: 'leitura@serradourada.test', perfil: 'leitura' },
   { email: 'consultor@maxima.test', perfil: 'consultor_responsavel' },
+  { email: 'consultora-b@maxima.test', perfil: 'consultor_responsavel' },
+  { email: 'gestor@maxima.test', perfil: 'gestor_regiao' },
+  { email: 'diretoria-tecnica@maxima.test', perfil: 'diretoria_tecnica' },
 ];
 
 const HOSTS_LOCAIS = new Set(['localhost', '127.0.0.1', '[::1]']);
