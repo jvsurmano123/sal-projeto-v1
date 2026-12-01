@@ -3,6 +3,7 @@ import { ErroInterno } from '../compartilhado/erroInterno';
 import {
   cabecasDeTeste,
   diaDeTeste,
+  fracaoDeTeste,
   fusoDeTeste,
   idDeEventoDeTeste,
   instanteDeTeste,
@@ -10,6 +11,8 @@ import {
   parametrosDaForrageiraDeTeste,
   parametrosDeManejoDeTeste,
   pesoMedioDeTeste,
+  tabelaDeUaDeReferenciaDeTeste,
+  tamanhoMaximoDeLoteDeTeste,
 } from '.';
 
 const BRAQUIARAO = {
@@ -28,6 +31,29 @@ const MANEJO = {
   mesDeInicioDasAguas: 11,
   materiaSecaDaSilagem: 0.33,
   toneladasDeSilagemPorHectare: 40,
+};
+
+const TAMANHO_MAXIMO = { bezerros: 240, garrotes: 120, engorda: 80, bezerras: 360, novilhas_vacas: 180 };
+
+const UA_DE_REFERENCIA = {
+  bezerro_mamando: 0.25,
+  bezerra_mamando: 0.25,
+  bezerro_desmamado: 0.45,
+  bezerra_desmamada: 0.45,
+  garrote: 0.7,
+  tourinho: 0.75,
+  novilha: 0.65,
+  boi_magro: 0.95,
+  novilha_erada: 0.8,
+  boi_terminacao: 1.15,
+  vaca_solteira: 1,
+  vaca_prenhe: 1.05,
+  vaca_com_cria: 1,
+  primipara: 0.95,
+  vaca_descarte: 1,
+  touro: 1.6,
+  touro_descarte: 1.6,
+  rufiao: 1.1,
 };
 
 describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
@@ -60,7 +86,16 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(parametrosDeManejoDeTeste(MANEJO).consumoDoPesoVivo).toBe(0.025);
   });
 
+  it('fracaoDeTeste, tamanhoMaximoDeLoteDeTeste e tabelaDeUaDeReferenciaDeTeste criam os padrões de rebanho validados', () => {
+    expect(fracaoDeTeste(0.97)).toBe(0.97);
+    expect(tamanhoMaximoDeLoteDeTeste(TAMANHO_MAXIMO).garrotes).toBe(120);
+    expect(tabelaDeUaDeReferenciaDeTeste(UA_DE_REFERENCIA).garrote).toBe(0.7);
+  });
+
   it.each([
+    ['fração acima de 1', () => fracaoDeTeste(1.2)],
+    ['tamanho máximo zero', () => tamanhoMaximoDeLoteDeTeste({ ...TAMANHO_MAXIMO, engorda: 0 })],
+    ['UA de referência zero', () => tabelaDeUaDeReferenciaDeTeste({ ...UA_DE_REFERENCIA, garrote: 0 })],
     ['diferimento acima da produção', () => parametrosDaForrageiraDeTeste({ ...BRAQUIARAO, diferimento: 12000 })],
     ['OF zero', () => parametrosDeManejoDeTeste({ ...MANEJO, ofertaDeForragemNasAguas: 0 })],
     ['cabeças fracionadas', () => cabecasDeTeste(1.5)],
