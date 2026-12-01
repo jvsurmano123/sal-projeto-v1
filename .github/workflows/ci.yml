@@ -52,6 +52,8 @@ jobs:
         run: pnpm exec vitest run --coverage
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
         run: pnpm test:dominio
+      - name: Testes do app da Central
+        run: pnpm --filter @central/app test
       - name: Build
         run: pnpm run build
 
@@ -69,6 +71,23 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
         run: pnpm arquitetura
+
+  central-pwa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      - name: E2E da Central (endereço separado e abrir sem rede)
+        run: pnpm --filter @central/app test:e2e
 
   banco:
     runs-on: ubuntu-latest
