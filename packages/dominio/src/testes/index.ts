@@ -31,11 +31,7 @@ import {
   type PadraoDoPasto,
   type ParametrosDoPasto,
 } from '../pastagem/parametrosDoPasto';
-import {
-  validarCurvaDeGanho,
-  type CurvaDeGanho,
-  type CurvaDeGanhoInformada,
-} from '../planejamento/curvaDeGanho';
+import { validarCurvaDeGanho, type CurvaDeGanho, type CurvaDeGanhoInformada } from '../planejamento/curvaDeGanho';
 import {
   criarTabelaDeUaDeReferencia,
   type TabelaDeUaDeReferencia,

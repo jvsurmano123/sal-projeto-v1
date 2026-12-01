@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cabecasDeTeste, curvaDeGanhoDeTeste, mesDoAnoDeTeste, pesoMedioDeTeste } from '../testes';
+import type { MesDoAno } from '../compartilhado/mesDoAno';
 import type { OrigemDoPeso } from '../rebanho/pesoMedio';
+import type { CurvaDeGanho } from './curvaDeGanho';
 import {
   ganhoDoMes,
   pesoMedioProjetadoNoMes,
@@ -32,14 +34,27 @@ const REPASSE = curvaDeGanhoDeTeste({
 
 const JANEIRO = mesDoAnoDeTeste(1);
 
-function projecaoValida(
-  quilos: number,
-  curva: Parameters<typeof projetarPeso>[0]['curva'],
-  quantidadeDeMeses: number,
-  origem: OrigemDoPeso = 'pesagem',
+type PartidaDeTeste = {
+  readonly quilos: number;
+  readonly curva: CurvaDeGanho | null;
+  readonly quantidadeDeMeses: number;
+  readonly origem?: OrigemDoPeso;
+  readonly mesInicial?: MesDoAno;
+};
+
+function projecaoValida({
+  quilos,
+  curva,
+  quantidadeDeMeses,
+  origem = 'pesagem',
   mesInicial = JANEIRO,
-): ProjecaoDePeso {
-  const resultado = projetarPeso({ pesoInicial: pesoMedioDeTeste(quilos, origem), curva, mesInicial, quantidadeDeMeses });
+}: PartidaDeTeste): ProjecaoDePeso {
+  const resultado = projetarPeso({
+    pesoInicial: pesoMedioDeTeste(quilos, origem),
+    curva,
+    mesInicial,
+    quantidadeDeMeses,
+  });
   if (!resultado.ok) {
     throw new Error(`projeção inválida: ${resultado.erro.codigo}`);
   }
@@ -73,7 +88,7 @@ describe('D-915 · CD-21 · ganhoDoMes usa 30 kg por arroba', () => {
 });
 
 describe('D-915 · CD-23 (BF-03) · projetarPeso do Boi de 450 kg em janeiro', () => {
-  const projecao = projecaoValida(450, BOI, 12);
+  const projecao = projecaoValida({ quilos: 450, curva: BOI, quantidadeDeMeses: 12 });
 
   it('450,0 → 476,4 → 506,1 → 530,85 kg e sai no mês 3 (abril), não 531,98 da planilha', () => {
     expect(projecao.meses.slice(0, 4).map(quilosDoMes)).toEqual([
@@ -103,7 +118,7 @@ describe('D-915 · CD-23 (BF-03) · projetarPeso do Boi de 450 kg em janeiro', (
 });
 
 describe('D-915 · CD-22 (BF-08) · projetarPeso do Desponte de 306 kg em janeiro', () => {
-  const projecao = projecaoValida(306, DESPONTE, 13);
+  const projecao = projecaoValida({ quilos: 306, curva: DESPONTE, quantidadeDeMeses: 13 });
 
   it('342,0 → 382,5 → 416,25 … e chega a 531,0 kg no mês 12, quando sai', () => {
     expect(projecao.meses.slice(1, 4).map(quilosDoMes)).toEqual([
@@ -123,7 +138,7 @@ describe('D-915 · CD-22 (BF-08) · projetarPeso do Desponte de 306 kg em janeir
 });
 
 describe('D-915 · CD-24 (BF-09) · projetarPeso do Repasse de 240 kg em janeiro', () => {
-  const projecao = projecaoValida(240, REPASSE, 18);
+  const projecao = projecaoValida({ quilos: 240, curva: REPASSE, quantidadeDeMeses: 18 });
 
   it('pesa 524,4 kg no mês 16 (< 525) e 535,2 kg no mês 17: sai no mês 17 (a planilha dizia 16)', () => {
     expect(quilosDoMes(projecao.meses[16])).toBeCloseTo(524.4, 9);
@@ -140,7 +155,7 @@ describe('D-915 · CD-24 (BF-09) · projetarPeso do Repasse de 240 kg em janeiro
   });
 
   it('sem chegar ao peso de saída no horizonte, não há mês de saída', () => {
-    const curta = projecaoValida(240, REPASSE, 12);
+    const curta = projecaoValida({ quilos: 240, curva: REPASSE, quantidadeDeMeses: 12 });
 
     expect(curta.indiceDeSaida).toBeNull();
     expect(curta.meses.every((mes) => mes.situacao === 'no_rebanho')).toBe(true);
@@ -149,7 +164,13 @@ describe('D-915 · CD-24 (BF-09) · projetarPeso do Repasse de 240 kg em janeiro
 
 describe('spec 0005 (3.8) · a curva começa no mês do calendário da partida', () => {
   it('Boi de 450 kg que parte em outubro ganha 4%, 9%, 15% e 16%: 456,6 → 471,45 → 496,2 → 522,6', () => {
-    const projecao = projecaoValida(450, BOI, 6, 'pesagem', mesDoAnoDeTeste(10));
+    const projecao = projecaoValida({
+      quilos: 450,
+      curva: BOI,
+      quantidadeDeMeses: 6,
+      origem: 'pesagem',
+      mesInicial: mesDoAnoDeTeste(10),
+    });
 
     expect(projecao.meses.map((mes) => mes.mes)).toEqual([10, 11, 12, 1, 2, 3]);
     expect(projecao.meses.slice(0, 5).map(quilosDoMes)).toEqual([
@@ -163,7 +184,7 @@ describe('spec 0005 (3.8) · a curva começa no mês do calendário da partida',
   });
 
   it('lote que já parte no peso de saída sai no mês 0', () => {
-    const projecao = projecaoValida(525, BOI, 3);
+    const projecao = projecaoValida({ quilos: 525, curva: BOI, quantidadeDeMeses: 3 });
 
     expect(projecao.indiceDeSaida).toBe(0);
     expect(projecao.meses.map((mes) => mes.situacao)).toEqual(['saida', 'saiu', 'saiu']);
@@ -172,7 +193,7 @@ describe('spec 0005 (3.8) · a curva começa no mês do calendário da partida',
 
 describe('spec 0006 F-04 · lote sem curva de ganho mantém o peso de hoje', () => {
   it('vaca de 420 kg sem curva fica com 420 kg em todos os meses e nunca sai', () => {
-    const projecao = projecaoValida(420, null, 4);
+    const projecao = projecaoValida({ quilos: 420, curva: null, quantidadeDeMeses: 4 });
 
     expect(projecao.meses.map(quilosDoMes)).toEqual([420, 420, 420, 420]);
     expect(projecao.meses.map((mes) => mes.situacao)).toEqual(['no_rebanho', 'no_rebanho', 'no_rebanho', 'no_rebanho']);
@@ -182,7 +203,7 @@ describe('spec 0006 F-04 · lote sem curva de ganho mantém o peso de hoje', () 
 
 describe('D-043 · peso projetado a partir de peso estimado sai estimado', () => {
   it('Boi de 450 kg estimado: todos os pesos projetados, inclusive o de saída, são estimados', () => {
-    const projecao = projecaoValida(450, BOI, 5, 'estimado');
+    const projecao = projecaoValida({ quilos: 450, curva: BOI, quantidadeDeMeses: 5, origem: 'estimado' });
 
     expect(projecao.meses.flatMap((mes) => (mes.situacao === 'saiu' ? [] : [mes.peso.origem]))).toEqual([
       'estimado',
@@ -193,7 +214,7 @@ describe('D-043 · peso projetado a partir de peso estimado sai estimado', () =>
   });
 
   it('com pesagem, a projeção continua "pesagem"', () => {
-    const projecao = projecaoValida(420, null, 2);
+    const projecao = projecaoValida({ quilos: 420, curva: null, quantidadeDeMeses: 2 });
 
     expect(projecao.meses.map((mes) => (mes.situacao === 'saiu' ? null : mes.peso.origem))).toEqual([
       'pesagem',
@@ -210,14 +231,25 @@ describe('projetarPeso recusa horizonte inválido', () => {
     ['NaN', Number.NaN],
   ])('recusa %s', (_caso, quantidadeDeMeses) => {
     expect(
-      projetarPeso({ pesoInicial: pesoMedioDeTeste(450, 'pesagem'), curva: BOI, mesInicial: JANEIRO, quantidadeDeMeses }),
+      projetarPeso({
+        pesoInicial: pesoMedioDeTeste(450, 'pesagem'),
+        curva: BOI,
+        mesInicial: JANEIRO,
+        quantidadeDeMeses,
+      }),
     ).toEqual({ ok: false, erro: { codigo: 'quantidade_de_meses_invalida', informado: quantidadeDeMeses } });
   });
 });
 
 describe('spec 0005 P-06 · lote que já saiu não entra na média de peso dos meses seguintes', () => {
-  const boi = { cabecas: cabecasDeTeste(20), projecao: projecaoValida(450, BOI, 6) };
-  const vacas = { cabecas: cabecasDeTeste(80), projecao: projecaoValida(420, null, 6) };
+  const boi = {
+    cabecas: cabecasDeTeste(20),
+    projecao: projecaoValida({ quilos: 450, curva: BOI, quantidadeDeMeses: 6 }),
+  };
+  const vacas = {
+    cabecas: cabecasDeTeste(80),
+    projecao: projecaoValida({ quilos: 420, curva: null, quantidadeDeMeses: 6 }),
+  };
 
   it('antes da saída, a média pondera os dois lotes: (20 × 506,1 + 80 × 420) ÷ 100 = 437,22 kg no mês 2', () => {
     const resultado = pesoMedioProjetadoNoMes([boi, vacas], 2);
@@ -244,7 +276,10 @@ describe('spec 0005 P-06 · lote que já saiu não entra na média de peso dos m
   });
 
   it('D-043 · a média com um lote estimado sai estimada', () => {
-    const estimado = { cabecas: cabecasDeTeste(10), projecao: projecaoValida(300, null, 6, 'estimado') };
+    const estimado = {
+      cabecas: cabecasDeTeste(10),
+      projecao: projecaoValida({ quilos: 300, curva: null, quantidadeDeMeses: 6, origem: 'estimado' }),
+    };
     const resultado = pesoMedioProjetadoNoMes([vacas, estimado], 0);
 
     expect(resultado.ok && resultado.valor.pesoMedio.origem).toBe('estimado');
