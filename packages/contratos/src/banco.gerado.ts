@@ -1070,6 +1070,143 @@ export type Database = {
           },
         ];
       };
+      pasto_parametro: {
+        Row: {
+          aee_fracao: number;
+          ativo: boolean;
+          autor_id: string;
+          criado_em: string;
+          diferimento_kg_ms_ha: number | null;
+          fazenda_id: string;
+          forrageira_id: string;
+          id: string;
+          justificativa: string | null;
+          oferta_forragem_aguas: number | null;
+          oferta_forragem_seca: number | null;
+          pasto_id: string;
+          producao_potencial_kg_ms_ha: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          aee_fracao: number;
+          ativo?: boolean;
+          autor_id: string;
+          criado_em?: string;
+          diferimento_kg_ms_ha?: number | null;
+          fazenda_id: string;
+          forrageira_id: string;
+          id: string;
+          justificativa?: string | null;
+          oferta_forragem_aguas?: number | null;
+          oferta_forragem_seca?: number | null;
+          pasto_id: string;
+          producao_potencial_kg_ms_ha?: number | null;
+        };
+        Update: {
+          aee_fracao?: number;
+          ativo?: boolean;
+          autor_id?: string;
+          criado_em?: string;
+          diferimento_kg_ms_ha?: number | null;
+          fazenda_id?: string;
+          forrageira_id?: string;
+          id?: string;
+          justificativa?: string | null;
+          oferta_forragem_aguas?: number | null;
+          oferta_forragem_seca?: number | null;
+          pasto_id?: string;
+          producao_potencial_kg_ms_ha?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pasto_parametro_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pasto_parametro_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pasto_parametro_forrageira_id_fk';
+            columns: ['forrageira_id'];
+            isOneToOne: false;
+            referencedRelation: 'forrageira';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pasto_parametro_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      periodo_vedacao: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          evento_id: string;
+          fazenda_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          motivo: string;
+          pasto_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          evento_id: string;
+          fazenda_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          motivo: string;
+          pasto_id: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          evento_id?: string;
+          fazenda_id?: string;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          motivo?: string;
+          pasto_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'periodo_vedacao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'periodo_vedacao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'periodo_vedacao_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       regiao: {
         Row: {
           ativa: boolean;

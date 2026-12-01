@@ -68,6 +68,8 @@ UNION ALL SELECT 'lote', id FROM central.lote
 UNION ALL SELECT 'lote_composicao', id FROM central.lote_composicao
 UNION ALL SELECT 'lote_cocho', id FROM central.lote_cocho
 UNION ALL SELECT 'pan_item', id FROM central.pan_item
+UNION ALL SELECT 'pasto_parametro', id FROM central.pasto_parametro
+UNION ALL SELECT 'periodo_vedacao', id FROM central.periodo_vedacao
 UNION ALL SELECT 'usuario', id FROM central.usuario
 UNION ALL SELECT 'regiao', id FROM central.regiao
 UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
@@ -87,6 +89,8 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'lote_composicao', id FROM central.lote_composicao
      UNION ALL SELECT 'lote_cocho', id FROM central.lote_cocho
      UNION ALL SELECT 'pan_item', id FROM central.pan_item
+     UNION ALL SELECT 'pasto_parametro', id FROM central.pasto_parametro
+     UNION ALL SELECT 'periodo_vedacao', id FROM central.periodo_vedacao
      UNION ALL SELECT 'usuario', id FROM central.usuario
      UNION ALL SELECT 'regiao', id FROM central.regiao
      UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
@@ -157,6 +161,34 @@ SELECT pg_temp.confere('D-821 · todo lote usa ao menos um cocho, sempre do past
 SELECT pg_temp.confere('D-065 · cocho atende só categorias do próprio lote', '0',
   (SELECT count(*)::text FROM central.lote_cocho lc CROSS JOIN unnest(lc.categorias_atendidas) AS a(categoria_id)
    WHERE NOT EXISTS (SELECT 1 FROM central.lote_composicao c WHERE c.lote_id = lc.lote_id AND c.categoria_id = a.categoria_id)));
+
+SELECT pg_temp.confere('D-913 · todo pasto das duas fazendas tem um parâmetro ativo com forrageira da versão publicada e AEE entre 0,75 e 1', '28|28|0',
+  (SELECT count(DISTINCT pp.pasto_id) FROM central.pasto_parametro pp WHERE pp.ativo)::text || '|' ||
+  (SELECT count(*) FROM central.pasto_parametro pp JOIN central.forrageira f ON f.id = pp.forrageira_id
+   JOIN central.padrao_versao v ON v.id = f.padrao_versao_id
+   WHERE v.estado = 'publicada' AND pp.aee_fracao BETWEEN 0.75 AND 1)::text || '|' ||
+  (SELECT count(*) FROM central.pasto p WHERE NOT EXISTS (SELECT 1 FROM central.pasto_parametro pp WHERE pp.pasto_id = p.id))::text);
+
+SELECT pg_temp.confere('D-913 · só três pastos fogem do padrão, cada um com justificativa, e o autor é o consultor responsável da fazenda',
+  'Pasto da Lagoa:-:5200:-:-|Pasto do Angico:-:-:0.0600:-|Pasto do Chapadão:8500:4800:-:-|true',
+  (SELECT string_agg(p.nome || ':' || coalesce(pp.producao_potencial_kg_ms_ha::int::text, '-') || ':'
+          || coalesce(pp.diferimento_kg_ms_ha::int::text, '-') || ':' || coalesce(pp.oferta_forragem_aguas::text, '-') || ':'
+          || coalesce(pp.oferta_forragem_seca::text, '-'), '|' ORDER BY p.nome)
+   FROM central.pasto_parametro pp JOIN central.pasto p ON p.id = pp.pasto_id WHERE pp.justificativa IS NOT NULL) || '|' ||
+  (SELECT bool_and(EXISTS (SELECT 1 FROM central.vinculo_fazenda v WHERE v.usuario_id = pp.autor_id
+                              AND v.fazenda_id = pp.fazenda_id AND v.papel_vinculo = 'consultor_responsavel'))
+   FROM central.pasto_parametro pp)::text);
+
+SELECT pg_temp.confere('D-331 · dois pastos vazios fora das contas hoje: um vedado e um em reforma, cada um com seu evento',
+  'Pasto da Serra:reforma|Pasto do Buritizal:vedacao|0|2',
+  (SELECT string_agg(p.nome || ':' || pv.motivo, '|' ORDER BY p.nome) FROM central.periodo_vedacao pv
+   JOIN central.pasto p ON p.id = pv.pasto_id JOIN central.fazenda f ON f.id = pv.fazenda_id
+   WHERE pv.ativo AND (now() AT TIME ZONE f.fuso)::date BETWEEN pv.inicio AND pv.fim) || '|' ||
+  (SELECT count(*) FROM central.periodo_vedacao pv JOIN central.lote l ON l.local_id = pv.pasto_id AND l.situacao = 'ativo')::text || '|' ||
+  (SELECT count(*) FROM central.periodo_vedacao pv JOIN central.evento e ON e.id = pv.evento_id
+   WHERE e.tipo = 'vedacao' AND e.situacao = 'aceito' AND (e.payload ->> 'pasto_id')::uuid = pv.pasto_id
+     AND (e.payload ->> 'inicio')::date = pv.inicio AND (e.payload ->> 'fim')::date = pv.fim
+     AND e.payload ->> 'motivo' = pv.motivo AND e.dia_fato = pv.inicio)::text);
 
 SELECT pg_temp.confere('ENG-081 · cada lote tem evento lote_criado aceito no livro', '18',
   (SELECT count(*)::text FROM central.lote l JOIN central.evento e ON e.id = l.criado_por_evento_id
@@ -270,10 +302,11 @@ SELECT id AS diretoria_tecnica FROM central.usuario WHERE email = 'diretoria-tec
 SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.como(:'consultor');
-SELECT pg_temp.confere('D-715 · o consultor responsável lê a fazenda inteira', '3|24|18|30|4800|192',
+SELECT pg_temp.confere('D-715 · o consultor responsável lê a fazenda inteira', '3|24|18|30|4800|192|24|2',
   (SELECT count(*) FROM central.retiro)::text || '|' || (SELECT count(*) FROM central.pasto)::text || '|' ||
   (SELECT count(*) FROM central.lote)::text || '|' || (SELECT count(*) FROM central.cocho)::text || '|' ||
-  (SELECT sum(cabecas) FROM central.lote_composicao)::text || '|' || (SELECT count(*) FROM central.pan_item)::text);
+  (SELECT sum(cabecas) FROM central.lote_composicao)::text || '|' || (SELECT count(*) FROM central.pan_item)::text || '|' ||
+  (SELECT count(*) FROM central.pasto_parametro)::text || '|' || (SELECT count(*) FROM central.periodo_vedacao)::text);
 SELECT pg_temp.confere('D-715 · o consultor A lê os pastos da Serra Dourada e não lê os da Santa Luzia, do consultor B', '24|0',
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
@@ -282,6 +315,10 @@ SELECT pg_temp.como(:'consultora_b');
 SELECT pg_temp.confere('D-715 · a consultora B lê os pastos da Santa Luzia e não lê os da Serra Dourada', '0|4',
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
+SELECT pg_temp.confere('D-715 · a consultora B lê os parâmetros dos pastos da Santa Luzia e nenhuma vedação da Serra Dourada', '0|4|0',
+  (SELECT count(*) FROM central.pasto_parametro WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.pasto_parametro WHERE fazenda_id = :'luzia')::text || '|' ||
+  (SELECT count(*) FROM central.periodo_vedacao)::text);
 
 SELECT pg_temp.como(:'gestor');
 SELECT pg_temp.confere('D-050 · o gestor do Centro-Oeste lê os pastos da região e não os da Santa Luzia, no Norte', '24|0',
@@ -298,8 +335,9 @@ SELECT pg_temp.confere('D-050 · a diretoria técnica lê os pastos das duas faz
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
 
 SELECT pg_temp.como(:'leitura');
-SELECT pg_temp.confere('D-058 · o perfil só leitura lê a fazenda e o PAN', '24|192',
-  (SELECT count(*) FROM central.pasto)::text || '|' || (SELECT count(*) FROM central.pan_item)::text);
+SELECT pg_temp.confere('D-058 · o perfil só leitura lê a fazenda, o PAN, os parâmetros dos pastos e as vedações', '24|192|24|2',
+  (SELECT count(*) FROM central.pasto)::text || '|' || (SELECT count(*) FROM central.pan_item)::text || '|' ||
+  (SELECT count(*) FROM central.pasto_parametro)::text || '|' || (SELECT count(*) FROM central.periodo_vedacao)::text);
 
 SELECT pg_temp.como(:'capataz');
 SELECT pg_temp.confere('D-715 · o capataz lê a própria fazenda', '1|18',
