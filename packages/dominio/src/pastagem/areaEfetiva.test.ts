@@ -5,9 +5,9 @@ import { areaEfetiva } from './areaEfetiva';
 
 describe('D-098 · spec 0005 (3.1) · areaEfetiva = área formada × fração efetiva', () => {
   it.each([
-    ['Pasto 01', 6.66, 0.9, 5.994],
-    ['Pasto 17', 19.36, 0.6, 11.616],
-  ])('CD-01 · %s: %s ha × %s = %s ha', (_pasto, areaFormada, fracaoEfetiva, esperada) => {
+    { pasto: 'Pasto 01', areaFormada: 6.66, fracaoEfetiva: 0.9, esperada: 5.994 },
+    { pasto: 'Pasto 17', areaFormada: 19.36, fracaoEfetiva: 0.6, esperada: 11.616 },
+  ])('CD-01 · $pasto: $areaFormada ha × $fracaoEfetiva = $esperada ha', ({ areaFormada, fracaoEfetiva, esperada }) => {
     const resultado = areaEfetiva(hectaresDeTeste(areaFormada), fracaoDeTeste(fracaoEfetiva));
 
     expect(resultado.ok).toBe(true);

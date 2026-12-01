@@ -30,18 +30,15 @@ function balancoDoPasto(parametros: ParametrosDoPasto, coberturaMorta: KgMsPorHa
 
 describe('D-911 · spec 0005 (3.2) · balancoDeForragemDoAno: forragem consumida e resíduo final da seca', () => {
   it.each([
-    ['CD-03 · Pasto 01', PARAMETROS_DO_PASTO_01, 5500, 3500, 38.888889],
-    ['CD-04 · Pasto 17', PARAMETROS_DO_PASTO_17, 4750, 2750, 30.555556],
-  ])(
-    '%s: consome %s kg MS/ha e deixa %s kg MS/ha (%s cm) no fim da seca',
-    (_caso, parametros, consumida, residuoEmKg, residuoEmCm) => {
-      const balanco = balancoDoPasto(parametros, COBERTURA_MORTA_DESEJADA);
+    { caso: 'CD-03 · Pasto 01', parametros: PARAMETROS_DO_PASTO_01, consumida: 5500, emKg: 3500, emCm: 38.888889 },
+    { caso: 'CD-04 · Pasto 17', parametros: PARAMETROS_DO_PASTO_17, consumida: 4750, emKg: 2750, emCm: 30.555556 },
+  ])('$caso: consome $consumida kg MS/ha e deixa $emKg kg MS/ha ($emCm cm) no fim da seca', (caso) => {
+    const balanco = balancoDoPasto(caso.parametros, COBERTURA_MORTA_DESEJADA);
 
-      expect(balanco.forragemConsumida).toBeCloseTo(consumida, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
-      expect(balanco.residuoFinalDaSeca.kgMsPorHa).toBeCloseTo(residuoEmKg, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
-      expect(balanco.residuoFinalDaSeca.alturaEmCm).toBeCloseTo(residuoEmCm, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
-    },
-  );
+    expect(balanco.forragemConsumida).toBeCloseTo(caso.consumida, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
+    expect(balanco.residuoFinalDaSeca.kgMsPorHa).toBeCloseTo(caso.emKg, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
+    expect(balanco.residuoFinalDaSeca.alturaEmCm).toBeCloseTo(caso.emCm, CASAS_DECIMAIS_DOS_CASOS_DOURADOS);
+  });
 
   it('resíduo abaixo da cobertura morta desejada sai negativo, mostrando a falta de palhada sem escondê-la', () => {
     const balanco = balancoDoPasto(PARAMETROS_DO_PASTO_01, kgMsPorHaDeTeste(6000));
