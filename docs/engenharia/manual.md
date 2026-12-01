@@ -41,7 +41,7 @@
 7. [Offline](#7-offline) · ENG-090 a ENG-098
 8. [Testes](#8-testes) · ENG-100 a ENG-112
 9. [Qualidade contínua no CI](#9-qualidade-contínua-no-ci) · ENG-120 a ENG-124
-10. [Git e PR](#10-git-e-pr) · ENG-130 a ENG-138
+10. [Git e PR](#10-git-e-pr) · ENG-130 a ENG-139
 11. [Definição de Pronto](#11-definição-de-pronto-dod) · ENG-140 a ENG-144
 12. [Observabilidade e erros](#12-observabilidade-e-erros) · ENG-150 a ENG-156
 13. [Fluxo design → código](#13-fluxo-design--código) · ENG-160 a ENG-168
@@ -761,7 +761,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 <uma ou duas frases, linguagem simples>
 
 ## Por quê
-Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no Paper: <link>)
+Closes #N · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no Paper: <link>)
 
 ## Onde focar na revisão
 <arquivos ou commits com regra de negócio e telas que o dono deve ler; o resto fica com o revisor-agente>
@@ -794,6 +794,10 @@ Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no Paper: <link>)
 - Por quê: um commit por mudança na `main`, fácil de reverter.
 - Como verificar: configuração do repositório.
 
+
+**ENG-139 · Toda tarefa é uma issue, e o PR a fecha.** O trabalho da Central nasce como **tarefa** (issue com o modelo `.github/ISSUE_TEMPLATE/tarefa.yml`), ligada a um **épico** e a um **marco**; uma tarefa vira **um PR**, e o PR traz `Closes #N` da tarefa na descrição. Como o backlog funciona (marcos, épicos, rótulos, status, planejamento em ondas e como um agente pega uma tarefa): [`backlog-e-tarefas.md`](backlog-e-tarefas.md).
+- Por quê: o dono acompanha o andamento pelo quadro, e cada PR aponta para o critério de aceite que precisa cumprir.
+- Como verificar: revisão recusa PR sem `Closes #N`; (alvo) modelo de PR com a linha `Closes #N` (ENG-134).
 ---
 
 ## 11. Definição de Pronto (DoD)
@@ -1103,7 +1107,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
-| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash |
+| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em issue e `Closes #N` |
 | 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
 | 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
@@ -1112,4 +1116,4 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 16. Documentação | 195 ADR · 196 glossário · 197 registro · 198 README · 199 código sem comentários · 200 docs junto |
 | 17. Dependências | 205 critérios · 206 versões fixas · 207 atualização · 208 auditoria · 209 remover |
 
-**Total: 176 regras** (152 da versão 1 + ENG-210 a ENG-233).
+**Total: 177 regras** (152 da versão 1 + ENG-210 a ENG-233 + ENG-139).

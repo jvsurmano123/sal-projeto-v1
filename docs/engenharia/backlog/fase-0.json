@@ -1,0 +1,544 @@
+[
+  {
+    "chave": "F0-MONOREPO",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] Workspaces pnpm com apps/central e pacotes @central/*",
+    "camada": "infra",
+    "o_que_e": "Transformar o repositório em monorepo pnpm com `apps/central` e os pacotes `@central/dominio`, `@central/aplicacao`, `@central/contratos` e `@central/ui`, sem mexer no app atual.",
+    "decisoes": "D-700, D-703 · ADR 0005, ADR 0010 (seção 4) · ENG-010, ENG-012, ENG-014, ENG-019, ENG-198, ENG-206 · manual 2.1 e seção 18 (ponto 6)",
+    "criterios": [
+      "`pnpm install --frozen-lockfile` instala tudo a partir da raiz",
+      "Existem `apps/central`, `packages/dominio`, `packages/aplicacao`, `packages/contratos` e `packages/ui`, cada um com `package.json`, `index.ts` vazio de regra e `README.md` (ENG-198)",
+      "`packages/dominio/package.json` não tem `dependencies` (ENG-011)",
+      "Dependências novas com versão exata, sem `^` nem `~` (ENG-206)",
+      "O app atual em `src/` continua igual: `pnpm build`, `pnpm test:run` e o deploy da Vercel passam como antes",
+      "Nenhum comentário nos arquivos novos, inclusive JSON e `tsconfig` (ENG-199)"
+    ],
+    "depende": []
+  },
+  {
+    "chave": "F0-LINT",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] TypeScript estrito, formatador e ESLint dos caminhos novos",
+    "camada": "infra",
+    "o_que_e": "Criar o `tsconfig` base estrito e a configuração de lint e formatação só para `packages/`, `apps/central/` e `supabase/functions/`, com as regras do manual.",
+    "decisoes": "D-734, D-735, D-899, D-900 · ENG-011, ENG-014, ENG-015, ENG-035 a ENG-044, ENG-123, ENG-216, ENG-226 a ENG-231",
+    "criterios": [
+      "`tsconfig.base.json` dos pacotes liga as opções de ENG-035 e `erasableSyntaxOnly` (ENG-041)",
+      "ESLint dos caminhos novos com `linterOptions: { noInlineConfig: true }` e `@typescript-eslint/ban-ts-comment` (ENG-123)",
+      "Preset `strict-type-checked`, `no-explicit-any`, `switch-exhaustiveness-check`, `consistent-type-assertions` (só `marca.ts` liberado), `no-non-null-assertion` (ENG-036, ENG-037, ENG-039)",
+      "Limites de ENG-227 por caminho: domínio, aplicação e functions com 30 linhas por função, complexidade 8, 3 parâmetros, profundidade 3, 250 linhas por arquivo; `apps/central` com 60 linhas por função e complexidade 10",
+      "`id-denylist` com os nomes vazios de ENG-226, `no-magic-numbers` no domínio e na aplicação (ENG-228), regra contra flag booleana (ENG-229), `no-else-return` (ENG-230), `no-param-reassign` (ENG-231)",
+      "`no-restricted-imports` e `no-restricted-globals` de ENG-011, ENG-014, ENG-015 e ENG-216 (ex.: `Date.now()` em `packages/dominio` falha no lint)",
+      "Sem exportação default nos módulos novos (ENG-044), com as exceções de configuração declaradas",
+      "O lint do legado continua informativo (D-735); só os caminhos novos bloqueiam",
+      "Um arquivo de exemplo que fere cada regra falha no lint (provado no PR e removido antes do merge)"
+    ],
+    "depende": ["F0-MONOREPO"]
+  },
+  {
+    "chave": "F0-ARQUITETURA",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] dependency-cruiser com as fronteiras da ADR 0010 e passo `arquitetura` no CI",
+    "camada": "infra",
+    "o_que_e": "Instalar o `dependency-cruiser` com as regras de fronteira da ADR 0010 e rodar como passo bloqueante `arquitetura` no CI.",
+    "decisoes": "D-899 · ADR 0010 (seção 9) · ENG-012, ENG-205, ENG-210, ENG-214, ENG-220, ENG-225",
+    "criterios": [
+      "Versão e sintaxe conferidas no Context7 antes de instalar, com os critérios de ENG-205 respondidos no PR",
+      "As 11 regras da ADR 0010, seção 9, estão na configuração (domínio sem dependências, aplicação só conhece o domínio, central sem legado, sem ciclos etc.)",
+      "Passo `arquitetura` no CI, bloqueante, roda em `packages/`, `apps/central/` e `supabase/functions/`",
+      "Uma importação proibida de exemplo (ex.: `packages/aplicacao` importando `@supabase/supabase-js`) faz o passo falhar (provado no PR)",
+      "O desenho das dependências pode ser gerado por um comando (`pnpm arquitetura:desenho`)"
+    ],
+    "depende": ["F0-MONOREPO"]
+  },
+  {
+    "chave": "F0-COMENTARIOS",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] scripts/verificar-comentarios.mjs no CI",
+    "camada": "infra",
+    "o_que_e": "Criar o script que recusa qualquer comentário no código novo (TS, TSX, JS, SQL do `central`, CSS e JSON) e ligá-lo como passo bloqueante do CI.",
+    "decisoes": "D-900 · ENG-123, ENG-199, ENG-205",
+    "criterios": [
+      "Usa o compilador `typescript` (já no projeto) para achar comentários em TS/TSX/JS, inclusive `{/* */}` no JSX, sem confundir `//` dentro de texto ou URL",
+      "Em SQL acusa `--` e `/*` fora de texto (`'…'`, `\"…\"`, `$$…$$`); em CSS acusa `/*`; JSON precisa passar em `JSON.parse`",
+      "Acusa `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `deno-lint-ignore`, `TODO` e `FIXME`",
+      "Única exceção: `/// <reference types=\"…\" />` em `*.d.ts`, listada no script",
+      "Roda em `packages/`, `apps/central/`, `supabase/functions/` e `supabase/migrations/*_central_*.sql`; a saída diz arquivo e linha",
+      "Testes do script com exemplos que passam e que falham; o próprio script não tem comentários"
+    ],
+    "depende": ["F0-MONOREPO"]
+  },
+  {
+    "chave": "F0-RASTREIO",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] scripts/verificar-rastreio.mjs no CI",
+    "camada": "infra",
+    "o_que_e": "Criar o script que confere a rastreabilidade: decisão no `describe` dos testes do domínio e da aplicação, metadado `prancheta` nas telas e `noPaper` nos componentes.",
+    "decisoes": "ENG-005, ENG-161, ENG-166",
+    "criterios": [
+      "Falha se um arquivo de teste de `packages/dominio` ou `packages/aplicacao` não tiver ao menos um `describe` que comece com `D-\\d{3}`, `ADR \\d{4}` ou `T-\\d{3}`",
+      "Falha se um arquivo em `apps/central/src/funcionalidades/*/telas/` (fora testes) não exportar `prancheta` com valor `T-\\d{3}`",
+      "Falha se um arquivo de componente em `packages/ui/src/componentes/` não exportar `noPaper`",
+      "Passo bloqueante no CI, com mensagem que diz o arquivo e o que falta",
+      "Testes do script com exemplos que passam e que falham"
+    ],
+    "depende": ["F0-MONOREPO"]
+  },
+  {
+    "chave": "F0-CI",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] CI bloqueante nos caminhos novos: tipos, lint, testes, cobertura e tamanho do app",
+    "camada": "infra",
+    "o_que_e": "Criar no CI os jobs bloqueantes dos caminhos novos: `tsc`, lint, testes, cobertura por pacote e orçamento de tamanho do `apps/central`.",
+    "decisoes": "D-734, D-743 · manual seção 18 (ponto 9) · ENG-100, ENG-120, ENG-121, ENG-124, ENG-185",
+    "criterios": [
+      "Jobs dos caminhos novos rodam em paralelo com os do legado e terminam em até 15 minutos (ENG-121)",
+      "Cobertura mínima: `@central/dominio` ≥ 90% de linhas e ramos; `apps/central` ≥ 70% de linhas",
+      "Orçamento: JavaScript inicial do `apps/central` ≤ 250 KB comprimido; passar disso falha o PR (D-743)",
+      "Lint e `tsc` dos caminhos novos bloqueiam; o lint do legado continua informativo (D-735)",
+      "A proteção da `main` lista os jobs novos como obrigatórios (passo do dono descrito no PR)"
+    ],
+    "depende": ["F0-LINT"]
+  },
+  {
+    "chave": "F0-HIGIENE",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] commitlint, gitleaks, auditoria de dependências e knip no CI",
+    "camada": "infra",
+    "o_que_e": "Ligar no CI as verificações de commits, segredos, vulnerabilidades e código morto.",
+    "decisoes": "ENG-131, ENG-170, ENG-205, ENG-208, ENG-209, ENG-232",
+    "criterios": [
+      "`commitlint` com `@commitlint/config-conventional`, tipo em inglês e descrição em português (ENG-131); um commit `ajustes` falha",
+      "`gitleaks` bloqueia segredo no diff (ENG-170)",
+      "`pnpm audit --prod --audit-level=high` bloqueia vulnerabilidade alta ou crítica (ENG-208)",
+      "`knip` bloqueia exportação, arquivo ou dependência sem uso nos caminhos novos (ENG-209, ENG-232)",
+      "Versões conferidas no Context7 e critérios de ENG-205 no PR"
+    ],
+    "depende": ["F0-MONOREPO"]
+  },
+  {
+    "chave": "F0-PR-MODELO",
+    "epico": "E-MONOREPO",
+    "titulo": "[Fase 0 · Monorepo] Modelo de PR com `Closes #N` e CODEOWNERS",
+    "camada": "infra",
+    "o_que_e": "Criar `.github/pull_request_template.md` com o modelo de ENG-134 (incluindo `Closes #N` e a linha `Caminho:`) e o `CODEOWNERS` com o dono nos caminhos sensíveis.",
+    "decisoes": "D-736, D-800 · ENG-124, ENG-134, ENG-135, ENG-217 · docs/engenharia/backlog-e-tarefas.md",
+    "criterios": [
+      "O modelo de PR tem as seções de ENG-134, a linha `Closes #N` e a linha `Caminho: camadas completas (a/b/c)` ou `Caminho: direto`",
+      "`CODEOWNERS` põe o dono em `.github/workflows/`, `eslint.config.js`, `tsconfig*`, `vitest.config.ts`, `packages/dominio/` e `apps/central/src/funcionalidades/*/telas/`",
+      "Nenhum comentário no `CODEOWNERS` (ENG-199)"
+    ],
+    "depende": []
+  },
+  {
+    "chave": "F0-SUPABASE-LOCAL",
+    "epico": "E-AMBIENTES",
+    "titulo": "[Fase 0 · Ambientes] Supabase local enxuto e job `banco` do CI no Supabase real",
+    "camada": "infra",
+    "o_que_e": "Configurar o Supabase local só com o necessário (Postgres, Auth, REST e Edge Functions), com scripts de subir e derrubar, e trocar o job `banco` do CI de Postgres puro para esse Supabase enxuto.",
+    "decisoes": "D-731 · manual seção 18 (ponto 4) · ENG-070, ENG-104, ENG-112, ENG-121 · relacionadas: #126 (supabase init do hotfix #48) e #130 (digest da imagem do job banco)",
+    "criterios": [
+      "`supabase/config.toml` desliga studio, logs, storage, realtime, inbucket e analytics (o que não for usado pela Fase 0), conferido no Context7",
+      "`pnpm banco:subir` e `pnpm banco:derrubar` funcionam numa máquina limpa",
+      "O job `banco` do CI aplica as migrations no Supabase enxuto e roda os testes SQL atuais e os novos, em até 10 minutos",
+      "Os testes SQL do legado continuam passando",
+      "O PR diz como fica a relação com #126 e #130 (se o `supabase init` do hotfix já entrou ou se esta tarefa o substitui, com o dono decidindo)"
+    ],
+    "depende": []
+  },
+  {
+    "chave": "F0-DOM-COMPARTILHADO",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Domínio compartilhado: Resultado, marca, ids e dia da fazenda",
+    "camada": "dominio",
+    "o_que_e": "Criar em `@central/dominio/compartilhado` o `Resultado`, a `marca`, o id de evento (uuid v7), o `Instante` e o módulo único de datas do dia da fazenda, com testes primeiro.",
+    "decisoes": "D-710, D-730 · ADR 0006, ADR 0007, ADR 0010 (seção 8) · ENG-020 a ENG-026, ENG-037, ENG-092, ENG-101",
+    "criterios": [
+      "`paraDiaDaFazenda(instante, fuso)` usa o fuso da fazenda: 28/11/2026 23:30 em `America/Cuiaba` é dia 28/11, mesmo com o aparelho em UTC (onde já seria 29/11)",
+      "Comparações de dia (`ehDepoisDe`, dias entre dois dias da fazenda) cobertas com casos de virada de mês e de ano",
+      "`marcar` só é usado pelas construtoras e não sai no `index.ts`",
+      "`Resultado` com `sucesso` e `falha`, sem exceção para erro de regra (ENG-024)",
+      "Fábricas de teste em `testes/` (ex.: `diaDeTeste`)",
+      "Cobertura do pacote ≥ 90%; nomes dos `describe` citam D-730 e D-710"
+    ],
+    "depende": ["F0-MONOREPO", "F0-LINT"]
+  },
+  {
+    "chave": "F0-DOM-DISTRIBUICAO",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Domínio: Sacos, g/cab/dia, instrução de cocho e evento de distribuição",
+    "camada": "dominio",
+    "o_que_e": "Criar os objetos de valor `Sacos`, `Quilos` e `GramasPorCabecaDia`, a regra da instrução de cocho e a validação e criação do evento de distribuição, copiando o molde da ADR 0010.",
+    "decisoes": "D-069, D-081 a D-083, D-305, D-306, D-710, D-828 · ADR 0010 (seção 8) · ENG-021, ENG-101, ENG-219, ENG-228",
+    "criterios": [
+      "Instrução = Σ (cabeças da categoria atendida × g/cab/dia do PAN) × dias desde a última distribuição: 250 garrotes × 100 g/cab/dia × 4 dias = 100 kg = 4 sacos de 25 kg",
+      "Cocho que atende duas categorias soma as duas: 200 garrotes × 100 g + 50 novilhas × 80 g, em 2 dias = 48 kg",
+      "Categoria sem item no PAN devolve “sem plano para esta categoria” e deixa lançar livremente (D-305)",
+      "`criarSacos(0)` e `criarSacos(-3)` falham com `sacos_invalidos`",
+      "Distribuição em lote encerrado é recusada (`lote_encerrado`)",
+      "Distribuição com dia do fato no futuro do dia da fazenda é recusada",
+      "A quantidade real lançada não exige motivo de divergência (D-306)",
+      "Testes escritos antes do código, com o `describe` citando D-083, D-305 e D-306"
+    ],
+    "depende": ["F0-DOM-COMPARTILHADO"],
+    "pendente": "⚠ decisão pendente: arredondamento da instrução em sacos e a regra do “dias desde a última distribuição” quando o cocho nunca recebeu distribuição. Ex.: 108 kg com saco de 25 kg = 4,32 sacos; o app atual arredonda para cima (`src/features/field/lib/rotaCampo.ts`, `Math.ceil`), mas D-083 não diz como arredondar. Perguntar ao dono antes de codar a conversão."
+  },
+  {
+    "chave": "F0-DOM-AUTORIZACAO",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Domínio: função única de autorização (escopo e ação de distribuição)",
+    "camada": "dominio",
+    "o_que_e": "Criar a função `autorizar(usuario, acao, fazenda)` do núcleo com o escopo por vínculo e a linha “cocho/sal (distribuição)” da matriz D-058.",
+    "decisoes": "D-057, D-058, D-714, D-715 · ADR 0009 · ENG-028",
+    "criterios": [
+      "Dono/admin, gerente, capataz e suplementador podem lançar distribuição; vaqueiro e só leitura não podem (D-058)",
+      "Capataz só lança nos retiros dele (D-057): capataz do Retiro Norte não lança em cocho do Retiro Sul",
+      "Usuário sem vínculo com a fazenda é recusado, qualquer que seja o perfil",
+      "A matriz é dado (tipo do domínio), não `if` espalhado; ação nova entra como membro de união (ENG-222)",
+      "Testes perfil a perfil com o `describe` citando D-058 e D-057"
+    ],
+    "depende": ["F0-DOM-COMPARTILHADO"]
+  },
+  {
+    "chave": "F0-APP-LANCAR",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Aplicação: caso de uso lancarDistribuicao, portas e adaptadores em memória",
+    "camada": "aplicacao",
+    "o_que_e": "Criar `criarLancarDistribuicao(dependencias)` com as portas `Relogio`, `GeradorDeId`, `RepositorioDeEventos` e `LeitorDeCochos` e as versões em memória, igual ao molde da ADR 0010.",
+    "decisoes": "D-704, D-705 · ADR 0010 (seções 2, 3 e 8) · ENG-211, ENG-212, ENG-215, ENG-216, ENG-218, ENG-223, ENG-224",
+    "criterios": [
+      "O caso de uso autoriza, lê o cocho pela porta, chama o domínio, grava pela porta e devolve `Resultado`; não calcula nada",
+      "`package.json` da aplicação só declara `@central/dominio`",
+      "Versões em memória de todas as portas em `packages/aplicacao/src/testes/`",
+      "Suíte de contrato `verificarContratoDe<Porta>(criar)` para cada porta, rodando contra a versão em memória (ENG-223)",
+      "Testes com `montarCenario`: lança 4 sacos com sucesso; recusa usuário sem permissão; recusa cocho inexistente; evento leva `versoes_conhecidas` do lote",
+      "Relógio e id só pelas portas (ENG-216)"
+    ],
+    "depende": ["F0-DOM-DISTRIBUICAO", "F0-DOM-AUTORIZACAO"]
+  },
+  {
+    "chave": "F0-CONTRATOS",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Contratos: esquema Zod do comando e do evento de distribuição (payload_versao 1)",
+    "camada": "adaptador",
+    "o_que_e": "Criar em `@central/contratos` o esquema do comando de distribuição e do payload do evento `distribuicao` na versão 1.",
+    "decisoes": "D-713 · ADR 0007 · ENG-025, ENG-043, ENG-091, ENG-093",
+    "criterios": [
+      "O esquema exige `id`, `fazenda_id`, `tipo`, `dia_fato`, `registrado_em`, `aparelho_id`, `versoes_conhecidas`, `payload` e `payload_versao`",
+      "Entrada com `quantidade_sacos: \"4\"` (texto) ou sem `versoes_conhecidas` é recusada com código de erro",
+      "Tipos derivados com `z.infer`, sem redeclarar o formato (ENG-043)",
+      "Exemplo salvo do payload versão 1 usado nos testes de contrato (ENG-093)"
+    ],
+    "depende": ["F0-DOM-DISTRIBUICAO"]
+  },
+  {
+    "chave": "F0-BANCO-SCHEMA",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Banco: schema `central` mínimo com RLS e testes por perfil",
+    "camada": "banco",
+    "o_que_e": "Criar as migrations do schema `central` com o mínimo do esqueleto: usuário e vínculos, cliente, fazenda, retiro, pasto, lote, composição, cocho, lote_cocho, PAN vigente e evento, com RLS e testes de RLS perfil a perfil.",
+    "decisoes": "D-701, D-707, D-713 a D-715, D-820, D-821, D-824 a D-826 · spec 0003 (seções 1, 3, 4, 6, 7 e 9) · ADR 0009 · ENG-070 a ENG-080, ENG-104, ENG-142",
+    "criterios": [
+      "Tabelas: `usuario`, `usuario_fazenda`, `vinculo_fazenda`, `cliente`, `fazenda` (com `fuso`), `retiro`, `pasto`, `lote` (com `versao`), `lote_composicao`, `cocho`, `lote_cocho`, `documento`, `documento_versao`, `pan_item` e `evento`, nos nomes da spec 0003",
+      "Sem FK para o schema antigo (D-701)",
+      "RLS ligado em todas: leitura por `vinculo_fazenda`, escrita direta negada para usuários, sem `DELETE` (D-825, D-826)",
+      "`evento.id` único (chave de idempotência, ENG-090)",
+      "Testes SQL por perfil: suplementador da fazenda A lê os cochos da A e não lê os da B; ninguém consegue `insert` direto em `evento`",
+      "Índices das FKs e das colunas usadas no RLS (ENG-075)",
+      "Migrations sem comentário, com o porquê no nome do arquivo e no PR (ENG-199)"
+    ],
+    "depende": ["F0-SUPABASE-LOCAL"]
+  },
+  {
+    "chave": "F0-BANCO-TIPOS",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Tipos gerados do schema central em @central/contratos e conferência no CI",
+    "camada": "banco",
+    "o_que_e": "Gerar `packages/contratos/src/banco.gerado.ts` com `supabase gen types` e fazer o CI falhar se o arquivo não bater com as migrations.",
+    "decisoes": "D-731 · ENG-038, ENG-076 · relacionada: #134",
+    "criterios": [
+      "`pnpm banco:tipos` gera o arquivo a partir do banco local",
+      "O CI regenera e compara; diferença falha o PR com a instrução de rodar o comando",
+      "O arquivo gerado está fora da verificação de comentários e do lint, por configuração (ENG-124)"
+    ],
+    "depende": ["F0-BANCO-SCHEMA", "F0-MONOREPO"]
+  },
+  {
+    "chave": "F0-SEED",
+    "epico": "E-AMBIENTES",
+    "titulo": "[Fase 0 · Ambientes] Dados de teste sintéticos realistas recriados por comando",
+    "camada": "banco",
+    "o_que_e": "Criar o seed de uma fazenda fictícia com retiros, pastos, lotes com composição, cochos, PAN vigente e usuários de cada perfil, recriado por `pnpm banco:semear`.",
+    "decisoes": "D-018, D-058, D-232 · ENG-081, ENG-108, ENG-176",
+    "criterios": [
+      "Fazenda fictícia com 3 retiros, 24 pastos, 18 lotes (cerca de 4.800 cabeças), 30 cochos e PAN publicado para o ano corrente",
+      "Um usuário de teste para cada perfil da fazenda (admin, gerente, capataz com retiro, vaqueiro, suplementador, só leitura) e um consultor responsável",
+      "Valores plausíveis (cabeças, kg, g/cab/dia), nada de `foo` nem dado real de cliente (ENG-176)",
+      "`pnpm banco:semear` apaga e recria os dados só no banco local; recusa rodar se a URL não for local",
+      "Os testes e o e2e usam este seed"
+    ],
+    "depende": ["F0-BANCO-SCHEMA"]
+  },
+  {
+    "chave": "F0-FUNCTIONS-BASE",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Base das Edge Functions: _compartilhado, resposta padrão, log e job de contrato",
+    "camada": "adaptador",
+    "o_que_e": "Criar `supabase/functions/_compartilhado` com autenticação, resposta padrão, log estruturado e composição do servidor, o job de testes de contrato no CI e o `deno check` do domínio.",
+    "decisoes": "D-704, D-718 · ADR 0010 (seção 4) · ENG-011, ENG-103, ENG-150, ENG-156, ENG-214",
+    "criterios": [
+      "Resposta padrão de sucesso e erro com códigos (ENG-156)",
+      "Log em JSON com os campos de ENG-150; nada de `console.log` solto",
+      "`_compartilhado/composicao.ts` é o único lugar que cria adaptadores no servidor",
+      "Job de contrato das functions no CI, bloqueante; `deno check` do `@central/dominio` e da `@central/aplicacao` passa (ENG-011)",
+      "Mapa de importações do Deno resolve os pacotes `@central/*`"
+    ],
+    "depende": ["F0-SUPABASE-LOCAL", "F0-DOM-COMPARTILHADO"]
+  },
+  {
+    "chave": "F0-FUNCTION-REGISTRAR",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Edge Function registrar-eventos: revalida no núcleo, idempotente e com conflito por versão",
+    "camada": "adaptador",
+    "o_que_e": "Criar a Edge Function `registrar-eventos` que recebe eventos de distribuição, valida com os contratos, revalida pelo caso de uso, grava uma vez só por id e manda para revisão quando a versão do lote mudou.",
+    "decisoes": "D-206, D-705, D-709, D-713, D-718, D-825 · ADR 0007, ADR 0008 · ENG-016, ENG-090, ENG-091, ENG-093, ENG-103",
+    "criterios": [
+      "Entrada válida grava o evento e sobe a `versao` do lote",
+      "O mesmo evento enviado duas vezes grava uma vez só e devolve a mesma resposta (ENG-090)",
+      "Evento com `versoes_conhecidas` do lote 7 quando o servidor está na 8 fica `em_revisao`, sem sobrescrever (D-206, D-713)",
+      "Testes de contrato: 400 (entrada inválida com códigos), 401 (sem sessão), 403 (vaqueiro tentando lançar distribuição), idempotência e formato exato da resposta (ENG-103)",
+      "A function não tem regra própria: chama o caso de uso pela composição do servidor"
+    ],
+    "depende": ["F0-APP-LANCAR", "F0-CONTRATOS", "F0-BANCO-TIPOS", "F0-FUNCTIONS-BASE"]
+  },
+  {
+    "chave": "F0-APP-BASE",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] apps/central mínimo: PWA, rotas, flags, composição e provedor de casos de uso",
+    "camada": "adaptador",
+    "o_que_e": "Criar o app `apps/central` (React + Vite + PWA) com rotas, `app/flags.ts`, `app/composicao.ts` e `ProvedorDeCasosDeUso`, sem telas de produto ainda.",
+    "decisoes": "D-703, D-732 · ADR 0010 (seção 4) · ENG-013, ENG-017, ENG-214 · manual seção 18 (ponto 6)",
+    "criterios": [
+      "`pnpm --filter @central/app dev` abre o app num endereço separado do app atual",
+      "Flags lidas só em `app/flags.ts`, com a flag do Bloco 2 (campo) desligada por padrão (D-732)",
+      "`app/composicao.ts` é o único arquivo de `app/` que importa `plataforma/` (regra do dependency-cruiser)",
+      "Pastas só `app/`, `funcionalidades/` e `plataforma/` (ENG-013)",
+      "Service worker do PWA registrado; o app abre sem rede depois da primeira visita"
+    ],
+    "depende": ["F0-MONOREPO", "F0-LINT"]
+  },
+  {
+    "chave": "F0-ENV",
+    "epico": "E-AMBIENTES",
+    "titulo": "[Fase 0 · Ambientes] Validação das variáveis de ambiente na partida do app e das functions",
+    "camada": "adaptador",
+    "o_que_e": "Validar as variáveis de ambiente quando o `apps/central` e as Edge Functions sobem, falhando com mensagem clara, e reaproveitar as regras do `scripts/verificar-env.mjs`.",
+    "decisoes": "D-731 · ENG-170, ENG-112 · docs/deploy-ambientes.md",
+    "criterios": [
+      "Falta de variável faz o app e a function pararem na partida com mensagem que diz qual variável falta",
+      "O build do `apps/central` recusa chave `service_role`/`sb_secret_` (mesma regra do legado)",
+      "URL que não é `https://<projeto>.supabase.co` nem `localhost` é recusada",
+      "`.env.example` do `apps/central` documenta as variáveis, sem valores reais"
+    ],
+    "depende": ["F0-APP-BASE", "F0-FUNCTIONS-BASE"]
+  },
+  {
+    "chave": "F0-SENTRY",
+    "epico": "E-AMBIENTES",
+    "titulo": "[Fase 0 · Ambientes] Sentry no app e nas Edge Functions atrás de porta",
+    "camada": "adaptador",
+    "o_que_e": "Ligar o Sentry no `apps/central` e nas Edge Functions por um adaptador de uma porta de rastreio de erros, enviando aparelho, versão do app e a prancheta da tela.",
+    "decisoes": "D-733 · manual seção 18 (ponto 5) · ENG-015, ENG-151, ENG-152, ENG-161, ENG-170, ENG-205",
+    "criterios": [
+      "Erro não tratado no app chega ao Sentry com aparelho, versão do app e `prancheta` da rota",
+      "Erro numa Edge Function chega ao Sentry com `requisicao_id` e `funcao`",
+      "Nenhum dado pessoal no evento (ENG-151); DSN nos secrets, nunca no código",
+      "Sem DSN configurado (local e testes), o adaptador vira o de teste e não envia nada",
+      "Versão e uso conferidos no Context7, com os critérios de ENG-205 no PR"
+    ],
+    "depende": ["F0-APP-BASE", "F0-FUNCTIONS-BASE"]
+  },
+  {
+    "chave": "F0-HOMOLOGACAO",
+    "epico": "E-AMBIENTES",
+    "titulo": "[Fase 0 · Ambientes] Deploy automático de homologação (preview) do apps/central",
+    "camada": "infra",
+    "o_que_e": "Publicar automaticamente cada PR do `apps/central` num endereço de pré-visualização ligado a um banco de teste, nunca ao de produção.",
+    "decisoes": "D-731, D-732 · ENG-082, ENG-112, ENG-170 · docs/deploy-ambientes.md",
+    "criterios": [
+      "Todo PR que mexe em `apps/central` ganha um link de pré-visualização no próprio PR",
+      "A pré-visualização usa um projeto Supabase de teste (ou branch do Supabase), nunca a produção",
+      "O deploy do app atual na Vercel continua igual",
+      "O passo a passo do que o dono precisa fazer no painel está em `docs/deploy-ambientes.md`"
+    ],
+    "depende": ["F0-APP-BASE"],
+    "pendente": "⚠ decisão pendente: qual projeto Supabase de homologação (staging) e qual projeto Vercel o `apps/central` usa. Hoje não existe staging (`docs/deploy-ambientes.md`, passo 3) e os previews do app atual podem estar usando o banco real. O dono precisa criar ou indicar esses projetos."
+  },
+  {
+    "chave": "F0-DS-BASE",
+    "epico": "E-DS",
+    "titulo": "[Fase 0 · Design system] Tokens do Paper e Storybook em @central/ui",
+    "camada": "tela",
+    "o_que_e": "Escrever os tokens aprovados no Paper no arquivo de tema do `apps/central` e montar o Storybook do `@central/ui` com axe e tema claro e escuro.",
+    "decisoes": "D-402, D-744, D-745, D-850 a D-853, D-856, D-859 · manual seção 18 (ponto 1) · ENG-053, ENG-054, ENG-058, ENG-162, ENG-163, ENG-205 · DESIGN.md seções 2, 5, 6 e 14",
+    "criterios": [
+      "Tokens lidos do Paper (`get_tokens`, `get_computed_styles`), nunca de captura de tela (ENG-163)",
+      "`--radius` = 0 (D-850); `--input` separado de `--border`; `--accent-foreground` e `--destructive-foreground` corrigidos; tokens `--status-*` e `-soft`; nova paleta `--chart-1…5` (D-851, D-852)",
+      "Newsreader 600 nos títulos (D-853) e Inter no resto",
+      "Storybook roda com alternância claro/escuro e axe sem violação séria",
+      "Nenhuma cor fixa fora do arquivo de tema (AGENTS.md)",
+      "Versão do Storybook conferida no Context7, com os critérios de ENG-205 no PR"
+    ],
+    "depende": ["F0-MONOREPO", "F0-LINT"]
+  },
+  {
+    "chave": "F0-DS-BOTAO",
+    "epico": "E-DS",
+    "titulo": "[Fase 0 · Design system] Botão (primário, secundário, perigo, texto, ícone e grande de campo)",
+    "camada": "tela",
+    "o_que_e": "Criar o componente botão com as variantes e os estados da prancheta 06 e o botão grande de campo da prancheta 08.",
+    "decisoes": "D-745, D-850, D-855 · ENG-053, ENG-056, ENG-144, ENG-166 · DESIGN.md 4.1",
+    "criterios": [
+      "Variantes primário, secundário, perigo, texto e ícone em 40 px; estados padrão, hover, foco, desabilitado e carregando",
+      "Botão grande de campo: 72 px, largura total; desabilitado tracejado com texto que diz o que falta (ex.: “Informe a quantidade”); carregando “Salvando no aparelho…”",
+      "Botão só de ícone exige `aria-label` (o tipo obriga)",
+      "Exporta `noPaper` com o caminho do Paper; história com todos os estados; axe sem violação",
+      "Comparação lado a lado com o Paper no PR (ENG-165)"
+    ],
+    "depende": ["F0-DS-BASE"]
+  },
+  {
+    "chave": "F0-DS-CAMPO",
+    "epico": "E-DS",
+    "titulo": "[Fase 0 · Design system] Campo de texto e número com unidade",
+    "camada": "tela",
+    "o_que_e": "Criar o campo de texto e o número com unidade com os estados da prancheta 06, inclusive estimado e erro.",
+    "decisoes": "D-043, D-140, D-745 · ENG-031, ENG-053, ENG-144 · DESIGN.md 4.1 e 12",
+    "criterios": [
+      "Rótulo sempre visível acima; foco com borda `foreground` e anel `ring`",
+      "Erro com borda de 2 px `destructive` e mensagem ligada por `aria-describedby`",
+      "Número com unidade alinhado à direita, tabular, com sufixo fixo (ex.: `200 | g/cab/dia`)",
+      "Valor estimado com borda tracejada e “≈” na frente",
+      "Exporta `noPaper`; história com todos os estados; axe sem violação; lado a lado com o Paper no PR"
+    ],
+    "depende": ["F0-DS-BASE"]
+  },
+  {
+    "chave": "F0-DS-SELO",
+    "epico": "E-DS",
+    "titulo": "[Fase 0 · Design system] Selo de status (cor + ícone + palavra)",
+    "camada": "tela",
+    "o_que_e": "Criar o selo de status com os 8 estados (na meta, atenção, crítico, informativo, estimado, offline, conflito, sincronizando).",
+    "decisoes": "D-206, D-852, D-857 · ENG-053, ENG-144 · DESIGN.md 2.1",
+    "criterios": [
+      "Cada estado tem cor, ícone lucide e palavra; nunca só cor",
+      "“Aguardando envio” usa o estado offline neutro, nunca o dourado (D-857)",
+      "Raio de 3 px (badge)",
+      "Sincronizando gira e fica parado com `prefers-reduced-motion`",
+      "Exporta `noPaper`; história com os 8 estados nos dois temas; axe sem violação"
+    ],
+    "depende": ["F0-DS-BASE"]
+  },
+  {
+    "chave": "F0-DS-FAIXA",
+    "epico": "E-DS",
+    "titulo": "[Fase 0 · Design system] Faixa de sincronização (apresentação)",
+    "camada": "tela",
+    "o_que_e": "Criar o componente de apresentação da faixa de sincronização do campo, recebendo o estado por props.",
+    "decisoes": "D-209, D-733, D-855, D-857 · T-501 · ENG-050, ENG-144 · DESIGN.md 4.3",
+    "criterios": [
+      "48 px, fundo suave do status, traço inferior de 2 px, ícone e texto 15 px 600",
+      "Estados: tudo enviado (com “há 4 min”), enviando N de M, sem sinal com N no aparelho, N com problema, conflito enviado para revisão e o aviso forte de dias sem enviar",
+      "`role=\"status\"` e `aria-live=\"polite\"`; tocar avisa por evento (`aoTocar`)",
+      "Não busca dados nem conhece a fila (ENG-050)",
+      "Exporta `noPaper`; história com todos os estados; axe sem violação"
+    ],
+    "depende": ["F0-DS-SELO"]
+  },
+  {
+    "chave": "F0-BANCO-LOCAL",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Banco local e pacote mínimo da fazenda no aparelho",
+    "camada": "adaptador",
+    "o_que_e": "Criar o banco local do `apps/central` (Dexie) e baixar o pacote mínimo da fazenda (estrutura, lotes, composição, cochos e PAN vigente), com o `LeitorDeCochos` lendo dele.",
+    "decisoes": "D-189, D-712, D-894 · ADR 0008 · spec 0003 (seção 12) · ENG-015, ENG-094, ENG-097, ENG-190, ENG-223",
+    "criterios": [
+      "Adaptador em `plataforma/banco-local/` implementa `LeitorDeCochos` e passa na suíte de contrato da porta com `fake-indexeddb`",
+      "O pacote baixa só a fazenda escolhida e só o que o perfil pode ver",
+      "O app pede armazenamento persistente (ENG-097)",
+      "O banco local nasce com versão 1 e um teste que prepara a migração entre versões sem perda (ENG-094)",
+      "Telas e componentes não importam `dexie` (ENG-015)"
+    ],
+    "depende": ["F0-APP-LANCAR", "F0-BANCO-TIPOS", "F0-APP-BASE"]
+  },
+  {
+    "chave": "F0-FILA",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Fila offline do evento de distribuição: nada perdido nem duplicado",
+    "camada": "adaptador",
+    "o_que_e": "Evoluir a fila própria (outbox + Dexie) para guardar o evento de distribuição no aparelho e enviá-lo à `registrar-eventos` com nova tentativa, sem perder nem duplicar.",
+    "decisoes": "D-209, D-879, D-893 a D-898 · ADR 0008 · ENG-090, ENG-095, ENG-096, ENG-223",
+    "criterios": [
+      "A porta `FilaDeEnvio` tem versão em memória e adaptador Dexie, os dois passando na mesma suíte de contrato",
+      "O evento só sai da fila depois da confirmação do servidor com o mesmo id (ENG-095)",
+      "Erro de validação no servidor deixa o evento como recusado, com o motivo, sem apagar",
+      "Testes automáticos: 3 dias sem sinal com 120 lançamentos e depois o envio; rede caindo no meio do envio; reenvio do mesmo evento; o app fechado e reaberto com a fila cheia. Em todos: nenhum perdido nem duplicado (D-897)",
+      "A fila nunca apaga dados por tempo sem sinal (D-879)",
+      "Reaproveita o que serve de `src/lib/outbox` copiando para a Central (sem importar o legado, ADR 0010)"
+    ],
+    "depende": ["F0-FUNCTION-REGISTRAR", "F0-BANCO-LOCAL"]
+  },
+  {
+    "chave": "F0-TELA-CAMPO",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Tela mínima de campo: lista de cochos e lançar distribuição (T-510, T-511)",
+    "camada": "tela",
+    "o_que_e": "Criar a tela mínima do campo que lista os cochos com a instrução em sacos e lança a quantidade real, guardando no aparelho, com a faixa de sincronização no topo.",
+    "decisoes": "D-082, D-083, D-305, D-306, D-655, D-733, D-842 · T-510, T-511 · ENG-017, ENG-050, ENG-059, ENG-140, ENG-161, ENG-165",
+    "criterios": [
+      "Lista os cochos do retiro com lote, suplemento e instrução em sacos (ex.: “4 sacos”); cocho sem item no PAN mostra “sem plano”",
+      "Lançar grava no aparelho na hora (“Salvando no aparelho…”), sem esperar a rede",
+      "Faixa de sincronização no topo mostra o estado real da fila",
+      "Estados carregando, vazio, offline, erro e sem permissão (ENG-059)",
+      "Exporta `prancheta`; atrás da flag do Bloco 2; usa só componentes do `@central/ui` e tokens",
+      "Comparação lado a lado com o Paper (celular 360 × 800) no PR; aprovação do dono",
+      "Pré-requisito: pranchetas T-510 e T-511 aprovadas no Paper (ENG-161)"
+    ],
+    "depende": ["F0-DS-BOTAO", "F0-DS-CAMPO", "F0-DS-FAIXA", "F0-FILA"]
+  },
+  {
+    "chave": "F0-TELA-CONSULTOR",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Tela mínima de leitura do consultor: distribuições lançadas (T-265)",
+    "camada": "tela",
+    "o_que_e": "Criar no PC uma tela de leitura com as distribuições lançadas na fazenda, pelo caminho direto (consulta tipada com RLS), para ver o que veio do campo.",
+    "decisoes": "D-704, D-717 · T-265 (versão mínima) · ADR 0010 (seção 7) · ENG-083, ENG-140, ENG-161, ENG-217",
+    "criterios": [
+      "Lista dia do fato, cocho, lote, suplemento, sacos lançados, quem lançou e situação (aceito ou em revisão)",
+      "Leitura pela consulta tipada de `plataforma/leitura/`, com colunas explícitas (ENG-083); sem caso de uso nem porta",
+      "Consultor sem vínculo com a fazenda não vê nada (RLS)",
+      "Estados carregando, vazio, erro e sem permissão; tabela com números alinhados à direita e tabulares",
+      "Exporta `prancheta`; atrás da flag; lado a lado com o Paper (PC 1440 × 900) no PR",
+      "Pré-requisito: prancheta T-265 aprovada no Paper (ENG-161)"
+    ],
+    "depende": ["F0-APP-BASE", "F0-BANCO-TIPOS", "F0-DS-SELO"]
+  },
+  {
+    "chave": "F0-E2E-AVIAO",
+    "epico": "E-ESQUELETO",
+    "titulo": "[Fase 0 · Esqueleto] Critério de saída: teste do modo avião ponta a ponta no CI",
+    "camada": "infra",
+    "o_que_e": "Criar o e2e que prova o esqueleto: lançar sem rede no celular, fechar e reabrir, voltar a rede, sincronizar e ver no PC do consultor, rodando bloqueante no CI.",
+    "decisoes": "D-734, D-896, D-897 · ADR 0008 · ENG-106, ENG-109",
+    "criterios": [
+      "Playwright com perfil de Android de entrada (360 × 800, CPU 4× mais lenta, rede lenta)",
+      "Roteiro: suplementador do seed entra, desliga a rede, lança 4 sacos em 3 cochos, fecha e reabre o app, liga a rede, a faixa vai para “Tudo enviado”, e o consultor vê as 3 distribuições no PC",
+      "Confere no banco: exatamente 3 eventos, nenhum perdido nem duplicado (D-897)",
+      "Teste com o navegador em outro fuso grava o dia do fato no fuso da fazenda (ENG-092)",
+      "Sem espera fixa: espera por estado visível (ENG-109)",
+      "Job `e2e` no CI, bloqueante para o código do campo"
+    ],
+    "depende": ["F0-SEED", "F0-TELA-CAMPO", "F0-TELA-CONSULTOR"]
+  }
+]

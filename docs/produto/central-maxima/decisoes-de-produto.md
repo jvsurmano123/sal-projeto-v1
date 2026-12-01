@@ -1010,3 +1010,19 @@ Rodada de 01/12/2026. O dono pediu que todo código novo da Central siga prátic
 |---|---|
 | D-899 | **Arquitetura em camadas, portas e adaptadores, SOLID e DDD tático são obrigatórios no código novo** ([ADR 0010](../../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md)): domínio puro (`@central/dominio`), casos de uso com nome do negócio e portas pequenas (`@central/aplicacao`), adaptadores na plataforma e uma composição por ambiente, sem framework de injeção de dependência. O mesmo caso de uso roda no celular offline, no servidor e no teste. **Leitura e cadastro simples usam o caminho direto**, sem caso de uso nem porta, quando não há regra de negócio, escrita offline nem mais de um adaptador possível. Manual: ENG-210 a ENG-233. |
 | D-900 | **Código sem comentários** (ENG-199): nenhum comentário no código novo (TS, TSX, SQL, CSS, configs). O porquê vai no **nome do teste**, na **mensagem do commit**, na **descrição do PR**, nas **ADRs** e no **registro D-xxx**. Proibidos também `eslint-disable`, `@ts-ignore` e `@ts-expect-error`: regra que não serve muda na configuração do lint, com justificativa no PR. Regras ajustadas para não pedir comentário: ENG-005 (decisão no nome do teste, no commit e no PR), ENG-037 (asserção só em função de conversão nomeada e testada), ENG-070 (porquê da migration no nome do arquivo e no PR), ENG-078 (justificativa de `SECURITY DEFINER` em `supabase/SEGURANCA.md`), ENG-161 e ENG-166 (prancheta e nó do Paper como metadado em código), além de ENG-123, ENG-140 e ENG-142. |
+
+## 38. Decisões que destravam o backlog
+
+Rodada de 01/12/2026, para as tarefas bloqueadas do backlog (#201, #213, #234, #241, #254, #292, #293).
+
+| Código | Decisão |
+|---|---|
+| D-901 | **Instrução de cocho arredonda os sacos para cima** (4,3 → 5), como no app atual. Nunca falta suplemento. Completa D-083. |
+| D-902 | **Primeira distribuição de um cocho** (sem distribuição anterior): o app pergunta "para quantos dias?", com o intervalo da rota da fazenda já preenchido. |
+| D-903 | **Homologação**: um 2º projeto Supabase **gratuito** só para teste, separado da produção, e os previews da Vercel atual. Custo zero por enquanto; o projeto pausa por inatividade e é reativado quando preciso. |
+| D-904 | **Aviso forte de "sem enviar" depois de 5 dias** sem sincronizar (completa o "X" de D-209). |
+| D-905 | **Peso do saco fica no produto/embalagem** do catálogo (ex.: "Mineral X · saco 25 kg"), não na fazenda (D-325). |
+| D-906 | **Categorias de animais e causas de morte**: lista completa criada pela equipe, como padrão Máxima ajustável (D-048), em [`referencias/categorias-e-causas-de-morte.md`](referencias/categorias-e-causas-de-morte.md). A UA da tabela só é usada sem pesagem, marcada "≈ estimado". |
+| D-907 | **Transcrição de voz pelo Whisper que já roda na VPS** do dono, atrás de adaptador (D-720); sem custo por uso. _Risco: depende da VPS estar de pé; com a VPS fora, o áudio fica guardado e vira rascunho quando ela voltar (D-656)._ |
+| D-908 | **A fala vira campos do formulário por IA**, que lê a transcrição e preenche os campos; o funcionário sempre confere antes de salvar (D-656). Custo por uso entra no teto de D-804. |
+| D-909 | **Protótipos aprovados pelo dono em 01/12/2026**: todas as pranchetas das páginas 01 a 09 do arquivo "Central máxima" no Paper estão aprovadas e liberadas para código (ENG-161, D-744). Mudança visual depois disso volta ao Paper primeiro. |
