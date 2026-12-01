@@ -1,5 +1,7 @@
 > **Antes de codar, leia [`docs/engenharia/manual.md`](docs/engenharia/manual.md)** (regras `ENG-xxx`) e use [`docs/engenharia/checklist-revisao.md`](docs/engenharia/checklist-revisao.md) no PR.
 > **O protótipo aprovado no Paper é a fonte da verdade visual** da Central Máxima: só se codifica tela aprovada, e diferença entre código e Paper é bug.
+> **Arquitetura**: siga a [ADR 0010](docs/adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md) (camadas, portas e adaptadores, SOLID); copie o molde do exemplo.
+> **Código sem comentários**: nenhum comentário no código; o porquê vai no teste, no commit, no PR e nas ADRs (ENG-199).
 
 SEMPRE FALE COMIGO EM PORTUGUES DO BRASIL.
 SEMPRE CRIE AS DOCUMENTAÇÕES EM PT-BR
