@@ -213,7 +213,7 @@ _Evite_: Consumo efetivo, ingestão
 Área de pasto descontando invasoras (D-098).
 
 **Capacidade de suporte**:
-UA/ha que um pasto aguenta no mês: tabela de forragem × fator de condição × (1 − % de invasoras) (D-097, D-100).
+Quanto um pasto aguenta em cada Época, em kg de peso vivo (ou UA) por ha de Área efetiva: nas águas, (Produção efetiva − Diferimento) ÷ dias de águas ÷ oferta de forragem; na seca, Diferimento ÷ dias de seca ÷ oferta de forragem (D-097, D-911).
 _Evite_: Lotação (é quanto o pasto tem; capacidade é quanto aguenta)
 
 **Lotação**:
@@ -221,6 +221,16 @@ UA nos pastos ÷ Área efetiva (D-141).
 
 **UA (unidade animal)**:
 450 kg de peso vivo; sem pesagem, usa a equivalência da categoria, marcada como estimada (D-140).
+
+**Produção efetiva**:
+Produção de capim que o pasto entrega no ano (kg de MS/ha): produção potencial da forrageira × fator de condição (D-097, D-913).
+
+**Diferimento**:
+Capim guardado em pé nas águas para alimentar a seca (kg de MS/ha). Não é Pasto vedado: o pasto diferido continua nas contas (spec 0005, C-05).
+_Evite_: Vedação (é o pasto fora de uso)
+
+**Resíduo final da seca**:
+Capim que sobra no pasto no fim da seca (kg de MS/ha e cm): Produção efetiva − cobertura morta desejada − forragem consumida no ano (spec 0005, 3.2).
 
 **Época**:
 Águas ou seca: o período do ano que define o suporte do pasto no núcleo (D-911).
