@@ -209,6 +209,14 @@ Produto de nutrição vendido pela Máxima, usado como ingrediente nas fórmulas
 A Fórmula diz os ingredientes; a Batida é a produção na Fazenda, que baixa ingredientes e gera Produto pronto em sacos (D-084, D-113).
 _Evite_: Receita, mistura (mistura de dieta fica no MaxSync)
 
+**Insumo da fazenda**:
+Ingrediente que a Fazenda usa nas Fórmulas (núcleo, sal, milho, farelo…), com custo em R$/kg; sem custo cadastrado, aparece "sem preço" (D-084, spec 0006 P-04 e P-05).
+_Evite_: Matéria-prima, ingrediente solto
+
+**Embalagem**:
+Saco em que o suplemento sai, com o peso em kg; é dela que o PAN tira o peso do saco para contar sacos (D-905, D-901). Sem Embalagem, aparece "sem peso do saco", nunca 30 kg.
+_Evite_: Peso do saco da fazenda
+
 **Consumo real**:
 Quantidade distribuída ÷ cabeças ÷ dias, em g/cab/dia (D-087).
 _Evite_: Consumo efetivo, ingestão
