@@ -16,6 +16,13 @@ import {
 
 type CampoDaOferta = 'ofertaDeForragemNasAguas' | 'ofertaDeForragemNaSeca';
 
+const CAMPOS_AJUSTAVEIS_DO_PASTO = [
+  'producaoPotencial',
+  'diferimento',
+  'ofertaDeForragemNasAguas',
+  'ofertaDeForragemNaSeca',
+] as const;
+
 type CamposDoPasto = Pick<
   ParametrosDaForrageira,
   'producaoPotencial' | 'diferimento' | 'densidadeEmKgMsPorCm' | 'diasDeSafra' | 'alturas'
@@ -43,7 +50,7 @@ export function parametrosEfetivosDoPasto(
   if (ajuste === undefined) {
     return sucesso(montarParametrosDoPasto(padrao));
   }
-  const valores = validarAjusteLocal(ajuste);
+  const valores = validarAjusteLocal(ajuste, CAMPOS_AJUSTAVEIS_DO_PASTO);
   if (!valores.ok) {
     return valores;
   }

@@ -7,11 +7,15 @@ import {
   type ParametrosDeManejoInformados,
 } from './parametrosDeManejo';
 
+const CAMPOS_AJUSTAVEIS_DA_FAZENDA = [
+  'ofertaDeForragemNasAguas',
+  'ofertaDeForragemNaSeca',
+  'consumoDoPesoVivo',
+  'mesDeInicioDasAguas',
+] as const;
+
 export type AjusteLocalDaFazenda = AjusteLocal<
-  Pick<
-    ParametrosDeManejoInformados,
-    'ofertaDeForragemNasAguas' | 'ofertaDeForragemNaSeca' | 'consumoDoPesoVivo' | 'mesDeInicioDasAguas'
-  >
+  Pick<ParametrosDeManejoInformados, (typeof CAMPOS_AJUSTAVEIS_DA_FAZENDA)[number]>
 >;
 
 export type ErroDoManejoDaFazenda = ErroDeAjusteLocal | ErroDeParametrosDeManejo;
@@ -23,7 +27,7 @@ export function parametrosDeManejoDaFazenda(
   if (ajuste === undefined) {
     return sucesso(padrao);
   }
-  const valores = validarAjusteLocal(ajuste);
+  const valores = validarAjusteLocal(ajuste, CAMPOS_AJUSTAVEIS_DA_FAZENDA);
   if (!valores.ok) {
     return valores;
   }
