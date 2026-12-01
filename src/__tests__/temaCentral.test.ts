@@ -65,6 +65,11 @@ describe('ENG-162 · os tokens moram num arquivo de tema só, usado pelo apps/ce
     expect(linhas).toContain("@source '../../../packages/ui/src';");
   });
 
+  it('o app da Central carrega o tema: main.tsx importa o index.css e o Vite roda o Tailwind', () => {
+    expect(lerTexto('apps/central/src/main.tsx')).toContain("import './index.css';");
+    expect(lerTexto('apps/central/vite.config.ts')).toMatch(/plugins: \[[^\]]*tailwindcss\(\)/);
+  });
+
   it('o Storybook carrega o mesmo arquivo de tema', () => {
     expect(lerTexto('packages/ui/.storybook/estilos.css')).toContain("@import '../src/tema.css';");
   });
