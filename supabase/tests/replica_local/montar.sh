@@ -23,7 +23,7 @@ TESTES="$RAIZ/supabase/tests"
 TESTES_ESTADO_FINAL=(transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas
   mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon
   fecha_delete_retiros estoque_so_por_rpc farms_admin_configuracoes batida_autor ajuste_quantidade_versionado
-  remove_schemas_backup plano_tatico central_rls_por_perfil central_padroes_maxima central_parametros_do_pasto seed_fazenda_tipica)
+  remove_schemas_backup plano_tatico central_rls_por_perfil central_padroes_maxima central_parametros_do_pasto migracao_de_para_e_revisoes seed_fazenda_tipica)
 # Rodam no banco com dados comitados (sal_dados), mais abaixo.
 TESTES_COM_DADOS=(arquivamento_de_lotes)
 
@@ -184,7 +184,7 @@ aplica "$MIG/0048_convite_vinculado_a_email.sql"   # idempotente
 aplica "$MIG/20261123182034_remove_schemas_backup.sql"   # hotfix #48: no-op sem os backup_*
 aplica "$MIG/20261127120000_plano_tatico.sql"   # Plano tático (issue #135); NÃO aplicada em produção
 aplica "$MIG/20261127120000_plano_tatico.sql"   # idempotente
-for m in "$MIG"/*_central_*.sql; do aplica "$m"; done
+for m in $(cd "$MIG" && ls -1 *_central_*.sql *_migracao_*.sql | sort); do aplica "$MIG/$m"; done
 
 echo ">> Testes (estado final: 0031 → 0048 + remove_schemas_backup + plano_tatico)"
 for t in "${TESTES_ESTADO_FINAL[@]}"; do
