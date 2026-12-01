@@ -104,6 +104,15 @@ describe('D-913 · D-048 · parametrosEfetivosDoPasto: padrão da forrageira ou 
     });
   });
 
+  it('D-913 · recusa ajuste de campo que não é do pasto (consumo % PV é da fazenda, D-916)', () => {
+    const valores = { diferimento: 4000, consumoDoPesoVivo: 0.03 };
+
+    expect(parametrosEfetivosDoPasto(PADRAO_DO_PASTO, { justificativa: JUSTIFICATIVA, valores })).toEqual({
+      ok: false,
+      erro: { codigo: 'campo_nao_ajustavel', campo: 'consumoDoPesoVivo' },
+    });
+  });
+
   it('recusa ajuste de produção abaixo do diferimento do padrão: o suporte das águas ficaria negativo', () => {
     const ajuste = { justificativa: JUSTIFICATIVA, valores: { producaoPotencial: 6000 } };
 

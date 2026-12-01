@@ -68,6 +68,15 @@ describe('D-916 · D-048 · parametrosDeManejoDaFazenda: OF e consumo ajustávei
     });
   });
 
+  it('D-916 · recusa ajuste das faixas de lotação, que não são ajustáveis por fazenda', () => {
+    const valores = { consumoDoPesoVivo: 0.022, faixasDeLotacao: { limiteDoVerde: 2, limiteDoAmarelo: 3 } };
+
+    expect(parametrosDeManejoDaFazenda(PADRAO_MAXIMA, { justificativa: JUSTIFICATIVA, valores })).toEqual({
+      ok: false,
+      erro: { codigo: 'campo_nao_ajustavel', campo: 'faixasDeLotacao' },
+    });
+  });
+
   it('recusa ajuste com valor fora da faixa, pela mesma regra do padrão', () => {
     expect(
       parametrosDeManejoDaFazenda(PADRAO_MAXIMA, {
