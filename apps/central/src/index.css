@@ -1,2 +1,4 @@
 @import 'tailwindcss';
 @import '@central/ui/tema.css';
+
+@source '../../../packages/ui/src';

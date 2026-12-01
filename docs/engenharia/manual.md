@@ -489,7 +489,7 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 - Por quê: D-745; uso no sol do campo e com luva.
 - Como verificar: (alvo) `eslint-plugin-jsx-a11y` (preset `strict`) bloqueante; (alvo) axe no Storybook (`@storybook/addon-a11y`) e nos e2e (`@axe-core/playwright`), **zero violações** sérias/críticas; teclado no checklist de revisão.
 
-**ENG-054 · Só tokens semânticos.** Cores, raios, fontes, sombras e espaçamentos vêm dos tokens de `src/index.css` por classes semânticas (`bg-primary`, `text-muted-foreground`, `border-border`, `rounded-none`, `font-display`), como manda o `AGENTS.md`. Proibido: hex, `rgb()`, `bg-[#...]`, cores não semânticas do Tailwind (`text-green-500`), raio arbitrário fora das exceções do `AGENTS.md`.
+**ENG-054 · Só tokens semânticos.** Cores, raios, fontes, sombras e espaçamentos vêm dos tokens do tema (`packages/ui/src/tema.css` na Central; `src/index.css` no app atual) por classes semânticas (`bg-primary`, `text-muted-foreground`, `border-border`, `rounded-none`, `font-display`), como manda o `AGENTS.md`. Proibido: hex, `rgb()`, `bg-[#...]`, cores não semânticas do Tailwind (`text-green-500`), raio arbitrário fora das exceções do `AGENTS.md`.
 - Por quê: trocar o design system é editar um arquivo só; o tema escuro funciona sozinho (D-402).
 - Como verificar: (alvo) regra de lint (`no-restricted-syntax` em `className` + `eslint-plugin-tailwindcss` ou script `verificar-estilos`) que falha com hex, `[#`, `-(red|green|blue|gray|amber|orange)-\d` e `rounded-[` fora da lista permitida.
 
@@ -889,7 +889,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - Por quê: ENG-004; rastrear de onde veio cada tela, inclusive num erro em produção.
 - Como verificar: (alvo) `scripts/verificar-rastreio.mjs` falha se um arquivo em `funcionalidades/*/telas/` (fora os testes) não exportar `prancheta` com valor `T-\d{3}`; revisão confere a aprovação.
 
-**ENG-162 · Tokens saem do Paper para `src/index.css`.** Cores (claro e escuro), tipografia, raios, sombras e espaçamentos são lidos do Paper (`get_tokens`, `get_computed_styles`) e escritos **só** em `src/index.css` do app (`@theme inline` e variáveis CSS), com nomes semânticos (`--primary`, `--muted-foreground`, `--status-alerta`...). Componentes e telas usam os tokens (ENG-054). Token novo nasce no Paper primeiro.
+**ENG-162 · Tokens saem do Paper para `src/index.css`.** Cores (claro e escuro), tipografia, raios, sombras e espaçamentos são lidos do Paper (`get_tokens`, `get_computed_styles`) e escritos **só** no tema do design system, `packages/ui/src/tema.css` (`@theme inline` e variáveis CSS), exportado como `@central/ui/tema.css` e importado pelo `apps/central/src/index.css` e pelo Storybook (o pacote não importa o app, ADR 0010), com nomes semânticos (`--primary`, `--muted-foreground`, `--status-alerta`...). Componentes e telas usam os tokens (ENG-054). Token novo nasce no Paper primeiro.
 - Por quê: `AGENTS.md` §5: trocar o design system é editar um arquivo.
 - Como verificar: revisão; ENG-054 impede valor fixo fora do arquivo de tokens.
 

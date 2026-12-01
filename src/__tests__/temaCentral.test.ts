@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
+import { compile } from 'tailwindcss';
 
 type Tema = 'claro' | 'escuro';
 
@@ -23,8 +24,10 @@ const variaveis = (texto: string) =>
 const doTema = { claro: variaveis(bloco(':root')), escuro: variaveis(bloco('.dark')) };
 const doThemeInline = variaveis(`\n${bloco('@theme inline')}`);
 
+const COMUNS_AOS_DOIS_TEMAS = ['--raio', '--veu'];
+
 const valor = (tema: Tema, nome: string): string => {
-  const bruto = doTema[tema].get(nome) ?? doTema.claro.get(nome);
+  const bruto = COMUNS_AOS_DOIS_TEMAS.includes(nome) ? doTema.claro.get(nome) : doTema[tema].get(nome);
   if (bruto === undefined) throw new Error(`${nome} não existe no tema ${tema}`);
   const referencia = /^var\((--[\w-]+)\)$/.exec(bruto);
   return referencia?.[1] ? valor(tema, referencia[1]) : bruto;
@@ -57,22 +60,47 @@ describe('ENG-162 · os tokens moram num arquivo de tema só, usado pelo apps/ce
     expect(linhas).toContain("@import '@central/ui/tema.css';");
   });
 
+  it('o apps/central gera as classes usadas pelos componentes do @central/ui', () => {
+    const linhas = lerTexto('apps/central/src/index.css').split('\n').map((linha) => linha.trim());
+    expect(linhas).toContain("@source '../../../packages/ui/src';");
+  });
+
   it('o Storybook carrega o mesmo arquivo de tema', () => {
     expect(lerTexto('packages/ui/.storybook/estilos.css')).toContain("@import '../src/tema.css';");
   });
 });
 
+const carregarFolha = (id: string, base: string) => {
+  const caminho = id === 'tailwindcss' ? join(raiz, 'node_modules/tailwindcss/index.css') : resolve(base, id);
+  return Promise.resolve({ path: caminho, base: dirname(caminho), content: readFileSync(caminho, 'utf8') });
+};
+
+const compilarClasses = async (classes: string[]) => {
+  const entrada = `@import 'tailwindcss';\n@import './${ARQUIVO_DE_TEMA}';`;
+  const compilador = await compile(entrada, { base: raiz, loadStylesheet: carregarFolha });
+  return compilador.build(classes);
+};
+
 describe('D-850 · raio 0 px em tudo', () => {
-  it('--radius vale 0px', () => {
-    expect(valor('claro', '--radius')).toBe('0px');
+  it('--raio vale 0px e o --radius do Tailwind aponta para ele', () => {
+    expect(valor('claro', '--raio')).toBe('0px');
+    expect(doThemeInline.get('--radius')).toBe('var(--raio)');
   });
 
-  it('toda escala de raio do Tailwind (rounded-sm a rounded-4xl) aponta para --radius', () => {
+  it('toda escala de raio do Tailwind (rounded-xs a rounded-4xl) aponta para --raio', () => {
     const escalas = [...doThemeInline].filter(([nome]) => nome.startsWith('--radius-'));
     expect(escalas.map(([nome]) => nome)).toEqual(
       ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map((tamanho) => `--radius-${tamanho}`),
     );
-    expect(escalas.every(([, escala]) => escala === 'var(--radius)')).toBe(true);
+    expect(escalas.every(([, escala]) => escala === 'var(--raio)')).toBe(true);
+  });
+
+  it('no CSS compilado, rounded, rounded-t e rounded-md saem com raio 0', async () => {
+    const saida = await compilarClasses(['rounded', 'rounded-t', 'rounded-md', 'rounded-4xl']);
+    const raios = [...saida.matchAll(/border-[\w-]*radius:\s*([^;}]+)/g)].map(([, raio]) => raio?.trim());
+    expect(raios.length).toBeGreaterThan(0);
+    expect(raios.filter((raio) => raio !== '0' && raio !== 'var(--raio)')).toEqual([]);
+    expect(saida).not.toMatch(/0\.25rem/);
   });
 });
 
@@ -102,6 +130,11 @@ describe('D-402 · DESIGN.md §14 · valores dos dois temas', () => {
     }
   });
 
+  it('todo token do claro existe no escuro, fora os comuns aos dois temas', () => {
+    const faltando = [...doTema.claro.keys()].filter((nome) => !doTema.escuro.has(nome));
+    expect(faltando).toEqual(COMUNS_AOS_DOIS_TEMAS);
+  });
+
   it('todo apelido var() do claro é redeclarado no escuro, para valer dentro de um .dark aninhado', () => {
     const apelidos = [...doTema.claro].filter(([, bruto]) => bruto.startsWith('var(')).map(([nome]) => nome);
     expect(apelidos.filter((nome) => doTema.escuro.get(nome) !== doTema.claro.get(nome))).toEqual([]);
@@ -109,6 +142,17 @@ describe('D-402 · DESIGN.md §14 · valores dos dois temas', () => {
 });
 
 describe('D-851 · quatro correções de contraste (WCAG AA)', () => {
+  it.each([
+    ['--chart-1', '#3d6b35', '#5c9a4a'],
+    ['--chart-2', '#9a6b22', '#d1a24a'],
+    ['--chart-3', '#3f6e8c', '#7fb0d0'],
+    ['--chart-4', '#8a4f7d', '#c48ab8'],
+    ['--chart-5', '#6b5e4f', '#b8ad9a'],
+  ])('DESIGN.md §2.2 · nova paleta: %s vale %s no claro e %s no escuro', (nome, claro, escuro) => {
+    expect(valor('claro', nome)).toBe(claro);
+    expect(valor('escuro', nome)).toBe(escuro);
+  });
+
   it.each(temas)('texto sobre o dourado (--accent-foreground) passa de 4.5:1 no tema %s', (tema) => {
     expect(contraste(tema, '--accent-foreground', '--accent')).toBeGreaterThanOrEqual(4.5);
   });
@@ -139,6 +183,26 @@ describe('D-851 · quatro correções de contraste (WCAG AA)', () => {
 });
 
 describe('D-852 · tokens de status com -soft nos dois temas', () => {
+  it.each([
+    ['--status-ok', '#3d6b35', '#8fc47a'],
+    ['--status-ok-soft', '#e6eedf', '#1f2a1b'],
+    ['--status-warning', '#8a5a00', '#e3b45c'],
+    ['--status-warning-soft', '#f7ecd2', '#2e2516'],
+    ['--status-danger', '#a83a2a', '#e88470'],
+    ['--status-danger-soft', '#f6e1dc', '#331d18'],
+    ['--status-info', '#2f5d7c', '#8dbadb'],
+    ['--status-info-soft', '#e1eaf0', '#1a2530'],
+    ['--status-estimated', '#6b5e4f', '#b8ad9a'],
+    ['--status-estimated-soft', '#f0ede6', '#24211c'],
+    ['--status-offline', '#4f4a43', '#c2bab0'],
+    ['--status-offline-soft', '#e6e3dd', '#2c2924'],
+    ['--status-conflict', '#7a3b69', '#d9a0ca'],
+    ['--status-conflict-soft', '#f2e4ee', '#2d1d29'],
+  ])('DESIGN.md §2.1 · %s vale %s no claro e %s no escuro', (nome, claro, escuro) => {
+    expect(valor('claro', nome)).toBe(claro);
+    expect(valor('escuro', nome)).toBe(escuro);
+  });
+
   it.each(temas.flatMap((tema) => estadosDeStatus.map((estado) => [tema, estado] as const)))(
     'no tema %s, --status-%s passa de 4.5:1 sobre o seu -soft',
     (tema, estado) => {
@@ -241,7 +305,7 @@ describe('ENG-058 · ENG-053 · Storybook do @central/ui com tema claro e escuro
     expect(preview).toContain("{ value: 'claro', title: 'Claro', icon: 'sun' }");
     expect(preview).toContain("{ value: 'escuro', title: 'Escuro', icon: 'moon' }");
     expect(preview).toContain("initialGlobals: { tema: 'claro' }");
-    expect(lerTexto('packages/ui/.storybook/comTema.tsx')).toContain("contexto.globals['tema'] === 'escuro' ? 'dark' : 'light'");
+    expect(lerTexto('packages/ui/.storybook/comTema.tsx')).toContain("contexto.globals['tema'] === 'escuro' ? 'dark' : undefined");
   });
 
   it('existem histórias no catálogo', () => {

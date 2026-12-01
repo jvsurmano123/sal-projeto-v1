@@ -48,14 +48,15 @@
   --color-chart-5: var(--chart-5);
   --color-veu: var(--veu);
 
-  --radius-xs: var(--radius);
-  --radius-sm: var(--radius);
-  --radius-md: var(--radius);
-  --radius-lg: var(--radius);
-  --radius-xl: var(--radius);
-  --radius-2xl: var(--radius);
-  --radius-3xl: var(--radius);
-  --radius-4xl: var(--radius);
+  --radius: var(--raio);
+  --radius-xs: var(--raio);
+  --radius-sm: var(--raio);
+  --radius-md: var(--raio);
+  --radius-lg: var(--raio);
+  --radius-xl: var(--raio);
+  --radius-2xl: var(--raio);
+  --radius-3xl: var(--raio);
+  --radius-4xl: var(--raio);
 
   --font-display: 'Newsreader', Georgia, serif;
   --font-body: 'Inter', Arial, sans-serif;
@@ -79,7 +80,7 @@
 }
 
 :root {
-  --radius: 0px;
+  --raio: 0px;
 
   --background: #fafaf5;
   --foreground: #2b1f14;

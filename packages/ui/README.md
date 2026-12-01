@@ -6,8 +6,8 @@ Hoje o pacote tem o **tema** e o **Storybook**, ainda sem componente (`src/index
 
 ## Tema (tokens)
 
-- `src/tema.css` é o **único arquivo com cor fixa** da Central (AGENTS.md, ENG-054, ENG-162): cores dos temas claro (`:root`) e escuro (`.dark`), status (`--status-*` e `-soft`), gráficos (`--chart-1…5`), raio 0 (D-850), fontes (Newsreader 600 nos títulos e Inter no resto, D-853), escala de títulos (`text-titulo-1…3`, `text-display`), sombras (`shadow-flutuante`, `shadow-sobreposta`) e largura do conteúdo (`max-w-conteudo`).
-- Exportado como `@central/ui/tema.css`; o `apps/central/src/index.css` importa o Tailwind e este tema.
+- `src/tema.css` é o **único arquivo com cor fixa** da Central (AGENTS.md, ENG-054, ENG-162): cores dos temas claro (`:root`) e escuro (`.dark`), status (`--status-*` e `-soft`), gráficos (`--chart-1…5`), raio 0 (`--raio`, que alimenta o `--radius` e toda a escala `rounded-*` do Tailwind, D-850), fontes (Newsreader 600 nos títulos e Inter no resto, D-853), escala de títulos (`text-titulo-1…3`, `text-display`), sombras (`shadow-flutuante`, `shadow-sobreposta`) e largura do conteúdo (`max-w-conteudo`).
+- Exportado como `@central/ui/tema.css`; o `apps/central/src/index.css` importa o Tailwind e este tema e aponta `@source` para `packages/ui/src`, para gerar as classes dos componentes.
 - Apelido com `var()` (ex.: `--ring`, `--status-syncing`) é repetido no `.dark`, para valer também dentro de um `.dark` aninhado.
 
 ## Storybook
