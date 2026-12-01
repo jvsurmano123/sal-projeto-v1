@@ -22,7 +22,8 @@ DECLARE v_tabelas text;
 BEGIN
   SELECT string_agg(format('central.%I', c.relname), ', ' ORDER BY c.relname) INTO v_tabelas
   FROM pg_class c
-  WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p');
+  WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p')
+    AND c.relname NOT IN ('usuario', 'padrao_versao', 'categoria_animal', 'forrageira', 'parametro_manejo', 'tamanho_maximo_lote', 'curva_ganho');
   EXECUTE 'TRUNCATE ' || v_tabelas;
 END $$;
 
@@ -44,23 +45,40 @@ INSERT INTO semente_usuario VALUES
   (7, 'Rafael Moreira Castro', 'consultor@maxima.test', 'maxima', NULL, NULL, 'consultor_responsavel', 'atribuicao_cliente');
 
 CREATE TEMP TABLE semente_categoria (codigo text PRIMARY KEY, id uuid, sexo text);
-INSERT INTO semente_categoria VALUES
-  ('bezerro_mamando', '5eed00ca-0000-4000-8000-000000000001', 'macho'),
-  ('bezerra_mamando', '5eed00ca-0000-4000-8000-000000000002', 'femea'),
-  ('bezerro_desmamado', '5eed00ca-0000-4000-8000-000000000003', 'macho'),
-  ('bezerra_desmamada', '5eed00ca-0000-4000-8000-000000000004', 'femea'),
-  ('garrote', '5eed00ca-0000-4000-8000-000000000005', 'macho'),
-  ('tourinho', '5eed00ca-0000-4000-8000-000000000006', 'macho'),
-  ('novilha', '5eed00ca-0000-4000-8000-000000000007', 'femea'),
-  ('boi_magro', '5eed00ca-0000-4000-8000-000000000008', 'macho'),
-  ('novilha_erada', '5eed00ca-0000-4000-8000-000000000009', 'femea'),
-  ('boi_terminacao', '5eed00ca-0000-4000-8000-000000000010', 'macho'),
-  ('vaca_solteira', '5eed00ca-0000-4000-8000-000000000011', 'femea'),
-  ('vaca_prenhe', '5eed00ca-0000-4000-8000-000000000012', 'femea'),
-  ('vaca_com_cria', '5eed00ca-0000-4000-8000-000000000013', 'femea'),
-  ('primipara', '5eed00ca-0000-4000-8000-000000000014', 'femea'),
-  ('vaca_descarte', '5eed00ca-0000-4000-8000-000000000015', 'femea'),
-  ('touro', '5eed00ca-0000-4000-8000-000000000016', 'macho');
+INSERT INTO semente_categoria
+SELECT c.codigo, c.id, c.sexo
+FROM central.categoria_animal c
+JOIN (VALUES
+  ('bezerro_mamando'),
+  ('bezerra_mamando'),
+  ('bezerro_desmamado'),
+  ('bezerra_desmamada'),
+  ('garrote'),
+  ('tourinho'),
+  ('novilha'),
+  ('boi_magro'),
+  ('novilha_erada'),
+  ('boi_terminacao'),
+  ('vaca_solteira'),
+  ('vaca_prenhe'),
+  ('vaca_com_cria'),
+  ('primipara'),
+  ('vaca_descarte'),
+  ('touro')
+) AS usada(codigo) ON usada.codigo = c.codigo
+WHERE NOT c.tecnica
+  AND c.padrao_versao_id = (
+    SELECT v.id FROM central.padrao_versao v
+    WHERE v.tipo = 'categorias' AND v.estado = 'publicada'
+    ORDER BY v.numero DESC LIMIT 1);
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM semente_categoria) <> 16 THEN
+    RAISE EXCEPTION 'o padrão Máxima publicado não tem as 16 categorias que o seed usa (D-906): rode pnpm banco:testar antes'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+END $$;
 
 CREATE TEMP TABLE semente_suplemento (codigo text PRIMARY KEY, id uuid, nome text);
 INSERT INTO semente_suplemento VALUES
@@ -203,7 +221,14 @@ ON CONFLICT (provider_id, provider) DO UPDATE SET identity_data = EXCLUDED.ident
 
 INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio)
 SELECT pg_temp.semente_id(1, u.n), u.nome, u.email, u.tipo, u.tipo = 'maxima'
-FROM semente_usuario u;
+FROM semente_usuario u
+ON CONFLICT (id) DO UPDATE SET
+  nome = EXCLUDED.nome,
+  email = EXCLUDED.email,
+  tipo = EXCLUDED.tipo,
+  dois_fatores_obrigatorio = EXCLUDED.dois_fatores_obrigatorio,
+  telefone = NULL,
+  ativo = true;
 
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
 SELECT d.cliente_id, 'Agropecuária Serra Dourada Ltda', '48370521000100', 'juridica' FROM semente_data d;
