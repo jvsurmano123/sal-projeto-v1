@@ -81,6 +81,12 @@ jobs:
         run: pnpm banco:subir
       - name: Réplica + migrations + supabase/tests/ no Supabase enxuto
         run: pnpm banco:testar
+      - name: Seed da fazenda típica, duas vezes, e login de cada perfil no Auth local (#207)
+        run: |
+          pnpm banco:semear
+          pnpm banco:semear
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" node scripts/semear-banco.mjs --conferir-login
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

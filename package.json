@@ -24,6 +24,7 @@
     "banco:derrubar": "bash scripts/banco.sh derrubar",
     "banco:testar": "bash scripts/banco.sh testar",
     "banco:status": "bash scripts/banco.sh status",
+    "banco:semear": "node scripts/semear-banco.mjs",
     "arquitetura": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json",
     "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid"
   },

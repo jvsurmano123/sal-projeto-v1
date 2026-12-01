@@ -5,7 +5,7 @@ BEGIN
   END IF;
 END $$;
 
-SELECT set_config('search_path', 'public, extensions, pg_temp', true);
+SET LOCAL search_path = public, extensions, pg_temp;
 
 DO $$
 DECLARE v_tabelas text;
@@ -15,10 +15,6 @@ BEGIN
   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p');
   EXECUTE 'TRUNCATE ' || v_tabelas;
 END $$;
-
-DROP TABLE IF EXISTS pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_categoria,
-  pg_temp.semente_suplemento, pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote,
-  pg_temp.semente_composicao, pg_temp.semente_pan, pg_temp.semente_cocho_extra;
 
 CREATE TEMP TABLE semente_data AS
 SELECT (now() AT TIME ZONE 'America/Cuiaba')::date AS hoje,
@@ -164,11 +160,11 @@ INSERT INTO semente_pan VALUES
   ('boi_magro', 'mineral', 90, 'proteinado', 430),
   ('boi_terminacao', 'terminacao', 1000, 'terminacao', 1500);
 
-CREATE OR REPLACE FUNCTION pg_temp.semente_id(p_tabela int, p_n int) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
+CREATE FUNCTION pg_temp.semente_id(p_tabela int, p_n int) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
   SELECT ('5eed' || lpad(to_hex(p_tabela), 4, '0') || '-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid
 $$;
 
-CREATE OR REPLACE FUNCTION pg_temp.semente_mes_de_seca(p_mes int) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+CREATE FUNCTION pg_temp.semente_mes_de_seca(p_mes int) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
   SELECT p_mes BETWEEN 5 AND 10
 $$;
 
