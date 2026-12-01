@@ -7,13 +7,25 @@ novas e rodar os testes de `supabase/tests/` sem tocar em produção.
 ## Rodar
 
 ```bash
-supabase/tests/replica_local/docker.sh            # dentro de postgres:17; só precisa de Docker
+pnpm banco:subir      # Supabase local enxuto (banco, Auth, REST e Edge Functions); só precisa de Docker e pnpm
+pnpm banco:testar     # réplica + migrations 0031+ + supabase/tests/ dentro do Supabase local
+pnpm banco:derrubar   # derruba tudo e apaga os volumes
+
+supabase/tests/replica_local/docker.sh            # Postgres puro (postgres:17), sem Supabase
 supabase/tests/replica_local/montar.sh            # Postgres 17 instalado na máquina
 MANTER=1 supabase/tests/replica_local/montar.sh   # deixa o servidor no ar para inspecionar
 ```
 
-O `docker.sh` é o que o job `banco` do CI (`.github/workflows/ci.yml`) roda em todo PR e push na `main`.
-O `montar.sh` usa os binários de `PGBIN`; sem `PGBIN`, usa os do `initdb` que estiver no PATH e, se não
+O job `banco` do CI (`.github/workflows/ci.yml`) roda `pnpm banco:subir`, `pnpm banco:testar` e
+`pnpm banco:derrubar` em todo PR e push na `main`. Detalhes do Supabase local em `docs/supabase-local.md`.
+
+O `banco:testar` copia `supabase/` para dentro do container do banco e roda o `montar.sh` com
+`CONEXAO=postgresql://postgres:postgres@127.0.0.1:5432/postgres`. Com `CONEXAO`, o script não cria cluster,
+pula o `00_bootstrap.sql` (o Supabase já tem os papéis, o schema `auth` e `auth.uid()` de verdade) e grava os
+dados comitados no próprio banco, depois dos testes de estado final (que fazem ROLLBACK). Para repetir,
+derrube e suba de novo: o banco precisa estar limpo.
+
+Sem `CONEXAO`, o `montar.sh` usa os binários de `PGBIN`; sem `PGBIN`, usa os do `initdb` que estiver no PATH e, se não
 houver, `/opt/homebrew/opt/postgresql@17/bin`. Porta padrão `54329` (`PORTA=...`). O cluster fica num
 diretório temporário novo e é apagado no fim.
 
