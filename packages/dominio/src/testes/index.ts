@@ -11,6 +11,16 @@ import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
 import type { Resultado } from '../compartilhado/resultado';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
+import {
+  criarParametrosDaForrageira,
+  type ParametrosDaForrageira,
+  type ParametrosDaForrageiraInformados,
+} from '../pastagem/parametrosDaForrageira';
+import {
+  criarParametrosDeManejo,
+  type ParametrosDeManejo,
+  type ParametrosDeManejoInformados,
+} from '../pastagem/parametrosDeManejo';
 import { criarPesoMedio, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
@@ -48,6 +58,14 @@ export function kgPvPorHaDeTeste(pesoVivoPorHectare: number): KgPvPorHa {
 
 export function pesoMedioDeTeste(quilos: number, origem: OrigemDoPeso): PesoMedio {
   return valorDaFabrica(criarPesoMedio(quilos, origem), `${String(quilos)} kg (${origem})`);
+}
+
+export function parametrosDaForrageiraDeTeste(informado: ParametrosDaForrageiraInformados): ParametrosDaForrageira {
+  return valorDaFabrica(criarParametrosDaForrageira(informado), JSON.stringify(informado));
+}
+
+export function parametrosDeManejoDeTeste(informado: ParametrosDeManejoInformados): ParametrosDeManejo {
+  return valorDaFabrica(criarParametrosDeManejo(informado), JSON.stringify(informado));
 }
 
 export function idDeEventoDeTeste(numero: number): IdDeEvento {

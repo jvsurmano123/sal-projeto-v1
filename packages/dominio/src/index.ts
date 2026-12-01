@@ -16,9 +16,17 @@ export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias';
 export { ErroInterno } from './compartilhado/erroInterno';
 export { criarFracao, type ErroDeFracao, type Fracao } from './compartilhado/fracao';
 export { criarHectares, type ErroDeHectares, type Hectares } from './compartilhado/hectares';
+export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajusteLocal';
+export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
 export { criarEpoca, type Epoca, type ErroDeEpoca } from './pastagem/epoca';
+export {
+  criarFaixasDeLotacao,
+  type ErroDeFaixasDeLotacao,
+  type FaixasDeLotacao,
+  type FaixasDeLotacaoInformadas,
+} from './pastagem/faixasDeLotacao';
 export { criarKgMsPorHa, type ErroDeKgMsPorHa, type KgMsPorHa } from './pastagem/kgMsPorHa';
 export { criarKgPvPorHa, type ErroDeKgPvPorHa, type KgPvPorHa } from './pastagem/kgPvPorHa';
 export {
@@ -27,6 +35,37 @@ export {
   type ErroDeUaPorHectare,
   type UaPorHectare,
 } from './pastagem/uaPorHectare';
+export {
+  parametrosDeManejoDaFazenda,
+  type AjusteLocalDaFazenda,
+  type ErroDoManejoDaFazenda,
+} from './pastagem/manejoDaFazenda';
+export {
+  criarParametrosDaForrageira,
+  type AlturasDeManejo,
+  type ErroDeParametrosDaForrageira,
+  type ParametrosDaForrageira,
+  type ParametrosDaForrageiraInformados,
+} from './pastagem/parametrosDaForrageira';
+export {
+  criarParametrosDeManejo,
+  type ErroDeParametrosDeManejo,
+  type ParametrosDeManejo,
+  type ParametrosDeManejoInformados,
+} from './pastagem/parametrosDeManejo';
+export {
+  parametrosEfetivosDoPasto,
+  type AjusteLocalDoPasto,
+  type ErroDoPasto,
+  type PadraoDoPasto,
+  type ParametrosDoPasto,
+} from './pastagem/parametrosDoPasto';
+export {
+  validarCurvaDeGanho,
+  type CurvaDeGanho,
+  type CurvaDeGanhoInformada,
+  type ErroDeCurvaDeGanho,
+} from './planejamento/curvaDeGanho';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas';
 export {
   criarPesoMedio,
@@ -35,3 +74,9 @@ export {
   type OrigemDoPeso,
   type PesoMedio,
 } from './rebanho/pesoMedio';
+export {
+  criarTamanhoMaximoDeLote,
+  type ClasseDeTamanhoDeLote,
+  type ErroDeTamanhoMaximoDeLote,
+  type TamanhoMaximoDeLote,
+} from './rebanho/tamanhoMaximoDeLote';
