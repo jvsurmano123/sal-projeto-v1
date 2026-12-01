@@ -5,12 +5,17 @@ import {
   diaDeTeste,
   fracaoDeTeste,
   fusoDeTeste,
+  gramasPorCabecaDiaDeTeste,
   idDeEventoDeTeste,
   instanteDeTeste,
   kgPvPorHaDeTeste,
+  mesDeTeste,
   parametrosDaForrageiraDeTeste,
   parametrosDeManejoDeTeste,
+  pesoDoSacoDeTeste,
   pesoMedioDeTeste,
+  quilosDeTeste,
+  reaisPorKgDeTeste,
   suporteNasEpocasDeTeste,
   tabelaDeUaDeReferenciaDeTeste,
   tamanhoMaximoDeLoteDeTeste,
@@ -103,7 +108,22 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(vedacaoDeTeste('2026-12-01', '2027-04-15')).toEqual({ inicio: '2026-12-01', fim: '2027-04-15' });
   });
 
+  it('mesDeTeste, gramasPorCabecaDiaDeTeste, quilosDeTeste, pesoDoSacoDeTeste e reaisPorKgDeTeste criam os valores do PAN', () => {
+    expect([
+      mesDeTeste(7),
+      gramasPorCabecaDiaDeTeste(100),
+      quilosDeTeste(1221.4),
+      pesoDoSacoDeTeste(25),
+      reaisPorKgDeTeste(2.8),
+    ]).toEqual([7, 100, 1221.4, 25, 2.8]);
+  });
+
   it.each([
+    ['mês 13', () => mesDeTeste(13)],
+    ['g/cab/dia zero', () => gramasPorCabecaDiaDeTeste(0)],
+    ['quilos negativos', () => quilosDeTeste(-1)],
+    ['saco de 0 kg', () => pesoDoSacoDeTeste(0)],
+    ['R$/kg negativo', () => reaisPorKgDeTeste(-1)],
     ['vedação com fim antes do início', () => vedacaoDeTeste('2027-04-15', '2026-12-01')],
     ['fração acima de 1', () => fracaoDeTeste(1.2)],
     ['tamanho máximo zero', () => tamanhoMaximoDeLoteDeTeste({ ...TAMANHO_MAXIMO, engorda: 0 })],
