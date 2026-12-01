@@ -12,7 +12,7 @@ const VALORES_QUE_NAO_SAO_NUMERO: [string, number][] = [
   ['infinito', Number.POSITIVE_INFINITY],
 ];
 
-describe('ENG-021 · spec 0005 (7.1) · KgMsPorHa é maior ou igual a zero', () => {
+describe('D-911 · ENG-021 · spec 0005 (7.1) · KgMsPorHa é maior ou igual a zero', () => {
   it.each([0, 6500, 11000])('aceita %s kg MS/ha', (informado) => {
     expect(criarKgMsPorHa(informado)).toEqual({ ok: true, valor: informado });
   });
@@ -22,7 +22,7 @@ describe('ENG-021 · spec 0005 (7.1) · KgMsPorHa é maior ou igual a zero', () 
   });
 });
 
-describe('ENG-021 · spec 0005 (7.1) · KgPvPorHa é maior ou igual a zero', () => {
+describe('D-911 · ENG-021 · spec 0005 (7.1) · KgPvPorHa é maior ou igual a zero', () => {
   it.each([0, 448.922597, 604.651])('aceita %s kg PV/ha', (informado) => {
     expect(criarKgPvPorHa(informado)).toEqual({ ok: true, valor: informado });
   });
@@ -32,7 +32,7 @@ describe('ENG-021 · spec 0005 (7.1) · KgPvPorHa é maior ou igual a zero', () 
   });
 });
 
-describe('ENG-021 · D-141 · UaPorHectare é maior ou igual a zero', () => {
+describe('D-141 · ENG-021 · UaPorHectare é maior ou igual a zero', () => {
   it.each([0, 0.997606, 1.212004])('aceita %s UA/ha', (informado) => {
     expect(criarUaPorHectare(informado)).toEqual({ ok: true, valor: informado });
   });

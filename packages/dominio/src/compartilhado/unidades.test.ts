@@ -10,7 +10,7 @@ const VALORES_QUE_NAO_SAO_NUMERO: [string, number][] = [
   ['infinito negativo', Number.NEGATIVE_INFINITY],
 ];
 
-describe('ENG-021 · spec 0005 (7.1) · Fracao vai de 0 a 1', () => {
+describe('D-911 · ENG-021 · spec 0005 (7.1) · Fracao vai de 0 a 1', () => {
   it.each([0, 0.05, 0.9, 1])('aceita %s', (informado) => {
     expect(criarFracao(informado)).toEqual({ ok: true, valor: informado });
   });
@@ -25,7 +25,7 @@ describe('ENG-021 · spec 0005 (7.1) · Fracao vai de 0 a 1', () => {
   });
 });
 
-describe('ENG-021 · spec 0005 (7.1) · Hectares é maior que zero', () => {
+describe('D-911 · ENG-021 · spec 0005 (7.1) · Hectares é maior que zero', () => {
   it.each([0.01, 5.994, 323.695])('aceita %s ha', (informado) => {
     expect(criarHectares(informado)).toEqual({ ok: true, valor: informado });
   });
@@ -38,7 +38,7 @@ describe('ENG-021 · spec 0005 (7.1) · Hectares é maior que zero', () => {
   );
 });
 
-describe('ENG-021 · spec 0005 (7.1) · Cabecas é inteiro maior ou igual a zero', () => {
+describe('D-911 · ENG-021 · spec 0005 (7.1) · Cabecas é inteiro maior ou igual a zero', () => {
   it.each([0, 1, 447])('aceita %s cabeças', (informado) => {
     expect(criarCabecas(informado)).toEqual({ ok: true, valor: informado });
   });
@@ -51,7 +51,7 @@ describe('ENG-021 · spec 0005 (7.1) · Cabecas é inteiro maior ou igual a zero
   );
 });
 
-describe('ENG-021 · spec 0005 (7.1) · Dias é inteiro maior ou igual a zero', () => {
+describe('D-911 · ENG-021 · spec 0005 (7.1) · Dias é inteiro maior ou igual a zero', () => {
   it.each([0, 150, 215, 365])('aceita %s dias', (informado) => {
     expect(criarDias(informado)).toEqual({ ok: true, valor: informado });
   });
