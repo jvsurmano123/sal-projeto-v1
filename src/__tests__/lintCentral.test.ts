@@ -266,7 +266,7 @@ describe('ENG-044 · sem exportação default nos módulos novos', () => {
   }, LIMITE);
 
   it('arquivo de configuração da ferramenta pode exportar default', async () => {
-    expect(await acusar('apps/central/vite.config.ts', 'const configuracao = {};\nexport default configuracao;\n')).toEqual(
+    expect(await acusar('apps/central/exemplo.config.ts', 'const configuracao = {};\nexport default configuracao;\n')).toEqual(
       [],
     );
   }, LIMITE);

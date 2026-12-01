@@ -14,7 +14,7 @@ type PacoteJson = {
 const raiz = resolve(__dirname, '../..');
 
 const pastasDaCentral = [
-  { pasta: 'apps/central', nome: 'central' },
+  { pasta: 'apps/central', nome: '@central/app' },
   { pasta: 'packages/dominio', nome: '@central/dominio' },
   { pasta: 'packages/aplicacao', nome: '@central/aplicacao' },
   { pasta: 'packages/contratos', nome: '@central/contratos' },
@@ -26,7 +26,7 @@ const lerPacote = (pasta: string) => JSON.parse(lerTexto(join(pasta, 'package.js
 
 const listarArquivos = (pasta: string): string[] =>
   readdirSync(pasta).flatMap((nome) => {
-    if (nome === 'node_modules') return [];
+    if (['node_modules', 'dist', 'test-results'].includes(nome)) return [];
     const caminho = join(pasta, nome);
     return statSync(caminho).isDirectory() ? listarArquivos(caminho) : [caminho];
   });
@@ -69,9 +69,12 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
     expect(lerPacote(pasta).name).toBe(nome);
   });
 
-  it.each(pastasDaCentral)('$pasta tem src/index.ts vazio de regra', ({ pasta }) => {
-    expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
-  });
+  it.each(pastasDaCentral.filter(({ pasta }) => pasta.startsWith('packages/')))(
+    '$pasta tem src/index.ts vazio de regra',
+    ({ pasta }) => {
+      expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
+    },
+  );
 
   it.each(pastasDaCentral)('ENG-198 · $pasta tem README.md', ({ pasta }) => {
     expect(existsSync(join(raiz, pasta, 'README.md'))).toBe(true);

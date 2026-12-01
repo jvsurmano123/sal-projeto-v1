@@ -3,7 +3,8 @@
   "compilerOptions": {
     "tsBuildInfoFile": "../../node_modules/.tmp/tsconfig.central.tsbuildinfo",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
     "jsx": "react-jsx"
   },
-  "include": ["src", "*.config.ts"]
+  "include": ["src", "tests", "*.config.ts", "*.test.ts"]
 }
