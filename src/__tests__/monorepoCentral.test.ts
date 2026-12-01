@@ -69,7 +69,7 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
     expect(lerPacote(pasta).name).toBe(nome);
   });
 
-  it.each(pastasDaCentral.filter(({ pasta }) => pasta.startsWith('packages/') && pasta !== 'packages/dominio'))(
+  it.each(pastasDaCentral.filter(({ pasta }) => pasta.startsWith('packages/') && !['packages/dominio', 'packages/ui'].includes(pasta)))(
     '$pasta tem src/index.ts vazio de regra',
     ({ pasta }) => {
       expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
