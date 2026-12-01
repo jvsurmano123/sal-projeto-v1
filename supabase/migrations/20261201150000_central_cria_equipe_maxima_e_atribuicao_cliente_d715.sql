@@ -115,7 +115,6 @@ $$;
 REVOKE ALL ON FUNCTION central.recalcular_vinculos_da_equipe_maxima(timestamptz) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.recalcular_vinculos_ao_mudar_a_equipe() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION central.recalcular_vinculos_da_equipe_maxima(timestamptz) TO service_role;
-GRANT EXECUTE ON FUNCTION central.recalcular_vinculos_ao_mudar_a_equipe() TO service_role;
 
 CREATE TRIGGER atribuicao_cliente_recalcula_vinculos AFTER INSERT OR UPDATE ON central.atribuicao_cliente
   FOR EACH STATEMENT EXECUTE FUNCTION central.recalcular_vinculos_ao_mudar_a_equipe();
