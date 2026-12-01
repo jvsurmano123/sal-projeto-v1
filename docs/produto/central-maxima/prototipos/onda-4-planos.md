@@ -39,6 +39,7 @@
 | T-283 · Importar pastos (KML) · PC (recorte) | T-283 | — (paridade) |
 | T-284 · Configurações da fazenda · PC (recorte) | T-284 | — (paridade), D-845 |
 | T-281 · Ajustes locais de padrão + T-282 · Contrato · PC (recorte) | T-281, T-282 | D-048, D-625 |
+| T-281 · Ajustes locais · manejo de pastagem (núcleo, D-913/D-916) · PC (recorte) | T-281 | D-048, D-913, D-916 · issue #312, ver [`nucleo-312.md`](nucleo-312.md) |
 | Celular · recortes (casca igual à T-240 celular) · T-242, T-250, T-251, T-263, T-265, T-270, T-284 | T-242, T-250, T-251, T-263, T-265, T-270, T-284 | D-843 |
 | Estados · carregando, vazio, offline, erro, sem permissão (abas Planos a Cadastro) | — | Inventário seção 0, D-054 |
 | Componentes novos (onda 4B) | T-290 | D-724 |
