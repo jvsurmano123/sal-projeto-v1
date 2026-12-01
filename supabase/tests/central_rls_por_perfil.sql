@@ -26,7 +26,14 @@ BEGIN;
 \set ver_a  'c9000000-0000-0000-0000-0000000000a1'
 \set ver_b  'c9000000-0000-0000-0000-0000000000b1'
 \set cat    '5a000002-0000-4000-8000-000000000005'
-\set supl   'cb000000-0000-0000-0000-000000000001'
+\set supl_a 'cb000000-0000-0000-0000-0000000000a1'
+\set supl_b 'cb000000-0000-0000-0000-0000000000b1'
+\set ins_a  'cb200000-0000-0000-0000-0000000000a1'
+\set ins_b  'cb200000-0000-0000-0000-0000000000b1'
+\set for_a  'cb300000-0000-0000-0000-0000000000a1'
+\set for_b  'cb300000-0000-0000-0000-0000000000b1'
+\set fv_a   'cb400000-0000-0000-0000-0000000000a1'
+\set fv_b   'cb400000-0000-0000-0000-0000000000b1'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -71,7 +78,9 @@ CREATE TEMP TABLE tabela_de_fazenda (nome text PRIMARY KEY) ON COMMIT DROP;
 GRANT SELECT ON tabela_de_fazenda TO anon, authenticated, service_role;
 INSERT INTO tabela_de_fazenda VALUES
   ('cliente'), ('fazenda'), ('usuario_fazenda'), ('vinculo_fazenda'), ('retiro'), ('pasto'), ('cocho'),
-  ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento');
+  ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento'),
+  ('suplemento'), ('embalagem'), ('insumo_fazenda'), ('formula'), ('formula_versao'), ('formula_ingrediente'),
+  ('pan_rebanho_planejado'), ('pan_suplemento');
 
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   (:'sup_a', 'sup_a@central.teste', now()),
@@ -135,9 +144,33 @@ INSERT INTO central.lote_composicao (id, fazenda_id, lote_id, categoria_id, sexo
   ('cf000000-0000-0000-0000-0000000000a1', :'faz_a', :'lot_a', :'cat', 'macho', '2025-09-01', 412, 318.400, '2026-11-20'),
   ('cf000000-0000-0000-0000-0000000000b1', :'faz_b', :'lot_b', :'cat', 'femea', '2021-10-01', 236, NULL, NULL);
 
+INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g) VALUES
+  (:'supl_a', :'faz_a', 'Sal mineral 80', 'mineral', 80),
+  (:'supl_b', :'faz_b', 'Proteinado da seca 40', 'proteinado', 400);
+
+INSERT INTO central.embalagem (id, fazenda_id, suplemento_id, nome, peso_kg) VALUES
+  ('cb100000-0000-0000-0000-0000000000a1', :'faz_a', :'supl_a', 'Saco 25 kg', 25),
+  ('cb100000-0000-0000-0000-0000000000b1', :'faz_b', :'supl_b', 'Saco 30 kg', 30);
+
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, custo_kg) VALUES
+  (:'ins_a', :'faz_a', 'Núcleo mineral', 'nucleo', 4.2),
+  (:'ins_b', :'faz_b', 'Núcleo proteico', 'nucleo', 5.1);
+
+INSERT INTO central.formula (id, fazenda_id, suplemento_id) VALUES
+  (:'for_a', :'faz_a', :'supl_a'),
+  (:'for_b', :'faz_b', :'supl_b');
+
+INSERT INTO central.formula_versao (id, fazenda_id, formula_id, numero, vigente_desde, motivo, autor_id) VALUES
+  (:'fv_a', :'faz_a', :'for_a', 1, '2026-09-01', 'manual', :'cons_a'),
+  (:'fv_b', :'faz_b', :'for_b', 1, '2026-09-01', 'manual', :'adm_b');
+
+INSERT INTO central.formula_ingrediente (id, fazenda_id, formula_versao_id, insumo_fazenda_id, inclusao) VALUES
+  ('cb500000-0000-0000-0000-0000000000a1', :'faz_a', :'fv_a', :'ins_a', 1),
+  ('cb500000-0000-0000-0000-0000000000b1', :'faz_b', :'fv_b', :'ins_b', 1);
+
 INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id, categorias_atendidas) VALUES
-  ('d0000000-0000-0000-0000-0000000000a1', :'faz_a', :'lot_a', :'coc_a1', :'supl', ARRAY[:'cat']::uuid[]),
-  ('d0000000-0000-0000-0000-0000000000b1', :'faz_b', :'lot_b', :'coc_b', :'supl', ARRAY[:'cat']::uuid[]);
+  ('d0000000-0000-0000-0000-0000000000a1', :'faz_a', :'lot_a', :'coc_a1', :'supl_a', ARRAY[:'cat']::uuid[]),
+  ('d0000000-0000-0000-0000-0000000000b1', :'faz_b', :'lot_b', :'coc_b', :'supl_b', ARRAY[:'cat']::uuid[]);
 
 INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
   (:'doc_a', :'faz_a', 'pan', 2026),
@@ -151,10 +184,18 @@ UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_a
 UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_b' WHERE id = :'doc_b';
 
 INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, g_cab_dia) VALUES
-  ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl', 200),
-  ('d1000000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'cat', 10, :'supl', 120);
+  ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl_a', 200),
+  ('d1000000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'cat', 10, :'supl_b', 120);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 22 tabelas da spec 0003', '22',
+INSERT INTO central.pan_rebanho_planejado (id, fazenda_id, documento_versao_id, categoria_id, mes, cabecas) VALUES
+  ('cb600000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, 412),
+  ('cb600000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'cat', 10, 236);
+
+INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, suplemento_id, formula_versao_id, custo_kg, peso_saco_kg) VALUES
+  ('cb700000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'supl_a', :'fv_a', 4.2, 25),
+  ('cb700000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'supl_b', :'fv_b', 5.1, 30);
+
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 30 tabelas da spec 0003', '30',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
@@ -294,7 +335,7 @@ SELECT pg_temp.confere('D-821 · cocho não aponta para pasto de outra fazenda',
     ('d3000000-0000-0000-0000-000000000001', %L, %L, 'C-99')$s$, :'faz_a', :'pas_b')));
 SELECT pg_temp.confere('D-821 · lote_cocho não liga lote da A a cocho da B', '23503',
   pg_temp.tenta(format($s$INSERT INTO central.lote_cocho (id, fazenda_id, lote_id, cocho_id, suplemento_id) VALUES
-    ('d3000000-0000-0000-0000-000000000002', %L, %L, %L, %L)$s$, :'faz_a', :'lot_a', :'coc_b', :'supl')));
+    ('d3000000-0000-0000-0000-000000000002', %L, %L, %L, %L)$s$, :'faz_a', :'lot_a', :'coc_b', :'supl_a')));
 SELECT pg_temp.confere('D-822 · código do lote é único na fazenda', '23505',
   pg_temp.tenta(format($s$INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id)
     VALUES ('d3000000-0000-0000-0000-000000000003', %L, 'L-0001', 'Outro', 'pasto', %L, %L)$s$, :'faz_a', :'pas_a', :'evt_a')));

@@ -23,7 +23,7 @@ TESTES="$RAIZ/supabase/tests"
 TESTES_ESTADO_FINAL=(transferencias_preserva_lote lotes_e_nascimentos seguranca_perfis_convites estoque_batidas
   mortes_valida_fazenda nao_autenticado leitura_anonima ajustes_revisao_2 pacote_de_campo fecha_anon
   fecha_delete_retiros estoque_so_por_rpc farms_admin_configuracoes batida_autor ajuste_quantidade_versionado
-  remove_schemas_backup plano_tatico central_rls_por_perfil central_padroes_maxima seed_fazenda_tipica)
+  remove_schemas_backup plano_tatico central_rls_por_perfil central_padroes_maxima central_nutricao_e_pan seed_fazenda_tipica)
 # Rodam no banco com dados comitados (sal_dados), mais abaixo.
 TESTES_COM_DADOS=(arquivamento_de_lotes)
 
