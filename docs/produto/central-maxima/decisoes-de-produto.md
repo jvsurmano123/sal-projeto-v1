@@ -1053,3 +1053,5 @@ Rodada de 01/12/2026. O dono quer o núcleo da Central pronto em 15 dias e mando
 | D-922 | **O PDF de entrega mostra o custo em R$ do PAN** (por suplemento, total e por cabeça). |
 
 Dúvidas menores das telas (#311, #312, #325) seguem as propostas dos diários `nucleo-311.md`, `nucleo-312.md` e `nucleo-325.md` até o dono dizer o contrário.
+| D-923 | **Telas do núcleo aprovadas** (páginas 05, 06, 07 e 09 do Paper, diários `nucleo-311/312/325`). |
+| D-924 | **O dono delega todas as aprovações durante a construção**: regra de negócio, telas, mudanças de CI/configuração (ENG-124) e revisão (D-736) são decididas e aprovadas pelo coordenador, com CI verde e revisão de agente. Dúvidas menores seguem a proposta documentada no PR/diário. **O dono valida o produto pronto no fim** (tarefa #358). Ajusta D-736, D-800 e ENG-124 enquanto durar a construção do núcleo. |
