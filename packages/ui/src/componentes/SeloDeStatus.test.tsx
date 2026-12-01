@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cdp } from 'vitest/browser';
 
+import { corDoToken, emularMovimentoReduzido } from '../testes/estilos';
 import { ESTADOS_DO_SELO, noPaper, SeloDeStatus, type EstadoDoSelo } from './SeloDeStatus';
 import historias from './SeloDeStatus.stories';
 
@@ -16,15 +16,6 @@ const PALAVRA_E_ICONE: ReadonlyArray<readonly [EstadoDoSelo, string, string]> = 
   ['syncing', 'Sincronizando', 'lucide-refresh-cw'],
 ];
 
-const corDoToken = (token: string) => {
-  const amostra = document.createElement('span');
-  amostra.style.color = `var(${token})`;
-  document.body.append(amostra);
-  const cor = getComputedStyle(amostra).color;
-  amostra.remove();
-  return cor;
-};
-
 const seloDaPalavra = (palavra: string) => {
   const selo = screen.getByText(palavra).parentElement;
   if (!selo) throw new Error(`selo da palavra ${palavra} não encontrado`);
@@ -36,9 +27,6 @@ const iconeDoSelo = (selo: HTMLElement) => {
   if (!icone) throw new Error('selo sem ícone');
   return icone;
 };
-
-const emularMovimentoReduzido = (valor: 'reduce' | 'no-preference') =>
-  cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: valor }] });
 
 afterEach(async () => {
   cleanup();
