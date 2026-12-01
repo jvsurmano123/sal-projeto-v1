@@ -19,7 +19,9 @@
     "banco:subir": "bash scripts/banco.sh subir",
     "banco:derrubar": "bash scripts/banco.sh derrubar",
     "banco:testar": "bash scripts/banco.sh testar",
-    "banco:status": "bash scripts/banco.sh status"
+    "banco:status": "bash scripts/banco.sh status",
+    "arquitetura": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json",
+    "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -78,6 +80,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/coverage-v8": "4.1.4",
     "@vitest/ui": "^4.1.4",
+    "dependency-cruiser": "18.9.0",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
