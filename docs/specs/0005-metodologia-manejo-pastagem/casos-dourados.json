@@ -1,0 +1,854 @@
+{
+  "fonte": "Planilha de manejo de pastagem da Máxima (cópia de trabalho), anonimizada",
+  "geradoEm": "2026-12-01",
+  "unidades": {
+    "kgPvHa": "kg de peso vivo por ha de área efetiva (AEE)",
+    "kgMsHa": "kg de matéria seca por ha",
+    "arroba": "30 kg de peso vivo",
+    "ua": "450 kg de peso vivo"
+  },
+  "tolerancia": 1e-06,
+  "casos": [
+    {
+      "id": "CD-01",
+      "calculo": "area_efetiva",
+      "origem": "Cadastro de Pastos!H (pasto 01 e pasto 17)",
+      "entradas": {
+        "pastos": [
+          {
+            "pasto": "Pasto 01",
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.9
+          },
+          {
+            "pasto": "Pasto 17",
+            "areaFormadaHa": 19.36,
+            "aeePercentual": 0.6
+          }
+        ]
+      },
+      "saidas": {
+        "Pasto 01.aeeHa": 5.994,
+        "Pasto 17.aeeHa": 11.616
+      }
+    },
+    {
+      "id": "CD-02",
+      "calculo": "area_do_modulo",
+      "origem": "Cadastro de Pastos!K e L (módulo 1, 8 pastos)",
+      "entradas": {
+        "pastos": [
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.9
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          },
+          {
+            "areaFormadaHa": 6.66,
+            "aeePercentual": 0.95
+          }
+        ]
+      },
+      "saidas": {
+        "areaModuloHa": 53.28,
+        "aeeModuloHa": 50.283
+      }
+    },
+    {
+      "id": "CD-03",
+      "calculo": "suporte_forrageiro_do_pasto",
+      "origem": "Manejo!X:AC linha 5 (Pasto 01)",
+      "entradas": {
+        "producaoEfetivaKgMsHa": 11000.0,
+        "diferimentoKgMsHa": 6500.0,
+        "diasDeSafra": 150.0,
+        "ofSafra": 0.05,
+        "ofEntressafra": 0.05,
+        "coberturaMortaKgMsHa": 2000.0,
+        "consumoPercentualPv": 0.025,
+        "densidadeKgMsPorCm": 90.0
+      },
+      "saidas": {
+        "suporteSafraKgPvHa": 600.0,
+        "suporteEntressafraKgPvHa": 604.651163,
+        "suporteAnualMedioKgPvHa": 602.739726,
+        "forragemConsumidaAnualKgMsHa": 5500.0,
+        "residuoFinalEntressafraKgMsHa": 3500.0,
+        "residuoFinalEntressafraCm": 38.888889
+      }
+    },
+    {
+      "id": "CD-04",
+      "calculo": "suporte_forrageiro_do_pasto",
+      "origem": "Manejo!X:AC linha 21 (Pasto 17)",
+      "entradas": {
+        "producaoEfetivaKgMsHa": 9500.0,
+        "diferimentoKgMsHa": 4000.0,
+        "diasDeSafra": 150.0,
+        "ofSafra": 0.05,
+        "ofEntressafra": 0.05,
+        "coberturaMortaKgMsHa": 2000.0,
+        "consumoPercentualPv": 0.025,
+        "densidadeKgMsPorCm": 90.0
+      },
+      "saidas": {
+        "suporteSafraKgPvHa": 733.333333,
+        "suporteEntressafraKgPvHa": 372.093023,
+        "suporteAnualMedioKgPvHa": 520.547945,
+        "forragemConsumidaAnualKgMsHa": 4750.0,
+        "residuoFinalEntressafraKgMsHa": 2750.0,
+        "residuoFinalEntressafraCm": 30.555556
+      }
+    },
+    {
+      "id": "CD-05",
+      "calculo": "producao_efetiva",
+      "origem": "Cadastro de Pastos!AO (pasto 01)",
+      "entradas": {
+        "potencialKgMsHa": 11000,
+        "producaoEfetivaPercentual": 1.0
+      },
+      "saidas": {
+        "producaoEfetivaKgMsHa": 11000
+      }
+    },
+    {
+      "id": "CD-06",
+      "calculo": "peso_medio_do_modulo",
+      "origem": "Manejo!AH, AN, AO (módulo 1: dois lotes)",
+      "entradas": {
+        "lotes": [
+          {
+            "pasto": "Pasto 01",
+            "categoria": "garrote",
+            "cabecas": 126,
+            "pesoKg": 306
+          },
+          {
+            "pasto": "Pasto 02",
+            "categoria": "boi",
+            "cabecas": 20,
+            "pesoKg": 450
+          }
+        ]
+      },
+      "saidas": {
+        "cabecasDoModulo": 146,
+        "pvTotalDoModuloKg": 47556,
+        "pesoMedioDoModuloKg": 325.726027
+      }
+    },
+    {
+      "id": "CD-07",
+      "calculo": "peso_medio_da_fazenda",
+      "origem": "Manejo!AO4 e Rel. Manejo Analítico!T7",
+      "entradas": {
+        "lotes": [
+          {
+            "cabecas": 126,
+            "pesoMedioUsadoKg": 325.7260273972603
+          },
+          {
+            "cabecas": 20,
+            "pesoMedioUsadoKg": 325.7260273972603
+          },
+          {
+            "cabecas": 111,
+            "pesoMedioUsadoKg": 273.587786259542
+          },
+          {
+            "cabecas": 20,
+            "pesoMedioUsadoKg": 273.587786259542
+          },
+          {
+            "cabecas": 8,
+            "pesoMedioUsadoKg": 296
+          },
+          {
+            "cabecas": 75,
+            "pesoMedioUsadoKg": 330
+          },
+          {
+            "cabecas": 87,
+            "pesoMedioUsadoKg": 400
+          }
+        ]
+      },
+      "saidas": {
+        "cabecas": 447,
+        "pvTotalKg": 145314,
+        "pesoMedioKg": 325.087248
+      },
+      "nota": "Em módulo, cada lote entra com o peso médio do módulo (Manejo!AO), não com o próprio peso."
+    },
+    {
+      "id": "CD-08",
+      "calculo": "carga_do_pasto",
+      "origem": "Manejo!BO5 e BP5 (Pasto 01)",
+      "entradas": {
+        "cabecas": 126,
+        "pesoMedioKg": 325.7260273972603,
+        "aeeHa": 5.994000000000001
+      },
+      "saidas": {
+        "cargaKgPvHaAee": 6847.093669,
+        "cargaPvTotalKg": 41041.479452
+      }
+    },
+    {
+      "id": "CD-09",
+      "calculo": "carga_do_modulo",
+      "origem": "Manejo!BQ5 (módulo 1)",
+      "entradas": {
+        "pvTotalPorPastoKg": [
+          41041.479452054795,
+          6514.520547945206
+        ],
+        "aeeModuloHa": 50.282999999999994
+      },
+      "saidas": {
+        "cargaKgPvHaAee": 945.766959
+      }
+    },
+    {
+      "id": "CD-10",
+      "calculo": "suporte_em_cabecas_do_pasto",
+      "origem": "Manejo!BX5 (Pasto 01, época seca)",
+      "entradas": {
+        "epoca": "seca",
+        "suporteKgPvHa": 604.6511627906976,
+        "aeeHa": 5.994000000000001,
+        "pesoMedioDaFazendaKg": 325.0872483221477
+      },
+      "saidas": {
+        "suporteCabecas": 11.148635
+      }
+    },
+    {
+      "id": "CD-11",
+      "calculo": "suporte_em_cabecas_do_modulo",
+      "origem": "Manejo!CH5, CJ5 (módulo 1, seca)",
+      "entradas": {
+        "suporteCabecasPorPasto": [
+          11.148634984833166,
+          11.768003595101671,
+          11.768003595101671,
+          11.768003595101671,
+          11.768003595101671,
+          11.768003595101671,
+          11.768003595101671,
+          11.768003595101671
+        ],
+        "pesoMedioDaFazendaKg": 325.0872483221477,
+        "pesoMedioDoModuloKg": 325.7260273972603
+      },
+      "saidas": {
+        "suporteCabecasPesoFazenda": 93.52466,
+        "suporteCabecasPesoDoLote": 93.34125
+      }
+    },
+    {
+      "id": "CD-12",
+      "calculo": "saldo_em_cabecas",
+      "origem": "Manejo!BY5 (Pasto 01, seca)",
+      "entradas": {
+        "suporteKgPvHa": 604.6511627906976,
+        "cargaKgPvHa": 6847.093669011477,
+        "aeeHa": 5.994000000000001,
+        "pesoMedioKg": 325.7260273972603
+      },
+      "saidas": {
+        "saldoCabecas": -114.873229
+      }
+    },
+    {
+      "id": "CD-13",
+      "calculo": "carga_suporte_pasto_continuo",
+      "origem": "Manejo linha 28 e Rel. Manejo Analítico (Pasto 24, pastejo contínuo, seca)",
+      "entradas": {
+        "epoca": "seca",
+        "aeeHa": 2.55,
+        "diferimentoKgMsHa": 4000.0,
+        "diasDeSafra": 150.0,
+        "ofEntressafra": 0.05,
+        "cabecas": 8.0,
+        "pesoMedioLoteKg": 296.0,
+        "pesoMedioDaFazendaKg": 325.0872483221477
+      },
+      "saidas": {
+        "suporteKgPvHa": 372.093023,
+        "cargaKgPvHa": 928.627451,
+        "suporteCabecasPesoFazenda": 2.918716,
+        "suporteCabecasPesoDoLote": 3.205531,
+        "saldoCabecas": -4.794469,
+        "diferencaCargaSuporteCab": -4.794469,
+        "diferencaPercentual": -1.495686,
+        "acimaDoLimiteDe110": true
+      }
+    },
+    {
+      "id": "CD-14",
+      "calculo": "carga_suporte_pasto_continuo",
+      "origem": "Manejo linha 39 e Rel. Manejo Analítico (Pasto 35, pastejo contínuo, seca)",
+      "entradas": {
+        "epoca": "seca",
+        "aeeHa": 15.972,
+        "diferimentoKgMsHa": 4000.0,
+        "diasDeSafra": 150.0,
+        "ofEntressafra": 0.05,
+        "cabecas": 87.0,
+        "pesoMedioLoteKg": 400.0,
+        "pesoMedioDaFazendaKg": 325.0872483221477
+      },
+      "saidas": {
+        "suporteKgPvHa": 372.093023,
+        "cargaKgPvHa": 2178.812923,
+        "suporteCabecasPesoFazenda": 18.281461,
+        "suporteCabecasPesoDoLote": 14.857674,
+        "saldoCabecas": -72.142326,
+        "diferencaCargaSuporteCab": -72.142326,
+        "diferencaPercentual": -4.85556,
+        "acimaDoLimiteDe110": true
+      }
+    },
+    {
+      "id": "CD-15",
+      "calculo": "lotacao_ua_ha_da_fazenda",
+      "origem": "Rel. Manejo Analítico!V6 e AF6",
+      "entradas": {
+        "cabecas": 447,
+        "pesoMedioKg": 325.0872483221477,
+        "aeeHa": 323.695,
+        "kgPorUa": 450,
+        "suporteCabecasDaPlanilha": 543.0660285296772
+      },
+      "saidas": {
+        "cargaUaHa": 0.997606,
+        "suporteUaHa": 1.212004
+      },
+      "nota": "O suporte em cabeças da planilha (543,07) tem a dupla contagem descrita na seção 6."
+    },
+    {
+      "id": "CD-16",
+      "calculo": "carga_suporte_da_fazenda_kg_pv",
+      "origem": "Manejo!BR4 e BV4 (época seca)",
+      "entradas": {
+        "epoca": "seca",
+        "cabecas": 447,
+        "pesoMedioKg": 325.0872483221477,
+        "aeeTotalHa": 323.695,
+        "suporteMedioPonderadoKgPvHa": 432.9535016633876
+      },
+      "saidas": {
+        "cargaKgPvHaAee": 448.922597,
+        "suporteKgPvHaAee": 432.953502,
+        "relacaoCargaSuporte": 1.036884
+      },
+      "nota": "Este é o número correto da fazenda (103,7%). A planilha mostra 82,3% no relatório por causa da dupla contagem (CD-17)."
+    },
+    {
+      "id": "CD-17",
+      "calculo": "relacao_carga_suporte_relatorio",
+      "origem": "Rel. Manejo Analítico!Y9, AG9, AA9",
+      "entradas": {
+        "cargaCabecas": 447,
+        "suporteCabecasSomadoNoRelatorio": 543.0660285296772
+      },
+      "saidas": {
+        "relacao": 0.823104,
+        "faixa": "verde"
+      },
+      "nota": "Reproduz o defeito da planilha: soma o suporte do módulo uma vez por lote e ignora módulos vazios. Serve como teste de regressão do defeito, não como regra."
+    },
+    {
+      "id": "CD-18",
+      "calculo": "suporte_ponderado_da_fazenda",
+      "origem": "Manejo!X4, Y4, Q4, R4",
+      "entradas": {
+        "aeeHa": [
+          5.994000000000001,
+          6.327,
+          6.327,
+          6.327,
+          6.327,
+          6.327,
+          6.327,
+          6.327,
+          4.3035,
+          4.3035,
+          4.3035,
+          4.3035,
+          4.3035,
+          4.3035,
+          4.3035,
+          4.3035,
+          11.616,
+          11.616,
+          15.488,
+          4.114,
+          5.445,
+          3.63,
+          5.808,
+          2.55,
+          7.865,
+          3.388,
+          9.438,
+          7.744,
+          8.712,
+          13.068,
+          27.104000000000003,
+          27.104000000000003,
+          10.89,
+          12.584,
+          15.972,
+          34.848
+        ],
+        "suporteSafra": [
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          600.0,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333,
+          733.3333333333333
+        ],
+        "suporteEntressafra": [
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          604.6511627906976,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393,
+          372.09302325581393
+        ]
+      },
+      "saidas": {
+        "suporteSafraMedioKgPvHa": 698.439992,
+        "suporteEntressafraMedioKgPvHa": 432.953502,
+        "suporteAnualMedioKgPvHa": 542.057539
+      }
+    },
+    {
+      "id": "CD-19",
+      "calculo": "tamanho_de_lote",
+      "origem": "Rel. Manejo Analítico linhas 9, 19, 33 e 43 + tabela BS9:BW15",
+      "entradas": {
+        "tabela": [
+          {
+            "classe": 1,
+            "nome": "Bezerros",
+            "sexo": "M",
+            "pesoAteKg": 299,
+            "maxCabecas": 240
+          },
+          {
+            "classe": 2,
+            "nome": "Garrotes",
+            "sexo": "M",
+            "pesoAteKg": 389,
+            "maxCabecas": 120
+          },
+          {
+            "classe": 3,
+            "nome": "Engorda",
+            "sexo": "M",
+            "pesoAteKg": null,
+            "maxCabecas": 80
+          },
+          {
+            "classe": 4,
+            "nome": "Bezerras",
+            "sexo": "F",
+            "pesoAteKg": 299,
+            "maxCabecas": 360
+          },
+          {
+            "classe": 5,
+            "nome": "Novilhas/Vacas",
+            "sexo": "F",
+            "pesoAteKg": null,
+            "maxCabecas": 180
+          }
+        ],
+        "lotes": [
+          {
+            "pasto": "Pasto 01",
+            "sexo": "M",
+            "pesoMedioKg": 325.7260273972603,
+            "cabecas": 126
+          },
+          {
+            "pasto": "Pasto 11",
+            "sexo": "M",
+            "pesoMedioKg": 273.587786259542,
+            "cabecas": 111
+          },
+          {
+            "pasto": "Pasto 25",
+            "sexo": "M",
+            "pesoMedioKg": 330,
+            "cabecas": 75
+          },
+          {
+            "pasto": "Pasto 35",
+            "sexo": "M",
+            "pesoMedioKg": 400,
+            "cabecas": 87
+          }
+        ]
+      },
+      "saidas": {
+        "Pasto 01": {
+          "classe": 2,
+          "limite": 120,
+          "folga": -6,
+          "acimaDoLimite": true
+        },
+        "Pasto 11": {
+          "classe": 1,
+          "limite": 240,
+          "folga": 129,
+          "acimaDoLimite": false
+        },
+        "Pasto 25": {
+          "classe": 2,
+          "limite": 120,
+          "folga": 45,
+          "acimaDoLimite": false
+        },
+        "Pasto 35": {
+          "classe": 3,
+          "limite": 80,
+          "folga": -7,
+          "acimaDoLimite": true
+        }
+      }
+    },
+    {
+      "id": "CD-20",
+      "calculo": "indicadores_de_manejo",
+      "origem": "Rel. Manejo Analítico!BA8, BB8, BI8, BK8, BC9, BL9",
+      "entradas": {
+        "pastosComDado": 17,
+        "pastosComCargaAcimaDe110": 7,
+        "lotes": 7,
+        "lotesAcimaDoTamanho": 2,
+        "metaPastos": 0.9,
+        "metaLotes": 0.97
+      },
+      "saidas": {
+        "percentualPastosDentro": 0.588235,
+        "pastosAbaixoDaMeta": true,
+        "percentualLotesAdequados": 0.714286,
+        "lotesAbaixoDaMeta": true
+      },
+      "nota": "17 pastos 'com dado' inclui pastos sem lote cuja diferença carga−suporte é numérica; ver seção 6."
+    },
+    {
+      "id": "CD-21",
+      "calculo": "ganho_mensal",
+      "origem": "Parâmetros Iniciais!I36:J36 e Programação de Abate!CK57",
+      "entradas": {
+        "ganhoAnualArrobaPorCab": 6.0,
+        "percentualDoMes": 0.16,
+        "grupo": "Repasse",
+        "mes": 1
+      },
+      "saidas": {
+        "arrobasNoMes": 0.96,
+        "gmdKgDia": 0.946746,
+        "ganhoKgNoMesUsadoNaProjecao": 29.2032
+      },
+      "nota": "A projeção usa @ × 30,42; o GMD usa @ × 30 ÷ 30,42. Ver dúvida 7."
+    },
+    {
+      "id": "CD-22",
+      "calculo": "projecao_de_peso_e_mes_de_abate",
+      "origem": "Programação de Abate linha 6",
+      "entradas": {
+        "grupo": "Desponte",
+        "ganhoAnualArrobaPorCab": 7.5,
+        "pesoDeVendaKg": 525,
+        "pesoInicialKg": 306.0,
+        "cabecas": 126.0,
+        "mesInicial": 1,
+        "distribuicaoMensal": [
+          0.16,
+          0.18,
+          0.15,
+          0.09,
+          0.06,
+          0.05,
+          0.02,
+          0.01,
+          0.0,
+          0.04,
+          0.09,
+          0.15
+        ],
+        "diasPorMes": 30.42
+      },
+      "saidas": {
+        "pesosMensaisKg_12meses": [
+          306.0,
+          342.504,
+          383.571,
+          417.7935,
+          438.327,
+          452.016,
+          463.4235,
+          467.9865,
+          470.268,
+          470.268,
+          479.394,
+          499.9275
+        ],
+        "indiceDoMesDeAbate": 12,
+        "cabecasAbatidasNoMes": 126.0
+      },
+      "nota": "Índice 0 = mês da programação. null = já saiu para abate."
+    },
+    {
+      "id": "CD-23",
+      "calculo": "projecao_de_peso_e_mes_de_abate",
+      "origem": "Programação de Abate linha 7",
+      "entradas": {
+        "grupo": "Boi",
+        "ganhoAnualArrobaPorCab": 5.5,
+        "pesoDeVendaKg": 525,
+        "pesoInicialKg": 450.0,
+        "cabecas": 20.0,
+        "mesInicial": 1,
+        "distribuicaoMensal": [
+          0.16,
+          0.18,
+          0.15,
+          0.09,
+          0.06,
+          0.05,
+          0.02,
+          0.01,
+          0.0,
+          0.04,
+          0.09,
+          0.15
+        ],
+        "diasPorMes": 30.42
+      },
+      "saidas": {
+        "pesosMensaisKg_12meses": [
+          450.0,
+          476.7696,
+          506.8854,
+          531.9819,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "indiceDoMesDeAbate": 3,
+        "cabecasAbatidasNoMes": 20.0
+      },
+      "nota": "Índice 0 = mês da programação. null = já saiu para abate."
+    },
+    {
+      "id": "CD-24",
+      "calculo": "projecao_de_peso_e_mes_de_abate",
+      "origem": "Programação de Abate linha 16",
+      "entradas": {
+        "grupo": "Repasse",
+        "ganhoAnualArrobaPorCab": 6.0,
+        "pesoDeVendaKg": 525,
+        "pesoInicialKg": 240.0,
+        "cabecas": 111.0,
+        "mesInicial": 1,
+        "distribuicaoMensal": [
+          0.16,
+          0.18,
+          0.15,
+          0.09,
+          0.06,
+          0.05,
+          0.02,
+          0.01,
+          0.0,
+          0.04,
+          0.09,
+          0.15
+        ],
+        "diasPorMes": 30.42
+      },
+      "saidas": {
+        "pesosMensaisKg_12meses": [
+          240.0,
+          269.2032,
+          302.0568,
+          329.4348,
+          345.8616,
+          356.8128,
+          365.9388,
+          369.5892,
+          371.4144,
+          371.4144,
+          378.7152,
+          395.142
+        ],
+        "indiceDoMesDeAbate": 16,
+        "cabecasAbatidasNoMes": 111.0
+      },
+      "nota": "Índice 0 = mês da programação. null = já saiu para abate."
+    },
+    {
+      "id": "CD-25",
+      "calculo": "arrobas_do_lote",
+      "origem": "Controle de Rebanho Geral!H e I (lote de bezerros)",
+      "entradas": {
+        "cabecas": 111,
+        "pesoMedioKg": 240,
+        "kgPorArroba": 30
+      },
+      "saidas": {
+        "pesoEmArrobas": 8.0,
+        "estoqueArrobas": 888.0
+      }
+    },
+    {
+      "id": "CD-26",
+      "calculo": "capacidade_do_cocho",
+      "origem": "Cadastro de Pastos!O7",
+      "entradas": {
+        "cochoDisponivelM": 5,
+        "espacoMinimoPorCabecaCm": 5
+      },
+      "saidas": {
+        "capacidadeCabecas": 100.0
+      }
+    },
+    {
+      "id": "CD-27",
+      "calculo": "ocupacao_e_descanso_do_modulo",
+      "origem": "Manejo!CP, CQ, CV (fórmula; a planilha está sem descanso digitado)",
+      "entradas": {
+        "pastosNoModulo": 8,
+        "descansoDias": 28,
+        "epoca": "aguas",
+        "pvSuportadoPorPastoKg": [
+          3596.4000000000005,
+          3796.2,
+          3796.2,
+          3796.2,
+          3796.2,
+          3796.2,
+          3796.2,
+          3796.2
+        ]
+      },
+      "saidas": {
+        "ocupacaoMediaDias": 4.0,
+        "cicloDias": 32.0,
+        "ocupacaoPasto01Dias": 3.81457
+      },
+      "nota": "Valores de entrada ilustrativos (a coluna Descanso está vazia na cópia); a fórmula é a da planilha."
+    },
+    {
+      "id": "CD-28",
+      "calculo": "suporte_em_cabecas_epoca_aguas",
+      "origem": "Manejo!BS/BX com 'Defina Manejo' = Águas (derivado)",
+      "entradas": {
+        "epoca": "aguas",
+        "suporteSafraKgPvHa": 600,
+        "aeeHa": 5.994000000000001,
+        "pesoMedioDaFazendaKg": 325.0872483221477
+      },
+      "saidas": {
+        "suporteCabecas": 11.062876
+      },
+      "nota": "Calculado com a fórmula da planilha trocando a chave de época; a cópia estava em Seca."
+    }
+  ]
+}
