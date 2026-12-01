@@ -1,0 +1,964 @@
+[
+  {
+    "chave": "NUC-PAPER-PASTAGEM",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Paper] Ajustar T-231, T-232 e T-234 para as 2 épocas e desenhar a revisão da importação e o PDF de entrega",
+    "camada": "docs",
+    "o_que_e": "Ajustar no Paper as pranchetas de pastagem desenhadas mês a mês para as decisões D-911 a D-918 e desenhar as duas telas que faltam ao núcleo, com aprovação do dono antes de qualquer código.",
+    "decisoes": "D-909, D-911 a D-918, D-099, D-106, D-331, D-724 · T-230, T-231, T-232, T-234, T-290, T-293 · ENG-161, ENG-163 · DESIGN.md · spec 0005, spec 0006",
+    "criterios": [
+      "T-232 mostra, por pasto e na fazenda: suporte nas águas e na seca (kg PV/ha e UA/ha), carga, relação carga ÷ suporte e a faixa D-912 (verde até 100%, amarelo até 110%, vermelho acima) com cor, ícone e palavra, e o saldo em cabeças; alternância Águas × Seca; peso sem base com \"≈\" (D-043)",
+      "T-232 mostra os indicadores da fazenda: % de pastos ocupados dentro do suporte e % de lotes no tamanho máximo (D-918), e a recomendação escrita pelo consultor (D-099)",
+      "T-231 mostra forrageira, AEE %, os parâmetros do padrão ao lado do ajuste do pasto com justificativa (D-913) e a vedação com datas (D-917)",
+      "T-234 passa a 2 épocas: oferta × demanda em t MS, déficit com o equivalente em silagem e hectares (D-106) e as premissas (OF e consumo da fazenda, curva de ganho por lote)",
+      "Lista de pastos do T-230 sem o mapa, por retiro, com a faixa de cada pasto",
+      "Prancheta nova \"Revisão da importação\": lotes sem categoria e pastos sem forrageira, com o valor do app atual ao lado",
+      "Layout do PDF de entrega do núcleo (capa com o logo original, lotação, planejamento forrageiro e PAN; rodapé com versão, publicação, geração e página N de M)",
+      "Diário em `docs/produto/central-maxima/prototipos/` atualizado com as mudanças e as dúvidas; o dono aprova as pranchetas novas e as ajustadas (a D-909 cobre só o que já estava desenhado)"
+    ],
+    "depende": []
+  },
+  {
+    "chave": "NUC-PAPER-PADROES",
+    "epico": "E-NUC-PADROES",
+    "titulo": "[Núcleo · Paper] Ajustar T-602 para a tabela por forrageira (D-913) e desenhar o editor de parâmetros de manejo",
+    "camada": "docs",
+    "o_que_e": "Trocar no Paper a grade capim × mês da T-602 pela tabela de parâmetros por forrageira e desenhar, no modelo da T-601, o editor de oferta, consumo, faixas, tamanho de lote e curvas de ganho, e o ajuste local (T-281).",
+    "decisoes": "D-046 a D-048, D-909, D-911, D-912, D-913, D-915, D-916, D-918 · T-600, T-601, T-602, T-281 · ENG-161, ENG-163 · DESIGN.md",
+    "criterios": [
+      "T-602 mostra, por forrageira: produção potencial (kg MS/ha/ano), diferimento (kg MS/ha), densidade (kg MS/cm), dias de safra e alturas de entrada e saída, com a barra do documento (rascunho, publicar vN)",
+      "Editor de parâmetros de manejo: OF nas águas e na seca, consumo % PV (D-916), faixas 100% e 110% (D-912), mês de início das águas, tamanho máximo de lote por classe (D-918) e curvas de ganho por grupo com os 12 % mensais que somam 100% (D-915)",
+      "T-281: ajuste local da fazenda com justificativa obrigatória e o valor padrão ao lado (D-048)",
+      "Estados alterado, inválido (ex.: curva que não soma 100%) e publicado, iguais aos da T-601",
+      "Diário em `docs/produto/central-maxima/prototipos/onda-4-gestao.md` atualizado; o dono aprova"
+    ],
+    "depende": []
+  },
+  {
+    "chave": "NUC-SEED-APP-ATUAL",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Dados] Dados sintéticos do app atual (schema public) para testar a importação",
+    "camada": "banco",
+    "o_que_e": "Criar um seed sintético do schema `public` do app atual, com os casos difíceis da importação e uma fazenda que reproduz os números da spec 0005, recriado por comando só no banco local.",
+    "decisoes": "D-232, D-830, D-831 · spec 0004 (seção 1), spec 0005 (casos dourados) · ENG-081, ENG-108, ENG-176",
+    "criterios": [
+      "`pnpm banco:semear-app-atual` recria o seed no schema `public` local; recusa rodar se a URL não for local",
+      "Fazenda Exemplo com 36 pastos, AEE total de 323,695 ha e 447 cabeças em 7 lotes com peso médio da fazenda de 325,087 kg (CD-07, CD-15, CD-16), e uma segunda fazenda pequena de outro consultor",
+      "Casos difíceis presentes: lote sem categoria, categoria em texto livre (\"Garrote\", \"vaca c/ bez\"), lote arquivado, lote sem peso, pasto sem polígono, `grass_type` desconhecido, insumo com unidade `ton` e valor em kg, suplemento sem fórmula, fazenda sem `bag_weight_kg`",
+      "Perfis `controller` para os dois consultores e um usuário de fazenda sem papel Máxima",
+      "Nenhum dado real de cliente: nomes e números sintéticos (a Fazenda Exemplo usa só os números já anonimizados da spec 0005)"
+    ],
+    "depende": [
+      "#199"
+    ]
+  },
+  {
+    "chave": "NUC-BANCO-PADROES",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Banco] Padrões Máxima versionados: categorias, forrageiras, parâmetros de manejo, tamanho de lote e curvas",
+    "camada": "banco",
+    "o_que_e": "Criar no schema `central` as tabelas versionadas dos padrões que o núcleo usa e a carga inicial da versão 1, com RLS.",
+    "decisoes": "D-046, D-047, D-048, D-722, D-906, D-912, D-913, D-915, D-916, D-918 · spec 0003 (seção 5), spec 0005 (seções 4 e 7.3) · ENG-070 a ENG-080",
+    "criterios": [
+      "Tabelas `padrao_versao`, `categoria_animal`, `forrageira` (produção potencial, diferimento, densidade, dias de safra, alturas de entrada e saída), `parametro_manejo` (OF nas águas e na seca, consumo % PV, faixas da D-912, mês de início das águas, aproveitamento da silagem), `tamanho_maximo_lote`, `curva_ganho` e `padrao_ajuste_fazenda` (chave, valor, justificativa obrigatória, autor)",
+      "Versão 1 carregada: as 18 categorias da D-906 com a UA de referência; as forrageiras da spec 0005 (seção 4.1) sem as repetidas (defeito P-08), com os valores da seção 4.2 marcados \"provisório\"; OF 5% e consumo 2,5% (D-916); faixas 1,00 e 1,10 (D-912); tamanhos 240, 120, 80, 360 e 180 (D-918); curvas da seção 4.3 (B, G, BZO, DP, RP)",
+      "`lote_composicao.categoria_id` e `pan_item.categoria_id` passam a ter FK para `categoria_animal`; uma linha técnica `a_revisar` (fora da lista D-906, sem UA nem tamanho de lote e escondida das listas) recebe os lotes importados sem categoria",
+      "Checks no banco: frações entre 0 e 1; os 12 % de uma curva somam 1; tamanho máximo > 0; ajuste sem justificativa é recusado",
+      "Versão publicada não muda: `update` numa linha de versão publicada é recusado (D-047)",
+      "RLS: leitura para quem tem vínculo ou é da equipe Máxima; nenhuma escrita direta (só pela Edge Function); teste SQL prova que usuário de fazenda não altera `forrageira`",
+      "Tipos regenerados em `@central/contratos` (`pnpm banco:tipos`)"
+    ],
+    "depende": [
+      "#205",
+      "#206"
+    ]
+  },
+  {
+    "chave": "NUC-BANCO-EQUIPE",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Banco] Equipe Máxima, atribuição de clientes e vínculo do consultor",
+    "camada": "banco",
+    "o_que_e": "Criar `regiao`, `equipe_maxima` e `atribuicao_cliente` e manter o `vinculo_fazenda` do consultor e da diretoria técnica a partir delas, com usuários de teste.",
+    "decisoes": "D-046, D-050, D-066, D-340, D-715 · spec 0003 (seção 3) · ADR 0009 · ENG-070 a ENG-080, ENG-104",
+    "criterios": [
+      "Tabelas `regiao`, `equipe_maxima` (papel `consultor`, `gestor`, `diretoria`, `diretoria_tecnica`) e `atribuicao_cliente` (responsável ou secundário, início e fim) nos nomes da spec 0003",
+      "`vinculo_fazenda` ganha as linhas do consultor das fazendas do cliente atribuído e some quando a atribuição termina (D-715)",
+      "Usuários de teste no seed local: consultor A (Fazenda Exemplo), consultor B (outra fazenda) e um da diretoria técnica",
+      "Teste SQL: o consultor A lê os pastos da Fazenda Exemplo e não lê os da fazenda do consultor B; o gestor lê sem editar",
+      "Tipos regenerados em `@central/contratos`"
+    ],
+    "depende": [
+      "#205",
+      "#206"
+    ]
+  },
+  {
+    "chave": "NUC-BANCO-PASTO",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Banco] Parâmetros do pasto (forrageira, AEE e ajustes) e períodos de vedação",
+    "camada": "banco",
+    "o_que_e": "Guardar por pasto a forrageira, a área efetiva e os ajustes sobre o padrão, e os períodos de vedação, com RLS.",
+    "decisoes": "D-204, D-331, D-913, D-917 · spec 0003 (seção 4), spec 0005 (seção 7.4) · ENG-070 a ENG-080",
+    "criterios": [
+      "Tabela `pasto_parametro`: forrageira, `aee_fracao`, ajustes opcionais de produção potencial, diferimento, OF nas águas e OF na seca, justificativa, autor e data",
+      "Checks: `aee_fracao` maior que 0 e até 1; qualquer ajuste preenchido exige justificativa (D-913)",
+      "Tabela `periodo_vedacao` (início, fim, motivo `vedacao` ou `reforma`), se ainda não existir, com fim maior ou igual ao início",
+      "RLS por `vinculo_fazenda`; escrita só pela Edge Function; teste SQL por perfil",
+      "Tipos regenerados em `@central/contratos`"
+    ],
+    "depende": [
+      "NUC-BANCO-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-BANCO-NUTRICAO",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Banco] Suplementos, embalagens, fórmulas e custo dos insumos para o PAN",
+    "camada": "banco",
+    "o_que_e": "Criar as tabelas de nutrição que o PAN do núcleo usa: suplemento, embalagem com o peso do saco, insumo da fazenda com custo e fórmula versionada, mais as cabeças planejadas do PAN.",
+    "decisoes": "D-080, D-081, D-084, D-301, D-304, D-722, D-905 · spec 0003 (seções 8 e 9.2), spec 0006 · ENG-070 a ENG-080",
+    "criterios": [
+      "Tabelas `suplemento` (tipo, `consumo_referencia_g`), `embalagem` (peso do saco em kg, D-905), `insumo_fazenda` (custo em R$/kg, unidade kg), `formula`, `formula_versao` e `formula_ingrediente` (inclusão como fração)",
+      "O check de `pan_item.g_cab_dia` (hoje `>= 0`, decimal) passa a inteiro de 1 a 5.000, mantendo o \"sem suplementação\" (spec 0006, R-01); `pan_item.suplemento_id` ganha FK para `suplemento`",
+      "Tabela de cabeças planejadas do PAN por categoria × mês na versão (spec 0006, P-01) e preço por kg usado na versão (R-08)",
+      "RLS por `vinculo_fazenda`; escrita só pela Edge Function; teste SQL por perfil",
+      "Tipos regenerados em `@central/contratos`"
+    ],
+    "depende": [
+      "#205",
+      "#206"
+    ]
+  },
+  {
+    "chave": "NUC-BANCO-DOCUMENTOS",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Banco] Documentos de lotação e planejamento forrageiro, entrega em PDF e auditoria",
+    "camada": "banco",
+    "o_que_e": "Criar o conteúdo dos documentos versionados de lotação e de planejamento forrageiro, a tabela de entrega com o arquivo do PDF e a auditoria dos cadastros e planos.",
+    "decisoes": "D-099, D-216, D-349, D-352, D-722, D-724 · spec 0003 (seções 9 e 10) · ENG-070 a ENG-080",
+    "criterios": [
+      "Usa os tipos que já existem em `documento`: `carga_suporte` (lotação), `planejamento_alimentar` (o balanço de capim, nome do glossário; ver V-01 da spec 0006) e `pan`",
+      "Recomendação de lotação por pasto e geral (pasto nulo) na versão (D-099)",
+      "Premissas do planejamento forrageiro na versão (grupo de curva e peso de saída por lote)",
+      "A versão publicada guarda o resultado calculado e as versões de padrão usadas (D-722)",
+      "Tabela `entrega` (versão, arquivo, hash, quem e quando) e bucket privado do Storage para os PDFs, lido só com vínculo",
+      "Gatilho de `auditoria` nos cadastros e planos do núcleo (antes, depois, autor, via), D-216",
+      "Tipos regenerados em `@central/contratos`"
+    ],
+    "depende": [
+      "#205",
+      "#206"
+    ]
+  },
+  {
+    "chave": "NUC-MIGRACAO-SCHEMA",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Importação] Schema `migracao` com de-para, revisões e registro das execuções",
+    "camada": "banco",
+    "o_que_e": "Criar o schema `migracao` que torna a importação repetível: de-para de ids, de-para de categorias e forrageiras, revisões dos consultores e o registro de cada execução.",
+    "decisoes": "D-830, D-833, D-839 · spec 0004 (seções 2 e 6) · ENG-070 a ENG-080, ENG-090",
+    "criterios": [
+      "Tabelas `de_para` (tabela, id antigo, id novo), `de_para_categoria` (texto do app atual → código D-906), `de_para_forrageira` (`grass_type`/`grass_species` → forrageira), `revisao_categoria_lote`, `revisao_forrageira_pasto` e `execucao` (início, fim, contagens, quem rodou)",
+      "Carga inicial do de-para de categorias com os textos usados no app atual (ex.: \"Garrote\" → `garrote`, \"vaca c/ bez\" → `vaca_com_cria`) e do de-para das espécies de capim",
+      "RLS: equipe Máxima lê as revisões das fazendas da carteira; escrita só pelo serviço",
+      "Nenhuma FK para o schema `public` (D-701)"
+    ],
+    "depende": [
+      "#205"
+    ]
+  },
+  {
+    "chave": "NUC-IMPORT-ESTRUTURA",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Importação] Importar fazendas, retiros e pastos do app atual, de forma idempotente",
+    "camada": "adaptador",
+    "o_que_e": "Criar o comando de importação e a primeira parte dele: fazendas, retiros e pastos do schema `public` para o `central`, com área, AEE e forrageira.",
+    "decisoes": "D-204, D-701, D-830, D-839, D-910, D-913 · spec 0004 (seções 2, 3.2 e 6) · ENG-090, ENG-112, ENG-176",
+    "criterios": [
+      "`pnpm importar:app-atual` lê o `public` e grava no `central` e no `migracao`; a regra de mapeamento fica numa função pura testada",
+      "`farms` → `fazenda`, `retiros` → `retiro`, `pastures` → `pasto` (`total_area_ha` → `area_oficial_ha`) e `pasto_parametro` (`effective_area_pct` ÷ 100 → `aee_fracao`; forrageira pelo de-para)",
+      "Como `fazenda.cliente_id` e `fazenda.fuso` são obrigatórios, cada fazenda importada ganha um cliente provisório com o nome da fazenda, marcado para revisão (D-833), e o fuso pela UF (spec 0004, seção 3.2)",
+      "Contagens iguais à origem no seed (C1 da spec 0004)",
+      "Rodar duas vezes não muda nenhuma contagem nem nenhum id (C10)",
+      "Ajuste feito pelo consultor no `central` (forrageira, AEE, ajuste de produção) não é sobrescrito na próxima importação",
+      "Pasto sem forrageira mapeada vai para `revisao_forrageira_pasto`",
+      "Recusa rodar contra uma URL que não seja local ou de homologação, a não ser com a aprovação registrada da tarefa de produção; nunca escreve no `public`",
+      "Log sem dado pessoal (ENG-112)"
+    ],
+    "depende": [
+      "NUC-MIGRACAO-SCHEMA",
+      "NUC-BANCO-PASTO",
+      "NUC-SEED-APP-ATUAL"
+    ]
+  },
+  {
+    "chave": "NUC-IMPORT-CONSULTORES",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Importação] Importar os consultores (perfil controller) e atribuí-los aos clientes",
+    "camada": "adaptador",
+    "o_que_e": "Criar os usuários da equipe Máxima a partir dos perfis `controller` do app atual e atribuí-los como consultor responsável dos clientes das fazendas deles, para que vejam a carteira no núcleo.",
+    "decisoes": "D-066, D-340, D-715, D-832 · spec 0004 (seção 3.1)",
+    "criterios": [
+      "Perfil `controller` com fazenda → `usuario` (mesmo id do `auth.users`, login por e-mail mantido, D-832) + `equipe_maxima` (consultor) + `atribuicao_cliente` (responsável) nos clientes das fazendas dele",
+      "Gestores e diretoria técnica entram por uma lista definida pelo dono (comando `pnpm equipe:definir`), nunca por suposição",
+      "Perfis de fazenda (admin, capataz, vaqueiro, suplementador, leitura) não são importados no núcleo (D-910)",
+      "Idempotente; a atribuição mudada à mão no `central` não é desfeita na próxima importação",
+      "Teste com o seed: consultor A vê só a Fazenda Exemplo; consultor B, só a fazenda dele"
+    ],
+    "depende": [
+      "NUC-IMPORT-ESTRUTURA",
+      "NUC-BANCO-EQUIPE"
+    ]
+  },
+  {
+    "chave": "NUC-IMPORT-LOTES",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Importação] Importar lotes ativos com composição, categoria e peso",
+    "camada": "adaptador",
+    "o_que_e": "Importar os lotes ativos do app atual para `lote` e `lote_composicao`, com categoria pelo de-para, sexo, cabeças, peso e local, mandando para revisão o que não casar.",
+    "decisoes": "D-043, D-061, D-140, D-830, D-906 · spec 0004 (seção 3.3, passos 1 e 7) · ENG-090",
+    "criterios": [
+      "Lote ativo → `lote` no pasto de origem, com código `L-0001`… único na fazenda (D-822) e um evento `lote_criado` com origem de migração (o `lote.criado_por_evento_id` é obrigatório); lote arquivado não entra",
+      "Era estimada pela idade de referência da categoria, com `era_estimada = true` (D-830, D-835)",
+      "Composição: cabeças = `animal_count`; categoria pelo de-para; sexo; peso médio = `average_weight_kg`",
+      "Peso importado guarda a origem \"app atual\" e a data da importação; lote sem peso (nulo ou 0) fica sem peso e o cálculo usa a UA da categoria marcada \"≈ estimado\" (D-140)",
+      "Lote sem categoria ou com texto que não casa entra com a linha técnica `a_revisar` e vai para `revisao_categoria_lote`; as cabeças e o peso continuam na lotação",
+      "Cabeças por fazenda e por lote iguais à origem no seed (C2 e C3 da spec 0004)",
+      "Idempotente: a segunda execução não muda nada, e a categoria revisada pelo consultor é mantida"
+    ],
+    "depende": [
+      "NUC-IMPORT-ESTRUTURA",
+      "NUC-BANCO-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-IMPORT-SUPLEMENTOS",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Importação] Importar suplementos, fórmulas, custo dos insumos e peso do saco",
+    "camada": "adaptador",
+    "o_que_e": "Importar o que o PAN precisa do app atual: suplementos com o consumo de referência, fórmulas com inclusões, insumos com custo em R$/kg e o peso do saco como embalagem.",
+    "decisoes": "D-304, D-905 · spec 0004 (seção 3.4) · spec 0006 (P-02, P-04, P-05, P-07)",
+    "criterios": [
+      "`supplements` → `suplemento` (`consumption_g_day` → `consumo_referencia_g`)",
+      "`supplement_formulas` → `formula` v1 com as inclusões; o `grams_per_head_day` duplicado é descartado",
+      "`supplement_ingredients` → `insumo_fazenda` com custo em R$/kg = `unit_cost` ÷ 1000 e unidade kg (corrige o rótulo `ton`, migration 0036): R$ 6.500,00/t vira R$ 6,50/kg",
+      "`farms.bag_weight_kg` vira a embalagem dos suplementos da fazenda (D-905); fazenda sem peso fica sem embalagem, nunca com 30 kg",
+      "O suplemento atual de cada lote (`lots.supplement_id`) e a categoria do lote ficam no `migracao`, para o botão \"Preencher com o uso atual\" do PAN (spec 0006, P-02)",
+      "Contagens iguais à origem no seed; idempotente"
+    ],
+    "depende": [
+      "NUC-IMPORT-ESTRUTURA",
+      "NUC-BANCO-NUTRICAO"
+    ]
+  },
+  {
+    "chave": "NUC-IMPORT-CONFERIR",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Importação] Conferências automáticas e relatório de pendências da importação",
+    "camada": "adaptador",
+    "o_que_e": "Criar o comando que confere a importação (contagens, cabeças, idempotência) e lista as pendências de revisão, rodando no CI contra o seed.",
+    "decisoes": "D-839 · spec 0004 (seção 6: C1, C2, C3, C9, C10)",
+    "criterios": [
+      "`pnpm importar:conferir` confere C1 (fazendas, retiros, pastos), C2 (cabeças por fazenda), C3 (cabeças por lote), C9 (nenhum lote ativo sem composição, nenhum registro sem fazenda) e C10 (duas execuções iguais)",
+      "Falha de qualquer conferência devolve erro e o nome da conferência",
+      "Relatório de pendências em markdown: lotes sem categoria, pastos sem forrageira, fazendas sem peso do saco e insumos sem custo, só com nomes de fazenda, lote e pasto (sem dado pessoal)",
+      "O job `banco` do CI roda seed do app atual → importação → conferência"
+    ],
+    "depende": [
+      "NUC-IMPORT-LOTES",
+      "NUC-IMPORT-SUPLEMENTOS",
+      "NUC-IMPORT-CONSULTORES"
+    ]
+  },
+  {
+    "chave": "NUC-PAPER-PAN",
+    "epico": "E-NUC-PAN",
+    "titulo": "[Núcleo · Paper] Ajustar T-220 e T-291 para cabeças planejadas, kg, sacos e custo (spec 0006)",
+    "camada": "docs",
+    "o_que_e": "Ajustar no Paper a grade do PAN (T-220) e a publicação (T-291) para a regra da spec 0006, com aprovação do dono antes do código.",
+    "decisoes": "D-080, D-081, D-300 a D-304, D-901, D-905, D-909, D-910 · T-220, T-290, T-291 · spec 0006 (R-01 a R-12, P-01 a P-09) · ENG-161, ENG-163 · DESIGN.md (grade editável)",
+    "criterios": [
+      "T-220 ganha a linha de cabeças planejadas por categoria × mês, editável, preenchida com o rebanho atual (P-01)",
+      "Rodapé da grade com kg, sacos e custo por suplemento × mês e total do ano (R-03 a R-07), mostrando \"sem peso do saco\" e \"sem preço\" quando faltar dado (P-05, P-07)",
+      "Célula com suplemento + g/cab/dia, \"sem suplementação\" e \"— 0 cab\", e o estado inválido para 0, 5.001 ou número quebrado (R-01, R-09, P-08)",
+      "Botão \"Preencher com o uso atual\" desenhado só para o primeiro PAN, marcado como pendente do OK do dono (P-02)",
+      "T-291: kg e sacos por suplemento no ano, custo total e por cabeça e diferença para a versão anterior, sem núcleo/ano (R-11, P-09)",
+      "Diário em `docs/produto/central-maxima/prototipos/` atualizado; o dono aprova as pranchetas ajustadas"
+    ],
+    "depende": []
+  },
+  {
+    "chave": "NUC-DOM-UNIDADES",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Objetos de valor de pastagem e rebanho: frações, kg MS/ha, kg PV/ha, UA/ha, arrobas e peso médio",
+    "camada": "dominio",
+    "o_que_e": "Criar em `@central/dominio` os objetos de valor que todas as contas do núcleo usam, com construtoras que validam e devolvem `Resultado`.",
+    "decisoes": "D-043, D-140, D-911, D-915 · spec 0005 (seção 7.1) · ADR 0010 (seções 4 e 6) · ENG-021, ENG-101, ENG-228",
+    "criterios": [
+      "`Fracao` (0 a 1), `KgMsPorHa` e `KgPvPorHa` (≥ 0), `UaPorHectare`, `Hectares` (> 0), `Cabecas` e `Dias` (inteiros ≥ 0) e `Epoca` (`aguas` | `seca`) recusam valor fora da faixa com `Resultado` de erro",
+      "`KgPvPorHa` para `UaPorHectare` divide por 450 (D-140): 448,92 kg PV/ha = 0,998 UA/ha (CD-15)",
+      "`arrobasDePesoVivo` usa 30 kg por arroba (D-915): 111 cab × 240 kg = 888 @ e 8 @/cab (CD-25)",
+      "`PesoMedio` com origem `pesagem` ou `estimado`; qualquer conta com um peso estimado devolve resultado estimado (D-043)",
+      "Sem `Date`, sem I/O e sem número mágico solto (ENG-228); cada caso dourado vira um teste com o código no nome"
+    ],
+    "depende": [
+      "#200"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-PADROES",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Padrões de manejo: forrageira, OF, consumo, faixas, tamanho de lote, curvas e ajuste local",
+    "camada": "dominio",
+    "o_que_e": "Modelar os padrões Máxima do núcleo e a regra do valor efetivo (padrão ou ajuste com justificativa) por pasto e por fazenda.",
+    "decisoes": "D-046, D-047, D-048, D-912, D-913, D-915, D-916, D-918 · spec 0005 (seções 4 e 7.3) · spec 0006 (F-01, F-05)",
+    "criterios": [
+      "Tipos `ParametrosDaForrageira` (produção potencial, diferimento, densidade, dias de safra, alturas), `ParametrosDeManejo` (OF nas águas e na seca, consumo % PV, faixas 1,00 e 1,10, mês de início das águas, silagem 33% MS e 40 t/ha), `TamanhoMaximoDeLote` e `CurvaDeGanho`",
+      "`validarCurvaDeGanho`: os 12 % somam 1; a curva da spec 0005 (seção 4.3) passa e uma que soma 0,99 é recusada",
+      "`parametrosEfetivosDoPasto(padrao, ajuste)`: só o campo ajustado muda e o ajuste exige justificativa (D-913, D-048); sem ajuste devolve o padrão",
+      "`parametrosDeManejoDaFazenda(padrao, ajuste)`: OF e consumo ajustáveis por fazenda com justificativa (D-916)",
+      "Faixas em que o limite do amarelo é menor ou igual ao do verde são recusadas (D-912)"
+    ],
+    "depende": [
+      "NUC-DOM-UNIDADES"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-SUPORTE",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Área efetiva, produção efetiva e suporte nas águas e na seca",
+    "camada": "dominio",
+    "o_que_e": "Funções puras de `pastagem/` que calculam quanto cada pasto aguenta em cada época, pela fórmula da planilha da Máxima.",
+    "decisoes": "D-911, D-913, D-916 · spec 0005 (seções 3.1, 3.2 e 7.2; casos CD-01, CD-03 a CD-05, CD-18)",
+    "criterios": [
+      "`areaEfetiva`: 6,66 ha × 90% = 5,994 ha e 19,36 ha × 60% = 11,616 ha (CD-01)",
+      "`producaoEfetiva`: 11.000 × 100% = 11.000 kg MS/ha (CD-05)",
+      "CD-03: suporte das águas 600; da seca 604,651; médio 602,740 kg PV/ha; consumida 5.500; resíduo 3.500 kg MS/ha = 38,89 cm",
+      "CD-04: 733,333; 372,093; 520,548; 4.750; 2.750 kg MS/ha = 30,56 cm",
+      "`suporteNaEpoca` escolhe águas ou seca (D-911); a média da fazenda ponderada pela área efetiva dá 698,44 nas águas e 432,95 na seca nos 36 pastos (CD-18)",
+      "Diferimento maior que a produção efetiva é recusado (suporte das águas negativo)",
+      "As contas usam `parametrosEfetivosDoPasto`: o ajuste de um pasto muda só aquele pasto"
+    ],
+    "depende": [
+      "NUC-DOM-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-REBANHO",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Categorias, peso médio, UA do lote e tamanho máximo de lote",
+    "camada": "dominio",
+    "o_que_e": "Funções puras de `rebanho/` para o peso médio ponderado, a UA com e sem pesagem e o tamanho máximo do lote pela categoria.",
+    "decisoes": "D-043, D-061, D-140, D-906, D-918 · spec 0005 (seções 3.3, 3.7 e 4.4; casos CD-06, CD-07, CD-19, CD-20)",
+    "criterios": [
+      "`pesoMedioPonderado`: 126 × 306 kg + 20 × 450 kg = 146 cab, 47.556 kg, 325,726 kg (CD-06); 7 lotes, 447 cab, 325,087 kg (CD-07)",
+      "`uaDoLote`: com pesagem, peso ÷ 450; sem pesagem, UA de referência da categoria (D-906) marcada \"≈ estimado\": 100 garrotes sem peso = ≈ 70 UA",
+      "`classeDoLote` pela categoria do próprio lote (D-918). Mapeamento proposto, confirmado pelo dono no PR: bezerro ao pé e desmamado → Bezerros; garrote e tourinho → Garrotes; boi magro, boi em terminação, touros e rufião → Engorda; bezerra ao pé e desmamada → Bezerras; novilhas e vacas → Novilhas/Vacas; lote com várias categorias usa a de mais cabeças",
+      "CD-19 pela categoria: 126 garrotes → limite 120, folga −6; 111 bezerros → 240, +129; 75 garrotes → 120, +45; 87 bois → 80, −7",
+      "`percentualDeLotesAdequados`: 2 de 7 acima do limite → 71,4%, abaixo da meta de 97% (CD-20)",
+      "Lote com a categoria técnica `a_revisar` não tem UA de referência nem classe: entra na carga pelo peso e devolve um aviso"
+    ],
+    "depende": [
+      "NUC-DOM-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-LOTACAO",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Carga, suporte em cabeças, saldo, faixas D-912 e vedação",
+    "camada": "dominio",
+    "o_que_e": "Funções puras de `pastagem/` que comparam carga e suporte por pasto e na fazenda, sem os defeitos de contagem da planilha.",
+    "decisoes": "D-043, D-099, D-331, D-911, D-912, D-914, D-917 · spec 0005 (seções 3.3, 3.4, 3.7, 6.3; casos CD-08, CD-10, CD-12 a CD-17, CD-20, CD-28)",
+    "criterios": [
+      "`cargaDoPasto`: 126 cab × 325,726 kg ÷ 5,994 ha = 6.847,09 kg PV/ha (CD-08)",
+      "`suporteEmCabecas` com o peso do próprio lote: 3,206 cab (CD-13), 14,858 cab (CD-14) e 600 × 5,994 ÷ 325,726 = 11,041 cab (CD-28 com o peso do lote)",
+      "`saldoEmCabecas`: −114,87 (CD-12), −4,794 (CD-13) e −72,14 (CD-14)",
+      "`classificarLotacao`: até 100% verde \"dentro do suporte\", até 110% amarelo \"atenção\", acima vermelho \"acima do suporte\" (D-912); a fazenda do CD-16 dá 448,92 ÷ 432,95 = 103,7% → amarelo",
+      "`cargaSuporteDaFazenda` soma cada pasto uma vez, inclui pasto sem gado e exclui vedado (D-914, D-917); teste prova que o 82,3% do CD-17 não volta",
+      "Pasto vedado na data: suporte fora da conta até a data de fim; o gado nele continua na carga e gera aviso (D-917, D-331)",
+      "`percentualDePastosDentroDoSuporte` conta só pastos ocupados (corrige P-14 da spec 0005): 7 acima de 110% em 17 → 58,8%, abaixo da meta de 90% (CD-20)",
+      "Carga com peso estimado sai marcada \"≈ estimado\" (D-043)"
+    ],
+    "depende": [
+      "NUC-DOM-SUPORTE",
+      "NUC-DOM-REBANHO"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-PROJECAO",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Ganho do mês e projeção de peso com arroba de 30 kg",
+    "camada": "dominio",
+    "o_que_e": "Funções puras de `planejamento/` que projetam o peso do lote mês a mês pela curva de ganho e marcam o mês de saída.",
+    "decisoes": "D-915 · spec 0005 (seções 3.8 e 4.3; casos CD-21 a CD-24) · spec 0006 (F-04, BF-03, BF-08, BF-09)",
+    "criterios": [
+      "`ganhoDoMes`: 6,0 @/ano × 16% = 0,96 @ = 28,8 kg no mês (D-915; a planilha dava 29,20 kg) e GMD de 0,947 kg/dia (CD-21)",
+      "`projetarPeso` refaz o CD-23 com 30 kg/@: 450,0 → 476,4 → 506,1 → 530,85; sai no mês 3",
+      "CD-22 refeito: Desponte de 306 kg chega a 531,0 kg no mês 12",
+      "CD-24 refeito: Repasse de 240 kg pesa 524,4 kg no mês 16 e 535,2 no mês 17; sai no mês 17",
+      "Lote que já saiu não entra na média de peso dos meses seguintes (corrige P-06 da spec 0005)",
+      "A curva começa no mês do calendário da partida e volta ao início depois de dezembro"
+    ],
+    "depende": [
+      "NUC-DOM-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-FORRAGEIRO",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Balanço forrageiro por época: oferta, demanda, saldo e silagem",
+    "camada": "dominio",
+    "o_que_e": "Funções puras que calculam a oferta aproveitável e a demanda de capim da fazenda nas águas e na seca, com o déficit e o equivalente em silagem.",
+    "decisoes": "D-101, D-102, D-106, D-911, D-915, D-916, D-917 · spec 0005 (seção 7.2) · spec 0006 (Parte B, F-01 a F-07)",
+    "criterios": [
+      "Meses das épocas: 150 dias de safra com início em novembro → nov, dez, jan, fev e mar nas águas, 30 dias por mês; os outros 7 meses na seca com 215 ÷ 7 dias (F-01)",
+      "Oferta do Pasto 01: 13.486,5 kg MS nas águas (BF-01) e 19.480,5 kg MS na seca (BF-02)",
+      "Demanda dos 20 bois de 450 kg em janeiro: 21.487,5 kg MS nas águas (BF-04); 0 na seca (BF-06)",
+      "Saldo das águas −8.001,0 kg MS → 24,25 t de silagem → 0,61 ha (BF-05)",
+      "Pasto vedado de 01/01 a 31/03: oferta das águas × 61 ÷ 151 (BF-07, F-06)",
+      "Lote sem curva mantém o peso; sem pesagem usa o peso de referência da categoria e o resultado sai \"≈ estimado\" (F-04)",
+      "Balanço e lotação concordam: saldo da época ≥ 0 exatamente quando a carga média da época cabe no suporte"
+    ],
+    "depende": [
+      "NUC-DOM-LOTACAO",
+      "NUC-DOM-PROJECAO"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-PAN",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] PAN: kg, sacos e custo por mês, totais do ano e validação para publicar",
+    "camada": "dominio",
+    "o_que_e": "Funções puras de `nutricao/` com a regra do PAN da spec 0006, testadas pelos casos PAN-01 a PAN-15.",
+    "decisoes": "D-080, D-081, D-083, D-301, D-302, D-304, D-722, D-901, D-905 · spec 0006 (Parte A)",
+    "criterios": [
+      "Reaproveita `Sacos` e g/cab/dia da #201 se ela já tiver entrado; senão cria em `nutricao/` e a #201 passa a reaproveitar",
+      "kg do mês: 250 cab × 100 g × 31 dias = 775,0 kg (PAN-01); fevereiro de 2028 com 29 dias (PAN-03)",
+      "Mineral M em janeiro: 1.221,4 kg, 49 sacos de 25 kg e R$ 3.419,92 (PAN-02); 1.000 kg = 40 sacos exatos (PAN-05)",
+      "Sacos arredondados para cima por suplemento × mês: 255 + 255 kg = 21 sacos, não 22 (PAN-04, D-901, P-03)",
+      "Sem peso do saco: kg sim, sacos \"sem peso do saco\", nunca 30 kg (PAN-06); insumo sem custo: \"sem preço\" (PAN-08)",
+      "R$/kg da fórmula: 60% × 4,00 + 40% × 1,00 = 2,80 (PAN-07)",
+      "g/cab/dia 0, 5.001 ou 12,5 recusado; \"sem suplementação\" aceito (PAN-09)",
+      "Publicar recusa célula vazia com cabeças (\"Garrote · mar\", PAN-10) e aceita \"— 0 cab\" (PAN-11)",
+      "Resumo com a diferença para a versão anterior: +295,0 kg e +R$ 826,00 (PAN-12); totais do ano 2.324,6 kg, 94 sacos e R$ 6.508,88 (PAN-15)"
+    ],
+    "depende": [
+      "NUC-DOM-UNIDADES"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-DOCUMENTO",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Documento versionado: rascunho, publicar versão, vigência e versões de padrão usadas",
+    "camada": "dominio",
+    "o_que_e": "Regra genérica de `documento-versionado/` que a lotação, o planejamento forrageiro e o PAN usam para publicar versões.",
+    "decisoes": "D-047, D-303, D-708, D-722, D-724 · spec 0003 (seção 9.1)",
+    "criterios": [
+      "Publicar cria a versão N + 1 com `vigente_desde` = dia da publicação no fuso da fazenda (D-303), recebido de quem chama",
+      "Publicar recusa quando a validação do conteúdo falha e devolve os motivos (ex.: R-09 do PAN)",
+      "A versão guarda as versões de padrão e a versão da regra de cálculo usadas (D-722)",
+      "Versão publicada é imutável; editar abre um rascunho \"baseado na vN\"",
+      "Uma versão vigente por documento; as anteriores ficam no histórico",
+      "Fora: aprovação do gestor (D-171) e entrega com link (D-174)"
+    ],
+    "depende": [
+      "#200"
+    ]
+  },
+  {
+    "chave": "NUC-DOM-AUTORIZACAO",
+    "epico": "E-NUC-DOMINIO",
+    "titulo": "[Núcleo · Domínio] Autorização das ações do núcleo: planejamento, ajustes de pasto e padrões",
+    "camada": "dominio",
+    "o_que_e": "Estender a função única `autorizar` com as ações do consultor, do gestor e da diretoria técnica no núcleo.",
+    "decisoes": "D-040, D-046, D-048, D-050, D-066, D-714, D-910",
+    "criterios": [
+      "Consultor com vínculo edita e publica lotação, planejamento forrageiro e PAN, ajusta parâmetros do pasto, registra vedação e corrige a categoria de lote importado (D-040, D-048, D-066). Vedação e categoria pelo consultor são proposta do núcleo, porque a fazenda ainda não usa a Central (D-910)",
+      "Gestor lê e não edita (D-050); diretoria técnica edita e publica padrões Máxima (D-046)",
+      "Sem vínculo com a fazenda: recusado com o motivo",
+      "Ajuste local sem justificativa: recusado (D-048)",
+      "Uma função só (D-714), sem segunda regra espalhada; tabela de testes ator × ação"
+    ],
+    "depende": [
+      "#202"
+    ]
+  },
+  {
+    "chave": "NUC-APP-LOTACAO",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Aplicação] Consultar a lotação da fazenda e publicar a recomendação",
+    "camada": "aplicacao",
+    "o_que_e": "Casos de uso e portas que juntam pastos, padrões, lotes e vedações para mostrar a lotação e publicar a recomendação do consultor.",
+    "decisoes": "D-099, D-310, D-722, D-724, D-911, D-912, D-917 · ADR 0010 (seções 2 e 3) · ENG-216",
+    "criterios": [
+      "Portas `LeitorDePastagem` (pastos, parâmetros, vedações), `LeitorDePadroes` (versão vigente e ajustes), `LeitorDeRebanho` (lotes ativos com composição e peso) e `RepositorioDeDocumentos`, com versões em memória em `aplicacao/testes`",
+      "`consultarLotacao(fazenda, data, epoca)` devolve por pasto, por retiro e na fazenda: suporte nas águas e na seca, carga, relação, faixa, saldo em cabeças, UA/ha e \"≈ estimado\"; com a Fazenda Exemplo em memória dá 103,7% e amarelo na seca (CD-16)",
+      "Devolve os indicadores da fazenda: % de pastos ocupados dentro do suporte e % de lotes no tamanho (CD-20)",
+      "`salvarRecomendacaoDaLotacao` (por pasto e geral) e `publicarLotacao` guardam o resultado calculado e as versões de padrão (D-099, D-722)",
+      "Sem vínculo: erro de autorização e nada gravado",
+      "Data pela porta `Relogio`, nunca `new Date()` (ENG-216)"
+    ],
+    "depende": [
+      "NUC-DOM-LOTACAO",
+      "NUC-DOM-DOCUMENTO",
+      "NUC-DOM-AUTORIZACAO"
+    ]
+  },
+  {
+    "chave": "NUC-APP-AJUSTES",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Aplicação] Ajustar pasto, registrar vedação e corrigir categoria de lote importado",
+    "camada": "aplicacao",
+    "o_que_e": "Casos de uso de escrita do cadastro que o consultor usa no núcleo.",
+    "decisoes": "D-048, D-331, D-913, D-917, D-910 · spec 0004 (revisões)",
+    "criterios": [
+      "`ajustarParametrosDoPasto`: forrageira, área efetiva % e ajustes de produção, diferimento e OF, com justificativa (D-913); devolve o suporte novo para a tela conferir antes de salvar",
+      "`registrarVedacao` com início, fim e motivo (vedação ou reforma); fim antes do início é recusado (D-917, D-331)",
+      "`corrigirCategoriaDoLote` só aceita lote com `a_revisar` vindo da importação e fecha a revisão",
+      "Cada caso de uso autoriza antes de gravar e grava pela porta `RepositorioDeCadastroDoNucleo`",
+      "Testes com os adaptadores em memória, um por critério"
+    ],
+    "depende": [
+      "NUC-DOM-SUPORTE",
+      "NUC-DOM-REBANHO",
+      "NUC-DOM-AUTORIZACAO"
+    ]
+  },
+  {
+    "chave": "NUC-APP-FORRAGEIRO",
+    "epico": "E-NUC-FORRAGEIRO",
+    "titulo": "[Núcleo · Aplicação] Calcular e publicar o planejamento forrageiro por época",
+    "camada": "aplicacao",
+    "o_que_e": "Casos de uso do balanço forrageiro: calcular com as premissas por lote, salvar rascunho e publicar a versão com a recomendação.",
+    "decisoes": "D-106, D-349, D-350, D-352, D-722, D-724, D-911 · spec 0006 (Parte B)",
+    "criterios": [
+      "`consultarPlanejamentoForrageiro(fazenda, ano)` devolve oferta, demanda, saldo e silagem por época, usando as portas da lotação (BF-01 a BF-07)",
+      "Premissas por lote (grupo da curva e peso de venda) salvas no rascunho; sugestão inicial pelo grupo da categoria, editável (F-04)",
+      "Publicar guarda resultado, premissas e versões de padrão (D-349, D-722); a recomendação é texto do consultor (D-106)",
+      "Só a fazenda inteira, sem detalhe por retiro (D-350); o balanço vivo exige papel Máxima (D-352)"
+    ],
+    "depende": [
+      "NUC-DOM-FORRAGEIRO",
+      "NUC-APP-LOTACAO"
+    ]
+  },
+  {
+    "chave": "NUC-APP-PAN",
+    "epico": "E-NUC-PAN",
+    "titulo": "[Núcleo · Aplicação] Criar, editar, resumir e publicar o PAN",
+    "camada": "aplicacao",
+    "o_que_e": "Casos de uso do PAN do núcleo sobre o documento versionado, pela spec 0006.",
+    "decisoes": "D-078, D-300 a D-304, D-319 (suspensa no núcleo, P-01), D-345, D-722 · spec 0006",
+    "criterios": [
+      "`criarRascunhoDoPan(fazenda, ano)` em branco (D-300), com as cabeças planejadas preenchidas pelo rebanho atual (P-01)",
+      "`preencherComUsoAtual` atrás de flag até o OK do dono (P-02)",
+      "`editarCelulaDoPan` com o atalho do consumo de referência (D-304) e `editarCabecasPlanejadas`",
+      "`resumoDoPan` com totais e diferença para a versão anterior (PAN-12, PAN-15)",
+      "`publicarPan` recusa sem R-09 e congela R$/kg e peso do saco na versão (R-08, PAN-13)",
+      "Porta `LeitorDeNutricao` (suplementos, embalagens, fórmulas vigentes, custos) com versão em memória"
+    ],
+    "depende": [
+      "NUC-DOM-PAN",
+      "NUC-DOM-DOCUMENTO",
+      "NUC-DOM-AUTORIZACAO"
+    ]
+  },
+  {
+    "chave": "NUC-APP-PADROES",
+    "epico": "E-NUC-PADROES",
+    "titulo": "[Núcleo · Aplicação] Editar e publicar padrões Máxima e ajuste local da fazenda",
+    "camada": "aplicacao",
+    "o_que_e": "Casos de uso da diretoria técnica para versionar os padrões do núcleo e do consultor para o ajuste local com justificativa.",
+    "decisoes": "D-046, D-047, D-048, D-722, D-912, D-913, D-915, D-916, D-918 · T-281",
+    "criterios": [
+      "`editarPadraoDeManejo` em rascunho e `publicarPadrao` gera nova versão; versão publicada não muda (D-047)",
+      "A nova versão vale na hora para a lotação e o balanço vivos; planos publicados mantêm a versão que usaram (D-047, D-722)",
+      "`ajustarPadraoDaFazenda` com justificativa obrigatória, autor e data (D-048)",
+      "Só a diretoria técnica publica padrão; o consultor só faz ajuste local de fazenda da carteira",
+      "Curva que não soma 100% não publica"
+    ],
+    "depende": [
+      "NUC-DOM-PADROES",
+      "NUC-DOM-AUTORIZACAO"
+    ]
+  },
+  {
+    "chave": "NUC-ADP-LEITURA",
+    "epico": "E-NUC-BANCO",
+    "titulo": "[Núcleo · Adaptador] Leitura do núcleo no apps/central: pastos, padrões, lotes, nutrição e documentos",
+    "camada": "adaptador",
+    "o_que_e": "Adaptadores de leitura em `apps/central/src/plataforma/supabase/` que implementam as portas de leitura do núcleo com o cliente Supabase e o RLS do usuário.",
+    "decisoes": "D-715, D-727 · ADR 0010 (seção 4, caminho direto) · ENG-014, ENG-112",
+    "criterios": [
+      "Implementa `LeitorDePastagem`, `LeitorDePadroes`, `LeitorDeRebanho`, `LeitorDeNutricao` e a leitura de `RepositorioDeDocumentos` com os tipos de `@central/contratos`",
+      "Converte linha do banco em objeto de domínio só por funções de conversão testadas (ENG-037)",
+      "Teste contra o Supabase local com o seed importado: consultor A lê a Fazenda Exemplo e recebe lista vazia na fazenda do consultor B",
+      "Erro de rede vira `Resultado` de erro com mensagem para a tela, sem dado pessoal no log (ENG-112)"
+    ],
+    "depende": [
+      "#210",
+      "#206",
+      "NUC-BANCO-PADROES",
+      "NUC-BANCO-PASTO",
+      "NUC-BANCO-NUTRICAO",
+      "NUC-BANCO-DOCUMENTOS",
+      "NUC-APP-LOTACAO",
+      "NUC-APP-PAN"
+    ]
+  },
+  {
+    "chave": "NUC-FN-CADASTRO",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Adaptador] Edge Functions de ajuste do pasto, vedação e categoria de lote importado",
+    "camada": "adaptador",
+    "o_que_e": "Comandos do servidor que validam, autenticam, chamam os casos de uso de cadastro do núcleo e gravam pelo Postgres.",
+    "decisoes": "D-216, D-714, D-913, D-917 · ADR 0010 (seção 4) · ENG-070 a ENG-080",
+    "criterios": [
+      "Esquemas Zod dos comandos em `@central/contratos`; payload inválido devolve erro com o campo",
+      "Funções `ajustar-pasto`, `registrar-vedacao` e `corrigir-categoria-lote` com a resposta padrão da #208",
+      "Adaptadores Postgres de `RepositorioDeCadastroDoNucleo` em `supabase/functions/_compartilhado/adaptadores/`",
+      "Teste por perfil: consultor com vínculo grava; gestor e consultor sem vínculo recebem 403",
+      "Toda gravação aparece na `auditoria` com antes, depois e autor (D-216)",
+      "Repetir o mesmo comando com a mesma chave não grava duas vezes"
+    ],
+    "depende": [
+      "#208",
+      "NUC-BANCO-EQUIPE",
+      "NUC-BANCO-PASTO",
+      "NUC-BANCO-DOCUMENTOS",
+      "NUC-MIGRACAO-SCHEMA",
+      "NUC-APP-AJUSTES"
+    ]
+  },
+  {
+    "chave": "NUC-FN-DOCUMENTOS",
+    "epico": "E-NUC-ENTREGA",
+    "titulo": "[Núcleo · Adaptador] Edge Functions de rascunho e publicação da lotação, do planejamento forrageiro e do PAN",
+    "camada": "adaptador",
+    "o_que_e": "Comandos do servidor para salvar rascunho e publicar os três documentos do núcleo, recalculando no servidor.",
+    "decisoes": "D-302, D-303, D-722, D-724 · spec 0006 · ADR 0010",
+    "criterios": [
+      "Funções `salvar-rascunho` e `publicar-documento` para `carga_suporte`, `planejamento_alimentar` e `pan`, com esquemas Zod em `@central/contratos`",
+      "Ao publicar, o servidor recalcula com o domínio e grava o resultado e as versões de padrão; número vindo do navegador é ignorado (D-722)",
+      "Publicar com a versão esperada desatualizada devolve conflito, sem sobrescrever",
+      "Adaptadores Postgres de `RepositorioDeDocumentos`, `LeitorDeNutricao` e das portas de leitura no servidor",
+      "Teste por perfil e auditoria da publicação"
+    ],
+    "depende": [
+      "#208",
+      "NUC-BANCO-NUTRICAO",
+      "NUC-BANCO-DOCUMENTOS",
+      "NUC-APP-LOTACAO",
+      "NUC-APP-FORRAGEIRO",
+      "NUC-APP-PAN"
+    ]
+  },
+  {
+    "chave": "NUC-FN-PADROES",
+    "epico": "E-NUC-PADROES",
+    "titulo": "[Núcleo · Adaptador] Edge Functions de edição e publicação de padrões e de ajuste local",
+    "camada": "adaptador",
+    "o_que_e": "Comandos do servidor para a diretoria técnica versionar padrões e para o consultor gravar ajuste local com justificativa.",
+    "decisoes": "D-046, D-047, D-048 · ENG-070 a ENG-080",
+    "criterios": [
+      "Funções `editar-padrao`, `publicar-padrao` e `ajustar-padrao-fazenda`, com esquemas Zod",
+      "Só a diretoria técnica publica; consultor só ajusta fazenda com vínculo; teste por perfil",
+      "Publicar cria `padrao_versao` nova; a anterior fica igual (D-047)",
+      "Auditoria de cada mudança"
+    ],
+    "depende": [
+      "#208",
+      "NUC-BANCO-PADROES",
+      "NUC-BANCO-EQUIPE",
+      "NUC-APP-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-LOGIN",
+    "epico": "E-NUC-ACESSO",
+    "titulo": "[Núcleo · Acesso] Entrar com e-mail no PC e estados de acesso (T-002, T-009)",
+    "camada": "tela",
+    "o_que_e": "Tela de entrada do `apps/central` com o e-mail e a senha que o consultor já usa no app atual, e os estados de acesso.",
+    "decisoes": "D-732, D-832, D-910 · T-002, T-009 · D-909",
+    "criterios": [
+      "Entra com o e-mail e a senha do app atual (mesmo `auth.users`, D-832); no núcleo a tela não pede o celular (D-314 fica para a fase do campo)",
+      "Usuário sem papel na equipe Máxima vê o T-009 \"Seu acesso é pelo app atual\" com o link do app",
+      "Sessão expirada leva ao T-009 e volta para a mesma página depois de entrar",
+      "Sair encerra a sessão",
+      "Tela igual à prancheta aprovada, com tokens do `@central/ui`, nas larguras do PC e do celular"
+    ],
+    "depende": [
+      "#210",
+      "#215",
+      "#216",
+      "NUC-BANCO-EQUIPE"
+    ]
+  },
+  {
+    "chave": "NUC-2FA",
+    "epico": "E-NUC-ACESSO",
+    "titulo": "[Núcleo · Acesso] Verificação em duas etapas da equipe Máxima (T-004)",
+    "camada": "tela",
+    "o_que_e": "Configurar e usar o código de app autenticador para a equipe Máxima, exigido antes de o núcleo ir para produção.",
+    "decisoes": "D-740 · T-004",
+    "criterios": [
+      "Configurar com QR code e confirmar com o primeiro código; códigos de recuperação mostrados uma vez",
+      "Diretoria técnica e consultor não passam do login sem o segundo fator (D-740)",
+      "Código errado mostra erro com como resolver; 5 erros seguidos pedem novo login",
+      "Tela igual à prancheta T-004 aprovada"
+    ],
+    "depende": [
+      "NUC-LOGIN"
+    ]
+  },
+  {
+    "chave": "NUC-DS-DADOS",
+    "epico": "E-NUC-ACESSO",
+    "titulo": "[Núcleo · Design system] Tabela densa, cartão de indicador, abas e barra do documento",
+    "camada": "tela",
+    "o_que_e": "Componentes de dados do `@central/ui` que as telas do núcleo usam, com histórias no Storybook.",
+    "decisoes": "D-841, D-909 · T-290 · DESIGN.md (seções 4.1 e 4.2)",
+    "criterios": [
+      "Tabela densa: linha de 36 px, cabeçalho `bg-secondary` com ordenação, números tabulares à direita, linha de total, busca e contador",
+      "Cartão de indicador com faixa de 3 px na cor do status e as variantes estimado e sem base",
+      "Abas com `role=\"tablist\"` e setas ← → (D-841)",
+      "Barra do documento (T-290): estado, \"baseado na vN\", número de alterações e botões salvar e publicar",
+      "Só tokens semânticos, cantos retos, estados de foco e de carregamento; histórias no Storybook"
+    ],
+    "depende": [
+      "#214",
+      "#217"
+    ]
+  },
+  {
+    "chave": "NUC-CASCA",
+    "epico": "E-NUC-ACESSO",
+    "titulo": "[Núcleo · Casca] Casca do PC (S-01) com carteira, seletor de fazenda e abas do núcleo",
+    "camada": "tela",
+    "o_que_e": "A casca do PC reduzida ao núcleo: menu lateral, carteira de fazendas, página da fazenda com seletor e as abas do núcleo.",
+    "decisoes": "D-040, D-066, D-840, D-841, D-910 · S-01, T-009 · D-909",
+    "criterios": [
+      "Menu lateral recolhível com Carteira e, só para a diretoria técnica, Padrões",
+      "Carteira lista as fazendas com vínculo: consultor A vê só a Fazenda Exemplo",
+      "Página da fazenda com seletor de fazenda no topo e abas Pastos, Lotação, Planejamento forrageiro e PAN (D-841)",
+      "Estados carregando, vazio, erro e sem permissão (link direto para fazenda sem vínculo explica e oferece voltar)",
+      "Link \"Pular para o conteúdo\", títulos em Newsreader, navegação por teclado"
+    ],
+    "depende": [
+      "NUC-LOGIN",
+      "NUC-DS-DADOS"
+    ]
+  },
+  {
+    "chave": "NUC-TELA-PASTOS",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Telas] Lista de pastos e cadastro e ajuste do pasto (T-230 sem mapa, T-231)",
+    "camada": "tela",
+    "o_que_e": "O consultor vê os pastos por retiro com a faixa de lotação e ajusta forrageira, área efetiva, parâmetros e vedação.",
+    "decisoes": "D-913, D-917, D-048 · T-230, T-231 (ajustadas na #311)",
+    "criterios": [
+      "Lista por retiro com área, área efetiva, forrageira, lote, carga, suporte da época e faixa D-912 com cor, ícone e palavra",
+      "Detalhe com o valor do padrão ao lado do ajuste; salvar ajuste sem justificativa mostra o erro no campo (D-913)",
+      "Mostra o suporte novo antes de salvar; depois de salvar, a lotação recalcula",
+      "Vedação com início, fim e motivo; pasto vedado aparece como \"vedado até dd/mm\" (D-917)",
+      "Estados carregando, vazio, erro e sem permissão; igual às pranchetas aprovadas"
+    ],
+    "depende": [
+      "NUC-PAPER-PASTAGEM",
+      "NUC-CASCA",
+      "NUC-ADP-LEITURA",
+      "NUC-FN-CADASTRO",
+      "#216"
+    ]
+  },
+  {
+    "chave": "NUC-TELA-LOTACAO",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Telas] Lotação por pasto e na fazenda, recomendação e publicação (T-232, T-290, T-291)",
+    "camada": "tela",
+    "o_que_e": "A tela de carga × suporte do núcleo com águas × seca, indicadores, recomendação do consultor e publicação da versão.",
+    "decisoes": "D-043, D-099, D-911, D-912, D-917, D-918 · T-232, T-290, T-291 (ajustadas na #311)",
+    "criterios": [
+      "Alternância Águas × Seca; por pasto: suporte (kg PV/ha e UA/ha), carga, relação, faixa e saldo em cabeças; peso sem base com \"≈\"",
+      "Cartões da fazenda: relação carga ÷ suporte (103,7%, amarelo, na Fazenda Exemplo na seca), % de pastos dentro do suporte e % de lotes no tamanho",
+      "Recomendação por pasto (só nos fora da faixa) e geral, escrita pelo consultor (D-099)",
+      "Publicar mostra o resumo e cria a versão; a versão publicada fica só leitura",
+      "Números da tela iguais aos do caso de uso (teste com o seed)"
+    ],
+    "depende": [
+      "NUC-PAPER-PASTAGEM",
+      "NUC-CASCA",
+      "NUC-ADP-LEITURA",
+      "NUC-FN-DOCUMENTOS",
+      "#217"
+    ]
+  },
+  {
+    "chave": "NUC-TELA-FORRAGEIRO",
+    "epico": "E-NUC-FORRAGEIRO",
+    "titulo": "[Núcleo · Telas] Planejamento forrageiro por época (T-234)",
+    "camada": "tela",
+    "o_que_e": "Gráfico e tabela de oferta × demanda nas águas e na seca, com déficit, silagem equivalente, premissas por lote e publicação.",
+    "decisoes": "D-106, D-349 a D-352, D-911 · T-234 (ajustada na #311) · DESIGN.md (seção 2.2)",
+    "criterios": [
+      "Gráfico oferta (série 1 em área) × demanda (linha) por época, com a faixa de déficit e o valor escrito",
+      "Tabela com oferta, demanda e saldo em t MS e, no déficit, t de silagem e ha (BF-05)",
+      "Premissas editáveis por lote (grupo da curva e peso de venda) e da fazenda (OF e consumo) com a origem do valor",
+      "Recomendação escrita pelo consultor e publicação da versão",
+      "Estados carregando, vazio (fazenda sem pastos ou sem lotes) e erro"
+    ],
+    "depende": [
+      "NUC-PAPER-PASTAGEM",
+      "NUC-CASCA",
+      "NUC-ADP-LEITURA",
+      "NUC-FN-DOCUMENTOS"
+    ]
+  },
+  {
+    "chave": "NUC-TELA-PAN",
+    "epico": "E-NUC-PAN",
+    "titulo": "[Núcleo · Telas] Grade do PAN com cabeças, kg, sacos e custo, e publicar (T-220, T-291)",
+    "camada": "tela",
+    "o_que_e": "A grade editável categoria × mês do PAN com os totais da spec 0006 e a publicação com resumo.",
+    "decisoes": "D-080, D-081, D-300 a D-304, D-901 · T-220, T-290, T-291 · spec 0006",
+    "criterios": [
+      "Grade categoria × mês com cabeças planejadas, suplemento e g/cab/dia; Tab e Enter navegam; colar do Excel funciona",
+      "Escolher o suplemento preenche o consumo de referência (D-304); valor inválido marca a célula (R-01)",
+      "Rodapé com kg, sacos e custo por suplemento × mês e no ano; o exemplo da spec 0006 mostra 1.221,4 kg, 49 sacos e R$ 3.419,92 em janeiro",
+      "Publicar com célula faltando lista \"Garrote · mar\" e leva até ela (R-09); com tudo certo mostra o resumo (R-11)",
+      "Igual às pranchetas ajustadas na tarefa de Paper do PAN"
+    ],
+    "depende": [
+      "NUC-PAPER-PAN",
+      "NUC-CASCA",
+      "NUC-ADP-LEITURA",
+      "NUC-FN-DOCUMENTOS"
+    ]
+  },
+  {
+    "chave": "NUC-TELA-PADROES",
+    "epico": "E-NUC-PADROES",
+    "titulo": "[Núcleo · Telas] Padrões Máxima e ajuste local (T-600, T-602, parâmetros de manejo, T-281)",
+    "camada": "tela",
+    "o_que_e": "Telas da diretoria técnica para os padrões do núcleo e do consultor para o ajuste local da fazenda.",
+    "decisoes": "D-046 a D-048, D-912, D-913, D-915, D-916, D-918 · T-600, T-602, T-281 (ajustadas na #312)",
+    "criterios": [
+      "T-600 com as versões e o que mudou; T-602 com a tabela por forrageira",
+      "Editor de parâmetros de manejo: OF, consumo, faixas, mês de início das águas, tamanho de lote e curvas com soma de 100%",
+      "Estados alterado, inválido e publicado iguais aos da T-601",
+      "T-281: ajuste local com justificativa obrigatória e o valor padrão ao lado",
+      "Consultor não vê o editor de padrões; só o ajuste local"
+    ],
+    "depende": [
+      "NUC-PAPER-PADROES",
+      "NUC-CASCA",
+      "NUC-ADP-LEITURA",
+      "NUC-FN-PADROES"
+    ]
+  },
+  {
+    "chave": "NUC-TELA-REVISAO",
+    "epico": "E-NUC-LOTACAO",
+    "titulo": "[Núcleo · Telas] Revisão da importação: lotes sem categoria e pastos sem forrageira",
+    "camada": "tela",
+    "o_que_e": "O consultor resolve o que a importação não conseguiu casar, vendo o valor do app atual ao lado.",
+    "decisoes": "D-830, D-833, D-839, D-906 · spec 0004 (revisões) · prancheta desenhada na #311",
+    "criterios": [
+      "Lista de lotes com `a_revisar` e de pastos sem forrageira, com o texto do app atual ao lado",
+      "Escolher a categoria ou a forrageira grava pelo comando e tira o item da lista",
+      "Contador de pendências na página da fazenda some quando zera",
+      "Igual à prancheta aprovada"
+    ],
+    "depende": [
+      "NUC-PAPER-PASTAGEM",
+      "NUC-CASCA",
+      "NUC-ADP-LEITURA",
+      "NUC-FN-CADASTRO"
+    ]
+  },
+  {
+    "chave": "NUC-PDF",
+    "epico": "E-NUC-ENTREGA",
+    "titulo": "[Núcleo · Entrega] PDF de entrega da lotação, do planejamento forrageiro e do PAN (T-293)",
+    "camada": "adaptador",
+    "o_que_e": "Gerar o PDF de uma versão publicada, guardar no Storage privado e registrar a entrega.",
+    "decisoes": "D-352, D-724, D-859 · T-293 · layout desenhado na #311",
+    "criterios": [
+      "PDF só de versão publicada, nunca de rascunho",
+      "Capa com o logo original (D-859); rodapé com versão, data de publicação, data de geração e página N de M",
+      "Números do PDF iguais aos da versão publicada (teste compara)",
+      "Arquivo no bucket privado com hash; download só com vínculo; registro na tabela `entrega`",
+      "Prévia e baixar (T-293); sem link com validade nem ciência do cliente (fora do núcleo)"
+    ],
+    "depende": [
+      "NUC-PAPER-PASTAGEM",
+      "NUC-BANCO-DOCUMENTOS",
+      "NUC-FN-DOCUMENTOS",
+      "NUC-CASCA"
+    ]
+  },
+  {
+    "chave": "NUC-DEPLOY",
+    "epico": "E-NUC-ENTREGA",
+    "titulo": "[Núcleo · Produção] apps/central em produção só para a equipe Máxima e migrations do núcleo pelo pipeline",
+    "camada": "infra",
+    "o_que_e": "Publicar o `apps/central` num endereço próprio para a equipe Máxima e aplicar as migrations do schema `central` em produção pelo pipeline, sem mexer no app atual.",
+    "decisoes": "D-505, D-701, D-731, D-732, D-740, D-910 · docs/deploy-ambientes.md · ENG-070",
+    "criterios": [
+      "Migrations do `central` e do `migracao` aplicadas em produção pelo pipeline (D-731), com aprovação do dono no PR",
+      "`apps/central` com domínio próprio; o app atual continua igual (build, rotas e deploy)",
+      "Variáveis de produção validadas na partida (#211); nenhuma chave secreta no front-end",
+      "Teste de fumaça: entrar com 2FA, abrir a carteira e uma fazenda",
+      "Volta atrás documentada em `docs/deploy-ambientes.md`"
+    ],
+    "depende": [
+      "#211",
+      "#213",
+      "NUC-2FA",
+      "NUC-CASCA"
+    ]
+  },
+  {
+    "chave": "NUC-IMPORT-PRODUCAO",
+    "epico": "E-NUC-ENTREGA",
+    "titulo": "[Núcleo · Produção] Importar 2 a 3 fazendas reais do app atual para o central em produção",
+    "camada": "infra",
+    "o_que_e": "Rodar a importação testada contra produção, só lendo o schema `public`, para as fazendas escolhidas pelo dono.",
+    "decisoes": "D-505, D-830, D-839, D-910 · spec 0004 (seções 4 e 6)",
+    "criterios": [
+      "Aprovação do dono registrada na issue antes de rodar, com a lista das fazendas",
+      "Importação lê o `public` e nunca escreve nele; backup antes (spec 0004)",
+      "`pnpm importar:conferir` verde em produção (C1, C2, C3, C9, C10)",
+      "Relatório de pendências enviado ao consultor de cada fazenda, sem dado pessoal"
+    ],
+    "depende": [
+      "NUC-IMPORT-CONFERIR",
+      "NUC-DEPLOY"
+    ],
+    "pendente": "Quais 2 ou 3 fazendas entram primeiro, e a aprovação do dono para rodar a importação em produção (só leitura do app atual)."
+  },
+  {
+    "chave": "NUC-VALIDACAO",
+    "epico": "E-NUC-ENTREGA",
+    "titulo": "[Núcleo · Aceite] Validação com 2 a 3 fazendas reais e aceite do dono",
+    "camada": "docs",
+    "o_que_e": "Os consultores usam o núcleo nas fazendas importadas, a diretoria técnica confere os números e o dono dá o aceite.",
+    "decisoes": "D-503, D-507, D-508, D-910",
+    "criterios": [
+      "Roteiro de validação em `docs/produto/central-maxima/` com o que cada consultor faz: revisar importação, conferir pastos, lotação, planejamento forrageiro e PAN, publicar e baixar o PDF",
+      "Diretoria técnica confere os números (D-507); onde houver planilha da Máxima, a lotação é comparada e cada diferença explicada",
+      "Lista de ajustes com dono e prazo; o que bloqueia o uso vira issue no marco",
+      "Aceite do dono registrado na issue (D-508)"
+    ],
+    "depende": [
+      "NUC-IMPORT-PRODUCAO",
+      "NUC-TELA-PASTOS",
+      "NUC-TELA-LOTACAO",
+      "NUC-TELA-FORRAGEIRO",
+      "NUC-TELA-PAN",
+      "NUC-TELA-PADROES",
+      "NUC-TELA-REVISAO",
+      "NUC-PDF"
+    ]
+  }
+]
