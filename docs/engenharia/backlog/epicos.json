@@ -504,5 +504,93 @@
     "telas": "T-410.",
     "fora_de_escopo": "Onda 2 (D-810, D-811).",
     "detalhado": false
+  },
+  {
+    "chave": "E-NUC-BANCO",
+    "titulo": "Épico · Núcleo: banco do núcleo e importação do app atual",
+    "marco": "Núcleo · 15 dias",
+    "area": "migracao",
+    "objetivo": "O schema `central` ganha as tabelas do núcleo (padrões, parâmetros de pasto, suplementos, equipe e planos), com RLS e tipos, e uma importação idempotente traz do app atual (schema `public` do mesmo Supabase) fazendas, retiros, pastos, lotes, pesos e suplementos, testada com dados sintéticos e sem tocar em produção.",
+    "decisoes": "D-910, D-701, D-707, D-715, D-830 a D-839, D-905, D-906, D-913, D-916, D-918 · spec 0003, spec 0004, spec 0005 (seção 7.4), spec 0006 · ADR 0005, ADR 0009 · ENG-070 a ENG-080, ENG-176",
+    "telas": "Revisão da importação (lotes sem categoria e pastos sem forrageira), desenhada na tarefa de Paper do núcleo.",
+    "fora_de_escopo": "Reconstrução do histórico de eventos do lote, distribuições, transferências, mortes, estoque e usuários de fazenda (spec 0004, dia D, épico #189). Rodar a importação em produção sem a aprovação do dono.",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-DOMINIO",
+    "titulo": "Épico · Núcleo: regras de pastagem, rebanho e PAN no domínio",
+    "marco": "Núcleo · 15 dias",
+    "area": "pastagem",
+    "objetivo": "As contas da planilha de manejo de pastagem da Máxima (spec 0005) e a regra do PAN (spec 0006) viram funções puras em `@central/dominio`, testadas pelos casos dourados, sem os defeitos da planilha (spec 0005, seção 6.3).",
+    "decisoes": "D-911 a D-918, D-043, D-080, D-081, D-140, D-301, D-302, D-331, D-724, D-901, D-906 · spec 0005 (seções 3, 5, 6 e 7) · spec 0006 · ADR 0010 (seções 4 a 6) · ENG-021, ENG-101, ENG-228",
+    "telas": "Nenhuma tela.",
+    "fora_de_escopo": "Módulos de rotação e ocupação (D-914), altura de entrada e saída (dúvida 8 da spec 0005), tratos culturais, cálculo mês a mês do suporte (D-911 substitui D-100 e D-310 no núcleo), projeção de rebanho completa (D-075).",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-ACESSO",
+    "titulo": "Épico · Núcleo: entrar no PC, casca e seletor de fazenda",
+    "marco": "Núcleo · 15 dias",
+    "area": "consultor",
+    "objetivo": "O consultor entra no `apps/central` pelo PC com o e-mail que já usa, vê só as fazendas da carteira e escolhe a fazenda; a diretoria técnica entra para editar os padrões. Funcionários das fazendas continuam no app atual (D-910).",
+    "decisoes": "D-040, D-046, D-050, D-066, D-715, D-732, D-740, D-832, D-840, D-841, D-910 · ADR 0009 · T-002, T-004, T-009, S-01",
+    "telas": "T-002, T-004, T-009, S-01 (menu do consultor reduzido ao núcleo) e cabeçalho da página do cliente com seletor de fazenda (D-841).",
+    "fora_de_escopo": "Login por celular e convite (T-001, T-003, T-005), perfis de fazenda, Meu dia e carteira com saúde (Bloco 3), casca do campo (S-04). O restante dos épicos #149 e #150 continua no Bloco 1.",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-LOTACAO",
+    "titulo": "Épico · Núcleo: lotação (carga × suporte) e cadastro de pastos",
+    "marco": "Núcleo · 15 dias",
+    "area": "pastagem",
+    "objetivo": "O consultor vê, por pasto e na fazenda, o suporte nas águas e na seca, a carga, a relação carga ÷ suporte com a faixa D-912 e o saldo em cabeças; ajusta pastos e forrageiras com justificativa, registra vedação e escreve a recomendação de manejo publicada em versão.",
+    "decisoes": "D-099, D-204, D-310, D-331, D-724, D-891, D-911 a D-918 · spec 0005 · T-230, T-231, T-232, T-290",
+    "telas": "T-231 (cadastro e ajuste do pasto), T-232 (lotação por pasto e na fazenda) e a lista de pastos do T-230 sem o mapa, ajustadas no Paper para D-911 a D-918.",
+    "fora_de_escopo": "Mapa e camada offline (T-230), avaliação de pasto pela fazenda (D-095), tratos (T-233), análise de pastagens (T-236), módulos (D-914). O restante dos épicos #179 e #180 continua no Bloco 5.",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-FORRAGEIRO",
+    "titulo": "Épico · Núcleo: planejamento forrageiro por época (oferta × demanda)",
+    "marco": "Núcleo · 15 dias",
+    "area": "pastagem",
+    "objetivo": "O consultor vê o balanço de capim da fazenda nas águas e na seca (oferta dos pastos × demanda do rebanho com o peso projetado), o déficit com o equivalente em silagem e publica a versão com a recomendação. No glossário, este balanço se chama Planejamento alimentar (D-101); ver a pendência V-01 da spec 0006.",
+    "decisoes": "D-101, D-102, D-106, D-331, D-349, D-350, D-352, D-724, D-910, D-911, D-915, D-916, D-917 · spec 0005 (seção 7.2) · T-234",
+    "telas": "T-234 ajustada para 2 épocas.",
+    "fora_de_escopo": "ILP (D-104, T-235), chuva, ligação com o Plano Tático (D-105), cálculo mês a mês.",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-PAN",
+    "titulo": "Épico · Núcleo: PAN (planejamento de suplementação)",
+    "marco": "Núcleo · 15 dias",
+    "area": "planos",
+    "objetivo": "O consultor monta o PAN da fazenda (categoria × mês, suplemento e g/cab/dia), vê kg, sacos e custo por mês e no ano, e publica a versão, pela regra da spec 0006.",
+    "decisoes": "D-078, D-080, D-081, D-300 a D-305, D-319 (ver pendência), D-345, D-722, D-724, D-901, D-905, D-910 · spec 0006 · T-220, T-290, T-291",
+    "telas": "T-220 (grade do PAN) e T-291 (publicar com resumo).",
+    "fora_de_escopo": "Instrução de cocho no campo (D-082, D-083), fechamento de consumo (T-221), tolerâncias, previsão de núcleo, projeção de insumos, aprovação do gestor (D-171). O restante do épico #176 continua no Bloco 4.",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-PADROES",
+    "titulo": "Épico · Núcleo: padrões Máxima editáveis",
+    "marco": "Núcleo · 15 dias",
+    "area": "gestao",
+    "objetivo": "A diretoria técnica edita e publica, com versão, a tabela de forrageiras (D-913), oferta de forragem e consumo (D-916), faixas de lotação (D-912), tamanho máximo de lote (D-918) e curvas de ganho (D-915); o consultor faz ajuste local por fazenda, com justificativa (D-048).",
+    "decisoes": "D-046, D-047, D-048, D-722, D-912, D-913, D-915, D-916, D-918 · T-600, T-601, T-602, T-281",
+    "telas": "T-600 (visão e versões), T-602 (forrageiras, ajustada para D-913), editor de parâmetros de manejo no modelo da T-601 e T-281 (ajuste local).",
+    "fora_de_escopo": "Demais padrões (T-603 a T-613) e o efeito do ajuste no benchmark (D-048). O restante do épico #185 continua no Bloco 5.",
+    "detalhado": true
+  },
+  {
+    "chave": "E-NUC-ENTREGA",
+    "titulo": "Épico · Núcleo: PDF de entrega, publicação e validação com fazendas reais",
+    "marco": "Núcleo · 15 dias",
+    "area": "planos",
+    "objetivo": "A versão publicada de lotação, planejamento forrageiro e PAN vira PDF de entrega ao cliente; o `apps/central` vai para produção só para a equipe Máxima; e o núcleo é validado com 2 a 3 fazendas reais importadas de produção, com aceite do dono.",
+    "decisoes": "D-352, D-505, D-507, D-724, D-731, D-732, D-903, D-910 · spec 0004 (seção 6) · T-293",
+    "telas": "T-293 (entregar: prévia do PDF e baixar) e o layout do PDF desenhado no Paper.",
+    "fora_de_escopo": "Link com validade, visualizações e ciência do cliente (D-174, D-726), revisão v2 de entrega (D-172).",
+    "detalhado": true
   }
 ]
