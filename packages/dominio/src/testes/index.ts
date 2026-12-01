@@ -12,6 +12,7 @@ import type { Resultado } from '../compartilhado/resultado';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
 import { criarFracao, type Fracao } from '../compartilhado/fracao';
 import { criarHectares, type Hectares } from '../compartilhado/hectares';
+import { criarMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno';
 import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
 import {
@@ -30,6 +31,11 @@ import {
   type PadraoDoPasto,
   type ParametrosDoPasto,
 } from '../pastagem/parametrosDoPasto';
+import {
+  validarCurvaDeGanho,
+  type CurvaDeGanho,
+  type CurvaDeGanhoInformada,
+} from '../planejamento/curvaDeGanho';
 import {
   criarTabelaDeUaDeReferencia,
   type TabelaDeUaDeReferencia,
@@ -117,4 +123,12 @@ export function idDeEventoDeTeste(numero: number): IdDeEvento {
   const final = String(numero).padStart(DIGITOS_DO_FINAL_DO_UUID, '0');
   const texto = `00000000-0000-7000-8000-${final}`;
   return valorDaFabrica(paraIdDeEvento(texto), texto);
+}
+
+export function mesDoAnoDeTeste(mes: number): MesDoAno {
+  return valorDaFabrica(criarMesDoAno(mes), String(mes));
+}
+
+export function curvaDeGanhoDeTeste(informada: CurvaDeGanhoInformada): CurvaDeGanho {
+  return valorDaFabrica(validarCurvaDeGanho(informada), JSON.stringify(informada));
 }

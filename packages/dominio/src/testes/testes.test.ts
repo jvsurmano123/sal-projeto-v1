@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { ErroInterno } from '../compartilhado/erroInterno';
 import {
   cabecasDeTeste,
+  curvaDeGanhoDeTeste,
   diaDeTeste,
   fracaoDeTeste,
   fusoDeTeste,
   idDeEventoDeTeste,
   instanteDeTeste,
   kgPvPorHaDeTeste,
+  mesDoAnoDeTeste,
   parametrosDaForrageiraDeTeste,
   parametrosDeManejoDeTeste,
   pesoMedioDeTeste,
@@ -56,6 +58,12 @@ const UA_DE_REFERENCIA = {
   rufiao: 1.1,
 };
 
+const CURVA_DO_REPASSE = {
+  ganhoAnualPorCabeca: 6,
+  pesoDeSaidaEmQuilos: 525,
+  distribuicaoMensal: [0.16, 0.18, 0.15, 0.09, 0.06, 0.05, 0.02, 0.01, 0, 0.04, 0.09, 0.15],
+};
+
 describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
   it('diaDeTeste cria o dia da fazenda pelo texto AAAA-MM-DD', () => {
     expect(diaDeTeste('2026-11-28')).toBe('2026-11-28');
@@ -92,7 +100,14 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(tabelaDeUaDeReferenciaDeTeste(UA_DE_REFERENCIA).garrote).toBe(0.7);
   });
 
+  it('mesDoAnoDeTeste e curvaDeGanhoDeTeste criam o mês do calendário e a curva de ganho validada', () => {
+    expect(mesDoAnoDeTeste(12)).toBe(12);
+    expect(curvaDeGanhoDeTeste(CURVA_DO_REPASSE).ganhoAnualPorCabeca).toBe(6);
+  });
+
   it.each([
+    ['mês 13', () => mesDoAnoDeTeste(13)],
+    ['curva que não soma 1', () => curvaDeGanhoDeTeste({ ...CURVA_DO_REPASSE, distribuicaoMensal: [0.5] })],
     ['fração acima de 1', () => fracaoDeTeste(1.2)],
     ['tamanho máximo zero', () => tamanhoMaximoDeLoteDeTeste({ ...TAMANHO_MAXIMO, engorda: 0 })],
     ['UA de referência zero', () => tabelaDeUaDeReferenciaDeTeste({ ...UA_DE_REFERENCIA, garrote: 0 })],
