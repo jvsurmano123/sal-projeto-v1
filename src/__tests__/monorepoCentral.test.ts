@@ -69,9 +69,12 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
     expect(lerPacote(pasta).name).toBe(nome);
   });
 
-  it.each(pastasDaCentral)('$pasta tem src/index.ts vazio de regra', ({ pasta }) => {
-    expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
-  });
+  it.each(pastasDaCentral.filter(({ pasta }) => pasta !== 'packages/dominio'))(
+    '$pasta tem src/index.ts vazio de regra',
+    ({ pasta }) => {
+      expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
+    },
+  );
 
   it.each(pastasDaCentral)('ENG-198 · $pasta tem README.md', ({ pasta }) => {
     expect(existsSync(join(raiz, pasta, 'README.md'))).toBe(true);
@@ -88,6 +91,30 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
 describe('ADR 0010 · ENG-011 · o domínio não tem dependências de produção', () => {
   it('packages/dominio/package.json não declara dependencies', () => {
     expect(Object.keys(lerPacote('packages/dominio').dependencies ?? {})).toEqual([]);
+  });
+});
+
+describe('ADR 0010 · ENG-037 · marcar só é usado pelas construtoras do domínio', () => {
+  const importaMarca = (arquivo: string) => /from '\.{1,2}\/(compartilhado\/)?marca'/.test(lerTexto(arquivo));
+  const quemImportaMarca = arquivosDaCentral.filter((arquivo) => /\.tsx?$/.test(arquivo) && importaMarca(arquivo));
+
+  it('existe ao menos uma construtora que usa marcar', () => {
+    expect(quemImportaMarca.length).toBeGreaterThan(0);
+  });
+
+  it('só arquivos de regra de packages/dominio importam marca.ts, nunca o index.ts, testes ou fábricas de teste', () => {
+    const foraDoLugar = quemImportaMarca.filter(
+      (arquivo) =>
+        !arquivo.startsWith('packages/dominio/src/') ||
+        arquivo === 'packages/dominio/src/index.ts' ||
+        arquivo.startsWith('packages/dominio/src/testes/') ||
+        arquivo.endsWith('.test.ts'),
+    );
+    expect(foraDoLugar).toEqual([]);
+  });
+
+  it('o index.ts do domínio não reexporta marca.ts', () => {
+    expect(lerTexto('packages/dominio/src/index.ts')).not.toMatch(/marca'/);
   });
 });
 
