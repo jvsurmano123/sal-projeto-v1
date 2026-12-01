@@ -12,6 +12,14 @@ CREATE FUNCTION pg_temp.como(p_uid uuid) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
 $$;
 
+CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN others THEN
+  RETURN SQLSTATE;
+END $$;
+
 CREATE FUNCTION pg_temp.cnpj_valido(p text) RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS $$
 DECLARE
   v_pesos1 int[] := ARRAY[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
@@ -47,6 +55,9 @@ INSERT INTO faixa_de_peso VALUES
   ('vaca_descarte', '5eed00ca-0000-4000-8000-000000000015', 400, 550),
   ('touro', '5eed00ca-0000-4000-8000-000000000016', 700, 1000);
 
+\set serra '5eed0003-0000-4000-8000-000000000001'
+\set luzia '5eed0003-0000-4000-8000-000000000002'
+
 \ir ../seed/fazenda_tipica.sql
 
 CREATE TEMP TABLE foto_1 ON COMMIT DROP AS
@@ -57,10 +68,13 @@ UNION ALL SELECT 'lote', id FROM central.lote
 UNION ALL SELECT 'lote_composicao', id FROM central.lote_composicao
 UNION ALL SELECT 'lote_cocho', id FROM central.lote_cocho
 UNION ALL SELECT 'pan_item', id FROM central.pan_item
-UNION ALL SELECT 'usuario', id FROM central.usuario;
+UNION ALL SELECT 'usuario', id FROM central.usuario
+UNION ALL SELECT 'regiao', id FROM central.regiao
+UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
+UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente;
 
 INSERT INTO central.retiro (id, fazenda_id, nome)
-SELECT '5eed00ff-0000-4000-8000-000000000001', id, 'Retiro sobrando de um teste manual' FROM central.fazenda;
+SELECT '5eed00ff-0000-4000-8000-000000000001', id, 'Retiro sobrando de um teste manual' FROM central.fazenda WHERE id = :'serra';
 
 \ir ../seed/fazenda_tipica.sql
 
@@ -73,7 +87,10 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'lote_composicao', id FROM central.lote_composicao
      UNION ALL SELECT 'lote_cocho', id FROM central.lote_cocho
      UNION ALL SELECT 'pan_item', id FROM central.pan_item
-     UNION ALL SELECT 'usuario', id FROM central.usuario)) d)::text || '|' ||
+     UNION ALL SELECT 'usuario', id FROM central.usuario
+     UNION ALL SELECT 'regiao', id FROM central.regiao
+     UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
+     UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
 
 SELECT pg_temp.confere('D-707 · o livro de eventos sustenta a foto: composição de cada lote_criado e um cocho_configurado por cocho do lote',
@@ -91,19 +108,27 @@ SELECT pg_temp.confere('D-707 · o livro de eventos sustenta a foto: composiçã
    = (SELECT count(*) FROM central.lote_cocho)
    AND (SELECT count(*) FROM central.evento WHERE tipo = 'cocho_configurado') = (SELECT count(*) FROM central.lote_cocho))::text);
 
-SELECT pg_temp.confere('ENG-081 · uma fazenda fictícia de um cliente', '1|1|Fazenda Serra Dourada',
-  (SELECT count(*) FROM central.cliente)::text || '|' || (SELECT count(*) FROM central.fazenda)::text || '|' ||
-  (SELECT nome FROM central.fazenda));
+SELECT pg_temp.confere('ENG-081 · duas fazendas fictícias, cada uma de um cliente', '2|2|Fazenda Santa Luzia,Fazenda Serra Dourada',
+  (SELECT count(*) FROM central.cliente)::text || '|' || (SELECT count(DISTINCT cliente_id) FROM central.fazenda)::text || '|' ||
+  (SELECT string_agg(nome, ',' ORDER BY nome) FROM central.fazenda));
 
-SELECT pg_temp.confere('ENG-081 · 3 retiros, 24 pastos, 18 lotes e 30 cochos', '3|24|18|30',
-  (SELECT count(*) FROM central.retiro)::text || '|' || (SELECT count(*) FROM central.pasto)::text || '|' ||
-  (SELECT count(*) FROM central.lote)::text || '|' || (SELECT count(*) FROM central.cocho)::text);
+SELECT pg_temp.confere('ENG-081 · Serra Dourada: 3 retiros, 24 pastos, 18 lotes e 30 cochos', '3|24|18|30',
+  (SELECT count(*) FROM central.retiro WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.lote WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.cocho WHERE fazenda_id = :'serra')::text);
+
+SELECT pg_temp.confere('D-820 · Santa Luzia, a fazenda do consultor B: retiro Único, 4 pastos com cocho e ainda sem lote', 'Único|4|4|0',
+  (SELECT string_agg(nome, ',') FROM central.retiro WHERE fazenda_id = :'luzia') || '|' ||
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text || '|' ||
+  (SELECT count(*) FROM central.cocho WHERE fazenda_id = :'luzia')::text || '|' ||
+  (SELECT count(*) FROM central.lote WHERE fazenda_id = :'luzia')::text);
 
 SELECT pg_temp.confere('D-018 · cerca de 4.800 cabeças (cliente típico de 2 a 10 mil)', '4800',
   (SELECT sum(cabecas)::text FROM central.lote_composicao));
 
 SELECT pg_temp.confere('ENG-081 · cada retiro tem 8 pastos', '8,8,8',
-  (SELECT string_agg(n::text, ',') FROM (SELECT count(*) AS n FROM central.pasto GROUP BY retiro_id) r));
+  (SELECT string_agg(n::text, ',') FROM (SELECT count(*) AS n FROM central.pasto WHERE fazenda_id = :'serra' GROUP BY retiro_id) r));
 
 SELECT pg_temp.confere('ENG-081 · todo pasto tem ao menos um cocho', '0',
   (SELECT count(*)::text FROM central.pasto p WHERE NOT EXISTS (SELECT 1 FROM central.cocho c WHERE c.pasto_id = p.id)));
@@ -166,9 +191,9 @@ SELECT pg_temp.confere('ENG-108 · pesagem recente e no passado, era no passado'
 
 SELECT pg_temp.confere('ENG-108 · área de pasto plausível (30 a 400 ha) e lotação entre 0,6 e 1,2 UA/ha', 'true|true',
   (SELECT bool_and(area_oficial_ha BETWEEN 30 AND 400)::text FROM central.pasto) || '|' ||
-  (SELECT (sum(c.cabecas * coalesce(c.peso_medio_kg, f.minimo)) / 450 / (SELECT sum(area_oficial_ha) FROM central.pasto)
+  (SELECT (sum(c.cabecas * coalesce(c.peso_medio_kg, f.minimo)) / 450 / (SELECT sum(area_oficial_ha) FROM central.pasto WHERE fazenda_id = :'serra')
            BETWEEN 0.6 AND 1.2)::text
-   FROM central.lote_composicao c JOIN faixa_de_peso f ON f.id = c.categoria_id));
+   FROM central.lote_composicao c JOIN faixa_de_peso f ON f.id = c.categoria_id WHERE c.fazenda_id = :'serra'));
 
 SELECT pg_temp.confere('ENG-108 · lote com tamanho de fazenda de verdade (40 a 650 cabeças)', '0',
   (SELECT count(*)::text FROM (SELECT lote_id, sum(cabecas) AS n FROM central.lote_composicao GROUP BY lote_id) l
@@ -181,8 +206,8 @@ SELECT pg_temp.confere('ENG-176 · nenhum nome de mentira nem e-mail fora do dom
    ) n WHERE n.nome ~* '\m(foo|bar|baz|lorem|ipsum|teste|test|xxx|asdf)\M')::text || '|' ||
   (SELECT count(*) FROM central.usuario WHERE email !~ '@[a-z0-9-]+\.test$')::text);
 
-SELECT pg_temp.confere('ENG-176 · CNPJ do cliente fictício tem dígito verificador inválido e não existe', 'false',
-  (SELECT pg_temp.cnpj_valido(cpf_cnpj)::text FROM central.cliente));
+SELECT pg_temp.confere('ENG-176 · CNPJ dos clientes fictícios tem dígito verificador inválido e não existe', 'false',
+  (SELECT bool_or(pg_temp.cnpj_valido(cpf_cnpj))::text FROM central.cliente));
 
 SELECT pg_temp.confere('D-058 · um usuário de cada perfil da fazenda', 'admin,capataz,gerente,leitura,suplementador,vaqueiro',
   (SELECT string_agg(perfil, ',' ORDER BY perfil) FROM central.usuario_fazenda WHERE ativo));
@@ -191,9 +216,23 @@ SELECT pg_temp.confere('D-057 · o capataz tem retiro; os outros perfis não', '
   (SELECT string_agg(uf.perfil || ':' || r.nome, ',') FROM central.usuario_fazenda uf
    CROSS JOIN unnest(uf.retiros) AS x(retiro_id) JOIN central.retiro r ON r.id = x.retiro_id));
 
-SELECT pg_temp.confere('D-715 · um consultor responsável da Máxima, com dois fatores', 'maxima|true|1',
-  (SELECT string_agg(u.tipo || '|' || u.dois_fatores_obrigatorio, ',') || '|' || count(*) FROM central.vinculo_fazenda v
-   JOIN central.usuario u ON u.id = v.usuario_id WHERE v.papel_vinculo = 'consultor_responsavel'));
+SELECT pg_temp.confere('D-050 · equipe Máxima do seed: consultor A, consultora B, gestor e diretoria técnica, todos com dois fatores',
+  'consultor@maxima.test:consultor:Centro-Oeste,consultora-b@maxima.test:consultor:Norte,diretoria-tecnica@maxima.test:diretoria_tecnica:-,gestor@maxima.test:gestor:Centro-Oeste|true',
+  (SELECT string_agg(u.email || ':' || e.papel || ':' || coalesce(r.nome, '-'), ',' ORDER BY e.papel, r.nome) || '|' ||
+          bool_and(u.tipo = 'maxima' AND u.dois_fatores_obrigatorio)::text
+   FROM central.equipe_maxima e JOIN central.usuario u ON u.id = e.usuario_id
+   LEFT JOIN central.regiao r ON r.id = e.regiao_id));
+
+SELECT pg_temp.confere('D-715 · o vínculo do consultor responsável vem da atribuição do cliente: A na Serra Dourada, B na Santa Luzia',
+  'consultora-b@maxima.test:Fazenda Santa Luzia:atribuicao_cliente,consultor@maxima.test:Fazenda Serra Dourada:atribuicao_cliente',
+  (SELECT string_agg(u.email || ':' || f.nome || ':' || v.origem, ',' ORDER BY f.nome) FROM central.vinculo_fazenda v
+   JOIN central.usuario u ON u.id = v.usuario_id JOIN central.fazenda f ON f.id = v.fazenda_id
+   WHERE v.papel_vinculo = 'consultor_responsavel'));
+
+SELECT pg_temp.confere('D-050 · o gestor do Centro-Oeste tem a Serra Dourada; a diretoria técnica, as duas fazendas',
+  'diretoria_tecnica:Fazenda Santa Luzia,diretoria_tecnica:Fazenda Serra Dourada,gestor_regiao:Fazenda Serra Dourada',
+  (SELECT string_agg(v.papel_vinculo || ':' || f.nome, ',' ORDER BY v.papel_vinculo, f.nome) FROM central.vinculo_fazenda v
+   JOIN central.fazenda f ON f.id = v.fazenda_id WHERE v.origem = 'equipe_maxima'));
 
 SELECT pg_temp.confere('D-715 · todo usuário da fazenda tem vínculo, e o admin é o dono do cliente', '0|admin',
   (SELECT count(*) FROM central.usuario_fazenda uf WHERE NOT EXISTS (
@@ -201,7 +240,7 @@ SELECT pg_temp.confere('D-715 · todo usuário da fazenda tem vínculo, e o admi
   (SELECT string_agg(uf.perfil, ',') FROM central.vinculo_fazenda v
    JOIN central.usuario_fazenda uf ON uf.usuario_id = v.usuario_id WHERE v.papel_vinculo = 'dono_cliente'));
 
-SELECT pg_temp.confere('ENG-108 · os 7 usuários entram com e-mail e senha local (e2e)', '7|7|7',
+SELECT pg_temp.confere('ENG-108 · os 10 usuários entram com e-mail e senha local (e2e)', '10|10|10',
   (SELECT count(*) FROM auth.users a JOIN central.usuario u ON u.id = a.id
    WHERE a.email = u.email AND a.email_confirmed_at IS NOT NULL
      AND a.encrypted_password = crypt('semente-local-207', a.encrypted_password))::text || '|' ||
@@ -214,6 +253,9 @@ SELECT pg_temp.confere('ENG-108 · os 7 usuários entram com e-mail e senha loca
 SELECT id AS consultor FROM central.usuario WHERE email = 'consultor@maxima.test' \gset
 SELECT id AS leitura FROM central.usuario WHERE email = 'leitura@serradourada.test' \gset
 SELECT id AS capataz FROM central.usuario WHERE email = 'capataz@serradourada.test' \gset
+SELECT id AS consultora_b FROM central.usuario WHERE email = 'consultora-b@maxima.test' \gset
+SELECT id AS gestor FROM central.usuario WHERE email = 'gestor@maxima.test' \gset
+SELECT id AS diretoria_tecnica FROM central.usuario WHERE email = 'diretoria-tecnica@maxima.test' \gset
 
 SET LOCAL ROLE authenticated;
 
@@ -222,6 +264,28 @@ SELECT pg_temp.confere('D-715 · o consultor responsável lê a fazenda inteira'
   (SELECT count(*) FROM central.retiro)::text || '|' || (SELECT count(*) FROM central.pasto)::text || '|' ||
   (SELECT count(*) FROM central.lote)::text || '|' || (SELECT count(*) FROM central.cocho)::text || '|' ||
   (SELECT sum(cabecas) FROM central.lote_composicao)::text || '|' || (SELECT count(*) FROM central.pan_item)::text);
+SELECT pg_temp.confere('D-715 · o consultor A lê os pastos da Serra Dourada e não lê os da Santa Luzia, do consultor B', '24|0',
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
+
+SELECT pg_temp.como(:'consultora_b');
+SELECT pg_temp.confere('D-715 · a consultora B lê os pastos da Santa Luzia e não lê os da Serra Dourada', '0|4',
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
+
+SELECT pg_temp.como(:'gestor');
+SELECT pg_temp.confere('D-050 · o gestor do Centro-Oeste lê os pastos da região e não os da Santa Luzia, no Norte', '24|0',
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
+SELECT pg_temp.confere('D-825 · o gestor lê sem editar: não insere nem altera pasto', '42501|42501',
+  pg_temp.tenta(format($s$INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
+    VALUES ('5eed00ff-0000-4000-8000-000000000002', %L, '5eed0006-0000-4000-8000-000000000001', 'Pasto novo', 50)$s$, :'serra')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.pasto SET nome = 'Outro nome' WHERE fazenda_id = %L$s$, :'serra')));
+
+SELECT pg_temp.como(:'diretoria_tecnica');
+SELECT pg_temp.confere('D-050 · a diretoria técnica lê os pastos das duas fazendas', '24|4',
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
+  (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
 
 SELECT pg_temp.como(:'leitura');
 SELECT pg_temp.confere('D-058 · o perfil só leitura lê a fazenda e o PAN', '24|192',
@@ -242,7 +306,7 @@ VALUES ('0b0b0000-0000-4000-8000-000000000001', 'Cliente criado fora do seed', '
 \o
 \set ON_ERROR_STOP 1
 ROLLBACK TO SAVEPOINT antes_do_cliente_real;
-SELECT pg_temp.confere('ENG-082 · o seed recusa apagar o central se houver cliente que não é do seed', 'true|1',
+SELECT pg_temp.confere('ENG-082 · o seed recusa apagar o central se houver cliente que não é do seed', 'true|2',
   :'seed_falhou' || '|' || (SELECT count(*) FROM central.fazenda WHERE id::text LIKE '5eed%')::text);
 
 \ir replica_local/fim.sql
