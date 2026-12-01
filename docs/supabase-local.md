@@ -1,0 +1,67 @@
+# Supabase local enxuto
+
+Supabase de verdade na sua máquina, só com o que os testes usam: **banco (Postgres 17), Auth, API (REST) e Edge Functions**. Nada aqui fala com o projeto de produção (ENG-082, ENG-112). Tarefa: issue #199 (épico #146), decisão D-731.
+
+## O que precisa
+
+- Docker no ar.
+- pnpm (a CLI do Supabase roda com `pnpm dlx`, na versão fixa do `scripts/banco.sh`; não entra no `package.json`, para não pesar no build da Vercel).
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `pnpm banco:subir` | Sobe o Supabase local enxuto. Na primeira vez baixa as imagens (≈ 2,3 GB) |
+| `pnpm banco:testar` | Monta a réplica de produção, aplica as migrations 0031+ e roda todos os testes de `supabase/tests/` dentro do Supabase local |
+| `pnpm banco:status` | Mostra URLs e as chaves locais (chaves de demonstração do Supabase, iguais em toda máquina; não são segredo) |
+| `pnpm banco:derrubar` | Derruba tudo e apaga os volumes (`--no-backup`) |
+
+Endereços: API em `http://127.0.0.1:54321` (REST em `/rest/v1`, Auth em `/auth/v1`, Edge Functions em `/functions/v1`) e banco em `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+
+O `banco:testar` espera um banco limpo. Para repetir: `pnpm banco:derrubar && pnpm banco:subir && pnpm banco:testar`.
+
+Argumentos extras vão para a CLI. Exemplo, numa máquina em que a rede padrão do Docker conflita com outra:
+
+```bash
+docker network create --subnet 172.29.0.0/16 sal-local
+pnpm banco:subir --network-id sal-local
+```
+
+## O que fica desligado e por quê
+
+| Serviço | Onde se desliga | Motivo |
+|---|---|---|
+| Studio e postgres-meta | `[studio]` e `-x` no `scripts/banco.sh` | Interface gráfica; os testes não usam |
+| Logs e analytics (logflare, vector) | `[analytics]` e `-x` | Só observabilidade local |
+| Storage e imgproxy | `[storage]` e `-x` | Fotos entram depois (D-729), com a tarefa que as usar |
+| Realtime | `[realtime]` e `-x` | A Fase 0 não usa |
+| E-mail de teste (mailpit) | `[local_smtp]` e `-x` | Confirmação de e-mail desligada no local |
+| Pooler (supavisor) | `[db.pooler]` e `-x` | Os testes conectam direto no banco |
+| Migrations e seed na subida | `[db.migrations]` e `[db.seed]` | As migrations 0000 a 0030 não reaplicam do zero; quem aplica é a réplica no `banco:testar` (ver #126) |
+
+Ficam ligados: `db`, `auth` (gotrue), `rest` (PostgREST), `kong` (o gateway que publica a API em 54321) e `edge_runtime`.
+
+## Memória medida
+
+Na VPS de desenvolvimento, com `docker stats --no-stream` logo depois de `pnpm banco:testar` (01/12/2026, CLI 2.122.1):
+
+| Container | Memória |
+|---|---|
+| `supabase_db` | 75,7 MiB |
+| `supabase_kong` | 93,1 MiB |
+| `supabase_edge_runtime` | 77,7 MiB |
+| `supabase_rest` | 21,8 MiB |
+| `supabase_auth` | 10,6 MiB |
+| **Total** | **≈ 279 MiB** |
+
+## Versão da CLI
+
+Fixada em `2.122.1` (tag `v2.stable` do npm), que ainda usa `supabase/config.toml`. A linha 3.x troca o arquivo por `config.jsonc`; a troca fica para uma tarefa própria, junto com o `supabase init` do hotfix #48 (#126). A versão da CLI fixa as imagens (Postgres `17.11.0.006`), o que resolve a variação de imagem apontada em #130 para o job `banco`.
+
+## Diferenças da réplica no Supabase real
+
+Ao rodar a réplica dentro do Supabase, três ajustes deixaram os testes mais fiéis a produção:
+
+- `auth.users` real não confirma e-mail por padrão: os testes que criam usuário confirmado agora dizem `email_confirmed_at = now()`.
+- O Supabase dá `GRANT ALL` em tabela nova de `public` e `EXECUTE` em função nova para `anon`, `authenticated` e `service_role`. A réplica copia o `relacl`/`proacl` de produção, então o `03` e o `04` primeiro revogam esse padrão e depois aplicam os privilégios de produção.
+- As extensões ficam no schema `extensions`, como em produção: o `01_tabelas.sql` usa `search_path = public, extensions`.
