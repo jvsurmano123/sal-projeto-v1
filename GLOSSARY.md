@@ -58,6 +58,14 @@ _Evite_: Consultor titular, substituto
 O conjunto de Clientes atendidos por um Consultor.
 _Evite_: Portfólio, lista de clientes
 
+**Atribuição**:
+O período em que um Consultor atende um Cliente, como responsável ou secundário, com início e fim; enquanto vale, o Consultor tem acesso a todas as Fazendas do Cliente (D-051, D-342, D-715).
+_Evite_: Alocação, designação
+
+**Região**:
+O agrupamento de Fazendas da Máxima que um Gestor acompanha (D-050).
+_Evite_: Território, área (área é medida de pasto)
+
 **Gestor**:
 Pessoa da Máxima que acompanha os Consultores e Clientes de uma região ou equipe; vê, comenta e aprova, mas não edita planos (D-050, D-338).
 _Evite_: Coordenador, supervisor
@@ -227,7 +235,7 @@ _Evite_: Consumo efetivo, ingestão
 Área de pasto descontando invasoras (D-098).
 
 **Capacidade de suporte**:
-UA/ha que um pasto aguenta no mês: tabela de forragem × fator de condição × (1 − % de invasoras) (D-097, D-100).
+Quanto um pasto aguenta em cada Época, em kg de peso vivo (ou UA) por ha de Área efetiva: nas águas, (Produção efetiva − Diferimento) ÷ dias de águas ÷ oferta de forragem; na seca, Diferimento ÷ dias de seca ÷ oferta de forragem (D-097, D-911).
 _Evite_: Lotação (é quanto o pasto tem; capacidade é quanto aguenta)
 
 **Lotação**:
@@ -251,6 +259,16 @@ Limite de cabeças do lote pela classe da categoria (bezerros 240, garrotes 120,
 **Ajuste local**:
 Valor de um Padrão Máxima trocado para uma fazenda ou um pasto, sempre com justificativa e autor (D-048, D-913).
 _Evite_: Exceção, customização
+
+**Produção efetiva**:
+Produção de capim que o pasto entrega no ano (kg de MS/ha): produção potencial da forrageira × fator de condição (D-097, D-913).
+
+**Diferimento**:
+Capim guardado em pé nas águas para alimentar a seca (kg de MS/ha). Não é Pasto vedado: o pasto diferido continua nas contas (spec 0005, C-05).
+_Evite_: Vedação (é o pasto fora de uso)
+
+**Resíduo final da seca**:
+Capim que sobra no pasto no fim da seca (kg de MS/ha e cm): Produção efetiva − cobertura morta desejada − forragem consumida no ano (spec 0005, 3.2).
 
 **Época**:
 Águas ou seca: o período do ano que define o suporte do pasto no núcleo (D-911).
