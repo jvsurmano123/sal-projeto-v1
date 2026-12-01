@@ -3,6 +3,54 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   central: {
     Tables: {
+      categoria_animal: {
+        Row: {
+          classe_tamanho_lote: string | null;
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          sexo: string | null;
+          tecnica: boolean;
+          ua_referencia: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          classe_tamanho_lote?: string | null;
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          sexo?: string | null;
+          tecnica?: boolean;
+          ua_referencia?: number | null;
+        };
+        Update: {
+          classe_tamanho_lote?: string | null;
+          codigo?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          sexo?: string | null;
+          tecnica?: boolean;
+          ua_referencia?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'categoria_animal_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
       cliente: {
         Row: {
           aceite_dados_anonimos_em: string | null;
@@ -74,6 +122,84 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'pasto';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      curva_ganho: {
+        Row: {
+          fracao_abr: number;
+          fracao_ago: number;
+          fracao_dez: number;
+          fracao_fev: number;
+          fracao_jan: number;
+          fracao_jul: number;
+          fracao_jun: number;
+          fracao_mai: number;
+          fracao_mar: number;
+          fracao_nov: number;
+          fracao_out: number;
+          fracao_set: number;
+          ganho_arrobas_ano: number;
+          grupo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          peso_saida_kg: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          fracao_abr: number;
+          fracao_ago: number;
+          fracao_dez: number;
+          fracao_fev: number;
+          fracao_jan: number;
+          fracao_jul: number;
+          fracao_jun: number;
+          fracao_mai: number;
+          fracao_mar: number;
+          fracao_nov: number;
+          fracao_out: number;
+          fracao_set: number;
+          ganho_arrobas_ano: number;
+          grupo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          peso_saida_kg: number;
+        };
+        Update: {
+          fracao_abr?: number;
+          fracao_ago?: number;
+          fracao_dez?: number;
+          fracao_fev?: number;
+          fracao_jan?: number;
+          fracao_jul?: number;
+          fracao_jun?: number;
+          fracao_mai?: number;
+          fracao_mar?: number;
+          fracao_nov?: number;
+          fracao_out?: number;
+          fracao_set?: number;
+          ganho_arrobas_ano?: number;
+          grupo?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          peso_saida_kg?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'curva_ganho_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
           },
         ];
       };
@@ -336,6 +462,66 @@ export type Database = {
           },
         ];
       };
+      forrageira: {
+        Row: {
+          altura_entrada_cm: number | null;
+          altura_saida_cm: number | null;
+          codigo: string;
+          densidade_kg_ms_cm: number;
+          dias_safra: number;
+          diferimento_kg_ms_ha: number;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          producao_potencial_kg_ms_ha: number;
+          provisorio: boolean;
+          sigla: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          altura_entrada_cm?: number | null;
+          altura_saida_cm?: number | null;
+          codigo: string;
+          densidade_kg_ms_cm: number;
+          dias_safra: number;
+          diferimento_kg_ms_ha: number;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          producao_potencial_kg_ms_ha: number;
+          provisorio?: boolean;
+          sigla: string;
+        };
+        Update: {
+          altura_entrada_cm?: number | null;
+          altura_saida_cm?: number | null;
+          codigo?: string;
+          densidade_kg_ms_cm?: number;
+          dias_safra?: number;
+          diferimento_kg_ms_ha?: number;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          producao_potencial_kg_ms_ha?: number;
+          provisorio?: boolean;
+          sigla?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'forrageira_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
       lote: {
         Row: {
           codigo: string;
@@ -487,6 +673,13 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: 'lote_composicao_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'lote_composicao_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
@@ -499,6 +692,126 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'lote';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      padrao_ajuste_fazenda: {
+        Row: {
+          afeta_benchmark: boolean;
+          ativo: boolean;
+          autor_id: string;
+          chave: string;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          justificativa: string;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          pasto_id: string | null;
+          valor: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          afeta_benchmark?: boolean;
+          ativo?: boolean;
+          autor_id: string;
+          chave: string;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          justificativa: string;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          pasto_id?: string | null;
+          valor: number;
+        };
+        Update: {
+          afeta_benchmark?: boolean;
+          ativo?: boolean;
+          autor_id?: string;
+          chave?: string;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          justificativa?: string;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          pasto_id?: string | null;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'padrao_ajuste_fazenda_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'padrao_ajuste_fazenda_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'padrao_ajuste_fazenda_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+          {
+            foreignKeyName: 'padrao_ajuste_fazenda_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      padrao_versao: {
+        Row: {
+          criado_em: string;
+          estado: string;
+          id: string;
+          notas: string | null;
+          numero: number;
+          publicado_em: string | null;
+          publicado_por: string | null;
+          tipo: string;
+          vigente_desde: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          estado?: string;
+          id: string;
+          notas?: string | null;
+          numero: number;
+          publicado_em?: string | null;
+          publicado_por?: string | null;
+          tipo: string;
+          vigente_desde?: string | null;
+        };
+        Update: {
+          criado_em?: string;
+          estado?: string;
+          id?: string;
+          notas?: string | null;
+          numero?: number;
+          publicado_em?: string | null;
+          publicado_por?: string | null;
+          tipo?: string;
+          vigente_desde?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'padrao_versao_publicado_por_fk';
+            columns: ['publicado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -536,6 +849,13 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: 'pan_item_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'pan_item_documento_versao_id_fk';
             columns: ['documento_versao_id', 'fazenda_id'];
             isOneToOne: false;
@@ -548,6 +868,57 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'fazenda';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      parametro_manejo: {
+        Row: {
+          consumo_pv: number;
+          id: string;
+          mes_inicio_aguas: number;
+          oferta_forragem_aguas: number;
+          oferta_forragem_seca: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          relacao_limite_atencao: number;
+          relacao_limite_na_meta: number;
+          silagem_materia_seca: number;
+          silagem_produtividade_t_ha: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          consumo_pv: number;
+          id: string;
+          mes_inicio_aguas: number;
+          oferta_forragem_aguas: number;
+          oferta_forragem_seca: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          relacao_limite_atencao: number;
+          relacao_limite_na_meta: number;
+          silagem_materia_seca: number;
+          silagem_produtividade_t_ha: number;
+        };
+        Update: {
+          consumo_pv?: number;
+          id?: string;
+          mes_inicio_aguas?: number;
+          oferta_forragem_aguas?: number;
+          oferta_forragem_seca?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          relacao_limite_atencao?: number;
+          relacao_limite_na_meta?: number;
+          silagem_materia_seca?: number;
+          silagem_produtividade_t_ha?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parametro_manejo_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: true;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
           },
         ];
       };
@@ -627,6 +998,54 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'fazenda';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      tamanho_maximo_lote: {
+        Row: {
+          classe: string;
+          id: string;
+          maximo_cabecas: number;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+          peso_maximo_kg: number | null;
+          peso_minimo_kg: number;
+          sexo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          classe: string;
+          id: string;
+          maximo_cabecas: number;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+          peso_maximo_kg?: number | null;
+          peso_minimo_kg: number;
+          sexo: string;
+        };
+        Update: {
+          classe?: string;
+          id?: string;
+          maximo_cabecas?: number;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+          peso_maximo_kg?: number | null;
+          peso_minimo_kg?: number;
+          sexo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tamanho_maximo_lote_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
           },
         ];
       };
@@ -758,7 +1177,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

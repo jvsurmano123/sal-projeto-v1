@@ -94,10 +94,13 @@ O modelo tem **cinco camadas**:
 
 Cada conjunto de padrões é publicado pela diretoria técnica como uma **versão** (`padrao_versao`: tipo, número, vigente_desde, publicado_por, notas). As tabelas de conteúdo apontam para a versão. Cálculos e planos guardam o `padrao_versao_id` usado (D-722).
 
+**Implementado no núcleo (#314, migrations `20261201140000` a `20261201140200`).** `padrao_versao` tem `tipo` (`categorias`, `forrageiras`, `parametros_manejo`), `numero`, `estado` (`rascunho` → `publicada`), `vigente_desde`, `publicado_por`, `publicado_em` e `notas`. Cada tabela de conteúdo aponta para `(padrao_versao_id, padrao_tipo)`, então uma linha nunca cai numa versão de outro tipo. Versão publicada não muda (D-047): trigger recusa `update` na versão publicada e `insert`/`update` nas linhas dela; corrigir é publicar uma versão nova. A versão 1 vem da lista D-906 e da planilha (spec 0005). Leitura: quem tem vínculo com alguma fazenda ou é da equipe Máxima ativa (`central.pode_ler_padrao_maxima()`); escrita só pela Edge Function (`service_role`).
+
 | Padrão | Entidade(s) | Conteúdo |
 |---|---|---|
-| Categorias | `categoria_animal` | codigo, nome, sexo_padrao, ua_equivalente (reserva D-140), pct_pv_consumo_ms (D-102), ordem, categoria_seguinte_sugerida + idade_meses_sugerida (D-070) |
-| Forragem | `capim`, `forragem_mensal` | kg MS/ha por capim × mês, tabela nacional (D-100, D-356) |
+| Categorias | `categoria_animal` | codigo (estável entre versões), nome, sexo, ua_referencia (só sem pesagem, D-140, D-906), classe_tamanho_lote (D-918), tecnica, ordem. A linha técnica `a_revisar` (sem sexo, UA nem classe, fora das listas) recebe os lotes importados sem categoria. `lote_composicao.categoria_id` e `pan_item.categoria_id` têm FK para cá. Ainda não entraram: pct_pv_consumo_ms por categoria (D-102) e categoria_seguinte_sugerida + idade_meses_sugerida (D-070) |
+| Forragem | `forrageira` | tabela por forrageira (D-913, substitui a grade capim × mês da D-100): codigo, sigla, nome, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha (≤ produção), densidade_kg_ms_cm, dias_safra, altura_entrada_cm e altura_saida_cm (juntas ou nenhuma), provisorio, ordem |
+| Manejo de pastagem | `parametro_manejo`, `tamanho_maximo_lote`, `curva_ganho` | uma linha por versão com oferta_forragem_aguas e _seca e consumo_pv (frações, D-916), relacao_limite_na_meta e relacao_limite_atencao (D-912), mes_inicio_aguas e silagem_materia_seca + silagem_produtividade_t_ha (spec 0006, F-01 e F-05); tamanho máximo por classe, sexo e faixa de peso (D-918); curva por grupo (B, G, BZO, DP, RP) com ganho_arrobas_ano, peso_saida_kg e as 12 frações mensais, que somam 1 (spec 0005, seção 4.3) |
 | Condição de pasto | `fator_condicao` | bom/regular/degradado → fator (D-097) |
 | Tolerâncias | `tolerancia_suplemento` | tipo de suplemento → ±% (D-089) |
 | Causas de morte | `causa_morte` | lista + "outra" (D-334) |
@@ -113,7 +116,7 @@ Cada conjunto de padrões é publicado pela diretoria técnica como uma **versã
 | POPs | `pop` | conteúdo, perfis, lançamento relacionado (D-600 a D-603) |
 | Catálogo de insumos | `insumo_catalogo`, `insumo_embalagem` | tipo (núcleo, ingrediente, pastagem, sanidade, dieta), unidade de uso, embalagens com fator, prazo de entrega padrão (D-067, D-325) |
 
-**Ajuste local** (D-048): `padrao_ajuste_fazenda` (fazenda_id, padrão, chave, valor, justificativa, autor, afeta_benchmark).
+**Ajuste local** (D-048, D-913): `padrao_ajuste_fazenda` (fazenda_id, padrao_versao_id + padrao_tipo da versão de base, pasto_id opcional para o ajuste por pasto, chave, valor, justificativa obrigatória e não vazia, autor_id, afeta_benchmark, ativo, criado_em). Um ajuste ativo por fazenda, padrão, chave e pasto; o ajuste não é editado nem apagado, só inativado.
 
 ## 6. Rebanho: foto atual
 
