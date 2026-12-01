@@ -31,18 +31,34 @@ CREATE TEMP TABLE semente_data AS
 SELECT (now() AT TIME ZONE 'America/Cuiaba')::date AS hoje,
        extract(year FROM (now() AT TIME ZONE 'America/Cuiaba'))::int AS ano,
        'America/Cuiaba'::text AS fuso,
-       '5eed0003-0000-4000-8000-000000000001'::uuid AS fazenda_id,
-       '5eed0002-0000-4000-8000-000000000001'::uuid AS cliente_id;
+       '5eed0003-0000-4000-8000-000000000001'::uuid AS fazenda_id;
 
-CREATE TEMP TABLE semente_usuario (n int PRIMARY KEY, nome text, email text, tipo text, perfil text, retiro_n int, papel text, origem text);
+CREATE TEMP TABLE semente_usuario (n int PRIMARY KEY, nome text, email text, tipo text, perfil text, retiro_n int);
 INSERT INTO semente_usuario VALUES
-  (1, 'Helena Prado Duarte', 'admin@serradourada.test', 'fazenda', 'admin', NULL, 'usuario_fazenda', 'usuario_fazenda'),
-  (2, 'Marcos Vieira Lima', 'gerente@serradourada.test', 'fazenda', 'gerente', NULL, 'usuario_fazenda', 'usuario_fazenda'),
-  (3, 'Joaquim Ferreira Rocha', 'capataz@serradourada.test', 'fazenda', 'capataz', 2, 'usuario_fazenda', 'usuario_fazenda'),
-  (4, 'Valdir Souza Campos', 'vaqueiro@serradourada.test', 'fazenda', 'vaqueiro', NULL, 'usuario_fazenda', 'usuario_fazenda'),
-  (5, 'Antônio Batista Neves', 'suplementador@serradourada.test', 'fazenda', 'suplementador', NULL, 'usuario_fazenda', 'usuario_fazenda'),
-  (6, 'Cláudia Ramos Teixeira', 'leitura@serradourada.test', 'fazenda', 'leitura', NULL, 'usuario_fazenda', 'usuario_fazenda'),
-  (7, 'Rafael Moreira Castro', 'consultor@maxima.test', 'maxima', NULL, NULL, 'consultor_responsavel', 'atribuicao_cliente');
+  (1, 'Helena Prado Duarte', 'admin@serradourada.test', 'fazenda', 'admin', NULL),
+  (2, 'Marcos Vieira Lima', 'gerente@serradourada.test', 'fazenda', 'gerente', NULL),
+  (3, 'Joaquim Ferreira Rocha', 'capataz@serradourada.test', 'fazenda', 'capataz', 2),
+  (4, 'Valdir Souza Campos', 'vaqueiro@serradourada.test', 'fazenda', 'vaqueiro', NULL),
+  (5, 'Antônio Batista Neves', 'suplementador@serradourada.test', 'fazenda', 'suplementador', NULL),
+  (6, 'Cláudia Ramos Teixeira', 'leitura@serradourada.test', 'fazenda', 'leitura', NULL),
+  (7, 'Rafael Moreira Castro', 'consultor@maxima.test', 'maxima', NULL, NULL),
+  (8, 'Juliana Alves Pacheco', 'consultora-b@maxima.test', 'maxima', NULL, NULL),
+  (9, 'Sérgio Mendes Barros', 'gestor@maxima.test', 'maxima', NULL, NULL),
+  (10, 'Beatriz Lopes Andrade', 'diretoria-tecnica@maxima.test', 'maxima', NULL, NULL);
+
+CREATE TEMP TABLE semente_regiao (n int PRIMARY KEY, nome text);
+INSERT INTO semente_regiao VALUES (1, 'Centro-Oeste'), (2, 'Norte');
+
+CREATE TEMP TABLE semente_cliente (n int PRIMARY KEY, nome text, cpf_cnpj text, fazenda text, municipio text, uf text, fuso text, regiao_n int);
+INSERT INTO semente_cliente VALUES
+  (1, 'Agropecuária Serra Dourada Ltda', '48370521000100', 'Fazenda Serra Dourada', 'Nova Xavantina', 'MT', 'America/Cuiaba', 1),
+  (2, 'Pecuária Santa Luzia Ltda', '27195834000100', 'Fazenda Santa Luzia', 'Paraíso do Tocantins', 'TO', 'America/Araguaina', 2);
+
+CREATE TEMP TABLE semente_equipe (usuario_n int PRIMARY KEY, papel text, regiao_n int);
+INSERT INTO semente_equipe VALUES (7, 'consultor', 1), (8, 'consultor', 2), (9, 'gestor', 1), (10, 'diretoria_tecnica', NULL);
+
+CREATE TEMP TABLE semente_atribuicao (usuario_n int PRIMARY KEY, cliente_n int);
+INSERT INTO semente_atribuicao VALUES (7, 1), (8, 2);
 
 CREATE TEMP TABLE semente_categoria (codigo text PRIMARY KEY, id uuid, sexo text);
 INSERT INTO semente_categoria
@@ -87,8 +103,8 @@ INSERT INTO semente_suplemento VALUES
   ('creep', '5eed00cb-0000-4000-8000-000000000003', 'Ração de creep-feeding 20'),
   ('terminacao', '5eed00cb-0000-4000-8000-000000000004', 'Proteico-energético de terminação');
 
-CREATE TEMP TABLE semente_retiro (n int PRIMARY KEY, nome text);
-INSERT INTO semente_retiro VALUES (1, 'Sede'), (2, 'Retiro da Mata'), (3, 'Retiro do Brejão');
+CREATE TEMP TABLE semente_retiro (n int PRIMARY KEY, fazenda_n int, nome text);
+INSERT INTO semente_retiro VALUES (1, 1, 'Sede'), (2, 1, 'Retiro da Mata'), (3, 1, 'Retiro do Brejão'), (4, 2, 'Único');
 
 CREATE TEMP TABLE semente_pasto (n int PRIMARY KEY, retiro_n int, nome text, area_ha numeric, forrageira text, aee numeric);
 INSERT INTO semente_pasto VALUES
@@ -115,7 +131,11 @@ INSERT INTO semente_pasto VALUES
   (21, 3, 'Pasto do Tamboril', 148.80, 'braquiarao_decumbens', 0.90),
   (22, 3, 'Pasto da Serra', 186.40, 'braquiarao', 0.75),
   (23, 3, 'Pasto do Barreiro', 84.30, 'decumbens', 0.92),
-  (24, 3, 'Pasto do Chapadão', 96.60, 'braquiarao', 0.95);
+  (24, 3, 'Pasto do Chapadão', 96.60, 'braquiarao', 0.95),
+  (31, 4, 'Pasto do Babaçu', 142.30, 'braquiarao', 0.85),
+  (32, 4, 'Pasto da Vereda', 118.70, 'decumbens', 0.80),
+  (33, 4, 'Pasto do Pau-Brasil', 96.40, 'mombaca', 0.90),
+  (34, 4, 'Pasto da Ponte', 74.90, 'braquiarao_decumbens', 0.88);
 
 CREATE TEMP TABLE semente_ajuste_pasto (
   pasto_n int PRIMARY KEY, producao numeric, diferimento numeric, of_aguas numeric, of_seca numeric, justificativa text
@@ -261,14 +281,29 @@ ON CONFLICT (id) DO UPDATE SET
   telefone = NULL,
   ativo = true;
 
-INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
-SELECT d.cliente_id, 'Agropecuária Serra Dourada Ltda', '48370521000100', 'juridica' FROM semente_data d;
+INSERT INTO central.regiao (id, nome)
+SELECT pg_temp.semente_id(17, r.n), r.nome FROM semente_regiao r;
 
-INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso)
-SELECT d.fazenda_id, d.cliente_id, 'Fazenda Serra Dourada', 'Nova Xavantina', 'MT', d.fuso FROM semente_data d;
+INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa)
+SELECT pg_temp.semente_id(2, c.n), c.nome, c.cpf_cnpj, 'juridica' FROM semente_cliente c;
+
+INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso, regiao_id)
+SELECT pg_temp.semente_id(3, c.n), pg_temp.semente_id(2, c.n), c.fazenda, c.municipio, c.uf, c.fuso,
+       pg_temp.semente_id(17, c.regiao_n)
+FROM semente_cliente c;
+
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id)
+SELECT pg_temp.semente_id(18, e.usuario_n), pg_temp.semente_id(1, e.usuario_n), e.papel,
+       CASE WHEN e.regiao_n IS NULL THEN NULL ELSE pg_temp.semente_id(17, e.regiao_n) END
+FROM semente_equipe e;
+
+INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
+SELECT pg_temp.semente_id(19, a.usuario_n), pg_temp.semente_id(2, a.cliente_n), pg_temp.semente_id(1, a.usuario_n),
+       'responsavel', make_date(d.ano - 1, 7, 1)
+FROM semente_atribuicao a CROSS JOIN semente_data d;
 
 INSERT INTO central.retiro (id, fazenda_id, nome)
-SELECT pg_temp.semente_id(6, r.n), d.fazenda_id, r.nome FROM semente_retiro r CROSS JOIN semente_data d;
+SELECT pg_temp.semente_id(6, r.n), pg_temp.semente_id(3, r.fazenda_n), r.nome FROM semente_retiro r;
 
 INSERT INTO central.usuario_fazenda (id, usuario_id, fazenda_id, perfil, retiros)
 SELECT pg_temp.semente_id(4, u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, u.perfil,
@@ -277,24 +312,28 @@ FROM semente_usuario u CROSS JOIN semente_data d
 WHERE u.perfil IS NOT NULL;
 
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem)
-SELECT pg_temp.semente_id(5, u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, u.papel, u.origem
+SELECT pg_temp.semente_id(5, u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, 'usuario_fazenda', 'usuario_fazenda'
 FROM semente_usuario u CROSS JOIN semente_data d
+WHERE u.perfil IS NOT NULL
 UNION ALL
 SELECT pg_temp.semente_id(5, 100 + u.n), pg_temp.semente_id(1, u.n), d.fazenda_id, 'dono_cliente', 'cliente_socio'
 FROM semente_usuario u CROSS JOIN semente_data d
 WHERE u.perfil = 'admin';
 
 INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
-SELECT pg_temp.semente_id(7, p.n), d.fazenda_id, pg_temp.semente_id(6, p.retiro_n), p.nome, p.area_ha
-FROM semente_pasto p CROSS JOIN semente_data d;
+SELECT pg_temp.semente_id(7, p.n), pg_temp.semente_id(3, r.fazenda_n), pg_temp.semente_id(6, p.retiro_n), p.nome, p.area_ha
+FROM semente_pasto p JOIN semente_retiro r ON r.n = p.retiro_n;
 
 INSERT INTO central.pasto_parametro (
   id, fazenda_id, pasto_id, forrageira_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
   oferta_forragem_aguas, oferta_forragem_seca, justificativa, autor_id, criado_em
 )
-SELECT pg_temp.semente_id(17, p.n), d.fazenda_id, pg_temp.semente_id(7, p.n), f.id, p.aee, a.producao, a.diferimento,
-       a.of_aguas, a.of_seca, a.justificativa, pg_temp.semente_id(1, 7), ((d.hoje - 40) + time '14:00') AT TIME ZONE d.fuso
+SELECT pg_temp.semente_id(20, p.n), pg_temp.semente_id(3, r.fazenda_n), pg_temp.semente_id(7, p.n), f.id, p.aee, a.producao,
+       a.diferimento, a.of_aguas, a.of_seca, a.justificativa, pg_temp.semente_id(1, c.usuario_n),
+       ((d.hoje - 40) + time '14:00') AT TIME ZONE d.fuso
 FROM semente_pasto p
+JOIN semente_retiro r ON r.n = p.retiro_n
+JOIN semente_atribuicao c ON c.cliente_n = r.fazenda_n
 JOIN semente_forrageira f ON f.codigo = p.forrageira
 LEFT JOIN semente_ajuste_pasto a ON a.pasto_n = p.n
 CROSS JOIN semente_data d;
@@ -312,14 +351,16 @@ SELECT pg_temp.semente_id(9, 200 + v.n), d.fazenda_id, 'vedacao', d.hoje - v.dia
 FROM semente_vedacao v CROSS JOIN semente_data d;
 
 INSERT INTO central.periodo_vedacao (id, fazenda_id, pasto_id, inicio, fim, motivo, evento_id)
-SELECT pg_temp.semente_id(18, v.n), d.fazenda_id, pg_temp.semente_id(7, v.pasto_n), d.hoje - v.dias_desde_inicio,
+SELECT pg_temp.semente_id(21, v.n), d.fazenda_id, pg_temp.semente_id(7, v.pasto_n), d.hoje - v.dias_desde_inicio,
        d.hoje + v.dias_ate_fim, v.motivo, pg_temp.semente_id(9, 200 + v.n)
 FROM semente_vedacao v CROSS JOIN semente_data d;
 
 INSERT INTO central.cocho (id, fazenda_id, pasto_id, nome)
-SELECT pg_temp.semente_id(8, c.n), d.fazenda_id, pg_temp.semente_id(7, c.pasto_n), 'C-' || lpad(c.n::text, 2, '0')
+SELECT pg_temp.semente_id(8, c.n), pg_temp.semente_id(3, r.fazenda_n), pg_temp.semente_id(7, c.pasto_n),
+       'C-' || lpad(c.n::text, 2, '0')
 FROM (SELECT n, n AS pasto_n FROM semente_pasto UNION ALL SELECT n, pasto_n FROM semente_cocho_extra) c
-CROSS JOIN semente_data d;
+JOIN semente_pasto p ON p.n = c.pasto_n
+JOIN semente_retiro r ON r.n = p.retiro_n;
 
 INSERT INTO central.evento (
   id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
@@ -419,7 +460,8 @@ SELECT pg_temp.semente_id(9, 100 + row_number() OVER (ORDER BY lc.cocho_id)::int
        1, 'aceito', '1.0.0'
 FROM central.lote_cocho lc CROSS JOIN semente_data d;
 
-DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_categoria, pg_temp.semente_suplemento,
+DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_regiao, pg_temp.semente_cliente,
+  pg_temp.semente_equipe, pg_temp.semente_atribuicao, pg_temp.semente_categoria, pg_temp.semente_suplemento,
   pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote, pg_temp.semente_composicao, pg_temp.semente_pan,
   pg_temp.semente_cocho_extra, pg_temp.semente_ajuste_pasto, pg_temp.semente_vedacao, pg_temp.semente_forrageira;
 DROP FUNCTION pg_temp.semente_id(int, int), pg_temp.semente_mes_de_seca(int);
