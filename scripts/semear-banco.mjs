@@ -86,12 +86,12 @@ const comandoDoPsql = (conexao, executar) =>
         ['run', '--rm', '-i', '--network', 'host', '-e', 'PGPASSWORD', 'postgres:17', 'psql', ...argumentosDoPsql(conexao)],
       ];
 
-export function semear(url, raiz, executar = spawnSync) {
+export function semear(url, raiz, executar = spawnSync, arquivo = ARQUIVO_DO_SEED) {
   const validacao = validarUrlLocal(url);
   if (!validacao.ok) return { ok: false, erro: `recusado: ${validacao.erro}` };
   const [programa, argumentos] = comandoDoPsql(validacao.conexao, executar);
   const execucao = executar(programa, argumentos, {
-    input: readFileSync(join(raiz, ARQUIVO_DO_SEED), 'utf8'),
+    input: readFileSync(join(raiz, arquivo), 'utf8'),
     env: ambienteDoPsql(validacao.conexao.senha),
     stdio: ['pipe', 'inherit', 'inherit'],
   });
