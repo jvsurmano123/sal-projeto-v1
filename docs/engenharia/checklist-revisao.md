@@ -8,18 +8,35 @@
 **Todo PR**
 - [ ] Faz uma coisa só (sem limite de linhas), em commits legíveis, e a descrição diz onde o dono deve focar (ENG-132, ENG-133, ENG-134)
 - [ ] Commits no formato `tipo(escopo): descrição em pt-BR` (ENG-131)
-- [ ] Cita as decisões D-xxx / ADR / T-xxx que cobre (ENG-005, ENG-134)
-- [ ] CI verde, sem `skip`, `only`, `--no-verify` nem `eslint-disable` sem motivo (ENG-120, ENG-123)
+- [ ] Cita as decisões D-xxx / ADR / T-xxx que cobre no PR, nos commits e no nome dos testes (ENG-005, ENG-134)
+- [ ] CI verde, sem `skip`, `only`, `--no-verify`, `eslint-disable`, `@ts-ignore` nem `@ts-expect-error`; regra que não serve mudou na configuração do lint, com motivo no PR (ENG-120, ENG-123)
+- [ ] **Nenhum comentário no código** (TS, TSX, SQL, CSS, configs); o porquê está no nome do teste, no commit, no PR, na ADR ou no registro D-xxx (ENG-199)
 - [ ] Li o meu próprio diff inteiro antes de pedir revisão (ENG-136)
 - [ ] Termos do glossário; termo novo já está no `GLOSSARY.md` (ENG-003, ENG-196)
 - [ ] Simples: nenhuma abstração, opção ou dependência sem uso hoje (ENG-001)
 - [ ] Nenhum segredo, dado pessoal real ou dado de produção (ENG-170, ENG-176)
 - [ ] Docs, README e glossário atualizados junto (ENG-198, ENG-200)
 
-**Código (TypeScript e arquitetura)**
-- [ ] Sem `any`; `as`/`!` só com motivo na linha; `switch` exaustivo (ENG-036, ENG-037, ENG-039)
+**Arquitetura (ADR 0010)**
+- [ ] O PR diz o caminho: `camadas completas (a/b/c)` ou `direto`, e o critério confere (ENG-217)
+- [ ] A regra de negócio está no domínio? O caso de uso só orquestra (se eu apagar o caso de uso, nenhuma regra some) (ENG-211)
+- [ ] O caso de uso depende só de portas e do domínio, nunca de `apps/`, `supabase/`, Supabase, Dexie, Zod ou React (ENG-210, ENG-225)
+- [ ] A tela, o componente ou o formulário chama o banco, o Supabase ou `plataforma/` direto? (tem de ser não; leitura só por `dados/` → `plataforma/leitura/`) (ENG-214, ENG-015)
+- [ ] Portas pequenas (até 5 operações), com tipos do domínio, nome do glossário e versão em memória em `testes/` (ENG-212, ENG-224)
+- [ ] Adaptador novo passa na suíte de contrato da porta e não tem regra (ENG-213, ENG-223)
+- [ ] Adaptadores ligados só em `app/composicao.ts` ou `_compartilhado/composicao.ts`; sem framework de DI (ENG-214, ENG-215)
+- [ ] Hora e id só pelas portas `Relogio` e `GeradorDeId` (ENG-216)
+- [ ] Alguma interface, classe abstrata ou porta tem uma implementação só, sem motivo de ENG-217? (tem de ser não) (ENG-218)
+- [ ] Invariantes do agregado ficam no módulo dele, com teste (ENG-219)
+- [ ] SOLID: um motivo para mudar por arquivo; variação nova por união + `switch` exaustivo; portas do tamanho do uso (ENG-221 a ENG-225)
+
+**Código (TypeScript e código limpo)**
+- [ ] Sem `any`; asserção (`as`/`!`) só nas funções de conversão da lista do lint; `switch` exaustivo (ENG-036, ENG-037, ENG-039)
 - [ ] Respeita a direção das dependências; importa só pelo `index.ts` público (ENG-012, ENG-014)
 - [ ] Supabase e banco local só em `plataforma/`; escrita só por Edge Function (ENG-015, ENG-016)
+- [ ] Nomes: verbo para função, substantivo para tipo, termos do glossário, sem abreviação (ENG-226)
+- [ ] Funções dentro dos limites do lint; sem número mágico; sem parâmetro booleano; retorno antecipado (ENG-227 a ENG-230)
+- [ ] Sem mutação de parâmetro, sem código morto, sem terceira cópia de código (ENG-231 a ENG-233)
 - [ ] Código novo atrás da flag do bloco (ENG-017)
 
 **Regra de negócio (domínio)** — aprovação do dono obrigatória
@@ -31,7 +48,8 @@
 - [ ] Permissão só por `autorizar` (ENG-028)
 
 **Banco (migration)**
-- [ ] Um assunto, comentário com o porquê, migration antiga não editada (ENG-070)
+- [ ] Um assunto, sem comentário, porquê no nome do arquivo (`*_central_<assunto>.sql`) e no PR, migration antiga não editada (ENG-070, ENG-199)
+- [ ] `SECURITY DEFINER` só com linha em `supabase/SEGURANCA.md` e `search_path` vazio (ENG-078)
 - [ ] Mudança só por migration versionada aplicada pelo pipeline; MCP do Supabase usado só para consultar (ENG-070, D-731)
 - [ ] RLS ligado, leitura por vínculo, escrita direta negada, DELETE bloqueado (ENG-071 a ENG-073)
 - [ ] Nomes em português singular; índices de FK e RLS (ENG-074, ENG-075)
@@ -46,7 +64,7 @@
 - [ ] Testes de contrato: 200, 400, 401, 403, idempotência (ENG-103)
 
 **Tela e componente** — aprovação do dono obrigatória
-- [ ] Prancheta T-xxx aprovada no Paper, citada no arquivo e no PR (ENG-161, ENG-166)
+- [ ] Prancheta T-xxx aprovada no Paper, citada no PR e no metadado `export const prancheta` da tela; componente de `@central/ui` exporta `noPaper` (ENG-161, ENG-166)
 - [ ] Valores extraídos do Paper (`get_computed_styles`/`get_jsx`), nunca de screenshot (ENG-163)
 - [ ] Capturas lado a lado com o Paper: celular e PC, claro e escuro; é a garantia visual, sem regressão automática (ENG-107, ENG-165)
 - [ ] Só tokens semânticos; nenhum hex, cor do Tailwind ou `style` fixo (ENG-054, ENG-055)
