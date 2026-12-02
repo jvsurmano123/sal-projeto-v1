@@ -4,6 +4,7 @@ import {
   ABA_INICIAL,
   ABAS_DO_NUCLEO,
   AbaDaFazenda,
+  type AbaDoNucleo,
   ContadorDaCarteira,
   PaginaDaFazenda,
   ProvedorDaCarteira,
@@ -12,6 +13,7 @@ import {
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaPadroes } from '../funcionalidades/padroes';
+import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/index.ts';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
 
@@ -22,6 +24,12 @@ export type ConfiguracaoDasRotas = {
 
 function rotasDoCampo(flags: Flags): RouteObject[] {
   return flags.blocoCampo === 'ligada' ? [{ path: '/campo', element: <InicioDoCampo /> }] : [];
+}
+
+function telaDaAba(aba: AbaDoNucleo) {
+  if (aba === 'lotacao') return <TelaLotacao />;
+  if (aba === 'planejamento-forrageiro') return <TelaPlanejamentoForrageiro />;
+  return <AbaDaFazenda aba={aba} />;
 }
 
 function rotasDoNucleo(): RouteObject[] {
@@ -42,7 +50,7 @@ function rotasDoNucleo(): RouteObject[] {
             { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
             ...ABAS_DO_NUCLEO.map((aba) => ({
               path: aba.id,
-              element: aba.id === 'lotacao' ? <TelaLotacao /> : <AbaDaFazenda aba={aba.id} />,
+              element: telaDaAba(aba.id),
             })),
           ],
         },

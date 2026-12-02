@@ -2,7 +2,7 @@
 
 O PWA da Central Máxima (React + Vite, D-703), num app novo e separado do legado em `src/` (manual, seção 18, ponto 6). Aqui ficam as telas por funcionalidade (`src/funcionalidades/`), a composição que liga os adaptadores às portas (`src/app/composicao.ts`) e os adaptadores de plataforma (`src/plataforma/`).
 
-O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348), e a aba Lotação (`lotacao`, T-232, #350). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348), a aba Lotação (`lotacao`, T-232, #350) e a aba Planejamento forrageiro (`planejamento`, T-234, #351). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 
 ## Como rodar
 
@@ -58,7 +58,7 @@ O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra s
 
 ## Decisões
 
-D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-232 e T-290 (`src/funcionalidades/lotacao/`).
+D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-232 e T-290 (`src/funcionalidades/lotacao/`), T-234 (`src/funcionalidades/planejamento/`).
 
 ## O que pode e o que não pode importar
 

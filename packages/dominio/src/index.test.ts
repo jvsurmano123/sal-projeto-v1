@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação e a recomendação da lotação, o gado do lote, a projeção de peso, o PAN, a autorização única e o documento versionado e o balanço forrageiro por época do núcleo com as premissas por lote e a recomendação do consultor', () => {
+  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação e a recomendação da lotação, o gado do lote, a projeção de peso, o PAN, a autorização única e o documento versionado e o balanço forrageiro por época do núcleo com o mês inicial, as premissas por lote e a recomendação do consultor', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'DIAS_DE_CONFIANCA_NO_APARELHO',
       'ErroInterno',
       'HORAS_DA_CONFIRMACAO_SEM_CONFIAR',
       'LIMITE_DE_CODIGOS_ERRADOS',
+      'MES_INICIAL_DO_BALANCO',
       'SEM_CABECAS',
       'SEM_PESO_DO_SACO',
       'SEM_PRECO',

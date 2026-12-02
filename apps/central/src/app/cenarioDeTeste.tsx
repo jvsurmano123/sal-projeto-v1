@@ -7,10 +7,12 @@ import {
   criarLeitorDePapeisEmMemoria,
   criarLeitorDeVinculosEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
+  criarPlanejamentoDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
   type FazendaEmMemoria,
   type LotacaoEmMemoria,
+  type PlanejamentoEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
 } from '@central/aplicacao/testes';
@@ -53,6 +55,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly leitorDaCarteira?: LeitorDaCarteira;
   readonly vinculos?: LeitorDeVinculosNaFazenda;
   readonly lotacao?: LotacaoEmMemoria;
+  readonly planejamento?: PlanejamentoEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -88,6 +91,13 @@ export const CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO: UsuarioParaAutorizar = 
   equipeMaxima: ['consultor'],
 };
 
+function fazendaExemplo(cenario: CenarioDaCentral) {
+  return {
+    lotacao: cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria(),
+    planejamento: cenario.planejamento ?? criarPlanejamentoDaFazendaExemploEmMemoria(),
+  };
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -99,7 +109,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
-  const lotacao = cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria();
+  const { lotacao, planejamento } = fazendaExemplo(cenario);
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
@@ -112,6 +122,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       cenario.vinculos ??
       criarLeitorDeVinculosEmMemoria({ [CONSULTOR_DE_TESTE.usuarioId]: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO }),
     lotacao,
+    planejamento,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -125,7 +136,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, planejamento };
 }
 
 export const SESSAO_DO_CONSULTOR = {

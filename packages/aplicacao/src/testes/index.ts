@@ -74,3 +74,8 @@ export {
   idDoPasto,
   loteNoPasto,
 } from './fazendaExemplo.ts';
+export {
+  criarPlanejamentoDaFazendaExemploEmMemoria,
+  type PlanejamentoEmMemoria,
+} from './planejamentoDaFazendaExemplo.ts';
+export { BOIS_DO_EXEMPLO_DA_SPEC, SO_O_PASTO_01 } from './cenarioDoPlanejamentoForrageiro.ts';

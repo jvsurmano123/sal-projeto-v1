@@ -26,6 +26,7 @@ import {
 } from '@central/aplicacao';
 import {
   criarLotacaoDaFazendaExemploEmMemoria,
+  criarPlanejamentoDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
 } from '@central/aplicacao/testes';
 import type { Epoca, Fuso, RecomendacaoDaLotacao, UsuarioParaAutorizar } from '@central/dominio';
@@ -37,6 +38,7 @@ import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCa
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
+import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 
 export type AdaptadoresDaCentral = {
   readonly autenticador: Autenticador;
@@ -47,6 +49,7 @@ export type AdaptadoresDaCentral = {
   readonly carteira: LeitorDaCarteira;
   readonly vinculos: LeitorDeVinculosNaFazenda;
   readonly lotacao: AdaptadoresDaLotacao;
+  readonly planejamento: AdaptadoresDoPlanejamento;
 };
 
 export type AdaptadoresDaLotacao = {
@@ -98,6 +101,15 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
     lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
+    ...ligarCasosDeUsoDoPlanejamento(adaptadores.relogio, adaptadores.planejamento),
+  };
+}
+
+function fazendaExemploEmMemoria() {
+  const planejamento = criarPlanejamentoDaFazendaExemploEmMemoria();
+  return {
+    lotacao: { ...criarLotacaoDaFazendaExemploEmMemoria(), padroes: planejamento.padroes },
+    planejamento,
   };
 }
 
@@ -111,7 +123,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     relogio: relogioDoAparelho,
     carteira: criarLeitorDaCarteiraSupabase(cliente),
     vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
-    lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
+    ...fazendaExemploEmMemoria(),
   });
 }
 

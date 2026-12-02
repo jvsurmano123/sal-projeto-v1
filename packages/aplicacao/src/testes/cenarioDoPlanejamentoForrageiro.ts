@@ -1,5 +1,6 @@
 import { ErroInterno, type AjusteLocalDaFazenda, type Resultado } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
+import { criarAbrirDocumentoDoPlanejamentoForrageiro } from '../planejamento/casos-de-uso/abrirDocumentoDoPlanejamentoForrageiro.ts';
 import { criarConsultarPlanejamentoForrageiro } from '../planejamento/casos-de-uso/consultarPlanejamentoForrageiro.ts';
 import { criarPublicarPlanejamentoForrageiro } from '../planejamento/casos-de-uso/publicarPlanejamentoForrageiro.ts';
 import { criarSalvarRascunhoDoPlanejamentoForrageiro } from '../planejamento/casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
@@ -58,6 +59,7 @@ export function montarCenarioDoPlanejamentoForrageiro(cenario: CenarioDoPlanejam
   return {
     planejamentos,
     consultarPlanejamentoForrageiro: criarConsultarPlanejamentoForrageiro(leitura),
+    abrirDocumentoDoPlanejamentoForrageiro: criarAbrirDocumentoDoPlanejamentoForrageiro({ planejamentos }),
     salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro(leitura),
     publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({
       planejamentos,
