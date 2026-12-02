@@ -490,6 +490,7 @@ export type Database = {
         Row: {
           criado_em: string;
           documento_id: string;
+          entrada: Json | null;
           estado: string;
           fazenda_id: string;
           id: string;
@@ -505,6 +506,7 @@ export type Database = {
         Insert: {
           criado_em?: string;
           documento_id: string;
+          entrada?: Json | null;
           estado?: string;
           fazenda_id: string;
           id: string;
@@ -519,6 +521,7 @@ export type Database = {
         Update: {
           criado_em?: string;
           documento_id?: string;
+          entrada?: Json | null;
           estado?: string;
           fazenda_id?: string;
           id?: string;
@@ -2214,8 +2217,58 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
+      gravar_conteudo_da_carga_suporte: {
+        Args: {
+          p_conteudo: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      gravar_conteudo_do_pan: {
+        Args: {
+          p_conteudo: Json;
+          p_padrao_versoes: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      gravar_conteudo_do_planejamento_alimentar: {
+        Args: {
+          p_conteudo: Json;
+          p_padrao_versoes: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
+      padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      publicar_documento: {
+        Args: {
+          p_ano?: number;
+          p_autor_id: string;
+          p_conteudo: Json;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_numero: number;
+          p_padrao_versoes: Json;
+          p_regra_versao: string;
+          p_tipo: string;
+          p_vigente_desde: string;
+        };
+        Returns: string;
+      };
       publicar_padrao_de_manejo: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
@@ -2224,6 +2277,10 @@ export type Database = {
       registrar_ajuste_do_padrao_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
+      };
+      salvar_rascunho_de_documento: {
+        Args: { p_ano?: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_tipo: string };
+        Returns: number;
       };
       salvar_rascunho_do_padrao: {
         Args: { p_autor_id: string; p_baseado_na?: number; p_conteudo: Json; p_tipo: string };
