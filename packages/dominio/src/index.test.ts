@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação e a autorização única do núcleo', () => {
+  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação, a projeção de peso e a autorização única do núcleo', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'ErroInterno',
       'VERSAO_REGRA_DA_CAPACIDADE_DE_SUPORTE',
       'VERSAO_REGRA_DA_LOTACAO',
+      'VERSAO_REGRA_DA_PROJECAO_DE_PESO',
       'areaEfetiva',
       'arrobasDePesoVivo',
       'autorizar',
@@ -40,6 +41,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'ehDepoisDe',
       'estaVedadoNoDia',
       'falha',
+      'ganhoDoMes',
       'lotacaoDoPasto',
       'origemDaConta',
       'paraDiaDaFazenda',
@@ -51,7 +53,9 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'percentualDeLotesAdequados',
       'percentualDePastosDentroDoSuporte',
       'pesoMedioPonderado',
+      'pesoMedioProjetadoNoMes',
       'producaoEfetiva',
+      'projetarPeso',
       'relacaoCargaSuporte',
       'saldoEmCabecas',
       'sucesso',

@@ -136,6 +136,18 @@ export {
   type CurvaDeGanhoInformada,
   type ErroDeCurvaDeGanho,
 } from './planejamento/curvaDeGanho';
+export {
+  ganhoDoMes,
+  pesoMedioProjetadoNoMes,
+  projetarPeso,
+  VERSAO_REGRA_DA_PROJECAO_DE_PESO,
+  type ErroDeProjecaoDePeso,
+  type GanhoDoMes,
+  type LoteProjetado,
+  type MesDaProjecao,
+  type PartidaDaProjecao,
+  type ProjecaoDePeso,
+} from './planejamento/projecaoDePeso';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas';
 export {
   criarTabelaDeUaDeReferencia,
