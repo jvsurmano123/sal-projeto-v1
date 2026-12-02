@@ -17,3 +17,4 @@ export {
 } from './componentes/CartaoDeIndicador';
 export { SeloDeStatus, type EstadoDoSelo } from './componentes/SeloDeStatus';
 export { TabelaDensa, type ColunaDaTabela } from './componentes/TabelaDensa';
+export * from './campo/index';
