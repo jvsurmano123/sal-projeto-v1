@@ -1,11 +1,13 @@
 import { isAuthApiError, isAuthRetryableFetchError, type AMREntry } from '@supabase/supabase-js';
 import { falha, paraInstante, sucesso, type Instante } from '@central/dominio';
 import type { ErroDeCodigo, FalhaDeConexao, SegundoFator } from '@central/aplicacao';
+import { umaChamadaPorVez } from '../umaChamadaPorVez';
 import type { ClienteSupabase } from './clienteSupabase';
 
 const EMISSOR_NO_APP_AUTENTICADOR = 'Central Máxima';
 const MILISSEGUNDOS_POR_SEGUNDO = 1000;
 const STATUS_SEM_RESPOSTA = 0;
+const NOVAS_TENTATIVAS_SE_OUTRA_ABA_LIGOU_JUNTO = 1;
 const ERROS_DE_CODIGO = new Set(['mfa_verification_failed', 'mfa_challenge_expired', 'invalid_credentials']);
 
 function traduzirFalha(erro: unknown): FalhaDeConexao {
@@ -51,19 +53,32 @@ function criarLerEstado(cliente: ClienteSupabase): SegundoFator['lerEstado'] {
   };
 }
 
+async function desligarFatoresPendentes(cliente: ClienteSupabase): Promise<FalhaDeConexao | undefined> {
+  const fatores = await cliente.auth.mfa.listFactors();
+  if (fatores.error !== null) return traduzirFalha(fatores.error);
+  const pendentes = fatores.data.all.filter((fator) => fator.factor_type === 'totp' && fator.status === 'unverified');
+  for (const pendente of pendentes) {
+    const remocao = await cliente.auth.mfa.unenroll({ factorId: pendente.id });
+    if (remocao.error !== null) return traduzirFalha(remocao.error);
+  }
+  return undefined;
+}
+
+function ehConflitoDeNome(erro: unknown): boolean {
+  return isAuthApiError(erro) && erro.code === 'mfa_factor_name_conflict';
+}
+
+async function ligarNovoFator(cliente: ClienteSupabase, tentativasQueRestam: number) {
+  const falhaAoLimpar = await desligarFatoresPendentes(cliente);
+  if (falhaAoLimpar !== undefined) return falha(falhaAoLimpar);
+  const { data, error } = await cliente.auth.mfa.enroll({ factorType: 'totp', issuer: EMISSOR_NO_APP_AUTENTICADOR });
+  if (error === null) return sucesso({ fatorId: data.id, qrCode: data.totp.qr_code, segredo: data.totp.secret });
+  if (ehConflitoDeNome(error) && tentativasQueRestam > 0) return ligarNovoFator(cliente, tentativasQueRestam - 1);
+  return falha(traduzirFalha(error));
+}
+
 function criarIniciarConfiguracao(cliente: ClienteSupabase): SegundoFator['iniciarConfiguracao'] {
-  return async () => {
-    const fatores = await cliente.auth.mfa.listFactors();
-    if (fatores.error !== null) return falha(traduzirFalha(fatores.error));
-    const pendentes = fatores.data.all.filter((fator) => fator.factor_type === 'totp' && fator.status === 'unverified');
-    for (const pendente of pendentes) {
-      const remocao = await cliente.auth.mfa.unenroll({ factorId: pendente.id });
-      if (remocao.error !== null) return falha(traduzirFalha(remocao.error));
-    }
-    const { data, error } = await cliente.auth.mfa.enroll({ factorType: 'totp', issuer: EMISSOR_NO_APP_AUTENTICADOR });
-    if (error !== null) return falha(traduzirFalha(error));
-    return sucesso({ fatorId: data.id, qrCode: data.totp.qr_code, segredo: data.totp.secret });
-  };
+  return umaChamadaPorVez(() => ligarNovoFator(cliente, NOVAS_TENTATIVAS_SE_OUTRA_ABA_LIGOU_JUNTO));
 }
 
 export function criarSegundoFatorSupabase(cliente: ClienteSupabase) {
