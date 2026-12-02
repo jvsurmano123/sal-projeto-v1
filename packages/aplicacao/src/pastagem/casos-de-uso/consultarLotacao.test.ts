@@ -1,0 +1,366 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ErroInterno,
+  VERSAO_REGRA_DA_LOTACAO,
+  type AjusteLocalDaFazenda,
+  type Epoca,
+  type Resultado,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
+import { diaDeTeste, fracaoDeTeste, instanteDeTeste, vedacaoDeTeste } from '@central/dominio/testes';
+import {
+  criarLeitorDePadroesEmMemoria,
+  criarLeitorDePastagemEmMemoria,
+  criarLeitorDeRebanhoEmMemoria,
+  criarRelogioFixo,
+  type PastagemEmMemoria,
+} from '../../testes/emMemoria';
+import {
+  CONSULTOR_DE_OUTRA_FAZENDA,
+  CONSULTOR_RESPONSAVEL,
+  FAZENDA_EXEMPLO,
+  LOTES_DA_FAZENDA_EXEMPLO,
+  PADROES_VIGENTES,
+  PASTAGEM_DA_FAZENDA_EXEMPLO,
+  RETIRO_DA_SEDE,
+  RETIRO_DO_CORREGO,
+  VAQUEIRO,
+  idDoPasto,
+  loteNoPasto,
+} from '../../testes/fazendaExemplo';
+import type { LoteAtivo } from '../../rebanho/portas';
+import type { LotacaoConsultada, LotacaoDoPastoConsultada } from '../lotacaoConsultada';
+import { criarConsultarLotacao } from './consultarLotacao';
+
+const CASAS = 6;
+const MEIO_DA_SECA = diaDeTeste('2026-08-15');
+const VEDADO_NA_SECA = vedacaoDeTeste('2026-07-01', '2026-10-31');
+
+type Cenario = {
+  readonly pastagem?: PastagemEmMemoria;
+  readonly lotes?: ReadonlyArray<LoteAtivo>;
+  readonly ajusteDaFazenda?: AjusteLocalDaFazenda;
+};
+
+function montarCenario(cenario: Cenario = {}) {
+  return criarConsultarLotacao({
+    pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: cenario.pastagem ?? PASTAGEM_DA_FAZENDA_EXEMPLO }),
+    padroes: criarLeitorDePadroesEmMemoria(
+      PADROES_VIGENTES,
+      cenario.ajusteDaFazenda === undefined ? {} : { [FAZENDA_EXEMPLO.id]: cenario.ajusteDaFazenda },
+    ),
+    rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: cenario.lotes ?? LOTES_DA_FAZENDA_EXEMPLO }),
+    relogio: criarRelogioFixo(instanteDeTeste('2026-08-15T03:30:00Z')),
+  });
+}
+
+async function consultar(
+  cenario: Cenario = {},
+  pedido: { readonly epoca?: Epoca; readonly usuario?: UsuarioParaAutorizar } = {},
+) {
+  return montarCenario(cenario)({
+    usuario: pedido.usuario ?? CONSULTOR_RESPONSAVEL,
+    fazenda: FAZENDA_EXEMPLO,
+    data: MEIO_DA_SECA,
+    epoca: pedido.epoca ?? 'seca',
+  });
+}
+
+function valorDe<T, E>(resultado: Resultado<T, E>): T {
+  if (!resultado.ok) {
+    throw new ErroInterno(`O teste esperava sucesso: ${JSON.stringify(resultado.erro)}`);
+  }
+  return resultado.valor;
+}
+
+async function lotacaoNaSeca(cenario: Cenario = {}): Promise<LotacaoConsultada> {
+  return valorDe(await consultar(cenario));
+}
+
+function doPasto(lotacao: LotacaoConsultada, numero: number): LotacaoDoPastoConsultada {
+  const pasto = lotacao.pastos.find((candidato) => candidato.pastoId === idDoPasto(numero));
+  if (pasto === undefined) {
+    throw new ErroInterno(`Pasto ${String(numero)} não está na lotação`);
+  }
+  return pasto;
+}
+
+function comVedacaoNoPasto(numero: number): PastagemEmMemoria {
+  return { ...PASTAGEM_DA_FAZENDA_EXEMPLO, vedacoes: [{ pastoId: idDoPasto(numero), vedacao: VEDADO_NA_SECA }] };
+}
+
+describe('D-310 · D-911 · D-912 · CD-16 · consultar a lotação da Fazenda Exemplo', () => {
+  it('CD-16 · na seca a fazenda fica em 103,7% e amarela: carga 448,92 ÷ suporte 432,95 kg PV/ha', async () => {
+    const fazenda = valorDe((await lotacaoNaSeca()).fazenda);
+
+    expect(fazenda.cabecas).toBe(447);
+    expect(fazenda.carga.kgPvPorHa).toBeCloseTo(448.922597, CASAS);
+    expect(fazenda.suporte).toBeCloseTo(432.953502, CASAS);
+    expect(fazenda.relacao.situacao === 'calculada' && fazenda.relacao.valor).toBeCloseTo(1.036884, CASAS);
+    expect(fazenda.classificacao).toEqual({ faixa: 'amarelo', situacao: 'atencao' });
+  });
+
+  it('D-911 · CD-18 · a fazenda mostra o suporte nas águas (698,44) e na seca (432,95)', async () => {
+    const fazenda = valorDe((await lotacaoNaSeca()).fazenda);
+
+    expect(fazenda.suporteNasEpocas.nasAguas).toBeCloseTo(698.439992, CASAS);
+    expect(fazenda.suporteNasEpocas.naSeca).toBeCloseTo(432.953502, CASAS);
+  });
+
+  it('D-141 · CD-15 · a fazenda mostra carga e suporte em UA/ha (kg PV/ha ÷ 450) e o saldo em cabeças', async () => {
+    const fazenda = valorDe((await lotacaoNaSeca()).fazenda);
+
+    expect(fazenda.emUaPorHectare.carga).toBeCloseTo(448.922597 / 450, CASAS);
+    expect(fazenda.emUaPorHectare.suporte).toBeCloseTo(432.953502 / 450, CASAS);
+    expect(fazenda.saldoEmCabecas).toMatchObject({ situacao: 'calculado', origem: 'pesagem' });
+    expect(fazenda.saldoEmCabecas.situacao === 'calculado' && fazenda.saldoEmCabecas.cabecas).toBeCloseTo(
+      -15.900704,
+      CASAS,
+    );
+  });
+
+  it('nas águas a mesma fazenda usa o suporte das águas e fica verde', async () => {
+    const fazenda = valorDe(valorDe(await consultar({}, { epoca: 'aguas' })).fazenda);
+
+    expect(fazenda.suporte).toBeCloseTo(698.439992, CASAS);
+    expect(fazenda.classificacao.faixa).toBe('verde');
+  });
+
+  it('por pasto: suporte nas duas épocas, carga, relação, faixa, saldo em cabeças e UA/ha', async () => {
+    const pasto35 = doPasto(await lotacaoNaSeca(), 35);
+
+    expect(pasto35).toMatchObject({ nome: 'Pasto 35', retiroId: RETIRO_DO_CORREGO });
+    expect(pasto35.suporteNasEpocas.nasAguas).toBeCloseTo(733.333333, CASAS);
+    expect(pasto35.suporteNasEpocas.naSeca).toBeCloseTo(372.093023, CASAS);
+    expect(pasto35.lotacao).toMatchObject({ situacao: 'ocupado', cabecas: 87 });
+    const { lotacao } = pasto35;
+    expect(lotacao.situacao === 'ocupado' && lotacao.areaEfetiva).toBeCloseTo(15.972, CASAS);
+    expect(lotacao.situacao === 'ocupado' && lotacao.carga.kgPvPorHa).toBeCloseTo(2178.812923, CASAS);
+    expect(lotacao.situacao === 'ocupado' && lotacao.saldoEmCabecas.cabecas).toBeCloseTo(-72.142326, CASAS);
+    expect(lotacao.situacao === 'ocupado' && lotacao.classificacao.faixa).toBe('vermelho');
+    expect(pasto35.emUaPorHectare).toMatchObject({ situacao: 'calculada' });
+    expect(pasto35.emUaPorHectare.situacao === 'calculada' && pasto35.emUaPorHectare.carga).toBeCloseTo(
+      4.841806,
+      CASAS,
+    );
+  });
+
+  it('spec 0005 P-02 · pasto sem gado aparece vazio, com o suporte, e carga zero em UA/ha', async () => {
+    const pasto02 = doPasto(await lotacaoNaSeca(), 2);
+
+    expect(pasto02.lotacao.situacao).toBe('vazio');
+    expect(pasto02.lotacao.situacao === 'vazio' && pasto02.lotacao.suporte).toBeCloseTo(604.651163, CASAS);
+    expect(pasto02.emUaPorHectare).toMatchObject({ situacao: 'calculada', carga: 0 });
+  });
+
+  it('por retiro: cada retiro tem a sua carga, o seu suporte e a sua faixa', async () => {
+    const { retiros } = await lotacaoNaSeca();
+    const sede = valorDe(retiros.find((retiro) => retiro.retiroId === RETIRO_DA_SEDE)?.lotacao ?? falhaDoTeste());
+    const corrego = valorDe(retiros.find((retiro) => retiro.retiroId === RETIRO_DO_CORREGO)?.lotacao ?? falhaDoTeste());
+
+    expect(retiros).toHaveLength(2);
+    expect(sede).toMatchObject({ cabecas: 277 });
+    expect(sede.areaEfetivaEmUso).toBeCloseTo(84.711, CASAS);
+    expect(corrego).toMatchObject({ cabecas: 170 });
+    expect(corrego.areaEfetivaEmUso).toBeCloseTo(238.984, CASAS);
+    expect(corrego.suporteNasEpocas.naSeca).toBeCloseTo(372.093023, CASAS);
+  });
+
+  it('D-048 · o ajuste local da fazenda entra na conta: oferta de 4% na seca deixa a fazenda verde', async () => {
+    const fazenda = valorDe(
+      (
+        await lotacaoNaSeca({
+          ajusteDaFazenda: {
+            justificativa: 'Seca mais branda medida em campo',
+            valores: { ofertaDeForragemNaSeca: 0.04 },
+          },
+        })
+      ).fazenda,
+    );
+
+    expect(fazenda.suporte).toBeCloseTo(541.191878, 5);
+    expect(fazenda.classificacao.faixa).toBe('verde');
+  });
+});
+
+describe('D-043 · ENG-031 · número sem base aparece como tal', () => {
+  it('um lote com peso estimado deixa o pasto e a fazenda "≈ estimado"', async () => {
+    const lotes = LOTES_DA_FAZENDA_EXEMPLO.map((lote) =>
+      lote.loteId === 'lote-novilhas'
+        ? loteNoPasto('lote-novilhas', 24, { categoria: 'novilha', cabecas: 8, quilos: 296, origem: 'estimado' })
+        : lote,
+    );
+    const lotacao = await lotacaoNaSeca({ lotes });
+    const pasto24 = doPasto(lotacao, 24).lotacao;
+
+    expect(valorDe(lotacao.fazenda).carga.origem).toBe('estimado');
+    expect(pasto24.situacao === 'ocupado' && pasto24.carga.origem).toBe('estimado');
+    expect(pasto24.situacao === 'ocupado' && pasto24.saldoEmCabecas.origem).toBe('estimado');
+  });
+
+  it('D-906 · lote sem pesagem usa a UA de referência e fica "≈ estimado"', async () => {
+    const lotes = [...LOTES_DA_FAZENDA_EXEMPLO, loteNoPasto('lote-sem-pesagem', 2, { categoria: 'garrote', cabecas: 50 })];
+    const pasto02 = doPasto(await lotacaoNaSeca({ lotes }), 2).lotacao;
+
+    expect(pasto02.situacao === 'ocupado' && pasto02.pesoMedio).toEqual({ quilos: 315, origem: 'estimado' });
+  });
+
+  it('lote a revisar sem peso fica fora da carga e vira aviso com as cabeças, sem peso inventado', async () => {
+    const lotes = [
+      ...LOTES_DA_FAZENDA_EXEMPLO,
+      loteNoPasto('lote-a-revisar', 2, { categoria: 'a_revisar', cabecas: 30 }),
+    ];
+    const lotacao = await lotacaoNaSeca({ lotes });
+
+    expect(lotacao.avisos).toEqual([{ codigo: 'lote_sem_peso', loteId: 'lote-a-revisar', cabecas: 30 }]);
+    expect(doPasto(lotacao, 2).lotacao.situacao).toBe('vazio');
+    expect(valorDe(lotacao.fazenda).cabecas).toBe(447);
+  });
+});
+
+describe('D-917 · D-331 · pasto vedado sai do suporte até a data de fim', () => {
+  it('o Pasto 35 vedado sai da conta e o gado dele vira aviso: a fazenda vai a 108,3%', async () => {
+    const lotacao = await lotacaoNaSeca({ pastagem: comVedacaoNoPasto(35) });
+    const fazenda = valorDe(lotacao.fazenda);
+
+    expect(fazenda.relacao.situacao === 'calculada' && fazenda.relacao.valor).toBeCloseTo(1.082802, CASAS);
+    expect(fazenda.avisos).toEqual([{ codigo: 'gado_em_pasto_vedado', cabecas: 87 }]);
+    expect(doPasto(lotacao, 35).lotacao.situacao).toBe('vedado');
+    expect(doPasto(lotacao, 35).emUaPorHectare).toEqual({ situacao: 'fora_da_conta' });
+  });
+
+  it('retiro com todos os pastos vedados não tem lotação: devolve o motivo, não um número inventado', async () => {
+    const vedacoes = Array.from({ length: 20 }, (_, indice) => ({
+      pastoId: idDoPasto(indice + 17),
+      vedacao: VEDADO_NA_SECA,
+    }));
+    const { retiros } = await lotacaoNaSeca({ pastagem: { ...PASTAGEM_DA_FAZENDA_EXEMPLO, vedacoes } });
+
+    expect(retiros.find((retiro) => retiro.retiroId === RETIRO_DO_CORREGO)?.lotacao).toEqual({
+      ok: false,
+      erro: { codigo: 'fazenda_sem_pasto_em_uso' },
+    });
+  });
+});
+
+describe('CD-20 · D-918 · indicadores da fazenda', () => {
+  it('2 de 7 lotes acima do tamanho máximo: 71,4%, abaixo da meta de 97% do padrão', async () => {
+    const { indicadores } = await lotacaoNaSeca();
+
+    expect(indicadores.lotesAdequados).toMatchObject({
+      ok: true,
+      valor: { abaixoDaMeta: true, lotesAvaliados: 7, lotesAcimaDoLimite: 2 },
+    });
+    expect(indicadores.lotesAdequados.ok && indicadores.lotesAdequados.valor.percentual).toBeCloseTo(0.714286, CASAS);
+  });
+
+  it('% de pastos ocupados dentro do suporte conta só os 5 pastos com gado, com a meta de 90% do padrão', async () => {
+    const { indicadores } = await lotacaoNaSeca();
+
+    expect(indicadores.pastosDentroDoSuporte).toEqual({
+      ok: true,
+      valor: { percentual: 0, abaixoDaMeta: true, pastosOcupados: 5, pastosAcimaDoSuporte: 5 },
+    });
+  });
+
+  it('ENG-031 · fazenda sem gado não tem indicador de pastos: devolve o motivo', async () => {
+    const { indicadores } = await lotacaoNaSeca({ lotes: [] });
+
+    expect(indicadores.pastosDentroDoSuporte).toEqual({ ok: false, erro: { codigo: 'sem_pastos_ocupados' } });
+    expect(indicadores.lotesAdequados).toEqual({ ok: false, erro: { codigo: 'sem_lotes_avaliados', lotesSemClasse: 0 } });
+  });
+});
+
+describe('D-722 · a lotação devolve as versões de padrão e da regra usadas', () => {
+  it('forrageiras v4, parâmetros de manejo v2, categorias v1 e a versão da regra da lotação', async () => {
+    expect((await lotacaoNaSeca()).versoesUsadas).toEqual({
+      padroes: [
+        { tipo: 'forrageiras', numero: 4 },
+        { tipo: 'parametros_manejo', numero: 2 },
+        { tipo: 'categorias', numero: 1 },
+      ],
+      regra: VERSAO_REGRA_DA_LOTACAO,
+    });
+  });
+});
+
+describe('ENG-216 · D-730 · sem data informada, o dia vem da porta Relogio no fuso da fazenda', () => {
+  it('00h30 UTC de 15/08 em Cuiabá ainda é 14/08: a vedação que começa no dia 15 não vale', async () => {
+    const consultarLotacao = montarCenario({
+      pastagem: {
+        ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+        vedacoes: [{ pastoId: idDoPasto(35), vedacao: vedacaoDeTeste('2026-08-15', '2026-10-31') }],
+      },
+    });
+
+    const lotacao = valorDe(
+      await consultarLotacao({ usuario: CONSULTOR_RESPONSAVEL, fazenda: FAZENDA_EXEMPLO, epoca: 'seca' }),
+    );
+
+    expect(lotacao.referencia).toEqual({ dia: '2026-08-14', epoca: 'seca' });
+    expect(doPasto(lotacao, 35).lotacao.situacao).toBe('ocupado');
+  });
+});
+
+describe('D-714 · ENG-028 · quem pode consultar a lotação', () => {
+  it('o vaqueiro da fazenda vê a lotação', async () => {
+    expect((await consultar({}, { usuario: VAQUEIRO })).ok).toBe(true);
+  });
+
+  it('sem vínculo com a fazenda, devolve o erro de autorização', async () => {
+    expect(await consultar({}, { usuario: CONSULTOR_DE_OUTRA_FAZENDA })).toEqual({
+      ok: false,
+      erro: { codigo: 'sem_vinculo_com_a_fazenda', acao: 'ver_a_fazenda', fazendaId: FAZENDA_EXEMPLO.id },
+    });
+  });
+});
+
+describe('ENG-031 · pasto sem base para o suporte devolve o motivo, não um suporte inventado', () => {
+  it('pasto sem parâmetros cadastrados', async () => {
+    const pastagem = {
+      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+      parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.filter((parametro) => parametro.pastoId !== idDoPasto(3)),
+    };
+
+    expect(await consultar({ pastagem })).toEqual({
+      ok: false,
+      erro: { codigo: 'pasto_sem_parametros', pastoId: idDoPasto(3) },
+    });
+  });
+
+  it('pasto com forrageira fora do padrão vigente', async () => {
+    const pastagem = {
+      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+      parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.map((parametro) =>
+        parametro.pastoId === idDoPasto(4) ? { ...parametro, forrageiraId: 'forrageira-aposentada' } : parametro,
+      ),
+    };
+
+    expect(await consultar({ pastagem })).toEqual({
+      ok: false,
+      erro: { codigo: 'forrageira_fora_do_padrao', pastoId: idDoPasto(4), forrageiraId: 'forrageira-aposentada' },
+    });
+  });
+
+  it('D-097 · pasto com produção efetiva abaixo do diferimento devolve o erro do cálculo com o pasto', async () => {
+    const pastagem = {
+      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+      parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.map((parametro) =>
+        parametro.pastoId === idDoPasto(5) ? { ...parametro, fracaoDeProducaoEfetiva: fracaoDeTeste(0.5) } : parametro,
+      ),
+    };
+
+    expect(await consultar({ pastagem })).toEqual({
+      ok: false,
+      erro: {
+        codigo: 'parametros_do_pasto_invalidos',
+        pastoId: idDoPasto(5),
+        motivo: { codigo: 'diferimento_acima_da_producao_efetiva', diferimento: 6500, producaoEfetiva: 5500 },
+      },
+    });
+  });
+});
+
+function falhaDoTeste(): never {
+  throw new ErroInterno('retiro não encontrado na lotação');
+}
