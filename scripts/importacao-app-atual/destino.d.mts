@@ -16,3 +16,7 @@ export function resolverDestino(
       erro?: undefined;
     }
   | { ok: false; erro: string; ambiente?: undefined };
+
+export function lerServidorRemoto(
+  url: string,
+): { ok: true; ref: string; conexao: Conexao; erro?: undefined } | { ok: false; erro: string; ref?: undefined };

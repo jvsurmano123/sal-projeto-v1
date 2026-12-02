@@ -14,6 +14,7 @@ O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de us
 | `pnpm --filter @central/app test`            | Testes de componente e de estrutura (Vitest)                                                  | —                     |
 | `pnpm --filter @central/app test:e2e`        | E2E (Playwright): endereço separado e abrir sem rede                                          | —                     |
 | `pnpm --filter @central/app test:e2e:acesso` | E2E de acesso contra o Supabase local semeado (precisa de `API_URL` e `ANON_KEY`, ver abaixo) | —                     |
+| `pnpm --filter @central/app test:fumaca`     | Fumaça contra a URL informada: entra com 2FA, abre a carteira e uma fazenda (`FUMACA_*`)      | —                     |
 
 O app atual continua em http://localhost:5173 (`pnpm dev`). As portas da Central são fixas (`strictPort`): se estiverem ocupadas, o Vite para em vez de trocar de porta.
 
@@ -47,6 +48,10 @@ VITE_SUPABASE_URL=$API_URL VITE_SUPABASE_ANON_KEY=$ANON_KEY VITE_ENDERECO_DO_APP
 API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:acesso
 pnpm banco:derrubar
 ```
+
+## Produção (issue 356)
+
+Projeto próprio na Vercel, com `Root Directory` = `apps/central` e a configuração em `apps/central/vercel.json` (só a `main` publica). As migrations do núcleo vão para produção pelo workflow `Migrations do núcleo em produção`, com aprovação do dono, e o teste de fumaça (`fumaca/`) roda pelo workflow `Fumaça da Central`. Passo a passo, segredos e volta atrás: `docs/deploy-ambientes.md`.
 
 ## Flags por bloco (D-732)
 

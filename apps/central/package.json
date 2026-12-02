@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:acesso": "playwright test -c playwright.acesso.config.ts"
+    "test:e2e:acesso": "playwright test -c playwright.acesso.config.ts",
+    "test:fumaca": "playwright test -c playwright.fumaca.config.ts"
   },
   "dependencies": {
     "@central/aplicacao": "workspace:*",
