@@ -5,18 +5,22 @@ import {
   falha,
   parametrosEfetivosDoPasto,
   sucesso,
+  versaoVigente,
   type DiaDaFazenda,
+  type DocumentoDasForrageiras,
+  type ForrageiraInformada,
+  type ParametrosDaForrageiraInformados,
   type ParametrosDeManejo,
   type Resultado,
   type SuporteNasEpocas,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import { lerPadraoDeManejoVigente, type PadraoSemVersaoPublicada } from '../padraoPublicado.ts';
-import type { ForrageiraDoPadrao, LeitorDeForrageiras, RepositorioDoPadraoDeManejo } from '../portas.ts';
+import type { RepositorioDasForrageiras, RepositorioDoPadraoDeManejo } from '../portas.ts';
 
 export type SuporteDaForrageira = SuporteNasEpocas | 'sem_suporte';
 
-export type LinhaDaForrageira = ForrageiraDoPadrao & { readonly suporte: SuporteDaForrageira };
+export type LinhaDaForrageira = ForrageiraInformada & { readonly suporte: SuporteDaForrageira };
 
 export type ForrageirasVigentes = {
   readonly versao: number;
@@ -24,6 +28,7 @@ export type ForrageirasVigentes = {
   readonly versaoDoManejo: number;
   readonly manejo: ParametrosDeManejo;
   readonly linhas: ReadonlyArray<LinhaDaForrageira>;
+  readonly documento: DocumentoDasForrageiras;
 };
 
 export type ForrageirasSemVersaoPublicada = { readonly codigo: 'forrageiras_sem_versao_publicada' };
@@ -32,13 +37,16 @@ export type ErroDeConsultarForrageiras = FalhaDeConexao | PadraoSemVersaoPublica
 
 export type DependenciasDeConsultarForrageiras = {
   readonly padroes: RepositorioDoPadraoDeManejo;
-  readonly forrageiras: LeitorDeForrageiras;
+  readonly forrageiras: RepositorioDasForrageiras;
 };
 
 const PRODUCAO_INTEIRA = criarFracao(1);
 
-function suporteDaForrageira(forrageira: ForrageiraDoPadrao, manejo: ParametrosDeManejo): SuporteDaForrageira {
-  const parametros = criarParametrosDaForrageira(forrageira.parametros);
+export function suporteDaForrageira(
+  informados: ParametrosDaForrageiraInformados,
+  manejo: ParametrosDeManejo,
+): SuporteDaForrageira {
+  const parametros = criarParametrosDaForrageira(informados);
   if (!parametros.ok || !PRODUCAO_INTEIRA.ok) return 'sem_suporte';
   const doPasto = parametrosEfetivosDoPasto({ forrageira: parametros.valor, manejoDaFazenda: manejo });
   if (!doPasto.ok) return 'sem_suporte';
@@ -51,21 +59,25 @@ function suporteDaForrageira(forrageira: ForrageiraDoPadrao, manejo: ParametrosD
 
 export function criarConsultarForrageiras(dependencias: DependenciasDeConsultarForrageiras) {
   return async function consultarForrageiras(): Promise<Resultado<ForrageirasVigentes, ErroDeConsultarForrageiras>> {
-    const tabela = await dependencias.forrageiras.lerVigente();
-    if (!tabela.ok) return tabela;
-    if (tabela.valor === null) return falha({ codigo: 'forrageiras_sem_versao_publicada' });
-    const vigente = await lerPadraoDeManejoVigente(dependencias.padroes);
-    if (!vigente.ok) return vigente;
-    const manejo = vigente.valor.padrao.parametros;
+    const documento = await dependencias.forrageiras.ler();
+    if (!documento.ok) return documento;
+    const vigente = documento.valor === null ? undefined : versaoVigente(documento.valor);
+    if (documento.valor === null || vigente === undefined) {
+      return falha({ codigo: 'forrageiras_sem_versao_publicada' });
+    }
+    const padrao = await lerPadraoDeManejoVigente(dependencias.padroes);
+    if (!padrao.ok) return padrao;
+    const manejo = padrao.valor.padrao.parametros;
     return sucesso({
-      versao: tabela.valor.versao,
-      vigenteDesde: tabela.valor.vigenteDesde,
-      versaoDoManejo: vigente.valor.versao.numero,
+      versao: vigente.numero,
+      vigenteDesde: vigente.vigenteDesde,
+      versaoDoManejo: padrao.valor.versao.numero,
       manejo,
-      linhas: tabela.valor.forrageiras.map((forrageira) => ({
+      linhas: vigente.conteudo.forrageiras.map((forrageira) => ({
         ...forrageira,
-        suporte: suporteDaForrageira(forrageira, manejo),
+        suporte: suporteDaForrageira(forrageira.parametros, manejo),
       })),
+      documento: documento.valor,
     });
   };
 }

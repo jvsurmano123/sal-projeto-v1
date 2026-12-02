@@ -1,11 +1,19 @@
-import type { PadraoDeManejoInformado, UsuarioParaAutorizar } from '@central/dominio';
+import type {
+  ForrageiraInformada,
+  PadraoDeManejoInformado,
+  TabelaDeForrageirasInformada,
+  UsuarioParaAutorizar,
+} from '@central/dominio';
 import { fusoDeTeste, instanteDeTeste } from '@central/dominio/testes';
 import { criarAjustarPadraoDaFazenda } from '../padroes/casos-de-uso/ajustarPadraoDaFazenda.ts';
 import { criarConsultarPadraoDeManejoDaFazenda } from '../padroes/casos-de-uso/consultarPadraoDeManejoDaFazenda.ts';
+import { criarEditarForrageiras } from '../padroes/casos-de-uso/editarForrageiras.ts';
 import { criarEditarPadraoDeManejo } from '../padroes/casos-de-uso/editarPadraoDeManejo.ts';
+import { criarPublicarForrageiras } from '../padroes/casos-de-uso/publicarForrageiras.ts';
 import { criarPublicarPadrao } from '../padroes/casos-de-uso/publicarPadrao.ts';
 import { criarRelogioEmMemoria } from './emMemoria.ts';
 import {
+  criarRepositorioDasForrageirasEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
@@ -77,15 +85,47 @@ export function padraoComConsumo(consumoDoPesoVivo: number): PadraoDeManejoInfor
   return { ...PADRAO_DO_NUCLEO, parametros: { ...PADRAO_DO_NUCLEO.parametros, consumoDoPesoVivo } };
 }
 
+export const BRAQUIARAO: ForrageiraInformada = {
+  codigo: 'braquiarao',
+  nome: 'Braquiarão',
+  sigla: 'Bra',
+  parametros: {
+    producaoPotencial: 11_000,
+    diferimento: 6_500,
+    densidadeEmKgMsPorCm: 90,
+    diasDeSafra: 150,
+    alturas: { entradaEmCm: 45, saidaEmCm: 25 },
+  },
+};
+
+export const ANGOLA: ForrageiraInformada = {
+  codigo: 'angola',
+  nome: 'Angola',
+  sigla: 'Ang',
+  parametros: { ...BRAQUIARAO.parametros, producaoPotencial: 9_000, diferimento: 3_000, alturas: 'sem_altura' },
+};
+
+export const TABELA_DO_NUCLEO: TabelaDeForrageirasInformada = { forrageiras: [BRAQUIARAO, ANGOLA] };
+
+export function tabelaComBraquiarao(
+  parametros: Partial<ForrageiraInformada['parametros']>,
+): TabelaDeForrageirasInformada {
+  return { forrageiras: [{ ...BRAQUIARAO, parametros: { ...BRAQUIARAO.parametros, ...parametros } }, ANGOLA] };
+}
+
 export const PUBLICACAO = { usuario: DIRETORIA_TECNICA, fuso: FUSO_DA_MAXIMA } as const;
 
 export function montarCenarioDosPadroes() {
   const padroes = criarRepositorioDoPadraoDeManejoEmMemoria();
   const ajustes = criarRepositorioDeAjustesDaFazendaEmMemoria();
+  const forrageiras = criarRepositorioDasForrageirasEmMemoria();
   const relogio = criarRelogioEmMemoria(instanteDeTeste(AGORA));
   return {
     padroes,
     ajustes,
+    forrageiras,
+    editarForrageiras: criarEditarForrageiras({ forrageiras }),
+    publicarForrageiras: criarPublicarForrageiras({ forrageiras, relogio }),
     editarPadraoDeManejo: criarEditarPadraoDeManejo({ padroes }),
     publicarPadrao: criarPublicarPadrao({ padroes, relogio }),
     ajustarPadraoDaFazenda: criarAjustarPadraoDaFazenda({ padroes, ajustes, relogio }),
@@ -98,4 +138,9 @@ export type CenarioDosPadroes = ReturnType<typeof montarCenarioDosPadroes>;
 export async function publicarPadraoDoNucleo(cenario: CenarioDosPadroes): Promise<void> {
   await cenario.editarPadraoDeManejo({ usuario: DIRETORIA_TECNICA, padrao: PADRAO_DO_NUCLEO });
   await cenario.publicarPadrao(PUBLICACAO);
+}
+
+export async function publicarForrageirasDoNucleo(cenario: CenarioDosPadroes): Promise<void> {
+  await cenario.editarForrageiras({ usuario: DIRETORIA_TECNICA, tabela: TABELA_DO_NUCLEO });
+  await cenario.publicarForrageiras(PUBLICACAO);
 }

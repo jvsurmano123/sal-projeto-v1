@@ -1,9 +1,8 @@
 import type {
   AjusteLocalDaFazenda,
-  DiaDaFazenda,
+  DocumentoDasForrageiras,
   DocumentoDoPadraoDeManejo,
   Instante,
-  ParametrosDaForrageiraInformados,
 } from '@central/dominio';
 import type { Leitura } from '../compartilhado/portas.ts';
 
@@ -23,18 +22,7 @@ export type RepositorioDeAjustesDaFazenda = {
   readonly salvar: (fazendaId: string, ajuste: AjusteDaFazendaRegistrado) => Leitura<AjusteDaFazendaRegistrado>;
 };
 
-export type ForrageiraDoPadrao = {
-  readonly nome: string;
-  readonly descricao: string;
-  readonly parametros: ParametrosDaForrageiraInformados;
-};
-
-export type TabelaDeForrageirasPublicada = {
-  readonly versao: number;
-  readonly vigenteDesde: DiaDaFazenda;
-  readonly forrageiras: ReadonlyArray<ForrageiraDoPadrao>;
-};
-
-export type LeitorDeForrageiras = {
-  readonly lerVigente: () => Leitura<TabelaDeForrageirasPublicada | null>;
+export type RepositorioDasForrageiras = {
+  readonly ler: () => Leitura<DocumentoDasForrageiras | null>;
+  readonly salvar: (documento: DocumentoDasForrageiras) => Leitura<DocumentoDasForrageiras>;
 };

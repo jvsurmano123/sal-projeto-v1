@@ -163,6 +163,7 @@ export {
 } from './padroes/casos-de-uso/consultarPadraoDeManejoDaFazenda.ts';
 export {
   criarConsultarForrageiras,
+  suporteDaForrageira,
   type DependenciasDeConsultarForrageiras,
   type ErroDeConsultarForrageiras,
   type ForrageirasSemVersaoPublicada,
@@ -170,6 +171,18 @@ export {
   type LinhaDaForrageira,
   type SuporteDaForrageira,
 } from './padroes/casos-de-uso/consultarForrageiras.ts';
+export {
+  criarEditarForrageiras,
+  type ComandoDeEditarForrageiras,
+  type DependenciasDeEditarForrageiras,
+  type ErroDeEditarForrageiras,
+} from './padroes/casos-de-uso/editarForrageiras.ts';
+export {
+  criarPublicarForrageiras,
+  type ComandoDePublicarForrageiras,
+  type DependenciasDePublicarForrageiras,
+  type ErroDePublicarForrageiras,
+} from './padroes/casos-de-uso/publicarForrageiras.ts';
 export {
   criarConsultarPadraoDeManejo,
   type DependenciasDeConsultarPadraoDeManejo,
@@ -190,11 +203,9 @@ export {
 export type { PadraoSemVersaoPublicada } from './padroes/padraoPublicado.ts';
 export type {
   AjusteDaFazendaRegistrado,
-  ForrageiraDoPadrao,
-  LeitorDeForrageiras,
+  RepositorioDasForrageiras,
   RepositorioDeAjustesDaFazenda,
   RepositorioDoPadraoDeManejo,
-  TabelaDeForrageirasPublicada,
 } from './padroes/portas.ts';
 export {
   type AjusteDoPastoConferido,

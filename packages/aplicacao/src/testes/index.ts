@@ -48,10 +48,10 @@ export {
   type RepositorioDoPanEmMemoria,
 } from './emMemoria.ts';
 export {
-  criarLeitorDeForrageirasEmMemoria,
+  criarRepositorioDasForrageirasEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
-  type LeitorDeForrageirasEmMemoria,
+  type RepositorioDasForrageirasEmMemoria,
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';

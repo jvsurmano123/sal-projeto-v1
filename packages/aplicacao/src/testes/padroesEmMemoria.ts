@@ -1,11 +1,10 @@
-import type { DocumentoDoPadraoDeManejo } from '@central/dominio';
+import type { DocumentoDasForrageiras, DocumentoDoPadraoDeManejo } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
   AjusteDaFazendaRegistrado,
-  LeitorDeForrageiras,
+  RepositorioDasForrageiras,
   RepositorioDeAjustesDaFazenda,
   RepositorioDoPadraoDeManejo,
-  TabelaDeForrageirasPublicada,
 } from '../padroes/portas.ts';
 import { criarFalhaProgramada, responder } from './emMemoria.ts';
 
@@ -49,21 +48,24 @@ export function criarRepositorioDeAjustesDaFazendaEmMemoria(): RepositorioDeAjus
   };
 }
 
-export type LeitorDeForrageirasEmMemoria = LeitorDeForrageiras & {
-  readonly publicar: (tabela: TabelaDeForrageirasPublicada) => void;
+export type RepositorioDasForrageirasEmMemoria = RepositorioDasForrageiras & {
+  readonly documento: () => DocumentoDasForrageiras | undefined;
   readonly falharAoLer: (falha: FalhaDeConexao) => void;
 };
 
-export function criarLeitorDeForrageirasEmMemoria(
-  inicial?: TabelaDeForrageirasPublicada,
-): LeitorDeForrageirasEmMemoria {
-  let vigente = inicial ?? null;
+export function criarRepositorioDasForrageirasEmMemoria(
+  inicial?: DocumentoDasForrageiras,
+): RepositorioDasForrageirasEmMemoria {
+  let guardado = inicial;
   const falhaProgramada = criarFalhaProgramada();
   return {
-    lerVigente: () => responder(falhaProgramada, () => vigente),
-    publicar: (tabela) => {
-      vigente = tabela;
-    },
+    ler: () => responder(falhaProgramada, () => guardado ?? null),
+    salvar: (documento) =>
+      responder(falhaProgramada, () => {
+        guardado = documento;
+        return documento;
+      }),
+    documento: () => guardado,
     falharAoLer: falhaProgramada.falharAoLer,
   };
 }
