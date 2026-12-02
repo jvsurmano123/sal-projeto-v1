@@ -109,15 +109,66 @@ INSERT INTO semente_suplemento VALUES
   ('creep', 3, '5eed00cb-0000-4000-8000-000000000003', 'Ração de creep-feeding 20', 'racao', 300, 40),
   ('terminacao', 4, '5eed00cb-0000-4000-8000-000000000004', 'Proteico-energético de terminação', 'energetico', 1200, 40);
 
-CREATE TEMP TABLE semente_insumo (codigo text PRIMARY KEY, n int, nome text, tipo text, custo_kg numeric);
+CREATE TEMP TABLE semente_catalogo (codigo text PRIMARY KEY, n int, nome text, prazo_entrega_dias int);
+INSERT INTO semente_catalogo VALUES
+  ('nucleo_mineral_120p', 1, 'Núcleo mineral 120 P', 15),
+  ('nucleo_proteico_seca', 2, 'Núcleo proteico da seca', 15),
+  ('nucleo_creep', 3, 'Núcleo para creep-feeding', 20);
+
+CREATE TEMP TABLE semente_insumo (
+  codigo text PRIMARY KEY, n int, nome text, tipo text, custo_kg numeric, catalogo text, estoque_seguranca_kg numeric
+);
 INSERT INTO semente_insumo VALUES
-  ('nucleo_mineral', 1, 'Núcleo mineral 120 P', 'nucleo', 4.20),
-  ('nucleo_proteico', 2, 'Núcleo proteico da seca', 'nucleo', 5.10),
-  ('nucleo_creep', 3, 'Núcleo para creep-feeding', 'nucleo', 6.40),
-  ('sal_comum', 4, 'Sal comum', 'ingrediente', 0.95),
-  ('farelo_soja', 5, 'Farelo de soja', 'ingrediente', 2.35),
-  ('milho', 6, 'Milho moído', 'ingrediente', 1.45),
-  ('ureia', 7, 'Ureia pecuária', 'ingrediente', 3.80);
+  ('nucleo_mineral', 1, 'Núcleo mineral 120 P', 'nucleo', 4.20, 'nucleo_mineral_120p', 500),
+  ('nucleo_proteico', 2, 'Núcleo proteico da seca', 'nucleo', 5.10, 'nucleo_proteico_seca', 600),
+  ('nucleo_creep', 3, 'Núcleo para creep-feeding', 'nucleo', 6.40, 'nucleo_creep', NULL),
+  ('sal_comum', 4, 'Sal comum', 'ingrediente', 0.95, NULL, 1000),
+  ('farelo_soja', 5, 'Farelo de soja', 'ingrediente', 2.35, NULL, 500),
+  ('milho', 6, 'Milho moído', 'ingrediente', 1.45, NULL, 1500),
+  ('ureia', 7, 'Ureia pecuária', 'ingrediente', 3.80, NULL, 50);
+
+CREATE TEMP TABLE semente_insumo_embalagem (n int PRIMARY KEY, catalogo text, insumo text, nome text, quilos numeric);
+INSERT INTO semente_insumo_embalagem VALUES
+  (1, 'nucleo_mineral_120p', NULL, 'Saco 25 kg', 25),
+  (2, 'nucleo_mineral_120p', NULL, 'Big bag 1.000 kg', 1000),
+  (3, 'nucleo_proteico_seca', NULL, 'Saco 25 kg', 25),
+  (4, 'nucleo_proteico_seca', NULL, 'Big bag 1.000 kg', 1000),
+  (5, 'nucleo_creep', NULL, 'Saco 25 kg', 25),
+  (6, NULL, 'sal_comum', 'Saco 25 kg', 25),
+  (7, NULL, 'farelo_soja', 'Saco 50 kg', 50),
+  (8, NULL, 'milho', 'Saco 50 kg', 50),
+  (9, NULL, 'milho', 'Big bag 1.000 kg', 1000),
+  (10, NULL, 'ureia', 'Saco 25 kg', 25);
+
+CREATE TEMP TABLE semente_entrada (
+  n int PRIMARY KEY, insumo text, dias_atras int, embalagem_n int, embalagens numeric, preco_kg numeric, quilos_no_saldo numeric
+);
+INSERT INTO semente_entrada VALUES
+  (1, 'nucleo_mineral', 40, 2, 2, 4.20, 1850),
+  (2, 'nucleo_proteico', 50, 4, 3, 5.10, 2400),
+  (3, 'sal_comum', 35, 6, 160, 0.95, 3200),
+  (4, 'farelo_soja', 60, 7, 10, 2.35, 500),
+  (5, 'milho', 45, 9, 5, 1.45, 4100),
+  (6, 'ureia', 55, 10, 8, 3.80, 175),
+  (7, 'farelo_soja', 3, 7, 9, NULL, 450);
+
+CREATE TEMP TABLE semente_versao_formula (suplemento text, numero int, dias_atras int, PRIMARY KEY (suplemento, numero));
+INSERT INTO semente_versao_formula VALUES ('proteinado', 2, 120), ('proteinado', 3, 40);
+
+CREATE TEMP TABLE semente_formula_nova (suplemento text, numero int, insumo text, inclusao numeric,
+  PRIMARY KEY (suplemento, numero, insumo));
+INSERT INTO semente_formula_nova VALUES
+  ('proteinado', 2, 'nucleo_proteico', 0.30), ('proteinado', 2, 'farelo_soja', 0.18), ('proteinado', 2, 'milho', 0.37),
+  ('proteinado', 2, 'ureia', 0.05), ('proteinado', 2, 'sal_comum', 0.10),
+  ('proteinado', 3, 'nucleo_proteico', 0.28), ('proteinado', 3, 'farelo_soja', 0.20), ('proteinado', 3, 'milho', 0.37),
+  ('proteinado', 3, 'ureia', 0.05), ('proteinado', 3, 'sal_comum', 0.10);
+
+CREATE TEMP TABLE semente_batida (n int PRIMARY KEY, suplemento text, numero int, dias_atras int, sacos_produzidos int, sacos_restantes int);
+INSERT INTO semente_batida VALUES
+  (1, 'mineral', 1, 20, 40, 12),
+  (2, 'mineral', 1, 6, 40, 34),
+  (3, 'proteinado', 2, 45, 60, 8),
+  (4, 'proteinado', 3, 10, 60, 52);
 
 CREATE TEMP TABLE semente_formula (suplemento text, insumo text, inclusao numeric, PRIMARY KEY (suplemento, insumo));
 INSERT INTO semente_formula VALUES
@@ -334,8 +385,23 @@ INSERT INTO central.embalagem (id, fazenda_id, suplemento_id, nome, peso_kg)
 SELECT pg_temp.semente_id(24, s.n), d.fazenda_id, s.id, 'Saco ' || s.peso_saco_kg::int || ' kg', s.peso_saco_kg
 FROM semente_suplemento s CROSS JOIN semente_data d;
 
-INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, custo_kg)
-SELECT pg_temp.semente_id(25, i.n), d.fazenda_id, i.nome, i.tipo, i.custo_kg FROM semente_insumo i CROSS JOIN semente_data d;
+INSERT INTO central.insumo_catalogo (id, codigo, nome, tipo, prazo_entrega_dias)
+SELECT pg_temp.semente_id(50, c.n), c.codigo, c.nome, 'nucleo', c.prazo_entrega_dias FROM semente_catalogo c;
+
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, custo_kg, insumo_catalogo_id, estoque_seguranca_kg)
+SELECT pg_temp.semente_id(25, i.n), d.fazenda_id, i.nome, i.tipo, i.custo_kg, pg_temp.semente_id(50, c.n),
+       i.estoque_seguranca_kg
+FROM semente_insumo i
+LEFT JOIN semente_catalogo c ON c.codigo = i.catalogo
+CROSS JOIN semente_data d;
+
+INSERT INTO central.insumo_embalagem (id, insumo_catalogo_id, fazenda_id, insumo_fazenda_id, nome, quilos)
+SELECT pg_temp.semente_id(51, e.n), pg_temp.semente_id(50, c.n),
+       CASE WHEN i.n IS NULL THEN NULL ELSE d.fazenda_id END, pg_temp.semente_id(25, i.n), e.nome, e.quilos
+FROM semente_insumo_embalagem e
+LEFT JOIN semente_catalogo c ON c.codigo = e.catalogo
+LEFT JOIN semente_insumo i ON i.codigo = e.insumo
+CROSS JOIN semente_data d;
 
 INSERT INTO central.formula (id, fazenda_id, suplemento_id)
 SELECT pg_temp.semente_id(26, s.n), d.fazenda_id, s.id FROM semente_suplemento s CROSS JOIN semente_data d;
@@ -348,6 +414,21 @@ FROM semente_suplemento s CROSS JOIN semente_data d;
 INSERT INTO central.formula_ingrediente (id, fazenda_id, formula_versao_id, insumo_fazenda_id, inclusao)
 SELECT pg_temp.semente_id(28, s.n * 100 + i.n), d.fazenda_id, pg_temp.semente_id(27, s.n), pg_temp.semente_id(25, i.n), f.inclusao
 FROM semente_formula f
+JOIN semente_suplemento s ON s.codigo = f.suplemento
+JOIN semente_insumo i ON i.codigo = f.insumo
+CROSS JOIN semente_data d;
+
+INSERT INTO central.formula_versao (id, fazenda_id, formula_id, numero, vigente_desde, motivo, autor_id)
+SELECT pg_temp.semente_id(27, v.numero * 10 + s.n), d.fazenda_id, pg_temp.semente_id(26, s.n), v.numero,
+       d.hoje - v.dias_atras, 'ajuste_fechamento', pg_temp.semente_id(1, 7)
+FROM semente_versao_formula v
+JOIN semente_suplemento s ON s.codigo = v.suplemento
+CROSS JOIN semente_data d;
+
+INSERT INTO central.formula_ingrediente (id, fazenda_id, formula_versao_id, insumo_fazenda_id, inclusao)
+SELECT pg_temp.semente_id(28, f.numero * 1000 + s.n * 100 + i.n), d.fazenda_id, pg_temp.semente_id(27, f.numero * 10 + s.n),
+       pg_temp.semente_id(25, i.n), f.inclusao
+FROM semente_formula_nova f
 JOIN semente_suplemento s ON s.codigo = f.suplemento
 JOIN semente_insumo i ON i.codigo = f.insumo
 CROSS JOIN semente_data d;
@@ -563,9 +644,86 @@ LEFT JOIN central.curva_ganho c ON c.grupo = p.grupo AND c.padrao_versao_id = (
 )
 CROSS JOIN semente_data d;
 
+INSERT INTO central.evento (
+  id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
+)
+SELECT pg_temp.semente_id(9, 300 + e.n), d.fazenda_id, 'estoque_entrada', d.hoje - e.dias_atras,
+       ((d.hoje - e.dias_atras) + time '07:40') AT TIME ZONE d.fuso, ((d.hoje - e.dias_atras) + time '07:45') AT TIME ZONE d.fuso,
+       pg_temp.semente_id(1, CASE WHEN e.preco_kg IS NULL THEN 5 ELSE 2 END),
+       CASE WHEN e.preco_kg IS NULL THEN 'app_campo' ELSE 'central' END,
+       jsonb_build_object('insumo_fazenda_id', pg_temp.semente_id(25, i.n), 'embalagem_id', pg_temp.semente_id(51, e.embalagem_n),
+                          'embalagens', e.embalagens, 'quilos', e.embalagens * m.quilos),
+       1, 'aceito', '1.0.0'
+FROM semente_entrada e
+JOIN semente_insumo i ON i.codigo = e.insumo
+JOIN semente_insumo_embalagem m ON m.n = e.embalagem_n
+CROSS JOIN semente_data d;
+
+INSERT INTO central.estoque_entrada_preco (
+  id, fazenda_id, entrada_evento_id, insumo_fazenda_id, quilos, preco_kg, preco_informado_por, preco_informado_em
+)
+SELECT pg_temp.semente_id(52, e.n), d.fazenda_id, pg_temp.semente_id(9, 300 + e.n), pg_temp.semente_id(25, i.n),
+       e.embalagens * m.quilos, e.preco_kg,
+       CASE WHEN e.preco_kg IS NULL THEN NULL ELSE pg_temp.semente_id(1, 2) END,
+       CASE WHEN e.preco_kg IS NULL THEN NULL ELSE ((d.hoje - e.dias_atras) + time '18:00') AT TIME ZONE d.fuso END
+FROM semente_entrada e
+JOIN semente_insumo i ON i.codigo = e.insumo
+JOIN semente_insumo_embalagem m ON m.n = e.embalagem_n
+CROSS JOIN semente_data d;
+
+INSERT INTO central.estoque_saldo (id, fazenda_id, insumo_fazenda_id, quilos, versao)
+SELECT pg_temp.semente_id(53, i.n), d.fazenda_id, pg_temp.semente_id(25, i.n), sum(e.quilos_no_saldo), count(*)
+FROM semente_entrada e
+JOIN semente_insumo i ON i.codigo = e.insumo
+CROSS JOIN semente_data d
+GROUP BY i.n, d.fazenda_id;
+
+INSERT INTO central.estoque_custo (id, fazenda_id, estoque_saldo_id, quilos_com_preco, valor_pago)
+SELECT pg_temp.semente_id(54, i.n), d.fazenda_id, pg_temp.semente_id(53, i.n),
+       sum(e.quilos_no_saldo) FILTER (WHERE e.preco_kg IS NOT NULL),
+       round(sum(e.quilos_no_saldo * e.preco_kg) FILTER (WHERE e.preco_kg IS NOT NULL), 2)
+FROM semente_entrada e
+JOIN semente_insumo i ON i.codigo = e.insumo
+CROSS JOIN semente_data d
+GROUP BY i.n, d.fazenda_id;
+
+INSERT INTO central.evento (
+  id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
+)
+SELECT pg_temp.semente_id(9, 400 + b.n), d.fazenda_id, 'batida', d.hoje - b.dias_atras,
+       ((d.hoje - b.dias_atras) + time '06:30') AT TIME ZONE d.fuso, ((d.hoje - b.dias_atras) + time '06:35') AT TIME ZONE d.fuso,
+       pg_temp.semente_id(1, 5), 'app_campo',
+       jsonb_build_object('suplemento_id', s.id,
+                          'formula_versao_id', CASE WHEN b.numero = 1 THEN pg_temp.semente_id(27, s.n)
+                                                    ELSE pg_temp.semente_id(27, b.numero * 10 + s.n) END,
+                          'sacos', b.sacos_produzidos),
+       1, 'aceito', '1.0.0'
+FROM semente_batida b
+JOIN semente_suplemento s ON s.codigo = b.suplemento
+CROSS JOIN semente_data d;
+
+INSERT INTO central.estoque_camada (
+  id, fazenda_id, suplemento_id, formula_versao_id, batida_evento_id, produzida_em, sacos_produzidos, sacos_restantes
+)
+SELECT pg_temp.semente_id(55, b.n), d.fazenda_id, s.id,
+       CASE WHEN b.numero = 1 THEN pg_temp.semente_id(27, s.n) ELSE pg_temp.semente_id(27, b.numero * 10 + s.n) END,
+       pg_temp.semente_id(9, 400 + b.n), d.hoje - b.dias_atras, b.sacos_produzidos, b.sacos_restantes
+FROM semente_batida b
+JOIN semente_suplemento s ON s.codigo = b.suplemento
+CROSS JOIN semente_data d;
+
+INSERT INTO central.estoque_saldo (id, fazenda_id, suplemento_id, sacos, versao)
+SELECT pg_temp.semente_id(56, s.n), d.fazenda_id, s.id, sum(b.sacos_restantes), count(*)
+FROM semente_batida b
+JOIN semente_suplemento s ON s.codigo = b.suplemento
+CROSS JOIN semente_data d
+GROUP BY s.n, s.id, d.fazenda_id;
+
 DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_regiao, pg_temp.semente_cliente,
   pg_temp.semente_equipe, pg_temp.semente_atribuicao, pg_temp.semente_categoria, pg_temp.semente_suplemento,
-  pg_temp.semente_insumo, pg_temp.semente_formula, pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote,
+  pg_temp.semente_insumo, pg_temp.semente_formula, pg_temp.semente_catalogo,
+  pg_temp.semente_insumo_embalagem, pg_temp.semente_entrada, pg_temp.semente_versao_formula, pg_temp.semente_formula_nova,
+  pg_temp.semente_batida, pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote,
   pg_temp.semente_composicao, pg_temp.semente_pan, pg_temp.semente_cocho_extra, pg_temp.semente_ajuste_pasto,
   pg_temp.semente_vedacao, pg_temp.semente_forrageira;
 DROP FUNCTION pg_temp.semente_id(int, int), pg_temp.semente_mes_de_seca(int);

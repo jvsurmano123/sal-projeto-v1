@@ -244,6 +244,26 @@ _Evite_: Matéria-prima, ingrediente solto
 Saco em que o suplemento sai, com o peso em kg; é dela que o PAN tira o peso do saco para contar sacos (D-905, D-901). Sem Embalagem, aparece "sem peso do saco", nunca 30 kg.
 _Evite_: Peso do saco da fazenda
 
+**Catálogo de insumos**:
+Lista central da Máxima com os insumos (núcleos, ingredientes, sanidade…), a unidade de uso, o prazo de entrega padrão e as Embalagens de compra (D-067, D-325). O Insumo da fazenda pode apontar para o catálogo ou ser próprio; os próprios não somam na carteira.
+_Evite_: Cadastro de produtos
+
+**Embalagem de compra**:
+Como o insumo chega (saco 25 kg, big bag 1.000 kg), com o peso em kg; a fazenda lança na embalagem e o sistema converte para kg (D-325). Não confundir com a Embalagem do suplemento.
+_Evite_: Unidade de compra
+
+**Saldo de estoque**:
+Quanto a Fazenda tem de cada insumo (em kg) e de cada Produto pronto (em sacos), com a versão que sobe a cada evento aceito e serve de base para o conflito (D-111, D-112, D-713).
+_Evite_: Inventário (é a Contagem de estoque)
+
+**Camada do produto pronto**:
+Os sacos de uma Batida, com a versão da Fórmula usada. A Distribuição baixa a camada mais antiga primeiro (FIFO), e o núcleo consumido é contado pela versão de cada camada (D-309, D-823).
+_Evite_: Lote de fabricação (Lote é de animais)
+
+**Custo médio / Preço pendente**:
+Custo médio é o valor pago nas entradas dividido pelos kg com preço (D-324). Entrada lançada no campo fica com o Preço pendente até o gerente ou o dono completar (D-870). Os dois só aparecem para quem vê R$: admin, gerente, dono do cliente e equipe Máxima (D-054).
+_Evite_: Preço de custo, preço a definir
+
 **Consumo real**:
 Quantidade distribuída ÷ cabeças ÷ dias, em g/cab/dia (D-087).
 _Evite_: Consumo efetivo, ingestão
