@@ -8,7 +8,11 @@ Tela **T-232 · Carga suporte · 2 épocas · PC · núcleo** (Paper, página `0
 - Cartões da fazenda: carga ÷ suporte com a régua das faixas (D-912), suporte nas duas épocas em kg PV/ha e UA/ha, saldo em cabeças nas duas épocas, % de pastos ocupados dentro do suporte e % de lotes no tamanho máximo, com a meta do padrão (CD-20, D-918).
 - Tabela por pasto: AEE, suporte nas duas épocas, carga, relação com a faixa, saldo em cabeças e a recomendação do consultor **só nos pastos fora da faixa** (D-099). Peso sem base aparece com "≈" (D-043). Pasto sem parâmetros aparece "A revisar" e lote em pasto desconhecido vira aviso (regra da #336, D-844).
 - Recomendação geral, salvar rascunho e publicar: publicar salva o rascunho, mostra o resumo e cria a versão; a versão publicada fica só leitura até "Fazer nova versão".
+- Subtítulo do pasto com retiro, forrageira e cabeças; pasto vedado com "Vedado até dd/mm" (D-917); suporte da fazenda com os dias de cada época (D-916); bloco "Lotes acima do máximo" com limite e excesso (D-918). Tudo vem de `consultarLotacao` (campo `cadastro`), issue 428.
+- **Exportar** baixa a tabela por pasto em CSV (`exportacao.ts`, D-210).
+- **Celular** (< 768 px): a tabela vira lista de cartões (`CartaoDoPasto`) e os cartões da fazenda empilham (DESIGN.md seção 8). O tema escuro vem só dos tokens (seção 14).
 - Estados: carregando, vazio (sem pastos), sem sinal, erro e sem permissão.
+- Acessibilidade: o teste roda o axe na tela pronta (ENG-053), sem a regra de contraste, que o jsdom não calcula.
 
 ## Como está ligada
 

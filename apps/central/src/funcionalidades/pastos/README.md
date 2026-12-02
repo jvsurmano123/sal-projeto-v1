@@ -22,9 +22,16 @@ Estados (ENG-059, prancheta "Estados e diálogos · aba Pastagem"): carregando (
 
 Camadas completas: (a) regra de lotação, época e ajuste no domínio. Até a leitura real (#341) e as Edge Functions (#342/#343), a composição liga os casos de uso às versões em memória da Fazenda Exemplo (`criarPastosDaFazendaExemploEmMemoria`, dados fictícios); a troca é uma linha em `src/app/composicao.ts`.
 
+## Cadastro do pasto (issue 428)
+
+- Coluna **Cochos** (porta `LeitorDoCadastroDaPastagem.lerCochos`).
+- **+ Novo pasto** (`cadastrarPasto`): nome, retiro e área formada; depois abre o pasto para escolher a forrageira e a AEE (até lá ele fica "a revisar").
+- Seleção e **Excluir selecionados** (`inativarPastos`): excluir é inativar, sem DELETE (D-826); pasto com lote ativo recusa a exclusão e o diálogo diz para transferir ou encerrar o lote antes.
+- Na T-231, **retiro** e **área formada** editáveis (`alterarCadastroDoPasto`); o nome é único na fazenda.
+
 ## Fora desta entrega
 
-Mapa (épico #306), "Importar KML/KMZ", "Novo pasto", seleção e "Excluir selecionados", coluna de cochos e troca de retiro ou de área formada: dependem de casos de uso que ainda não existem.
+Mapa (épico #306) e "Importar KML/KMZ" (precisam do leitor de polígonos); encerrar automaticamente o lote sem animais ao excluir o pasto; autor e data de liberação das vedações anteriores.
 
 ## Testes
 

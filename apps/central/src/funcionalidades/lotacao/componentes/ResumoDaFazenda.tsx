@@ -63,7 +63,7 @@ function CartaoDoSuporte({
       <p className="text-rotulo font-medium text-muted-foreground">
         {`Suporte da fazenda · ${inteiro(fazenda.areaEfetivaEmUso)} ha de área efetiva`}
       </p>
-      <div className="flex gap-6">
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
         <SuporteDaEpoca
           rotulo={rotuloDaEpoca('Águas', epocas?.aguas.dias)}
           cor="text-status-info"
