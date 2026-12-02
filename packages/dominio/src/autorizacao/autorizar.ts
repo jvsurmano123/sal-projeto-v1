@@ -44,7 +44,9 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'registrar_vedacao' }
   | { readonly tipo: 'corrigir_categoria_do_lote' }
   | { readonly tipo: 'corrigir_evento'; readonly autorId: string; readonly mes: 'aberto' | 'fechado' }
-  | { readonly tipo: 'anular_evento' };
+  | { readonly tipo: 'anular_evento' }
+  | { readonly tipo: 'lancar_distribuicao_retroativa' }
+  | { readonly tipo: 'configurar_cocho' };
 
 export type AcaoNosPadroesMaxima = { readonly tipo: TipoDeAcaoNosPadroesMaxima };
 

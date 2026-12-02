@@ -67,19 +67,25 @@ function ehPontoGpsValido({ latitude, longitude, precisaoEmMetros }: PontoGps): 
   );
 }
 
+function observacaoDe(informada: string | undefined): Resultado<string | null, ErroDosDetalhesDoCocho> {
+  const observacao = informada?.trim() ?? '';
+  if (observacao.length > MAXIMO_DA_OBSERVACAO) {
+    return falha({ codigo: 'observacao_longa_demais', maximo: MAXIMO_DA_OBSERVACAO });
+  }
+  return sucesso(observacao === '' ? null : observacao);
+}
+
 export function criarDetalhesDoCocho(
   informado: DetalhesDoCochoInformados,
 ): Resultado<DetalhesDoCocho, ErroDosDetalhesDoCocho> {
   const problemas = informado.problemas ?? [];
   const erro = erroDosProblemas(problemas);
   if (erro !== undefined) return falha(erro);
-  const observacao = informado.observacao?.trim() ?? '';
-  if (observacao.length > MAXIMO_DA_OBSERVACAO) {
-    return falha({ codigo: 'observacao_longa_demais', maximo: MAXIMO_DA_OBSERVACAO });
-  }
+  const observacao = observacaoDe(informado.observacao);
+  if (!observacao.ok) return observacao;
   const local = informado.local ?? null;
   if (local !== null && !ehPontoGpsValido(local)) return falha({ codigo: 'ponto_gps_invalido' });
-  return sucesso({ problemas, observacao: observacao === '' ? null : observacao, local });
+  return sucesso({ problemas, observacao: observacao.valor, local });
 }
 
 export function diferencaDaInstrucao(

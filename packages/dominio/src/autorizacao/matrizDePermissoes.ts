@@ -23,7 +23,9 @@ export type TipoDeAcao =
   | 'registrar_vedacao'
   | 'corrigir_categoria_do_lote'
   | 'corrigir_evento'
-  | 'anular_evento';
+  | 'anular_evento'
+  | 'lancar_distribuicao_retroativa'
+  | 'configurar_cocho';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -119,6 +121,34 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     dono_cliente: 'nao_pode',
     consultor_responsavel: 'nao_pode',
     consultor_secundario: 'nao_pode',
+    gestor_regiao: 'nao_pode',
+    diretoria: 'nao_pode',
+    diretoria_tecnica: 'nao_pode',
+  },
+  lancar_distribuicao_retroativa: {
+    admin: 'pode',
+    gerente: 'nao_pode',
+    capataz: 'nao_pode',
+    vaqueiro: 'nao_pode',
+    suplementador: 'nao_pode',
+    leitura: 'nao_pode',
+    dono_cliente: 'nao_pode',
+    consultor_responsavel: 'nao_pode',
+    consultor_secundario: 'nao_pode',
+    gestor_regiao: 'nao_pode',
+    diretoria: 'nao_pode',
+    diretoria_tecnica: 'nao_pode',
+  },
+  configurar_cocho: {
+    admin: 'pode',
+    gerente: 'pode',
+    capataz: 'nao_pode',
+    vaqueiro: 'nao_pode',
+    suplementador: 'nao_pode',
+    leitura: 'nao_pode',
+    dono_cliente: 'nao_pode',
+    consultor_responsavel: 'pode',
+    consultor_secundario: 'pode',
     gestor_regiao: 'nao_pode',
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',

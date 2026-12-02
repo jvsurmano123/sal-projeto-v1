@@ -24,3 +24,11 @@ export {
   type RotaDoRetiro,
   type SituacaoDoCocho,
 } from './rotaDoDia.ts';
+export {
+  paraDistribuicaoVersao2,
+  validarDistribuicaoNoCocho,
+  VERSAO_DO_PAYLOAD_DA_DISTRIBUICAO,
+  type ErroDaDistribuicaoNoCocho,
+  type EventoDeDistribuicaoVersao2,
+  type PedidoDeDistribuicaoNoCocho,
+} from './eventoDeDistribuicao.ts';
