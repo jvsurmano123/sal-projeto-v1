@@ -2,10 +2,12 @@
   "imports": {
     "@central/aplicacao": "../../packages/aplicacao/src/index.ts",
     "@central/aplicacao/": "../../packages/aplicacao/src/",
+    "@central/aplicacao/testes": "../../packages/aplicacao/src/testes/index.ts",
     "@central/contratos": "../../packages/contratos/src/index.ts",
     "@central/contratos/": "../../packages/contratos/src/",
     "@central/dominio": "../../packages/dominio/src/index.ts",
     "@central/dominio/": "../../packages/dominio/src/",
+    "@central/dominio/testes": "../../packages/dominio/src/testes/index.ts",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.103.0",
     "zod": "npm:zod@4.4.3"
   },
@@ -27,7 +29,7 @@
     "useUnknownInCatchVariables": true
   },
   "tasks": {
-    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts",
+    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts",
     "testar": "deno test --no-prompt --allow-net=127.0.0.1"
   }
 }
