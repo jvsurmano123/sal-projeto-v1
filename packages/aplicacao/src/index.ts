@@ -36,15 +36,17 @@ export {
   type ErroDeSalvarRecomendacaoDaLotacao,
 } from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
 export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
+export type { AvisoDaConsulta } from './pastagem/avisosDaLotacao.ts';
 export type {
-  AvisoDaConsulta,
   ConteudoDaLotacao,
   FazendaDaLotacao,
   IndicadoresDaLotacao,
   LotacaoConsultada,
   LotacaoDoConjunto,
+  LotacaoDoPastoCalculada,
   LotacaoDoPastoConsultada,
   LotacaoDoRetiro,
+  PastoARevisar,
   ReferenciaDaConsulta,
   SaldoDoConjunto,
   UaDoPasto,

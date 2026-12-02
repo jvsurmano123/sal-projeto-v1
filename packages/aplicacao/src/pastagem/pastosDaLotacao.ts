@@ -20,7 +20,6 @@ import type { LoteAtivo } from '../rebanho/portas.ts';
 import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoDoPasto } from './portas.ts';
 
 export type ErroDoPastoNaLotacao =
-  | { readonly codigo: 'pasto_sem_parametros'; readonly pastoId: string }
   | { readonly codigo: 'forrageira_fora_do_padrao'; readonly pastoId: string; readonly forrageiraId: string }
   | {
       readonly codigo: 'parametros_do_pasto_invalidos';
@@ -31,9 +30,14 @@ export type ErroDoPastoNaLotacao =
 export type GadoDoLoteAtivo = { readonly lote: LoteAtivo; readonly gado: GadoDoLote };
 
 export type PastoCalculado = PastoDaFazenda & {
+  readonly situacao: 'calculado';
   readonly suporteNasEpocas: SuporteNasEpocas;
   readonly naLotacao: PastoNaLotacao;
 };
+
+export type PastoSemParametros = PastoDaFazenda & { readonly situacao: 'sem_parametros' };
+
+export type PastoDaConsulta = PastoCalculado | PastoSemParametros;
 
 export type PastagemLida = {
   readonly pastos: ReadonlyArray<PastoDaFazenda>;
@@ -54,7 +58,7 @@ type ContextoDoPasto = {
 
 export function calcularPastos(
   contexto: ContextoDoPasto,
-): Resultado<ReadonlyArray<PastoCalculado>, ErroDoPastoNaLotacao> {
+): Resultado<ReadonlyArray<PastoDaConsulta>, ErroDoPastoNaLotacao> {
   const resultados = contexto.pastagem.pastos.map((pasto) => calcularPasto(pasto, contexto));
   const primeiraFalha = resultados.find((resultado): resultado is Falha<ErroDoPastoNaLotacao> => !resultado.ok);
   if (primeiraFalha !== undefined) {
@@ -66,11 +70,11 @@ export function calcularPastos(
 function calcularPasto(
   pasto: PastoDaFazenda,
   contexto: ContextoDoPasto,
-): Resultado<PastoCalculado, ErroDoPastoNaLotacao> {
+): Resultado<PastoDaConsulta, ErroDoPastoNaLotacao> {
   const { pastoId } = pasto;
   const parametros = contexto.pastagem.parametros.find((candidato) => candidato.pastoId === pastoId);
   if (parametros === undefined) {
-    return falha({ codigo: 'pasto_sem_parametros', pastoId });
+    return sucesso({ ...pasto, situacao: 'sem_parametros' });
   }
   const forrageira = contexto.padrao.forrageiras.get(parametros.forrageiraId);
   if (forrageira === undefined) {
@@ -85,6 +89,7 @@ function calcularPasto(
   }
   return sucesso({
     ...pasto,
+    situacao: 'calculado',
     suporteNasEpocas: forragem.valor.suporte,
     naLotacao: naLotacao(pasto, forragem.valor, contexto),
   });

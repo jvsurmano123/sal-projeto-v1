@@ -12,7 +12,6 @@ import {
   saldoEmCabecas,
   sucesso,
   VERSAO_REGRA_DA_LOTACAO,
-  type Cabecas,
   type DiaDaFazenda,
   type Epoca,
   type ErroDaLotacaoDaFazenda,
@@ -33,7 +32,8 @@ import {
   type VersoesUsadas,
 } from '@central/dominio';
 import type { MetasDaLotacao, PadroesVigentes } from './portas.ts';
-import type { GadoDoLoteAtivo, PastoCalculado } from './pastosDaLotacao.ts';
+import { avisosDaConsulta, cabecasNoPasto, type AvisoDaConsulta } from './avisosDaLotacao.ts';
+import type { GadoDoLoteAtivo, PastoCalculado, PastoDaConsulta } from './pastosDaLotacao.ts';
 
 export type FazendaDaLotacao = { readonly id: string; readonly fuso: Fuso };
 
@@ -44,14 +44,18 @@ export type UaDoPasto =
   | { readonly situacao: 'vazio'; readonly suporte: UaPorHectare }
   | { readonly situacao: 'fora_da_conta' };
 
-export type LotacaoDoPastoConsultada = {
-  readonly pastoId: string;
-  readonly nome: string;
-  readonly retiroId: string;
+type IdentificacaoDoPasto = { readonly pastoId: string; readonly nome: string; readonly retiroId: string };
+
+export type LotacaoDoPastoCalculada = IdentificacaoDoPasto & {
+  readonly situacao: 'calculada';
   readonly suporteNasEpocas: SuporteNasEpocas;
   readonly lotacao: LotacaoDoPasto;
   readonly emUaPorHectare: UaDoPasto;
 };
+
+export type PastoARevisar = IdentificacaoDoPasto & { readonly situacao: 'sem_parametros'; readonly cabecas: number };
+
+export type LotacaoDoPastoConsultada = LotacaoDoPastoCalculada | PastoARevisar;
 
 export type SaldoDoConjunto =
   | { readonly situacao: 'calculado'; readonly cabecas: number; readonly origem: OrigemDoPeso }
@@ -68,8 +72,6 @@ export type LotacaoDoRetiro = {
   readonly lotacao: Resultado<LotacaoDoConjunto, ErroDaLotacaoDaFazenda>;
 };
 
-export type AvisoDaConsulta = { readonly codigo: 'lote_sem_peso'; readonly loteId: string; readonly cabecas: Cabecas };
-
 export type IndicadoresDaLotacao = {
   readonly pastosDentroDoSuporte: Resultado<PastosDentroDoSuporte, ErroDePastosDentroDoSuporte>;
   readonly lotesAdequados: Resultado<LotesAdequados, ErroDeLotesAdequados>;
@@ -81,6 +83,7 @@ export type LotacaoConsultada = {
   readonly retiros: ReadonlyArray<LotacaoDoRetiro>;
   readonly fazenda: Resultado<LotacaoDoConjunto, ErroDaLotacaoDaFazenda>;
   readonly indicadores: IndicadoresDaLotacao;
+  readonly pastosSemParametros: number;
   readonly avisos: ReadonlyArray<AvisoDaConsulta>;
   readonly versoesUsadas: VersoesUsadas;
 };
@@ -92,43 +95,50 @@ export type ConteudoDaLotacao = {
 
 export type PartesDaLotacao = {
   readonly referencia: ReferenciaDaLotacao;
-  readonly pastos: ReadonlyArray<PastoCalculado>;
+  readonly pastos: ReadonlyArray<PastoDaConsulta>;
   readonly gadoDosLotes: ReadonlyArray<GadoDoLoteAtivo>;
   readonly padroes: PadroesVigentes;
 };
 
 export function montarLotacaoConsultada(partes: PartesDaLotacao): LotacaoConsultada {
   const { referencia, pastos, padroes } = partes;
-  const lotacoesDosPastos = pastos.map((pasto) => lotacaoDoPastoConsultada(pasto, referencia));
+  const calculados = pastos.flatMap((pasto) => (pasto.situacao === 'calculado' ? [pasto] : []));
+  const lotacoesDosPastos = calculados.map((pasto) => lotacaoDoPastoCalculada(pasto, referencia));
   return {
     referencia: { dia: referencia.dia, epoca: referencia.epoca },
-    pastos: lotacoesDosPastos,
+    pastos: pastos.map(
+      (pasto) =>
+        lotacoesDosPastos.find(({ pastoId }) => pastoId === pasto.pastoId) ?? aRevisar(pasto, partes.gadoDosLotes),
+    ),
     retiros: [...new Set(pastos.map(({ retiroId }) => retiroId))].map((retiroId) => ({
       retiroId,
-      lotacao: lotacaoDoConjunto(naLotacao(pastos.filter((pasto) => pasto.retiroId === retiroId)), referencia),
+      lotacao: lotacaoDoConjunto(naLotacao(calculados.filter((pasto) => pasto.retiroId === retiroId)), referencia),
     })),
-    fazenda: lotacaoDoConjunto(naLotacao(pastos), referencia),
+    fazenda: lotacaoDoConjunto(naLotacao(calculados), referencia),
     indicadores: indicadoresDaLotacao(
       lotacoesDosPastos.map(({ lotacao }) => lotacao),
       partes.gadoDosLotes,
       padroes.parametrosDeManejo,
     ),
-    avisos: partes.gadoDosLotes.flatMap(({ lote, gado }) =>
-      gado.situacao === 'sem_peso'
-        ? [{ codigo: 'lote_sem_peso' as const, loteId: lote.loteId, cabecas: gado.cabecas }]
-        : [],
-    ),
+    pastosSemParametros: pastos.length - calculados.length,
+    avisos: avisosDaConsulta(pastos, partes.gadoDosLotes),
     versoesUsadas: versoesUsadas(padroes),
   };
+}
+
+function aRevisar(pasto: PastoDaConsulta, gadoDosLotes: ReadonlyArray<GadoDoLoteAtivo>): PastoARevisar {
+  const { pastoId, nome, retiroId } = pasto;
+  return { situacao: 'sem_parametros', pastoId, nome, retiroId, cabecas: cabecasNoPasto(pastoId, gadoDosLotes) };
 }
 
 function naLotacao(pastos: ReadonlyArray<PastoCalculado>): ReadonlyArray<PastoNaLotacao> {
   return pastos.map((pasto) => pasto.naLotacao);
 }
 
-function lotacaoDoPastoConsultada(pasto: PastoCalculado, referencia: ReferenciaDaLotacao): LotacaoDoPastoConsultada {
+function lotacaoDoPastoCalculada(pasto: PastoCalculado, referencia: ReferenciaDaLotacao): LotacaoDoPastoCalculada {
   const lotacao = lotacaoDoPasto(pasto.naLotacao, referencia);
   return {
+    situacao: 'calculada',
     pastoId: pasto.pastoId,
     nome: pasto.nome,
     retiroId: pasto.retiroId,
