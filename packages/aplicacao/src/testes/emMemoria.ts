@@ -117,12 +117,12 @@ export function criarRelogioEmMemoria(agora: Instante): Relogio {
   return { agora: () => agora };
 }
 
-type FalhaProgramada = {
+export type FalhaProgramada = {
   readonly ler: () => FalhaDeConexao | undefined;
   readonly falharAoLer: (falha: FalhaDeConexao) => void;
 };
 
-function criarFalhaProgramada(): FalhaProgramada {
+export function criarFalhaProgramada(): FalhaProgramada {
   let programada: FalhaDeConexao | undefined;
   return {
     ler: () => programada,
@@ -132,7 +132,7 @@ function criarFalhaProgramada(): FalhaProgramada {
   };
 }
 
-function responder<T>(falhaProgramada: FalhaProgramada, valor: () => T): Promise<Resultado<T, FalhaDeConexao>> {
+export function responder<T>(falhaProgramada: FalhaProgramada, valor: () => T): Promise<Resultado<T, FalhaDeConexao>> {
   const programada = falhaProgramada.ler();
   return Promise.resolve(programada === undefined ? sucesso(valor()) : falha(programada));
 }

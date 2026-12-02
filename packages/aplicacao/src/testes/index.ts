@@ -37,3 +37,9 @@ export {
   type LeitorDoRebanhoAtualEmMemoria,
   type RepositorioDoPanEmMemoria,
 } from './emMemoria.ts';
+export {
+  criarRepositorioDeAjustesDaFazendaEmMemoria,
+  criarRepositorioDoPadraoDeManejoEmMemoria,
+  type RepositorioDeAjustesDaFazendaEmMemoria,
+  type RepositorioDoPadraoDeManejoEmMemoria,
+} from './padroesEmMemoria.ts';
