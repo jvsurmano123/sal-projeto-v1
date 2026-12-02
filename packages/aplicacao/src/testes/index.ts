@@ -1,5 +1,12 @@
 export { criarLeitorDaCarteiraEmMemoria, type FazendaEmMemoria } from './carteiraEmMemoria.ts';
 export {
+  criarCadastroDoNucleoEmMemoria,
+  criarLeitorDoPadraoDoPastoEmMemoria,
+  type CadastroDoNucleoEmMemoria,
+  type DadosDoCadastroEmMemoria,
+  type DadosDoPadraoDoPastoEmMemoria,
+} from './cadastroDoNucleoEmMemoria.ts';
+export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
   type AutenticadorEmMemoria,
