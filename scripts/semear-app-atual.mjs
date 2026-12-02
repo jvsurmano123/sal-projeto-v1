@@ -1,6 +1,6 @@
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { URL_LOCAL_PADRAO, semear } from './semear-banco.mjs';
+import { urlDoBancoLocal, semear } from './semear-banco.mjs';
 
 export const ARQUIVO_DO_SEED_APP_ATUAL = 'supabase/seed/app_atual.sql';
 export const SENHA_LOCAL_DO_SEED_APP_ATUAL = 'semente-local-313';
@@ -20,7 +20,7 @@ export function semearAppAtual(url, raiz, executar) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const resultado = semearAppAtual(process.env.BANCO_URL || URL_LOCAL_PADRAO, raiz);
+  const resultado = semearAppAtual(process.env.BANCO_URL || urlDoBancoLocal(process.env), raiz);
   if (!resultado.ok) {
     console.error(`ERRO: ${resultado.erro}`);
     process.exit(1);

@@ -1,8 +1,8 @@
+import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import {
-  criarRelogioEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
-} from '@central/aplicacao/testes';
+} from '@central/aplicacao/testes/padroesEmMemoria.ts';
 import type { EditarPadrao } from '@central/contratos';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';

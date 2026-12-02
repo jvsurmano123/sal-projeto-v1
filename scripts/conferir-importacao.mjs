@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { URL_LOCAL_PADRAO } from './semear-banco.mjs';
+import { urlDoBancoLocal } from './semear-banco.mjs';
 import { resolverDestino } from './importacao-app-atual/destino.mjs';
 import { criarExecutorDeSql } from './importacao-app-atual/psql.mjs';
 import { conferirImportacao, consultaDaConferencia } from './importacao-app-atual/conferir.mjs';
@@ -39,7 +39,7 @@ const arquivoDoRelatorio = (argumentos) => {
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const resultado = conferirImportacaoDoAppAtual({ url: process.env.BANCO_URL || URL_LOCAL_PADRAO, ambiente: process.env });
+  const resultado = conferirImportacaoDoAppAtual({ url: process.env.BANCO_URL || urlDoBancoLocal(process.env), ambiente: process.env });
   if (!resultado.conferencias) {
     console.error(`ERRO: ${resultado.erro}`);
     process.exit(1);
