@@ -1,4 +1,4 @@
-import type { Instante, PapelNaEquipeMaxima, Resultado } from '@central/dominio';
+import type { Instante, PapelNaEquipeMaxima, Resultado, UsuarioParaAutorizar } from '@central/dominio';
 
 export type Sessao = { readonly usuarioId: string };
 
@@ -20,6 +20,10 @@ export type LeitorDePapeisNaEquipeMaxima = {
   readonly lerPapeisAtivos: (
     usuarioId: string,
   ) => Promise<Resultado<ReadonlyArray<PapelNaEquipeMaxima>, FalhaDeConexao>>;
+};
+
+export type LeitorDoUsuarioParaAutorizar = {
+  readonly lerUsuario: (usuarioId: string) => Promise<Resultado<UsuarioParaAutorizar, FalhaDeConexao>>;
 };
 
 export type EstadoDoSegundoFator = {

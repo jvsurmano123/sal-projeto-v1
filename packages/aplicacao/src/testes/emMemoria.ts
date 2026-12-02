@@ -8,6 +8,7 @@ import {
   type PapelNaEquipeMaxima,
   type Resultado,
   type TipoDePadrao,
+  type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type {
   Autenticador,
@@ -15,6 +16,7 @@ import type {
   EstadoDaSessao,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDoUsuarioParaAutorizar,
 } from '../autorizacao/portas.ts';
 import type { Relogio } from '../compartilhado/portas.ts';
 import type {
@@ -220,6 +222,24 @@ export function criarLeitorDePadroesVigentesEmMemoria(
   const falhaProgramada = criarFalhaProgramada();
   return {
     lerVersaoVigente: (tipo) => responder(falhaProgramada, () => versoes[tipo]),
+    falharAoLer: falhaProgramada.falharAoLer,
+  };
+}
+
+export type LeitorDoUsuarioEmMemoria = LeitorDoUsuarioParaAutorizar & {
+  readonly falharAoLer: (falha: FalhaDeConexao) => void;
+};
+
+export function criarLeitorDoUsuarioEmMemoria(
+  usuarios: ReadonlyArray<UsuarioParaAutorizar>,
+): LeitorDoUsuarioEmMemoria {
+  const falhaProgramada = criarFalhaProgramada();
+  return {
+    lerUsuario: (usuarioId) =>
+      responder(
+        falhaProgramada,
+        () => usuarios.find((usuario) => usuario.id === usuarioId) ?? { id: usuarioId, vinculos: [], equipeMaxima: [] },
+      ),
     falharAoLer: falhaProgramada.falharAoLer,
   };
 }

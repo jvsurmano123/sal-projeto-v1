@@ -35,9 +35,15 @@ export type {
   EstadoDoSegundoFator,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDoUsuarioParaAutorizar,
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
+export {
+  criarLerUsuarioDaSessao,
+  type DependenciasDeLerUsuarioDaSessao,
+  type ErroDeLerUsuarioDaSessao,
+} from './autorizacao/casos-de-uso/lerUsuarioDaSessao.ts';
 export {
   criarAbrirFazendaDaCarteira,
   type ErroDeAbrirFazenda,
@@ -111,6 +117,20 @@ export {
   type PedidoDoPadraoDaFazenda,
 } from './padroes/casos-de-uso/consultarPadraoDeManejoDaFazenda.ts';
 export {
+  criarConsultarForrageiras,
+  type DependenciasDeConsultarForrageiras,
+  type ErroDeConsultarForrageiras,
+  type ForrageirasSemVersaoPublicada,
+  type ForrageirasVigentes,
+  type LinhaDaForrageira,
+  type SuporteDaForrageira,
+} from './padroes/casos-de-uso/consultarForrageiras.ts';
+export {
+  criarConsultarPadraoDeManejo,
+  type DependenciasDeConsultarPadraoDeManejo,
+  type ErroDeConsultarPadraoDeManejo,
+} from './padroes/casos-de-uso/consultarPadraoDeManejo.ts';
+export {
   criarEditarPadraoDeManejo,
   type ComandoDeEditarPadraoDeManejo,
   type DependenciasDeEditarPadraoDeManejo,
@@ -125,8 +145,11 @@ export {
 export type { PadraoSemVersaoPublicada } from './padroes/padraoPublicado.ts';
 export type {
   AjusteDaFazendaRegistrado,
+  ForrageiraDoPadrao,
+  LeitorDeForrageiras,
   RepositorioDeAjustesDaFazenda,
   RepositorioDoPadraoDeManejo,
+  TabelaDeForrageirasPublicada,
 } from './padroes/portas.ts';
 export {
   type AjusteDoPastoConferido,
