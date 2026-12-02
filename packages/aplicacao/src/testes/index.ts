@@ -1,4 +1,5 @@
 export { criarLeitorDaCarteiraEmMemoria, type FazendaEmMemoria } from './carteiraEmMemoria.ts';
+export { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
 export {
   criarCadastroDoNucleoEmMemoria,
   criarLeitorDoPadraoDoPastoEmMemoria,
@@ -9,10 +10,20 @@ export {
 export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarRelogioEmMemoria,
   type AutenticadorEmMemoria,
   type ContaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
 } from './emMemoria.ts';
+export {
+  criarLeitorDePadroesEmMemoria,
+  criarLeitorDePastagemEmMemoria,
+  criarLeitorDeRebanhoEmMemoria,
+  criarRepositorioDeDocumentosEmMemoria,
+  type DocumentoGuardado,
+  type PastagemEmMemoria,
+  type RepositorioDeDocumentosEmMemoria,
+} from './lotacaoEmMemoria.ts';
 export {
   CODIGO_DO_AUTENTICADOR_EM_MEMORIA,
   CODIGOS_DE_RESERVA_EM_MEMORIA,
@@ -26,7 +37,6 @@ export {
   criarLeitorDeNutricaoEmMemoria,
   criarLeitorDePadroesVigentesEmMemoria,
   criarLeitorDoRebanhoAtualEmMemoria,
-  criarRelogioEmMemoria,
   criarRepositorioDoPanEmMemoria,
   type DadosDeNutricaoEmMemoria,
   type DadosDoRebanhoAtualEmMemoria,
