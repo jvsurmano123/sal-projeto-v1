@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { URL_LOCAL_PADRAO } from './semear-banco.mjs';
+import { urlDoBancoLocal } from './semear-banco.mjs';
 import { resolverDestino } from './importacao-app-atual/destino.mjs';
 import { planejarImportacaoDaEstrutura } from './importacao-app-atual/planejar-estrutura.mjs';
 import { planejarImportacaoDosLotes } from './importacao-app-atual/planejar-lotes.mjs';
@@ -137,7 +137,7 @@ export function importarAppAtual({
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const resultado = importarAppAtual({ url: process.env.BANCO_URL || URL_LOCAL_PADRAO, ambiente: process.env });
+  const resultado = importarAppAtual({ url: process.env.BANCO_URL || urlDoBancoLocal(process.env), ambiente: process.env });
   if (!resultado.ok) {
     console.error(`ERRO: ${resultado.erro}`);
     process.exit(1);
