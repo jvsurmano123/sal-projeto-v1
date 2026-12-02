@@ -260,6 +260,12 @@ _Evite_: Lotação (é quanto o pasto tem; capacidade é quanto aguenta)
 **Lotação**:
 UA nos pastos ÷ Área efetiva (D-141).
 
+**Saldo em cabeças**:
+Cabeças que ainda cabem (+) ou que passam (−) do suporte do pasto, do retiro ou da fazenda na época: (suporte − carga) × Área efetiva ÷ peso médio (spec 0005, C-15).
+
+**Recomendação da lotação**:
+Texto de manejo escrito pelo consultor, geral e por pasto, publicado em versão junto com a lotação calculada e as versões de padrão usadas. Não há sugestão automática de movimento (D-099, D-722).
+
 **UA (unidade animal)**:
 450 kg de peso vivo; sem pesagem, usa a equivalência da categoria, marcada como estimada (D-140).
 
