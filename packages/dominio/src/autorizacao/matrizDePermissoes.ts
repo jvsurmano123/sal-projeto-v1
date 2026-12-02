@@ -7,7 +7,8 @@ export type PapelDaMaxima =
 
 export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
 
-export type Permissao = 'pode' | 'nao_pode' | 'so_nos_retiros_dele' | 'so_o_proprio_evento';
+export type Permissao =
+  'pode' | 'pode_com_aprovacao' | 'nao_pode' | 'so_nos_retiros_dele' | 'so_o_proprio_evento' | 'so_se_responsavel';
 
 export type TipoDeAcao =
   | 'ver_a_fazenda'
@@ -23,7 +24,20 @@ export type TipoDeAcao =
   | 'registrar_vedacao'
   | 'corrigir_categoria_do_lote'
   | 'corrigir_evento'
-  | 'anular_evento';
+  | 'anular_evento'
+  | 'lancar_rebanho'
+  | 'lancar_pasto_e_chuva'
+  | 'dar_baixa_sanitaria'
+  | 'dar_baixa_de_tratos'
+  | 'transferir_entre_pastos'
+  | 'comprar_vender_ou_abater'
+  | 'lancar_batida'
+  | 'lancar_entrada_e_baixa_de_insumo'
+  | 'ajustar_estoque'
+  | 'aprovar'
+  | 'ver_pbc_e_entregas'
+  | 'ver_valores_em_reais'
+  | 'marcar_acao_como_feita';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -55,6 +69,44 @@ const SO_A_DIRETORIA_TECNICA = {
   diretoria: 'nao_pode',
   diretoria_tecnica: 'pode',
 } as const satisfies Readonly<Record<PapelNaEquipeMaxima, Permissao>>;
+
+const SO_A_FAZENDA = {
+  admin: 'nao_pode',
+  gerente: 'nao_pode',
+  capataz: 'nao_pode',
+  vaqueiro: 'nao_pode',
+  suplementador: 'nao_pode',
+  leitura: 'nao_pode',
+  dono_cliente: 'pode',
+  consultor_responsavel: 'nao_pode',
+  consultor_secundario: 'nao_pode',
+  gestor_regiao: 'nao_pode',
+  diretoria: 'nao_pode',
+  diretoria_tecnica: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const LANCAMENTO_DO_CAMPO = {
+  ...SO_A_FAZENDA,
+  admin: 'pode',
+  gerente: 'pode',
+  capataz: 'so_nos_retiros_dele',
+  vaqueiro: 'pode',
+} as const satisfies LinhaDaMatriz;
+
+const SUPLEMENTO_E_INSUMO = {
+  ...SO_A_FAZENDA,
+  admin: 'pode',
+  gerente: 'pode',
+  suplementador: 'pode',
+} as const satisfies LinhaDaMatriz;
+
+const TODA_A_MAXIMA = {
+  consultor_responsavel: 'pode',
+  consultor_secundario: 'pode',
+  gestor_regiao: 'pode',
+  diretoria: 'pode',
+  diretoria_tecnica: 'pode',
+} as const;
 
 export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ver_a_fazenda: {
@@ -122,6 +174,39 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     gestor_regiao: 'nao_pode',
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
+  },
+  lancar_rebanho: LANCAMENTO_DO_CAMPO,
+  lancar_pasto_e_chuva: LANCAMENTO_DO_CAMPO,
+  dar_baixa_sanitaria: LANCAMENTO_DO_CAMPO,
+  dar_baixa_de_tratos: { ...LANCAMENTO_DO_CAMPO, vaqueiro: 'nao_pode' },
+  transferir_entre_pastos: {
+    ...SO_A_FAZENDA,
+    admin: 'pode',
+    gerente: 'pode_com_aprovacao',
+    capataz: 'pode_com_aprovacao',
+    vaqueiro: 'pode_com_aprovacao',
+  },
+  comprar_vender_ou_abater: {
+    ...SO_A_FAZENDA,
+    admin: 'pode',
+    gerente: 'pode_com_aprovacao',
+    capataz: 'pode_com_aprovacao',
+  },
+  lancar_batida: SUPLEMENTO_E_INSUMO,
+  lancar_entrada_e_baixa_de_insumo: SUPLEMENTO_E_INSUMO,
+  ajustar_estoque: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode_com_aprovacao' },
+  aprovar: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode' },
+  ver_pbc_e_entregas: { ...SO_A_FAZENDA, ...TODA_A_MAXIMA, admin: 'pode', gerente: 'pode', leitura: 'pode' },
+  ver_valores_em_reais: { ...SO_A_FAZENDA, ...TODA_A_MAXIMA, admin: 'pode', gerente: 'pode' },
+  marcar_acao_como_feita: {
+    ...SO_A_FAZENDA,
+    admin: 'pode',
+    gerente: 'pode',
+    capataz: 'so_se_responsavel',
+    vaqueiro: 'so_se_responsavel',
+    suplementador: 'so_se_responsavel',
+    consultor_responsavel: 'so_se_responsavel',
+    consultor_secundario: 'so_se_responsavel',
   },
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 

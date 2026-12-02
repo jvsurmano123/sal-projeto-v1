@@ -6,6 +6,9 @@ export {
 } from './acessoACentral.ts';
 export {
   autorizar,
+  type Autorizacao,
+  type DecisaoDeAutorizacao,
+  type ExcecoesDoUsuario,
   type AcaoNaFazenda,
   type AcaoNosPadroesMaxima,
   type FazendaParaAutorizar,
