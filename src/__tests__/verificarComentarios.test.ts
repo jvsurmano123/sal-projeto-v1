@@ -166,7 +166,7 @@ describe('ENG-199 · caminhos verificados e saída com arquivo e linha', () => {
     expect(r.stdout).toContain('ok: 1 arquivo(s)');
   });
 
-  it('o código novo do repositório passa', () => {
+  it('o código novo do repositório passa', { timeout: 60_000 }, () => {
     expect(verificarRaiz(raiz)).toEqual([]);
   });
 

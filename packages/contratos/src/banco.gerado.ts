@@ -97,6 +97,130 @@ export type Database = {
           },
         ];
       };
+      carga_suporte_recomendacao: {
+        Row: {
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          pasto_id: string | null;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          pasto_id?: string | null;
+          texto: string;
+        };
+        Update: {
+          documento_versao_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          pasto_id?: string | null;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'carga_suporte_recomendacao_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'carga_suporte_recomendacao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'carga_suporte_recomendacao_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      carga_suporte_resultado: {
+        Row: {
+          area_efetiva_ha: number;
+          cabecas: number | null;
+          carga_kg_pv_ha: number | null;
+          classificacao: string | null;
+          dia_referencia: string;
+          documento_versao_id: string;
+          epoca: string;
+          fazenda_id: string;
+          id: string;
+          origem_peso: string | null;
+          pasto_id: string | null;
+          peso_medio_kg: number | null;
+          relacao_carga_suporte: number | null;
+          situacao: string;
+          suporte_kg_pv_ha: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          area_efetiva_ha: number;
+          cabecas?: number | null;
+          carga_kg_pv_ha?: number | null;
+          classificacao?: string | null;
+          dia_referencia: string;
+          documento_versao_id: string;
+          epoca: string;
+          fazenda_id: string;
+          id: string;
+          origem_peso?: string | null;
+          pasto_id?: string | null;
+          peso_medio_kg?: number | null;
+          relacao_carga_suporte?: number | null;
+          situacao: string;
+          suporte_kg_pv_ha?: number | null;
+        };
+        Update: {
+          area_efetiva_ha?: number;
+          cabecas?: number | null;
+          carga_kg_pv_ha?: number | null;
+          classificacao?: string | null;
+          dia_referencia?: string;
+          documento_versao_id?: string;
+          epoca?: string;
+          fazenda_id?: string;
+          id?: string;
+          origem_peso?: string | null;
+          pasto_id?: string | null;
+          peso_medio_kg?: number | null;
+          relacao_carga_suporte?: number | null;
+          situacao?: string;
+          suporte_kg_pv_ha?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'carga_suporte_resultado_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'carga_suporte_resultado_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'carga_suporte_resultado_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       categoria_animal: {
         Row: {
           classe_tamanho_lote: string | null;
@@ -472,6 +596,75 @@ export type Database = {
             columns: ['suplemento_id', 'fazenda_id'];
             isOneToOne: false;
             referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      entrega: {
+        Row: {
+          arquivo_bytes: number;
+          arquivo_caminho: string;
+          arquivo_sha256: string;
+          comentario_consultor: string | null;
+          documento_versao_id: string;
+          entregue_em: string;
+          entregue_por: string;
+          fazenda_id: string;
+          id: string;
+          revisao_de_entrega_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivo_bytes: number;
+          arquivo_caminho: string;
+          arquivo_sha256: string;
+          comentario_consultor?: string | null;
+          documento_versao_id: string;
+          entregue_em?: string;
+          entregue_por: string;
+          fazenda_id: string;
+          id: string;
+          revisao_de_entrega_id?: string | null;
+        };
+        Update: {
+          arquivo_bytes?: number;
+          arquivo_caminho?: string;
+          arquivo_sha256?: string;
+          comentario_consultor?: string | null;
+          documento_versao_id?: string;
+          entregue_em?: string;
+          entregue_por?: string;
+          fazenda_id?: string;
+          id?: string;
+          revisao_de_entrega_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'entrega_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'entrega_entregue_por_fk';
+            columns: ['entregue_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'entrega_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'entrega_revisao_de_entrega_id_fk';
+            columns: ['revisao_de_entrega_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'entrega';
             referencedColumns: ['id', 'fazenda_id'];
           },
         ];
@@ -1636,6 +1829,121 @@ export type Database = {
           },
         ];
       };
+      planejamento_alimentar_lote: {
+        Row: {
+          curva_ganho_id: string | null;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          lote_id: string;
+          peso_saida_kg: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          curva_ganho_id?: string | null;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          lote_id: string;
+          peso_saida_kg?: number | null;
+        };
+        Update: {
+          curva_ganho_id?: string | null;
+          documento_versao_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          lote_id?: string;
+          peso_saida_kg?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'planejamento_alimentar_lote_curva_ganho_id_fk';
+            columns: ['curva_ganho_id'];
+            isOneToOne: false;
+            referencedRelation: 'curva_ganho';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'planejamento_alimentar_lote_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'planejamento_alimentar_lote_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'planejamento_alimentar_lote_lote_id_fk';
+            columns: ['lote_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'lote';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      planejamento_alimentar_resultado: {
+        Row: {
+          demanda_kg_ms: number;
+          documento_versao_id: string;
+          epoca: string;
+          fazenda_id: string;
+          id: string;
+          oferta_kg_ms: number;
+          origem_peso: string;
+          saldo_kg_ms: number;
+          silagem_deficit_kg_ms: number | null;
+          silagem_hectares: number | null;
+          silagem_toneladas: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          demanda_kg_ms: number;
+          documento_versao_id: string;
+          epoca: string;
+          fazenda_id: string;
+          id: string;
+          oferta_kg_ms: number;
+          origem_peso: string;
+          saldo_kg_ms: number;
+          silagem_deficit_kg_ms?: number | null;
+          silagem_hectares?: number | null;
+          silagem_toneladas?: number | null;
+        };
+        Update: {
+          demanda_kg_ms?: number;
+          documento_versao_id?: string;
+          epoca?: string;
+          fazenda_id?: string;
+          id?: string;
+          oferta_kg_ms?: number;
+          origem_peso?: string;
+          saldo_kg_ms?: number;
+          silagem_deficit_kg_ms?: number | null;
+          silagem_hectares?: number | null;
+          silagem_toneladas?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'planejamento_alimentar_resultado_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'planejamento_alimentar_resultado_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       regiao: {
         Row: {
           ativa: boolean;
@@ -1906,6 +2214,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       publicar_padrao_de_manejo: {
@@ -1921,6 +2230,7 @@ export type Database = {
         Args: { p_autor_id: string; p_baseado_na?: number; p_conteudo: Json; p_tipo: string };
         Returns: undefined;
       };
+      sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
     };
     Enums: {
