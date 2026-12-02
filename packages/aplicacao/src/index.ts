@@ -88,6 +88,7 @@ export type {
   LotacaoDoPastoCalculada,
   LotacaoDoPastoConsultada,
   LotacaoDoRetiro,
+  ParametrosDaConsulta,
   PastoARevisar,
   ReferenciaDaConsulta,
   SaldoDoConjunto,
