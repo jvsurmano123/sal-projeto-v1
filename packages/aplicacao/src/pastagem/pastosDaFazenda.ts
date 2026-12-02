@@ -57,10 +57,13 @@ export type PadraoDaPastagem = {
   readonly manejo: ParametrosDeManejo;
 };
 
+export type LoteEmPastoDesconhecido = LoteNoPasto & { readonly pastoId: string };
+
 export type PastosDaFazenda = {
   readonly referencia: ReferenciaDaConsulta;
   readonly retiros: ReadonlyArray<RetiroDaLista>;
   readonly avisos: ReadonlyArray<AvisoDaConsulta>;
+  readonly lotesEmPastoDesconhecido: ReadonlyArray<LoteEmPastoDesconhecido>;
   readonly pastosSemParametros: number;
   readonly padrao: PadraoDaPastagem;
 };
@@ -93,6 +96,7 @@ export function montarPastosDaFazenda(partes: PartesDosPastos): PastosDaFazenda 
       lotacao: doRetiro,
     })),
     avisos: lotacao.avisos,
+    lotesEmPastoDesconhecido: lotesEmPastoDesconhecido(lotacao.avisos, cadastro.lotes),
     pastosSemParametros: lotacao.pastosSemParametros,
     padrao: { forrageiras: forrageirasDoPadrao(partes), manejo: partes.manejo },
   };
@@ -126,6 +130,19 @@ function lotesNoPasto(pastoId: string, lotes: ReadonlyArray<LoteAtivo>): Readonl
       ? [{ loteId: lote.loteId, nome: lote.nome, cabecas: somarCabecas(lote.composicao) }]
       : [],
   );
+}
+
+function lotesEmPastoDesconhecido(
+  avisos: ReadonlyArray<AvisoDaConsulta>,
+  lotes: ReadonlyArray<LoteAtivo>,
+): ReadonlyArray<LoteEmPastoDesconhecido> {
+  return avisos.flatMap((aviso) => {
+    if (aviso.codigo !== 'lote_em_pasto_desconhecido') return [];
+    const lote = lotes.find(({ loteId }) => loteId === aviso.loteId);
+    return lote === undefined
+      ? []
+      : [{ loteId: lote.loteId, nome: lote.nome, cabecas: somarCabecas(lote.composicao), pastoId: aviso.pastoId }];
+  });
 }
 
 function forrageirasDoPadrao({ padroes, cadastro }: PartesDosPastos): ReadonlyArray<ForrageiraDoPadrao> {

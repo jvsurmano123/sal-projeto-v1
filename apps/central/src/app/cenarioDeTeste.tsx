@@ -1,10 +1,12 @@
-import type { FalhaDeConexao, LeitorDaCarteira } from '@central/aplicacao';
+import type { FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
 import { paraInstante, type Instante, type PapelNaEquipeMaxima } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarPastosDaFazendaExemploEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
   type FazendaEmMemoria,
@@ -13,7 +15,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso } from './composicao';
+import { ligarCasosDeUso, type AdaptadoresDaPastagem } from './composicao';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
@@ -48,6 +50,8 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
   readonly falhaAoLerCarteira?: FalhaDeConexao;
   readonly leitorDaCarteira?: LeitorDaCarteira;
+  readonly vinculos?: LeitorDeVinculosNaFazenda;
+  readonly pastagem?: AdaptadoresDaPastagem;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -96,6 +100,8 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     relogio,
     carteira:
       cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
+    vinculos: cenario.vinculos ?? criarVinculosDeConsultorResponsavelEmMemoria(),
+    pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
   });
   const roteador = createMemoryRouter(
     montarRotas({

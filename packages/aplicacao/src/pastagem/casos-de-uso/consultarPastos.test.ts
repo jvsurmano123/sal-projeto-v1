@@ -107,7 +107,7 @@ describe('#336 · pasto sem parâmetros fica "a revisar" e lote em pasto desconh
   });
 
   it('o lote num pasto que não está no cadastro vira aviso, sem sumir da conta', async () => {
-    const { avisos, pastosSemParametros } = await pastosDaFazenda();
+    const { avisos, pastosSemParametros, lotesEmPastoDesconhecido } = await pastosDaFazenda();
 
     expect(pastosSemParametros).toBe(1);
     expect(avisos).toContainEqual({
@@ -116,6 +116,9 @@ describe('#336 · pasto sem parâmetros fica "a revisar" e lote em pasto desconh
       pastoId: idDoPasto(PASTO_DESCONHECIDO),
       cabecas: 40,
     });
+    expect(lotesEmPastoDesconhecido).toEqual([
+      { loteId: 'lote-vacas-sem-pasto', nome: 'V-01', cabecas: 40, pastoId: idDoPasto(PASTO_DESCONHECIDO) },
+    ]);
   });
 });
 

@@ -81,6 +81,7 @@ export {
 } from './pastagem/casos-de-uso/consultarPastos.ts';
 export type {
   ForrageiraDoPadrao,
+  LoteEmPastoDesconhecido,
   LoteNoPasto,
   PadraoDaPastagem,
   PastoDaLista,

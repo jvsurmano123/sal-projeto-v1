@@ -61,6 +61,7 @@ export {
   criarLeitorDeVinculosEmMemoria,
   criarLeitorDoCadastroDaPastagemEmMemoria,
   criarPastagemEditavelEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
   type CadastroDaPastagemEmMemoria,
   type PastagemEditavelEmMemoria,
 } from './pastagemEmMemoria.ts';
@@ -70,6 +71,5 @@ export {
   PASTO_DESCONHECIDO,
   PASTO_VEDADO,
   criarPastosDaFazendaExemploEmMemoria,
-  criarVinculosDoConsultorDaFazendaExemplo,
   type PastosDaFazendaExemploEmMemoria,
 } from './pastosDaFazendaExemplo.ts';

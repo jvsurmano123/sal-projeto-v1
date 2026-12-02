@@ -3,7 +3,6 @@ import type { PastoDaFazenda } from '../pastagem/portas.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
 import {
   BRAQUIARAO,
-  CONSULTOR_RESPONSAVEL,
   FAZENDA_EXEMPLO,
   LOTES_DA_FAZENDA_EXEMPLO,
   PADROES_VIGENTES,
@@ -15,11 +14,7 @@ import {
 } from './fazendaExemplo.ts';
 import { criarLeitorDoPadraoDoPastoEmMemoria } from './cadastroDoNucleoEmMemoria.ts';
 import { criarLeitorDePadroesEmMemoria, criarLeitorDeRebanhoEmMemoria } from './lotacaoEmMemoria.ts';
-import {
-  criarLeitorDeVinculosEmMemoria,
-  criarLeitorDoCadastroDaPastagemEmMemoria,
-  criarPastagemEditavelEmMemoria,
-} from './pastagemEmMemoria.ts';
+import { criarLeitorDoCadastroDaPastagemEmMemoria, criarPastagemEditavelEmMemoria } from './pastagemEmMemoria.ts';
 
 export const PASTO_A_REVISAR = 37;
 export const PASTO_DESCONHECIDO = 40;
@@ -83,7 +78,3 @@ export function criarPastosDaFazendaExemploEmMemoria() {
 }
 
 export type PastosDaFazendaExemploEmMemoria = ReturnType<typeof criarPastosDaFazendaExemploEmMemoria>;
-
-export function criarVinculosDoConsultorDaFazendaExemplo(usuarioId: string) {
-  return criarLeitorDeVinculosEmMemoria({ [usuarioId]: { ...CONSULTOR_RESPONSAVEL, id: usuarioId } });
-}

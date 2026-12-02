@@ -136,3 +136,16 @@ export function criarLeitorDeVinculosEmMemoria(
       Promise.resolve(sucesso(usuarios[usuarioId] ?? { id: usuarioId, vinculos: [], equipeMaxima: [] })),
   };
 }
+
+export function criarVinculosDeConsultorResponsavelEmMemoria(): LeitorDeVinculosNaFazenda {
+  return {
+    lerUsuarioNaFazenda: (usuarioId, fazendaId) =>
+      Promise.resolve(
+        sucesso({
+          id: usuarioId,
+          vinculos: [{ papel: 'consultor_responsavel', fazendaId }],
+          equipeMaxima: ['consultor'],
+        }),
+      ),
+  };
+}
