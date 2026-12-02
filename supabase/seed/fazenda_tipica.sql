@@ -680,8 +680,8 @@ GROUP BY i.n, d.fazenda_id;
 
 INSERT INTO central.estoque_custo (id, fazenda_id, estoque_saldo_id, quilos_com_preco, valor_pago)
 SELECT pg_temp.semente_id(54, i.n), d.fazenda_id, pg_temp.semente_id(53, i.n),
-       sum(e.quilos_no_saldo) FILTER (WHERE e.preco_kg IS NOT NULL),
-       round(sum(e.quilos_no_saldo * e.preco_kg) FILTER (WHERE e.preco_kg IS NOT NULL), 2)
+       coalesce(sum(e.quilos_no_saldo) FILTER (WHERE e.preco_kg IS NOT NULL), 0),
+       coalesce(round(sum(e.quilos_no_saldo * e.preco_kg) FILTER (WHERE e.preco_kg IS NOT NULL), 2), 0)
 FROM semente_entrada e
 JOIN semente_insumo i ON i.codigo = e.insumo
 CROSS JOIN semente_data d

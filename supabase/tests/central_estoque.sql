@@ -146,11 +146,13 @@ SELECT pg_temp.confere('D-067 · código do catálogo é único e o tipo vem da 
   pg_temp.tenta($s$INSERT INTO central.insumo_catalogo (id, codigo, nome, tipo)
     VALUES ('e3000000-0000-0000-0000-000000000003', 'vacina_aftosa', 'Vacina', 'remedio')$s$));
 
-SELECT pg_temp.confere('D-068 · o núcleo da fazenda aponta para o catálogo; dois ativos do mesmo item do catálogo são recusados', 'ok|ok|23505',
+SELECT pg_temp.confere('D-068 · o núcleo da fazenda aponta para o catálogo, com estoque de segurança e prazo', 'ok',
   pg_temp.tenta(format($s$INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, insumo_catalogo_id, estoque_seguranca_kg, prazo_entrega_dias)
-    VALUES (%L, %L, 'Núcleo proteico da seca', 'nucleo', %L, 600, 15)$s$, :'nucleo', :'faz_a', :'cat_nuc')) || '|' ||
+    VALUES (%L, %L, 'Núcleo proteico da seca', 'nucleo', %L, 600, 15)$s$, :'nucleo', :'faz_a', :'cat_nuc')));
+SELECT pg_temp.confere('D-067 · insumo próprio da fazenda fica sem catálogo', 'ok',
   pg_temp.tenta(format($s$INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, estoque_seguranca_kg)
-    VALUES (%L, %L, 'Milho moído', 'ingrediente', 1500)$s$, :'milho', :'faz_a')) || '|' ||
+    VALUES (%L, %L, 'Milho moído', 'ingrediente', 1500)$s$, :'milho', :'faz_a')));
+SELECT pg_temp.confere('D-068 · dois insumos ativos do mesmo item do catálogo na fazenda são recusados', '23505',
   pg_temp.tenta(format($s$INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, insumo_catalogo_id)
     VALUES ('e4000000-0000-0000-0000-0000000000a9', %L, 'Núcleo repetido', 'nucleo', %L)$s$, :'faz_a', :'cat_nuc')));
 SELECT pg_temp.confere('D-067 · estoque de segurança negativo e prazo acima de um ano são recusados', '23514|23514',
@@ -176,11 +178,12 @@ SELECT pg_temp.confere('D-325 · duas embalagens ativas com o mesmo nome no mesm
   pg_temp.tenta(format($s$INSERT INTO central.insumo_embalagem (id, fazenda_id, insumo_fazenda_id, nome, quilos)
     VALUES ('e3100000-0000-0000-0000-000000000006', %L, %L, ' saco 50 KG ', 50)$s$, :'faz_a', :'milho')));
 
-SELECT pg_temp.confere('D-111 · D-112 · saldo único por insumo na fazenda, em kg, com versão para o conflito (D-713)', 'ok|ok|23505',
+SELECT pg_temp.confere('D-111 · D-112 · saldo do insumo na fazenda, em kg, com versão para o conflito (D-713)', 'ok|ok',
   pg_temp.tenta(format($s$INSERT INTO central.estoque_saldo (id, fazenda_id, insumo_fazenda_id, quilos, versao)
     VALUES (%L, %L, %L, 2500, 2)$s$, :'sal_nuc', :'faz_a', :'nucleo')) || '|' ||
   pg_temp.tenta(format($s$INSERT INTO central.estoque_saldo (id, fazenda_id, insumo_fazenda_id, quilos, versao)
-    VALUES (%L, %L, %L, 1000, 1)$s$, :'sal_b', :'faz_b', :'ins_b')) || '|' ||
+    VALUES (%L, %L, %L, 1000, 1)$s$, :'sal_b', :'faz_b', :'ins_b')));
+SELECT pg_temp.confere('D-112 · um saldo só por insumo na fazenda', '23505',
   pg_temp.tenta(format($s$INSERT INTO central.estoque_saldo (id, fazenda_id, insumo_fazenda_id, quilos)
     VALUES ('e8000000-0000-0000-0000-0000000000a9', %L, %L, 10)$s$, :'faz_a', :'nucleo')));
 SELECT pg_temp.confere('D-113 · produto pronto tem saldo em sacos; insumo em kg; item duplo, sem item ou quantidade negativa são recusados',
@@ -197,6 +200,10 @@ SELECT pg_temp.confere('D-113 · produto pronto tem saldo em sacos; insumo em kg
     VALUES ('e8000000-0000-0000-0000-0000000000ad', %L, %L, -0.5)$s$, :'faz_a', :'milho')));
 SELECT pg_temp.confere('D-713 · o servidor sobe a versão do saldo a cada evento aceito', 'ok',
   pg_temp.tenta(format($s$UPDATE central.estoque_saldo SET quilos = 2450, versao = versao + 1 WHERE id = %L$s$, :'sal_nuc')));
+SELECT pg_temp.confere('D-713 · gravar o saldo sem subir a versão, pulando versão ou voltando é recusado', '23001|23001|23001',
+  pg_temp.tenta(format($s$UPDATE central.estoque_saldo SET quilos = 2400 WHERE id = %L$s$, :'sal_nuc')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.estoque_saldo SET versao = versao + 2 WHERE id = %L$s$, :'sal_nuc')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.estoque_saldo SET versao = 1 WHERE id = %L$s$, :'sal_nuc')));
 SELECT pg_temp.confere('D-713 · o saldo do núcleo fica na versão 3 com 2.450 kg', '3:2450.000',
   (SELECT versao || ':' || quilos FROM central.estoque_saldo WHERE id = :'sal_nuc'));
 
@@ -246,9 +253,10 @@ SELECT pg_temp.confere('D-870 · preço sem quem informou, preço zero ou segund
     preco_informado_em = now() WHERE id = %L$s$, :'ger', :'pre_2')) || '|' ||
   pg_temp.tenta(format($s$INSERT INTO central.estoque_entrada_preco (id, fazenda_id, entrada_evento_id, insumo_fazenda_id, quilos)
     VALUES ('e8200000-0000-0000-0000-0000000000a9', %L, %L, %L, 500)$s$, :'faz_a', :'ent_2', :'nucleo')));
-SELECT pg_temp.confere('D-870 · o gerente completa o preço pendente uma vez; trocar o preço ou os kg depois é recusado', 'ok|23001|23001',
+SELECT pg_temp.confere('D-870 · o gerente completa o preço pendente', 'ok',
   pg_temp.tenta(format($s$UPDATE central.estoque_entrada_preco SET preco_kg = 2.5, preco_informado_por = %L,
-    preco_informado_em = '2026-11-29 12:00:00+00' WHERE id = %L$s$, :'ger', :'pre_2')) || '|' ||
+    preco_informado_em = '2026-11-29 12:00:00+00' WHERE id = %L$s$, :'ger', :'pre_2')));
+SELECT pg_temp.confere('D-870 · trocar o preço já completado ou os kg da entrada é recusado', '23001|23001',
   pg_temp.tenta(format($s$UPDATE central.estoque_entrada_preco SET preco_kg = 2.6 WHERE id = %L$s$, :'pre_2')) || '|' ||
   pg_temp.tenta(format($s$UPDATE central.estoque_entrada_preco SET quilos = 400 WHERE id = %L$s$, :'pre_1')));
 
@@ -264,9 +272,10 @@ SELECT pg_temp.confere('ENG-073 · ' || t || ': DELETE é recusado pelo gatilho 
 FROM unnest(ARRAY['insumo_catalogo', 'insumo_embalagem', 'estoque_saldo', 'estoque_camada', 'estoque_custo',
                   'estoque_entrada_preco']) AS t ORDER BY t;
 
-SELECT pg_temp.confere('D-216 · catálogo, embalagens e preços das entradas ficam na auditoria', '1|2|4',
+SELECT pg_temp.confere('D-216 · catálogo, embalagens, custos e preços das entradas ficam na auditoria', '1|2|2|4',
   (SELECT count(*) FROM central.auditoria WHERE tabela = 'insumo_catalogo')::text || '|' ||
   (SELECT count(*) FROM central.auditoria WHERE tabela = 'insumo_embalagem')::text || '|' ||
+  (SELECT count(*) FROM central.auditoria WHERE tabela = 'estoque_custo')::text || '|' ||
   (SELECT count(*) FROM central.auditoria WHERE tabela = 'estoque_entrada_preco')::text);
 
 SET LOCAL ROLE authenticated;

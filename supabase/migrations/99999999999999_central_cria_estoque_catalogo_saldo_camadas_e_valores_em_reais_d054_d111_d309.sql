@@ -148,9 +148,28 @@ CREATE TABLE central.estoque_camada (
 );
 
 CREATE INDEX estoque_camada_fazenda_id_ix ON central.estoque_camada (fazenda_id);
+CREATE INDEX estoque_camada_suplemento_id_fazenda_id_ix ON central.estoque_camada (suplemento_id, fazenda_id);
 CREATE INDEX estoque_camada_fifo_ix ON central.estoque_camada (suplemento_id, fazenda_id, produzida_em, criado_em)
   WHERE sacos_restantes > 0;
 CREATE INDEX estoque_camada_formula_versao_id_fazenda_id_ix ON central.estoque_camada (formula_versao_id, fazenda_id);
+
+CREATE FUNCTION central.estoque_saldo_exigir_versao_seguinte() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.versao <> OLD.versao + 1 THEN
+    RAISE EXCEPTION 'central.estoque_saldo: cada evento aceito sobe a versão em 1 (D-713); veio % sobre %', NEW.versao, OLD.versao
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+REVOKE ALL ON FUNCTION central.estoque_saldo_exigir_versao_seguinte() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER estoque_saldo_exige_versao_seguinte BEFORE UPDATE ON central.estoque_saldo
+  FOR EACH ROW EXECUTE FUNCTION central.estoque_saldo_exigir_versao_seguinte();
 
 ALTER TABLE central.estoque_saldo ENABLE ROW LEVEL SECURITY;
 ALTER TABLE central.estoque_camada ENABLE ROW LEVEL SECURITY;
@@ -296,6 +315,8 @@ CREATE TRIGGER estoque_custo_recusa_delete BEFORE DELETE ON central.estoque_cust
 CREATE TRIGGER estoque_entrada_preco_recusa_delete BEFORE DELETE ON central.estoque_entrada_preco
   FOR EACH ROW EXECUTE FUNCTION central.recusar_delete();
 
+CREATE TRIGGER estoque_custo_audita AFTER INSERT OR UPDATE ON central.estoque_custo
+  FOR EACH ROW EXECUTE FUNCTION central.auditar_escrita();
 CREATE TRIGGER estoque_entrada_preco_audita AFTER INSERT OR UPDATE ON central.estoque_entrada_preco
   FOR EACH ROW EXECUTE FUNCTION central.auditar_escrita();
 
