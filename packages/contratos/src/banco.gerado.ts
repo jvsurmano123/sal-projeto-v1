@@ -1912,6 +1912,10 @@ export type Database = {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
       };
+      publicar_tabela_de_forrageiras: {
+        Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
+        Returns: string;
+      };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
       registrar_ajuste_do_padrao_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
