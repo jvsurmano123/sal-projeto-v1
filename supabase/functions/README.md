@@ -54,6 +54,15 @@ Cada linha tem `nivel` (`debug`, `info`, `aviso`, `erro`), `mensagem`, `funcao`,
 - `_compartilhado/composicao.ts`: o **único** lugar que cria os adaptadores do servidor (ENG-214).
 - `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids e ambiente.
 
+## Ambiente (D-731, ENG-170)
+
+`_compartilhado/adaptadores/ambiente.ts` valida, com as regras Zod de `@central/contratos`, as variáveis que o runtime do Supabase injeta. `servirFuncao` lê o ambiente antes do `Deno.serve`: com algo errado, a função para na partida com um `ErroInterno` que diz o nome de cada variável com problema, nunca o valor.
+
+| Variável            | Regra                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`      | `https://<projeto>.supabase.co`, ou local (`localhost`, `127.0.0.1` e `kong`, o host do Supabase local) |
+| `SUPABASE_ANON_KEY` | Obrigatória; chave de serviço (`sb_secret_…` ou JWT `service_role`) no lugar dela é recusada            |
+
 ## O que pode e o que não pode importar
 
 - Pode: `@central/aplicacao`, `@central/contratos` e `@central/dominio`, só pelo `index.ts` (ENG-014).

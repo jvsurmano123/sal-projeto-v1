@@ -10,3 +10,15 @@ export {
   type RespostaDaFuncao,
   type SucessoDaFuncao,
 } from './respostaDaFuncao.ts';
+export {
+  ehChaveDeServico,
+  HOSTS_LOCAIS_DO_NAVEGADOR,
+  lerVariaveisDeAmbiente,
+  regraDaChavePublicaDoSupabase,
+  regraDaUrlDoSupabase,
+  regraDoEnderecoWeb,
+  type LeituraDoAmbiente,
+  type RegraDaVariavel,
+  type RegrasDoAmbiente,
+  type VariaveisLidas,
+} from './ambiente.ts';
