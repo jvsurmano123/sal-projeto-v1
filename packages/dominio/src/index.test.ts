@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte com os dias do ano, a lotação e a recomendação da lotação, o gado do lote, a projeção de peso, o PAN, a autorização única e o documento versionado e o balanço forrageiro por época do núcleo', () => {
+  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte com os dias do ano, a lotação e a recomendação da lotação, o gado do lote, a projeção de peso, o PAN, a autorização única e o documento versionado o balanço forrageiro por época do núcleo e a tabela versionada de forrageiras', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'DIAS_DE_CONFIANCA_NO_APARELHO',
       'DIAS_DO_ANO',
@@ -15,6 +15,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'VERSAO_REGRA_DA_CAPACIDADE_DE_SUPORTE',
       'VERSAO_REGRA_DA_LOTACAO',
       'VERSAO_REGRA_DA_PROJECAO_DE_PESO',
+      'VERSAO_REGRA_DA_TABELA_DE_FORRAGEIRAS',
       'VERSAO_REGRA_DO_BALANCO_FORRAGEIRO',
       'VERSAO_REGRA_DO_PADRAO_DE_MANEJO',
       'VERSAO_REGRA_DO_PAN',
@@ -33,6 +34,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'celulaComSuplemento',
       'classeDoLote',
       'classificarLotacao',
+      'codigoDaForrageira',
       'compararComVersaoAnterior',
       'confiarNoAparelhoAte',
       'congelarSuplementos',
@@ -72,6 +74,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'editarRascunho',
       'ehDepoisDe',
       'ehPapelNaEquipeMaxima',
+      'errosDaTabelaDeForrageiras',
       'estaVedadoNoDia',
       'falha',
       'gadoDoLote',
@@ -87,6 +90,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'paraUaPorHectare',
       'parametrosDeManejoDaFazenda',
       'parametrosEfetivosDoPasto',
+      'parametrosPorForrageira',
       'percentualDeLotesAdequados',
       'percentualDePastosDentroDoSuporte',
       'pesoMedioPonderado',
@@ -97,6 +101,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'publicarPadraoDeManejo',
       'publicarPan',
       'publicarRascunho',
+      'publicarTabelaDeForrageiras',
       'quilosDaCelula',
       'rascunhoComRebanhoAtual',
       'rascunhoEmBrancoDoPan',
@@ -108,11 +113,14 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'suplementosDasCelulas',
       'suporteEmCabecas',
       'suporteNaEpoca',
+      'tabelaDeForrageirasVigente',
       'uaDoLote',
       'validarCurvaDeGanho',
+      'validarForrageira',
       'validarPadraoDeManejo',
       'validarPublicacaoDoPan',
       'validarRecomendacaoDaLotacao',
+      'validarTabelaDeForrageiras',
       'versaoVigente',
       'versaoVigenteNoDia',
     ]);
