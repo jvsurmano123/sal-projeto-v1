@@ -65,6 +65,21 @@ describe('D-917 · D-331 · registrarVedacao · o pasto vedado sai da conta até
     expect(cenario.cadastro.vedacoesGuardadas()).toEqual([]);
   });
 
+  it('D-331: vedação que se sobrepõe a outra do mesmo pasto é recusada e só a primeira fica', async () => {
+    const cenario = montarCenarioDoCadastro();
+    await cenario.registrarVedacao(PEDIDO);
+
+    const sobreposta = await cenario.registrarVedacao({ ...PEDIDO, inicio: '2027-03-01', fim: '2027-06-30' });
+    const seguinte = await cenario.registrarVedacao({ ...PEDIDO, inicio: '2027-04-16', fim: '2027-06-30' });
+
+    expect(sobreposta).toEqual({ ok: false, erro: { codigo: 'vedacao_sobreposta', pastoId: PASTO } });
+    expect(seguinte.ok).toBe(true);
+    expect(cenario.cadastro.vedacoesGuardadas().map(({ vedacao }) => vedacao)).toEqual([
+      { inicio: '2026-12-01', fim: '2027-04-15' },
+      { inicio: '2027-04-16', fim: '2027-06-30' },
+    ]);
+  });
+
   it('D-710: dia que não existe no calendário é recusado', async () => {
     const cenario = montarCenarioDoCadastro();
 

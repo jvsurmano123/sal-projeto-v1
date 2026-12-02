@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diaDeTeste, vedacaoDeTeste } from '../testes/index.ts';
-import { criarVedacao, estaVedadoNoDia } from './vedacao.ts';
+import { criarVedacao, estaVedadoNoDia, vedacoesSeSobrepoem } from './vedacao.ts';
 
 describe('D-917 · D-331 · criarVedacao: pasto vedado entre a data de início e a de fim', () => {
   it('aceita a vedação de 01/12/2026 até 15/04/2027', () => {
@@ -44,5 +44,22 @@ describe('D-917 · estaVedadoNoDia: o pasto fica fora da conta do início até a
 
     expect(estaVedadoNoDia(historico, diaDeTeste('2027-02-01'))).toBe(true);
     expect(estaVedadoNoDia(historico, diaDeTeste('2026-08-01'))).toBe(false);
+  });
+});
+
+describe('D-331 · D-917 · vedacoesSeSobrepoem: duas vedações do mesmo pasto não dividem nenhum dia', () => {
+  const DEZEMBRO_A_JANEIRO = vedacaoDeTeste('2026-12-01', '2027-01-31');
+
+  it.each([
+    { caso: 'começa no meio da outra', inicio: '2026-12-15', fim: '2027-02-28', esperado: true },
+    { caso: 'cabe dentro da outra', inicio: '2026-12-10', fim: '2026-12-20', esperado: true },
+    { caso: 'começa no último dia da outra', inicio: '2027-01-31', fim: '2027-03-31', esperado: true },
+    { caso: 'termina na véspera do início da outra', inicio: '2026-11-01', fim: '2026-11-30', esperado: false },
+    { caso: 'começa no dia seguinte ao fim da outra', inicio: '2027-02-01', fim: '2027-03-31', esperado: false },
+  ])('$caso: $inicio a $fim → $esperado', ({ inicio, fim, esperado }) => {
+    const nova = vedacaoDeTeste(inicio, fim);
+
+    expect(vedacoesSeSobrepoem(DEZEMBRO_A_JANEIRO, nova)).toBe(esperado);
+    expect(vedacoesSeSobrepoem(nova, DEZEMBRO_A_JANEIRO)).toBe(esperado);
   });
 });

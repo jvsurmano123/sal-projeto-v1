@@ -7,7 +7,7 @@ import {
   type ComandoDeAjustarParametrosDoPasto,
   type ErroDoAjusteDoPasto,
 } from '../ajusteDoPasto.ts';
-import type { LeitorDoPadraoDoPasto, RepositorioDeCadastroDoNucleo } from '../portasDoCadastro.ts';
+import type { ChaveReutilizada, LeitorDoPadraoDoPasto, RepositorioDeCadastroDoNucleo } from '../portasDoCadastro.ts';
 
 export type DependenciasDeAjustarParametrosDoPasto = {
   readonly cadastro: Pick<RepositorioDeCadastroDoNucleo, 'lerPasto' | 'guardarParametrosDoPasto'>;
@@ -18,7 +18,7 @@ export type DependenciasDeAjustarParametrosDoPasto = {
 export function criarAjustarParametrosDoPasto(dependencias: DependenciasDeAjustarParametrosDoPasto) {
   return async function ajustarParametrosDoPasto(
     comando: ComandoDeAjustarParametrosDoPasto,
-  ): Promise<Resultado<AjusteDoPastoConferido, ErroDoAjusteDoPasto>> {
+  ): Promise<Resultado<AjusteDoPastoConferido, ErroDoAjusteDoPasto | ChaveReutilizada>> {
     const conferido = await conferirAjuste(dependencias, comando);
     if (!conferido.ok) return conferido;
     const guardado = await dependencias.cadastro.guardarParametrosDoPasto({

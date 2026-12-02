@@ -12,7 +12,13 @@ import {
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Relogio } from '../../compartilhado/portas.ts';
 import type { PastoNaoEncontrado } from '../ajusteDoPasto.ts';
-import type { MotivoDaVedacao, RepositorioDeCadastroDoNucleo, VedacaoDoPasto } from '../portasDoCadastro.ts';
+import type {
+  ChaveReutilizada,
+  MotivoDaVedacao,
+  RepositorioDeCadastroDoNucleo,
+  VedacaoDoPasto,
+  VedacaoSobreposta,
+} from '../portasDoCadastro.ts';
 
 export type ComandoDeRegistrarVedacao = {
   readonly usuario: UsuarioParaAutorizar;
@@ -24,7 +30,13 @@ export type ComandoDeRegistrarVedacao = {
 };
 
 export type ErroDeRegistrarVedacao =
-  RecusaNaFazenda | FalhaDeConexao | PastoNaoEncontrado | ErroDeDiaDaFazenda | ErroDeVedacao;
+  | RecusaNaFazenda
+  | FalhaDeConexao
+  | PastoNaoEncontrado
+  | ErroDeDiaDaFazenda
+  | ErroDeVedacao
+  | VedacaoSobreposta
+  | ChaveReutilizada;
 
 export type DependenciasDeRegistrarVedacao = {
   readonly cadastro: Pick<RepositorioDeCadastroDoNucleo, 'lerPasto' | 'guardarVedacao'>;

@@ -44,8 +44,15 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('central.pasto_parametro:' || p_pasto_id::text, 0));
   SELECT * INTO v_existente FROM central.pasto_parametro WHERE id = p_chave;
   IF FOUND THEN
-    IF v_existente.fazenda_id <> p_fazenda_id OR v_existente.pasto_id <> p_pasto_id THEN
-      RAISE EXCEPTION 'central.pasto_parametro: a chave % já gravou outro pasto (ENG-090)', p_chave
+    IF v_existente.fazenda_id <> p_fazenda_id OR v_existente.pasto_id <> p_pasto_id
+      OR (SELECT f.codigo FROM central.forrageira f WHERE f.id = v_existente.forrageira_id) <> p_forrageira_codigo
+      OR v_existente.aee_fracao <> p_aee_fracao
+      OR v_existente.producao_potencial_kg_ms_ha IS DISTINCT FROM p_producao_potencial_kg_ms_ha
+      OR v_existente.diferimento_kg_ms_ha IS DISTINCT FROM p_diferimento_kg_ms_ha
+      OR v_existente.oferta_forragem_aguas IS DISTINCT FROM p_oferta_forragem_aguas
+      OR v_existente.oferta_forragem_seca IS DISTINCT FROM p_oferta_forragem_seca
+      OR v_existente.justificativa IS DISTINCT FROM p_justificativa THEN
+      RAISE EXCEPTION 'central.pasto_parametro: a chave % já gravou outro conteúdo (ENG-090)', p_chave
         USING ERRCODE = 'unique_violation';
     END IF;
     RETURN v_existente.criado_em;
@@ -90,11 +97,22 @@ BEGIN
   SELECT * INTO v_existente FROM central.evento WHERE id = p_chave;
   IF FOUND THEN
     IF v_existente.tipo <> 'vedacao' OR v_existente.fazenda_id <> p_fazenda_id
-      OR v_existente.payload ->> 'pasto_id' <> p_pasto_id::text THEN
-      RAISE EXCEPTION 'central.evento: a chave % já gravou outro evento (ENG-090)', p_chave
+      OR v_existente.payload IS DISTINCT FROM jsonb_build_object('pasto_id', p_pasto_id, 'inicio', p_inicio, 'fim', p_fim,
+        'motivo', p_motivo) THEN
+      RAISE EXCEPTION 'central.evento: a chave % já gravou outro conteúdo (ENG-090)', p_chave
         USING ERRCODE = 'unique_violation';
     END IF;
     RETURN v_existente.registrado_em;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('central.periodo_vedacao:' || p_pasto_id::text, 0));
+  IF EXISTS (
+    SELECT 1 FROM central.periodo_vedacao v
+    WHERE v.pasto_id = p_pasto_id AND v.fazenda_id = p_fazenda_id AND v.ativo
+      AND v.inicio <= p_fim AND v.fim >= p_inicio
+  ) THEN
+    RAISE EXCEPTION 'central.periodo_vedacao: o pasto % já tem vedação entre % e % (D-331)', p_pasto_id, p_inicio, p_fim
+      USING ERRCODE = 'exclusion_violation';
   END IF;
 
   PERFORM set_config('central.autor_id', p_autor_id::text, true);
@@ -129,8 +147,8 @@ BEGIN
   SELECT * INTO v_existente FROM central.evento WHERE id = p_chave;
   IF FOUND THEN
     IF v_existente.tipo <> 'mudanca_categoria' OR v_existente.fazenda_id <> p_fazenda_id
-      OR v_existente.payload ->> 'lote_id' <> p_lote_id::text THEN
-      RAISE EXCEPTION 'central.evento: a chave % já gravou outro evento (ENG-090)', p_chave
+      OR v_existente.payload ->> 'lote_id' <> p_lote_id::text OR v_existente.payload ->> 'categoria' <> p_categoria_codigo THEN
+      RAISE EXCEPTION 'central.evento: a chave % já gravou outro conteúdo (ENG-090)', p_chave
         USING ERRCODE = 'unique_violation';
     END IF;
     RETURN v_existente.registrado_em;

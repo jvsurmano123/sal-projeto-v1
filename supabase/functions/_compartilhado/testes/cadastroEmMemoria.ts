@@ -1,6 +1,6 @@
 import type {
   CategoriaRevisada,
-  Leitura,
+  Gravacao,
   ParametrosDoPastoAjustados,
   RepositorioDeCadastroDoNucleo,
   VedacaoDoPasto,
@@ -10,7 +10,7 @@ import {
   criarLeitorDoPadraoDoPastoEmMemoria,
 } from '@central/aplicacao/testes/cadastroDoNucleoEmMemoria.ts';
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
-import { sucesso } from '@central/dominio';
+import { falha, sucesso } from '@central/dominio';
 import {
   fracaoDeTeste,
   hectaresDeTeste,
@@ -55,13 +55,16 @@ type GravadosPelaChave = {
   readonly correcoes: Map<string, CategoriaRevisada>;
 };
 
-function umaVezPorChave<Registro>(
+function umaVezPorChave<Registro, Recusa>(
   chave: string,
   gravados: Map<string, Registro>,
-  guardar: (registro: Registro) => Leitura<Registro>,
+  guardar: (registro: Registro) => Gravacao<Registro, Recusa>,
 ) {
-  return async (registro: Registro): Leitura<Registro> => {
+  return async (registro: Registro): Gravacao<Registro, Recusa> => {
     const anterior = gravados.get(chave);
+    if (anterior !== undefined && JSON.stringify(anterior) !== JSON.stringify(registro)) {
+      return falha({ codigo: 'chave_reutilizada' as const });
+    }
     if (anterior !== undefined) return sucesso(anterior);
     const guardado = await guardar(registro);
     if (guardado.ok) gravados.set(chave, guardado.valor);

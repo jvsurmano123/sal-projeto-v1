@@ -1,8 +1,11 @@
 import type {
+  ChaveReutilizada,
+  FalhaDeConexao,
   LoteParaRevisar,
   PastoDoCadastro,
   RepositorioDeCadastroDoNucleo,
   SituacaoDaRevisaoDeCategoria,
+  VedacaoSobreposta,
 } from '@central/aplicacao';
 import { esquemaDoPayloadDaMudancaDeCategoria } from '@central/contratos';
 import {
@@ -82,6 +85,24 @@ function lerLoteParaRevisar(cliente: ClienteDoServidor): RepositorioDeCadastroDo
   };
 }
 
+const CHAVE_JA_USADA_COM_OUTRO_CONTEUDO = '23505';
+const VEDACAO_SOBREPOSTA_NO_BANCO = '23P01';
+
+function falhaDaGravacao(codigoDoBanco: string, status: number): FalhaDeConexao | ChaveReutilizada {
+  return codigoDoBanco === CHAVE_JA_USADA_COM_OUTRO_CONTEUDO
+    ? { codigo: 'chave_reutilizada' }
+    : falhaDoSupabase(status);
+}
+
+function falhaDaGravacaoDaVedacao(
+  codigoDoBanco: string,
+  status: number,
+  pastoId: string,
+): FalhaDeConexao | ChaveReutilizada | VedacaoSobreposta {
+  if (codigoDoBanco === VEDACAO_SOBREPOSTA_NO_BANCO) return { codigo: 'vedacao_sobreposta', pastoId };
+  return falhaDaGravacao(codigoDoBanco, status);
+}
+
 function ajusteParaOBanco(ajuste: AjusteLocalDoPasto | null) {
   if (ajuste === null) return {};
   const { producaoPotencial, diferimento, ofertaDeForragemNasAguas, ofertaDeForragemNaSeca } = ajuste.valores;
@@ -108,7 +129,7 @@ function guardarParametrosDoPasto(
       p_autor_id: parametros.autorId,
       ...ajusteParaOBanco(parametros.ajuste),
     });
-    if (error !== null) return falha(falhaDoSupabase(status));
+    if (error !== null) return falha(falhaDaGravacao(error.code, status));
     return sucesso({ ...parametros, ajustadoEm: instanteDoBanco(data) });
   };
 }
@@ -128,7 +149,7 @@ function guardarVedacao(
       p_autor_id: vedacao.autorId,
       p_registrada_em: new Date(vedacao.registradaEm).toISOString(),
     });
-    if (error !== null) return falha(falhaDoSupabase(status));
+    if (error !== null) return falha(falhaDaGravacaoDaVedacao(error.code, status, vedacao.pastoId));
     return sucesso({ ...vedacao, registradaEm: instanteDoBanco(data) });
   };
 }
@@ -146,7 +167,7 @@ function guardarCategoriaRevisada(
       p_revisor_id: revisada.revisorId,
       p_revisada_em: new Date(revisada.revisadaEm).toISOString(),
     });
-    if (error !== null) return falha(falhaDoSupabase(status));
+    if (error !== null) return falha(falhaDaGravacao(error.code, status));
     return sucesso({ ...revisada, revisadaEm: instanteDoBanco(data) });
   };
 }

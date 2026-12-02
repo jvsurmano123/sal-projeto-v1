@@ -131,6 +131,20 @@ Deno.test(
       },
     );
 
+    await t.step(
+      'ENG-090 · D-924 · a mesma chave com outra categoria: 409 chave_reutilizada e a categoria fica',
+      async () => {
+        const { funcao, cadastro } = corrigirComo(CONSULTOR_DA_FAZENDA);
+
+        await chamarFuncao(funcao, CORRECAO_PARA_GARROTE);
+        const { status, corpo } = await chamarFuncao(funcao, { ...CORRECAO_PARA_GARROTE, categoria: 'novilha' });
+
+        assert.equal(status, 409);
+        assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'chave_reutilizada' }] });
+        assert.equal(cadastro.lote(LOTE_IMPORTADO)?.categoria, 'garrote');
+      },
+    );
+
     await t.step('sem sessão: 401 e a revisão continua pendente', async () => {
       const { funcao, cadastro } = corrigirComo(CONSULTOR_DA_FAZENDA);
 

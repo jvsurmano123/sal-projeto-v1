@@ -147,10 +147,12 @@ SELECT pg_temp.confere('ENG-090 · repetir a chave do pasto devolve o mesmo inst
   || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela = 'pasto_parametro'
              AND registro_id IN (:'ch_par1', :'ch_par2')));
 
-SELECT pg_temp.confere('ENG-090 · a mesma chave em outro pasto é recusada; forrageira fora do padrão também',
-  '23505|23503',
+SELECT pg_temp.confere('ENG-090 · D-924 · a mesma chave em outro pasto ou com outro conteúdo é recusada; forrageira fora do padrão também',
+  '23505|23505|23503',
   pg_temp.tenta(format('SELECT central.guardar_parametros_do_pasto(%L, %L, %L, %L, 0.8, %L)',
     :'ch_par2', :'faz_a', :'pas_a2', 'braquiarao', :'cons_a'))
+  || '|' || pg_temp.tenta(format('SELECT central.guardar_parametros_do_pasto(%L, %L, %L, %L, 0.7, %L)',
+    :'ch_par2', :'faz_a', :'pas_a1', 'braquiarao', :'cons_a'))
   || '|' || pg_temp.tenta(format('SELECT central.guardar_parametros_do_pasto(%L, %L, %L, %L, 0.8, %L)',
     'f8b00000-0000-0000-0000-0000000000ff', :'faz_a', :'pas_a2', 'capim_inexistente', :'cons_a')));
 
@@ -176,10 +178,23 @@ SELECT pg_temp.confere('ENG-090 · repetir a vedação com a mesma chave devolve
   || '|' || (SELECT count(*) FROM central.auditoria a JOIN central.periodo_vedacao v ON v.id = a.registro_id
              WHERE a.tabela = 'periodo_vedacao' AND v.evento_id = :'ch_ved'));
 
-SELECT pg_temp.confere('ENG-090 · a chave de uma vedação não serve para outro pasto',
-  '23505',
+SELECT pg_temp.confere('ENG-090 · D-924 · a chave de uma vedação não serve para outro pasto nem para outro período',
+  '23505|23505',
   pg_temp.tenta(format('SELECT central.registrar_vedacao_do_pasto(%L, %L, %L, %L, %L, %L, %L, now())',
-    :'ch_ved', :'faz_a', :'pas_a2', '2027-01-01', '2027-03-31', 'reforma', :'cons_a')));
+    :'ch_ved', :'faz_a', :'pas_a2', '2027-01-01', '2027-03-31', 'reforma', :'cons_a'))
+  || '|' || pg_temp.tenta(format('SELECT central.registrar_vedacao_do_pasto(%L, %L, %L, %L, %L, %L, %L, now())',
+    :'ch_ved', :'faz_a', :'pas_a1', '2027-01-01', '2027-04-30', 'vedacao', :'cons_a')));
+
+SELECT pg_temp.confere('D-331 · D-924 · vedação que se sobrepõe a outra do mesmo pasto é recusada; a seguinte e a de outro pasto entram',
+  '23P01|ok|ok',
+  pg_temp.tenta(format('SELECT central.registrar_vedacao_do_pasto(%L, %L, %L, %L, %L, %L, %L, now())',
+    'f8b00000-0000-0000-0000-0000000000b1', :'faz_a', :'pas_a1', '2027-03-31', '2027-05-31', 'reforma', :'cons_a'))
+  || '|' || pg_temp.tenta(format('SELECT central.registrar_vedacao_do_pasto(%L, %L, %L, %L, %L, %L, %L, now())',
+    'f8b00000-0000-0000-0000-0000000000b2', :'faz_a', :'pas_a1', '2027-04-01', '2027-05-31', 'reforma', :'cons_a'))
+  || '|' || pg_temp.tenta(format('SELECT central.registrar_vedacao_do_pasto(%L, %L, %L, %L, %L, %L, %L, now())',
+    'f8b00000-0000-0000-0000-0000000000b3', :'faz_a', :'pas_a2', '2027-01-01', '2027-03-31', 'vedacao', :'cons_a')));
+SELECT pg_temp.confere('D-331 · o pasto fica com as duas vedações que não se sobrepõem', '2027-01-01..2027-03-31,2027-04-01..2027-05-31',
+  (SELECT string_agg(inicio || '..' || fim, ',' ORDER BY inicio) FROM central.periodo_vedacao WHERE pasto_id = :'pas_a1'));
 
 INSERT INTO instante SELECT 'cat', central.corrigir_categoria_do_lote_importado(:'ch_cat', :'faz_a', :'lote_imp',
   'garrote', :'cons_a', '2026-12-02 13:30:00+00');
@@ -221,6 +236,10 @@ SELECT pg_temp.confere('ENG-090 · repetir a correção com a mesma chave devolv
   || '|' || (SELECT count(*) FROM central.evento WHERE id = :'ch_cat')
   || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela = 'revisao_categoria_lote' AND registro_id = :'rev_imp'
              AND via = 'api'));
+
+SELECT pg_temp.confere('ENG-090 · D-924 · a mesma chave da correção com outra categoria é recusada', '23505',
+  pg_temp.tenta(format('SELECT central.corrigir_categoria_do_lote_importado(%L, %L, %L, %L, %L, now())',
+    :'ch_cat', :'faz_a', :'lote_imp', 'novilha', :'cons_a')));
 
 SELECT pg_temp.confere('D-830 · outra chave no lote já revisado ou num lote sem revisão é recusada',
   '23514|23514',

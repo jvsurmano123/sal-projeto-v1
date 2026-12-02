@@ -44,7 +44,8 @@ async function respostaDaCorrecaoJaAplicada(
   if (!CODIGOS_DE_LOTE_JA_REVISADO.includes(recusa.codigo)) return falha(falhaDoCasoDeUso(recusa));
   const aplicada = await servidor.lerCorrecaoPelaChave(pedido.chave);
   if (!aplicada.ok) return falha(falhaDoCasoDeUso(aplicada.erro));
-  if (aplicada.valor === null || !ehOMesmoPedido(aplicada.valor, pedido)) return falha(falhaDoCasoDeUso(recusa));
+  if (aplicada.valor === null) return falha(falhaDoCasoDeUso(recusa));
+  if (!ehOMesmoPedido(aplicada.valor, pedido)) return falha(falhaDoCasoDeUso({ codigo: 'chave_reutilizada' }));
   return sucesso(naResposta(aplicada.valor));
 }
 

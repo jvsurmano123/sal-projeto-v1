@@ -19,3 +19,7 @@ export function criarVedacao(informada: VedacaoInformada): Resultado<Vedacao, Er
 export function estaVedadoNoDia(vedacoes: ReadonlyArray<Vedacao>, dia: DiaDaFazenda): boolean {
   return vedacoes.some((vedacao) => !ehDepoisDe(vedacao.inicio, dia) && !ehDepoisDe(dia, vedacao.fim));
 }
+
+export function vedacoesSeSobrepoem(vedacao: Vedacao, outra: Vedacao): boolean {
+  return !ehDepoisDe(vedacao.inicio, outra.fim) && !ehDepoisDe(outra.inicio, vedacao.fim);
+}

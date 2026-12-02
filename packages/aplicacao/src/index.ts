@@ -188,6 +188,8 @@ export {
 } from './pastagem/casos-de-uso/registrarVedacao.ts';
 export type {
   CategoriaRevisada,
+  ChaveReutilizada,
+  Gravacao,
   LeitorDoPadraoDoPasto,
   LoteParaRevisar,
   MotivoDaVedacao,
@@ -196,6 +198,7 @@ export type {
   RepositorioDeCadastroDoNucleo,
   SituacaoDaRevisaoDeCategoria,
   VedacaoDoPasto,
+  VedacaoSobreposta,
 } from './pastagem/portasDoCadastro.ts';
 export {
   criarCorrigirCategoriaDoLote,

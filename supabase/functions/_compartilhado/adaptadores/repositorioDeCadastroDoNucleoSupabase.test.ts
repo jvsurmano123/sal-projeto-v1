@@ -238,3 +238,30 @@ Deno.test('D-913 · D-917 · D-830 · ENG-090 · issue 342 · repositório do ca
     });
   });
 });
+
+Deno.test(
+  'ENG-090 · D-331 · D-924 · issue 342 · chave com outro conteúdo e vedação sobreposta saem do banco com o código certo',
+  async () => {
+    const vedacao = {
+      fazendaId: FAZENDA,
+      pastoId: PASTO,
+      vedacao: vedacaoDeTeste('2027-02-01', '2027-06-30'),
+      motivo: 'vedacao' as const,
+      autorId: AUTOR,
+      registradaEm: paraInstante(0),
+    };
+    const recusa = (code: string) => () => Response.json({ code, message: 'x' }, { status: 409 });
+    await comPostgrestFalso({ 'rpc/registrar_vedacao_do_pasto': recusa('23505') }, async (url) => {
+      assert.deepEqual(await repositorio(url).guardarVedacao(vedacao), {
+        ok: false,
+        erro: { codigo: 'chave_reutilizada' },
+      });
+    });
+    await comPostgrestFalso({ 'rpc/registrar_vedacao_do_pasto': recusa('23P01') }, async (url) => {
+      assert.deepEqual(await repositorio(url).guardarVedacao(vedacao), {
+        ok: false,
+        erro: { codigo: 'vedacao_sobreposta', pastoId: PASTO },
+      });
+    });
+  },
+);

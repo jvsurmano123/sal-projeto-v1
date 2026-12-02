@@ -5,9 +5,11 @@ import type {
   Fracao,
   Hectares,
   Instante,
+  Resultado,
   PadraoDoPasto,
   Vedacao,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
 
 export type PastoDoCadastro = {
@@ -53,12 +55,18 @@ export type CategoriaRevisada = {
   readonly revisadaEm: Instante;
 };
 
+export type ChaveReutilizada = { readonly codigo: 'chave_reutilizada' };
+
+export type VedacaoSobreposta = { readonly codigo: 'vedacao_sobreposta'; readonly pastoId: string };
+
+export type Gravacao<T, Recusa = never> = Promise<Resultado<T, FalhaDeConexao | ChaveReutilizada | Recusa>>;
+
 export type RepositorioDeCadastroDoNucleo = {
   readonly lerPasto: (fazendaId: string, pastoId: string) => Leitura<PastoDoCadastro | null>;
-  readonly guardarParametrosDoPasto: (parametros: ParametrosDoPastoAjustados) => Leitura<ParametrosDoPastoAjustados>;
-  readonly guardarVedacao: (vedacao: VedacaoDoPasto) => Leitura<VedacaoDoPasto>;
+  readonly guardarParametrosDoPasto: (parametros: ParametrosDoPastoAjustados) => Gravacao<ParametrosDoPastoAjustados>;
+  readonly guardarVedacao: (vedacao: VedacaoDoPasto) => Gravacao<VedacaoDoPasto, VedacaoSobreposta>;
   readonly lerLoteParaRevisar: (fazendaId: string, loteId: string) => Leitura<LoteParaRevisar | null>;
-  readonly guardarCategoriaRevisada: (revisada: CategoriaRevisada) => Leitura<CategoriaRevisada>;
+  readonly guardarCategoriaRevisada: (revisada: CategoriaRevisada) => Gravacao<CategoriaRevisada>;
 };
 
 export type LeitorDoPadraoDoPasto = {

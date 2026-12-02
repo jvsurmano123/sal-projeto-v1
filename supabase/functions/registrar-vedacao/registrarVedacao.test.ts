@@ -121,13 +121,52 @@ Deno.test('D-917 · D-331 · D-216 · ENG-103 · issue 342 · registrar-vedacao 
 
     const primeira = await chamarFuncao(funcao, VEDACAO_DA_SECA);
     const segunda = await chamarFuncao(funcao, VEDACAO_DA_SECA);
-    await chamarFuncao(funcao, { ...VEDACAO_DA_SECA, chave: OUTRA_CHAVE, motivo: 'reforma' });
+    await chamarFuncao(funcao, {
+      ...VEDACAO_DA_SECA,
+      chave: OUTRA_CHAVE,
+      inicio: '2027-07-01',
+      fim: '2027-09-30',
+      motivo: 'reforma',
+    });
 
     assert.deepEqual(segunda.corpo, primeira.corpo);
     assert.deepEqual(
       cadastro.vedacoesGuardadas().map(({ motivo }) => motivo),
       ['vedacao', 'reforma'],
     );
+  });
+
+  await t.step(
+    'ENG-090 · D-924 · a mesma chave com outro período: 409 chave_reutilizada e nada novo gravado',
+    async () => {
+      const { funcao, cadastro } = registrarComo(CONSULTOR_DA_FAZENDA);
+
+      await chamarFuncao(funcao, VEDACAO_DA_SECA);
+      const { status, corpo } = await chamarFuncao(funcao, { ...VEDACAO_DA_SECA, fim: '2027-08-31' });
+
+      assert.equal(status, 409);
+      assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'chave_reutilizada' }] });
+      assert.deepEqual(
+        cadastro.vedacoesGuardadas().map(({ vedacao }) => vedacao.fim),
+        ['2027-06-30'],
+      );
+    },
+  );
+
+  await t.step('D-331 · D-924 · vedação que se sobrepõe a outra do mesmo pasto: 422 vedacao_sobreposta', async () => {
+    const { funcao, cadastro } = registrarComo(CONSULTOR_DA_FAZENDA);
+
+    await chamarFuncao(funcao, VEDACAO_DA_SECA);
+    const { status, corpo } = await chamarFuncao(funcao, {
+      ...VEDACAO_DA_SECA,
+      chave: OUTRA_CHAVE,
+      inicio: '2027-06-01',
+      fim: '2027-08-31',
+    });
+
+    assert.equal(status, 422);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'vedacao_sobreposta' }] });
+    assert.equal(cadastro.vedacoesGuardadas().length, 1);
   });
 
   await t.step('sem sessão: 401 e nada gravado', async () => {

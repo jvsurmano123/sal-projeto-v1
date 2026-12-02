@@ -113,6 +113,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'validarPadraoDeManejo',
       'validarPublicacaoDoPan',
       'validarRecomendacaoDaLotacao',
+      'vedacoesSeSobrepoem',
       'versaoVigente',
       'versaoVigenteNoDia',
     ]);

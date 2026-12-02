@@ -133,6 +133,23 @@ Deno.test('D-913 · D-216 · ENG-103 · issue 342 · ajustar-pasto grava forrage
     assert.equal(cadastro.parametrosGuardados().length, 2);
   });
 
+  await t.step(
+    'ENG-090 · D-924 · a mesma chave com outro conteúdo: 409 chave_reutilizada, nunca 200 com o novo valor',
+    async () => {
+      const { funcao, cadastro } = ajustarComo(CONSULTOR_DA_FAZENDA);
+
+      await chamarFuncao(funcao, AJUSTE_DA_BAIXADA);
+      const { status, corpo } = await chamarFuncao(funcao, { ...AJUSTE_DA_BAIXADA, fracaoDaAreaEfetiva: 0.6 });
+
+      assert.equal(status, 409);
+      assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'chave_reutilizada' }] });
+      assert.deepEqual(
+        cadastro.parametrosGuardados().map(({ fracaoDaAreaEfetiva }) => fracaoDaAreaEfetiva),
+        [0.8],
+      );
+    },
+  );
+
   await t.step('sem sessão: 401 e nada gravado', async () => {
     const { funcao, cadastro } = ajustarComo(CONSULTOR_DA_FAZENDA);
 

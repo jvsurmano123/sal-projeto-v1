@@ -39,7 +39,7 @@ Para a autorização, a função chama `autorizar` do domínio (pelo caso de uso
 | `nao_autenticado`      | 401    | `nao_autenticado`                                |
 | `sem_permissao`        | 403    | `sem_vinculo_com_a_fazenda`                      |
 | `metodo_nao_permitido` | 405    | `metodo_nao_permitido`                           |
-| `conflito_de_versao`   | 409    | `versao_desatualizada`                           |
+| `conflito_de_versao`   | 409    | `versao_desatualizada`, `chave_reutilizada`      |
 | `regra`                | 422    | código do erro do domínio                        |
 | `defeito`              | 500    | `defeito_interno`                                |
 
@@ -72,7 +72,7 @@ As três funções do cadastro seguem o mesmo molde, com o `ServidorDoCadastroDo
 - **`registrar-vedacao`**: início, fim e motivo (`vedacao` ou `reforma`). Grava por `central.registrar_vedacao_do_pasto`: a chave vira o `id` do evento `vedacao` e o `periodo_vedacao` aponta para ele.
 - **`corrigir-categoria-lote`**: só para lote importado com a linha técnica `a_revisar` e revisão de categoria pendente (D-830). Grava por `central.corrigir_categoria_do_lote_importado`: a chave vira o `id` do evento `mudanca_categoria`, a linha `a_revisar` da composição recebe a categoria e o sexo dela, a versão do lote sobe e a `migracao.revisao_categoria_lote` fecha com categoria, sexo, era, revisor e hora. Repetir a chave devolve a mesma resposta (a função lê a correção já aplicada pelo evento).
 
-Nas três, a função do banco marca o autor e `via = 'api'` na transação (`central.autor_id`, `central.via`) para o gatilho de auditoria, e repetir a mesma chave devolve o instante já gravado sem gravar nem auditar de novo; a mesma chave em outro pasto, lote ou tipo de evento é recusada (`unique_violation`, 500). As leituras do servidor são `central.ler_lote_para_revisar` (categoria do lote e situação da revisão da importação), o `pasto` ativo com área oficial (sem área, o pasto não serve para o ajuste) e o leitor do padrão do pasto (forrageira na última versão publicada e o padrão de manejo vigente com o ajuste da fazenda).
+Nas três, a função do banco marca o autor e `via = 'api'` na transação (`central.autor_id`, `central.via`) para o gatilho de auditoria, e repetir a mesma chave com o mesmo conteúdo devolve o instante já gravado sem gravar nem auditar de novo; a mesma chave com **outro conteúdo** (outro pasto, lote, período, fração, ajuste ou categoria) é recusada no banco (`unique_violation`) e a função responde **409 `chave_reutilizada`**, nunca 200 com valores que não foram gravados (D-924). A vedação que se sobrepõe a outra ativa do mesmo pasto é recusada (trava por pasto + `exclusion_violation`) e a função responde **422 `vedacao_sobreposta`** (D-331, D-924); a regra é `vedacoesSeSobrepoem` do domínio. As leituras do servidor são `central.ler_lote_para_revisar` (categoria do lote e situação da revisão da importação), o `pasto` ativo com área oficial (sem área, o pasto não serve para o ajuste) e o leitor do padrão do pasto (forrageira na última versão publicada e o padrão de manejo vigente com o ajuste da fazenda).
 
 ## Pastas
 
