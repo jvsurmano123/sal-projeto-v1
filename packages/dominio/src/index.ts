@@ -32,22 +32,7 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
-export {
-  criarDocumentoVersionado,
-  editarRascunho,
-  publicarRascunho,
-  versaoVigente,
-  versaoVigenteNoDia,
-  type DocumentoVersionado,
-  type ErroDasVersoesUsadas,
-  type ErroDePublicacao,
-  type PublicacaoDoDocumento,
-  type Rascunho,
-  type TipoDePadrao,
-  type VersaoDePadraoUsada,
-  type VersaoPublicada,
-  type VersoesUsadas,
-} from './documento-versionado/documentoVersionado';
+export * from './documento-versionado';
 export {
   custoDoSuplementoPorKg,
   reaisPorKgDeReaisPorTonelada,

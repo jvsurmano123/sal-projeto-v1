@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ErroInterno } from '../compartilhado/erroInterno';
-import { criarDocumentoVersionado, editarRascunho, versaoVigente } from '../documento-versionado/documentoVersionado';
+import { criarDocumentoVersionado, editarRascunho, versaoVigente } from '../documento-versionado';
 import {
   cabecasDeTeste,
   diaDeTeste,

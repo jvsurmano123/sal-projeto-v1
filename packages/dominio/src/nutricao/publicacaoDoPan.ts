@@ -5,7 +5,7 @@ import {
   type DocumentoVersionado,
   type ErroDePublicacao,
   type VersaoDePadraoUsada,
-} from '../documento-versionado/documentoVersionado';
+} from '../documento-versionado';
 import { validarPublicacaoDoPan, VERSAO_REGRA_DO_PAN, type ErroDePublicacaoDoPan, type VersaoDoPan } from './pan';
 
 export type DocumentoDoPan = DocumentoVersionado<VersaoDoPan>;
