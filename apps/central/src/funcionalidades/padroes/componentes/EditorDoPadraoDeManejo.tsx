@@ -32,7 +32,7 @@ function versaoBaseDo(documento: DocumentoDoPadraoDeManejo): VersaoPublicada<Pad
   return documento.versoes.find((versao) => versao.numero === baseadoNa) ?? documento.versoes.at(-1);
 }
 
-function BarraSemSinal({ proximaVersao }: { readonly proximaVersao: number }) {
+export function BarraSemSinal({ proximaVersao }: { readonly proximaVersao: number }) {
   return (
     <div className="flex flex-col gap-3">
       <AvisoSemSinal>
@@ -48,7 +48,7 @@ function BarraSemSinal({ proximaVersao }: { readonly proximaVersao: number }) {
   );
 }
 
-function BloqueioDaPublicacao({ motivo }: { readonly motivo: string }) {
+export function BloqueioDaPublicacao({ motivo }: { readonly motivo: string }) {
   return (
     <div role="alert" className="flex items-center gap-3 border-l-3 border-destructive bg-status-danger-soft px-6 py-4">
       <CircleX aria-hidden="true" className="size-4 shrink-0 text-destructive" />

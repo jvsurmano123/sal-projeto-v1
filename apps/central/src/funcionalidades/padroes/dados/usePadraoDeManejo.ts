@@ -1,22 +1,9 @@
 import type { ErroDeConsultarPadraoDeManejo, ErroDeLerUsuarioDaSessao } from '@central/aplicacao';
-import {
-  criarFuso,
-  ErroInterno,
-  type DocumentoDoPadraoDeManejo,
-  type PadraoDeManejoInformado,
-  type Resultado,
-} from '@central/dominio';
+import type { DocumentoDoPadraoDeManejo, PadraoDeManejoInformado, Resultado } from '@central/dominio';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { fusoDaMaxima } from './fusoDaMaxima.ts';
 import { useLeitura } from './useLeitura.ts';
-
-const FUSO_DA_MAXIMA = 'America/Cuiaba';
-
-function fusoDaMaxima() {
-  const fuso = criarFuso(FUSO_DA_MAXIMA);
-  if (!fuso.ok) throw new ErroInterno(`fuso da Máxima inválido: ${FUSO_DA_MAXIMA}`);
-  return fuso.valor;
-}
 
 export function usePadraoDeManejo() {
   const { lerUsuarioDaSessao, consultarPadraoDeManejo, editarPadraoDeManejo, publicarPadrao } = useCasosDeUso();

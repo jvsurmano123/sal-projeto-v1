@@ -4,7 +4,9 @@ import {
   criarConsultarForrageiras,
   criarConsultarPadraoDeManejo,
   criarConsultarPadraoDeManejoDaFazenda,
+  criarEditarForrageiras,
   criarEditarPadraoDeManejo,
+  criarPublicarForrageiras,
   criarLerUsuarioDaSessao,
   criarPublicarPadrao,
   criarConfirmarConfiguracaoDoSegundoFator,
@@ -16,10 +18,10 @@ import {
   type Autenticador,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
-  type LeitorDeForrageiras,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDoUsuarioParaAutorizar,
   type Relogio,
+  type RepositorioDasForrageiras,
   type RepositorioDeAjustesDaFazenda,
   type RepositorioDoPadraoDeManejo,
   type SegundoFator,
@@ -45,7 +47,7 @@ export type AdaptadoresDaCentral = {
   readonly usuarios: LeitorDoUsuarioParaAutorizar;
   readonly padroes: RepositorioDoPadraoDeManejo;
   readonly ajustes: RepositorioDeAjustesDaFazenda;
-  readonly forrageiras: LeitorDeForrageiras;
+  readonly forrageiras: RepositorioDasForrageiras;
 };
 
 function ligarPadroesMaxima(adaptadores: AdaptadoresDaCentral) {
@@ -56,6 +58,8 @@ function ligarPadroesMaxima(adaptadores: AdaptadoresDaCentral) {
     editarPadraoDeManejo: criarEditarPadraoDeManejo({ padroes }),
     publicarPadrao: criarPublicarPadrao({ padroes, relogio }),
     consultarForrageiras: criarConsultarForrageiras({ padroes, forrageiras }),
+    editarForrageiras: criarEditarForrageiras({ forrageiras }),
+    publicarForrageiras: criarPublicarForrageiras({ forrageiras, relogio }),
     consultarPadraoDeManejoDaFazenda: criarConsultarPadraoDeManejoDaFazenda({ padroes, ajustes }),
     ajustarPadraoDaFazenda: criarAjustarPadraoDaFazenda({ padroes, ajustes, relogio }),
   };

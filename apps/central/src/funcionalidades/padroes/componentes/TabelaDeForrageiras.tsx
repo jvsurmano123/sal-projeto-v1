@@ -18,8 +18,9 @@ const COLUNAS: readonly ColunaDaTabela<LinhaDaForrageira>[] = [
     titulo: 'Forrageira',
     tipo: 'texto',
     celula: (linha) => (
-      <span className="font-semibold text-foreground" title={linha.descricao}>
-        {linha.nome}
+      <span className="flex flex-col">
+        <span className="font-semibold text-foreground">{linha.nome}</span>
+        <span className="text-xs leading-4 text-muted-foreground">{linha.sigla}</span>
       </span>
     ),
     ordenarPor: (linha) => linha.nome,
@@ -68,7 +69,7 @@ export function TabelaDeForrageiras(props: {
       colunas={colunas}
       linhas={props.linhas}
       chaveDaLinha={(linha) => linha.nome}
-      busca={{ rotulo: 'Buscar forrageira', textoDaLinha: (linha) => `${linha.nome} ${linha.descricao}` }}
+      busca={{ rotulo: 'Buscar forrageira', textoDaLinha: (linha) => `${linha.nome} ${linha.sigla}` }}
       contador={(linhas) => textoDeQuantidade(linhas.length, 'forrageira', 'forrageiras')}
       vazio="Nenhuma forrageira com esse nome."
     />

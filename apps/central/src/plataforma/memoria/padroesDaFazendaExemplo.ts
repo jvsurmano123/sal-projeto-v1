@@ -1,14 +1,16 @@
-import type { ForrageiraDoPadrao, TabelaDeForrageirasPublicada } from '@central/aplicacao';
 import {
-  criarLeitorDeForrageirasEmMemoria,
+  criarRepositorioDasForrageirasEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
 } from '@central/aplicacao/testes';
 import {
   criarDiaDaFazenda,
   ErroInterno,
+  VERSAO_REGRA_DA_TABELA_DE_FORRAGEIRAS,
   type DiaDaFazenda,
+  type DocumentoDasForrageiras,
   type DocumentoDoPadraoDeManejo,
+  type ForrageiraInformada,
   type PadraoDeManejoInformado,
 } from '@central/dominio';
 
@@ -86,39 +88,47 @@ export const DOCUMENTO_DO_PADRAO_DA_FAZENDA_EXEMPLO: DocumentoDoPadraoDeManejo =
 };
 
 function forrageira(
-  nome: string,
-  descricao: string,
+  [codigo, nome, sigla]: readonly [string, string, string],
   [producaoPotencial, diferimento, densidadeEmKgMsPorCm, alturas]: readonly [
     number,
     number,
     number,
-    ForrageiraDoPadrao['parametros']['alturas'],
+    ForrageiraInformada['parametros']['alturas'],
   ],
-): ForrageiraDoPadrao {
+): ForrageiraInformada {
   return {
+    codigo,
     nome,
-    descricao,
+    sigla,
     parametros: { producaoPotencial, diferimento, densidadeEmKgMsPorCm, diasDeSafra: 150, alturas },
   };
 }
 
-export const FORRAGEIRAS_DA_FAZENDA_EXEMPLO: TabelaDeForrageirasPublicada = {
-  versao: 4,
-  vigenteDesde: dia('2026-07-15'),
+const TABELA_DA_V4 = {
   forrageiras: [
-    forrageira('Braquiarão (Marandu)', 'Brachiaria brizantha · Bra', [
-      11_000,
-      6_500,
-      90,
-      { entradaEmCm: 45, saidaEmCm: 25 },
-    ]),
-    forrageira('Decumbens', 'Brachiaria decumbens · Dec', [8_500, 4_000, 90, { entradaEmCm: 30, saidaEmCm: 15 }]),
-    forrageira('Mombaça', 'Panicum maximum · Mom', [14_000, 6_000, 80, { entradaEmCm: 80, saidaEmCm: 40 }]),
-    forrageira('Colonião', 'Panicum maximum · Col', [12_000, 5_500, 80, { entradaEmCm: 80, saidaEmCm: 40 }]),
-    forrageira('Braquiarão + decumbens', 'mistura · Bra/Dec', [9_500, 4_000, 90, { entradaEmCm: 35, saidaEmCm: 20 }]),
-    forrageira('Jaraguá', 'Hyparrhenia rufa · Jar', [7_500, 3_500, 80, { entradaEmCm: 60, saidaEmCm: 30 }]),
-    forrageira('Angola', 'Brachiaria mutica · sem altura', [9_000, 3_000, 70, 'sem_altura']),
+    forrageira(['braquiarao', 'Braquiarão (Marandu)', 'Bra'], [11_000, 6_500, 90, { entradaEmCm: 45, saidaEmCm: 25 }]),
+    forrageira(['decumbens', 'Decumbens', 'Dec'], [8_500, 4_000, 90, { entradaEmCm: 30, saidaEmCm: 15 }]),
+    forrageira(['mombaca', 'Mombaça', 'Mom'], [14_000, 6_000, 80, { entradaEmCm: 80, saidaEmCm: 40 }]),
+    forrageira(['coloniao', 'Colonião', 'Col'], [12_000, 5_500, 80, { entradaEmCm: 80, saidaEmCm: 40 }]),
+    forrageira(
+      ['braquiarao_decumbens', 'Braquiarão + decumbens', 'Bra/Dec'],
+      [9_500, 4_000, 90, { entradaEmCm: 35, saidaEmCm: 20 }],
+    ),
+    forrageira(['jaragua', 'Jaraguá', 'Jar'], [7_500, 3_500, 80, { entradaEmCm: 60, saidaEmCm: 30 }]),
+    forrageira(['angola', 'Angola', 'Ang'], [9_000, 3_000, 70, 'sem_altura']),
   ],
+};
+
+export const DOCUMENTO_DAS_FORRAGEIRAS_DA_FAZENDA_EXEMPLO: DocumentoDasForrageiras = {
+  versoes: [
+    {
+      numero: 4,
+      conteudo: TABELA_DA_V4,
+      vigenteDesde: dia('2026-07-15'),
+      versoesUsadas: { padroes: [], regra: VERSAO_REGRA_DA_TABELA_DE_FORRAGEIRAS },
+    },
+  ],
+  rascunho: null,
 };
 
 export function criarPadroesDaFazendaExemplo() {
@@ -127,6 +137,6 @@ export function criarPadroesDaFazendaExemplo() {
   return {
     padroes,
     ajustes: criarRepositorioDeAjustesDaFazendaEmMemoria(),
-    forrageiras: criarLeitorDeForrageirasEmMemoria(FORRAGEIRAS_DA_FAZENDA_EXEMPLO),
+    forrageiras: criarRepositorioDasForrageirasEmMemoria(DOCUMENTO_DAS_FORRAGEIRAS_DA_FAZENDA_EXEMPLO),
   };
 }

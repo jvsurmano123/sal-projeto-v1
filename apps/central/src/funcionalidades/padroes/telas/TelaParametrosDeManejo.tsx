@@ -1,22 +1,10 @@
-import type { PadraoDeManejoInformado } from '@central/dominio';
-import type { AcaoEmAndamento } from '@central/ui';
-import { useState } from 'react';
 import { usePapeisDaSessao } from '../../acesso';
 import { CabecalhoDaPagina, ehDiretoriaTecnica, MolduraDaPagina, TelaSemPermissao } from '../../casca';
-import {
-  conteudoParaEditar,
-  EditorDoPadraoDeManejo,
-  type ConexaoDoEditor,
-} from '../componentes/EditorDoPadraoDeManejo.tsx';
-import {
-  EsperaDaTela,
-  ehSemPermissao,
-  ehSemSinal,
-  FalhaDaTela,
-  SemVersaoPublicada,
-} from '../componentes/EstadosDaTela.tsx';
+import { AvisoDoResultado } from '../componentes/AvisoDoResultado.tsx';
+import { conteudoParaEditar, EditorDoPadraoDeManejo } from '../componentes/EditorDoPadraoDeManejo.tsx';
+import { EsperaDaTela, ehSemPermissao, FalhaDaTela, SemVersaoPublicada } from '../componentes/EstadosDaTela.tsx';
+import { useAcoesDoEditor } from '../dados/useAcoesDoEditor.ts';
 import { usePadraoDeManejo } from '../dados/usePadraoDeManejo.ts';
-import { AvisoDoResultado, type ResultadoDaAcao } from '../componentes/AvisoDoResultado.tsx';
 
 export const prancheta = 'Parâmetros de manejo · editor' as const;
 
@@ -27,32 +15,6 @@ function SemPermissaoNosPadroes() {
       fazenda.
     </TelaSemPermissao>
   );
-}
-
-function useAcoesDoEditor(padrao: ReturnType<typeof usePadraoDeManejo>) {
-  const [acao, setAcao] = useState<AcaoEmAndamento>('nenhuma');
-  const [conexao, setConexao] = useState<ConexaoDoEditor>('com_sinal');
-  const [resultado, setResultado] = useState<ResultadoDaAcao | null>(null);
-  const executar = async (tipo: Exclude<AcaoEmAndamento, 'nenhuma'>, conteudo: PadraoDeManejoInformado) => {
-    setAcao(tipo);
-    setResultado(null);
-    const feito = tipo === 'salvando' ? await padrao.salvar(conteudo) : await padrao.publicar(conteudo);
-    setAcao('nenhuma');
-    if (!feito.ok && ehSemSinal(feito.erro)) setConexao('sem_sinal');
-    setResultado(feito.ok ? { tipo, situacao: 'feito' } : { tipo, situacao: 'falhou', codigo: feito.erro.codigo });
-    if (feito.ok) padrao.recarregar();
-  };
-  return {
-    acao,
-    conexao,
-    resultado,
-    salvar: (conteudo: PadraoDeManejoInformado) => void executar('salvando', conteudo),
-    publicar: (conteudo: PadraoDeManejoInformado) => void executar('publicando', conteudo),
-    voltarAoSinal: () => {
-      setConexao('com_sinal');
-      setResultado(null);
-    },
-  };
 }
 
 function ConteudoDoEditor() {
