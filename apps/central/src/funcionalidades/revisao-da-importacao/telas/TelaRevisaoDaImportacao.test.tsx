@@ -70,7 +70,7 @@ describe('T-285 · D-830 · spec 0004 · revisão da importação', () => {
     expect(concluir.hasAttribute('disabled')).toBe(true);
   });
 
-  it('regra do #401 · lote em pasto desconhecido aparece como aviso, fora da conta do que falta', async () => {
+  it('regra da lotação (PR 401) · lote em pasto desconhecido aparece como aviso, fora da conta do que falta', async () => {
     abrirRevisao();
 
     const aviso = await screen.findByRole('region', { name: 'Lotes em pasto desconhecido' });
