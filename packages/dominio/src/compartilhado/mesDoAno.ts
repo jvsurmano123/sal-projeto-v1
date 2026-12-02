@@ -1,4 +1,4 @@
-import type { Marca } from './marca';
+import { marcar, type Marca } from './marca';
 import { criarNumeroMarcado, type ErroDeNumero, type RegraDoNumero } from './numeroMarcado';
 import type { Resultado } from './resultado';
 
@@ -13,4 +13,8 @@ export const ehMesDoAno: RegraDoNumero = (informado) =>
 
 export function criarMesDoAno(informado: number): Resultado<MesDoAno, ErroDeMesDoAno> {
   return criarNumeroMarcado<'MesDoAno', 'mes_do_ano_invalido'>(informado, ehMesDoAno, 'mes_do_ano_invalido');
+}
+
+export function mesDepoisDe(mesInicial: MesDoAno, meses: number): MesDoAno {
+  return marcar<number, 'MesDoAno'>(((mesInicial - 1 + meses) % MESES_DO_ANO) + 1);
 }

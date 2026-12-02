@@ -120,6 +120,24 @@ export {
   type VedacaoInformada,
 } from './pastagem/vedacao';
 export {
+  balancoForrageiroPorEpoca,
+  VERSAO_REGRA_DO_BALANCO_FORRAGEIRO,
+  type BalancoDaEpoca,
+  type BalancoForrageiro,
+  type EntradaDoBalancoForrageiro,
+  type LoteNoBalanco,
+  type ManejoDoBalanco,
+  type PastoNoBalanco,
+  type SilagemDoDeficit,
+} from './planejamento/balancoForrageiro';
+export {
+  calendarioDasEpocas,
+  type CalendarioDasEpocas,
+  type EpocaDoCalendario,
+  type ErroDoCalendarioDasEpocas,
+  type InicioDoCalendario,
+} from './planejamento/calendarioDasEpocas';
+export {
   validarCurvaDeGanho,
   type CurvaDeGanho,
   type CurvaDeGanhoInformada,
