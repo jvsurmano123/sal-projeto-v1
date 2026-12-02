@@ -1,4 +1,5 @@
 export type { Database } from './banco.gerado.ts';
+export type { Json } from './banco.gerado.ts';
 export {
   errosDaEntradaInvalida,
   esquemaDeErroDaFuncao,
@@ -25,3 +26,26 @@ export {
   type RascunhoDoPadrao,
   type VersaoPublicadaDoPadrao,
 } from './padroes.ts';
+export {
+  CATEGORIAS_DO_PAN,
+  esquemaDaAlteracaoDoPan,
+  esquemaDaCelulaInformadaDoPan,
+  esquemaDaEntradaDaLotacao,
+  esquemaDaEntradaDoPan,
+  esquemaDaEntradaDoPlanejamentoForrageiro,
+  esquemaDaEpoca,
+  esquemaDaPremissaDoLote,
+  esquemaDaRecomendacaoDaLotacao,
+  esquemaDeSalvarRascunhoDoDocumento,
+  esquemaDePublicarDocumento,
+  esquemaDoDocumentoPublicado,
+  esquemaDoRascunhoSalvo,
+  type DocumentoPublicado,
+  type EntradaDaLotacao,
+  type EntradaDoPan,
+  type EntradaDoPlanejamentoForrageiro,
+  type PublicarDocumento,
+  type RascunhoSalvo,
+  type SalvarRascunhoDoDocumento,
+  type TipoDoDocumentoDoNucleo,
+} from './documentosDoNucleo.ts';
