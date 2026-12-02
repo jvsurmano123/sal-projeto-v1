@@ -85,6 +85,8 @@ const arvoreProibida = {
   'supabase/functions/_compartilhado/adaptadores/banco.ts': 'export const adaptador = 1;\n',
   'supabase/functions/lancar/index.ts':
     "import { adaptador } from '../_compartilhado/adaptadores/banco';\nexport const lancar = adaptador;\n",
+  'supabase/functions/_compartilhado/servir.ts':
+    "import { adaptador } from './adaptadores/banco';\nexport const servir = adaptador;\n",
   'src/legado.ts': 'export const legado = 1;\n',
   'node_modules/@supabase/supabase-js/package.json': pacoteFalso('@supabase/supabase-js', './index.js'),
   'node_modules/@supabase/supabase-js/index.js': 'export const createClient = () => 1;\n',
@@ -182,6 +184,15 @@ describe('ADR 0010 seção 9 · ENG-012 · ENG-210 · as 11 regras de fronteira 
     const achadas = proibida.violacoes.filter((violacao) => violacao.rule.name === regra && violacao.from === de);
     expect(achadas.map((violacao) => violacao.to)).toEqual([expect.stringMatching(para)]);
     expect(achadas[0].rule.severity).toBe('error');
+  });
+
+  it('ENG-214 · fora da composição, nem o _compartilhado das functions importa os adaptadores', () => {
+    const achadas = proibida.violacoes.filter(
+      (violacao) =>
+        violacao.rule.name === 'function-usa-composicao' &&
+        violacao.from === 'supabase/functions/_compartilhado/servir.ts',
+    );
+    expect(achadas.map((violacao) => violacao.to)).toEqual(['supabase/functions/_compartilhado/adaptadores/banco.ts']);
   });
 
   it('ENG-225 · a aplicação importando @supabase/supabase-js faz o passo arquitetura falhar', () => {
