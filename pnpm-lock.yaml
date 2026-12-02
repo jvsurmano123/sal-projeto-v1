@@ -213,9 +213,24 @@ importers:
 
   apps/central:
     dependencies:
+      '@central/aplicacao':
+        specifier: workspace:*
+        version: link:../../packages/aplicacao
+      '@central/contratos':
+        specifier: workspace:*
+        version: link:../../packages/contratos
+      '@central/dominio':
+        specifier: workspace:*
+        version: link:../../packages/dominio
       '@central/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@supabase/supabase-js':
+        specifier: 2.103.0
+        version: 2.103.0
+      lucide-react:
+        specifier: 1.8.0
+        version: 1.8.0(react@19.2.5)
       react:
         specifier: 19.2.5
         version: 19.2.5
@@ -266,7 +281,11 @@ importers:
         specifier: 4.1.4
         version: 4.1.4(@types/node@24.12.2)(@vitest/browser-playwright@4.1.4)(@vitest/coverage-v8@4.1.4)(@vitest/ui@4.1.4)(jsdom@29.0.2(@noble/hashes@1.8.0))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.1))
 
-  packages/aplicacao: {}
+  packages/aplicacao:
+    dependencies:
+      '@central/dominio':
+        specifier: workspace:*
+        version: link:../dominio
 
   packages/contratos: {}
 
