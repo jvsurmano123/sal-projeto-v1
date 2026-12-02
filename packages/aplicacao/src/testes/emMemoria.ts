@@ -1,10 +1,13 @@
 import {
   falha,
   sucesso,
-  type AjusteLocalDaFazenda,
-  type DocumentoVersionado,
+  type CabecasDaCategoria,
+  type CustoPorKg,
+  type DocumentoDoPan,
   type Instante,
   type PapelNaEquipeMaxima,
+  type Resultado,
+  type TipoDePadrao,
 } from '@central/dominio';
 import type {
   Autenticador,
@@ -14,16 +17,17 @@ import type {
   LeitorDePapeisNaEquipeMaxima,
 } from '../autorizacao/portas.ts';
 import type { Relogio } from '../compartilhado/portas.ts';
-import type { RepositorioDeDocumentos } from '../documento-versionado/portas.ts';
 import type {
-  LeitorDePadroes,
-  LeitorDePastagem,
-  PadroesVigentes,
-  ParametrosDoPastoNaFazenda,
-  PastoDaFazenda,
-  VedacaoDoPasto,
-} from '../pastagem/portas.ts';
-import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
+  CustoDoInsumo,
+  EmbalagemAtiva,
+  FormulaVigente,
+  LeitorDeNutricao,
+  LeitorDePadroesVigentes,
+  LeitorDoRebanhoAtual,
+  RepositorioDoPan,
+  SuplementoDaFazenda,
+  SuplementoEmUsoNoLote,
+} from '../nutricao/portas.ts';
 
 export type ContaEmMemoria = {
   readonly usuarioId: string;
@@ -109,57 +113,113 @@ export function criarLeitorDePapeisEmMemoria(
   };
 }
 
-export function criarRelogioFixo(agora: Instante): Relogio {
+export function criarRelogioEmMemoria(agora: Instante): Relogio {
   return { agora: () => agora };
 }
 
-export type PastagemEmMemoria = {
-  readonly pastos: ReadonlyArray<PastoDaFazenda>;
-  readonly parametros: ReadonlyArray<ParametrosDoPastoNaFazenda>;
-  readonly vedacoes: ReadonlyArray<VedacaoDoPasto>;
+type FalhaProgramada = {
+  readonly ler: () => FalhaDeConexao | undefined;
+  readonly falharAoLer: (falha: FalhaDeConexao) => void;
 };
 
-export function criarLeitorDePastagemEmMemoria(
-  porFazenda: Readonly<Record<string, PastagemEmMemoria>>,
-): LeitorDePastagem {
+function criarFalhaProgramada(): FalhaProgramada {
+  let programada: FalhaDeConexao | undefined;
   return {
-    lerPastos: (fazendaId) => Promise.resolve(porFazenda[fazendaId]?.pastos ?? []),
-    lerParametrosDosPastos: (fazendaId) => Promise.resolve(porFazenda[fazendaId]?.parametros ?? []),
-    lerVedacoes: (fazendaId) => Promise.resolve(porFazenda[fazendaId]?.vedacoes ?? []),
-  };
-}
-
-export function criarLeitorDePadroesEmMemoria(
-  padroes: PadroesVigentes,
-  ajustesPorFazenda: Readonly<Record<string, AjusteLocalDaFazenda>>,
-): LeitorDePadroes {
-  return {
-    lerPadroesVigentes: () => Promise.resolve(padroes),
-    lerAjusteDaFazenda: (fazendaId) => Promise.resolve(ajustesPorFazenda[fazendaId]),
-  };
-}
-
-export function criarLeitorDeRebanhoEmMemoria(
-  lotesPorFazenda: Readonly<Record<string, ReadonlyArray<LoteAtivo>>>,
-): LeitorDeRebanho {
-  return { lerLotesAtivos: (fazendaId) => Promise.resolve(lotesPorFazenda[fazendaId] ?? []) };
-}
-
-export type DocumentoGuardado<C> = { readonly fazendaId: string; readonly documento: DocumentoVersionado<C> };
-
-export type RepositorioDeDocumentosEmMemoria<C> = RepositorioDeDocumentos<C> & {
-  readonly guardados: ReadonlyArray<DocumentoGuardado<C>>;
-};
-
-export function criarRepositorioDeDocumentosEmMemoria<C>(): RepositorioDeDocumentosEmMemoria<C> {
-  const guardados: DocumentoGuardado<C>[] = [];
-  return {
-    guardados,
-    buscar: (fazendaId) =>
-      Promise.resolve(guardados.findLast((guardado) => guardado.fazendaId === fazendaId)?.documento),
-    guardar: (fazendaId, documento) => {
-      guardados.push({ fazendaId, documento });
-      return Promise.resolve();
+    ler: () => programada,
+    falharAoLer: (nova) => {
+      programada = nova;
     },
+  };
+}
+
+function responder<T>(falhaProgramada: FalhaProgramada, valor: () => T): Promise<Resultado<T, FalhaDeConexao>> {
+  const programada = falhaProgramada.ler();
+  return Promise.resolve(programada === undefined ? sucesso(valor()) : falha(programada));
+}
+
+export type RepositorioDoPanEmMemoria = RepositorioDoPan & {
+  readonly documento: (fazendaId: string, ano: number) => DocumentoDoPan | undefined;
+};
+
+export function criarRepositorioDoPanEmMemoria(): RepositorioDoPanEmMemoria {
+  const documentos = new Map<string, DocumentoDoPan>();
+  const chave = (fazendaId: string, ano: number) => `${fazendaId}:${String(ano)}`;
+  const falhaProgramada = criarFalhaProgramada();
+  return {
+    ler: (fazendaId, ano) => responder(falhaProgramada, () => documentos.get(chave(fazendaId, ano)) ?? null),
+    lerAnosComPan: (fazendaId) =>
+      responder(falhaProgramada, () =>
+        [...documentos.keys()].flatMap((guardada) => {
+          const [daFazenda, ano] = guardada.split(':');
+          return daFazenda === fazendaId ? [Number(ano)] : [];
+        }),
+      ),
+    salvar: (fazendaId, ano, documento) =>
+      responder(falhaProgramada, () => {
+        documentos.set(chave(fazendaId, ano), documento);
+        return documento;
+      }),
+    documento: (fazendaId, ano) => documentos.get(chave(fazendaId, ano)),
+  };
+}
+
+export type DadosDeNutricaoEmMemoria = {
+  readonly suplementos: ReadonlyArray<SuplementoDaFazenda>;
+  readonly embalagens: ReadonlyArray<EmbalagemAtiva>;
+  readonly formulas: ReadonlyArray<FormulaVigente>;
+  readonly custos: ReadonlyArray<CustoDoInsumo>;
+};
+
+export type LeitorDeNutricaoEmMemoria = LeitorDeNutricao & {
+  readonly trocarCustoDoInsumo: (insumoId: string, custo: CustoPorKg) => void;
+  readonly falharAoLer: (falha: FalhaDeConexao) => void;
+};
+
+export function criarLeitorDeNutricaoEmMemoria(cadastro: DadosDeNutricaoEmMemoria): LeitorDeNutricaoEmMemoria {
+  let custos = cadastro.custos;
+  const falhaProgramada = criarFalhaProgramada();
+  return {
+    lerSuplementos: () => responder(falhaProgramada, () => cadastro.suplementos),
+    lerEmbalagensAtivas: () => responder(falhaProgramada, () => cadastro.embalagens),
+    lerFormulasVigentes: () => responder(falhaProgramada, () => cadastro.formulas),
+    lerCustosDosInsumos: () => responder(falhaProgramada, () => custos),
+    trocarCustoDoInsumo: (insumoId, custo) => {
+      custos = [...custos.filter((atual) => atual.insumoId !== insumoId), { insumoId, custo }];
+    },
+    falharAoLer: falhaProgramada.falharAoLer,
+  };
+}
+
+export type DadosDoRebanhoAtualEmMemoria = {
+  readonly cabecas: ReadonlyArray<CabecasDaCategoria>;
+  readonly suplementosEmUso: ReadonlyArray<SuplementoEmUsoNoLote>;
+};
+
+export type LeitorDoRebanhoAtualEmMemoria = LeitorDoRebanhoAtual & {
+  readonly falharAoLer: (falha: FalhaDeConexao) => void;
+};
+
+export function criarLeitorDoRebanhoAtualEmMemoria(
+  rebanho: DadosDoRebanhoAtualEmMemoria,
+): LeitorDoRebanhoAtualEmMemoria {
+  const falhaProgramada = criarFalhaProgramada();
+  return {
+    lerCabecasPorCategoria: () => responder(falhaProgramada, () => rebanho.cabecas),
+    lerSuplementosEmUso: () => responder(falhaProgramada, () => rebanho.suplementosEmUso),
+    falharAoLer: falhaProgramada.falharAoLer,
+  };
+}
+
+export type LeitorDePadroesVigentesEmMemoria = LeitorDePadroesVigentes & {
+  readonly falharAoLer: (falha: FalhaDeConexao) => void;
+};
+
+export function criarLeitorDePadroesVigentesEmMemoria(
+  versoes: Readonly<Record<TipoDePadrao, number>>,
+): LeitorDePadroesVigentesEmMemoria {
+  const falhaProgramada = criarFalhaProgramada();
+  return {
+    lerVersaoVigente: (tipo) => responder(falhaProgramada, () => versoes[tipo]),
+    falharAoLer: falhaProgramada.falharAoLer,
   };
 }

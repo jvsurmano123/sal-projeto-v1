@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ErroInterno, type UsuarioParaAutorizar } from '@central/dominio';
 import { diaDeTeste, instanteDeTeste } from '@central/dominio/testes';
+import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import {
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
   criarLeitorDeRebanhoEmMemoria,
-  criarRelogioFixo,
   criarRepositorioDeDocumentosEmMemoria,
   type DocumentoGuardado,
-} from '../../testes/emMemoria.ts';
+} from '../../testes/lotacaoEmMemoria.ts';
 import {
   CONSULTOR_DE_OUTRA_FAZENDA,
   CONSULTOR_RESPONSAVEL,
@@ -30,7 +30,7 @@ const RECOMENDACAO = {
 
 function montarCenario(pastagem = PASTAGEM_DA_FAZENDA_EXEMPLO) {
   const documentos = criarRepositorioDeDocumentosEmMemoria<ConteudoDaLotacao>();
-  const relogio = criarRelogioFixo(instanteDeTeste('2026-08-15T14:00:00Z'));
+  const relogio = criarRelogioEmMemoria(instanteDeTeste('2026-08-15T14:00:00Z'));
   const salvarRecomendacaoDaLotacao = criarSalvarRecomendacaoDaLotacao({
     pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: pastagem }),
     padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),

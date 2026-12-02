@@ -13,7 +13,7 @@ import {
 import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada.ts';
 import type { PadroesVigentes, ParametrosDoPastoNaFazenda, PastoDaFazenda } from '../pastagem/portas.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
-import type { PastagemEmMemoria } from './emMemoria.ts';
+import type { PastagemEmMemoria } from './lotacaoEmMemoria.ts';
 
 export const FAZENDA_EXEMPLO: FazendaDaLotacao = { id: 'fazenda-exemplo', fuso: fusoDeTeste('America/Cuiaba') };
 

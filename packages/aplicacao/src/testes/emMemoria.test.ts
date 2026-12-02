@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
+import { criarAutenticadorEmMemoria } from './emMemoria.ts';
 import {
-  criarAutenticadorEmMemoria,
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
   criarLeitorDeRebanhoEmMemoria,
   criarRepositorioDeDocumentosEmMemoria,
-} from './emMemoria.ts';
+} from './lotacaoEmMemoria.ts';
 import {
   FAZENDA_EXEMPLO,
   LOTES_DA_FAZENDA_EXEMPLO,

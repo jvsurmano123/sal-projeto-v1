@@ -8,13 +8,13 @@ import {
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import { diaDeTeste, fracaoDeTeste, instanteDeTeste, vedacaoDeTeste } from '@central/dominio/testes';
+import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import {
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
   criarLeitorDeRebanhoEmMemoria,
-  criarRelogioFixo,
   type PastagemEmMemoria,
-} from '../../testes/emMemoria.ts';
+} from '../../testes/lotacaoEmMemoria.ts';
 import {
   CONSULTOR_DE_OUTRA_FAZENDA,
   CONSULTOR_RESPONSAVEL,
@@ -50,7 +50,7 @@ function montarCenario(cenario: Cenario = {}) {
       cenario.ajusteDaFazenda === undefined ? {} : { [FAZENDA_EXEMPLO.id]: cenario.ajusteDaFazenda },
     ),
     rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: cenario.lotes ?? LOTES_DA_FAZENDA_EXEMPLO }),
-    relogio: criarRelogioFixo(instanteDeTeste('2026-08-15T03:30:00Z')),
+    relogio: criarRelogioEmMemoria(instanteDeTeste('2026-08-15T03:30:00Z')),
   });
 }
 
