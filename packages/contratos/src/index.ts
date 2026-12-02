@@ -11,6 +11,19 @@ export {
   type SucessoDaFuncao,
 } from './respostaDaFuncao.ts';
 export {
+  ehChaveDeServico,
+  HOSTS_LOCAIS_DO_NAVEGADOR,
+  lerVariaveisDeAmbiente,
+  regraDaChavePublicaDoSupabase,
+  regraDaUrlDoSupabase,
+  regraDeTextoObrigatorio,
+  regraDoEnderecoWeb,
+  type LeituraDoAmbiente,
+  type RegraDaVariavel,
+  type RegrasDoAmbiente,
+  type VariaveisLidas,
+} from './ambiente.ts';
+export {
   esquemaDaVersaoPublicadaDoPadrao,
   esquemaDeAjustarPadraoDaFazenda,
   esquemaDeEditarPadrao,

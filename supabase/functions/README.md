@@ -71,6 +71,16 @@ Cada uma é dividida em `index.ts` (só `servirFuncao(definir…(comporPadroesMa
 - `_compartilhado/padroesMaxima.ts`: liga os casos de uso dos padrões às portas (usado pela composição e pelos testes).
 - `_compartilhado/testes/`: dependências em memória, cenário dos padrões e um PostgREST falso para testar os adaptadores sem banco.
 
+## Ambiente (D-731, ENG-170)
+
+`_compartilhado/adaptadores/ambiente.ts` valida, com as regras Zod de `@central/contratos`, as variáveis que o runtime do Supabase injeta. `servirFuncao` e a composição dos padrões leem o ambiente antes do `Deno.serve`: com algo errado, a função para na partida com um `ErroInterno` que diz o nome de cada variável com problema, nunca o valor.
+
+| Variável                    | Regra                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | `https://<projeto>.supabase.co`, ou local (`localhost`, `127.0.0.1` e `kong`, o host do Supabase local) |
+| `SUPABASE_ANON_KEY`         | Obrigatória; chave de serviço (`sb_secret_…` ou JWT `service_role`) no lugar dela é recusada            |
+| `SUPABASE_SERVICE_ROLE_KEY` | Obrigatória (ENG-072): só ela grava, depois de autorizar                                                |
+
 ## O que pode e o que não pode importar
 
 - Pode: `@central/aplicacao`, `@central/contratos` e `@central/dominio`, só pelo `index.ts` (ENG-014).
