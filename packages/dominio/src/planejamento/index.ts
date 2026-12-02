@@ -8,20 +8,20 @@ export {
   type ManejoDoBalanco,
   type PastoNoBalanco,
   type SilagemDoDeficit,
-} from './balancoForrageiro';
+} from './balancoForrageiro.ts';
 export {
   calendarioDasEpocas,
   type CalendarioDasEpocas,
   type EpocaDoCalendario,
   type ErroDoCalendarioDasEpocas,
   type InicioDoCalendario,
-} from './calendarioDasEpocas';
+} from './calendarioDasEpocas.ts';
 export {
   validarCurvaDeGanho,
   type CurvaDeGanho,
   type CurvaDeGanhoInformada,
   type ErroDeCurvaDeGanho,
-} from './curvaDeGanho';
+} from './curvaDeGanho.ts';
 export {
   ganhoDoMes,
   pesoMedioProjetadoNoMes,
@@ -33,4 +33,4 @@ export {
   type MesDaProjecao,
   type PartidaDaProjecao,
   type ProjecaoDePeso,
-} from './projecaoDePeso';
+} from './projecaoDePeso.ts';

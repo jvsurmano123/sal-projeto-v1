@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { diaDeTeste, vedacaoDeTeste } from '../testes';
-import { criarVedacao, estaVedadoNoDia } from './vedacao';
+import { diaDeTeste, vedacaoDeTeste } from '../testes/index.ts';
+import { criarVedacao, estaVedadoNoDia } from './vedacao.ts';
 
 describe('D-917 · D-331 · criarVedacao: pasto vedado entre a data de início e a de fim', () => {
   it('aceita a vedação de 01/12/2026 até 15/04/2027', () => {

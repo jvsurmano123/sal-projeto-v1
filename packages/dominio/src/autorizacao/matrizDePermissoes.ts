@@ -1,4 +1,4 @@
-import type { PapelNaEquipeMaxima } from './acessoACentral';
+import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 
 export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
 

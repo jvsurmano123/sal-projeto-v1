@@ -1,10 +1,103 @@
 # supabase/functions
 
-As Edge Functions da Central Máxima (Deno). Cada função fica numa pasta própria e usa os casos de uso de `@central/aplicacao`; os adaptadores do servidor ficam em `_compartilhado/adaptadores/` e são ligados só por `_compartilhado/composicao.ts` (ADR 0010, ENG-214).
+As Edge Functions da Central Máxima (Deno). Cada função fica numa pasta própria (`kebab-case`, verbo) e é um **adaptador de entrada** (ADR 0010): valida a entrada com `@central/contratos`, autentica, chama o caso de uso de `@central/aplicacao` e responde. Nada de regra de negócio aqui.
 
-Hoje não há nenhuma função. A pasta já existe para o passo `arquitetura` do CI (`pnpm arquitetura`) conferir as fronteiras daqui desde o início.
+## Decisões
+
+D-704, D-718, D-910 · ADR 0010 (seções 4 e 9) · ENG-011, ENG-103, ENG-150, ENG-151, ENG-156, ENG-171, ENG-214. Tarefa: issue #208.
+
+## Como é uma função
+
+```ts
+import { servirFuncao } from '../_compartilhado/servir.ts';
+
+servirFuncao({
+  nome: 'publicar-documento',
+  entrada: esquemaDePublicarDocumento,
+  executar: (entrada, { usuario, log }) => casoDeUso(entrada, usuario),
+});
+```
+
+`servirFuncao` cuida de tudo o que é comum, nesta ordem:
+
+1. `OPTIONS` responde o preflight do navegador (204, CORS); outro método que não `POST` recebe 405.
+2. Sem `Authorization: Bearer <jwt>` válido no Auth do Supabase: 401, antes de ler o corpo (ENG-171).
+3. Corpo que não é JSON ou não passa no esquema Zod: 400, um erro por campo.
+4. `executar` devolve `Resultado` do domínio: `sucesso(dados)` vira 200; `falha(falhaNaFuncao(tipo, erro))` vira o status do tipo.
+5. Exceção vira 500 com `defeito_interno`, sem pilha nem mensagem na resposta.
+6. Uma linha de log JSON por requisição, com status, duração e o cabeçalho `x-requisicao-id` na resposta.
+
+Para a autorização, a função chama `autorizar` do domínio (pelo caso de uso) e devolve `sem_permissao` (403) na recusa.
+
+### Resposta padrão (ENG-156)
+
+`{ ok: true, dados }` ou `{ ok: false, erros: [{ codigo, campo?, detalhe? }] }`. O esquema Zod é `esquemaDeRespostaDaFuncao` de `@central/contratos`, e o app usa o mesmo esquema para ler a resposta.
+
+| Tipo de falha          | Status | Exemplo de código                                |
+| ---------------------- | ------ | ------------------------------------------------ |
+| `entrada_invalida`     | 400    | `corpo_invalido`, `campo_invalido` (com `campo`) |
+| `nao_autenticado`      | 401    | `nao_autenticado`                                |
+| `sem_permissao`        | 403    | `sem_vinculo_com_a_fazenda`                      |
+| `metodo_nao_permitido` | 405    | `metodo_nao_permitido`                           |
+| `conflito_de_versao`   | 409    | `versao_desatualizada`                           |
+| `regra`                | 422    | código do erro do domínio                        |
+| `defeito`              | 500    | `defeito_interno`                                |
+
+### Log (ENG-150, ENG-151)
+
+Cada linha tem `nivel` (`debug`, `info`, `aviso`, `erro`), `mensagem`, `funcao`, `requisicao_id`, `usuario_id`, `fazenda_id`, `evento_id`, `origem`, `versao_app`, `aparelho_id`, `duracao_ms`, `status` e `erro_tipo` (`null` quando não há). O app manda `x-central-origem`, `x-central-versao-app` e `x-central-aparelho-id`. A função registra pelo `log` do contexto (`log.com({ fazendaId }).informar('…')`); `console` é proibido aqui fora do escritor de log (ESLint `no-console`). Nada de nome, e-mail, token ou localização no log: só ids.
+
+## Pastas
+
+- `_compartilhado/servir.ts`: a entrada de toda função.
+- `_compartilhado/manipulador.ts`, `resposta.ts`, `log.ts` e `autenticacao.ts`: o que é comum, sem plataforma, testado com dependências em memória (`_compartilhado/testes/`).
+- `_compartilhado/composicao.ts`: o **único** lugar que cria os adaptadores do servidor (ENG-214).
+- `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids e ambiente.
 
 ## O que pode e o que não pode importar
 
-- Pode: `@central/aplicacao`, `@central/contratos` e `@central/dominio`.
-- Não pode: o legado `src/`; e uma função não importa `_compartilhado/adaptadores/` direto, só a composição (regra `function-usa-composicao`).
+- Pode: `@central/aplicacao`, `@central/contratos` e `@central/dominio`, só pelo `index.ts` (ENG-014).
+- Não pode: o legado `src/`; e nada fora de `_compartilhado/composicao.ts` importa `_compartilhado/adaptadores/` (regra `function-usa-composicao` do `pnpm arquitetura`).
+
+## Deno e mapa de importações
+
+- O Deno é o **2.1.4**, o mesmo do edge-runtime v1.77.8 da CLI 2.122.1 fixada em `scripts/banco.sh`. Ao subir a CLI, confira o Deno do novo edge-runtime e atualize o CI e o teste `src/__tests__/edgeFunctionsBase.test.ts`.
+- `deno.json` mapeia cada `@central/*` para o `index.ts` do pacote e também para a pasta (`@central/dominio/`): sem a entrada de pasta, a CLI do Supabase monta só o `index.ts` no edge-runtime e o resto do pacote some.
+- `zod` e `@supabase/supabase-js` têm a mesma versão exata do pnpm; o `deno.lock` é congelado.
+- Toda função nova entra no `supabase/config.toml` apontando para este mapa:
+
+```toml
+[functions.publicar-documento]
+import_map = "./functions/deno.json"
+```
+
+### Imports com extensão `.ts`
+
+O edge-runtime **não aceita** import relativo sem extensão (ignora o `sloppy-imports` do Deno). Por isso todo import relativo de `packages/dominio`, `packages/aplicacao` e `packages/contratos` termina em `.ts`. O `deno check` do CI recusa import sem extensão, e o teste `edgeFunctionsBase` roda `node scripts/adicionar-extensoes-ts.mjs --conferir`. Para converter os arquivos de um PR aberto depois de integrar a `main`:
+
+```bash
+pnpm extensoes:ts
+```
+
+## Rodar localmente
+
+Com o Deno 2.1.4 instalado, dentro de `supabase/functions`:
+
+```bash
+deno task verificar
+deno task testar
+```
+
+Sem o Deno instalado:
+
+```bash
+docker run --rm -v "$PWD":/repo -w /repo/supabase/functions denoland/deno:alpine-2.1.4 deno task testar
+```
+
+## Testes
+
+Job `edge-functions` do CI, bloqueante: `deno check` do domínio, da aplicação, dos contratos e do `_compartilhado` (ENG-011), e os testes de contrato (`*.test.ts`, com `Deno.test` e a decisão no nome, ENG-005 e ENG-103). Cada função nova traz os seus testes de contrato: entrada válida, inválida (400), sem autenticação (401), sem permissão (403), idempotência e o formato da resposta.
+
+## Métricas e alertas
+
+As linhas de log alimentam a duração e as falhas por função (ENG-153). O envio de erros ao Sentry (ENG-152) entra numa tarefa própria, como adaptador do `_compartilhado`.

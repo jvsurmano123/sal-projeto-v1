@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parametrosDaForrageiraDeTeste, parametrosDeManejoDeTeste } from '../testes';
-import { parametrosEfetivosDoPasto } from './parametrosDoPasto';
+import { parametrosDaForrageiraDeTeste, parametrosDeManejoDeTeste } from '../testes/index.ts';
+import { parametrosEfetivosDoPasto } from './parametrosDoPasto.ts';
 
 const BRAQUIARAO = parametrosDaForrageiraDeTeste({
   producaoPotencial: 11000,

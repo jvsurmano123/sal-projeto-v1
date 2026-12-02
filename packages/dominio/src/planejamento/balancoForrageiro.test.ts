@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { criarDias } from '../compartilhado/dias';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import type { MesDoAno } from '../compartilhado/mesDoAno';
-import { cargaSuporteDaFazenda, type PastoNaLotacao } from '../pastagem/lotacao';
-import type { Epoca } from '../pastagem/epoca';
-import type { CategoriaAnimal } from '../rebanho/categoriaAnimal';
-import type { OrigemDoPeso } from '../rebanho/pesoMedio';
+import { criarDias } from '../compartilhado/dias.ts';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import type { MesDoAno } from '../compartilhado/mesDoAno.ts';
+import { cargaSuporteDaFazenda, type PastoNaLotacao } from '../pastagem/lotacao.ts';
+import type { Epoca } from '../pastagem/epoca.ts';
+import type { CategoriaAnimal } from '../rebanho/categoriaAnimal.ts';
+import type { OrigemDoPeso } from '../rebanho/pesoMedio.ts';
 import {
   cabecasDeTeste,
   curvaDeGanhoDeTeste,
@@ -16,23 +16,23 @@ import {
   pesoMedioDeTeste,
   tabelaDeUaDeReferenciaDeTeste,
   vedacaoDeTeste,
-} from '../testes';
+} from '../testes/index.ts';
 import {
   FAIXAS_DE_LOTACAO_DA_PLANILHA,
   MANEJO_DA_FAZENDA_EXEMPLO,
   PASTOS_DA_FAZENDA_EXEMPLO,
   SUPORTE_DO_PASTO_01,
   SUPORTE_DO_PASTO_17,
-} from '../testes/pastosDosCasosDourados';
+} from '../testes/pastosDosCasosDourados.ts';
 import {
   balancoForrageiroPorEpoca,
   VERSAO_REGRA_DO_BALANCO_FORRAGEIRO,
   type BalancoForrageiro,
   type LoteNoBalanco,
   type PastoNoBalanco,
-} from './balancoForrageiro';
-import { calendarioDasEpocas, type CalendarioDasEpocas } from './calendarioDasEpocas';
-import type { CurvaDeGanho } from './curvaDeGanho';
+} from './balancoForrageiro.ts';
+import { calendarioDasEpocas, type CalendarioDasEpocas } from './calendarioDasEpocas.ts';
+import type { CurvaDeGanho } from './curvaDeGanho.ts';
 
 const CASAS_DO_KG_MS = 6;
 

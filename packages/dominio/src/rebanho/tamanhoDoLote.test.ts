@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cabecasDeTeste, fracaoDeTeste, pesoMedioDeTeste, tamanhoMaximoDeLoteDeTeste } from '../testes';
-import type { CategoriaAnimal, CategoriaDoLote } from './categoriaAnimal';
-import type { ComposicaoDoLote, LinhaDaComposicao } from './composicaoDoLote';
-import { avaliarTamanhoDoLote, classeDoLote, percentualDeLotesAdequados } from './tamanhoDoLote';
-import type { ClasseDeTamanhoDeLote } from './tamanhoMaximoDeLote';
+import { cabecasDeTeste, fracaoDeTeste, pesoMedioDeTeste, tamanhoMaximoDeLoteDeTeste } from '../testes/index.ts';
+import type { CategoriaAnimal, CategoriaDoLote } from './categoriaAnimal.ts';
+import type { ComposicaoDoLote, LinhaDaComposicao } from './composicaoDoLote.ts';
+import { avaliarTamanhoDoLote, classeDoLote, percentualDeLotesAdequados } from './tamanhoDoLote.ts';
+import type { ClasseDeTamanhoDeLote } from './tamanhoMaximoDeLote.ts';
 
 const TAMANHO_MAXIMO_DA_VERSAO_1 = tamanhoMaximoDeLoteDeTeste({
   bezerros: 240,

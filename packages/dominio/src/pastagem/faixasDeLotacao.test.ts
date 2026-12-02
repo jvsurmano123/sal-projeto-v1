@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarFaixasDeLotacao } from './faixasDeLotacao';
+import { criarFaixasDeLotacao } from './faixasDeLotacao.ts';
 
 describe('D-912 · FaixasDeLotacao: limite do verde e do amarelo na relação carga:suporte', () => {
   it('aceita as faixas da planilha: verde até 1,00 e amarelo até 1,10', () => {

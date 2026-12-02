@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
 import {
   cabecasDeTeste,
   curvaDeGanhoDeTeste,

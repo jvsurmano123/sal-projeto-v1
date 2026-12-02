@@ -1,7 +1,7 @@
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { marcar } from '../compartilhado/marca';
-import type { Dias } from '../compartilhado/dias';
-import type { MesDoAno } from '../compartilhado/mesDoAno';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import type { Dias } from '../compartilhado/dias.ts';
+import type { MesDoAno } from '../compartilhado/mesDoAno.ts';
 
 const FEVEREIRO = 2;
 const MES_DE_31_DIAS = 31;

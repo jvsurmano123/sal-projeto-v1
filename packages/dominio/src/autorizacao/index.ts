@@ -3,7 +3,7 @@ export {
   ehPapelNaEquipeMaxima,
   type AcessoACentral,
   type PapelNaEquipeMaxima,
-} from './acessoACentral';
+} from './acessoACentral.ts';
 export {
   autorizar,
   type AcaoNaFazenda,
@@ -18,4 +18,4 @@ export {
   type TipoDeAcaoNosPadroesMaxima,
   type UsuarioParaAutorizar,
   type VinculoComAFazenda,
-} from './autorizar';
+} from './autorizar.ts';

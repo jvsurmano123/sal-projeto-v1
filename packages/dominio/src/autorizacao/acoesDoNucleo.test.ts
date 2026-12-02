@@ -6,8 +6,8 @@ import {
   type PerfilDaFazenda,
   type UsuarioParaAutorizar,
   type VinculoComAFazenda,
-} from './autorizar';
-import type { PapelNaEquipeMaxima } from './acessoACentral';
+} from './autorizar.ts';
+import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 
 const FAZENDA_BOA_VISTA = { id: 'fazenda-boa-vista' };
 const FAZENDA_SANTA_RITA = { id: 'fazenda-santa-rita' };

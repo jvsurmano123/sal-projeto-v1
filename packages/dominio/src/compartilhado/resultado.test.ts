@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { falha, sucesso, type Resultado } from './resultado';
+import { falha, sucesso, type Resultado } from './resultado.ts';
 
 type ErroDeExemplo = { readonly codigo: 'valor_negativo'; readonly informado: number };
 

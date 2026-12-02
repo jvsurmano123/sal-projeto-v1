@@ -8,7 +8,7 @@
     { "name": "tela-nao-ve-plataforma", "severity": "error", "from": { "path": "^apps/central/src/funcionalidades/[^/]+/(telas|componentes|formularios)/" }, "to": { "path": "^apps/central/src/plataforma/" } },
     { "name": "dados-so-le-pela-leitura", "severity": "error", "from": { "path": "^apps/central/src/funcionalidades/[^/]+/dados/" }, "to": { "path": "^apps/central/src/plataforma/", "pathNot": "^apps/central/src/plataforma/leitura/" } },
     { "name": "so-composicao-liga-adaptadores", "severity": "error", "from": { "path": "^apps/central/src/app/", "pathNot": "^apps/central/src/app/composicao\\.ts$" }, "to": { "path": "^apps/central/src/plataforma/" } },
-    { "name": "function-usa-composicao", "severity": "error", "from": { "path": "^supabase/functions/[^_][^/]*/" }, "to": { "path": "^supabase/functions/_compartilhado/adaptadores/" } },
+    { "name": "function-usa-composicao", "severity": "error", "from": { "path": "^supabase/functions/", "pathNot": ["^supabase/functions/_compartilhado/composicao\\.ts$", "^supabase/functions/_compartilhado/adaptadores/"] }, "to": { "path": "^supabase/functions/_compartilhado/adaptadores/" } },
     { "name": "central-sem-legado", "severity": "error", "from": { "path": "^(apps|packages|supabase/functions)/" }, "to": { "path": "^src/" } },
     { "name": "sem-ciclos", "severity": "error", "from": {}, "to": { "circular": true } }
   ],

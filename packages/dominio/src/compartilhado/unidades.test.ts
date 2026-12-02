@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { criarCabecas } from './cabecas';
-import { criarDias } from './dias';
-import { criarFracao } from './fracao';
-import { criarHectares } from './hectares';
+import { criarCabecas } from './cabecas.ts';
+import { criarDias } from './dias.ts';
+import { criarFracao } from './fracao.ts';
+import { criarHectares } from './hectares.ts';
 
 const VALORES_QUE_NAO_SAO_NUMERO: [string, number][] = [
   ['NaN', Number.NaN],

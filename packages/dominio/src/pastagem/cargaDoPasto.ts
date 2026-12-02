@@ -1,8 +1,8 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import type { Hectares } from '../compartilhado/hectares';
-import { origemDaConta, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
-import { emKgPvPorHa } from './capacidadeDeSuporte';
-import type { KgPvPorHa } from './kgPvPorHa';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import type { Hectares } from '../compartilhado/hectares.ts';
+import { origemDaConta, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio.ts';
+import { emKgPvPorHa } from './capacidadeDeSuporte.ts';
+import type { KgPvPorHa } from './kgPvPorHa.ts';
 
 export type Carga = { readonly kgPvPorHa: KgPvPorHa; readonly origem: OrigemDoPeso };
 

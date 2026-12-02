@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MATRIZ_DOS_PADROES_MAXIMA, MATRIZ_PADRAO_DE_PERMISSOES } from './matrizDePermissoes';
+import { MATRIZ_DOS_PADROES_MAXIMA, MATRIZ_PADRAO_DE_PERMISSOES } from './matrizDePermissoes.ts';
 
 describe('D-058 · ENG-222 · a matriz padrão é dado: uma linha por ação, uma coluna por papel', () => {
   it('a linha "cocho/sal (distribuição)" é a da D-058, com o capataz limitado aos retiros dele (D-057)', () => {

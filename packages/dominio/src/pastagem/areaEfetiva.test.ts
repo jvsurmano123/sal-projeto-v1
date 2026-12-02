@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fracaoDeTeste, hectaresDeTeste } from '../testes';
-import { CASAS_DECIMAIS_DOS_CASOS_DOURADOS } from '../testes/pastosDosCasosDourados';
-import { areaEfetiva } from './areaEfetiva';
+import { fracaoDeTeste, hectaresDeTeste } from '../testes/index.ts';
+import { CASAS_DECIMAIS_DOS_CASOS_DOURADOS } from '../testes/pastosDosCasosDourados.ts';
+import { areaEfetiva } from './areaEfetiva.ts';
 
 describe('D-098 · spec 0005 (3.1) · areaEfetiva = área formada × fração efetiva', () => {
   it.each([

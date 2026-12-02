@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarParametrosDaForrageira, type ParametrosDaForrageiraInformados } from './parametrosDaForrageira';
+import { criarParametrosDaForrageira, type ParametrosDaForrageiraInformados } from './parametrosDaForrageira.ts';
 
 const BRAQUIARAO_DA_SPEC_0005: ParametrosDaForrageiraInformados = {
   producaoPotencial: 11000,

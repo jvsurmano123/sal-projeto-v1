@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarPesoMedio, origemDaConta } from './pesoMedio';
+import { criarPesoMedio, origemDaConta } from './pesoMedio.ts';
 
 describe('D-043 · D-140 · PesoMedio guarda os quilos e a origem', () => {
   it('aceita peso de pesagem', () => {

@@ -1,25 +1,25 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import type { DiaDaFazenda } from '../compartilhado/datas';
-import type { Fracao } from '../compartilhado/fracao';
-import type { Hectares } from '../compartilhado/hectares';
-import { marcar } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { somarCabecas } from '../rebanho/composicaoDoLote';
-import type { PesoMedio } from '../rebanho/pesoMedio';
-import { pesoMedioPonderado, type ParcelaDoPesoMedio } from '../rebanho/pesoMedioPonderado';
-import { emKgPvPorHa, suporteNaEpoca, type SuporteNasEpocas } from './capacidadeDeSuporte';
-import { cargaDoPasto, saldoEmCabecas, suporteEmCabecas, type CabecasCalculadas, type Carga } from './cargaDoPasto';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import type { DiaDaFazenda } from '../compartilhado/datas.ts';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import type { Hectares } from '../compartilhado/hectares.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { somarCabecas } from '../rebanho/composicaoDoLote.ts';
+import type { PesoMedio } from '../rebanho/pesoMedio.ts';
+import { pesoMedioPonderado, type ParcelaDoPesoMedio } from '../rebanho/pesoMedioPonderado.ts';
+import { emKgPvPorHa, suporteNaEpoca, type SuporteNasEpocas } from './capacidadeDeSuporte.ts';
+import { cargaDoPasto, saldoEmCabecas, suporteEmCabecas, type CabecasCalculadas, type Carga } from './cargaDoPasto.ts';
 import {
   classificarLotacao,
   relacaoCargaSuporte,
   type ClassificacaoDeLotacao,
   type RelacaoCargaSuporte,
-} from './classificacaoDeLotacao';
-import type { Epoca } from './epoca';
-import type { FaixasDeLotacao } from './faixasDeLotacao';
-import type { KgPvPorHa } from './kgPvPorHa';
-import { capacidadeDeSuporteDaFazenda } from './suporteDaFazenda';
-import { estaVedadoNoDia, type Vedacao } from './vedacao';
+} from './classificacaoDeLotacao.ts';
+import type { Epoca } from './epoca.ts';
+import type { FaixasDeLotacao } from './faixasDeLotacao.ts';
+import type { KgPvPorHa } from './kgPvPorHa.ts';
+import { capacidadeDeSuporteDaFazenda } from './suporteDaFazenda.ts';
+import { estaVedadoNoDia, type Vedacao } from './vedacao.ts';
 
 export const VERSAO_REGRA_DA_LOTACAO = 1;
 

@@ -1,5 +1,5 @@
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import type { PapelNaEquipeMaxima } from './acessoACentral';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
 import {
   MATRIZ_DOS_PADROES_MAXIMA,
   MATRIZ_PADRAO_DE_PERMISSOES,
@@ -9,9 +9,9 @@ import {
   type Permissao,
   type TipoDeAcao,
   type TipoDeAcaoNosPadroesMaxima,
-} from './matrizDePermissoes';
+} from './matrizDePermissoes.ts';
 
-export type { PapelDaMaxima, PerfilDaFazenda, TipoDeAcao, TipoDeAcaoNosPadroesMaxima } from './matrizDePermissoes';
+export type { PapelDaMaxima, PerfilDaFazenda, TipoDeAcao, TipoDeAcaoNosPadroesMaxima } from './matrizDePermissoes.ts';
 
 export type VinculoComAFazenda =
   | {

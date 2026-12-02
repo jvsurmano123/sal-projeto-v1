@@ -1,5 +1,5 @@
-import type { FaixasDeLotacao } from './faixasDeLotacao';
-import type { KgPvPorHa } from './kgPvPorHa';
+import type { FaixasDeLotacao } from './faixasDeLotacao.ts';
+import type { KgPvPorHa } from './kgPvPorHa.ts';
 
 export type RelacaoCargaSuporte =
   { readonly situacao: 'calculada'; readonly valor: number } | { readonly situacao: 'sem_suporte' };

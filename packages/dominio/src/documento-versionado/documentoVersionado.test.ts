@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { diaDeTeste } from '../testes';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { diaDeTeste } from '../testes/index.ts';
 import {
   criarDocumentoVersionado,
   editarRascunho,
@@ -12,7 +12,7 @@ import {
   type ErroDePublicacao,
   type PublicacaoDoDocumento,
   type VersoesUsadas,
-} from './documentoVersionado';
+} from './documentoVersionado.ts';
 
 type Plano = { readonly texto: string };
 

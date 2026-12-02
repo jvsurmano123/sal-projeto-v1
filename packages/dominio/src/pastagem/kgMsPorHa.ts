@@ -1,6 +1,6 @@
-import type { Marca } from '../compartilhado/marca';
-import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado';
-import type { Resultado } from '../compartilhado/resultado';
+import type { Marca } from '../compartilhado/marca.ts';
+import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
 
 export type KgMsPorHa = Marca<number, 'KgMsPorHa'>;
 

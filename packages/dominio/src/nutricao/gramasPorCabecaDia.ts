@@ -1,6 +1,6 @@
-import type { Marca } from '../compartilhado/marca';
-import { criarNumeroMarcado, type ErroDeNumero, type RegraDoNumero } from '../compartilhado/numeroMarcado';
-import type { Resultado } from '../compartilhado/resultado';
+import type { Marca } from '../compartilhado/marca.ts';
+import { criarNumeroMarcado, type ErroDeNumero, type RegraDoNumero } from '../compartilhado/numeroMarcado.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
 
 const CONSUMO_MINIMO = 1;
 const CONSUMO_MAXIMO = 5000;

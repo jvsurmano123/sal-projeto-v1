@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '../testes';
-import { ErroInterno } from './erroInterno';
-import { criarDiaDaFazenda, criarFuso, contarDiasEntre, ehDepoisDe, paraDiaDaFazenda, paraInstante } from './datas';
+import { diaDeTeste, fusoDeTeste, instanteDeTeste } from '../testes/index.ts';
+import { ErroInterno } from './erroInterno.ts';
+import { criarDiaDaFazenda, criarFuso, contarDiasEntre, ehDepoisDe, paraDiaDaFazenda, paraInstante } from './datas.ts';
 
 const CUIABA = fusoDeTeste('America/Cuiaba');
 const SAO_PAULO = fusoDeTeste('America/Sao_Paulo');

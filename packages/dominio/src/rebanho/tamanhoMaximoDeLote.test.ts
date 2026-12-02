@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarTamanhoMaximoDeLote } from './tamanhoMaximoDeLote';
+import { criarTamanhoMaximoDeLote } from './tamanhoMaximoDeLote.ts';
 
 const TABELA_DA_SPEC_0005 = {
   bezerros: 240,

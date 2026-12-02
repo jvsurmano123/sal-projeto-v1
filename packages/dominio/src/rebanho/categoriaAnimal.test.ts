@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarTabelaDeUaDeReferencia } from './categoriaAnimal';
+import { criarTabelaDeUaDeReferencia } from './categoriaAnimal.ts';
 
 const UA_DE_REFERENCIA_DA_VERSAO_1 = {
   bezerro_mamando: 0.25,
