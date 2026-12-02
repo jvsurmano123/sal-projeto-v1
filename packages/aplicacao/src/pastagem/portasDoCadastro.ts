@@ -64,3 +64,25 @@ export type RepositorioDeCadastroDoNucleo = {
 export type LeitorDoPadraoDoPasto = {
   readonly lerPadraoDoPasto: (fazendaId: string, forrageiraId: string) => Leitura<PadraoDoPasto | null>;
 };
+
+export type PastoGuardado = {
+  readonly fazendaId: string;
+  readonly pastoId: string;
+  readonly nome: string;
+  readonly retiroId: string;
+  readonly areaFormada: Hectares;
+  readonly autorId: string;
+  readonly registradoEm: Instante;
+};
+
+export type InativacaoDePastos = {
+  readonly fazendaId: string;
+  readonly pastoIds: ReadonlyArray<string>;
+  readonly autorId: string;
+  readonly inativadosEm: Instante;
+};
+
+export type RepositorioDePastos = {
+  readonly guardarPasto: (pasto: PastoGuardado) => Leitura<PastoGuardado>;
+  readonly inativarPastos: (inativacao: InativacaoDePastos) => Leitura<InativacaoDePastos>;
+};

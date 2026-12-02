@@ -4,7 +4,10 @@ import {
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarLotacaoDaFazendaExemploEmMemoria,
+  criarPastosDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
   criarSegundoFatorEmMemoria,
 } from '@central/aplicacao/testes';
 import { render, renderHook, screen } from '@testing-library/react';
@@ -26,6 +29,9 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       confianca: criarConfiancaEmMemoria(),
       relogio,
       carteira: criarLeitorDaCarteiraEmMemoria({}),
+      vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
+      lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
+      pastagem: criarPastosDaFazendaExemploEmMemoria(),
     });
 
     render(

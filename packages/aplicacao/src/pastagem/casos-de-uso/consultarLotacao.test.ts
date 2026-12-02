@@ -30,6 +30,8 @@ import {
 } from '../../testes/fazendaExemplo.ts';
 import type { LoteAtivo } from '../../rebanho/portas.ts';
 import type { LotacaoConsultada, LotacaoDoPastoCalculada, LotacaoDoPastoConsultada } from '../lotacaoConsultada.ts';
+import { criarLeitorDoCadastroDaPastagemEmMemoria } from '../../testes/pastagemEmMemoria.ts';
+import { CADASTRO_DA_FAZENDA_EXEMPLO } from '../../testes/pastosDaFazendaExemplo.ts';
 import { criarConsultarLotacao } from './consultarLotacao.ts';
 
 const CASAS = 6;
@@ -51,6 +53,7 @@ function montarCenario(cenario: Cenario = {}) {
     ),
     rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: cenario.lotes ?? LOTES_DA_FAZENDA_EXEMPLO }),
     relogio: criarRelogioEmMemoria(instanteDeTeste('2026-08-15T03:30:00Z')),
+    cadastro: criarLeitorDoCadastroDaPastagemEmMemoria(CADASTRO_DA_FAZENDA_EXEMPLO),
   });
 }
 
@@ -463,3 +466,52 @@ describe('ENG-031 · pasto com parâmetros sem base para o suporte devolve o mot
 function falhaDoTeste(): never {
   throw new ErroInterno('retiro não encontrado na lotação');
 }
+
+describe('T-232 · D-917 · D-918 · a lotação traz o cadastro que a tela mostra junto dos números', () => {
+  it('cada pasto vem com o nome do retiro e da forrageira', async () => {
+    const { cadastro } = valorDe(await consultar());
+
+    expect(cadastro.pastos.find((pasto) => pasto.pastoId === idDoPasto(1))).toEqual({
+      pastoId: idDoPasto(1),
+      retiro: { id: RETIRO_DA_SEDE, nome: 'Sede' },
+      forrageira: { id: 'forrageira-braquiarao', nome: 'Braquiarão' },
+      vedadoAte: undefined,
+    });
+  });
+
+  it('o pasto vedado no dia traz a data de fim da vedação', async () => {
+    const pastagem = {
+      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+      vedacoes: [{ pastoId: idDoPasto(2), vedacao: VEDADO_NA_SECA }],
+    };
+
+    const { cadastro } = valorDe(await consultar({ pastagem }));
+
+    expect(cadastro.pastos.find((pasto) => pasto.pastoId === idDoPasto(2))?.vedadoAte).toBe('2026-10-31');
+  });
+
+  it('D-916 · os dias e os meses de cada época vêm do calendário da fazenda', async () => {
+    const { cadastro } = valorDe(await consultar());
+
+    expect(cadastro.epocas).toEqual({
+      aguas: { dias: 150, meses: [11, 12, 1, 2, 3] },
+      seca: { dias: 215, meses: [4, 5, 6, 7, 8, 9, 10] },
+    });
+  });
+
+  it('D-918 · lista os lotes acima do tamanho máximo com o limite e o excesso', async () => {
+    const lotes = [
+      ...LOTES_DA_FAZENDA_EXEMPLO,
+      loteNoPasto({ loteId: 'lote-grande', pasto: 3, categoria: 'garrote', cabecas: 320, quilos: 300 }),
+    ];
+
+    const { cadastro } = valorDe(await consultar({ lotes }));
+
+    expect(cadastro.lotesAtivos).toBe(lotes.length);
+    expect(cadastro.lotesAcimaDoMaximo).toContainEqual(
+      expect.objectContaining({ loteId: 'lote-grande', classe: 'garrotes', cabecas: 320 }),
+    );
+    const grande = cadastro.lotesAcimaDoMaximo.find((lote) => lote.loteId === 'lote-grande');
+    expect(grande === undefined ? undefined : grande.cabecas - grande.limite).toBe(grande?.excesso);
+  });
+});

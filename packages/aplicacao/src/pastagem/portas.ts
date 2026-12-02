@@ -3,6 +3,7 @@ import type {
   AjusteLocalDoPasto,
   CurvaDeGanhoDoGrupo,
   Fracao,
+  Fuso,
   Hectares,
   ParametrosDaForrageira,
   ParametrosDeManejo,
@@ -54,4 +55,17 @@ export type PadroesVigentes = {
 export type LeitorDePadroes = {
   readonly lerPadroesVigentes: () => Promise<PadroesVigentes>;
   readonly lerAjusteDaFazenda: (fazendaId: string) => Promise<AjusteLocalDaFazenda | undefined>;
+};
+
+export type FazendaDaPastagem = { readonly id: string; readonly fuso: Fuso };
+
+export type NomeNaPastagem = { readonly id: string; readonly nome: string };
+
+export type CochosDoPasto = { readonly pastoId: string; readonly cochos: number };
+
+export type LeitorDoCadastroDaPastagem = {
+  readonly lerFazenda: (fazendaId: string) => Promise<FazendaDaPastagem | undefined>;
+  readonly lerRetiros: (fazendaId: string) => Promise<ReadonlyArray<NomeNaPastagem>>;
+  readonly lerForrageiras: () => Promise<ReadonlyArray<NomeNaPastagem>>;
+  readonly lerCochos: (fazendaId: string) => Promise<ReadonlyArray<CochosDoPasto>>;
 };

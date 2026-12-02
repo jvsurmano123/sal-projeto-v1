@@ -16,6 +16,11 @@ export {
   type DependenciasDeEntrarNaCentral,
 } from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
+  criarLerUsuarioNaFazenda,
+  type DependenciasDoUsuarioNaFazenda,
+  type ErroDoUsuarioNaFazenda,
+} from './autorizacao/casos-de-uso/lerUsuarioNaFazenda.ts';
+export {
   criarUsarCodigoDeReserva,
   type ComandoDeUsarCodigoDeReserva,
   type DependenciasDeUsarCodigoDeReserva,
@@ -35,6 +40,7 @@ export type {
   EstadoDoSegundoFator,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDeVinculosNaFazenda,
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
@@ -46,7 +52,7 @@ export {
 export { criarConsultarCarteira, type Carteira } from './carteira/casos-de-uso/consultarCarteira.ts';
 export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from './carteira/fazendasDaSessao.ts';
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
-export type { Relogio } from './compartilhado/portas.ts';
+export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
 export type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from './documento-versionado/portas.ts';
 export {
   criarConsultarPlanejamentoForrageiro,
@@ -78,10 +84,19 @@ export type {
 } from './planejamento/planejamentoForrageiroConsultado.ts';
 export type { RepositorioDePlanejamentosForrageiros } from './planejamento/portas.ts';
 export {
+  criarAbrirDocumentoDaLotacao,
+  type ComandoDeAbrirDocumentoDaLotacao,
+  type DependenciasDeAbrirDocumentoDaLotacao,
+  type DocumentoDaLotacao,
+} from './pastagem/casos-de-uso/abrirDocumentoDaLotacao.ts';
+export {
   criarConsultarLotacao,
   type ComandoDeConsultarLotacao,
+  type DependenciasDeConsultarLotacao,
   type ErroDeConsultarLotacao,
+  type LotacaoParaATela,
 } from './pastagem/casos-de-uso/consultarLotacao.ts';
+export type * from './pastagem/cadastroDaLotacao.ts';
 export {
   criarPublicarLotacao,
   type ComandoDePublicarLotacao,
@@ -95,6 +110,22 @@ export {
   type ErroDeSalvarRecomendacaoDaLotacao,
 } from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
 export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
+export {
+  criarConsultarPastos,
+  type ComandoDeConsultarPastos,
+  type DependenciasDeConsultarPastos,
+  type ErroDeConsultarPastos,
+  type FazendaNaoEncontrada,
+} from './pastagem/casos-de-uso/consultarPastos.ts';
+export type {
+  ForrageiraDoPadrao,
+  LoteEmPastoDesconhecido,
+  LoteNoPasto,
+  PadraoDaPastagem,
+  PastoDaLista,
+  PastosDaFazenda,
+  RetiroDaLista,
+} from './pastagem/pastosDaFazenda.ts';
 export type { AvisoDaConsulta } from './pastagem/avisosDaLotacao.ts';
 export type {
   ConteudoDaLotacao,
@@ -105,6 +136,7 @@ export type {
   LotacaoDoPastoCalculada,
   LotacaoDoPastoConsultada,
   LotacaoDoRetiro,
+  ParametrosDaConsulta,
   PastoARevisar,
   ReferenciaDaConsulta,
   SaldoDoConjunto,
@@ -112,9 +144,13 @@ export type {
 } from './pastagem/lotacaoConsultada.ts';
 export type { ErroDoPastoNaLotacao } from './pastagem/pastosDaLotacao.ts';
 export type {
+  FazendaDaPastagem,
   LeitorDePadroes,
   LeitorDePastagem,
+  CochosDoPasto,
+  LeitorDoCadastroDaPastagem,
   MetasDaLotacao,
+  NomeNaPastagem,
   PadroesVigentes,
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,
@@ -223,17 +259,11 @@ export {
   type DependenciasDeRegistrarVedacao,
   type ErroDeRegistrarVedacao,
 } from './pastagem/casos-de-uso/registrarVedacao.ts';
-export type {
-  CategoriaRevisada,
-  LeitorDoPadraoDoPasto,
-  LoteParaRevisar,
-  MotivoDaVedacao,
-  ParametrosDoPastoAjustados,
-  PastoDoCadastro,
-  RepositorioDeCadastroDoNucleo,
-  SituacaoDaRevisaoDeCategoria,
-  VedacaoDoPasto,
-} from './pastagem/portasDoCadastro.ts';
+export * from './pastagem/casos-de-uso/cadastrarPasto.ts';
+export * from './pastagem/casos-de-uso/alterarCadastroDoPasto.ts';
+export * from './pastagem/casos-de-uso/inativarPastos.ts';
+export type * from './pastagem/cadastroDosPastos.ts';
+export type * from './pastagem/portasDoCadastro.ts';
 export {
   criarCorrigirCategoriaDoLote,
   type ComandoDeCorrigirCategoriaDoLote,

@@ -10,6 +10,7 @@ import { ErroInterno } from '../compartilhado/erroInterno.ts';
 import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas.ts';
+import { criarDias, type Dias } from '../compartilhado/dias.ts';
 import { criarFracao, type Fracao } from '../compartilhado/fracao.ts';
 import { criarHectares, type Hectares } from '../compartilhado/hectares.ts';
 import { criarReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro.ts';
@@ -142,6 +143,10 @@ export function idDeEventoDeTeste(numero: number): IdDeEvento {
   const final = String(numero).padStart(DIGITOS_DO_FINAL_DO_UUID, '0');
   const texto = `00000000-0000-7000-8000-${final}`;
   return valorDaFabrica(paraIdDeEvento(texto), texto);
+}
+
+export function diasDeTeste(dias: number): Dias {
+  return valorDaFabrica(criarDias(dias), String(dias));
 }
 
 export function mesDoAnoDeTeste(mes: number): MesDoAno {

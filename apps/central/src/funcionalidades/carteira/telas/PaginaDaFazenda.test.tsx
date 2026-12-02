@@ -45,7 +45,7 @@ describe('D-841 · página da fazenda com seletor e abas do núcleo', () => {
       expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/lotacao');
     });
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Lotação');
-    expect(screen.getByRole('heading', { level: 2, name: 'Lotação' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Carga suporte' })).toBeTruthy();
   });
 
   it('o seletor lista só as fazendas do mesmo cliente e troca de fazenda mantendo a aba', async () => {

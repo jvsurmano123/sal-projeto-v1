@@ -16,6 +16,10 @@ export function criarVedacao(informada: VedacaoInformada): Resultado<Vedacao, Er
   return sucesso(marcar<VedacaoInformada, 'Vedacao'>({ inicio, fim }));
 }
 
+export function vedacaoNoDia(vedacoes: ReadonlyArray<Vedacao>, dia: DiaDaFazenda): Vedacao | undefined {
+  return vedacoes.find((vedacao) => !ehDepoisDe(vedacao.inicio, dia) && !ehDepoisDe(dia, vedacao.fim));
+}
+
 export function estaVedadoNoDia(vedacoes: ReadonlyArray<Vedacao>, dia: DiaDaFazenda): boolean {
-  return vedacoes.some((vedacao) => !ehDepoisDe(vedacao.inicio, dia) && !ehDepoisDe(dia, vedacao.fim));
+  return vedacaoNoDia(vedacoes, dia) !== undefined;
 }

@@ -31,11 +31,22 @@ export type PedidoDeLotacao = {
 
 export type ErroDaConsultaDaLotacao = ErroDoManejoDaFazenda | ErroDoPastoNaLotacao;
 
+export type DadosDaLotacao = Awaited<ReturnType<typeof lerDadosDaLotacao>>;
+
 export async function lerLotacao(
   dependencias: DependenciasDaLotacao,
   pedido: PedidoDeLotacao,
 ): Promise<Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao>> {
-  const { pastagem, padroes, ajusteDaFazenda, lotes } = await lerDaFazenda(dependencias, pedido.fazenda.id);
+  const lidos = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
+  return calcularLotacao(dependencias.relogio, pedido, lidos);
+}
+
+export function calcularLotacao(
+  relogio: Relogio,
+  pedido: PedidoDeLotacao,
+  lidos: DadosDaLotacao,
+): Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao> {
+  const { pastagem, padroes, ajusteDaFazenda, lotes } = lidos;
   const manejo = parametrosDeManejoDaFazenda(padroes.parametrosDeManejo.manejo, ajusteDaFazenda);
   if (!manejo.ok) {
     return manejo;
@@ -51,7 +62,7 @@ export async function lerLotacao(
   }
   return sucesso(
     montarLotacaoConsultada({
-      referencia: referenciaDaConsulta(dependencias.relogio, pedido, manejo.valor),
+      referencia: referenciaDaConsulta(relogio, pedido, manejo.valor),
       pastos: pastos.valor,
       gadoDosLotes,
       padroes,
@@ -71,7 +82,7 @@ function referenciaDaConsulta(
   };
 }
 
-export async function lerDaFazenda(
+export async function lerDadosDaLotacao(
   dependencias: Pick<DependenciasDaLotacao, 'pastagem' | 'padroes' | 'rebanho'>,
   fazendaId: string,
 ) {

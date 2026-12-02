@@ -45,6 +45,7 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     'ajustar_parametros_do_pasto',
     'ajustar_padrao_da_fazenda',
     'registrar_vedacao',
+    'cadastrar_pasto',
     'corrigir_categoria_do_lote',
   ] as const)('a linha %s é dos dois consultores do vínculo', (acao) => {
     expect(MATRIZ_PADRAO_DE_PERMISSOES[acao]).toEqual({

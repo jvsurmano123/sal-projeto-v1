@@ -16,6 +16,7 @@ export {
   type ErroDoCalendarioDasEpocas,
   type InicioDoCalendario,
 } from './calendarioDasEpocas.ts';
+export { diasDeSafraMaisUsados, epocaDoDia, type EpocaDoDiaInformada } from './epocaDoDia.ts';
 export {
   validarCurvaDeGanho,
   type CurvaDeGanho,

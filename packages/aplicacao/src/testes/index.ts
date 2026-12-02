@@ -13,6 +13,7 @@ export {
 export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarGeradorDeIdEmMemoria,
   criarRelogioEmMemoria,
   type AutenticadorEmMemoria,
   type ContaEmMemoria,
@@ -58,3 +59,36 @@ export {
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
 export * from './campoEmMemoria.ts';
+export {
+  criarLotacaoDaFazendaExemploEmMemoria,
+  type DadosDaLotacaoEmMemoria,
+  type LotacaoEmMemoria,
+} from './lotacaoDaFazendaExemplo.ts';
+export {
+  criarLeitorDeVinculosEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
+  type LeitorDeVinculosEmMemoria,
+} from './vinculosEmMemoria.ts';
+export {
+  CONSULTOR_DE_OUTRA_FAZENDA,
+  CONSULTOR_RESPONSAVEL,
+  FAZENDA_EXEMPLO as FAZENDA_EXEMPLO_DA_LOTACAO,
+  LOTES_DA_FAZENDA_EXEMPLO,
+  PASTAGEM_DA_FAZENDA_EXEMPLO,
+  idDoPasto,
+  loteNoPasto,
+} from './fazendaExemplo.ts';
+export {
+  criarLeitorDoCadastroDaPastagemEmMemoria,
+  criarPastagemEditavelEmMemoria,
+  type CadastroDaPastagemEmMemoria,
+  type PastagemEditavelEmMemoria,
+} from './pastagemEmMemoria.ts';
+export {
+  CADASTRO_DA_FAZENDA_EXEMPLO,
+  PASTO_A_REVISAR,
+  PASTO_DESCONHECIDO,
+  PASTO_VEDADO,
+  criarPastosDaFazendaExemploEmMemoria,
+  type PastosDaFazendaExemploEmMemoria,
+} from './pastosDaFazendaExemplo.ts';
