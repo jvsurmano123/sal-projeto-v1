@@ -10,6 +10,7 @@ import {
   TelaCarteira,
 } from '../funcionalidades/carteira';
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
+import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaPadroes } from '../funcionalidades/padroes';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
@@ -39,7 +40,10 @@ function rotasDoNucleo(): RouteObject[] {
           element: <PaginaDaFazenda />,
           children: [
             { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
-            ...ABAS_DO_NUCLEO.map((aba) => ({ path: aba.id, element: <AbaDaFazenda aba={aba.id} /> })),
+            ...ABAS_DO_NUCLEO.map((aba) => ({
+              path: aba.id,
+              element: aba.id === 'lotacao' ? <TelaLotacao /> : <AbaDaFazenda aba={aba.id} />,
+            })),
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },
