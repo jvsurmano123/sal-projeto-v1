@@ -17,6 +17,7 @@ import {
   type ErroDaLotacaoDaFazenda,
   type ErroDeLotesAdequados,
   type ErroDePastosDentroDoSuporte,
+  type FaixasDeLotacao,
   type Fuso,
   type LotacaoDaFazenda,
   type LotacaoDoPasto,
@@ -77,8 +78,11 @@ export type IndicadoresDaLotacao = {
   readonly lotesAdequados: Resultado<LotesAdequados, ErroDeLotesAdequados>;
 };
 
+export type ParametrosDaConsulta = { readonly faixas: FaixasDeLotacao; readonly metas: MetasDaLotacao };
+
 export type LotacaoConsultada = {
   readonly referencia: ReferenciaDaConsulta;
+  readonly parametros: ParametrosDaConsulta;
   readonly pastos: ReadonlyArray<LotacaoDoPastoConsultada>;
   readonly retiros: ReadonlyArray<LotacaoDoRetiro>;
   readonly fazenda: Resultado<LotacaoDoConjunto, ErroDaLotacaoDaFazenda>;
@@ -106,6 +110,7 @@ export function montarLotacaoConsultada(partes: PartesDaLotacao): LotacaoConsult
   const lotacoesDosPastos = calculados.map((pasto) => lotacaoDoPastoCalculada(pasto, referencia));
   return {
     referencia: { dia: referencia.dia, epoca: referencia.epoca },
+    parametros: { faixas: referencia.faixas, metas: padroes.parametrosDeManejo.metas },
     pastos: pastos.map(
       (pasto) =>
         lotacoesDosPastos.find(({ pastoId }) => pastoId === pasto.pastoId) ?? aRevisar(pasto, partes.gadoDosLotes),

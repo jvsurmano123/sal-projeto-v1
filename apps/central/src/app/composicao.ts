@@ -1,5 +1,10 @@
 import {
+  criarAbrirDocumentoDaLotacao,
   criarAbrirFazendaDaCarteira,
+  criarConsultarLotacao,
+  criarLerUsuarioNaFazenda,
+  criarPublicarLotacao,
+  criarSalvarRecomendacaoDaLotacao,
   criarConfirmarConfiguracaoDoSegundoFator,
   criarConsultarCarteira,
   criarConfirmarSegundoFator,
@@ -8,11 +13,22 @@ import {
   criarVerificarAcessoACentral,
   type Autenticador,
   type ConfiancaNoAparelho,
+  type ConteudoDaLotacao,
   type LeitorDaCarteira,
+  type LeitorDePadroes,
   type LeitorDePapeisNaEquipeMaxima,
+  type LeitorDePastagem,
+  type LeitorDeRebanho,
+  type LeitorDeVinculosNaFazenda,
   type Relogio,
+  type RepositorioDeDocumentos,
   type SegundoFator,
 } from '@central/aplicacao';
+import {
+  criarLotacaoDaFazendaExemploEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
+} from '@central/aplicacao/testes';
+import type { Epoca, Fuso, RecomendacaoDaLotacao, UsuarioParaAutorizar } from '@central/dominio';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
@@ -29,10 +45,45 @@ export type AdaptadoresDaCentral = {
   readonly confianca: ConfiancaNoAparelho;
   readonly relogio: Relogio;
   readonly carteira: LeitorDaCarteira;
+  readonly vinculos: LeitorDeVinculosNaFazenda;
+  readonly lotacao: AdaptadoresDaLotacao;
 };
 
+export type AdaptadoresDaLotacao = {
+  readonly fuso: Fuso;
+  readonly pastagem: LeitorDePastagem;
+  readonly padroes: LeitorDePadroes;
+  readonly rebanho: LeitorDeRebanho;
+  readonly documentos: RepositorioDeDocumentos<ConteudoDaLotacao>;
+};
+
+export type PedidoDaLotacao = {
+  readonly usuario: UsuarioParaAutorizar;
+  readonly fazendaId: string;
+};
+
+function ligarCasosDeUsoDaLotacao({ relogio, lotacao }: Pick<AdaptadoresDaCentral, 'relogio' | 'lotacao'>) {
+  const { fuso, documentos } = lotacao;
+  const dependencias = { ...lotacao, relogio };
+  const consultar = criarConsultarLotacao(dependencias);
+  const salvar = criarSalvarRecomendacaoDaLotacao(dependencias);
+  const publicar = criarPublicarLotacao({ documentos, relogio });
+  const abrir = criarAbrirDocumentoDaLotacao({ documentos });
+  const fazendaDo = (fazendaId: string) => ({ id: fazendaId, fuso });
+  return {
+    consultarLotacao: ({ usuario, fazendaId, epoca }: PedidoDaLotacao & { readonly epoca: Epoca }) =>
+      consultar({ usuario, fazenda: fazendaDo(fazendaId), epoca }),
+    salvarRecomendacaoDaLotacao: (
+      pedido: PedidoDaLotacao & { readonly epoca: Epoca; readonly recomendacao: RecomendacaoDaLotacao },
+    ) => salvar({ ...pedido, fazenda: fazendaDo(pedido.fazendaId) }),
+    publicarLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) => publicar({ usuario, fazenda: fazendaDo(fazendaId) }),
+    abrirDocumentoDaLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) =>
+      abrir({ usuario, fazenda: fazendaDo(fazendaId) }),
+  };
+}
+
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
-  const { autenticador, papeis, segundoFator, carteira } = adaptadores;
+  const { autenticador, papeis, segundoFator, carteira, vinculos } = adaptadores;
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
@@ -45,6 +96,8 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
+    lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
+    ...ligarCasosDeUsoDaLotacao(adaptadores),
   };
 }
 
@@ -57,6 +110,8 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
     carteira: criarLeitorDaCarteiraSupabase(cliente),
+    vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
+    lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
   });
 }
 
