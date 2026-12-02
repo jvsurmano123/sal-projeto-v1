@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Lock } from 'lucide-react';
 
 import { ESTADOS_DO_SELO, SeloDeStatus } from './SeloDeStatus';
 
@@ -21,6 +22,13 @@ function CatalogoDoSelo() {
         <p className="max-w-prose text-muted-foreground">Lançamento salvo no aparelho usa o estado offline, neutro.</p>
         <span className="flex">
           <SeloDeStatus estado="offline" palavra="Aguardando envio" />
+        </span>
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-titulo-2">Pasto vedado</h2>
+        <p className="max-w-prose text-muted-foreground">O pasto vedado usa o neutro com o cadeado (T-230, D-917).</p>
+        <span className="flex">
+          <SeloDeStatus estado="offline" palavra="Vedado até 15/04" icone={Lock} />
         </span>
       </section>
     </div>

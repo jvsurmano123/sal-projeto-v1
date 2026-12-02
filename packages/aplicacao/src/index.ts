@@ -78,6 +78,22 @@ export {
   type ErroDeSalvarRecomendacaoDaLotacao,
 } from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
 export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
+export {
+  criarConsultarPastos,
+  type ComandoDeConsultarPastos,
+  type DependenciasDeConsultarPastos,
+  type ErroDeConsultarPastos,
+  type FazendaNaoEncontrada,
+} from './pastagem/casos-de-uso/consultarPastos.ts';
+export type {
+  ForrageiraDoPadrao,
+  LoteEmPastoDesconhecido,
+  LoteNoPasto,
+  PadraoDaPastagem,
+  PastoDaLista,
+  PastosDaFazenda,
+  RetiroDaLista,
+} from './pastagem/pastosDaFazenda.ts';
 export type { AvisoDaConsulta } from './pastagem/avisosDaLotacao.ts';
 export type {
   ConteudoDaLotacao,
@@ -96,9 +112,12 @@ export type {
 } from './pastagem/lotacaoConsultada.ts';
 export type { ErroDoPastoNaLotacao } from './pastagem/pastosDaLotacao.ts';
 export type {
+  FazendaDaPastagem,
   LeitorDePadroes,
   LeitorDePastagem,
+  LeitorDoCadastroDaPastagem,
   MetasDaLotacao,
+  NomeNaPastagem,
   PadroesVigentes,
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,

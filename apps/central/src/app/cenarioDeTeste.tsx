@@ -7,6 +7,7 @@ import {
   criarLeitorDePapeisEmMemoria,
   criarLeitorDeVinculosEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
+  criarPastosDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
   type FazendaEmMemoria,
@@ -16,7 +17,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso } from './composicao';
+import { ligarCasosDeUso, type AdaptadoresDaPastagem } from './composicao';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
@@ -53,6 +54,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly leitorDaCarteira?: LeitorDaCarteira;
   readonly vinculos?: LeitorDeVinculosNaFazenda;
   readonly lotacao?: LotacaoEmMemoria;
+  readonly pastagem?: AdaptadoresDaPastagem;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -112,6 +114,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       cenario.vinculos ??
       criarLeitorDeVinculosEmMemoria({ [CONSULTOR_DE_TESTE.usuarioId]: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO }),
     lotacao,
+    pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
   });
   const roteador = createMemoryRouter(
     montarRotas({

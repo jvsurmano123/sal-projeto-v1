@@ -192,6 +192,7 @@ export {
 export {
   criarVedacao,
   estaVedadoNoDia,
+  vedacaoNoDia,
   type ErroDeVedacao,
   type Vedacao,
   type VedacaoInformada,
@@ -207,7 +208,12 @@ export {
   type TabelaDeUaDeReferencia,
   type UaDeReferenciaInformada,
 } from './rebanho/categoriaAnimal.ts';
-export { type AvisoDoLote, type ComposicaoDoLote, type LinhaDaComposicao } from './rebanho/composicaoDoLote.ts';
+export {
+  somarCabecas,
+  type AvisoDoLote,
+  type ComposicaoDoLote,
+  type LinhaDaComposicao,
+} from './rebanho/composicaoDoLote.ts';
 export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote.ts';
 export {
   criarPesoMedio,

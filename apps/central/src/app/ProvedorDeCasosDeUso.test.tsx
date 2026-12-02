@@ -5,6 +5,7 @@ import {
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
+  criarPastosDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
   criarSegundoFatorEmMemoria,
@@ -30,6 +31,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       carteira: criarLeitorDaCarteiraEmMemoria({}),
       vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
+      pastagem: criarPastosDaFazendaExemploEmMemoria(),
     });
 
     render(

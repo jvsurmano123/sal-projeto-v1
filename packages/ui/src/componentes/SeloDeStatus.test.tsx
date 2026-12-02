@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { Lock } from 'lucide-react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { corDoToken, emularMovimentoReduzido } from '../testes/estilos';
@@ -71,6 +72,16 @@ describe('D-857 · "Aguardando envio" usa o estado offline neutro, nunca o doura
     expect(getComputedStyle(selo).color).toBe(corDoToken('--status-offline'));
     expect(getComputedStyle(selo).color).not.toBe(corDoToken('--accent'));
     expect(getComputedStyle(selo).backgroundColor).not.toBe(corDoToken('--accent'));
+  });
+});
+
+describe('T-230 · D-917 · o pasto vedado usa o neutro com o cadeado no lugar do ícone do estado', () => {
+  it('o ícone muda e a cor continua a do offline', () => {
+    render(<SeloDeStatus estado="offline" palavra="Vedado até 15/04" icone={Lock} />);
+
+    const selo = seloDaPalavra('Vedado até 15/04');
+    expect(selo.dataset['estado']).toBe('offline');
+    expect(iconeDoSelo(selo).classList.contains('lucide-lock')).toBe(true);
   });
 });
 

@@ -58,7 +58,7 @@ O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra s
 
 ## Decisões
 
-D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-232 e T-290 (`src/funcionalidades/lotacao/`).
+D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-232 e T-290 (`src/funcionalidades/lotacao/`), T-230 e T-231 (`src/funcionalidades/pastos/`).
 
 ## O que pode e o que não pode importar
 

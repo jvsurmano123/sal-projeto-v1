@@ -1,9 +1,13 @@
 import {
   criarAbrirDocumentoDaLotacao,
   criarAbrirFazendaDaCarteira,
+  criarAjustarParametrosDoPasto,
+  criarConferirAjusteDoPasto,
   criarConsultarLotacao,
+  criarConsultarPastos,
   criarLerUsuarioNaFazenda,
   criarPublicarLotacao,
+  criarRegistrarVedacao,
   criarSalvarRecomendacaoDaLotacao,
   criarConfirmarConfiguracaoDoSegundoFator,
   criarConsultarCarteira,
@@ -26,6 +30,7 @@ import {
 } from '@central/aplicacao';
 import {
   criarLotacaoDaFazendaExemploEmMemoria,
+  criarPastosDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
 } from '@central/aplicacao/testes';
 import type { Epoca, Fuso, RecomendacaoDaLotacao, UsuarioParaAutorizar } from '@central/dominio';
@@ -47,7 +52,10 @@ export type AdaptadoresDaCentral = {
   readonly carteira: LeitorDaCarteira;
   readonly vinculos: LeitorDeVinculosNaFazenda;
   readonly lotacao: AdaptadoresDaLotacao;
+  readonly pastagem: AdaptadoresDaPastagem;
 };
+
+export type AdaptadoresDaPastagem = ReturnType<typeof criarPastosDaFazendaExemploEmMemoria>;
 
 export type AdaptadoresDaLotacao = {
   readonly fuso: Fuso;
@@ -82,6 +90,22 @@ function ligarCasosDeUsoDaLotacao({ relogio, lotacao }: Pick<AdaptadoresDaCentra
   };
 }
 
+function ligarCasosDeUsoDosPastos({ relogio, pastagem }: Pick<AdaptadoresDaCentral, 'relogio' | 'pastagem'>) {
+  const { pastagem: cadastro, padroes, rebanho, cadastroDaPastagem, padraoDoPasto } = pastagem;
+  return {
+    consultarPastos: criarConsultarPastos({
+      pastagem: cadastro,
+      padroes,
+      rebanho,
+      relogio,
+      cadastro: cadastroDaPastagem,
+    }),
+    conferirAjusteDoPasto: criarConferirAjusteDoPasto({ cadastro, padroes: padraoDoPasto }),
+    ajustarParametrosDoPasto: criarAjustarParametrosDoPasto({ cadastro, padroes: padraoDoPasto, relogio }),
+    registrarVedacao: criarRegistrarVedacao({ cadastro, relogio }),
+  };
+}
+
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
   const { autenticador, papeis, segundoFator, carteira, vinculos } = adaptadores;
   return {
@@ -98,6 +122,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
     lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
+    ...ligarCasosDeUsoDosPastos(adaptadores),
   };
 }
 
@@ -112,6 +137,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     carteira: criarLeitorDaCarteiraSupabase(cliente),
     vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
     lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
+    pastagem: criarPastosDaFazendaExemploEmMemoria(),
   });
 }
 

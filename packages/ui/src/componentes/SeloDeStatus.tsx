@@ -94,11 +94,12 @@ function aparenciaDo(estado: EstadoDoSelo): AparenciaDoEstado {
 type PropsDoSeloDeStatus = {
   estado: EstadoDoSelo;
   palavra?: string;
+  icone?: LucideIcon;
 };
 
-export function SeloDeStatus({ estado, palavra }: PropsDoSeloDeStatus) {
+export function SeloDeStatus({ estado, palavra, icone }: PropsDoSeloDeStatus) {
   const aparencia = aparenciaDo(estado);
-  const { Icone } = aparencia;
+  const Icone = icone ?? aparencia.Icone;
   return (
     <span
       data-estado={estado}
