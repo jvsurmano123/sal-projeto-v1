@@ -34,6 +34,9 @@ CREATE POLICY calendario_sanitario_item_le_por_vinculo ON central.calendario_san
   FOR SELECT TO authenticated
   USING (fazenda_id IN (SELECT vf.fazenda_id FROM central.vinculo_fazenda vf WHERE vf.usuario_id = (SELECT auth.uid())));
 
+CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.calendario_sanitario_item AS RESTRICTIVE FOR SELECT TO authenticated
+  USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
+
 CREATE TRIGGER calendario_sanitario_item_confere_versao BEFORE INSERT OR UPDATE ON central.calendario_sanitario_item
   FOR EACH ROW EXECUTE FUNCTION central.documento_conteudo_conferir_versao('calendario_sanitario');
 CREATE TRIGGER calendario_sanitario_item_recusa_delete BEFORE DELETE ON central.calendario_sanitario_item
@@ -113,6 +116,12 @@ CREATE POLICY trato_operacao_le_por_vinculo ON central.trato_operacao
 CREATE POLICY trato_operacao_pasto_le_por_vinculo ON central.trato_operacao_pasto
   FOR SELECT TO authenticated
   USING (fazenda_id IN (SELECT vf.fazenda_id FROM central.vinculo_fazenda vf WHERE vf.usuario_id = (SELECT auth.uid())));
+
+CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.trato_operacao AS RESTRICTIVE FOR SELECT TO authenticated
+  USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
+
+CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.trato_operacao_pasto AS RESTRICTIVE FOR SELECT TO authenticated
+  USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
 
 CREATE TRIGGER trato_operacao_confere_versao BEFORE INSERT OR UPDATE ON central.trato_operacao
   FOR EACH ROW EXECUTE FUNCTION central.documento_conteudo_conferir_versao('tratos');
