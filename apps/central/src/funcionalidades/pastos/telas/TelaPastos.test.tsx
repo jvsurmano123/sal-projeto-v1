@@ -65,7 +65,7 @@ describe('T-230 · D-912 · lista de pastos por retiro com área, forrageira, lo
     expect((await linhaDoPasto('Pasto 20')).getByText('Vedado até 28/02')).toBeTruthy();
   });
 
-  it('#336 · o pasto sem parâmetros aparece "a revisar" e o lote em pasto desconhecido vira aviso', async () => {
+  it('PR 336 · o pasto sem parâmetros aparece "a revisar" e o lote em pasto desconhecido vira aviso', async () => {
     abrirPastos();
 
     expect((await linhaDoPasto('Pasto 37')).getByText('A revisar')).toBeTruthy();

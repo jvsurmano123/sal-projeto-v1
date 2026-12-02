@@ -98,7 +98,7 @@ describe('D-917 · pasto vedado aparece como "vedado até dd/mm"', () => {
   });
 });
 
-describe('#336 · pasto sem parâmetros fica "a revisar" e lote em pasto desconhecido vira aviso', () => {
+describe('PR 336 · pasto sem parâmetros fica "a revisar" e lote em pasto desconhecido vira aviso', () => {
   it('o pasto sem forrageira nem área efetiva aparece na lista como sem parâmetros', async () => {
     const aRevisar = pasto(await pastosDaFazenda(), PASTO_A_REVISAR);
 
