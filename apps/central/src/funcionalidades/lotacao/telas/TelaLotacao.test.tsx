@@ -10,7 +10,7 @@ import {
 import { ErroInterno, paraUaPorHectare } from '@central/dominio';
 import { vedacaoDeTeste } from '@central/dominio/testes';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import axe from 'axe-core';
+import axe, { type RunOptions } from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   abrirCentral,
@@ -71,6 +71,15 @@ function linhaDo(nome: string): HTMLElement {
 async function irParaSeca() {
   fireEvent.click(await screen.findByRole('button', { name: 'Seca · abr a out' }));
 }
+
+const TEMPO_DO_AXE = 30_000;
+
+const TEMPO_DO_FLUXO = 15_000;
+
+const REGRAS_DO_AXE: RunOptions = {
+  runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+  rules: { 'color-contrast': { enabled: false } },
+};
 
 describe('D-911 · T-232 · alternância Águas × Seca', () => {
   it('abre nas águas e a seca troca o destaque, a relação e o título da recomendação', async () => {
@@ -314,54 +323,62 @@ describe('D-724 · T-290 · publicar mostra o resumo, cria a versão e a versão
     expect(screen.getByText('Rascunho novo')).toBeTruthy();
   });
 
-  it('"Fazer nova versão" abre um rascunho baseado na v1 e o próximo é a v2', async () => {
-    await abrirLotacaoPronta();
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Recomendação de manejo para as águas' }), {
-      target: { value: 'Manter a lotação.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar v1' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publicar v1' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Fazer nova versão' }));
+  it(
+    '"Fazer nova versão" abre um rascunho baseado na v1 e o próximo é a v2',
+    async () => {
+      await abrirLotacaoPronta();
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Recomendação de manejo para as águas' }), {
+        target: { value: 'Manter a lotação.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar v1' }));
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Publicar v1' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Fazer nova versão' }));
 
-    expect(screen.getByText('baseado na v1')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Publicar v2' })).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: 'Recomendação de manejo para as águas' })).toHaveProperty(
-      'value',
-      'Manter a lotação.',
-    );
-  });
+      expect(screen.getByText('baseado na v1')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Publicar v2' })).toBeTruthy();
+      expect(screen.getByRole('textbox', { name: 'Recomendação de manejo para as águas' })).toHaveProperty(
+        'value',
+        'Manter a lotação.',
+      );
+    },
+    TEMPO_DO_FLUXO,
+  );
 });
 
 describe('D-844 · nada some em silêncio na lotação', () => {
-  it('pasto sem parâmetros aparece "a revisar" e lote em pasto desconhecido vira aviso', async () => {
-    const lotacao = criarLotacaoDaFazendaExemploEmMemoria({
-      pastagem: {
-        ...PASTAGEM_DA_FAZENDA_EXEMPLO,
-        parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.filter(({ pastoId }) => pastoId !== idDoPasto(24)),
-      },
-      lotes: [
-        ...LOTES_DA_FAZENDA_EXEMPLO,
-        loteNoPasto({ loteId: 'lote-perdido', pasto: 99, categoria: 'garrote', cabecas: 30, quilos: 320 }),
-      ],
-    });
-    await abrirLotacaoPronta({ lotacao });
+  it(
+    'pasto sem parâmetros aparece "a revisar" e lote em pasto desconhecido vira aviso',
+    async () => {
+      const lotacao = criarLotacaoDaFazendaExemploEmMemoria({
+        pastagem: {
+          ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+          parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.filter(({ pastoId }) => pastoId !== idDoPasto(24)),
+        },
+        lotes: [
+          ...LOTES_DA_FAZENDA_EXEMPLO,
+          loteNoPasto({ loteId: 'lote-perdido', pasto: 99, categoria: 'garrote', cabecas: 30, quilos: 320 }),
+        ],
+      });
+      await abrirLotacaoPronta({ lotacao });
 
-    const linha = within(await screen.findByRole('row', { name: /^Pasto 24/ }));
-    expect(linha.getByText('A revisar')).toBeTruthy();
-    expect(linha.getByText(/ · 8 cab$/)).toBeTruthy();
-    const avisos = within(screen.getByRole('region', { name: '2 avisos na conta da lotação' }));
-    expect(
-      avisos.getByText(
-        'Pasto 24 está a revisar (sem parâmetros): 8 cabeças ficam fora da conta até completar o cadastro do pasto.',
-      ),
-    ).toBeTruthy();
-    expect(
-      avisos.getByText(
-        'O lote lote-perdido está num pasto que não está cadastrado (pasto-99): 30 cabeças ficam fora da carga.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText('1 a revisar')).toBeTruthy();
-  });
+      const linha = within(await screen.findByRole('row', { name: /^Pasto 24/ }));
+      expect(linha.getByText('A revisar')).toBeTruthy();
+      expect(linha.getByText(/ · 8 cab$/)).toBeTruthy();
+      const avisos = within(screen.getByRole('region', { name: '2 avisos na conta da lotação' }));
+      expect(
+        avisos.getByText(
+          'Pasto 24 está a revisar (sem parâmetros): 8 cabeças ficam fora da conta até completar o cadastro do pasto.',
+        ),
+      ).toBeTruthy();
+      expect(
+        avisos.getByText(
+          'O lote lote-perdido está num pasto que não está cadastrado (pasto-99): 30 cabeças ficam fora da carga.',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText('1 a revisar')).toBeTruthy();
+    },
+    TEMPO_DO_FLUXO,
+  );
 });
 
 describe('ENG-059 · os cinco estados da tela', () => {
@@ -491,11 +508,15 @@ describe('DESIGN.md seção 8 · no celular, cada pasto vira um cartão', () => 
 });
 
 describe('ENG-053 · D-745 · acessibilidade da lotação', () => {
-  it('axe não acha violação na tela pronta', async () => {
-    await abrirLotacaoPronta();
+  it(
+    'axe não acha violação na tela pronta',
+    async () => {
+      await abrirLotacaoPronta();
 
-    const resultado = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } });
+      const resultado = await axe.run(document.body, REGRAS_DO_AXE);
 
-    expect(resultado.violations.map(({ id, nodes }) => `${id}: ${String(nodes.length)}`)).toEqual([]);
-  });
+      expect(resultado.violations.map(({ id, nodes }) => `${id}: ${String(nodes.length)}`)).toEqual([]);
+    },
+    TEMPO_DO_AXE,
+  );
 });

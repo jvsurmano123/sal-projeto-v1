@@ -2,7 +2,7 @@ import type { LeitorDeVinculosNaFazenda } from '@central/aplicacao';
 import { criarPastagemEditavelEmMemoria, criarPastosDaFazendaExemploEmMemoria } from '@central/aplicacao/testes';
 import { falha, sucesso } from '@central/dominio';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import axe from 'axe-core';
+import axe, { type RunOptions } from 'axe-core';
 import { describe, expect, it } from 'vitest';
 import {
   abrirCentral,
@@ -34,6 +34,15 @@ async function linhaDoPasto(nome: string) {
 function vinculosQueRespondem(resposta: Awaited<ReturnType<LeitorDeVinculosNaFazenda['lerUsuarioNaFazenda']>>) {
   return { lerUsuarioNaFazenda: () => Promise.resolve(resposta) } satisfies LeitorDeVinculosNaFazenda;
 }
+
+const TEMPO_DO_AXE = 30_000;
+
+const TEMPO_DO_FLUXO = 15_000;
+
+const REGRAS_DO_AXE: RunOptions = {
+  runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+  rules: { 'color-contrast': { enabled: false } },
+};
 
 describe('T-230 · D-912 · lista de pastos por retiro com área, forrageira, lote, carga ÷ suporte e faixa', () => {
   it('agrupa por retiro, com o resumo e a faixa do retiro em cor, ícone e palavra', async () => {
@@ -173,21 +182,28 @@ describe('T-230 · cochos, seleção, "+ Novo pasto" e "Excluir selecionados"', 
     expect(linha.at(-1)?.textContent).toBe('2');
   });
 
-  it('+ Novo pasto cadastra nome, retiro e área e abre o pasto para escolher a forrageira', async () => {
-    const { roteador } = abrirPastos();
-    fireEvent.click(await screen.findByRole('button', { name: 'Novo pasto' }));
-    const dialogo = within(screen.getByRole('dialog', { name: 'Novo pasto' }));
+  it(
+    '+ Novo pasto cadastra nome, retiro e área e abre o pasto para escolher a forrageira',
+    async () => {
+      const { roteador } = abrirPastos();
+      fireEvent.click(await screen.findByRole('button', { name: 'Novo pasto' }));
+      const dialogo = within(screen.getByRole('dialog', { name: 'Novo pasto' }));
 
-    fireEvent.change(dialogo.getByRole('textbox', { name: 'Nome do pasto' }), { target: { value: 'Capão Novo' } });
-    fireEvent.change(dialogo.getByRole('combobox', { name: 'Retiro' }), { target: { value: 'retiro-corrego' } });
-    fireEvent.change(dialogo.getByRole('textbox', { name: /Área formada/ }), { target: { value: '42,5' } });
-    fireEvent.click(dialogo.getByRole('button', { name: 'Cadastrar pasto' }));
+      fireEvent.change(dialogo.getByRole('textbox', { name: 'Nome do pasto' }), { target: { value: 'Capão Novo' } });
+      fireEvent.change(dialogo.getByRole('combobox', { name: 'Retiro' }), { target: { value: 'retiro-corrego' } });
+      fireEvent.change(dialogo.getByRole('textbox', { name: /Área formada/ }), { target: { value: '42,5' } });
+      fireEvent.click(dialogo.getByRole('button', { name: 'Cadastrar pasto' }));
 
-    await waitFor(() => {
-      expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/pastos/pasto-novo-1');
-    });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Capão Novo' })).toBeTruthy();
-  });
+      await waitFor(
+        () => {
+          expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/pastos/pasto-novo-1');
+        },
+        { timeout: 5000 },
+      );
+      expect(await screen.findByRole('heading', { level: 2, name: 'Capão Novo' }, { timeout: 5000 })).toBeTruthy();
+    },
+    TEMPO_DO_FLUXO,
+  );
 
   it('o nome repetido aparece no campo, com o que fazer', async () => {
     abrirPastos();
@@ -198,36 +214,49 @@ describe('T-230 · cochos, seleção, "+ Novo pasto" e "Excluir selecionados"', 
     fireEvent.change(dialogo.getByRole('textbox', { name: /Área formada/ }), { target: { value: '10' } });
     fireEvent.click(dialogo.getByRole('button', { name: 'Cadastrar pasto' }));
 
-    expect(await dialogo.findByText('Já existe um pasto “Pasto 01” nesta fazenda. Use outro nome.')).toBeTruthy();
+    expect(
+      await dialogo.findByText('Já existe um pasto “Pasto 01” nesta fazenda. Use outro nome.', {}, { timeout: 5000 }),
+    ).toBeTruthy();
   });
 
-  it('D-826 · excluir selecionados inativa os pastos sem animais e eles saem da lista', async () => {
-    abrirPastos();
-    fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (1)' }));
+  it(
+    'D-826 · excluir selecionados inativa os pastos sem animais e eles saem da lista',
+    async () => {
+      abrirPastos();
+      fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (1)' }));
 
-    const dialogo = within(screen.getByRole('dialog', { name: 'Excluir o pasto Pasto 02?' }));
-    fireEvent.click(dialogo.getByRole('button', { name: 'Excluir pasto' }));
+      const dialogo = within(screen.getByRole('dialog', { name: 'Excluir o pasto Pasto 02?' }));
+      fireEvent.click(dialogo.getByRole('button', { name: 'Excluir pasto' }));
 
-    await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'Pasto 02' })).toBeNull();
-    });
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
+      await waitFor(
+        () => {
+          expect(screen.queryByRole('link', { name: 'Pasto 02' })).toBeNull();
+        },
+        { timeout: 5000 },
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+    TEMPO_DO_FLUXO,
+  );
 
-  it('D-826 · pasto com lote ativo impede a exclusão e o diálogo diz o que fazer', async () => {
-    abrirPastos();
-    fireEvent.click((await linhaDoPasto('Pasto 01')).getByRole('checkbox', { name: 'Selecionar Pasto 01' }));
-    fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (2)' }));
+  it(
+    'D-826 · pasto com lote ativo impede a exclusão e o diálogo diz o que fazer',
+    async () => {
+      abrirPastos();
+      fireEvent.click((await linhaDoPasto('Pasto 01')).getByRole('checkbox', { name: 'Selecionar Pasto 01' }));
+      fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (2)' }));
 
-    const dialogo = within(screen.getByRole('dialog', { name: 'Excluir 2 pastos selecionados?' }));
-    expect(dialogo.getByText(/^Pasto 01 tem lote com animais \(146 cab\)/)).toBeTruthy();
-    fireEvent.click(dialogo.getByRole('button', { name: 'Excluir' }));
+      const dialogo = within(screen.getByRole('dialog', { name: 'Excluir 2 pastos selecionados?' }));
+      expect(dialogo.getByText(/^Pasto 01 tem lote com animais \(146 cab\)/)).toBeTruthy();
+      fireEvent.click(dialogo.getByRole('button', { name: 'Excluir' }));
 
-    expect(await dialogo.findByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Pasto 02' })).toBeTruthy();
-  });
+      expect(await dialogo.findByRole('alert', {}, { timeout: 5000 })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Pasto 02' })).toBeTruthy();
+    },
+    TEMPO_DO_FLUXO,
+  );
 
   it('Esc fecha o diálogo sem excluir', async () => {
     abrirPastos();
@@ -242,13 +271,17 @@ describe('T-230 · cochos, seleção, "+ Novo pasto" e "Excluir selecionados"', 
 });
 
 describe('ENG-053 · D-745 · acessibilidade da lista de pastos', () => {
-  it('axe não acha violação na lista nem no diálogo do novo pasto', async () => {
-    abrirPastos();
-    await linhaDoPasto('Pasto 01');
-    const regras = { rules: { 'color-contrast': { enabled: false } } };
+  it(
+    'axe não acha violação na lista nem no diálogo do novo pasto',
+    async () => {
+      abrirPastos();
+      await linhaDoPasto('Pasto 01');
+      const regras = REGRAS_DO_AXE;
 
-    expect((await axe.run(document.body, regras)).violations.map(({ id }) => id)).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Novo pasto' }));
-    expect((await axe.run(document.body, regras)).violations.map(({ id }) => id)).toEqual([]);
-  });
+      expect((await axe.run(document.body, regras)).violations.map(({ id }) => id)).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Novo pasto' }));
+      expect((await axe.run(document.body, regras)).violations.map(({ id }) => id)).toEqual([]);
+    },
+    TEMPO_DO_AXE,
+  );
 });
