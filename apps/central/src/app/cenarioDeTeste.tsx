@@ -1,8 +1,12 @@
-import type { PapelNaEquipeMaxima } from '@central/dominio';
+import { paraInstante, type Instante, type PapelNaEquipeMaxima } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
+  criarConfiancaEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarRelogioFixo,
+  criarSegundoFatorEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
+  type OpcoesDoSegundoFatorEmMemoria,
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -25,10 +29,19 @@ export const ADMIN_DA_FAZENDA_DE_TESTE = {
   senha: 'senha-de-teste-admin',
 };
 
+export const AGORA_DE_TESTE = paraInstante(Date.parse('2026-12-02T15:00:00Z'));
+
+export const SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA = {
+  autenticadorConfirmado: true,
+  confirmadoEm: paraInstante(AGORA_DE_TESTE - 3_600_000),
+} as const;
+
 export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly caminho?: string;
   readonly flags?: Flags;
   readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
+  readonly segundoFator?: Omit<OpcoesDoSegundoFatorEmMemoria, 'relogio'>;
+  readonly confiancas?: Readonly<Record<string, Instante>>;
 };
 
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
@@ -36,9 +49,18 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
     ...cenario,
   });
+  const relogio = criarRelogioFixo(AGORA_DE_TESTE);
+  const segundoFator = criarSegundoFatorEmMemoria({
+    relogio,
+    ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
+  });
+  const confianca = criarConfiancaEmMemoria(cenario.confiancas);
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
+    segundoFator,
+    confianca,
+    relogio,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -52,7 +74,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca };
 }
 
 export const SESSAO_DO_CONSULTOR = {

@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { enderecoDeEntrar } from '../caminhos';
 import { AcessoPeloAppAtual } from '../componentes/AcessoPeloAppAtual';
 import { EsperaDoAcesso } from '../componentes/EsperaDoAcesso';
@@ -6,6 +6,7 @@ import { FalhaAoConferirAcesso } from '../componentes/FalhaAoConferirAcesso';
 import { MolduraDeAcesso } from '../componentes/MolduraDeAcesso';
 import { useAcessoACentral } from '../dados/useAcessoACentral';
 import { useSairDaCentral } from '../dados/useSairDaCentral';
+import { TelaSegundaConfirmacao } from './TelaSegundaConfirmacao';
 
 export const prancheta = 'T-009' as const;
 
@@ -13,6 +14,7 @@ export function PortaoDeAcesso({ enderecoDoAppAtual }: { readonly enderecoDoAppA
   const { leitura, tentarDeNovo } = useAcessoACentral();
   const { situacao: saida, sair } = useSairDaCentral();
   const local = useLocation();
+  const navegar = useNavigate();
   const aqui = `${local.pathname}${local.search}`;
 
   if (leitura.tipo === 'pronta') {
@@ -23,6 +25,18 @@ export function PortaoDeAcesso({ enderecoDoAppAtual }: { readonly enderecoDoAppA
         return <Navigate replace to={enderecoDeEntrar(aqui)} />;
       case 'sessao_expirada':
         return <Navigate replace to={enderecoDeEntrar(aqui, 'sessao_expirada')} />;
+      case 'segundo_fator':
+        return (
+          <MolduraDeAcesso>
+            <TelaSegundaConfirmacao
+              etapa={leitura.situacao.etapa}
+              aoConfirmar={tentarDeNovo}
+              aoPedirNovoLogin={() => {
+                void navegar(enderecoDeEntrar(aqui, 'codigos_errados'), { replace: true });
+              }}
+            />
+          </MolduraDeAcesso>
+        );
       case 'pelo_app_atual':
         return (
           <MolduraDeAcesso>
