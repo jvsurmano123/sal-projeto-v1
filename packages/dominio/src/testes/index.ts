@@ -12,7 +12,11 @@ import type { Resultado } from '../compartilhado/resultado';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
 import { criarFracao, type Fracao } from '../compartilhado/fracao';
 import { criarHectares, type Hectares } from '../compartilhado/hectares';
+import { criarReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro';
 import { criarMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno';
+import { criarGramasPorCabecaDia, type GramasPorCabecaDia } from '../nutricao/gramasPorCabecaDia';
+import { criarQuilos, type Quilos } from '../nutricao/quilos';
+import { criarPesoDoSaco, type PesoDoSaco } from '../nutricao/sacos';
 import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa';
 import type { SuporteNasEpocas } from '../pastagem/capacidadeDeSuporte';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
@@ -145,4 +149,20 @@ export function mesDoAnoDeTeste(mes: number): MesDoAno {
 
 export function curvaDeGanhoDeTeste(informada: CurvaDeGanhoInformada): CurvaDeGanho {
   return valorDaFabrica(validarCurvaDeGanho(informada), JSON.stringify(informada));
+}
+
+export function gramasPorCabecaDiaDeTeste(gramas: number): GramasPorCabecaDia {
+  return valorDaFabrica(criarGramasPorCabecaDia(gramas), String(gramas));
+}
+
+export function quilosDeTeste(quilos: number): Quilos {
+  return valorDaFabrica(criarQuilos(quilos), String(quilos));
+}
+
+export function pesoDoSacoDeTeste(quilos: number): PesoDoSaco {
+  return valorDaFabrica(criarPesoDoSaco(quilos), String(quilos));
+}
+
+export function reaisPorKgDeTeste(reaisPorKg: number): ReaisPorKg {
+  return valorDaFabrica(criarReaisPorKg(reaisPorKg), String(reaisPorKg));
 }
