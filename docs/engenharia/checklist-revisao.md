@@ -53,6 +53,7 @@
 - [ ] `SECURITY DEFINER` só com linha em `supabase/SEGURANCA.md` e `search_path` vazio (ENG-078)
 - [ ] Mudança só por migration versionada aplicada pelo pipeline; MCP do Supabase usado só para consultar (ENG-070, D-731)
 - [ ] RLS ligado, leitura por vínculo, escrita direta negada, DELETE bloqueado (ENG-071 a ENG-073)
+- [ ] Tabela nova com a política restritiva `exige_segundo_fator_da_equipe_maxima` (ENG-084)
 - [ ] Nomes em português singular; índices de FK e RLS (ENG-074, ENG-075)
 - [ ] Testes de RLS perfil a perfil; advisors sem alerta novo (ENG-104)
 - [ ] Tipos gerados e seeds atualizados (ENG-076, ENG-081)

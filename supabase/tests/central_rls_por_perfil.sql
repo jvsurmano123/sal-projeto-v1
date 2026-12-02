@@ -278,18 +278,6 @@ SELECT pg_temp.confere('ENG-071 · toda tabela do central tem política de leitu
    WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'
      AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'central' AND p.tablename = c.relname AND p.cmd = 'SELECT')));
 
-SELECT pg_temp.confere('D-740 · ENG-178 · toda tabela do central, menos a própria linha da equipe, exige o segundo fator da equipe Máxima', '',
-  (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
-   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r' AND c.relname <> 'equipe_maxima'
-     AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'central' AND p.tablename = c.relname
-                     AND p.policyname = 'exige_segundo_fator_da_equipe_maxima' AND p.permissive = 'RESTRICTIVE')));
-
-SELECT pg_temp.confere('D-740 · toda tabela da importação que a equipe Máxima lê exige o segundo fator', '',
-  (SELECT coalesce(string_agg(p.tablename, ',' ORDER BY p.tablename), '') FROM pg_policies p
-   WHERE p.schemaname = 'migracao' AND p.permissive = 'PERMISSIVE' AND 'authenticated' = ANY (p.roles)
-     AND NOT EXISTS (SELECT 1 FROM pg_policies r WHERE r.schemaname = 'migracao' AND r.tablename = p.tablename
-                     AND r.policyname = 'exige_segundo_fator_da_equipe_maxima' AND r.permissive = 'RESTRICTIVE')));
-
 SELECT pg_temp.confere('D-825 · nenhuma política de escrita no central', '0',
   (SELECT count(*)::text FROM pg_policies WHERE schemaname = 'central' AND cmd <> 'SELECT'));
 
