@@ -11,6 +11,7 @@ import {
 } from '../funcionalidades/carteira';
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
 import { TelaPadroes } from '../funcionalidades/padroes';
+import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
 
@@ -40,6 +41,7 @@ function rotasDoNucleo(): RouteObject[] {
           children: [
             { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
             ...ABAS_DO_NUCLEO.map((aba) => ({ path: aba.id, element: <AbaDaFazenda aba={aba.id} /> })),
+            { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },

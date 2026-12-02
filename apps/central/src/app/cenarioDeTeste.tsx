@@ -1,4 +1,4 @@
-import type { FalhaDeConexao, LeitorDaCarteira } from '@central/aplicacao';
+import type { FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
 import { paraInstante, type Instante, type PapelNaEquipeMaxima } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
@@ -6,8 +6,12 @@ import {
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarRelogioEmMemoria,
+  criarRevisaoDaImportacaoEmMemoria,
   criarSegundoFatorEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
+  dadosDaImportacaoDeExemplo,
   type FazendaEmMemoria,
+  type RevisaoDaImportacaoEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
 } from '@central/aplicacao/testes';
@@ -48,6 +52,8 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
   readonly falhaAoLerCarteira?: FalhaDeConexao;
   readonly leitorDaCarteira?: LeitorDaCarteira;
+  readonly vinculos?: LeitorDeVinculosNaFazenda;
+  readonly importacao?: RevisaoDaImportacaoEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -88,6 +94,8 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
+  const importacao =
+    cenario.importacao ?? criarRevisaoDaImportacaoEmMemoria(dadosDaImportacaoDeExemplo('fazenda-exemplo'));
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
@@ -96,6 +104,8 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     relogio,
     carteira:
       cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
+    vinculos: cenario.vinculos ?? criarVinculosDeConsultorResponsavelEmMemoria(),
+    importacao,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -109,7 +119,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, importacao };
 }
 
 export const SESSAO_DO_CONSULTOR = {
