@@ -192,6 +192,7 @@ export {
 export {
   criarVedacao,
   estaVedadoNoDia,
+  vedacaoNoDia,
   type ErroDeVedacao,
   type Vedacao,
   type VedacaoInformada,

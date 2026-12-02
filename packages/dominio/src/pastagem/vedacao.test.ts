@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diaDeTeste, vedacaoDeTeste } from '../testes/index.ts';
-import { criarVedacao, estaVedadoNoDia } from './vedacao.ts';
+import { criarVedacao, estaVedadoNoDia, vedacaoNoDia } from './vedacao.ts';
 
 describe('D-917 · D-331 · criarVedacao: pasto vedado entre a data de início e a de fim', () => {
   it('aceita a vedação de 01/12/2026 até 15/04/2027', () => {
@@ -44,5 +44,17 @@ describe('D-917 · estaVedadoNoDia: o pasto fica fora da conta do início até a
 
     expect(estaVedadoNoDia(historico, diaDeTeste('2027-02-01'))).toBe(true);
     expect(estaVedadoNoDia(historico, diaDeTeste('2026-08-01'))).toBe(false);
+  });
+});
+
+describe('D-917 · vedacaoNoDia: a vedação que cobre o dia dá o "vedado até dd/mm" do pasto', () => {
+  const historico = [vedacaoDeTeste('2025-12-01', '2026-03-31'), vedacaoDeTeste('2026-12-01', '2027-04-15')];
+
+  it('no meio da vedação atual, devolve a vedação com o fim em 15/04/2027', () => {
+    expect(vedacaoNoDia(historico, diaDeTeste('2027-02-01'))).toEqual({ inicio: '2026-12-01', fim: '2027-04-15' });
+  });
+
+  it('fora de qualquer vedação, não há vedação no dia', () => {
+    expect(vedacaoNoDia(historico, diaDeTeste('2026-06-01'))).toBeUndefined();
   });
 });
