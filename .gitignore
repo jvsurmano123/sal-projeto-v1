@@ -43,3 +43,5 @@ coverage
 
 # Artefatos incrementais do tsc -b
 *.tsbuildinfo
+
+pendencias-da-importacao.md
