@@ -123,7 +123,9 @@ Cada conjunto de padrões é publicado pela diretoria técnica como uma **versã
 | POPs | `pop` | conteúdo, perfis, lançamento relacionado (D-600 a D-603) |
 | Catálogo de insumos | `insumo_catalogo`, `insumo_embalagem` | tipo (núcleo, ingrediente, pastagem, sanidade, dieta), unidade de uso, embalagens com fator, prazo de entrega padrão (D-067, D-325) |
 
-**Ajuste local** (D-048, D-913): `padrao_ajuste_fazenda` (fazenda_id, padrao_versao_id + padrao_tipo da versão de base, pasto_id opcional para o ajuste por pasto, chave, valor, justificativa obrigatória e não vazia, autor_id, afeta_benchmark, ativo, criado_em). Um ajuste ativo por fazenda, padrão, chave e pasto; o ajuste não é editado nem apagado, só inativado.
+**Ajuste local** (D-048, D-913): `padrao_ajuste_fazenda` (fazenda_id, padrao_versao_id + padrao_tipo da versão de base, pasto_id opcional para o ajuste por pasto, chave, valor, justificativa obrigatória e não vazia, autor_id, afeta_benchmark, ativo, criado_em). Um ajuste ativo por fazenda, padrão, chave e pasto; o ajuste não é editado nem apagado, só inativado. **Implementado na #344**: a Edge Function `ajustar-padrao-fazenda` grava pelo `central.registrar_ajuste_do_padrao_da_fazenda` (só `service_role`), que inativa os ajustes ativos da fazenda inteira (pasto nulo, `parametros_manejo`), grava uma linha por campo ajustado (`oferta_forragem_aguas`, `oferta_forragem_seca`, `consumo_pv`, `mes_inicio_aguas`) apontando para a versão vigente, e audita cada inativação e cada linha nova. O histórico fica nas linhas inativas (D-216). Repetir o mesmo ajuste (mesmos valores e justificativa) não grava de novo e devolve o mesmo instante (ENG-090).
+
+**Rascunho e publicação do padrão** (D-046, D-047; #344): o rascunho de cada tipo de padrão mora em `padrao_rascunho` (tipo único, conteudo jsonb no formato `PadraoDeManejoInformado` de `@central/contratos`, baseado_na, editado_por, editado_em; sem DELETE, conteudo nulo depois de publicado). Publicar é o `central.publicar_padrao_de_manejo` (só `service_role`): numa transação cria a `padrao_versao` seguinte já `publicada`, com `publicado_por`, as linhas de `parametro_manejo`, `tamanho_maximo_lote` (nome, sexo e pesos da classe copiados da versão anterior) e `curva_ganho` (nome do grupo copiado da versão anterior), esvazia o rascunho e audita. A versão anterior não muda (D-047); repetir a publicação do mesmo número devolve a versão já criada.
 
 ## 6. Rebanho: foto atual
 
@@ -265,7 +267,7 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `pop_confirmacao` | pop_id, usuario_id, versao_pop, em | D-603 |
 | `trilha_conclusao` | consultor_id, item, em | D-645 |
 | `arquivo` | id, storage_path, tipo, tamanho, sha256, ponto (lat/long), tirado_em, origem | Fotos comprimidas no aparelho (D-729) |
-| `auditoria` | tabela, registro_id, operacao, antes, depois, autor_id, via (`app` \| `api` \| `agente` \| `ia` \| `sistema`), em | Triggers nos cadastros e planos (D-216); os eventos já são o próprio histórico |
+| `auditoria` | tabela, registro_id, operacao (`insert` \| `update` \| `delete`), antes, depois, autor_id, via (`app` \| `api` \| `agente` \| `ia` \| `sistema`), em | Triggers nos cadastros e planos (D-216); os eventos já são o próprio histórico. **Criada na #344** (migration `20261202213000`): imutável (trigger recusa UPDATE, DELETE e TRUNCATE até para o dono; `service_role` só tem SELECT e INSERT), leitura só pela equipe Máxima ativa, autor obrigatório fora da via `sistema`. As gravações dos padrões e do ajuste da fazenda já escrevem nela; os triggers dos demais cadastros e planos vêm na #318 |
 | `cache_externo` | servico, chave, valor, obtido_em, expira_em | Previsão do tempo, cotações, rotas (D-720) |
 
 ## 11. Leituras pré-calculadas (D-706, D-727)

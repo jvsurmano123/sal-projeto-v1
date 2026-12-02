@@ -117,6 +117,10 @@ export function regraDoEnderecoWeb(
   return regraDeEndereco(nome, { tipo: 'web', hostsLocais });
 }
 
+export function regraDeTextoObrigatorio(nome: string): RegraDaVariavel {
+  return textoObrigatorio(nome);
+}
+
 export function regraDaChavePublicaDoSupabase(nome: string): RegraDaVariavel {
   return textoObrigatorio(nome).refine(
     (valor) => !ehChaveDeServico(valor),
