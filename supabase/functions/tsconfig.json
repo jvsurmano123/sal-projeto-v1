@@ -7,6 +7,7 @@
       "@central/contratos": ["../../packages/contratos/src/index.ts"],
       "@central/dominio": ["../../packages/dominio/src/index.ts"],
       "@central/aplicacao/testes": ["../../packages/aplicacao/src/testes/index.ts"],
+      "@central/aplicacao/testes/*": ["../../packages/aplicacao/src/testes/*"],
       "@central/dominio/testes": ["../../packages/dominio/src/testes/index.ts"]
     }
   },
