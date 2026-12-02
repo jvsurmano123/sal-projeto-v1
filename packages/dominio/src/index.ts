@@ -63,6 +63,21 @@ export {
   type TotalDoSuplemento,
   type VersaoDoPan,
 } from './nutricao/pan.ts';
+export {
+  celulaComSuplemento,
+  congelarSuplementos,
+  editarCabecasPlanejadas,
+  editarCelulaDoPan,
+  preencherComUsoAtual,
+  rascunhoEmBrancoDoPan,
+  suplementosDasCelulas,
+  type EdicaoDaCelula,
+  type EdicaoDasCabecas,
+  type ErroDaEscolhaDoSuplemento,
+  type ErroDoAnoDoPan,
+  type EscolhaDoSuplemento,
+  type SuplementoEmUso,
+} from './nutricao/edicaoDoPan.ts';
 export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan.ts';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos.ts';
 export {

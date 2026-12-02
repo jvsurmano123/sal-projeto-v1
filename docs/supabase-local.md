@@ -129,6 +129,8 @@ pnpm banco:semear-app-atual             # pode repetir: apaga e recria com os me
 - Apaga **só** o que é do seed (fazendas e usuários com id `a7a1…`, o resto vai em cascata); fazendas, usuários e o `central` da fazenda típica ficam intactos, e os dois seeds convivem.
 - Datas fixas (2026), ids fixos: rodar de novo dá o mesmo resultado.
 - O teste `supabase/tests/seed_app_atual.sql` (no `banco:testar`) confere cada critério da #313; o job `banco` do CI semeia duas vezes.
+- Depois do `pnpm importar:app-atual`, os consultores `controller` viram usuários do `central` (#321) e o seed do app atual não se recria mais nesse banco: para repetir, monte um banco limpo (`banco:derrubar`, `banco:subir`, `banco:testar`, seeds).
+- `pnpm equipe:definir lista.json` põe gestores e diretoria na equipe Máxima a partir de uma lista do dono; o formato e as regras estão no [plano da migração](specs/0004-migracao-15-fazendas/plano.md) (seção 2). O `pnpm banco:testar-importacao` exercita o comando.
 
 ## O que fica desligado e por quê
 

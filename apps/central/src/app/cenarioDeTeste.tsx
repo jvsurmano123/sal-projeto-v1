@@ -3,7 +3,7 @@ import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDePapeisEmMemoria,
-  criarRelogioFixo,
+  criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
@@ -49,7 +49,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
     ...cenario,
   });
-  const relogio = criarRelogioFixo(AGORA_DE_TESTE);
+  const relogio = criarRelogioEmMemoria(AGORA_DE_TESTE);
   const segundoFator = criarSegundoFatorEmMemoria({
     relogio,
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),

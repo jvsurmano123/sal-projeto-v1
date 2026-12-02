@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { falha, paraInstante } from '@central/dominio';
-import { criarAutenticadorEmMemoria } from '../../testes/emMemoria.ts';
+import { criarAutenticadorEmMemoria, criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import {
   CODIGO_DO_AUTENTICADOR_EM_MEMORIA,
   CODIGOS_DE_RESERVA_EM_MEMORIA,
   criarConfiancaEmMemoria,
-  criarRelogioFixo,
   criarSegundoFatorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
 } from '../../testes/segundoFatorEmMemoria.ts';
@@ -17,7 +16,7 @@ const CONSULTOR = 'usuario-consultor';
 const AGORA = paraInstante(Date.parse('2026-12-02T15:00:00Z'));
 
 function montarCenario(segundoFator: Omit<OpcoesDoSegundoFatorEmMemoria, 'relogio'> = {}) {
-  const relogio = criarRelogioFixo(AGORA);
+  const relogio = criarRelogioEmMemoria(AGORA);
   const autenticador = criarAutenticadorEmMemoria({
     contas: [],
     estadoInicial: { tipo: 'ativa', sessao: { usuarioId: CONSULTOR } },
@@ -154,7 +153,7 @@ describe('D-740 · T-004 · digitar o código do app autenticador', () => {
         confirmarCodigo: () => Promise.resolve({ ok: false, erro: { codigo: 'sem_conexao' } }),
       },
       confianca,
-      relogio: criarRelogioFixo(AGORA),
+      relogio: criarRelogioEmMemoria(AGORA),
     });
 
     expect(await confirmar({ codigo: '654321', confiarNoAparelho: false, errosAnteriores: 4 })).toEqual({

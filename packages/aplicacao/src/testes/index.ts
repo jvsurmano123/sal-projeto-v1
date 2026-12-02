@@ -9,9 +9,21 @@ export {
   CODIGO_DO_AUTENTICADOR_EM_MEMORIA,
   CODIGOS_DE_RESERVA_EM_MEMORIA,
   criarConfiancaEmMemoria,
-  criarRelogioFixo,
   criarSegundoFatorEmMemoria,
   type ConfiancaEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
   type SegundoFatorEmMemoria,
 } from './segundoFatorEmMemoria.ts';
+export {
+  criarLeitorDeNutricaoEmMemoria,
+  criarLeitorDePadroesVigentesEmMemoria,
+  criarLeitorDoRebanhoAtualEmMemoria,
+  criarRelogioEmMemoria,
+  criarRepositorioDoPanEmMemoria,
+  type DadosDeNutricaoEmMemoria,
+  type DadosDoRebanhoAtualEmMemoria,
+  type LeitorDeNutricaoEmMemoria,
+  type LeitorDePadroesVigentesEmMemoria,
+  type LeitorDoRebanhoAtualEmMemoria,
+  type RepositorioDoPanEmMemoria,
+} from './emMemoria.ts';

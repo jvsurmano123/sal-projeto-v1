@@ -9,19 +9,27 @@ Camada de **aplicação** da Central Máxima: um caso de uso por ação de negó
 | `src/autorizacao/portas.ts`                               | Portas do acesso: `Autenticador` (entrar com e-mail, ler a sessão, sair, observar o fim da sessão), `LeitorDePapeisNaEquipeMaxima` (D-715, D-832), `SegundoFator` e `ConfiancaNoAparelho` (D-740) |
 | `src/autorizacao/casos-de-uso/entrarNaCentral.ts`         | `entrarNaCentral`: entra com o e-mail e a senha do app atual e decide o acesso pelo domínio (`decidirAcessoACentral`, D-910)                                                                      |
 | `src/autorizacao/casos-de-uso/verificarAcessoACentral.ts` | `verificarAcessoACentral`: antes de abrir uma página, diz se há sessão, se ela expirou, se falta o segundo fator da equipe Máxima (T-004) e se o acesso é liberado ou pelo app atual (T-009)      |
-| `src/compartilhado/portas.ts`                             | `Relogio`: a hora atual (ENG-216)                                                                                                                                                                 |
+| `src/testes/emMemoria.ts`                                 | `criarAutenticadorEmMemoria` (com `expirarSessao`), `criarLeitorDePapeisEmMemoria` e as versões em memória das portas do PAN e do `Relogio`, exportados em `@central/aplicacao/testes`            |
+| `src/compartilhado/portas.ts`                             | `Relogio`: a hora atual chega só por porta (ENG-216)                                                                                                                                              |
+| `src/nutricao/portas.ts`                                  | Portas do PAN: `RepositorioDoPan`, `LeitorDeNutricao` (suplementos, embalagens, fórmulas vigentes, custos), `LeitorDoRebanhoAtual`, `LeitorDePadroesVigentes`                                     |
+| `src/nutricao/casos-de-uso/criarRascunhoDoPan.ts`         | PAN do ano em branco com as cabeças do rebanho atual nos 12 meses (D-300, P-01); um PAN por fazenda e ano (D-345)                                                                                 |
+| `src/nutricao/casos-de-uso/preencherComUsoAtual.ts`       | Preenche as células vazias com o suplemento que os lotes usam hoje e o consumo de referência; desligado até o OK do dono e só no primeiro PAN (P-02)                                              |
+| `src/nutricao/casos-de-uso/editarCelulaDoPan.ts`          | Suplemento + g/cab/dia ou "sem suplementação"; sem consumo informado, vem o consumo de referência (D-304, R-01)                                                                                   |
+| `src/nutricao/casos-de-uso/editarCabecasPlanejadas.ts`    | Cabeças planejadas por categoria × mês (P-01)                                                                                                                                                     |
+| `src/nutricao/casos-de-uso/resumoDoPan.ts`                | kg, sacos e custo por mês e no ano e a diferença para a versão anterior (R-07, R-11)                                                                                                              |
+| `src/nutricao/casos-de-uso/publicarPan.ts`                | Publica a versão N + 1 no dia da fazenda, recusa sem R-09 e congela R$/kg e peso do saco (R-08, D-722)                                                                                            |
+| `src/testes/cenarioDoPan.ts`                              | Cenário do exemplo da spec 0006 (Fazenda Teste, PAN 2027) para os testes do PAN                                                                                                                   |
 | `src/autorizacao/casos-de-uso/confirmarSegundoFator.ts`   | `confirmarSegundoFator`: confere o código do app autenticador e, se pedido, confia no aparelho por 30 dias (D-740, T-004)                                                                         |
 | `src/autorizacao/casos-de-uso/configurarSegundoFator.ts`  | `confirmarConfiguracaoDoSegundoFator`: o primeiro código liga o app autenticador e devolve os 8 códigos de reserva, mostrados uma vez                                                             |
 | `src/autorizacao/casos-de-uso/usarCodigoDeReserva.ts`     | `usarCodigoDeReserva`: sem o celular, um código de reserva desliga o app perdido para ligar outro                                                                                                 |
 | `src/autorizacao/casos-de-uso/codigoErrado.ts`            | Conta os códigos errados seguidos; no 5º, encerra a sessão e pede novo login                                                                                                                      |
-| `src/testes/segundoFatorEmMemoria.ts`                     | `criarSegundoFatorEmMemoria`, `criarConfiancaEmMemoria` e `criarRelogioFixo`, exportados em `@central/aplicacao/testes`                                                                           |
-| `src/testes/emMemoria.ts`                                 | `criarAutenticadorEmMemoria` (com `expirarSessao`) e `criarLeitorDePapeisEmMemoria`, exportados em `@central/aplicacao/testes`                                                                    |
+| `src/testes/segundoFatorEmMemoria.ts`                     | `criarSegundoFatorEmMemoria`, `criarConfiancaEmMemoria` e `criarRelogioEmMemoria`, exportados em `@central/aplicacao/testes`                                                                      |
 
 Os casos de uso seguem o molde da ADR 0010, seção 8.
 
 ## Decisões
 
-D-700, D-703, D-715, D-740, D-832, D-910 · ADR 0010 (seções 1, 2, 4 e 8) · ENG-010, ENG-210 a ENG-218. Não cobre telas.
+D-700, D-703, D-715, D-740, D-832, D-910 · PAN: D-078, D-300 a D-304, D-345, D-722, spec 0006 · ADR 0010 (seções 1, 2, 4 e 8) · ENG-010, ENG-210 a ENG-218. Não cobre telas.
 
 ## O que pode e o que não pode importar
 

@@ -68,8 +68,8 @@ RETURNS text LANGUAGE sql AS $$
       VALUES (%L, %L, %L, %L, %L)$s$, p_id, p_fazenda, p_pasto, p_forrageira, p_revisor));
 $$;
 
-SELECT pg_temp.confere('D-830 · o schema migracao tem as sete tabelas (P-02 guarda o suplemento atual do lote), todas com RLS ligado',
-  'de_para:true,de_para_categoria:true,de_para_forrageira:true,execucao:true,revisao_categoria_lote:true,revisao_forrageira_pasto:true,suplemento_atual_lote:true',
+SELECT pg_temp.confere('D-830 · o schema migracao tem as oito tabelas (P-02 guarda o suplemento atual do lote, #321 a revisão de consultor), todas com RLS ligado',
+  'de_para:true,de_para_categoria:true,de_para_forrageira:true,execucao:true,revisao_categoria_lote:true,revisao_consultor:true,revisao_forrageira_pasto:true,suplemento_atual_lote:true',
   (SELECT string_agg(c.relname || ':' || c.relrowsecurity, ',' ORDER BY c.relname)
    FROM pg_class c WHERE c.relnamespace = 'migracao'::regnamespace AND c.relkind = 'r'));
 

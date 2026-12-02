@@ -1,10 +1,12 @@
 import type { PlanoDaEstrutura } from './planejar-estrutura.mjs';
 import type { PlanoDosLotes } from './planejar-lotes.mjs';
 import type { PlanoDaNutricao } from './planejar-nutricao.mjs';
+import type { PlanoDaEquipe } from './planejar-equipe.mjs';
 
 export type PlanoDaImportacao = Omit<PlanoDaEstrutura, 'foraDaImportacao'> &
   Omit<PlanoDosLotes, 'dePara' | 'foraDaImportacao'> &
-  Omit<PlanoDaNutricao, 'dePara' | 'foraDaImportacao'> & {
+  Omit<PlanoDaNutricao, 'dePara' | 'foraDaImportacao'> &
+  Omit<PlanoDaEquipe, 'dePara'> & {
     foraDaImportacao: PlanoDaEstrutura['foraDaImportacao'] &
       PlanoDosLotes['foraDaImportacao'] &
       PlanoDaNutricao['foraDaImportacao'];

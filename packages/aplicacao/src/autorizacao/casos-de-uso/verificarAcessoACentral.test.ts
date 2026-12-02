@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { paraInstante, type Instante } from '@central/dominio';
-import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria.ts';
+import {
+  criarAutenticadorEmMemoria,
+  criarRelogioEmMemoria,
+  criarLeitorDePapeisEmMemoria,
+} from '../../testes/emMemoria.ts';
 import {
   criarConfiancaEmMemoria,
-  criarRelogioFixo,
   criarSegundoFatorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
 } from '../../testes/segundoFatorEmMemoria.ts';
@@ -25,7 +28,7 @@ type Cenario = {
 const SEGUNDO_FATOR_CONFIRMADO = { autenticadorConfirmado: true, confirmadoEm: paraInstante(AGORA - HORA) } as const;
 
 function montarCenario(estadoInicial: EstadoDaSessao, cenario: Cenario = {}) {
-  const relogio = criarRelogioFixo(AGORA);
+  const relogio = criarRelogioEmMemoria(AGORA);
   const autenticador = criarAutenticadorEmMemoria({ contas: [], estadoInicial });
   const verificarAcessoACentral = criarVerificarAcessoACentral({
     autenticador,

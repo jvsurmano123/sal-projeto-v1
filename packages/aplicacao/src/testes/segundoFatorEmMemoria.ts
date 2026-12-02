@@ -149,7 +149,3 @@ export function criarConfiancaEmMemoria(inicial: Readonly<Record<string, Instant
     confiancas: () => confiancas,
   };
 }
-
-export function criarRelogioFixo(agora: Instante): Relogio {
-  return { agora: () => agora };
-}

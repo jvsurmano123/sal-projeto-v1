@@ -3,7 +3,7 @@ import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDePapeisEmMemoria,
-  criarRelogioFixo,
+  criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
 } from '@central/aplicacao/testes';
 import { render, renderHook, screen } from '@testing-library/react';
@@ -17,7 +17,7 @@ function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
 
 describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos de uso da composição', () => {
   it('a tela recebe pelo useCasosDeUso exatamente o objeto montado em app/composicao.ts', () => {
-    const relogio = criarRelogioFixo(paraInstante(0));
+    const relogio = criarRelogioEmMemoria(paraInstante(0));
     const casosDeUso = ligarCasosDeUso({
       autenticador: criarAutenticadorEmMemoria({ contas: [] }),
       papeis: criarLeitorDePapeisEmMemoria({}),
