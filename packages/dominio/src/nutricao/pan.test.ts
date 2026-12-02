@@ -5,7 +5,7 @@ import {
   cabecasDeTeste,
   fracaoDeTeste,
   gramasPorCabecaDiaDeTeste,
-  mesDeTeste,
+  mesDoAnoDeTeste,
   pesoDoSacoDeTeste,
   quilosDeTeste,
   reaisPorKgDeTeste,
@@ -65,7 +65,7 @@ function linha(
 ): ReadonlyArray<CelulaPlanejada> {
   return MESES.map((mes) => ({
     categoria,
-    mes: mesDeTeste(mes),
+    mes: mesDoAnoDeTeste(mes),
     cabecas: cabecasDeTeste(cabecas),
     celula: celulaDoMes(mes),
   }));
@@ -134,7 +134,7 @@ describe('D-083 · spec 0006 (R-02, P-06) · kg da categoria no mês = cabeças 
     const quilos = quilosDaCelula(
       cabecasDeTeste(250),
       gramasPorCabecaDiaDeTeste(100),
-      diasDoMes(ANO_DO_EXEMPLO, mesDeTeste(JANEIRO)),
+      diasDoMes(ANO_DO_EXEMPLO, mesDoAnoDeTeste(JANEIRO)),
     );
 
     expect(quilos).toBe(775);
@@ -142,13 +142,13 @@ describe('D-083 · spec 0006 (R-02, P-06) · kg da categoria no mês = cabeças 
 
   it('PAN-03: fevereiro de 2028 (bissexto) tem 29 dias: 250 × 100 g = 725,0 kg', () => {
     expect(
-      quilosDaCelula(cabecasDeTeste(250), gramasPorCabecaDiaDeTeste(100), diasDoMes(2028, mesDeTeste(FEVEREIRO))),
+      quilosDaCelula(cabecasDeTeste(250), gramasPorCabecaDiaDeTeste(100), diasDoMes(2028, mesDoAnoDeTeste(FEVEREIRO))),
     ).toBe(725);
   });
 
   it('0 cabeças dão 0 kg', () => {
     expect(
-      quilosDaCelula(cabecasDeTeste(0), gramasPorCabecaDiaDeTeste(100), diasDoMes(ANO_DO_EXEMPLO, mesDeTeste(1))),
+      quilosDaCelula(cabecasDeTeste(0), gramasPorCabecaDiaDeTeste(100), diasDoMes(ANO_DO_EXEMPLO, mesDoAnoDeTeste(1))),
     ).toBe(0);
   });
 });
@@ -349,7 +349,7 @@ describe('D-301 · D-921 · spec 0006 (R-09) · pode publicar?', () => {
         ...linha('garrote', 250, () => com(MINERAL_M, 100)),
         ...MESES.map((mes) => ({
           categoria: 'bezerro_mamando' as const,
-          mes: mesDeTeste(mes),
+          mes: mesDoAnoDeTeste(mes),
           cabecas: cabecasDeTeste(mes === MARCO ? 0 : 150),
           celula: mes === MARCO ? VAZIA : SEM_SUPLEMENTACAO,
         })),

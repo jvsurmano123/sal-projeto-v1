@@ -36,6 +36,7 @@ import {
   type PadraoDoPasto,
   type ParametrosDoPasto,
 } from '../pastagem/parametrosDoPasto';
+import { validarCurvaDeGanho, type CurvaDeGanho, type CurvaDeGanhoInformada } from '../planejamento/curvaDeGanho';
 import { criarVedacao, type Vedacao } from '../pastagem/vedacao';
 import {
   criarTabelaDeUaDeReferencia,
@@ -142,8 +143,12 @@ export function idDeEventoDeTeste(numero: number): IdDeEvento {
   return valorDaFabrica(paraIdDeEvento(texto), texto);
 }
 
-export function mesDeTeste(mes: number): MesDoAno {
+export function mesDoAnoDeTeste(mes: number): MesDoAno {
   return valorDaFabrica(criarMesDoAno(mes), String(mes));
+}
+
+export function curvaDeGanhoDeTeste(informada: CurvaDeGanhoInformada): CurvaDeGanho {
+  return valorDaFabrica(validarCurvaDeGanho(informada), JSON.stringify(informada));
 }
 
 export function gramasPorCabecaDiaDeTeste(gramas: number): GramasPorCabecaDia {

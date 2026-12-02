@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mesDeTeste } from '../testes';
+import { mesDoAnoDeTeste } from '../testes';
 import { diasDoMes } from './diasDoMes';
 import { criarGramasPorCabecaDia } from './gramasPorCabecaDia';
 import { criarQuilos } from './quilos';
@@ -64,6 +64,6 @@ describe('spec 0006 (P-06) · dias do mês pelo calendário do ano do PAN', () =
     [2100, 2, 28],
     [2000, 2, 29],
   ])('%s, mês %s, tem %s dias', (ano, mes, dias) => {
-    expect(diasDoMes(ano, mesDeTeste(mes))).toBe(dias);
+    expect(diasDoMes(ano, mesDoAnoDeTeste(mes))).toBe(dias);
   });
 });
