@@ -1,0 +1,17 @@
+export {
+  aplicacoesDoMes,
+  registrarAplicacaoSanitaria,
+  VERSAO_REGRA_DO_SANITARIO_DO_MES,
+  type AplicacaoInformada,
+  type AplicacaoPrevista,
+  type AplicacaoRegistrada,
+  type AplicacaoSanitaria,
+  type AplicacoesDoLote,
+  type EntradaDoSanitarioDoMes,
+  type ErroDaAplicacaoSanitaria,
+  type ItemDoCalendarioSanitario,
+  type LinhaDoLoteNoSanitario,
+  type LoteNoSanitario,
+  type MesDaAplicacao,
+  type SituacaoDaAplicacao,
+} from './aplicacoesDoMes.ts';

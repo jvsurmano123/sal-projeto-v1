@@ -269,10 +269,9 @@ describe('D-134 · registrarAplicacaoSanitaria: baixa simples e o produto sai do
   });
 
   it('recusa baixa com zero cabeças', () => {
-
-    expect(registrarAplicacaoSanitaria(prevista, { dia: diaDeTeste('2026-11-05'), cabecas: cabecasDeTeste(0) })).toEqual(
-      { ok: false, erro: { codigo: 'aplicacao_sem_cabecas', itemId: 'item-vacina-x', loteId: 'lote-vacas' } },
-    );
+    expect(
+      registrarAplicacaoSanitaria(prevista, { dia: diaDeTeste('2026-11-05'), cabecas: cabecasDeTeste(0) }),
+    ).toEqual({ ok: false, erro: { codigo: 'aplicacao_sem_cabecas', itemId: 'item-vacina-x', loteId: 'lote-vacas' } });
   });
 
   it('recusa baixa com mais cabeças do que faltam (163 quando faltam 162)', () => {

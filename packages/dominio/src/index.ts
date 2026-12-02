@@ -12,6 +12,7 @@ export {
   type Instante,
 } from './compartilhado/datas.ts';
 export * from './autorizacao/index.ts';
+export { type BaixaDeEstoque, type DestinoDaBaixa } from './compartilhado/baixaDeEstoque.ts';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas.ts';
 export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias.ts';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro.ts';
@@ -198,6 +199,8 @@ export {
 } from './pastagem/vedacao.ts';
 export * from './padroes/index.ts';
 export * from './planejamento/index.ts';
+export * from './sanitario/index.ts';
+export * from './tratos/index.ts';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas.ts';
 export {
   criarTabelaDeUaDeReferencia,

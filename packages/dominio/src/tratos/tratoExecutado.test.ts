@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  diaDeTeste,
-  dosePorHectareDeTeste,
-  hectaresDeTeste,
-  mesDoAnoDeTeste,
-  quilosDeTeste,
-} from '../testes/index.ts';
+import { diaDeTeste, dosePorHectareDeTeste, hectaresDeTeste, mesDoAnoDeTeste, quilosDeTeste } from '../testes/index.ts';
 import {
   criarDosePorHectare,
   planejadoExecutadoDaOperacao,
@@ -54,24 +48,24 @@ describe('D-099a · quantidadePlanejada: o sistema multiplica a dose pela área'
 
 describe('D-328 · planejadoExecutadoDaOperacao: o plano mostra planejado × executado', () => {
   it('operação com 150 kg/ha em pasto de 40 ha planeja 6.000 kg; feito 25 ha com 3.750 kg mostra 62,5% executado', () => {
-    expect(planejadoExecutadoDaOperacao(ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA, [FEITO_25_HA_COM_3750_KG])).toEqual(
-      {
-        operacaoId: 'adubacao-out-26',
-        pastos: [
-          {
-            pastoId: 'pasto-1',
-            planejado: { area: 40, quantidade: 6000 },
-            executado: { area: 25, quantidade: 3750 },
-            fracaoExecutada: 0.625,
-          },
-        ],
-        total: {
+    expect(
+      planejadoExecutadoDaOperacao(ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA, [FEITO_25_HA_COM_3750_KG]),
+    ).toEqual({
+      operacaoId: 'adubacao-out-26',
+      pastos: [
+        {
+          pastoId: 'pasto-1',
           planejado: { area: 40, quantidade: 6000 },
           executado: { area: 25, quantidade: 3750 },
           fracaoExecutada: 0.625,
         },
+      ],
+      total: {
+        planejado: { area: 40, quantidade: 6000 },
+        executado: { area: 25, quantidade: 3750 },
+        fracaoExecutada: 0.625,
       },
-    );
+    });
   });
 
   it('sem execução, o pasto está 0% executado', () => {
@@ -192,7 +186,12 @@ describe('D-328 · D-099a · registrarTratoExecutado: a fazenda informa dia, ár
   it('aceita a área feita igual à área do pasto (40 ha)', () => {
     const resultado = registrarTratoExecutado(
       ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA,
-      { pastoId: 'pasto-1', dia: diaDeTeste('2026-10-08'), areaFeita: hectaresDeTeste(40), quantidade: quilosDeTeste(6000) },
+      {
+        pastoId: 'pasto-1',
+        dia: diaDeTeste('2026-10-08'),
+        areaFeita: hectaresDeTeste(40),
+        quantidade: quilosDeTeste(6000),
+      },
       [],
     );
 
@@ -202,20 +201,36 @@ describe('D-328 · D-099a · registrarTratoExecutado: a fazenda informa dia, ár
   it('na execução parcial, a área já feita conta: 25 ha feitos + 16 ha passam dos 40 ha e são recusados', () => {
     const resultado = registrarTratoExecutado(
       ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA,
-      { pastoId: 'pasto-1', dia: diaDeTeste('2026-10-20'), areaFeita: hectaresDeTeste(16), quantidade: quilosDeTeste(2400) },
+      {
+        pastoId: 'pasto-1',
+        dia: diaDeTeste('2026-10-20'),
+        areaFeita: hectaresDeTeste(16),
+        quantidade: quilosDeTeste(2400),
+      },
       [FEITO_25_HA_COM_3750_KG],
     );
 
     expect(resultado).toEqual({
       ok: false,
-      erro: { codigo: 'area_feita_maior_que_o_pasto', pastoId: 'pasto-1', areaDoPasto: 40, areaJaFeita: 25, areaFeita: 16 },
+      erro: {
+        codigo: 'area_feita_maior_que_o_pasto',
+        pastoId: 'pasto-1',
+        areaDoPasto: 40,
+        areaJaFeita: 25,
+        areaFeita: 16,
+      },
     });
   });
 
   it('na execução parcial, 25 ha feitos + 15 ha completam o pasto e são aceitos', () => {
     const resultado = registrarTratoExecutado(
       ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA,
-      { pastoId: 'pasto-1', dia: diaDeTeste('2026-10-20'), areaFeita: hectaresDeTeste(15), quantidade: quilosDeTeste(2250) },
+      {
+        pastoId: 'pasto-1',
+        dia: diaDeTeste('2026-10-20'),
+        areaFeita: hectaresDeTeste(15),
+        quantidade: quilosDeTeste(2250),
+      },
       [FEITO_25_HA_COM_3750_KG],
     );
 
@@ -226,10 +241,18 @@ describe('D-328 · D-099a · registrarTratoExecutado: a fazenda informa dia, ár
     expect(
       registrarTratoExecutado(
         ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA,
-        { pastoId: 'pasto-9', dia: diaDeTeste('2026-10-08'), areaFeita: hectaresDeTeste(5), quantidade: quilosDeTeste(750) },
+        {
+          pastoId: 'pasto-9',
+          dia: diaDeTeste('2026-10-08'),
+          areaFeita: hectaresDeTeste(5),
+          quantidade: quilosDeTeste(750),
+        },
         [],
       ),
-    ).toEqual({ ok: false, erro: { codigo: 'pasto_fora_da_operacao', operacaoId: 'adubacao-out-26', pastoId: 'pasto-9' } });
+    ).toEqual({
+      ok: false,
+      erro: { codigo: 'pasto_fora_da_operacao', operacaoId: 'adubacao-out-26', pastoId: 'pasto-9' },
+    });
   });
 });
 
