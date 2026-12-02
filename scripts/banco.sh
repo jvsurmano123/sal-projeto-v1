@@ -5,7 +5,7 @@ VERSAO_CLI=2.122.1
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 PROJETO="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$RAIZ/supabase/config.toml")"
 CONTAINER_BANCO="supabase_db_$PROJETO"
-FORA_DO_ENXUTO=studio,postgres-meta,realtime,storage-api,imgproxy,mailpit,logflare,vector,supavisor
+FORA_DO_ENXUTO=studio,postgres-meta,realtime,imgproxy,mailpit,logflare,vector,supavisor
 TIPOS_GERADOS=packages/contratos/src/banco.gerado.ts
 
 supabase_cli() {
