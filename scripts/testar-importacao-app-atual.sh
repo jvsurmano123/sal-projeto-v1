@@ -121,6 +121,10 @@ definir_equipe() {
   node "$RAIZ/scripts/definir-equipe.mjs" "$1"
 }
 
+conferir() {
+  node "$RAIZ/scripts/conferir-importacao.mjs" --relatorio "$LISTAS/pendencias.md" 2>&1
+}
+
 PUBLIC_ANTES="$(foto_do_public)"
 
 suplemento() {
@@ -140,6 +144,11 @@ composicao_do_lote() {
 }
 
 SAIDA_1="$(importar)"
+
+CONFERENCIA_1="$(conferir && echo 'saiu ok' || echo 'saiu com erro')"
+confere '#324 · importar:conferir depois de uma execução só: C1, C2, C3 e C9 passam e C10 falha com o nome' \
+  '4|1|1|saiu com erro' \
+  "$(printf '%s' "$CONFERENCIA_1" | grep -c -E '^ok +· C(1|2|3|9) ·' || true)|$(printf '%s' "$CONFERENCIA_1" | grep -c '^FALHOU · C10 ·' || true)|$(printf '%s' "$CONFERENCIA_1" | grep -c '^ERRO: conferência falhou: C10$' || true)|$(printf '%s' "$CONFERENCIA_1" | tail -n 1)"
 
 confere 'C1 · fazendas, retiros e pastos importados = origem' \
   "$(sql "SELECT (SELECT count(*) FROM public.farms) || '|' || (SELECT count(*) FROM public.retiros) || '|' || (SELECT count(*) FROM public.pastures)")" \
@@ -440,6 +449,41 @@ confere 'o controller sem fazenda que o dono pôs na equipe pela lista tem a rev
   'sem_fazenda|resolvida' \
   "$(sql "SELECT r.motivo || '|' || CASE WHEN r.resolvida_em IS NULL THEN 'pendente' ELSE 'resolvida' END
           FROM migracao.revisao_consultor r WHERE r.perfil_origem_id = '$CONTROLLER_SEM_FAZENDA'")"
+
+importar >/dev/null
+CONFERENCIA_FINAL="$(conferir && echo 'saiu ok' || echo 'saiu com erro')"
+confere '#324 · importar:conferir com duas execuções iguais: as cinco conferências passam' \
+  '5|0|saiu ok' \
+  "$(printf '%s' "$CONFERENCIA_FINAL" | grep -c -E '^ok +· C(1|2|3|9|10) ·' || true)|$(printf '%s' "$CONFERENCIA_FINAL" | grep -c 'FALHOU' || true)|$(printf '%s' "$CONFERENCIA_FINAL" | tail -n 1)"
+
+confere 'ENG-112 · a saída do importar:conferir só tem contagens: sem nome de fazenda, lote, pasto nem e-mail' \
+  '0' \
+  "$(printf '%s' "$CONFERENCIA_FINAL" | grep -c -E 'Fazenda Exemplo|Boa Vista|Rebanho|Buriti|@' || true)"
+
+RELATORIO="$(cat "$LISTAS/pendencias.md")"
+confere 'D-830 · o relatório lista por fazenda o lote sem categoria com o texto da origem; o lote revisado sai da lista' \
+  '1|0' \
+  "$(printf '%s' "$RELATORIO" | grep -c -E '^\| L-[0-9]+ \| Bois 2025 \| 87 \| Boi \|' || true)|$(printf '%s' "$RELATORIO" | grep -c 'Rebanho misto' || true)"
+
+confere 'D-830, D-043 · o relatório lista o pasto sem forrageira com o capim do app atual e o pasto sem AEE; o revisado sai' \
+  '1|1|0' \
+  "$(printf '%s' "$RELATORIO" | grep -c -E '^\| Manga dos Bezerros \| Retiro Único \| capim gordura \|' || true)|$(printf '%s' "$RELATORIO" | grep -c -E '^\| Pasto do Rio \|.*sem AEE' || true)|$(printf '%s' "$RELATORIO" | grep -c -E '^\| Buriti \|' || true)"
+
+confere 'D-905, P-05, D-844 · o relatório aponta a fazenda sem peso do saco, o insumo sem custo e o lote sem pasto' \
+  '1|1|1|0' \
+  "$(printf '%s' "$RELATORIO" | grep -c -E '^\| Sítio Boa Vista \|.*\| falta \|' || true)|$(printf '%s' "$RELATORIO" | grep -c -E '^\| Calcário calcítico \|' || true)|$(printf '%s' "$RELATORIO" | grep -c -E '^\| Touro emprestado \| 1 \|' || true)|$(printf '%s' "$RELATORIO" | grep -c -E '^\| Milho grão \|' || true)"
+
+confere 'ENG-112 · o relatório não traz dado pessoal: nem e-mail nem nome de pessoa' \
+  '0' \
+  "$(printf '%s' "$RELATORIO" | grep -c -E '@|Renata|Paula' || true)"
+
+LOTE_GARROTES_NOVO="$(sql "SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'lote' AND id_origem = '$LOTE_GARROTES'")"
+sql "UPDATE central.lote_composicao SET cabecas = cabecas + 1 WHERE lote_id = '$LOTE_GARROTES_NOVO'" >/dev/null
+CONFERENCIA_QUEBRADA="$(conferir && echo 'saiu ok' || echo 'saiu com erro')"
+sql "UPDATE central.lote_composicao SET cabecas = cabecas - 1 WHERE lote_id = '$LOTE_GARROTES_NOVO'" >/dev/null
+confere '#324 · uma cabeça a mais num lote do central derruba C2 e C3, com o nome das conferências e erro' \
+  '1|1|1|saiu com erro' \
+  "$(printf '%s' "$CONFERENCIA_QUEBRADA" | grep -c '^FALHOU · C2 ·' || true)|$(printf '%s' "$CONFERENCIA_QUEBRADA" | grep -c '^FALHOU · C3 ·' || true)|$(printf '%s' "$CONFERENCIA_QUEBRADA" | grep -c '^ERRO: conferência falhou: C2, C3$' || true)|$(printf '%s' "$CONFERENCIA_QUEBRADA" | tail -n 1)"
 
 if [ "$FALHAS" -gt 0 ]; then
   echo "FALHOU: $FALHAS conferência(s) da importação"

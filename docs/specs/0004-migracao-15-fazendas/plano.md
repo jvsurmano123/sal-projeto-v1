@@ -125,6 +125,21 @@ Idade de referência (meses, provisória, decisão do coordenador D-924 sobre a 
 - Só acrescenta: não desativa nem apaga quem ficou fora da lista. Rodar de novo não muda nada. Mesmas travas de ambiente da importação (local, homologação, produção com a aprovação da #357). Saída só com contagens (ENG-112).
 - No banco novo de produção, é o primeiro comando: cria a diretoria que assina a importação (`IMPORTACAO_AUTOR_EMAIL`).
 
+**Conferência e pendências (`pnpm importar:conferir`, #324).** Só lê (transação de leitura), com as mesmas travas de ambiente da importação, e roda depois de cada ensaio:
+
+| Conferência | Regra |
+|---|---|
+| C1 | Fazendas, retiros e pastos importáveis da origem = linhas no `de_para` com o registro no `central` |
+| C2 | Por fazenda: cabeças da composição dos lotes importados + cabeças dos lotes ativos sem pasto **com revisão** `sem_local` = `animal_count` dos ativos. Lote sem pasto e sem revisão sumiu e derruba a conferência (D-844) |
+| C3 | Por lote: soma da composição e soma do `lote_criado` = `animal_count` da origem |
+| C9 | Nenhum lote ativo sem composição; nenhum registro do `de_para` (retiro, pasto, lote, suplemento, insumo) sem o registro ou fora de uma fazenda importada; nenhum evento com dia de fato no futuro (fuso da fazenda) |
+| C10 | As duas últimas execuções concluídas: a última não criou nada e as contagens importadas e de cabeças são iguais às da anterior. Com uma execução só, falha e pede a segunda |
+
+- Qualquer conferência que falha faz o comando sair com erro e o nome dela (`ERRO: conferência falhou: C2, C3`). O terminal só mostra contagens.
+- O **relatório de pendências** sai em markdown (`--relatorio arquivo.md`; padrão `pendencias-da-importacao.md`, fora do git): as conferências e, por fazenda, o que **entrou**, o que **ficou fora** e o que **espera revisão**, com o motivo: lotes sem categoria (com o texto do app atual), lotes sem pasto, pastos sem forrageira ou sem AEE (com o capim do app atual), peso do saco que falta, insumos sem custo, suplementos sem tipo e consultores em revisão (só a quantidade e o motivo). Leva nomes de fazenda, retiro, lote, pasto, suplemento e insumo; **nunca** nome ou e-mail de pessoa. O que ficou fora de qualquer fazenda (retiro sem fazenda, pasto sem retiro…) fecha o relatório.
+- A tela de revisão (T-285) lê as mesmas tabelas `migracao.revisao_*`; o relatório é a versão para ler fora da Central nos ensaios.
+- No CI, o job `banco` roda seed do app atual → importação → `pnpm importar:conferir` e publica o relatório no resumo do job.
+
 Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões apontam para `central.fazenda` e `central.usuario`. Leitura: só a equipe Máxima ativa com vínculo na fazenda (consultores, gestor, diretoria) lê as revisões; de-para e execuções são só do serviço. Escrita só pelo serviço (`service_role`), sem `DELETE`.
 
 ## 3. Mapeamento tabela a tabela

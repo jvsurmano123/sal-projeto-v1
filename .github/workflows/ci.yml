@@ -156,6 +156,13 @@ jobs:
           pnpm banco:semear-app-atual
       - name: Importação do app atual para o central, idempotente e sem escrever no public (#320)
         run: pnpm banco:testar-importacao
+      - name: Conferências C1, C2, C3, C9 e C10 e relatório de pendências da importação (#324)
+        env:
+          IMPORTACAO_AUTOR_EMAIL: consultor@maxima.test
+        run: |
+          pnpm importar:app-atual
+          pnpm importar:conferir --relatorio "$RUNNER_TEMP/pendencias-da-importacao.md"
+          cat "$RUNNER_TEMP/pendencias-da-importacao.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
