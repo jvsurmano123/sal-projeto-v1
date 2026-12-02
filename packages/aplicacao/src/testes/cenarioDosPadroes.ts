@@ -35,7 +35,20 @@ export const CONSULTOR_SECUNDARIO: UsuarioParaAutorizar = {
   equipeMaxima: ['consultor'],
 };
 
-export const DISTRIBUICAO_DA_SPEC_0005 = [0.16, 0.18, 0.15, 0.09, 0.06, 0.05, 0.02, 0.01, 0, 0.04, 0.09, 0.15];
+const GANHO_DO_MES_NA_SPEC_0005 = {
+  janeiro: 0.16,
+  fevereiro: 0.18,
+  marco: 0.15,
+  abril: 0.09,
+  maio: 0.06,
+  junho: 0.05,
+  julho: 0.02,
+  agosto: 0.01,
+  setembro: 0,
+  outubro: 0.04,
+  novembro: 0.09,
+  dezembro: 0.15,
+} as const;
 
 export const PADRAO_DO_NUCLEO: PadraoDeManejoInformado = {
   parametros: {
@@ -51,7 +64,11 @@ export const PADRAO_DO_NUCLEO: PadraoDeManejoInformado = {
   curvasDeGanho: [
     {
       grupo: 'Repasse',
-      curva: { ganhoAnualPorCabeca: 6, pesoDeSaidaEmQuilos: 525, distribuicaoMensal: DISTRIBUICAO_DA_SPEC_0005 },
+      curva: {
+        ganhoAnualPorCabeca: 6,
+        pesoDeSaidaEmQuilos: 525,
+        distribuicaoMensal: Object.values(GANHO_DO_MES_NA_SPEC_0005),
+      },
     },
   ],
 };

@@ -19,6 +19,7 @@ export type TipoDeAcao =
   | 'editar_pan'
   | 'publicar_pan'
   | 'ajustar_parametros_do_pasto'
+  | 'ajustar_padrao_da_fazenda'
   | 'registrar_vedacao'
   | 'corrigir_categoria_do_lote';
 
@@ -89,6 +90,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   editar_pan: PLANEJAMENTO_DO_CONSULTOR,
   publicar_pan: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
   ajustar_parametros_do_pasto: PLANEJAMENTO_DO_CONSULTOR,
+  ajustar_padrao_da_fazenda: PLANEJAMENTO_DO_CONSULTOR,
   registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,
   corrigir_categoria_do_lote: PLANEJAMENTO_DO_CONSULTOR,
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;

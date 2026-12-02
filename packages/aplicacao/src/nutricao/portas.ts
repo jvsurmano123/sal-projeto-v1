@@ -6,12 +6,11 @@ import type {
   Fracao,
   GramasPorCabecaDia,
   PesoDoSaco,
-  Resultado,
   TipoDePadrao,
 } from '@central/dominio';
-import type { FalhaDeConexao } from '../autorizacao/portas.ts';
+import type { Leitura } from '../compartilhado/portas.ts';
 
-export type Leitura<T> = Promise<Resultado<T, FalhaDeConexao>>;
+export type { Leitura } from '../compartilhado/portas.ts';
 
 export type SuplementoDaFazenda = {
   readonly id: string;
