@@ -131,7 +131,7 @@ A foto atual é **derivada do livro de eventos** (ADR 0007) e mantida pelo servi
 | Entidade | Campos principais | Notas |
 |---|---|---|
 | `lote` | id, fazenda_id, codigo (ex.: `L-0231`, único na fazenda, D-822), nome, local_tipo (`pasto` \| `curral`), local_id, situacao (`ativo` \| `encerrado`), versao, criado_por_evento_id | `versao` sobe a cada evento aceito: é a base do conflito (D-713). |
-| `lote_composicao` | lote_id, categoria_id, sexo, era (mês/ano), era_estimada, raca_id, cabecas, peso_medio_kg, peso_data, peso_estimado | D-061, D-063, D-312, D-835. Uma linha por categoria × sexo × era × raça. |
+| `lote_composicao` | lote_id, categoria_id, sexo, era (mês/ano), era_estimada, raca_id, cabecas, peso_medio_kg, peso_data, peso_estimado | D-061, D-063, D-312, D-835. Uma linha por categoria × sexo × era × raça. Sexo vazio só com a era estimada (lote importado sem sexo nem categoria, D-043). |
 | `lote_cocho` | lote_id, cocho_id, suplemento_id, categorias_atendidas[] | **Quais cochos do local o lote usa, com qual suplemento e para quais categorias** (D-065, D-821). Muda por evento `cocho_configurado`. |
 | `pasto_ocupacao` | pasto_id, lote_id, desde | Derivado; permite dois lotes no mesmo pasto (D-332). |
 

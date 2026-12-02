@@ -349,6 +349,11 @@ describe('nunca escreve no public e o log não tem dado pessoal (ENG-112)', () =
     forrageiras: FORRAGEIRAS,
     revisoesDePasto: [],
     pastosComParametro: [],
+    lotes: [],
+    categorias: {},
+    ultimoCodigoPorFazenda: {},
+    fusoPorFazenda: {},
+    lotesComRevisao: [],
   };
 
   const simular = (statusDaGravacao: number) => {
@@ -396,7 +401,15 @@ describe('nunca escreve no public e o log não tem dado pessoal (ENG-112)', () =
   });
 
   it('a gravação confere C1 dentro da transação e guarda as contagens na execução', () => {
-    const plano = planejarImportacaoDaEstrutura(entrada());
+    const estrutura = planejarImportacaoDaEstrutura(entrada());
+    const plano = {
+      ...estrutura,
+      eventos: [],
+      lotes: [],
+      composicoes: [],
+      revisoesDeLote: [],
+      foraDaImportacao: { ...estrutura.foraDaImportacao, lotesSemFazenda: 0, lotesSemPasto: 0, cabecasSemPasto: 0 },
+    };
     const sql = gravacaoDoPlano({ plano, execucao: { id: 'e', ambiente: 'local', executadaPor: AUTOR } });
     expect(sql).toContain("RAISE EXCEPTION 'C1:");
     expect(sql).toContain("situacao = 'concluida'");
