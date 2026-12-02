@@ -88,6 +88,43 @@ Idade de referência (meses, provisória, decisão do coordenador D-924 sobre a 
 - **C1** inclui suplementos, insumos e as linhas de fórmula importáveis; a execução guarda em `contagens.nutricao` os suplementos sem tipo, sem consumo e sem embalagem, os insumos sem preço e os lotes com o suplemento atual guardado.
 - **Idempotente:** suplemento, insumo e fórmula já no `de_para` não são tocados (tipo, custo e peso ajustados pelo consultor ficam). Suplemento já importado sem fórmula ganha a fórmula quando ela aparece na origem; fórmula já importada nunca muda (a correção é a versão seguinte).
 
+**Importação dos consultores (#321).** O mesmo comando lê `profiles` com papel `controller` (o e-mail vem do `auth.users`). Os perfis de fazenda (`admin`, `foreman`, `cowboy`, `supplementer`, `viewer`) **não entram no núcleo** (D-910): ficam para o épico do campo e só são contados.
+
+| Origem | Destino | Regra |
+|---|---|---|
+| `profiles` `controller` com fazenda | `usuario` | Mesmo id do `auth.users` e o e-mail de login mantido (D-832); tipo `maxima`, 2FA obrigatório (D-740). Quem já é usuário Máxima no `central` não é recriado |
+| idem | `equipe_maxima` | Papel `consultor`, sem região (a região vem da revisão da fazenda, checklist item 5). Quem já é consultor não ganha outra linha |
+| idem | `atribuicao_cliente` | `responsavel` pelo cliente **atual** da fazenda do perfil (o provisório ou o real que o consultor já ligou, D-833), a partir do dia da fazenda da importação. Os vínculos saem da atribuição pela função de recálculo (D-715): o consultor A vê só a fazenda dele |
+
+**Sem par claro, nada é adivinhado**: o perfil vai para `migracao.revisao_consultor` (uma por perfil, só o serviço lê, sem `DELETE`), com o motivo:
+
+| Motivo | Quando | O que se cria |
+|---|---|---|
+| `sem_fazenda` | Controller sem fazenda (convite pendente, ex-funcionário ou pessoa da Máxima) | Nada. Se o dono puser a pessoa na lista do `pnpm equipe:definir`, a revisão se resolve na rodada seguinte |
+| `fazenda_nao_importada` | A fazenda do perfil não está no `de_para` | Nada |
+| `sem_email` · `sem_nome` | Login sem e-mail (D-832) ou perfil sem nome | Nada |
+| `email_em_uso` · `usuario_de_fazenda` | O e-mail já é de outro usuário do `central`, ou a pessoa já é usuário de fazenda | Nada |
+| `varios_na_fazenda` | Mais de um controller na mesma fazenda | Usuário e consultor; o responsável fica para o dono |
+| `cliente_com_responsavel` | O cliente já tem outro responsável vigente no `central` | Usuário e consultor; nenhum segundo responsável |
+
+- **Idempotente (C10):** usuário, equipe e atribuição já no `de_para` não são tocados. A atribuição mudada à mão no `central` (fim, troca de tipo, outro responsável) **não é desfeita**, e a `equipe_maxima` inativada não volta. Revisão igual não é regravada; revisão resolvida não é reaberta; o responsável escolhido à mão resolve a revisão daquele perfil.
+- **C7 do núcleo** na transação: todo `controller` virou consultor ou está na revisão; nenhum perfil de fazenda entrou no `de_para`. A execução guarda em `contagens.equipe` os controllers, os consultores, os responsáveis, as revisões pendentes por motivo e os perfis de fazenda fora do núcleo.
+
+**Gestores e diretoria (`pnpm equipe:definir lista.json`).** Gestor, diretoria e diretoria técnica **nunca** saem da importação: entram por uma lista JSON definida pelo dono, fora do repositório:
+
+```json
+[
+  { "email": "gestora@maxima.com.br", "papel": "gestor", "regiao": "Centro-Oeste" },
+  { "email": "diretor.tecnico@maxima.com.br", "papel": "diretoria_tecnica" }
+]
+```
+
+- Papéis aceitos: `gestor` (com região), `diretoria` e `diretoria_tecnica` (sem região). Consultor vem da importação.
+- A pessoa precisa ter login no Auth (convite antes). Usuário novo nasce tipo `maxima` com 2FA, com o nome do cadastro do app atual. A região é achada pelo nome sem diferenciar caixa; região nova é criada com o nome da lista.
+- **Nada por suposição:** qualquer item sem par claro (sem login, mais de um login, usuário de fazenda, inativo, e-mail de outro usuário, sem nome, papel ou região errados, repetido) recusa a **lista inteira**, apontando o número do item, e nada é gravado.
+- Só acrescenta: não desativa nem apaga quem ficou fora da lista. Rodar de novo não muda nada. Mesmas travas de ambiente da importação (local, homologação, produção com a aprovação da #357). Saída só com contagens (ENG-112).
+- No banco novo de produção, é o primeiro comando: cria a diretoria que assina a importação (`IMPORTACAO_AUTOR_EMAIL`).
+
 Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões apontam para `central.fazenda` e `central.usuario`. Leitura: só a equipe Máxima ativa com vínculo na fazenda (consultores, gestor, diretoria) lê as revisões; de-para e execuções são só do serviço. Escrita só pelo serviço (`service_role`), sem `DELETE`.
 
 ## 3. Mapeamento tabela a tabela
@@ -96,7 +133,7 @@ Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões 
 | Atual | Central | Regra |
 |---|---|---|
 | `profiles` (com fazenda) | `usuario` + `usuario_fazenda` | `admin`→`admin`, `foreman`→`capataz` (com `retiro_capatazes` → `retiros[]`), `cowboy`→`vaqueiro`, `supplementer`→`suplementador`, `viewer`→`leitura` |
-| `profiles` `controller` | `equipe_maxima` (consultor) | Confirmar a pessoa; vira consultor responsável pelo cliente (`atribuicao_cliente`) |
+| `profiles` `controller` | `equipe_maxima` (consultor) | Vira consultor responsável pelo cliente (`atribuicao_cliente`); sem par claro, vai para `revisao_consultor` (#321, seção 2) |
 | `profiles` sem fazenda | — | **Revisão manual**: convite pendente, ex-funcionário ou pessoa da Máxima |
 | — | `cliente`, `cliente_socio`, `contrato`, `contrato_fazenda` | **Cadastrados pelos consultores em homologação** (D-833) |
 | e-mail de login | `usuario.email` | Mantido. O celular é pedido no 1º acesso e passa a ser o login (D-832) |

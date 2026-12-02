@@ -7,6 +7,8 @@ import { resolverDestino } from './importacao-app-atual/destino.mjs';
 import { planejarImportacaoDaEstrutura } from './importacao-app-atual/planejar-estrutura.mjs';
 import { planejarImportacaoDosLotes } from './importacao-app-atual/planejar-lotes.mjs';
 import { planejarImportacaoDaNutricao } from './importacao-app-atual/planejar-nutricao.mjs';
+import { planejarImportacaoDaEquipe } from './importacao-app-atual/planejar-equipe.mjs';
+import { criarExecutorDeSql } from './importacao-app-atual/psql.mjs';
 import { consultaDeLeitura, gravacaoDoPlano, registroDeFalha } from './importacao-app-atual/sql.mjs';
 
 const ESPACO_DE_NOMES_DA_IMPORTACAO = '5b0003200000400080000000000003a0';
@@ -17,68 +19,6 @@ export function idDeterministico(chave) {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = bytes.toString('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-const argumentosDoPsql = ({ host, porta, usuario, banco }) => [
-  '-h',
-  host,
-  '-p',
-  porta,
-  '-U',
-  usuario,
-  '-d',
-  banco,
-  '-X',
-  '-q',
-  '-t',
-  '-A',
-  '-v',
-  'ON_ERROR_STOP=1',
-  '-v',
-  'VERBOSITY=terse',
-  '-1',
-  '-f',
-  '-',
-];
-
-const ambienteDoPsql = (conexao) => ({
-  ...Object.fromEntries(Object.entries(process.env).filter(([nome]) => !nome.startsWith('PG'))),
-  PGPASSWORD: conexao.senha,
-  ...(conexao.ssl ? { PGSSLMODE: 'require' } : {}),
-});
-
-const comandoDoPsql = (conexao, executar) =>
-  executar('psql', ['--version'], { stdio: 'ignore' }).status === 0
-    ? ['psql', argumentosDoPsql(conexao)]
-    : [
-        'docker',
-        [
-          'run',
-          '--rm',
-          '-i',
-          '--network',
-          'host',
-          '-e',
-          'PGPASSWORD',
-          '-e',
-          'PGSSLMODE',
-          'postgres:17',
-          'psql',
-          ...argumentosDoPsql(conexao),
-        ],
-      ];
-
-function criarExecutorDeSql(conexao, executar) {
-  const [programa, argumentos] = comandoDoPsql(conexao, executar);
-  return (sql) => {
-    const resultado = executar(programa, argumentos, {
-      input: sql,
-      env: ambienteDoPsql(conexao),
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    return { ok: resultado.status === 0, saida: String(resultado.stdout ?? '').trim() };
-  };
 }
 
 export function importarAppAtual({
@@ -157,11 +97,28 @@ export function importarAppAtual({
     gerarId,
   });
 
+  const equipe = planejarImportacaoDaEquipe({
+    origem: { consultores: lido.consultores },
+    destino: {
+      ligacoes: [...lido.dePara, ...estrutura.dePara],
+      clientePorFazenda: {
+        ...lido.clientePorFazenda,
+        ...Object.fromEntries(estrutura.fazendas.map((fazenda) => [fazenda.id, fazenda.clienteId])),
+      },
+      fusoPorFazenda,
+      responsaveisPorCliente: lido.responsaveisPorCliente,
+      revisoesDeConsultor: lido.revisoesDeConsultor,
+    },
+    gerarId,
+    agora,
+  });
+
   const plano = {
     ...estrutura,
     ...lotes,
     ...nutricao,
-    dePara: [...estrutura.dePara, ...lotes.dePara, ...nutricao.dePara],
+    ...equipe,
+    dePara: [...estrutura.dePara, ...lotes.dePara, ...nutricao.dePara, ...equipe.dePara],
     foraDaImportacao: { ...estrutura.foraDaImportacao, ...lotes.foraDaImportacao, ...nutricao.foraDaImportacao },
   };
 
@@ -213,6 +170,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       ` · inclusões das fórmulas: ${importados.supplement_formulas} de ${origem.supplement_formulas}`,
   );
   console.log(`  lotes com o suplemento atual guardado (P-02): ${nutricao.lotes_com_suplemento_atual}`);
+  const { equipe } = resultado.contagens;
+  console.log(
+    `  consultores (controller): ${equipe.consultores} de ${equipe.controllers} · responsáveis pelo cliente: ${equipe.responsaveis}` +
+      ` · em revisão: ${equipe.em_revisao} · perfis de fazenda fora do núcleo (D-910): ${equipe.perfis_de_fazenda_fora_do_nucleo}`,
+  );
   console.log(
     `  fora da importação: ${fora.retirosSemFazenda} retiros sem fazenda, ${fora.pastosSemRetiro} pastos sem retiro,` +
       ` ${fora.lotesSemFazenda} lotes sem fazenda, ${fora.suplementosSemFazendaOuNome} suplementos e` +

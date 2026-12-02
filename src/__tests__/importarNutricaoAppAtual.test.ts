@@ -378,6 +378,11 @@ describe('a gravação da nutrição só escreve no central e no migracao e conf
       composicoes: [],
       revisoesDeLote: [],
       ...nutricao,
+      usuarios: [],
+      equipe: [],
+      atribuicoes: [],
+      revisoesDeConsultor: [],
+      perfisResolvidos: [],
       foraDaImportacao: {
         retirosSemFazenda: 0,
         pastosSemRetiro: 0,

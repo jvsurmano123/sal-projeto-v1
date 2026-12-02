@@ -360,6 +360,10 @@ describe('nunca escreve no public e o log não tem dado pessoal (ENG-112)', () =
     nomesDeSuplemento: {},
     nomesDeInsumo: {},
     lotesComSuplementoAtual: [],
+    consultores: [],
+    clientePorFazenda: {},
+    responsaveisPorCliente: {},
+    revisoesDeConsultor: [],
   };
 
   const simular = (statusDaGravacao: number) => {
@@ -421,6 +425,11 @@ describe('nunca escreve no public e o log não tem dado pessoal (ENG-112)', () =
       versoesDeFormula: [],
       ingredientesDaFormula: [],
       suplementosAtuaisDeLote: [],
+      usuarios: [],
+      equipe: [],
+      atribuicoes: [],
+      revisoesDeConsultor: [],
+      perfisResolvidos: [],
       foraDaImportacao: {
         ...estrutura.foraDaImportacao,
         lotesSemFazenda: 0,
