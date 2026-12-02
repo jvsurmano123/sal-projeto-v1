@@ -34,7 +34,9 @@ confere() {
 foto_do_public() {
   sql "SELECT md5(string_agg(t::text, '|' ORDER BY t::text)) FROM (
          SELECT f::text AS t FROM public.farms f UNION ALL SELECT r::text FROM public.retiros r
-         UNION ALL SELECT p::text FROM public.pastures p UNION ALL SELECT l::text FROM public.lots l) x"
+         UNION ALL SELECT p::text FROM public.pastures p UNION ALL SELECT l::text FROM public.lots l
+         UNION ALL SELECT s::text FROM public.supplements s UNION ALL SELECT i::text FROM public.supplement_ingredients i
+         UNION ALL SELECT sf::text FROM public.supplement_formulas sf) x"
 }
 
 foto_do_central() {
@@ -49,14 +51,24 @@ foto_do_central() {
          UNION ALL SELECT 'lote:' || l::text FROM central.lote l
          UNION ALL SELECT 'composicao:' || c::text FROM central.lote_composicao c
          UNION ALL SELECT 'evento:' || e.id || e.tipo || e.payload::text FROM central.evento e
-         UNION ALL SELECT 'revisao_lote:' || rl::text FROM migracao.revisao_categoria_lote rl) x"
+         UNION ALL SELECT 'revisao_lote:' || rl::text FROM migracao.revisao_categoria_lote rl
+         UNION ALL SELECT 'suplemento:' || s::text FROM central.suplemento s
+         UNION ALL SELECT 'embalagem:' || e::text FROM central.embalagem e
+         UNION ALL SELECT 'insumo:' || i::text FROM central.insumo_fazenda i
+         UNION ALL SELECT 'formula:' || f::text FROM central.formula f
+         UNION ALL SELECT 'formula_versao:' || v::text FROM central.formula_versao v
+         UNION ALL SELECT 'formula_ingrediente:' || fi::text FROM central.formula_ingrediente fi
+         UNION ALL SELECT 'suplemento_atual:' || sa::text FROM migracao.suplemento_atual_lote sa) x"
 }
 
 contagens_do_central() {
   sql "SELECT (SELECT count(*) FROM central.cliente) || '|' || (SELECT count(*) FROM central.fazenda) || '|' ||
               (SELECT count(*) FROM central.retiro) || '|' || (SELECT count(*) FROM central.pasto) || '|' ||
               (SELECT count(*) FROM migracao.de_para) || '|' || (SELECT count(*) FROM central.lote) || '|' ||
-              (SELECT count(*) FROM central.lote_composicao) || '|' || (SELECT count(*) FROM migracao.revisao_categoria_lote)"
+              (SELECT count(*) FROM central.lote_composicao) || '|' || (SELECT count(*) FROM migracao.revisao_categoria_lote) || '|' ||
+              (SELECT count(*) FROM central.suplemento) || '|' || (SELECT count(*) FROM central.embalagem) || '|' ||
+              (SELECT count(*) FROM central.insumo_fazenda) || '|' || (SELECT count(*) FROM central.formula_versao) || '|' ||
+              (SELECT count(*) FROM central.formula_ingrediente) || '|' || (SELECT count(*) FROM migracao.suplemento_atual_lote)"
 }
 
 if [ "$(sql 'SELECT count(*) FROM migracao.execucao')" != "0" ]; then
@@ -73,8 +85,24 @@ LOTE_MISTO=a7a10005-0000-4000-8000-000000000002
 LOTE_VACAS_PARIDAS=a7a10005-0000-4000-8000-000000000008
 LOTE_TOURO_SEM_PASTO=a7a10005-0000-4000-8000-000000000010
 LOTE_ARQUIVADO=a7a10005-0000-4000-8000-000000000011
+MINERAL_80=a7a10006-0000-4000-8000-000000000001
+PROTEINADO=a7a10006-0000-4000-8000-000000000002
+SAL_PRONTO=a7a10006-0000-4000-8000-000000000003
+NUCLEO_MINERAL=a7a10007-0000-4000-8000-000000000001
+MILHO_GRAO=a7a10007-0000-4000-8000-000000000006
+CALCARIO=a7a10007-0000-4000-8000-000000000008
 HOJE_NA_FAZENDA="(now() AT TIME ZONE 'America/Sao_Paulo')::date"
 PUBLIC_ANTES="$(foto_do_public)"
+
+suplemento() {
+  sql "SELECT $2 FROM migracao.de_para d JOIN central.suplemento s ON s.id = d.id_destino
+       WHERE d.tabela_destino = 'suplemento' AND d.id_origem = '$1'"
+}
+
+insumo() {
+  sql "SELECT $2 FROM migracao.de_para d JOIN central.insumo_fazenda i ON i.id = d.id_destino
+       WHERE d.tabela_destino = 'insumo_fazenda' AND d.id_origem = '$1'"
+}
 
 composicao_do_lote() {
   sql "SELECT $2 FROM migracao.de_para d JOIN central.lote l ON l.id = d.id_destino
@@ -190,6 +218,54 @@ confere 'ENG-112 · a saída do importador não traz nome nem e-mail' \
   '0' \
   "$(printf '%s' "$SAIDA_1" | grep -c -E 'Fazenda Exemplo|Boa Vista|@' || true)"
 
+confere 'C1 · suplementos, insumos e inclusões das fórmulas importados = origem' \
+  "$(sql "SELECT (SELECT count(*) FROM public.supplements) || '|' || (SELECT count(*) FROM public.supplement_ingredients) || '|' ||
+                 (SELECT count(*) FROM public.supplement_formulas)")" \
+  "$(sql "SELECT count(*) FILTER (WHERE tabela_destino = 'suplemento') || '|' || count(*) FILTER (WHERE tabela_destino = 'insumo_fazenda')
+                 || '|' || count(*) FILTER (WHERE tabela_destino = 'formula_ingrediente') FROM migracao.de_para")"
+
+confere 'spec 0004 §3.4, D-304 · consumption_g_day vira consumo_referencia_g e o tipo vem do nome' \
+  'Mineral 80|mineral|80;Proteinado 0,1%|proteinado|300' \
+  "$(suplemento "$MINERAL_80" "s.nome || '|' || s.tipo || '|' || s.consumo_referencia_g");$(suplemento "$PROTEINADO" "s.nome || '|' || s.tipo || '|' || s.consumo_referencia_g")"
+
+confere 'D-043 · suplemento sem tipo reconhecível no nome fica sem tipo (a revisar), nunca inventado' \
+  'Sal pronto da loja|sem tipo|100' \
+  "$(suplemento "$SAL_PRONTO" "s.nome || '|' || coalesce(s.tipo, 'sem tipo') || '|' || s.consumo_referencia_g")"
+
+confere 'spec 0006 P-04 · R$ 6.500,00/t vira R$ 6,50/kg e a unidade é kg, mesmo com o rótulo ton na origem' \
+  'Milho grão|6.5000|kg;Núcleo mineral 80P|4.8500|kg' \
+  "$(insumo "$MILHO_GRAO" "i.nome || '|' || i.custo_kg || '|' || i.unidade_uso");$(insumo "$NUCLEO_MINERAL" "i.nome || '|' || i.custo_kg || '|' || i.unidade_uso")"
+
+confere 'spec 0006 P-05, D-921 · insumo sem custo na origem fica sem preço, nunca R$ 0' \
+  'Calcário calcítico|sem preço' \
+  "$(insumo "$CALCARIO" "i.nome || '|' || coalesce(i.custo_kg::text, 'sem preço')")"
+
+confere 'D-905 · o peso do saco da fazenda vira a embalagem de cada suplemento dela' \
+  'Saco 30 kg|30.000;Saco 30 kg|30.000' \
+  "$(suplemento "$MINERAL_80" "(SELECT e.nome || '|' || e.peso_kg FROM central.embalagem e WHERE e.suplemento_id = s.id AND e.ativo)");$(suplemento "$PROTEINADO" "(SELECT e.nome || '|' || e.peso_kg FROM central.embalagem e WHERE e.suplemento_id = s.id AND e.ativo)")"
+
+confere 'D-905, P-07, D-921 · fazenda sem bag_weight_kg fica sem embalagem, nunca com 30 kg' \
+  '0' \
+  "$(suplemento "$SAL_PRONTO" "(SELECT count(*) FROM central.embalagem e WHERE e.suplemento_id = s.id)")"
+
+confere 'D-084 · supplement_formulas vira a fórmula v1 (importação) com as inclusões em fração; suplemento sem fórmula fica sem' \
+  '1|importacao|4|1.000000|2026-01-10;0' \
+  "$(suplemento "$PROTEINADO" "(SELECT v.numero || '|' || v.motivo || '|' || count(fi.id) || '|' || sum(fi.inclusao) || '|' || v.vigente_desde
+       FROM central.formula f JOIN central.formula_versao v ON v.formula_id = f.id JOIN central.formula_ingrediente fi ON fi.formula_versao_id = v.id
+       WHERE f.suplemento_id = s.id GROUP BY v.id)");$(suplemento "$SAL_PRONTO" "(SELECT count(*) FROM central.formula f WHERE f.suplemento_id = s.id)")"
+
+confere 'spec 0004 §3.4 · a inclusão vem de inclusion_pct ÷ 100 e o grams_per_head_day duplicado é descartado' \
+  'Calcário calcítico:0.050000|Núcleo mineral 80P:0.500000|Sal comum:0.450000' \
+  "$(suplemento "$MINERAL_80" "(SELECT string_agg(i.nome || ':' || fi.inclusao, '|' ORDER BY i.nome) FROM central.formula f
+       JOIN central.formula_versao v ON v.formula_id = f.id JOIN central.formula_ingrediente fi ON fi.formula_versao_id = v.id
+       JOIN central.insumo_fazenda i ON i.id = fi.insumo_fazenda_id WHERE f.suplemento_id = s.id)")"
+
+confere 'spec 0006 P-02 · o suplemento atual de cada lote ativo e a categoria do lote ficam no migracao' \
+  "$(sql "SELECT count(*) FROM public.lots WHERE arquivado_em IS NULL AND supplement_id IS NOT NULL")|Mineral 80|garrote|true;sem categoria|true" \
+  "$(sql "SELECT count(*) FROM migracao.suplemento_atual_lote")|$(sql "SELECT s.nome || '|' || sa.categoria_codigo || '|' || (sa.lote_id IS NOT NULL)
+       FROM migracao.suplemento_atual_lote sa JOIN central.suplemento s ON s.id = sa.suplemento_id WHERE sa.lote_origem_id = '$LOTE_GARROTES'");$(sql "SELECT coalesce(sa.categoria_codigo, 'sem categoria') || '|' || (sa.lote_id IS NOT NULL)
+       FROM migracao.suplemento_atual_lote sa WHERE sa.lote_origem_id = '$LOTE_MISTO'")"
+
 CONTAGENS_1="$(contagens_do_central)"
 FAZENDA_EXEMPLO="$(sql "SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'fazenda' AND id_origem = '$EXEMPLO'")"
 CONSULTOR="$(sql "SELECT id FROM central.usuario WHERE email = 'consultor@maxima.test'")"
@@ -207,7 +283,11 @@ sql "UPDATE central.fazenda SET fuso = 'America/Cuiaba' WHERE id = '$FAZENDA_EXE
      UPDATE central.lote_composicao SET categoria_id = (SELECT id FROM central.categoria_animal WHERE codigo = 'garrote' LIMIT 1), sexo = 'macho'
        WHERE lote_id = (SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'lote' AND id_origem = '$LOTE_MISTO');
      UPDATE migracao.revisao_categoria_lote SET categoria_codigo = 'garrote', sexo = 'macho', era = '2025-08-01', revisor_id = '$CONSULTOR',
-       revisado_em = now() WHERE lote_origem_id = '$LOTE_MISTO';" >/dev/null
+       revisado_em = now() WHERE lote_origem_id = '$LOTE_MISTO';
+     UPDATE central.insumo_fazenda SET custo_kg = 7.1 WHERE id = (
+       SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'insumo_fazenda' AND id_origem = '$MILHO_GRAO');
+     UPDATE central.suplemento SET tipo = 'mineral' WHERE id = (
+       SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'suplemento' AND id_origem = '$SAL_PRONTO');" >/dev/null
 
 importar >/dev/null
 
@@ -234,6 +314,10 @@ confere 'D-830 · a categoria revisada pelo consultor é mantida na segunda roda
   'garrote|macho|garrote|true' \
   "$(composicao_do_lote "$LOTE_MISTO" "k.codigo || '|' || c.sexo || '|' ||
        (SELECT r.categoria_codigo || '|' || (r.revisor_id IS NOT NULL) FROM migracao.revisao_categoria_lote r WHERE r.lote_origem_id = '$LOTE_MISTO')")"
+
+confere 'o custo e o tipo ajustados pelo consultor não são sobrescritos' \
+  '7.1000|mineral' \
+  "$(insumo "$MILHO_GRAO" "i.custo_kg")|$(suplemento "$SAL_PRONTO" "s.tipo")"
 
 FOTO_2="$(foto_do_central)"
 importar >/dev/null

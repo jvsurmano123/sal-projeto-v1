@@ -354,6 +354,12 @@ describe('nunca escreve no public e o log não tem dado pessoal (ENG-112)', () =
     ultimoCodigoPorFazenda: {},
     fusoPorFazenda: {},
     lotesComRevisao: [],
+    suplementos: [],
+    insumos: [],
+    formulas: [],
+    nomesDeSuplemento: {},
+    nomesDeInsumo: {},
+    lotesComSuplementoAtual: [],
   };
 
   const simular = (statusDaGravacao: number) => {
@@ -408,7 +414,22 @@ describe('nunca escreve no public e o log não tem dado pessoal (ENG-112)', () =
       lotes: [],
       composicoes: [],
       revisoesDeLote: [],
-      foraDaImportacao: { ...estrutura.foraDaImportacao, lotesSemFazenda: 0, lotesSemPasto: 0, cabecasSemPasto: 0 },
+      suplementos: [],
+      embalagens: [],
+      insumos: [],
+      formulas: [],
+      versoesDeFormula: [],
+      ingredientesDaFormula: [],
+      suplementosAtuaisDeLote: [],
+      foraDaImportacao: {
+        ...estrutura.foraDaImportacao,
+        lotesSemFazenda: 0,
+        lotesSemPasto: 0,
+        cabecasSemPasto: 0,
+        suplementosSemFazendaOuNome: 0,
+        insumosSemFazendaOuNome: 0,
+        inclusoesForaDaFormula: 0,
+      },
     };
     const sql = gravacaoDoPlano({ plano, execucao: { id: 'e', ambiente: 'local', executadaPor: AUTOR } });
     expect(sql).toContain("RAISE EXCEPTION 'C1:");
