@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { URL_LOCAL_PADRAO } from './semear-banco.mjs';
+import { urlDoBancoLocal } from './semear-banco.mjs';
 import { idDeterministico } from './importar-app-atual.mjs';
 import { resolverDestino } from './importacao-app-atual/destino.mjs';
 import { criarExecutorDeSql } from './importacao-app-atual/psql.mjs';
@@ -209,7 +209,7 @@ export function lerListaDaEquipe(caminho, ler = readFileSync) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arquivo = lerListaDaEquipe(process.argv[2] ?? process.env.EQUIPE_ARQUIVO);
   const resultado = arquivo.ok
-    ? definirEquipe({ url: process.env.BANCO_URL || URL_LOCAL_PADRAO, lista: arquivo.lista, ambiente: process.env })
+    ? definirEquipe({ url: process.env.BANCO_URL || urlDoBancoLocal(process.env), lista: arquivo.lista, ambiente: process.env })
     : arquivo;
   if (!resultado.ok) {
     console.error(`ERRO: ${resultado.erro}`);

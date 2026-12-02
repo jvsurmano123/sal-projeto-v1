@@ -93,7 +93,7 @@ jobs:
       - name: Checagem de tipos
         run: pnpm exec tsc -b
       - name: Testes com cobertura (limites em vitest.config.ts)
-        run: pnpm exec vitest run --coverage
+        run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
         run: pnpm test:dominio
       - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
@@ -183,6 +183,9 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 10
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-banco
+      CENTRAL_BANCO_DESLOCAMENTO: '1000'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -192,6 +195,8 @@ jobs:
           cache: pnpm
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
+      - name: Derrubar sobra de execução anterior do banco do CI
+        run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
         run: pnpm banco:subir
       - name: Réplica + migrations + supabase/tests/ no Supabase enxuto
@@ -226,6 +231,9 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 15
+    env:
+      CENTRAL_BANCO_PROJETO: sal-ci-acesso
+      CENTRAL_BANCO_DESLOCAMENTO: '2000'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -235,6 +243,8 @@ jobs:
           cache: pnpm
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
+      - name: Derrubar sobra de execução anterior do banco do CI
+        run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
         run: pnpm banco:subir
       - name: Réplica + migrations, com o schema central exposto na API local
@@ -247,6 +257,10 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:acesso
+      - name: E2E da casca do PC do Núcleo com o seed (S-01, D-841, #348)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:nucleo
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

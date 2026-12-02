@@ -3,7 +3,40 @@ set -euo pipefail
 
 VERSAO_CLI=2.122.1
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-PROJETO="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$RAIZ/supabase/config.toml")"
+CONFIG="$RAIZ/supabase/config.toml"
+
+valor_do_config() {
+  awk -v secao="[$1]" -v chave="$2" '
+    /^\[/ { atual = $0 }
+    atual == secao && $1 == chave { gsub(/[" ]/, "", $3); print $3; exit }
+  ' "$CONFIG"
+}
+
+PROJETO="${CENTRAL_BANCO_PROJETO:-$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$CONFIG")}"
+DESLOCAMENTO="${CENTRAL_BANCO_DESLOCAMENTO:-0}"
+
+if ! [[ "$PROJETO" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+  echo "ERRO: CENTRAL_BANCO_PROJETO precisa ter só letras minúsculas, números, - e _ (recebi: $PROJETO)" >&2
+  exit 2
+fi
+if ! [[ "$DESLOCAMENTO" =~ ^[0-9]{1,4}$ ]]; then
+  echo "ERRO: CENTRAL_BANCO_DESLOCAMENTO precisa ser um número inteiro de 0 a 9999 (recebi: $DESLOCAMENTO)" >&2
+  exit 2
+fi
+
+deslocar() {
+  echo $(($1 + DESLOCAMENTO))
+}
+
+export SUPABASE_PROJECT_ID="$PROJETO"
+export SUPABASE_API_PORT="$(deslocar "$(valor_do_config api port)")"
+export SUPABASE_DB_PORT="$(deslocar "$(valor_do_config db port)")"
+export SUPABASE_DB_SHADOW_PORT="$(deslocar "$(valor_do_config db shadow_port)")"
+export SUPABASE_DB_POOLER_PORT="$(deslocar "$(valor_do_config db.pooler port)")"
+export SUPABASE_STUDIO_PORT="$(deslocar "$(valor_do_config studio port)")"
+export SUPABASE_INBUCKET_PORT="$(deslocar "$(valor_do_config local_smtp port)")"
+export SUPABASE_ANALYTICS_PORT="$(deslocar "$(valor_do_config analytics port)")"
+export SUPABASE_EDGE_RUNTIME_INSPECTOR_PORT="$(deslocar "$(valor_do_config edge_runtime inspector_port)")"
 CONTAINER_BANCO="supabase_db_$PROJETO"
 FORA_DO_ENXUTO=studio,postgres-meta,realtime,imgproxy,mailpit,logflare,vector,supavisor
 TIPOS_GERADOS=packages/contratos/src/banco.gerado.ts
@@ -71,10 +104,12 @@ case "$comando" in
   derrubar) supabase_cli stop --no-backup "$@" ;;
   testar) testar ;;
   status) supabase_cli status "$@" ;;
+  portas) env | grep '^SUPABASE_' | sort ;;
+  url) echo "postgresql://postgres:postgres@127.0.0.1:$SUPABASE_DB_PORT/postgres" ;;
   tipos) tipos ;;
   conferir-tipos) conferir_tipos ;;
   *)
-    echo "uso: scripts/banco.sh subir|derrubar|testar|status|tipos|conferir-tipos"
+    echo "uso: scripts/banco.sh subir|derrubar|testar|status|portas|url|tipos|conferir-tipos"
     exit 2
     ;;
 esac

@@ -35,6 +35,19 @@ docker network create --subnet 172.29.0.0/16 sal-local
 pnpm banco:subir --network-id sal-local
 ```
 
+## Um banco por dono: CI e agentes na mesma máquina
+
+O runner do CI (`vps-central`) e os agentes rodam na mesma VPS. Para um não derrubar nem sujar o banco do outro, o `scripts/banco.sh` aceita duas variáveis:
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `CENTRAL_BANCO_PROJETO` | `project_id` do `supabase/config.toml` (`sal-projeto-v1`) | Nome do projeto: containers (`supabase_db_<projeto>`…) e volumes próprios |
+| `CENTRAL_BANCO_DESLOCAMENTO` | `0` | Soma a todas as portas do `config.toml` (API, banco, shadow, pooler, studio, inbucket, analytics, inspetor das Edge Functions) |
+
+O script repassa os valores à CLI do Supabase (`SUPABASE_PROJECT_ID`, `SUPABASE_API_PORT`, `SUPABASE_DB_PORT`…), sem copiar nem alterar o `config.toml`. `pnpm banco:status` já mostra os endereços certos; `bash scripts/banco.sh url` imprime a URL do banco e `bash scripts/banco.sh portas` as portas em uso. Os scripts de seed, importação e conferência (`banco:semear`, `banco:semear-app-atual`, `banco:testar-importacao`, `importar:*`, `equipe:*`) seguem o deslocamento quando não há `BANCO_URL`.
+
+No CI, o job `banco` usa `sal-ci-banco` com deslocamento `1000` (API 55321, banco 55322) e o `central-acesso` usa `sal-ci-acesso` com `2000` (API 56321, banco 56322). Cada job derruba sobra de execução anterior antes de subir e derruba o banco no fim, mesmo com falha (`if: always()`). Sem variáveis, nada muda para quem roda local.
+
 ## Fazenda típica sintética (`pnpm banco:semear`)
 
 Dado de desenvolvimento e de e2e (ENG-081, ENG-108; issue #207). Fica em `supabase/seed/fazenda_tipica.sql` e é **fictício**: nenhum nome, CNPJ ou e-mail de cliente real (ENG-176).
