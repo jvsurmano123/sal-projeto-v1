@@ -38,6 +38,13 @@ enabled = true
 site_url = "http://127.0.0.1:5173"
 enable_signup = true
 
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [edge_runtime]
 enabled = true
 policy = "per_worker"
