@@ -23,7 +23,12 @@ export type TipoDeAcao =
   | 'registrar_vedacao'
   | 'corrigir_categoria_do_lote'
   | 'corrigir_evento'
-  | 'anular_evento';
+  | 'anular_evento'
+  | 'lancar_entrada_de_estoque'
+  | 'lancar_baixa_de_estoque'
+  | 'lancar_batida'
+  | 'completar_preco_da_entrada'
+  | 'ajustar_estoque';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -47,6 +52,31 @@ const PLANEJAMENTO_DO_CONSULTOR = {
 const PUBLICACAO_DO_CONSULTOR_RESPONSAVEL = {
   ...PLANEJAMENTO_DO_CONSULTOR,
   consultor_secundario: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const ESTOQUE_DA_FAZENDA = {
+  admin: 'pode',
+  gerente: 'pode',
+  capataz: 'nao_pode',
+  vaqueiro: 'nao_pode',
+  suplementador: 'pode',
+  leitura: 'nao_pode',
+  dono_cliente: 'pode',
+  consultor_responsavel: 'nao_pode',
+  consultor_secundario: 'nao_pode',
+  gestor_regiao: 'nao_pode',
+  diretoria: 'nao_pode',
+  diretoria_tecnica: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const VALORES_EM_REAIS_DA_FAZENDA = {
+  ...ESTOQUE_DA_FAZENDA,
+  suplementador: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const SO_O_ADMIN_DA_FAZENDA = {
+  ...VALORES_EM_REAIS_DA_FAZENDA,
+  gerente: 'nao_pode',
 } as const satisfies LinhaDaMatriz;
 
 const SO_A_DIRETORIA_TECNICA = {
@@ -123,6 +153,11 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
   },
+  lancar_entrada_de_estoque: ESTOQUE_DA_FAZENDA,
+  lancar_baixa_de_estoque: ESTOQUE_DA_FAZENDA,
+  lancar_batida: ESTOQUE_DA_FAZENDA,
+  completar_preco_da_entrada: VALORES_EM_REAIS_DA_FAZENDA,
+  ajustar_estoque: SO_O_ADMIN_DA_FAZENDA,
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
 export const MATRIZ_DOS_PADROES_MAXIMA = {

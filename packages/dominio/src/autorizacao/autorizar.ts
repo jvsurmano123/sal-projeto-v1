@@ -44,7 +44,12 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'registrar_vedacao' }
   | { readonly tipo: 'corrigir_categoria_do_lote' }
   | { readonly tipo: 'corrigir_evento'; readonly autorId: string; readonly mes: 'aberto' | 'fechado' }
-  | { readonly tipo: 'anular_evento' };
+  | { readonly tipo: 'anular_evento' }
+  | { readonly tipo: 'lancar_entrada_de_estoque' }
+  | { readonly tipo: 'lancar_baixa_de_estoque' }
+  | { readonly tipo: 'lancar_batida' }
+  | { readonly tipo: 'completar_preco_da_entrada' }
+  | { readonly tipo: 'ajustar_estoque' };
 
 export type AcaoNosPadroesMaxima = { readonly tipo: TipoDeAcaoNosPadroesMaxima };
 
