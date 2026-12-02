@@ -1,4 +1,4 @@
-import type { DocumentoEntregue } from '@central/aplicacao';
+import type { DocumentoEntregue, ModoDoPedido } from '@central/aplicacao';
 import {
   esquemaDeEntregarDocumento,
   type DocumentoEntregueNaResposta,
@@ -7,6 +7,7 @@ import {
 import { falha, sucesso } from '@central/dominio';
 import type { ServidorDasEntregas } from '../_compartilhado/entregasDeDocumentos.ts';
 import { falhaDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
+import { falhaNaFuncao } from '../_compartilhado/resposta.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 
 const TAMANHO_DO_BLOCO = 0x8000;
@@ -37,6 +38,11 @@ function chaveDaEntrada(entrada: EntregarDocumento) {
   return { fazendaId: entrada.fazendaId, tipo: entrada.tipo, ano, numero: entrada.versao };
 }
 
+function modoDaEntrada(entrada: EntregarDocumento): ModoDoPedido | undefined {
+  if (entrada.modo === 'previa') return { modo: 'previa' };
+  return entrada.entregaId === null ? undefined : { modo: 'entrega', entregaId: entrada.entregaId };
+}
+
 export function definirEntregarDocumento(
   servidor: ServidorDasEntregas,
 ): DefinicaoDaFuncao<EntregarDocumento, DocumentoEntregueNaResposta> {
@@ -44,12 +50,16 @@ export function definirEntregarDocumento(
     nome: 'entregar-documento',
     entrada: esquemaDeEntregarDocumento,
     executar: async (entrada, { usuario, log }) => {
+      const modo = modoDaEntrada(entrada);
+      if (modo === undefined) {
+        return falha(falhaNaFuncao('entrada_invalida', { codigo: 'campo_invalido', campo: 'entregaId' }));
+      }
       const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
       const entregue = await servidor.entregarDocumento({
         usuario: autor,
         documento: chaveDaEntrada(entrada),
-        modo: entrada.modo,
         comentario: entrada.comentario,
+        ...modo,
       });
       if (!entregue.ok) return falha(falhaDoCasoDeUso(entregue.erro));
       if (entregue.valor.modo === 'entrega') {

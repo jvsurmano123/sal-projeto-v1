@@ -8,6 +8,7 @@ import {
   criarVerificarAcessoACentral,
   type Autenticador,
   type CanalDaEntrega,
+  type GeradorDeId,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
   type LeitorDePapeisNaEquipeMaxima,
@@ -15,6 +16,7 @@ import {
   type SegundoFator,
 } from '@central/aplicacao';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
+import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
 import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
@@ -33,10 +35,11 @@ export type AdaptadoresDaCentral = {
   readonly relogio: Relogio;
   readonly carteira: LeitorDaCarteira;
   readonly entregas: CanalDaEntrega;
+  readonly ids: GeradorDeId;
 };
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
-  const { autenticador, papeis, segundoFator, carteira, entregas } = adaptadores;
+  const { autenticador, papeis, segundoFator, carteira, entregas, ids } = adaptadores;
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
@@ -53,6 +56,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     verPreviaDaEntrega: entregas.verPrevia,
     entregarDocumento: entregas.entregar,
     baixarEntrega: entregas.baixar,
+    novaChaveDeEntrega: ids.novoId,
   };
 }
 
@@ -66,6 +70,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     relogio: relogioDoAparelho,
     carteira: criarLeitorDaCarteiraSupabase(cliente),
     entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
+    ids: geradorDeIdDoAparelho,
   });
 }
 

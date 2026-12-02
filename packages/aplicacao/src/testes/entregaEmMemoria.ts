@@ -5,6 +5,7 @@ import type {
   EntregaNova,
   FalhaDaEntrega,
   PedidoComComentario,
+  PedidoDeEntregaComChave,
   ResumoParaEntrega,
   EntregaRegistrada,
   RelatorioDaEntrega,
@@ -66,6 +67,8 @@ export function criarArquivoDeEntregasEmMemoria(): ArquivoDeEntregasEmMemoria {
   const registradas: { entrega: EntregaRegistrada; pdf: Uint8Array }[] = [];
   return {
     registradas,
+    buscar: ({ fazendaId, id }) =>
+      Promise.resolve(registradas.find(({ entrega }) => entrega.id === id && entrega.fazendaId === fazendaId)?.entrega),
     registrar: (entrega: EntregaNova, pdf) => {
       const registrada: EntregaRegistrada = {
         ...entrega,
@@ -92,7 +95,7 @@ export type FalhasDoCanalEmMemoria = Partial<Readonly<Record<keyof CanalDaEntreg
 
 export type CanalDaEntregaEmMemoria = CanalDaEntrega & {
   readonly previas: ReadonlyArray<PedidoComComentario>;
-  readonly entregas: ReadonlyArray<PedidoComComentario>;
+  readonly entregas: ReadonlyArray<PedidoDeEntregaComChave>;
   readonly baixados: ReadonlyArray<string>;
 };
 
@@ -114,7 +117,7 @@ export function criarCanalDaEntregaEmMemoria(
   entregueEm: Instante = instanteDeTeste('2026-12-02T15:00:00Z'),
 ): CanalDaEntregaEmMemoria {
   const previas: PedidoComComentario[] = [];
-  const entregas: PedidoComComentario[] = [];
+  const entregas: PedidoDeEntregaComChave[] = [];
   const baixados: string[] = [];
   return {
     previas,
@@ -127,8 +130,8 @@ export function criarCanalDaEntregaEmMemoria(
     },
     entregar: (pedido) => {
       entregas.push(pedido);
-      const caminho = `${pedido.fazendaId}/entrega-${String(entregas.length)}.pdf`;
-      return respostaOuFalha(falhas.entregar, { entregaId: `entrega-${String(entregas.length)}`, caminho, entregueEm });
+      const caminho = `${pedido.fazendaId}/${pedido.entregaId}.pdf`;
+      return respostaOuFalha(falhas.entregar, { entregaId: pedido.entregaId, caminho, entregueEm });
     },
     baixar: (caminho) => {
       baixados.push(caminho);

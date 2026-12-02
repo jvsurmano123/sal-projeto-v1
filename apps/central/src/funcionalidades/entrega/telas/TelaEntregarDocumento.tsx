@@ -26,9 +26,10 @@ function usePedidoDaRota(documento: DocumentoDaEntrega): PedidoDeEntrega | null 
   const [busca] = useSearchParams();
   const numero = numeroOuNulo(versao);
   const ano = documento.tipo === 'carga_suporte' ? null : numeroOuNulo(busca.get('ano'));
-  return useMemo(() => {
-    if (numero === null || (documento.tipo !== 'carga_suporte' && ano === null)) return null;
-    return { fazendaId, tipo: documento.tipo, ano, versao: numero };
+  return useMemo((): PedidoDeEntrega | null => {
+    if (numero === null) return null;
+    if (documento.tipo === 'carga_suporte') return { fazendaId, tipo: documento.tipo, ano: null, versao: numero };
+    return ano === null ? null : { fazendaId, tipo: documento.tipo, ano, versao: numero };
   }, [fazendaId, documento.tipo, ano, numero]);
 }
 

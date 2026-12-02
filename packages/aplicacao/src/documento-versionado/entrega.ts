@@ -148,14 +148,16 @@ export type ArquivoDaEntrega = {
 
 export type EntregaRegistrada = EntregaNova & { readonly arquivo: ArquivoDaEntrega };
 
-export type PedidoDeEntrega = {
-  readonly fazendaId: string;
-  readonly tipo: DocumentoEntregavel;
-  readonly ano: number | null;
-  readonly versao: number;
-};
+export type PedidoDeEntrega = { readonly fazendaId: string; readonly versao: number } & (
+  | { readonly tipo: 'carga_suporte'; readonly ano: null }
+  | { readonly tipo: 'planejamento_alimentar' | 'pan'; readonly ano: number }
+);
 
 export type PedidoComComentario = PedidoDeEntrega & { readonly comentario: string | null };
+
+export type PedidoDeEntregaComChave = PedidoComComentario & { readonly entregaId: string };
+
+export type ModoDoPedido = { readonly modo: 'previa' } | { readonly modo: 'entrega'; readonly entregaId: string };
 
 export type ResumoParaEntrega = {
   readonly cliente: string;

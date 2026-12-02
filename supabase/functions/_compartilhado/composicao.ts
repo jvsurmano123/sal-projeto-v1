@@ -4,7 +4,7 @@ import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/am
 import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarLeitorDaVersaoVigenteSupabase } from './adaptadores/documentoDoNucleoSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
-import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts';
+import { novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
 import {
   criarLeitorDeNutricaoSupabase,
@@ -144,6 +144,5 @@ export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     pdf: geradorDoPdfDaEntrega,
     arquivo: criarArquivoDeEntregasSupabase(cliente),
     relogio: relogioDoServidor,
-    ids: geradorDeIdDoServidor,
   });
 }

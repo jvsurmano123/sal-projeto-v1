@@ -8,12 +8,13 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
+import type { Relogio } from '../../compartilhado/portas.ts';
 import type {
   DocumentoEntregavel,
   EntregaNova,
   EntregaRegistrada,
   ModoDaEntrega,
+  ModoDoPedido,
   VersaoLidaParaEntrega,
   VersaoParaEntrega,
 } from '../entrega.ts';
@@ -27,14 +28,14 @@ import type {
 export type ComandoDeEntregarDocumento = {
   readonly usuario: UsuarioParaAutorizar;
   readonly documento: ChaveDaVersaoParaEntrega;
-  readonly modo: ModoDaEntrega;
   readonly comentario: string | null;
-};
+} & ModoDoPedido;
 
 export type ErroDeEntregarDocumento =
   | RecusaNaFazenda
   | { readonly codigo: 'versao_inexistente'; readonly numero: number }
-  | { readonly codigo: 'versao_nao_publicada'; readonly numero: number };
+  | { readonly codigo: 'versao_nao_publicada'; readonly numero: number }
+  | { readonly codigo: 'chave_de_outra_entrega'; readonly entregaId: string };
 
 export type DocumentoEntregue =
   | { readonly modo: 'previa'; readonly pdf: Uint8Array }
@@ -45,7 +46,6 @@ export type DependenciasDeEntregarDocumento = {
   readonly pdf: GeradorDoPdfDaEntrega;
   readonly arquivo: ArquivoDeEntregas;
   readonly relogio: Relogio;
-  readonly ids: GeradorDeId;
 };
 
 const ACAO_DA_PREVIA: Readonly<Record<DocumentoEntregavel, AcaoNaFazenda>> = {
@@ -92,12 +92,37 @@ function novaEntrega(
   };
 }
 
+function entregaRepetida(
+  existente: EntregaRegistrada,
+  versao: VersaoParaEntrega,
+): Resultado<DocumentoEntregue, ErroDeEntregarDocumento> {
+  if (existente.documentoVersaoId !== versao.id) {
+    return falha({ codigo: 'chave_de_outra_entrega', entregaId: existente.id });
+  }
+  return sucesso({ modo: 'entrega', entrega: existente });
+}
+
+async function registrarEntrega(
+  dependencias: DependenciasDeEntregarDocumento,
+  comando: ComandoDeEntregarDocumento & { readonly modo: 'entrega' },
+  versao: VersaoParaEntrega,
+): Promise<Resultado<DocumentoEntregue, ErroDeEntregarDocumento>> {
+  const chave = { fazendaId: comando.documento.fazendaId, id: comando.entregaId };
+  const existente = await dependencias.arquivo.buscar(chave);
+  if (existente !== undefined) return entregaRepetida(existente, versao);
+  const entregueEm = dependencias.relogio.agora();
+  const pdf = await dependencias.pdf.gerar({ versao, geradoEm: entregueEm, comentario: comando.comentario });
+  const registro = { id: comando.entregaId, entregueEm };
+  const entrega = await dependencias.arquivo.registrar(novaEntrega(comando, versao, registro), pdf);
+  return sucesso({ modo: 'entrega', entrega });
+}
+
 export function criarEntregarDocumento(dependencias: DependenciasDeEntregarDocumento) {
   return async function entregarDocumento(
     comando: ComandoDeEntregarDocumento,
   ): Promise<Resultado<DocumentoEntregue, ErroDeEntregarDocumento>> {
-    const { documento, usuario, modo, comentario } = comando;
-    const autorizacao = autorizar(usuario, acaoDoModo(modo, documento.tipo), { id: documento.fazendaId });
+    const { documento, usuario } = comando;
+    const autorizacao = autorizar(usuario, acaoDoModo(comando.modo, documento.tipo), { id: documento.fazendaId });
     if (!autorizacao.ok) {
       return autorizacao;
     }
@@ -105,13 +130,11 @@ export function criarEntregarDocumento(dependencias: DependenciasDeEntregarDocum
     if (!publicada.ok) {
       return publicada;
     }
-    const geradoEm = dependencias.relogio.agora();
-    const pdf = await dependencias.pdf.gerar({ versao: publicada.valor, geradoEm, comentario });
-    if (modo === 'previa') {
-      return sucesso({ modo, pdf });
+    if (comando.modo === 'entrega') {
+      return registrarEntrega(dependencias, comando, publicada.valor);
     }
-    const registro = { id: dependencias.ids.novoId(), entregueEm: geradoEm };
-    const entrega = await dependencias.arquivo.registrar(novaEntrega(comando, publicada.valor, registro), pdf);
-    return sucesso({ modo, entrega });
+    const geradoEm = dependencias.relogio.agora();
+    const pdf = await dependencias.pdf.gerar({ versao: publicada.valor, geradoEm, comentario: comando.comentario });
+    return sucesso({ modo: 'previa', pdf });
   };
 }

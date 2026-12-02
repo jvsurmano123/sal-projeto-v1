@@ -14,12 +14,19 @@ const BUCKET = 'entrega';
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoDocumentoEntregue);
 const SEM_PERMISSAO = new Set(['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil', 'nao_autenticado']);
 
-type Modo = EntregarDocumento['modo'];
+type Chamada = { readonly pedido: PedidoComComentario; readonly entregaId: string | null };
 
-function corpoDoPedido(pedido: PedidoComComentario, modo: Modo): EntregarDocumento {
-  const base = { fazendaId: pedido.fazendaId, versao: pedido.versao, modo, comentario: pedido.comentario };
-  if (pedido.tipo === 'carga_suporte') return { ...base, tipo: 'carga_suporte' };
-  return { ...base, tipo: pedido.tipo, ano: pedido.ano ?? 0 };
+function corpoDoPedido({ pedido, entregaId }: Chamada): EntregarDocumento {
+  const modo: EntregarDocumento['modo'] = entregaId === null ? 'previa' : 'entrega';
+  const base = { fazendaId: pedido.fazendaId, versao: pedido.versao, modo, comentario: pedido.comentario, entregaId };
+  switch (pedido.tipo) {
+    case 'carga_suporte':
+      return { ...base, tipo: pedido.tipo };
+    case 'planejamento_alimentar':
+      return { ...base, tipo: pedido.tipo, ano: pedido.ano };
+    case 'pan':
+      return { ...base, tipo: pedido.tipo, ano: pedido.ano };
+  }
 }
 
 function falhaDoCodigo(codigo: string | undefined): FalhaDaEntrega {
@@ -57,13 +64,13 @@ function bytesDoBase64(base64: string): Uint8Array {
 export function criarCanalDaEntregaSupabase(cliente: ClienteSupabase): Omit<CanalDaEntrega, 'resumir'> {
   return {
     verPrevia: async (pedido) => {
-      const resposta = await chamarFuncao(cliente, corpoDoPedido(pedido, 'previa'));
+      const resposta = await chamarFuncao(cliente, corpoDoPedido({ pedido, entregaId: null }));
       if (!resposta.ok) return resposta;
       if (resposta.valor.modo !== 'previa') return falha({ codigo: 'falha_no_servidor' });
       return sucesso(bytesDoBase64(resposta.valor.pdfEmBase64));
     },
     entregar: async (pedido) => {
-      const resposta = await chamarFuncao(cliente, corpoDoPedido(pedido, 'entrega'));
+      const resposta = await chamarFuncao(cliente, corpoDoPedido({ pedido, entregaId: pedido.entregaId }));
       if (!resposta.ok) return resposta;
       if (resposta.valor.modo !== 'entrega') return falha({ codigo: 'falha_no_servidor' });
       const { entregaId, caminho, entregueEm } = resposta.valor;

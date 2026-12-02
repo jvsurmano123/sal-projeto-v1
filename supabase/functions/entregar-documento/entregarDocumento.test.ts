@@ -3,7 +3,6 @@ import { esquemaDeRespostaDaFuncao, esquemaDoDocumentoEntregue } from '@central/
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import {
   criarArquivoDeEntregasEmMemoria,
-  criarGeradorDeIdEmMemoria,
   criarGeradorDoPdfEmMemoria,
   criarLeitorDaVersaoParaEntregaEmMemoria,
 } from '@central/aplicacao/testes/entregaEmMemoria.ts';
@@ -23,8 +22,15 @@ import { definirEntregarDocumento } from './entregarDocumento.ts';
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoDocumentoEntregue);
 const ID_DA_ENTREGA = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
 const CHAVE = { fazendaId: FAZENDA, tipo: 'carga_suporte', ano: null } as const;
-const PREVIA = { tipo: 'carga_suporte', fazendaId: FAZENDA, versao: 2, modo: 'previa', comentario: null };
-const ENTREGA = { ...PREVIA, modo: 'entrega', comentario: 'Conferir a Mata 2 na visita.' };
+const PREVIA = {
+  tipo: 'carga_suporte',
+  fazendaId: FAZENDA,
+  versao: 2,
+  modo: 'previa',
+  comentario: null,
+  entregaId: null,
+};
+const ENTREGA = { ...PREVIA, modo: 'entrega', comentario: 'Conferir a Mata 2 na visita.', entregaId: ID_DA_ENTREGA };
 
 function montarFuncao(perfil: PerfilDeTeste = CONSULTOR_RESPONSAVEL) {
   const arquivo = criarArquivoDeEntregasEmMemoria();
@@ -36,7 +42,6 @@ function montarFuncao(perfil: PerfilDeTeste = CONSULTOR_RESPONSAVEL) {
     pdf: criarGeradorDoPdfEmMemoria(),
     arquivo,
     relogio: criarRelogioEmMemoria(instanteDeTeste('2026-12-01T18:32:00Z')),
-    ids: criarGeradorDeIdEmMemoria([ID_DA_ENTREGA]),
   });
   return { funcao: definirEntregarDocumento(servidor), arquivo };
 }
@@ -76,6 +81,20 @@ Deno.test('D-172 · D-175 · entregar-documento guarda o PDF da versão publicad
   assert.equal(registrada?.entrega.comentario, 'Conferir a Mata 2 na visita.');
 });
 
+Deno.test(
+  'ENG-090 · ENG-103 · repetir a entrega com a mesma chave devolve a mesma resposta e não grava de novo',
+  async () => {
+    const { funcao, arquivo } = montarFuncao();
+
+    const primeira = await chamarFuncao(funcao, ENTREGA);
+    const repetida = await chamarFuncao(funcao, ENTREGA);
+
+    assert.equal(repetida.status, 200);
+    assert.deepEqual(repetida.corpo, primeira.corpo);
+    assert.equal(arquivo.registradas.length, 1);
+  },
+);
+
 Deno.test('D-724 · entregar-documento recusa rascunho com 422 e não guarda nada', async () => {
   const { funcao, arquivo } = montarFuncao();
 
@@ -99,6 +118,8 @@ Deno.test('D-714 · D-302 · ENG-171 · entregar-documento confere sessão, entr
       { ...ENTREGA, modo: 'link_com_validade' },
       { ...ENTREGA, comentario: '   ' },
       { ...ENTREGA, ano: 2027 },
+      { ...ENTREGA, entregaId: null },
+      { ...ENTREGA, entregaId: 'nao-e-uuid' },
     ]) {
       assert.equal((await chamarFuncao(funcao, corpo)).status, 400);
     }

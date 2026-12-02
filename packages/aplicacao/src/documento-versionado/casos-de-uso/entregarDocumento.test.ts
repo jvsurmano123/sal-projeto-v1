@@ -3,7 +3,6 @@ import { instanteDeTeste } from '@central/dominio/testes';
 import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import {
   criarArquivoDeEntregasEmMemoria,
-  criarGeradorDeIdEmMemoria,
   criarGeradorDoPdfEmMemoria,
   criarLeitorDaVersaoParaEntregaEmMemoria,
 } from '../../testes/entregaEmMemoria.ts';
@@ -32,13 +31,13 @@ function montarCenario() {
     pdf,
     arquivo,
     relogio: criarRelogioEmMemoria(AGORA),
-    ids: criarGeradorDeIdEmMemoria([ID_DA_ENTREGA]),
   });
   return { entregarDocumento, pdf, arquivo };
 }
 
 function pedido(numero: number, modo: ModoDaEntrega, usuario = CONSULTOR_RESPONSAVEL) {
-  return { usuario, documento: { ...CHAVE, numero }, modo, comentario: 'Conferir a Mata 2 na visita.' };
+  const base = { usuario, documento: { ...CHAVE, numero }, comentario: 'Conferir a Mata 2 na visita.' };
+  return modo === 'previa' ? { ...base, modo } : { ...base, modo, entregaId: ID_DA_ENTREGA };
 }
 
 describe('D-724 · T-293 · PDF de entrega só de versão publicada', () => {
@@ -118,5 +117,39 @@ describe('D-714 · D-302 · quem pode ver a prévia e entregar', () => {
 
     expect(previa.ok ? undefined : previa.erro.codigo).toBe('sem_vinculo_com_a_fazenda');
     expect(pdf.relatorios).toHaveLength(0);
+  });
+});
+
+describe('ENG-090 · D-172 · entrega idempotente pela chave do pedido', () => {
+  it('repetir a entrega com a mesma chave devolve a mesma entrega, sem gerar outro PDF nem outro registro', async () => {
+    const { entregarDocumento, pdf, arquivo } = montarCenario();
+
+    const primeira = await entregarDocumento(pedido(2, 'entrega'));
+    const repetida = await entregarDocumento(pedido(2, 'entrega'));
+
+    expect(repetida).toEqual(primeira);
+    expect(arquivo.registradas).toHaveLength(1);
+    expect(pdf.relatorios).toHaveLength(1);
+  });
+
+  it('a mesma chave para outra versão é recusada', async () => {
+    const { entregarDocumento, arquivo } = montarCenario();
+    const outraVersao = { ...VERSAO_DA_LOTACAO_PUBLICADA, id: '0190f3a2-7c4e-7a10-9b1d-00000000d009', numero: 4 };
+    await arquivo.registrar(
+      {
+        id: ID_DA_ENTREGA,
+        fazendaId: FAZENDA_EXEMPLO.id,
+        documentoVersaoId: outraVersao.id,
+        entreguePor: CONSULTOR_RESPONSAVEL.id,
+        entregueEm: AGORA,
+        comentario: null,
+      },
+      new Uint8Array([1]),
+    );
+
+    expect(await entregarDocumento(pedido(2, 'entrega'))).toEqual({
+      ok: false,
+      erro: { codigo: 'chave_de_outra_entrega', entregaId: ID_DA_ENTREGA },
+    });
   });
 });

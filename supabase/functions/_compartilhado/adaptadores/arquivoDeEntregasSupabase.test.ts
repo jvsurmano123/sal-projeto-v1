@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import type { EntregaNova } from '@central/aplicacao';
 import { ErroInterno } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
-import { AMBIENTE_DO_POSTGREST_FALSO, comPostgrestFalso, type PedidoRecebido } from '../testes/postgrestFalso.ts';
+import {
+  AMBIENTE_DO_POSTGREST_FALSO,
+  comPostgrestFalso,
+  type PedidoRecebido,
+  type RespostasDoPostgrest,
+} from '../testes/postgrestFalso.ts';
 import { criarArquivoDeEntregasSupabase, resumoSha256 } from './arquivoDeEntregasSupabase.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 
@@ -16,63 +21,132 @@ const ENTREGA: EntregaNova = {
   comentario: 'Conferir a Mata 2 na visita.',
 };
 const CAMINHO = `${FAZENDA}/${ENTREGA.id}.pdf`;
+const OBJETO = `/storage/v1/object/entrega/${CAMINHO}`;
 const PDF = new TextEncoder().encode('%PDF-1.7 entrega de teste');
 const SHA256_DO_PDF = '4ee887260c9e4b2a7378ea86dc8c39828f0eb9115c415ff74651a29ab5aecabe';
+const PDF_JA_GUARDADO = new TextEncoder().encode('%PDF-1.7 primeira tentativa');
 
-function rotas(entrega: () => Response) {
-  return {
-    [`/storage/v1/object/entrega/${CAMINHO}`]: () => Response.json({ Key: `entrega/${CAMINHO}`, Id: 'objeto' }),
-    '/storage/v1/object/entrega': () => Response.json([]),
-    entrega,
+const LINHA = {
+  id: ENTREGA.id,
+  fazenda_id: FAZENDA,
+  documento_versao_id: ENTREGA.documentoVersaoId,
+  arquivo_caminho: CAMINHO,
+  arquivo_sha256: SHA256_DO_PDF,
+  arquivo_bytes: PDF.length,
+  entregue_por: ENTREGA.entreguePor,
+  entregue_em: '2026-12-01T18:32:00+00:00',
+  comentario_consultor: 'Conferir a Mata 2 na visita.',
+};
+
+const ENTREGA_REGISTRADA = {
+  ...ENTREGA,
+  arquivo: { caminho: CAMINHO, sha256: SHA256_DO_PDF, bytes: PDF.length },
+};
+
+const objetoGuardado = () => Response.json({ Key: `entrega/${CAMINHO}`, Id: 'objeto' });
+const objetoJaExiste = () =>
+  Response.json({ statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }, { status: 400 });
+const registroGravado = (linha: object) => () => Response.json(linha);
+const removido = () => Response.json([]);
+
+function emSequencia(...respostas: ReadonlyArray<() => Response>) {
+  let chamada = 0;
+  return () => {
+    const responder = respostas[Math.min(chamada, respostas.length - 1)] ?? removido;
+    chamada += 1;
+    return responder();
   };
 }
 
-async function registrar(entrega: () => Response) {
+async function registrar(rotas: RespostasDoPostgrest) {
   let pedidos: ReadonlyArray<PedidoRecebido> = [];
   let erro: unknown;
-  await comPostgrestFalso(rotas(entrega), async (url, recebidos) => {
+  let registrada: unknown;
+  await comPostgrestFalso(rotas, async (url, recebidos) => {
     const cliente = criarClienteDoServidor({ urlDoSupabase: url, ...AMBIENTE_DO_POSTGREST_FALSO });
     try {
-      await criarArquivoDeEntregasSupabase(cliente).registrar(ENTREGA, PDF);
+      registrada = await criarArquivoDeEntregasSupabase(cliente).registrar(ENTREGA, PDF);
     } catch (lancado) {
       erro = lancado;
     }
     pedidos = recebidos;
   });
-  return { pedidos, erro };
+  return { pedidos, erro, registrada };
 }
 
-Deno.test('D-172 · D-175 · a entrega guarda o PDF no bucket privado e registra o hash na tabela entrega', async (t) => {
-  await t.step('o caminho é fazenda/entrega.pdf e o hash é o SHA-256 do arquivo', async () => {
-    const { pedidos, erro } = await registrar(() => new Response(null, { status: 201 }));
+Deno.test('D-172 · D-216 · a entrega guarda o PDF no bucket privado e registra pela função com o autor', async (t) => {
+  await t.step('caminho fazenda/entrega.pdf, SHA-256 do arquivo e autor na chamada da função', async () => {
+    const { pedidos, erro, registrada } = await registrar({
+      [OBJETO]: objetoGuardado,
+      'rpc/registrar_entrega': registroGravado(LINHA),
+    });
 
     assert.equal(erro, undefined);
     assert.equal(await resumoSha256(PDF), SHA256_DO_PDF);
+    assert.deepEqual(registrada, ENTREGA_REGISTRADA);
     assert.deepEqual(
       pedidos.map(({ caminho }) => caminho),
-      [`/storage/v1/object/entrega/${CAMINHO}`, 'entrega'],
+      [OBJETO, 'rpc/registrar_entrega'],
     );
     assert.deepEqual(pedidos[1]?.corpo, {
-      id: ENTREGA.id,
-      fazenda_id: FAZENDA,
-      documento_versao_id: ENTREGA.documentoVersaoId,
-      arquivo_caminho: CAMINHO,
-      arquivo_sha256: SHA256_DO_PDF,
-      arquivo_bytes: PDF.length,
-      entregue_por: ENTREGA.entreguePor,
-      entregue_em: '2026-12-01T18:32:00.000Z',
-      comentario_consultor: 'Conferir a Mata 2 na visita.',
+      p_id: ENTREGA.id,
+      p_fazenda_id: FAZENDA,
+      p_documento_versao_id: ENTREGA.documentoVersaoId,
+      p_arquivo_caminho: CAMINHO,
+      p_arquivo_sha256: SHA256_DO_PDF,
+      p_arquivo_bytes: PDF.length,
+      p_autor_id: ENTREGA.entreguePor,
+      p_entregue_em: '2026-12-01T18:32:00.000Z',
+      p_comentario: 'Conferir a Mata 2 na visita.',
     });
   });
 
-  await t.step('se o registro falhar, o PDF guardado é apagado e a falha vira defeito', async () => {
-    const { pedidos, erro } = await registrar(() => Response.json({ code: '23503', message: 'fk' }, { status: 409 }));
+  await t.step('se o registro falhar, o PDF enviado agora é apagado e a falha vira defeito', async () => {
+    const { pedidos, erro } = await registrar({
+      [OBJETO]: objetoGuardado,
+      'rpc/registrar_entrega': () => Response.json({ code: '23503', message: 'fk' }, { status: 409 }),
+      '/storage/v1/object/entrega': removido,
+    });
 
     assert.ok(erro instanceof ErroInterno);
-    assert.deepEqual(pedidos.at(-1), {
-      caminho: '/storage/v1/object/entrega',
-      busca: pedidos.at(-1)?.busca,
-      corpo: { prefixes: [CAMINHO] },
-    });
+    assert.equal(pedidos.at(-1)?.caminho, '/storage/v1/object/entrega');
+    assert.deepEqual(pedidos.at(-1)?.corpo, { prefixes: [CAMINHO] });
   });
+});
+
+Deno.test('ENG-090 · pedido repetido com o PDF já guardado registra com o arquivo que ficou no bucket', async (t) => {
+  await t.step('usa o hash e o tamanho do PDF já guardado, sem apagar nada', async () => {
+    const { pedidos, erro } = await registrar({
+      [OBJETO]: emSequencia(objetoJaExiste, () => new Response(PDF_JA_GUARDADO)),
+      'rpc/registrar_entrega': registroGravado(LINHA),
+    });
+
+    assert.equal(erro, undefined);
+    const chamada = pedidos.find(({ caminho }) => caminho === 'rpc/registrar_entrega');
+    assert.deepEqual(chamada?.corpo, {
+      ...(typeof chamada?.corpo === 'object' ? chamada.corpo : {}),
+      p_arquivo_sha256: await resumoSha256(PDF_JA_GUARDADO),
+      p_arquivo_bytes: PDF_JA_GUARDADO.length,
+    });
+    assert.equal(
+      pedidos.some(({ caminho }) => caminho === '/storage/v1/object/entrega'),
+      false,
+    );
+  });
+});
+
+Deno.test('ENG-090 · buscar devolve a entrega já registrada com a chave, ou nada', async () => {
+  let achada: unknown;
+  let ausente: unknown = 'nao-lido';
+  await comPostgrestFalso({ entrega: () => Response.json([LINHA]) }, async (url) => {
+    const cliente = criarClienteDoServidor({ urlDoSupabase: url, ...AMBIENTE_DO_POSTGREST_FALSO });
+    achada = await criarArquivoDeEntregasSupabase(cliente).buscar({ fazendaId: FAZENDA, id: ENTREGA.id });
+  });
+  await comPostgrestFalso({ entrega: () => Response.json([]) }, async (url) => {
+    const cliente = criarClienteDoServidor({ urlDoSupabase: url, ...AMBIENTE_DO_POSTGREST_FALSO });
+    ausente = await criarArquivoDeEntregasSupabase(cliente).buscar({ fazendaId: FAZENDA, id: ENTREGA.id });
+  });
+
+  assert.deepEqual(achada, ENTREGA_REGISTRADA);
+  assert.equal(ausente, undefined);
 });

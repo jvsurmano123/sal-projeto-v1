@@ -2278,6 +2278,20 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
+      registrar_entrega: {
+        Args: {
+          p_arquivo_bytes: number;
+          p_arquivo_caminho: string;
+          p_arquivo_sha256: string;
+          p_autor_id: string;
+          p_comentario?: string;
+          p_documento_versao_id: string;
+          p_entregue_em: string;
+          p_fazenda_id: string;
+          p_id: string;
+        };
+        Returns: Json;
+      };
       salvar_rascunho_de_documento: {
         Args: { p_ano?: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_tipo: string };
         Returns: number;

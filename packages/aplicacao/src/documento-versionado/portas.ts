@@ -7,6 +7,7 @@ import type {
   FalhaDaEntrega,
   PedidoComComentario,
   PedidoDeEntrega,
+  PedidoDeEntregaComChave,
   RelatorioDaEntrega,
   ResumoParaEntrega,
   VersaoLidaParaEntrega,
@@ -38,6 +39,7 @@ export type GeradorDoPdfDaEntrega = {
 };
 
 export type ArquivoDeEntregas = {
+  readonly buscar: (chave: Pick<EntregaNova, 'fazendaId' | 'id'>) => Promise<EntregaRegistrada | undefined>;
   readonly registrar: (entrega: EntregaNova, pdf: Uint8Array) => Promise<EntregaRegistrada>;
 };
 
@@ -46,6 +48,6 @@ type Pedido<T> = Promise<Resultado<T, FalhaDaEntrega>>;
 export type CanalDaEntrega = {
   readonly resumir: (pedido: PedidoDeEntrega) => Pedido<ResumoParaEntrega>;
   readonly verPrevia: (pedido: PedidoComComentario) => Pedido<Uint8Array>;
-  readonly entregar: (pedido: PedidoComComentario) => Pedido<EntregaFeita>;
+  readonly entregar: (pedido: PedidoDeEntregaComChave) => Pedido<EntregaFeita>;
   readonly baixar: (caminho: string) => Pedido<Uint8Array>;
 };

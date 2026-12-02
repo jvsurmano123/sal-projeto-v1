@@ -52,6 +52,8 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly canalDaEntrega?: CanalDaEntrega;
 };
 
+export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
+
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
 
 export const FAZENDA_EXEMPLO: FazendaEmMemoria = {
@@ -99,6 +101,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     carteira:
       cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
     entregas: cenario.canalDaEntrega ?? criarCanalDaEntregaEmMemoria(),
+    ids: { novoId: () => CHAVE_DE_ENTREGA_DE_TESTE },
   });
   const roteador = createMemoryRouter(
     montarRotas({

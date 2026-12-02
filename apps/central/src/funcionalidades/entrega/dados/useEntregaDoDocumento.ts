@@ -52,7 +52,8 @@ function useResumo(pedido: PedidoDeEntrega, tentativa: number) {
 }
 
 export function useEntregaDoDocumento(pedido: PedidoDeEntrega) {
-  const { verPreviaDaEntrega, entregarDocumento, baixarEntrega } = useCasosDeUso();
+  const { verPreviaDaEntrega, entregarDocumento, baixarEntrega, novaChaveDeEntrega } = useCasosDeUso();
+  const [entregaId] = useState(novaChaveDeEntrega);
   const [tentativa, setTentativa] = useState(0);
   const resumo = useResumo(pedido, tentativa);
   const [previa, setPrevia] = useState<EstadoDaPrevia>({ tipo: 'nenhuma' });
@@ -83,7 +84,7 @@ export function useEntregaDoDocumento(pedido: PedidoDeEntrega) {
     },
     entregar: async (comentario: string | null) => {
       setEntrega({ tipo: 'entregando' });
-      const feita = await entregarDocumento({ ...pedido, comentario });
+      const feita = await entregarDocumento({ ...pedido, comentario, entregaId });
       setEntrega(feita.ok ? { tipo: 'entregue', entrega: feita.valor } : { tipo: 'falhou', falha: feita.erro });
     },
     baixar: async (feita: EntregaFeita, nome: string) => {

@@ -141,32 +141,23 @@ export const esquemaDoDocumentoPublicado = z.strictObject({
 
 const modoDaEntrega = z.enum(['previa', 'entrega']);
 const comentarioDaEntrega = texto.trim().min(1).nullable();
+const pedidoDaEntrega = {
+  versao: numeroDaVersao,
+  modo: modoDaEntrega,
+  comentario: comentarioDaEntrega,
+  entregaId: z.uuid().nullable(),
+};
 
-export const esquemaDeEntregarDocumento = z.discriminatedUnion('tipo', [
-  z.strictObject({
-    tipo: z.literal('carga_suporte'),
-    fazendaId: z.uuid(),
-    versao: numeroDaVersao,
-    modo: modoDaEntrega,
-    comentario: comentarioDaEntrega,
-  }),
-  z.strictObject({
-    tipo: z.literal('planejamento_alimentar'),
-    fazendaId: z.uuid(),
-    ano,
-    versao: numeroDaVersao,
-    modo: modoDaEntrega,
-    comentario: comentarioDaEntrega,
-  }),
-  z.strictObject({
-    tipo: z.literal('pan'),
-    fazendaId: z.uuid(),
-    ano,
-    versao: numeroDaVersao,
-    modo: modoDaEntrega,
-    comentario: comentarioDaEntrega,
-  }),
-]);
+export const esquemaDeEntregarDocumento = z
+  .discriminatedUnion('tipo', [
+    z.strictObject({ tipo: z.literal('carga_suporte'), fazendaId: z.uuid(), ...pedidoDaEntrega }),
+    z.strictObject({ tipo: z.literal('planejamento_alimentar'), fazendaId: z.uuid(), ano, ...pedidoDaEntrega }),
+    z.strictObject({ tipo: z.literal('pan'), fazendaId: z.uuid(), ano, ...pedidoDaEntrega }),
+  ])
+  .refine((pedido) => pedido.modo === 'previa' || pedido.entregaId !== null, {
+    path: ['entregaId'],
+    message: 'a entrega precisa da chave gerada no aparelho',
+  });
 
 export const esquemaDoDocumentoEntregue = z.discriminatedUnion('modo', [
   z.strictObject({ modo: z.literal('previa'), pdfEmBase64: z.base64() }),
@@ -180,6 +171,18 @@ export const esquemaDoDocumentoEntregue = z.discriminatedUnion('modo', [
   }),
 ]);
 
+export const esquemaDaEntregaRegistrada = z.object({
+  id: z.uuid(),
+  fazenda_id: z.uuid(),
+  documento_versao_id: z.uuid(),
+  arquivo_caminho: z.string().min(1),
+  arquivo_sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  arquivo_bytes: z.number().int().positive(),
+  entregue_por: z.uuid(),
+  entregue_em: z.string().min(1),
+  comentario_consultor: z.string().nullable(),
+});
+
 export type TipoDoDocumentoDoNucleo = z.infer<typeof tipoDoDocumento>;
 export type EntradaDaLotacao = z.infer<typeof esquemaDaEntradaDaLotacao>;
 export type EntradaDoPlanejamentoForrageiro = z.infer<typeof esquemaDaEntradaDoPlanejamentoForrageiro>;
@@ -189,4 +192,5 @@ export type PublicarDocumento = z.infer<typeof esquemaDePublicarDocumento>;
 export type RascunhoSalvo = z.infer<typeof esquemaDoRascunhoSalvo>;
 export type DocumentoPublicado = z.infer<typeof esquemaDoDocumentoPublicado>;
 export type EntregarDocumento = z.infer<typeof esquemaDeEntregarDocumento>;
+export type LinhaDaEntregaRegistrada = z.infer<typeof esquemaDaEntregaRegistrada>;
 export type DocumentoEntregueNaResposta = z.infer<typeof esquemaDoDocumentoEntregue>;
