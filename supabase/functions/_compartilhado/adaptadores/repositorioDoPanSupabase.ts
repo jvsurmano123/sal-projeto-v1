@@ -173,7 +173,7 @@ function entradaDaLinha(entrada: unknown): EntradaDoPan {
   return lida.data;
 }
 
-async function lerLinhasDaVersao(cliente: ClienteDoServidor, versaoId: string, ano: number) {
+export async function lerLinhasDaVersao(cliente: ClienteDoServidor, versaoId: string, ano: number) {
   const [rebanho, itens, suplementos] = await Promise.all([
     cliente
       .from('pan_rebanho_planejado')

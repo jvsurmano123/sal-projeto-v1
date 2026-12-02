@@ -6,6 +6,15 @@ export type PedidoRecebido = {
 
 export type RespostasDoPostgrest = Readonly<Record<string, () => Response>>;
 
+function corpoRecebido(texto: string): unknown {
+  if (texto === '') return undefined;
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return texto;
+  }
+}
+
 export async function comPostgrestFalso(
   respostas: RespostasDoPostgrest,
   executar: (url: string, pedidos: ReadonlyArray<PedidoRecebido>) => Promise<void>,
@@ -15,7 +24,7 @@ export async function comPostgrestFalso(
     const endereco = new URL(requisicao.url);
     const caminho = endereco.pathname.replace('/rest/v1/', '');
     const texto = await requisicao.text();
-    pedidos.push({ caminho, busca: endereco.searchParams, corpo: texto ? JSON.parse(texto) : undefined });
+    pedidos.push({ caminho, busca: endereco.searchParams, corpo: corpoRecebido(texto) });
     const responder = respostas[caminho];
     return responder ? responder() : Response.json({ code: 'PGRST205', message: 'sem rota' }, { status: 404 });
   });

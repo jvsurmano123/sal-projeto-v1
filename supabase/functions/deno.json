@@ -9,6 +9,7 @@
     "@central/dominio/": "../../packages/dominio/src/",
     "@central/dominio/testes": "../../packages/dominio/src/testes/index.ts",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.103.0",
+    "pdf-lib": "npm:pdf-lib@1.17.1",
     "zod": "npm:zod@4.4.3"
   },
   "nodeModulesDir": "none",
@@ -29,7 +30,7 @@
     "useUnknownInCatchVariables": true
   },
   "tasks": {
-    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts salvar-rascunho/index.ts publicar-documento/index.ts",
-    "testar": "deno test --no-prompt --allow-net=127.0.0.1"
+    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts salvar-rascunho/index.ts publicar-documento/index.ts entregar-documento/index.ts",
+    "testar": "deno test --no-prompt --allow-net=127.0.0.1 --allow-read=../../src/assets/logo.svg,../../packages/ui/src/tema.css"
   }
 }
