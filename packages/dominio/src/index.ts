@@ -190,6 +190,7 @@ export {
   type Vedacao,
   type VedacaoInformada,
 } from './pastagem/vedacao.ts';
+export * from './padroes/index.ts';
 export * from './planejamento/index.ts';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas.ts';
 export {
