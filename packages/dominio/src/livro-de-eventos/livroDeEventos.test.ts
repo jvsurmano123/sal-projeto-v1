@@ -4,15 +4,15 @@ import { ErroInterno } from '../compartilhado/erroInterno.ts';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import { diaDeTeste, idDeEventoDeTeste, instanteDeTeste } from '../testes/index.ts';
 import {
-  anularLancamento,
-  corrigirLancamento,
+  anularEvento,
+  corrigirEvento,
   fatosQueContam,
   LIVRO_VAZIO,
   refazerFoto,
-  registrarFato,
+  registrarEvento,
   VERSAO_REGRA_DO_LIVRO_DE_EVENTOS,
   type CabecalhoDoEvento,
-  type LancamentoNoLivro,
+  type EventoNoLivro,
   type LivroDeEventos,
 } from './livroDeEventos.ts';
 
@@ -38,7 +38,7 @@ function valorDe<T>(resultado: Resultado<T, unknown>): T {
 
 function comFatos(...fatos: ReadonlyArray<readonly [number, string, number]>): LivroDeEventos<Fato> {
   return fatos.reduce<LivroDeEventos<Fato>>(
-    (livro, [numero, dia, valor]) => registrarFato(livro, { cabecalho: cabecalho(numero, dia), fato: { valor } }),
+    (livro, [numero, dia, valor]) => registrarEvento(livro, { cabecalho: cabecalho(numero, dia), fato: { valor } }),
     LIVRO_VAZIO,
   );
 }
@@ -63,25 +63,25 @@ function permutacoes<T>(itens: ReadonlyArray<T>): ReadonlyArray<ReadonlyArray<T>
   );
 }
 
-function idDe(lancamento: LancamentoNoLivro<Fato>): IdDeEvento {
-  return lancamento.cabecalho.id;
+function idDe(evento: EventoNoLivro<Fato>): IdDeEvento {
+  return evento.cabecalho.id;
 }
 
 describe('ENG-096 · D-707 · ordem determinística: a mesma lista, em qualquer ordem, dá a mesma foto atual', () => {
   const ORIGINAL = comFatos([1, '2026-12-01', 10], [2, '2026-12-01', 20], [3, '2026-11-30', 30]);
   const COM_CORRECAO = valorDe(
-    corrigirLancamento(ORIGINAL, {
+    corrigirEvento(ORIGINAL, {
       cabecalho: cabecalho(4, '2026-12-02'),
       corrige: idDeEventoDeTeste(1),
       fato: { valor: 11 },
     }),
   );
-  const LANCAMENTOS = valorDe(
-    anularLancamento(COM_CORRECAO, { cabecalho: cabecalho(5, '2026-12-02'), anula: idDeEventoDeTeste(2) }),
+  const EVENTOS = valorDe(
+    anularEvento(COM_CORRECAO, { cabecalho: cabecalho(5, '2026-12-02'), anula: idDeEventoDeTeste(2) }),
   );
 
   it('as 120 ordens possíveis de 5 lançamentos (fatos, correção e anulação) dão a mesma foto', () => {
-    const fotos = permutacoes(LANCAMENTOS).map((ordem) => refazerFoto(ordem, [], anotar).foto);
+    const fotos = permutacoes(EVENTOS).map((ordem) => refazerFoto(ordem, [], anotar).foto);
 
     expect(fotos).toHaveLength(120);
     expect(new Set(fotos.map((foto) => foto.join(',')))).toEqual(new Set(['30,11']));
@@ -105,7 +105,7 @@ describe('ENG-096 · D-707 · ordem determinística: a mesma lista, em qualquer 
 describe('D-093 · evento atrasado com dia do fato anterior refaz a foto na ordem certa', () => {
   it('o evento do dia 28 que chega depois do evento do dia 30 entra antes dele', () => {
     const antes = comFatos([1, '2026-11-30', 30]);
-    const depois = registrarFato(antes, { cabecalho: cabecalho(2, '2026-11-28'), fato: { valor: 28 } });
+    const depois = registrarEvento(antes, { cabecalho: cabecalho(2, '2026-11-28'), fato: { valor: 28 } });
 
     expect(refazerFoto(antes, [], anotar).foto).toEqual([30]);
     expect(refazerFoto(depois, [], anotar).foto).toEqual([28, 30]);
@@ -116,17 +116,17 @@ describe('ENG-090 · o id do evento é a chave de idempotência', () => {
   it('registrar o mesmo evento duas vezes não duplica', () => {
     const uma = comFatos([1, '2026-12-01', 10]);
 
-    expect(registrarFato(uma, { cabecalho: cabecalho(1, '2026-12-01'), fato: { valor: 10 } })).toBe(uma);
+    expect(registrarEvento(uma, { cabecalho: cabecalho(1, '2026-12-01'), fato: { valor: 10 } })).toBe(uma);
   });
 
   it('reenviar a mesma correção ou a mesma anulação não muda o livro', () => {
     const correcao = { cabecalho: cabecalho(2, '2026-12-01'), corrige: idDeEventoDeTeste(1), fato: { valor: 12 } };
-    const corrigido = valorDe(corrigirLancamento(comFatos([1, '2026-12-01', 10]), correcao));
+    const corrigido = valorDe(corrigirEvento(comFatos([1, '2026-12-01', 10]), correcao));
     const anulacao = { cabecalho: cabecalho(3, '2026-12-01'), anula: idDeEventoDeTeste(1) };
-    const anulado = valorDe(anularLancamento(corrigido, anulacao));
+    const anulado = valorDe(anularEvento(corrigido, anulacao));
 
-    expect(corrigirLancamento(corrigido, correcao)).toEqual({ ok: true, valor: corrigido });
-    expect(anularLancamento(anulado, anulacao)).toEqual({ ok: true, valor: anulado });
+    expect(corrigirEvento(corrigido, correcao)).toEqual({ ok: true, valor: corrigido });
+    expect(anularEvento(anulado, anulacao)).toEqual({ ok: true, valor: anulado });
   });
 });
 
@@ -135,7 +135,7 @@ describe('D-709 · correção cria evento novo que substitui o original', () => 
 
   it('a correção substitui o original nas contas e o original continua no livro', () => {
     const corrigido = valorDe(
-      corrigirLancamento(LIVRO, {
+      corrigirEvento(LIVRO, {
         cabecalho: cabecalho(3, '2026-12-01'),
         corrige: idDeEventoDeTeste(1),
         fato: { valor: 12 },
@@ -148,7 +148,7 @@ describe('D-709 · correção cria evento novo que substitui o original', () => 
 
   it('a correção pode mudar o dia do fato, e a foto segue o dia corrigido', () => {
     const corrigido = valorDe(
-      corrigirLancamento(LIVRO, {
+      corrigirEvento(LIVRO, {
         cabecalho: cabecalho(3, '2026-11-20'),
         corrige: idDeEventoDeTeste(2),
         fato: { valor: 21 },
@@ -160,21 +160,21 @@ describe('D-709 · correção cria evento novo que substitui o original', () => 
 
   it('corrigir de novo vale a última correção, apontando para o original ou para a correção anterior', () => {
     const primeira = valorDe(
-      corrigirLancamento(LIVRO, {
+      corrigirEvento(LIVRO, {
         cabecalho: cabecalho(3, '2026-12-01'),
         corrige: idDeEventoDeTeste(1),
         fato: { valor: 12 },
       }),
     );
     const segunda = valorDe(
-      corrigirLancamento(primeira, {
+      corrigirEvento(primeira, {
         cabecalho: cabecalho(4, '2026-12-01'),
         corrige: idDeEventoDeTeste(3),
         fato: { valor: 13 },
       }),
     );
     const terceira = valorDe(
-      corrigirLancamento(segunda, {
+      corrigirEvento(segunda, {
         cabecalho: cabecalho(5, '2026-12-01'),
         corrige: idDeEventoDeTeste(1),
         fato: { valor: 14 },
@@ -183,25 +183,25 @@ describe('D-709 · correção cria evento novo que substitui o original', () => 
 
     expect(valoresQueContam(segunda)).toEqual([20, 13]);
     expect(valoresQueContam(terceira)).toEqual([20, 14]);
-    expect(fatosQueContam(terceira).map(({ lancamentoId }) => lancamentoId)).toEqual([2, 1].map(idDeEventoDeTeste));
+    expect(fatosQueContam(terceira).map(({ eventoOriginalId }) => eventoOriginalId)).toEqual(
+      [2, 1].map(idDeEventoDeTeste),
+    );
   });
 
   it('corrigir um lançamento que não está no livro é recusado', () => {
     expect(
-      corrigirLancamento(LIVRO, {
+      corrigirEvento(LIVRO, {
         cabecalho: cabecalho(3, '2026-12-01'),
         corrige: idDeEventoDeTeste(99),
         fato: { valor: 1 },
       }),
-    ).toEqual({ ok: false, erro: { codigo: 'lancamento_nao_encontrado', id: idDeEventoDeTeste(99) } });
+    ).toEqual({ ok: false, erro: { codigo: 'evento_nao_encontrado', id: idDeEventoDeTeste(99) } });
   });
 });
 
 describe('D-709 · D-336 · anulação tira o evento das contas, mas ele continua no histórico', () => {
   const LIVRO = comFatos([1, '2026-12-01', 10], [2, '2026-12-01', 20]);
-  const ANULADO = valorDe(
-    anularLancamento(LIVRO, { cabecalho: cabecalho(3, '2026-12-02'), anula: idDeEventoDeTeste(1) }),
-  );
+  const ANULADO = valorDe(anularEvento(LIVRO, { cabecalho: cabecalho(3, '2026-12-02'), anula: idDeEventoDeTeste(1) }));
 
   it('o anulado sai das contas e o livro guarda o original e a anulação', () => {
     expect(valoresQueContam(ANULADO)).toEqual([20]);
@@ -210,38 +210,36 @@ describe('D-709 · D-336 · anulação tira o evento das contas, mas ele continu
 
   it('anular uma correção tira o lançamento inteiro, com o original', () => {
     const corrigido = valorDe(
-      corrigirLancamento(LIVRO, {
+      corrigirEvento(LIVRO, {
         cabecalho: cabecalho(3, '2026-12-01'),
         corrige: idDeEventoDeTeste(1),
         fato: { valor: 12 },
       }),
     );
     const anulado = valorDe(
-      anularLancamento(corrigido, { cabecalho: cabecalho(4, '2026-12-02'), anula: idDeEventoDeTeste(3) }),
+      anularEvento(corrigido, { cabecalho: cabecalho(4, '2026-12-02'), anula: idDeEventoDeTeste(3) }),
     );
 
     expect(valoresQueContam(anulado)).toEqual([20]);
   });
 
   it('corrigir ou anular de novo um lançamento anulado é recusado', () => {
-    const erro = { ok: false, erro: { codigo: 'lancamento_anulado', id: idDeEventoDeTeste(1) } };
+    const erro = { ok: false, erro: { codigo: 'evento_anulado', id: idDeEventoDeTeste(1) } };
 
     expect(
-      corrigirLancamento(ANULADO, {
+      corrigirEvento(ANULADO, {
         cabecalho: cabecalho(4, '2026-12-02'),
         corrige: idDeEventoDeTeste(1),
         fato: { valor: 1 },
       }),
     ).toEqual(erro);
-    expect(anularLancamento(ANULADO, { cabecalho: cabecalho(4, '2026-12-02'), anula: idDeEventoDeTeste(1) })).toEqual(
-      erro,
-    );
+    expect(anularEvento(ANULADO, { cabecalho: cabecalho(4, '2026-12-02'), anula: idDeEventoDeTeste(1) })).toEqual(erro);
   });
 
   it('anular algo que não é lançamento do livro (nem a própria anulação) é recusado', () => {
-    expect(anularLancamento(ANULADO, { cabecalho: cabecalho(4, '2026-12-02'), anula: idDeEventoDeTeste(3) })).toEqual({
+    expect(anularEvento(ANULADO, { cabecalho: cabecalho(4, '2026-12-02'), anula: idDeEventoDeTeste(3) })).toEqual({
       ok: false,
-      erro: { codigo: 'lancamento_nao_encontrado', id: idDeEventoDeTeste(3) },
+      erro: { codigo: 'evento_nao_encontrado', id: idDeEventoDeTeste(3) },
     });
   });
 });

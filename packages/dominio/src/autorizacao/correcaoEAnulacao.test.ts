@@ -13,10 +13,10 @@ function daFazenda(id: string, perfil: PerfilDaFazenda): UsuarioParaAutorizar {
 }
 
 function corrigir(autorId: string, mes: 'aberto' | 'fechado'): AcaoNaFazenda {
-  return { tipo: 'corrigir_lancamento', autorId, mes };
+  return { tipo: 'corrigir_evento', autorId, mes };
 }
 
-const ANULAR: AcaoNaFazenda = { tipo: 'anular_lancamento' };
+const ANULAR: AcaoNaFazenda = { tipo: 'anular_evento' };
 
 describe('D-335 · quem lançou corrige o próprio lançamento até o mês ser fechado', () => {
   it.each(['suplementador', 'capataz', 'vaqueiro'] as const)(
@@ -39,14 +39,14 @@ describe('D-335 · quem lançou corrige o próprio lançamento até o mês ser f
   it('o suplementador não corrige o lançamento de outra pessoa', () => {
     expect(autorizar(daFazenda('ana', 'suplementador'), corrigir('carla', 'aberto'), FAZENDA)).toEqual({
       ok: false,
-      erro: { codigo: 'lancamento_de_outra_pessoa', acao: 'corrigir_lancamento', fazendaId: FAZENDA.id },
+      erro: { codigo: 'evento_de_outra_pessoa', acao: 'corrigir_evento', fazendaId: FAZENDA.id },
     });
   });
 
   it('com o mês fechado (fechamento de consumo entregue) quem lançou não corrige mais', () => {
     expect(autorizar(daFazenda('ana', 'suplementador'), corrigir('ana', 'fechado'), FAZENDA)).toEqual({
       ok: false,
-      erro: { codigo: 'mes_fechado', acao: 'corrigir_lancamento', fazendaId: FAZENDA.id },
+      erro: { codigo: 'mes_fechado', acao: 'corrigir_evento', fazendaId: FAZENDA.id },
     });
   });
 
@@ -57,7 +57,7 @@ describe('D-335 · quem lançou corrige o próprio lançamento até o mês ser f
   it('só leitura não corrige nem o que for dele', () => {
     expect(autorizar(daFazenda('ana', 'leitura'), corrigir('ana', 'aberto'), FAZENDA)).toEqual({
       ok: false,
-      erro: { codigo: 'acao_fora_do_perfil', acao: 'corrigir_lancamento', fazendaId: FAZENDA.id },
+      erro: { codigo: 'acao_fora_do_perfil', acao: 'corrigir_evento', fazendaId: FAZENDA.id },
     });
   });
 });
@@ -70,13 +70,13 @@ describe('D-336 · só o admin anula (o "apagar" vira anulação, D-709)', () =>
   it.each(['gerente', 'capataz', 'suplementador', 'vaqueiro', 'leitura'] as const)('%s não anula', (perfil) => {
     expect(autorizar(daFazenda('ana', perfil), ANULAR, FAZENDA)).toEqual({
       ok: false,
-      erro: { codigo: 'acao_fora_do_perfil', acao: 'anular_lancamento', fazendaId: FAZENDA.id },
+      erro: { codigo: 'acao_fora_do_perfil', acao: 'anular_evento', fazendaId: FAZENDA.id },
     });
   });
 
-  it('a linha "anular lançamento" da matriz tem só o admin', () => {
+  it('a linha "anular evento" da matriz tem só o admin', () => {
     expect(
-      Object.entries(MATRIZ_PADRAO_DE_PERMISSOES.anular_lancamento)
+      Object.entries(MATRIZ_PADRAO_DE_PERMISSOES.anular_evento)
         .filter(([, permissao]) => permissao !== 'nao_pode')
         .map(([papel]) => papel),
     ).toEqual(['admin']);

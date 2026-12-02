@@ -49,7 +49,6 @@ export type Batida = {
 };
 
 export type ErroDaBatida =
-  | { readonly codigo: 'batida_sem_sacos' }
   | { readonly codigo: 'sem_formula_vigente'; readonly dia: DiaDaFazenda }
   | { readonly codigo: 'ingrediente_insuficiente'; readonly faltas: ReadonlyArray<FaltaDeIngrediente> };
 
@@ -61,9 +60,11 @@ export type BaixaDoProdutoPronto = {
   readonly versaoDaRegra: typeof VERSAO_REGRA_DO_ESTOQUE;
 };
 
-export type ErroDaBaixaDoProdutoPronto =
-  | { readonly codigo: 'distribuicao_sem_sacos' }
-  | { readonly codigo: 'produto_pronto_insuficiente'; readonly pedido: Sacos; readonly disponivel: Sacos };
+export type ErroDaBaixaDoProdutoPronto = {
+  readonly codigo: 'produto_pronto_insuficiente';
+  readonly pedido: Sacos;
+  readonly disponivel: Sacos;
+};
 
 export const PRODUTO_PRONTO_VAZIO: ProdutoPronto = { camadas: [] };
 
@@ -80,9 +81,6 @@ export function versaoDaFormulaNoDia(
 }
 
 export function registrarBatida(pedido: PedidoDeBatida): Resultado<Batida, ErroDaBatida> {
-  if (pedido.sacos === 0) {
-    return falha({ codigo: 'batida_sem_sacos' });
-  }
   const formula = versaoDaFormulaNoDia(pedido.versoes, pedido.dia);
   if (formula === undefined) {
     return falha({ codigo: 'sem_formula_vigente', dia: pedido.dia });
@@ -114,9 +112,6 @@ export function baixarProdutoPronto(
   produtoPronto: ProdutoPronto,
   sacos: Sacos,
 ): Resultado<BaixaDoProdutoPronto, ErroDaBaixaDoProdutoPronto> {
-  if (sacos === 0) {
-    return falha({ codigo: 'distribuicao_sem_sacos' });
-  }
   const disponivel = produtoPronto.camadas.reduce((soma, camada) => soma + camada.sacos, 0);
   if (sacos > disponivel) {
     return falha({ codigo: 'produto_pronto_insuficiente', pedido: sacos, disponivel: paraSacos(disponivel) });

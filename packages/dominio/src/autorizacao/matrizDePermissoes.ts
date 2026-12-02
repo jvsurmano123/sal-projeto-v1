@@ -7,7 +7,7 @@ export type PapelDaMaxima =
 
 export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
 
-export type Permissao = 'pode' | 'nao_pode' | 'so_nos_retiros_dele';
+export type Permissao = 'pode' | 'nao_pode' | 'so_nos_retiros_dele' | 'so_o_proprio_evento';
 
 export type TipoDeAcao =
   | 'ver_a_fazenda'
@@ -21,7 +21,9 @@ export type TipoDeAcao =
   | 'ajustar_parametros_do_pasto'
   | 'ajustar_padrao_da_fazenda'
   | 'registrar_vedacao'
-  | 'corrigir_categoria_do_lote';
+  | 'corrigir_categoria_do_lote'
+  | 'corrigir_evento'
+  | 'anular_evento';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -93,6 +95,34 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ajustar_padrao_da_fazenda: PLANEJAMENTO_DO_CONSULTOR,
   registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,
   corrigir_categoria_do_lote: PLANEJAMENTO_DO_CONSULTOR,
+  corrigir_evento: {
+    admin: 'pode',
+    gerente: 'pode',
+    capataz: 'so_o_proprio_evento',
+    vaqueiro: 'so_o_proprio_evento',
+    suplementador: 'so_o_proprio_evento',
+    leitura: 'nao_pode',
+    dono_cliente: 'so_o_proprio_evento',
+    consultor_responsavel: 'so_o_proprio_evento',
+    consultor_secundario: 'so_o_proprio_evento',
+    gestor_regiao: 'nao_pode',
+    diretoria: 'nao_pode',
+    diretoria_tecnica: 'nao_pode',
+  },
+  anular_evento: {
+    admin: 'pode',
+    gerente: 'nao_pode',
+    capataz: 'nao_pode',
+    vaqueiro: 'nao_pode',
+    suplementador: 'nao_pode',
+    leitura: 'nao_pode',
+    dono_cliente: 'nao_pode',
+    consultor_responsavel: 'nao_pode',
+    consultor_secundario: 'nao_pode',
+    gestor_regiao: 'nao_pode',
+    diretoria: 'nao_pode',
+    diretoria_tecnica: 'nao_pode',
+  },
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
 export const MATRIZ_DOS_PADROES_MAXIMA = {

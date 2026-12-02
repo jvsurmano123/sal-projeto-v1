@@ -24,74 +24,8 @@ export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compar
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
 export * from './documento-versionado/index.ts';
 export * from './estoque/index.ts';
-export {
-  custoDoSuplementoPorKg,
-  reaisPorKgDeReaisPorTonelada,
-  SEM_PRECO,
-  type CustoPorKg,
-  type ErroDaFormula,
-  type InsumoNaFormula,
-  type SemPreco,
-} from './nutricao/custoDoSuplemento.ts';
-export { diasDoMes } from './nutricao/diasDoMes.ts';
-export {
-  criarGramasPorCabecaDia,
-  type ErroDeGramasPorCabecaDia,
-  type GramasPorCabecaDia,
-} from './nutricao/gramasPorCabecaDia.ts';
-export {
-  calcularPan,
-  compararComVersaoAnterior,
-  custoPorCabecaDia,
-  quilosDaCelula,
-  rascunhoComRebanhoAtual,
-  SEM_CABECAS,
-  validarPublicacaoDoPan,
-  VERSAO_REGRA_DO_PAN,
-  type CabecasDaCategoria,
-  type CalculoDoPan,
-  type CelulaDaCategoriaNoMes,
-  type CelulaDoPan,
-  type CelulaPlanejada,
-  type DiferencaDoMes,
-  type DiferencaDoSuplemento,
-  type ErroDePublicacaoDoPan,
-  type ErroDoCalculoDoPan,
-  type QuantidadeDoMes,
-  type ReaisPorCabecaDia,
-  type SemCabecas,
-  type SuplementoDaVersao,
-  type TotalDoSuplemento,
-  type VersaoDoPan,
-} from './nutricao/pan.ts';
-export {
-  celulaComSuplemento,
-  congelarSuplementos,
-  editarCabecasPlanejadas,
-  editarCelulaDoPan,
-  preencherComUsoAtual,
-  rascunhoEmBrancoDoPan,
-  suplementosDasCelulas,
-  type EdicaoDaCelula,
-  type EdicaoDasCabecas,
-  type ErroDaEscolhaDoSuplemento,
-  type ErroDoAnoDoPan,
-  type EscolhaDoSuplemento,
-  type SuplementoEmUso,
-} from './nutricao/edicaoDoPan.ts';
-export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan.ts';
-export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos.ts';
-export {
-  criarPesoDoSaco,
-  criarSacos,
-  sacosParaQuilos,
-  SEM_PESO_DO_SACO,
-  type ErroDePesoDoSaco,
-  type ErroDeSacos,
-  type PesoDoSaco,
-  type Sacos,
-  type SemPesoDoSaco,
-} from './nutricao/sacos.ts';
+export * from './livro-de-eventos/index.ts';
+export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
 export {
   balancoDeForragemDoAno,

@@ -2,11 +2,11 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { ErroInterno } from '../compartilhado/erroInterno.ts';
 import type { Resultado } from '../compartilhado/resultado.ts';
 import {
-  anularLancamento,
-  corrigirLancamento,
+  anularEvento,
+  corrigirEvento,
   LIVRO_VAZIO,
   refazerFoto,
-  registrarFato,
+  registrarEvento,
   type CabecalhoDoEvento,
   type LivroDeEventos,
 } from '../livro-de-eventos/index.ts';
@@ -64,10 +64,10 @@ function entradaEmKg(insumoId: string, quilos: number, numero: number): EventoDo
 }
 
 function livroCom(
-  ...lancamentos: ReadonlyArray<readonly [number, string, EventoDoEstoque]>
+  ...eventos: ReadonlyArray<readonly [number, string, EventoDoEstoque]>
 ): LivroDeEventos<EventoDoEstoque> {
-  return lancamentos.reduce<LivroDeEventos<EventoDoEstoque>>(
-    (livro, [numero, dia, fato]) => registrarFato(livro, { cabecalho: cabecalho(numero, dia), fato }),
+  return eventos.reduce<LivroDeEventos<EventoDoEstoque>>(
+    (livro, [numero, dia, fato]) => registrarEvento(livro, { cabecalho: cabecalho(numero, dia), fato }),
     LIVRO_VAZIO,
   );
 }
@@ -152,12 +152,33 @@ describe('D-707 · D-093 · a foto do estoque é refeita pelo livro de eventos, 
   });
 });
 
+describe('D-113 · batida sem ingrediente no estoque fica recusada com o que falta', () => {
+  it('batida de 40 sacos sem núcleo no estoque é recusada e não cria camada', () => {
+    const refeita = refazerFoto(
+      livroCom([1, '2026-12-02', batida(3, 40)]),
+      FOTO_DO_ESTOQUE_VAZIA,
+      aplicarEventoDoEstoque,
+    );
+
+    expect(refeita.foto).toEqual(FOTO_DO_ESTOQUE_VAZIA);
+    expect(refeita.recusados).toEqual([
+      {
+        eventoId: idDeEventoDeTeste(1),
+        erro: {
+          codigo: 'ingrediente_insuficiente',
+          faltas: [{ insumoId: 'nucleo', necessario: 200, disponivel: 0 }],
+        },
+      },
+    ]);
+  });
+});
+
 describe('D-709 · correção e anulação refazem o saldo', () => {
   const LIVRO = livroCom([1, '2026-12-01', entradaEmKg('sal', 250, 1)], [2, '2026-12-02', entradaEmKg('sal', 100, 2)]);
 
   it('corrigir a entrada de 100 kg para 50 kg deixa 300 kg', () => {
     const corrigido = valorDe(
-      corrigirLancamento(LIVRO, {
+      corrigirEvento(LIVRO, {
         cabecalho: cabecalho(3, '2026-12-02'),
         corrige: idDeEventoDeTeste(2),
         fato: entradaEmKg('sal', 50, 2),
@@ -169,7 +190,7 @@ describe('D-709 · correção e anulação refazem o saldo', () => {
 
   it('anular a entrada de 100 kg deixa 250 kg', () => {
     const anulado = valorDe(
-      anularLancamento(LIVRO, { cabecalho: cabecalho(3, '2026-12-03'), anula: idDeEventoDeTeste(2) }),
+      anularEvento(LIVRO, { cabecalho: cabecalho(3, '2026-12-03'), anula: idDeEventoDeTeste(2) }),
     );
 
     expect(fotoDe(anulado).insumos['sal']?.quilos).toBe(250);
