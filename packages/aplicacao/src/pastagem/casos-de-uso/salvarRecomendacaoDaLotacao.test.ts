@@ -130,12 +130,15 @@ describe('D-099 · D-722 · D-724 · salvar a recomendação da lotação em ras
   it('ENG-031 · se a lotação não pode ser calculada, devolve o motivo e nada é gravado', async () => {
     const { documentos, salvarRecomendacaoDaLotacao } = montarCenario({
       ...PASTAGEM_DA_FAZENDA_EXEMPLO,
-      parametros: [],
+      parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.map((parametro) => ({
+        ...parametro,
+        forrageiraId: 'forrageira-aposentada',
+      })),
     });
 
     expect(await salvarRecomendacaoDaLotacao(comando())).toEqual({
       ok: false,
-      erro: { codigo: 'pasto_sem_parametros', pastoId: 'pasto-01' },
+      erro: { codigo: 'forrageira_fora_do_padrao', pastoId: 'pasto-01', forrageiraId: 'forrageira-aposentada' },
     });
     expect(documentos.guardados).toEqual([]);
   });

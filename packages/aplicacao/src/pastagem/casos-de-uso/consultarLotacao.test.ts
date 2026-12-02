@@ -29,7 +29,7 @@ import {
   loteNoPasto,
 } from '../../testes/fazendaExemplo.ts';
 import type { LoteAtivo } from '../../rebanho/portas.ts';
-import type { LotacaoConsultada, LotacaoDoPastoConsultada } from '../lotacaoConsultada.ts';
+import type { LotacaoConsultada, LotacaoDoPastoCalculada, LotacaoDoPastoConsultada } from '../lotacaoConsultada.ts';
 import { criarConsultarLotacao } from './consultarLotacao.ts';
 
 const CASAS = 6;
@@ -77,12 +77,28 @@ async function lotacaoNaSeca(cenario: Cenario = {}): Promise<LotacaoConsultada> 
   return valorDe(await consultar(cenario));
 }
 
-function doPasto(lotacao: LotacaoConsultada, numero: number): LotacaoDoPastoConsultada {
+function doPastoNaLista(lotacao: LotacaoConsultada, numero: number): LotacaoDoPastoConsultada {
   const pasto = lotacao.pastos.find((candidato) => candidato.pastoId === idDoPasto(numero));
   if (pasto === undefined) {
     throw new ErroInterno(`Pasto ${String(numero)} não está na lotação`);
   }
   return pasto;
+}
+
+function doPasto(lotacao: LotacaoConsultada, numero: number): LotacaoDoPastoCalculada {
+  const pasto = doPastoNaLista(lotacao, numero);
+  if (pasto.situacao !== 'calculada') {
+    throw new ErroInterno(`Pasto ${String(numero)} não foi calculado`);
+  }
+  return pasto;
+}
+
+function semParametrosNosPastos(...numeros: ReadonlyArray<number>): PastagemEmMemoria {
+  const semParametros = new Set(numeros.map(idDoPasto));
+  return {
+    ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+    parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.filter(({ pastoId }) => !semParametros.has(pastoId)),
+  };
 }
 
 function comVedacaoNoPasto(numero: number): PastagemEmMemoria {
@@ -332,19 +348,85 @@ describe('D-714 · ENG-028 · quem pode consultar a lotação', () => {
   });
 });
 
-describe('ENG-031 · pasto sem base para o suporte devolve o motivo, não um suporte inventado', () => {
-  it('pasto sem parâmetros cadastrados', async () => {
-    const pastagem = {
-      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
-      parametros: PASTAGEM_DA_FAZENDA_EXEMPLO.parametros.filter((parametro) => parametro.pastoId !== idDoPasto(3)),
-    };
+describe('D-844 · ENG-031 · pasto sem parâmetros fica "a revisar" e não derruba a consulta', () => {
+  it('o pasto sem parâmetros entra a revisar, com as cabeças, e os outros pastos são calculados', async () => {
+    const lotacao = await lotacaoNaSeca({ pastagem: semParametrosNosPastos(3, 35) });
 
-    expect(await consultar({ pastagem })).toEqual({
-      ok: false,
-      erro: { codigo: 'pasto_sem_parametros', pastoId: idDoPasto(3) },
+    expect(doPastoNaLista(lotacao, 35)).toEqual({
+      situacao: 'sem_parametros',
+      pastoId: idDoPasto(35),
+      nome: 'Pasto 35',
+      retiroId: RETIRO_DO_CORREGO,
+      cabecas: 87,
     });
+    expect(doPastoNaLista(lotacao, 3)).toMatchObject({ situacao: 'sem_parametros', cabecas: 0 });
+    expect(doPasto(lotacao, 1).lotacao).toMatchObject({ situacao: 'ocupado', cabecas: 146 });
+    expect(lotacao.pastos).toHaveLength(36);
   });
 
+  it('fica fora do suporte e da carga da fazenda, com a contagem e o aviso das cabeças a revisar', async () => {
+    const lotacao = await lotacaoNaSeca({ pastagem: semParametrosNosPastos(3, 35) });
+    const fazenda = valorDe(lotacao.fazenda);
+
+    expect(fazenda.areaEfetivaEmUso).toBeCloseTo(323.695 - 6.327 - 15.972, CASAS);
+    expect(fazenda.cabecas).toBe(360);
+    expect(lotacao.pastosSemParametros).toBe(2);
+    expect(lotacao.avisos).toEqual([
+      { codigo: 'pasto_sem_parametros', pastoId: idDoPasto(3), cabecas: 0 },
+      { codigo: 'pasto_sem_parametros', pastoId: idDoPasto(35), cabecas: 87 },
+    ]);
+  });
+
+  it('o indicador de pastos dentro do suporte conta só os pastos calculados', async () => {
+    const { indicadores } = await lotacaoNaSeca({ pastagem: semParametrosNosPastos(35) });
+
+    expect(indicadores.pastosDentroDoSuporte).toMatchObject({ ok: true, valor: { pastosOcupados: 4 } });
+  });
+
+  it('com todos os pastos sem parâmetros, todos ficam a revisar e a fazenda devolve o motivo', async () => {
+    const pastagem = { ...PASTAGEM_DA_FAZENDA_EXEMPLO, parametros: [] };
+    const lotacao = await lotacaoNaSeca({ pastagem });
+
+    expect(lotacao.pastosSemParametros).toBe(36);
+    expect(lotacao.fazenda).toEqual({ ok: false, erro: { codigo: 'fazenda_sem_pasto_em_uso' } });
+    expect(lotacao.pastos.every(({ situacao }) => situacao === 'sem_parametros')).toBe(true);
+  });
+});
+
+describe('D-844 · lote em pasto desconhecido não some em silêncio', () => {
+  it('vira aviso com o lote, o pasto e as cabeças, e não entra na carga', async () => {
+    const lotes = [
+      ...LOTES_DA_FAZENDA_EXEMPLO,
+      loteNoPasto({ loteId: 'lote-perdido', pasto: 99, categoria: 'garrote', cabecas: 40, quilos: 300 }),
+    ];
+    const lotacao = await lotacaoNaSeca({ lotes });
+
+    expect(lotacao.avisos).toEqual([
+      { codigo: 'lote_em_pasto_desconhecido', loteId: 'lote-perdido', pastoId: idDoPasto(99), cabecas: 40 },
+    ]);
+    expect(valorDe(lotacao.fazenda).cabecas).toBe(447);
+  });
+
+  it('lote sem peso em pasto desconhecido também conta as cabeças, num aviso só', async () => {
+    const lotes = [loteNoPasto({ loteId: 'lote-perdido', pasto: 99, categoria: 'a_revisar', cabecas: 12 })];
+
+    expect((await lotacaoNaSeca({ lotes })).avisos).toEqual([
+      { codigo: 'lote_em_pasto_desconhecido', loteId: 'lote-perdido', pastoId: idDoPasto(99), cabecas: 12 },
+    ]);
+  });
+
+  it('lote no curral não é aviso', async () => {
+    const noCurral: LoteAtivo = {
+      ...loteNoPasto({ loteId: 'lote-no-curral', pasto: 1, categoria: 'garrote', cabecas: 30, quilos: 300 }),
+      local: { tipo: 'curral' },
+    };
+    const lotacao = await lotacaoNaSeca({ lotes: [noCurral] });
+
+    expect(lotacao.avisos).toEqual([]);
+  });
+});
+
+describe('ENG-031 · pasto com parâmetros sem base para o suporte devolve o motivo, não um suporte inventado', () => {
   it('pasto com forrageira fora do padrão vigente', async () => {
     const pastagem = {
       ...PASTAGEM_DA_FAZENDA_EXEMPLO,
