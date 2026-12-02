@@ -24,6 +24,10 @@ const AJUSTAR_PARAMETROS_DO_PASTO: AcaoNaFazenda = {
   tipo: 'ajustar_parametros_do_pasto',
   justificativa: JUSTIFICATIVA,
 };
+const AJUSTAR_PADRAO_DA_FAZENDA: AcaoNaFazenda = {
+  tipo: 'ajustar_padrao_da_fazenda',
+  justificativa: JUSTIFICATIVA,
+};
 const REGISTRAR_VEDACAO: AcaoNaFazenda = { tipo: 'registrar_vedacao' };
 const CORRIGIR_CATEGORIA_DO_LOTE: AcaoNaFazenda = { tipo: 'corrigir_categoria_do_lote' };
 
@@ -35,6 +39,7 @@ const ACOES_DO_NUCLEO: ReadonlyArray<AcaoNaFazenda> = [
   EDITAR_PAN,
   PUBLICAR_PAN,
   AJUSTAR_PARAMETROS_DO_PASTO,
+  AJUSTAR_PADRAO_DA_FAZENDA,
   REGISTRAR_VEDACAO,
   CORRIGIR_CATEGORIA_DO_LOTE,
 ];
@@ -71,26 +76,26 @@ describe('D-040 · D-048 · D-066 · D-910 · tabela ator × ação do núcleo',
   const PODE = true;
   const NAO_PODE = false;
   const TABELA: ReadonlyArray<readonly [string, UsuarioParaAutorizar, ReadonlyArray<boolean>]> = [
-    ['consultor responsável', CONSULTOR_RESPONSAVEL, [PODE, PODE, PODE, PODE, PODE, PODE, PODE, PODE, PODE]],
+    ['consultor responsável', CONSULTOR_RESPONSAVEL, [PODE, PODE, PODE, PODE, PODE, PODE, PODE, PODE, PODE, PODE]],
     [
       'consultor secundário (D-339)',
       CONSULTOR_SECUNDARIO,
-      [PODE, NAO_PODE, PODE, NAO_PODE, PODE, NAO_PODE, PODE, PODE, PODE],
+      [PODE, NAO_PODE, PODE, NAO_PODE, PODE, NAO_PODE, PODE, PODE, PODE, PODE],
     ],
-    ['gestor da região (D-050)', daMaxima('gestor_regiao'), Array(9).fill(NAO_PODE)],
-    ['diretoria (D-050)', daMaxima('diretoria'), Array(9).fill(NAO_PODE)],
-    ['diretoria técnica (D-046)', daMaxima('diretoria_tecnica'), Array(9).fill(NAO_PODE)],
+    ['gestor da região (D-050)', daMaxima('gestor_regiao'), Array(10).fill(NAO_PODE)],
+    ['diretoria (D-050)', daMaxima('diretoria'), Array(10).fill(NAO_PODE)],
+    ['diretoria técnica (D-046)', daMaxima('diretoria_tecnica'), Array(10).fill(NAO_PODE)],
     [
       'dono do cliente (D-040)',
       usuarioCom([{ papel: 'dono_cliente', fazendaId: FAZENDA_BOA_VISTA.id }]),
-      Array(9).fill(NAO_PODE),
+      Array(10).fill(NAO_PODE),
     ],
-    ['dono/admin (D-040, D-910)', daFazenda('admin'), Array(9).fill(NAO_PODE)],
-    ['gerente (D-040, D-910)', daFazenda('gerente'), Array(9).fill(NAO_PODE)],
-    ['capataz (D-040, D-910)', daFazenda('capataz'), Array(9).fill(NAO_PODE)],
-    ['vaqueiro (D-040, D-910)', daFazenda('vaqueiro'), Array(9).fill(NAO_PODE)],
-    ['suplementador (D-040, D-910)', daFazenda('suplementador'), Array(9).fill(NAO_PODE)],
-    ['só leitura (D-040, D-910)', daFazenda('leitura'), Array(9).fill(NAO_PODE)],
+    ['dono/admin (D-040, D-910)', daFazenda('admin'), Array(10).fill(NAO_PODE)],
+    ['gerente (D-040, D-910)', daFazenda('gerente'), Array(10).fill(NAO_PODE)],
+    ['capataz (D-040, D-910)', daFazenda('capataz'), Array(10).fill(NAO_PODE)],
+    ['vaqueiro (D-040, D-910)', daFazenda('vaqueiro'), Array(10).fill(NAO_PODE)],
+    ['suplementador (D-040, D-910)', daFazenda('suplementador'), Array(10).fill(NAO_PODE)],
+    ['só leitura (D-040, D-910)', daFazenda('leitura'), Array(10).fill(NAO_PODE)],
   ];
 
   const CASOS = TABELA.flatMap(([ator, usuario, esperado]) =>
@@ -165,6 +170,19 @@ describe('D-048 · ajuste local de padrão só com justificativa registrada', ()
       erro: {
         codigo: 'ajuste_local_sem_justificativa',
         acao: 'ajustar_parametros_do_pasto',
+        fazendaId: FAZENDA_BOA_VISTA.id,
+      },
+    });
+  });
+
+  it.each(['', '  '])('ajuste do padrão da fazenda com justificativa %j é recusado', (justificativa) => {
+    expect(
+      autorizar(CONSULTOR_RESPONSAVEL, { tipo: 'ajustar_padrao_da_fazenda', justificativa }, FAZENDA_BOA_VISTA),
+    ).toEqual({
+      ok: false,
+      erro: {
+        codigo: 'ajuste_local_sem_justificativa',
+        acao: 'ajustar_padrao_da_fazenda',
         fazendaId: FAZENDA_BOA_VISTA.id,
       },
     });
