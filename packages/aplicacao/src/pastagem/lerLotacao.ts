@@ -1,0 +1,88 @@
+import {
+  gadoDoLote,
+  paraDiaDaFazenda,
+  parametrosDeManejoDaFazenda,
+  sucesso,
+  type DiaDaFazenda,
+  type Epoca,
+  type ErroDoManejoDaFazenda,
+  type ParametrosDeManejo,
+  type ReferenciaDaLotacao,
+  type Resultado,
+} from '@central/dominio';
+import type { Relogio } from '../compartilhado/portas';
+import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas';
+import { montarLotacaoConsultada, type FazendaDaLotacao, type LotacaoConsultada } from './lotacaoConsultada';
+import { calcularPastos, type ErroDoPastoNaLotacao, type GadoDoLoteAtivo } from './pastosDaLotacao';
+import type { LeitorDePadroes, LeitorDePastagem, PadroesVigentes } from './portas';
+
+export type DependenciasDaLotacao = {
+  readonly pastagem: LeitorDePastagem;
+  readonly padroes: LeitorDePadroes;
+  readonly rebanho: LeitorDeRebanho;
+  readonly relogio: Relogio;
+};
+
+export type PedidoDeLotacao = {
+  readonly fazenda: FazendaDaLotacao;
+  readonly data?: DiaDaFazenda;
+  readonly epoca: Epoca;
+};
+
+export type ErroDaConsultaDaLotacao = ErroDoManejoDaFazenda | ErroDoPastoNaLotacao;
+
+export async function lerLotacao(
+  dependencias: DependenciasDaLotacao,
+  pedido: PedidoDeLotacao,
+): Promise<Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao>> {
+  const { pastagem, padroes, ajusteDaFazenda, lotes } = await lerDaFazenda(dependencias, pedido.fazenda.id);
+  const manejo = parametrosDeManejoDaFazenda(padroes.parametrosDeManejo.manejo, ajusteDaFazenda);
+  if (!manejo.ok) {
+    return manejo;
+  }
+  const gadoDosLotes = gadoDosLotesAtivos(lotes, padroes);
+  const pastos = calcularPastos({
+    pastagem,
+    padrao: { forrageiras: padroes.forrageiras.parametros, manejoDaFazenda: manejo.valor },
+    gadoDosLotes,
+  });
+  if (!pastos.ok) {
+    return pastos;
+  }
+  return sucesso(
+    montarLotacaoConsultada({
+      referencia: referenciaDaConsulta(dependencias.relogio, pedido, manejo.valor),
+      pastos: pastos.valor,
+      gadoDosLotes,
+      padroes,
+    }),
+  );
+}
+
+function referenciaDaConsulta(
+  relogio: Relogio,
+  pedido: PedidoDeLotacao,
+  manejo: ParametrosDeManejo,
+): ReferenciaDaLotacao {
+  return {
+    dia: pedido.data ?? paraDiaDaFazenda(relogio.agora(), pedido.fazenda.fuso),
+    epoca: pedido.epoca,
+    faixas: manejo.faixasDeLotacao,
+  };
+}
+
+async function lerDaFazenda(dependencias: DependenciasDaLotacao, fazendaId: string) {
+  const [pastos, parametros, vedacoes, padroes, ajusteDaFazenda, lotes] = await Promise.all([
+    dependencias.pastagem.lerPastos(fazendaId),
+    dependencias.pastagem.lerParametrosDosPastos(fazendaId),
+    dependencias.pastagem.lerVedacoes(fazendaId),
+    dependencias.padroes.lerPadroesVigentes(),
+    dependencias.padroes.lerAjusteDaFazenda(fazendaId),
+    dependencias.rebanho.lerLotesAtivos(fazendaId),
+  ]);
+  return { pastagem: { pastos, parametros, vedacoes }, padroes, ajusteDaFazenda, lotes };
+}
+
+function gadoDosLotesAtivos(lotes: ReadonlyArray<LoteAtivo>, padroes: PadroesVigentes): ReadonlyArray<GadoDoLoteAtivo> {
+  return lotes.map((lote) => ({ lote, gado: gadoDoLote(lote.composicao, padroes.categorias.uaDeReferencia) }));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { UsuarioParaAutorizar } from '@central/dominio';
+import { ErroInterno, type UsuarioParaAutorizar } from '@central/dominio';
 import { diaDeTeste, instanteDeTeste } from '@central/dominio/testes';
 import {
   criarLeitorDePadroesEmMemoria,
@@ -7,6 +7,7 @@ import {
   criarLeitorDeRebanhoEmMemoria,
   criarRelogioFixo,
   criarRepositorioDeDocumentosEmMemoria,
+  type DocumentoGuardado,
 } from '../../testes/emMemoria';
 import {
   CONSULTOR_DE_OUTRA_FAZENDA,
@@ -41,6 +42,14 @@ function montarCenario(pastagem = PASTAGEM_DA_FAZENDA_EXEMPLO) {
   return { documentos, salvarRecomendacaoDaLotacao, publicarLotacao };
 }
 
+function rascunhoGuardado(guardados: ReadonlyArray<DocumentoGuardado<ConteudoDaLotacao>>) {
+  const rascunho = guardados.at(-1)?.documento.rascunho;
+  if (rascunho === undefined || rascunho === null) {
+    throw new ErroInterno('O teste esperava um rascunho guardado');
+  }
+  return rascunho;
+}
+
 function comando(usuario: UsuarioParaAutorizar = CONSULTOR_RESPONSAVEL) {
   return {
     usuario,
@@ -59,18 +68,18 @@ describe('D-099 · D-722 · D-724 · salvar a recomendação da lotação em ras
 
     expect(resultado.ok).toBe(true);
     expect(documentos.guardados).toHaveLength(1);
-    const rascunho = documentos.guardados[0]?.documento.rascunho;
     expect(documentos.guardados[0]?.fazendaId).toBe(FAZENDA_EXEMPLO.id);
-    expect(rascunho?.baseadoNa).toBeNull();
-    expect(rascunho?.conteudo.recomendacao).toEqual(RECOMENDACAO);
-    expect(rascunho?.conteudo.lotacao.referencia).toEqual({ dia: '2026-08-15', epoca: 'seca' });
-    expect(rascunho?.conteudo.lotacao.versoesUsadas.padroes).toEqual([
+    const rascunho = rascunhoGuardado(documentos.guardados);
+    expect(rascunho.baseadoNa).toBeNull();
+    expect(rascunho.conteudo.recomendacao).toEqual(RECOMENDACAO);
+    expect(rascunho.conteudo.lotacao.referencia).toEqual({ dia: '2026-08-15', epoca: 'seca' });
+    expect(rascunho.conteudo.lotacao.versoesUsadas.padroes).toEqual([
       { tipo: 'forrageiras', numero: 4 },
       { tipo: 'parametros_manejo', numero: 2 },
       { tipo: 'categorias', numero: 1 },
     ]);
-    const fazenda = rascunho?.conteudo.lotacao.fazenda;
-    expect(fazenda?.ok && fazenda.valor.relacao.situacao === 'calculada' && fazenda.valor.relacao.valor).toBeCloseTo(
+    const { fazenda } = rascunho.conteudo.lotacao;
+    expect(fazenda.ok && fazenda.valor.relacao.situacao === 'calculada' && fazenda.valor.relacao.valor).toBeCloseTo(
       1.036884,
       6,
     );
@@ -81,7 +90,10 @@ describe('D-099 · D-722 · D-724 · salvar a recomendação da lotação em ras
     await salvarRecomendacaoDaLotacao(comando());
     await publicarLotacao({ usuario: CONSULTOR_RESPONSAVEL, fazenda: FAZENDA_EXEMPLO });
 
-    await salvarRecomendacaoDaLotacao({ ...comando(), recomendacao: { ...RECOMENDACAO, geral: 'Revisão de outubro.' } });
+    await salvarRecomendacaoDaLotacao({
+      ...comando(),
+      recomendacao: { ...RECOMENDACAO, geral: 'Revisão de outubro.' },
+    });
 
     const documento = documentos.guardados.at(-1)?.documento;
     expect(documento?.rascunho?.baseadoNa).toBe(1);
@@ -116,7 +128,10 @@ describe('D-099 · D-722 · D-724 · salvar a recomendação da lotação em ras
   });
 
   it('ENG-031 · se a lotação não pode ser calculada, devolve o motivo e nada é gravado', async () => {
-    const { documentos, salvarRecomendacaoDaLotacao } = montarCenario({ ...PASTAGEM_DA_FAZENDA_EXEMPLO, parametros: [] });
+    const { documentos, salvarRecomendacaoDaLotacao } = montarCenario({
+      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+      parametros: [],
+    });
 
     expect(await salvarRecomendacaoDaLotacao(comando())).toEqual({
       ok: false,

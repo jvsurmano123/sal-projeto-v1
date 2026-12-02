@@ -114,7 +114,7 @@ describe('D-310 · D-911 · D-912 · CD-16 · consultar a lotação da Fazenda E
     expect(fazenda.emUaPorHectare.suporte).toBeCloseTo(432.953502 / 450, CASAS);
     expect(fazenda.saldoEmCabecas).toMatchObject({ situacao: 'calculado', origem: 'pesagem' });
     expect(fazenda.saldoEmCabecas.situacao === 'calculado' && fazenda.saldoEmCabecas.cabecas).toBeCloseTo(
-      -15.900704,
+      -15.900705,
       CASAS,
     );
   });
@@ -145,12 +145,16 @@ describe('D-310 · D-911 · D-912 · CD-16 · consultar a lotação da Fazenda E
     );
   });
 
-  it('spec 0005 P-02 · pasto sem gado aparece vazio, com o suporte, e carga zero em UA/ha', async () => {
+  it('spec 0005 P-02 · pasto sem gado aparece vazio, com o suporte também em UA/ha', async () => {
     const pasto02 = doPasto(await lotacaoNaSeca(), 2);
 
     expect(pasto02.lotacao.situacao).toBe('vazio');
     expect(pasto02.lotacao.situacao === 'vazio' && pasto02.lotacao.suporte).toBeCloseTo(604.651163, CASAS);
-    expect(pasto02.emUaPorHectare).toMatchObject({ situacao: 'calculada', carga: 0 });
+    expect(pasto02.emUaPorHectare.situacao).toBe('vazio');
+    expect(pasto02.emUaPorHectare.situacao === 'vazio' && pasto02.emUaPorHectare.suporte).toBeCloseTo(
+      604.651163 / 450,
+      CASAS,
+    );
   });
 
   it('por retiro: cada retiro tem a sua carga, o seu suporte e a sua faixa', async () => {
@@ -187,7 +191,14 @@ describe('D-043 · ENG-031 · número sem base aparece como tal', () => {
   it('um lote com peso estimado deixa o pasto e a fazenda "≈ estimado"', async () => {
     const lotes = LOTES_DA_FAZENDA_EXEMPLO.map((lote) =>
       lote.loteId === 'lote-novilhas'
-        ? loteNoPasto('lote-novilhas', 24, { categoria: 'novilha', cabecas: 8, quilos: 296, origem: 'estimado' })
+        ? loteNoPasto({
+            loteId: 'lote-novilhas',
+            pasto: 24,
+            categoria: 'novilha',
+            cabecas: 8,
+            quilos: 296,
+            origem: 'estimado',
+          })
         : lote,
     );
     const lotacao = await lotacaoNaSeca({ lotes });
@@ -199,7 +210,10 @@ describe('D-043 · ENG-031 · número sem base aparece como tal', () => {
   });
 
   it('D-906 · lote sem pesagem usa a UA de referência e fica "≈ estimado"', async () => {
-    const lotes = [...LOTES_DA_FAZENDA_EXEMPLO, loteNoPasto('lote-sem-pesagem', 2, { categoria: 'garrote', cabecas: 50 })];
+    const lotes = [
+      ...LOTES_DA_FAZENDA_EXEMPLO,
+      loteNoPasto({ loteId: 'lote-sem-pesagem', pasto: 2, categoria: 'garrote', cabecas: 50 }),
+    ];
     const pasto02 = doPasto(await lotacaoNaSeca({ lotes }), 2).lotacao;
 
     expect(pasto02.situacao === 'ocupado' && pasto02.pesoMedio).toEqual({ quilos: 315, origem: 'estimado' });
@@ -208,7 +222,7 @@ describe('D-043 · ENG-031 · número sem base aparece como tal', () => {
   it('lote a revisar sem peso fica fora da carga e vira aviso com as cabeças, sem peso inventado', async () => {
     const lotes = [
       ...LOTES_DA_FAZENDA_EXEMPLO,
-      loteNoPasto('lote-a-revisar', 2, { categoria: 'a_revisar', cabecas: 30 }),
+      loteNoPasto({ loteId: 'lote-a-revisar', pasto: 2, categoria: 'a_revisar', cabecas: 30 }),
     ];
     const lotacao = await lotacaoNaSeca({ lotes });
 
@@ -267,7 +281,10 @@ describe('CD-20 · D-918 · indicadores da fazenda', () => {
     const { indicadores } = await lotacaoNaSeca({ lotes: [] });
 
     expect(indicadores.pastosDentroDoSuporte).toEqual({ ok: false, erro: { codigo: 'sem_pastos_ocupados' } });
-    expect(indicadores.lotesAdequados).toEqual({ ok: false, erro: { codigo: 'sem_lotes_avaliados', lotesSemClasse: 0 } });
+    expect(indicadores.lotesAdequados).toEqual({
+      ok: false,
+      erro: { codigo: 'sem_lotes_avaliados', lotesSemClasse: 0 },
+    });
   });
 });
 

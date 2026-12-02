@@ -133,6 +133,12 @@ export {
   type ReferenciaDaLotacao,
 } from './pastagem/lotacao';
 export {
+  validarRecomendacaoDaLotacao,
+  type ErroDaRecomendacaoDaLotacao,
+  type RecomendacaoDaLotacao,
+  type RecomendacaoDoPasto,
+} from './pastagem/recomendacaoDaLotacao';
+export {
   criarUaPorHectare,
   paraUaPorHectare,
   type ErroDeUaPorHectare,
@@ -186,6 +192,7 @@ export {
   type UaDeReferenciaInformada,
 } from './rebanho/categoriaAnimal';
 export { type AvisoDoLote, type ComposicaoDoLote, type LinhaDaComposicao } from './rebanho/composicaoDoLote';
+export { gadoDoLote, type GadoDoLote } from './rebanho/gadoDoLote';
 export {
   criarPesoMedio,
   origemDaConta,

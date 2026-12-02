@@ -44,7 +44,10 @@ describe('D-140 · D-043 · gadoDoLote: cabeças e peso médio do lote para a ca
 
   it('linhas com pesos diferentes dão o peso médio ponderado pelas cabeças', () => {
     const gado = gadoDoLote(
-      [comPeso('garrote', 100, pesoMedioDeTeste(300, 'pesagem')), comPeso('tourinho', 50, pesoMedioDeTeste(360, 'pesagem'))],
+      [
+        comPeso('garrote', 100, pesoMedioDeTeste(300, 'pesagem')),
+        comPeso('tourinho', 50, pesoMedioDeTeste(360, 'pesagem')),
+      ],
       UA_DA_VERSAO_1,
     );
 

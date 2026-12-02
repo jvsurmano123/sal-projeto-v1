@@ -1,4 +1,11 @@
-import { falha, sucesso, type PapelNaEquipeMaxima } from '@central/dominio';
+import {
+  falha,
+  sucesso,
+  type AjusteLocalDaFazenda,
+  type DocumentoVersionado,
+  type Instante,
+  type PapelNaEquipeMaxima,
+} from '@central/dominio';
 import type {
   Autenticador,
   ErroDeEntrarComEmail,
@@ -6,6 +13,17 @@ import type {
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
 } from '../autorizacao/portas';
+import type { Relogio } from '../compartilhado/portas';
+import type { RepositorioDeDocumentos } from '../documento-versionado/portas';
+import type {
+  LeitorDePadroes,
+  LeitorDePastagem,
+  PadroesVigentes,
+  ParametrosDoPastoNaFazenda,
+  PastoDaFazenda,
+  VedacaoDoPasto,
+} from '../pastagem/portas';
+import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas';
 
 export type ContaEmMemoria = {
   readonly usuarioId: string;
@@ -88,5 +106,60 @@ export function criarLeitorDePapeisEmMemoria(
   return {
     lerPapeisAtivos: (usuarioId) =>
       Promise.resolve(falhaAoLer === undefined ? sucesso(papeisPorUsuario[usuarioId] ?? []) : falha(falhaAoLer)),
+  };
+}
+
+export function criarRelogioFixo(agora: Instante): Relogio {
+  return { agora: () => agora };
+}
+
+export type PastagemEmMemoria = {
+  readonly pastos: ReadonlyArray<PastoDaFazenda>;
+  readonly parametros: ReadonlyArray<ParametrosDoPastoNaFazenda>;
+  readonly vedacoes: ReadonlyArray<VedacaoDoPasto>;
+};
+
+export function criarLeitorDePastagemEmMemoria(
+  porFazenda: Readonly<Record<string, PastagemEmMemoria>>,
+): LeitorDePastagem {
+  return {
+    lerPastos: (fazendaId) => Promise.resolve(porFazenda[fazendaId]?.pastos ?? []),
+    lerParametrosDosPastos: (fazendaId) => Promise.resolve(porFazenda[fazendaId]?.parametros ?? []),
+    lerVedacoes: (fazendaId) => Promise.resolve(porFazenda[fazendaId]?.vedacoes ?? []),
+  };
+}
+
+export function criarLeitorDePadroesEmMemoria(
+  padroes: PadroesVigentes,
+  ajustesPorFazenda: Readonly<Record<string, AjusteLocalDaFazenda>>,
+): LeitorDePadroes {
+  return {
+    lerPadroesVigentes: () => Promise.resolve(padroes),
+    lerAjusteDaFazenda: (fazendaId) => Promise.resolve(ajustesPorFazenda[fazendaId]),
+  };
+}
+
+export function criarLeitorDeRebanhoEmMemoria(
+  lotesPorFazenda: Readonly<Record<string, ReadonlyArray<LoteAtivo>>>,
+): LeitorDeRebanho {
+  return { lerLotesAtivos: (fazendaId) => Promise.resolve(lotesPorFazenda[fazendaId] ?? []) };
+}
+
+export type DocumentoGuardado<C> = { readonly fazendaId: string; readonly documento: DocumentoVersionado<C> };
+
+export type RepositorioDeDocumentosEmMemoria<C> = RepositorioDeDocumentos<C> & {
+  readonly guardados: ReadonlyArray<DocumentoGuardado<C>>;
+};
+
+export function criarRepositorioDeDocumentosEmMemoria<C>(): RepositorioDeDocumentosEmMemoria<C> {
+  const guardados: DocumentoGuardado<C>[] = [];
+  return {
+    guardados,
+    buscar: (fazendaId) =>
+      Promise.resolve(guardados.findLast((guardado) => guardado.fazendaId === fazendaId)?.documento),
+    guardar: (fazendaId, documento) => {
+      guardados.push({ fazendaId, documento });
+      return Promise.resolve();
+    },
   };
 }

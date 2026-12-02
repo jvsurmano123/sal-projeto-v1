@@ -20,25 +20,61 @@ export const FAZENDA_EXEMPLO: FazendaDaLotacao = { id: 'fazenda-exemplo', fuso: 
 export const RETIRO_DA_SEDE = 'retiro-sede';
 export const RETIRO_DO_CORREGO = 'retiro-corrego';
 
-const AREA_EFETIVA_DOS_PASTOS = [
-  5.994, 6.327, 6.327, 6.327, 6.327, 6.327, 6.327, 6.327, 4.3035, 4.3035, 4.3035, 4.3035, 4.3035, 4.3035, 4.3035,
-  4.3035, 11.616, 11.616, 15.488, 4.114, 5.445, 3.63, 5.808, 2.55, 7.865, 3.388, 9.438, 7.744, 8.712, 13.068, 27.104,
-  27.104, 10.89, 12.584, 15.972, 34.848,
-];
+const AREA_EFETIVA_DOS_PASTOS = {
+  pasto01: 5.994,
+  pasto02: 6.327,
+  pasto03: 6.327,
+  pasto04: 6.327,
+  pasto05: 6.327,
+  pasto06: 6.327,
+  pasto07: 6.327,
+  pasto08: 6.327,
+  pasto09: 4.3035,
+  pasto10: 4.3035,
+  pasto11: 4.3035,
+  pasto12: 4.3035,
+  pasto13: 4.3035,
+  pasto14: 4.3035,
+  pasto15: 4.3035,
+  pasto16: 4.3035,
+  pasto17: 11.616,
+  pasto18: 11.616,
+  pasto19: 15.488,
+  pasto20: 4.114,
+  pasto21: 5.445,
+  pasto22: 3.63,
+  pasto23: 5.808,
+  pasto24: 2.55,
+  pasto25: 7.865,
+  pasto26: 3.388,
+  pasto27: 9.438,
+  pasto28: 7.744,
+  pasto29: 8.712,
+  pasto30: 13.068,
+  pasto31: 27.104,
+  pasto32: 27.104,
+  pasto33: 10.89,
+  pasto34: 12.584,
+  pasto35: 15.972,
+  pasto36: 34.848,
+};
 
 const PRIMEIRO_PASTO_COM_AJUSTE_LOCAL = 17;
 const PASTO_COM_AEE_DE_80 = 35;
 const AEE_DE_80 = 0.8;
+const DIGITOS_DO_NUMERO_DO_PASTO = 2;
+const META_DE_PASTOS_DENTRO_DO_SUPORTE = 0.9;
+const META_DE_LOTES_ADEQUADOS = 0.97;
 
 export function idDoPasto(numero: number): string {
-  return `pasto-${String(numero).padStart(2, '0')}`;
+  return `pasto-${String(numero).padStart(DIGITOS_DO_NUMERO_DO_PASTO, '0')}`;
 }
 
-const PASTOS: ReadonlyArray<PastoDaFazenda> = AREA_EFETIVA_DOS_PASTOS.map((area, indice) => {
+const PASTOS: ReadonlyArray<PastoDaFazenda> = Object.values(AREA_EFETIVA_DOS_PASTOS).map((area, indice) => {
   const numero = indice + 1;
   return {
     pastoId: idDoPasto(numero),
-    nome: `Pasto ${String(numero).padStart(2, '0')}`,
+    nome: `Pasto ${String(numero).padStart(DIGITOS_DO_NUMERO_DO_PASTO, '0')}`,
     retiroId: numero < PRIMEIRO_PASTO_COM_AJUSTE_LOCAL ? RETIRO_DA_SEDE : RETIRO_DO_CORREGO,
     areaFormada: hectaresDeTeste(numero === PASTO_COM_AEE_DE_80 ? area / AEE_DE_80 : area),
   };
@@ -64,21 +100,20 @@ const PARAMETROS: ReadonlyArray<ParametrosDoPastoNaFazenda> = PASTOS.map((pasto,
 
 export const PASTAGEM_DA_FAZENDA_EXEMPLO: PastagemEmMemoria = { pastos: PASTOS, parametros: PARAMETROS, vedacoes: [] };
 
-export function loteNoPasto(
-  loteId: string,
-  numeroDoPasto: number,
-  linha: {
-    readonly categoria: CategoriaDoLote;
-    readonly cabecas: number;
-    readonly quilos?: number;
-    readonly origem?: OrigemDoPeso;
-  },
-): LoteAtivo {
-  const { categoria, cabecas, quilos, origem = 'pesagem' } = linha;
+export type LoteDeTeste = {
+  readonly loteId: string;
+  readonly pasto: number;
+  readonly categoria: CategoriaDoLote;
+  readonly cabecas: number;
+  readonly quilos?: number;
+  readonly origem?: OrigemDoPeso;
+};
+
+export function loteNoPasto({ loteId, pasto, categoria, cabecas, quilos, origem = 'pesagem' }: LoteDeTeste): LoteAtivo {
   return {
     loteId,
     nome: loteId,
-    local: { tipo: 'pasto', pastoId: idDoPasto(numeroDoPasto) },
+    local: { tipo: 'pasto', pastoId: idDoPasto(pasto) },
     composicao: [
       quilos === undefined
         ? { categoria, cabecas: cabecasDeTeste(cabecas) }
@@ -88,13 +123,25 @@ export function loteNoPasto(
 }
 
 export const LOTES_DA_FAZENDA_EXEMPLO: ReadonlyArray<LoteAtivo> = [
-  loteNoPasto('lote-garrotes-a', 1, { categoria: 'garrote', cabecas: 126, quilos: 325.7260273972603 }),
-  loteNoPasto('lote-garrotes-b', 1, { categoria: 'garrote', cabecas: 20, quilos: 325.7260273972603 }),
-  loteNoPasto('lote-bezerros', 11, { categoria: 'bezerro_desmamado', cabecas: 111, quilos: 273.587786259542 }),
-  loteNoPasto('lote-bezerras', 11, { categoria: 'bezerra_desmamada', cabecas: 20, quilos: 273.587786259542 }),
-  loteNoPasto('lote-novilhas', 24, { categoria: 'novilha', cabecas: 8, quilos: 296 }),
-  loteNoPasto('lote-garrotes-c', 25, { categoria: 'garrote', cabecas: 75, quilos: 330 }),
-  loteNoPasto('lote-bois', 35, { categoria: 'boi_terminacao', cabecas: 87, quilos: 400 }),
+  loteNoPasto({ loteId: 'lote-garrotes-a', pasto: 1, categoria: 'garrote', cabecas: 126, quilos: 325.7260273972603 }),
+  loteNoPasto({ loteId: 'lote-garrotes-b', pasto: 1, categoria: 'garrote', cabecas: 20, quilos: 325.7260273972603 }),
+  loteNoPasto({
+    loteId: 'lote-bezerros',
+    pasto: 11,
+    categoria: 'bezerro_desmamado',
+    cabecas: 111,
+    quilos: 273.587786259542,
+  }),
+  loteNoPasto({
+    loteId: 'lote-bezerras',
+    pasto: 11,
+    categoria: 'bezerra_desmamada',
+    cabecas: 20,
+    quilos: 273.587786259542,
+  }),
+  loteNoPasto({ loteId: 'lote-novilhas', pasto: 24, categoria: 'novilha', cabecas: 8, quilos: 296 }),
+  loteNoPasto({ loteId: 'lote-garrotes-c', pasto: 25, categoria: 'garrote', cabecas: 75, quilos: 330 }),
+  loteNoPasto({ loteId: 'lote-bois', pasto: 35, categoria: 'boi_terminacao', cabecas: 87, quilos: 400 }),
 ];
 
 export const PADROES_VIGENTES: PadroesVigentes = {
@@ -131,7 +178,10 @@ export const PADROES_VIGENTES: PadroesVigentes = {
       bezerras: 360,
       novilhas_vacas: 180,
     }),
-    metas: { pastosDentroDoSuporte: fracaoDeTeste(0.9), lotesAdequados: fracaoDeTeste(0.97) },
+    metas: {
+      pastosDentroDoSuporte: fracaoDeTeste(META_DE_PASTOS_DENTRO_DO_SUPORTE),
+      lotesAdequados: fracaoDeTeste(META_DE_LOTES_ADEQUADOS),
+    },
   },
   categorias: {
     versao: 1,

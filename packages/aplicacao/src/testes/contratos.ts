@@ -4,9 +4,7 @@ import type { RepositorioDeDocumentos } from '../documento-versionado/portas';
 
 type Conteudo = { readonly texto: string };
 
-export function verificarContratoDeRepositorioDeDocumentos(
-  criar: () => RepositorioDeDocumentos<Conteudo>,
-): void {
+export function verificarContratoDeRepositorioDeDocumentos(criar: () => RepositorioDeDocumentos<Conteudo>): void {
   it('fazenda sem documento devolve undefined', async () => {
     expect(await criar().buscar('fazenda-sem-documento')).toBeUndefined();
   });

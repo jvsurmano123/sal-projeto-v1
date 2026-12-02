@@ -82,7 +82,9 @@ describe('D-724 · D-722 · D-099 · publicar a lotação com a recomendação',
   });
 
   it('D-099 · recusa publicar sem a recomendação geral do consultor e nada é gravado', async () => {
-    const { documentos, gravacoesAntes, publicarLotacao } = await montarCenario({ recomendacao: { geral: ' ', porPasto: [] } });
+    const { documentos, gravacoesAntes, publicarLotacao } = await montarCenario({
+      recomendacao: { geral: ' ', porPasto: [] },
+    });
 
     expect(await publicarLotacao(comando())).toEqual({
       ok: false,
