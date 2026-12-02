@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const MESES_NA_CURVA = 12;
-const MAXIMO_DE_CABECAS = 2_147_483_647;
+const MAIOR_INTEIRO_DO_BANCO = 2_147_483_647;
 const TOLERANCIA_DAS_CASAS_DECIMAIS = 1e-6;
 
 function decimal(casas: number, limite: number) {
@@ -29,11 +29,11 @@ export const esquemaDoPadraoDeManejoInformado = z.strictObject({
     toneladasDeSilagemPorHectare: decimal(2, 1_000_000),
   }),
   tamanhoMaximoDeLote: z.strictObject({
-    bezerros: z.number().int().min(0).max(MAXIMO_DE_CABECAS),
-    garrotes: z.number().int().min(0).max(MAXIMO_DE_CABECAS),
-    engorda: z.number().int().min(0).max(MAXIMO_DE_CABECAS),
-    bezerras: z.number().int().min(0).max(MAXIMO_DE_CABECAS),
-    novilhas_vacas: z.number().int().min(0).max(MAXIMO_DE_CABECAS),
+    bezerros: z.number().int().min(0).max(MAIOR_INTEIRO_DO_BANCO),
+    garrotes: z.number().int().min(0).max(MAIOR_INTEIRO_DO_BANCO),
+    engorda: z.number().int().min(0).max(MAIOR_INTEIRO_DO_BANCO),
+    bezerras: z.number().int().min(0).max(MAIOR_INTEIRO_DO_BANCO),
+    novilhas_vacas: z.number().int().min(0).max(MAIOR_INTEIRO_DO_BANCO),
   }),
   curvasDeGanho: z.array(
     z.strictObject({
@@ -85,9 +85,44 @@ export const esquemaDoAjusteDaFazendaRegistrado = z.strictObject({
   registradoEm: z.iso.datetime(),
 });
 
+const alturasDeManejo = z.union([
+  z.literal('sem_altura'),
+  z.strictObject({ entradaEmCm: decimal(2, 10_000), saidaEmCm: decimal(2, 10_000) }),
+]);
+
+export const esquemaDaTabelaDeForrageirasInformada = z.strictObject({
+  forrageiras: z.array(
+    z.strictObject({
+      codigo: z.string().regex(/^[a-z][a-z0-9_]*$/),
+      nome: z.string().trim().min(1),
+      sigla: z.string().trim().min(1),
+      parametros: z.strictObject({
+        producaoPotencial: decimal(2, 100_000_000),
+        diferimento: decimal(2, 100_000_000),
+        densidadeEmKgMsPorCm: decimal(2, 1_000_000),
+        diasDeSafra: z.number().int().min(0).max(MAIOR_INTEIRO_DO_BANCO),
+        alturas: alturasDeManejo,
+      }),
+    }),
+  ),
+});
+
+export const esquemaDeEditarForrageiras = z.strictObject({ tabela: esquemaDaTabelaDeForrageirasInformada });
+
+export const esquemaDePublicarForrageiras = esquemaDePublicarPadrao;
+
+export const esquemaDoRascunhoDasForrageiras = z.strictObject({
+  versaoVigente: z.number().int().min(1).nullable(),
+  baseadoNa: z.number().int().min(1).nullable(),
+  tabela: esquemaDaTabelaDeForrageirasInformada,
+});
+
 export type EditarPadrao = z.infer<typeof esquemaDeEditarPadrao>;
 export type PublicarPadrao = z.infer<typeof esquemaDePublicarPadrao>;
 export type AjustarPadraoDaFazenda = z.infer<typeof esquemaDeAjustarPadraoDaFazenda>;
 export type RascunhoDoPadrao = z.infer<typeof esquemaDoRascunhoDoPadrao>;
 export type VersaoPublicadaDoPadrao = z.infer<typeof esquemaDaVersaoPublicadaDoPadrao>;
 export type AjusteDaFazendaRegistradoNaResposta = z.infer<typeof esquemaDoAjusteDaFazendaRegistrado>;
+export type EditarForrageiras = z.infer<typeof esquemaDeEditarForrageiras>;
+export type PublicarForrageiras = z.infer<typeof esquemaDePublicarForrageiras>;
+export type RascunhoDasForrageiras = z.infer<typeof esquemaDoRascunhoDasForrageiras>;

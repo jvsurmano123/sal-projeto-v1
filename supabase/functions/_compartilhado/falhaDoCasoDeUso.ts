@@ -12,7 +12,7 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   falha_no_servidor: 'defeito',
 };
 
-const CHAVES_DO_CAMPO = ['campo', 'classe', 'grupo'] as const;
+const CHAVES_DO_CAMPO = ['campo', 'classe', 'grupo', 'forrageira'] as const;
 
 function ehErroDoCasoDeUso(valor: unknown): valor is ErroDoCasoDeUso {
   return typeof valor === 'object' && valor !== null && 'codigo' in valor && typeof valor.codigo === 'string';

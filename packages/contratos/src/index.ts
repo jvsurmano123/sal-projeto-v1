@@ -11,7 +11,14 @@ export {
   type SucessoDaFuncao,
 } from './respostaDaFuncao.ts';
 export {
+  esquemaDaTabelaDeForrageirasInformada,
   esquemaDaVersaoPublicadaDoPadrao,
+  esquemaDeEditarForrageiras,
+  esquemaDePublicarForrageiras,
+  esquemaDoRascunhoDasForrageiras,
+  type EditarForrageiras,
+  type PublicarForrageiras,
+  type RascunhoDasForrageiras,
   esquemaDeAjustarPadraoDaFazenda,
   esquemaDeEditarPadrao,
   esquemaDePublicarPadrao,

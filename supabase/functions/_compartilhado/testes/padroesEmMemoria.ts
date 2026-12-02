@@ -1,9 +1,10 @@
+import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import {
-  criarRelogioEmMemoria,
+  criarRepositorioDasForrageirasEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
-} from '@central/aplicacao/testes';
-import type { EditarPadrao } from '@central/contratos';
+} from '@central/aplicacao/testes/padroesEmMemoria.ts';
+import type { EditarForrageiras, EditarPadrao } from '@central/contratos';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { criarManipulador, type DefinicaoDaFuncao } from '../manipulador.ts';
@@ -52,9 +53,39 @@ export const PADRAO_DO_NUCLEO: EditarPadrao['padrao'] = {
   ],
 };
 
+export const TABELA_DO_NUCLEO: EditarForrageiras['tabela'] = {
+  forrageiras: [
+    {
+      codigo: 'braquiarao',
+      nome: 'Braquiarão',
+      sigla: 'Bra',
+      parametros: {
+        producaoPotencial: 11_000,
+        diferimento: 6_500,
+        densidadeEmKgMsPorCm: 90,
+        diasDeSafra: 150,
+        alturas: { entradaEmCm: 45, saidaEmCm: 25 },
+      },
+    },
+    {
+      codigo: 'angola',
+      nome: 'Angola',
+      sigla: 'Ang',
+      parametros: {
+        producaoPotencial: 9_000,
+        diferimento: 3_000,
+        densidadeEmKgMsPorCm: 70,
+        diasDeSafra: 150,
+        alturas: 'sem_altura',
+      },
+    },
+  ],
+};
+
 export function montarServidorDosPadroesEmMemoria(perfilInicial: PerfilDeTeste) {
   const padroes = criarRepositorioDoPadraoDeManejoEmMemoria();
   const ajustes = criarRepositorioDeAjustesDaFazendaEmMemoria();
+  const forrageiras = criarRepositorioDasForrageirasEmMemoria();
   const relogio = criarRelogioEmMemoria(instanteDeTeste(AGORA));
   const autores: string[] = [];
   let perfil = perfilInicial;
@@ -62,13 +93,13 @@ export function montarServidorDosPadroesEmMemoria(perfilInicial: PerfilDeTeste) 
     lerUsuarioParaAutorizar: (usuarioId) => Promise.resolve({ id: usuarioId, ...perfil }),
     casosDeUsoDoAutor: (autorId) => {
       autores.push(autorId);
-      return ligarCasosDeUsoDosPadroesMaxima({ padroes, ajustes, relogio });
+      return ligarCasosDeUsoDosPadroesMaxima({ padroes, ajustes, forrageiras, relogio });
     },
   };
   const trocarPerfil = (novo: PerfilDeTeste) => {
     perfil = novo;
   };
-  return { padroes, ajustes, autores, servidor, trocarPerfil };
+  return { padroes, ajustes, forrageiras, autores, servidor, trocarPerfil };
 }
 
 export async function chamarFuncao<Entrada, Saida>(

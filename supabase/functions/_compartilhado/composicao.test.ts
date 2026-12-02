@@ -25,7 +25,7 @@ Deno.test('ADR 0010 · ENG-214 · a composição do servidor entrega as dependê
 });
 
 Deno.test(
-  'ADR 0010 · ENG-214 · #344 · a composição liga os casos de uso dos padrões Máxima ao autor da requisição',
+  'ADR 0010 · ENG-214 · #344 · T-602 · a composição liga os casos de uso dos padrões Máxima e das forrageiras ao autor da requisição',
   () => {
     const servidor = comporPadroesMaxima(AMBIENTE_DE_TESTE);
     const casosDeUso = servidor.casosDeUsoDoAutor('0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70');
@@ -33,7 +33,9 @@ Deno.test(
     assert.equal(typeof servidor.lerUsuarioParaAutorizar, 'function');
     assert.deepEqual(Object.keys(casosDeUso).sort(), [
       'ajustarPadraoDaFazenda',
+      'editarForrageiras',
       'editarPadraoDeManejo',
+      'publicarForrageiras',
       'publicarPadrao',
     ]);
   },
