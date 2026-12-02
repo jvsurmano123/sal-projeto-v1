@@ -187,7 +187,7 @@ jobs:
         run: pnpm banco:semear
       - name: Instalar o Chromium do Playwright
         run: pnpm --filter @central/app exec playwright install --with-deps chromium
-      - name: E2E de acesso da Central com o seed (T-002, T-009, #345)
+      - name: E2E de acesso da Central com o seed (T-002, T-004, T-009, #345, #346)
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:acesso
