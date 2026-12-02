@@ -59,6 +59,11 @@ export {
 } from './padroesEmMemoria.ts';
 export {
   criarArquivoDeEntregasEmMemoria,
+  criarCanalDaEntregaEmMemoria,
+  PDF_EM_MEMORIA,
+  RESUMO_EM_MEMORIA,
+  type CanalDaEntregaEmMemoria,
+  type FalhasDoCanalEmMemoria,
   criarGeradorDeIdEmMemoria,
   criarGeradorDoPdfEmMemoria,
   criarLeitorDaVersaoParaEntregaEmMemoria,

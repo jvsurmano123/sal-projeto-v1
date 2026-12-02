@@ -1,9 +1,14 @@
-import type { DocumentoVersionado } from '@central/dominio';
+import type { DocumentoVersionado, Resultado } from '@central/dominio';
 import type {
   DocumentoEntregavel,
+  EntregaFeita,
   EntregaNova,
   EntregaRegistrada,
+  FalhaDaEntrega,
+  PedidoComComentario,
+  PedidoDeEntrega,
   RelatorioDaEntrega,
+  ResumoParaEntrega,
   VersaoLidaParaEntrega,
 } from './entrega.ts';
 
@@ -34,4 +39,13 @@ export type GeradorDoPdfDaEntrega = {
 
 export type ArquivoDeEntregas = {
   readonly registrar: (entrega: EntregaNova, pdf: Uint8Array) => Promise<EntregaRegistrada>;
+};
+
+type Pedido<T> = Promise<Resultado<T, FalhaDaEntrega>>;
+
+export type CanalDaEntrega = {
+  readonly resumir: (pedido: PedidoDeEntrega) => Pedido<ResumoParaEntrega>;
+  readonly verPrevia: (pedido: PedidoComComentario) => Pedido<Uint8Array>;
+  readonly entregar: (pedido: PedidoComComentario) => Pedido<EntregaFeita>;
+  readonly baixar: (caminho: string) => Pedido<Uint8Array>;
 };

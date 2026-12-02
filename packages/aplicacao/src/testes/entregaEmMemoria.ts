@@ -1,12 +1,18 @@
+import { falha, sucesso, type Instante, type Resultado } from '@central/dominio';
+import { diaDeTeste, instanteDeTeste } from '@central/dominio/testes';
 import type { GeradorDeId } from '../compartilhado/portas.ts';
 import type {
   EntregaNova,
+  FalhaDaEntrega,
+  PedidoComComentario,
+  ResumoParaEntrega,
   EntregaRegistrada,
   RelatorioDaEntrega,
   VersaoLidaParaEntrega,
 } from '../documento-versionado/entrega.ts';
 import type {
   ArquivoDeEntregas,
+  CanalDaEntrega,
   ChaveDaVersaoParaEntrega,
   GeradorDoPdfDaEntrega,
   LeitorDaVersaoParaEntrega,
@@ -78,6 +84,55 @@ export function criarGeradorDeIdEmMemoria(ids: ReadonlyArray<string>): GeradorDe
       const id = restantes.shift();
       if (id === undefined) throw new RangeError('o gerador de id em memória ficou sem ids');
       return id;
+    },
+  };
+}
+
+export type FalhasDoCanalEmMemoria = Partial<Readonly<Record<keyof CanalDaEntrega, FalhaDaEntrega>>>;
+
+export type CanalDaEntregaEmMemoria = CanalDaEntrega & {
+  readonly previas: ReadonlyArray<PedidoComComentario>;
+  readonly entregas: ReadonlyArray<PedidoComComentario>;
+  readonly baixados: ReadonlyArray<string>;
+};
+
+export const PDF_EM_MEMORIA = new TextEncoder().encode('%PDF-1.7 prévia em memória');
+
+export const RESUMO_EM_MEMORIA: ResumoParaEntrega = {
+  cliente: 'Agropecuária Exemplo',
+  fazenda: 'Fazenda Exemplo',
+  publicadaPor: 'Renata Alves',
+  publicadaEm: diaDeTeste('2026-12-01'),
+};
+
+function respostaOuFalha<T>(erro: FalhaDaEntrega | undefined, valor: T): Promise<Resultado<T, FalhaDaEntrega>> {
+  return Promise.resolve(erro === undefined ? sucesso(valor) : falha(erro));
+}
+
+export function criarCanalDaEntregaEmMemoria(
+  falhas: FalhasDoCanalEmMemoria = {},
+  entregueEm: Instante = instanteDeTeste('2026-12-02T15:00:00Z'),
+): CanalDaEntregaEmMemoria {
+  const previas: PedidoComComentario[] = [];
+  const entregas: PedidoComComentario[] = [];
+  const baixados: string[] = [];
+  return {
+    previas,
+    entregas,
+    baixados,
+    resumir: () => respostaOuFalha(falhas.resumir, RESUMO_EM_MEMORIA),
+    verPrevia: (pedido) => {
+      previas.push(pedido);
+      return respostaOuFalha(falhas.verPrevia, PDF_EM_MEMORIA);
+    },
+    entregar: (pedido) => {
+      entregas.push(pedido);
+      const caminho = `${pedido.fazendaId}/entrega-${String(entregas.length)}.pdf`;
+      return respostaOuFalha(falhas.entregar, { entregaId: `entrega-${String(entregas.length)}`, caminho, entregueEm });
+    },
+    baixar: (caminho) => {
+      baixados.push(caminho);
+      return respostaOuFalha(falhas.baixar, PDF_EM_MEMORIA);
     },
   };
 }

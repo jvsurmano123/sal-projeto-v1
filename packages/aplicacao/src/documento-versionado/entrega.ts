@@ -147,3 +147,28 @@ export type ArquivoDaEntrega = {
 };
 
 export type EntregaRegistrada = EntregaNova & { readonly arquivo: ArquivoDaEntrega };
+
+export type PedidoDeEntrega = {
+  readonly fazendaId: string;
+  readonly tipo: DocumentoEntregavel;
+  readonly ano: number | null;
+  readonly versao: number;
+};
+
+export type PedidoComComentario = PedidoDeEntrega & { readonly comentario: string | null };
+
+export type ResumoParaEntrega = {
+  readonly cliente: string;
+  readonly fazenda: string;
+  readonly publicadaPor: string;
+  readonly publicadaEm: DiaDaFazenda;
+};
+
+export type EntregaFeita = { readonly entregaId: string; readonly caminho: string; readonly entregueEm: Instante };
+
+export type FalhaDaEntrega =
+  | { readonly codigo: 'sem_permissao' }
+  | { readonly codigo: 'versao_nao_publicada' }
+  | { readonly codigo: 'versao_inexistente' }
+  | { readonly codigo: 'sem_conexao' }
+  | { readonly codigo: 'falha_no_servidor' };

@@ -32,15 +32,30 @@ function glifo(numero: number): string {
   return numero.toString(BASE_HEXADECIMAL).toUpperCase().padStart(DIGITOS_DO_GLIFO, '0');
 }
 
+type Alvo = { readonly destino: string | undefined; readonly lista: string | undefined };
+
+type Intervalo = Alvo & { readonly primeiro: number; readonly ultimo: number };
+
+function unicodeDoGlifo(intervalo: Intervalo, numero: number): string {
+  const deslocamento = numero - intervalo.primeiro;
+  if (intervalo.destino !== undefined) {
+    return unicodeDe(glifo(parseInt(intervalo.destino, BASE_HEXADECIMAL) + deslocamento));
+  }
+  const lista = [...(intervalo.lista ?? '').matchAll(/<([0-9A-Fa-f]+)>/g)].map(([, destino = '']) => destino);
+  return unicodeDe(lista[deslocamento] ?? '');
+}
+
 function intervalos(cmap: string, mapa: Map<string, string>): void {
   for (const [, bloco = ''] of cmap.matchAll(BLOCO_BFRANGE)) {
     for (const [, inicio = '', fim = '', destino, lista] of bloco.matchAll(BFRANGE)) {
-      const primeiro = parseInt(inicio, BASE_HEXADECIMAL);
-      const destinos = lista === undefined ? [] : [...lista.matchAll(/<([0-9A-Fa-f]+)>/g)].map(([, alvo = '']) => alvo);
-      for (let numero = primeiro; numero <= parseInt(fim, BASE_HEXADECIMAL); numero += 1) {
-        const alvo = destino === undefined ? (destinos[numero - primeiro] ?? '') : destino;
-        const deslocado = destino === undefined ? alvo : glifo(parseInt(alvo, BASE_HEXADECIMAL) + numero - primeiro);
-        mapa.set(glifo(numero), unicodeDe(deslocado));
+      const intervalo = {
+        primeiro: parseInt(inicio, BASE_HEXADECIMAL),
+        ultimo: parseInt(fim, BASE_HEXADECIMAL),
+        destino,
+        lista,
+      };
+      for (let numero = intervalo.primeiro; numero <= intervalo.ultimo; numero += 1) {
+        mapa.set(glifo(numero), unicodeDoGlifo(intervalo, numero));
       }
     }
   }
@@ -49,7 +64,8 @@ function intervalos(cmap: string, mapa: Map<string, string>): void {
 function mapaDoCmap(cmap: string): MapaDeGlifos {
   const mapa = new Map<string, string>();
   for (const [, bloco = ''] of cmap.matchAll(BLOCO_BFCHAR)) {
-    for (const [, origem = '', destino = ''] of bloco.matchAll(BFCHAR)) mapa.set(origem.toUpperCase(), unicodeDe(destino));
+    for (const [, origem = '', destino = ''] of bloco.matchAll(BFCHAR))
+      mapa.set(origem.toUpperCase(), unicodeDe(destino));
   }
   intervalos(cmap, mapa);
   return mapa;
@@ -84,7 +100,12 @@ function textosDaPagina(pagina: PDFPage): string[] {
       if (fonte !== undefined) mapa = mapas.get(fonte) ?? new Map();
       if (hexadecimal !== undefined) {
         const glifos = hexadecimal.toUpperCase().match(/.{4}/g) ?? [];
-        textos.push(glifos.map((codigo) => mapa.get(codigo) ?? '').join('').trim());
+        textos.push(
+          glifos
+            .map((codigo) => mapa.get(codigo) ?? '')
+            .join('')
+            .trim(),
+        );
       }
     }
   }

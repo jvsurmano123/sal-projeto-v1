@@ -41,14 +41,7 @@ export type {
 export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
 export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
 export type * from './documento-versionado/entrega.ts';
-export type {
-  ArquivoDeEntregas,
-  ChaveDaVersaoParaEntrega,
-  GeradorDoPdfDaEntrega,
-  LeitorDaVersaoParaEntrega,
-  RepositorioDeDocumentos,
-  RepositorioDeDocumentosDoAno,
-} from './documento-versionado/portas.ts';
+export type * from './documento-versionado/portas.ts';
 export {
   criarConsultarPlanejamentoForrageiro,
   type ComandoDeConsultarPlanejamentoForrageiro,
@@ -79,6 +72,7 @@ export type {
   PlanejamentoForrageiroConsultado,
 } from './planejamento/planejamentoForrageiroConsultado.ts';
 export type { RepositorioDePlanejamentosForrageiros } from './planejamento/portas.ts';
+export {
   criarAbrirFazendaDaCarteira,
   type ErroDeAbrirFazenda,
   type FazendaAberta,
