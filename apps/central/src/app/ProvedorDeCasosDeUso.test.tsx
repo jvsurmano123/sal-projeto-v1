@@ -3,6 +3,8 @@ import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
+  criarLeitorDeVinculosEmMemoria,
+  criarPanDaFazendaExemploEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
@@ -26,6 +28,8 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       confianca: criarConfiancaEmMemoria(),
       relogio,
       carteira: criarLeitorDaCarteiraEmMemoria({}),
+      vinculos: criarLeitorDeVinculosEmMemoria({}),
+      pan: criarPanDaFazendaExemploEmMemoria(),
     });
 
     render(
