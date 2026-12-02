@@ -58,7 +58,12 @@ foto_do_central() {
          UNION ALL SELECT 'formula:' || f::text FROM central.formula f
          UNION ALL SELECT 'formula_versao:' || v::text FROM central.formula_versao v
          UNION ALL SELECT 'formula_ingrediente:' || fi::text FROM central.formula_ingrediente fi
-         UNION ALL SELECT 'suplemento_atual:' || sa::text FROM migracao.suplemento_atual_lote sa) x"
+         UNION ALL SELECT 'suplemento_atual:' || sa::text FROM migracao.suplemento_atual_lote sa
+         UNION ALL SELECT 'usuario:' || u::text FROM central.usuario u
+         UNION ALL SELECT 'equipe:' || e::text FROM central.equipe_maxima e
+         UNION ALL SELECT 'atribuicao:' || a::text FROM central.atribuicao_cliente a
+         UNION ALL SELECT 'vinculo:' || v.usuario_id || v.fazenda_id || v.papel_vinculo FROM central.vinculo_fazenda v
+         UNION ALL SELECT 'revisao_consultor:' || rc::text FROM migracao.revisao_consultor rc) x"
 }
 
 contagens_do_central() {
@@ -68,7 +73,9 @@ contagens_do_central() {
               (SELECT count(*) FROM central.lote_composicao) || '|' || (SELECT count(*) FROM migracao.revisao_categoria_lote) || '|' ||
               (SELECT count(*) FROM central.suplemento) || '|' || (SELECT count(*) FROM central.embalagem) || '|' ||
               (SELECT count(*) FROM central.insumo_fazenda) || '|' || (SELECT count(*) FROM central.formula_versao) || '|' ||
-              (SELECT count(*) FROM central.formula_ingrediente) || '|' || (SELECT count(*) FROM migracao.suplemento_atual_lote)"
+              (SELECT count(*) FROM central.formula_ingrediente) || '|' || (SELECT count(*) FROM migracao.suplemento_atual_lote) || '|' ||
+              (SELECT count(*) FROM central.usuario) || '|' || (SELECT count(*) FROM central.equipe_maxima) || '|' ||
+              (SELECT count(*) FROM central.atribuicao_cliente) || '|' || (SELECT count(*) FROM migracao.revisao_consultor)"
 }
 
 if [ "$(sql 'SELECT count(*) FROM migracao.execucao')" != "0" ]; then
@@ -92,6 +99,28 @@ NUCLEO_MINERAL=a7a10007-0000-4000-8000-000000000001
 MILHO_GRAO=a7a10007-0000-4000-8000-000000000006
 CALCARIO=a7a10007-0000-4000-8000-000000000008
 HOJE_NA_FAZENDA="(now() AT TIME ZONE 'America/Sao_Paulo')::date"
+CONSULTORA_A=a7a10001-0000-4000-8000-000000000001
+CONSULTOR_B=a7a10001-0000-4000-8000-000000000005
+CONTROLLER_SEM_FAZENDA=a7a10001-0000-4000-8000-000000000099
+LISTAS="$(mktemp -d)"
+trap 'rm -rf "$LISTAS"' EXIT
+
+sql "INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+     VALUES ('$CONTROLLER_SEM_FAZENDA', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+             'controller.sem.fazenda@maxima.test', '{}', now(), now());
+     INSERT INTO public.profiles (id, farm_id, role, full_name) VALUES ('$CONTROLLER_SEM_FAZENDA', NULL, 'controller', 'Paula Reis Moura')
+     ON CONFLICT (id) DO UPDATE SET farm_id = NULL, role = 'controller', full_name = EXCLUDED.full_name;" >/dev/null
+
+fazendas_que_ve() {
+  sql "SET ROLE authenticated;
+       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\"}';
+       SELECT coalesce(string_agg(nome, ',' ORDER BY nome), 'nenhuma') FROM central.fazenda;"
+}
+
+definir_equipe() {
+  node "$RAIZ/scripts/definir-equipe.mjs" "$1"
+}
+
 PUBLIC_ANTES="$(foto_do_public)"
 
 suplemento() {
@@ -266,6 +295,43 @@ confere 'spec 0006 P-02 · o suplemento atual de cada lote ativo e a categoria d
        FROM migracao.suplemento_atual_lote sa JOIN central.suplemento s ON s.id = sa.suplemento_id WHERE sa.lote_origem_id = '$LOTE_GARROTES'");$(sql "SELECT coalesce(sa.categoria_codigo, 'sem categoria') || '|' || (sa.lote_id IS NOT NULL)
        FROM migracao.suplemento_atual_lote sa WHERE sa.lote_origem_id = '$LOTE_MISTO'")"
 
+confere 'D-832 · controller com fazenda vira usuário Máxima com o mesmo id do auth.users, o e-mail de login e 2FA (D-740)' \
+  'maxima|consultora.exemplo@maxima.test|true|Renata Campos Albuquerque' \
+  "$(sql "SELECT u.tipo || '|' || u.email || '|' || u.dois_fatores_obrigatorio || '|' || u.nome FROM central.usuario u
+          JOIN auth.users au ON au.id = u.id WHERE u.id = '$CONSULTORA_A'")"
+
+confere 'D-715 · cada controller vira consultor da equipe Máxima e responsável pelo cliente da fazenda dele' \
+  "Fazenda Exemplo:responsavel:$CONSULTORA_A,Sítio Boa Vista:responsavel:$CONSULTOR_B" \
+  "$(sql "SELECT string_agg(f.nome || ':' || a.tipo || ':' || a.consultor_id, ',' ORDER BY f.nome)
+          FROM central.atribuicao_cliente a JOIN central.fazenda f ON f.cliente_id = a.cliente_id
+          JOIN central.equipe_maxima e ON e.usuario_id = a.consultor_id AND e.papel = 'consultor' AND e.ativo
+          WHERE a.consultor_id IN ('$CONSULTORA_A', '$CONSULTOR_B') AND a.inicio = $HOJE_NA_FAZENDA AND a.fim IS NULL")"
+
+confere 'D-066 · com o seed: a consultora A vê só a Fazenda Exemplo e o consultor B só o Sítio Boa Vista' \
+  'Fazenda Exemplo;Sítio Boa Vista' \
+  "$(fazendas_que_ve "$CONSULTORA_A");$(fazendas_que_ve "$CONSULTOR_B")"
+
+confere 'D-910 · perfis de fazenda (admin, capataz, vaqueiro…) não viram usuário do núcleo' \
+  '0|0' \
+  "$(sql "SELECT (SELECT count(*) FROM central.usuario u JOIN public.profiles p ON p.id = u.id
+                  WHERE p.id::text LIKE 'a7a1%' AND p.role IS DISTINCT FROM 'controller')
+                 || '|' || (SELECT count(*) FROM migracao.de_para d JOIN public.profiles p ON p.id = d.id_origem
+                            WHERE d.tabela_origem = 'profiles' AND p.role IS DISTINCT FROM 'controller')")"
+
+confere 'spec 0004 §3.1 · controller sem fazenda não vira consultor: fica na revisão do dono, pendente' \
+  'sem_fazenda|pendente|0' \
+  "$(sql "SELECT r.motivo || '|' || CASE WHEN r.resolvida_em IS NULL THEN 'pendente' ELSE 'resolvida' END || '|' ||
+                 (SELECT count(*) FROM central.usuario WHERE id = '$CONTROLLER_SEM_FAZENDA')
+          FROM migracao.revisao_consultor r WHERE r.perfil_origem_id = '$CONTROLLER_SEM_FAZENDA'")"
+
+confere 'a execução guarda a equipe: consultores de controllers, responsáveis, em revisão e perfis de fazenda fora' \
+  "$(sql "SELECT (count(*) FILTER (WHERE role = 'controller') - 1) || '|' || count(*) FILTER (WHERE role = 'controller') || '|' ||
+                 (count(*) FILTER (WHERE role = 'controller') - 1) || '|1|' || count(*) FILTER (WHERE role IS DISTINCT FROM 'controller')
+          FROM public.profiles")" \
+  "$(sql "SELECT e ->> 'consultores' || '|' || (e ->> 'controllers') || '|' || (e ->> 'responsaveis') || '|' || (e ->> 'em_revisao')
+                 || '|' || (e ->> 'perfis_de_fazenda_fora_do_nucleo')
+          FROM (SELECT contagens -> 'equipe' AS e FROM migracao.execucao ORDER BY iniciada_em DESC LIMIT 1) x")"
+
 CONTAGENS_1="$(contagens_do_central)"
 FAZENDA_EXEMPLO="$(sql "SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'fazenda' AND id_origem = '$EXEMPLO'")"
 CONSULTOR="$(sql "SELECT id FROM central.usuario WHERE email = 'consultor@maxima.test'")"
@@ -287,7 +353,12 @@ sql "UPDATE central.fazenda SET fuso = 'America/Cuiaba' WHERE id = '$FAZENDA_EXE
      UPDATE central.insumo_fazenda SET custo_kg = 7.1 WHERE id = (
        SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'insumo_fazenda' AND id_origem = '$MILHO_GRAO');
      UPDATE central.suplemento SET tipo = 'mineral' WHERE id = (
-       SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'suplemento' AND id_origem = '$SAL_PRONTO');" >/dev/null
+       SELECT id_destino FROM migracao.de_para WHERE tabela_destino = 'suplemento' AND id_origem = '$SAL_PRONTO');
+     UPDATE central.atribuicao_cliente SET tipo = 'secundario' WHERE consultor_id = '$CONSULTORA_A';
+     INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
+       SELECT gen_random_uuid(), f.cliente_id, '$CONSULTOR', 'responsavel', $HOJE_NA_FAZENDA FROM central.fazenda f
+       WHERE f.id = '$FAZENDA_EXEMPLO';" >/dev/null
+CONTAGENS_1="$(contagens_do_central)"
 
 importar >/dev/null
 
@@ -315,6 +386,11 @@ confere 'D-830 · a categoria revisada pelo consultor é mantida na segunda roda
   "$(composicao_do_lote "$LOTE_MISTO" "k.codigo || '|' || c.sexo || '|' ||
        (SELECT r.categoria_codigo || '|' || (r.revisor_id IS NOT NULL) FROM migracao.revisao_categoria_lote r WHERE r.lote_origem_id = '$LOTE_MISTO')")"
 
+confere 'a atribuição mudada à mão no central não é desfeita: a consultora A segue secundária e o novo responsável fica' \
+  "secundario:$CONSULTORA_A,responsavel:$CONSULTOR|0" \
+  "$(sql "SELECT string_agg(a.tipo || ':' || a.consultor_id, ',' ORDER BY a.tipo DESC) FROM central.atribuicao_cliente a
+          JOIN central.fazenda f ON f.cliente_id = a.cliente_id WHERE f.id = '$FAZENDA_EXEMPLO'")|$(sql "SELECT count(*) FROM migracao.revisao_consultor WHERE perfil_origem_id = '$CONSULTORA_A'")"
+
 confere 'o custo e o tipo ajustados pelo consultor não são sobrescritos' \
   '7.1000|mineral' \
   "$(insumo "$MILHO_GRAO" "i.custo_kg")|$(suplemento "$SAL_PRONTO" "s.tipo")"
@@ -328,6 +404,42 @@ confere 'nunca escreve no public' "$PUBLIC_ANTES" "$(foto_do_public)"
 confere 'cada rodada fica registrada em migracao.execucao, concluída e com as contagens' \
   '3|3|local' \
   "$(sql "SELECT count(*) || '|' || count(*) FILTER (WHERE situacao = 'concluida' AND contagens ? 'criados') || '|' || max(ambiente) FROM migracao.execucao")"
+
+cat >"$LISTAS/invalida.json" <<'LISTA'
+[{ "email": "ninguem@maxima.test", "papel": "diretoria_tecnica" }]
+LISTA
+SAIDA_RECUSADA="$(definir_equipe "$LISTAS/invalida.json" 2>&1 || true)"
+confere 'equipe:definir · lista com pessoa sem login é recusada inteira, sem gravar e sem expor o e-mail (ENG-112)' \
+  "1|0|$CONTAGENS_1" \
+  "$(printf '%s' "$SAIDA_RECUSADA" | grep -c 'item 1: não tem login no Auth' || true)|$(printf '%s' "$SAIDA_RECUSADA" | grep -c '@' || true)|$(contagens_do_central)"
+
+cat >"$LISTAS/equipe.json" <<'LISTA'
+[
+  { "email": "controller.sem.fazenda@maxima.test", "papel": "diretoria_tecnica" },
+  { "email": "GESTOR@maxima.test", "papel": "gestor", "regiao": "centro-oeste" }
+]
+LISTA
+SAIDA_EQUIPE="$(definir_equipe "$LISTAS/equipe.json")"
+confere 'equipe:definir · a diretoria técnica entra pela lista do dono; o gestor que já existia e a região dele são reaproveitados' \
+  'maxima|true|diretoria_tecnica|2|1' \
+  "$(sql "SELECT u.tipo || '|' || u.dois_fatores_obrigatorio || '|' || string_agg(e.papel, ',') || '|' ||
+                 (SELECT count(*) FROM central.regiao) || '|' ||
+                 (SELECT count(*) FROM central.equipe_maxima m JOIN central.usuario g ON g.id = m.usuario_id
+                  WHERE g.email = 'gestor@maxima.test' AND m.papel = 'gestor')
+          FROM central.usuario u JOIN central.equipe_maxima e ON e.usuario_id = u.id
+          WHERE u.id = '$CONTROLLER_SEM_FAZENDA' GROUP BY u.id")"
+
+confere 'equipe:definir · a saída só tem contagens' '0' "$(printf '%s' "$SAIDA_EQUIPE" | grep -c '@' || true)"
+
+FOTO_EQUIPE="$(foto_do_central)"
+definir_equipe "$LISTAS/equipe.json" >/dev/null
+confere 'equipe:definir · rodar a mesma lista de novo não muda nada' "$FOTO_EQUIPE" "$(foto_do_central)"
+
+importar >/dev/null
+confere 'o controller sem fazenda que o dono pôs na equipe pela lista tem a revisão resolvida na importação seguinte' \
+  'sem_fazenda|resolvida' \
+  "$(sql "SELECT r.motivo || '|' || CASE WHEN r.resolvida_em IS NULL THEN 'pendente' ELSE 'resolvida' END
+          FROM migracao.revisao_consultor r WHERE r.perfil_origem_id = '$CONTROLLER_SEM_FAZENDA'")"
 
 if [ "$FALHAS" -gt 0 ]; then
   echo "FALHOU: $FALHAS conferência(s) da importação"

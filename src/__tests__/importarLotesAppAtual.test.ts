@@ -148,6 +148,11 @@ describe('D-822 · lote ativo vira lote no pasto de origem com código curto ún
         versoesDeFormula: [],
         ingredientesDaFormula: [],
         suplementosAtuaisDeLote: [],
+        usuarios: [],
+        equipe: [],
+        atribuicoes: [],
+        revisoesDeConsultor: [],
+        perfisResolvidos: [],
         foraDaImportacao: {
           retirosSemFazenda: 0,
           pastosSemRetiro: 0,

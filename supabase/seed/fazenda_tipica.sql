@@ -25,7 +25,7 @@ BEGIN
   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p')
     AND c.relname NOT IN ('usuario', 'padrao_versao', 'categoria_animal', 'forrageira', 'parametro_manejo', 'tamanho_maximo_lote', 'curva_ganho');
   IF to_regnamespace('migracao') IS NOT NULL THEN
-    v_tabelas := v_tabelas || ', migracao.revisao_categoria_lote, migracao.revisao_forrageira_pasto, migracao.suplemento_atual_lote';
+    v_tabelas := v_tabelas || ', migracao.revisao_categoria_lote, migracao.revisao_forrageira_pasto, migracao.suplemento_atual_lote, migracao.revisao_consultor';
   END IF;
   EXECUTE 'TRUNCATE ' || v_tabelas;
 END $$;

@@ -1,4 +1,4 @@
-export const VERSAO_DO_IMPORTADOR = '323.1';
+export const VERSAO_DO_IMPORTADOR = '321.1';
 
 export const literal = (texto) => `'${String(texto).replaceAll("'", "''")}'`;
 
@@ -26,7 +26,7 @@ SELECT json_build_object(
   'dePara', ${lista(`SELECT json_agg(json_build_object('tabelaOrigem', d.tabela_origem, 'idOrigem', d.id_origem,
                  'tabelaDestino', d.tabela_destino, 'idDestino', d.id_destino))
                FROM migracao.de_para d WHERE d.tabela_origem IN ('farms', 'retiros', 'pastures', 'lots', 'supplements', 'supplement_ingredients',
-                 'supplement_formulas')`)},
+                 'supplement_formulas', 'profiles')`)},
   'lotes', ${lista(`SELECT json_agg(json_build_object(
                  'id', l.id, 'fazendaOrigemId', l.farm_id, 'pastoOrigemId', l.pasture_id, 'nome', l.name,
                  'cabecas', l.animal_count, 'criadoEm', l.created_at, 'categoriaTexto', l.animal_category,
@@ -64,7 +64,31 @@ SELECT json_build_object(
   'nomesDeInsumo', coalesce((SELECT json_object_agg(x.fazenda_id, x.nomes) FROM (
                  SELECT i.fazenda_id, json_agg(i.nome) AS nomes FROM central.insumo_fazenda i WHERE i.ativo GROUP BY i.fazenda_id) x),
                  '{}'::json),
-  'lotesComSuplementoAtual', ${lista(`SELECT json_agg(sa.lote_origem_id) FROM migracao.suplemento_atual_lote sa`)}
+  'lotesComSuplementoAtual', ${lista(`SELECT json_agg(sa.lote_origem_id) FROM migracao.suplemento_atual_lote sa`)},
+  'consultores', ${lista(`SELECT json_agg(json_build_object(
+                 'id', p.id, 'fazendaOrigemId', p.farm_id,
+                 'nome', coalesce(nullif(btrim(p.full_name), ''), nullif(btrim(au.raw_user_meta_data ->> 'full_name'), '')),
+                 'email', nullif(btrim(au.email), ''),
+                 'usuarioTipo', cu.tipo,
+                 'emailEmUsoPorOutro', EXISTS (SELECT 1 FROM central.usuario o
+                   WHERE o.id <> p.id AND lower(btrim(o.email)) = lower(btrim(au.email))),
+                 'jaEConsultor', EXISTS (SELECT 1 FROM central.equipe_maxima e WHERE e.usuario_id = p.id AND e.papel = 'consultor'))
+                 ORDER BY p.id)
+               FROM public.profiles p
+               LEFT JOIN auth.users au ON au.id = p.id
+               LEFT JOIN central.usuario cu ON cu.id = p.id
+               WHERE p.role = 'controller'`)},
+  'clientePorFazenda', coalesce((SELECT json_object_agg(f.id, f.cliente_id) FROM central.fazenda f), '{}'::json),
+  'responsaveisPorCliente', coalesce((SELECT json_object_agg(x.cliente_id, x.consultores) FROM (
+                 SELECT a.cliente_id, json_agg(DISTINCT a.consultor_id) AS consultores
+                 FROM central.atribuicao_cliente a
+                 WHERE a.tipo = 'responsavel'
+                   AND (a.fim IS NULL OR a.fim > coalesce((SELECT min((now() AT TIME ZONE f.fuso)::date) FROM central.fazenda f
+                                                          WHERE f.cliente_id = a.cliente_id), current_date))
+                 GROUP BY a.cliente_id) x), '{}'::json),
+  'revisoesDeConsultor', ${lista(`SELECT json_agg(json_build_object('perfilOrigemId', r.perfil_origem_id, 'motivo', r.motivo,
+                 'fazendaId', r.fazenda_id, 'usuarioId', r.usuario_id, 'resolvida', r.resolvida_em IS NOT NULL))
+               FROM migracao.revisao_consultor r`)}
 );
 `;
 }
@@ -90,6 +114,10 @@ export function gravacaoDoPlano({ plano, execucao }) {
     formulas: plano.formulas.length,
     formula_ingredientes: plano.ingredientesDaFormula.length,
     suplementos_atuais_de_lote: plano.suplementosAtuaisDeLote.length,
+    usuarios_da_equipe: plano.usuarios.length,
+    consultores: plano.equipe.length,
+    atribuicoes_de_responsavel: plano.atribuicoes.length,
+    revisoes_de_consultor: plano.revisoesDeConsultor.length,
     de_para: plano.dePara.length,
   };
   return `SET LOCAL search_path = '';
@@ -193,6 +221,30 @@ FROM ${registros(
   )}
 ON CONFLICT DO NOTHING;
 
+INSERT INTO central.usuario (id, nome, email, tipo, dois_fatores_obrigatorio)
+SELECT x.id, x.nome, x.email, 'maxima', true FROM ${registros('usuarios', 'id uuid, nome text, email text')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.equipe_maxima (id, usuario_id, papel)
+SELECT x.id, x."usuarioId", 'consultor' FROM ${registros('equipe', 'id uuid, "usuarioId" uuid')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.atribuicao_cliente (id, cliente_id, consultor_id, tipo, inicio)
+SELECT x.id, x."clienteId", x."consultorId", 'responsavel', x.inicio
+FROM ${registros('atribuicoes', 'id uuid, "clienteId" uuid, "consultorId" uuid, inicio date')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO migracao.revisao_consultor AS r (id, perfil_origem_id, motivo, fazenda_id, usuario_id)
+SELECT x.id, x."perfilOrigemId", x.motivo, x."fazendaId", x."usuarioId"
+FROM ${registros('revisoesDeConsultor', 'id uuid, "perfilOrigemId" uuid, motivo text, "fazendaId" uuid, "usuarioId" uuid')}
+ON CONFLICT (perfil_origem_id) DO UPDATE SET motivo = EXCLUDED.motivo, fazenda_id = EXCLUDED.fazenda_id, usuario_id = EXCLUDED.usuario_id
+WHERE r.resolvida_em IS NULL
+  AND (r.motivo, r.fazenda_id, r.usuario_id) IS DISTINCT FROM (EXCLUDED.motivo, EXCLUDED.fazenda_id, EXCLUDED.usuario_id);
+
+UPDATE migracao.revisao_consultor SET resolvida_em = now()
+WHERE resolvida_em IS NULL
+  AND perfil_origem_id IN (SELECT jsonb_array_elements_text(plano -> 'perfisResolvidos')::uuid FROM pg_temp.importacao);
+
 INSERT INTO migracao.de_para (id, tabela_origem, id_origem, tabela_destino, id_destino, execucao_id)
 SELECT x."idDestino", x."tabelaOrigem", x."idOrigem", x."tabelaDestino", x."idDestino", ${literal(execucao.id)}
 FROM ${registros('dePara', '"tabelaOrigem" text, "idOrigem" uuid, "tabelaDestino" text, "idDestino" uuid')}
@@ -250,6 +302,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'C3: as cabeças de um lote importado não batem com animal_count da origem';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.role = 'controller'
+      AND NOT EXISTS (SELECT 1 FROM migracao.de_para d
+                      WHERE d.tabela_origem = 'profiles' AND d.tabela_destino = 'usuario' AND d.id_origem = p.id)
+      AND NOT EXISTS (SELECT 1 FROM migracao.revisao_consultor r WHERE r.perfil_origem_id = p.id)
+      AND NOT (p.farm_id IS NULL AND EXISTS (SELECT 1 FROM central.usuario u WHERE u.id = p.id AND u.tipo = 'maxima'))
+  ) THEN
+    RAISE EXCEPTION 'C7: um perfil controller não virou consultor nem foi para a revisão';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM migracao.de_para d JOIN public.profiles p ON p.id = d.id_origem
+    WHERE d.tabela_origem = 'profiles' AND d.execucao_id = ${literal(execucao.id)} AND p.role IS DISTINCT FROM 'controller'
+  ) THEN
+    RAISE EXCEPTION 'D-910: um perfil de fazenda entrou no núcleo';
+  END IF;
 END
 $conferir$;
 
@@ -279,6 +347,15 @@ UPDATE migracao.execucao SET
         WHERE di.tabela_destino = 'insumo_fazenda' AND i.custo_kg IS NULL),
       'lotes_com_suplemento_atual', (SELECT count(*) FROM migracao.suplemento_atual_lote))
       FROM migracao.de_para ds JOIN central.suplemento s ON s.id = ds.id_destino WHERE ds.tabela_destino = 'suplemento'),
+    'equipe', jsonb_build_object(
+      'controllers', (SELECT count(*) FROM public.profiles p WHERE p.role = 'controller'),
+      'consultores', (SELECT count(*) FROM migracao.de_para d WHERE d.tabela_origem = 'profiles' AND d.tabela_destino = 'usuario'),
+      'responsaveis', (SELECT count(*) FROM migracao.de_para d
+                       WHERE d.tabela_origem = 'profiles' AND d.tabela_destino = 'atribuicao_cliente'),
+      'em_revisao', (SELECT count(*) FROM migracao.revisao_consultor r WHERE r.resolvida_em IS NULL),
+      'revisao_por_motivo', (SELECT coalesce(jsonb_object_agg(x.motivo, x.total), '{}'::jsonb) FROM (
+        SELECT r.motivo, count(*) AS total FROM migracao.revisao_consultor r WHERE r.resolvida_em IS NULL GROUP BY r.motivo) x),
+      'perfis_de_fazenda_fora_do_nucleo', (SELECT count(*) FROM public.profiles p WHERE p.role IS DISTINCT FROM 'controller')),
     'fora_da_importacao', ${literal(JSON.stringify(plano.foraDaImportacao))}::jsonb,
     'criados', ${literal(JSON.stringify(criados))}::jsonb${execucao.aprovacao ? `,\n    'aprovacao', ${literal(execucao.aprovacao)}` : ''}
   )
