@@ -151,7 +151,7 @@ describe('spec 0006 F-04 · D-140 · consultarPlanejamentoForrageiro: premissas 
   });
 });
 
-describe('#336 · consultarPlanejamentoForrageiro: pasto sem parâmetros fica a revisar sem derrubar a consulta', () => {
+describe('D-844 · consultarPlanejamentoForrageiro, como a lotação da issue 336: pasto sem parâmetros fica a revisar sem derrubar a consulta', () => {
   it('Pasto 02 sem parâmetros sai da oferta, conta como a revisar e gera aviso com as cabeças nele', async () => {
     const pasto02 = PASTAGEM_DA_FAZENDA_EXEMPLO.pastos.filter(({ pastoId }) => pastoId === idDoPasto(2));
     const lotes = [
