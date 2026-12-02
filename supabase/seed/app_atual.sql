@@ -133,21 +133,23 @@ INSERT INTO public.supplements (id, farm_id, name, consumption_g_day, created_at
   (pg_temp.app_atual_id(6, 3), pg_temp.app_atual_id(2, 2), 'Sal pronto da loja', 100, '2026-02-03 12:00:00-04', '2026-02-03 12:00:00-04');
 
 INSERT INTO public.supplement_ingredients (id, farm_id, name, unit, unit_cost, current_stock, min_stock, created_at, updated_at) VALUES
-  (pg_temp.app_atual_id(7, 1), pg_temp.app_atual_id(2, 1), 'Núcleo mineral 80P', 'kg', 4.85, 1800, 300, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
-  (pg_temp.app_atual_id(7, 2), pg_temp.app_atual_id(2, 1), 'Sal comum', 'kg', 0.95, 2500, 500, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
-  (pg_temp.app_atual_id(7, 3), pg_temp.app_atual_id(2, 1), 'Milho moído', 'kg', 1.32, 6000, 1000, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
-  (pg_temp.app_atual_id(7, 4), pg_temp.app_atual_id(2, 1), 'Farelo de soja', 'kg', 2.48, 3200, 500, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
-  (pg_temp.app_atual_id(7, 5), pg_temp.app_atual_id(2, 1), 'Ureia pecuária', 'kg', 3.90, 400, 100, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
-  (pg_temp.app_atual_id(7, 6), pg_temp.app_atual_id(2, 2), 'Milho grão', 'ton', 1.28, 1250, 200, '2026-02-03 12:00:00-04', '2026-02-03 12:00:00-04'),
-  (pg_temp.app_atual_id(7, 7), pg_temp.app_atual_id(2, 2), 'Ureia', 'kg', 3.75, 150, 50, '2026-02-03 12:00:00-04', '2026-02-03 12:00:00-04');
+  (pg_temp.app_atual_id(7, 1), pg_temp.app_atual_id(2, 1), 'Núcleo mineral 80P', 'kg', 4850, 1800, 300, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 2), pg_temp.app_atual_id(2, 1), 'Sal comum', 'kg', 950, 2500, 500, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 3), pg_temp.app_atual_id(2, 1), 'Milho moído', 'kg', 1320, 6000, 1000, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 4), pg_temp.app_atual_id(2, 1), 'Farelo de soja', 'kg', 2480, 3200, 500, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 5), pg_temp.app_atual_id(2, 1), 'Ureia pecuária', 'kg', 3900, 400, 100, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 6), pg_temp.app_atual_id(2, 2), 'Milho grão', 'ton', 6500, 1250, 200, '2026-02-03 12:00:00-04', '2026-02-03 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 7), pg_temp.app_atual_id(2, 2), 'Ureia', 'kg', 3750, 150, 50, '2026-02-03 12:00:00-04', '2026-02-03 12:00:00-04'),
+  (pg_temp.app_atual_id(7, 8), pg_temp.app_atual_id(2, 1), 'Calcário calcítico', 'kg', 0, 300, 50, '2026-01-10 12:00:00-04', '2026-01-10 12:00:00-04');
 
 INSERT INTO public.supplement_formulas (id, supplement_id, ingredient_id, grams_per_head_day, inclusion_pct, created_at) VALUES
   (pg_temp.app_atual_id(8, 1), pg_temp.app_atual_id(6, 1), pg_temp.app_atual_id(7, 1), 40, 50, '2026-01-10 12:30:00-04'),
-  (pg_temp.app_atual_id(8, 2), pg_temp.app_atual_id(6, 1), pg_temp.app_atual_id(7, 2), 40, 50, '2026-01-10 12:30:00-04'),
+  (pg_temp.app_atual_id(8, 2), pg_temp.app_atual_id(6, 1), pg_temp.app_atual_id(7, 2), 36, 45, '2026-01-10 12:30:00-04'),
   (pg_temp.app_atual_id(8, 3), pg_temp.app_atual_id(6, 2), pg_temp.app_atual_id(7, 3), 150, 50, '2026-01-10 12:30:00-04'),
   (pg_temp.app_atual_id(8, 4), pg_temp.app_atual_id(6, 2), pg_temp.app_atual_id(7, 4), 90, 30, '2026-01-10 12:30:00-04'),
   (pg_temp.app_atual_id(8, 5), pg_temp.app_atual_id(6, 2), pg_temp.app_atual_id(7, 5), 15, 5, '2026-01-10 12:30:00-04'),
-  (pg_temp.app_atual_id(8, 6), pg_temp.app_atual_id(6, 2), pg_temp.app_atual_id(7, 1), 45, 15, '2026-01-10 12:30:00-04');
+  (pg_temp.app_atual_id(8, 6), pg_temp.app_atual_id(6, 2), pg_temp.app_atual_id(7, 1), 45, 15, '2026-01-10 12:30:00-04'),
+  (pg_temp.app_atual_id(8, 7), pg_temp.app_atual_id(6, 1), pg_temp.app_atual_id(7, 8), 4, 5, '2026-01-10 12:30:00-04');
 
 CREATE TEMP TABLE app_atual_lote (
   n int PRIMARY KEY, fazenda_n int, pasto_n int, suplemento_n int, nome text, cabecas int, categoria text, sexo text,

@@ -1613,31 +1613,31 @@ export type Database = {
       suplemento: {
         Row: {
           ativo: boolean;
-          consumo_referencia_g: number;
+          consumo_referencia_g: number | null;
           criado_em: string;
           fazenda_id: string;
           id: string;
           nome: string;
-          tipo: string;
+          tipo: string | null;
         };
         ComputedFields: never;
         Insert: {
           ativo?: boolean;
-          consumo_referencia_g: number;
+          consumo_referencia_g?: number | null;
           criado_em?: string;
           fazenda_id: string;
           id: string;
           nome: string;
-          tipo: string;
+          tipo?: string | null;
         };
         Update: {
           ativo?: boolean;
-          consumo_referencia_g?: number;
+          consumo_referencia_g?: number | null;
           criado_em?: string;
           fazenda_id?: string;
           id?: string;
           nome?: string;
-          tipo?: string;
+          tipo?: string | null;
         };
         Relationships: [
           {
