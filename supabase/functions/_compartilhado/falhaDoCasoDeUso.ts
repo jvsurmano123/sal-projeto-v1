@@ -1,0 +1,44 @@
+import type { ErroDaFuncao } from '@central/contratos';
+import { falhaNaFuncao, type FalhaNaFuncao, type TipoDeFalha } from './resposta.ts';
+
+export type ErroDoCasoDeUso = { readonly codigo: string };
+
+const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> = {
+  sem_vinculo_com_a_fazenda: 'sem_permissao',
+  acao_fora_do_perfil: 'sem_permissao',
+  retiro_fora_do_escopo: 'sem_permissao',
+  acao_fora_do_papel_na_equipe: 'sem_permissao',
+  sem_conexao: 'defeito',
+  falha_no_servidor: 'defeito',
+};
+
+const CHAVES_DO_CAMPO = ['campo', 'classe', 'grupo'] as const;
+
+function ehErroDoCasoDeUso(valor: unknown): valor is ErroDoCasoDeUso {
+  return typeof valor === 'object' && valor !== null && 'codigo' in valor && typeof valor.codigo === 'string';
+}
+
+function campoDoErro(erro: object): string | undefined {
+  for (const chave of CHAVES_DO_CAMPO) {
+    const valor: unknown = Reflect.get(erro, chave);
+    if (typeof valor === 'string') return valor;
+  }
+  return undefined;
+}
+
+function erroDaFuncao(erro: ErroDoCasoDeUso): ErroDaFuncao {
+  const motivo: unknown = Reflect.get(erro, 'motivo');
+  const detalhe = ehErroDoCasoDeUso(motivo) ? motivo : undefined;
+  const campo = campoDoErro(detalhe ?? erro);
+  return {
+    codigo: erro.codigo,
+    ...(campo === undefined ? {} : { campo }),
+    ...(detalhe === undefined ? {} : { detalhe: detalhe.codigo }),
+  };
+}
+
+export function falhaDoCasoDeUso(erro: ErroDoCasoDeUso): FalhaNaFuncao {
+  const tipo = TIPO_DA_FALHA_PELO_CODIGO[erro.codigo] ?? 'regra';
+  if (tipo === 'defeito') return falhaNaFuncao('defeito', { codigo: 'defeito_interno' });
+  return falhaNaFuncao(tipo, erroDaFuncao(erro));
+}

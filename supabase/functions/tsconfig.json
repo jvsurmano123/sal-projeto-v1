@@ -5,7 +5,9 @@
     "paths": {
       "@central/aplicacao": ["../../packages/aplicacao/src/index.ts"],
       "@central/contratos": ["../../packages/contratos/src/index.ts"],
-      "@central/dominio": ["../../packages/dominio/src/index.ts"]
+      "@central/dominio": ["../../packages/dominio/src/index.ts"],
+      "@central/aplicacao/testes": ["../../packages/aplicacao/src/testes/index.ts"],
+      "@central/dominio/testes": ["../../packages/dominio/src/testes/index.ts"]
     }
   },
   "include": ["**/*.ts"]
