@@ -8,3 +8,4 @@
 !/supabase/functions
 !/tsconfig.base.json
 node_modules
+/supabase/functions/deno.lock
