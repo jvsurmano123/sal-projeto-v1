@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { kgMsPorHaDeTeste } from '../testes';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { kgMsPorHaDeTeste } from '../testes/index.ts';
 import {
   CASAS_DECIMAIS_DOS_CASOS_DOURADOS,
   MANEJO_DA_FAZENDA_EXEMPLO,
   PARAMETROS_DO_PASTO_01,
   PARAMETROS_DO_PASTO_17,
   PRODUCAO_DO_ANO_INTEIRA,
-} from '../testes/pastosDosCasosDourados';
-import { balancoDeForragemDoAno } from './balancoDeForragem';
-import { capacidadeDeSuporteDoPasto } from './capacidadeDeSuporte';
-import type { KgMsPorHa } from './kgMsPorHa';
-import type { ParametrosDoPasto } from './parametrosDoPasto';
+} from '../testes/pastosDosCasosDourados.ts';
+import { balancoDeForragemDoAno } from './balancoDeForragem.ts';
+import { capacidadeDeSuporteDoPasto } from './capacidadeDeSuporte.ts';
+import type { KgMsPorHa } from './kgMsPorHa.ts';
+import type { ParametrosDoPasto } from './parametrosDoPasto.ts';
 
 const COBERTURA_MORTA_DESEJADA = kgMsPorHaDeTeste(2000);
 

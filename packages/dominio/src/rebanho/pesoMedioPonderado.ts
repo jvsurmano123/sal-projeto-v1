@@ -1,8 +1,8 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { marcar } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { somarCabecas } from './composicaoDoLote';
-import { origemDaConta, type OrigemDoPeso, type PesoMedio } from './pesoMedio';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { somarCabecas } from './composicaoDoLote.ts';
+import { origemDaConta, type OrigemDoPeso, type PesoMedio } from './pesoMedio.ts';
 
 export type ParcelaDoPesoMedio = { readonly cabecas: Cabecas; readonly pesoMedio: PesoMedio };
 

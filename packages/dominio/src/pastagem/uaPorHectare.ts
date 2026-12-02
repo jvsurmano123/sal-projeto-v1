@@ -1,8 +1,8 @@
-import { marcar, type Marca } from '../compartilhado/marca';
-import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado';
-import type { Resultado } from '../compartilhado/resultado';
-import { KG_POR_UA } from '../compartilhado/unidadeAnimal';
-import type { KgPvPorHa } from './kgPvPorHa';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
+import { KG_POR_UA } from '../compartilhado/unidadeAnimal.ts';
+import type { KgPvPorHa } from './kgPvPorHa.ts';
 
 export type UaPorHectare = Marca<number, 'UaPorHectare'>;
 

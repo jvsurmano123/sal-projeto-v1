@@ -1,7 +1,7 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { marcar } from '../compartilhado/marca';
-import { CATEGORIA_A_REVISAR, type CategoriaDoLote } from './categoriaAnimal';
-import type { PesoMedio } from './pesoMedio';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { CATEGORIA_A_REVISAR, type CategoriaDoLote } from './categoriaAnimal.ts';
+import type { PesoMedio } from './pesoMedio.ts';
 
 export type LinhaDaComposicao = {
   readonly categoria: CategoriaDoLote;

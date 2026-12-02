@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parametrosDeManejoDeTeste } from '../testes';
-import { parametrosDeManejoDaFazenda } from './manejoDaFazenda';
+import { parametrosDeManejoDeTeste } from '../testes/index.ts';
+import { parametrosDeManejoDaFazenda } from './manejoDaFazenda.ts';
 
 const PADRAO_MAXIMA = parametrosDeManejoDeTeste({
   ofertaDeForragemNasAguas: 0.05,

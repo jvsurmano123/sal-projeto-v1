@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { fracaoDeTeste, kgMsPorHaDeTeste, kgPvPorHaDeTeste, parametrosDoPastoDeTeste } from '../testes';
+import { fracaoDeTeste, kgMsPorHaDeTeste, kgPvPorHaDeTeste, parametrosDoPastoDeTeste } from '../testes/index.ts';
 import {
   CASAS_DECIMAIS_DOS_CASOS_DOURADOS,
   PADRAO_DO_BRAQUIARAO,
   PARAMETROS_DO_PASTO_01,
   PARAMETROS_DO_PASTO_17,
   PRODUCAO_DO_ANO_INTEIRA,
-} from '../testes/pastosDosCasosDourados';
+} from '../testes/pastosDosCasosDourados.ts';
 import {
   capacidadeDeSuporteDoPasto,
   producaoEfetiva,
   suporteNaEpoca,
   VERSAO_REGRA_DA_CAPACIDADE_DE_SUPORTE,
   type SuporteNasEpocas,
-} from './capacidadeDeSuporte';
+} from './capacidadeDeSuporte.ts';
 
 const JUSTIFICATIVA = 'Medição de campo diferente da tabela';
 

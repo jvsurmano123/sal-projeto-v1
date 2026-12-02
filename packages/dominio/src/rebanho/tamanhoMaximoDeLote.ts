@@ -1,12 +1,12 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { marcar, type Marca } from '../compartilhado/marca';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
 import {
   ehInteiroNaoNegativo,
   encontrarCampoInvalido,
   type RegraDoNumero,
   type RegrasDosCampos,
-} from '../compartilhado/numeroMarcado';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+} from '../compartilhado/numeroMarcado.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 const CLASSES_DE_TAMANHO_DE_LOTE = ['bezerros', 'garrotes', 'engorda', 'bezerras', 'novilhas_vacas'] as const;
 

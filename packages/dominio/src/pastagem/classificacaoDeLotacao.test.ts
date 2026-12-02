@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { kgPvPorHaDeTeste } from '../testes';
-import { CASAS_DECIMAIS_DOS_CASOS_DOURADOS, FAIXAS_DE_LOTACAO_DA_PLANILHA } from '../testes/pastosDosCasosDourados';
-import { classificarLotacao, relacaoCargaSuporte } from './classificacaoDeLotacao';
-import { criarFaixasDeLotacao } from './faixasDeLotacao';
+import { kgPvPorHaDeTeste } from '../testes/index.ts';
+import { CASAS_DECIMAIS_DOS_CASOS_DOURADOS, FAIXAS_DE_LOTACAO_DA_PLANILHA } from '../testes/pastosDosCasosDourados.ts';
+import { classificarLotacao, relacaoCargaSuporte } from './classificacaoDeLotacao.ts';
+import { criarFaixasDeLotacao } from './faixasDeLotacao.ts';
 
 const DENTRO_DO_SUPORTE = { faixa: 'verde', situacao: 'dentro_do_suporte' } as const;
 const ATENCAO = { faixa: 'amarelo', situacao: 'atencao' } as const;

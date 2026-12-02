@@ -2,12 +2,12 @@ export {
   criarEntrarNaCentral,
   type ComandoDeEntrar,
   type DependenciasDeEntrarNaCentral,
-} from './autorizacao/casos-de-uso/entrarNaCentral';
+} from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
   criarVerificarAcessoACentral,
   type DependenciasDeVerificarAcessoACentral,
   type SituacaoDoAcesso,
-} from './autorizacao/casos-de-uso/verificarAcessoACentral';
+} from './autorizacao/casos-de-uso/verificarAcessoACentral.ts';
 export type {
   Autenticador,
   ErroDeEntrarComEmail,
@@ -15,4 +15,4 @@ export type {
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
   Sessao,
-} from './autorizacao/portas';
+} from './autorizacao/portas.ts';

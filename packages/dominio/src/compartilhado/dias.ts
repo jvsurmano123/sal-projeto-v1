@@ -1,6 +1,6 @@
-import type { Marca } from './marca';
-import { criarNumeroMarcado, ehInteiroNaoNegativo, type ErroDeNumero } from './numeroMarcado';
-import type { Resultado } from './resultado';
+import type { Marca } from './marca.ts';
+import { criarNumeroMarcado, ehInteiroNaoNegativo, type ErroDeNumero } from './numeroMarcado.ts';
+import type { Resultado } from './resultado.ts';
 
 export const DIAS_DO_ANO = 365;
 

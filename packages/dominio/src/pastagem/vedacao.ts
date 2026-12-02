@@ -1,6 +1,6 @@
-import { ehDepoisDe, type DiaDaFazenda } from '../compartilhado/datas';
-import { marcar, type Marca } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import { ehDepoisDe, type DiaDaFazenda } from '../compartilhado/datas.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 export type VedacaoInformada = { readonly inicio: DiaDaFazenda; readonly fim: DiaDaFazenda };
 

@@ -1,6 +1,6 @@
-import { ErroInterno } from './erroInterno';
-import { marcar, type Marca } from './marca';
-import { falha, sucesso, type Resultado } from './resultado';
+import { ErroInterno } from './erroInterno.ts';
+import { marcar, type Marca } from './marca.ts';
+import { falha, sucesso, type Resultado } from './resultado.ts';
 
 export type Instante = Marca<number, 'Instante'>;
 

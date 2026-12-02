@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fracaoDeTeste, reaisPorKgDeTeste } from '../testes';
-import { custoDoSuplementoPorKg, reaisPorKgDeReaisPorTonelada, SEM_PRECO } from './custoDoSuplemento';
+import { fracaoDeTeste, reaisPorKgDeTeste } from '../testes/index.ts';
+import { custoDoSuplementoPorKg, reaisPorKgDeReaisPorTonelada, SEM_PRECO } from './custoDoSuplemento.ts';
 
 const NUCLEO_MINERAL = reaisPorKgDeTeste(4);
 const SAL_COMUM = reaisPorKgDeTeste(1);

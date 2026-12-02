@@ -1,10 +1,10 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import type { Fracao } from '../compartilhado/fracao';
-import { marcar } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { CATEGORIA_A_REVISAR, classeDaCategoria, type CategoriaDoLote } from './categoriaAnimal';
-import { avisosDaComposicao, somarCabecas, type AvisoDoLote, type ComposicaoDoLote } from './composicaoDoLote';
-import type { ClasseDeTamanhoDeLote, TamanhoMaximoDeLote } from './tamanhoMaximoDeLote';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { CATEGORIA_A_REVISAR, classeDaCategoria, type CategoriaDoLote } from './categoriaAnimal.ts';
+import { avisosDaComposicao, somarCabecas, type AvisoDoLote, type ComposicaoDoLote } from './composicaoDoLote.ts';
+import type { ClasseDeTamanhoDeLote, TamanhoMaximoDeLote } from './tamanhoMaximoDeLote.ts';
 
 export type ClasseDoLote = {
   readonly classe: ClasseDeTamanhoDeLote | 'sem_classe';

@@ -1,7 +1,7 @@
-import type { Fracao } from '../compartilhado/fracao';
-import type { Hectares } from '../compartilhado/hectares';
-import { marcar } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import type { Hectares } from '../compartilhado/hectares.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 export type ErroDeAreaEfetiva = { readonly codigo: 'area_efetiva_zerada'; readonly areaFormada: Hectares };
 

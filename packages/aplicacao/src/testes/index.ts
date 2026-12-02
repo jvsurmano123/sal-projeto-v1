@@ -4,4 +4,4 @@ export {
   type AutenticadorEmMemoria,
   type ContaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
-} from './emMemoria';
+} from './emMemoria.ts';

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { criarAutenticadorEmMemoria } from './emMemoria';
+import { criarAutenticadorEmMemoria } from './emMemoria.ts';
 
 describe('ADR 0010 · ENG-218 · autenticador em memória se comporta como o real', () => {
   it('sair encerra a sessão', async () => {

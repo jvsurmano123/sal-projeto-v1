@@ -13,4 +13,4 @@ export {
   type VersaoDePadraoUsada,
   type VersaoPublicada,
   type VersoesUsadas,
-} from './documentoVersionado';
+} from './documentoVersionado.ts';

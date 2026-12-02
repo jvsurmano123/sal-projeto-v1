@@ -1,5 +1,5 @@
-import { marcar, type Marca } from './marca';
-import { falha, sucesso, type Resultado } from './resultado';
+import { marcar, type Marca } from './marca.ts';
+import { falha, sucesso, type Resultado } from './resultado.ts';
 
 export type ErroDeNumero<C extends string> = { readonly codigo: C; readonly informado: number };
 

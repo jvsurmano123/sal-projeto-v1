@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import type { Resultado } from '../compartilhado/resultado';
-import { cabecasDeTeste, pesoMedioDeTeste } from '../testes';
-import type { OrigemDoPeso } from './pesoMedio';
-import { pesoMedioPonderado } from './pesoMedioPonderado';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
+import { cabecasDeTeste, pesoMedioDeTeste } from '../testes/index.ts';
+import type { OrigemDoPeso } from './pesoMedio.ts';
+import { pesoMedioPonderado } from './pesoMedioPonderado.ts';
 
 const CASAS_DA_TOLERANCIA_DOS_CASOS_DOURADOS = 6;
 

@@ -1,6 +1,6 @@
-import { marcar, type Marca } from './marca';
-import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from './numeroMarcado';
-import type { Resultado } from './resultado';
+import { marcar, type Marca } from './marca.ts';
+import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from './numeroMarcado.ts';
+import type { Resultado } from './resultado.ts';
 
 const CENTAVOS_POR_REAL = 100;
 

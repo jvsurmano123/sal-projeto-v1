@@ -127,6 +127,7 @@ D-043, D-046, D-047, D-048, D-061, D-097, D-098, D-140, D-303, D-331, D-700, D-7
 - Pode: só arquivos do próprio pacote. Os testes (`*.test.ts`) e o `vitest.config.ts` podem importar também o `vitest`.
 - Não pode: nenhum outro pacote, `react`, `@supabase/*`, `dexie`, `zod`, `node:*`, `Deno`, `window`, `document`, `localStorage`, `fetch`, `indexedDB` nem `Date.now()`.
 - O `package.json` não tem `dependencies` (ENG-011).
+- Imports relativos sempre com `.ts` (`./compartilhado/datas.ts`): o edge-runtime das Edge Functions não aceita sem extensão e o `deno check` do CI recusa. Para converter: `pnpm extensoes:ts`.
 - Quem usa o domínio importa só de `@central/dominio` (o `index.ts`), nunca de um caminho interno (ENG-014). As fábricas de teste ficam em `@central/dominio/testes`, só para testes.
 
 ## Testes
