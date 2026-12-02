@@ -52,3 +52,12 @@ deno_version = 2
 
 [analytics]
 enabled = false
+
+[functions.editar-padrao]
+import_map = "./functions/deno.json"
+
+[functions.publicar-padrao]
+import_map = "./functions/deno.json"
+
+[functions.ajustar-padrao-fazenda]
+import_map = "./functions/deno.json"

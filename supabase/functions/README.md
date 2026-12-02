@@ -47,12 +47,28 @@ Para a autorização, a função chama `autorizar` do domínio (pelo caso de uso
 
 Cada linha tem `nivel` (`debug`, `info`, `aviso`, `erro`), `mensagem`, `funcao`, `requisicao_id`, `usuario_id`, `fazenda_id`, `evento_id`, `origem`, `versao_app`, `aparelho_id`, `duracao_ms`, `status` e `erro_tipo` (`null` quando não há). O app manda `x-central-origem`, `x-central-versao-app` e `x-central-aparelho-id`. A função registra pelo `log` do contexto (`log.com({ fazendaId }).informar('…')`); `console` é proibido aqui fora do escritor de log (ESLint `no-console`). Nada de nome, e-mail, token ou localização no log: só ids.
 
+## Funções
+
+| Função                   | Caso de uso (`@central/aplicacao`) | Entrada (`@central/contratos`)                          | Quem pode                                                                                        | Decisões            |
+| ------------------------ | ---------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------- |
+| `editar-padrao`          | `editarPadraoDeManejo`             | `esquemaDeEditarPadrao`                                 | só a diretoria técnica                                                                           | D-046, D-047, D-216 |
+| `publicar-padrao`        | `publicarPadrao`                   | `esquemaDePublicarPadrao` (`fuso` IANA de quem publica) | só a diretoria técnica                                                                           | D-046, D-047, D-216 |
+| `ajustar-padrao-fazenda` | `ajustarPadraoDaFazenda`           | `esquemaDeAjustarPadraoDaFazenda`                       | quem tem vínculo com a fazenda e pode planejar (consultor responsável e secundário, pela matriz) | D-048, D-216        |
+
+Cada uma é dividida em `index.ts` (só `servirFuncao(definir…(comporPadroesMaxima()))`) e no arquivo da definição (`editarPadrao.ts`…), que recebe o `ServidorDosPadroesMaxima` (`_compartilhado/padroesMaxima.ts`) e é testado com os repositórios em memória de `@central/aplicacao/testes`. A definição lê o usuário para autorizar (vínculos, perfil, retiros e papéis ativos na equipe Máxima) pelo `lerUsuarioParaAutorizar`, chama o caso de uso e converte o erro com `falhaDoCasoDeUso`: recusa de autorização é 403, falha do banco é 500 `defeito_interno`, o resto é regra (422) com `campo` e `detalhe` quando houver.
+
+**Escrita**: só pelo cliente `service_role` (`SUPABASE_SERVICE_ROLE_KEY`, injetada pelo runtime), depois de autorizar, pelas funções `central.salvar_rascunho_do_padrao`, `central.publicar_padrao_de_manejo` e `central.registrar_ajuste_do_padrao_da_fazenda`. Cada uma grava numa transação e escreve a linha de `central.auditoria` com o autor e `via = 'api'` (D-216, ENG-080). Por isso o repositório do padrão é criado **por requisição**, com o id de quem chamou (`casosDeUsoDoAutor(autorId)`).
+
+**Idempotência** (ENG-090): editar com o mesmo conteúdo não muda nada nem gera auditoria; repetir a publicação não cria outra versão (o domínio responde `sem_rascunho`, 422, e o banco devolve a versão já criada se o número repetir); repetir o mesmo ajuste devolve o mesmo registro, sem gravar de novo.
+
 ## Pastas
 
 - `_compartilhado/servir.ts`: a entrada de toda função.
 - `_compartilhado/manipulador.ts`, `resposta.ts`, `log.ts` e `autenticacao.ts`: o que é comum, sem plataforma, testado com dependências em memória (`_compartilhado/testes/`).
 - `_compartilhado/composicao.ts`: o **único** lugar que cria os adaptadores do servidor (ENG-214).
-- `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids e ambiente.
+- `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids, ambiente, cliente `service_role` (`clienteDoServidor.ts`), leitor do usuário para autorizar e os repositórios do padrão de manejo e dos ajustes da fazenda no Supabase.
+- `_compartilhado/padroesMaxima.ts`: liga os casos de uso dos padrões às portas (usado pela composição e pelos testes).
+- `_compartilhado/testes/`: dependências em memória, cenário dos padrões e um PostgREST falso para testar os adaptadores sem banco.
 
 ## O que pode e o que não pode importar
 
