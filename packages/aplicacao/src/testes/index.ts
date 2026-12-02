@@ -17,6 +17,15 @@ export {
   type RepositorioDeDocumentosEmMemoria,
 } from './lotacaoEmMemoria.ts';
 export {
+  CODIGO_DO_AUTENTICADOR_EM_MEMORIA,
+  CODIGOS_DE_RESERVA_EM_MEMORIA,
+  criarConfiancaEmMemoria,
+  criarSegundoFatorEmMemoria,
+  type ConfiancaEmMemoria,
+  type OpcoesDoSegundoFatorEmMemoria,
+  type SegundoFatorEmMemoria,
+} from './segundoFatorEmMemoria.ts';
+export {
   criarLeitorDeNutricaoEmMemoria,
   criarLeitorDePadroesVigentesEmMemoria,
   criarLeitorDoRebanhoAtualEmMemoria,

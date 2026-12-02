@@ -1,11 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-
-async function entrar(pagina: Page, email: string, senha: string) {
-  await pagina.getByLabel('E-mail').fill(email);
-  await pagina.getByLabel('Senha').fill(senha);
-  await pagina.getByRole('button', { name: 'Entrar' }).click();
-}
+import { entrar, passarPelaSegundaConfirmacao } from './passos';
 
 async function vencerASessao(pagina: Page) {
   await pagina.evaluate(() => {
@@ -19,12 +14,15 @@ async function vencerASessao(pagina: Page) {
   });
 }
 
-test.describe('D-832 · D-910 · T-002 · T-009 · entrar na Central com o Supabase local semeado', () => {
+test.describe.configure({ mode: 'serial' });
+
+test.describe('D-832 · D-910 · D-740 · T-002 · T-004 · T-009 · entrar na Central com o Supabase local semeado', () => {
   test('o consultor entra com o e-mail e a senha do app atual e Sair encerra a sessão', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Entrar na Central' })).toBeVisible();
 
     await entrar(page, 'consultor@maxima.test', SENHA_LOCAL_DO_SEED);
+    await passarPelaSegundaConfirmacao(page, 'consultor@maxima.test');
     await expect(page.getByRole('heading', { name: 'Central Máxima' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Sair' }).click();
@@ -36,6 +34,7 @@ test.describe('D-832 · D-910 · T-002 · T-009 · entrar na Central com o Supab
   test('a diretoria técnica também entra', async ({ page }) => {
     await page.goto('/');
     await entrar(page, 'diretoria-tecnica@maxima.test', SENHA_LOCAL_DO_SEED);
+    await passarPelaSegundaConfirmacao(page, 'diretoria-tecnica@maxima.test');
 
     await expect(page.getByRole('heading', { name: 'Central Máxima' })).toBeVisible();
   });
@@ -61,6 +60,7 @@ test.describe('D-832 · D-910 · T-002 · T-009 · entrar na Central com o Supab
   test('sessão expirada leva ao T-009 e, depois de entrar, volta para a mesma página', async ({ page }) => {
     await page.goto('/');
     await entrar(page, 'consultor@maxima.test', SENHA_LOCAL_DO_SEED);
+    await passarPelaSegundaConfirmacao(page, 'consultor@maxima.test');
     await expect(page.getByRole('heading', { name: 'Central Máxima' })).toBeVisible();
     await page.goto('/fazendas/serra-dourada?aba=pan');
     await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
@@ -70,6 +70,7 @@ test.describe('D-832 · D-910 · T-002 · T-009 · entrar na Central com o Supab
 
     await expect(page.getByRole('heading', { name: 'Precisamos confirmar que é você' })).toBeVisible();
     await entrar(page, 'consultor@maxima.test', SENHA_LOCAL_DO_SEED);
+    await passarPelaSegundaConfirmacao(page, 'consultor@maxima.test');
     await expect(page).toHaveURL(/\/fazendas\/serra-dourada\?aba=pan$/);
   });
 });

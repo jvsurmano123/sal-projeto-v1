@@ -1,6 +1,8 @@
 export const CAMINHO_DE_ENTRAR = '/entrar';
 
-export type MotivoDeEntrar = 'sessao_expirada';
+export type MotivoDeEntrar = 'sessao_expirada' | 'codigos_errados';
+
+const MOTIVOS: ReadonlyArray<MotivoDeEntrar> = ['sessao_expirada', 'codigos_errados'];
 
 const CAMINHO_INICIAL = '/';
 
@@ -20,5 +22,6 @@ export function caminhoDeVolta(parametros: URLSearchParams): string {
 }
 
 export function motivoDeEntrar(parametros: URLSearchParams): MotivoDeEntrar | undefined {
-  return parametros.get('motivo') === 'sessao_expirada' ? 'sessao_expirada' : undefined;
+  const pedido = parametros.get('motivo');
+  return MOTIVOS.find((motivo) => motivo === pedido);
 }

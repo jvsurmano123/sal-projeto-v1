@@ -1825,8 +1825,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
+      usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

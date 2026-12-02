@@ -24,6 +24,10 @@ describe('T-009 · sessão expirada volta para a mesma página depois de entrar'
     expect(motivoDeEntrar(new URLSearchParams('motivo=outro'))).toBeUndefined();
   });
 
+  it('D-740 · reconhece o motivo dos 5 códigos errados seguidos', () => {
+    expect(motivoDeEntrar(new URLSearchParams('motivo=codigos_errados'))).toBe('codigos_errados');
+  });
+
   it.each(['https://golpe.test', '//golpe.test/x', '/\\golpe.test', 'fazendas', '/entrar?voltar=/x'])(
     'ENG-172 · não volta para "%s": só caminho interno da Central',
     (voltar) => {
