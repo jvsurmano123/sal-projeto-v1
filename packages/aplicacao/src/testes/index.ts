@@ -56,3 +56,12 @@ export {
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
+export {
+  criarArquivoDeEntregasEmMemoria,
+  criarGeradorDeIdEmMemoria,
+  criarGeradorDoPdfEmMemoria,
+  criarLeitorDaVersaoParaEntregaEmMemoria,
+  type ArquivoDeEntregasEmMemoria,
+  type GeradorDoPdfEmMemoria,
+  type VersaoGuardadaParaEntrega,
+} from './entregaEmMemoria.ts';

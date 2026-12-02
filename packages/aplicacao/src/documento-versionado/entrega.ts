@@ -1,0 +1,149 @@
+import type { DiaDaFazenda, Epoca, Fuso, Instante } from '@central/dominio';
+
+export type DocumentoEntregavel = 'carga_suporte' | 'planejamento_alimentar' | 'pan';
+
+export type ModoDaEntrega = 'previa' | 'entrega';
+
+export type OrigemDoPeso = 'pesagem' | 'estimado';
+
+export type FaixaDaLotacao = 'dentro_do_suporte' | 'atencao' | 'acima_do_suporte';
+
+export type PastoNaEntrega = {
+  readonly nome: string;
+  readonly retiro: string;
+  readonly situacao: 'vazio' | 'ocupado' | 'vedado';
+  readonly areaEfetivaHa: number;
+  readonly cabecas: number | null;
+  readonly pesoMedioKg: number | null;
+  readonly origemDoPeso: OrigemDoPeso | null;
+  readonly cargaKgPvHa: number | null;
+  readonly suporteKgPvHa: number | null;
+  readonly relacaoCargaSuporte: number | null;
+  readonly faixa: FaixaDaLotacao | null;
+  readonly recomendacao: string | null;
+};
+
+export type FazendaNaLotacao = {
+  readonly areaEfetivaHa: number;
+  readonly cabecas: number;
+  readonly origemDoPeso: OrigemDoPeso;
+  readonly cargaKgPvHa: number;
+  readonly suporteKgPvHa: number;
+  readonly relacaoCargaSuporte: number | null;
+  readonly faixa: FaixaDaLotacao;
+};
+
+export type LotacaoNaEntrega = {
+  readonly tipo: 'carga_suporte';
+  readonly epoca: Epoca;
+  readonly diaDeReferencia: DiaDaFazenda;
+  readonly fazenda: FazendaNaLotacao | null;
+  readonly pastos: ReadonlyArray<PastoNaEntrega>;
+  readonly recomendacaoGeral: string | null;
+};
+
+export type SilagemDoDeficit = {
+  readonly deficitKgMs: number;
+  readonly toneladas: number;
+  readonly hectares: number;
+};
+
+export type EpocaNoPlanejamento = {
+  readonly epoca: Epoca;
+  readonly ofertaKgMs: number;
+  readonly demandaKgMs: number;
+  readonly saldoKgMs: number;
+  readonly origemDoPeso: OrigemDoPeso;
+  readonly silagem: SilagemDoDeficit | null;
+};
+
+export type LoteNoPlanejamento = {
+  readonly nome: string;
+  readonly curva: string | null;
+  readonly pesoDeSaidaKg: number | null;
+};
+
+export type PlanejamentoNaEntrega = {
+  readonly tipo: 'planejamento_alimentar';
+  readonly ano: number;
+  readonly epocas: ReadonlyArray<EpocaNoPlanejamento>;
+  readonly lotes: ReadonlyArray<LoteNoPlanejamento>;
+  readonly recomendacao: string | null;
+};
+
+export type CelulaNaEntrega =
+  | { readonly tipo: 'suplemento'; readonly suplemento: string; readonly gramasPorCabecaDia: number }
+  | { readonly tipo: 'sem_suplementacao' }
+  | { readonly tipo: 'vazia' };
+
+export type MesDaCategoria = { readonly mes: number; readonly cabecas: number; readonly celula: CelulaNaEntrega };
+
+export type CategoriaNoPan = { readonly nome: string; readonly meses: ReadonlyArray<MesDaCategoria> };
+
+export type SuplementoNoPan = {
+  readonly nome: string;
+  readonly pesoDoSacoKg: number | null;
+  readonly custoPorKg: number | null;
+  readonly quilos: number;
+  readonly sacos: number | null;
+  readonly custo: number | null;
+};
+
+export type PanNaEntrega = {
+  readonly tipo: 'pan';
+  readonly ano: number;
+  readonly categorias: ReadonlyArray<CategoriaNoPan>;
+  readonly suplementos: ReadonlyArray<SuplementoNoPan>;
+  readonly custoDoAno: number | null;
+  readonly custoPorCabecaNoAno: number | null;
+};
+
+export type ConteudoDaEntrega = LotacaoNaEntrega | PlanejamentoNaEntrega | PanNaEntrega;
+
+export type PublicacaoDaVersao = {
+  readonly vigenteDesde: DiaDaFazenda;
+  readonly publicadaEm: Instante;
+  readonly publicadaPor: string;
+};
+
+export type FazendaDaEntrega = {
+  readonly nome: string;
+  readonly cliente: string;
+  readonly municipio: string | null;
+  readonly uf: string | null;
+  readonly fuso: Fuso;
+};
+
+export type VersaoParaEntrega = {
+  readonly id: string;
+  readonly numero: number;
+  readonly fazenda: FazendaDaEntrega;
+  readonly publicacao: PublicacaoDaVersao;
+  readonly conteudo: ConteudoDaEntrega;
+};
+
+export type VersaoLidaParaEntrega =
+  { readonly situacao: 'publicada'; readonly versao: VersaoParaEntrega } | { readonly situacao: 'nao_publicada' };
+
+export type RelatorioDaEntrega = {
+  readonly versao: VersaoParaEntrega;
+  readonly geradoEm: Instante;
+  readonly comentario: string | null;
+};
+
+export type EntregaNova = {
+  readonly id: string;
+  readonly fazendaId: string;
+  readonly documentoVersaoId: string;
+  readonly entreguePor: string;
+  readonly entregueEm: Instante;
+  readonly comentario: string | null;
+};
+
+export type ArquivoDaEntrega = {
+  readonly caminho: string;
+  readonly sha256: string;
+  readonly bytes: number;
+};
+
+export type EntregaRegistrada = EntregaNova & { readonly arquivo: ArquivoDaEntrega };

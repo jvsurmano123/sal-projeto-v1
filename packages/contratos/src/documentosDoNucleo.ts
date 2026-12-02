@@ -139,6 +139,47 @@ export const esquemaDoDocumentoPublicado = z.strictObject({
   vigenteDesde: z.iso.date(),
 });
 
+const modoDaEntrega = z.enum(['previa', 'entrega']);
+const comentarioDaEntrega = texto.trim().min(1).nullable();
+
+export const esquemaDeEntregarDocumento = z.discriminatedUnion('tipo', [
+  z.strictObject({
+    tipo: z.literal('carga_suporte'),
+    fazendaId: z.uuid(),
+    versao: numeroDaVersao,
+    modo: modoDaEntrega,
+    comentario: comentarioDaEntrega,
+  }),
+  z.strictObject({
+    tipo: z.literal('planejamento_alimentar'),
+    fazendaId: z.uuid(),
+    ano,
+    versao: numeroDaVersao,
+    modo: modoDaEntrega,
+    comentario: comentarioDaEntrega,
+  }),
+  z.strictObject({
+    tipo: z.literal('pan'),
+    fazendaId: z.uuid(),
+    ano,
+    versao: numeroDaVersao,
+    modo: modoDaEntrega,
+    comentario: comentarioDaEntrega,
+  }),
+]);
+
+export const esquemaDoDocumentoEntregue = z.discriminatedUnion('modo', [
+  z.strictObject({ modo: z.literal('previa'), pdfEmBase64: z.base64() }),
+  z.strictObject({
+    modo: z.literal('entrega'),
+    entregaId: z.uuid(),
+    caminho: z.string().min(1),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    bytes: z.number().int().positive(),
+    entregueEm: z.iso.datetime(),
+  }),
+]);
+
 export type TipoDoDocumentoDoNucleo = z.infer<typeof tipoDoDocumento>;
 export type EntradaDaLotacao = z.infer<typeof esquemaDaEntradaDaLotacao>;
 export type EntradaDoPlanejamentoForrageiro = z.infer<typeof esquemaDaEntradaDoPlanejamentoForrageiro>;
@@ -147,3 +188,5 @@ export type SalvarRascunhoDoDocumento = z.infer<typeof esquemaDeSalvarRascunhoDo
 export type PublicarDocumento = z.infer<typeof esquemaDePublicarDocumento>;
 export type RascunhoSalvo = z.infer<typeof esquemaDoRascunhoSalvo>;
 export type DocumentoPublicado = z.infer<typeof esquemaDoDocumentoPublicado>;
+export type EntregarDocumento = z.infer<typeof esquemaDeEntregarDocumento>;
+export type DocumentoEntregueNaResposta = z.infer<typeof esquemaDoDocumentoEntregue>;

@@ -38,8 +38,17 @@ export type {
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
-export type { Relogio } from './compartilhado/portas.ts';
-export type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from './documento-versionado/portas.ts';
+export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
+export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
+export type * from './documento-versionado/entrega.ts';
+export type {
+  ArquivoDeEntregas,
+  ChaveDaVersaoParaEntrega,
+  GeradorDoPdfDaEntrega,
+  LeitorDaVersaoParaEntrega,
+  RepositorioDeDocumentos,
+  RepositorioDeDocumentosDoAno,
+} from './documento-versionado/portas.ts';
 export {
   criarConsultarPlanejamentoForrageiro,
   type ComandoDeConsultarPlanejamentoForrageiro,
