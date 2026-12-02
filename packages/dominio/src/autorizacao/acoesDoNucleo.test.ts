@@ -111,7 +111,7 @@ describe('D-040 · D-066 · o consultor com vínculo planeja a fazenda da cartei
   it.each(ACOES_DO_NUCLEO)('consultor responsável faz $tipo e a autorização devolve o vínculo dele', (acao) => {
     expect(autorizar(CONSULTOR_RESPONSAVEL, acao, FAZENDA_BOA_VISTA)).toEqual({
       ok: true,
-      valor: CONSULTOR_RESPONSAVEL.vinculos[0],
+      valor: { decisao: 'pode', vinculo: CONSULTOR_RESPONSAVEL.vinculos[0] },
     });
   });
 
