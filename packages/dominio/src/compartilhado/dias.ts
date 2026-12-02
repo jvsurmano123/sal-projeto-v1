@@ -4,6 +4,8 @@ import type { Resultado } from './resultado';
 
 export const DIAS_DO_ANO = 365;
 
+export const DIAS_MEDIOS_DO_MES = 30.42;
+
 export type Dias = Marca<number, 'Dias'>;
 
 export type ErroDeDias = ErroDeNumero<'dias_invalidos'>;
