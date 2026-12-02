@@ -200,6 +200,7 @@ export * from './padroes/index.ts';
 export * from './planejamento/index.ts';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas.ts';
 export {
+  CATEGORIAS_ANIMAIS,
   criarTabelaDeUaDeReferencia,
   type CategoriaAnimal,
   type CategoriaDoLote,
