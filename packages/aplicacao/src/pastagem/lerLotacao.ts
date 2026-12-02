@@ -10,6 +10,7 @@ import {
   type ReferenciaDaLotacao,
   type Resultado,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Relogio } from '../compartilhado/portas.ts';
 import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
 import { montarLotacaoConsultada, type FazendaDaLotacao, type LotacaoConsultada } from './lotacaoConsultada.ts';
@@ -29,13 +30,15 @@ export type PedidoDeLotacao = {
   readonly epoca: Epoca;
 };
 
-export type ErroDaConsultaDaLotacao = ErroDoManejoDaFazenda | ErroDoPastoNaLotacao;
+export type ErroDaConsultaDaLotacao = FalhaDeConexao | ErroDoManejoDaFazenda | ErroDoPastoNaLotacao;
 
 export async function lerLotacao(
   dependencias: DependenciasDaLotacao,
   pedido: PedidoDeLotacao,
 ): Promise<Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao>> {
-  const { pastagem, padroes, ajusteDaFazenda, lotes } = await lerDaFazenda(dependencias, pedido.fazenda.id);
+  const lido = await lerDaFazenda(dependencias, pedido.fazenda.id);
+  if (!lido.ok) return lido;
+  const { pastagem, padroes, ajusteDaFazenda, lotes } = lido.valor;
   const manejo = parametrosDeManejoDaFazenda(padroes.parametrosDeManejo.manejo, ajusteDaFazenda);
   if (!manejo.ok) {
     return manejo;
@@ -80,7 +83,18 @@ async function lerDaFazenda(dependencias: DependenciasDaLotacao, fazendaId: stri
     dependencias.padroes.lerAjusteDaFazenda(fazendaId),
     dependencias.rebanho.lerLotesAtivos(fazendaId),
   ]);
-  return { pastagem: { pastos, parametros, vedacoes }, padroes, ajusteDaFazenda, lotes };
+  if (!pastos.ok) return pastos;
+  if (!parametros.ok) return parametros;
+  if (!vedacoes.ok) return vedacoes;
+  if (!padroes.ok) return padroes;
+  if (!ajusteDaFazenda.ok) return ajusteDaFazenda;
+  if (!lotes.ok) return lotes;
+  return sucesso({
+    pastagem: { pastos: pastos.valor, parametros: parametros.valor, vedacoes: vedacoes.valor },
+    padroes: padroes.valor,
+    ajusteDaFazenda: ajusteDaFazenda.valor,
+    lotes: lotes.valor,
+  });
 }
 
 function gadoDosLotesAtivos(lotes: ReadonlyArray<LoteAtivo>, padroes: PadroesVigentes): ReadonlyArray<GadoDoLoteAtivo> {

@@ -460,6 +460,24 @@ describe('ENG-031 · pasto com parâmetros sem base para o suporte devolve o mot
   });
 });
 
+describe('ENG-031 · a falha de conexão de qualquer leitor chega à tela como Resultado', () => {
+  it.each(['sem_conexao', 'falha_no_servidor'] as const)(
+    'rebanho sem resposta (%s) devolve a falha',
+    async (codigo) => {
+      const consultarLotacao = criarConsultarLotacao({
+        pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: PASTAGEM_DA_FAZENDA_EXEMPLO }),
+        padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),
+        rebanho: { lerLotesAtivos: () => Promise.resolve({ ok: false, erro: { codigo } }) },
+        relogio: criarRelogioEmMemoria(instanteDeTeste('2026-08-15T03:30:00Z')),
+      });
+
+      expect(
+        await consultarLotacao({ usuario: CONSULTOR_RESPONSAVEL, fazenda: FAZENDA_EXEMPLO, epoca: 'seca' }),
+      ).toEqual({ ok: false, erro: { codigo } });
+    },
+  );
+});
+
 function falhaDoTeste(): never {
   throw new ErroInterno('retiro não encontrado na lotação');
 }

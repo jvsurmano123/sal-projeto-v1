@@ -64,7 +64,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   });
   const roteador = createMemoryRouter(
     montarRotas({
-      flags: cenario.flags ?? { blocoCampo: 'desligada' },
+      flags: cenario.flags ?? { blocoCampo: 'desligada', nucleo: 'desligada' },
       enderecoDoAppAtual: ENDERECO_DO_APP_ATUAL_DE_TESTE,
     }),
     { initialEntries: [cenario.caminho ?? '/'] },

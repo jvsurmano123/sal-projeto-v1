@@ -14,6 +14,7 @@ O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de us
 | `pnpm --filter @central/app test`            | Testes de componente e de estrutura (Vitest)                                                  | —                     |
 | `pnpm --filter @central/app test:e2e`        | E2E (Playwright): endereço separado e abrir sem rede                                          | —                     |
 | `pnpm --filter @central/app test:e2e:acesso` | E2E de acesso contra o Supabase local semeado (precisa de `API_URL` e `ANON_KEY`, ver abaixo) | —                     |
+| `pnpm --filter @central/app test:integracao` | Leitura do núcleo com o RLS do usuário no Supabase local semeado (mesmas variáveis)           | —                     |
 
 O app atual continua em http://localhost:5173 (`pnpm dev`). As portas da Central são fixas (`strictPort`): se estiverem ocupadas, o Vite para em vez de trocar de porta.
 
@@ -36,6 +37,7 @@ pnpm banco:subir && pnpm banco:testar && pnpm banco:semear
 eval "$(pnpm -s banco:status -o env)"
 VITE_SUPABASE_URL=$API_URL VITE_SUPABASE_ANON_KEY=$ANON_KEY VITE_ENDERECO_DO_APP_ATUAL=http://localhost:5173/ pnpm --filter @central/app dev
 API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:acesso
+API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:integracao
 pnpm banco:derrubar
 ```
 
@@ -48,6 +50,8 @@ Lidas **só** em `src/app/flags.ts`. Todas começam desligadas; uma flag liga ap
 | `VITE_FLAG_BLOCO_CAMPO` | Bloco 2 · Campo | desligada | Rota `/campo` |
 
 Para ligar no dev: `VITE_FLAG_BLOCO_CAMPO=ligada pnpm --filter @central/app dev`, ou um `apps/central/.env.local` (não versionado).
+
+Com `VITE_FLAG_NUCLEO=ligada`, `leitoresReaisDoNucleo` (em `src/app/composicao.ts`) troca a Fazenda Exemplo em memória pelos leitores do Supabase em `src/plataforma/supabase/` nas portas `LeitorDePastagem`, `LeitorDePadroes`, `LeitorDeRebanho` e `LeitorDeNutricao`. Cada linha do banco vira objeto do domínio só pelas funções `linhas*.ts`, testadas; linha que não converte e erro de rede viram `Resultado` de erro (`falha_no_servidor` ou `sem_conexao`), sem nada no console.
 
 ## PWA
 
