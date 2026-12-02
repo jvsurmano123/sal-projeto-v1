@@ -105,6 +105,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'relacaoCargaSuporte',
       'sacosParaQuilos',
       'saldoEmCabecas',
+      'somarCabecas',
       'sucesso',
       'suplementosDasCelulas',
       'suporteEmCabecas',

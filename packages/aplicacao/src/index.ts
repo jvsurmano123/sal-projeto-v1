@@ -16,6 +16,11 @@ export {
   type DependenciasDeEntrarNaCentral,
 } from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
+  criarLerUsuarioNaFazenda,
+  type DependenciasDoUsuarioNaFazenda,
+  type ErroDoUsuarioNaFazenda,
+} from './autorizacao/casos-de-uso/lerUsuarioNaFazenda.ts';
+export {
   criarUsarCodigoDeReserva,
   type ComandoDeUsarCodigoDeReserva,
   type DependenciasDeUsarCodigoDeReserva,
@@ -35,6 +40,7 @@ export type {
   EstadoDoSegundoFator,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDeVinculosNaFazenda,
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
@@ -66,6 +72,21 @@ export {
   type ErroDeSalvarRecomendacaoDaLotacao,
 } from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
 export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
+export {
+  criarConsultarPastos,
+  type ComandoDeConsultarPastos,
+  type DependenciasDeConsultarPastos,
+  type ErroDeConsultarPastos,
+  type FazendaNaoEncontrada,
+} from './pastagem/casos-de-uso/consultarPastos.ts';
+export type {
+  ForrageiraDoPadrao,
+  LoteNoPasto,
+  PadraoDaPastagem,
+  PastoDaLista,
+  PastosDaFazenda,
+  RetiroDaLista,
+} from './pastagem/pastosDaFazenda.ts';
 export type { AvisoDaConsulta } from './pastagem/avisosDaLotacao.ts';
 export type {
   ConteudoDaLotacao,
@@ -83,9 +104,12 @@ export type {
 } from './pastagem/lotacaoConsultada.ts';
 export type { ErroDoPastoNaLotacao } from './pastagem/pastosDaLotacao.ts';
 export type {
+  FazendaDaPastagem,
   LeitorDePadroes,
   LeitorDePastagem,
+  LeitorDoCadastroDaPastagem,
   MetasDaLotacao,
+  NomeNaPastagem,
   PadroesVigentes,
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,
