@@ -43,6 +43,7 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     'editar_planejamento_forrageiro',
     'editar_pan',
     'ajustar_parametros_do_pasto',
+    'ajustar_padrao_da_fazenda',
     'registrar_vedacao',
     'corrigir_categoria_do_lote',
   ] as const)('a linha %s é dos dois consultores do vínculo', (acao) => {

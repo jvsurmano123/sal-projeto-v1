@@ -8,7 +8,7 @@ import type {
   PadraoDoPasto,
   Vedacao,
 } from '@central/dominio';
-import type { Leitura } from '../nutricao/portas.ts';
+import type { Leitura } from '../compartilhado/portas.ts';
 
 export type PastoDoCadastro = {
   readonly id: string;

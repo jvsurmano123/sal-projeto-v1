@@ -40,6 +40,7 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'editar_pan' }
   | { readonly tipo: 'publicar_pan' }
   | { readonly tipo: 'ajustar_parametros_do_pasto'; readonly justificativa: string }
+  | { readonly tipo: 'ajustar_padrao_da_fazenda'; readonly justificativa: string }
   | { readonly tipo: 'registrar_vedacao' }
   | { readonly tipo: 'corrigir_categoria_do_lote' };
 

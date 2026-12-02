@@ -90,6 +90,37 @@ export type {
 } from './nutricao/portas.ts';
 export type { FormulaInvalida } from './nutricao/suplementosDaVersao.ts';
 export {
+  criarAjustarPadraoDaFazenda,
+  type ComandoDeAjustarPadraoDaFazenda,
+  type DependenciasDeAjustarPadraoDaFazenda,
+  type ErroDeAjustarPadraoDaFazenda,
+} from './padroes/casos-de-uso/ajustarPadraoDaFazenda.ts';
+export {
+  criarConsultarPadraoDeManejoDaFazenda,
+  type DependenciasDeConsultarPadraoDeManejoDaFazenda,
+  type ErroDeConsultarPadraoDeManejoDaFazenda,
+  type PadraoDeManejoDaFazenda,
+  type PedidoDoPadraoDaFazenda,
+} from './padroes/casos-de-uso/consultarPadraoDeManejoDaFazenda.ts';
+export {
+  criarEditarPadraoDeManejo,
+  type ComandoDeEditarPadraoDeManejo,
+  type DependenciasDeEditarPadraoDeManejo,
+  type ErroDeEditarPadraoDeManejo,
+} from './padroes/casos-de-uso/editarPadraoDeManejo.ts';
+export {
+  criarPublicarPadrao,
+  type ComandoDePublicarPadrao,
+  type DependenciasDePublicarPadrao,
+  type ErroDePublicarPadrao,
+} from './padroes/casos-de-uso/publicarPadrao.ts';
+export type { PadraoSemVersaoPublicada } from './padroes/padraoPublicado.ts';
+export type {
+  AjusteDaFazendaRegistrado,
+  RepositorioDeAjustesDaFazenda,
+  RepositorioDoPadraoDeManejo,
+} from './padroes/portas.ts';
+export {
   type AjusteDoPastoConferido,
   type ComandoDeAjustarParametrosDoPasto,
   type ErroDoAjusteDoPasto,
