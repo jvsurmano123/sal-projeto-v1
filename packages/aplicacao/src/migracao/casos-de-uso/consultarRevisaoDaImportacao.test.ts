@@ -151,7 +151,7 @@ describe('D-830 · spec 0004 · T-285 · consultarRevisaoDaImportacao · o que a
     });
   });
 
-  it('D-830 · com tudo revisado a revisão fica concluída e não falta nada', async () => {
+  it('D-830 · com tudo revisado a revisão fica pronta para concluir e não falta nada', async () => {
     const cenario = montar();
     await cenario.corrigirCategoria('lote-7', 'novilha');
     await cenario.corrigirCategoria('lote-recria-barreiro', 'garrote');
@@ -163,7 +163,8 @@ describe('D-830 · spec 0004 · T-285 · consultarRevisaoDaImportacao · o que a
     const revisao = await revisaoLida(cenario);
 
     expect(revisao.faltam).toBe(0);
-    expect(revisao.situacao).toBe('concluida');
+    expect(revisao.situacao).toBe('pronta_para_concluir');
+    expect(revisao.conclusao).toBeUndefined();
   });
 
   it('fazenda sem importação responde sem_importacao', async () => {

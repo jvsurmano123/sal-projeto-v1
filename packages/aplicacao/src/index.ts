@@ -217,28 +217,4 @@ export {
   type DependenciasDeCorrigirCategoriaDoLote,
   type ErroDeCorrigirCategoriaDoLote,
 } from './rebanho/casos-de-uso/corrigirCategoriaDoLote.ts';
-export {
-  criarConsultarRevisaoDaImportacao,
-  type DependenciasDeConsultarRevisaoDaImportacao,
-  type ErroDaRevisaoDaImportacao,
-  type LoteNaRevisao,
-  type LoteSemPasto,
-  type PastoNaRevisao,
-  type PedidoDaRevisaoDaImportacao,
-  type ProgressoDaRevisao,
-  type RevisadoPor,
-  type RevisaoDaImportacao,
-  type SituacaoNaRevisao,
-} from './migracao/casos-de-uso/consultarRevisaoDaImportacao.ts';
-export type {
-  ForrageiraDoCatalogo,
-  LeitorDaRevisaoDaImportacao,
-  LoteDaImportacao,
-  LoteNoAppAtual,
-  MotivoDaRevisaoDoLote,
-  PastoDaImportacao,
-  PastoNoAppAtual,
-  RelatorioDaImportacao,
-  RevisaoRegistrada,
-  SexoNoAppAtual,
-} from './migracao/portas.ts';
+export * from './migracao/index.ts';

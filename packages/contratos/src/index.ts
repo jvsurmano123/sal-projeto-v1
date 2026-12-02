@@ -11,6 +11,12 @@ export {
   type SucessoDaFuncao,
 } from './respostaDaFuncao.ts';
 export {
+  esquemaDaRevisaoDaImportacaoConcluida,
+  esquemaDeConcluirRevisaoDaImportacao,
+  type ConcluirRevisaoDaImportacao,
+  type RevisaoDaImportacaoConcluidaNaResposta,
+} from './migracao.ts';
+export {
   esquemaDaVersaoPublicadaDoPadrao,
   esquemaDeAjustarPadraoDaFazenda,
   esquemaDeEditarPadrao,

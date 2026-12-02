@@ -54,8 +54,24 @@ export type RelatorioDaImportacao = {
   readonly lotes: ReadonlyArray<LoteDaImportacao>;
   readonly pastos: ReadonlyArray<PastoDaImportacao>;
   readonly forrageiras: ReadonlyArray<ForrageiraDoCatalogo>;
+  readonly conclusao: RevisaoRegistrada | undefined;
 };
 
 export type LeitorDaRevisaoDaImportacao = {
   readonly lerRevisaoDaImportacao: (fazendaId: string) => Leitura<RelatorioDaImportacao | null>;
+};
+
+export type PedidoDeConclusaoDaRevisao = {
+  readonly fazendaId: string;
+  readonly revisorId: string;
+  readonly concluidaEm: Instante;
+};
+
+export type ConclusaoDaRevisao =
+  | { readonly tipo: 'concluida'; readonly revisorId: string; readonly concluidaEm: Instante }
+  | { readonly tipo: 'com_pendencias'; readonly faltam: number }
+  | { readonly tipo: 'sem_importacao' };
+
+export type RegistroDaConclusaoDaRevisao = {
+  readonly concluirRevisao: (pedido: PedidoDeConclusaoDaRevisao) => Leitura<ConclusaoDaRevisao>;
 };

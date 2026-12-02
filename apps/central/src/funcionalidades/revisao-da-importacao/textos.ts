@@ -87,3 +87,13 @@ export function mensagemDaGravacao(codigo: string) {
     ? 'Sem sinal: a escolha não foi gravada. Tente de novo.'
     : 'Não deu para gravar agora. Tente de novo em alguns minutos.';
 }
+
+export function revisaoConcluidaPor(revisorNome: string, dia: DiaDaFazenda) {
+  return `Revisão concluída · ${revisorNome}, ${diaEMes(dia)}`;
+}
+
+export function mensagemDaConclusao(codigo: string) {
+  if (codigo === 'revisao_com_pendencias') return 'Ainda há item sem revisar. Revise o que falta e conclua de novo.';
+  if (codigo === 'sem_conexao') return 'Sem sinal: a revisão não foi concluída. Tente de novo.';
+  return 'Não deu para concluir agora. Tente de novo em alguns minutos.';
+}

@@ -4,7 +4,12 @@ import {
   parametrosDaForrageiraDeTeste,
   parametrosDeManejoDeTeste,
 } from '@central/dominio/testes';
-import type { LeitorDaRevisaoDaImportacao, LoteDaImportacao, PastoDaImportacao } from '../migracao/portas.ts';
+import type {
+  LeitorDaRevisaoDaImportacao,
+  RegistroDaConclusaoDaRevisao,
+  LoteDaImportacao,
+  PastoDaImportacao,
+} from '../migracao/portas.ts';
 import type { LeitorDoPadraoDoPasto, RepositorioDeCadastroDoNucleo } from '../pastagem/portasDoCadastro.ts';
 import {
   criarRevisaoDaImportacaoEmMemoria,
@@ -179,6 +184,7 @@ export function dadosDaImportacaoDeExemplo(fazendaId: string): DadosDaImportacao
 
 export type ImportacaoDaFazendaExemploEmMemoria = {
   readonly revisao: LeitorDaRevisaoDaImportacao;
+  readonly conclusao: RegistroDaConclusaoDaRevisao;
   readonly cadastro: RepositorioDeCadastroDoNucleo;
   readonly padroes: LeitorDoPadraoDoPasto;
 };
@@ -194,6 +200,7 @@ export function criarImportacaoDaFazendaExemploEmMemoria(): ImportacaoDaFazendaE
   };
   return {
     revisao: { lerRevisaoDaImportacao: (fazendaId) => da(fazendaId).revisao.lerRevisaoDaImportacao(fazendaId) },
+    conclusao: { concluirRevisao: (pedido) => da(pedido.fazendaId).conclusao.concluirRevisao(pedido) },
     cadastro: {
       lerPasto: (fazendaId, pastoId) => da(fazendaId).cadastro.lerPasto(fazendaId, pastoId),
       guardarParametrosDoPasto: (parametros) => da(parametros.fazendaId).cadastro.guardarParametrosDoPasto(parametros),

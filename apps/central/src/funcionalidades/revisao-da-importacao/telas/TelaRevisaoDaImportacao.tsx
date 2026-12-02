@@ -35,7 +35,7 @@ function RevisaoAberta({
   readonly revisao: RevisaoEmAndamento;
   readonly nomeDaFazenda: string;
 }) {
-  const { escolherCategoria, escolherForrageira } = useRevisaoDaImportacao();
+  const { escolherCategoria, escolherForrageira, concluirRevisao } = useRevisaoDaImportacao();
   const [filtroDosLotes, setFiltroDosLotes] = useState<FiltroDaTabela>('todos');
   const [filtroDosPastos, setFiltroDosPastos] = useState<FiltroDaTabela>('todos');
   const { lotes, pastos } = revisao;
@@ -43,7 +43,7 @@ function RevisaoAberta({
   const pastosVisiveis = filtrar(pastos.lista, filtroDosPastos);
   return (
     <>
-      <CabecalhoDaRevisao nomeDaFazenda={nomeDaFazenda} faltam={revisao.faltam} />
+      <CabecalhoDaRevisao nomeDaFazenda={nomeDaFazenda} revisao={revisao} aoConcluir={concluirRevisao} />
       <div className="flex gap-4">
         <CartaoDeProgresso
           titulo="Lotes com categoria"

@@ -4,11 +4,13 @@ import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
+import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDeAjustesDaFazendaSupabase } from './adaptadores/repositorioDeAjustesDaFazendaSupabase.ts';
 import { criarRepositorioDoPadraoDeManejoSupabase } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
+import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
 
 export function comporServidor(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): DependenciasDaFuncao {
   return {
@@ -31,4 +33,15 @@ export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDo
         relogio: relogioDoServidor,
       }),
   };
+}
+
+export function comporRevisaoDaImportacao(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDaRevisaoDaImportacao {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarRevisaoDaImportacao({
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    conclusao: criarRegistroDaConclusaoDaRevisaoSupabase(cliente),
+    relogio: relogioDoServidor,
+  });
 }

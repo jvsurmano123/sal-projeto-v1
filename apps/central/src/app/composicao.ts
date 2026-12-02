@@ -1,6 +1,7 @@
 import {
   criarAbrirFazendaDaCarteira,
   criarAjustarParametrosDoPasto,
+  criarConcluirRevisaoDaImportacao,
   criarConsultarRevisaoDaImportacao,
   criarCorrigirCategoriaDoLote,
   criarLerUsuarioNaFazenda,
@@ -14,6 +15,7 @@ import {
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
   type LeitorDaRevisaoDaImportacao,
+  type RegistroDaConclusaoDaRevisao,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDeVinculosNaFazenda,
   type LeitorDoPadraoDoPasto,
@@ -47,14 +49,16 @@ export type AdaptadoresDaCentral = {
 
 export type AdaptadoresDaImportacao = {
   readonly revisao: LeitorDaRevisaoDaImportacao;
+  readonly conclusao: RegistroDaConclusaoDaRevisao;
   readonly cadastro: RepositorioDeCadastroDoNucleo;
   readonly padroes: LeitorDoPadraoDoPasto;
 };
 
 function ligarCasosDeUsoDaImportacao({ relogio, importacao }: Pick<AdaptadoresDaCentral, 'relogio' | 'importacao'>) {
-  const { revisao, cadastro, padroes } = importacao;
+  const { revisao, conclusao, cadastro, padroes } = importacao;
   return {
     consultarRevisaoDaImportacao: criarConsultarRevisaoDaImportacao({ revisao }),
+    concluirRevisaoDaImportacao: criarConcluirRevisaoDaImportacao({ conclusao, relogio }),
     corrigirCategoriaDoLote: criarCorrigirCategoriaDoLote({ cadastro, relogio }),
     ajustarParametrosDoPasto: criarAjustarParametrosDoPasto({ cadastro, padroes, relogio }),
   };

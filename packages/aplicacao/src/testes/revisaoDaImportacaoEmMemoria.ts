@@ -3,10 +3,14 @@ import { fracaoDeTeste, hectaresDeTeste } from '@central/dominio/testes';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
   ForrageiraDoCatalogo,
+  ConclusaoDaRevisao,
   LeitorDaRevisaoDaImportacao,
   LoteDaImportacao,
   PastoDaImportacao,
+  PedidoDeConclusaoDaRevisao,
+  RegistroDaConclusaoDaRevisao,
   RelatorioDaImportacao,
+  RevisaoRegistrada,
 } from '../migracao/portas.ts';
 import type {
   CategoriaRevisada,
@@ -38,6 +42,7 @@ export type DadosDaImportacaoEmMemoria = {
 
 export type RevisaoDaImportacaoEmMemoria = {
   readonly revisao: LeitorDaRevisaoDaImportacao;
+  readonly conclusao: RegistroDaConclusaoDaRevisao;
   readonly cadastro: RepositorioDeCadastroDoNucleo;
   readonly padroes: LeitorDoPadraoDoPasto;
   readonly falharAoAcessar: (falha: FalhaDeConexao) => void;
@@ -47,6 +52,7 @@ type Registros = {
   readonly lotes: Map<string, LoteDaImportacao>;
   readonly pastos: Map<string, PastoDaImportacao>;
   readonly nomeDe: (usuarioId: string) => string;
+  readonly conclusoes: Map<string, RevisaoRegistrada & { readonly revisorId: string }>;
 };
 
 function lotesDoCadastro(lotes: ReadonlyArray<LoteDaImportacao>) {
@@ -101,6 +107,7 @@ function relatorioDe(importacao: DadosDaImportacaoEmMemoria, registros: Registro
     lotes: [...registros.lotes.values()],
     pastos: [...registros.pastos.values()],
     forrageiras: importacao.forrageiras.map(({ id, nome, nomeCientifico }) => ({ id, nome, nomeCientifico })),
+    conclusao: registros.conclusoes.get(importacao.fazendaId),
   };
 }
 
@@ -120,6 +127,49 @@ function padroesDe(importacao: DadosDaImportacaoEmMemoria) {
   });
 }
 
+function faltamNaRevisao(registros: Registros): number {
+  const lotes = [...registros.lotes.values()].filter(
+    (lote) => lote.motivo === 'categoria' && lote.revisao === undefined,
+  );
+  const pastos = [...registros.pastos.values()].filter((pasto) => pasto.revisao === undefined);
+  return lotes.length + pastos.length;
+}
+
+function concluirNaMemoria(registros: Registros, pedido: PedidoDeConclusaoDaRevisao): ConclusaoDaRevisao {
+  const registrada = registros.conclusoes.get(pedido.fazendaId);
+  if (registrada !== undefined) {
+    return { tipo: 'concluida', revisorId: registrada.revisorId, concluidaEm: registrada.revisadaEm };
+  }
+  const faltam = faltamNaRevisao(registros);
+  if (faltam > 0) return { tipo: 'com_pendencias', faltam };
+  registros.conclusoes.set(pedido.fazendaId, {
+    revisorId: pedido.revisorId,
+    revisorNome: registros.nomeDe(pedido.revisorId),
+    revisadaEm: pedido.concluidaEm,
+  });
+  return { tipo: 'concluida', revisorId: pedido.revisorId, concluidaEm: pedido.concluidaEm };
+}
+
+function portasDaRevisao(
+  importacao: DadosDaImportacaoEmMemoria,
+  registros: Registros,
+  falhaProgramada: ReturnType<typeof criarFalhaProgramada>,
+): Pick<RevisaoDaImportacaoEmMemoria, 'revisao' | 'conclusao'> {
+  const daImportacao = (fazendaId: string) => fazendaId === importacao.fazendaId;
+  return {
+    revisao: {
+      lerRevisaoDaImportacao: (fazendaId) =>
+        responder(falhaProgramada, () => (daImportacao(fazendaId) ? relatorioDe(importacao, registros) : null)),
+    },
+    conclusao: {
+      concluirRevisao: (pedido) =>
+        responder(falhaProgramada, () =>
+          daImportacao(pedido.fazendaId) ? concluirNaMemoria(registros, pedido) : { tipo: 'sem_importacao' },
+        ),
+    },
+  };
+}
+
 export function criarRevisaoDaImportacaoEmMemoria(
   importacao: DadosDaImportacaoEmMemoria,
 ): RevisaoDaImportacaoEmMemoria {
@@ -128,15 +178,11 @@ export function criarRevisaoDaImportacaoEmMemoria(
     lotes: new Map(importacao.lotes.map((lote) => [lote.loteId, lote])),
     pastos: new Map(importacao.pastos.map((pasto) => [pasto.pastoId, pasto])),
     nomeDe: (usuarioId) => importacao.nomesDosUsuarios[usuarioId] ?? importacao.nomeDeQuemNaoEstaNaLista,
+    conclusoes: new Map(),
   };
   const base = cadastroBase(importacao);
   return {
-    revisao: {
-      lerRevisaoDaImportacao: (fazendaId) =>
-        responder(falhaProgramada, () =>
-          fazendaId === importacao.fazendaId ? relatorioDe(importacao, registros) : null,
-        ),
-    },
+    ...portasDaRevisao(importacao, registros, falhaProgramada),
     cadastro: {
       ...base,
       guardarCategoriaRevisada: anotarCategoria(base, registros),

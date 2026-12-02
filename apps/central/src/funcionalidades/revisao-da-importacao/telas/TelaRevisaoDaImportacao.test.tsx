@@ -215,7 +215,7 @@ describe('T-285 · contador de pendências da importação na página da fazenda
     });
   });
 
-  it('ao zerar pela revisão, a revisão fica concluída e o contador some ao voltar às abas', async () => {
+  it('ao zerar pela revisão, Concluir revisão fica liberado e o contador some ao voltar às abas', async () => {
     const importacao = criarRevisaoDaImportacaoEmMemoria({
       ...dadosDaImportacaoDeExemplo('fazenda-exemplo'),
       lotes: dadosDaImportacaoDeExemplo('fazenda-exemplo').lotes.filter((lote) => lote.loteId === 'lote-7'),
@@ -228,9 +228,54 @@ describe('T-285 · contador de pendências da importação na página da fazenda
       target: { value: 'novilha' },
     });
 
-    expect(await screen.findByText('Revisão concluída')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Concluir revisão' })).toBeTruthy();
     await roteador.navigate('/fazendas/fazenda-exemplo/pastos');
     expect(await screen.findByRole('heading', { level: 2, name: 'Pastos' })).toBeTruthy();
     expect(screen.queryByText(/Revisão da importação · faltam/)).toBeNull();
+  });
+});
+
+describe('T-285 · D-830 · concluir a revisão da importação', () => {
+  function revisaoSemPendencia() {
+    return criarRevisaoDaImportacaoEmMemoria({
+      ...dadosDaImportacaoDeExemplo('fazenda-exemplo'),
+      lotes: [],
+      pastos: [],
+    });
+  }
+
+  it('com tudo revisado, Concluir revisão registra quem concluiu e mostra o selo', async () => {
+    const importacao = revisaoSemPendencia();
+    abrirRevisao({ importacao });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Concluir revisão' }));
+
+    expect(await screen.findByText('Revisão concluída · você, 02/12')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Concluir revisão/ })).toBeNull();
+    const lida = await importacao.revisao.lerRevisaoDaImportacao('fazenda-exemplo');
+    expect(lida.ok && lida.valor?.conclusao?.revisorNome).toBe('você');
+  });
+
+  it('com pendências, o botão continua bloqueado com quantos faltam', async () => {
+    abrirRevisao();
+
+    const bloqueado = await screen.findByRole('button', { name: 'Concluir revisão · faltam 6' });
+
+    expect(bloqueado.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('sem sinal ao concluir, diz que não concluiu e deixa tentar de novo', async () => {
+    const importacao = revisaoSemPendencia();
+    abrirRevisao({ importacao });
+    const concluir = await screen.findByRole('button', { name: 'Concluir revisão' });
+    importacao.falharAoAcessar({ codigo: 'sem_conexao' });
+
+    fireEvent.click(concluir);
+
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Sem sinal: a revisão não foi concluída. Tente de novo.',
+    );
+    expect(screen.getByRole('button', { name: 'Concluir revisão' })).toBeTruthy();
   });
 });

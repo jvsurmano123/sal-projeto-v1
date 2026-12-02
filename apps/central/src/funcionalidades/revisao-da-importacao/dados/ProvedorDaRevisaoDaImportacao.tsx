@@ -24,6 +24,7 @@ type RevisaoDaFazenda = {
   readonly tentarDeNovo: () => void;
   readonly escolherCategoria: (loteId: string, categoria: CategoriaAnimal) => Promise<ResultadoDaGravacao>;
   readonly escolherForrageira: (escolha: EscolhaDaForrageira) => Promise<ResultadoDaGravacao>;
+  readonly concluirRevisao: () => Promise<ResultadoDaGravacao>;
 };
 
 const ContextoDaRevisao = createContext<RevisaoDaFazenda | null>(null);
@@ -75,7 +76,7 @@ function useLeituraDaRevisao(fazendaId: string) {
 
 export function ProvedorDaRevisaoDaImportacao(props: { readonly fazendaId: string; readonly children: ReactNode }) {
   const { fazendaId } = props;
-  const { corrigirCategoriaDoLote, ajustarParametrosDoPasto } = useCasosDeUso();
+  const { corrigirCategoriaDoLote, ajustarParametrosDoPasto, concluirRevisaoDaImportacao } = useCasosDeUso();
   const { lida, atualizar, tentarDeNovo } = useLeituraDaRevisao(fazendaId);
   const { usuario } = lida;
 
@@ -104,6 +105,7 @@ export function ProvedorDaRevisaoDaImportacao(props: { readonly fazendaId: strin
           valores: {},
         }),
       ),
+    concluirRevisao: () => gravar((quem) => concluirRevisaoDaImportacao({ usuario: quem, fazendaId })),
   };
 
   return <ContextoDaRevisao value={revisao}>{props.children}</ContextoDaRevisao>;

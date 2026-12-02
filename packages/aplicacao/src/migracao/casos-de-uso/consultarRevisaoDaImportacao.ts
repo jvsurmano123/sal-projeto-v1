@@ -50,8 +50,9 @@ export type ProgressoDaRevisao = { readonly revisados: number; readonly total: n
 export type RevisaoDaImportacao =
   | { readonly situacao: 'sem_importacao' }
   | {
-      readonly situacao: 'em_revisao' | 'concluida';
+      readonly situacao: 'em_revisao' | 'pronta_para_concluir' | 'concluida';
       readonly faltam: number;
+      readonly conclusao: RevisadoPor | undefined;
       readonly lotes: ProgressoDaRevisao & { readonly lista: ReadonlyArray<LoteNaRevisao> };
       readonly pastos: ProgressoDaRevisao & { readonly lista: ReadonlyArray<PastoNaRevisao> };
       readonly lotesSemPasto: ReadonlyArray<LoteSemPasto>;
@@ -91,6 +92,11 @@ function progresso<T extends { readonly situacao: { readonly tipo: string } }>(l
   return { lista, total, aRevisar, revisados: Math.max(total - aRevisar, 0) };
 }
 
+function situacaoDaRevisao(faltam: number, conclusao: RevisaoRegistrada | undefined) {
+  if (conclusao !== undefined) return 'concluida';
+  return faltam === 0 ? 'pronta_para_concluir' : 'em_revisao';
+}
+
 function revisaoDoRelatorio(relatorio: RelatorioDaImportacao): RevisaoDaImportacao {
   const fuso = relatorio.fusoDaFazenda;
   const lotes = progresso(
@@ -102,9 +108,14 @@ function revisaoDoRelatorio(relatorio: RelatorioDaImportacao): RevisaoDaImportac
     relatorio.totalDePastos,
   );
   const faltam = lotes.aRevisar + pastos.aRevisar;
+  const { conclusao } = relatorio;
   return {
-    situacao: faltam === 0 ? 'concluida' : 'em_revisao',
+    situacao: situacaoDaRevisao(faltam, conclusao),
     faltam,
+    conclusao:
+      conclusao === undefined
+        ? undefined
+        : { revisorNome: conclusao.revisorNome, revisadoNoDia: paraDiaDaFazenda(conclusao.revisadaEm, fuso) },
     lotes,
     pastos,
     lotesSemPasto: relatorio.lotes

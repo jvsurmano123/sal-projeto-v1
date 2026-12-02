@@ -1,12 +1,68 @@
-import type { LoteSemPasto, ProgressoDaRevisao } from '@central/aplicacao';
-import { SeloDeStatus } from '@central/ui';
+import type { LoteSemPasto, ProgressoDaRevisao, RevisaoDaImportacao } from '@central/aplicacao';
+import { Botao, SeloDeStatus } from '@central/ui';
 import { TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { detalheDoLote, formatarNumero, plural } from '../textos.ts';
+import { useState, type ReactNode } from 'react';
+import type { ResultadoDaGravacao } from '../dados/ProvedorDaRevisaoDaImportacao.tsx';
+import { detalheDoLote, formatarNumero, mensagemDaConclusao, plural, revisaoConcluidaPor } from '../textos.ts';
 
 const PORCENTO = 100;
 
-export function CabecalhoDaRevisao(props: { readonly nomeDaFazenda: string; readonly faltam: number }) {
+type RevisaoAberta = Exclude<RevisaoDaImportacao, { readonly situacao: 'sem_importacao' }>;
+
+function ConcluirRevisao(props: { readonly aoConcluir: () => Promise<ResultadoDaGravacao> }) {
+  const [concluindo, setConcluindo] = useState<'sim' | 'nao'>('nao');
+  const [erro, setErro] = useState<string | undefined>(undefined);
+  const concluir = async () => {
+    setConcluindo('sim');
+    setErro(undefined);
+    const concluida = await props.aoConcluir();
+    setConcluindo('nao');
+    if (!concluida.ok) setErro(mensagemDaConclusao(concluida.codigo));
+  };
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-1.5">
+      <Botao carregando={concluindo === 'sim'} textoCarregando="Concluindo…" onClick={() => void concluir()}>
+        Concluir revisão
+      </Botao>
+      {erro === undefined ? null : (
+        <p role="alert" className="max-w-[320px] text-right font-body text-[13px] leading-[18px] text-destructive">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function AcaoDaRevisao(props: {
+  readonly revisao: RevisaoAberta;
+  readonly aoConcluir: () => Promise<ResultadoDaGravacao>;
+}) {
+  const { revisao } = props;
+  if (revisao.conclusao !== undefined) {
+    return (
+      <SeloDeStatus
+        estado="ok"
+        palavra={revisaoConcluidaPor(revisao.conclusao.revisorNome, revisao.conclusao.revisadoNoDia)}
+      />
+    );
+  }
+  if (revisao.faltam === 0) return <ConcluirRevisao aoConcluir={props.aoConcluir} />;
+  return (
+    <button
+      type="button"
+      disabled
+      className="flex h-10 shrink-0 cursor-not-allowed items-center border border-dashed border-input bg-secondary px-4 font-body text-sm leading-[18px] font-medium text-foreground opacity-90"
+    >
+      Concluir revisão · faltam {formatarNumero(revisao.faltam)}
+    </button>
+  );
+}
+
+export function CabecalhoDaRevisao(props: {
+  readonly nomeDaFazenda: string;
+  readonly revisao: RevisaoAberta;
+  readonly aoConcluir: () => Promise<ResultadoDaGravacao>;
+}) {
   return (
     <header className="flex items-end justify-between gap-6">
       <div className="flex flex-col gap-1">
@@ -18,17 +74,7 @@ export function CabecalhoDaRevisao(props: { readonly nomeDaFazenda: string; read
           Complete o que o app atual não tinha. A {props.nomeDaFazenda} só entra no núcleo com tudo revisado.
         </p>
       </div>
-      {props.faltam === 0 ? (
-        <SeloDeStatus estado="ok" palavra="Revisão concluída" />
-      ) : (
-        <button
-          type="button"
-          disabled
-          className="flex h-10 shrink-0 cursor-not-allowed items-center border border-dashed border-input bg-secondary px-4 font-body text-sm leading-[18px] font-medium text-foreground opacity-90"
-        >
-          Concluir revisão · faltam {formatarNumero(props.faltam)}
-        </button>
-      )}
+      <AcaoDaRevisao revisao={props.revisao} aoConcluir={props.aoConcluir} />
     </header>
   );
 }
