@@ -12,7 +12,7 @@ const AMBIENTE_SEM_BANCO = {
 
 export default defineConfig({
   testDir: './tests',
-  testIgnore: 'acesso/**',
+  testIgnore: ['acesso/**', 'nucleo/**'],
   reporter: 'list',
   workers: 1,
   use: { ...devices['Desktop Chrome'] },

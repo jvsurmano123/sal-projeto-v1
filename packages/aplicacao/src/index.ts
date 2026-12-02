@@ -79,6 +79,13 @@ export type {
   PlanejamentoForrageiroConsultado,
 } from './planejamento/planejamentoForrageiroConsultado.ts';
 export type { RepositorioDePlanejamentosForrageiros } from './planejamento/portas.ts';
+  criarAbrirFazendaDaCarteira,
+  type ErroDeAbrirFazenda,
+  type FazendaAberta,
+} from './carteira/casos-de-uso/abrirFazendaDaCarteira.ts';
+export { criarConsultarCarteira, type Carteira } from './carteira/casos-de-uso/consultarCarteira.ts';
+export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from './carteira/fazendasDaSessao.ts';
+export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
 export {
   criarConsultarLotacao,
   type ComandoDeConsultarLotacao,

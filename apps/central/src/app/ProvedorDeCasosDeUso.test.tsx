@@ -2,6 +2,7 @@ import { paraInstante } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
+  criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
@@ -24,6 +25,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       segundoFator: criarSegundoFatorEmMemoria({ relogio }),
       confianca: criarConfiancaEmMemoria(),
       relogio,
+      carteira: criarLeitorDaCarteiraEmMemoria({}),
     });
 
     render(
