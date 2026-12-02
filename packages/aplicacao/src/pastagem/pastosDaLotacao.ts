@@ -16,8 +16,8 @@ import {
   type Resultado,
   type SuporteNasEpocas,
 } from '@central/dominio';
-import type { LoteAtivo } from '../rebanho/portas';
-import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoDoPasto } from './portas';
+import type { LoteAtivo } from '../rebanho/portas.ts';
+import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoDoPasto } from './portas.ts';
 
 export type ErroDoPastoNaLotacao =
   | { readonly codigo: 'pasto_sem_parametros'; readonly pastoId: string }

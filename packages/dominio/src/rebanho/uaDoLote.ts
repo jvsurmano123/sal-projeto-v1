@@ -1,13 +1,13 @@
-import { marcar, type Marca } from '../compartilhado/marca';
-import { KG_POR_UA } from '../compartilhado/unidadeAnimal';
-import { CATEGORIA_A_REVISAR, type TabelaDeUaDeReferencia } from './categoriaAnimal';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { KG_POR_UA } from '../compartilhado/unidadeAnimal.ts';
+import { CATEGORIA_A_REVISAR, type TabelaDeUaDeReferencia } from './categoriaAnimal.ts';
 import {
   avisosDaComposicao,
   type AvisoDoLote,
   type ComposicaoDoLote,
   type LinhaDaComposicao,
-} from './composicaoDoLote';
-import { origemDaConta, type OrigemDoPeso } from './pesoMedio';
+} from './composicaoDoLote.ts';
+import { origemDaConta, type OrigemDoPeso } from './pesoMedio.ts';
 
 export type UnidadesAnimais = Marca<number, 'UnidadesAnimais'>;
 

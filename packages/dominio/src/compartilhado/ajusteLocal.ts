@@ -1,4 +1,4 @@
-import { falha, sucesso, type Resultado } from './resultado';
+import { falha, sucesso, type Resultado } from './resultado.ts';
 
 export type AjusteLocal<V> = { readonly justificativa: string; readonly valores: Partial<V> };
 

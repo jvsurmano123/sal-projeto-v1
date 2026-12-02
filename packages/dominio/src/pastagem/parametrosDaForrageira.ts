@@ -1,14 +1,14 @@
-import { DIAS_DO_ANO, type Dias } from '../compartilhado/dias';
-import { marcar, type Marca } from '../compartilhado/marca';
+import { DIAS_DO_ANO, type Dias } from '../compartilhado/dias.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
 import {
   ehNaoNegativo,
   ehPositivo,
   encontrarCampoInvalido,
   type RegraDoNumero,
   type RegrasDosCampos,
-} from '../compartilhado/numeroMarcado';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import type { KgMsPorHa } from './kgMsPorHa';
+} from '../compartilhado/numeroMarcado.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import type { KgMsPorHa } from './kgMsPorHa.ts';
 
 export type AlturasDeManejo = { readonly entradaEmCm: number; readonly saidaEmCm: number };
 

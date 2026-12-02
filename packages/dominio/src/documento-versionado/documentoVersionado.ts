@@ -1,5 +1,5 @@
-import { ehDepoisDe, type DiaDaFazenda } from '../compartilhado/datas';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import { ehDepoisDe, type DiaDaFazenda } from '../compartilhado/datas.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 export type TipoDePadrao = 'categorias' | 'forrageiras' | 'parametros_manejo';
 

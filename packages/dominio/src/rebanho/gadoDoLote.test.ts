@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cabecasDeTeste, pesoMedioDeTeste, tabelaDeUaDeReferenciaDeTeste } from '../testes';
-import type { CategoriaDoLote } from './categoriaAnimal';
-import type { LinhaDaComposicao } from './composicaoDoLote';
-import { gadoDoLote } from './gadoDoLote';
-import type { PesoMedio } from './pesoMedio';
+import { cabecasDeTeste, pesoMedioDeTeste, tabelaDeUaDeReferenciaDeTeste } from '../testes/index.ts';
+import type { CategoriaDoLote } from './categoriaAnimal.ts';
+import type { LinhaDaComposicao } from './composicaoDoLote.ts';
+import { gadoDoLote } from './gadoDoLote.ts';
+import type { PesoMedio } from './pesoMedio.ts';
 
 const UA_DA_VERSAO_1 = tabelaDeUaDeReferenciaDeTeste({
   bezerro_mamando: 0.25,

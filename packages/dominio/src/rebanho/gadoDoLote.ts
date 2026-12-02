@@ -1,11 +1,11 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { marcar } from '../compartilhado/marca';
-import { KG_POR_UA } from '../compartilhado/unidadeAnimal';
-import type { TabelaDeUaDeReferencia } from './categoriaAnimal';
-import { somarCabecas, type ComposicaoDoLote } from './composicaoDoLote';
-import type { OrigemDoPeso } from './pesoMedio';
-import type { ParcelaDoPesoMedio } from './pesoMedioPonderado';
-import { uaDoLote } from './uaDoLote';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { KG_POR_UA } from '../compartilhado/unidadeAnimal.ts';
+import type { TabelaDeUaDeReferencia } from './categoriaAnimal.ts';
+import { somarCabecas, type ComposicaoDoLote } from './composicaoDoLote.ts';
+import type { OrigemDoPeso } from './pesoMedio.ts';
+import type { ParcelaDoPesoMedio } from './pesoMedioPonderado.ts';
+import { uaDoLote } from './uaDoLote.ts';
 
 export type GadoDoLote =
   | { readonly situacao: 'com_peso'; readonly gado: ParcelaDoPesoMedio }

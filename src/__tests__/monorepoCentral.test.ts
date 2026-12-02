@@ -69,8 +69,10 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
     expect(lerPacote(pasta).name).toBe(nome);
   });
 
-  it('packages/contratos expõe só o tipo do banco gerado, sem regra', () => {
-    expect(lerTexto('packages/contratos/src/index.ts').trim()).toBe("export type { Database } from './banco.gerado';");
+  it('packages/contratos expõe o tipo do banco gerado e o contrato da resposta das functions, sem regra', () => {
+    const indice = lerTexto('packages/contratos/src/index.ts');
+    expect(indice).toContain("export type { Database } from './banco.gerado.ts';");
+    expect(indice).toContain("from './respostaDaFuncao.ts';");
   });
 
   it('apps/central entra pelo src/main.tsx, sem src/index.ts de pacote', () => {
@@ -97,7 +99,7 @@ describe('ADR 0010 · ENG-011 · o domínio não tem dependências de produção
 });
 
 describe('ADR 0010 · ENG-037 · marcar só é usado pelas construtoras do domínio', () => {
-  const importaMarca = (arquivo: string) => /['"][^'"]*\/marca['"]/.test(lerTexto(arquivo));
+  const importaMarca = (arquivo: string) => /['"][^'"]*\/marca(\.ts)?['"]/.test(lerTexto(arquivo));
   const quemImportaMarca = arquivosDaCentral.filter((arquivo) => /\.tsx?$/.test(arquivo) && importaMarca(arquivo));
 
   it('existe ao menos uma construtora que usa marcar', () => {
@@ -116,7 +118,7 @@ describe('ADR 0010 · ENG-037 · marcar só é usado pelas construtoras do domí
   });
 
   it('o index.ts do domínio não reexporta marca.ts', () => {
-    expect(lerTexto('packages/dominio/src/index.ts')).not.toMatch(/marca'/);
+    expect(lerTexto('packages/dominio/src/index.ts')).not.toMatch(/marca(\.ts)?'/);
   });
 });
 

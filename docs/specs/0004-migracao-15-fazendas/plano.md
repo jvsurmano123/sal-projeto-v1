@@ -40,6 +40,7 @@ O volume é pequeno, e a migração inteira roda em minutos. O risco está na **
 | `de_para_categoria` | Texto de categoria do app atual → código da lista D-906. A comparação ignora acento, caixa, sublinhado e espaços (`migracao.normalizar_texto`). Texto ambíguo (`vaca`, `bezerro`, `boi`) vai para `a_revisar` |
 | `de_para_forrageira` | `grass_type` ou `grass_species` → código da forrageira. Sem par no catálogo (ex.: `Panicum maximum` sem cultivar, Tifton) fica com o código vazio: o consultor decide na revisão |
 | `revisao_categoria_lote` | Revisão do consultor por lote antigo (D-830): uma linha por categoria × sexo × era × raça, com as cabeças. Não aceita `a_revisar`. A importação abre a linha 1 **pendente** (sem revisor, com o texto da origem, o sexo e as cabeças) com o motivo `categoria` (sem categoria ou texto que não casa) ou `sem_local` (lote ativo sem pasto). Revisada exige categoria, sexo, era, revisor e hora; `sem_local` revisada exige também o pasto escolhido |
+| `suplemento_atual_lote` | O suplemento que cada lote ativo usa hoje no app atual (`lots.supplement_id`), com a categoria do lote (vazia quando é `a_revisar`) e o lote novo (vazio quando o lote ficou sem pasto). Base do botão "Preencher com o uso atual" do primeiro PAN (spec 0006, P-02). Um por lote antigo, sem `DELETE` |
 | `revisao_forrageira_pasto` | Revisão de cada pasto antigo que a importação não conseguiu parametrizar: nasce **pendente** (sem revisor) com a forrageira sugerida, quando houver, e a AEE da origem; fica **revisada** quando o consultor escolhe a forrageira (e a AEE, se faltar). Revisada exige forrageira, revisor e hora |
 
 **Importação da estrutura (#320).** `pnpm importar:app-atual` lê `farms`, `retiros` e `pastures` (só leitura) e grava no `central` e no `migracao`, numa transação só:
@@ -73,6 +74,19 @@ Idade de referência (meses, provisória, decisão do coordenador D-924 sobre a 
 - **Lote ativo sem pasto** (ou com pasto de outra fazenda): não vira `lote` (o lote precisa de local), mas não some (D-844): abre revisão `sem_local` com a categoria sugerida, o sexo e as cabeças, e as cabeças aparecem na saída do comando e em `contagens.cabecas.sem_pasto`. Lote de fazenda não importada só é contado.
 - **C1** inclui os lotes ativos com pasto; **C3** (cabeças da composição = `animal_count`) é conferida na transação para os lotes criados na rodada; a execução guarda as cabeças da origem, as importadas e as sem pasto (**C2**: importadas + sem pasto = origem).
 - **Idempotente:** lote já no `de_para` não é tocado (nem composição, nem evento, nem revisão); a categoria que o consultor revisou fica. Aplicar a revisão à composição é do fluxo da tela de revisão, com evento.
+
+**Importação da nutrição (#323).** O mesmo comando lê `supplements`, `supplement_ingredients`, `supplement_formulas`, `farms.bag_weight_kg` e `lots.supplement_id`:
+
+| Origem | Destino | Regra |
+|---|---|---|
+| `supplements` | `suplemento` | `consumption_g_day` arredondado → `consumo_referencia_g` (D-304); fora de 1 a 5.000 g fica **vazio**. O app atual não tem tipo: ele vem do nome (`proteinad…` → proteinado, `energétic…` → energético, `ração` → ração, `mineral` → mineral); sem palavra reconhecível fica **vazio**, a revisar (D-043). Nome repetido na fazenda ganha " (2)" |
+| `farms.bag_weight_kg` | `embalagem` | Uma "Saco N kg" para cada suplemento da fazenda (D-905). Fazenda sem peso (nulo ou ≤ 0) fica **sem embalagem**, nunca com 30 kg (P-07, D-921) |
+| `supplement_ingredients` | `insumo_fazenda` | Tipo `ingrediente`, unidade `kg` (corrige o rótulo `ton`, migration 0036); `custo_kg` = `unit_cost` ÷ 1000 (P-04: R$ 6.500,00/t → R$ 6,50/kg). Sem custo (nulo ou 0) fica **sem preço** (P-05, D-921) |
+| `supplement_formulas` | `formula` + `formula_versao` v1 + `formula_ingrediente` | Uma fórmula por suplemento que tem linhas; versão 1 com motivo `importacao`, autor da importação, vigente desde o dia da fazenda em que o suplemento foi criado; inclusão = `inclusion_pct` ÷ 100. O `grams_per_head_day` duplicado é descartado. Linha com inclusão zero, acima de 100% ou com insumo de outra fazenda fica fora e é contada |
+| `lots.supplement_id` | `migracao.suplemento_atual_lote` | Para cada lote ativo com suplemento da mesma fazenda (P-02) |
+
+- **C1** inclui suplementos, insumos e as linhas de fórmula importáveis; a execução guarda em `contagens.nutricao` os suplementos sem tipo, sem consumo e sem embalagem, os insumos sem preço e os lotes com o suplemento atual guardado.
+- **Idempotente:** suplemento, insumo e fórmula já no `de_para` não são tocados (tipo, custo e peso ajustados pelo consultor ficam). Suplemento já importado sem fórmula ganha a fórmula quando ela aparece na origem; fórmula já importada nunca muda (a correção é a versão seguinte).
 
 Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões apontam para `central.fazenda` e `central.usuario`. Leitura: só a equipe Máxima ativa com vínculo na fazenda (consultores, gestor, diretoria) lê as revisões; de-para e execuções são só do serviço. Escrita só pelo serviço (`service_role`), sem `DELETE`.
 

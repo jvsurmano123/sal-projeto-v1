@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { kgPvPorHaDeTeste } from '../testes';
-import { criarEpoca } from './epoca';
-import { criarKgMsPorHa } from './kgMsPorHa';
-import { criarKgPvPorHa } from './kgPvPorHa';
-import { criarUaPorHectare, paraUaPorHectare } from './uaPorHectare';
+import { kgPvPorHaDeTeste } from '../testes/index.ts';
+import { criarEpoca } from './epoca.ts';
+import { criarKgMsPorHa } from './kgMsPorHa.ts';
+import { criarKgPvPorHa } from './kgPvPorHa.ts';
+import { criarUaPorHectare, paraUaPorHectare } from './uaPorHectare.ts';
 
 const CASAS_DECIMAIS_DOS_CASOS_DOURADOS = 6;
 const CD_15_CABECAS = 447;

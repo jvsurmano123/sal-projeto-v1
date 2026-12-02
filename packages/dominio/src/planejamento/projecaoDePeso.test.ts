@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cabecasDeTeste, curvaDeGanhoDeTeste, mesDoAnoDeTeste, pesoMedioDeTeste } from '../testes';
-import type { MesDoAno } from '../compartilhado/mesDoAno';
-import type { OrigemDoPeso } from '../rebanho/pesoMedio';
-import type { CurvaDeGanho } from './curvaDeGanho';
+import { cabecasDeTeste, curvaDeGanhoDeTeste, mesDoAnoDeTeste, pesoMedioDeTeste } from '../testes/index.ts';
+import type { MesDoAno } from '../compartilhado/mesDoAno.ts';
+import type { OrigemDoPeso } from '../rebanho/pesoMedio.ts';
+import type { CurvaDeGanho } from './curvaDeGanho.ts';
 import {
   ganhoDoMes,
   pesoMedioProjetadoNoMes,
@@ -10,7 +10,7 @@ import {
   VERSAO_REGRA_DA_PROJECAO_DE_PESO,
   type MesDaProjecao,
   type ProjecaoDePeso,
-} from './projecaoDePeso';
+} from './projecaoDePeso.ts';
 
 const DISTRIBUICAO_DA_SPEC_0005 = [0.16, 0.18, 0.15, 0.09, 0.06, 0.05, 0.02, 0.01, 0, 0.04, 0.09, 0.15];
 

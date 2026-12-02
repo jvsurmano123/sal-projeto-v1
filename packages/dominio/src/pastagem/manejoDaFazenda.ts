@@ -1,11 +1,11 @@
-import { validarAjusteLocal, type AjusteLocal, type ErroDeAjusteLocal } from '../compartilhado/ajusteLocal';
-import { sucesso, type Resultado } from '../compartilhado/resultado';
+import { validarAjusteLocal, type AjusteLocal, type ErroDeAjusteLocal } from '../compartilhado/ajusteLocal.ts';
+import { sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import {
   criarParametrosDeManejo,
   type ErroDeParametrosDeManejo,
   type ParametrosDeManejo,
   type ParametrosDeManejoInformados,
-} from './parametrosDeManejo';
+} from './parametrosDeManejo.ts';
 
 const CAMPOS_AJUSTAVEIS_DA_FAZENDA = [
   'ofertaDeForragemNasAguas',

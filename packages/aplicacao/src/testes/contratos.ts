@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { criarDocumentoVersionado, editarRascunho } from '@central/dominio';
-import type { RepositorioDeDocumentos } from '../documento-versionado/portas';
+import type { RepositorioDeDocumentos } from '../documento-versionado/portas.ts';
 
 type Conteudo = { readonly texto: string };
 

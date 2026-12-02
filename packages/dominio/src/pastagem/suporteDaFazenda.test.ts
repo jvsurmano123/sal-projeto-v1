@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { hectaresDeTeste, suporteNasEpocasDeTeste } from '../testes';
+import { hectaresDeTeste, suporteNasEpocasDeTeste } from '../testes/index.ts';
 import {
   CASAS_DECIMAIS_DOS_CASOS_DOURADOS,
   PASTOS_DA_FAZENDA_EXEMPLO,
   SUPORTE_DO_PASTO_01,
-} from '../testes/pastosDosCasosDourados';
-import { suporteNaEpoca } from './capacidadeDeSuporte';
-import { capacidadeDeSuporteDaFazenda } from './suporteDaFazenda';
+} from '../testes/pastosDosCasosDourados.ts';
+import { suporteNaEpoca } from './capacidadeDeSuporte.ts';
+import { capacidadeDeSuporteDaFazenda } from './suporteDaFazenda.ts';
 
 function suporte(nasAguas: number, naSeca: number, mediaDoAno: number) {
   return suporteNasEpocasDeTeste({ nasAguas, naSeca, mediaDoAno });

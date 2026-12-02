@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validarRecomendacaoDaLotacao } from './recomendacaoDaLotacao';
+import { validarRecomendacaoDaLotacao } from './recomendacaoDaLotacao.ts';
 
 const GERAL = 'Tirar 20 garrotes do Pasto 01 e vedar o Pasto 36 até as águas.';
 

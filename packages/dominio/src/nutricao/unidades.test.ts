@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mesDoAnoDeTeste } from '../testes';
-import { diasDoMes } from './diasDoMes';
-import { criarGramasPorCabecaDia } from './gramasPorCabecaDia';
-import { criarQuilos } from './quilos';
-import { criarPesoDoSaco, criarSacos } from './sacos';
+import { mesDoAnoDeTeste } from '../testes/index.ts';
+import { diasDoMes } from './diasDoMes.ts';
+import { criarGramasPorCabecaDia } from './gramasPorCabecaDia.ts';
+import { criarQuilos } from './quilos.ts';
+import { criarPesoDoSaco, criarSacos } from './sacos.ts';
 
 describe('D-081 · spec 0006 (R-01, P-08) · GramasPorCabecaDia é inteiro de 1 a 5.000', () => {
   it.each([1, 100, 5000])('aceita %s g/cab/dia', (informado) => {

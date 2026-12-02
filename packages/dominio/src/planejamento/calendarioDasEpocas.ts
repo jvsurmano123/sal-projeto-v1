@@ -1,10 +1,10 @@
-import { criarDiaDaFazenda, type DiaDaFazenda } from '../compartilhado/datas';
-import { DIAS_DO_ANO, DIAS_MEDIOS_DO_MES, type Dias } from '../compartilhado/dias';
-import { marcar, type Marca } from '../compartilhado/marca';
-import { MESES_DO_ANO, mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { diasDoMes } from '../nutricao/diasDoMes';
-import type { Epoca } from '../pastagem/epoca';
+import { criarDiaDaFazenda, type DiaDaFazenda } from '../compartilhado/datas.ts';
+import { DIAS_DO_ANO, DIAS_MEDIOS_DO_MES, type Dias } from '../compartilhado/dias.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { MESES_DO_ANO, mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { diasDoMes } from '../nutricao/diasDoMes.ts';
+import type { Epoca } from '../pastagem/epoca.ts';
 
 const DIGITOS_DO_MES_E_DO_DIA = 2;
 

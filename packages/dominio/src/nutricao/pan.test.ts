@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import type { CategoriaAnimal } from '../rebanho/categoriaAnimal';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import type { CategoriaAnimal } from '../rebanho/categoriaAnimal.ts';
 import {
   cabecasDeTeste,
   fracaoDeTeste,
@@ -9,9 +9,9 @@ import {
   pesoDoSacoDeTeste,
   quilosDeTeste,
   reaisPorKgDeTeste,
-} from '../testes';
-import { custoDoSuplementoPorKg, SEM_PRECO } from './custoDoSuplemento';
-import { diasDoMes } from './diasDoMes';
+} from '../testes/index.ts';
+import { custoDoSuplementoPorKg, SEM_PRECO } from './custoDoSuplemento.ts';
+import { diasDoMes } from './diasDoMes.ts';
 import {
   calcularPan,
   compararComVersaoAnterior,
@@ -26,8 +26,8 @@ import {
   type CelulaPlanejada,
   type SuplementoDaVersao,
   type VersaoDoPan,
-} from './pan';
-import { SEM_PESO_DO_SACO, sacosParaQuilos } from './sacos';
+} from './pan.ts';
+import { SEM_PESO_DO_SACO, sacosParaQuilos } from './sacos.ts';
 
 const ANO_DO_EXEMPLO = 2027;
 const MINERAL_M = 'mineral-m';

@@ -1,18 +1,18 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { marcar } from '../compartilhado/marca';
-import { MESES_DO_ANO, type MesDoAno } from '../compartilhado/mesDoAno';
-import { KG_POR_UA } from '../compartilhado/unidadeAnimal';
-import { suporteNaEpoca } from '../pastagem/capacidadeDeSuporte';
-import type { Epoca } from '../pastagem/epoca';
-import type { PastoNaLotacao } from '../pastagem/lotacao';
-import type { ParametrosDeManejo } from '../pastagem/parametrosDeManejo';
-import { estaVedadoNoDia } from '../pastagem/vedacao';
-import type { CategoriaAnimal, TabelaDeUaDeReferencia } from '../rebanho/categoriaAnimal';
-import { origemDaConta, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
-import type { CalendarioDasEpocas, EpocaDoCalendario } from './calendarioDasEpocas';
-import type { CurvaDeGanho } from './curvaDeGanho';
-import { projetarPeso } from './projecaoDePeso';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { MESES_DO_ANO, type MesDoAno } from '../compartilhado/mesDoAno.ts';
+import { KG_POR_UA } from '../compartilhado/unidadeAnimal.ts';
+import { suporteNaEpoca } from '../pastagem/capacidadeDeSuporte.ts';
+import type { Epoca } from '../pastagem/epoca.ts';
+import type { PastoNaLotacao } from '../pastagem/lotacao.ts';
+import type { ParametrosDeManejo } from '../pastagem/parametrosDeManejo.ts';
+import { estaVedadoNoDia } from '../pastagem/vedacao.ts';
+import type { CategoriaAnimal, TabelaDeUaDeReferencia } from '../rebanho/categoriaAnimal.ts';
+import { origemDaConta, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio.ts';
+import type { CalendarioDasEpocas, EpocaDoCalendario } from './calendarioDasEpocas.ts';
+import type { CurvaDeGanho } from './curvaDeGanho.ts';
+import { projetarPeso } from './projecaoDePeso.ts';
 
 export const VERSAO_REGRA_DO_BALANCO_FORRAGEIRO = 1;
 

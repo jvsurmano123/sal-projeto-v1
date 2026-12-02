@@ -1,6 +1,6 @@
-import { marcar, type Marca } from './marca';
-import { criarNumeroMarcado, type ErroDeNumero, type RegraDoNumero } from './numeroMarcado';
-import type { Resultado } from './resultado';
+import { marcar, type Marca } from './marca.ts';
+import { criarNumeroMarcado, type ErroDeNumero, type RegraDoNumero } from './numeroMarcado.ts';
+import type { Resultado } from './resultado.ts';
 
 export const MESES_DO_ANO = 12;
 

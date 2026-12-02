@@ -1,7 +1,7 @@
-import { marcar, type Marca } from '../compartilhado/marca';
-import { ehPositivo, encontrarCampoInvalido, type RegrasDosCampos } from '../compartilhado/numeroMarcado';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import type { ClasseDeTamanhoDeLote } from './tamanhoMaximoDeLote';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { ehPositivo, encontrarCampoInvalido, type RegrasDosCampos } from '../compartilhado/numeroMarcado.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import type { ClasseDeTamanhoDeLote } from './tamanhoMaximoDeLote.ts';
 
 const CATEGORIAS_ANIMAIS = [
   'bezerro_mamando',

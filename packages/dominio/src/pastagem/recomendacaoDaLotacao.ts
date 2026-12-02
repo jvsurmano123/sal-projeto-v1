@@ -1,4 +1,4 @@
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 export type RecomendacaoDoPasto = { readonly pastoId: string; readonly texto: string };
 

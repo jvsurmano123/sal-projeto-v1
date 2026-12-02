@@ -9,14 +9,14 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { RepositorioDeDocumentos } from '../../documento-versionado/portas';
-import type { ConteudoDaLotacao } from '../lotacaoConsultada';
+import type { RepositorioDeDocumentos } from '../../documento-versionado/portas.ts';
+import type { ConteudoDaLotacao } from '../lotacaoConsultada.ts';
 import {
   lerLotacao,
   type DependenciasDaLotacao,
   type ErroDaConsultaDaLotacao,
   type PedidoDeLotacao,
-} from '../lerLotacao';
+} from '../lerLotacao.ts';
 
 export type ComandoDeSalvarRecomendacaoDaLotacao = PedidoDeLotacao & {
   readonly usuario: UsuarioParaAutorizar;

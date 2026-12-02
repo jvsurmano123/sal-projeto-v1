@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria';
-import type { EstadoDaSessao, FalhaDeConexao } from '../portas';
-import { criarVerificarAcessoACentral } from './verificarAcessoACentral';
+import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria.ts';
+import type { EstadoDaSessao, FalhaDeConexao } from '../portas.ts';
+import { criarVerificarAcessoACentral } from './verificarAcessoACentral.ts';
 
 const DIRETORIA_TECNICA = 'usuario-diretoria-tecnica';
 const VAQUEIRO = 'usuario-vaqueiro';

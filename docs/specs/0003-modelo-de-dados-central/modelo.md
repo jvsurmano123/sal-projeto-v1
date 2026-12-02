@@ -209,7 +209,7 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 
 | Entidade | Como ficou |
 |---|---|
-| `suplemento` | nome, tipo (`mineral`, `proteinado`, `energetico`, `racao`), `consumo_referencia_g` inteiro de 1 a 5.000 (D-304, P-08), ativo. Um nome ativo por fazenda |
+| `suplemento` | nome, tipo (`mineral`, `proteinado`, `energetico`, `racao`), `consumo_referencia_g` inteiro de 1 a 5.000 (D-304, P-08), ativo. Um nome ativo por fazenda. Tipo e consumo podem ficar vazios só quando vêm da importação sem base no app atual (D-043, #323): o cadastro novo exige os dois no domínio |
 | `embalagem` | suplemento, nome ("Saco 25 kg") e `peso_kg` > 0 (D-905). Uma embalagem ativa por suplemento; trocar o saco é inativar e cadastrar outra. Sem embalagem, o PAN mostra "sem peso do saco" (P-07, D-921) |
 | `insumo_fazenda` | nome, tipo (`nucleo`, `ingrediente`, `pastagem`, `sanidade`, `dieta`, D-067), `unidade_uso` = `kg` e `custo_kg` em R$/kg com 4 casas (P-04: R$/t do app atual ÷ 1000). Sem custo = nulo, "sem preço" (P-05); R$ 0,00 é recusado. `insumo_catalogo_id`, estoque de segurança e prazo de entrega entram com o catálogo (D-067) |
 | `formula` | uma por suplemento (D-084) |

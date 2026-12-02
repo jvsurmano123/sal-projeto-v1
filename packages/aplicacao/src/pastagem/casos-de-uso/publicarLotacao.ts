@@ -11,9 +11,9 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { Relogio } from '../../compartilhado/portas';
-import type { RepositorioDeDocumentos } from '../../documento-versionado/portas';
-import type { ConteudoDaLotacao, FazendaDaLotacao } from '../lotacaoConsultada';
+import type { Relogio } from '../../compartilhado/portas.ts';
+import type { RepositorioDeDocumentos } from '../../documento-versionado/portas.ts';
+import type { ConteudoDaLotacao, FazendaDaLotacao } from '../lotacaoConsultada.ts';
 
 export type ComandoDePublicarLotacao = {
   readonly usuario: UsuarioParaAutorizar;

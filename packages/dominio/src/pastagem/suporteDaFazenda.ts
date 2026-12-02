@@ -1,6 +1,6 @@
-import type { Hectares } from '../compartilhado/hectares';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { emKgPvPorHa, type SuporteNasEpocas } from './capacidadeDeSuporte';
+import type { Hectares } from '../compartilhado/hectares.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { emKgPvPorHa, type SuporteNasEpocas } from './capacidadeDeSuporte.ts';
 
 export type SuporteDoPastoNaFazenda = {
   readonly areaEfetiva: Hectares;

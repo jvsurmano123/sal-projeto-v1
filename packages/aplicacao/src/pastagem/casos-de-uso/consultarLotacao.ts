@@ -1,11 +1,11 @@
 import { autorizar, type RecusaNaFazenda, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
-import type { LotacaoConsultada } from '../lotacaoConsultada';
+import type { LotacaoConsultada } from '../lotacaoConsultada.ts';
 import {
   lerLotacao,
   type DependenciasDaLotacao,
   type ErroDaConsultaDaLotacao,
   type PedidoDeLotacao,
-} from '../lerLotacao';
+} from '../lerLotacao.ts';
 
 export type ComandoDeConsultarLotacao = PedidoDeLotacao & { readonly usuario: UsuarioParaAutorizar };
 

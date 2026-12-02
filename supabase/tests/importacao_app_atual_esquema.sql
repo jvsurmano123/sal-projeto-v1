@@ -13,6 +13,8 @@ BEGIN;
 \set evt_1   'f8000000-0000-0000-0000-000000000001'
 \set lote_1  'f9000000-0000-0000-0000-000000000001'
 \set a_revisar '5a000002-0000-4000-8000-000000000099'
+\set sup_1   'fa000000-0000-0000-0000-000000000001'
+\set sup_2   'fa000000-0000-0000-0000-000000000002'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -129,6 +131,35 @@ SELECT pg_temp.confere('D-043 · composição sem sexo só quando a era é estim
     $s$INSERT INTO central.lote_composicao (id, fazenda_id, lote_id, categoria_id, sexo, era, era_estimada, cabecas)
       VALUES (gen_random_uuid(), %L, %L, %L, 'macho', '2024-12-01', false, 5)$s$, :'faz_a', :'lote_1', :'a_revisar')));
 
+SELECT pg_temp.confere('D-043 · suplemento importado sem tipo reconhecido nem consumo de referência fica vazio, nunca inventado', 'ok|ok|23514|23514',
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g) VALUES (%L, %L, 'Sal pronto da loja', NULL, NULL)$s$,
+    :'sup_1', :'faz_a')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g) VALUES (%L, %L, 'Mineral 80', 'mineral', 80)$s$,
+    :'sup_2', :'faz_a')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.suplemento (id, fazenda_id, nome, tipo) VALUES (gen_random_uuid(), %L, 'Sal grosso', 'sal')$s$, :'faz_a')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.suplemento (id, fazenda_id, nome, consumo_referencia_g) VALUES (gen_random_uuid(), %L, 'Zero', 0)$s$, :'faz_a')));
+
+SELECT pg_temp.confere('spec 0006 P-02 · o suplemento atual do lote fica no migracao com a categoria, um por lote de origem', 'ok|ok|23505',
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.suplemento_atual_lote (id, fazenda_id, lote_origem_id, lote_id, categoria_codigo, suplemento_id)
+      VALUES (gen_random_uuid(), %L, %L, %L, 'garrote', %L)$s$, :'faz_a', :'lot_1', :'lote_1', :'sup_2')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.suplemento_atual_lote (id, fazenda_id, lote_origem_id, lote_id, categoria_codigo, suplemento_id)
+      VALUES (gen_random_uuid(), %L, %L, NULL, NULL, %L)$s$, :'faz_a', :'lot_2', :'sup_1')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.suplemento_atual_lote (id, fazenda_id, lote_origem_id, categoria_codigo, suplemento_id)
+      VALUES (gen_random_uuid(), %L, %L, 'garrote', %L)$s$, :'faz_a', :'lot_1', :'sup_2')));
+
+SELECT pg_temp.confere('spec 0006 P-02 · a_revisar não é categoria de uso atual e o registro não se apaga', '23514|42501',
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.suplemento_atual_lote (id, fazenda_id, lote_origem_id, categoria_codigo, suplemento_id)
+      VALUES (gen_random_uuid(), %L, %L, 'a_revisar', %L)$s$, :'faz_a', :'lot_3', :'sup_2')) || '|' ||
+  pg_temp.tenta($s$DELETE FROM migracao.suplemento_atual_lote$s$));
+
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons_a', 'role', 'authenticated')::text, true);
@@ -140,5 +171,8 @@ SELECT pg_temp.confere('D-830 · a consultora da fazenda vê as revisões de lot
 SELECT pg_temp.confere('D-830 · a consultora da fazenda vê a revisão pendente e a revisada', '1|1',
   (SELECT count(*) FILTER (WHERE revisor_id IS NULL)::text || '|' || count(*) FILTER (WHERE revisor_id IS NOT NULL)::text
    FROM migracao.revisao_forrageira_pasto));
+
+SELECT pg_temp.confere('spec 0006 P-02 · a consultora da fazenda lê o suplemento atual dos lotes', '2',
+  (SELECT count(*)::text FROM migracao.suplemento_atual_lote));
 
 \ir replica_local/fim.sql

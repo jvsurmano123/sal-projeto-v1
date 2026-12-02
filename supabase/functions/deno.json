@@ -1,0 +1,33 @@
+{
+  "imports": {
+    "@central/aplicacao": "../../packages/aplicacao/src/index.ts",
+    "@central/aplicacao/": "../../packages/aplicacao/src/",
+    "@central/contratos": "../../packages/contratos/src/index.ts",
+    "@central/contratos/": "../../packages/contratos/src/",
+    "@central/dominio": "../../packages/dominio/src/index.ts",
+    "@central/dominio/": "../../packages/dominio/src/",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.103.0",
+    "zod": "npm:zod@4.4.3"
+  },
+  "nodeModulesDir": "none",
+  "lock": {
+    "path": "./deno.lock",
+    "frozen": true
+  },
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "useUnknownInCatchVariables": true
+  },
+  "tasks": {
+    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts",
+    "testar": "deno test --no-prompt --allow-net=127.0.0.1"
+  }
+}

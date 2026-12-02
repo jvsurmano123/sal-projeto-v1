@@ -32,8 +32,8 @@ import {
   type UaPorHectare,
   type VersoesUsadas,
 } from '@central/dominio';
-import type { MetasDaLotacao, PadroesVigentes } from './portas';
-import type { GadoDoLoteAtivo, PastoCalculado } from './pastosDaLotacao';
+import type { MetasDaLotacao, PadroesVigentes } from './portas.ts';
+import type { GadoDoLoteAtivo, PastoCalculado } from './pastosDaLotacao.ts';
 
 export type FazendaDaLotacao = { readonly id: string; readonly fuso: Fuso };
 

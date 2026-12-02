@@ -10,11 +10,11 @@ import {
   type ReferenciaDaLotacao,
   type Resultado,
 } from '@central/dominio';
-import type { Relogio } from '../compartilhado/portas';
-import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas';
-import { montarLotacaoConsultada, type FazendaDaLotacao, type LotacaoConsultada } from './lotacaoConsultada';
-import { calcularPastos, type ErroDoPastoNaLotacao, type GadoDoLoteAtivo } from './pastosDaLotacao';
-import type { LeitorDePadroes, LeitorDePastagem, PadroesVigentes } from './portas';
+import type { Relogio } from '../compartilhado/portas.ts';
+import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
+import { montarLotacaoConsultada, type FazendaDaLotacao, type LotacaoConsultada } from './lotacaoConsultada.ts';
+import { calcularPastos, type ErroDoPastoNaLotacao, type GadoDoLoteAtivo } from './pastosDaLotacao.ts';
+import type { LeitorDePadroes, LeitorDePastagem, PadroesVigentes } from './portas.ts';
 
 export type DependenciasDaLotacao = {
   readonly pastagem: LeitorDePastagem;

@@ -5,50 +5,50 @@ import {
   type DiaDaFazenda,
   type Fuso,
   type Instante,
-} from '../compartilhado/datas';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids';
-import type { Resultado } from '../compartilhado/resultado';
-import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
-import { criarFracao, type Fracao } from '../compartilhado/fracao';
-import { criarHectares, type Hectares } from '../compartilhado/hectares';
-import { criarReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro';
-import { criarMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno';
-import { criarGramasPorCabecaDia, type GramasPorCabecaDia } from '../nutricao/gramasPorCabecaDia';
-import { criarQuilos, type Quilos } from '../nutricao/quilos';
-import { criarPesoDoSaco, type PesoDoSaco } from '../nutricao/sacos';
-import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa';
-import type { SuporteNasEpocas } from '../pastagem/capacidadeDeSuporte';
-import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
+} from '../compartilhado/datas.ts';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { paraIdDeEvento, type IdDeEvento } from '../compartilhado/ids.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
+import { criarCabecas, type Cabecas } from '../compartilhado/cabecas.ts';
+import { criarFracao, type Fracao } from '../compartilhado/fracao.ts';
+import { criarHectares, type Hectares } from '../compartilhado/hectares.ts';
+import { criarReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro.ts';
+import { criarMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno.ts';
+import { criarGramasPorCabecaDia, type GramasPorCabecaDia } from '../nutricao/gramasPorCabecaDia.ts';
+import { criarQuilos, type Quilos } from '../nutricao/quilos.ts';
+import { criarPesoDoSaco, type PesoDoSaco } from '../nutricao/sacos.ts';
+import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa.ts';
+import type { SuporteNasEpocas } from '../pastagem/capacidadeDeSuporte.ts';
+import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa.ts';
 import {
   criarParametrosDaForrageira,
   type ParametrosDaForrageira,
   type ParametrosDaForrageiraInformados,
-} from '../pastagem/parametrosDaForrageira';
+} from '../pastagem/parametrosDaForrageira.ts';
 import {
   criarParametrosDeManejo,
   type ParametrosDeManejo,
   type ParametrosDeManejoInformados,
-} from '../pastagem/parametrosDeManejo';
+} from '../pastagem/parametrosDeManejo.ts';
 import {
   parametrosEfetivosDoPasto,
   type AjusteLocalDoPasto,
   type PadraoDoPasto,
   type ParametrosDoPasto,
-} from '../pastagem/parametrosDoPasto';
-import { validarCurvaDeGanho, type CurvaDeGanho, type CurvaDeGanhoInformada } from '../planejamento/curvaDeGanho';
-import { criarVedacao, type Vedacao } from '../pastagem/vedacao';
+} from '../pastagem/parametrosDoPasto.ts';
+import { validarCurvaDeGanho, type CurvaDeGanho, type CurvaDeGanhoInformada } from '../planejamento/curvaDeGanho.ts';
+import { criarVedacao, type Vedacao } from '../pastagem/vedacao.ts';
 import {
   criarTabelaDeUaDeReferencia,
   type TabelaDeUaDeReferencia,
   type UaDeReferenciaInformada,
-} from '../rebanho/categoriaAnimal';
-import { criarPesoMedio, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio';
+} from '../rebanho/categoriaAnimal.ts';
+import { criarPesoMedio, type OrigemDoPeso, type PesoMedio } from '../rebanho/pesoMedio.ts';
 import {
   criarTamanhoMaximoDeLote,
   type ClasseDeTamanhoDeLote,
   type TamanhoMaximoDeLote,
-} from '../rebanho/tamanhoMaximoDeLote';
+} from '../rebanho/tamanhoMaximoDeLote.ts';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
 const INSTANTE_ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;

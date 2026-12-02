@@ -1,4 +1,4 @@
-export { verificarContratoDeRepositorioDeDocumentos } from './contratos';
+export { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
 export {
   criarAutenticadorEmMemoria,
   criarLeitorDePadroesEmMemoria,
@@ -13,4 +13,4 @@ export {
   type OpcoesDoAutenticadorEmMemoria,
   type PastagemEmMemoria,
   type RepositorioDeDocumentosEmMemoria,
-} from './emMemoria';
+} from './emMemoria.ts';

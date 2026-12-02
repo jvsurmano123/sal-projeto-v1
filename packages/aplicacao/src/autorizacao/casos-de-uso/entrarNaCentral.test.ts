@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PapelNaEquipeMaxima } from '@central/dominio';
-import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria';
-import type { ErroDeEntrarComEmail, FalhaDeConexao } from '../portas';
-import { criarEntrarNaCentral } from './entrarNaCentral';
+import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria.ts';
+import type { ErroDeEntrarComEmail, FalhaDeConexao } from '../portas.ts';
+import { criarEntrarNaCentral } from './entrarNaCentral.ts';
 
 const CONSULTOR = { usuarioId: 'usuario-consultor', email: 'consultor@maxima.test', senha: 'senha-do-consultor' };
 const ADMIN_DA_FAZENDA = { usuarioId: 'usuario-admin', email: 'admin@serradourada.test', senha: 'senha-do-admin' };

@@ -2,12 +2,12 @@ export {
   criarEntrarNaCentral,
   type ComandoDeEntrar,
   type DependenciasDeEntrarNaCentral,
-} from './autorizacao/casos-de-uso/entrarNaCentral';
+} from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
   criarVerificarAcessoACentral,
   type DependenciasDeVerificarAcessoACentral,
   type SituacaoDoAcesso,
-} from './autorizacao/casos-de-uso/verificarAcessoACentral';
+} from './autorizacao/casos-de-uso/verificarAcessoACentral.ts';
 export type {
   Autenticador,
   ErroDeEntrarComEmail,
@@ -15,27 +15,27 @@ export type {
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
   Sessao,
-} from './autorizacao/portas';
-export type { Relogio } from './compartilhado/portas';
-export type { RepositorioDeDocumentos } from './documento-versionado/portas';
+} from './autorizacao/portas.ts';
+export type { Relogio } from './compartilhado/portas.ts';
+export type { RepositorioDeDocumentos } from './documento-versionado/portas.ts';
 export {
   criarConsultarLotacao,
   type ComandoDeConsultarLotacao,
   type ErroDeConsultarLotacao,
-} from './pastagem/casos-de-uso/consultarLotacao';
+} from './pastagem/casos-de-uso/consultarLotacao.ts';
 export {
   criarPublicarLotacao,
   type ComandoDePublicarLotacao,
   type DependenciasDePublicarLotacao,
   type ErroDePublicarLotacao,
-} from './pastagem/casos-de-uso/publicarLotacao';
+} from './pastagem/casos-de-uso/publicarLotacao.ts';
 export {
   criarSalvarRecomendacaoDaLotacao,
   type ComandoDeSalvarRecomendacaoDaLotacao,
   type DependenciasDeSalvarRecomendacaoDaLotacao,
   type ErroDeSalvarRecomendacaoDaLotacao,
-} from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao';
-export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao';
+} from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
+export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
 export type {
   AvisoDaConsulta,
   ConteudoDaLotacao,
@@ -48,8 +48,8 @@ export type {
   ReferenciaDaConsulta,
   SaldoDoConjunto,
   UaDoPasto,
-} from './pastagem/lotacaoConsultada';
-export type { ErroDoPastoNaLotacao } from './pastagem/pastosDaLotacao';
+} from './pastagem/lotacaoConsultada.ts';
+export type { ErroDoPastoNaLotacao } from './pastagem/pastosDaLotacao.ts';
 export type {
   LeitorDePadroes,
   LeitorDePastagem,
@@ -58,5 +58,5 @@ export type {
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,
   VedacaoDoPasto,
-} from './pastagem/portas';
-export type { LeitorDeRebanho, LocalDoLote, LoteAtivo } from './rebanho/portas';
+} from './pastagem/portas.ts';
+export type { LeitorDeRebanho, LocalDoLote, LoteAtivo } from './rebanho/portas.ts';

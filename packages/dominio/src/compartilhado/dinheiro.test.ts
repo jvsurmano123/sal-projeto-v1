@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarReaisPorKg } from './dinheiro';
+import { criarReaisPorKg } from './dinheiro.ts';
 
 describe('ENG-021 · spec 0006 (P-04) · ReaisPorKg é o preço em R$/kg, nunca negativo', () => {
   it.each([0, 2.8, 6.5])('aceita R$ %s/kg', (informado) => {

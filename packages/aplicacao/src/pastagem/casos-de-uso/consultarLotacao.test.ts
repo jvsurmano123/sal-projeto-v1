@@ -14,7 +14,7 @@ import {
   criarLeitorDeRebanhoEmMemoria,
   criarRelogioFixo,
   type PastagemEmMemoria,
-} from '../../testes/emMemoria';
+} from '../../testes/emMemoria.ts';
 import {
   CONSULTOR_DE_OUTRA_FAZENDA,
   CONSULTOR_RESPONSAVEL,
@@ -27,10 +27,10 @@ import {
   VAQUEIRO,
   idDoPasto,
   loteNoPasto,
-} from '../../testes/fazendaExemplo';
-import type { LoteAtivo } from '../../rebanho/portas';
-import type { LotacaoConsultada, LotacaoDoPastoConsultada } from '../lotacaoConsultada';
-import { criarConsultarLotacao } from './consultarLotacao';
+} from '../../testes/fazendaExemplo.ts';
+import type { LoteAtivo } from '../../rebanho/portas.ts';
+import type { LotacaoConsultada, LotacaoDoPastoConsultada } from '../lotacaoConsultada.ts';
+import { criarConsultarLotacao } from './consultarLotacao.ts';
 
 const CASAS = 6;
 const MEIO_DA_SECA = diaDeTeste('2026-08-15');

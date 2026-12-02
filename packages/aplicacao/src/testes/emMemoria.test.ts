@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { verificarContratoDeRepositorioDeDocumentos } from './contratos';
+import { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
 import {
   criarAutenticadorEmMemoria,
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
   criarLeitorDeRebanhoEmMemoria,
   criarRepositorioDeDocumentosEmMemoria,
-} from './emMemoria';
+} from './emMemoria.ts';
 import {
   FAZENDA_EXEMPLO,
   LOTES_DA_FAZENDA_EXEMPLO,
   PADROES_VIGENTES,
   PASTAGEM_DA_FAZENDA_EXEMPLO,
-} from './fazendaExemplo';
+} from './fazendaExemplo.ts';
 
 describe('ADR 0010 · ENG-218 · autenticador em memória se comporta como o real', () => {
   it('sair encerra a sessão', async () => {

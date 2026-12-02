@@ -1,20 +1,20 @@
-import type { Fracao } from '../compartilhado/fracao';
-import { marcar, type Marca } from '../compartilhado/marca';
-import { ehMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { ehMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno.ts';
 import {
   ehFracao,
   ehPositivo,
   encontrarCampoInvalido,
   type RegraDoNumero,
   type RegrasDosCampos,
-} from '../compartilhado/numeroMarcado';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+} from '../compartilhado/numeroMarcado.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import {
   criarFaixasDeLotacao,
   type ErroDeFaixasDeLotacao,
   type FaixasDeLotacao,
   type FaixasDeLotacaoInformadas,
-} from './faixasDeLotacao';
+} from './faixasDeLotacao.ts';
 
 export type ParametrosDeManejoInformados = {
   readonly ofertaDeForragemNasAguas: number;

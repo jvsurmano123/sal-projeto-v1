@@ -1,12 +1,12 @@
-import { marcar, type Marca } from '../compartilhado/marca';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
 import {
   criarNumeroMarcado,
   ehInteiroNaoNegativo,
   ehPositivo,
   type ErroDeNumero,
-} from '../compartilhado/numeroMarcado';
-import type { Resultado } from '../compartilhado/resultado';
-import { paraGramas, type Quilos } from './quilos';
+} from '../compartilhado/numeroMarcado.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
+import { paraGramas, type Quilos } from './quilos.ts';
 
 export const SEM_PESO_DO_SACO = { tipo: 'sem_peso_do_saco' } as const;
 

@@ -1,6 +1,6 @@
-import { marcar, type Marca } from '../compartilhado/marca';
-import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado';
-import type { Resultado } from '../compartilhado/resultado';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { criarNumeroMarcado, ehNaoNegativo, type ErroDeNumero } from '../compartilhado/numeroMarcado.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
 
 export const GRAMAS_POR_QUILO = 1000;
 

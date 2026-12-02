@@ -1,5 +1,5 @@
 import { decidirAcessoACentral, sucesso, type AcessoACentral, type Resultado } from '@central/dominio';
-import type { Autenticador, FalhaDeConexao, LeitorDePapeisNaEquipeMaxima } from '../portas';
+import type { Autenticador, FalhaDeConexao, LeitorDePapeisNaEquipeMaxima } from '../portas.ts';
 
 export type SituacaoDoAcesso = AcessoACentral | { readonly tipo: 'sem_sessao' } | { readonly tipo: 'sessao_expirada' };
 

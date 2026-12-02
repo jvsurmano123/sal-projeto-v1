@@ -6,7 +6,7 @@ import {
   type PerfilDaFazenda,
   type UsuarioParaAutorizar,
   type VinculoComAFazenda,
-} from './autorizar';
+} from './autorizar.ts';
 
 const FAZENDA_BOA_VISTA = { id: 'fazenda-boa-vista' };
 const FAZENDA_SANTA_RITA = { id: 'fazenda-santa-rita' };

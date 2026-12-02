@@ -1,4 +1,4 @@
-export const VERSAO_DO_IMPORTADOR = '322.1';
+export const VERSAO_DO_IMPORTADOR = '323.1';
 
 export const literal = (texto) => `'${String(texto).replaceAll("'", "''")}'`;
 
@@ -10,7 +10,7 @@ SET LOCAL search_path = '';
 SELECT json_build_object(
   'autorId', (SELECT u.id FROM central.usuario u
               WHERE lower(u.email) = lower(${literal(autorEmail)}) AND u.tipo = 'maxima' AND u.ativo),
-  'fazendas', ${lista(`SELECT json_agg(json_build_object('id', f.id, 'nome', f.name) ORDER BY f.id) FROM public.farms f`)},
+  'fazendas', ${lista(`SELECT json_agg(json_build_object('id', f.id, 'nome', f.name, 'pesoDoSacoKg', f.bag_weight_kg) ORDER BY f.id) FROM public.farms f`)},
   'retiros', ${lista(`SELECT json_agg(json_build_object('id', r.id, 'fazendaOrigemId', r.farm_id, 'nome', r.name) ORDER BY r.id)
                FROM public.retiros r`)},
   'pastos', ${lista(`SELECT json_agg(json_build_object(
@@ -25,11 +25,12 @@ SELECT json_build_object(
                  ON dt.campo_origem = 'grass_type' AND dt.texto_normalizado = migracao.normalizar_texto(p.grass_type)`)},
   'dePara', ${lista(`SELECT json_agg(json_build_object('tabelaOrigem', d.tabela_origem, 'idOrigem', d.id_origem,
                  'tabelaDestino', d.tabela_destino, 'idDestino', d.id_destino))
-               FROM migracao.de_para d WHERE d.tabela_origem IN ('farms', 'retiros', 'pastures', 'lots')`)},
+               FROM migracao.de_para d WHERE d.tabela_origem IN ('farms', 'retiros', 'pastures', 'lots', 'supplements', 'supplement_ingredients',
+                 'supplement_formulas')`)},
   'lotes', ${lista(`SELECT json_agg(json_build_object(
                  'id', l.id, 'fazendaOrigemId', l.farm_id, 'pastoOrigemId', l.pasture_id, 'nome', l.name,
                  'cabecas', l.animal_count, 'criadoEm', l.created_at, 'categoriaTexto', l.animal_category,
-                 'categoriaCodigo', dc.categoria_codigo, 'sexo', l.animal_sex, 'pesoKg', l.average_weight_kg) ORDER BY l.id)
+                 'categoriaCodigo', dc.categoria_codigo, 'sexo', l.animal_sex, 'pesoKg', l.average_weight_kg, 'suplementoOrigemId', l.supplement_id) ORDER BY l.id)
                FROM public.lots l
                LEFT JOIN migracao.de_para_categoria dc ON dc.texto_normalizado = migracao.normalizar_texto(l.animal_category)
                WHERE l.arquivado_em IS NULL`)},
@@ -50,7 +51,20 @@ SELECT json_build_object(
   'revisoesDePasto', ${lista(`SELECT json_agg(json_build_object('pastoOrigemId', r.pasto_origem_id,
                  'forrageiraCodigo', r.forrageira_codigo, 'aeeFracao', r.aee_fracao, 'revisado', r.revisor_id IS NOT NULL))
                FROM migracao.revisao_forrageira_pasto r`)},
-  'pastosComParametro', ${lista(`SELECT json_agg(DISTINCT pp.pasto_id) FROM central.pasto_parametro pp`)}
+  'pastosComParametro', ${lista(`SELECT json_agg(DISTINCT pp.pasto_id) FROM central.pasto_parametro pp`)},
+  'suplementos', ${lista(`SELECT json_agg(json_build_object('id', s.id, 'fazendaOrigemId', s.farm_id, 'nome', s.name,
+                 'consumoGDia', s.consumption_g_day, 'criadoEm', s.created_at) ORDER BY s.id) FROM public.supplements s`)},
+  'insumos', ${lista(`SELECT json_agg(json_build_object('id', i.id, 'fazendaOrigemId', i.farm_id, 'nome', i.name,
+                 'custoUnitario', i.unit_cost, 'criadoEm', i.created_at) ORDER BY i.id) FROM public.supplement_ingredients i`)},
+  'formulas', ${lista(`SELECT json_agg(json_build_object('id', sf.id, 'suplementoOrigemId', sf.supplement_id,
+                 'insumoOrigemId', sf.ingredient_id, 'inclusaoPct', sf.inclusion_pct) ORDER BY sf.id) FROM public.supplement_formulas sf`)},
+  'nomesDeSuplemento', coalesce((SELECT json_object_agg(x.fazenda_id, x.nomes) FROM (
+                 SELECT s.fazenda_id, json_agg(s.nome) AS nomes FROM central.suplemento s WHERE s.ativo GROUP BY s.fazenda_id) x),
+                 '{}'::json),
+  'nomesDeInsumo', coalesce((SELECT json_object_agg(x.fazenda_id, x.nomes) FROM (
+                 SELECT i.fazenda_id, json_agg(i.nome) AS nomes FROM central.insumo_fazenda i WHERE i.ativo GROUP BY i.fazenda_id) x),
+                 '{}'::json),
+  'lotesComSuplementoAtual', ${lista(`SELECT json_agg(sa.lote_origem_id) FROM migracao.suplemento_atual_lote sa`)}
 );
 `;
 }
@@ -70,6 +84,12 @@ export function gravacaoDoPlano({ plano, execucao }) {
     eventos_lote_criado: plano.eventos.length,
     lote_composicoes: plano.composicoes.length,
     revisoes_de_lote_pendentes: plano.revisoesDeLote.length,
+    suplementos: plano.suplementos.length,
+    embalagens: plano.embalagens.length,
+    insumos: plano.insumos.length,
+    formulas: plano.formulas.length,
+    formula_ingredientes: plano.ingredientesDaFormula.length,
+    suplementos_atuais_de_lote: plano.suplementosAtuaisDeLote.length,
     de_para: plano.dePara.length,
   };
   return `SET LOCAL search_path = '';
@@ -136,6 +156,43 @@ FROM ${registros(
   )}
 ON CONFLICT DO NOTHING;
 
+INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g)
+SELECT x.id, x."fazendaId", x.nome, x.tipo, x."consumoReferenciaG"
+FROM ${registros('suplementos', 'id uuid, "fazendaId" uuid, nome text, tipo text, "consumoReferenciaG" integer')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.embalagem (id, fazenda_id, suplemento_id, nome, peso_kg)
+SELECT x.id, x."fazendaId", x."suplementoId", x.nome, x."pesoKg"
+FROM ${registros('embalagens', 'id uuid, "fazendaId" uuid, "suplementoId" uuid, nome text, "pesoKg" numeric')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, unidade_uso, custo_kg)
+SELECT x.id, x."fazendaId", x.nome, 'ingrediente', 'kg', x."custoKg"
+FROM ${registros('insumos', 'id uuid, "fazendaId" uuid, nome text, "custoKg" numeric')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.formula (id, fazenda_id, suplemento_id)
+SELECT x.id, x."fazendaId", x."suplementoId" FROM ${registros('formulas', 'id uuid, "fazendaId" uuid, "suplementoId" uuid')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.formula_versao (id, fazenda_id, formula_id, numero, vigente_desde, motivo, autor_id)
+SELECT x.id, x."fazendaId", x."formulaId", 1, x."vigenteDesde", 'importacao', x."autorId"
+FROM ${registros('versoesDeFormula', 'id uuid, "fazendaId" uuid, "formulaId" uuid, "vigenteDesde" date, "autorId" uuid')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO central.formula_ingrediente (id, fazenda_id, formula_versao_id, insumo_fazenda_id, inclusao)
+SELECT x.id, x."fazendaId", x."formulaVersaoId", x."insumoId", x.inclusao
+FROM ${registros('ingredientesDaFormula', 'id uuid, "fazendaId" uuid, "formulaVersaoId" uuid, "insumoId" uuid, inclusao numeric')}
+ON CONFLICT DO NOTHING;
+
+INSERT INTO migracao.suplemento_atual_lote (id, fazenda_id, lote_origem_id, lote_id, categoria_codigo, suplemento_id)
+SELECT x.id, x."fazendaId", x."loteOrigemId", x."loteId", x."categoriaCodigo", x."suplementoId"
+FROM ${registros(
+    'suplementosAtuaisDeLote',
+    'id uuid, "fazendaId" uuid, "loteOrigemId" uuid, "loteId" uuid, "categoriaCodigo" text, "suplementoId" uuid',
+  )}
+ON CONFLICT DO NOTHING;
+
 INSERT INTO migracao.de_para (id, tabela_origem, id_origem, tabela_destino, id_destino, execucao_id)
 SELECT x."idDestino", x."tabelaOrigem", x."idOrigem", x."tabelaDestino", x."idDestino", ${literal(execucao.id)}
 FROM ${registros('dePara', '"tabelaOrigem" text, "idOrigem" uuid, "tabelaDestino" text, "idDestino" uuid')}
@@ -154,11 +211,23 @@ WITH importaveis AS (
   JOIN public.pastures p ON p.id = l.pasture_id JOIN public.retiros r ON r.id = p.retiro_id AND r.farm_id = l.farm_id
   JOIN public.farms f ON f.id = r.farm_id
   WHERE l.arquivado_em IS NULL
+  UNION ALL
+  SELECT 'supplements', s.id FROM public.supplements s JOIN public.farms f ON f.id = s.farm_id WHERE btrim(s.name) <> ''
+  UNION ALL
+  SELECT 'supplement_ingredients', i.id FROM public.supplement_ingredients i JOIN public.farms f ON f.id = i.farm_id
+  WHERE btrim(i.name) <> ''
+  UNION ALL
+  SELECT 'supplement_formulas', sf.id FROM public.supplement_formulas sf
+  JOIN public.supplements s ON s.id = sf.supplement_id AND btrim(s.name) <> ''
+  JOIN public.supplement_ingredients i ON i.id = sf.ingredient_id AND i.farm_id = s.farm_id AND btrim(i.name) <> ''
+  JOIN public.farms f ON f.id = s.farm_id
+  WHERE sf.inclusion_pct > 0 AND sf.inclusion_pct <= 100 AND round(sf.inclusion_pct / 100, 6) > 0
 ),
 destino AS (
   SELECT d.tabela_origem AS tabela, d.id_origem AS id, d.id_destino
   FROM migracao.de_para d
-  WHERE (d.tabela_origem, d.tabela_destino) IN (('farms', 'fazenda'), ('retiros', 'retiro'), ('pastures', 'pasto'), ('lots', 'lote'))
+  WHERE (d.tabela_origem, d.tabela_destino) IN (('farms', 'fazenda'), ('retiros', 'retiro'), ('pastures', 'pasto'), ('lots', 'lote'),
+    ('supplements', 'suplemento'), ('supplement_ingredients', 'insumo_fazenda'), ('supplement_formulas', 'formula_ingrediente'))
 )
 SELECT i.tabela, count(*) AS origem, count(d.id) AS importados,
        count(*) FILTER (WHERE i.tabela = 'pastures' AND d.id IS NOT NULL
@@ -169,7 +238,7 @@ GROUP BY i.tabela;
 DO $conferir$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_temp.conferencia WHERE origem <> importados) THEN
-    RAISE EXCEPTION 'C1: as contagens de fazendas, retiros, pastos e lotes ativos não batem com a origem';
+    RAISE EXCEPTION 'C1: as contagens de fazendas, retiros, pastos, lotes ativos, suplementos, insumos e inclusões não batem com a origem';
   END IF;
   IF EXISTS (
     SELECT 1
@@ -201,6 +270,15 @@ UPDATE migracao.execucao SET
       WHERE l.arquivado_em IS NULL),
     'lotes_a_revisar', (SELECT count(*) FROM migracao.revisao_categoria_lote r WHERE r.revisor_id IS NULL AND r.motivo = 'categoria'),
     'lotes_sem_local', (SELECT count(*) FROM migracao.revisao_categoria_lote r WHERE r.revisor_id IS NULL AND r.motivo = 'sem_local'),
+    'nutricao', (SELECT jsonb_build_object(
+      'suplementos_sem_tipo', count(*) FILTER (WHERE s.tipo IS NULL),
+      'suplementos_sem_consumo', count(*) FILTER (WHERE s.consumo_referencia_g IS NULL),
+      'suplementos_sem_embalagem', count(*) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM central.embalagem e WHERE e.suplemento_id = s.id AND e.ativo)),
+      'insumos_sem_preco', (SELECT count(*) FROM migracao.de_para di JOIN central.insumo_fazenda i ON i.id = di.id_destino
+        WHERE di.tabela_destino = 'insumo_fazenda' AND i.custo_kg IS NULL),
+      'lotes_com_suplemento_atual', (SELECT count(*) FROM migracao.suplemento_atual_lote))
+      FROM migracao.de_para ds JOIN central.suplemento s ON s.id = ds.id_destino WHERE ds.tabela_destino = 'suplemento'),
     'fora_da_importacao', ${literal(JSON.stringify(plano.foraDaImportacao))}::jsonb,
     'criados', ${literal(JSON.stringify(criados))}::jsonb${execucao.aprovacao ? `,\n    'aprovacao', ${literal(execucao.aprovacao)}` : ''}
   )

@@ -6,6 +6,7 @@ import { URL_LOCAL_PADRAO } from './semear-banco.mjs';
 import { resolverDestino } from './importacao-app-atual/destino.mjs';
 import { planejarImportacaoDaEstrutura } from './importacao-app-atual/planejar-estrutura.mjs';
 import { planejarImportacaoDosLotes } from './importacao-app-atual/planejar-lotes.mjs';
+import { planejarImportacaoDaNutricao } from './importacao-app-atual/planejar-nutricao.mjs';
 import { consultaDeLeitura, gravacaoDoPlano, registroDeFalha } from './importacao-app-atual/sql.mjs';
 
 const ESPACO_DE_NOMES_DA_IMPORTACAO = '5b0003200000400080000000000003a0';
@@ -117,16 +118,18 @@ export function importarAppAtual({
     gerarId,
   });
 
+  const fusoPorFazenda = {
+    ...lido.fusoPorFazenda,
+    ...Object.fromEntries(estrutura.fazendas.map((fazenda) => [fazenda.id, fazenda.fuso])),
+  };
+
   const lotes = planejarImportacaoDosLotes({
     origem: { lotes: lido.lotes, retiros: lido.retiros, pastos: lido.pastos },
     destino: {
       ligacoes: [...lido.dePara, ...estrutura.dePara],
       categorias: lido.categorias,
       ultimoCodigoPorFazenda: lido.ultimoCodigoPorFazenda,
-      fusoPorFazenda: {
-        ...lido.fusoPorFazenda,
-        ...Object.fromEntries(estrutura.fazendas.map((fazenda) => [fazenda.id, fazenda.fuso])),
-      },
+      fusoPorFazenda,
       lotesComRevisao: lido.lotesComRevisao,
     },
     autorId: lido.autorId,
@@ -134,11 +137,32 @@ export function importarAppAtual({
     agora,
   });
 
+  const nutricao = planejarImportacaoDaNutricao({
+    origem: {
+      fazendas: lido.fazendas,
+      suplementos: lido.suplementos,
+      insumos: lido.insumos,
+      formulas: lido.formulas,
+      lotes: lido.lotes,
+    },
+    destino: {
+      ligacoes: [...lido.dePara, ...estrutura.dePara, ...lotes.dePara],
+      categorias: lido.categorias,
+      fusoPorFazenda,
+      nomesDeSuplemento: lido.nomesDeSuplemento,
+      nomesDeInsumo: lido.nomesDeInsumo,
+      lotesComSuplementoAtual: lido.lotesComSuplementoAtual,
+    },
+    autorId: lido.autorId,
+    gerarId,
+  });
+
   const plano = {
     ...estrutura,
     ...lotes,
-    dePara: [...estrutura.dePara, ...lotes.dePara],
-    foraDaImportacao: { ...estrutura.foraDaImportacao, ...lotes.foraDaImportacao },
+    ...nutricao,
+    dePara: [...estrutura.dePara, ...lotes.dePara, ...nutricao.dePara],
+    foraDaImportacao: { ...estrutura.foraDaImportacao, ...lotes.foraDaImportacao, ...nutricao.foraDaImportacao },
   };
 
   const execucao = {
@@ -179,9 +203,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   );
   const { cabecas } = resultado.contagens;
   console.log(`  cabeças: ${cabecas.importadas} importadas + ${cabecas.sem_pasto} em lotes sem pasto = ${cabecas.origem} na origem`);
+  const { nutricao } = resultado.contagens;
+  console.log(
+    `  suplementos: ${importados.supplements} de ${origem.supplements} · sem tipo (a revisar): ${nutricao.suplementos_sem_tipo}` +
+      ` · sem consumo de referência: ${nutricao.suplementos_sem_consumo} · sem peso do saco: ${nutricao.suplementos_sem_embalagem}`,
+  );
+  console.log(
+    `  insumos: ${importados.supplement_ingredients} de ${origem.supplement_ingredients} · sem preço: ${nutricao.insumos_sem_preco}` +
+      ` · inclusões das fórmulas: ${importados.supplement_formulas} de ${origem.supplement_formulas}`,
+  );
+  console.log(`  lotes com o suplemento atual guardado (P-02): ${nutricao.lotes_com_suplemento_atual}`);
   console.log(
     `  fora da importação: ${fora.retirosSemFazenda} retiros sem fazenda, ${fora.pastosSemRetiro} pastos sem retiro,` +
-      ` ${fora.lotesSemFazenda} lotes sem fazenda`,
+      ` ${fora.lotesSemFazenda} lotes sem fazenda, ${fora.suplementosSemFazendaOuNome} suplementos e` +
+      ` ${fora.insumosSemFazendaOuNome} insumos sem fazenda ou nome, ${fora.inclusoesForaDaFormula} inclusões inválidas`,
   );
   console.log(
     `  criados agora: ${Object.entries(criados)

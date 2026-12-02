@@ -1,9 +1,9 @@
-import type { Fracao } from '../compartilhado/fracao';
-import { marcar, type Marca } from '../compartilhado/marca';
-import { MESES_DO_ANO } from '../compartilhado/mesDoAno';
-import { ehFracao, ehPositivo } from '../compartilhado/numeroMarcado';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import type { Arrobas } from '../rebanho/arrobas';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { MESES_DO_ANO } from '../compartilhado/mesDoAno.ts';
+import { ehFracao, ehPositivo } from '../compartilhado/numeroMarcado.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import type { Arrobas } from '../rebanho/arrobas.ts';
 
 const TOLERANCIA_DA_SOMA_DA_CURVA = 1e-9;
 

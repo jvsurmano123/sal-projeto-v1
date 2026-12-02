@@ -10,10 +10,10 @@ import {
   tabelaDeUaDeReferenciaDeTeste,
   tamanhoMaximoDeLoteDeTeste,
 } from '@central/dominio/testes';
-import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada';
-import type { PadroesVigentes, ParametrosDoPastoNaFazenda, PastoDaFazenda } from '../pastagem/portas';
-import type { LoteAtivo } from '../rebanho/portas';
-import type { PastagemEmMemoria } from './emMemoria';
+import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada.ts';
+import type { PadroesVigentes, ParametrosDoPastoNaFazenda, PastoDaFazenda } from '../pastagem/portas.ts';
+import type { LoteAtivo } from '../rebanho/portas.ts';
+import type { PastagemEmMemoria } from './emMemoria.ts';
 
 export const FAZENDA_EXEMPLO: FazendaDaLotacao = { id: 'fazenda-exemplo', fuso: fusoDeTeste('America/Cuiaba') };
 

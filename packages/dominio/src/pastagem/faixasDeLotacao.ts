@@ -1,6 +1,6 @@
-import { marcar, type Marca } from '../compartilhado/marca';
-import { ehPositivo } from '../compartilhado/numeroMarcado';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { ehPositivo } from '../compartilhado/numeroMarcado.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 export type FaixasDeLotacaoInformadas = { readonly limiteDoVerde: number; readonly limiteDoAmarelo: number };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validarCurvaDeGanho } from './curvaDeGanho';
+import { validarCurvaDeGanho } from './curvaDeGanho.ts';
 
 const DISTRIBUICAO_DA_SPEC_0005 = [0.16, 0.18, 0.15, 0.09, 0.06, 0.05, 0.02, 0.01, 0, 0.04, 0.09, 0.15];
 

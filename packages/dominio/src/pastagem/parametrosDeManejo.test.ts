@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarParametrosDeManejo, type ParametrosDeManejoInformados } from './parametrosDeManejo';
+import { criarParametrosDeManejo, type ParametrosDeManejoInformados } from './parametrosDeManejo.ts';
 
 const PADRAO_MAXIMA_DO_NUCLEO: ParametrosDeManejoInformados = {
   ofertaDeForragemNasAguas: 0.05,

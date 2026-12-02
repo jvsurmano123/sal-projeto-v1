@@ -1,6 +1,6 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { marcar, type Marca } from '../compartilhado/marca';
-import type { OrigemDoPeso, PesoMedio } from './pesoMedio';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import type { OrigemDoPeso, PesoMedio } from './pesoMedio.ts';
 
 export const QUILOS_DE_PESO_VIVO_POR_ARROBA = 30;
 

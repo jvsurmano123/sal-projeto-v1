@@ -1,11 +1,11 @@
-import { DIAS_DO_ANO } from '../compartilhado/dias';
-import type { Fracao } from '../compartilhado/fracao';
-import { marcar } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import type { Epoca } from './epoca';
-import type { KgMsPorHa } from './kgMsPorHa';
-import type { KgPvPorHa } from './kgPvPorHa';
-import type { ParametrosDoPasto } from './parametrosDoPasto';
+import { DIAS_DO_ANO } from '../compartilhado/dias.ts';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import type { Epoca } from './epoca.ts';
+import type { KgMsPorHa } from './kgMsPorHa.ts';
+import type { KgPvPorHa } from './kgPvPorHa.ts';
+import type { ParametrosDoPasto } from './parametrosDoPasto.ts';
 
 export const VERSAO_REGRA_DA_CAPACIDADE_DE_SUPORTE = 1;
 

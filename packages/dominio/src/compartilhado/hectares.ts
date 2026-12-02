@@ -1,6 +1,6 @@
-import type { Marca } from './marca';
-import { criarNumeroMarcado, ehPositivo, type ErroDeNumero } from './numeroMarcado';
-import type { Resultado } from './resultado';
+import type { Marca } from './marca.ts';
+import { criarNumeroMarcado, ehPositivo, type ErroDeNumero } from './numeroMarcado.ts';
+import type { Resultado } from './resultado.ts';
 
 export type Hectares = Marca<number, 'Hectares'>;
 

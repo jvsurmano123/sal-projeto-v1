@@ -7,7 +7,7 @@ import {
   criarLeitorDeRebanhoEmMemoria,
   criarRelogioFixo,
   criarRepositorioDeDocumentosEmMemoria,
-} from '../../testes/emMemoria';
+} from '../../testes/emMemoria.ts';
 import {
   CONSULTOR_DE_OUTRA_FAZENDA,
   CONSULTOR_RESPONSAVEL,
@@ -16,10 +16,10 @@ import {
   LOTES_DA_FAZENDA_EXEMPLO,
   PADROES_VIGENTES,
   PASTAGEM_DA_FAZENDA_EXEMPLO,
-} from '../../testes/fazendaExemplo';
-import type { ConteudoDaLotacao } from '../lotacaoConsultada';
-import { criarPublicarLotacao } from './publicarLotacao';
-import { criarSalvarRecomendacaoDaLotacao } from './salvarRecomendacaoDaLotacao';
+} from '../../testes/fazendaExemplo.ts';
+import type { ConteudoDaLotacao } from '../lotacaoConsultada.ts';
+import { criarPublicarLotacao } from './publicarLotacao.ts';
+import { criarSalvarRecomendacaoDaLotacao } from './salvarRecomendacaoDaLotacao.ts';
 
 const RECOMENDACAO: RecomendacaoDaLotacao = {
   geral: 'Fazenda em atenção na seca: tirar 20 garrotes do Pasto 01 para o Pasto 02.',

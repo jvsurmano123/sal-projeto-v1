@@ -12,9 +12,9 @@ import type {
   EstadoDaSessao,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
-} from '../autorizacao/portas';
-import type { Relogio } from '../compartilhado/portas';
-import type { RepositorioDeDocumentos } from '../documento-versionado/portas';
+} from '../autorizacao/portas.ts';
+import type { Relogio } from '../compartilhado/portas.ts';
+import type { RepositorioDeDocumentos } from '../documento-versionado/portas.ts';
 import type {
   LeitorDePadroes,
   LeitorDePastagem,
@@ -22,8 +22,8 @@ import type {
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,
   VedacaoDoPasto,
-} from '../pastagem/portas';
-import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas';
+} from '../pastagem/portas.ts';
+import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
 
 export type ContaEmMemoria = {
   readonly usuarioId: string;
