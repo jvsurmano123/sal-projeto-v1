@@ -1,4 +1,10 @@
-import type { CelulaInformada, LinhaDaPreviaDoUsoAtual, ResumoDoPan, SuplementoDaFazenda } from '@central/aplicacao';
+import {
+  REVISAO_DE_DOCUMENTO_NOVO,
+  type CelulaInformada,
+  type LinhaDaPreviaDoUsoAtual,
+  type ResumoDoPan,
+  type SuplementoDaFazenda,
+} from '@central/aplicacao';
 import {
   autorizar,
   type CabecasDaCategoria,
@@ -105,6 +111,7 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
   );
 
   const pedido = (usuario: UsuarioParaAutorizar) => ({ usuario, fazendaId, ano });
+  const revisao = leitura.tipo === 'pronto' ? leitura.pan.resumo.revisao : REVISAO_DE_DOCUMENTO_NOVO;
 
   return {
     leitura,
@@ -117,9 +124,9 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
         return casos.preencherComUsoAtual(pedido(usuario));
       }),
     editarCelula: (categoria: CategoriaAnimal, mes: number, celula: CelulaInformada) =>
-      agir((usuario) => casos.editarCelulaDoPan({ ...pedido(usuario), categoria, mes, celula })),
+      agir((usuario) => casos.editarCelulaDoPan({ ...pedido(usuario), categoria, mes, celula, revisao })),
     editarCabecas: (categoria: CategoriaAnimal, mes: number, cabecas: number) =>
-      agir((usuario) => casos.editarCabecasPlanejadas({ ...pedido(usuario), categoria, mes, cabecas })),
+      agir((usuario) => casos.editarCabecasPlanejadas({ ...pedido(usuario), categoria, mes, cabecas, revisao })),
     publicar: () => agir((usuario) => casos.publicarPan(pedido(usuario))),
   };
 }

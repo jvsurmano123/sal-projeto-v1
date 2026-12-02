@@ -1,0 +1,108 @@
+import {
+  criarCriarRascunhoDoPan,
+  criarEditarCabecasPlanejadas,
+  criarEditarCelulaDoPan,
+  criarPublicarLotacao,
+  criarPublicarPan,
+  criarPublicarPlanejamentoForrageiro,
+  criarSalvarRascunhoDoPlanejamentoForrageiro,
+  criarSalvarRecomendacaoDaLotacao,
+  type ConteudoDaLotacao,
+  type FazendaDaLotacao,
+  type LeitorDeNutricao,
+  type LeitorDePadroes,
+  type LeitorDePadroesVigentes,
+  type LeitorDePastagem,
+  type LeitorDeRebanho,
+  type LeitorDoRebanhoAtual,
+  type Relogio,
+  type RepositorioDeDocumentos,
+  type RepositorioDePlanejamentosForrageiros,
+  type RepositorioDoPan,
+} from '@central/aplicacao';
+import type { TipoDoDocumentoDoNucleo } from '@central/contratos';
+import { falha, sucesso, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
+import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
+import { falhaNaFuncao, type FalhaNaFuncao } from './resposta.ts';
+
+export type DependenciasDosDocumentosDoNucleo = {
+  readonly pastagem: LeitorDePastagem;
+  readonly padroes: LeitorDePadroes;
+  readonly rebanho: LeitorDeRebanho;
+  readonly relogio: Relogio;
+  readonly lotacoes: RepositorioDeDocumentos<ConteudoDaLotacao>;
+  readonly planejamentos: RepositorioDePlanejamentosForrageiros;
+  readonly pans: RepositorioDoPan;
+  readonly nutricao: LeitorDeNutricao;
+  readonly rebanhoAtual: Pick<LeitorDoRebanhoAtual, 'lerCabecasPorCategoria'>;
+  readonly padroesVigentes: LeitorDePadroesVigentes;
+};
+
+export type CasosDeUsoDosDocumentosDoNucleo = {
+  readonly salvarRecomendacaoDaLotacao: ReturnType<typeof criarSalvarRecomendacaoDaLotacao>;
+  readonly publicarLotacao: ReturnType<typeof criarPublicarLotacao>;
+  readonly salvarRascunhoDoPlanejamentoForrageiro: ReturnType<typeof criarSalvarRascunhoDoPlanejamentoForrageiro>;
+  readonly publicarPlanejamentoForrageiro: ReturnType<typeof criarPublicarPlanejamentoForrageiro>;
+  readonly criarRascunhoDoPan: ReturnType<typeof criarCriarRascunhoDoPan>;
+  readonly editarCelulaDoPan: ReturnType<typeof criarEditarCelulaDoPan>;
+  readonly editarCabecasPlanejadas: ReturnType<typeof criarEditarCabecasPlanejadas>;
+  readonly publicarPan: ReturnType<typeof criarPublicarPan>;
+};
+
+export type DocumentoDaFazenda = {
+  readonly tipo: TipoDoDocumentoDoNucleo;
+  readonly fazendaId: string;
+  readonly ano: number | null;
+};
+
+export type VersaoVigenteDoDocumento = {
+  readonly numero: number;
+  readonly vigenteDesde: string;
+  readonly publicadoPor: string | null;
+  readonly temRascunho: boolean;
+};
+
+export type ServidorDosDocumentosDoNucleo = {
+  readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
+  readonly lerFazenda: (fazendaId: string) => Promise<FazendaDaLotacao | undefined>;
+  readonly lerVersaoVigente: (documento: DocumentoDaFazenda) => Promise<VersaoVigenteDoDocumento | null>;
+  readonly casosDeUsoDoAutor: (autorId: string) => CasosDeUsoDosDocumentosDoNucleo;
+};
+
+export function ligarCasosDeUsoDosDocumentosDoNucleo(
+  dependencias: DependenciasDosDocumentosDoNucleo,
+): CasosDeUsoDosDocumentosDoNucleo {
+  const { lotacoes: documentos, planejamentos, pans, nutricao, relogio, padroesVigentes: padroes } = dependencias;
+  const calculo = { pastagem: dependencias.pastagem, padroes: dependencias.padroes, rebanho: dependencias.rebanho };
+  return {
+    salvarRecomendacaoDaLotacao: criarSalvarRecomendacaoDaLotacao({ ...calculo, relogio, documentos }),
+    publicarLotacao: criarPublicarLotacao({ ...calculo, documentos, relogio }),
+    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro({ ...calculo, planejamentos }),
+    publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({ ...calculo, planejamentos, relogio }),
+    criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho: dependencias.rebanhoAtual }),
+    editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
+    editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
+    publicarPan: criarPublicarPan({ pans, nutricao, padroes, relogio }),
+  };
+}
+
+export type PedidoNaFazenda = {
+  readonly fazenda: FazendaDaLotacao;
+  readonly autor: UsuarioParaAutorizar;
+  readonly casosDeUso: CasosDeUsoDosDocumentosDoNucleo;
+};
+
+export async function abrirPedidoNaFazenda(
+  servidor: ServidorDosDocumentosDoNucleo,
+  usuarioId: string,
+  fazendaId: string,
+): Promise<Resultado<PedidoNaFazenda, FalhaNaFuncao>> {
+  const [fazenda, autor] = await Promise.all([
+    servidor.lerFazenda(fazendaId),
+    servidor.lerUsuarioParaAutorizar(usuarioId),
+  ]);
+  if (fazenda === undefined) {
+    return falha(falhaNaFuncao('sem_permissao', { codigo: 'sem_vinculo_com_a_fazenda' }));
+  }
+  return sucesso({ fazenda, autor, casosDeUso: servidor.casosDeUsoDoAutor(usuarioId) });
+}

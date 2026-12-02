@@ -1,0 +1,106 @@
+import { esquemaDePublicarDocumento, type DocumentoPublicado, type PublicarDocumento } from '@central/contratos';
+import {
+  autorizar,
+  ErroInterno,
+  falha,
+  sucesso,
+  versaoVigente,
+  type AcaoNaFazenda,
+  type DocumentoVersionado,
+  type Resultado,
+} from '@central/dominio';
+import {
+  abrirPedidoNaFazenda,
+  type PedidoNaFazenda,
+  type ServidorDosDocumentosDoNucleo,
+  type VersaoVigenteDoDocumento,
+} from '../_compartilhado/documentosDoNucleo.ts';
+import { comErrosDaGravacao, VERSAO_DESATUALIZADA } from '../_compartilhado/errosDaGravacao.ts';
+import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
+import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
+import { falhaNaFuncao, type FalhaNaFuncao } from '../_compartilhado/resposta.ts';
+
+type Publicado = Resultado<DocumentoVersionado<unknown>, ErroDoCasoDeUso>;
+
+const ACAO_DE_PUBLICAR: Readonly<Record<PublicarDocumento['tipo'], AcaoNaFazenda>> = {
+  carga_suporte: { tipo: 'publicar_lotacao' },
+  planejamento_alimentar: { tipo: 'publicar_planejamento_forrageiro' },
+  pan: { tipo: 'publicar_pan' },
+};
+
+function anoDoDocumento(entrada: PublicarDocumento): number | null {
+  return entrada.tipo === 'carga_suporte' ? null : entrada.ano;
+}
+
+function publicarNoCasoDeUso({ autor: usuario, fazenda, casosDeUso }: PedidoNaFazenda, entrada: PublicarDocumento) {
+  switch (entrada.tipo) {
+    case 'carga_suporte':
+      return casosDeUso.publicarLotacao({ usuario, fazenda });
+    case 'planejamento_alimentar':
+      return casosDeUso.publicarPlanejamentoForrageiro({ usuario, fazenda, ano: entrada.ano });
+    case 'pan':
+      return casosDeUso.publicarPan({ usuario, fazendaId: fazenda.id, ano: entrada.ano, fusoDaFazenda: fazenda.fuso });
+  }
+}
+
+function respostaDaPublicacao(
+  tipo: PublicarDocumento['tipo'],
+  publicado: Publicado,
+): Resultado<DocumentoPublicado, FalhaNaFuncao> {
+  if (!publicado.ok) return falha(falhaDoCasoDeUso(publicado.erro));
+  const vigente = versaoVigente(publicado.valor);
+  if (vigente === undefined) throw new ErroInterno(`publicação de ${tipo} sem versão vigente`);
+  return sucesso({ tipo, versao: vigente.numero, vigenteDesde: vigente.vigenteDesde });
+}
+
+function ehRepeticaoDaMesmaPublicacao(
+  entrada: PublicarDocumento,
+  vigente: VersaoVigenteDoDocumento,
+  usuarioId: string,
+): boolean {
+  const proxima = (entrada.versaoEsperada ?? 0) + 1;
+  return vigente.numero === proxima && vigente.publicadoPor === usuarioId && !vigente.temRascunho;
+}
+
+function conferirVersaoVigente(
+  entrada: PublicarDocumento,
+  vigente: VersaoVigenteDoDocumento | null,
+  usuarioId: string,
+): 'publicar' | Resultado<DocumentoPublicado, FalhaNaFuncao> {
+  if ((vigente?.numero ?? null) === entrada.versaoEsperada) return 'publicar';
+  if (vigente !== null && ehRepeticaoDaMesmaPublicacao(entrada, vigente, usuarioId)) {
+    return sucesso({ tipo: entrada.tipo, versao: vigente.numero, vigenteDesde: vigente.vigenteDesde });
+  }
+  return falha(falhaNaFuncao('conflito_de_versao', VERSAO_DESATUALIZADA));
+}
+
+export function definirPublicarDocumento(
+  servidor: ServidorDosDocumentosDoNucleo,
+): DefinicaoDaFuncao<PublicarDocumento, DocumentoPublicado> {
+  return {
+    nome: 'publicar-documento',
+    entrada: esquemaDePublicarDocumento,
+    executar: async (entrada, { usuario, log }) => {
+      const pedido = await abrirPedidoNaFazenda(servidor, usuario.id, entrada.fazendaId);
+      if (!pedido.ok) return pedido;
+      const autorizado = autorizar(pedido.valor.autor, ACAO_DE_PUBLICAR[entrada.tipo], pedido.valor.fazenda);
+      if (!autorizado.ok) return falha(falhaDoCasoDeUso(autorizado.erro));
+      const vigente = await servidor.lerVersaoVigente({
+        tipo: entrada.tipo,
+        fazendaId: entrada.fazendaId,
+        ano: anoDoDocumento(entrada),
+      });
+      const antes = conferirVersaoVigente(entrada, vigente, usuario.id);
+      if (antes !== 'publicar') return antes;
+      const publicado = await comErrosDaGravacao(async () =>
+        respostaDaPublicacao(entrada.tipo, await publicarNoCasoDeUso(pedido.valor, entrada)),
+      );
+      if (publicado.ok) {
+        log
+          .com({ fazendaId: entrada.fazendaId })
+          .informar(`${entrada.tipo} publicado na versão ${String(publicado.valor.versao)}`);
+      }
+      return publicado;
+    },
+  };
+}

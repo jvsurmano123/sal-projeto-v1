@@ -1,4 +1,5 @@
 import {
+  REVISAO_DE_DOCUMENTO_NOVO,
   criarAbrirDocumentoDaLotacao,
   criarAbrirFazendaDaCarteira,
   criarAjustarParametrosDoPasto,
@@ -102,7 +103,7 @@ function ligarCasosDeUsoDaLotacao({ relogio, lotacao }: Pick<AdaptadoresDaCentra
   const dependencias = { ...lotacao, relogio };
   const consultar = criarConsultarLotacao(dependencias);
   const salvar = criarSalvarRecomendacaoDaLotacao(dependencias);
-  const publicar = criarPublicarLotacao({ documentos, relogio });
+  const publicar = criarPublicarLotacao(dependencias);
   const abrir = criarAbrirDocumentoDaLotacao({ documentos });
   const fazendaDo = (fazendaId: string) => ({ id: fazendaId, fuso });
   return {
@@ -110,7 +111,14 @@ function ligarCasosDeUsoDaLotacao({ relogio, lotacao }: Pick<AdaptadoresDaCentra
       consultar({ usuario, fazenda: fazendaDo(fazendaId), epoca }),
     salvarRecomendacaoDaLotacao: (
       pedido: PedidoDaLotacao & { readonly epoca: Epoca; readonly recomendacao: RecomendacaoDaLotacao },
-    ) => salvar({ ...pedido, fazenda: fazendaDo(pedido.fazendaId) }),
+    ) =>
+      documentos.buscar(pedido.fazendaId).then((guardado) =>
+        salvar({
+          ...pedido,
+          fazenda: fazendaDo(pedido.fazendaId),
+          revisao: guardado?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO,
+        }),
+      ),
     publicarLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) => publicar({ usuario, fazenda: fazendaDo(fazendaId) }),
     abrirDocumentoDaLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) =>
       abrir({ usuario, fazenda: fazendaDo(fazendaId) }),

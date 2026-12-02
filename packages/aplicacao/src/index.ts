@@ -54,6 +54,7 @@ export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from '
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
 export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
 export type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from './documento-versionado/portas.ts';
+export { REVISAO_DE_DOCUMENTO_NOVO } from './documento-versionado/portas.ts';
 export {
   criarConsultarPlanejamentoForrageiro,
   type ComandoDeConsultarPlanejamentoForrageiro,
@@ -71,10 +72,11 @@ export {
   type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro,
   type ErroDeSalvarRascunhoDoPlanejamentoForrageiro,
 } from './planejamento/casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
-export type {
-  DependenciasDoCalculoDoPlanejamento,
-  ErroDaConsultaDoPlanejamentoForrageiro,
-  PedidoDePlanejamentoForrageiro,
+export {
+  lerPlanejamentoForrageiro,
+  type DependenciasDoCalculoDoPlanejamento,
+  type ErroDaConsultaDoPlanejamentoForrageiro,
+  type PedidoDePlanejamentoForrageiro,
 } from './planejamento/lerPlanejamentoForrageiro.ts';
 export type {
   AvisoDoPlanejamentoForrageiro,
@@ -109,7 +111,12 @@ export {
   type DependenciasDeSalvarRecomendacaoDaLotacao,
   type ErroDeSalvarRecomendacaoDaLotacao,
 } from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
-export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
+export {
+  lerLotacao,
+  type DependenciasDaLotacao,
+  type ErroDaConsultaDaLotacao,
+  type PedidoDeLotacao,
+} from './pastagem/lerLotacao.ts';
 export {
   criarConsultarPastos,
   type ComandoDeConsultarPastos,
@@ -202,7 +209,12 @@ export {
   type SuplementoNosLotes,
 } from './nutricao/casos-de-uso/previaDoUsoAtual.ts';
 export { criarAnoDoProximoPan } from './nutricao/anoDoProximoPan.ts';
-export type { ErroAoAbrirOPan, PanNaoEncontrado, PedidoDoPan } from './nutricao/documentoDoPan.ts';
+export type {
+  ErroAoAbrirOPan,
+  PanNaoEncontrado,
+  PedidoDoPan,
+  RevisaoLidaPeloNavegador,
+} from './nutricao/documentoDoPan.ts';
 export type {
   CustoDoInsumo,
   EmbalagemAtiva,

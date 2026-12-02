@@ -55,6 +55,9 @@ export const COLUNAS_DA_VERSAO = `numero, vigente_desde,
   curva_ganho (grupo, ganho_arrobas_ano, peso_saida_kg, ordem, fracao_jan, fracao_fev, fracao_mar, fracao_abr,
     fracao_mai, fracao_jun, fracao_jul, fracao_ago, fracao_set, fracao_out, fracao_nov, fracao_dez)`;
 
+export const COLUNAS_DA_CURVA = `grupo, ganho_arrobas_ano, peso_saida_kg, ordem, fracao_jan, fracao_fev, fracao_mar,
+  fracao_abr, fracao_mai, fracao_jun, fracao_jul, fracao_ago, fracao_set, fracao_out, fracao_nov, fracao_dez`;
+
 function parametrosDaLinha(linha: LinhaDosParametros): PadraoDeManejoInformado['parametros'] {
   return {
     ofertaDeForragemNasAguas: linha.oferta_forragem_aguas,
@@ -83,7 +86,7 @@ function tamanhoDasLinhas(linhas: ReadonlyArray<LinhaDoTamanho>): PadraoDeManejo
   };
 }
 
-function curvaDaLinha(linha: LinhaDaCurva): PadraoDeManejoInformado['curvasDeGanho'][number] {
+export function curvaDaLinha(linha: LinhaDaCurva): PadraoDeManejoInformado['curvasDeGanho'][number] {
   return {
     grupo: linha.grupo,
     curva: {

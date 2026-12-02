@@ -76,3 +76,9 @@ import_map = "./functions/deno.json"
 
 [functions.corrigir-categoria-lote]
 import_map = "./functions/deno.json"
+
+[functions.salvar-rascunho]
+import_map = "./functions/deno.json"
+
+[functions.publicar-documento]
+import_map = "./functions/deno.json"

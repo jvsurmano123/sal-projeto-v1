@@ -139,4 +139,17 @@ describe('spec 0006 F-04 · D-724 · salvarRascunhoDoPlanejamentoForrageiro: pre
     });
     expect(cenario.planejamentos.guardados).toEqual([]);
   });
+
+  it('D-724 · duas gravações sobre a mesma revisão: a segunda é recusada e a primeira fica', async () => {
+    const cenario = cenarioDoExemplo();
+    const salvar = (recomendacao: string) =>
+      cenario.salvarRascunhoDoPlanejamentoForrageiro({ ...comando([]), recomendacao, revisao: 0 });
+
+    const [primeira, segunda] = await Promise.all([salvar('Primeira.'), salvar('Segunda.')]);
+
+    expect(primeira.ok && primeira.valor.revisao).toBe(1);
+    expect(segunda).toEqual({ ok: false, erro: { codigo: 'rascunho_desatualizado', revisaoEsperada: 0 } });
+    const guardado = await cenario.planejamentos.buscar(FAZENDA_EXEMPLO.id, ANO_DO_PLANEJAMENTO);
+    expect(guardado?.rascunho?.conteudo.recomendacao).toBe('Primeira.');
+  });
 });

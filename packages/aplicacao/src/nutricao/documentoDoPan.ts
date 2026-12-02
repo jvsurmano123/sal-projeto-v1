@@ -12,7 +12,7 @@ import {
   type VersaoDoPan,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
-import type { RepositorioDoPan } from './portas.ts';
+import type { PanGuardado, RepositorioDoPan } from './portas.ts';
 
 export type PedidoDoPan = {
   readonly usuario: UsuarioParaAutorizar;
@@ -28,11 +28,13 @@ export type PanNaoEncontrado = {
 
 export type ErroAoAbrirOPan = RecusaNaFazenda | FalhaDeConexao | PanNaoEncontrado;
 
+export type RevisaoLidaPeloNavegador = { readonly revisao: number };
+
 export async function abrirPan(
   pans: RepositorioDoPan,
   { usuario, fazendaId, ano }: PedidoDoPan,
   acao: AcaoNaFazenda,
-): Promise<Resultado<DocumentoDoPan, ErroAoAbrirOPan>> {
+): Promise<Resultado<PanGuardado, ErroAoAbrirOPan>> {
   const autorizado = autorizar(usuario, acao, { id: fazendaId });
   if (!autorizado.ok) {
     return autorizado;

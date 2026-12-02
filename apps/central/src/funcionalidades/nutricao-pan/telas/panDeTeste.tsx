@@ -1,4 +1,9 @@
-import { criarCriarRascunhoDoPan, criarEditarCelulaDoPan, type CelulaInformada } from '@central/aplicacao';
+import {
+  REVISAO_DE_DOCUMENTO_NOVO,
+  criarCriarRascunhoDoPan,
+  criarEditarCelulaDoPan,
+  type CelulaInformada,
+} from '@central/aplicacao';
 import { criarPanDaFazendaExemploEmMemoria, type PanDaFazendaExemploEmMemoria } from '@central/aplicacao/testes';
 import type { CategoriaAnimal } from '@central/dominio';
 import { fireEvent, screen } from '@testing-library/react';
@@ -34,7 +39,9 @@ export async function semearPan(pan: PanDaFazendaExemploEmMemoria, celula: Celul
   const editarCelulaDoPan = criarEditarCelulaDoPan(pan);
   for (const categoria of CATEGORIAS) {
     for (const mes of MESES) {
-      await editarCelulaDoPan({ ...PEDIDO_DO_PAN, categoria, mes, celula: celula(categoria, mes) });
+      const lido = await pan.pans.ler(PEDIDO_DO_PAN.fazendaId, PEDIDO_DO_PAN.ano);
+      const revisao = lido.ok && lido.valor !== null ? lido.valor.revisao : REVISAO_DE_DOCUMENTO_NOVO;
+      await editarCelulaDoPan({ ...PEDIDO_DO_PAN, categoria, mes, celula: celula(categoria, mes), revisao });
     }
   }
   return pan;

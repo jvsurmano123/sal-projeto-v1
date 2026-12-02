@@ -17,6 +17,7 @@ import {
   VAQUEIRO,
 } from '../../testes/fazendaExemplo.ts';
 import type { ConteudoDaLotacao } from '../lotacaoConsultada.ts';
+import { REVISAO_DE_DOCUMENTO_NOVO } from '../../documento-versionado/portas.ts';
 import { criarAbrirDocumentoDaLotacao } from './abrirDocumentoDaLotacao.ts';
 import { criarSalvarRecomendacaoDaLotacao } from './salvarRecomendacaoDaLotacao.ts';
 
@@ -31,7 +32,13 @@ async function montar(cenario: 'com_rascunho' | 'sem_documento') {
       rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: LOTES_DA_FAZENDA_EXEMPLO }),
       relogio: criarRelogioEmMemoria(instanteDeTeste('2026-08-15T03:30:00Z')),
       documentos,
-    })({ usuario: CONSULTOR_RESPONSAVEL, fazenda: FAZENDA_EXEMPLO, epoca: 'seca', recomendacao: RECOMENDACAO });
+    })({
+      usuario: CONSULTOR_RESPONSAVEL,
+      fazenda: FAZENDA_EXEMPLO,
+      epoca: 'seca',
+      recomendacao: RECOMENDACAO,
+      revisao: REVISAO_DE_DOCUMENTO_NOVO,
+    });
   }
   return { documentos, abrirDocumentoDaLotacao: criarAbrirDocumentoDaLotacao({ documentos }) };
 }

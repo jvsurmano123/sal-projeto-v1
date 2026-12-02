@@ -1,11 +1,29 @@
+import { lerLotacao, lerPlanejamentoForrageiro } from '@central/aplicacao';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
-import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
+import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
+import { criarLeitorDaVersaoVigenteSupabase } from './adaptadores/documentoDoNucleoSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
+import {
+  criarLeitorDeNutricaoSupabase,
+  criarLeitorDePadroesVigentesSupabase,
+  criarLeitorDoRebanhoAtualSupabase,
+} from './adaptadores/leitoresDaNutricaoSupabase.ts';
+import {
+  criarLeitorDaFazendaSupabase,
+  criarLeitorDePadroesSupabase,
+  criarLeitorDePastagemSupabase,
+  criarLeitorDeRebanhoSupabase,
+  type LeitorDaFazenda,
+} from './adaptadores/leitoresDoNucleoSupabase.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
+import {
+  criarRepositorioDaLotacaoSupabase,
+  type RecalcularLotacao,
+} from './adaptadores/repositorioDaLotacaoSupabase.ts';
 import {
   criarLeitorDaCorrecaoPelaChaveSupabase,
   criarRepositorioDeCadastroDoNucleoSupabase,
@@ -15,8 +33,15 @@ import {
   criarRepositorioDoPadraoDeManejoSupabase,
   lerDocumentoDoPadraoDeManejo,
 } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
+import { criarRepositorioDoPanSupabase } from './adaptadores/repositorioDoPanSupabase.ts';
+import {
+  criarRepositorioDoPlanejamentoForrageiroSupabase,
+  type RecalcularPlanejamentoForrageiro,
+} from './adaptadores/repositorioDoPlanejamentoForrageiroSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
 import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } from './cadastroDoNucleo.ts';
+import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
+import { RecalculoRecusado } from './errosDaGravacao.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 
@@ -61,5 +86,80 @@ export function comporCadastroDoNucleo(
         relogio: relogioDoServidor,
       }),
     lerCorrecaoPelaChave: criarLeitorDaCorrecaoPelaChaveSupabase(cliente),
+  };
+}
+
+function lerOCalculoDoNucleo(cliente: ClienteDoServidor) {
+  return {
+    pastagem: criarLeitorDePastagemSupabase(cliente),
+    padroes: criarLeitorDePadroesSupabase(cliente),
+    rebanho: criarLeitorDeRebanhoSupabase(cliente),
+    relogio: relogioDoServidor,
+  };
+}
+
+type CalculoDoNucleo = ReturnType<typeof lerOCalculoDoNucleo>;
+
+function recalcularLotacao(calculo: CalculoDoNucleo): RecalcularLotacao {
+  return async (fazenda, entrada) => {
+    const lotacao = await lerLotacao(calculo, { fazenda, epoca: entrada.epoca });
+    if (!lotacao.ok) throw new RecalculoRecusado(lotacao.erro);
+    return { lotacao: lotacao.valor, recomendacao: entrada.recomendacao };
+  };
+}
+
+function recalcularPlanejamento(calculo: CalculoDoNucleo): RecalcularPlanejamentoForrageiro {
+  return async (fazenda, ano, entrada) => {
+    const planejamento = await lerPlanejamentoForrageiro(calculo, {
+      fazenda,
+      ano,
+      premissasInformadas: entrada.premissas,
+    });
+    if (!planejamento.ok) throw new RecalculoRecusado(planejamento.erro);
+    return { planejamento: planejamento.valor, recomendacao: entrada.recomendacao };
+  };
+}
+
+type BaseDosDocumentos = {
+  readonly cliente: ClienteDoServidor;
+  readonly calculo: CalculoDoNucleo;
+  readonly lerFazenda: LeitorDaFazenda;
+};
+
+function repositoriosDoAutor({ cliente, calculo, lerFazenda }: BaseDosDocumentos, autorId: string) {
+  return {
+    lotacoes: criarRepositorioDaLotacaoSupabase(cliente, autorId, {
+      lerFazenda,
+      recalcular: recalcularLotacao(calculo),
+    }),
+    planejamentos: criarRepositorioDoPlanejamentoForrageiroSupabase(cliente, autorId, {
+      lerFazenda,
+      recalcular: recalcularPlanejamento(calculo),
+    }),
+    pans: criarRepositorioDoPanSupabase(cliente, autorId),
+  };
+}
+
+export function comporDocumentosDoNucleo(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDosDocumentosDoNucleo {
+  const cliente = criarClienteDoServidor(ambiente);
+  const calculo = lerOCalculoDoNucleo(cliente);
+  const lerFazenda = criarLeitorDaFazendaSupabase(cliente);
+  const nutricao = {
+    nutricao: criarLeitorDeNutricaoSupabase(cliente),
+    rebanhoAtual: criarLeitorDoRebanhoAtualSupabase(cliente),
+    padroesVigentes: criarLeitorDePadroesVigentesSupabase(cliente),
+  };
+  return {
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    lerFazenda,
+    lerVersaoVigente: criarLeitorDaVersaoVigenteSupabase(cliente),
+    casosDeUsoDoAutor: (autorId) =>
+      ligarCasosDeUsoDosDocumentosDoNucleo({
+        ...calculo,
+        ...nutricao,
+        ...repositoriosDoAutor({ cliente, calculo, lerFazenda }, autorId),
+      }),
   };
 }
