@@ -1,4 +1,4 @@
-import type { LotacaoConsultada, LotacaoDoConjunto } from '@central/aplicacao';
+import type { CadastroDaLotacao, LotacaoConsultada, LotacaoDoConjunto } from '@central/aplicacao';
 import { paraUaPorHectare, type ClassificacaoDeLotacao, type KgPvPorHa } from '@central/dominio';
 import type { LotacaoNasEpocas } from '../dados/useLotacaoDaFazenda.ts';
 import { comOrigem, comSinal, decimal, inteiro, nomeDaEpoca, outraEpoca } from '../exibicao.ts';
@@ -42,12 +42,18 @@ function FraseDaOutraEpoca({ outra }: { readonly outra: LotacaoConsultada }) {
   );
 }
 
+function rotuloDaEpoca(nome: string, dias: number | undefined): string {
+  return dias === undefined ? nome : `${nome} · ${String(dias)} d`;
+}
+
 function CartaoDoSuporte({
   fazenda,
   outra,
+  epocas,
 }: {
   readonly fazenda: LotacaoDoConjunto;
   readonly outra: LotacaoConsultada;
+  readonly epocas: CadastroDaLotacao['epocas'];
 }) {
   return (
     <section
@@ -58,9 +64,17 @@ function CartaoDoSuporte({
         {`Suporte da fazenda · ${inteiro(fazenda.areaEfetivaEmUso)} ha de área efetiva`}
       </p>
       <div className="flex gap-6">
-        <SuporteDaEpoca rotulo="Águas" cor="text-status-info" suporte={fazenda.suporteNasEpocas.nasAguas} />
+        <SuporteDaEpoca
+          rotulo={rotuloDaEpoca('Águas', epocas?.aguas.dias)}
+          cor="text-status-info"
+          suporte={fazenda.suporteNasEpocas.nasAguas}
+        />
         <span aria-hidden="true" className="w-px shrink-0 bg-border" />
-        <SuporteDaEpoca rotulo="Seca" cor="text-status-warning" suporte={fazenda.suporteNasEpocas.naSeca} />
+        <SuporteDaEpoca
+          rotulo={rotuloDaEpoca('Seca', epocas?.seca.dias)}
+          cor="text-status-warning"
+          suporte={fazenda.suporteNasEpocas.naSeca}
+        />
       </div>
       <FraseDaOutraEpoca outra={outra} />
     </section>
@@ -109,9 +123,11 @@ export function ResumoDaFazenda({
   const atual = epocas[epoca];
   const outra = epocas[outraEpoca(epoca)];
   return (
-    <div className="flex gap-4">
+    <div className="flex flex-col gap-4 md:flex-row">
       <CartaoDaRelacao lotacao={atual} />
-      {atual.fazenda.ok ? <CartaoDoSuporte fazenda={atual.fazenda.valor} outra={outra} /> : null}
+      {atual.fazenda.ok ? (
+        <CartaoDoSuporte fazenda={atual.fazenda.valor} outra={outra} epocas={atual.cadastro.epocas} />
+      ) : null}
       <section
         aria-label="Saldo em cabeças"
         className="flex grow-[0.8] basis-0 flex-col gap-3 border border-border bg-card px-6 py-5"

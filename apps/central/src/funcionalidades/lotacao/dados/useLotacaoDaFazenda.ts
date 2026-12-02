@@ -1,9 +1,9 @@
-import type { DocumentoDaLotacao, LotacaoConsultada } from '@central/aplicacao';
+import type { DocumentoDaLotacao, LotacaoParaATela } from '@central/aplicacao';
 import { autorizar, type RecomendacaoDaLotacao, type UsuarioParaAutorizar } from '@central/dominio';
 import { useCallback, useEffect, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 
-export type LotacaoNasEpocas = { readonly aguas: LotacaoConsultada; readonly seca: LotacaoConsultada };
+export type LotacaoNasEpocas = { readonly aguas: LotacaoParaATela; readonly seca: LotacaoParaATela };
 
 export type PermissoesNaLotacao = { readonly editar: boolean; readonly publicar: boolean };
 

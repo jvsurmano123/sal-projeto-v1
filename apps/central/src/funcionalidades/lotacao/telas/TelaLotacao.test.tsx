@@ -8,8 +8,10 @@ import {
   PASTAGEM_DA_FAZENDA_EXEMPLO,
 } from '@central/aplicacao/testes';
 import { ErroInterno, paraUaPorHectare } from '@central/dominio';
+import { vedacaoDeTeste } from '@central/dominio/testes';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import axe from 'axe-core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   abrirCentral,
   CONSULTOR_DE_TESTE,
@@ -162,7 +164,7 @@ describe('D-310 · D-141 · tabela por pasto igual ao caso de uso', () => {
     expect(linha.getByText(decimal(paraUaPorHectare(pasto.lotacao.carga.kgPvPorHa)))).toBeTruthy();
     expect(linha.getByText(new RegExp(`· ${percentual(pasto.lotacao.relacao.valor)}$`))).toBeTruthy();
     expect(linha.getByText(comSinal(pasto.lotacao.saldoEmCabecas.cabecas))).toBeTruthy();
-    expect(linha.getByText('146 cab')).toBeTruthy();
+    expect(linha.getByText('Sede · Braquiarão · 146 cab')).toBeTruthy();
   });
 
   it('a linha da fazenda soma com a relação da fazenda e conta os pastos mostrados', async () => {
@@ -346,7 +348,7 @@ describe('D-844 · nada some em silêncio na lotação', () => {
 
     const linha = within(await screen.findByRole('row', { name: /^Pasto 24/ }));
     expect(linha.getByText('A revisar')).toBeTruthy();
-    expect(linha.getByText('8 cab')).toBeTruthy();
+    expect(linha.getByText(/ · 8 cab$/)).toBeTruthy();
     const avisos = within(screen.getByRole('region', { name: '2 avisos na conta da lotação' }));
     expect(
       avisos.getByText(
@@ -406,5 +408,94 @@ describe('ENG-059 · os cinco estados da tela', () => {
     expect(
       await screen.findByRole('heading', { name: 'Você não tem acesso à lotação desta fazenda' }, { timeout: 5000 }),
     ).toBeTruthy();
+  });
+});
+
+describe('T-232 · D-916 · D-917 · D-918 · o cadastro da lotação aparece na tela', () => {
+  it('o suporte da fazenda mostra os dias de cada época', async () => {
+    await abrirLotacaoPronta();
+
+    const suporte = within(screen.getByRole('region', { name: 'Suporte da fazenda' }));
+    expect(suporte.getByText('Águas · 150 d')).toBeTruthy();
+    expect(suporte.getByText('Seca · 215 d')).toBeTruthy();
+  });
+
+  it('o pasto vedado mostra até quando fica vedado', async () => {
+    const pastagem = {
+      ...PASTAGEM_DA_FAZENDA_EXEMPLO,
+      vedacoes: [{ pastoId: idDoPasto(2), vedacao: vedacaoDeTeste('2026-11-15', '2027-04-15') }],
+    };
+    await abrirLotacaoPronta({ lotacao: criarLotacaoDaFazendaExemploEmMemoria({ pastagem }) });
+
+    expect(within(linhaDo('Pasto 02')).getByText('Vedado até 15/04')).toBeTruthy();
+  });
+
+  it('lista os lotes acima do tamanho máximo com o limite e o excesso', async () => {
+    const lotes = [
+      ...LOTES_DA_FAZENDA_EXEMPLO,
+      loteNoPasto({ loteId: 'G-04', pasto: 3, categoria: 'garrote', cabecas: 320, quilos: 300 }),
+    ];
+    await abrirLotacaoPronta({ lotacao: criarLotacaoDaFazendaExemploEmMemoria({ lotes }) });
+
+    const bloco = within(screen.getByRole('region', { name: 'Lotes acima do máximo' }));
+    expect(bloco.getByText('G-04 · Garrotes')).toBeTruthy();
+    expect(bloco.getByText(/^320 de \d+$/)).toBeTruthy();
+    expect(bloco.getByText(new RegExp(`de ${String(lotes.length)}$`))).toBeTruthy();
+  });
+});
+
+describe('D-210 · Exportar a tabela por pasto', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('baixa a planilha com retiro, forrageira e os números de cada pasto', async () => {
+    const arquivos: Blob[] = [];
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: (arquivo: Blob) => {
+        arquivos.push(arquivo);
+        return 'blob:planilha';
+      },
+      revokeObjectURL: () => undefined,
+    });
+    await abrirLotacaoPronta();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+
+    const texto = await arquivos[0]?.text();
+    expect(texto).toContain('Pasto;Retiro;Forrageira;Cabeças;AEE ha');
+    expect(texto).toContain('Pasto 01;Sede;Braquiarão;146;');
+  });
+});
+
+describe('DESIGN.md seção 8 · no celular, cada pasto vira um cartão', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sem tabela larga: lista de cartões com a faixa e a recomendação', async () => {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({
+      matches: false,
+      media: consulta,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await abrirLotacaoPronta();
+
+    expect(screen.queryByRole('table')).toBeNull();
+    const cartoes = within(screen.getByRole('list', { name: 'Pastos' })).getAllByRole('listitem');
+    expect(cartoes.length).toBeGreaterThan(0);
+    expect(within(cartoes[0] ?? document.body).getByRole('heading', { name: 'Pasto 01' })).toBeTruthy();
+  });
+});
+
+describe('ENG-053 · D-745 · acessibilidade da lotação', () => {
+  it('axe não acha violação na tela pronta', async () => {
+    await abrirLotacaoPronta();
+
+    const resultado = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } });
+
+    expect(resultado.violations.map(({ id, nodes }) => `${id}: ${String(nodes.length)}`)).toEqual([]);
   });
 });

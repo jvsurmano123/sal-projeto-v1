@@ -39,6 +39,11 @@ export function comSinal(valor: number): string {
   return inteiro(arredondado);
 }
 
+export function dataDoDia(dia: string): string {
+  const [, mes = '', diaDoMes = ''] = dia.split('-');
+  return `${diaDoMes}/${mes}`;
+}
+
 export function dataCurta(dia: string): string {
   const [ano = '', mes = '', diaDoMes = ''] = dia.split('-');
   return `${diaDoMes}/${mes}/${ano}`;

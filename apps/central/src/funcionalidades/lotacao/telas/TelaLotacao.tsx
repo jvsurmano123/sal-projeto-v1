@@ -53,7 +53,7 @@ export function TelaLotacao() {
   const { fazendaId = '' } = useParams();
   const acoes = useLotacaoDaFazenda(fazendaId);
   return (
-    <section aria-labelledby="titulo-da-lotacao" className="flex flex-col gap-4 px-12 pt-6 pb-12">
+    <section aria-labelledby="titulo-da-lotacao" className="flex flex-col gap-4 px-4 pt-6 pb-12 md:px-12">
       <ConteudoDaLotacao key={fazendaId} fazendaId={fazendaId} acoes={acoes} />
     </section>
   );

@@ -66,7 +66,7 @@ export function IndicadoresDaFazenda({
 }) {
   const { pastosDentroDoSuporte: pastos, lotesAdequados: lotes } = indicadores;
   return (
-    <div className="flex gap-4">
+    <div className="flex flex-col gap-4 md:flex-row">
       {pastos.ok ? (
         <CartaoDoIndicador
           indicador={{

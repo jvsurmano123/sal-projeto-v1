@@ -17,7 +17,7 @@ export function RecomendacaoGeral({
   return (
     <section
       aria-labelledby="titulo-da-recomendacao"
-      className="flex flex-col gap-2.5 border border-border bg-card px-6 py-5"
+      className="flex grow basis-0 flex-col gap-2.5 border border-border bg-card px-4 py-5 md:px-6"
     >
       <h3 id="titulo-da-recomendacao" className="text-titulo-3 font-semibold text-foreground">
         {titulo}

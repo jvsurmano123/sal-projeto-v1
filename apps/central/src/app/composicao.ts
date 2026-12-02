@@ -2,6 +2,9 @@ import {
   criarAbrirDocumentoDaLotacao,
   criarAbrirFazendaDaCarteira,
   criarAjustarParametrosDoPasto,
+  criarAlterarCadastroDoPasto,
+  criarCadastrarPasto,
+  criarInativarPastos,
   criarConferirAjusteDoPasto,
   criarConsultarLotacao,
   criarConsultarPastos,
@@ -21,6 +24,7 @@ import {
   type LeitorDaCarteira,
   type LeitorDePadroes,
   type LeitorDePapeisNaEquipeMaxima,
+  type LeitorDoCadastroDaPastagem,
   type LeitorDePastagem,
   type LeitorDeRebanho,
   type LeitorDeVinculosNaFazenda,
@@ -63,6 +67,7 @@ export type AdaptadoresDaLotacao = {
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
   readonly documentos: RepositorioDeDocumentos<ConteudoDaLotacao>;
+  readonly cadastro: LeitorDoCadastroDaPastagem;
 };
 
 export type PedidoDaLotacao = {
@@ -91,8 +96,12 @@ function ligarCasosDeUsoDaLotacao({ relogio, lotacao }: Pick<AdaptadoresDaCentra
 }
 
 function ligarCasosDeUsoDosPastos({ relogio, pastagem }: Pick<AdaptadoresDaCentral, 'relogio' | 'pastagem'>) {
-  const { pastagem: cadastro, padroes, rebanho, cadastroDaPastagem, padraoDoPasto } = pastagem;
+  const { pastagem: cadastro, padroes, rebanho, cadastroDaPastagem, padraoDoPasto, ids } = pastagem;
+  const doCadastro = { pastagem: cadastro, cadastro: cadastroDaPastagem, pastos: cadastro, relogio };
   return {
+    cadastrarPasto: criarCadastrarPasto({ ...doCadastro, ids }),
+    alterarCadastroDoPasto: criarAlterarCadastroDoPasto(doCadastro),
+    inativarPastos: criarInativarPastos({ ...doCadastro, rebanho }),
     consultarPastos: criarConsultarPastos({
       pastagem: cadastro,
       padroes,

@@ -1,7 +1,7 @@
 import type { LotacaoDoPastoConsultada } from '@central/aplicacao';
 import { paraUaPorHectare, type KgPvPorHa, type OrigemDoPeso } from '@central/dominio';
 import type { ReactNode } from 'react';
-import { comOrigem, comSinal, decimal, inteiro, percentual } from '../exibicao.ts';
+import { comOrigem, comSinal, dataDoDia, decimal, inteiro, percentual } from '../exibicao.ts';
 import { palavraDaFaixa, SeloDaFaixa } from './SeloDaFaixa.tsx';
 
 const COR_DO_SALDO = {
@@ -49,7 +49,7 @@ export type CelulasDaLotacao = { readonly carga: ReactNode; readonly faixa: Reac
 
 const SEM_SALDO = <span className="text-sm leading-5 text-muted-foreground">—</span>;
 
-export function celulasDaLotacao(pasto: LotacaoDoPastoConsultada): CelulasDaLotacao {
+export function celulasDaLotacao(pasto: LotacaoDoPastoConsultada, vedadoAte?: string): CelulasDaLotacao {
   if (pasto.situacao === 'sem_parametros') {
     return {
       carga: <Numero principal="—" detalhe="sem parâmetros" />,
@@ -62,7 +62,12 @@ export function celulasDaLotacao(pasto: LotacaoDoPastoConsultada): CelulasDaLota
     case 'vedado':
       return {
         carga: <Numero principal="—" detalhe="vedado" />,
-        faixa: <SeloDaFaixa estado="vedado" texto="Vedado" />,
+        faixa: (
+          <SeloDaFaixa
+            estado="vedado"
+            texto={vedadoAte === undefined ? 'Vedado' : `Vedado até ${dataDoDia(vedadoAte)}`}
+          />
+        ),
         saldo: SEM_SALDO,
       };
     case 'vazio':
