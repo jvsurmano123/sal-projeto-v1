@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
+import {
+  verificarContratoDeRepositorioDeDocumentos,
+  verificarContratoDeRepositorioDeDocumentosDoAno,
+} from './contratos.ts';
 import { criarAutenticadorEmMemoria } from './emMemoria.ts';
 import {
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
   criarLeitorDeRebanhoEmMemoria,
+  criarRepositorioDeDocumentosDoAnoEmMemoria,
   criarRepositorioDeDocumentosEmMemoria,
 } from './lotacaoEmMemoria.ts';
 import {
@@ -41,6 +45,10 @@ describe('ADR 0010 · ENG-218 · autenticador em memória se comporta como o rea
 
 describe('ADR 0010 · ENG-223 · repositório de documentos em memória cumpre o contrato da porta', () => {
   verificarContratoDeRepositorioDeDocumentos(() => criarRepositorioDeDocumentosEmMemoria());
+});
+
+describe('ADR 0010 · ENG-223 · repositório de documentos do ano em memória cumpre o contrato da porta', () => {
+  verificarContratoDeRepositorioDeDocumentosDoAno(() => criarRepositorioDeDocumentosDoAnoEmMemoria());
 });
 
 describe('ADR 0010 · ENG-218 · leitores em memória da lotação', () => {
