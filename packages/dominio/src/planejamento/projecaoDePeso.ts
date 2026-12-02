@@ -1,6 +1,7 @@
 import type { Cabecas } from '../compartilhado/cabecas';
+import { DIAS_MEDIOS_DO_MES } from '../compartilhado/dias';
 import { marcar } from '../compartilhado/marca';
-import { MESES_DO_ANO, type MesDoAno } from '../compartilhado/mesDoAno';
+import { mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
 import { QUILOS_DE_PESO_VIVO_POR_ARROBA, type Arrobas } from '../rebanho/arrobas';
 import type { OrigemDoPeso, PesoMedio } from '../rebanho/pesoMedio';
@@ -13,8 +14,6 @@ import {
 import type { CurvaDeGanho } from './curvaDeGanho';
 
 export const VERSAO_REGRA_DA_PROJECAO_DE_PESO = 1;
-
-const DIAS_MEDIOS_DO_MES = 30.42;
 
 export type GanhoDoMes = {
   readonly arrobas: Arrobas;
@@ -62,7 +61,7 @@ export function projetarPeso(partida: PartidaDaProjecao): Resultado<ProjecaoDePe
   let quilos = pesoInicial.quilos;
   let indiceDeSaida: number | null = null;
   for (let indice = 0; indice < quantidadeDeMeses; indice += 1) {
-    const mes = mesDoCalendario(mesInicial, indice);
+    const mes = mesDepoisDe(mesInicial, indice);
     if (indiceDeSaida !== null) {
       meses.push({ situacao: 'saiu', indice, mes });
       continue;
@@ -88,10 +87,6 @@ export function pesoMedioProjetadoNoMes(
     return mes?.situacao === 'no_rebanho' ? [{ cabecas: lote.cabecas, pesoMedio: mes.peso }] : [];
   });
   return pesoMedioPonderado(parcelas);
-}
-
-function mesDoCalendario(mesInicial: MesDoAno, indice: number): MesDoAno {
-  return marcar<number, 'MesDoAno'>(((mesInicial - 1 + indice) % MESES_DO_ANO) + 1);
 }
 
 function pesoProjetado(quilos: number, origem: OrigemDoPeso): PesoMedio {
