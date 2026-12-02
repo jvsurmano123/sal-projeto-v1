@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação, a projeção de peso, o PAN e a autorização única do núcleo', () => {
+  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação, a projeção de peso, o PAN, a autorização única e o documento versionado do núcleo', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'ErroInterno',
       'SEM_CABECAS',
@@ -29,6 +29,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'criarCabecas',
       'criarDiaDaFazenda',
       'criarDias',
+      'criarDocumentoVersionado',
       'criarEpoca',
       'criarFaixasDeLotacao',
       'criarFracao',
@@ -52,6 +53,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'custoDoSuplementoPorKg',
       'custoPorCabecaDia',
       'diasDoMes',
+      'editarRascunho',
       'ehDepoisDe',
       'estaVedadoNoDia',
       'falha',
@@ -70,6 +72,8 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'pesoMedioProjetadoNoMes',
       'producaoEfetiva',
       'projetarPeso',
+      'publicarPan',
+      'publicarRascunho',
       'quilosDaCelula',
       'rascunhoComRebanhoAtual',
       'reaisPorKgDeReaisPorTonelada',
@@ -82,6 +86,8 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'uaDoLote',
       'validarCurvaDeGanho',
       'validarPublicacaoDoPan',
+      'versaoVigente',
+      'versaoVigenteNoDia',
     ]);
   });
 

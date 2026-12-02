@@ -37,6 +37,7 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
+export * from './documento-versionado';
 export {
   custoDoSuplementoPorKg,
   reaisPorKgDeReaisPorTonelada,
@@ -77,6 +78,7 @@ export {
   type TotalDoSuplemento,
   type VersaoDoPan,
 } from './nutricao/pan';
+export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos';
 export {
   criarPesoDoSaco,
