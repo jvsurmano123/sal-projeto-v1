@@ -94,10 +94,10 @@ describe('D-040 · D-048 · D-066 · D-910 · tabela ator × ação do núcleo',
   ];
 
   const CASOS = TABELA.flatMap(([ator, usuario, esperado]) =>
-    ACOES_DO_NUCLEO.map((acao, indice) => [ator, acao.tipo, usuario, acao, esperado[indice]] as const),
+    ACOES_DO_NUCLEO.map((acao, indice) => ({ ator, tipo: acao.tipo, usuario, acao, pode: esperado[indice] })),
   );
 
-  it.each(CASOS)('%s · %s', (_ator, _tipo, usuario, acao, pode) => {
+  it.each(CASOS)('$ator · $tipo · pode: $pode', ({ usuario, acao, pode }) => {
     expect(autorizar(usuario, acao, FAZENDA_BOA_VISTA).ok).toBe(pode);
   });
 });
