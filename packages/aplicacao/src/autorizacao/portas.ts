@@ -1,4 +1,4 @@
-import type { Instante, PapelNaEquipeMaxima, Resultado } from '@central/dominio';
+import type { Instante, PapelNaEquipeMaxima, Resultado, UsuarioParaAutorizar } from '@central/dominio';
 
 export type Sessao = { readonly usuarioId: string };
 
@@ -46,4 +46,11 @@ export type SegundoFator = {
 export type ConfiancaNoAparelho = {
   readonly lerConfiarAte: (usuarioId: string) => Instante | undefined;
   readonly confiarAte: (usuarioId: string, ate: Instante) => void;
+};
+
+export type LeitorDeVinculosNaFazenda = {
+  readonly lerUsuarioNaFazenda: (
+    usuarioId: string,
+    fazendaId: string,
+  ) => Promise<Resultado<UsuarioParaAutorizar, FalhaDeConexao>>;
 };

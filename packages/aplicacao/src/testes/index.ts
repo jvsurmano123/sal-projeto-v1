@@ -51,3 +51,20 @@ export {
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
+export {
+  criarLotacaoDaFazendaExemploEmMemoria,
+  type DadosDaLotacaoEmMemoria,
+  type LotacaoEmMemoria,
+} from './lotacaoDaFazendaExemplo.ts';
+export {
+  criarLeitorDeVinculosEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
+  type LeitorDeVinculosEmMemoria,
+} from './vinculosEmMemoria.ts';
+export {
+  FAZENDA_EXEMPLO as FAZENDA_EXEMPLO_DA_LOTACAO,
+  LOTES_DA_FAZENDA_EXEMPLO,
+  PASTAGEM_DA_FAZENDA_EXEMPLO,
+  idDoPasto,
+  loteNoPasto,
+} from './fazendaExemplo.ts';

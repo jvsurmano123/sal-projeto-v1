@@ -16,6 +16,11 @@ export {
   type DependenciasDeEntrarNaCentral,
 } from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
+  criarLerUsuarioNaFazenda,
+  type DependenciasDoUsuarioNaFazenda,
+  type ErroDoUsuarioNaFazenda,
+} from './autorizacao/casos-de-uso/lerUsuarioNaFazenda.ts';
+export {
   criarUsarCodigoDeReserva,
   type ComandoDeUsarCodigoDeReserva,
   type DependenciasDeUsarCodigoDeReserva,
@@ -35,6 +40,7 @@ export type {
   EstadoDoSegundoFator,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDeVinculosNaFazenda,
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
@@ -48,6 +54,12 @@ export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from '
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
 export type { Relogio } from './compartilhado/portas.ts';
 export type { RepositorioDeDocumentos } from './documento-versionado/portas.ts';
+export {
+  criarAbrirDocumentoDaLotacao,
+  type ComandoDeAbrirDocumentoDaLotacao,
+  type DependenciasDeAbrirDocumentoDaLotacao,
+  type DocumentoDaLotacao,
+} from './pastagem/casos-de-uso/abrirDocumentoDaLotacao.ts';
 export {
   criarConsultarLotacao,
   type ComandoDeConsultarLotacao,
