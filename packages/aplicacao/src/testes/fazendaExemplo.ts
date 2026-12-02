@@ -13,6 +13,7 @@ import {
 import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada.ts';
 import type { PadroesVigentes, ParametrosDoPastoNaFazenda, PastoDaFazenda } from '../pastagem/portas.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
+import { curvaDaSpec0005 } from './curvasDeGanhoDaSpec0005.ts';
 import type { PastagemEmMemoria } from './lotacaoEmMemoria.ts';
 
 export const FAZENDA_EXEMPLO: FazendaDaLotacao = { id: 'fazenda-exemplo', fuso: fusoDeTeste('America/Cuiaba') };
@@ -182,6 +183,11 @@ export const PADROES_VIGENTES: PadroesVigentes = {
       pastosDentroDoSuporte: fracaoDeTeste(META_DE_PASTOS_DENTRO_DO_SUPORTE),
       lotesAdequados: fracaoDeTeste(META_DE_LOTES_ADEQUADOS),
     },
+    curvasDeGanho: [
+      curvaDaSpec0005({ grupo: 'Boi', pesoDeSaidaEmQuilos: 525 }),
+      curvaDaSpec0005({ grupo: 'Garrote', pesoDeSaidaEmQuilos: 300 }),
+      curvaDaSpec0005({ grupo: 'Bezerro', pesoDeSaidaEmQuilos: 420 }),
+    ],
   },
   categorias: {
     versao: 1,

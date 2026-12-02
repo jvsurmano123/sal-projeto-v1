@@ -34,3 +34,17 @@ export {
   type PartidaDaProjecao,
   type ProjecaoDePeso,
 } from './projecaoDePeso.ts';
+export { diasDeSafraDaFazenda, type ForrageiraNaArea } from './diasDeSafraDaFazenda.ts';
+export {
+  curvaDaPremissa,
+  sugerirPremissaDoLote,
+  type CurvaDaPremissa,
+  type ErroDaPremissaDoLote,
+  type LoteDaPremissa,
+  type PremissaDoLote,
+} from './premissaDoLote.ts';
+export {
+  validarRecomendacaoDoPlanejamentoForrageiro,
+  type ErroDaRecomendacaoDoPlanejamentoForrageiro,
+} from './recomendacaoDoPlanejamentoForrageiro.ts';
+export { lotesNoBalancoDoAno, type LotesNoBalancoDoAno } from './loteNoBalanco.ts';

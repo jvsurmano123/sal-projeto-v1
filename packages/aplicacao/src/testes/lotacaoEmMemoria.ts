@@ -1,5 +1,5 @@
 import type { AjusteLocalDaFazenda, DocumentoVersionado } from '@central/dominio';
-import type { RepositorioDeDocumentos } from '../documento-versionado/portas.ts';
+import type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from '../documento-versionado/portas.ts';
 import type {
   LeitorDePadroes,
   LeitorDePastagem,
@@ -56,6 +56,27 @@ export function criarRepositorioDeDocumentosEmMemoria<C>(): RepositorioDeDocumen
       Promise.resolve(guardados.findLast((guardado) => guardado.fazendaId === fazendaId)?.documento),
     guardar: (fazendaId, documento) => {
       guardados.push({ fazendaId, documento });
+      return Promise.resolve();
+    },
+  };
+}
+
+export type DocumentoGuardadoNoAno<C> = DocumentoGuardado<C> & { readonly ano: number };
+
+export type RepositorioDeDocumentosDoAnoEmMemoria<C> = RepositorioDeDocumentosDoAno<C> & {
+  readonly guardados: ReadonlyArray<DocumentoGuardadoNoAno<C>>;
+};
+
+export function criarRepositorioDeDocumentosDoAnoEmMemoria<C>(): RepositorioDeDocumentosDoAnoEmMemoria<C> {
+  const guardados: DocumentoGuardadoNoAno<C>[] = [];
+  return {
+    guardados,
+    buscar: (fazendaId, ano) =>
+      Promise.resolve(
+        guardados.findLast((guardado) => guardado.fazendaId === fazendaId && guardado.ano === ano)?.documento,
+      ),
+    guardar: (fazendaId, ano, documento) => {
+      guardados.push({ fazendaId, ano, documento });
       return Promise.resolve();
     },
   };

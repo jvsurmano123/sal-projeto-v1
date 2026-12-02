@@ -298,6 +298,12 @@ Oferta aproveitável de capim menos a demanda do rebanho na época, em kg de MS;
 **Equivalente em silagem**:
 Toneladas de silagem e hectares de milho que cobririam o déficit da época (padrão 33% MS e 40 t/ha, ajustáveis). É informativo: a recomendação é escrita pelo consultor (D-106).
 
+**Planejamento forrageiro**:
+Balanço de capim da fazenda inteira por Época no ano: oferta, demanda, saldo e equivalente em silagem, com a recomendação escrita pelo consultor. É um documento versionado; o balanço vivo é só do consultor e o cliente vê a versão entregue (spec 0006 Parte B, V-01, D-349, D-350, D-352).
+
+**Premissa do lote**:
+Grupo da Curva de ganho e peso de venda escolhidos para um Lote no Planejamento forrageiro. Começa sugerida pelo grupo da categoria com mais cabeças (Boi, Garrote, Bezerro) e é editável; lote sem curva fica com o peso de hoje (spec 0006, F-04).
+
 **Resíduo final da seca**:
 Capim que sobra no pasto no fim da seca (kg de MS/ha e cm): Produção efetiva − cobertura morta desejada − forragem consumida no ano (spec 0005, 3.2).
 
