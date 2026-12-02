@@ -46,7 +46,7 @@ describe('D-731 · Supabase local enxuto (issue #199)', () => {
     expect(ligado(secao)).toBe('true');
   });
 
-  it('D-175 · mantém ligado o storage, onde fica o bucket privado dos PDFs de entrega (#318)', () => {
+  it('D-175 · mantém ligado o storage, onde fica o bucket privado dos PDFs de entrega', () => {
     expect(ligado('storage')).toBe('true');
     const excluidos = /FORA_DO_ENXUTO=(\S+)/.exec(scriptBanco)?.[1].split(',') ?? [];
     expect(excluidos).not.toEqual(expect.arrayContaining(['storage-api']));
