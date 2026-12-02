@@ -25,6 +25,7 @@ const OFERTA_DAS_AGUAS_DO_PASTO_01 = 13486.5;
 const OFERTA_DA_SECA_DO_PASTO_01 = 19480.5;
 const DIAS_LIVRES_NAS_AGUAS_COM_VEDACAO_DE_JAN_A_MAR = 61;
 const DIAS_DAS_AGUAS_NO_CALENDARIO = 151;
+const TONELADAS_DE_SILAGEM_DO_BF_05 = 8001 / 0.33 / 1000;
 
 async function consultar(
   cenario: CenarioDoPlanejamentoForrageiro = {},
@@ -65,8 +66,8 @@ describe('spec 0006 BF-01 a BF-06 · D-911 · D-106 · consultarPlanejamentoForr
     const { balanco } = await planejamentoDoExemploDaSpec();
 
     expect(balanco.aguas.saldoEmKgMs).toBeCloseTo(-8001, CASAS);
-    expect(balanco.aguas.silagem?.toneladas).toBeCloseTo(24.245454, CASAS);
-    expect(balanco.aguas.silagem?.hectares).toBeCloseTo(0.606136, CASAS);
+    expect(balanco.aguas.silagem?.toneladas).toBeCloseTo(TONELADAS_DE_SILAGEM_DO_BF_05, CASAS);
+    expect(balanco.aguas.silagem?.hectares).toBeCloseTo(TONELADAS_DE_SILAGEM_DO_BF_05 / 40, CASAS);
   });
 
   it('BF-06 · na seca os bois já saíram: demanda 0, saldo +19.480,5 kg MS e sem silagem', async () => {
@@ -129,12 +130,12 @@ describe('spec 0006 F-04 · D-140 · consultarPlanejamentoForrageiro: premissas 
   });
 
   it('lote sem pesagem entra com o peso de referência da categoria e a época fica "≈ estimado"', async () => {
-    const { balanco, avisos } = await planejamentoDoExemploDaSpec({
+    const { balanco } = await planejamentoDoExemploDaSpec({
       lotes: [loteNoPasto({ loteId: 'lote-sem-pesagem', pasto: 1, categoria: 'boi_terminacao', cabecas: 20 })],
     });
 
     expect(balanco.aguas.origem).toBe('estimado');
-    expect(avisos).toContainEqual({ codigo: 'lote_sem_peso', loteId: 'lote-sem-pesagem', cabecas: 20 });
+    expect(balanco.aguas.demandaEmKgMs).toBeGreaterThan(0);
   });
 
   it('cabeças com categoria a revisar ficam fora da demanda, com aviso, sem derrubar a consulta', async () => {

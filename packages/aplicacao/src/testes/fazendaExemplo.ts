@@ -1,7 +1,6 @@
 import type { CategoriaDoLote, OrigemDoPeso, UsuarioParaAutorizar } from '@central/dominio';
 import {
   cabecasDeTeste,
-  curvaDeGanhoDeTeste,
   fracaoDeTeste,
   fusoDeTeste,
   hectaresDeTeste,
@@ -14,6 +13,7 @@ import {
 import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada.ts';
 import type { PadroesVigentes, ParametrosDoPastoNaFazenda, PastoDaFazenda } from '../pastagem/portas.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
+import { curvaDaSpec0005 } from './curvasDeGanhoDaSpec0005.ts';
 import type { PastagemEmMemoria } from './lotacaoEmMemoria.ts';
 
 export const FAZENDA_EXEMPLO: FazendaDaLotacao = { id: 'fazenda-exemplo', fuso: fusoDeTeste('America/Cuiaba') };
@@ -145,19 +145,6 @@ export const LOTES_DA_FAZENDA_EXEMPLO: ReadonlyArray<LoteAtivo> = [
   loteNoPasto({ loteId: 'lote-bois', pasto: 35, categoria: 'boi_terminacao', cabecas: 87, quilos: 400 }),
 ];
 
-const DISTRIBUICAO_DO_GANHO_DA_SPEC_0005 = [0.16, 0.18, 0.15, 0.09, 0.06, 0.05, 0.02, 0.01, 0, 0.04, 0.09, 0.15];
-
-function curvaDaSpec0005(grupo: string, pesoDeSaidaEmQuilos: number) {
-  return {
-    grupo,
-    curva: curvaDeGanhoDeTeste({
-      ganhoAnualPorCabeca: 5.5,
-      pesoDeSaidaEmQuilos,
-      distribuicaoMensal: DISTRIBUICAO_DO_GANHO_DA_SPEC_0005,
-    }),
-  };
-}
-
 export const PADROES_VIGENTES: PadroesVigentes = {
   forrageiras: {
     versao: 4,
@@ -196,7 +183,11 @@ export const PADROES_VIGENTES: PadroesVigentes = {
       pastosDentroDoSuporte: fracaoDeTeste(META_DE_PASTOS_DENTRO_DO_SUPORTE),
       lotesAdequados: fracaoDeTeste(META_DE_LOTES_ADEQUADOS),
     },
-    curvasDeGanho: [curvaDaSpec0005('Boi', 525), curvaDaSpec0005('Garrote', 300), curvaDaSpec0005('Bezerro', 420)],
+    curvasDeGanho: [
+      curvaDaSpec0005({ grupo: 'Boi', pesoDeSaidaEmQuilos: 525 }),
+      curvaDaSpec0005({ grupo: 'Garrote', pesoDeSaidaEmQuilos: 300 }),
+      curvaDaSpec0005({ grupo: 'Bezerro', pesoDeSaidaEmQuilos: 420 }),
+    ],
   },
   categorias: {
     versao: 1,

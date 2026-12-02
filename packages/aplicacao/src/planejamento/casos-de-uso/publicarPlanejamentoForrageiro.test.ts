@@ -18,9 +18,9 @@ import {
 const RECOMENDACAO = 'Plantar 0,7 ha de milho para silagem e vender os bois até abril.';
 const PREMISSAS = [{ loteId: BOIS_DO_EXEMPLO_DA_SPEC.loteId, curva: { grupo: 'Boi', pesoDeVendaEmQuilos: 525 } }];
 
-async function montarComRascunho(recomendacao: string | 'sem_rascunho' = RECOMENDACAO) {
+async function montarComRascunho(recomendacao: string | null = RECOMENDACAO) {
   const cenario = montarCenarioDoPlanejamentoForrageiro({ pastagem: SO_O_PASTO_01, lotes: [BOIS_DO_EXEMPLO_DA_SPEC] });
-  if (recomendacao !== 'sem_rascunho') {
+  if (recomendacao !== null) {
     valorDe(
       await cenario.salvarRascunhoDoPlanejamentoForrageiro({
         usuario: CONSULTOR_RESPONSAVEL,
@@ -67,7 +67,7 @@ describe('D-349 · D-722 · D-724 · D-106 · publicarPlanejamentoForrageiro: ve
     const conteudo = documento.versoes[0]?.conteudo;
     expect(conteudo?.recomendacao).toBe(RECOMENDACAO);
     expect(conteudo?.planejamento.premissas).toEqual(PREMISSAS);
-    expect(conteudo?.planejamento.balanco.aguas.silagem?.hectares).toBeCloseTo(0.606136, 6);
+    expect(conteudo?.planejamento.balanco.aguas.silagem?.hectares).toBeCloseTo(8001 / 0.33 / 1000 / 40, 6);
   });
 
   it('D-349 · editar depois de publicar abre o rascunho baseado na v1, e a v1 não muda', async () => {
@@ -97,7 +97,7 @@ describe('D-349 · D-722 · D-724 · D-106 · publicarPlanejamentoForrageiro: ve
   });
 
   it('sem rascunho do ano não há o que publicar', async () => {
-    const { publicarPlanejamentoForrageiro } = await montarComRascunho('sem_rascunho');
+    const { publicarPlanejamentoForrageiro } = await montarComRascunho(null);
 
     expect(await publicarPlanejamentoForrageiro(comando())).toEqual({ ok: false, erro: { codigo: 'sem_rascunho' } });
   });

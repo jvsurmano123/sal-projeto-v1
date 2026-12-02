@@ -12,12 +12,12 @@ describe('spec 0006 F-03 · F-04 · lotesNoBalancoDoAno: cada linha da composiç
   it('linha pesada entra com o peso dela, a curva da premissa e o mês inicial em janeiro', () => {
     const pesoMedio = pesoMedioDeTeste(450, 'pesagem');
 
-    expect(
-      lotesNoBalancoDoAno([{ categoria: 'boi_terminacao', cabecas: cabecasDeTeste(20), pesoMedio }], BOI),
-    ).toEqual({
-      lotes: [{ categoria: 'boi_terminacao', cabecas: 20, pesoMedio, curva: BOI, mesInicial: 1 }],
-      cabecasARevisar: 0,
-    });
+    expect(lotesNoBalancoDoAno([{ categoria: 'boi_terminacao', cabecas: cabecasDeTeste(20), pesoMedio }], BOI)).toEqual(
+      {
+        lotes: [{ categoria: 'boi_terminacao', cabecas: 20, pesoMedio, curva: BOI, mesInicial: 1 }],
+        cabecasARevisar: 0,
+      },
+    );
   });
 
   it('linha sem pesagem entra sem peso, para o balanço usar o peso de referência da categoria', () => {

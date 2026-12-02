@@ -4,6 +4,9 @@ import type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from '../d
 
 type Conteudo = { readonly texto: string };
 
+const ANO = 2026;
+const ANO_SEGUINTE = ANO + 1;
+
 export function verificarContratoDeRepositorioDeDocumentos(criar: () => RepositorioDeDocumentos<Conteudo>): void {
   it('fazenda sem documento devolve undefined', async () => {
     expect(await criar().buscar('fazenda-sem-documento')).toBeUndefined();
@@ -35,18 +38,18 @@ export function verificarContratoDeRepositorioDeDocumentosDoAno(
   criar: () => RepositorioDeDocumentosDoAno<Conteudo>,
 ): void {
   it('fazenda sem documento no ano devolve undefined', async () => {
-    expect(await criar().buscar('fazenda-sem-documento', 2026)).toBeUndefined();
+    expect(await criar().buscar('fazenda-sem-documento', ANO)).toBeUndefined();
   });
 
   it('guardar e buscar devolvem o mesmo documento, separado por fazenda e por ano', async () => {
     const repositorio = criar();
-    const documento = criarDocumentoVersionado({ texto: 'planejamento de 2026 da fazenda A' });
+    const documento = criarDocumentoVersionado({ texto: 'planejamento do ano da fazenda A' });
 
-    await repositorio.guardar('fazenda-a', 2026, documento);
+    await repositorio.guardar('fazenda-a', ANO, documento);
 
-    expect(await repositorio.buscar('fazenda-a', 2026)).toEqual(documento);
-    expect(await repositorio.buscar('fazenda-a', 2027)).toBeUndefined();
-    expect(await repositorio.buscar('fazenda-b', 2026)).toBeUndefined();
+    expect(await repositorio.buscar('fazenda-a', ANO)).toEqual(documento);
+    expect(await repositorio.buscar('fazenda-a', ANO_SEGUINTE)).toBeUndefined();
+    expect(await repositorio.buscar('fazenda-b', ANO)).toBeUndefined();
   });
 
   it('guardar de novo troca o documento da fazenda no ano', async () => {
@@ -54,9 +57,9 @@ export function verificarContratoDeRepositorioDeDocumentosDoAno(
     const documento = criarDocumentoVersionado({ texto: 'primeiro' });
     const editado = editarRascunho(documento, { texto: 'segundo' });
 
-    await repositorio.guardar('fazenda-a', 2026, documento);
-    await repositorio.guardar('fazenda-a', 2026, editado);
+    await repositorio.guardar('fazenda-a', ANO, documento);
+    await repositorio.guardar('fazenda-a', ANO, editado);
 
-    expect(await repositorio.buscar('fazenda-a', 2026)).toEqual(editado);
+    expect(await repositorio.buscar('fazenda-a', ANO)).toEqual(editado);
   });
 }

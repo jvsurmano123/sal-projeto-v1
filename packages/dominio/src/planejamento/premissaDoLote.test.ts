@@ -47,7 +47,10 @@ describe('spec 0006 F-04 · sugerirPremissaDoLote: sugestão inicial pelo grupo 
   it.each(['vaca_com_cria', 'novilha', 'touro', 'bezerro_mamando', 'a_revisar'] as const)(
     'lote de %s fica sem curva e mantém o peso de hoje',
     (categoria) => {
-      const premissa = sugerirPremissaDoLote(loteCom([{ categoria, cabecas: cabecasDeTeste(30) }]), CURVAS_DA_SPEC_0005);
+      const premissa = sugerirPremissaDoLote(
+        loteCom([{ categoria, cabecas: cabecasDeTeste(30) }]),
+        CURVAS_DA_SPEC_0005,
+      );
 
       expect(premissa).toEqual({ loteId: 'lote-1', curva: null });
     },
@@ -66,10 +69,9 @@ describe('spec 0006 F-04 · sugerirPremissaDoLote: sugestão inicial pelo grupo 
   });
 
   it('grupo sugerido que não existe no padrão de manejo deixa o lote sem curva', () => {
-    const premissa = sugerirPremissaDoLote(
-      loteCom([{ categoria: 'garrote', cabecas: cabecasDeTeste(50) }]),
-      [curvaDoGrupo('Boi', 525)],
-    );
+    const premissa = sugerirPremissaDoLote(loteCom([{ categoria: 'garrote', cabecas: cabecasDeTeste(50) }]), [
+      curvaDoGrupo('Boi', 525),
+    ]);
 
     expect(premissa.curva).toBeNull();
   });
@@ -99,7 +101,10 @@ describe('spec 0006 F-04 · curvaDaPremissa: curva do grupo com o peso de venda 
 
   it('recusa grupo que não está no padrão de manejo e diz o lote', () => {
     expect(
-      curvaDaPremissa({ loteId: 'lote-1', curva: { grupo: 'Desponte', pesoDeVendaEmQuilos: 525 } }, CURVAS_DA_SPEC_0005),
+      curvaDaPremissa(
+        { loteId: 'lote-1', curva: { grupo: 'Desponte', pesoDeVendaEmQuilos: 525 } },
+        CURVAS_DA_SPEC_0005,
+      ),
     ).toEqual({ ok: false, erro: { codigo: 'grupo_da_curva_desconhecido', loteId: 'lote-1', grupo: 'Desponte' } });
   });
 
