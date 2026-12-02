@@ -247,6 +247,10 @@ jobs:
         run: |
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:acesso
+      - name: E2E da casca do PC do Núcleo com o seed (S-01, D-841, #348)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:nucleo
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
