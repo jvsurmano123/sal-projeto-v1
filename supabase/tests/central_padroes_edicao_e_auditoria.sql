@@ -16,7 +16,7 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
 $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
@@ -90,11 +90,11 @@ SELECT pg_temp.confere('D-047 · editar grava o rascunho do padrão de manejo, b
     'parametros_manejo', (SELECT conteudo FROM padrao_editado), :'diretor')));
 SELECT pg_temp.confere('D-216 · editar o rascunho gera a linha de auditoria com autor e via api', 'padrao_rascunho:insert:api:true:1',
   (SELECT string_agg(tabela || ':' || operacao || ':' || via || ':' || (autor_id = :'diretor') || ':' || (depois ->> 'baseado_na'), ',')
-   FROM central.auditoria));
+   FROM central.auditoria WHERE tabela LIKE 'padrao%'));
 SELECT pg_temp.confere('ENG-090 · salvar o mesmo rascunho de novo não gera outra auditoria', 'ok|1',
   pg_temp.tenta(format('SELECT central.salvar_rascunho_do_padrao(%L, %L, %L, 1)',
     'parametros_manejo', (SELECT conteudo FROM padrao_editado), :'diretor'))
-  || '|' || (SELECT count(*) FROM central.auditoria));
+  || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%'));
 
 SELECT pg_temp.confere('D-047 · publicar fora da ordem é recusado', '40001',
   pg_temp.tenta(format('SELECT central.publicar_padrao_de_manejo(4, %L, %L, %L)',
@@ -136,14 +136,14 @@ SELECT pg_temp.confere('D-047 · publicar esvazia o rascunho', 'null|null',
 SELECT pg_temp.confere('D-216 · publicar audita a versão nova, com o conteúdo, e o rascunho esvaziado',
   'padrao_rascunho:insert:1,padrao_rascunho:update:1,padrao_versao:insert:1|2:42',
   (SELECT string_agg(tabela || ':' || operacao || ':' || count, ',' ORDER BY tabela, operacao)
-   FROM (SELECT tabela, operacao, count(*) FROM central.auditoria GROUP BY tabela, operacao) t)
+   FROM (SELECT tabela, operacao, count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%' GROUP BY tabela, operacao) t)
   || '|' || (SELECT (depois ->> 'numero') || ':' || (depois -> 'conteudo' -> 'parametros' ->> 'toneladasDeSilagemPorHectare')
              FROM central.auditoria WHERE tabela = 'padrao_versao'));
 SELECT pg_temp.confere('ENG-090 · repetir a publicação da versão 2 não cria outra versão nem outra auditoria', 'true|2|3',
   ((SELECT central.publicar_padrao_de_manejo(2, (SELECT conteudo FROM padrao_editado), '2027-01-10', :'diretor'))
      = (SELECT id FROM central.padrao_versao WHERE tipo = 'parametros_manejo' AND numero = 2))::text
   || '|' || (SELECT count(*) FROM central.padrao_versao WHERE tipo = 'parametros_manejo')
-  || '|' || (SELECT count(*) FROM central.auditoria));
+  || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%'));
 
 SELECT pg_temp.confere('D-048 · ajuste da fazenda sem valor é recusado', '23514',
   pg_temp.tenta(format('SELECT central.registrar_ajuste_do_padrao_da_fazenda(%L, %L, %L, %L)',
@@ -161,7 +161,7 @@ SELECT pg_temp.confere('ENG-090 · repetir o mesmo ajuste devolve o mesmo regist
       'Seca longa no Pantanal', :'consultor'))
      = (SELECT max(criado_em) FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a'))::text
   || '|' || (SELECT count(*) FROM central.padrao_ajuste_fazenda WHERE fazenda_id = :'faz_a')
-  || '|' || (SELECT count(*) FROM central.auditoria));
+  || '|' || (SELECT count(*) FROM central.auditoria WHERE tabela LIKE 'padrao%'));
 SELECT pg_temp.confere('D-216 · novo ajuste inativa o anterior e guarda o histórico', 'ok',
   pg_temp.tenta(format('SELECT central.registrar_ajuste_do_padrao_da_fazenda(%L, %L, %L, %L)',
     :'faz_a', '{"consumo_pv": 0.028}', 'Rebanho mais leve depois da desmama', :'consultor')));

@@ -1,6 +1,12 @@
 import { errosDaEntradaInvalida, type EsquemaDeEntrada } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
-import { tokenDaRequisicao, type UsuarioAutenticado, type VerificadorDeSessao } from './autenticacao.ts';
+import {
+  faltaOSegundoFator,
+  tokenDaRequisicao,
+  type ConsultaDoSegundoFator,
+  type UsuarioAutenticado,
+  type VerificadorDeSessao,
+} from './autenticacao.ts';
 import { criarRegistrador, type CamposDaRequisicao, type EscritorDeLog, type Registrador } from './log.ts';
 import { falhaNaFuncao, responderFalha, responderPreflight, responderSucesso, type FalhaNaFuncao } from './resposta.ts';
 
@@ -19,6 +25,7 @@ export type DefinicaoDaFuncao<Entrada, Saida> = {
 
 export type DependenciasDaFuncao = {
   readonly verificarSessao: VerificadorDeSessao;
+  readonly exigeSegundoFator: ConsultaDoSegundoFator;
   readonly escreverLog: EscritorDeLog;
   readonly agoraEmMs: () => number;
   readonly novoIdDeRequisicao: () => string;
@@ -76,6 +83,10 @@ async function atender<Entrada, Saida>(
   if (!usuario)
     return { resposta: responderFalha(falhaNaFuncao('nao_autenticado', { codigo: 'nao_autenticado' })), log };
   const logDoUsuario = log.com({ usuarioId: usuario.id });
+  if (await faltaOSegundoFator(usuario, dependencias.exigeSegundoFator)) {
+    const falhaDoSegundoFator = falhaNaFuncao('sem_permissao', { codigo: 'segundo_fator_pendente' });
+    return { resposta: responderFalha(falhaDoSegundoFator), log: logDoUsuario };
+  }
   const entrada = await lerEntrada(requisicao, definicao.entrada);
   if (!entrada.ok) return { resposta: responderFalha(entrada.erro), log: logDoUsuario };
   const resultado = await definicao.executar(entrada.valor, { usuario, log: logDoUsuario });

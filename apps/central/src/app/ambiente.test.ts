@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { validarConfigSupabase } from '../../../../scripts/verificar-env.mjs';
 import { lerAmbiente } from './ambiente';
 
 const COMPLETO = {
@@ -6,6 +7,14 @@ const COMPLETO = {
   VITE_SUPABASE_ANON_KEY: 'chave-publica-de-teste',
   VITE_ENDERECO_DO_APP_ATUAL: 'https://app-atual.maxima.test/',
 };
+
+function jwtComPapel(papel: string): string {
+  const carga = btoa(JSON.stringify({ role: papel }))
+    .replaceAll('=', '')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+  return ['eyJhbGciOiJIUzI1NiJ9', carga, 'assinatura'].join('.');
+}
 
 describe('ENG-082 · ENG-170 · a Central lê o endereço do Supabase e do app atual do ambiente do build', () => {
   it('lê as três variáveis, sem espaços nas pontas', () => {
@@ -15,9 +24,115 @@ describe('ENG-082 · ENG-170 · a Central lê o endereço do Supabase e do app a
     });
   });
 
-  it('sem uma variável, falha dizendo qual falta', () => {
-    expect(() => lerAmbiente({ ...COMPLETO, VITE_ENDERECO_DO_APP_ATUAL: '' })).toThrow(
-      'Faltam variáveis de ambiente da Central: VITE_ENDERECO_DO_APP_ATUAL.',
+  it('aceita o projeto na nuvem com a chave anon em JWT e a publishable', () => {
+    const nuvem = { ...COMPLETO, VITE_SUPABASE_URL: 'https://abcdefgh.supabase.co' };
+    expect(lerAmbiente({ ...nuvem, VITE_SUPABASE_ANON_KEY: jwtComPapel('anon') }).supabase.url).toBe(
+      'https://abcdefgh.supabase.co',
     );
+    expect(lerAmbiente({ ...nuvem, VITE_SUPABASE_ANON_KEY: 'sb_publishable_abc' }).supabase.chavePublica).toBe(
+      'sb_publishable_abc',
+    );
+  });
+});
+
+describe('D-731 · ENG-170 · sem variável o app para na partida dizendo qual falta', () => {
+  it.each(['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_ENDERECO_DO_APP_ATUAL'])(
+    'sem %s, falha dizendo qual falta',
+    (nome) => {
+      expect(() => lerAmbiente({ ...COMPLETO, [nome]: '  ' })).toThrow(`Falta ${nome}.`);
+      expect(() => lerAmbiente({ ...COMPLETO, [nome]: undefined })).toThrow(`Falta ${nome}.`);
+    },
+  );
+
+  it('sem nenhuma, lista todas na mesma mensagem e aponta o .env.example', () => {
+    expect(() => lerAmbiente({})).toThrow(
+      'Ambiente da Central inválido. Falta VITE_SUPABASE_URL. Falta VITE_SUPABASE_ANON_KEY. Falta VITE_ENDERECO_DO_APP_ATUAL. Veja apps/central/.env.example e apps/central/README.md.',
+    );
+  });
+
+  it('valor de exemplo do .env.example é recusado', () => {
+    expect(() =>
+      lerAmbiente({
+        VITE_SUPABASE_URL: 'https://SEU-PROJETO.supabase.co',
+        VITE_SUPABASE_ANON_KEY: 'sua-anon-key',
+        VITE_ENDERECO_DO_APP_ATUAL: 'https://SEU-APP-ATUAL.vercel.app/',
+      }),
+    ).toThrow(
+      'VITE_SUPABASE_URL ainda está com o valor de exemplo do .env.example. VITE_SUPABASE_ANON_KEY ainda está com o valor de exemplo do .env.example. VITE_ENDERECO_DO_APP_ATUAL ainda está com o valor de exemplo do .env.example.',
+    );
+  });
+});
+
+describe('ENG-170 · a chave service_role/sb_secret_ nunca vai para o front-end', () => {
+  it.each([
+    ['sb_secret_', 'sb_secret_super_secreta_123'],
+    ['JWT service_role', jwtComPapel('service_role')],
+  ])('chave %s é recusada sem mostrar o valor', (_tipo, chave) => {
+    expect(() => lerAmbiente({ ...COMPLETO, VITE_SUPABASE_ANON_KEY: chave })).toThrow(
+      'VITE_SUPABASE_ANON_KEY recebeu uma chave de serviço (service_role/secret)',
+    );
+    expect(() => lerAmbiente({ ...COMPLETO, VITE_SUPABASE_ANON_KEY: chave })).not.toThrow(chave);
+  });
+});
+
+describe('D-731 · a URL do Supabase é https://<projeto>.supabase.co ou local', () => {
+  it.each(['https://supabase.exemplo.com', 'https://abc.supabase.co.exemplo.com', 'ftp://localhost'])(
+    'recusa %s',
+    (url) => {
+      expect(() => lerAmbiente({ ...COMPLETO, VITE_SUPABASE_URL: url })).toThrow(/VITE_SUPABASE_URL precisa/);
+    },
+  );
+
+  it('recusa o projeto na nuvem sem https', () => {
+    expect(() => lerAmbiente({ ...COMPLETO, VITE_SUPABASE_URL: 'http://abc.supabase.co' })).toThrow(
+      'VITE_SUPABASE_URL precisa começar com https://.',
+    );
+  });
+
+  it('recusa texto que não é URL', () => {
+    expect(() => lerAmbiente({ ...COMPLETO, VITE_SUPABASE_URL: 'abc.supabase.co' })).toThrow(
+      'VITE_SUPABASE_URL não é uma URL válida.',
+    );
+  });
+
+  it.each(['http://localhost:54321', 'http://127.0.0.1:54321', 'https://localhost'])('aceita o local %s', (url) => {
+    expect(lerAmbiente({ ...COMPLETO, VITE_SUPABASE_URL: url }).supabase.url).toBe(url);
+  });
+
+  it('o endereço do app atual precisa de https fora do computador local', () => {
+    expect(() => lerAmbiente({ ...COMPLETO, VITE_ENDERECO_DO_APP_ATUAL: 'http://app.maxima.test/' })).toThrow(
+      'VITE_ENDERECO_DO_APP_ATUAL precisa começar com https://.',
+    );
+    expect(lerAmbiente({ ...COMPLETO, VITE_ENDERECO_DO_APP_ATUAL: 'http://localhost:5173/' }).enderecoDoAppAtual).toBe(
+      'http://localhost:5173/',
+    );
+  });
+});
+
+describe('D-731 · issue 211 · as regras do Supabase são as mesmas do scripts/verificar-env.mjs do app atual', () => {
+  it.each([
+    ['https://abcdefgh.supabase.co', 'chave-publica'],
+    ['http://localhost:54321', 'chave-publica'],
+    ['http://127.0.0.1:54321', 'chave-publica'],
+    ['https://abcdefgh.supabase.co', 'sb_secret_x'],
+    ['https://abcdefgh.supabase.co', jwtComPapel('service_role')],
+    ['https://abcdefgh.supabase.co', jwtComPapel('anon')],
+    ['http://abcdefgh.supabase.co', 'chave-publica'],
+    ['https://exemplo.com', 'chave-publica'],
+    ['não é url', 'chave-publica'],
+    ['https://SEU-PROJETO.supabase.co', 'chave-publica'],
+    ['https://abcdefgh.supabase.co', 'sua-anon-key'],
+    ['', 'chave-publica'],
+    ['https://abcdefgh.supabase.co', ''],
+  ])('%s com a chave %s: mesma decisão nos dois', (url, chave) => {
+    const aceitaNaCentral = (() => {
+      try {
+        lerAmbiente({ ...COMPLETO, VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: chave });
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    expect(aceitaNaCentral).toBe(validarConfigSupabase(url, chave).ok);
   });
 });

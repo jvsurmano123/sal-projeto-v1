@@ -56,6 +56,14 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
 $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+$$;
+
+CREATE FUNCTION pg_temp.como_sem_segundo_fator(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+$$;
+
+CREATE FUNCTION pg_temp.como_sem_nivel_na_sessao(p_uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
 $$;
 
@@ -93,7 +101,9 @@ INSERT INTO tabela_de_fazenda VALUES
   ('cliente'), ('fazenda'), ('usuario_fazenda'), ('vinculo_fazenda'), ('retiro'), ('pasto'), ('cocho'),
   ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento'),
   ('atribuicao_cliente'), ('pasto_parametro'), ('periodo_vedacao'), ('suplemento'), ('embalagem'), ('insumo_fazenda'),
-  ('formula'), ('formula_versao'), ('formula_ingrediente'), ('pan_rebanho_planejado'), ('pan_suplemento');
+  ('formula'), ('formula_versao'), ('formula_ingrediente'), ('pan_rebanho_planejado'), ('pan_suplemento'),
+  ('carga_suporte_recomendacao'), ('carga_suporte_resultado'), ('planejamento_alimentar_lote'),
+  ('planejamento_alimentar_resultado'), ('entrega');
 
 CREATE TEMP TABLE tabela_da_equipe (nome text PRIMARY KEY) ON COMMIT DROP;
 GRANT SELECT ON tabela_da_equipe TO anon, authenticated, service_role;
@@ -239,12 +249,9 @@ INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
   (:'doc_a', :'faz_a', 'pan', 2026),
   (:'doc_b', :'faz_b', 'pan', 2026);
 
-INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, vigente_desde, publicado_por, publicado_em) VALUES
-  (:'ver_a', :'faz_a', :'doc_a', 1, 'publicada', '2026-10-01', :'cons_a', '2026-09-28 14:00:00+00'),
-  (:'ver_b', :'faz_b', :'doc_b', 1, 'publicada', '2026-10-01', :'gestor', '2026-09-29 14:00:00+00');
-
-UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_a' WHERE id = :'doc_a';
-UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_b' WHERE id = :'doc_b';
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES
+  (:'ver_a', :'faz_a', :'doc_a', 1),
+  (:'ver_b', :'faz_b', :'doc_b', 1);
 
 INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, g_cab_dia) VALUES
   ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl_a', 200),
@@ -258,7 +265,51 @@ INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, supleme
   ('cb700000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'supl_a', :'fv_a', 4.2, 25),
   ('cb700000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'supl_b', :'fv_b', 5.1, 30);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 37 tabelas da spec 0003', '37',
+INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
+  ('cb800000-0000-0000-0000-0000000000a1', :'faz_a', 'carga_suporte', 2026),
+  ('cb800000-0000-0000-0000-0000000000b1', :'faz_b', 'carga_suporte', 2026),
+  ('cb800000-0000-0000-0000-0000000000a2', :'faz_a', 'planejamento_alimentar', 2026),
+  ('cb800000-0000-0000-0000-0000000000b2', :'faz_b', 'planejamento_alimentar', 2026);
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES
+  ('cb900000-0000-0000-0000-0000000000a1', :'faz_a', 'cb800000-0000-0000-0000-0000000000a1', 1),
+  ('cb900000-0000-0000-0000-0000000000b1', :'faz_b', 'cb800000-0000-0000-0000-0000000000b1', 1),
+  ('cb900000-0000-0000-0000-0000000000a2', :'faz_a', 'cb800000-0000-0000-0000-0000000000a2', 1),
+  ('cb900000-0000-0000-0000-0000000000b2', :'faz_b', 'cb800000-0000-0000-0000-0000000000b2', 1);
+
+INSERT INTO central.carga_suporte_recomendacao (id, fazenda_id, documento_versao_id, pasto_id, texto) VALUES
+  ('cba00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a1', NULL, 'Manter a lotação'),
+  ('cba00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b1', :'pas_b', 'Aliviar o Buriti');
+
+INSERT INTO central.carga_suporte_resultado (id, fazenda_id, documento_versao_id, pasto_id, epoca, dia_referencia, situacao,
+  area_efetiva_ha, suporte_kg_pv_ha) VALUES
+  ('cbb00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a1', :'pas_a', 'seca', '2026-10-01', 'vazio', 40, 300),
+  ('cbb00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b1', :'pas_b', 'seca', '2026-10-01', 'vazio', 55, 280);
+
+INSERT INTO central.planejamento_alimentar_lote (id, fazenda_id, documento_versao_id, lote_id) VALUES
+  ('cbc00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a2', :'lot_a'),
+  ('cbc00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b2', :'lot_b');
+
+INSERT INTO central.planejamento_alimentar_resultado (id, fazenda_id, documento_versao_id, epoca, oferta_kg_ms, demanda_kg_ms,
+  saldo_kg_ms, origem_peso) VALUES
+  ('cbd00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a2', 'aguas', 1000, 800, 200, 'pesagem'),
+  ('cbd00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b2', 'aguas', 900, 700, 200, 'estimado');
+
+UPDATE central.documento_versao SET estado = 'publicada', vigente_desde = '2026-10-01', publicado_por = :'cons_a',
+  publicado_em = '2026-09-28 14:00:00+00' WHERE id = :'ver_a';
+UPDATE central.documento_versao SET estado = 'publicada', vigente_desde = '2026-10-01', publicado_por = :'gestor',
+  publicado_em = '2026-09-29 14:00:00+00' WHERE id = :'ver_b';
+
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_a' WHERE id = :'doc_a';
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_b' WHERE id = :'doc_b';
+
+INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256, arquivo_bytes, entregue_por) VALUES
+  ('cbe00000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'faz_a' || '/cbe00000-0000-0000-0000-0000000000a1.pdf',
+   repeat('a', 64), 1024, :'cons_a'),
+  ('cbe00000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'faz_b' || '/cbe00000-0000-0000-0000-0000000000b1.pdf',
+   repeat('b', 64), 2048, :'gestor');
+
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 42 tabelas da spec 0003', '42',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
@@ -371,6 +422,61 @@ SELECT pg_temp.confere('D-051 · o consultor da A vê as atribuições do client
   (SELECT count(*) FILTER (WHERE cliente_id = :'cli_a') || '|' || count(*) FILTER (WHERE cliente_id = :'cli_b')
    FROM central.atribuicao_cliente));
 
+SELECT pg_temp.como_sem_segundo_fator(:'cons_a');
+SELECT pg_temp.confere('D-740 · consultor responsável da A só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) não lê o próprio usuario nem as regiões', '0|0',
+  (SELECT count(*) FROM central.usuario)::text || '|' || (SELECT count(*) FROM central.regiao)::text);
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) ainda lê o próprio papel na equipe, para o app pedir o código', 'consultor',
+  (SELECT string_agg(papel, ',') FROM central.equipe_maxima));
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) não lê os padrões Máxima nem as revisões da importação', '0|0|0|0',
+  (SELECT count(*) FROM central.padrao_versao)::text || '|' || (SELECT count(*) FROM central.categoria_animal)::text || '|' ||
+  (SELECT count(*) FROM migracao.revisao_categoria_lote)::text || '|' || (SELECT count(*) FROM migracao.suplemento_atual_lote)::text);
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) continua sem escrever direto', '42501|42501',
+  pg_temp.tenta(format($s$INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
+    VALUES ('d2000000-0000-0000-0000-000000000020', %L, %L, 'Pasto Novo', 40)$s$, :'faz_a', :'ret_a')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.pasto SET nome = 'Outro' WHERE id = %L$s$, :'pas_a')));
+
+SELECT pg_temp.como_sem_nivel_na_sessao(:'cons_a');
+SELECT pg_temp.confere('D-740 · sessão sem o nível do segundo fator no JWT vale como aal1 para o consultor, ' || t.nome, 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'sec_a');
+SELECT pg_temp.confere('D-740 · consultor secundário da A só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'gestor');
+SELECT pg_temp.confere('D-740 · gestor da região só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'dir');
+SELECT pg_temp.confere('D-740 · diretoria só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'dir_t');
+SELECT pg_temp.confere('D-740 · diretoria técnica só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · diretoria técnica só com a senha (aal1) não lê os padrões Máxima', '0',
+  (SELECT count(*) FROM central.padrao_versao)::text);
+
+SELECT pg_temp.como_sem_segundo_fator(:'sup_a');
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'dono_a');
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: dono do cliente A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_nivel_na_sessao(:'adm_b');
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: gerente da B, ' || t.nome || ': lê a B e não a A', 'false|true',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: gerente da B lê o próprio usuario e os padrões', '1|true',
+  (SELECT count(*) FROM central.usuario)::text || '|' || ((SELECT count(*) FROM central.padrao_versao) > 0)::text);
+
+SELECT pg_temp.como_sem_segundo_fator(:'cons_a');
+SELECT pg_temp.confere('D-740 · o usuário não consulta se outra pessoa precisa de segundo fator', '42501',
+  pg_temp.tenta(format('SELECT central.exige_segundo_fator(%L)', :'sup_a')));
+
 SELECT pg_temp.como(:'sem');
 SELECT pg_temp.confere('D-715 · sem vínculo, ' || t.nome || ': não lê nada', 'false|false',
   pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
@@ -428,6 +534,11 @@ SELECT pg_temp.confere('D-825 · a Edge Function (service_role) grava evento nov
   pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
     payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000004', %L, 'chuva', '2026-11-29',
     now(), %L, 'app_campo', '{"mm":12}', 1, 'aceito', '1.0.0')$s$, :'faz_a', :'sup_a')));
+SELECT pg_temp.confere('D-740 · a Edge Function (service_role) consulta quem precisa de segundo fator: equipe Máxima sim, fazenda não, desligado da equipe sim',
+  'true|true|false|false|true',
+  central.exige_segundo_fator(:'cons_a')::text || '|' || central.exige_segundo_fator(:'dir_t')::text || '|' ||
+  central.exige_segundo_fator(:'sup_a')::text || '|' || central.exige_segundo_fator(:'adm_b')::text || '|' ||
+  central.exige_segundo_fator(:'inativ')::text);
 SELECT pg_temp.confere('D-709 · service_role muda só a situação do evento', 'ok|42501',
   pg_temp.tenta(format($s$UPDATE central.evento SET situacao = 'anulado' WHERE id = %L$s$, :'evt_a')) || '|' ||
   pg_temp.tenta(format($s$UPDATE central.evento SET payload = '{"nome":"outro"}' WHERE id = %L$s$, :'evt_a')));

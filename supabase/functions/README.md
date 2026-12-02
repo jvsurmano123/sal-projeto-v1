@@ -4,7 +4,7 @@ As Edge Functions da Central Máxima (Deno). Cada função fica numa pasta próp
 
 ## Decisões
 
-D-704, D-718, D-910 · ADR 0010 (seções 4 e 9) · ENG-011, ENG-103, ENG-150, ENG-151, ENG-156, ENG-171, ENG-214. Tarefa: issue #208.
+D-704, D-718, D-740, D-910 · ADR 0010 (seções 4 e 9) · ENG-011, ENG-103, ENG-150, ENG-151, ENG-156, ENG-171, ENG-214. Tarefas: issues #208 e #400.
 
 ## Como é uma função
 
@@ -22,10 +22,11 @@ servirFuncao({
 
 1. `OPTIONS` responde o preflight do navegador (204, CORS); outro método que não `POST` recebe 405.
 2. Sem `Authorization: Bearer <jwt>` válido no Auth do Supabase: 401, antes de ler o corpo (ENG-171).
-3. Corpo que não é JSON ou não passa no esquema Zod: 400, um erro por campo.
-4. `executar` devolve `Resultado` do domínio: `sucesso(dados)` vira 200; `falha(falhaNaFuncao(tipo, erro))` vira o status do tipo.
-5. Exceção vira 500 com `defeito_interno`, sem pilha nem mensagem na resposta.
-6. Uma linha de log JSON por requisição, com status, duração e o cabeçalho `x-requisicao-id` na resposta.
+3. Sessão sem o segundo fator (`aal` do JWT diferente de `aal2`) de quem é da equipe Máxima: 403 com `segundo_fator_pendente`, também antes de ler o corpo (D-740, ENG-178). Quem precisa do segundo fator vem do banco (`central.exige_segundo_fator`, a mesma regra do RLS); usuário da fazenda segue normalmente. A função grava com `service_role`, que passa por cima do RLS, por isso a conferência fica aqui.
+4. Corpo que não é JSON ou não passa no esquema Zod: 400, um erro por campo.
+5. `executar` devolve `Resultado` do domínio: `sucesso(dados)` vira 200; `falha(falhaNaFuncao(tipo, erro))` vira o status do tipo.
+6. Exceção vira 500 com `defeito_interno`, sem pilha nem mensagem na resposta.
+7. Uma linha de log JSON por requisição, com status, duração e o cabeçalho `x-requisicao-id` na resposta.
 
 Para a autorização, a função chama `autorizar` do domínio (pelo caso de uso) e devolve `sem_permissao` (403) na recusa.
 
@@ -33,15 +34,15 @@ Para a autorização, a função chama `autorizar` do domínio (pelo caso de uso
 
 `{ ok: true, dados }` ou `{ ok: false, erros: [{ codigo, campo?, detalhe? }] }`. O esquema Zod é `esquemaDeRespostaDaFuncao` de `@central/contratos`, e o app usa o mesmo esquema para ler a resposta.
 
-| Tipo de falha          | Status | Exemplo de código                                |
-| ---------------------- | ------ | ------------------------------------------------ |
-| `entrada_invalida`     | 400    | `corpo_invalido`, `campo_invalido` (com `campo`) |
-| `nao_autenticado`      | 401    | `nao_autenticado`                                |
-| `sem_permissao`        | 403    | `sem_vinculo_com_a_fazenda`                      |
-| `metodo_nao_permitido` | 405    | `metodo_nao_permitido`                           |
-| `conflito_de_versao`   | 409    | `versao_desatualizada`                           |
-| `regra`                | 422    | código do erro do domínio                        |
-| `defeito`              | 500    | `defeito_interno`                                |
+| Tipo de falha          | Status | Exemplo de código                                     |
+| ---------------------- | ------ | ----------------------------------------------------- |
+| `entrada_invalida`     | 400    | `corpo_invalido`, `campo_invalido` (com `campo`)      |
+| `nao_autenticado`      | 401    | `nao_autenticado`                                     |
+| `sem_permissao`        | 403    | `sem_vinculo_com_a_fazenda`, `segundo_fator_pendente` |
+| `metodo_nao_permitido` | 405    | `metodo_nao_permitido`                                |
+| `conflito_de_versao`   | 409    | `versao_desatualizada`                                |
+| `regra`                | 422    | código do erro do domínio                             |
+| `defeito`              | 500    | `defeito_interno`                                     |
 
 ### Log (ENG-150, ENG-151)
 
@@ -66,9 +67,19 @@ Cada uma é dividida em `index.ts` (só `servirFuncao(definir…(comporPadroesMa
 - `_compartilhado/servir.ts`: a entrada de toda função.
 - `_compartilhado/manipulador.ts`, `resposta.ts`, `log.ts` e `autenticacao.ts`: o que é comum, sem plataforma, testado com dependências em memória (`_compartilhado/testes/`).
 - `_compartilhado/composicao.ts`: o **único** lugar que cria os adaptadores do servidor (ENG-214).
-- `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids, ambiente, cliente `service_role` (`clienteDoServidor.ts`), leitor do usuário para autorizar e os repositórios do padrão de manejo e dos ajustes da fazenda no Supabase.
+- `_compartilhado/adaptadores/`: Auth do Supabase (sessão e nível `aal`), consulta do segundo fator (`central.exige_segundo_fator`), escritor de log, relógio, ids, ambiente, cliente `service_role` (`clienteDoServidor.ts`), leitor do usuário para autorizar e os repositórios do padrão de manejo e dos ajustes da fazenda no Supabase.
 - `_compartilhado/padroesMaxima.ts`: liga os casos de uso dos padrões às portas (usado pela composição e pelos testes).
 - `_compartilhado/testes/`: dependências em memória, cenário dos padrões e um PostgREST falso para testar os adaptadores sem banco.
+
+## Ambiente (D-731, ENG-170)
+
+`_compartilhado/adaptadores/ambiente.ts` valida, com as regras Zod de `@central/contratos`, as variáveis que o runtime do Supabase injeta. `servirFuncao` e a composição dos padrões leem o ambiente antes do `Deno.serve`: com algo errado, a função para na partida com um `ErroInterno` que diz o nome de cada variável com problema, nunca o valor.
+
+| Variável                    | Regra                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | `https://<projeto>.supabase.co`, ou local (`localhost`, `127.0.0.1` e `kong`, o host do Supabase local) |
+| `SUPABASE_ANON_KEY`         | Obrigatória; chave de serviço (`sb_secret_…` ou JWT `service_role`) no lugar dela é recusada            |
+| `SUPABASE_SERVICE_ROLE_KEY` | Obrigatória (ENG-072): só ela grava, depois de autorizar                                                |
 
 ## O que pode e o que não pode importar
 

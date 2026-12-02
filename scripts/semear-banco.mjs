@@ -4,6 +4,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const URL_LOCAL_PADRAO = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const PORTA_LOCAL_PADRAO = 54322;
+
+export function urlDoBancoLocal(ambiente) {
+  const deslocamento = ambiente.CENTRAL_BANCO_DESLOCAMENTO ?? '';
+  if (!/^\d{1,4}$/.test(deslocamento)) return URL_LOCAL_PADRAO;
+  return `postgresql://postgres:postgres@127.0.0.1:${PORTA_LOCAL_PADRAO + Number(deslocamento)}/postgres`;
+}
 export const ARQUIVO_DO_SEED = 'supabase/seed/fazenda_tipica.sql';
 export const SENHA_LOCAL_DO_SEED = 'semente-local-207';
 export const USUARIOS_DO_SEED = [
@@ -145,7 +152,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     sair(resultado, `ok: os ${USUARIOS_DO_SEED.length} usuários do seed entram no Auth de ${resultado.destino}`);
   } else {
     const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-    const resultado = semear(process.env.BANCO_URL || URL_LOCAL_PADRAO, raiz);
+    const resultado = semear(process.env.BANCO_URL || urlDoBancoLocal(process.env), raiz);
     sair(resultado, `ok: fazenda típica recriada em ${resultado.destino}`);
     console.log(`usuários (senha local "${SENHA_LOCAL_DO_SEED}"):`);
     USUARIOS_DO_SEED.forEach(({ email, perfil }) => console.log(`  ${perfil.padEnd(22)} ${email}`));

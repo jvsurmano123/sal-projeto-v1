@@ -8,8 +8,10 @@ import {
   criarDependenciasEmMemoria,
   DURACAO_DE_TESTE_EM_MS,
   ID_DA_REQUISICAO_DE_TESTE,
+  TOKEN_SO_COM_A_SENHA,
   TOKEN_VALIDO,
   USUARIO_DE_TESTE,
+  type OpcoesDasDependenciasEmMemoria,
 } from './testes/dependenciasEmMemoria.ts';
 
 const FAZENDA = '0190f3a2-7c4e-7a10-9b1d-0000000000fa';
@@ -53,8 +55,8 @@ function comSacos(sacos: number): Pedido {
   return { corpo: JSON.stringify({ fazendaId: FAZENDA, sacos }) };
 }
 
-async function chamar(entrada?: Pedido) {
-  const dependencias = criarDependenciasEmMemoria();
+async function chamar(entrada?: Pedido, opcoes?: OpcoesDasDependenciasEmMemoria) {
+  const dependencias = criarDependenciasEmMemoria(opcoes);
   const resposta = await criarManipulador(funcaoDeTeste, dependencias)(pedido(entrada));
   const texto = await resposta.text();
   const corpo: unknown = texto ? JSON.parse(texto) : undefined;
@@ -105,6 +107,48 @@ Deno.test('ENG-103 · ENG-156 · contrato do manipulador das Edge Functions', as
       assert.equal(resposta.status, 401);
       assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'nao_autenticado' }] });
     }
+  });
+
+  await t.step(
+    'D-740 · equipe Máxima só com a senha (aal1): 403 segundo_fator_pendente, antes de ler a entrada',
+    async () => {
+      for (const corpoDoPedido of [undefined, '{sacos:']) {
+        const { resposta, corpo, linhas } = await chamar({
+          token: TOKEN_SO_COM_A_SENHA,
+          ...(corpoDoPedido ? { corpo: corpoDoPedido } : {}),
+        });
+        assert.equal(resposta.status, 403);
+        assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'segundo_fator_pendente' }] });
+        assert.deepEqual(
+          linhas.map(({ nivel, usuario_id, status }) => [nivel, usuario_id, status]),
+          [['aviso', USUARIO_DE_TESTE.id, 403]],
+        );
+      }
+    },
+  );
+
+  await t.step('D-740 · usuário da fazenda só com a senha (aal1) segue normalmente', async () => {
+    const { resposta, corpo } = await chamar(
+      { token: TOKEN_SO_COM_A_SENHA },
+      { exigeSegundoFator: () => Promise.resolve(false) },
+    );
+
+    assert.equal(resposta.status, 200);
+    assert.deepEqual(corpo, { ok: true, dados: { sacos: 9, usuarioId: USUARIO_DE_TESTE.id } });
+  });
+
+  await t.step('D-740 · banco com defeito ao consultar o segundo fator: 500, nunca grava sem conferir', async () => {
+    const { resposta, corpo, linhas } = await chamar(
+      { token: TOKEN_SO_COM_A_SENHA },
+      { exigeSegundoFator: () => Promise.reject(new TypeError('banco fora')) },
+    );
+
+    assert.equal(resposta.status, 500);
+    assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'defeito_interno' }] });
+    assert.equal(
+      linhas.some(({ nivel }) => nivel === 'debug'),
+      false,
+    );
   });
 
   await t.step('sem permissão: 403; conflito de versão: 409; regra do domínio: 422', async () => {
