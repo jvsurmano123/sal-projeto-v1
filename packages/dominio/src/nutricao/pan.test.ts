@@ -141,13 +141,15 @@ describe('D-083 · spec 0006 (R-02, P-06) · kg da categoria no mês = cabeças 
   });
 
   it('PAN-03: fevereiro de 2028 (bissexto) tem 29 dias: 250 × 100 g = 725,0 kg', () => {
-    expect(quilosDaCelula(cabecasDeTeste(250), gramasPorCabecaDiaDeTeste(100), diasDoMes(2028, mesDeTeste(FEVEREIRO)))).toBe(
-      725,
-    );
+    expect(
+      quilosDaCelula(cabecasDeTeste(250), gramasPorCabecaDiaDeTeste(100), diasDoMes(2028, mesDeTeste(FEVEREIRO))),
+    ).toBe(725);
   });
 
   it('0 cabeças dão 0 kg', () => {
-    expect(quilosDaCelula(cabecasDeTeste(0), gramasPorCabecaDiaDeTeste(100), diasDoMes(ANO_DO_EXEMPLO, mesDeTeste(1)))).toBe(0);
+    expect(
+      quilosDaCelula(cabecasDeTeste(0), gramasPorCabecaDiaDeTeste(100), diasDoMes(ANO_DO_EXEMPLO, mesDeTeste(1))),
+    ).toBe(0);
   });
 });
 
@@ -170,11 +172,11 @@ describe('D-901 · D-905 · spec 0006 (R-04, P-07) · sacos = kg ÷ peso do saco
 });
 
 describe('D-092 · spec 0006 (R-06) · custo por cabeça por dia = g/cab/dia ÷ 1000 × R$/kg', () => {
-  it.each<[string, number, number, number]>([
-    ['garrote no Mineral M', 100, 2.8, 0.28],
-    ['garrote no Proteinado P', 1000, 2.9, 2.9],
-    ['vaca com cria no Mineral M', 80, 2.8, 0.224],
-  ])('%s: %s g × R$ %s/kg = R$ %s', (_caso, gramas, reaisPorKg, esperado) => {
+  it.each([
+    { caso: 'garrote no Mineral M', gramas: 100, reaisPorKg: 2.8, esperado: 0.28 },
+    { caso: 'garrote no Proteinado P', gramas: 1000, reaisPorKg: 2.9, esperado: 2.9 },
+    { caso: 'vaca com cria no Mineral M', gramas: 80, reaisPorKg: 2.8, esperado: 0.224 },
+  ])('$caso: $gramas g × R$ $reaisPorKg/kg = R$ $esperado', ({ gramas, reaisPorKg, esperado }) => {
     const custo = custoPorCabecaDia(gramasPorCabecaDiaDeTeste(gramas), reaisPorKgDeTeste(reaisPorKg));
 
     expect(custo).toBeCloseTo(esperado, 9);
@@ -395,9 +397,9 @@ describe('D-920 · spec 0006 (P-01) · rascunho com o rebanho de hoje igual nos 
       versao(rascunhoComRebanhoAtual([{ categoria: 'garrote', cabecas: cabecasDeTeste(250) }])),
     );
 
-    expect(!resultado.ok && resultado.erro.codigo === 'celulas_vazias_com_cabecas' && resultado.erro.celulas).toHaveLength(
-      12,
-    );
+    expect(
+      !resultado.ok && resultado.erro.codigo === 'celulas_vazias_com_cabecas' && resultado.erro.celulas,
+    ).toHaveLength(12);
   });
 });
 
@@ -429,7 +431,10 @@ describe('D-302 · spec 0006 (R-11) · resumo com a diferença para a versão an
   });
 
   it('P-05: se uma das versões está sem preço, a diferença de custo é "sem preço"', () => {
-    const semPreco = versaoDeJaneiroEFevereiro([{ ...MINERAL_M_DA_VERSAO, custoPorKg: SEM_PRECO }, PROTEINADO_P_DA_VERSAO]);
+    const semPreco = versaoDeJaneiroEFevereiro([
+      { ...MINERAL_M_DA_VERSAO, custoPorKg: SEM_PRECO },
+      PROTEINADO_P_DA_VERSAO,
+    ]);
 
     const diferenca = compararComVersaoAnterior(calculo(semPreco), calculo(versaoDeJaneiroEFevereiro()));
 

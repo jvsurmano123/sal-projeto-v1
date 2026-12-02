@@ -12,6 +12,11 @@ import type { Resultado } from '../compartilhado/resultado';
 import { criarCabecas, type Cabecas } from '../compartilhado/cabecas';
 import { criarFracao, type Fracao } from '../compartilhado/fracao';
 import { criarHectares, type Hectares } from '../compartilhado/hectares';
+import { criarReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro';
+import { criarMesDoAno, type MesDoAno } from '../compartilhado/mesDoAno';
+import { criarGramasPorCabecaDia, type GramasPorCabecaDia } from '../nutricao/gramasPorCabecaDia';
+import { criarQuilos, type Quilos } from '../nutricao/quilos';
+import { criarPesoDoSaco, type PesoDoSaco } from '../nutricao/sacos';
 import { criarKgMsPorHa, type KgMsPorHa } from '../pastagem/kgMsPorHa';
 import type { SuporteNasEpocas } from '../pastagem/capacidadeDeSuporte';
 import { criarKgPvPorHa, type KgPvPorHa } from '../pastagem/kgPvPorHa';
@@ -135,4 +140,24 @@ export function idDeEventoDeTeste(numero: number): IdDeEvento {
   const final = String(numero).padStart(DIGITOS_DO_FINAL_DO_UUID, '0');
   const texto = `00000000-0000-7000-8000-${final}`;
   return valorDaFabrica(paraIdDeEvento(texto), texto);
+}
+
+export function mesDeTeste(mes: number): MesDoAno {
+  return valorDaFabrica(criarMesDoAno(mes), String(mes));
+}
+
+export function gramasPorCabecaDiaDeTeste(gramas: number): GramasPorCabecaDia {
+  return valorDaFabrica(criarGramasPorCabecaDia(gramas), String(gramas));
+}
+
+export function quilosDeTeste(quilos: number): Quilos {
+  return valorDaFabrica(criarQuilos(quilos), String(quilos));
+}
+
+export function pesoDoSacoDeTeste(quilos: number): PesoDoSaco {
+  return valorDaFabrica(criarPesoDoSaco(quilos), String(quilos));
+}
+
+export function reaisPorKgDeTeste(reaisPorKg: number): ReaisPorKg {
+  return valorDaFabrica(criarReaisPorKg(reaisPorKg), String(reaisPorKg));
 }
