@@ -1,7 +1,7 @@
 import { marcar, type Marca } from '../compartilhado/marca.ts';
 import {
   criarNumeroMarcado,
-  ehInteiroNaoNegativo,
+  ehInteiroPositivo,
   ehPositivo,
   type ErroDeNumero,
 } from '../compartilhado/numeroMarcado.ts';
@@ -21,7 +21,7 @@ export type ErroDeSacos = ErroDeNumero<'sacos_invalidos'>;
 export type ErroDePesoDoSaco = ErroDeNumero<'peso_do_saco_invalido'>;
 
 export function criarSacos(informado: number): Resultado<Sacos, ErroDeSacos> {
-  return criarNumeroMarcado<'Sacos', 'sacos_invalidos'>(informado, ehInteiroNaoNegativo, 'sacos_invalidos');
+  return criarNumeroMarcado<'Sacos', 'sacos_invalidos'>(informado, ehInteiroPositivo, 'sacos_invalidos');
 }
 
 export function criarPesoDoSaco(informado: number): Resultado<PesoDoSaco, ErroDePesoDoSaco> {

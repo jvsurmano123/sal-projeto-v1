@@ -13,6 +13,8 @@ export const ehPositivo: RegraDoNumero = (informado) => Number.isFinite(informad
 
 export const ehInteiroNaoNegativo: RegraDoNumero = (informado) => Number.isSafeInteger(informado) && informado >= 0;
 
+export const ehInteiroPositivo: RegraDoNumero = (informado) => Number.isSafeInteger(informado) && informado > 0;
+
 export type RegrasDosCampos<C extends string> = ReadonlyArray<readonly [C, RegraDoNumero]>;
 
 export function encontrarCampoInvalido<C extends string>(
