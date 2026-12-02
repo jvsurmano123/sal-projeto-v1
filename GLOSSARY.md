@@ -178,6 +178,13 @@ As linhas de um Lote: categoria, sexo, cabeças e peso (D-061).
 **Categoria a revisar**:
 Categoria técnica de lote importado sem categoria: fica fora da lista, não tem UA de referência nem classe de tamanho e gera aviso até ser corrigida (D-906).
 
+**De-para**:
+Tabela da importação que liga um valor do app atual ao da Central: id antigo → id novo, texto de categoria → categoria da lista, capim antigo → forrageira do catálogo (spec 0004).
+_Evite_: Mapa, mapeamento solto
+
+**Revisão da importação**:
+O que o consultor completa antes do dia D para cada lote e pasto do app atual: categoria, sexo, era, raça e cabeças do lote; forrageira do pasto (D-830).
+
 **Tamanho máximo de lote**:
 Máximo de cabeças por lote em cada classe de tamanho (bezerros, garrotes, engorda, bezerras, novilhas/vacas), padrão Máxima ajustável; a classe vem da categoria com mais cabeças no próprio lote (D-918).
 

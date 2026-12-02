@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const PASTAS_VERIFICADAS = ['packages', 'apps/central', 'supabase/functions', 'supabase/seed'];
 const PASTA_DE_MIGRATIONS = 'supabase/migrations';
-const MIGRATION_DA_CENTRAL = /_central_.*\.sql$/;
+const MIGRATION_DA_CENTRAL = /_(central|migracao)_.*\.sql$/;
 const ARQUIVOS_GERADOS = new Set(['packages/contratos/src/banco.gerado.ts']);
 const EXCECAO_REFERENCIA_DE_TIPOS = /^\/\/\/\s*<reference\s+types="[^"]+"\s*\/>$/;
 
