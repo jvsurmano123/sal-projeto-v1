@@ -234,6 +234,8 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 
 **Regra no domínio (#334).** `@central/dominio` (`documento-versionado/`) publica o rascunho como versão N + 1 com `vigente_desde` = dia da fazenda recebido de quem chama (D-303), recusa conteúdo que não passa na validação do tipo (ex.: R-09 do PAN) e grava em `padrao_versoes` e `regra_versao` as versões usadas (D-722). Versão publicada não muda; editar abre um rascunho baseado na vN (D-724, D-047). A trava no banco (recusar `update` da versão publicada) não é desta regra.
 
+**Implementado no núcleo (#318, migrations `20261202220000` a `20261202220300`).** A trava fica no banco: trigger recusa `update` em `documento_versao` publicada e `insert`/`update` no conteúdo dela (`pan_item`, `pan_rebanho_planejado`, `pan_suplemento` e as tabelas de carga suporte e de planejamento forrageiro); o mesmo trigger recusa conteúdo pendurado numa versão de documento de outro tipo. Quem publica grava o conteúdo e o resultado no rascunho e só depois muda a versão para `publicada`. `entrega` guarda `documento_versao_id`, `arquivo_caminho` (`<fazenda_id>/<entrega_id>.pdf` no bucket privado `entrega` do Storage, só PDF, até 20 MB), `arquivo_sha256`, `arquivo_bytes`, `entregue_por`, `entregue_em`, `comentario_consultor` e `revisao_de_entrega_id`; a entrega não é editada nem apagada (D-172). O PDF só é lido por quem lê a linha de `entrega`, isto é, por quem tem vínculo com a fazenda. Link sem login (D-726), visualização (D-174) e avaliação ficam para as tarefas de entrega.
+
 ### 9.2 Conteúdo por tipo de documento (tabelas filhas da versão)
 | Tipo | Conteúdo normalizado |
 |---|---|
@@ -243,10 +245,10 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `dieta_planejada` | sistema × fase → kg/cab/dia + composição (D-122) |
 | `calendario_sanitario` | `item(categoria, mes, produto, dose, obrigatorio)` (D-353) |
 | `tratos` | `operacao(nome, produto, dose_ha, mes)` + pastos (D-327) |
-| `planejamento_alimentar` | parâmetros + balanço mensal calculado (D-349 a D-351) |
+| `planejamento_alimentar` | planejamento forrageiro (balanço de capim, V-01 da spec 0006): `planejamento_alimentar_lote(lote_id, curva_ganho_id \| sem curva, peso_saida_kg só com curva)` com as premissas por lote (F-04), e `planejamento_alimentar_resultado(epoca, oferta_kg_ms, demanda_kg_ms, saldo_kg_ms, origem_peso, silagem_deficit_kg_ms + silagem_toneladas + silagem_hectares só com déficit)` gravado na publicação (D-349 a D-351, D-722) |
 | `metas` | `meta(indicador, ano, mes, valor)` (D-152) |
 | `fechamento_consumo` | mês, snapshot por categoria e lote, desvios, sugestões de fórmula (D-086 a D-093, D-307) |
-| `carga_suporte` | época, status por pasto, recomendação (D-099, D-310) |
+| `carga_suporte` | `carga_suporte_recomendacao(pasto_id \| nulo = geral da fazenda, texto)` escrita pelo consultor (D-099), e `carga_suporte_resultado(pasto_id \| nulo = fazenda, epoca, dia_referencia, situacao fazenda/vazio/ocupado/vedado, area_efetiva_ha, cabecas, peso_medio_kg, origem_peso, carga_kg_pv_ha, suporte_kg_pv_ha, relacao_carga_suporte, classificacao dentro_do_suporte/atencao/acima_do_suporte)` gravado na publicação (D-097, D-310, D-722) |
 | `relatorio_visita` | visita_id, itens do roteiro, texto, fotos (D-316, D-317) |
 | `retrospectiva` | ano, conteúdo gerado + próximos passos (D-630 a D-633) |
 | `dossie_credito` | período, seções (D-618 a D-620), sem versão de plano, só entrega |
@@ -267,7 +269,7 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `pop_confirmacao` | pop_id, usuario_id, versao_pop, em | D-603 |
 | `trilha_conclusao` | consultor_id, item, em | D-645 |
 | `arquivo` | id, storage_path, tipo, tamanho, sha256, ponto (lat/long), tirado_em, origem | Fotos comprimidas no aparelho (D-729) |
-| `auditoria` | tabela, registro_id, operacao (`insert` \| `update` \| `delete`), antes, depois, autor_id, via (`app` \| `api` \| `agente` \| `ia` \| `sistema`), em | Triggers nos cadastros e planos (D-216); os eventos já são o próprio histórico. **Criada na #344** (migration `20261202213000`): imutável (trigger recusa UPDATE, DELETE e TRUNCATE até para o dono; `service_role` só tem SELECT e INSERT), leitura só pela equipe Máxima ativa, autor obrigatório fora da via `sistema`. As gravações dos padrões e do ajuste da fazenda já escrevem nela; os triggers dos demais cadastros e planos vêm na #318 |
+| `auditoria` | tabela, registro_id, operacao (`insert` \| `update` \| `delete`), antes, depois, autor_id, via (`app` \| `api` \| `agente` \| `ia` \| `sistema`), em | Triggers nos cadastros e planos (D-216); os eventos já são o próprio histórico. **Criada na #344** (migration `20261202213000`): imutável (trigger recusa UPDATE, DELETE e TRUNCATE até para o dono; `service_role` só tem SELECT e INSERT), leitura só pela equipe Máxima ativa, autor obrigatório fora da via `sistema`. As gravações dos padrões e do ajuste da fazenda já escrevem nela. **Gatilhos da #318** (migration `20261202220400`): `central.auditar_escrita()` grava insert e update (update que não muda nada não gera linha) dos cadastros (usuario, cliente, fazenda, usuario_fazenda, regiao, equipe_maxima, atribuicao_cliente, retiro, pasto, cocho, pasto_parametro, periodo_vedacao, suplemento, embalagem, insumo_fazenda, formula, formula_versao, formula_ingrediente), dos documentos e do conteúdo deles e de `entrega`; o autor e a via vêm de `central.autor_id` e `central.via` da transação (`set_config(..., true)`), e sem eles a via é `sistema` (D-218: o agente grava via `agente` com o usuário como autor). Os padrões e o ajuste da fazenda não têm gatilho porque as RPCs da #344 já gravam a auditoria; lote, composição e cocho do lote também não, porque o livro de eventos é o histórico deles |
 | `cache_externo` | servico, chave, valor, obtido_em, expira_em | Previsão do tempo, cotações, rotas (D-720) |
 
 ## 11. Leituras pré-calculadas (D-706, D-727)

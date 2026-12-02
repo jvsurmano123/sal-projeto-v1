@@ -38,7 +38,7 @@ export SUPABASE_INBUCKET_PORT="$(deslocar "$(valor_do_config local_smtp port)")"
 export SUPABASE_ANALYTICS_PORT="$(deslocar "$(valor_do_config analytics port)")"
 export SUPABASE_EDGE_RUNTIME_INSPECTOR_PORT="$(deslocar "$(valor_do_config edge_runtime inspector_port)")"
 CONTAINER_BANCO="supabase_db_$PROJETO"
-FORA_DO_ENXUTO=studio,postgres-meta,realtime,storage-api,imgproxy,mailpit,logflare,vector,supavisor
+FORA_DO_ENXUTO=studio,postgres-meta,realtime,imgproxy,mailpit,logflare,vector,supavisor
 TIPOS_GERADOS=packages/contratos/src/banco.gerado.ts
 
 supabase_cli() {
