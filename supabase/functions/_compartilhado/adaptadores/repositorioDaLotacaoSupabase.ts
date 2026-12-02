@@ -9,12 +9,12 @@ import { esquemaDaEntradaDaLotacao, type EntradaDaLotacao, type Json } from '@ce
 import { ErroInterno, type LotacaoDoPasto, type RelacaoCargaSuporte } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import {
-  criarGravacaoDoDocumento,
   lerDocumentoDoNucleo,
   montarDocumento,
   temVersao,
   type ChaveDoDocumento,
 } from './documentoDoNucleoSupabase.ts';
+import { criarGravacaoDoDocumento } from './gravacaoDoDocumentoSupabase.ts';
 import { exigirFazenda, type LeitorDaFazenda } from './leitoresDoNucleoSupabase.ts';
 
 export type RecalcularLotacao = (fazenda: FazendaDaLotacao, entrada: EntradaDaLotacao) => Promise<ConteudoDaLotacao>;
@@ -142,6 +142,6 @@ export function criarRepositorioDaLotacaoSupabase(
       const recalcular = (entrada: unknown) => dependencias.recalcular(fazenda, entradaDaLinha(entrada));
       return montarDocumento(lido, { daVigente: ({ entrada }) => recalcular(entrada), doRascunho: recalcular });
     },
-    guardar: (fazendaId, documento) => gravar(chaveDa(fazendaId), documento),
+    guardar: (fazendaId, documento) => gravar(chaveDa(fazendaId), documento, null).then(() => undefined),
   };
 }

@@ -13,6 +13,7 @@ import {
   abrirPedidoNaFazenda,
   type PedidoNaFazenda,
   type ServidorDosDocumentosDoNucleo,
+  type VersaoVigenteDoDocumento,
 } from '../_compartilhado/documentosDoNucleo.ts';
 import { comErrosDaGravacao, VERSAO_DESATUALIZADA } from '../_compartilhado/errosDaGravacao.ts';
 import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
@@ -52,6 +53,27 @@ function respostaDaPublicacao(
   return sucesso({ tipo, versao: vigente.numero, vigenteDesde: vigente.vigenteDesde });
 }
 
+function ehRepeticaoDaMesmaPublicacao(
+  entrada: PublicarDocumento,
+  vigente: VersaoVigenteDoDocumento,
+  usuarioId: string,
+): boolean {
+  const proxima = (entrada.versaoEsperada ?? 0) + 1;
+  return vigente.numero === proxima && vigente.publicadoPor === usuarioId && !vigente.temRascunho;
+}
+
+function conferirVersaoVigente(
+  entrada: PublicarDocumento,
+  vigente: VersaoVigenteDoDocumento | null,
+  usuarioId: string,
+): 'publicar' | Resultado<DocumentoPublicado, FalhaNaFuncao> {
+  if ((vigente?.numero ?? null) === entrada.versaoEsperada) return 'publicar';
+  if (vigente !== null && ehRepeticaoDaMesmaPublicacao(entrada, vigente, usuarioId)) {
+    return sucesso({ tipo: entrada.tipo, versao: vigente.numero, vigenteDesde: vigente.vigenteDesde });
+  }
+  return falha(falhaNaFuncao('conflito_de_versao', VERSAO_DESATUALIZADA));
+}
+
 export function definirPublicarDocumento(
   servidor: ServidorDosDocumentosDoNucleo,
 ): DefinicaoDaFuncao<PublicarDocumento, DocumentoPublicado> {
@@ -68,7 +90,8 @@ export function definirPublicarDocumento(
         fazendaId: entrada.fazendaId,
         ano: anoDoDocumento(entrada),
       });
-      if (vigente !== entrada.versaoEsperada) return falha(falhaNaFuncao('conflito_de_versao', VERSAO_DESATUALIZADA));
+      const antes = conferirVersaoVigente(entrada, vigente, usuario.id);
+      if (antes !== 'publicar') return antes;
       const publicado = await comErrosDaGravacao(async () =>
         respostaDaPublicacao(entrada.tipo, await publicarNoCasoDeUso(pedido.valor, entrada)),
       );

@@ -6,8 +6,10 @@ import type {
   Fracao,
   GramasPorCabecaDia,
   PesoDoSaco,
+  Resultado,
   TipoDePadrao,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
 
 export type { Leitura } from '../compartilhado/portas.ts';
@@ -42,10 +44,23 @@ export type LeitorDoRebanhoAtual = {
   readonly lerSuplementosEmUso: (fazendaId: string) => Leitura<ReadonlyArray<SuplementoEmUsoNoLote>>;
 };
 
+export type PanGuardado = DocumentoDoPan & { readonly revisao: number };
+
+export type RascunhoDesatualizado = {
+  readonly codigo: 'rascunho_desatualizado';
+  readonly revisaoEsperada: number;
+};
+
+export const REVISAO_DE_PAN_NOVO = 0;
+
 export type RepositorioDoPan = {
-  readonly ler: (fazendaId: string, ano: number) => Leitura<DocumentoDoPan | null>;
+  readonly ler: (fazendaId: string, ano: number) => Leitura<PanGuardado | null>;
   readonly lerAnosComPan: (fazendaId: string) => Leitura<ReadonlyArray<number>>;
-  readonly salvar: (fazendaId: string, ano: number, documento: DocumentoDoPan) => Leitura<DocumentoDoPan>;
+  readonly salvar: (
+    fazendaId: string,
+    ano: number,
+    gravacao: { readonly documento: DocumentoDoPan; readonly revisaoEsperada: number },
+  ) => Promise<Resultado<PanGuardado, FalhaDeConexao | RascunhoDesatualizado>>;
 };
 
 export type LeitorDePadroesVigentes = {

@@ -12,14 +12,14 @@ import {
   criarLeitorDePastagemEmMemoria,
   criarLeitorDeRebanhoEmMemoria,
 } from '@central/aplicacao/testes/lotacaoEmMemoria.ts';
-import type { EntradaDaLotacao } from '@central/contratos';
+import { esquemaDaEntradaDoPan, type EntradaDaLotacao } from '@central/contratos';
 import { ErroInterno, type DiaDaFazenda, type VersoesUsadas } from '@central/dominio';
 import { diaDeTeste, instanteDeTeste } from '@central/dominio/testes';
 import { ConflitoDeVersaoNoBanco } from '../errosDaGravacao.ts';
 import { AMBIENTE_DO_POSTGREST_FALSO, comPostgrestFalso, type PedidoRecebido } from '../testes/postgrestFalso.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarRepositorioDaLotacaoSupabase, resultadosDaLotacao } from './repositorioDaLotacaoSupabase.ts';
-import { criarRepositorioDoPanSupabase } from './repositorioDoPanSupabase.ts';
+import { criarRepositorioDoPanSupabase, versaoDoPanDaEntrada } from './repositorioDoPanSupabase.ts';
 import {
   criarRepositorioDoPlanejamentoForrageiroSupabase,
   entradaDoConteudoDoPlanejamento,
@@ -71,12 +71,14 @@ function versaoDoBanco(numero: number, estado: string, entrada: unknown) {
     vigente_desde: estado === 'publicada' ? '2026-12-01' : null,
     padrao_versoes: estado === 'publicada' ? { forrageiras: 4, parametros_manejo: 2, categorias: 1 } : {},
     regra_versao: estado === 'publicada' ? '1' : null,
+    publicado_por: estado === 'publicada' ? AUTOR : null,
     entrada,
   };
 }
 
 function documentoDoBanco(...versoes: ReturnType<typeof versaoDoBanco>[]) {
-  return () => Response.json([{ id: 'documento-1', criado_em: '2026-12-01T00:00:00Z', documento_versao: versoes }]);
+  return () =>
+    Response.json([{ id: 'documento-1', criado_em: '2026-12-01T00:00:00Z', revisao: 5, documento_versao: versoes }]);
 }
 
 function corpoDaChamada(pedidos: ReadonlyArray<PedidoRecebido>, rpc: string): unknown {
@@ -335,6 +337,7 @@ Deno.test('R-08 · D-724 · repositório do PAN no Supabase', async (t) => {
         conteudo: { ...entradaDoRascunho, suplementos: [] },
         baseadoNa: 1,
       });
+      assert.equal(lido.valor.revisao, 5);
     });
   });
 
@@ -354,7 +357,12 @@ Deno.test('R-08 · D-724 · repositório do PAN no Supabase', async (t) => {
         versoesUsadas: { padroes: [{ tipo: 'categorias' as const, numero: 1 }], regra: 1 },
       };
 
-      await repositorio.salvar(FAZENDA, 2027, { versoes: [versao], rascunho: null });
+      const salvo = await repositorio.salvar(FAZENDA, 2027, {
+        documento: { versoes: [versao], rascunho: null },
+        revisaoEsperada: lido.valor.revisao,
+      });
+
+      assert.equal(salvo.ok && salvo.valor.revisao, 6);
 
       assert.deepEqual(corpoDaChamada(pedidos, 'publicar_documento'), {
         p_fazenda_id: FAZENDA,
@@ -373,9 +381,38 @@ Deno.test('R-08 · D-724 · repositório do PAN no Supabase', async (t) => {
         },
         p_autor_id: AUTOR,
         p_ano: 2027,
+        p_revisao_esperada: 5,
       });
     });
   });
+
+  await t.step(
+    'D-724 · rascunho do PAN mudou depois da leitura: devolve rascunho_desatualizado e não sobrescreve',
+    async () => {
+      const respostas = {
+        'rpc/salvar_rascunho_de_documento': () =>
+          Response.json({ code: '40001', message: 'o rascunho mudou depois da leitura' }, { status: 409 }),
+      };
+      await comPostgrestFalso(respostas, async (url, pedidos) => {
+        const repositorio = criarRepositorioDoPanSupabase(cliente(url), AUTOR);
+        const documento = {
+          versoes: [],
+          rascunho: { conteudo: versaoDoPanDaEntrada(esquemaDaEntradaDoPan.parse(entradaDoRascunho)), baseadoNa: null },
+        };
+
+        const salvo = await repositorio.salvar(FAZENDA, 2027, { documento, revisaoEsperada: 3 });
+
+        assert.deepEqual(salvo, { ok: false, erro: { codigo: 'rascunho_desatualizado', revisaoEsperada: 3 } });
+        assert.deepEqual(
+          pedidos.map(({ caminho }) => caminho),
+          ['rpc/salvar_rascunho_de_documento'],
+        );
+        const corpo = corpoDaChamada(pedidos, 'salvar_rascunho_de_documento');
+        assert.ok(typeof corpo === 'object' && corpo !== null && 'p_revisao_esperada' in corpo);
+        assert.equal(corpo.p_revisao_esperada, 3);
+      });
+    },
+  );
 
   await t.step('entrada do PAN fora do formato é defeito, não PAN vazio', async () => {
     const respostas = { documento: documentoDoBanco(versaoDoBanco(1, 'rascunho', { ano: 2027 })) };

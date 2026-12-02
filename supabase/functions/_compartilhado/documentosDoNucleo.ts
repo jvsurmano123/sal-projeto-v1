@@ -55,10 +55,17 @@ export type DocumentoDaFazenda = {
   readonly ano: number | null;
 };
 
+export type VersaoVigenteDoDocumento = {
+  readonly numero: number;
+  readonly vigenteDesde: string;
+  readonly publicadoPor: string | null;
+  readonly temRascunho: boolean;
+};
+
 export type ServidorDosDocumentosDoNucleo = {
   readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
   readonly lerFazenda: (fazendaId: string) => Promise<FazendaDaLotacao | undefined>;
-  readonly lerVersaoVigente: (documento: DocumentoDaFazenda) => Promise<number | null>;
+  readonly lerVersaoVigente: (documento: DocumentoDaFazenda) => Promise<VersaoVigenteDoDocumento | null>;
   readonly casosDeUsoDoAutor: (autorId: string) => CasosDeUsoDosDocumentosDoNucleo;
 };
 

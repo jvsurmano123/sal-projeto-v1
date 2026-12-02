@@ -9,8 +9,11 @@ import {
   reaisPorKgDeTeste,
 } from '@central/dominio/testes';
 import { criarCriarRascunhoDoPan } from '../nutricao/casos-de-uso/criarRascunhoDoPan.ts';
-import { criarEditarCabecasPlanejadas } from '../nutricao/casos-de-uso/editarCabecasPlanejadas.ts';
-import { criarEditarCelulaDoPan } from '../nutricao/casos-de-uso/editarCelulaDoPan.ts';
+import {
+  criarEditarCabecasPlanejadas,
+  type ComandoDeEditarCabecasPlanejadas,
+} from '../nutricao/casos-de-uso/editarCabecasPlanejadas.ts';
+import { criarEditarCelulaDoPan, type ComandoDeEditarCelulaDoPan } from '../nutricao/casos-de-uso/editarCelulaDoPan.ts';
 import { criarPreencherComUsoAtual } from '../nutricao/casos-de-uso/preencherComUsoAtual.ts';
 import { criarPublicarPan } from '../nutricao/casos-de-uso/publicarPan.ts';
 import { criarResumoDoPan } from '../nutricao/casos-de-uso/resumoDoPan.ts';
@@ -20,6 +23,7 @@ import {
   criarLeitorDoRebanhoAtualEmMemoria,
   criarRelogioEmMemoria,
   criarRepositorioDoPanEmMemoria,
+  type RepositorioDoPanEmMemoria,
 } from './emMemoria.ts';
 
 export const FAZENDA = 'fazenda-teste';
@@ -105,6 +109,24 @@ function rebanhoDoExemplo() {
   });
 }
 
+type SemRevisao<C> = Omit<C, 'revisao'> & { readonly revisao?: number };
+
+function editarCelulaNaRevisaoAtual(
+  pans: RepositorioDoPanEmMemoria,
+  editar: ReturnType<typeof criarEditarCelulaDoPan>,
+) {
+  return (comando: SemRevisao<ComandoDeEditarCelulaDoPan>) =>
+    editar({ ...comando, revisao: comando.revisao ?? pans.revisao(comando.fazendaId, comando.ano) });
+}
+
+function editarCabecasNaRevisaoAtual(
+  pans: RepositorioDoPanEmMemoria,
+  editar: ReturnType<typeof criarEditarCabecasPlanejadas>,
+) {
+  return (comando: SemRevisao<ComandoDeEditarCabecasPlanejadas>) =>
+    editar({ ...comando, revisao: comando.revisao ?? pans.revisao(comando.fazendaId, comando.ano) });
+}
+
 export function montarCenarioDoPan({ preencherComUsoAtualLigado = false }: OpcoesDoCenario = {}) {
   const pans = criarRepositorioDoPanEmMemoria();
   const nutricao = nutricaoDoExemplo();
@@ -122,8 +144,8 @@ export function montarCenarioDoPan({ preencherComUsoAtualLigado = false }: Opcoe
     padroes,
     criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho }),
     preencherComUsoAtual: criarPreencherComUsoAtual({ pans, rebanho, nutricao, preencherComUsoAtualLigado }),
-    editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
-    editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
+    editarCelulaDoPan: editarCelulaNaRevisaoAtual(pans, criarEditarCelulaDoPan({ pans, nutricao })),
+    editarCabecasPlanejadas: editarCabecasNaRevisaoAtual(pans, criarEditarCabecasPlanejadas({ pans })),
     resumoDoPan: criarResumoDoPan({ pans, nutricao }),
     publicarPan: criarPublicarPan({ pans, nutricao, padroes, relogio }),
   };

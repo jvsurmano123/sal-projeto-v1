@@ -33,6 +33,7 @@ const mes = z.number().int().min(1).max(MESES_DO_ANO);
 const categoria = z.enum(CATEGORIAS_DO_PAN);
 const cabecas = z.number().int().min(0).max(MAIOR_INTEIRO);
 const numeroDaVersao = z.number().int().min(1).max(MAIOR_INTEIRO);
+const revisao = z.number().int().min(0).max(MAIOR_INTEIRO);
 
 export const esquemaDaEpoca = z.enum(['aguas', 'seca']);
 
@@ -70,11 +71,12 @@ export const esquemaDaAlteracaoDoPan = z.discriminatedUnion('acao', [
   z.strictObject({ acao: z.literal('criar') }),
   z.strictObject({
     acao: z.literal('editar_celula'),
+    revisao,
     categoria,
     mes,
     celula: esquemaDaCelulaInformadaDoPan,
   }),
-  z.strictObject({ acao: z.literal('editar_cabecas'), categoria, mes, cabecas }),
+  z.strictObject({ acao: z.literal('editar_cabecas'), revisao, categoria, mes, cabecas }),
 ]);
 
 export const esquemaDaEntradaDoPan = z.strictObject({
@@ -131,6 +133,7 @@ export const esquemaDoRascunhoSalvo = z.strictObject({
   tipo: tipoDoDocumento,
   versaoVigente: numeroDaVersao.nullable(),
   baseadoNa: numeroDaVersao.nullable(),
+  revisao: revisao.nullable(),
 });
 
 export const esquemaDoDocumentoPublicado = z.strictObject({

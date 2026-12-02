@@ -1,6 +1,7 @@
 BEGIN;
 
 \set cons    'f0000000-0000-0000-0000-0000000000c1'
+\set outro   'f0000000-0000-0000-0000-0000000000c2'
 \set cli_a   'f1000000-0000-0000-0000-0000000000a1'
 \set faz_a   'f2000000-0000-0000-0000-0000000000a1'
 \set ret_a   'f3000000-0000-0000-0000-0000000000a1'
@@ -27,9 +28,10 @@ END $$;
 
 GRANT EXECUTE ON FUNCTION pg_temp.confere(text, text, text), pg_temp.tenta(text) TO authenticated, service_role;
 
-INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cons', 'cons@documentos-do-nucleo.teste', now());
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  (:'cons', 'cons@documentos-do-nucleo.teste', now()), (:'outro', 'outro@documentos-do-nucleo.teste', now());
 INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES
-  (:'cons', 'Consultora Responsável', 'maxima', true);
+  (:'cons', 'Consultora Responsável', 'maxima', true), (:'outro', 'Consultor Secundário', 'maxima', true);
 INSERT INTO central.cliente (id, nome, cpf_cnpj, tipo_pessoa) VALUES
   (:'cli_a', 'Agropecuária Boa Vista Ltda', '11222333000181', 'juridica');
 INSERT INTO central.fazenda (id, cliente_id, nome, municipio, uf, fuso) VALUES
@@ -62,7 +64,7 @@ SELECT pg_temp.confere('D-216 · rascunho sem autor é recusado', '23514',
   pg_temp.tenta(format($s$SELECT central.salvar_rascunho_de_documento(%L, 'carga_suporte', %L, NULL, NULL)$s$,
     :'faz_a', :'entrada_cs')));
 
-SELECT pg_temp.confere('D-724 · o primeiro rascunho da lotação é a versão 1', '1',
+SELECT pg_temp.confere('D-724 · o primeiro rascunho da lotação deixa o documento na revisão 1', '1',
   central.salvar_rascunho_de_documento(:'faz_a', 'carga_suporte', :'entrada_cs', :'cons', NULL)::text);
 SELECT pg_temp.confere('D-724 · o primeiro rascunho da lotação cria o documento e guarda a entrada', 'rascunho|aguas',
   (SELECT v.estado || '|' || (v.entrada ->> 'epoca') FROM central.documento_versao v
@@ -116,12 +118,48 @@ SELECT pg_temp.confere('ENG-090 · publicar de novo a mesma versão devolve a ve
     '{"recomendacoes":[],"resultados":[]}', %L, NULL)$s$, :'faz_a', :'padroes', :'entrada_cs', :'cons')) || '|' ||
   (SELECT count(*)::text FROM central.carga_suporte_resultado r WHERE r.fazenda_id = :'faz_a' AND r.situacao = 'ocupado'));
 
-SELECT pg_temp.confere('D-724 · editar depois de publicar abre o rascunho da versão 2', '2',
+SELECT pg_temp.confere('D-724 · editar depois de publicar abre um rascunho e o documento vai à revisão 3', '3',
   central.salvar_rascunho_de_documento(:'faz_a', 'carga_suporte',
     '{"epoca":"seca","recomendacao":{"geral":"Vender 30 bois.","porPasto":[]}}', :'cons')::text);
 SELECT pg_temp.confere('D-724 · a versão 2 fica em rascunho', 'rascunho',
   (SELECT v.estado FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'carga_suporte' AND v.numero = 2));
+
+SELECT pg_temp.confere('D-724 · salvar sobre revisão desatualizada é conflito e a entrada não muda', '40001|seca',
+  pg_temp.tenta(format($s$SELECT central.salvar_rascunho_de_documento(%L, 'carga_suporte',
+    '{"epoca":"aguas","recomendacao":{"geral":"Outra.","porPasto":[]}}', %L, NULL, 2)$s$, :'faz_a', :'cons')) || '|' ||
+  (SELECT v.entrada ->> 'epoca' FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
+   WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'carga_suporte' AND v.numero = 2));
+
+SELECT pg_temp.confere('D-724 · salvar sobre a revisão lida grava e sobe a revisão', '4',
+  central.salvar_rascunho_de_documento(:'faz_a', 'carga_suporte',
+    '{"epoca":"seca","recomendacao":{"geral":"Vender 40 bois.","porPasto":[]}}', :'cons', NULL, 3)::text);
+
+SELECT pg_temp.confere('D-724 · publicar sobre revisão desatualizada é conflito', '40001',
+  pg_temp.tenta(format($s$SELECT central.publicar_documento(%L, 'carga_suporte', 2, '2027-01-11', %L, '1', '{}',
+    '{"recomendacoes":[],"resultados":[]}', %L, NULL, 3)$s$, :'faz_a', :'padroes', :'cons')));
+
+SELECT pg_temp.confere('D-724 · publicar documento que não existe é recusado como não encontrado', 'P0002',
+  pg_temp.tenta(format($s$SELECT central.publicar_documento(%L, 'pan', 1, '2027-01-10', '{"categorias":1}', '1', '{}',
+    '{"celulas":[],"suplementos":[]}', %L, 2099)$s$, :'faz_a', :'cons')));
+
+UPDATE central.documento SET requer_aprovacao = true WHERE fazenda_id = :'faz_a' AND tipo = 'carga_suporte';
+SELECT pg_temp.confere('D-171 · documento que requer aprovação não é publicado direto', 'P0001',
+  pg_temp.tenta(format($s$SELECT central.publicar_documento(%L, 'carga_suporte', 2, '2027-01-11', %L, '1', '{}',
+    '{"recomendacoes":[],"resultados":[]}', %L)$s$, :'faz_a', :'padroes', :'cons')));
+UPDATE central.documento SET requer_aprovacao = false WHERE fazenda_id = :'faz_a' AND tipo = 'carga_suporte';
+
+UPDATE central.documento SET travado_por = :'outro', travado_em = now() WHERE fazenda_id = :'faz_a' AND tipo = 'carga_suporte';
+SELECT pg_temp.confere('D-208 · documento travado por outra pessoa não é publicado', '55P03|rascunho',
+  pg_temp.tenta(format($s$SELECT central.publicar_documento(%L, 'carga_suporte', 2, '2027-01-11', %L, '1', '{}',
+    '{"recomendacoes":[],"resultados":[]}', %L)$s$, :'faz_a', :'padroes', :'cons')) || '|' ||
+  (SELECT v.estado FROM central.documento_versao v JOIN central.documento d ON d.id = v.documento_id
+   WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'carga_suporte' AND v.numero = 2));
+UPDATE central.documento SET travado_por = :'cons', travado_em = now() WHERE fazenda_id = :'faz_a' AND tipo = 'carga_suporte';
+SELECT pg_temp.confere('D-208 · quem travou o documento publica', 'ok',
+  pg_temp.tenta(format($s$SELECT central.publicar_documento(%L, 'carga_suporte', 2, '2027-01-11', %L, '1', '{}',
+    '{"recomendacoes":[{"pastoId":null,"texto":"Vender 40 bois."}],"resultados":[]}', %L, NULL, 4)$s$,
+    :'faz_a', :'padroes', :'cons')));
 
 SELECT pg_temp.confere('D-722 · grupo da premissa sem curva no padrão usado é recusado', 'ok|23503',
   pg_temp.tenta(format($s$SELECT central.salvar_rascunho_de_documento(%L, 'planejamento_alimentar',
@@ -193,7 +231,7 @@ SELECT pg_temp.confere('D-724 · a entrada da versão publicada não muda', '230
 
 SELECT pg_temp.confere('D-724 · um só rascunho por documento', '23505',
   pg_temp.tenta(format($s$INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero)
-    SELECT 'f9000000-0000-0000-0000-000000000001', d.fazenda_id, d.id, 3 FROM central.documento d
-    WHERE d.fazenda_id = %L AND d.tipo = 'carga_suporte'$s$, :'faz_a')));
+    SELECT 'f9000000-0000-0000-0000-000000000001', d.fazenda_id, d.id, 9 FROM central.documento d
+    WHERE d.fazenda_id = %L AND d.tipo = 'pan' AND d.ano = 2028$s$, :'faz_a')));
 
 \ir replica_local/fim.sql

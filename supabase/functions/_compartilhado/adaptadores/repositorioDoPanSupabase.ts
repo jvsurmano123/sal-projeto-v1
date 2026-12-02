@@ -15,14 +15,15 @@ import {
   type Resultado,
   type VersaoDoPan,
 } from '@central/dominio';
+import { ConflitoDeVersaoNoBanco } from '../errosDaGravacao.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import {
-  criarGravacaoDoDocumento,
   lerDocumentoDoNucleo,
   montarDocumento,
   temVersao,
   type ChaveDoDocumento,
 } from './documentoDoNucleoSupabase.ts';
+import { criarGravacaoDoDocumento } from './gravacaoDoDocumentoSupabase.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
 
 type CategoriaDoPan = (typeof CATEGORIAS_DO_PAN)[number];
@@ -212,17 +213,22 @@ export function criarRepositorioDoPanSupabase(cliente: ClienteDoServidor, autorI
     ler: async (fazendaId, ano) => {
       const lido = await lerDocumentoDoNucleo(cliente, chaveDo(fazendaId, ano));
       if (!temVersao(lido)) return sucesso(null);
-      return sucesso(
-        await montarDocumento(lido, {
-          daVigente: async ({ cabecalho }) => versaoDoPanDaEntrada(await lerLinhasDaVersao(cliente, cabecalho.id, ano)),
-          doRascunho: (entrada) => Promise.resolve(versaoDoPanDaEntrada(entradaDaLinha(entrada))),
-        }),
-      );
+      const documento = await montarDocumento(lido, {
+        daVigente: async ({ cabecalho }) => versaoDoPanDaEntrada(await lerLinhasDaVersao(cliente, cabecalho.id, ano)),
+        doRascunho: (entrada) => Promise.resolve(versaoDoPanDaEntrada(entradaDaLinha(entrada))),
+      });
+      return sucesso({ ...documento, revisao: lido.revisao });
     },
     lerAnosComPan: (fazendaId) => lerAnosComPan(cliente, fazendaId),
-    salvar: async (fazendaId, ano, documento) => {
-      await gravar(chaveDo(fazendaId, ano), documento);
-      return sucesso(documento);
+    salvar: async (fazendaId, ano, { documento, revisaoEsperada }) => {
+      try {
+        const revisao = await gravar(chaveDo(fazendaId, ano), documento, revisaoEsperada);
+        return sucesso({ ...documento, revisao: revisao ?? revisaoEsperada + 1 });
+      } catch (erro) {
+        if (erro instanceof ConflitoDeVersaoNoBanco)
+          return falha({ codigo: 'rascunho_desatualizado', revisaoEsperada });
+        throw erro;
+      }
     },
   };
 }

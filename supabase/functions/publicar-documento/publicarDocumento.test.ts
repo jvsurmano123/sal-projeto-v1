@@ -45,6 +45,7 @@ const PAN_PREENCHIDO = [
     ...PAN,
     alteracao: {
       acao: 'editar_celula',
+      revisao: mes,
       categoria: 'garrote',
       mes,
       celula: { tipo: 'suplemento', suplementoId: MINERAL },
@@ -52,7 +53,13 @@ const PAN_PREENCHIDO = [
   })),
   ...MESES.map((mes) => ({
     ...PAN,
-    alteracao: { acao: 'editar_celula', categoria: 'boi_terminacao', mes, celula: { tipo: 'sem_suplementacao' } },
+    alteracao: {
+      acao: 'editar_celula',
+      revisao: 12 + mes,
+      categoria: 'boi_terminacao',
+      mes,
+      celula: { tipo: 'sem_suplementacao' },
+    },
   })),
 ];
 
@@ -134,6 +141,32 @@ Deno.test('D-724 · D-722 · ENG-103 · publicar-documento publica a lotação r
     assert.equal(status, 409);
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'versao_desatualizada', campo: 'versaoEsperada' }] });
     assert.equal(lotacoes.guardados.length, gravados);
+  });
+
+  await t.step(
+    'ENG-090 · repetir a publicação já concluída pela mesma pessoa devolve a mesma versão, sem gravar',
+    async () => {
+      const { publicar, lotacoes } = await comRascunho();
+      const primeira = await chamarFuncao(publicar, PUBLICAR_LOTACAO);
+      const gravados = lotacoes.guardados.length;
+
+      const repetida = await chamarFuncao(publicar, PUBLICAR_LOTACAO);
+
+      assert.equal(repetida.status, 200);
+      assert.deepEqual(repetida.corpo, primeira.corpo);
+      assert.equal(lotacoes.guardados.length, gravados);
+    },
+  );
+
+  await t.step('D-724 · versão esperada de duas versões atrás continua sendo conflito (409)', async () => {
+    const { publicar, salvar } = await comRascunho();
+    await chamarFuncao(publicar, PUBLICAR_LOTACAO);
+    await chamarFuncao(salvar, { ...LOTACAO, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
+    await chamarFuncao(publicar, { ...PUBLICAR_LOTACAO, versaoEsperada: 1 });
+
+    const { status } = await chamarFuncao(publicar, PUBLICAR_LOTACAO);
+
+    assert.equal(status, 409);
   });
 
   await t.step('D-724 · com a versão esperada certa, publica a versão 2 e a 1 não muda', async () => {

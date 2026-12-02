@@ -8,6 +8,8 @@ const TIPO_DA_FALHA_PELO_CODIGO: Readonly<Partial<Record<string, TipoDeFalha>>> 
   acao_fora_do_perfil: 'sem_permissao',
   retiro_fora_do_escopo: 'sem_permissao',
   acao_fora_do_papel_na_equipe: 'sem_permissao',
+  rascunho_desatualizado: 'conflito_de_versao',
+  documento_travado: 'conflito_de_versao',
   sem_conexao: 'defeito',
   falha_no_servidor: 'defeito',
 };

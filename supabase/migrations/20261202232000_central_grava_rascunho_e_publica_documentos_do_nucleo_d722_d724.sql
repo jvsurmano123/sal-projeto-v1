@@ -3,6 +3,10 @@ ALTER TABLE central.documento_versao ADD COLUMN entrada jsonb;
 ALTER TABLE central.documento_versao
   ADD CONSTRAINT documento_versao_entrada_ck CHECK (entrada IS NULL OR jsonb_typeof(entrada) = 'object');
 
+ALTER TABLE central.documento ADD COLUMN revisao integer NOT NULL DEFAULT 0;
+
+ALTER TABLE central.documento ADD CONSTRAINT documento_revisao_ck CHECK (revisao >= 0);
+
 CREATE UNIQUE INDEX documento_versao_um_rascunho_por_documento_uq ON central.documento_versao (documento_id)
   WHERE estado <> 'publicada';
 
@@ -32,8 +36,28 @@ BEGIN
 END
 $$;
 
+CREATE FUNCTION central.conferir_revisao_do_documento(p_documento uuid, p_revisao_esperada integer) RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_revisao integer;
+BEGIN
+  IF p_revisao_esperada IS NULL THEN
+    RETURN;
+  END IF;
+  SELECT d.revisao INTO v_revisao FROM central.documento d WHERE d.id = p_documento;
+  IF coalesce(v_revisao, 0) <> p_revisao_esperada THEN
+    RAISE EXCEPTION 'central.documento: o rascunho mudou depois da leitura (revisão % e não %) (D-724)',
+      coalesce(v_revisao, 0), p_revisao_esperada
+      USING ERRCODE = 'serialization_failure';
+  END IF;
+END
+$$;
+
 CREATE FUNCTION central.salvar_rascunho_de_documento(
-  p_fazenda_id uuid, p_tipo text, p_entrada jsonb, p_autor_id uuid, p_ano integer DEFAULT NULL
+  p_fazenda_id uuid, p_tipo text, p_entrada jsonb, p_autor_id uuid, p_ano integer DEFAULT NULL,
+  p_revisao_esperada integer DEFAULT NULL
 )
 RETURNS integer
 LANGUAGE plpgsql
@@ -43,6 +67,7 @@ DECLARE
   v_documento uuid;
   v_rascunho central.documento_versao;
   v_numero integer;
+  v_revisao integer;
 BEGIN
   IF p_tipo NOT IN ('carga_suporte', 'planejamento_alimentar', 'pan') THEN
     RAISE EXCEPTION 'central.documento: tipo % sem rascunho pela API (D-724)', p_tipo USING ERRCODE = 'check_violation';
@@ -63,15 +88,21 @@ BEGIN
   SELECT * INTO v_rascunho FROM central.documento_versao v
   WHERE v.documento_id = v_documento AND v.estado <> 'publicada';
   IF FOUND THEN
-    UPDATE central.documento_versao SET entrada = p_entrada
-    WHERE id = v_rascunho.id AND entrada IS DISTINCT FROM p_entrada;
-    RETURN v_rascunho.numero;
+    IF v_rascunho.entrada IS NOT DISTINCT FROM p_entrada THEN
+      SELECT d.revisao INTO v_revisao FROM central.documento d WHERE d.id = v_documento;
+      RETURN v_revisao;
+    END IF;
+    PERFORM central.conferir_revisao_do_documento(v_documento, p_revisao_esperada);
+    UPDATE central.documento_versao SET entrada = p_entrada WHERE id = v_rascunho.id;
+  ELSE
+    PERFORM central.conferir_revisao_do_documento(v_documento, p_revisao_esperada);
+    SELECT coalesce(max(v.numero), 0) + 1 INTO v_numero FROM central.documento_versao v
+    WHERE v.documento_id = v_documento;
+    INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, entrada)
+    VALUES (gen_random_uuid(), p_fazenda_id, v_documento, v_numero, p_entrada);
   END IF;
-
-  SELECT coalesce(max(v.numero), 0) + 1 INTO v_numero FROM central.documento_versao v WHERE v.documento_id = v_documento;
-  INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, entrada)
-  VALUES (gen_random_uuid(), p_fazenda_id, v_documento, v_numero, p_entrada);
-  RETURN v_numero;
+  UPDATE central.documento SET revisao = revisao + 1 WHERE id = v_documento RETURNING revisao INTO v_revisao;
+  RETURN v_revisao;
 END
 $$;
 
@@ -213,7 +244,7 @@ $$;
 
 CREATE FUNCTION central.publicar_documento(
   p_fazenda_id uuid, p_tipo text, p_numero integer, p_vigente_desde date, p_padrao_versoes jsonb, p_regra_versao text,
-  p_entrada jsonb, p_conteudo jsonb, p_autor_id uuid, p_ano integer DEFAULT NULL
+  p_entrada jsonb, p_conteudo jsonb, p_autor_id uuid, p_ano integer DEFAULT NULL, p_revisao_esperada integer DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -221,6 +252,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_documento uuid;
+  v_documento_lido central.documento;
   v_vigente integer;
   v_versao central.documento_versao;
 BEGIN
@@ -228,11 +260,25 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended('central.documento:' || p_fazenda_id::text || ':' || p_tipo, 0));
 
   v_documento := central.documento_do_nucleo(p_fazenda_id, p_tipo, p_ano);
+  IF v_documento IS NULL THEN
+    RAISE EXCEPTION 'central.documento: documento % da fazenda não existe (D-724)', p_tipo USING ERRCODE = 'no_data_found';
+  END IF;
   SELECT * INTO v_versao FROM central.documento_versao v
   WHERE v.documento_id = v_documento AND v.numero = p_numero AND v.estado = 'publicada';
   IF FOUND THEN
     RETURN v_versao.id;
   END IF;
+
+  SELECT * INTO v_documento_lido FROM central.documento d WHERE d.id = v_documento;
+  IF v_documento_lido.requer_aprovacao THEN
+    RAISE EXCEPTION 'documento_requer_aprovacao' USING ERRCODE = 'P0001',
+      DETAIL = 'central.documento: publicação de documento que requer aprovação ainda não tem fluxo de aprovação (D-171)';
+  END IF;
+  IF v_documento_lido.travado_por IS NOT NULL AND v_documento_lido.travado_por <> p_autor_id THEN
+    RAISE EXCEPTION 'documento_travado' USING ERRCODE = 'lock_not_available',
+      DETAIL = 'central.documento: o documento está travado por outra pessoa (D-208, D-222)';
+  END IF;
+  PERFORM central.conferir_revisao_do_documento(v_documento, p_revisao_esperada);
 
   SELECT max(v.numero) INTO v_vigente FROM central.documento_versao v
   WHERE v.documento_id = v_documento AND v.estado = 'publicada';
@@ -256,13 +302,15 @@ BEGIN
   UPDATE central.documento_versao
   SET estado = 'publicada', vigente_desde = p_vigente_desde, publicado_por = p_autor_id, publicado_em = now()
   WHERE id = v_versao.id;
-  UPDATE central.documento SET estado = 'publicado', versao_publicada_id = v_versao.id WHERE id = v_documento;
+  UPDATE central.documento SET estado = 'publicado', versao_publicada_id = v_versao.id, revisao = revisao + 1
+  WHERE id = v_documento;
   RETURN v_versao.id;
 END
 $$;
 
 REVOKE ALL ON FUNCTION central.documento_do_nucleo(uuid, text, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.marcar_autor_da_api(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION central.conferir_revisao_do_documento(uuid, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.padrao_usado(jsonb, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.gravar_conteudo_da_carga_suporte(central.documento_versao, jsonb)
   FROM PUBLIC, anon, authenticated;
@@ -270,15 +318,16 @@ REVOKE ALL ON FUNCTION central.gravar_conteudo_do_planejamento_alimentar(central
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION central.gravar_conteudo_do_pan(central.documento_versao, jsonb, jsonb)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION central.salvar_rascunho_de_documento(uuid, text, jsonb, uuid, integer)
+REVOKE ALL ON FUNCTION central.salvar_rascunho_de_documento(uuid, text, jsonb, uuid, integer, integer)
   FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION central.publicar_documento(uuid, text, integer, date, jsonb, text, jsonb, jsonb, uuid, integer)
+REVOKE ALL ON FUNCTION central.publicar_documento(uuid, text, integer, date, jsonb, text, jsonb, jsonb, uuid, integer, integer)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION central.salvar_rascunho_de_documento(uuid, text, jsonb, uuid, integer) TO service_role;
-GRANT EXECUTE ON FUNCTION central.publicar_documento(uuid, text, integer, date, jsonb, text, jsonb, jsonb, uuid, integer)
+GRANT EXECUTE ON FUNCTION central.salvar_rascunho_de_documento(uuid, text, jsonb, uuid, integer, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION central.publicar_documento(uuid, text, integer, date, jsonb, text, jsonb, jsonb, uuid, integer, integer)
   TO service_role;
 GRANT EXECUTE ON FUNCTION central.documento_do_nucleo(uuid, text, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION central.marcar_autor_da_api(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION central.conferir_revisao_do_documento(uuid, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION central.padrao_usado(jsonb, text) TO service_role;
 GRANT EXECUTE ON FUNCTION central.gravar_conteudo_da_carga_suporte(central.documento_versao, jsonb) TO service_role;
 GRANT EXECUTE ON FUNCTION central.gravar_conteudo_do_planejamento_alimentar(central.documento_versao, jsonb, jsonb)
