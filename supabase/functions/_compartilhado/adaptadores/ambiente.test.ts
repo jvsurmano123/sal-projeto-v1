@@ -2,35 +2,83 @@ import assert from 'node:assert/strict';
 import { ErroInterno } from '@central/dominio';
 import { lerAmbienteDoServidor } from './ambiente.ts';
 
-Deno.test('ENG-170 · o ambiente do servidor vem das variáveis do Supabase', async (t) => {
-  await t.step('lê a URL, a chave anônima e a chave de serviço injetadas pelo runtime', () => {
-    const variaveis: Record<string, string> = {
-      SUPABASE_URL: 'http://kong:8000',
-      SUPABASE_ANON_KEY: 'anon',
-      SUPABASE_SERVICE_ROLE_KEY: 'servico',
-    };
+const URL_DO_SUPABASE_LOCAL = 'http://kong:8000';
+const CHAVE_ANONIMA = 'chave-anon-de-teste';
+const CHAVE_DE_SERVICO = 'chave-de-servico-de-teste';
 
-    assert.deepEqual(
-      lerAmbienteDoServidor((nome) => variaveis[nome]),
-      { urlDoSupabase: 'http://kong:8000', chaveAnonima: 'anon', chaveDeServico: 'servico' },
+function jwtComPapel(papel: string): string {
+  const carga = btoa(JSON.stringify({ role: papel }))
+    .replaceAll('=', '')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+  return ['eyJhbGciOiJIUzI1NiJ9', carga, 'assinatura'].join('.');
+}
+
+function lerDe(variaveis: Readonly<Record<string, string>>) {
+  return () => lerAmbienteDoServidor((nome) => variaveis[nome]);
+}
+
+function falhaCom(trecho: string) {
+  return (erro: unknown) => erro instanceof ErroInterno && erro.message.includes(trecho);
+}
+
+const COMPLETO = {
+  SUPABASE_URL: URL_DO_SUPABASE_LOCAL,
+  SUPABASE_ANON_KEY: CHAVE_ANONIMA,
+  SUPABASE_SERVICE_ROLE_KEY: CHAVE_DE_SERVICO,
+};
+
+Deno.test('ENG-170 · D-731 · o ambiente do servidor é validado na partida da function', async (t) => {
+  await t.step('lê a URL, a chave anônima e a chave de serviço injetadas pelo runtime, sem espaços nas pontas', () => {
+    assert.deepEqual(lerDe({ ...COMPLETO, SUPABASE_URL: ` ${URL_DO_SUPABASE_LOCAL} ` })(), {
+      urlDoSupabase: URL_DO_SUPABASE_LOCAL,
+      chaveAnonima: CHAVE_ANONIMA,
+      chaveDeServico: CHAVE_DE_SERVICO,
+    });
+  });
+
+  await t.step('aceita o projeto na nuvem (https://<projeto>.supabase.co) e a chave anon em JWT', () => {
+    const chave = jwtComPapel('anon');
+    assert.deepEqual(lerDe({ ...COMPLETO, SUPABASE_URL: 'https://abcdefgh.supabase.co', SUPABASE_ANON_KEY: chave })(), {
+      urlDoSupabase: 'https://abcdefgh.supabase.co',
+      chaveAnonima: chave,
+      chaveDeServico: CHAVE_DE_SERVICO,
+    });
+  });
+
+  await t.step('variável ausente para a partida com o nome dela', () => {
+    assert.throws(
+      lerDe({ SUPABASE_URL: URL_DO_SUPABASE_LOCAL, SUPABASE_SERVICE_ROLE_KEY: CHAVE_DE_SERVICO }),
+      falhaCom('Falta SUPABASE_ANON_KEY.'),
     );
   });
 
   await t.step('ENG-072 · sem a chave de serviço a function não sobe, porque só ela grava depois de autorizar', () => {
-    const variaveis: Record<string, string> = { SUPABASE_URL: 'http://kong:8000', SUPABASE_ANON_KEY: 'anon' };
-
     assert.throws(
-      () => lerAmbienteDoServidor((nome) => variaveis[nome]),
-      (erro: unknown) =>
-        erro instanceof ErroInterno && erro.message === 'variável de ambiente SUPABASE_SERVICE_ROLE_KEY ausente',
+      lerDe({ SUPABASE_URL: URL_DO_SUPABASE_LOCAL, SUPABASE_ANON_KEY: CHAVE_ANONIMA }),
+      falhaCom('Falta SUPABASE_SERVICE_ROLE_KEY.'),
     );
   });
 
-  await t.step('variável ausente é defeito de configuração, com o nome dela e sem valor', () => {
+  await t.step('todas as ausentes aparecem juntas na mesma mensagem', () => {
+    assert.throws(lerDe({}), falhaCom('Falta SUPABASE_URL. Falta SUPABASE_ANON_KEY. Falta SUPABASE_SERVICE_ROLE_KEY.'));
+  });
+
+  await t.step('URL que não é https://<projeto>.supabase.co nem local é recusada', () => {
     assert.throws(
-      () => lerAmbienteDoServidor((nome) => (nome === 'SUPABASE_URL' ? 'http://kong:8000' : undefined)),
+      lerDe({ ...COMPLETO, SUPABASE_URL: 'https://supabase.exemplo.com' }),
+      falhaCom('SUPABASE_URL precisa ser https://<projeto>.supabase.co ou um endereço local'),
+    );
+  });
+
+  await t.step('chave de serviço no lugar da anon é recusada, sem mostrar o valor', () => {
+    const chaveDeServico = jwtComPapel('service_role');
+    assert.throws(
+      lerDe({ ...COMPLETO, SUPABASE_ANON_KEY: chaveDeServico }),
       (erro: unknown) =>
-        erro instanceof ErroInterno && erro.message === 'variável de ambiente SUPABASE_ANON_KEY ausente',
+        falhaCom('SUPABASE_ANON_KEY recebeu uma chave de serviço')(erro) &&
+        erro instanceof Error &&
+        !erro.message.includes(chaveDeServico),
     );
   });
 });

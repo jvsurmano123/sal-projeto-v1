@@ -1,3 +1,10 @@
+import {
+  HOSTS_LOCAIS_DO_NAVEGADOR,
+  lerVariaveisDeAmbiente,
+  regraDaChavePublicaDoSupabase,
+  regraDaUrlDoSupabase,
+  regraDeTextoObrigatorio,
+} from '@central/contratos';
 import { ErroInterno } from '@central/dominio';
 
 export type AmbienteDoServidor = {
@@ -8,16 +15,25 @@ export type AmbienteDoServidor = {
 
 export type LerVariavel = (nome: string) => string | undefined;
 
-export function lerAmbienteDoServidor(lerVariavel: LerVariavel = (nome) => Deno.env.get(nome)): AmbienteDoServidor {
-  return {
-    urlDoSupabase: variavelObrigatoria(lerVariavel, 'SUPABASE_URL'),
-    chaveAnonima: variavelObrigatoria(lerVariavel, 'SUPABASE_ANON_KEY'),
-    chaveDeServico: variavelObrigatoria(lerVariavel, 'SUPABASE_SERVICE_ROLE_KEY'),
-  };
-}
+export const HOSTS_LOCAIS_DO_SERVIDOR: readonly string[] = [...HOSTS_LOCAIS_DO_NAVEGADOR, 'kong'];
 
-function variavelObrigatoria(lerVariavel: LerVariavel, nome: string): string {
-  const valor = lerVariavel(nome);
-  if (!valor) throw new ErroInterno(`variável de ambiente ${nome} ausente`);
-  return valor;
+const REGRAS_DO_SERVIDOR = {
+  SUPABASE_URL: regraDaUrlDoSupabase('SUPABASE_URL', HOSTS_LOCAIS_DO_SERVIDOR),
+  SUPABASE_ANON_KEY: regraDaChavePublicaDoSupabase('SUPABASE_ANON_KEY'),
+  SUPABASE_SERVICE_ROLE_KEY: regraDeTextoObrigatorio('SUPABASE_SERVICE_ROLE_KEY'),
+};
+
+export function lerAmbienteDoServidor(lerVariavel: LerVariavel = (nome) => Deno.env.get(nome)): AmbienteDoServidor {
+  const fonte = Object.fromEntries(Object.keys(REGRAS_DO_SERVIDOR).map((nome) => [nome, lerVariavel(nome)]));
+  const leitura = lerVariaveisDeAmbiente(REGRAS_DO_SERVIDOR, fonte);
+  if (!leitura.ok) {
+    throw new ErroInterno(
+      `Ambiente das Edge Functions inválido. ${leitura.problemas.join(' ')} Veja supabase/functions/README.md.`,
+    );
+  }
+  return {
+    urlDoSupabase: leitura.variaveis.SUPABASE_URL,
+    chaveAnonima: leitura.variaveis.SUPABASE_ANON_KEY,
+    chaveDeServico: leitura.variaveis.SUPABASE_SERVICE_ROLE_KEY,
+  };
 }
