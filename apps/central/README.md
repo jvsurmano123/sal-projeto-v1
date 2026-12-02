@@ -2,19 +2,42 @@
 
 O PWA da Central Máxima (React + Vite, D-703), num app novo e separado do legado em `src/` (manual, seção 18, ponto 6). Aqui ficam as telas por funcionalidade (`src/funcionalidades/`), a composição que liga os adaptadores às portas (`src/app/composicao.ts`) e os adaptadores de plataforma (`src/plataforma/`).
 
-Hoje o app é só o esqueleto (#210): rotas, flags, composição, provedor de casos de uso e service worker. Nenhuma tela de produto ainda; cada tela entra atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker) e a primeira funcionalidade, `acesso` (#345): entrar com e-mail e senha (T-002) e os estados de acesso (T-009). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 
 ## Como rodar
 
-| Comando (da raiz)                     | O que faz                                            | Endereço              |
-| ------------------------------------- | ---------------------------------------------------- | --------------------- |
-| `pnpm --filter @central/app dev`      | Servidor de desenvolvimento                          | http://localhost:5180 |
-| `pnpm --filter @central/app build`    | Build de produção com o service worker (`dist/`)     | —                     |
-| `pnpm --filter @central/app preview`  | Serve o build, com o service worker ativo            | http://localhost:5181 |
-| `pnpm --filter @central/app test`     | Testes de componente e de estrutura (Vitest)         | —                     |
-| `pnpm --filter @central/app test:e2e` | E2E (Playwright): endereço separado e abrir sem rede | —                     |
+| Comando (da raiz)                            | O que faz                                                                                     | Endereço              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------- |
+| `pnpm --filter @central/app dev`             | Servidor de desenvolvimento                                                                   | http://localhost:5180 |
+| `pnpm --filter @central/app build`           | Build de produção com o service worker (`dist/`)                                              | —                     |
+| `pnpm --filter @central/app preview`         | Serve o build, com o service worker ativo                                                     | http://localhost:5181 |
+| `pnpm --filter @central/app test`            | Testes de componente e de estrutura (Vitest)                                                  | —                     |
+| `pnpm --filter @central/app test:e2e`        | E2E (Playwright): endereço separado e abrir sem rede                                          | —                     |
+| `pnpm --filter @central/app test:e2e:acesso` | E2E de acesso contra o Supabase local semeado (precisa de `API_URL` e `ANON_KEY`, ver abaixo) | —                     |
 
 O app atual continua em http://localhost:5173 (`pnpm dev`). As portas da Central são fixas (`strictPort`): se estiverem ocupadas, o Vite para em vez de trocar de porta.
+
+## Variáveis de ambiente
+
+Lidas **só** em `src/app/ambiente.ts`; sem uma delas o app não abre e diz qual falta.
+
+| Variável                     | O que é                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`          | Endereço do Supabase (de teste no desenvolvimento, nunca o de produção) |
+| `VITE_SUPABASE_ANON_KEY`     | Chave pública (anon/publishable). Nunca a `service_role`                |
+| `VITE_ENDERECO_DO_APP_ATUAL` | Link do app atual, mostrado a quem não é da equipe Máxima (T-009)       |
+
+O app lê o schema `central` pela API do Supabase: o projeto precisa ter o `central` na lista de schemas expostos (no Supabase local, o `pnpm banco:testar` já expõe; ver `docs/supabase-local.md`).
+
+Para rodar contra o Supabase local semeado:
+
+```bash
+pnpm banco:subir && pnpm banco:testar && pnpm banco:semear
+eval "$(pnpm -s banco:status -o env)"
+VITE_SUPABASE_URL=$API_URL VITE_SUPABASE_ANON_KEY=$ANON_KEY VITE_ENDERECO_DO_APP_ATUAL=http://localhost:5173/ pnpm --filter @central/app dev
+API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:acesso
+pnpm banco:derrubar
+```
 
 ## Flags por bloco (D-732)
 
@@ -32,7 +55,7 @@ O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra s
 
 ## Decisões
 
-D-700, D-703, D-732 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: nenhuma ainda.
+D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`).
 
 ## O que pode e o que não pode importar
 
@@ -45,7 +68,7 @@ D-700, D-703, D-732 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, 
 ## Testes
 
 - Vitest (`src/**/*.test.{ts,tsx}` e `vite.config.test.ts`): flags, rotas atrás de flag, provedor de casos de uso, pastas permitidas, quem importa `plataforma/`, portas e opções do PWA.
-- Playwright (`tests/`): o dev abre em endereço próprio e o build abre sem rede depois da primeira visita.
+- Playwright (`tests/`): o dev abre em endereço próprio (na tela de entrar) e o build abre sem rede depois da primeira visita. `tests/acesso/` roda à parte (`test:e2e:acesso`), no job `banco` do CI, que já sobe o Supabase local.
 - A estrutura do monorepo é conferida por `pnpm test:run` (`src/__tests__/monorepoCentral.test.ts`).
 
 ## Métricas e alertas
