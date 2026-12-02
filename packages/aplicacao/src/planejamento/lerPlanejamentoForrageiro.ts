@@ -19,8 +19,14 @@ import {
   type PremissaDoLote,
   type Resultado,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import { avisosDaConsulta } from '../pastagem/avisosDaLotacao.ts';
-import { gadoDosLotesAtivos, lerDadosDaLotacao, type DependenciasDaLotacao } from '../pastagem/lerLotacao.ts';
+import {
+  gadoDosLotesAtivos,
+  lerDadosDaLotacao,
+  type DadosDaLotacao,
+  type DependenciasDaLotacao,
+} from '../pastagem/lerLotacao.ts';
 import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada.ts';
 import {
   calcularPastos,
@@ -49,6 +55,7 @@ export type PedidoDePlanejamentoForrageiro = {
 };
 
 export type ErroDaConsultaDoPlanejamentoForrageiro =
+  | FalhaDeConexao
   | ErroDoManejoDaFazenda
   | ErroDoPastoNaLotacao
   | ErroDoCalendarioDasEpocas
@@ -60,7 +67,7 @@ type LotesDoBalanco = {
   readonly avisos: ReadonlyArray<AvisoDoPlanejamentoForrageiro>;
 };
 
-type LidoDaFazenda = Awaited<ReturnType<typeof lerDadosDaLotacao>>;
+type LidoDaFazenda = DadosDaLotacao;
 
 type BaseDoPlanejamento = {
   readonly manejo: ParametrosDeManejo;
@@ -76,7 +83,11 @@ export async function lerPlanejamentoForrageiro(
   dependencias: DependenciasDoCalculoDoPlanejamento,
   pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
 ): Promise<Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro>> {
-  const lido = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
+  const leitura = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
+  if (!leitura.ok) {
+    return leitura;
+  }
+  const lido = leitura.valor;
   const base = baseDoPlanejamento(lido, pedido.ano);
   if (!base.ok) {
     return base;

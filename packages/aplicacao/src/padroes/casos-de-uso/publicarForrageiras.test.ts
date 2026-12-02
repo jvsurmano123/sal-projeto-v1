@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ErroInterno,
   parametrosPorForrageira,
+  sucesso,
   tabelaDeForrageirasVigente,
   VERSAO_REGRA_DA_TABELA_DE_FORRAGEIRAS,
   type RecomendacaoDaLotacao,
@@ -159,12 +160,14 @@ function leitorDePadroesPelaTabelaVigente(forrageiras: RepositorioDasForrageiras
       const documento = forrageiras.documento();
       const vigente = documento === undefined ? undefined : tabelaDeForrageirasVigente(documento);
       if (vigente === undefined) throw new ErroInterno('tabela de forrageiras sem versão publicada no teste');
-      return Promise.resolve({
-        ...PADROES_VIGENTES,
-        forrageiras: { versao: vigente.versao.numero, parametros: parametrosPorForrageira(vigente) },
-      });
+      return Promise.resolve(
+        sucesso({
+          ...PADROES_VIGENTES,
+          forrageiras: { versao: vigente.versao.numero, parametros: parametrosPorForrageira(vigente) },
+        }),
+      );
     },
-    lerAjusteDaFazenda: () => Promise.resolve(undefined),
+    lerAjusteDaFazenda: () => Promise.resolve(sucesso(undefined)),
   };
 }
 

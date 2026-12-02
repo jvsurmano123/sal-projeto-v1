@@ -1,4 +1,4 @@
-import { ErroInterno, falha, sucesso, type Resultado } from '@central/dominio';
+import { falha, sucesso, type Resultado } from '@central/dominio';
 import { fracaoDeTeste } from '@central/dominio/testes';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
@@ -61,10 +61,12 @@ function responder<T>(estado: Estado, valor: () => T): Promise<Resultado<T, Falh
   return Promise.resolve(programada === undefined ? sucesso(valor()) : falha(programada));
 }
 
-function ler<T>(estado: Estado, fazendaId: string, valor: () => ReadonlyArray<T>): Promise<ReadonlyArray<T>> {
-  const programada = estado.falhas.at(-1);
-  if (programada !== undefined) return Promise.reject(new ErroInterno(`leitura falhou: ${programada.codigo}`));
-  return Promise.resolve(fazendaId === estado.fazendaId ? valor() : []);
+function ler<T>(
+  estado: Estado,
+  fazendaId: string,
+  valor: () => ReadonlyArray<T>,
+): Promise<Resultado<ReadonlyArray<T>, FalhaDeConexao>> {
+  return responder(estado, () => (fazendaId === estado.fazendaId ? valor() : []));
 }
 
 function parametrosAjustados(estado: Estado, ajustados: ParametrosDoPastoAjustados): ParametrosDoPastoNaFazenda {

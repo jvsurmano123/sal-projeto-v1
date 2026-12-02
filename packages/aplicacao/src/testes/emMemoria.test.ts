@@ -57,17 +57,21 @@ describe('ADR 0010 · ENG-218 · leitores em memória da lotação', () => {
     const rebanho = criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: LOTES_DA_FAZENDA_EXEMPLO });
     const padroes = criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {});
 
-    expect(await pastagem.lerPastos('fazenda-vizinha')).toEqual([]);
-    expect(await pastagem.lerParametrosDosPastos('fazenda-vizinha')).toEqual([]);
-    expect(await pastagem.lerVedacoes('fazenda-vizinha')).toEqual([]);
-    expect(await rebanho.lerLotesAtivos('fazenda-vizinha')).toEqual([]);
-    expect(await padroes.lerAjusteDaFazenda(FAZENDA_EXEMPLO.id)).toBeUndefined();
+    const vazio = { ok: true, valor: [] };
+    expect(await pastagem.lerPastos('fazenda-vizinha')).toEqual(vazio);
+    expect(await pastagem.lerParametrosDosPastos('fazenda-vizinha')).toEqual(vazio);
+    expect(await pastagem.lerVedacoes('fazenda-vizinha')).toEqual(vazio);
+    expect(await rebanho.lerLotesAtivos('fazenda-vizinha')).toEqual(vazio);
+    expect(await padroes.lerAjusteDaFazenda(FAZENDA_EXEMPLO.id)).toEqual({ ok: true, valor: undefined });
   });
 
   it('devolve os dados da fazenda e os padrões vigentes', async () => {
     const pastagem = criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: PASTAGEM_DA_FAZENDA_EXEMPLO });
 
-    expect(await pastagem.lerPastos(FAZENDA_EXEMPLO.id)).toHaveLength(36);
-    expect(await criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}).lerPadroesVigentes()).toBe(PADROES_VIGENTES);
+    const pastos = await pastagem.lerPastos(FAZENDA_EXEMPLO.id);
+    const padroes = await criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}).lerPadroesVigentes();
+
+    expect(pastos.ok && pastos.valor).toHaveLength(36);
+    expect(padroes).toEqual({ ok: true, valor: PADROES_VIGENTES });
   });
 });

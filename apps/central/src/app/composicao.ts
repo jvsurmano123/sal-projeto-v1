@@ -69,6 +69,7 @@ import {
   criarImportacaoDaFazendaExemploEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
+  type PanDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
   criarPlanejamentoDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
@@ -86,12 +87,14 @@ import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDo
 import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
-import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
+import { criarClienteSupabase, type ClienteSupabase } from '../plataforma/supabase/clienteSupabase';
+import { criarLeitoresDoNucleoSupabase } from '../plataforma/supabase/leitoresDoNucleoSupabase';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
+import { flags, type EstadoDaFlag } from './flags';
 
 export type AdaptadoresDaCentral = {
   readonly autenticador: Autenticador;
@@ -273,7 +276,30 @@ export function ligarPadroesEmMemoria(
   return { usuarios: criarLeitorDoUsuarioPelaCarteira({ papeis, carteira }), ...padroes };
 }
 
-export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
+function trocarPorLeitoresReais(
+  exemplo: ReturnType<typeof fazendaExemploEmMemoria>,
+  pan: PanDaFazendaExemploEmMemoria,
+  reais: Partial<PortasDeLeituraDoNucleo>,
+) {
+  const { pastagem, padroes, rebanho, nutricao } = reais;
+  return {
+    lotacao: {
+      ...exemplo.lotacao,
+      pastagem: pastagem ?? exemplo.lotacao.pastagem,
+      padroes: padroes ?? exemplo.lotacao.padroes,
+      rebanho: rebanho ?? exemplo.lotacao.rebanho,
+    },
+    planejamento: {
+      ...exemplo.planejamento,
+      pastagem: pastagem ?? exemplo.planejamento.pastagem,
+      padroes: padroes ?? exemplo.planejamento.padroes,
+      rebanho: rebanho ?? exemplo.planejamento.rebanho,
+    },
+    pan: { ...pan, nutricao: nutricao ?? pan.nutricao },
+  };
+}
+
+export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage, nucleo: EstadoDaFlag = flags.nucleo) {
   const cliente = criarClienteSupabase(ambiente.supabase);
   const papeis = criarLeitorDePapeisSupabase(cliente);
   const carteira = criarLeitorDaCarteiraSupabase(cliente);
@@ -285,12 +311,40 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     relogio: relogioDoAparelho,
     carteira,
     vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
-    ...fazendaExemploEmMemoria(),
+    ...trocarPorLeitoresReais(
+      fazendaExemploEmMemoria(),
+      criarPanDaFazendaExemploEmMemoria(),
+      leitoresReaisDoNucleo(nucleo, cliente),
+    ),
     pastagem: criarPastosDaFazendaExemploEmMemoria(),
-    pan: criarPanDaFazendaExemploEmMemoria(),
     ...ligarPadroesEmMemoria(papeis, carteira),
     importacao: criarImportacaoDaFazendaExemploEmMemoria(),
   });
 }
 
 export type CasosDeUso = ReturnType<typeof ligarCasosDeUso>;
+
+export type PortasDeLeituraDoNucleo = {
+  readonly pastagem: LeitorDePastagem;
+  readonly padroes: LeitorDePadroes;
+  readonly rebanho: LeitorDeRebanho;
+  readonly nutricao: LeitorDeNutricao;
+};
+
+export function escolherLeitoresDoNucleo(
+  nucleo: EstadoDaFlag,
+  criarReais: () => PortasDeLeituraDoNucleo,
+): Partial<PortasDeLeituraDoNucleo> {
+  if (nucleo === 'desligada') {
+    return {};
+  }
+  const { pastagem, padroes, rebanho, nutricao } = criarReais();
+  return { pastagem, padroes, rebanho, nutricao };
+}
+
+export function leitoresReaisDoNucleo(
+  nucleo: EstadoDaFlag,
+  cliente: ClienteSupabase,
+): Partial<PortasDeLeituraDoNucleo> {
+  return escolherLeitoresDoNucleo(nucleo, () => criarLeitoresDoNucleoSupabase(cliente));
+}

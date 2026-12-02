@@ -53,10 +53,12 @@ export function criarInativarPastos(dependencias: DependenciasDeInativarPastos) 
       dependencias.pastagem.lerPastos(fazendaId),
       dependencias.rebanho.lerLotesAtivos(fazendaId),
     ]);
-    const desconhecido = pastoIds.find((pastoId) => !pastos.some((pasto) => pasto.pastoId === pastoId));
+    if (!pastos.ok) return pastos;
+    if (!lotes.ok) return lotes;
+    const desconhecido = pastoIds.find((pastoId) => !pastos.valor.some((pasto) => pasto.pastoId === pastoId));
     if (desconhecido !== undefined) return falha({ codigo: 'pasto_nao_encontrado', fazendaId, pastoId: desconhecido });
-    const selecionados = pastos.filter((pasto) => pastoIds.includes(pasto.pastoId));
-    const conferido = conferirInativacaoDosPastos(selecionados.map((pasto) => paraInativar(pasto, lotes)));
+    const selecionados = pastos.valor.filter((pasto) => pastoIds.includes(pasto.pastoId));
+    const conferido = conferirInativacaoDosPastos(selecionados.map((pasto) => paraInativar(pasto, lotes.valor)));
     if (!conferido.ok) return conferido;
     const inativado = await dependencias.pastos.inativarPastos({
       fazendaId,

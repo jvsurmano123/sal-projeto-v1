@@ -56,7 +56,7 @@ export function criarPlanejamentoDaFazendaExemploEmMemoria(
     rebanho: lotacao.rebanho,
     padroes: {
       lerPadroesVigentes: lotacao.padroes.lerPadroesVigentes,
-      lerAjusteDaFazenda: () => Promise.resolve(ajustes.ajuste(FAZENDA_EXEMPLO.id)?.ajuste),
+      lerAjusteDaFazenda: () => Promise.resolve(sucesso(ajustes.ajuste(FAZENDA_EXEMPLO.id)?.ajuste)),
     },
     planejamentos: criarRepositorioDeDocumentosDoAnoEmMemoria<ConteudoDoPlanejamentoForrageiro>(),
     padraoDeManejo: {

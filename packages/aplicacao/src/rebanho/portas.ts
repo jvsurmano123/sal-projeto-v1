@@ -1,4 +1,5 @@
 import type { ComposicaoDoLote } from '@central/dominio';
+import type { Leitura } from '../compartilhado/portas.ts';
 
 export type LocalDoLote = { readonly tipo: 'pasto'; readonly pastoId: string } | { readonly tipo: 'curral' };
 
@@ -10,5 +11,5 @@ export type LoteAtivo = {
 };
 
 export type LeitorDeRebanho = {
-  readonly lerLotesAtivos: (fazendaId: string) => Promise<ReadonlyArray<LoteAtivo>>;
+  readonly lerLotesAtivos: (fazendaId: string) => Leitura<ReadonlyArray<LoteAtivo>>;
 };

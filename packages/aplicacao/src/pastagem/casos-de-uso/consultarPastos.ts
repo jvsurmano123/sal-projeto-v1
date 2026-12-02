@@ -14,6 +14,7 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import { diasDeSafraDaFazenda } from '../cadastroDaLotacao.ts';
 import { lerLotacao, type DependenciasDaLotacao, type ErroDaConsultaDaLotacao } from '../lerLotacao.ts';
 import { montarPastosDaFazenda, type CadastroLido, type PastosDaFazenda } from '../pastosDaFazenda.ts';
@@ -58,25 +59,29 @@ export function criarConsultarPastos(dependencias: DependenciasDeConsultarPastos
     const lotacao = await lerLotacao(dependencias, { fazenda, data: dia, epoca: epoca.valor });
     if (!lotacao.ok) return lotacao;
     const cadastro = await lerCadastro(dependencias, fazendaId);
-    return sucesso(montarPastosDaFazenda({ lotacao: lotacao.valor, cadastro, ...contexto.valor }));
+    if (!cadastro.ok) return cadastro;
+    return sucesso(montarPastosDaFazenda({ lotacao: lotacao.valor, cadastro: cadastro.valor, ...contexto.valor }));
   };
 }
 
 async function lerContexto(
   dependencias: DependenciasDeConsultarPastos,
   fazendaId: string,
-): Promise<Resultado<Contexto, FazendaNaoEncontrada | ErroDoManejoDaFazenda>> {
+): Promise<Resultado<Contexto, FazendaNaoEncontrada | ErroDoManejoDaFazenda | FalhaDeConexao>> {
   const [fazenda, padroes, ajuste, parametros] = await Promise.all([
     dependencias.cadastro.lerFazenda(fazendaId),
     dependencias.padroes.lerPadroesVigentes(),
     dependencias.padroes.lerAjusteDaFazenda(fazendaId),
     dependencias.pastagem.lerParametrosDosPastos(fazendaId),
   ]);
+  if (!padroes.ok) return padroes;
+  if (!ajuste.ok) return ajuste;
+  if (!parametros.ok) return parametros;
   if (fazenda === undefined) return falha({ codigo: 'fazenda_nao_encontrada', fazendaId });
-  const manejo = parametrosDeManejoDaFazenda(padroes.parametrosDeManejo.manejo, ajuste);
+  const manejo = parametrosDeManejoDaFazenda(padroes.valor.parametrosDeManejo.manejo, ajuste.valor);
   if (!manejo.ok) return manejo;
   const dia = paraDiaDaFazenda(dependencias.relogio.agora(), fazenda.fuso);
-  return sucesso({ fazenda, dia, padroes, manejo: manejo.valor, parametros });
+  return sucesso({ fazenda, dia, padroes: padroes.valor, manejo: manejo.valor, parametros: parametros.valor });
 }
 
 function epocaDaFazenda({ dia, padroes, manejo, parametros }: Contexto): Resultado<Epoca, ErroDoCalendarioDasEpocas> {
@@ -85,7 +90,10 @@ function epocaDaFazenda({ dia, padroes, manejo, parametros }: Contexto): Resulta
   return epocaDoDia({ dia, mesDeInicioDasAguas: manejo.mesDeInicioDasAguas, diasDeSafra });
 }
 
-async function lerCadastro(dependencias: DependenciasDeConsultarPastos, fazendaId: string): Promise<CadastroLido> {
+async function lerCadastro(
+  dependencias: DependenciasDeConsultarPastos,
+  fazendaId: string,
+): Promise<Resultado<CadastroLido, FalhaDeConexao>> {
   const [pastos, parametros, vedacoes, retiros, forrageiras, lotes, cochos] = await Promise.all([
     dependencias.pastagem.lerPastos(fazendaId),
     dependencias.pastagem.lerParametrosDosPastos(fazendaId),
@@ -95,5 +103,17 @@ async function lerCadastro(dependencias: DependenciasDeConsultarPastos, fazendaI
     dependencias.rebanho.lerLotesAtivos(fazendaId),
     dependencias.cadastro.lerCochos(fazendaId),
   ]);
-  return { pastos, parametros, vedacoes, retiros, forrageiras, lotes, cochos };
+  if (!pastos.ok) return pastos;
+  if (!parametros.ok) return parametros;
+  if (!vedacoes.ok) return vedacoes;
+  if (!lotes.ok) return lotes;
+  return sucesso({
+    pastos: pastos.valor,
+    parametros: parametros.valor,
+    vedacoes: vedacoes.valor,
+    retiros,
+    forrageiras,
+    lotes: lotes.valor,
+    cochos,
+  });
 }

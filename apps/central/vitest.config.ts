@@ -1,5 +1,7 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+export const TESTES_DE_INTEGRACAO = 'src/**/*.integracao.test.ts';
 
 export default defineConfig({
   plugins: [react()],
@@ -7,5 +9,6 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', '*.test.ts'],
+    exclude: [...configDefaults.exclude, TESTES_DE_INTEGRACAO],
   },
 });
