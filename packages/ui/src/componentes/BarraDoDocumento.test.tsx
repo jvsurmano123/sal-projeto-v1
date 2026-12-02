@@ -51,6 +51,14 @@ describe('T-290 · D-170 · a barra mostra o estado, as alterações e a versão
     expect(screen.getByText(texto)).toBeTruthy();
   });
 
+  it('T-220 · D-724 · primeiro documento: "Rascunho novo", "nenhuma versão publicada" e Publicar v1', () => {
+    desenharBarra({ versaoBase: null, alteracoes: 0, detalheDaBase: 'primeiro PAN da fazenda' });
+
+    expect(screen.getByText('Rascunho novo')).toBeTruthy();
+    expect(screen.getByText('nenhuma versão publicada · primeiro PAN da fazenda')).toBeTruthy();
+    expect(botao('Publicar v1')).toBeTruthy();
+  });
+
   it('o estado de rascunho usa o fundo e o texto de atenção, com raio de 3 px', () => {
     desenharBarra();
     const estilo = getComputedStyle(screen.getByText('Rascunho · 6 alterações'));

@@ -9,11 +9,11 @@ export type AcaoEmAndamento = 'nenhuma' | 'salvando' | 'publicando';
 type PropsDaBarraDoDocumento = {
   documento: string;
   alteracoes: number;
-  versaoBase: number;
+  versaoBase: number | null;
   detalheDaBase?: string;
   editando?: string;
   acaoEmAndamento?: AcaoEmAndamento;
-  motivoParaNaoPublicar?: string;
+  motivoParaNaoPublicar?: string | undefined;
   aoSalvar: () => void;
   aoPublicar: () => void;
 };
@@ -24,9 +24,15 @@ function textoDasAlteracoes(alteracoes: number) {
   return `${alteracoes.toLocaleString('pt-BR')} alterações`;
 }
 
-function textoDaBase(versaoBase: number, detalheDaBase: string | undefined) {
-  if (!detalheDaBase) return `baseado na v${String(versaoBase)}`;
-  return `baseado na v${String(versaoBase)} · ${detalheDaBase}`;
+function textoDoRascunho(versaoBase: number | null, alteracoes: number) {
+  if (versaoBase === null) return 'Rascunho novo';
+  return `Rascunho · ${textoDasAlteracoes(alteracoes)}`;
+}
+
+function textoDaBase(versaoBase: number | null, detalheDaBase: string | undefined) {
+  const base = versaoBase === null ? 'nenhuma versão publicada' : `baseado na v${String(versaoBase)}`;
+  if (!detalheDaBase) return base;
+  return `${base} · ${detalheDaBase}`;
 }
 
 type PropsDoBotaoDaBarra = {
@@ -90,7 +96,7 @@ export function BarraDoDocumento({
     >
       <span className="font-body text-sm leading-[18px] font-semibold whitespace-pre text-foreground">{documento}</span>
       <span className="rounded-[3px] bg-status-warning-soft px-2 py-0.5 font-body text-xs leading-4 font-semibold whitespace-nowrap text-status-warning">
-        Rascunho · {textoDasAlteracoes(alteracoes)}
+        {textoDoRascunho(versaoBase, alteracoes)}
       </span>
       <Texto className="text-muted-foreground">{textoDaBase(versaoBase, detalheDaBase)}</Texto>
       {editando ? <Texto className="text-foreground">Editando: {editando}</Texto> : null}
@@ -112,7 +118,7 @@ export function BarraDoDocumento({
         acao="publicando"
         acaoEmAndamento={acaoEmAndamento}
         variante="primario"
-        rotulo={`Publicar v${String(versaoBase + 1)}`}
+        rotulo={`Publicar v${String((versaoBase ?? 0) + 1)}`}
         rotuloCarregando="Publicando…"
         bloqueio={{ id: idDoMotivo, motivo: motivoParaNaoPublicar }}
         aoClicar={aoPublicar}
