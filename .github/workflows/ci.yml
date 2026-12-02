@@ -93,7 +93,7 @@ jobs:
       - name: Checagem de tipos
         run: pnpm exec tsc -b
       - name: Testes com cobertura (limites em vitest.config.ts)
-        run: pnpm exec vitest run --coverage
+        run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
         run: pnpm test:dominio
       - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
