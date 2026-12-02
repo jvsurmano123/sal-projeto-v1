@@ -33,7 +33,7 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
 $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 
 CREATE FUNCTION pg_temp.tenta(p_sql text) RETURNS text LANGUAGE plpgsql AS $$

@@ -73,6 +73,8 @@ O modelo tem **cinco camadas**:
 
 **Regra de RLS (leitura):** `fazenda_id in (select fazenda_id from vinculo_fazenda where usuario_id = auth.uid())`. As regras finas (perfil, R$, notas privadas, retiro do capataz) ficam no núcleo, e dados sensíveis (contrato, NPS, margem) ficam em tabelas com RLS próprio por papel.
 
+**Segundo fator da equipe Máxima (D-740, ENG-178, #400):** toda tabela do `central`, menos `equipe_maxima`, e as revisões da importação (`migracao.revisao_categoria_lote`, `migracao.revisao_forrageira_pasto`, `migracao.suplemento_atual_lote`) têm a política **restritiva** `exige_segundo_fator_da_equipe_maxima`, somada às de leitura: quem é da equipe Máxima (`usuario.tipo = 'maxima'` ou com linha em `equipe_maxima`) só lê com sessão `aal2`; usuário da fazenda não muda. A própria linha em `equipe_maxima` continua visível com `aal1`, para o app saber que deve pedir o código do autenticador. A regra mora em `central.exige_segundo_fator(uuid)`, que as Edge Functions também chamam (com `service_role`) antes de gravar. Tabela nova do `central` entra com a mesma política (ENG-084); o teste `central_exige_segundo_fator` recusa a que faltar.
+
 ## 4. Estrutura
 
 | Entidade | Campos principais | Notas |

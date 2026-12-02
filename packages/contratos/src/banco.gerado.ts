@@ -2214,6 +2214,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       publicar_padrao_de_manejo: {
@@ -2229,6 +2230,7 @@ export type Database = {
         Args: { p_autor_id: string; p_baseado_na?: number; p_conteudo: Json; p_tipo: string };
         Returns: undefined;
       };
+      sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
     };
     Enums: {

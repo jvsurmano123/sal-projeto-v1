@@ -113,7 +113,7 @@ sql "INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_da
 
 fazendas_que_ve() {
   sql "SET ROLE authenticated;
-       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\"}';
+       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\", \"aal\": \"aal2\"}';
        SELECT coalesce(string_agg(nome, ',' ORDER BY nome), 'nenhuma') FROM central.fazenda;"
 }
 

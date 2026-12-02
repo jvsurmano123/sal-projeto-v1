@@ -585,6 +585,10 @@ Nenhuma biblioteca de estado global nova sem ADR. A camada de leitura por trás 
 - Por quê: desempenho no Android de entrada (D-743) e não vazar coluna nova sem querer.
 - Como verificar: (alvo) lint procura `select('*')` e `select()` sem argumento em `apps/central/**`.
 
+**ENG-084 · Toda tabela nova exige o segundo fator da equipe Máxima.** Toda tabela do `central` (menos a própria linha em `equipe_maxima`, que o app lê com `aal1` para saber que deve pedir o código) e toda tabela da `migracao` ou da `seguranca` que `authenticated` possa ler nasce com a política **restritiva** `exige_segundo_fator_da_equipe_maxima`, na mesma migration que cria a tabela: `CREATE POLICY exige_segundo_fator_da_equipe_maxima ON <schema>.<tabela> AS RESTRICTIVE FOR SELECT TO authenticated USING ((SELECT central.sessao_cumpre_o_segundo_fator()));`. A política vale para leitura; a escrita direta já é negada (ENG-072) e a Edge Function confere o `aal` antes de gravar com `service_role` (`_compartilhado/manipulador.ts`). View exposta a `authenticated` nesses schemas é `security_invoker`, para não passar por cima do RLS. Exceção nova à regra só com decisão do dono e com o teste ajustado no mesmo PR.
+- Por quê: D-740, ENG-178. A política restritiva criada pela migration da #400 cobre só as tabelas que existiam quando ela rodou; sem esta regra, uma tabela nova ficaria legível pela equipe Máxima só com a senha.
+- Como verificar: job `banco`: `supabase/tests/central_exige_segundo_fator.sql` lista toda tabela desses schemas sem a política (restritiva, de leitura, para `authenticated` e chamando `central.sessao_cumpre_o_segundo_fator()`) e falha se a lista não estiver vazia; o próprio teste cria tabelas sem a política e com uma política errada para provar que a trava pega.
+
 ---
 
 ## 7. Offline
@@ -661,7 +665,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 - Por quê: D-734, ADR 0009 item 7.
 - Como verificar: job `banco` do CI (já existe para o legado; estender ao `central`).
 
-**ENG-105 · 2FA testado.** Teste de RLS confere que a equipe Máxima sem segundo fator (sessão `aal1`) não lê dado de cliente (D-740).
+**ENG-105 · 2FA testado.** Teste de RLS confere que a equipe Máxima sem segundo fator (sessão `aal1`) não lê dado de cliente (D-740), e toda tabela tem a política do segundo fator (ENG-084).
 - Por quê: D-740.
 - Como verificar: job `banco`.
 
@@ -827,6 +831,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 **ENG-142 · Migration.**
 - [ ] Um assunto, sem comentário (o porquê no nome do arquivo e no PR), só para frente (ENG-070, ENG-199).
 - [ ] RLS ligado, leitura por vínculo, escrita direta negada, DELETE bloqueado (ENG-071 a ENG-073).
+- [ ] Tabela nova com a política restritiva `exige_segundo_fator_da_equipe_maxima` (ENG-084).
 - [ ] Índices de FK e de RLS; `EXPLAIN` se houver consulta de carteira (ENG-075).
 - [ ] Testes SQL por perfil (ENG-104); advisors de segurança e desempenho sem alerta novo.
 - [ ] Tipos gerados atualizados (ENG-076); seeds atualizados.
@@ -1103,7 +1108,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 4. TypeScript | 035 estrito · 036 sem any · 037 asserção só em conversão · 038 tipos gerados · 039 switch exaustivo · 040 imutabilidade · 041 sem enum · 042 nomes · 043 tipos derivados · 044 sem default export |
 | 4.1 Código limpo | 226 nomes · 227 funções pequenas · 228 sem números mágicos · 229 sem flag booleana · 230 retorno antecipado · 231 imutabilidade · 232 sem código morto · 233 regra de três |
 | 5. React e UI | 050 apresentação × contêiner · 051 estado · 052 formulários · 053 acessibilidade · 054 tokens · 055 sem estilo solto · 056 só se existir no Paper · 057 reaproveitar · 058 catálogo · 059 cinco estados · 060 R$ · 061 drill-down · 062 textos |
-| 6. Dados | 070 migrations · 071 RLS · 072 escrita por function · 073 sem DELETE · 074 nomes · 075 índices · 076 tipos gerados no CI · 077 sem FK antiga · 078 SECURITY DEFINER registrado · 079 integridade × regra · 080 auditoria · 081 seeds · 082 nada de produção · 083 colunas explícitas |
+| 6. Dados | 070 migrations · 071 RLS · 072 escrita por function · 073 sem DELETE · 074 nomes · 075 índices · 076 tipos gerados no CI · 077 sem FK antiga · 078 SECURITY DEFINER registrado · 079 integridade × regra · 080 auditoria · 081 seeds · 082 nada de produção · 083 colunas explícitas · 084 segundo fator em toda tabela |
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
