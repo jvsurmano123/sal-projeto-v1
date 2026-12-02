@@ -1,6 +1,8 @@
-import type { ForrageiraDoPadrao, PastoDaLista } from '@central/aplicacao';
+import type { ForrageiraDoPadrao, NomeNaPastagem } from '@central/aplicacao';
 import { NumeroComUnidade } from '@central/ui';
 import { useId } from 'react';
+import { CampoDoRetiro } from './CampoDoRetiro.tsx';
+import type { ErrosDoCadastro } from './errosDoCadastro.ts';
 import type { ErrosDoFormulario, FormularioDoAjuste } from './formularioDoAjuste.ts';
 import { lerNumero, numero } from './formatos.ts';
 
@@ -64,16 +66,24 @@ function CampoDaAreaEfetiva(props: {
   );
 }
 
+export type CadastroNoCartao = {
+  readonly retiros: ReadonlyArray<NomeNaPastagem>;
+  readonly retiroId: string;
+  readonly areaFormada: string;
+  readonly erros: ErrosDoCadastro;
+  readonly aoMudarRetiro: (retiroId: string) => void;
+  readonly aoMudarAreaFormada: (areaFormada: string) => void;
+};
+
 export function CartaoDoCadastro(props: {
-  readonly pasto: PastoDaLista;
-  readonly retiro: string;
+  readonly cadastro: CadastroNoCartao;
   readonly forrageiras: ReadonlyArray<ForrageiraDoPadrao>;
   readonly formulario: FormularioDoAjuste;
   readonly erros: ErrosDoFormulario;
   readonly aoMudarForrageira: (forrageiraId: string) => void;
   readonly aoMudarAreaEfetiva: (areaEfetiva: string) => void;
 }) {
-  const { formulario, pasto } = props;
+  const { formulario, cadastro } = props;
   return (
     <section
       aria-labelledby="titulo-do-cadastro"
@@ -83,10 +93,12 @@ export function CartaoDoCadastro(props: {
         Cadastro
       </h3>
       <div className="flex gap-3">
-        <div className="flex flex-1 flex-col gap-1.5">
-          <span className={ROTULO}>Retiro</span>
-          <span className={`${CAIXA} bg-secondary`}>{props.retiro}</span>
-        </div>
+        <CampoDoRetiro
+          retiros={cadastro.retiros}
+          retiroId={cadastro.retiroId}
+          erro={cadastro.erros.retiroId}
+          aoMudar={cadastro.aoMudarRetiro}
+        />
         <CampoDaForrageira
           forrageiraId={formulario.forrageiraId}
           forrageiras={props.forrageiras}
@@ -98,12 +110,15 @@ export function CartaoDoCadastro(props: {
           className="flex-1"
           rotulo="Área formada"
           unidade="ha"
-          value={numero(pasto.areaFormada, 1)}
-          disabled
-          readOnly
+          inputMode="decimal"
+          value={cadastro.areaFormada}
+          erro={cadastro.erros.areaFormada}
+          onChange={(evento) => {
+            cadastro.aoMudarAreaFormada(evento.target.value);
+          }}
         />
         <CampoDaAreaEfetiva
-          areaFormada={pasto.areaFormada}
+          areaFormada={lerNumero(cadastro.areaFormada)}
           areaEfetiva={formulario.areaEfetiva}
           erro={props.erros.areaEfetiva}
           aoMudar={props.aoMudarAreaEfetiva}

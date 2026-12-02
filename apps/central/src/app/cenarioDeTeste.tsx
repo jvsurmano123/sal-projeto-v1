@@ -90,6 +90,13 @@ export const CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO: UsuarioParaAutorizar = 
   equipeMaxima: ['consultor'],
 };
 
+function vinculosDo(cenario: CenarioDaCentral): LeitorDeVinculosNaFazenda {
+  return (
+    cenario.vinculos ??
+    criarLeitorDeVinculosEmMemoria({ [CONSULTOR_DE_TESTE.usuarioId]: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO })
+  );
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -110,9 +117,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     relogio,
     carteira:
       cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
-    vinculos:
-      cenario.vinculos ??
-      criarLeitorDeVinculosEmMemoria({ [CONSULTOR_DE_TESTE.usuarioId]: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO }),
+    vinculos: vinculosDo(cenario),
     lotacao,
     pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
   });

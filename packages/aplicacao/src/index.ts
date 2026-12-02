@@ -67,12 +67,7 @@ export {
   type ErroDeConsultarLotacao,
   type LotacaoParaATela,
 } from './pastagem/casos-de-uso/consultarLotacao.ts';
-export type {
-  CadastroDaLotacao,
-  EpocaNoCalendario,
-  LoteAcimaDoMaximo,
-  PastoNoCadastroDaLotacao,
-} from './pastagem/cadastroDaLotacao.ts';
+export type * from './pastagem/cadastroDaLotacao.ts';
 export {
   criarPublicarLotacao,
   type ComandoDePublicarLotacao,
@@ -235,32 +230,11 @@ export {
   type DependenciasDeRegistrarVedacao,
   type ErroDeRegistrarVedacao,
 } from './pastagem/casos-de-uso/registrarVedacao.ts';
-export { criarCadastrarPasto, type ComandoDeCadastrarPasto } from './pastagem/casos-de-uso/cadastrarPasto.ts';
-export {
-  criarAlterarCadastroDoPasto,
-  type ComandoDeAlterarCadastroDoPasto,
-} from './pastagem/casos-de-uso/alterarCadastroDoPasto.ts';
-export {
-  criarInativarPastos,
-  type ComandoDeInativarPastos,
-  type DependenciasDeInativarPastos,
-  type ErroDeInativarPastos,
-} from './pastagem/casos-de-uso/inativarPastos.ts';
-export type { DependenciasDoCadastroDosPastos, ErroDoCadastroDosPastos } from './pastagem/cadastroDosPastos.ts';
-export type {
-  CategoriaRevisada,
-  InativacaoDePastos,
-  PastoGuardado,
-  RepositorioDePastos,
-  LeitorDoPadraoDoPasto,
-  LoteParaRevisar,
-  MotivoDaVedacao,
-  ParametrosDoPastoAjustados,
-  PastoDoCadastro,
-  RepositorioDeCadastroDoNucleo,
-  SituacaoDaRevisaoDeCategoria,
-  VedacaoDoPasto,
-} from './pastagem/portasDoCadastro.ts';
+export * from './pastagem/casos-de-uso/cadastrarPasto.ts';
+export * from './pastagem/casos-de-uso/alterarCadastroDoPasto.ts';
+export * from './pastagem/casos-de-uso/inativarPastos.ts';
+export type * from './pastagem/cadastroDosPastos.ts';
+export type * from './pastagem/portasDoCadastro.ts';
 export {
   criarCorrigirCategoriaDoLote,
   type ComandoDeCorrigirCategoriaDoLote,

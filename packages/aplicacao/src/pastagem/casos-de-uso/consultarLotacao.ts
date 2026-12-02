@@ -29,16 +29,16 @@ export function criarConsultarLotacao(dependencias: DependenciasDeConsultarLotac
       return autorizacao;
     }
     const fazendaId = comando.fazenda.id;
-    const [dados, retiros, forrageiras] = await Promise.all([
+    const [lidos, retiros, forrageiras] = await Promise.all([
       lerDadosDaLotacao(dependencias, fazendaId),
       dependencias.cadastro.lerRetiros(fazendaId),
       dependencias.cadastro.lerForrageiras(),
     ]);
-    const lotacao = calcularLotacao(dependencias.relogio, comando, dados);
+    const lotacao = calcularLotacao(dependencias.relogio, comando, lidos);
     if (!lotacao.ok) {
       return lotacao;
     }
-    const cadastro = montarCadastroDaLotacao(dados, { retiros, forrageiras }, lotacao.valor.referencia);
+    const cadastro = montarCadastroDaLotacao(lidos, { retiros, forrageiras }, lotacao.valor.referencia);
     return sucesso({ ...lotacao.valor, cadastro });
   };
 }

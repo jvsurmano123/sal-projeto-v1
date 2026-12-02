@@ -18,12 +18,14 @@ import { numero } from '../componentes/formatos.ts';
 import { errosDaVedacao, SecaoDaVedacao, type PedidoDaVedacao } from '../componentes/SecaoDaVedacao.tsx';
 import { TabelaDaProducao } from '../componentes/TabelaDaProducao.tsx';
 import { useAjusteDoPasto } from '../dados/useAjusteDoPasto.ts';
+import { useCadastroDosPastos } from '../dados/useCadastroDosPastos.ts';
+import { useCadastroDoPasto, type CadastroDoPastoEmEdicao } from './useCadastroDoPasto.ts';
 import { usePastosDaFazenda } from '../dados/usePastosDaFazenda.ts';
 import { useFormularioDoAjuste, type FormularioEmEdicao } from './useFormularioDoAjuste.ts';
 
 export const prancheta = 'T-231' as const;
 
-const MOLDURA = 'flex flex-col gap-6 px-12 pt-8 pb-12';
+const MOLDURA = 'flex flex-col gap-6 px-4 pt-8 pb-12 md:px-12';
 
 type PropsDoPasto = {
   readonly pastos: PastosDaFazenda;
@@ -45,6 +47,7 @@ function useEdicaoDoPasto(props: PropsDoPasto) {
   const { pasto } = props;
   const forrageiras = props.pastos.padrao.forrageiras;
   const acoes = useAjusteDoPasto({ usuario: props.usuario, fazendaId: props.fazendaId, pastoId: pasto.pastoId });
+  const cadastro = useCadastroDoPasto(pasto, useCadastroDosPastos(props));
   const [confirmacao, setConfirmacao] = useState<string | undefined>(undefined);
   const edicao = useFormularioDoAjuste({
     pasto,
@@ -70,25 +73,46 @@ function useEdicaoDoPasto(props: PropsDoPasto) {
       valores: { producaoPotencial: valor('producaoPotencial'), diferimento: valor('diferimento') },
     });
   };
-  return { edicao, confirmacao, vedar, mudarForrageira };
+  const alterado = JSON.stringify(edicao.formulario) !== JSON.stringify(formularioInicial(pasto, forrageiras));
+  const salvar = async () => {
+    const doCadastro = await cadastro.salvarSeMudou();
+    if (doCadastro === 'recusado') return;
+    if (doCadastro === 'salvo' && !alterado) {
+      setConfirmacao('Cadastro salvo · a lotação foi recalculada');
+      props.aoMudarOCadastro();
+      return;
+    }
+    await edicao.salvar();
+  };
+  return { edicao, cadastro, alterado, confirmacao, vedar, mudarForrageira, salvar };
 }
 
 function CartoesDoPasto(
   props: PropsDoPasto & {
     readonly edicao: FormularioEmEdicao;
-    readonly retiro: string;
+    readonly cadastro: CadastroDoPastoEmEdicao;
+    readonly alterado: boolean;
     readonly aoMudarForrageira: (forrageiraId: string) => void;
   },
 ) {
-  const { pasto, edicao } = props;
+  const { pasto, edicao, cadastro } = props;
   const forrageiras = props.pastos.padrao.forrageiras;
   const { formulario } = edicao;
-  const alterado = JSON.stringify(formulario) !== JSON.stringify(formularioInicial(pasto, forrageiras));
   return (
-    <div className="flex gap-4">
+    <div className="flex flex-col gap-4 md:flex-row">
       <CartaoDoCadastro
-        pasto={pasto}
-        retiro={props.retiro}
+        cadastro={{
+          retiros: props.pastos.retiros.map((retiro) => ({ id: retiro.retiroId, nome: retiro.nome })),
+          retiroId: cadastro.cadastro.retiroId,
+          areaFormada: cadastro.cadastro.areaFormada,
+          erros: cadastro.erros,
+          aoMudarRetiro: (retiroId) => {
+            cadastro.mudar({ ...cadastro.cadastro, retiroId });
+          },
+          aoMudarAreaFormada: (areaFormada) => {
+            cadastro.mudar({ ...cadastro.cadastro, areaFormada });
+          },
+        }}
         forrageiras={forrageiras}
         formulario={formulario}
         erros={edicao.erros}
@@ -100,7 +124,7 @@ function CartoesDoPasto(
       <CartaoDoSuporte
         lotacao={pasto.lotacao}
         previa={edicao.previa}
-        formulario={alterado ? 'alterado' : 'igual_ao_salvo'}
+        formulario={props.alterado ? 'alterado' : 'igual_ao_salvo'}
       />
     </div>
   );
@@ -109,7 +133,7 @@ function CartoesDoPasto(
 function PastoAberto(props: PropsDoPasto) {
   const { pastos, pasto } = props;
   const forrageiras = pastos.padrao.forrageiras;
-  const { edicao, confirmacao, vedar, mudarForrageira } = useEdicaoDoPasto(props);
+  const { edicao, cadastro, alterado, confirmacao, vedar, mudarForrageira, salvar } = useEdicaoDoPasto(props);
   const { formulario } = edicao;
   const ajustados = camposAjustados(formulario, forrageiras);
   const retiro = pastos.retiros.find((candidato) => candidato.retiroId === pasto.retiroId)?.nome ?? pasto.retiroId;
@@ -121,7 +145,7 @@ function PastoAberto(props: PropsDoPasto) {
         epoca={pastos.referencia.epoca}
         enderecoDosPastos={enderecoDosPastos(props.fazendaId)}
         salvamento={edicao.situacao === 'salvando' ? 'salvando' : 'parado'}
-        aoSalvar={() => void edicao.salvar()}
+        aoSalvar={() => void salvar()}
       />
       <Confirmacao texto={confirmacao} />
       {edicao.erros.geral === undefined ? null : (
@@ -129,7 +153,13 @@ function PastoAberto(props: PropsDoPasto) {
           {edicao.erros.geral}
         </p>
       )}
-      <CartoesDoPasto {...props} edicao={edicao} retiro={retiro} aoMudarForrageira={mudarForrageira} />
+      <CartoesDoPasto
+        {...props}
+        edicao={edicao}
+        cadastro={cadastro}
+        alterado={alterado}
+        aoMudarForrageira={mudarForrageira}
+      />
       <TabelaDaProducao
         forrageira={forrageiras.find((forrageira) => forrageira.forrageiraId === formulario.forrageiraId)}
         padrao={pastos.padrao}

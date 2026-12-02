@@ -63,9 +63,9 @@ export function diasDeSafraDaFazenda(
   );
 }
 
-function epocasDaFazenda(dados: DadosDaLotacao, dia: DiaDaFazenda): CadastroDaLotacao['epocas'] {
-  const diasDeSafra = diasDeSafraDaFazenda(dados.pastagem.parametros, dados.padroes);
-  const manejo = parametrosDeManejoDaFazenda(dados.padroes.parametrosDeManejo.manejo, dados.ajusteDaFazenda);
+function epocasDaFazenda(lidos: DadosDaLotacao, dia: DiaDaFazenda): CadastroDaLotacao['epocas'] {
+  const diasDeSafra = diasDeSafraDaFazenda(lidos.pastagem.parametros, lidos.padroes);
+  const manejo = parametrosDeManejoDaFazenda(lidos.padroes.parametrosDeManejo.manejo, lidos.ajusteDaFazenda);
   if (diasDeSafra === undefined || !manejo.ok) return undefined;
   const calendario = calendarioDasEpocas({
     ano: Number(dia.slice(0, TAMANHO_DO_ANO)),
@@ -80,9 +80,9 @@ function epocasDaFazenda(dados: DadosDaLotacao, dia: DiaDaFazenda): CadastroDaLo
   };
 }
 
-function lotesAcimaDoMaximo(dados: DadosDaLotacao): ReadonlyArray<LoteAcimaDoMaximo> {
-  const tamanhoMaximo = dados.padroes.parametrosDeManejo.tamanhoMaximoDeLote;
-  return dados.lotes.flatMap((lote) => {
+function lotesAcimaDoMaximo(lidos: DadosDaLotacao): ReadonlyArray<LoteAcimaDoMaximo> {
+  const tamanhoMaximo = lidos.padroes.parametrosDeManejo.tamanhoMaximoDeLote;
+  return lidos.lotes.flatMap((lote) => {
     const tamanho = avaliarTamanhoDoLote(lote.composicao, tamanhoMaximo);
     if (tamanho.situacao !== 'avaliado' || !tamanho.acimaDoLimite) return [];
     return [
@@ -99,11 +99,11 @@ function lotesAcimaDoMaximo(dados: DadosDaLotacao): ReadonlyArray<LoteAcimaDoMax
 }
 
 export function montarCadastroDaLotacao(
-  dados: DadosDaLotacao,
+  lidos: DadosDaLotacao,
   nomes: NomesDaPastagem,
   referencia: ReferenciaDaConsulta,
 ): CadastroDaLotacao {
-  const { pastos, parametros, vedacoes } = dados.pastagem;
+  const { pastos, parametros, vedacoes } = lidos.pastagem;
   return {
     pastos: pastos.map((pasto) => {
       const forrageiraId = parametros.find((candidato) => candidato.pastoId === pasto.pastoId)?.forrageiraId;
@@ -115,8 +115,8 @@ export function montarCadastroDaLotacao(
         vedadoAte: vedacaoNoDia(doPasto, referencia.dia)?.fim,
       };
     }),
-    epocas: epocasDaFazenda(dados, referencia.dia),
-    lotesAcimaDoMaximo: lotesAcimaDoMaximo(dados),
-    lotesAtivos: dados.lotes.length,
+    epocas: epocasDaFazenda(lidos, referencia.dia),
+    lotesAcimaDoMaximo: lotesAcimaDoMaximo(lidos),
+    lotesAtivos: lidos.lotes.length,
   };
 }

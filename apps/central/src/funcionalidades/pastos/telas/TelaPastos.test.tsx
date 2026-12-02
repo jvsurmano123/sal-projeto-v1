@@ -2,6 +2,7 @@ import type { LeitorDeVinculosNaFazenda } from '@central/aplicacao';
 import { criarPastagemEditavelEmMemoria, criarPastosDaFazendaExemploEmMemoria } from '@central/aplicacao/testes';
 import { falha, sucesso } from '@central/dominio';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
 import {
   abrirCentral,
@@ -159,5 +160,95 @@ describe('ENG-059 · estados da lista de pastos', () => {
 
     expect(await screen.findByRole('heading', { name: 'Você não tem acesso aos pastos desta fazenda' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Voltar à carteira' }).getAttribute('href')).toBe('/carteira');
+  });
+});
+
+describe('T-230 · cochos, seleção, "+ Novo pasto" e "Excluir selecionados"', () => {
+  it('a coluna Cochos mostra quantos cochos cada pasto tem', async () => {
+    abrirPastos();
+    await linhaDoPasto('Pasto 01');
+
+    expect(screen.getByRole('columnheader', { name: 'Cochos' })).toBeTruthy();
+    const linha = (await linhaDoPasto('Pasto 02')).getAllByRole('cell');
+    expect(linha.at(-1)?.textContent).toBe('2');
+  });
+
+  it('+ Novo pasto cadastra nome, retiro e área e abre o pasto para escolher a forrageira', async () => {
+    const { roteador } = abrirPastos();
+    fireEvent.click(await screen.findByRole('button', { name: 'Novo pasto' }));
+    const dialogo = within(screen.getByRole('dialog', { name: 'Novo pasto' }));
+
+    fireEvent.change(dialogo.getByRole('textbox', { name: 'Nome do pasto' }), { target: { value: 'Capão Novo' } });
+    fireEvent.change(dialogo.getByRole('combobox', { name: 'Retiro' }), { target: { value: 'retiro-corrego' } });
+    fireEvent.change(dialogo.getByRole('textbox', { name: /Área formada/ }), { target: { value: '42,5' } });
+    fireEvent.click(dialogo.getByRole('button', { name: 'Cadastrar pasto' }));
+
+    await waitFor(() => {
+      expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/pastos/pasto-novo-1');
+    });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Capão Novo' })).toBeTruthy();
+  });
+
+  it('o nome repetido aparece no campo, com o que fazer', async () => {
+    abrirPastos();
+    fireEvent.click(await screen.findByRole('button', { name: 'Novo pasto' }));
+    const dialogo = within(screen.getByRole('dialog', { name: 'Novo pasto' }));
+
+    fireEvent.change(dialogo.getByRole('textbox', { name: 'Nome do pasto' }), { target: { value: 'Pasto 01' } });
+    fireEvent.change(dialogo.getByRole('textbox', { name: /Área formada/ }), { target: { value: '10' } });
+    fireEvent.click(dialogo.getByRole('button', { name: 'Cadastrar pasto' }));
+
+    expect(await dialogo.findByText('Já existe um pasto “Pasto 01” nesta fazenda. Use outro nome.')).toBeTruthy();
+  });
+
+  it('D-826 · excluir selecionados inativa os pastos sem animais e eles saem da lista', async () => {
+    abrirPastos();
+    fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (1)' }));
+
+    const dialogo = within(screen.getByRole('dialog', { name: 'Excluir o pasto Pasto 02?' }));
+    fireEvent.click(dialogo.getByRole('button', { name: 'Excluir pasto' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Pasto 02' })).toBeNull();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('D-826 · pasto com lote ativo impede a exclusão e o diálogo diz o que fazer', async () => {
+    abrirPastos();
+    fireEvent.click((await linhaDoPasto('Pasto 01')).getByRole('checkbox', { name: 'Selecionar Pasto 01' }));
+    fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (2)' }));
+
+    const dialogo = within(screen.getByRole('dialog', { name: 'Excluir 2 pastos selecionados?' }));
+    expect(dialogo.getByText(/^Pasto 01 tem lote com animais \(146 cab\)/)).toBeTruthy();
+    fireEvent.click(dialogo.getByRole('button', { name: 'Excluir' }));
+
+    expect(await dialogo.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pasto 02' })).toBeTruthy();
+  });
+
+  it('Esc fecha o diálogo sem excluir', async () => {
+    abrirPastos();
+    fireEvent.click((await linhaDoPasto('Pasto 02')).getByRole('checkbox', { name: 'Selecionar Pasto 02' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados (1)' }));
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Pasto 02' })).toBeTruthy();
+  });
+});
+
+describe('ENG-053 · D-745 · acessibilidade da lista de pastos', () => {
+  it('axe não acha violação na lista nem no diálogo do novo pasto', async () => {
+    abrirPastos();
+    await linhaDoPasto('Pasto 01');
+    const regras = { rules: { 'color-contrast': { enabled: false } } };
+
+    expect((await axe.run(document.body, regras)).violations.map(({ id }) => id)).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Novo pasto' }));
+    expect((await axe.run(document.body, regras)).violations.map(({ id }) => id)).toEqual([]);
   });
 });

@@ -1,7 +1,12 @@
 import type { PastosDaFazenda } from '@central/aplicacao';
+import type { UsuarioParaAutorizar } from '@central/dominio';
+import { Botao } from '@central/ui';
+import { Plus } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CAMINHO_DA_CARTEIRA } from '../../casca';
 import { AvisosDosPastos } from '../componentes/AvisosDosPastos.tsx';
+import { DialogoDeExclusao } from '../componentes/DialogoDeExclusao.tsx';
+import { DialogoDoNovoPasto } from '../componentes/DialogoDoNovoPasto.tsx';
 import { AvisoDosPastos, EsperaDosPastos, FalhaDosPastos } from '../componentes/EstadosDosPastos.tsx';
 import {
   contarPastos,
@@ -16,10 +21,11 @@ import { ListaDePastos } from '../componentes/ListaDePastos.tsx';
 import { anoAgricola, nomeDaEpoca } from '../componentes/textos.ts';
 import { enderecoDoPasto } from '../caminhos.ts';
 import { usePastosDaFazenda } from '../dados/usePastosDaFazenda.ts';
+import { useAcoesDaLista, type AcoesDaLista } from './useAcoesDaLista.ts';
 
 export const prancheta = 'T-230' as const;
 
-const MOLDURA = 'flex flex-col gap-6 px-12 pt-8 pb-12';
+const MOLDURA = 'flex flex-col gap-6 px-4 pt-8 pb-12 md:px-12';
 
 function useFiltros(): readonly [Filtros, (filtros: Filtros) => void] {
   const [parametros, setParametros] = useSearchParams();
@@ -39,7 +45,9 @@ function useFiltros(): readonly [Filtros, (filtros: Filtros) => void] {
   return [filtros, mudar];
 }
 
-function ConteudoDosPastos({ pastos, fazendaId }: { readonly pastos: PastosDaFazenda; readonly fazendaId: string }) {
+type PropsDaLista = { readonly pastos: PastosDaFazenda; readonly fazendaId: string; readonly acoes: AcoesDaLista };
+
+function ConteudoDosPastos({ pastos, fazendaId, acoes }: PropsDaLista) {
   const [filtros, mudarFiltros] = useFiltros();
   const total = contarPastos(pastos.retiros);
   const semFaixa = filtrarPastos(pastos.retiros, filtros, 'sem_faixa');
@@ -74,39 +82,88 @@ function ConteudoDosPastos({ pastos, fazendaId }: { readonly pastos: PastosDaFaz
           mostrando={contarPastos(visiveis)}
           total={total}
           enderecoDoPasto={(pastoId) => enderecoDoPasto(fazendaId, pastoId)}
+          selecao={acoes.selecao}
+          aoExcluir={() => {
+            acoes.abrir('excluir');
+          }}
         />
       )}
     </>
   );
 }
 
-function PastosProntos({ pastos, fazendaId }: { readonly pastos: PastosDaFazenda; readonly fazendaId: string }) {
+function DialogosDosPastos({ pastos, acoes }: Omit<PropsDaLista, 'fazendaId'>) {
+  if (acoes.dialogo === 'excluir') {
+    return (
+      <DialogoDeExclusao
+        pastos={acoes.selecionados}
+        excluindo={acoes.salvando}
+        erro={acoes.erroDaExclusao}
+        aoConfirmar={() => void acoes.excluir()}
+        aoCancelar={acoes.fechar}
+      />
+    );
+  }
+  if (acoes.dialogo === 'novo') {
+    return (
+      <DialogoDoNovoPasto
+        retiros={pastos.retiros.map((retiro) => ({ id: retiro.retiroId, nome: retiro.nome }))}
+        salvando={acoes.salvando}
+        erros={acoes.errosDoNovo}
+        aoCadastrar={(novo) => void acoes.cadastrar(novo)}
+        aoCancelar={acoes.fechar}
+      />
+    );
+  }
+  return null;
+}
+
+function PastosProntos(props: {
+  readonly pastos: PastosDaFazenda;
+  readonly usuario: UsuarioParaAutorizar;
+  readonly fazendaId: string;
+  readonly aoMudar: () => void;
+}) {
+  const { pastos, fazendaId } = props;
   const { referencia } = pastos;
+  const acoes = useAcoesDaLista(props);
   return (
     <section className={MOLDURA} aria-labelledby="titulo-dos-pastos">
-      <header className="flex flex-col gap-1">
-        <p className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
-          Pastagem · {nomeDaEpoca(referencia.epoca)} {anoAgricola(referencia.dia)}
-        </p>
-        <h2 id="titulo-dos-pastos" className="font-display text-titulo-1 font-semibold text-foreground">
-          Pastos
-        </h2>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+            Pastagem · {nomeDaEpoca(referencia.epoca)} {anoAgricola(referencia.dia)}
+          </p>
+          <h2 id="titulo-dos-pastos" className="font-display text-titulo-1 font-semibold text-foreground">
+            Pastos
+          </h2>
+        </div>
+        <Botao
+          variante="primario"
+          onClick={() => {
+            acoes.abrir('novo');
+          }}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          Novo pasto
+        </Botao>
       </header>
       {contarPastos(pastos.retiros) === 0 ? (
         <AvisoDosPastos titulo="Nenhum pasto cadastrado">
-          Os pastos desta fazenda entram pela importação da planilha. Depois de importados, eles aparecem aqui por
-          retiro.
+          Os pastos desta fazenda entram pela importação da planilha ou por “Novo pasto”. Depois de cadastrados, eles
+          aparecem aqui por retiro.
         </AvisoDosPastos>
       ) : (
-        <ConteudoDosPastos pastos={pastos} fazendaId={fazendaId} />
+        <ConteudoDosPastos pastos={pastos} fazendaId={fazendaId} acoes={acoes} />
       )}
+      <DialogosDosPastos pastos={pastos} acoes={acoes} />
     </section>
   );
 }
 
 export function TelaPastos() {
   const { fazendaId = '' } = useParams();
-  const { leitura, tentarDeNovo } = usePastosDaFazenda(fazendaId);
+  const { leitura, recarregar, tentarDeNovo } = usePastosDaFazenda(fazendaId);
   switch (leitura.tipo) {
     case 'carregando':
       return (
@@ -136,6 +193,8 @@ export function TelaPastos() {
         </div>
       );
     case 'pronta':
-      return <PastosProntos pastos={leitura.pastos} fazendaId={fazendaId} />;
+      return (
+        <PastosProntos pastos={leitura.pastos} usuario={leitura.usuario} fazendaId={fazendaId} aoMudar={recarregar} />
+      );
   }
 }

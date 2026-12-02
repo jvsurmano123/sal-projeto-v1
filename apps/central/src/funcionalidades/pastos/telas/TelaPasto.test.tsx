@@ -151,3 +151,31 @@ describe('ENG-059 · estados do pasto', () => {
     expect(await screen.findByText('Não foi possível abrir o pasto')).toBeTruthy();
   });
 });
+
+describe('T-231 · troca de retiro e de área formada', () => {
+  it('salvar muda o retiro e a área formada, e a lotação recalcula', async () => {
+    const pastagem = abrirPasto('pasto-02');
+    await screen.findByRole('heading', { level: 2, name: 'Pasto 02' });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Retiro' }), { target: { value: 'retiro-corrego' } });
+    digitar(await campo(/Área formada/), '80');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Cadastro salvo · a lotação foi recalculada')).toBeTruthy();
+    const pastos = await pastagem.pastagem.lerPastos('fazenda-exemplo');
+    expect(pastos.find((pasto) => pasto.pastoId === 'pasto-02')).toMatchObject({
+      retiroId: 'retiro-corrego',
+      areaFormada: 80,
+    });
+  });
+
+  it('área formada zerada mostra o erro no campo e não salva', async () => {
+    abrirPasto('pasto-02');
+    await screen.findByRole('heading', { level: 2, name: 'Pasto 02' });
+
+    digitar(await campo(/Área formada/), '0');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Informe a área formada em hectares, maior que zero.')).toBeTruthy();
+  });
+});

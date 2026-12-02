@@ -37,16 +37,16 @@ export async function lerLotacao(
   dependencias: DependenciasDaLotacao,
   pedido: PedidoDeLotacao,
 ): Promise<Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao>> {
-  const dados = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
-  return calcularLotacao(dependencias.relogio, pedido, dados);
+  const lidos = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
+  return calcularLotacao(dependencias.relogio, pedido, lidos);
 }
 
 export function calcularLotacao(
   relogio: Relogio,
   pedido: PedidoDeLotacao,
-  dados: DadosDaLotacao,
+  lidos: DadosDaLotacao,
 ): Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao> {
-  const { pastagem, padroes, ajusteDaFazenda, lotes } = dados;
+  const { pastagem, padroes, ajusteDaFazenda, lotes } = lidos;
   const manejo = parametrosDeManejoDaFazenda(padroes.parametrosDeManejo.manejo, ajusteDaFazenda);
   if (!manejo.ok) {
     return manejo;
