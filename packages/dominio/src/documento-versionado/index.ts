@@ -1,0 +1,16 @@
+export {
+  criarDocumentoVersionado,
+  editarRascunho,
+  publicarRascunho,
+  versaoVigente,
+  versaoVigenteNoDia,
+  type DocumentoVersionado,
+  type ErroDasVersoesUsadas,
+  type ErroDePublicacao,
+  type PublicacaoDoDocumento,
+  type Rascunho,
+  type TipoDePadrao,
+  type VersaoDePadraoUsada,
+  type VersaoPublicada,
+  type VersoesUsadas,
+} from './documentoVersionado';

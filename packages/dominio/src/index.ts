@@ -11,17 +11,7 @@ export {
   type Fuso,
   type Instante,
 } from './compartilhado/datas';
-export {
-  autorizar,
-  type AcaoNaFazenda,
-  type FazendaParaAutorizar,
-  type PapelDaMaxima,
-  type PerfilDaFazenda,
-  type RecusaDeAutorizacao,
-  type TipoDeAcao,
-  type UsuarioParaAutorizar,
-  type VinculoComAFazenda,
-} from './autorizacao/autorizar';
+export * from './autorizacao';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas';
 export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro';
@@ -32,12 +22,7 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
-export {
-  decidirAcessoACentral,
-  ehPapelNaEquipeMaxima,
-  type AcessoACentral,
-  type PapelNaEquipeMaxima,
-} from './autorizacao/acessoACentral';
+export * from './documento-versionado';
 export {
   custoDoSuplementoPorKg,
   reaisPorKgDeReaisPorTonelada,
@@ -78,6 +63,7 @@ export {
   type TotalDoSuplemento,
   type VersaoDoPan,
 } from './nutricao/pan';
+export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos';
 export {
   criarPesoDoSaco,

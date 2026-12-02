@@ -104,30 +104,33 @@ export type Database = {
         Row: {
           aceite_dados_anonimos_em: string | null;
           ativo: boolean;
-          cpf_cnpj: string;
+          cpf_cnpj: string | null;
           criado_em: string;
           id: string;
           nome: string;
-          tipo_pessoa: string;
+          provisorio: boolean;
+          tipo_pessoa: string | null;
         };
         ComputedFields: never;
         Insert: {
           aceite_dados_anonimos_em?: string | null;
           ativo?: boolean;
-          cpf_cnpj: string;
+          cpf_cnpj?: string | null;
           criado_em?: string;
           id: string;
           nome: string;
-          tipo_pessoa: string;
+          provisorio?: boolean;
+          tipo_pessoa?: string | null;
         };
         Update: {
           aceite_dados_anonimos_em?: string | null;
           ativo?: boolean;
-          cpf_cnpj?: string;
+          cpf_cnpj?: string | null;
           criado_em?: string;
           id?: string;
           nome?: string;
-          tipo_pessoa?: string;
+          provisorio?: boolean;
+          tipo_pessoa?: string | null;
         };
         Relationships: [];
       };
