@@ -1,7 +1,8 @@
-import type { FalhaDeConexao, LeitorDaCarteira } from '@central/aplicacao';
+import type { CanalDaEntrega, FalhaDeConexao, LeitorDaCarteira } from '@central/aplicacao';
 import { paraInstante, type Instante, type PapelNaEquipeMaxima } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
+  criarCanalDaEntregaEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
@@ -48,6 +49,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
   readonly falhaAoLerCarteira?: FalhaDeConexao;
   readonly leitorDaCarteira?: LeitorDaCarteira;
+  readonly canalDaEntrega?: CanalDaEntrega;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -96,6 +98,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     relogio,
     carteira:
       cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
+    entregas: cenario.canalDaEntrega ?? criarCanalDaEntregaEmMemoria(),
   });
   const roteador = createMemoryRouter(
     montarRotas({

@@ -7,6 +7,7 @@ import {
   criarUsarCodigoDeReserva,
   criarVerificarAcessoACentral,
   type Autenticador,
+  type CanalDaEntrega,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
   type LeitorDePapeisNaEquipeMaxima,
@@ -14,8 +15,10 @@ import {
   type SegundoFator,
 } from '@central/aplicacao';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
+import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
+import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
@@ -29,10 +32,11 @@ export type AdaptadoresDaCentral = {
   readonly confianca: ConfiancaNoAparelho;
   readonly relogio: Relogio;
   readonly carteira: LeitorDaCarteira;
+  readonly entregas: CanalDaEntrega;
 };
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
-  const { autenticador, papeis, segundoFator, carteira } = adaptadores;
+  const { autenticador, papeis, segundoFator, carteira, entregas } = adaptadores;
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
@@ -45,6 +49,10 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
+    resumirParaEntrega: entregas.resumir,
+    verPreviaDaEntrega: entregas.verPrevia,
+    entregarDocumento: entregas.entregar,
+    baixarEntrega: entregas.baixar,
   };
 }
 
@@ -57,6 +65,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
     carteira: criarLeitorDaCarteiraSupabase(cliente),
+    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
   });
 }
 
