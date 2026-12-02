@@ -9,6 +9,7 @@ import {
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
+  criarPlanejamentoDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
   criarRevisaoDaImportacaoEmMemoria,
   criarSegundoFatorEmMemoria,
@@ -16,6 +17,7 @@ import {
   type FazendaEmMemoria,
   type LotacaoEmMemoria,
   type RevisaoDaImportacaoEmMemoria,
+  type PlanejamentoEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
   type PanDaFazendaExemploEmMemoria,
@@ -70,6 +72,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly pan?: PanDaFazendaExemploEmMemoria;
   readonly padroes?: PadroesEmMemoria;
   readonly importacao?: RevisaoDaImportacaoEmMemoria;
+  readonly planejamento?: PlanejamentoEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -112,6 +115,13 @@ function vinculosDo(cenario: CenarioDaCentral): LeitorDeVinculosNaFazenda {
   );
 }
 
+function fazendaExemplo(cenario: CenarioDaCentral) {
+  return {
+    lotacao: cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria(),
+    planejamento: cenario.planejamento ?? criarPlanejamentoDaFazendaExemploEmMemoria(),
+  };
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -123,7 +133,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
-  const lotacao = cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria();
+  const { lotacao, planejamento } = fazendaExemplo(cenario);
   const pan = cenario.pan ?? criarPanDaFazendaExemploEmMemoria();
   const papeis = criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] });
   const carteira =
@@ -143,6 +153,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
     pan,
     importacao,
+    planejamento,
     ...padroes,
   });
   const roteador = createMemoryRouter(
@@ -157,7 +168,18 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan, padroes, importacao };
+  return {
+    autenticador,
+    roteador,
+    casosDeUso,
+    segundoFator,
+    confianca,
+    lotacao,
+    pan,
+    padroes,
+    importacao,
+    planejamento,
+  };
 }
 
 export const SESSAO_DO_CONSULTOR = {

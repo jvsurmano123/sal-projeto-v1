@@ -70,6 +70,7 @@ import {
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
+  criarPlanejamentoDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
 } from '@central/aplicacao/testes';
 import {
@@ -90,6 +91,7 @@ import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCa
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
+import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 
 export type AdaptadoresDaCentral = {
   readonly autenticador: Autenticador;
@@ -107,6 +109,7 @@ export type AdaptadoresDaCentral = {
   readonly pastagem: AdaptadoresDaPastagem;
   readonly pan: AdaptadoresDoPan;
   readonly importacao: AdaptadoresDaImportacao;
+  readonly planejamento: AdaptadoresDoPlanejamento;
 };
 
 export type AdaptadoresDaImportacao = {
@@ -244,6 +247,15 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     ...ligarCasosDeUsoDosPastos(adaptadores),
     ...ligarCasosDeUsoDoPan(adaptadores),
     ...ligarCasosDeUsoDaImportacao(adaptadores),
+    ...ligarCasosDeUsoDoPlanejamento(adaptadores.relogio, adaptadores.planejamento),
+  };
+}
+
+function fazendaExemploEmMemoria() {
+  const planejamento = criarPlanejamentoDaFazendaExemploEmMemoria();
+  return {
+    lotacao: { ...criarLotacaoDaFazendaExemploEmMemoria(), padroes: planejamento.padroes },
+    planejamento,
   };
 }
 
@@ -273,7 +285,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     relogio: relogioDoAparelho,
     carteira,
     vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
-    lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
+    ...fazendaExemploEmMemoria(),
     pastagem: criarPastosDaFazendaExemploEmMemoria(),
     pan: criarPanDaFazendaExemploEmMemoria(),
     ...ligarPadroesEmMemoria(papeis, carteira),

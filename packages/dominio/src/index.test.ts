@@ -13,6 +13,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'HORAS_DA_CONFIRMACAO_SEM_CONFIAR',
       'LIMITE_DE_CODIGOS_ERRADOS',
       'LIVRO_VAZIO',
+      'MES_INICIAL_DO_BALANCO',
       'PRECO_PENDENTE',
       'PRODUTO_PRONTO_VAZIO',
       'SALDO_VAZIO',

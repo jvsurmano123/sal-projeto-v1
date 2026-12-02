@@ -60,35 +60,7 @@ export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from '
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
 export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
 export type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from './documento-versionado/portas.ts';
-export {
-  criarConsultarPlanejamentoForrageiro,
-  type ComandoDeConsultarPlanejamentoForrageiro,
-  type DependenciasDoPlanejamentoForrageiro,
-  type ErroDeConsultarPlanejamentoForrageiro,
-} from './planejamento/casos-de-uso/consultarPlanejamentoForrageiro.ts';
-export {
-  criarPublicarPlanejamentoForrageiro,
-  type ComandoDePublicarPlanejamentoForrageiro,
-  type DependenciasDePublicarPlanejamentoForrageiro,
-  type ErroDePublicarPlanejamentoForrageiro,
-} from './planejamento/casos-de-uso/publicarPlanejamentoForrageiro.ts';
-export {
-  criarSalvarRascunhoDoPlanejamentoForrageiro,
-  type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro,
-  type ErroDeSalvarRascunhoDoPlanejamentoForrageiro,
-} from './planejamento/casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
-export type {
-  DependenciasDoCalculoDoPlanejamento,
-  ErroDaConsultaDoPlanejamentoForrageiro,
-  PedidoDePlanejamentoForrageiro,
-} from './planejamento/lerPlanejamentoForrageiro.ts';
-export type {
-  AvisoDoPlanejamentoForrageiro,
-  ConteudoDoPlanejamentoForrageiro,
-  EpocaDoPlanejamento,
-  PlanejamentoForrageiroConsultado,
-} from './planejamento/planejamentoForrageiroConsultado.ts';
-export type { RepositorioDePlanejamentosForrageiros } from './planejamento/portas.ts';
+export * from './planejamento/index.ts';
 export {
   criarAbrirDocumentoDaLotacao,
   type ComandoDeAbrirDocumentoDaLotacao,

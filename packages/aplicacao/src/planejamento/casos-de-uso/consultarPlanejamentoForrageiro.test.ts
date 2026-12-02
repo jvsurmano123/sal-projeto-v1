@@ -205,11 +205,16 @@ describe('D-350 · D-722 · consultarPlanejamentoForrageiro: fazenda inteira e v
       'ano',
       'avisos',
       'balanco',
+      'curvasDeGanho',
       'epocas',
+      'lotes',
+      'pastos',
       'pastosSemParametros',
       'premissas',
+      'premissasDaFazenda',
       'versoesUsadas',
     ]);
+    expect(Object.keys(planejamento.pastos).sort()).toEqual(['comVedacao', 'naConta', 'total']);
     expect(Object.keys(planejamento.balanco).sort()).toEqual(['aguas', 'seca']);
   });
 
@@ -261,5 +266,74 @@ describe('D-352 · consultarPlanejamentoForrageiro: o balanço vivo é só do co
     const resultado = await consultar({}, CONSULTOR_DE_OUTRA_FAZENDA);
 
     expect(resultado.ok || resultado.erro.codigo).toBe('sem_vinculo_com_a_fazenda');
+  });
+});
+
+describe('T-234 · D-043 · D-140 · consultarPlanejamentoForrageiro: o que a tela mostra de cada lote', () => {
+  it('mostra nome, cabeças, peso de hoje e o mês em que o lote chega ao peso de venda e sai da conta', async () => {
+    const { lotes } = await planejamentoDoExemploDaSpec();
+
+    const [bois] = lotes;
+    expect(bois?.nome).toBe(BOIS_DO_EXEMPLO_DA_SPEC.nome);
+    expect(bois?.cabecas).toBe(20);
+    expect(bois?.pesoHoje?.quilos).toBeCloseTo(450, CASAS);
+    expect(bois?.pesoHoje?.origem).toBe('pesagem');
+    expect(bois?.saida).toMatchObject({ situacao: 'sai', mes: 4, ano: ANO_DO_PLANEJAMENTO + 1 });
+  });
+
+  it('lote sem curva fica com o peso de referência e não sai da conta', async () => {
+    const { lotes } = valorDe(await consultar());
+
+    expect(lotes.find(({ loteId }) => loteId === 'lote-novilhas')?.saida).toEqual({ situacao: 'sem_curva' });
+  });
+
+  it('lote sem pesagem mostra o peso de hoje como estimado (≈)', async () => {
+    const { lotes } = await planejamentoDoExemploDaSpec({
+      lotes: [loteNoPasto({ loteId: 'lote-sem-pesagem', pasto: 1, categoria: 'boi_terminacao', cabecas: 20 })],
+    });
+
+    expect(lotes[0]?.pesoHoje?.origem).toBe('estimado');
+  });
+
+  it('lista as curvas de ganho do padrão vigente para a escolha do grupo', async () => {
+    const { curvasDeGanho } = await planejamentoDoExemploDaSpec();
+
+    expect(curvasDeGanho.map(({ grupo, pesoDeSaidaEmQuilos }) => [grupo, pesoDeSaidaEmQuilos])).toEqual([
+      ['Boi', 525],
+      ['Garrote', 300],
+      ['Bezerro', 420],
+    ]);
+  });
+});
+
+describe('T-234 · D-915 · consultarPlanejamentoForrageiro: premissas da fazenda com a origem do valor', () => {
+  it('sem ajuste da fazenda, oferta de forragem e consumo vêm do padrão Máxima', async () => {
+    const { premissasDaFazenda } = await planejamentoDoExemploDaSpec();
+
+    expect(premissasDaFazenda.ofertaDeForragemNasAguas).toEqual({ valor: 0.05, origem: 'padrao_maxima' });
+    expect(premissasDaFazenda.ofertaDeForragemNaSeca).toEqual({ valor: 0.05, origem: 'padrao_maxima' });
+    expect(premissasDaFazenda.consumoDoPesoVivo).toEqual({ valor: 0.025, origem: 'padrao_maxima' });
+    expect(premissasDaFazenda.justificativaDoAjuste).toBeNull();
+  });
+
+  it('com ajuste da fazenda, o campo ajustado mostra o valor e a origem "ajuste da fazenda" com a justificativa', async () => {
+    const { premissasDaFazenda } = await planejamentoDoExemploDaSpec({
+      ajusteDaFazenda: { justificativa: 'Gado mais pesado na recria', valores: { consumoDoPesoVivo: 0.03 } },
+    });
+
+    expect(premissasDaFazenda.consumoDoPesoVivo).toEqual({ valor: 0.03, origem: 'ajuste_da_fazenda' });
+    expect(premissasDaFazenda.ofertaDeForragemNasAguas.origem).toBe('padrao_maxima');
+    expect(premissasDaFazenda.justificativaDoAjuste).toBe('Gado mais pesado na recria');
+  });
+
+  it('conta os pastos que entram na conta, o total e os que têm vedação', async () => {
+    const { pastos } = await planejamentoDoExemploDaSpec({
+      pastagem: {
+        ...SO_O_PASTO_01,
+        vedacoes: [{ pastoId: idDoPasto(1), vedacao: vedacaoDeTeste('2026-01-01', '2026-03-31') }],
+      },
+    });
+
+    expect(pastos).toEqual({ naConta: 1, total: 1, comVedacao: 1 });
   });
 });

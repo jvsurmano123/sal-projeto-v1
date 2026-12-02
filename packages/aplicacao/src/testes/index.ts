@@ -112,3 +112,8 @@ export {
   type PastosDaFazendaExemploEmMemoria,
 } from './pastosDaFazendaExemplo.ts';
 export { criarPanDaFazendaExemploEmMemoria, type PanDaFazendaExemploEmMemoria } from './panDaFazendaExemplo.ts';
+export {
+  criarPlanejamentoDaFazendaExemploEmMemoria,
+  type PlanejamentoEmMemoria,
+} from './planejamentoDaFazendaExemplo.ts';
+export { BOIS_DO_EXEMPLO_DA_SPEC, SO_O_PASTO_01 } from './cenarioDoPlanejamentoForrageiro.ts';

@@ -8,6 +8,7 @@ import {
   criarImportacaoDaFazendaExemploEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
+  criarPlanejamentoDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
   criarSegundoFatorEmMemoria,
@@ -38,6 +39,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
       pan: criarPanDaFazendaExemploEmMemoria(),
       importacao: criarImportacaoDaFazendaExemploEmMemoria(),
+      planejamento: criarPlanejamentoDaFazendaExemploEmMemoria(),
       ...ligarPadroesEmMemoria(papeis, carteira),
     });
 

@@ -48,4 +48,4 @@ export {
   validarRecomendacaoDoPlanejamentoForrageiro,
   type ErroDaRecomendacaoDoPlanejamentoForrageiro,
 } from './recomendacaoDoPlanejamentoForrageiro.ts';
-export { lotesNoBalancoDoAno, type LotesNoBalancoDoAno } from './loteNoBalanco.ts';
+export { lotesNoBalancoDoAno, MES_INICIAL_DO_BALANCO, type LotesNoBalancoDoAno } from './loteNoBalanco.ts';

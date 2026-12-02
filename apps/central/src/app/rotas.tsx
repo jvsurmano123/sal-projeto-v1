@@ -21,6 +21,7 @@ import {
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
 import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
+import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/index.ts';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
 import type { Flags } from './flags';
@@ -40,6 +41,7 @@ function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'lotacao') return <TelaLotacao />;
   if (aba === 'pan') return <TelaPan />;
   if (aba === 'ajustes-locais') return <TelaAjustesLocais />;
+  if (aba === 'planejamento-forrageiro') return <TelaPlanejamentoForrageiro />;
   return <AbaDaFazenda aba={aba} />;
 }
 

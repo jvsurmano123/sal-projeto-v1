@@ -5,12 +5,12 @@ import type { ComposicaoDoLote } from '../rebanho/composicaoDoLote.ts';
 import type { LoteNoBalanco } from './balancoForrageiro.ts';
 import type { CurvaDeGanho } from './curvaDeGanho.ts';
 
-const JANEIRO = marcar<number, 'MesDoAno'>(1);
+export const MES_INICIAL_DO_BALANCO: MesDoAno = marcar<number, 'MesDoAno'>(1);
 
 export type LotesNoBalancoDoAno = { readonly lotes: ReadonlyArray<LoteNoBalanco>; readonly cabecasARevisar: number };
 
 export function lotesNoBalancoDoAno(composicao: ComposicaoDoLote, curva: CurvaDeGanho | null): LotesNoBalancoDoAno {
-  const mesInicial: MesDoAno = JANEIRO;
+  const mesInicial = MES_INICIAL_DO_BALANCO;
   return {
     lotes: composicao.flatMap(({ categoria, cabecas, pesoMedio }) => {
       if (categoria === CATEGORIA_A_REVISAR) {
