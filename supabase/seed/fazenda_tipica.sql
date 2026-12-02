@@ -451,14 +451,9 @@ SELECT pg_temp.semente_id(13, 1), d.fazenda_id, 'pan', d.ano FROM semente_data d
 INSERT INTO central.documento_versao (
   id, fazenda_id, documento_id, numero, estado, vigente_desde, publicado_por, publicado_em, regra_versao, resumo_impacto
 )
-SELECT pg_temp.semente_id(14, 1), d.fazenda_id, pg_temp.semente_id(13, 1), 1, 'publicada', make_date(d.ano, 1, 1),
-       pg_temp.semente_id(1, 7), (make_date(d.ano - 1, 12, 15) + time '14:00') AT TIME ZONE d.fuso, '1.0.0',
+SELECT pg_temp.semente_id(14, 1), d.fazenda_id, pg_temp.semente_id(13, 1), 1, 'rascunho', NULL, NULL, NULL, '1.0.0',
        'Primeira versão do PAN do ano: sal mineral nas águas, proteinado na seca, creep para os bezerros ao pé e proteico-energético na terminação'
 FROM semente_data d;
-
-UPDATE central.documento
-SET estado = 'publicado', versao_publicada_id = pg_temp.semente_id(14, 1)
-WHERE id = pg_temp.semente_id(13, 1);
 
 INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, g_cab_dia)
 SELECT pg_temp.semente_id(15, k.n * 100 + m.mes), d.fazenda_id, pg_temp.semente_id(14, 1), k.id, m.mes, s.id,
@@ -483,6 +478,16 @@ SELECT pg_temp.semente_id(30, s.n), d.fazenda_id, pg_temp.semente_id(14, 1), s.i
         WHERE f.suplemento = s.codigo),
        s.peso_saco_kg
 FROM semente_suplemento s CROSS JOIN semente_data d;
+
+UPDATE central.documento_versao v
+SET estado = 'publicada', vigente_desde = make_date(d.ano, 1, 1), publicado_por = pg_temp.semente_id(1, 7),
+    publicado_em = (make_date(d.ano - 1, 12, 15) + time '14:00') AT TIME ZONE d.fuso
+FROM semente_data d
+WHERE v.id = pg_temp.semente_id(14, 1);
+
+UPDATE central.documento
+SET estado = 'publicado', versao_publicada_id = pg_temp.semente_id(14, 1)
+WHERE id = pg_temp.semente_id(13, 1);
 
 WITH cocho_do_lote AS (
   SELECT l.n AS lote_n, c.n AS cocho_n, coalesce(e.so_bezerros, false) AS so_bezerros,
@@ -522,6 +527,40 @@ SELECT pg_temp.semente_id(9, 100 + row_number() OVER (ORDER BY lc.cocho_id)::int
                           'categorias_atendidas', to_jsonb(lc.categorias_atendidas)),
        1, 'aceito', '1.0.0'
 FROM central.lote_cocho lc CROSS JOIN semente_data d;
+
+INSERT INTO central.documento (id, fazenda_id, tipo, ano)
+SELECT pg_temp.semente_id(41, 1), d.fazenda_id, 'carga_suporte', d.ano FROM semente_data d;
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, regra_versao)
+SELECT pg_temp.semente_id(42, 1), d.fazenda_id, pg_temp.semente_id(41, 1), 1, '1.0.0' FROM semente_data d;
+
+INSERT INTO central.carga_suporte_recomendacao (id, fazenda_id, documento_versao_id, pasto_id, texto)
+SELECT pg_temp.semente_id(43, r.n), d.fazenda_id, pg_temp.semente_id(42, 1),
+       CASE WHEN r.pasto_n IS NULL THEN NULL ELSE pg_temp.semente_id(7, r.pasto_n) END, r.texto
+FROM (VALUES
+  (1, NULL::int, 'Fazenda dentro do suporte nas águas; segurar a entrada de garrotes até a avaliação de pasto da seca.'),
+  (2, 11, 'Pasto Jatobá no limite: tirar 40 garrotes para o Cabeceira na próxima ronda.'),
+  (3, 15, 'Cedro com sobra de capim: pode receber mais 30 bois magros.')
+) AS r(n, pasto_n, texto)
+CROSS JOIN semente_data d;
+
+INSERT INTO central.documento (id, fazenda_id, tipo, ano)
+SELECT pg_temp.semente_id(44, 1), d.fazenda_id, 'planejamento_alimentar', d.ano FROM semente_data d;
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, regra_versao)
+SELECT pg_temp.semente_id(45, 1), d.fazenda_id, pg_temp.semente_id(44, 1), 1, '1.0.0' FROM semente_data d;
+
+INSERT INTO central.planejamento_alimentar_lote (id, fazenda_id, documento_versao_id, lote_id, curva_ganho_id, peso_saida_kg)
+SELECT pg_temp.semente_id(46, l.n), d.fazenda_id, pg_temp.semente_id(45, 1), pg_temp.semente_id(10, l.n), c.id, p.peso_saida_kg
+FROM semente_lote l
+LEFT JOIN (VALUES (8, 'BZO', NULL::numeric), (9, 'BZO', NULL), (10, 'G', NULL), (11, 'G', NULL), (18, 'G', NULL),
+                  (14, 'B', 540), (15, 'B', 540), (16, 'DP', NULL), (17, 'RP', NULL)) AS p(lote_n, grupo, peso_saida_kg)
+  ON p.lote_n = l.n
+LEFT JOIN central.curva_ganho c ON c.grupo = p.grupo AND c.padrao_versao_id = (
+  SELECT v.id FROM central.padrao_versao v WHERE v.tipo = 'parametros_manejo' AND v.estado = 'publicada'
+  ORDER BY v.numero DESC LIMIT 1
+)
+CROSS JOIN semente_data d;
 
 DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_regiao, pg_temp.semente_cliente,
   pg_temp.semente_equipe, pg_temp.semente_atribuicao, pg_temp.semente_categoria, pg_temp.semente_suplemento,
