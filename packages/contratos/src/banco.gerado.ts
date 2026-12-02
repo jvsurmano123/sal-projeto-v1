@@ -226,6 +226,8 @@ export type Database = {
           classe_tamanho_lote: string | null;
           codigo: string;
           id: string;
+          idade_maxima_meses: number | null;
+          idade_minima_meses: number | null;
           nome: string;
           ordem: number;
           padrao_tipo: string;
@@ -239,6 +241,8 @@ export type Database = {
           classe_tamanho_lote?: string | null;
           codigo: string;
           id: string;
+          idade_maxima_meses?: number | null;
+          idade_minima_meses?: number | null;
           nome: string;
           ordem: number;
           padrao_tipo?: string;
@@ -251,6 +255,8 @@ export type Database = {
           classe_tamanho_lote?: string | null;
           codigo?: string;
           id?: string;
+          idade_maxima_meses?: number | null;
+          idade_minima_meses?: number | null;
           nome?: string;
           ordem?: number;
           padrao_tipo?: string;
@@ -262,6 +268,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'categoria_animal_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
+      causa_morte: {
+        Row: {
+          codigo: string;
+          exige_descricao: boolean;
+          grupo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          codigo: string;
+          exige_descricao?: boolean;
+          grupo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+        };
+        Update: {
+          codigo?: string;
+          exige_descricao?: boolean;
+          grupo?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'causa_morte_padrao_versao_id_fk';
             columns: ['padrao_versao_id', 'padrao_tipo'];
             isOneToOne: false;
             referencedRelation: 'padrao_versao';
@@ -777,6 +825,13 @@ export type Database = {
             referencedColumns: ['id', 'fazenda_id'];
           },
           {
+            foreignKeyName: 'evento_anula_evento_id_fk';
+            columns: ['anula_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
             foreignKeyName: 'evento_autor_id_fk';
             columns: ['autor_id'];
             isOneToOne: false;
@@ -788,6 +843,13 @@ export type Database = {
             columns: ['corrige_evento_id', 'fazenda_id'];
             isOneToOne: false;
             referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'evento_corrige_evento_id_fk';
+            columns: ['corrige_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
             referencedColumns: ['id', 'fazenda_id'];
           },
           {
@@ -1140,6 +1202,13 @@ export type Database = {
             referencedColumns: ['id', 'fazenda_id'];
           },
           {
+            foreignKeyName: 'lote_criado_por_evento_id_fk';
+            columns: ['criado_por_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
             foreignKeyName: 'lote_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
@@ -1210,6 +1279,7 @@ export type Database = {
           peso_data: string | null;
           peso_estimado: boolean;
           peso_medio_kg: number | null;
+          raca_fazenda_id: string | null;
           raca_id: string | null;
           sexo: string | null;
         };
@@ -1225,6 +1295,7 @@ export type Database = {
           peso_data?: string | null;
           peso_estimado?: boolean;
           peso_medio_kg?: number | null;
+          raca_fazenda_id?: string | null;
           raca_id?: string | null;
           sexo?: string | null;
         };
@@ -1239,6 +1310,7 @@ export type Database = {
           peso_data?: string | null;
           peso_estimado?: boolean;
           peso_medio_kg?: number | null;
+          raca_fazenda_id?: string | null;
           raca_id?: string | null;
           sexo?: string | null;
         };
@@ -1263,6 +1335,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'lote';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'lote_composicao_raca_fazenda_id_fk';
+            columns: ['raca_fazenda_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'raca_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'lote_composicao_raca_id_fk';
+            columns: ['raca_id'];
+            isOneToOne: false;
+            referencedRelation: 'raca';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -1814,6 +1900,13 @@ export type Database = {
             referencedColumns: ['id', 'fazenda_id'];
           },
           {
+            foreignKeyName: 'periodo_vedacao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
             foreignKeyName: 'periodo_vedacao_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
@@ -1937,6 +2030,78 @@ export type Database = {
           },
           {
             foreignKeyName: 'planejamento_alimentar_resultado_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      raca: {
+        Row: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo: string;
+          padrao_versao_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          codigo: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          padrao_tipo?: string;
+          padrao_versao_id: string;
+        };
+        Update: {
+          codigo?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          padrao_tipo?: string;
+          padrao_versao_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'raca_padrao_versao_id_fk';
+            columns: ['padrao_versao_id', 'padrao_tipo'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id', 'tipo'];
+          },
+        ];
+      };
+      raca_fazenda: {
+        Row: {
+          ativo: boolean;
+          codigo: string;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          codigo: string;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+        };
+        Update: {
+          ativo?: boolean;
+          codigo?: string;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'raca_fazenda_fazenda_id_fk';
             columns: ['fazenda_id'];
             isOneToOne: false;
             referencedRelation: 'fazenda';
@@ -2211,7 +2376,61 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      fila_de_aprovacao: {
+        Row: {
+          autor_id: string;
+          dia_fato: string;
+          fazenda_id: string;
+          id: string;
+          origem: string;
+          payload: NonNullable<Json>;
+          payload_versao: number;
+          registrado_em: string;
+          tipo: string;
+          versoes_conhecidas: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          dia_fato?: string | null;
+          fazenda_id?: string | null;
+          id?: string | null;
+          origem?: string | null;
+          payload?: Json | null;
+          payload_versao?: number | null;
+          registrado_em?: string | null;
+          tipo?: string | null;
+          versoes_conhecidas?: Json | null;
+        };
+        Update: {
+          autor_id?: string | null;
+          dia_fato?: string | null;
+          fazenda_id?: string | null;
+          id?: string | null;
+          origem?: string | null;
+          payload?: Json | null;
+          payload_versao?: number | null;
+          registrado_em?: string | null;
+          tipo?: string | null;
+          versoes_conhecidas?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evento_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'evento_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };

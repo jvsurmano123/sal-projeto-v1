@@ -113,7 +113,7 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
 
-SELECT pg_temp.confere('D-047 · semear duas vezes não apaga a carga v1 dos padrões Máxima e usa as categorias dela', '3|19|14|1|5|5|true',
+SELECT pg_temp.confere('D-047 · semear duas vezes não apaga a carga v1 dos padrões Máxima e usa as categorias dela', '5|19|14|1|5|5|true',
   (SELECT count(*) FROM central.padrao_versao WHERE estado = 'publicada')::text || '|' ||
   (SELECT count(*) FROM central.categoria_animal)::text || '|' ||
   (SELECT count(*) FROM central.forrageira)::text || '|' ||

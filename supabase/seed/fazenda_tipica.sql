@@ -24,7 +24,7 @@ BEGIN
   FROM pg_class c
   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p')
     AND c.relname NOT IN ('usuario', 'padrao_versao', 'categoria_animal', 'forrageira', 'parametro_manejo', 'tamanho_maximo_lote', 'curva_ganho',
-      'auditoria');
+      'raca', 'causa_morte', 'auditoria');
   IF to_regnamespace('migracao') IS NOT NULL THEN
     v_tabelas := v_tabelas || ', migracao.revisao_categoria_lote, migracao.revisao_forrageira_pasto, migracao.suplemento_atual_lote, migracao.revisao_consultor';
   END IF;
