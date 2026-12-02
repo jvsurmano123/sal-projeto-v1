@@ -2,7 +2,7 @@
 
 O PWA da Central Máxima (React + Vite, D-703), num app novo e separado do legado em `src/` (manual, seção 18, ponto 6). Aqui ficam as telas por funcionalidade (`src/funcionalidades/`), a composição que liga os adaptadores às portas (`src/app/composicao.ts`) e os adaptadores de plataforma (`src/plataforma/`).
 
-O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348) e, na aba PAN, a grade do PAN com cabeças, kg, sacos, custo e publicar (T-220, T-291, #352). Enquanto a leitura real (#341) e as Edge Functions (#343) não existem, o PAN usa os adaptadores em memória da Fazenda Exemplo (`@central/aplicacao/testes`); a troca é a linha `pan:` (e `vinculos:`) em `src/app/composicao.ts`. Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348) e, na aba PAN, a grade do PAN com cabeças, kg, sacos, custo e publicar (T-220, T-291, #352), a lista por categoria no celular (D-843), exportar (D-210), histórico de versões (T-294), o que mudou no publicar, o caminho da entrega em `pan/entrega` (T-293, o PDF vem na #355) e a prévia do uso atual no primeiro PAN (P-02). Enquanto a leitura real (#341) e as Edge Functions (#343) não existem, o PAN usa os adaptadores em memória da Fazenda Exemplo (`@central/aplicacao/testes`); a troca é a linha `pan:` (e `vinculos:`) em `src/app/composicao.ts`. Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 
 ## Como rodar
 
@@ -58,7 +58,7 @@ O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra s
 
 ## Decisões
 
-D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-220 e T-291 (`src/funcionalidades/nutricao-pan/`).
+D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-220, T-291, T-293 (caminho) e T-294 (`src/funcionalidades/nutricao-pan/`).
 
 ## O que pode e o que não pode importar
 

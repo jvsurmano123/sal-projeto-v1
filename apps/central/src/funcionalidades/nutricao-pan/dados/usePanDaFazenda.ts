@@ -1,4 +1,4 @@
-import type { CelulaInformada, ResumoDoPan, SuplementoDaFazenda } from '@central/aplicacao';
+import type { CelulaInformada, LinhaDaPreviaDoUsoAtual, ResumoDoPan, SuplementoDaFazenda } from '@central/aplicacao';
 import {
   autorizar,
   type CabecasDaCategoria,
@@ -20,7 +20,12 @@ export type LeituraDoPan =
   | { readonly tipo: 'carregando' }
   | { readonly tipo: 'sem_permissao' }
   | { readonly tipo: 'falhou'; readonly codigo: string }
-  | { readonly tipo: 'sem_pan'; readonly rebanhoDeHoje: ReadonlyArray<CabecasDaCategoria> }
+  | {
+      readonly tipo: 'sem_pan';
+      readonly rebanhoDeHoje: ReadonlyArray<CabecasDaCategoria>;
+      readonly previa: ReadonlyArray<LinhaDaPreviaDoUsoAtual>;
+      readonly suplementos: ReadonlyArray<SuplementoDaFazenda>;
+    }
   | { readonly tipo: 'pronto'; readonly pan: PanCarregado };
 
 export type ErroDaAcao = { readonly codigo: string };
@@ -40,9 +45,14 @@ async function lerPan(casos: CasosDeUso, fazendaId: string, ano: number): Promis
   ]);
   if (!rebanho.ok) return falhou(rebanho.erro);
   if (!resumo.ok) {
-    return resumo.erro.codigo === 'pan_nao_encontrado'
-      ? { tipo: 'sem_pan', rebanhoDeHoje: rebanho.valor }
-      : falhou(resumo.erro);
+    if (resumo.erro.codigo !== 'pan_nao_encontrado') return falhou(resumo.erro);
+    const previa = await casos.previaDoUsoAtual({ usuario: usuario.valor, fazendaId });
+    return {
+      tipo: 'sem_pan',
+      rebanhoDeHoje: rebanho.valor,
+      previa: previa.ok ? previa.valor : [],
+      suplementos: suplementos.ok ? suplementos.valor : [],
+    };
   }
   if (!suplementos.ok) return falhou(suplementos.erro);
   return {

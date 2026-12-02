@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { BarraDoDocumento } from './BarraDoDocumento';
+import { Botao } from './Botao';
 
 const nadaAFazer = () => undefined;
 
@@ -54,6 +55,16 @@ function CatalogoDaBarra() {
           versaoBase={2}
           detalheDaBase="entregue 08/11 · cab do rebanho 01/12"
           editando="você · trava ativa"
+          acoes={
+            <>
+              <Botao variante="texto" className="text-[13px] leading-4">
+                Histórico e versões
+              </Botao>
+              <Botao variante="secundario" className="px-3.5">
+                Entregar v2
+              </Botao>
+            </>
+          }
           aoSalvar={nadaAFazer}
           aoPublicar={nadaAFazer}
         />

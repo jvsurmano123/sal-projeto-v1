@@ -144,6 +144,22 @@ describe('DESIGN.md 4.1 · D-047 · Publicar desabilitado diz o que falta', () =
   });
 });
 
+describe('T-290 · T-294 · ações do documento na barra', () => {
+  it('Histórico e Entregar ficam antes de Salvar e Publicar, na ordem do Paper', () => {
+    desenharBarra({
+      acoes: (
+        <>
+          <button type="button">Histórico e versões</button>
+          <button type="button">Entregar v2</button>
+        </>
+      ),
+    });
+
+    const nomes = screen.getAllByRole('button').map((botao) => botao.textContent);
+    expect(nomes).toEqual(['Histórico e versões', 'Entregar v2', 'Salvar rascunho', 'Publicar v3']);
+  });
+});
+
 describe('ENG-166 · a barra cita o nó do Paper', () => {
   it('a história do Storybook usa o caminho do Paper como título', () => {
     expect(historias.title).toBe(noPaper);

@@ -1,79 +1,12 @@
-import { criarCriarRascunhoDoPan, criarEditarCelulaDoPan, type CelulaInformada } from '@central/aplicacao';
-import {
-  criarLeitorDeVinculosEmMemoria,
-  criarPanDaFazendaExemploEmMemoria,
-  type PanDaFazendaExemploEmMemoria,
-} from '@central/aplicacao/testes';
-import type { CategoriaAnimal } from '@central/dominio';
+import { criarLeitorDeVinculosEmMemoria } from '@central/aplicacao/testes';
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  abrirCentral,
-  CONSULTOR_DE_TESTE,
-  CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO,
-  FAZENDA_EXEMPLO,
-  NUCLEO_LIGADO,
-  SESSAO_DO_CONSULTOR,
-  type CenarioDaCentral,
-} from '../../../app/cenarioDeTeste';
+import { CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
+import { abrirPan, abrirPanSemeado, celula, digitar, PLANO_DO_EXEMPLO, type CelulaDoExemplo } from './panDeTeste.tsx';
 import { prancheta } from './TelaPan.tsx';
 
 configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20_000 });
-
-const PEDIDO = { usuario: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO, fazendaId: 'fazenda-exemplo', ano: 2027 };
-const MESES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const CATEGORIAS: ReadonlyArray<CategoriaAnimal> = ['garrote', 'vaca_com_cria', 'bezerro_mamando'];
-const CONSUMO_NO_MINERAL: Partial<Record<CategoriaAnimal, number>> = { garrote: 100, vaca_com_cria: 80 };
-
-type CelulaDoExemplo = (categoria: CategoriaAnimal, mes: number) => CelulaInformada;
-
-const PLANO_DO_EXEMPLO: CelulaDoExemplo = (categoria, mes) => {
-  const consumo = CONSUMO_NO_MINERAL[categoria];
-  if (consumo === undefined || mes > 2) return { tipo: 'sem_suplementacao' };
-  return { tipo: 'suplemento', suplementoId: 'mineral-m', consumo };
-};
-
-async function semearPan(pan: PanDaFazendaExemploEmMemoria, celula: CelulaDoExemplo = PLANO_DO_EXEMPLO) {
-  await criarCriarRascunhoDoPan(pan)(PEDIDO);
-  const editarCelulaDoPan = criarEditarCelulaDoPan(pan);
-  for (const categoria of CATEGORIAS) {
-    for (const mes of MESES) {
-      await editarCelulaDoPan({ ...PEDIDO, categoria, mes, celula: celula(categoria, mes) });
-    }
-  }
-  return pan;
-}
-
-function abrirPan(cenario: CenarioDaCentral = {}) {
-  return abrirCentral({
-    ...SESSAO_DO_CONSULTOR,
-    flags: NUCLEO_LIGADO,
-    caminho: '/fazendas/fazenda-exemplo/pan',
-    carteiras: { [CONSULTOR_DE_TESTE.usuarioId]: [FAZENDA_EXEMPLO] },
-    ...cenario,
-  });
-}
-
-async function abrirPanSemeado(celula?: CelulaDoExemplo) {
-  const pan = await semearPan(criarPanDaFazendaExemploEmMemoria(), celula);
-  const aberta = abrirPan({ pan });
-  await screen.findByRole('table', { name: /Grade do PAN 2027/ });
-  return aberta;
-}
-
-function celula(rotulo: string): HTMLInputElement {
-  const campo = screen.getByRole('textbox', { name: rotulo });
-  if (!(campo instanceof HTMLInputElement)) throw new Error(`${rotulo} não é um campo`);
-  return campo;
-}
-
-function digitar(rotulo: string, texto: string) {
-  const campo = celula(rotulo);
-  fireEvent.focus(campo);
-  fireEvent.change(campo, { target: { value: texto } });
-  fireEvent.blur(campo);
-}
 
 describe('T-220 · ENG-161 · a tela do PAN aponta para a prancheta aprovada', () => {
   it('exporta a prancheta T-220', () => {

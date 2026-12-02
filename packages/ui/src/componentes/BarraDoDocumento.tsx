@@ -14,6 +14,7 @@ type PropsDaBarraDoDocumento = {
   editando?: string;
   acaoEmAndamento?: AcaoEmAndamento;
   motivoParaNaoPublicar?: string | undefined;
+  acoes?: ReactNode;
   aoSalvar: () => void;
   aoPublicar: () => void;
 };
@@ -83,6 +84,7 @@ export function BarraDoDocumento({
   editando,
   acaoEmAndamento = 'nenhuma',
   motivoParaNaoPublicar,
+  acoes,
   aoSalvar,
   aoPublicar,
 }: PropsDaBarraDoDocumento) {
@@ -106,6 +108,7 @@ export function BarraDoDocumento({
           <span id={idDoMotivo}>{motivoParaNaoPublicar}</span>
         </Texto>
       ) : null}
+      {acoes}
       <BotaoDaBarra
         acao="salvando"
         acaoEmAndamento={acaoEmAndamento}

@@ -1,7 +1,9 @@
 import type { ResumoDoPan } from '@central/aplicacao';
 import { Botao, cn } from '@central/ui';
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
+import { oQueMudou } from '../oQueMudou.ts';
 import { formatarReaisPorKg } from '../textos.ts';
+import { prenderFoco, useFocoQueVolta } from './focoPreso.ts';
 import { linhaDoCusto, linhaDoCustoPorCabeca, linhaDoSuplemento } from './linhasDoResumo.tsx';
 
 type PropsDoResumo = {
@@ -55,24 +57,6 @@ function Linha({
       ))}
     </div>
   );
-}
-
-function prenderFoco(evento: KeyboardEvent<HTMLDivElement>, aoFechar: () => void) {
-  if (evento.key === 'Escape') {
-    aoFechar();
-    return;
-  }
-  if (evento.key !== 'Tab') return;
-  const focaveis = [...evento.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])')];
-  const primeiro = focaveis[0];
-  const ultimo = focaveis.at(-1);
-  if (evento.shiftKey && document.activeElement === primeiro) {
-    evento.preventDefault();
-    ultimo?.focus();
-  } else if (!evento.shiftKey && document.activeElement === ultimo) {
-    evento.preventDefault();
-    primeiro?.focus();
-  }
 }
 
 function CabecalhoDoResumo({
@@ -140,8 +124,15 @@ function NotasDoResumo({
   const precos = resumo.versao.suplementos.flatMap(({ suplemento, custoPorKg }) =>
     typeof custoPorKg === 'number' ? [`${nomeDoSuplemento(suplemento)} ${formatarReaisPorKg(custoPorKg)}`] : [],
   );
+  const mudancas = oQueMudou(resumo, nomeDoSuplemento);
   return (
     <div className="flex flex-col gap-3 px-6 pt-4 pb-6">
+      {mudancas.length === 0 ? null : (
+        <div className="flex flex-col gap-1 font-body text-foreground">
+          <p className="text-[13px] leading-4 font-semibold">O que mudou</p>
+          <p className="text-[13px] leading-[18px]">{mudancas.join(' · ')}</p>
+        </div>
+      )}
       {resumo.totalDoAno.temSuplementoSemPreco ? (
         <p className="font-body text-xs leading-4 text-muted-foreground">
           * sem os suplementos sem preço: kg e sacos estão certos; só o R$ fica de fora.
@@ -165,11 +156,7 @@ function NotasDoResumo({
 export function ResumoDaPublicacao(props: PropsDoResumo) {
   const idDoTitulo = useId();
   const principal = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const gatilho = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    principal.current?.focus();
-    return () => gatilho?.focus();
-  }, []);
+  useFocoQueVolta(principal);
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-veu p-8">
       <div

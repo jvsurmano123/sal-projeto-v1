@@ -74,3 +74,8 @@ export function mensagemDaFalha(codigo: string): string {
     return 'Ainda há célula sem plano. Resolva as pendências e publique de novo.';
   return 'O servidor não respondeu. Tente de novo em alguns minutos.';
 }
+
+export function formatarDiaCurto(dia: string): string {
+  const [ano = '', mes = '', diaDoMes = ''] = dia.split('-');
+  return `${diaDoMes}/${mes}/${ano}`;
+}

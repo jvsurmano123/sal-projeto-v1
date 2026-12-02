@@ -10,7 +10,7 @@ import {
   TelaCarteira,
 } from '../funcionalidades/carteira';
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
-import { TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
+import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
 import { TelaPadroes } from '../funcionalidades/padroes';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
@@ -44,6 +44,7 @@ function rotasDoNucleo(): RouteObject[] {
               path: aba.id,
               element: aba.id === 'pan' ? <TelaPan /> : <AbaDaFazenda aba={aba.id} />,
             })),
+            { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },

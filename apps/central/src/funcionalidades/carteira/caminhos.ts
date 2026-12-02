@@ -16,11 +16,8 @@ export function enderecoDaFazenda(fazendaId: string, aba: AbaDoNucleo = ABA_INIC
 }
 
 export function abaDoEndereco(caminho: string): AbaDoNucleo {
-  const ultimo = caminho
-    .split('/')
-    .filter((parte) => parte !== '')
-    .at(-1);
-  return ABAS_DO_NUCLEO.find((aba) => aba.id === ultimo)?.id ?? ABA_INICIAL;
+  const partes = caminho.split('/').filter((parte) => parte !== '');
+  return ABAS_DO_NUCLEO.findLast((aba) => partes.includes(aba.id))?.id ?? ABA_INICIAL;
 }
 
 export function localDaFazenda(fazenda: { readonly municipio: string | undefined; readonly uf: string | undefined }) {

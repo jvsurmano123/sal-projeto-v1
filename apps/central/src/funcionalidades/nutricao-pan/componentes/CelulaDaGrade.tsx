@@ -17,6 +17,9 @@ type PropsDaCelula = {
   readonly eventos: EventosDaCelula;
 };
 
+const LARGURA_DA_CELULA = 76;
+const ESPACO_ENTRE_CELULAS = 4;
+
 const FUNDO: Record<AparenciaDaCelula, string> = {
   normal: '',
   alterada: 'bg-status-warning-soft',
@@ -87,6 +90,42 @@ function Marcador({ plano }: { readonly plano: 'sim' | 'nao' }) {
   );
 }
 
+type PropsDoCampo = {
+  readonly alvo: AlvoDaGrade;
+  readonly rotulo: string;
+  readonly texto: string;
+  readonly invalida: 'sim' | 'nao';
+  readonly eventos: EventosDaCelula;
+  readonly className: string;
+};
+
+export function CampoDaCelula({ alvo, rotulo, texto, invalida, eventos, className }: PropsDoCampo) {
+  return (
+    <input
+      key={`${chaveDoAlvo(alvo)}:${texto}`}
+      type="text"
+      inputMode="numeric"
+      aria-label={rotulo}
+      aria-invalid={invalida === 'sim' || undefined}
+      data-alvo={chaveDoAlvo(alvo)}
+      defaultValue={texto}
+      onFocus={() => {
+        eventos.aoFocar(alvo);
+      }}
+      onBlur={(evento) => {
+        if (evento.currentTarget.value !== texto) eventos.aoConfirmar(alvo, evento.currentTarget.value);
+      }}
+      onKeyDown={(evento) => {
+        aoTeclar(evento, alvo, eventos);
+      }}
+      onPaste={(evento) => {
+        aoColarNaCelula(evento, alvo, eventos);
+      }}
+      className={className}
+    />
+  );
+}
+
 export function CelulaDaGrade({ alvo, rotulo, exibida, eventos }: PropsDaCelula) {
   const plano = alvo.linha === 'plano';
   const destacada = exibida.aparencia === 'alterada';
@@ -101,30 +140,58 @@ export function CelulaDaGrade({ alvo, rotulo, exibida, eventos }: PropsDaCelula)
     >
       <span className="flex items-center justify-end gap-1 self-stretch">
         {destacada ? <Marcador plano={plano ? 'sim' : 'nao'} /> : null}
-        <input
-          key={`${chaveDoAlvo(alvo)}:${exibida.texto}`}
-          type="text"
-          inputMode="numeric"
-          aria-label={rotulo}
-          aria-invalid={exibida.aparencia === 'invalida' || undefined}
-          data-alvo={chaveDoAlvo(alvo)}
-          defaultValue={exibida.texto}
-          onFocus={() => {
-            eventos.aoFocar(alvo);
-          }}
-          onBlur={(evento) => {
-            if (evento.currentTarget.value !== exibida.texto) eventos.aoConfirmar(alvo, evento.currentTarget.value);
-          }}
-          onKeyDown={(evento) => {
-            aoTeclar(evento, alvo, eventos);
-          }}
-          onPaste={(evento) => {
-            aoColarNaCelula(evento, alvo, eventos);
-          }}
+        <CampoDaCelula
+          alvo={alvo}
+          rotulo={rotulo}
+          texto={exibida.texto}
+          invalida={exibida.aparencia === 'invalida' ? 'sim' : 'nao'}
+          eventos={eventos}
           className={classesDoValor(exibida, alvo.linha)}
         />
       </span>
       <Legenda exibida={exibida} linha={alvo.linha} />
+    </div>
+  );
+}
+
+export function CaixaSemPlano({
+  alvos,
+  rotulos,
+  cabecas,
+  eventos,
+}: {
+  readonly alvos: ReadonlyArray<AlvoDaGrade>;
+  readonly rotulos: ReadonlyArray<string>;
+  readonly cabecas: string;
+  readonly eventos: EventosDaCelula;
+}) {
+  return (
+    <div
+      role="cell"
+      aria-colspan={alvos.length}
+      style={{ width: `${String(alvos.length * LARGURA_DA_CELULA + (alvos.length - 1) * ESPACO_ENTRE_CELULAS)}px` }}
+      className="group relative flex h-10 shrink-0 flex-col items-center justify-center border border-dashed border-destructive bg-status-danger-soft focus-within:border-solid focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-primary"
+    >
+      <span className="absolute inset-0 flex gap-1">
+        {alvos.map((alvo, indice) => (
+          <CampoDaCelula
+            key={chaveDoAlvo(alvo)}
+            alvo={alvo}
+            rotulo={rotulos[indice] ?? ''}
+            texto=""
+            invalida="nao"
+            eventos={eventos}
+            className="h-full w-[76px] shrink-0 bg-transparent pr-1 text-right font-body text-sm leading-[18px] font-semibold text-foreground tabular-nums outline-none focus-visible:outline-none"
+          />
+        ))}
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none flex flex-col items-center font-body group-focus-within:invisible"
+      >
+        <span className="text-xs leading-4 font-semibold text-destructive">{`✕ sem plano · ${cabecas}`}</span>
+        <span className="text-[11px] leading-[14px] text-foreground">escolha um suplemento ou “sem supl.”</span>
+      </span>
     </div>
   );
 }

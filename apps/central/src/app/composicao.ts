@@ -6,6 +6,7 @@ import {
   criarEditarCelulaDoPan,
   criarLerUsuarioNaFazenda,
   criarPreencherComUsoAtual,
+  criarPreviaDoUsoAtual,
   criarPublicarPan,
   criarResumoDoPan,
   criarConfirmarConfiguracaoDoSegundoFator,
@@ -74,6 +75,7 @@ function ligarCasosDeUsoDoPan({ relogio, pan }: Pick<AdaptadoresDaCentral, 'relo
     editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
     editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
     resumoDoPan: criarResumoDoPan({ pans, nutricao }),
+    previaDoUsoAtual: criarPreviaDoUsoAtual({ rebanho, nutricao }),
     publicarPan: (pedido: PedidoDoPan) => publicarPan({ ...pedido, fusoDaFazenda: fuso }),
   };
 }

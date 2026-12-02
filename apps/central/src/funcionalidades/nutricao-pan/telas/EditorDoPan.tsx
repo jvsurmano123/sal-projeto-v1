@@ -1,16 +1,20 @@
-import { BarraDoDocumento } from '@central/ui';
+import type { CategoriaAnimal } from '@central/dominio';
+import { BarraDoDocumento, Botao } from '@central/ui';
 import { useRef, useState, type RefObject } from 'react';
-import { GradeDoPan, categoriasDoPan } from '../componentes/GradeDoPan.tsx';
+import { Link } from 'react-router';
+import { BotaoExportar } from '../componentes/BotaoExportar.tsx';
+import { HistoricoDoPan } from '../componentes/HistoricoDoPan.tsx';
+import { categoriasDoPan } from '../componentes/GradeDoPan.tsx';
 import { ImpactoDaVersao } from '../componentes/ImpactoDaVersao.tsx';
 import { PainelDaCelula } from '../componentes/PainelDaCelula.tsx';
 import { PendenciasParaPublicar } from '../componentes/PendenciasParaPublicar.tsx';
 import { ResumoDaPublicacao } from '../componentes/ResumoDaPublicacao.tsx';
-import { RodapeDeConsumo } from '../componentes/RodapeDeConsumo.tsx';
 import type { AcoesDoPan, PanCarregado } from '../dados/usePanDaFazenda.ts';
 import { chaveDoAlvo, type AlvoDaGrade, type PosicaoNaGrade } from '../entrada.ts';
 import { listarPendencias, motivoParaNaoPublicar } from '../pendencias.ts';
 import { formatarInteiro, mensagemDaFalha } from '../textos.ts';
 import { useEdicaoDaGrade } from './useEdicaoDaGrade.ts';
+import { GradeDaTela } from './GradeDaTela.tsx';
 import { usePublicacaoDoPan } from './usePublicacaoDoPan.ts';
 
 type PropsDoEditor = {
@@ -20,11 +24,17 @@ type PropsDoEditor = {
   readonly mesesDasAguas: ReadonlySet<number>;
 };
 
-function focarCelula(grade: HTMLElement | null, alvo: AlvoDaGrade) {
-  grade?.querySelector<HTMLInputElement>(`[data-alvo="${chaveDoAlvo(alvo)}"]`)?.focus();
+function focarCelula(grade: HTMLElement | null, alvo: AlvoDaGrade): 'focou' | 'fora_da_tela' {
+  const campo = grade?.querySelector<HTMLInputElement>(`[data-alvo="${chaveDoAlvo(alvo)}"]`);
+  campo?.focus();
+  return campo === undefined || campo === null ? 'fora_da_tela' : 'focou';
 }
 
-function BarraDaGrade({ pan, ano }: Pick<PropsDoEditor, 'pan' | 'ano'>) {
+function BarraDaGrade({
+  pan,
+  ano,
+  nomeDoSuplemento,
+}: Pick<PropsDoEditor, 'pan' | 'ano'> & { readonly nomeDoSuplemento: (id: string) => string }) {
   const cabecas = pan.rebanhoDeHoje.reduce((soma, { cabecas: daCategoria }) => soma + daCategoria, 0);
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
@@ -35,7 +45,10 @@ function BarraDaGrade({ pan, ano }: Pick<PropsDoEditor, 'pan' | 'ano'>) {
           · Cabeças planejadas vêm do rebanho de hoje (lotes ativos). Ajuste mês a mês.
         </span>
       </p>
-      <p className="font-body text-[13px] leading-4 text-muted-foreground">{`kg e custo com dias reais do mês · ${String(ano)}`}</p>
+      <div className="flex items-center gap-4">
+        <p className="font-body text-[13px] leading-4 text-muted-foreground">{`kg e custo com dias reais do mês · ${String(ano)}`}</p>
+        <BotaoExportar resumo={pan.resumo} nomeDoSuplemento={nomeDoSuplemento} />
+      </div>
     </div>
   );
 }
@@ -46,7 +59,9 @@ function useEditorDoPan(
 ) {
   const { resumo } = pan;
   const [selecionada, setSelecionada] = useState<PosicaoNaGrade | undefined>(undefined);
+  const [historico, setHistorico] = useState<'aberto' | 'fechado'>('fechado');
   const categorias = categoriasDoPan(resumo);
+  const [categoriaNoCelular, setCategoriaNoCelular] = useState<CategoriaAnimal | undefined>(categorias[0]);
   const edicao = useEdicaoDaGrade({ versao: resumo.versao, categorias, acoes });
   const publicacao = usePublicacaoDoPan({ ano, resumo, acoes, avisar: edicao.setAviso });
   const nomes = new Map(pan.suplementos.map(({ id, nome }) => [id, nome]));
@@ -64,6 +79,11 @@ function useEditorDoPan(
   };
   return {
     selecionada,
+    categorias,
+    categoriaNoCelular: categoriaNoCelular ?? categorias[0],
+    setCategoriaNoCelular,
+    historico,
+    setHistorico,
     edicao,
     publicacao,
     eventos,
@@ -71,7 +91,12 @@ function useEditorDoPan(
     pendencias: listarPendencias(resumo.versao, resumo.pendencias, [...edicao.invalidas.values()]),
     irPara: (alvo: AlvoDaGrade) => {
       selecionar(alvo);
-      focarCelula(grade.current, alvo);
+      setCategoriaNoCelular(alvo.categoria);
+      if (focarCelula(grade.current, alvo) === 'fora_da_tela') {
+        requestAnimationFrame(() => {
+          focarCelula(grade.current, alvo);
+        });
+      }
     },
   };
 }
@@ -122,6 +147,27 @@ function BarraDoPan({ ano, pan, editor }: Pick<PropsDoEditor, 'ano' | 'pan'> & {
       versaoBase={resumo.versaoPublicada}
       detalheDaBase={primeiro ? 'primeiro PAN da fazenda · cab do rebanho de hoje' : 'cab do rebanho de hoje'}
       motivoParaNaoPublicar={motivoParaNaoPublicar(editor.pendencias) ?? semRascunho}
+      acoes={
+        <>
+          <Botao
+            variante="texto"
+            className="text-[13px] leading-4"
+            onClick={() => {
+              editor.setHistorico('aberto');
+            }}
+          >
+            Histórico e versões
+          </Botao>
+          {resumo.versaoPublicada === null ? null : (
+            <Link
+              to={`entrega?ano=${String(ano)}&versao=${String(resumo.versaoPublicada)}`}
+              className="inline-flex h-10 shrink-0 items-center border border-input bg-card px-3.5 font-body text-sm leading-4.5 font-medium whitespace-nowrap text-foreground transition-colors duration-150 hover:border-foreground hover:bg-secondary"
+            >
+              {`Entregar v${String(resumo.versaoPublicada)}`}
+            </Link>
+          )}
+        </>
+      }
       acaoEmAndamento={editor.publicacao.publicando === 'sim' ? 'publicando' : 'nenhuma'}
       aoSalvar={() => {
         editor.edicao.setAviso('Rascunho salvo: cada alteração já fica guardada no rascunho.');
@@ -139,7 +185,7 @@ export function EditorDoPan({ ano, pan, acoes, mesesDasAguas }: PropsDoEditor) {
   return (
     <div className="flex flex-col">
       <BarraDoPan ano={ano} pan={pan} editor={editor} />
-      <div className="flex flex-col gap-4 px-12 pt-6 pb-12">
+      <div className="flex flex-col gap-4 px-4 pt-6 pb-12 md:px-12">
         {edicao.aviso === undefined ? null : (
           <p
             role="status"
@@ -148,22 +194,20 @@ export function EditorDoPan({ ano, pan, acoes, mesesDasAguas }: PropsDoEditor) {
             {edicao.aviso}
           </p>
         )}
-        <BarraDaGrade pan={pan} ano={ano} />
+        <BarraDaGrade pan={pan} ano={ano} nomeDoSuplemento={editor.nomeDoSuplemento} />
         <div ref={grade}>
-          <GradeDoPan
-            resumo={resumo}
-            rebanhoDeHoje={pan.rebanhoDeHoje}
-            nomeDoSuplemento={editor.nomeDoSuplemento}
-            invalidas={new Map([...edicao.invalidas].map(([chave, [, invalida]]) => [chave, invalida]))}
+          <GradeDaTela
+            pan={pan}
             mesesDasAguas={mesesDasAguas}
+            invalidas={new Map([...edicao.invalidas].map(([chave, [, invalida]]) => [chave, invalida]))}
+            pendencias={editor.pendencias}
+            celular={{
+              categorias: editor.categorias,
+              categoria: editor.categoriaNoCelular,
+              aoTrocarCategoria: editor.setCategoriaNoCelular,
+            }}
+            nomeDoSuplemento={editor.nomeDoSuplemento}
             eventos={editor.eventos}
-            rodape={
-              <RodapeDeConsumo
-                resumo={resumo}
-                nomeDoSuplemento={editor.nomeDoSuplemento}
-                mesesParciais={new Set(editor.pendencias.map(({ alvo }) => alvo.mes))}
-              />
-            }
           />
         </div>
         <PaineisDoEditor pan={pan} editor={editor} />
@@ -177,6 +221,15 @@ export function EditorDoPan({ ano, pan, acoes, mesesDasAguas }: PropsDoEditor) {
           erro={publicacao.erro === undefined ? undefined : mensagemDaFalha(publicacao.erro)}
           aoVoltar={publicacao.fechar}
           aoPublicar={publicacao.publicar}
+        />
+      ) : null}
+      {editor.historico === 'aberto' ? (
+        <HistoricoDoPan
+          ano={ano}
+          resumo={resumo}
+          aoFechar={() => {
+            editor.setHistorico('fechado');
+          }}
         />
       ) : null}
     </div>

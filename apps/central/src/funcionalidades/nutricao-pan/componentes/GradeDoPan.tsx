@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { chaveDoAlvo, type CelulaInvalida } from '../entrada.ts';
 import { celulaDoMes, exibirCabecas, exibirPlano } from '../exibicao.ts';
 import { formatarInteiro, formatarQuilos, MESES, NOMES_DAS_CATEGORIAS, nomeDoMes } from '../textos.ts';
-import { CelulaDaGrade, type EventosDaCelula } from './CelulaDaGrade.tsx';
+import { CaixaSemPlano, CelulaDaGrade, type EventosDaCelula } from './CelulaDaGrade.tsx';
+import type { CelulaExibida } from '../exibicao.ts';
 
 export type PropsDaGrade = {
   readonly resumo: ResumoDoPan;
@@ -113,6 +114,31 @@ function ehParcial(categoria: CategoriaAnimal, resumo: ResumoDoPan, invalidas: R
   return semPlano || [...invalidas.keys()].some((chave) => chave.startsWith(`plano:${categoria}:`));
 }
 
+type CelulaDoTrecho = {
+  readonly alvo: { readonly linha: 'plano'; readonly categoria: CategoriaAnimal; readonly mes: number };
+  readonly rotulo: string;
+  readonly exibida: CelulaExibida;
+};
+
+function juntaComAAnterior(anterior: CelulaDoTrecho | undefined, atual: CelulaDoTrecho): boolean {
+  return (
+    anterior !== undefined &&
+    anterior.exibida.aparencia === 'sem_plano' &&
+    atual.exibida.aparencia === 'sem_plano' &&
+    anterior.exibida.detalhe === atual.exibida.detalhe
+  );
+}
+
+function trechosDoPlano(celulas: ReadonlyArray<CelulaDoTrecho>): ReadonlyArray<ReadonlyArray<CelulaDoTrecho>> {
+  return celulas.reduce<ReadonlyArray<ReadonlyArray<CelulaDoTrecho>>>((trechos, celula) => {
+    const ultimo = trechos.at(-1);
+    if (ultimo !== undefined && juntaComAAnterior(ultimo.at(-1), celula)) {
+      return [...trechos.slice(0, -1), [...ultimo, celula]];
+    }
+    return [...trechos, [celula]];
+  }, []);
+}
+
 function LinhaDoPlano(props: PropsDaCategoria) {
   const { categoria, resumo, invalidas, eventos, rebanhoDeHoje, nomeDoSuplemento } = props;
   const nome = NOMES_DAS_CATEGORIAS[categoria];
@@ -123,19 +149,36 @@ function LinhaDoPlano(props: PropsDaCategoria) {
       <span role="rowheader" className="w-[170px] shrink-0 font-body text-xs leading-4 text-muted-foreground">
         hoje {formatarInteiro(hoje)} cab · g/cab/dia
       </span>
-      {MESES.map((mes) => {
-        const alvo = { linha: 'plano', categoria, mes } as const;
-        const exibida = exibirPlano(celulaDoMes(resumo.versao, categoria, mes), {
-          invalida: invalidas.get(chaveDoAlvo(alvo)),
-          alteracao: resumo.alteracoes.find((alterada) => alterada.categoria === categoria && alterada.mes === mes),
-          nomeDoSuplemento,
-        });
+      {trechosDoPlano(
+        MESES.map((mes) => ({
+          alvo: { linha: 'plano', categoria, mes } as const,
+          rotulo: `${nome} · ${nomeDoMes(mes)} · g/cab/dia`,
+          exibida: exibirPlano(celulaDoMes(resumo.versao, categoria, mes), {
+            invalida: invalidas.get(chaveDoAlvo({ linha: 'plano', categoria, mes })),
+            alteracao: resumo.alteracoes.find((alterada) => alterada.categoria === categoria && alterada.mes === mes),
+            nomeDoSuplemento,
+          }),
+        })),
+      ).map((trecho) => {
+        const [primeira] = trecho;
+        if (primeira === undefined) return null;
+        if (trecho.length === 1) {
+          return (
+            <CelulaDaGrade
+              key={primeira.alvo.mes}
+              alvo={primeira.alvo}
+              rotulo={primeira.rotulo}
+              exibida={primeira.exibida}
+              eventos={eventos}
+            />
+          );
+        }
         return (
-          <CelulaDaGrade
-            key={mes}
-            alvo={alvo}
-            rotulo={`${nome} · ${nomeDoMes(mes)} · g/cab/dia`}
-            exibida={exibida}
+          <CaixaSemPlano
+            key={primeira.alvo.mes}
+            alvos={trecho.map(({ alvo }) => alvo)}
+            rotulos={trecho.map(({ rotulo }) => rotulo)}
+            cabecas={primeira.exibida.detalhe ?? ''}
             eventos={eventos}
           />
         );
