@@ -432,6 +432,7 @@ export type Database = {
           fazenda_id: string;
           id: string;
           requer_aprovacao: boolean;
+          revisao: number;
           tipo: string;
           travado_em: string | null;
           travado_por: string | null;
@@ -445,6 +446,7 @@ export type Database = {
           fazenda_id: string;
           id: string;
           requer_aprovacao?: boolean;
+          revisao?: number;
           tipo: string;
           travado_em?: string | null;
           travado_por?: string | null;
@@ -457,6 +459,7 @@ export type Database = {
           fazenda_id?: string;
           id?: string;
           requer_aprovacao?: boolean;
+          revisao?: number;
           tipo?: string;
           travado_em?: string | null;
           travado_por?: string | null;
@@ -2217,6 +2220,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       gravar_conteudo_da_carga_suporte: {
@@ -2264,6 +2268,7 @@ export type Database = {
           p_numero: number;
           p_padrao_versoes: Json;
           p_regra_versao: string;
+          p_revisao_esperada?: number;
           p_tipo: string;
           p_vigente_desde: string;
         };
@@ -2279,7 +2284,14 @@ export type Database = {
         Returns: string;
       };
       salvar_rascunho_de_documento: {
-        Args: { p_ano?: number; p_autor_id: string; p_entrada: Json; p_fazenda_id: string; p_tipo: string };
+        Args: {
+          p_ano?: number;
+          p_autor_id: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_revisao_esperada?: number;
+          p_tipo: string;
+        };
         Returns: number;
       };
       salvar_rascunho_do_padrao: {
