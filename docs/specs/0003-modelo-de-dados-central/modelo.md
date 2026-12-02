@@ -221,6 +221,20 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `formula_versao` | numero, `vigente_desde`, motivo (`manual`, `ajuste_fechamento`, `importacao`), autor (D-085). Não muda depois de gravada: corrigir é a versão seguinte (sem `UPDATE` para ninguém) |
 | `formula_ingrediente` | insumo da mesma fazenda e `inclusao` em fração (0 < inclusão ≤ 1); a soma igual a 1 é validada no domínio (ENG-079) |
 
+**Implementado no estoque (issue 271, migration `99999999999999_central_cria_estoque_catalogo_saldo_camadas_e_valores_em_reais_d054_d111_d309`, versão final dada na fila de merge).** Tudo com RLS, a política do segundo fator (ENG-084), escrita só pela Edge Function (`service_role`) e sem `DELETE`:
+
+| Entidade | Como ficou |
+|---|---|
+| `insumo_catalogo` | catálogo Máxima (D-067, D-068): `codigo` estável, nome, tipo (`nucleo`, `ingrediente`, `pastagem`, `sanidade`, `dieta`), `unidade_uso` = `kg`, `prazo_entrega_dias`. Leitura como os padrões Máxima (`central.pode_ler_padrao_maxima()`) |
+| `insumo_embalagem` | embalagem de compra com o peso em `quilos` (D-325): ou do catálogo (`insumo_catalogo_id`) ou própria da fazenda (`fazenda_id` + `insumo_fazenda_id`), nunca os dois. Uma ativa por nome em cada insumo |
+| `insumo_fazenda` | ganhou `insumo_catalogo_id` (um ativo por item do catálogo na fazenda), `estoque_seguranca_kg` e `prazo_entrega_dias` |
+| `estoque_saldo` | foto atual (D-111, D-112): uma linha por insumo, em `quilos`, ou por suplemento (produto pronto), em `sacos`, nunca negativa, com `versao` que sobe a cada evento aceito (D-713). Sem valores em R$ |
+| `estoque_camada` | camadas FIFO do produto pronto (D-309, D-823): suplemento, `formula_versao_id`, `batida_evento_id` (uma camada por batida), `produzida_em`, `sacos_produzidos` e `sacos_restantes` (0 até os produzidos). A distribuição consome pela ordem de `produzida_em` |
+| `estoque_custo` | valores do saldo do insumo em R$ (D-324): `quilos_com_preco` e `valor_pago`; o custo médio é `valor_pago ÷ quilos_com_preco`, calculado no domínio |
+| `estoque_entrada_preco` | preço pago de cada entrada (`entrada_evento_id`); nulo é o "preço pendente" da entrada do campo (D-870). O preço é completado uma vez, com quem informou e quando; trocar depois é recusado (corrigir é outro evento) |
+
+**Valores em R$ (D-054).** `estoque_custo` e `estoque_entrada_preco` só são lidos por quem `central.ve_valores_em_reais(fazenda_id)`: admin e gerente da fazenda, dono do cliente e equipe Máxima com vínculo. Capataz, vaqueiro, suplementador e leitura leem saldo e camadas, mas não custo nem preço. Por isso o preço pago **não vai no payload** do evento `estoque_entrada` (o livro de eventos é lido por todo vínculo): fica só em `estoque_entrada_preco`. Pendência conhecida: o `insumo_fazenda.custo_kg` do PAN (P-04) continua legível por todo vínculo; restringi-lo muda o leitor do PAN e fica para uma issue própria.
+
 ## 9. Planos e entregas (documento versionado, D-724)
 
 ### 9.1 Mecanismo genérico

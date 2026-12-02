@@ -81,7 +81,10 @@ UNION ALL SELECT 'pan_suplemento', id FROM central.pan_suplemento
 UNION ALL SELECT 'usuario', id FROM central.usuario
 UNION ALL SELECT 'regiao', id FROM central.regiao
 UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
-UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente;
+UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente
+UNION ALL SELECT 'estoque_saldo', id FROM central.estoque_saldo
+UNION ALL SELECT 'estoque_camada', id FROM central.estoque_camada
+UNION ALL SELECT 'insumo_embalagem', id FROM central.insumo_embalagem;
 
 INSERT INTO central.retiro (id, fazenda_id, nome)
 SELECT '5eed00ff-0000-4000-8000-000000000001', id, 'Retiro sobrando de um teste manual' FROM central.fazenda WHERE id = :'serra';
@@ -110,7 +113,10 @@ SELECT pg_temp.confere('ENG-081 · semear de novo apaga o que sobrou e recria os
      UNION ALL SELECT 'usuario', id FROM central.usuario
      UNION ALL SELECT 'regiao', id FROM central.regiao
      UNION ALL SELECT 'equipe_maxima', id FROM central.equipe_maxima
-     UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente)) d)::text || '|' ||
+     UNION ALL SELECT 'atribuicao_cliente', id FROM central.atribuicao_cliente
+     UNION ALL SELECT 'estoque_saldo', id FROM central.estoque_saldo
+     UNION ALL SELECT 'estoque_camada', id FROM central.estoque_camada
+     UNION ALL SELECT 'insumo_embalagem', id FROM central.insumo_embalagem)) d)::text || '|' ||
   (SELECT count(*) FROM central.retiro WHERE id = '5eed00ff-0000-4000-8000-000000000001')::text);
 
 SELECT pg_temp.confere('D-047 · semear duas vezes não apaga a carga v1 dos padrões Máxima e usa as categorias dela', '3|19|14|1|5|5|true',
@@ -247,6 +253,21 @@ SELECT pg_temp.confere('D-084 · cada suplemento tem fórmula v1 com inclusões 
   (SELECT count(*) FROM central.formula_versao WHERE numero = 1)::text || '|' ||
   (SELECT count(*) FROM (SELECT formula_versao_id FROM central.formula_ingrediente GROUP BY 1 HAVING sum(inclusao) <> 1) x)::text || '|' ||
   (SELECT count(*) FROM central.insumo_fazenda WHERE custo_kg IS NULL OR unidade_uso <> 'kg')::text);
+
+SELECT pg_temp.confere('D-111 · D-309 · D-870 · seed do estoque: 6 insumos com saldo, 2 suplementos com camadas, proteinado na v3 e 1 preço pendente',
+  '6|2|3|1|46,60|3',
+  (SELECT count(*) FROM central.estoque_saldo WHERE insumo_fazenda_id IS NOT NULL)::text || '|' ||
+  (SELECT count(DISTINCT suplemento_id) FROM central.estoque_camada)::text || '|' ||
+  (SELECT max(fv.numero) FROM central.formula_versao fv JOIN central.formula f ON f.id = fv.formula_id
+   JOIN central.suplemento s ON s.id = f.suplemento_id WHERE s.nome = 'Proteinado da seca 40')::text || '|' ||
+  (SELECT count(*) FROM central.estoque_entrada_preco WHERE preco_kg IS NULL)::text || '|' ||
+  (SELECT string_agg(sacos::text, ',' ORDER BY sacos) FROM central.estoque_saldo WHERE suplemento_id IS NOT NULL) || '|' ||
+  (SELECT count(*) FROM central.insumo_catalogo)::text);
+
+SELECT pg_temp.confere('D-309 · o saldo de sacos de cada suplemento é a soma das camadas FIFO', '0',
+  (SELECT count(*) FROM central.estoque_saldo s
+   WHERE s.suplemento_id IS NOT NULL
+     AND s.sacos <> (SELECT sum(c.sacos_restantes) FROM central.estoque_camada c WHERE c.suplemento_id = s.suplemento_id))::text);
 
 SELECT pg_temp.confere('P-01 · cabeças planejadas do PAN = rebanho atual de cada categoria nos 12 meses', '192|0',
   (SELECT count(*) FROM central.pan_rebanho_planejado)::text || '|' ||

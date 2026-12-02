@@ -712,6 +712,237 @@ export type Database = {
           },
         ];
       };
+      estoque_camada: {
+        Row: {
+          batida_evento_id: string;
+          criado_em: string;
+          fazenda_id: string;
+          formula_versao_id: string;
+          id: string;
+          produzida_em: string;
+          sacos_produzidos: number;
+          sacos_restantes: number;
+          suplemento_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          batida_evento_id: string;
+          criado_em?: string;
+          fazenda_id: string;
+          formula_versao_id: string;
+          id: string;
+          produzida_em: string;
+          sacos_produzidos: number;
+          sacos_restantes: number;
+          suplemento_id: string;
+        };
+        Update: {
+          batida_evento_id?: string;
+          criado_em?: string;
+          fazenda_id?: string;
+          formula_versao_id?: string;
+          id?: string;
+          produzida_em?: string;
+          sacos_produzidos?: number;
+          sacos_restantes?: number;
+          suplemento_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'estoque_camada_batida_evento_id_fk';
+            columns: ['batida_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_camada_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'estoque_camada_formula_versao_id_fk';
+            columns: ['formula_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'formula_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_camada_suplemento_id_fk';
+            columns: ['suplemento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      estoque_custo: {
+        Row: {
+          atualizado_em: string;
+          estoque_saldo_id: string;
+          fazenda_id: string;
+          id: string;
+          quilos_com_preco: number;
+          valor_pago: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          estoque_saldo_id: string;
+          fazenda_id: string;
+          id: string;
+          quilos_com_preco?: number;
+          valor_pago?: number;
+        };
+        Update: {
+          atualizado_em?: string;
+          estoque_saldo_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          quilos_com_preco?: number;
+          valor_pago?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'estoque_custo_estoque_saldo_id_fk';
+            columns: ['estoque_saldo_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'estoque_saldo';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_custo_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      estoque_entrada_preco: {
+        Row: {
+          criado_em: string;
+          entrada_evento_id: string;
+          fazenda_id: string;
+          id: string;
+          insumo_fazenda_id: string;
+          preco_informado_em: string | null;
+          preco_informado_por: string | null;
+          preco_kg: number | null;
+          quilos: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          entrada_evento_id: string;
+          fazenda_id: string;
+          id: string;
+          insumo_fazenda_id: string;
+          preco_informado_em?: string | null;
+          preco_informado_por?: string | null;
+          preco_kg?: number | null;
+          quilos: number;
+        };
+        Update: {
+          criado_em?: string;
+          entrada_evento_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          insumo_fazenda_id?: string;
+          preco_informado_em?: string | null;
+          preco_informado_por?: string | null;
+          preco_kg?: number | null;
+          quilos?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'estoque_entrada_preco_entrada_evento_id_fk';
+            columns: ['entrada_evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_entrada_preco_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'estoque_entrada_preco_insumo_fazenda_id_fk';
+            columns: ['insumo_fazenda_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_entrada_preco_preco_informado_por_fk';
+            columns: ['preco_informado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      estoque_saldo: {
+        Row: {
+          atualizado_em: string;
+          fazenda_id: string;
+          id: string;
+          insumo_fazenda_id: string | null;
+          quilos: number | null;
+          sacos: number | null;
+          suplemento_id: string | null;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          fazenda_id: string;
+          id: string;
+          insumo_fazenda_id?: string | null;
+          quilos?: number | null;
+          sacos?: number | null;
+          suplemento_id?: string | null;
+          versao?: number;
+        };
+        Update: {
+          atualizado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          insumo_fazenda_id?: string | null;
+          quilos?: number | null;
+          sacos?: number | null;
+          suplemento_id?: string | null;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'estoque_saldo_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'estoque_saldo_insumo_fazenda_id_fk';
+            columns: ['insumo_fazenda_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'estoque_saldo_suplemento_id_fk';
+            columns: ['suplemento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'suplemento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       evento: {
         Row: {
           anula_evento_id: string | null;
@@ -1051,14 +1282,107 @@ export type Database = {
           },
         ];
       };
+      insumo_catalogo: {
+        Row: {
+          ativo: boolean;
+          codigo: string;
+          criado_em: string;
+          id: string;
+          nome: string;
+          prazo_entrega_dias: number | null;
+          tipo: string;
+          unidade_uso: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          codigo: string;
+          criado_em?: string;
+          id: string;
+          nome: string;
+          prazo_entrega_dias?: number | null;
+          tipo: string;
+          unidade_uso?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          codigo?: string;
+          criado_em?: string;
+          id?: string;
+          nome?: string;
+          prazo_entrega_dias?: number | null;
+          tipo?: string;
+          unidade_uso?: string;
+        };
+        Relationships: [];
+      };
+      insumo_embalagem: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string | null;
+          id: string;
+          insumo_catalogo_id: string | null;
+          insumo_fazenda_id: string | null;
+          nome: string;
+          quilos: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string | null;
+          id: string;
+          insumo_catalogo_id?: string | null;
+          insumo_fazenda_id?: string | null;
+          nome: string;
+          quilos: number;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string | null;
+          id?: string;
+          insumo_catalogo_id?: string | null;
+          insumo_fazenda_id?: string | null;
+          nome?: string;
+          quilos?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'insumo_embalagem_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'insumo_embalagem_insumo_catalogo_id_fk';
+            columns: ['insumo_catalogo_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_catalogo';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'insumo_embalagem_insumo_fazenda_id_fk';
+            columns: ['insumo_fazenda_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       insumo_fazenda: {
         Row: {
           ativo: boolean;
           criado_em: string;
           custo_kg: number | null;
+          estoque_seguranca_kg: number | null;
           fazenda_id: string;
           id: string;
+          insumo_catalogo_id: string | null;
           nome: string;
+          prazo_entrega_dias: number | null;
           tipo: string;
           unidade_uso: string;
         };
@@ -1067,9 +1391,12 @@ export type Database = {
           ativo?: boolean;
           criado_em?: string;
           custo_kg?: number | null;
+          estoque_seguranca_kg?: number | null;
           fazenda_id: string;
           id: string;
+          insumo_catalogo_id?: string | null;
           nome: string;
+          prazo_entrega_dias?: number | null;
           tipo: string;
           unidade_uso?: string;
         };
@@ -1077,9 +1404,12 @@ export type Database = {
           ativo?: boolean;
           criado_em?: string;
           custo_kg?: number | null;
+          estoque_seguranca_kg?: number | null;
           fazenda_id?: string;
           id?: string;
+          insumo_catalogo_id?: string | null;
           nome?: string;
+          prazo_entrega_dias?: number | null;
           tipo?: string;
           unidade_uso?: string;
         };
@@ -1089,6 +1419,13 @@ export type Database = {
             columns: ['fazenda_id'];
             isOneToOne: false;
             referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'insumo_fazenda_insumo_catalogo_id_fk';
+            columns: ['insumo_catalogo_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_catalogo';
             referencedColumns: ['id'];
           },
         ];
@@ -2232,6 +2569,7 @@ export type Database = {
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
+      ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;
