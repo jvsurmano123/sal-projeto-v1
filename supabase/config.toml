@@ -62,3 +62,9 @@ import_map = "./functions/deno.json"
 
 [functions.ajustar-padrao-fazenda]
 import_map = "./functions/deno.json"
+
+[functions.salvar-rascunho]
+import_map = "./functions/deno.json"
+
+[functions.publicar-documento]
+import_map = "./functions/deno.json"

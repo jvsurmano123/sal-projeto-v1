@@ -1,0 +1,94 @@
+import {
+  esquemaDeSalvarRascunhoDoDocumento,
+  type RascunhoSalvo,
+  type SalvarRascunhoDoDocumento,
+  type TipoDoDocumentoDoNucleo,
+} from '@central/contratos';
+import { falha, sucesso, versaoVigente, type DocumentoVersionado, type Resultado } from '@central/dominio';
+import {
+  abrirPedidoNaFazenda,
+  type PedidoNaFazenda,
+  type ServidorDosDocumentosDoNucleo,
+} from '../_compartilhado/documentosDoNucleo.ts';
+import { comErrosDaGravacao } from '../_compartilhado/errosDaGravacao.ts';
+import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from '../_compartilhado/falhaDoCasoDeUso.ts';
+import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
+import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
+
+type Salvo = Resultado<DocumentoVersionado<unknown>, ErroDoCasoDeUso>;
+
+function respostaDoRascunho(tipo: TipoDoDocumentoDoNucleo, salvo: Salvo): Resultado<RascunhoSalvo, FalhaNaFuncao> {
+  if (!salvo.ok) return falha(falhaDoCasoDeUso(salvo.erro));
+  return sucesso({
+    tipo,
+    versaoVigente: versaoVigente(salvo.valor)?.numero ?? null,
+    baseadoNa: salvo.valor.rascunho?.baseadoNa ?? null,
+  });
+}
+
+function salvarRascunhoDoPan(
+  { autor, casosDeUso }: PedidoNaFazenda,
+  entrada: Extract<SalvarRascunhoDoDocumento, { tipo: 'pan' }>,
+): Promise<Salvo> {
+  const pedido = { usuario: autor, fazendaId: entrada.fazendaId, ano: entrada.ano };
+  const { alteracao } = entrada;
+  switch (alteracao.acao) {
+    case 'criar':
+      return casosDeUso.criarRascunhoDoPan(pedido);
+    case 'editar_celula':
+      return casosDeUso.editarCelulaDoPan({
+        ...pedido,
+        categoria: alteracao.categoria,
+        mes: alteracao.mes,
+        celula: alteracao.celula,
+      });
+    case 'editar_cabecas':
+      return casosDeUso.editarCabecasPlanejadas({
+        ...pedido,
+        categoria: alteracao.categoria,
+        mes: alteracao.mes,
+        cabecas: alteracao.cabecas,
+      });
+  }
+}
+
+function salvarNoCasoDeUso(pedido: PedidoNaFazenda, entrada: SalvarRascunhoDoDocumento): Promise<Salvo> {
+  const { autor: usuario, fazenda, casosDeUso } = pedido;
+  switch (entrada.tipo) {
+    case 'carga_suporte':
+      return casosDeUso.salvarRecomendacaoDaLotacao({
+        usuario,
+        fazenda,
+        epoca: entrada.epoca,
+        recomendacao: entrada.recomendacao,
+      });
+    case 'planejamento_alimentar':
+      return casosDeUso.salvarRascunhoDoPlanejamentoForrageiro({
+        usuario,
+        fazenda,
+        ano: entrada.ano,
+        premissas: entrada.premissas,
+        recomendacao: entrada.recomendacao,
+      });
+    case 'pan':
+      return salvarRascunhoDoPan(pedido, entrada);
+  }
+}
+
+export function definirSalvarRascunho(
+  servidor: ServidorDosDocumentosDoNucleo,
+): DefinicaoDaFuncao<SalvarRascunhoDoDocumento, RascunhoSalvo> {
+  return {
+    nome: 'salvar-rascunho',
+    entrada: esquemaDeSalvarRascunhoDoDocumento,
+    executar: async (entrada, { usuario, log }) => {
+      const pedido = await abrirPedidoNaFazenda(servidor, usuario.id, entrada.fazendaId);
+      if (!pedido.ok) return pedido;
+      const salvo = await comErrosDaGravacao(async () =>
+        respostaDoRascunho(entrada.tipo, await salvarNoCasoDeUso(pedido.valor, entrada)),
+      );
+      if (salvo.ok) log.com({ fazendaId: entrada.fazendaId }).informar(`rascunho de ${entrada.tipo} salvo`);
+      return salvo;
+    },
+  };
+}
