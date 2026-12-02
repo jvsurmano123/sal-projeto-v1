@@ -80,6 +80,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'limparCodigoDeReserva',
       'limparCodigoDoAutenticador',
       'lotacaoDoPasto',
+      'lotesNoBalancoDoAno',
       'origemDaConta',
       'padraoDeManejoVigente',
       'paraDiaDaFazenda',
