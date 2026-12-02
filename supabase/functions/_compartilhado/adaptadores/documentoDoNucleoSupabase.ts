@@ -1,16 +1,13 @@
-import type { Json, TipoDoDocumentoDoNucleo } from '@central/contratos';
+import type { TipoDoDocumentoDoNucleo } from '@central/contratos';
 import {
   criarDiaDaFazenda,
   ErroInterno,
-  versaoVigente,
   type DocumentoVersionado,
   type DiaDaFazenda,
   type TipoDePadrao,
   type VersaoDePadraoUsada,
   type VersaoPublicada,
-  type VersoesUsadas,
 } from '@central/dominio';
-import { ConflitoDeVersaoNoBanco } from '../errosDaGravacao.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
 export type ChaveDoDocumento = {
@@ -21,11 +18,24 @@ export type ChaveDoDocumento = {
 
 export type CabecalhoDaVersao = Omit<VersaoPublicada<unknown>, 'conteudo'> & { readonly id: string };
 
-export type VersaoLida = { readonly cabecalho: CabecalhoDaVersao; readonly entrada: unknown };
+export type VersaoLida = {
+  readonly cabecalho: CabecalhoDaVersao;
+  readonly entrada: unknown;
+  readonly publicadoPor: string | null;
+};
 
-export type DocumentoLido = {
+export type VersoesLidas = {
   readonly vigente: VersaoLida | undefined;
   readonly rascunho: { readonly numero: number; readonly entrada: unknown } | undefined;
+};
+
+export type DocumentoLido = VersoesLidas & { readonly revisao: number };
+
+export type VersaoVigenteNoBanco = {
+  readonly numero: number;
+  readonly vigenteDesde: string;
+  readonly publicadoPor: string | null;
+  readonly temRascunho: boolean;
 };
 
 export type LinhaDaVersao = {
@@ -35,18 +45,17 @@ export type LinhaDaVersao = {
   readonly vigente_desde: string | null;
   readonly padrao_versoes: unknown;
   readonly regra_versao: string | null;
+  readonly publicado_por: string | null;
   readonly entrada: unknown;
 };
 
-const COLUNAS_DO_DOCUMENTO = `id, criado_em,
+const COLUNAS_DO_DOCUMENTO = `id, criado_em, revisao,
   documento_versao!documento_versao_documento_id_fk (id, numero, estado, vigente_desde, padrao_versoes, regra_versao,
-    entrada)`;
+    publicado_por, entrada)`;
 
 const TIPOS_DE_PADRAO: ReadonlyArray<TipoDePadrao> = ['categorias', 'forrageiras', 'parametros_manejo'];
 
 const REGRA_DA_VERSAO = /^(\d+)(?:\.\d+){0,2}$/;
-
-const CONFLITO_DE_SERIALIZACAO = '40001';
 
 function regraDaLinha(regraVersao: string | null): number {
   const regra = REGRA_DA_VERSAO.exec(regraVersao ?? '')?.[1];
@@ -73,7 +82,7 @@ function vigenciaDaLinha(linha: LinhaDaVersao): DiaDaFazenda {
   return dia.valor;
 }
 
-export function documentoDasLinhas(linhas: ReadonlyArray<LinhaDaVersao>): DocumentoLido {
+export function documentoDasLinhas(linhas: ReadonlyArray<LinhaDaVersao>): VersoesLidas {
   const ordenadas = [...linhas].sort((a, b) => a.numero - b.numero);
   const publicada = ordenadas.findLast((linha) => linha.estado === 'publicada');
   const emEdicao = ordenadas.findLast(
@@ -94,6 +103,7 @@ export function documentoDasLinhas(linhas: ReadonlyArray<LinhaDaVersao>): Docume
               },
             },
             entrada: publicada.entrada,
+            publicadoPor: publicada.publicado_por,
           },
     rascunho: emEdicao === undefined ? undefined : { numero: emEdicao.numero, entrada: emEdicao.entrada },
   };
@@ -108,83 +118,9 @@ export async function lerDocumentoDoNucleo(cliente: ClienteDoServidor, chave: Ch
   const doAno = chave.tipo === 'carga_suporte' || chave.ano === null ? consulta : consulta.eq('ano', chave.ano);
   const lido = await doAno.order('criado_em', { ascending: false }).order('id').limit(1).maybeSingle();
   if (lido.error !== null) throw new ErroInterno(`falha ao ler o documento ${chave.tipo}: ${lido.error.code}`);
-  return lido.data === null ? undefined : documentoDasLinhas(lido.data.documento_versao);
-}
-
-export function padraoVersoesDoBanco(versoesUsadas: VersoesUsadas): Record<string, number> {
-  return Object.fromEntries(versoesUsadas.padroes.map(({ tipo, numero }) => [tipo, numero]));
-}
-
-type ErroDoBanco = { readonly code: string } | null;
-
-export function exigirGravacao(erro: ErroDoBanco, acao: string): void {
-  if (erro === null) return;
-  if (erro.code === CONFLITO_DE_SERIALIZACAO) throw new ConflitoDeVersaoNoBanco();
-  throw new ErroInterno(`falha ao ${acao}: ${erro.code}`);
-}
-
-export type ConversaoParaOBanco<C> = {
-  readonly entrada: (conteudo: C) => Json;
-  readonly conteudo: (conteudo: C) => Json;
-};
-
-export type GravadorDoDocumento = {
-  readonly salvarRascunho: (chave: ChaveDoDocumento, entrada: Json) => Promise<void>;
-  readonly publicar: (
-    chave: ChaveDoDocumento,
-    versao: Omit<VersaoPublicada<unknown>, 'conteudo'>,
-    gravado: { readonly entrada: Json; readonly conteudo: Json },
-  ) => Promise<void>;
-};
-
-export function criarGravadorDoDocumento(cliente: ClienteDoServidor, autorId: string): GravadorDoDocumento {
-  return {
-    salvarRascunho: async (chave, entrada) => {
-      const gravado = await cliente.rpc('salvar_rascunho_de_documento', {
-        p_fazenda_id: chave.fazendaId,
-        p_tipo: chave.tipo,
-        p_entrada: entrada,
-        p_autor_id: autorId,
-        ...(chave.ano === null ? {} : { p_ano: chave.ano }),
-      });
-      exigirGravacao(gravado.error, `salvar o rascunho de ${chave.tipo}`);
-    },
-    publicar: async (chave, versao, { entrada, conteudo }) => {
-      const gravado = await cliente.rpc('publicar_documento', {
-        p_fazenda_id: chave.fazendaId,
-        p_tipo: chave.tipo,
-        p_numero: versao.numero,
-        p_vigente_desde: versao.vigenteDesde,
-        p_padrao_versoes: padraoVersoesDoBanco(versao.versoesUsadas),
-        p_regra_versao: String(versao.versoesUsadas.regra),
-        p_entrada: entrada,
-        p_conteudo: conteudo,
-        p_autor_id: autorId,
-        ...(chave.ano === null ? {} : { p_ano: chave.ano }),
-      });
-      exigirGravacao(gravado.error, `publicar ${chave.tipo}`);
-    },
-  };
-}
-
-export function criarGravacaoDoDocumento<C>(
-  cliente: ClienteDoServidor,
-  autorId: string,
-  paraOBanco: ConversaoParaOBanco<C>,
-) {
-  const gravador = criarGravadorDoDocumento(cliente, autorId);
-  return async (chave: ChaveDoDocumento, documento: DocumentoVersionado<C>): Promise<void> => {
-    if (documento.rascunho !== null) {
-      await gravador.salvarRascunho(chave, paraOBanco.entrada(documento.rascunho.conteudo));
-      return;
-    }
-    const vigente = versaoVigente(documento);
-    if (vigente === undefined) throw new ErroInterno(`${chave.tipo} sem rascunho nem versão para gravar`);
-    await gravador.publicar(chave, vigente, {
-      entrada: paraOBanco.entrada(vigente.conteudo),
-      conteudo: paraOBanco.conteudo(vigente.conteudo),
-    });
-  };
+  return lido.data === null
+    ? undefined
+    : { ...documentoDasLinhas(lido.data.documento_versao), revisao: lido.data.revisao };
 }
 
 export type LeitoresDoConteudo<C> = {
@@ -223,6 +159,10 @@ export async function montarDocumento<C>(
 }
 
 export function criarLeitorDaVersaoVigenteSupabase(cliente: ClienteDoServidor) {
-  return async (chave: ChaveDoDocumento): Promise<number | null> =>
-    (await lerDocumentoDoNucleo(cliente, chave))?.vigente?.cabecalho.numero ?? null;
+  return async (chave: ChaveDoDocumento): Promise<VersaoVigenteNoBanco | null> => {
+    const lido = await lerDocumentoDoNucleo(cliente, chave);
+    if (lido?.vigente === undefined) return null;
+    const { numero, vigenteDesde } = lido.vigente.cabecalho;
+    return { numero, vigenteDesde, publicadoPor: lido.vigente.publicadoPor, temRascunho: lido.rascunho !== undefined };
+  };
 }

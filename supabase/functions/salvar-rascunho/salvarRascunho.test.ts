@@ -43,7 +43,10 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
     const { status, corpo, linhas } = await chamarFuncao(salvar, LOTACAO);
 
     assert.equal(status, 200);
-    assert.deepEqual(corpo, { ok: true, dados: { tipo: 'carga_suporte', versaoVigente: null, baseadoNa: null } });
+    assert.deepEqual(corpo, {
+      ok: true,
+      dados: { tipo: 'carga_suporte', versaoVigente: null, baseadoNa: null, revisao: null },
+    });
     assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
     const rascunho = lotacoes.guardados.at(-1)?.documento.rascunho;
     assert.ok(rascunho);
@@ -96,6 +99,7 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
       ...CRIAR_PAN,
       alteracao: {
         acao: 'editar_celula',
+        revisao: 1,
         categoria: 'garrote',
         mes: 1,
         celula: { tipo: 'suplemento', suplementoId: MINERAL },
@@ -103,10 +107,14 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
     });
     const cabecas = await chamarFuncao(salvar, {
       ...CRIAR_PAN,
-      alteracao: { acao: 'editar_cabecas', categoria: 'garrote', mes: 1, cabecas: 200 },
+      alteracao: { acao: 'editar_cabecas', revisao: 2, categoria: 'garrote', mes: 1, cabecas: 200 },
     });
 
     assert.deepEqual([criado.status, celula.status, cabecas.status], [200, 200, 200]);
+    assert.deepEqual(cabecas.corpo, {
+      ok: true,
+      dados: { tipo: 'pan', versaoVigente: null, baseadoNa: null, revisao: 3 },
+    });
     const lido = await pans.ler(FAZENDA, ANO);
     const janeiro = lido.ok
       ? lido.valor?.rascunho?.conteudo.celulas.find(({ categoria, mes }) => categoria === 'garrote' && mes === 1)
@@ -114,6 +122,50 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
     assert.ok(janeiro);
     assert.deepEqual(janeiro.celula, { tipo: 'suplemento', suplemento: MINERAL, consumo: 100 });
     assert.equal(janeiro.cabecas, 200);
+  });
+
+  await t.step(
+    'D-724 · duas edições do PAN sobre a mesma revisão: a segunda recebe 409 e a primeira fica',
+    async () => {
+      const { salvar, pans } = montar();
+      await chamarFuncao(salvar, CRIAR_PAN);
+      const editar = (mes: number) =>
+        chamarFuncao(salvar, {
+          ...CRIAR_PAN,
+          alteracao: {
+            acao: 'editar_celula',
+            revisao: 1,
+            categoria: 'garrote',
+            mes,
+            celula: { tipo: 'sem_suplementacao' },
+          },
+        });
+
+      const [outubro, novembro] = await Promise.all([editar(10), editar(11)]);
+
+      assert.deepEqual([outubro.status, novembro.status], [200, 409]);
+      assert.deepEqual(novembro.corpo, { ok: false, erros: [{ codigo: 'rascunho_desatualizado' }] });
+      const lido = await pans.ler(FAZENDA, ANO);
+      const celula = (mes: number) =>
+        lido.ok
+          ? lido.valor?.rascunho?.conteudo.celulas.find(
+              (guardada) => guardada.categoria === 'garrote' && guardada.mes === mes,
+            )?.celula
+          : undefined;
+      assert.deepEqual([celula(10), celula(11)], [{ tipo: 'sem_suplementacao' }, { tipo: 'vazia' }]);
+    },
+  );
+
+  await t.step('D-724 · edição do PAN sem a revisão lida é recusada no esquema (400)', async () => {
+    const { salvar } = montar();
+    await chamarFuncao(salvar, CRIAR_PAN);
+
+    const { status } = await chamarFuncao(salvar, {
+      ...CRIAR_PAN,
+      alteracao: { acao: 'editar_cabecas', categoria: 'garrote', mes: 1, cabecas: 10 },
+    });
+
+    assert.equal(status, 400);
   });
 
   await t.step('PAN com suplemento que a fazenda não tem: 422 e nada muda', async () => {
@@ -124,6 +176,7 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
       ...CRIAR_PAN,
       alteracao: {
         acao: 'editar_celula',
+        revisao: 1,
         categoria: 'garrote',
         mes: 1,
         celula: { tipo: 'suplemento', suplementoId: '0190f3a2-7c4e-7a10-9b1d-0000000005ff' },

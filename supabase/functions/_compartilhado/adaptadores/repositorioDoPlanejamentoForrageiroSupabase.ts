@@ -12,12 +12,12 @@ import {
 import { ErroInterno, type Epoca } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import {
-  criarGravacaoDoDocumento,
   lerDocumentoDoNucleo,
   montarDocumento,
   temVersao,
   type ChaveDoDocumento,
 } from './documentoDoNucleoSupabase.ts';
+import { criarGravacaoDoDocumento } from './gravacaoDoDocumentoSupabase.ts';
 import { exigirFazenda, type LeitorDaFazenda } from './leitoresDoNucleoSupabase.ts';
 
 export type RecalcularPlanejamentoForrageiro = (
@@ -104,6 +104,6 @@ export function criarRepositorioDoPlanejamentoForrageiroSupabase(
       const recalcular = (entrada: unknown) => dependencias.recalcular(fazenda, ano, entradaDaLinha(entrada));
       return montarDocumento(lido, { daVigente: ({ entrada }) => recalcular(entrada), doRascunho: recalcular });
     },
-    guardar: (fazendaId, ano, documento) => gravar(chaveDo(fazendaId, ano), documento),
+    guardar: (fazendaId, ano, documento) => gravar(chaveDo(fazendaId, ano), documento, null).then(() => undefined),
   };
 }

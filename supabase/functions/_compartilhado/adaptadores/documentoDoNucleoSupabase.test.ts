@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { ErroInterno } from '@central/dominio';
-import { ConflitoDeVersaoNoBanco } from '../errosDaGravacao.ts';
-import { documentoDasLinhas, exigirGravacao, type LinhaDaVersao } from './documentoDoNucleoSupabase.ts';
+import { ConflitoDeVersaoNoBanco, PublicacaoRecusadaNoBanco } from '../errosDaGravacao.ts';
+import { documentoDasLinhas, type LinhaDaVersao } from './documentoDoNucleoSupabase.ts';
+import { exigirGravacao } from './gravacaoDoDocumentoSupabase.ts';
 
 const PUBLICADA: LinhaDaVersao = {
   id: 'versao-1',
@@ -10,6 +11,7 @@ const PUBLICADA: LinhaDaVersao = {
   vigente_desde: '2027-01-10',
   padrao_versoes: { forrageiras: 4, parametros_manejo: 2, categorias: 1 },
   regra_versao: '1.0.0',
+  publicado_por: 'autor-1',
   entrada: { epoca: 'seca' },
 };
 
@@ -20,6 +22,7 @@ const RASCUNHO: LinhaDaVersao = {
   vigente_desde: null,
   padrao_versoes: {},
   regra_versao: null,
+  publicado_por: null,
   entrada: { epoca: 'aguas' },
 };
 
@@ -42,6 +45,7 @@ Deno.test('D-724 · D-722 · versões do documento do núcleo lidas do banco', a
         },
       },
       entrada: { epoca: 'seca' },
+      publicadoPor: 'autor-1',
     });
     assert.deepEqual(lido.rascunho, { numero: 2, entrada: { epoca: 'aguas' } });
   });
@@ -60,10 +64,28 @@ Deno.test('D-724 · D-722 · versões do documento do núcleo lidas do banco', a
       exigirGravacao(null, 'publicar');
     });
     assert.throws(() => {
-      exigirGravacao({ code: '40001' }, 'publicar');
+      exigirGravacao({ code: '40001', message: 'não é a próxima' }, 'publicar');
     }, ConflitoDeVersaoNoBanco);
     assert.throws(() => {
-      exigirGravacao({ code: '23503' }, 'publicar');
+      exigirGravacao({ code: '23503', message: 'fk' }, 'publicar');
     }, ErroInterno);
   });
+
+  await t.step(
+    'D-171 · D-208 · aprovação pendente, trava de outra pessoa e documento inexistente recusam a publicação',
+    () => {
+      for (const [code, message, motivo] of [
+        ['P0001', 'documento_requer_aprovacao', 'documento_requer_aprovacao'],
+        ['55P03', 'documento_travado', 'documento_travado'],
+        ['P0002', 'documento não existe', 'documento_nao_encontrado'],
+      ] as const) {
+        assert.throws(
+          () => {
+            exigirGravacao({ code, message }, 'publicar');
+          },
+          (erro: unknown) => erro instanceof PublicacaoRecusadaNoBanco && erro.motivo === motivo,
+        );
+      }
+    },
+  );
 });

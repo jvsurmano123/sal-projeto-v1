@@ -15,7 +15,7 @@ import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from '../_compartilhado/falhaD
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
 
-type Salvo = Resultado<DocumentoVersionado<unknown>, ErroDoCasoDeUso>;
+type Salvo = Resultado<DocumentoVersionado<unknown> & { readonly revisao?: number }, ErroDoCasoDeUso>;
 
 function respostaDoRascunho(tipo: TipoDoDocumentoDoNucleo, salvo: Salvo): Resultado<RascunhoSalvo, FalhaNaFuncao> {
   if (!salvo.ok) return falha(falhaDoCasoDeUso(salvo.erro));
@@ -23,6 +23,7 @@ function respostaDoRascunho(tipo: TipoDoDocumentoDoNucleo, salvo: Salvo): Result
     tipo,
     versaoVigente: versaoVigente(salvo.valor)?.numero ?? null,
     baseadoNa: salvo.valor.rascunho?.baseadoNa ?? null,
+    revisao: salvo.valor.revisao ?? null,
   });
 }
 
@@ -38,6 +39,7 @@ function salvarRascunhoDoPan(
     case 'editar_celula':
       return casosDeUso.editarCelulaDoPan({
         ...pedido,
+        revisao: alteracao.revisao,
         categoria: alteracao.categoria,
         mes: alteracao.mes,
         celula: alteracao.celula,
@@ -45,6 +47,7 @@ function salvarRascunhoDoPan(
     case 'editar_cabecas':
       return casosDeUso.editarCabecasPlanejadas({
         ...pedido,
+        revisao: alteracao.revisao,
         categoria: alteracao.categoria,
         mes: alteracao.mes,
         cabecas: alteracao.cabecas,

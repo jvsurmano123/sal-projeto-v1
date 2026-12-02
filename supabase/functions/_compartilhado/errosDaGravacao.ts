@@ -21,6 +21,18 @@ export class RecalculoRecusado extends Error {
   }
 }
 
+export type MotivoDaRecusaNoBanco = 'documento_requer_aprovacao' | 'documento_travado' | 'documento_nao_encontrado';
+
+export class PublicacaoRecusadaNoBanco extends Error {
+  readonly motivo: MotivoDaRecusaNoBanco;
+
+  constructor(motivo: MotivoDaRecusaNoBanco) {
+    super(`o banco recusou a publicação: ${motivo}`);
+    this.name = 'PublicacaoRecusadaNoBanco';
+    this.motivo = motivo;
+  }
+}
+
 export const VERSAO_DESATUALIZADA = { codigo: 'versao_desatualizada', campo: 'versaoEsperada' } as const;
 
 export async function comErrosDaGravacao<Saida>(
@@ -32,6 +44,7 @@ export async function comErrosDaGravacao<Saida>(
     if (erro instanceof ConflitoDeVersaoNoBanco)
       return falha(falhaNaFuncao('conflito_de_versao', VERSAO_DESATUALIZADA));
     if (erro instanceof RecalculoRecusado) return falha(falhaDoCasoDeUso(erro.motivo));
+    if (erro instanceof PublicacaoRecusadaNoBanco) return falha(falhaDoCasoDeUso({ codigo: erro.motivo }));
     throw erro;
   }
 }
