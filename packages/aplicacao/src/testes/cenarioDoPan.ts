@@ -12,6 +12,7 @@ import { criarCriarRascunhoDoPan } from '../nutricao/casos-de-uso/criarRascunhoD
 import { criarEditarCabecasPlanejadas } from '../nutricao/casos-de-uso/editarCabecasPlanejadas.ts';
 import { criarEditarCelulaDoPan } from '../nutricao/casos-de-uso/editarCelulaDoPan.ts';
 import { criarPreencherComUsoAtual } from '../nutricao/casos-de-uso/preencherComUsoAtual.ts';
+import { criarPreviaDoUsoAtual } from '../nutricao/casos-de-uso/previaDoUsoAtual.ts';
 import { criarPublicarPan } from '../nutricao/casos-de-uso/publicarPan.ts';
 import { criarResumoDoPan } from '../nutricao/casos-de-uso/resumoDoPan.ts';
 import {
@@ -99,9 +100,11 @@ export function rebanhoDoExemplo() {
       categoria,
       cabecas: cabecasDeTeste(EXEMPLO_DA_SPEC.rebanho[categoria]),
     })),
-    suplementosEmUso: [
-      { categoria: 'garrote', suplementoId: 'mineral-m' },
-      { categoria: 'vaca_com_cria', suplementoId: 'mineral-m' },
+    lotesAtivos: [
+      { categoria: 'garrote', cabecas: 150, suplementoId: 'mineral-m' },
+      { categoria: 'garrote', cabecas: 100, suplementoId: 'mineral-m' },
+      { categoria: 'vaca_com_cria', cabecas: 180, suplementoId: 'mineral-m' },
+      { categoria: 'bezerro_mamando', cabecas: 150, suplementoId: null },
     ],
   });
 }
@@ -126,6 +129,7 @@ export function montarCenarioDoPan({ preencherComUsoAtualLigado = false }: Opcoe
     editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
     editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
     resumoDoPan: criarResumoDoPan({ pans, nutricao }),
+    previaDoUsoAtual: criarPreviaDoUsoAtual({ rebanho, nutricao }),
     publicarPan: criarPublicarPan({ pans, nutricao, padroes, relogio }),
   };
 }

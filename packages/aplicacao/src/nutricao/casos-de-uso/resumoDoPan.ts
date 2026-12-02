@@ -13,6 +13,7 @@ import {
   type AlteracaoDaCelula,
   type CalculoDoPan,
   type CelulaDaCategoriaNoMes,
+  type DiaDaFazenda,
   type DiferencaDoSuplemento,
   type DocumentoDoPan,
   type ErroDoCalculoDoPan,
@@ -40,9 +41,16 @@ export type ResumoDoPan = {
   readonly calculoAnterior: CalculoDoPan | null;
   readonly alteracoes: ReadonlyArray<AlteracaoDaCelula>;
   readonly diferencas: ReadonlyArray<DiferencaDoSuplemento>;
+  readonly conteudoAnterior: VersaoDoPan | null;
+  readonly historico: ReadonlyArray<VersaoNoHistorico>;
 };
 
-type Comparacao = Pick<ResumoDoPan, 'versaoAnterior' | 'calculoAnterior' | 'alteracoes' | 'diferencas'>;
+export type VersaoNoHistorico = { readonly numero: number; readonly vigenteDesde: DiaDaFazenda };
+
+type Comparacao = Pick<
+  ResumoDoPan,
+  'versaoAnterior' | 'calculoAnterior' | 'alteracoes' | 'diferencas' | 'conteudoAnterior'
+>;
 
 export type ErroDoResumoDoPan = ErroAoAbrirOPan | FormulaInvalida | ErroDoCalculoDoPan;
 
@@ -77,7 +85,13 @@ function compararComAAnterior(
   anterior: ConteudoResumido['anterior'],
 ): Resultado<Comparacao, ErroDoCalculoDoPan> {
   if (anterior === undefined) {
-    return sucesso({ versaoAnterior: null, calculoAnterior: null, alteracoes: [], diferencas: [] });
+    return sucesso({
+      versaoAnterior: null,
+      calculoAnterior: null,
+      alteracoes: [],
+      diferencas: [],
+      conteudoAnterior: null,
+    });
   }
   const calculoAnterior = calcularPan(anterior.versao);
   if (!calculoAnterior.ok) return calculoAnterior;
@@ -86,6 +100,7 @@ function compararComAAnterior(
     calculoAnterior: calculoAnterior.valor,
     alteracoes: celulasAlteradas(versao, anterior.versao),
     diferencas: compararComVersaoAnterior(calculo, calculoAnterior.valor),
+    conteudoAnterior: anterior.versao,
   });
 }
 
@@ -127,6 +142,7 @@ export function criarResumoDoPan(dependencias: DependenciasDoResumoDoPan) {
       conteudo: resumido.tipo,
       ...totaisDoResumo(versao.valor, calculo.valor),
       versaoPublicada: documento.valor.versoes.at(-1)?.numero ?? null,
+      historico: documento.valor.versoes.map(({ numero, vigenteDesde }) => ({ numero, vigenteDesde })),
       ...comparacao.valor,
     });
   };

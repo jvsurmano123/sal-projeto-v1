@@ -4,10 +4,10 @@ import {
   preencherComUsoAtual as preencherVersaoComUsoAtual,
   type DocumentoDoPan,
   type Resultado,
-  type SuplementoEmUso,
 } from '@central/dominio';
 import { abrirPan, conteudoEmEdicao, type ErroAoAbrirOPan, type PedidoDoPan } from '../documentoDoPan.ts';
 import type { LeitorDeNutricao, LeitorDoRebanhoAtual, RepositorioDoPan } from '../portas.ts';
+import { suplementosEmUso } from '../usoAtual.ts';
 
 export type ErroDePreencherComUsoAtual =
   | ErroAoAbrirOPan
@@ -35,17 +35,13 @@ export function criarPreencherComUsoAtual(dependencias: DependenciasDePreencherC
     if (documento.valor.versoes.length > 0 || anos.valor.some((ano) => ano !== pedido.ano)) {
       return falha({ codigo: 'so_no_primeiro_pan_da_fazenda' });
     }
-    const [emUso, suplementos] = await Promise.all([
-      dependencias.rebanho.lerSuplementosEmUso(pedido.fazendaId),
+    const [lotes, suplementos] = await Promise.all([
+      dependencias.rebanho.lerLotesAtivos(pedido.fazendaId),
       dependencias.nutricao.lerSuplementos(pedido.fazendaId),
     ]);
-    if (!emUso.ok) return emUso;
+    if (!lotes.ok) return lotes;
     if (!suplementos.ok) return suplementos;
-    const usos: ReadonlyArray<SuplementoEmUso> = emUso.valor.map(({ categoria, suplementoId }) => ({
-      categoria,
-      suplemento: suplementoId,
-      consumoDeReferencia: suplementos.valor.find(({ id }) => id === suplementoId)?.consumoDeReferencia ?? null,
-    }));
+    const usos = suplementosEmUso(lotes.valor, suplementos.valor);
     const preenchido = preencherVersaoComUsoAtual(conteudoEmEdicao(documento.valor), usos);
     return dependencias.pans.salvar(pedido.fazendaId, pedido.ano, editarRascunho(documento.valor, preenchido));
   };

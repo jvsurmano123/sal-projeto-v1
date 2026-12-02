@@ -139,4 +139,32 @@ describe('D-302 · spec 0006 (R-07, R-11, PAN-15) · resumo do PAN', () => {
     expect(resumo.valor.calculoAnterior?.custoDoAno).toBe(6508.88);
     expect(resumo.valor.alteracoes).toEqual([{ categoria: 'garrote', mes: 2, mudouCabecas: true, mudouPlano: false }]);
   });
+
+  it('T-291 · o que mudou: devolve o conteúdo da versão anterior para comparar célula a célula', async () => {
+    const cenario = montarCenarioDoPan();
+    await prepararPanDoExemplo(cenario);
+    await cenario.publicarPan({ ...PEDIDO, fusoDaFazenda: FUSO });
+    await cenario.editarCabecasPlanejadas({ ...PEDIDO, categoria: 'garrote', mes: 2, cabecas: 200 });
+
+    const resumo = await cenario.resumoDoPan(PEDIDO);
+
+    if (!resumo.ok) throw new ErroInterno(`resumo falhou: ${resumo.erro.codigo}`);
+    const antes = resumo.valor.conteudoAnterior?.celulas.find(
+      ({ categoria, mes }) => categoria === 'garrote' && mes === 2,
+    );
+    expect(antes?.cabecas).toBe(250);
+  });
+
+  it('T-294 · histórico: cada versão publicada com o dia em que passou a valer', async () => {
+    const cenario = montarCenarioDoPan();
+    await prepararPanDoExemplo(cenario);
+    const semVersao = await cenario.resumoDoPan(PEDIDO);
+    await cenario.publicarPan({ ...PEDIDO, fusoDaFazenda: FUSO });
+
+    const resumo = await cenario.resumoDoPan(PEDIDO);
+
+    expect(semVersao.ok && semVersao.valor.historico).toEqual([]);
+    expect(semVersao.ok && semVersao.valor.conteudoAnterior).toBeNull();
+    expect(resumo.ok && resumo.valor.historico).toEqual([{ numero: 1, vigenteDesde: '2027-01-10' }]);
+  });
 });

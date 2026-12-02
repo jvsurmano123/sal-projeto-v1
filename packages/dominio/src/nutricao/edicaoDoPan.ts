@@ -96,30 +96,33 @@ export function celulaComSuplemento({
   return consumo.ok ? sucesso({ tipo: 'suplemento', suplemento, consumo: consumo.valor }) : consumo;
 }
 
-function usoUnicoPorCategoria(usos: ReadonlyArray<SuplementoEmUso>): ReadonlyMap<CategoriaAnimal, SuplementoEmUso> {
-  const unicos = new Map<CategoriaAnimal, SuplementoEmUso>();
-  const ambiguas = new Set<CategoriaAnimal>();
-  usos.forEach((uso) => {
-    const anterior = unicos.get(uso.categoria);
-    if (anterior !== undefined && anterior.suplemento !== uso.suplemento) {
-      ambiguas.add(uso.categoria);
-    }
-    unicos.set(uso.categoria, uso);
-  });
-  ambiguas.forEach((categoria) => unicos.delete(categoria));
-  return unicos;
+export type UsoAtualDaCategoria =
+  | { readonly tipo: 'suplemento'; readonly suplemento: string; readonly consumo: GramasPorCabecaDia }
+  | { readonly tipo: 'sem_suplemento' }
+  | { readonly tipo: 'varios_suplementos' }
+  | { readonly tipo: 'sem_consumo_de_referencia'; readonly suplemento: string };
+
+export function usoAtualDaCategoria(
+  usos: ReadonlyArray<SuplementoEmUso>,
+  categoria: CategoriaAnimal,
+): UsoAtualDaCategoria {
+  const daCategoria = usos.filter((uso) => uso.categoria === categoria);
+  const [uso] = daCategoria;
+  if (uso === undefined) return { tipo: 'sem_suplemento' };
+  if (daCategoria.some(({ suplemento }) => suplemento !== uso.suplemento)) return { tipo: 'varios_suplementos' };
+  if (uso.consumoDeReferencia === null) return { tipo: 'sem_consumo_de_referencia', suplemento: uso.suplemento };
+  return { tipo: 'suplemento', suplemento: uso.suplemento, consumo: uso.consumoDeReferencia };
 }
 
 export function preencherComUsoAtual(versao: VersaoDoPan, usos: ReadonlyArray<SuplementoEmUso>): VersaoDoPan {
-  const usoDaCategoria = usoUnicoPorCategoria(usos);
   const celulas = versao.celulas.map((planejada) => {
-    const uso = usoDaCategoria.get(planejada.categoria);
-    if (uso === undefined || uso.consumoDeReferencia === null || planejada.celula.tipo !== 'vazia') {
+    const uso = usoAtualDaCategoria(usos, planejada.categoria);
+    if (uso.tipo !== 'suplemento' || planejada.celula.tipo !== 'vazia') {
       return planejada;
     }
     return {
       ...planejada,
-      celula: { tipo: 'suplemento', suplemento: uso.suplemento, consumo: uso.consumoDeReferencia },
+      celula: { tipo: 'suplemento', suplemento: uso.suplemento, consumo: uso.consumo },
     } as const;
   });
   return { ...versao, celulas };

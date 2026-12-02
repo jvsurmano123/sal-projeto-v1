@@ -115,6 +115,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'totaisDosMeses',
       'totalDoAno',
       'uaDoLote',
+      'usoAtualDaCategoria',
       'validarCurvaDeGanho',
       'validarPadraoDeManejo',
       'validarPublicacaoDoPan',

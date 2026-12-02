@@ -73,6 +73,7 @@ export {
   editarCabecasPlanejadas,
   editarCelulaDoPan,
   preencherComUsoAtual,
+  usoAtualDaCategoria,
   rascunhoEmBrancoDoPan,
   suplementosDasCelulas,
   type AlteracaoDaCelula,
@@ -82,6 +83,7 @@ export {
   type ErroDoAnoDoPan,
   type EscolhaDoSuplemento,
   type SuplementoEmUso,
+  type UsoAtualDaCategoria,
 } from './nutricao/edicaoDoPan.ts';
 export {
   totaisDasCategorias,

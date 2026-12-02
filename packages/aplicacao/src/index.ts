@@ -132,7 +132,16 @@ export {
   type DependenciasDoResumoDoPan,
   type ErroDoResumoDoPan,
   type ResumoDoPan,
+  type VersaoNoHistorico,
 } from './nutricao/casos-de-uso/resumoDoPan.ts';
+export {
+  criarPreviaDoUsoAtual,
+  type DependenciasDaPreviaDoUsoAtual,
+  type ErroDaPreviaDoUsoAtual,
+  type LinhaDaPreviaDoUsoAtual,
+  type PedidoDaPreviaDoUsoAtual,
+  type SuplementoNosLotes,
+} from './nutricao/casos-de-uso/previaDoUsoAtual.ts';
 export { criarAnoDoProximoPan } from './nutricao/anoDoProximoPan.ts';
 export type { ErroAoAbrirOPan, PanNaoEncontrado, PedidoDoPan } from './nutricao/documentoDoPan.ts';
 export type {
@@ -145,8 +154,8 @@ export type {
   LeitorDoRebanhoAtual,
   Leitura,
   RepositorioDoPan,
+  LoteDoRebanhoAtual,
   SuplementoDaFazenda,
-  SuplementoEmUsoNoLote,
 } from './nutricao/portas.ts';
 export type { FormulaInvalida } from './nutricao/suplementosDaVersao.ts';
 export {

@@ -13,6 +13,7 @@ import {
   editarCabecasPlanejadas,
   editarCelulaDoPan,
   preencherComUsoAtual,
+  usoAtualDaCategoria,
   rascunhoEmBrancoDoPan,
   suplementosDasCelulas,
 } from './edicaoDoPan.ts';
@@ -203,6 +204,46 @@ describe('D-300 · spec 0006 (P-02) · preencher com o uso atual', () => {
     const preenchido = preencherComUsoAtual(rascunhoDeGarrotes(), [{ categoria: 'touro', ...mineral }]);
 
     expect(preenchido.celulas.some(({ categoria }) => categoria === 'touro')).toBe(false);
+  });
+});
+
+describe('D-300 · spec 0006 (P-02) · prévia do uso atual por categoria', () => {
+  const mineral = { suplemento: 'mineral-m', consumoDeReferencia: gramasPorCabecaDiaDeTeste(100) };
+
+  it('um suplemento só nos lotes da categoria entra no PAN com o consumo de referência', () => {
+    expect(usoAtualDaCategoria([{ categoria: 'garrote', ...mineral }], 'garrote')).toEqual({
+      tipo: 'suplemento',
+      suplemento: 'mineral-m',
+      consumo: gramasPorCabecaDiaDeTeste(100),
+    });
+  });
+
+  it('o mesmo suplemento em vários lotes conta como um só', () => {
+    const usos = [
+      { categoria: 'garrote', ...mineral },
+      { categoria: 'garrote', ...mineral },
+    ] as const;
+
+    expect(usoAtualDaCategoria(usos, 'garrote').tipo).toBe('suplemento');
+  });
+
+  it('dois suplementos na categoria ficam em branco para o consultor escolher', () => {
+    const usos = [
+      { categoria: 'garrote', ...mineral },
+      { categoria: 'garrote', suplemento: 'proteinado-p', consumoDeReferencia: null },
+    ] as const;
+
+    expect(usoAtualDaCategoria(usos, 'garrote')).toEqual({ tipo: 'varios_suplementos' });
+  });
+
+  it('suplemento sem consumo de referência fica em branco e diz qual é', () => {
+    expect(
+      usoAtualDaCategoria([{ categoria: 'garrote', suplemento: 'importado', consumoDeReferencia: null }], 'garrote'),
+    ).toEqual({ tipo: 'sem_consumo_de_referencia', suplemento: 'importado' });
+  });
+
+  it('categoria sem suplemento nos lotes fica em branco', () => {
+    expect(usoAtualDaCategoria([{ categoria: 'touro', ...mineral }], 'garrote')).toEqual({ tipo: 'sem_suplemento' });
   });
 });
 
