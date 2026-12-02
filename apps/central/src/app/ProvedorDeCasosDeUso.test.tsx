@@ -1,6 +1,7 @@
+import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '@central/aplicacao/testes';
 import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { comporCasosDeUso, type CasosDeUso } from './composicao';
+import { ligarCasosDeUso, type CasosDeUso } from './composicao';
 import { ProvedorDeCasosDeUso, useCasosDeUso } from './ProvedorDeCasosDeUso';
 
 function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
@@ -9,7 +10,10 @@ function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
 
 describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos de uso da composição', () => {
   it('a tela recebe pelo useCasosDeUso exatamente o objeto montado em app/composicao.ts', () => {
-    const casosDeUso = comporCasosDeUso();
+    const casosDeUso = ligarCasosDeUso({
+      autenticador: criarAutenticadorEmMemoria({ contas: [] }),
+      papeis: criarLeitorDePapeisEmMemoria({}),
+    });
 
     render(
       <ProvedorDeCasosDeUso casosDeUso={casosDeUso}>

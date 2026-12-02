@@ -12,7 +12,7 @@ Supabase de verdade na sua máquina, só com o que os testes usam: **banco (Post
 | Comando | O que faz |
 |---|---|
 | `pnpm banco:subir` | Sobe o Supabase local enxuto. Na primeira vez baixa as imagens (≈ 2,3 GB) |
-| `pnpm banco:testar` | Monta a réplica de produção, aplica as migrations 0031+ e roda todos os testes de `supabase/tests/` dentro do Supabase local |
+| `pnpm banco:testar` | Monta a réplica de produção, aplica as migrations 0031+, roda todos os testes de `supabase/tests/` dentro do Supabase local e expõe o schema `central` na API (REST) local |
 | `pnpm banco:tipos` | Gera `packages/contratos/src/banco.gerado.ts` a partir do schema `central` do banco local (`supabase gen types`, formatado pelo Prettier). Precisa do banco montado com `banco:testar` (ENG-038) |
 | `pnpm banco:tipos:conferir` | Regenera os tipos e compara com o arquivo commitado; diferença falha. É o que o job `banco` do CI roda (ENG-076) |
 | `pnpm banco:semear` | Apaga os dados do schema `central` e recria a **fazenda típica** sintética (ver abaixo). Só roda em banco local |
@@ -21,6 +21,8 @@ Supabase de verdade na sua máquina, só com o que os testes usam: **banco (Post
 | `pnpm banco:derrubar` | Derruba tudo e apaga os volumes (`--no-backup`) |
 
 Endereços: API em `http://127.0.0.1:54321` (REST em `/rest/v1`, Auth em `/auth/v1`, Edge Functions em `/functions/v1`) e banco em `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+
+O schema `central` só existe depois do `banco:testar`, por isso ele não entra em `schemas` do `supabase/config.toml` (o PostgREST não subiria). No fim do `banco:testar`, o script grava `pgrst.db_schemas = 'public, graphql_public, central'` no papel `authenticator` e manda o PostgREST recarregar: a partir daí o `apps/central` lê o `central` pela API local, com RLS (#345). No projeto de homologação e no de produção, o `central` entra em **Settings > API > Exposed schemas** do painel.
 
 Mudou uma migration do `central`? Rode `pnpm banco:tipos` com o banco montado e faça commit do `banco.gerado.ts` junto. O arquivo não é editado à mão e fica fora do verificador de comentários e do ESLint por configuração (ENG-124).
 

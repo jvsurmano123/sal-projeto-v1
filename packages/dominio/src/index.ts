@@ -11,17 +11,7 @@ export {
   type Fuso,
   type Instante,
 } from './compartilhado/datas';
-export {
-  autorizar,
-  type AcaoNaFazenda,
-  type FazendaParaAutorizar,
-  type PapelDaMaxima,
-  type PerfilDaFazenda,
-  type RecusaDeAutorizacao,
-  type TipoDeAcao,
-  type UsuarioParaAutorizar,
-  type VinculoComAFazenda,
-} from './autorizacao/autorizar';
+export * from './autorizacao';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas';
 export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro';

@@ -69,12 +69,9 @@ describe('D-700 · D-703 · monorepo pnpm com apps/central e pacotes @central/*'
     expect(lerPacote(pasta).name).toBe(nome);
   });
 
-  it.each(pastasDaCentral.filter(({ pasta }) => ['packages/aplicacao', 'packages/contratos'].includes(pasta)))(
-    '$pasta tem src/index.ts vazio de regra',
-    ({ pasta }) => {
-      expect(lerTexto(join(pasta, 'src/index.ts')).trim()).toBe('export {};');
-    },
-  );
+  it('packages/contratos expõe só o tipo do banco gerado, sem regra', () => {
+    expect(lerTexto('packages/contratos/src/index.ts').trim()).toBe("export type { Database } from './banco.gerado';");
+  });
 
   it('apps/central entra pelo src/main.tsx, sem src/index.ts de pacote', () => {
     expect(existsSync(join(raiz, 'apps/central/src/main.tsx'))).toBe(true);
