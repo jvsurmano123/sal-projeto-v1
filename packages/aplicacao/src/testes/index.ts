@@ -51,4 +51,3 @@ export {
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
 export * from './campoEmMemoria.ts';
-export { verificarContratoDoRepositorioDeEventos } from './contratoDoRepositorioDeEventos.ts';
