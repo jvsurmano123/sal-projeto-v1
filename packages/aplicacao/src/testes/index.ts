@@ -5,3 +5,16 @@ export {
   type ContaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
 } from './emMemoria.ts';
+export {
+  criarLeitorDeNutricaoEmMemoria,
+  criarLeitorDePadroesVigentesEmMemoria,
+  criarLeitorDoRebanhoAtualEmMemoria,
+  criarRelogioEmMemoria,
+  criarRepositorioDoPanEmMemoria,
+  type DadosDeNutricaoEmMemoria,
+  type DadosDoRebanhoAtualEmMemoria,
+  type LeitorDeNutricaoEmMemoria,
+  type LeitorDePadroesVigentesEmMemoria,
+  type LeitorDoRebanhoAtualEmMemoria,
+  type RepositorioDoPanEmMemoria,
+} from './emMemoria.ts';
