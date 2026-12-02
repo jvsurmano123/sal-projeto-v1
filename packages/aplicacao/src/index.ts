@@ -154,7 +154,12 @@ export {
   type ErroDoResumoDoPan,
   type ResumoDoPan,
 } from './nutricao/casos-de-uso/resumoDoPan.ts';
-export type { ErroAoAbrirOPan, PanNaoEncontrado, PedidoDoPan } from './nutricao/documentoDoPan.ts';
+export type {
+  ErroAoAbrirOPan,
+  PanNaoEncontrado,
+  PedidoDoPan,
+  RevisaoLidaPeloNavegador,
+} from './nutricao/documentoDoPan.ts';
 export type {
   CustoDoInsumo,
   EmbalagemAtiva,
@@ -164,10 +169,13 @@ export type {
   LeitorDePadroesVigentes,
   LeitorDoRebanhoAtual,
   Leitura,
+  PanGuardado,
+  RascunhoDesatualizado,
   RepositorioDoPan,
   SuplementoDaFazenda,
   SuplementoEmUsoNoLote,
 } from './nutricao/portas.ts';
+export { REVISAO_DE_PAN_NOVO } from './nutricao/portas.ts';
 export type { FormulaInvalida } from './nutricao/suplementosDaVersao.ts';
 export {
   criarAjustarPadraoDaFazenda,

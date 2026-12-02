@@ -135,4 +135,30 @@ describe('D-304 · spec 0006 (R-01, R-10) · editar a célula do PAN', () => {
     expect(editado.ok).toBe(false);
     expect(celulaGuardada(cenario, 'garrote', 1)).toEqual({ tipo: 'vazia' });
   });
+
+  it('D-724 · duas edições sobre a mesma revisão do rascunho: a segunda é recusada e a primeira não some', async () => {
+    const cenario = montarCenarioDoPan();
+    await cenario.criarRascunhoDoPan(PEDIDO);
+    const revisaoLida = cenario.repositorio.revisao(FAZENDA, ANO);
+
+    const primeira = await cenario.editarCelulaDoPan({
+      ...PEDIDO,
+      revisao: revisaoLida,
+      categoria: 'garrote',
+      mes: 10,
+      celula: { tipo: 'sem_suplementacao' },
+    });
+    const segunda = await cenario.editarCelulaDoPan({
+      ...PEDIDO,
+      revisao: revisaoLida,
+      categoria: 'garrote',
+      mes: 11,
+      celula: { tipo: 'sem_suplementacao' },
+    });
+
+    expect(primeira.ok && primeira.valor.revisao).toBe(revisaoLida + 1);
+    expect(segunda).toEqual({ ok: false, erro: { codigo: 'rascunho_desatualizado', revisaoEsperada: revisaoLida } });
+    expect(celulaGuardada(cenario, 'garrote', 10)).toEqual({ tipo: 'sem_suplementacao' });
+    expect(celulaGuardada(cenario, 'garrote', 11)).toEqual({ tipo: 'vazia' });
+  });
 });

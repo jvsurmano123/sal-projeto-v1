@@ -7,28 +7,35 @@ import {
   sucesso,
   type CategoriaAnimal,
   type CelulaDoPan,
-  type DocumentoDoPan,
   type ErroDaEscolhaDoSuplemento,
   type ErroDeMesDoAno,
   type Resultado,
 } from '@central/dominio';
-import { abrirPan, conteudoEmEdicao, type ErroAoAbrirOPan, type PedidoDoPan } from '../documentoDoPan.ts';
+import {
+  abrirPan,
+  conteudoEmEdicao,
+  type ErroAoAbrirOPan,
+  type PedidoDoPan,
+  type RevisaoLidaPeloNavegador,
+} from '../documentoDoPan.ts';
 import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
-import type { LeitorDeNutricao, RepositorioDoPan } from '../portas.ts';
+import type { LeitorDeNutricao, PanGuardado, RascunhoDesatualizado, RepositorioDoPan } from '../portas.ts';
 
 export type CelulaInformada =
   | { readonly tipo: 'suplemento'; readonly suplementoId: string; readonly consumo?: number }
   | { readonly tipo: 'sem_suplementacao' }
   | { readonly tipo: 'vazia' };
 
-export type ComandoDeEditarCelulaDoPan = PedidoDoPan & {
-  readonly categoria: CategoriaAnimal;
-  readonly mes: number;
-  readonly celula: CelulaInformada;
-};
+export type ComandoDeEditarCelulaDoPan = PedidoDoPan &
+  RevisaoLidaPeloNavegador & {
+    readonly categoria: CategoriaAnimal;
+    readonly mes: number;
+    readonly celula: CelulaInformada;
+  };
 
 export type ErroDeEditarCelulaDoPan =
   | ErroAoAbrirOPan
+  | RascunhoDesatualizado
   | ErroDeMesDoAno
   | ErroDaEscolhaDoSuplemento
   | { readonly codigo: 'suplemento_nao_encontrado'; readonly suplemento: string };
@@ -62,7 +69,7 @@ async function celulaDoPan(
 export function criarEditarCelulaDoPan(dependencias: DependenciasDeEditarCelulaDoPan) {
   return async function editarCelulaDoPan(
     comando: ComandoDeEditarCelulaDoPan,
-  ): Promise<Resultado<DocumentoDoPan, ErroDeEditarCelulaDoPan>> {
+  ): Promise<Resultado<PanGuardado, ErroDeEditarCelulaDoPan>> {
     const documento = await abrirPan(dependencias.pans, comando, { tipo: 'editar_pan' });
     if (!documento.ok) return documento;
     const mes = criarMesDoAno(comando.mes);
@@ -75,6 +82,9 @@ export function criarEditarCelulaDoPan(dependencias: DependenciasDeEditarCelulaD
       mes: mes.valor,
       celula: celula.valor,
     });
-    return dependencias.pans.salvar(comando.fazendaId, comando.ano, editarRascunho(documento.valor, editado));
+    return dependencias.pans.salvar(comando.fazendaId, comando.ano, {
+      documento: editarRascunho(documento.valor, editado),
+      revisaoEsperada: comando.revisao,
+    });
   };
 }
