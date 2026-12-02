@@ -10,6 +10,7 @@ import {
   idDeEventoDeTeste,
   instanteDeTeste,
   kgPvPorHaDeTeste,
+  diasDeTeste,
   mesDoAnoDeTeste,
   parametrosDaForrageiraDeTeste,
   parametrosDeManejoDeTeste,
@@ -106,8 +107,9 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(tabelaDeUaDeReferenciaDeTeste(UA_DE_REFERENCIA).garrote).toBe(0.7);
   });
 
-  it('mesDoAnoDeTeste e curvaDeGanhoDeTeste criam o mês do calendário e a curva de ganho validada', () => {
+  it('mesDoAnoDeTeste, diasDeTeste e curvaDeGanhoDeTeste criam o mês, os dias e a curva de ganho validada', () => {
     expect(mesDoAnoDeTeste(12)).toBe(12);
+    expect(diasDeTeste(150)).toBe(150);
     expect(curvaDeGanhoDeTeste(CURVA_DO_REPASSE).ganhoAnualPorCabeca).toBe(6);
   });
 
@@ -132,6 +134,7 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
 
   it.each([
     ['mês 13', () => mesDoAnoDeTeste(13)],
+    ['dias negativos', () => diasDeTeste(-1)],
     ['curva que não soma 1', () => curvaDeGanhoDeTeste({ ...CURVA_DO_REPASSE, distribuicaoMensal: [0.5] })],
     ['g/cab/dia zero', () => gramasPorCabecaDiaDeTeste(0)],
     ['quilos negativos', () => quilosDeTeste(-1)],

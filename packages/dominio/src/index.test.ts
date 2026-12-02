@@ -4,6 +4,8 @@ import * as dominio from '.';
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
   it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte, a lotação, a projeção de peso, o PAN, a autorização única e o documento versionado e o balanço forrageiro por época do núcleo', () => {
     expect(Object.keys(dominio).sort()).toEqual([
+      'CONSUMO_MAXIMO_DO_PAN',
+      'CONSUMO_MINIMO_DO_PAN',
       'DIAS_DE_CONFIANCA_NO_APARELHO',
       'ErroInterno',
       'HORAS_DA_CONFIRMACAO_SEM_CONFIAR',
@@ -30,6 +32,8 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'cargaDoPasto',
       'cargaSuporteDaFazenda',
       'celulaComSuplemento',
+      'celulasAlteradas',
+      'celulasSemPlano',
       'classeDoLote',
       'classificarLotacao',
       'compararComVersaoAnterior',
@@ -106,6 +110,9 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'suplementosDasCelulas',
       'suporteEmCabecas',
       'suporteNaEpoca',
+      'totaisDasCategorias',
+      'totaisDosMeses',
+      'totalDoAno',
       'uaDoLote',
       'validarCurvaDeGanho',
       'validarPadraoDeManejo',

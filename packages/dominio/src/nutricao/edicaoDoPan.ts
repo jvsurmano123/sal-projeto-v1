@@ -135,3 +135,23 @@ export function congelarSuplementos(versao: VersaoDoPan, suplementos: ReadonlyAr
   const usados = new Set(suplementosDasCelulas(versao));
   return { ...versao, suplementos: suplementos.filter(({ suplemento }) => usados.has(suplemento)) };
 }
+
+export type AlteracaoDaCelula = CelulaDaCategoriaNoMes & {
+  readonly mudouCabecas: boolean;
+  readonly mudouPlano: boolean;
+};
+
+function mesmoPlano(um: CelulaDoPan, outro: CelulaDoPan): boolean {
+  if (um.tipo !== 'suplemento' || outro.tipo !== 'suplemento') return um.tipo === outro.tipo;
+  return um.suplemento === outro.suplemento && um.consumo === outro.consumo;
+}
+
+export function celulasAlteradas(atual: VersaoDoPan, anterior: VersaoDoPan): ReadonlyArray<AlteracaoDaCelula> {
+  return atual.celulas.flatMap((planejada) => {
+    const antes = anterior.celulas.find(ehDaCelula(planejada));
+    const mudouCabecas = planejada.cabecas !== (antes?.cabecas ?? SEM_CABECAS_PLANEJADAS);
+    const mudouPlano = !mesmoPlano(planejada.celula, antes?.celula ?? CELULA_VAZIA);
+    if (!mudouCabecas && !mudouPlano) return [];
+    return [{ categoria: planejada.categoria, mes: planejada.mes, mudouCabecas, mudouPlano }];
+  });
+}

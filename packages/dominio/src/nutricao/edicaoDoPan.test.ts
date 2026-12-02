@@ -8,6 +8,7 @@ import {
 } from '../testes/index.ts';
 import {
   celulaComSuplemento,
+  celulasAlteradas,
   congelarSuplementos,
   editarCabecasPlanejadas,
   editarCelulaDoPan,
@@ -234,5 +235,36 @@ describe('D-722 · spec 0006 (R-08) · suplementos congelados na versão', () =>
     };
 
     expect(congelarSuplementos(editado, [mineral, proteinado]).suplementos).toEqual([mineral]);
+  });
+});
+
+describe('T-220 · D-724 · células alteradas no rascunho em relação à versão publicada', () => {
+  it('marca a mudança de cabeças e a de plano separadamente', () => {
+    const publicada = rascunhoDeGarrotes();
+    const comPlano = editarCelulaDoPan(publicada, {
+      categoria: 'garrote',
+      mes: JANEIRO,
+      celula: { tipo: 'suplemento', suplemento: 'mineral-m', consumo: gramasPorCabecaDiaDeTeste(100) },
+    });
+    const rascunho = editarCabecasPlanejadas(comPlano, {
+      categoria: 'garrote',
+      mes: FEVEREIRO,
+      cabecas: cabecasDeTeste(200),
+    });
+
+    expect(celulasAlteradas(rascunho, publicada)).toEqual([
+      { categoria: 'garrote', mes: JANEIRO, mudouCabecas: false, mudouPlano: true },
+      { categoria: 'garrote', mes: FEVEREIRO, mudouCabecas: true, mudouPlano: false },
+    ]);
+  });
+
+  it('não acusa alteração quando o rascunho é igual à versão publicada', () => {
+    expect(celulasAlteradas(rascunhoDeGarrotes(), rascunhoDeGarrotes())).toEqual([]);
+  });
+
+  it('célula que não existia na versão publicada conta como alterada', () => {
+    const publicada: VersaoDoPan = { ano: 2027, celulas: [], suplementos: [] };
+
+    expect(celulasAlteradas(rascunhoDeGarrotes(), publicada)).toHaveLength(12);
   });
 });

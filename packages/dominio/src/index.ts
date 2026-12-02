@@ -34,12 +34,15 @@ export {
 } from './nutricao/custoDoSuplemento.ts';
 export { diasDoMes } from './nutricao/diasDoMes.ts';
 export {
+  CONSUMO_MAXIMO_DO_PAN,
+  CONSUMO_MINIMO_DO_PAN,
   criarGramasPorCabecaDia,
   type ErroDeGramasPorCabecaDia,
   type GramasPorCabecaDia,
 } from './nutricao/gramasPorCabecaDia.ts';
 export {
   calcularPan,
+  celulasSemPlano,
   compararComVersaoAnterior,
   custoPorCabecaDia,
   quilosDaCelula,
@@ -65,12 +68,14 @@ export {
 } from './nutricao/pan.ts';
 export {
   celulaComSuplemento,
+  celulasAlteradas,
   congelarSuplementos,
   editarCabecasPlanejadas,
   editarCelulaDoPan,
   preencherComUsoAtual,
   rascunhoEmBrancoDoPan,
   suplementosDasCelulas,
+  type AlteracaoDaCelula,
   type EdicaoDaCelula,
   type EdicaoDasCabecas,
   type ErroDaEscolhaDoSuplemento,
@@ -78,6 +83,14 @@ export {
   type EscolhaDoSuplemento,
   type SuplementoEmUso,
 } from './nutricao/edicaoDoPan.ts';
+export {
+  totaisDasCategorias,
+  totaisDosMeses,
+  totalDoAno,
+  type TotalDaCategoria,
+  type TotalDoMes,
+  type TotalSomado,
+} from './nutricao/totaisDoPan.ts';
 export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan.ts';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos.ts';
 export {
