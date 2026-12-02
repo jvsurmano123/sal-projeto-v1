@@ -1,6 +1,6 @@
 import type { Fuso } from '@central/dominio';
 import type { ConteudoDaLotacao } from '../pastagem/lotacaoConsultada.ts';
-import type { LeitorDePadroes, LeitorDePastagem } from '../pastagem/portas.ts';
+import type { LeitorDePadroes, LeitorDePastagem, LeitorDoCadastroDaPastagem } from '../pastagem/portas.ts';
 import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
 import {
   FAZENDA_EXEMPLO,
@@ -16,6 +16,8 @@ import {
   type PastagemEmMemoria,
   type RepositorioDeDocumentosEmMemoria,
 } from './lotacaoEmMemoria.ts';
+import { criarLeitorDoCadastroDaPastagemEmMemoria } from './pastagemEmMemoria.ts';
+import { CADASTRO_DA_FAZENDA_EXEMPLO } from './pastosDaFazendaExemplo.ts';
 
 export type LotacaoEmMemoria = {
   readonly fuso: Fuso;
@@ -23,6 +25,7 @@ export type LotacaoEmMemoria = {
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
   readonly documentos: RepositorioDeDocumentosEmMemoria<ConteudoDaLotacao>;
+  readonly cadastro: LeitorDoCadastroDaPastagem;
 };
 
 export type DadosDaLotacaoEmMemoria = {
@@ -50,5 +53,6 @@ export function criarLotacaoDaFazendaExemploEmMemoria(cenario: DadosDaLotacaoEmM
     padroes: { ...padroes, lerAjusteDaFazenda: paraAExemplo(padroes.lerAjusteDaFazenda) },
     rebanho: { lerLotesAtivos: paraAExemplo(rebanho.lerLotesAtivos) },
     documentos: criarRepositorioDeDocumentosEmMemoria<ConteudoDaLotacao>(),
+    cadastro: criarLeitorDoCadastroDaPastagemEmMemoria(CADASTRO_DA_FAZENDA_EXEMPLO),
   };
 }

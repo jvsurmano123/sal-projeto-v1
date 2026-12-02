@@ -2,16 +2,21 @@ import { ErroInterno, falha, sucesso, type Resultado } from '@central/dominio';
 import { fracaoDeTeste } from '@central/dominio/testes';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
+  CochosDoPasto,
   FazendaDaPastagem,
   LeitorDePastagem,
   LeitorDoCadastroDaPastagem,
   NomeNaPastagem,
   ParametrosDoPastoNaFazenda,
+  PastoDaFazenda,
   VedacaoNaLotacao,
 } from '../pastagem/portas.ts';
 import type {
+  InativacaoDePastos,
   ParametrosDoPastoAjustados,
+  PastoGuardado,
   RepositorioDeCadastroDoNucleo,
+  RepositorioDePastos,
   VedacaoDoPasto,
 } from '../pastagem/portasDoCadastro.ts';
 import type { PastagemEmMemoria } from './lotacaoEmMemoria.ts';
@@ -20,6 +25,7 @@ export type CadastroDaPastagemEmMemoria = {
   readonly fazenda: FazendaDaPastagem;
   readonly retiros: ReadonlyArray<NomeNaPastagem>;
   readonly forrageiras: ReadonlyArray<NomeNaPastagem>;
+  readonly cochos?: ReadonlyArray<CochosDoPasto>;
 };
 
 export function criarLeitorDoCadastroDaPastagemEmMemoria(
@@ -30,11 +36,13 @@ export function criarLeitorDoCadastroDaPastagemEmMemoria(
     lerFazenda: (fazendaId) => Promise.resolve(daFazenda(fazendaId) ? cadastro.fazenda : undefined),
     lerRetiros: (fazendaId) => Promise.resolve(daFazenda(fazendaId) ? cadastro.retiros : []),
     lerForrageiras: () => Promise.resolve(cadastro.forrageiras),
+    lerCochos: (fazendaId) => Promise.resolve(daFazenda(fazendaId) ? (cadastro.cochos ?? []) : []),
   };
 }
 
 export type PastagemEditavelEmMemoria = LeitorDePastagem &
-  Pick<RepositorioDeCadastroDoNucleo, 'lerPasto' | 'guardarParametrosDoPasto' | 'guardarVedacao'> & {
+  Pick<RepositorioDeCadastroDoNucleo, 'lerPasto' | 'guardarParametrosDoPasto' | 'guardarVedacao'> &
+  RepositorioDePastos & {
     readonly vedacoesGuardadas: () => ReadonlyArray<VedacaoDoPasto>;
     readonly falharAoAcessar: (falha: FalhaDeConexao) => void;
   };
@@ -42,6 +50,7 @@ export type PastagemEditavelEmMemoria = LeitorDePastagem &
 type Estado = {
   readonly fazendaId: string;
   readonly inicial: PastagemEmMemoria;
+  readonly pastos: Map<string, PastoDaFazenda>;
   readonly parametros: Map<string, ParametrosDoPastoNaFazenda>;
   readonly vedacoes: VedacaoDoPasto[];
   readonly falhas: FalhaDeConexao[];
@@ -75,7 +84,7 @@ function vedacoesNaLotacao(estado: Estado): ReadonlyArray<VedacaoNaLotacao> {
 
 function criarLeitorDaPastagem(estado: Estado): LeitorDePastagem {
   return {
-    lerPastos: (fazendaId) => ler(estado, fazendaId, () => estado.inicial.pastos),
+    lerPastos: (fazendaId) => ler(estado, fazendaId, () => [...estado.pastos.values()]),
     lerParametrosDosPastos: (fazendaId) => ler(estado, fazendaId, () => [...estado.parametros.values()]),
     lerVedacoes: (fazendaId) => ler(estado, fazendaId, () => vedacoesNaLotacao(estado)),
   };
@@ -85,7 +94,7 @@ function criarCadastro(estado: Estado) {
   return {
     lerPasto: (fazendaId: string, pastoId: string) =>
       responder(estado, () => {
-        const pasto = estado.inicial.pastos.find((candidato) => candidato.pastoId === pastoId);
+        const pasto = estado.pastos.get(pastoId);
         if (fazendaId !== estado.fazendaId || pasto === undefined) return null;
         const parametros = estado.parametros.get(pastoId);
         return {
@@ -107,6 +116,24 @@ function criarCadastro(estado: Estado) {
   } satisfies Pick<RepositorioDeCadastroDoNucleo, 'lerPasto' | 'guardarParametrosDoPasto' | 'guardarVedacao'>;
 }
 
+function criarRepositorioDePastos(estado: Estado): RepositorioDePastos {
+  return {
+    guardarPasto: (pasto: PastoGuardado) =>
+      responder(estado, () => {
+        const { pastoId, nome, retiroId, areaFormada } = pasto;
+        estado.pastos.set(pastoId, { pastoId, nome, retiroId, areaFormada });
+        return pasto;
+      }),
+    inativarPastos: (inativacao: InativacaoDePastos) =>
+      responder(estado, () => {
+        for (const pastoId of inativacao.pastoIds) {
+          estado.pastos.delete(pastoId);
+        }
+        return inativacao;
+      }),
+  };
+}
+
 export function criarPastagemEditavelEmMemoria(
   fazendaId: string,
   inicial: PastagemEmMemoria,
@@ -114,6 +141,7 @@ export function criarPastagemEditavelEmMemoria(
   const estado: Estado = {
     fazendaId,
     inicial,
+    pastos: new Map(inicial.pastos.map((pasto) => [pasto.pastoId, pasto])),
     parametros: new Map(inicial.parametros.map((parametros) => [parametros.pastoId, parametros])),
     vedacoes: [],
     falhas: [],
@@ -121,6 +149,7 @@ export function criarPastagemEditavelEmMemoria(
   return {
     ...criarLeitorDaPastagem(estado),
     ...criarCadastro(estado),
+    ...criarRepositorioDePastos(estado),
     vedacoesGuardadas: () => [...estado.vedacoes],
     falharAoAcessar: (programada) => {
       estado.falhas.push(programada);

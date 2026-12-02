@@ -21,6 +21,7 @@ export type TipoDeAcao =
   | 'ajustar_parametros_do_pasto'
   | 'ajustar_padrao_da_fazenda'
   | 'registrar_vedacao'
+  | 'cadastrar_pasto'
   | 'corrigir_categoria_do_lote';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
@@ -92,6 +93,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ajustar_parametros_do_pasto: PLANEJAMENTO_DO_CONSULTOR,
   ajustar_padrao_da_fazenda: PLANEJAMENTO_DO_CONSULTOR,
   registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,
+  cadastrar_pasto: PLANEJAMENTO_DO_CONSULTOR,
   corrigir_categoria_do_lote: PLANEJAMENTO_DO_CONSULTOR,
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 

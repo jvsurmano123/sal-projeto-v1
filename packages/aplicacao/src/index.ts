@@ -52,7 +52,7 @@ export {
 export { criarConsultarCarteira, type Carteira } from './carteira/casos-de-uso/consultarCarteira.ts';
 export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from './carteira/fazendasDaSessao.ts';
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
-export type { Relogio } from './compartilhado/portas.ts';
+export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
 export type { RepositorioDeDocumentos } from './documento-versionado/portas.ts';
 export {
   criarAbrirDocumentoDaLotacao,
@@ -63,8 +63,16 @@ export {
 export {
   criarConsultarLotacao,
   type ComandoDeConsultarLotacao,
+  type DependenciasDeConsultarLotacao,
   type ErroDeConsultarLotacao,
+  type LotacaoParaATela,
 } from './pastagem/casos-de-uso/consultarLotacao.ts';
+export type {
+  CadastroDaLotacao,
+  EpocaNoCalendario,
+  LoteAcimaDoMaximo,
+  PastoNoCadastroDaLotacao,
+} from './pastagem/cadastroDaLotacao.ts';
 export {
   criarPublicarLotacao,
   type ComandoDePublicarLotacao,
@@ -115,6 +123,7 @@ export type {
   FazendaDaPastagem,
   LeitorDePadroes,
   LeitorDePastagem,
+  CochosDoPasto,
   LeitorDoCadastroDaPastagem,
   MetasDaLotacao,
   NomeNaPastagem,
@@ -226,8 +235,23 @@ export {
   type DependenciasDeRegistrarVedacao,
   type ErroDeRegistrarVedacao,
 } from './pastagem/casos-de-uso/registrarVedacao.ts';
+export { criarCadastrarPasto, type ComandoDeCadastrarPasto } from './pastagem/casos-de-uso/cadastrarPasto.ts';
+export {
+  criarAlterarCadastroDoPasto,
+  type ComandoDeAlterarCadastroDoPasto,
+} from './pastagem/casos-de-uso/alterarCadastroDoPasto.ts';
+export {
+  criarInativarPastos,
+  type ComandoDeInativarPastos,
+  type DependenciasDeInativarPastos,
+  type ErroDeInativarPastos,
+} from './pastagem/casos-de-uso/inativarPastos.ts';
+export type { DependenciasDoCadastroDosPastos, ErroDoCadastroDosPastos } from './pastagem/cadastroDosPastos.ts';
 export type {
   CategoriaRevisada,
+  InativacaoDePastos,
+  PastoGuardado,
+  RepositorioDePastos,
   LeitorDoPadraoDoPasto,
   LoteParaRevisar,
   MotivoDaVedacao,

@@ -1,6 +1,5 @@
 import {
   autorizar,
-  diasDeSafraMaisUsados,
   epocaDoDia,
   falha,
   paraDiaDaFazenda,
@@ -15,6 +14,7 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
+import { diasDeSafraDaFazenda } from '../cadastroDaLotacao.ts';
 import { lerLotacao, type DependenciasDaLotacao, type ErroDaConsultaDaLotacao } from '../lerLotacao.ts';
 import { montarPastosDaFazenda, type CadastroLido, type PastosDaFazenda } from '../pastosDaFazenda.ts';
 import type {
@@ -80,24 +80,20 @@ async function lerContexto(
 }
 
 function epocaDaFazenda({ dia, padroes, manejo, parametros }: Contexto): Resultado<Epoca, ErroDoCalendarioDasEpocas> {
-  const diasDeSafra = diasDeSafraMaisUsados(
-    parametros.flatMap(({ forrageiraId }) => {
-      const forrageira = padroes.forrageiras.parametros.get(forrageiraId);
-      return forrageira === undefined ? [] : [forrageira.diasDeSafra];
-    }),
-  );
+  const diasDeSafra = diasDeSafraDaFazenda(parametros, padroes);
   if (diasDeSafra === undefined) return sucesso('aguas');
   return epocaDoDia({ dia, mesDeInicioDasAguas: manejo.mesDeInicioDasAguas, diasDeSafra });
 }
 
 async function lerCadastro(dependencias: DependenciasDeConsultarPastos, fazendaId: string): Promise<CadastroLido> {
-  const [pastos, parametros, vedacoes, retiros, forrageiras, lotes] = await Promise.all([
+  const [pastos, parametros, vedacoes, retiros, forrageiras, lotes, cochos] = await Promise.all([
     dependencias.pastagem.lerPastos(fazendaId),
     dependencias.pastagem.lerParametrosDosPastos(fazendaId),
     dependencias.pastagem.lerVedacoes(fazendaId),
     dependencias.cadastro.lerRetiros(fazendaId),
     dependencias.cadastro.lerForrageiras(),
     dependencias.rebanho.lerLotesAtivos(fazendaId),
+    dependencias.cadastro.lerCochos(fazendaId),
   ]);
-  return { pastos, parametros, vedacoes, retiros, forrageiras, lotes };
+  return { pastos, parametros, vedacoes, retiros, forrageiras, lotes, cochos };
 }

@@ -190,6 +190,17 @@ export {
   type SuporteDoPastoNaFazenda,
 } from './pastagem/suporteDaFazenda.ts';
 export {
+  conferirInativacaoDosPastos,
+  criarCadastroDoPasto,
+  type CadastroDoPasto,
+  type CadastroDoPastoInformado,
+  type ContextoDoCadastroDoPasto,
+  type ErroDaInativacaoDosPastos,
+  type ErroDoCadastroDoPasto,
+  type PastoJaCadastrado,
+  type PastoParaInativar,
+} from './pastagem/cadastroDoPasto.ts';
+export {
   criarVedacao,
   estaVedadoNoDia,
   vedacaoNoDia,

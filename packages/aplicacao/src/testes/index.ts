@@ -10,6 +10,7 @@ export {
 export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarGeradorDeIdEmMemoria,
   criarRelogioEmMemoria,
   type AutenticadorEmMemoria,
   type ContaEmMemoria,

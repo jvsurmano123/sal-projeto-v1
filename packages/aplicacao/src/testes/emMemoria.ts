@@ -16,7 +16,7 @@ import type {
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
 } from '../autorizacao/portas.ts';
-import type { Relogio } from '../compartilhado/portas.ts';
+import type { GeradorDeId, Relogio } from '../compartilhado/portas.ts';
 import type {
   CustoDoInsumo,
   EmbalagemAtiva,
@@ -115,6 +115,16 @@ export function criarLeitorDePapeisEmMemoria(
 
 export function criarRelogioEmMemoria(agora: Instante): Relogio {
   return { agora: () => agora };
+}
+
+export function criarGeradorDeIdEmMemoria(prefixo: string): GeradorDeId {
+  let proximo = 0;
+  return {
+    gerar: () => {
+      proximo += 1;
+      return `${prefixo}-${String(proximo)}`;
+    },
+  };
 }
 
 export type FalhaProgramada = {

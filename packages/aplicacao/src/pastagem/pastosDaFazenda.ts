@@ -17,6 +17,7 @@ import type {
   ReferenciaDaConsulta,
 } from './lotacaoConsultada.ts';
 import type {
+  CochosDoPasto,
   NomeNaPastagem,
   PadroesVigentes,
   ParametrosDoPastoNaFazenda,
@@ -37,6 +38,7 @@ export type PastoDaLista = {
   readonly lotacao: LotacaoDoPastoConsultada;
   readonly vedacoes: ReadonlyArray<Vedacao>;
   readonly vedadoAte: DiaDaFazenda | undefined;
+  readonly cochos: number;
 };
 
 export type RetiroDaLista = {
@@ -75,6 +77,7 @@ export type CadastroLido = {
   readonly retiros: ReadonlyArray<NomeNaPastagem>;
   readonly forrageiras: ReadonlyArray<NomeNaPastagem>;
   readonly lotes: ReadonlyArray<LoteAtivo>;
+  readonly cochos: ReadonlyArray<CochosDoPasto>;
 };
 
 export type PartesDosPastos = {
@@ -121,6 +124,7 @@ function pastoDaLista(pasto: PastoDaFazenda, { lotacao, cadastro }: PartesDosPas
     },
     vedacoes,
     vedadoAte: vedacaoNoDia(vedacoes, lotacao.referencia.dia)?.fim,
+    cochos: cadastro.cochos.find((candidato) => candidato.pastoId === pastoId)?.cochos ?? 0,
   };
 }
 

@@ -13,6 +13,7 @@ import {
   loteNoPasto,
 } from './fazendaExemplo.ts';
 import { criarLeitorDoPadraoDoPastoEmMemoria } from './cadastroDoNucleoEmMemoria.ts';
+import { criarGeradorDeIdEmMemoria } from './emMemoria.ts';
 import { criarLeitorDePadroesEmMemoria, criarLeitorDeRebanhoEmMemoria } from './lotacaoEmMemoria.ts';
 import { criarLeitorDoCadastroDaPastagemEmMemoria, criarPastagemEditavelEmMemoria } from './pastagemEmMemoria.ts';
 
@@ -50,8 +51,14 @@ const LOTES: ReadonlyArray<LoteAtivo> = [
   }),
 ].map((lote) => ({ ...lote, nome: NOMES_DOS_LOTES[lote.loteId] ?? lote.nome }));
 
+const COCHOS_POR_PASTO = 3;
+
 export const CADASTRO_DA_FAZENDA_EXEMPLO = {
   fazenda: FAZENDA_EXEMPLO,
+  cochos: PASTAGEM_DA_FAZENDA_EXEMPLO.pastos.map(({ pastoId }, indice) => ({
+    pastoId,
+    cochos: (indice % COCHOS_POR_PASTO) + 1,
+  })),
   retiros: [
     { id: RETIRO_DA_SEDE, nome: 'Sede' },
     { id: RETIRO_DO_CORREGO, nome: 'Córrego' },
@@ -74,6 +81,7 @@ export function criarPastosDaFazendaExemploEmMemoria() {
       manejoDaFazenda: PADROES_VIGENTES.parametrosDeManejo.manejo,
       forrageiras: Object.fromEntries(PADROES_VIGENTES.forrageiras.parametros),
     }),
+    ids: criarGeradorDeIdEmMemoria('pasto-novo'),
   };
 }
 

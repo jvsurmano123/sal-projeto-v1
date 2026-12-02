@@ -13,6 +13,8 @@ import {
   PADROES_VIGENTES,
   PASTAGEM_DA_FAZENDA_EXEMPLO,
 } from '../../testes/fazendaExemplo.ts';
+import { criarLeitorDoCadastroDaPastagemEmMemoria } from '../../testes/pastagemEmMemoria.ts';
+import { CADASTRO_DA_FAZENDA_EXEMPLO } from '../../testes/pastosDaFazendaExemplo.ts';
 import { criarConsultarLotacao } from './consultarLotacao.ts';
 
 describe('D-912 · D-918 · CD-20 · a lotação devolve as faixas e as metas usadas para a tela mostrar a régua', () => {
@@ -22,6 +24,7 @@ describe('D-912 · D-918 · CD-20 · a lotação devolve as faixas e as metas us
       padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),
       rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: LOTES_DA_FAZENDA_EXEMPLO }),
       relogio: criarRelogioEmMemoria(instanteDeTeste('2026-08-15T03:30:00Z')),
+      cadastro: criarLeitorDoCadastroDaPastagemEmMemoria(CADASTRO_DA_FAZENDA_EXEMPLO),
     });
 
     const resultado = await consultarLotacao({
