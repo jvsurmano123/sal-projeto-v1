@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { diaDeTeste, fusoDeTeste, hectaresDeTeste, idDeEventoDeTeste, instanteDeTeste, quilosDeTeste } from '../testes/index.ts';
+import {
+  diaDeTeste,
+  fusoDeTeste,
+  hectaresDeTeste,
+  idDeEventoDeTeste,
+  instanteDeTeste,
+  quilosDeTeste,
+} from '../testes/index.ts';
 import { criarEventoDoTratoExecutado } from './eventoDoTratoExecutado.ts';
 import type { TratoRegistrado } from './tratoExecutado.ts';
 

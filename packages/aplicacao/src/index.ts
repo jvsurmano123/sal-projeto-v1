@@ -203,3 +203,17 @@ export {
   type DependenciasDeCorrigirCategoriaDoLote,
   type ErroDeCorrigirCategoriaDoLote,
 } from './rebanho/casos-de-uso/corrigirCategoriaDoLote.ts';
+export {
+  criarLancarAplicacaoSanitaria,
+  type ComandoDeLancarAplicacaoSanitaria,
+  type DependenciasDeLancarAplicacaoSanitaria,
+  type ErroDeLancarAplicacaoSanitaria,
+} from './sanitario/casos-de-uso/lancarAplicacaoSanitaria.ts';
+export type { LeitorDoSanitario, LoteDoSanitario } from './sanitario/portas.ts';
+export {
+  criarLancarTratoExecutado,
+  type ComandoDeLancarTratoExecutado,
+  type DependenciasDeLancarTratoExecutado,
+  type ErroDeLancarTratoExecutado,
+} from './tratos/casos-de-uso/lancarTratoExecutado.ts';
+export type { LeitorDosTratos, OperacaoNoCampo, RetiroDoPasto } from './tratos/portas.ts';

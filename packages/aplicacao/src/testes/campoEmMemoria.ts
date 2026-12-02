@@ -7,8 +7,9 @@ export function criarRepositorioDeEventosEmMemoria<E>(): RepositorioDeEventosEmM
   const registrados: E[] = [];
   return {
     registrados,
-    registrar: async (evento) => {
+    registrar: (evento) => {
       registrados.push(evento);
+      return Promise.resolve();
     },
   };
 }

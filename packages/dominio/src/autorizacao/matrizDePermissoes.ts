@@ -21,7 +21,9 @@ export type TipoDeAcao =
   | 'ajustar_parametros_do_pasto'
   | 'ajustar_padrao_da_fazenda'
   | 'registrar_vedacao'
-  | 'corrigir_categoria_do_lote';
+  | 'corrigir_categoria_do_lote'
+  | 'dar_baixa_sanitaria'
+  | 'lancar_trato_executado';
 
 export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
 
@@ -45,6 +47,21 @@ const PLANEJAMENTO_DO_CONSULTOR = {
 const PUBLICACAO_DO_CONSULTOR_RESPONSAVEL = {
   ...PLANEJAMENTO_DO_CONSULTOR,
   consultor_secundario: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const BAIXA_SANITARIA = {
+  admin: 'pode',
+  gerente: 'pode',
+  capataz: 'so_nos_retiros_dele',
+  vaqueiro: 'pode',
+  suplementador: 'nao_pode',
+  leitura: 'nao_pode',
+  dono_cliente: 'pode',
+  consultor_responsavel: 'nao_pode',
+  consultor_secundario: 'nao_pode',
+  gestor_regiao: 'nao_pode',
+  diretoria: 'nao_pode',
+  diretoria_tecnica: 'nao_pode',
 } as const satisfies LinhaDaMatriz;
 
 const SO_A_DIRETORIA_TECNICA = {
@@ -93,6 +110,8 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ajustar_padrao_da_fazenda: PLANEJAMENTO_DO_CONSULTOR,
   registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,
   corrigir_categoria_do_lote: PLANEJAMENTO_DO_CONSULTOR,
+  dar_baixa_sanitaria: BAIXA_SANITARIA,
+  lancar_trato_executado: { ...BAIXA_SANITARIA, vaqueiro: 'nao_pode' },
 } as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
 
 export const MATRIZ_DOS_PADROES_MAXIMA = {

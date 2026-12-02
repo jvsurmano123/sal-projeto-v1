@@ -42,7 +42,9 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'ajustar_parametros_do_pasto'; readonly justificativa: string }
   | { readonly tipo: 'ajustar_padrao_da_fazenda'; readonly justificativa: string }
   | { readonly tipo: 'registrar_vedacao' }
-  | { readonly tipo: 'corrigir_categoria_do_lote' };
+  | { readonly tipo: 'corrigir_categoria_do_lote' }
+  | { readonly tipo: 'dar_baixa_sanitaria'; readonly retiroId: string }
+  | { readonly tipo: 'lancar_trato_executado'; readonly retiroId: string };
 
 export type AcaoNosPadroesMaxima = { readonly tipo: TipoDeAcaoNosPadroesMaxima };
 

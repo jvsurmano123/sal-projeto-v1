@@ -48,7 +48,12 @@ describe('D-058 · D-057 · baixa sanitária: admin, gerente, capataz (nos retir
     expect(autorizar(daFazenda('capataz'), baixaSanitaria(RETIRO_DO_CAPATAZ), FAZENDA).ok).toBe(true);
     expect(autorizar(daFazenda('capataz'), baixaSanitaria(OUTRO_RETIRO), FAZENDA)).toEqual({
       ok: false,
-      erro: { codigo: 'retiro_fora_do_escopo', acao: 'dar_baixa_sanitaria', fazendaId: FAZENDA.id, retiroId: OUTRO_RETIRO },
+      erro: {
+        codigo: 'retiro_fora_do_escopo',
+        acao: 'dar_baixa_sanitaria',
+        fazendaId: FAZENDA.id,
+        retiroId: OUTRO_RETIRO,
+      },
     });
   });
 

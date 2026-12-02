@@ -1,12 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { diaDeTeste, hectaresDeTeste, idDeEventoDeTeste, quilosDeTeste } from '@central/dominio/testes';
 import {
-  ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA,
-  AGORA_NOS_TRATOS,
-  FAZENDA_DOS_TRATOS,
-  montarCenarioDosTratos,
-  usuarioDosTratosDeTeste,
-} from '../../testes/tratosEmMemoria.ts';
+  diaDeTeste,
+  dosePorHectareDeTeste,
+  fusoDeTeste,
+  hectaresDeTeste,
+  idDeEventoDeTeste,
+  instanteDeTeste,
+  mesDoAnoDeTeste,
+  quilosDeTeste,
+} from '@central/dominio/testes';
+import type { EventoDoTratoExecutado, PerfilDaFazenda, UsuarioParaAutorizar } from '@central/dominio';
+import { criarGeradorDeIdFixo, criarRepositorioDeEventosEmMemoria } from '../../testes/campoEmMemoria.ts';
+import { criarLeitorDosTratosEmMemoria, type TratosEmMemoria } from '../../testes/tratosEmMemoria.ts';
+import type { OperacaoNoCampo } from '../portas.ts';
+import { criarLancarTratoExecutado } from './lancarTratoExecutado.ts';
+
+const FAZENDA_DOS_TRATOS = 'fazenda-boa-vista';
+const RETIRO_DO_PASTO = 'retiro-sede';
+const AGORA_NOS_TRATOS = instanteDeTeste('2026-10-08T13:00:00Z');
+
+const ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA: OperacaoNoCampo = {
+  operacao: {
+    id: 'adubacao-out-26',
+    nome: 'Adubação de manutenção out/26',
+    insumoId: 'adubo-npk',
+    dosePorHectare: dosePorHectareDeTeste(150),
+    mes: mesDoAnoDeTeste(10),
+    pastos: [{ pastoId: 'pasto-1', area: hectaresDeTeste(40) }],
+  },
+  fusoDaFazenda: fusoDeTeste('America/Cuiaba'),
+  retiroDosPastos: [{ pastoId: 'pasto-1', retiroId: RETIRO_DO_PASTO }],
+};
+
+function montarCenarioDosTratos(estado: Partial<TratosEmMemoria> = {}) {
+  const eventos = criarRepositorioDeEventosEmMemoria<EventoDoTratoExecutado>();
+  const lancarTratoExecutado = criarLancarTratoExecutado({
+    tratos: criarLeitorDosTratosEmMemoria({
+      operacoes: [ADUBACAO_DE_150_KG_POR_HA_NO_PASTO_DE_40_HA],
+      executados: [],
+      ...estado,
+    }),
+    eventos,
+    relogio: { agora: () => AGORA_NOS_TRATOS },
+    ids: criarGeradorDeIdFixo(idDeEventoDeTeste(2)),
+  });
+  return { eventos, lancarTratoExecutado };
+}
+
+function usuarioDosTratosDeTeste(perfil: PerfilDaFazenda): UsuarioParaAutorizar {
+  return {
+    id: `usuario-${perfil}`,
+    vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA_DOS_TRATOS, perfil, retiros: [RETIRO_DO_PASTO] }],
+    equipeMaxima: [],
+  };
+}
 
 const FEITO_25_HA = {
   usuario: usuarioDosTratosDeTeste('capataz'),
@@ -33,7 +80,13 @@ describe('D-328 · D-099a · lancarTratoExecutado: área feita e quantidade, inc
       diaFato: '2026-10-08',
       registradoEm: AGORA_NOS_TRATOS,
       versoesConhecidas: {},
-      payload: { operacaoId: 'adubacao-out-26', pastoId: 'pasto-1', insumoId: 'adubo-npk', areaFeita: 25, quantidade: 3750 },
+      payload: {
+        operacaoId: 'adubacao-out-26',
+        pastoId: 'pasto-1',
+        insumoId: 'adubo-npk',
+        areaFeita: 25,
+        quantidade: 3750,
+      },
     };
     expect(resultado).toEqual({ ok: true, valor: esperado });
     expect(eventos.registrados).toEqual([esperado]);
@@ -53,7 +106,13 @@ describe('D-328 · D-099a · lancarTratoExecutado: área feita e quantidade, inc
 
     expect(resultado).toEqual({
       ok: false,
-      erro: { codigo: 'area_feita_maior_que_o_pasto', pastoId: 'pasto-1', areaDoPasto: 40, areaJaFeita: 25, areaFeita: 16 },
+      erro: {
+        codigo: 'area_feita_maior_que_o_pasto',
+        pastoId: 'pasto-1',
+        areaDoPasto: 40,
+        areaJaFeita: 25,
+        areaFeita: 16,
+      },
     });
     expect(eventos.registrados).toEqual([]);
   });
@@ -102,8 +161,16 @@ describe('D-058 · D-057 · lancarTratoExecutado: autorização pela matriz', ()
 
 describe('D-328 · lancarTratoExecutado: entrada inválida e o que não existe', () => {
   it.each([
-    ['operação fora do plano vigente', { operacaoId: 'calagem' }, { codigo: 'operacao_nao_encontrada', fazendaId: FAZENDA_DOS_TRATOS, operacaoId: 'calagem' }],
-    ['pasto fora da operação', { pastoId: 'pasto-9' }, { codigo: 'pasto_fora_da_operacao', operacaoId: 'adubacao-out-26', pastoId: 'pasto-9' }],
+    [
+      'operação fora do plano vigente',
+      { operacaoId: 'calagem' },
+      { codigo: 'operacao_nao_encontrada', fazendaId: FAZENDA_DOS_TRATOS, operacaoId: 'calagem' },
+    ],
+    [
+      'pasto fora da operação',
+      { pastoId: 'pasto-9' },
+      { codigo: 'pasto_fora_da_operacao', operacaoId: 'adubacao-out-26', pastoId: 'pasto-9' },
+    ],
     ['dia que não é data', { dia: '08/10/2026' }, { codigo: 'dia_da_fazenda_invalido', informado: '08/10/2026' }],
     ['área zero', { areaFeita: 0 }, { codigo: 'hectares_invalidos', informado: 0 }],
     ['quantidade negativa', { quantidade: -1 }, { codigo: 'quilos_invalidos', informado: -1 }],
