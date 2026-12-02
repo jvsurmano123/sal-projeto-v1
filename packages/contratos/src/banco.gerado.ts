@@ -2214,7 +2214,41 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      corrigir_categoria_do_lote_importado: {
+        Args: {
+          p_categoria_codigo: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_lote_id: string;
+          p_revisada_em: string;
+          p_revisor_id: string;
+        };
+        Returns: string;
+      };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
+      guardar_parametros_do_pasto: {
+        Args: {
+          p_aee_fracao: number;
+          p_autor_id: string;
+          p_chave: string;
+          p_diferimento_kg_ms_ha?: number;
+          p_fazenda_id: string;
+          p_forrageira_codigo: string;
+          p_justificativa?: string;
+          p_oferta_forragem_aguas?: number;
+          p_oferta_forragem_seca?: number;
+          p_pasto_id: string;
+          p_producao_potencial_kg_ms_ha?: number;
+        };
+        Returns: string;
+      };
+      ler_lote_para_revisar: {
+        Args: { p_fazenda_id: string; p_lote_id: string };
+        Returns: {
+          categoria: string;
+          revisao: string;
+        }[];
+      };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       publicar_padrao_de_manejo: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
@@ -2223,6 +2257,19 @@ export type Database = {
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
       registrar_ajuste_do_padrao_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
+        Returns: string;
+      };
+      registrar_vedacao_do_pasto: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_fim: string;
+          p_inicio: string;
+          p_motivo: string;
+          p_pasto_id: string;
+          p_registrada_em: string;
+        };
         Returns: string;
       };
       salvar_rascunho_do_padrao: {
