@@ -2,7 +2,7 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-export BANCO_URL="${BANCO_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+export BANCO_URL="${BANCO_URL:-$(bash "$RAIZ/scripts/banco.sh" url)}"
 export IMPORTACAO_AUTOR_EMAIL=consultor@maxima.test
 FALHAS=0
 

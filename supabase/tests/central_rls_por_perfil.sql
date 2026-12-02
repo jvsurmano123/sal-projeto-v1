@@ -101,7 +101,9 @@ INSERT INTO tabela_de_fazenda VALUES
   ('cliente'), ('fazenda'), ('usuario_fazenda'), ('vinculo_fazenda'), ('retiro'), ('pasto'), ('cocho'),
   ('lote'), ('lote_composicao'), ('lote_cocho'), ('documento'), ('documento_versao'), ('pan_item'), ('evento'),
   ('atribuicao_cliente'), ('pasto_parametro'), ('periodo_vedacao'), ('suplemento'), ('embalagem'), ('insumo_fazenda'),
-  ('formula'), ('formula_versao'), ('formula_ingrediente'), ('pan_rebanho_planejado'), ('pan_suplemento');
+  ('formula'), ('formula_versao'), ('formula_ingrediente'), ('pan_rebanho_planejado'), ('pan_suplemento'),
+  ('carga_suporte_recomendacao'), ('carga_suporte_resultado'), ('planejamento_alimentar_lote'),
+  ('planejamento_alimentar_resultado'), ('entrega');
 
 CREATE TEMP TABLE tabela_da_equipe (nome text PRIMARY KEY) ON COMMIT DROP;
 GRANT SELECT ON tabela_da_equipe TO anon, authenticated, service_role;
@@ -247,12 +249,9 @@ INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
   (:'doc_a', :'faz_a', 'pan', 2026),
   (:'doc_b', :'faz_b', 'pan', 2026);
 
-INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, estado, vigente_desde, publicado_por, publicado_em) VALUES
-  (:'ver_a', :'faz_a', :'doc_a', 1, 'publicada', '2026-10-01', :'cons_a', '2026-09-28 14:00:00+00'),
-  (:'ver_b', :'faz_b', :'doc_b', 1, 'publicada', '2026-10-01', :'gestor', '2026-09-29 14:00:00+00');
-
-UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_a' WHERE id = :'doc_a';
-UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_b' WHERE id = :'doc_b';
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES
+  (:'ver_a', :'faz_a', :'doc_a', 1),
+  (:'ver_b', :'faz_b', :'doc_b', 1);
 
 INSERT INTO central.pan_item (id, fazenda_id, documento_versao_id, categoria_id, mes, suplemento_id, g_cab_dia) VALUES
   ('d1000000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'cat', 10, :'supl_a', 200),
@@ -266,7 +265,51 @@ INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, supleme
   ('cb700000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'supl_a', :'fv_a', 4.2, 25),
   ('cb700000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'supl_b', :'fv_b', 5.1, 30);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 37 tabelas da spec 0003', '37',
+INSERT INTO central.documento (id, fazenda_id, tipo, ano) VALUES
+  ('cb800000-0000-0000-0000-0000000000a1', :'faz_a', 'carga_suporte', 2026),
+  ('cb800000-0000-0000-0000-0000000000b1', :'faz_b', 'carga_suporte', 2026),
+  ('cb800000-0000-0000-0000-0000000000a2', :'faz_a', 'planejamento_alimentar', 2026),
+  ('cb800000-0000-0000-0000-0000000000b2', :'faz_b', 'planejamento_alimentar', 2026);
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero) VALUES
+  ('cb900000-0000-0000-0000-0000000000a1', :'faz_a', 'cb800000-0000-0000-0000-0000000000a1', 1),
+  ('cb900000-0000-0000-0000-0000000000b1', :'faz_b', 'cb800000-0000-0000-0000-0000000000b1', 1),
+  ('cb900000-0000-0000-0000-0000000000a2', :'faz_a', 'cb800000-0000-0000-0000-0000000000a2', 1),
+  ('cb900000-0000-0000-0000-0000000000b2', :'faz_b', 'cb800000-0000-0000-0000-0000000000b2', 1);
+
+INSERT INTO central.carga_suporte_recomendacao (id, fazenda_id, documento_versao_id, pasto_id, texto) VALUES
+  ('cba00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a1', NULL, 'Manter a lotação'),
+  ('cba00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b1', :'pas_b', 'Aliviar o Buriti');
+
+INSERT INTO central.carga_suporte_resultado (id, fazenda_id, documento_versao_id, pasto_id, epoca, dia_referencia, situacao,
+  area_efetiva_ha, suporte_kg_pv_ha) VALUES
+  ('cbb00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a1', :'pas_a', 'seca', '2026-10-01', 'vazio', 40, 300),
+  ('cbb00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b1', :'pas_b', 'seca', '2026-10-01', 'vazio', 55, 280);
+
+INSERT INTO central.planejamento_alimentar_lote (id, fazenda_id, documento_versao_id, lote_id) VALUES
+  ('cbc00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a2', :'lot_a'),
+  ('cbc00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b2', :'lot_b');
+
+INSERT INTO central.planejamento_alimentar_resultado (id, fazenda_id, documento_versao_id, epoca, oferta_kg_ms, demanda_kg_ms,
+  saldo_kg_ms, origem_peso) VALUES
+  ('cbd00000-0000-0000-0000-0000000000a1', :'faz_a', 'cb900000-0000-0000-0000-0000000000a2', 'aguas', 1000, 800, 200, 'pesagem'),
+  ('cbd00000-0000-0000-0000-0000000000b1', :'faz_b', 'cb900000-0000-0000-0000-0000000000b2', 'aguas', 900, 700, 200, 'estimado');
+
+UPDATE central.documento_versao SET estado = 'publicada', vigente_desde = '2026-10-01', publicado_por = :'cons_a',
+  publicado_em = '2026-09-28 14:00:00+00' WHERE id = :'ver_a';
+UPDATE central.documento_versao SET estado = 'publicada', vigente_desde = '2026-10-01', publicado_por = :'gestor',
+  publicado_em = '2026-09-29 14:00:00+00' WHERE id = :'ver_b';
+
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_a' WHERE id = :'doc_a';
+UPDATE central.documento SET estado = 'publicado', versao_publicada_id = :'ver_b' WHERE id = :'doc_b';
+
+INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256, arquivo_bytes, entregue_por) VALUES
+  ('cbe00000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'faz_a' || '/cbe00000-0000-0000-0000-0000000000a1.pdf',
+   repeat('a', 64), 1024, :'cons_a'),
+  ('cbe00000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'faz_b' || '/cbe00000-0000-0000-0000-0000000000b1.pdf',
+   repeat('b', 64), 2048, :'gestor');
+
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 42 tabelas da spec 0003', '42',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',

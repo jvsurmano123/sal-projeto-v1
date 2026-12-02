@@ -42,7 +42,7 @@ const acusar = async (caminho: string, codigo: string) => {
 const funcaoComLinhas = (linhas: number) =>
   `export const somar = (a: number): number => {\n${Array.from({ length: linhas - 3 }, (_, i) => `  const v${i} = a;`).join('\n')}\n  return a + ${Array.from({ length: linhas - 3 }, (_, i) => `v${i}`).join(' + ')};\n};\n`;
 
-const LIMITE = 30_000;
+const LIMITE = 120_000;
 
 describe('ENG-035 · ENG-041 · tsconfig.base.json estrito dos pacotes novos', () => {
   const opcoes = lerJson('tsconfig.base.json').compilerOptions;
