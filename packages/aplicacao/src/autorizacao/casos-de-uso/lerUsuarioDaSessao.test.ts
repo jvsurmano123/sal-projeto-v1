@@ -11,7 +11,8 @@ const CONSULTORA = {
 function montar(estado: 'ativa' | 'sem_sessao') {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [],
-    estadoInicial: estado === 'ativa' ? { tipo: 'ativa', sessao: { usuarioId: CONSULTORA.id } } : { tipo: 'sem_sessao' },
+    estadoInicial:
+      estado === 'ativa' ? { tipo: 'ativa', sessao: { usuarioId: CONSULTORA.id } } : { tipo: 'sem_sessao' },
   });
   const usuarios = criarLeitorDoUsuarioEmMemoria([CONSULTORA]);
   return { usuarios, lerUsuarioDaSessao: criarLerUsuarioDaSessao({ autenticador, usuarios }) };

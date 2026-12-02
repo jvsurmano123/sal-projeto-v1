@@ -54,7 +54,9 @@ export type LeitorDeForrageirasEmMemoria = LeitorDeForrageiras & {
   readonly falharAoLer: (falha: FalhaDeConexao) => void;
 };
 
-export function criarLeitorDeForrageirasEmMemoria(inicial?: TabelaDeForrageirasPublicada): LeitorDeForrageirasEmMemoria {
+export function criarLeitorDeForrageirasEmMemoria(
+  inicial?: TabelaDeForrageirasPublicada,
+): LeitorDeForrageirasEmMemoria {
   let vigente = inicial ?? null;
   const falhaProgramada = criarFalhaProgramada();
   return {

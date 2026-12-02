@@ -230,9 +230,7 @@ export type LeitorDoUsuarioEmMemoria = LeitorDoUsuarioParaAutorizar & {
   readonly falharAoLer: (falha: FalhaDeConexao) => void;
 };
 
-export function criarLeitorDoUsuarioEmMemoria(
-  usuarios: ReadonlyArray<UsuarioParaAutorizar>,
-): LeitorDoUsuarioEmMemoria {
+export function criarLeitorDoUsuarioEmMemoria(usuarios: ReadonlyArray<UsuarioParaAutorizar>): LeitorDoUsuarioEmMemoria {
   const falhaProgramada = criarFalhaProgramada();
   return {
     lerUsuario: (usuarioId) =>

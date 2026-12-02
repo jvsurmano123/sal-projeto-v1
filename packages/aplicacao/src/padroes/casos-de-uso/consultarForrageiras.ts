@@ -42,7 +42,10 @@ function suporteDaForrageira(forrageira: ForrageiraDoPadrao, manejo: ParametrosD
   if (!parametros.ok || !PRODUCAO_INTEIRA.ok) return 'sem_suporte';
   const doPasto = parametrosEfetivosDoPasto({ forrageira: parametros.valor, manejoDaFazenda: manejo });
   if (!doPasto.ok) return 'sem_suporte';
-  const suporte = capacidadeDeSuporteDoPasto({ parametros: doPasto.valor, fracaoDeProducaoEfetiva: PRODUCAO_INTEIRA.valor });
+  const suporte = capacidadeDeSuporteDoPasto({
+    parametros: doPasto.valor,
+    fracaoDeProducaoEfetiva: PRODUCAO_INTEIRA.valor,
+  });
   return suporte.ok ? suporte.valor : 'sem_suporte';
 }
 
