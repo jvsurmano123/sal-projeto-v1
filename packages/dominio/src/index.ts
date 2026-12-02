@@ -11,6 +11,17 @@ export {
   type Fuso,
   type Instante,
 } from './compartilhado/datas';
+export {
+  autorizar,
+  type AcaoNaFazenda,
+  type FazendaParaAutorizar,
+  type PapelDaMaxima,
+  type PerfilDaFazenda,
+  type RecusaDeAutorizacao,
+  type TipoDeAcao,
+  type UsuarioParaAutorizar,
+  type VinculoComAFazenda,
+} from './autorizacao/autorizar';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas';
 export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro';
@@ -172,24 +183,8 @@ export {
   type Vedacao,
   type VedacaoInformada,
 } from './pastagem/vedacao';
-export {
-  balancoForrageiroPorEpoca,
-  VERSAO_REGRA_DO_BALANCO_FORRAGEIRO,
-  type BalancoDaEpoca,
-  type BalancoForrageiro,
-  type EntradaDoBalancoForrageiro,
-  type LoteNoBalanco,
-  type ManejoDoBalanco,
-  type PastoNoBalanco,
-  type SilagemDoDeficit,
-} from './planejamento/balancoForrageiro';
-export {
-  calendarioDasEpocas,
-  type CalendarioDasEpocas,
-  type EpocaDoCalendario,
-  type ErroDoCalendarioDasEpocas,
-  type InicioDoCalendario,
-} from './planejamento/calendarioDasEpocas';
+export * from './planejamento/balancoForrageiro';
+export * from './planejamento/calendarioDasEpocas';
 export {
   validarCurvaDeGanho,
   type CurvaDeGanho,

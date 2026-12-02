@@ -3,9 +3,9 @@ import { DIAS_DO_ANO, DIAS_MEDIOS_DO_MES, type Dias } from '../compartilhado/dia
 import { marcar, type Marca } from '../compartilhado/marca';
 import { MESES_DO_ANO, mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno';
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import { diasDoMes } from '../nutricao/diasDoMes';
 import type { Epoca } from '../pastagem/epoca';
 
-const MAIOR_DIA_DO_MES = 31;
 const DIGITOS_DO_MES_E_DO_DIA = 2;
 
 export type EpocaDoCalendario = {
@@ -62,14 +62,14 @@ function epocaDoCalendario(ano: number, meses: readonly MesDoAno[], diasDaEpoca:
     meses,
     diasDaEpoca,
     diasPorMes: diasDaEpoca / meses.length,
-    diasDeCalendario: emOrdem.flatMap((mes) => diasDoMes(ano, mes)),
+    diasDeCalendario: emOrdem.flatMap((mes) => diasDoMesNoCalendario(ano, mes)),
   };
 }
 
-function diasDoMes(ano: number, mes: MesDoAno): DiaDaFazenda[] {
-  return Array.from({ length: MAIOR_DIA_DO_MES }, (_, indice) =>
-    criarDiaDaFazenda(diaDoAno(ano, mes, indice + 1)),
-  ).flatMap((dia) => (dia.ok ? [dia.valor] : []));
+function diasDoMesNoCalendario(ano: number, mes: MesDoAno): DiaDaFazenda[] {
+  return Array.from({ length: diasDoMes(ano, mes) }, (_, indice) =>
+    marcar<string, 'DiaDaFazenda'>(diaDoAno(ano, mes, indice + 1)),
+  );
 }
 
 function diaDoAno(ano: number, mes: number, dia: number): string {
