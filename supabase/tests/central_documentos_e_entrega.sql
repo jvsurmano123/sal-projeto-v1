@@ -194,6 +194,13 @@ SELECT pg_temp.confere('D-351 · silagem só com déficit e completa; a mesma é
     oferta_kg_ms, demanda_kg_ms, saldo_kg_ms, origem_peso)
     VALUES ('ee000000-0000-0000-0000-000000000003', %L, %L, 'aguas', 1, 1, 0, 'pesagem')$s$, :'faz_a', :'ver_pa')));
 
+SELECT pg_temp.confere('D-724 · documento não aponta como publicada uma versão em rascunho ou em aprovação', '23514|ok|23514',
+  pg_temp.tenta(format($s$UPDATE central.documento SET estado = 'publicado', versao_publicada_id = %L WHERE id = %L$s$,
+    :'ver_pa', :'doc_pa')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.documento_versao SET estado = 'em_aprovacao' WHERE id = %L$s$, :'ver_pa')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.documento SET estado = 'publicado', versao_publicada_id = %L WHERE id = %L$s$,
+    :'ver_pa', :'doc_pa')));
+
 SELECT pg_temp.confere('D-722 · a publicação guarda as versões de padrão e de regra usadas', 'ok|ok',
   pg_temp.tenta(format($s$UPDATE central.documento_versao SET estado = 'publicada', vigente_desde = '2027-01-10',
     publicado_por = %L, publicado_em = now(), padrao_versoes = '{"categorias": 1, "forrageiras": 1, "parametros_manejo": 1}',
@@ -206,6 +213,13 @@ SELECT pg_temp.confere('D-722 · a versão publicada guarda o resultado e as ver
   (SELECT count(*)::text FROM central.carga_suporte_resultado WHERE documento_versao_id = :'ver_cs') || '|' ||
   (SELECT count(*)::text FROM central.planejamento_alimentar_resultado WHERE documento_versao_id = :'ver_pa') || '|' ||
   (SELECT padrao_versoes::text || '|' || regra_versao FROM central.documento_versao WHERE id = :'ver_cs'));
+
+SELECT pg_temp.confere('D-724 · depois de publicada, a versão vira a versão publicada do documento', 'ok',
+  pg_temp.tenta(format($s$UPDATE central.documento SET estado = 'publicado', versao_publicada_id = %L WHERE id = %L$s$,
+    :'ver_pa', :'doc_pa')));
+SELECT pg_temp.confere('D-724 · o documento fica publicado apontando para a versão publicada', 'publicado|publicada',
+  (SELECT d.estado || '|' || v.estado FROM central.documento d JOIN central.documento_versao v ON v.id = d.versao_publicada_id
+   WHERE d.id = :'doc_pa'));
 
 SELECT pg_temp.confere('D-724 · versão publicada não muda: nem estado, nem vigência, nem versões usadas', '23001|23001|23001',
   pg_temp.tenta(format($s$UPDATE central.documento_versao SET estado = 'rascunho', vigente_desde = NULL, publicado_por = NULL,
