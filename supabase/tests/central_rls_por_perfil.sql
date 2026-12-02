@@ -56,6 +56,14 @@ CREATE FUNCTION pg_temp.confere(p_teste text, p_esperado text, p_obtido text) RE
 $$;
 
 CREATE FUNCTION pg_temp.como(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+$$;
+
+CREATE FUNCTION pg_temp.como_sem_segundo_fator(p_uid text) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+$$;
+
+CREATE FUNCTION pg_temp.como_sem_nivel_na_sessao(p_uid text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
 $$;
 
@@ -270,6 +278,18 @@ SELECT pg_temp.confere('ENG-071 · toda tabela do central tem política de leitu
    WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'
      AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'central' AND p.tablename = c.relname AND p.cmd = 'SELECT')));
 
+SELECT pg_temp.confere('D-740 · ENG-178 · toda tabela do central, menos a própria linha da equipe, exige o segundo fator da equipe Máxima', '',
+  (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
+   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r' AND c.relname <> 'equipe_maxima'
+     AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'central' AND p.tablename = c.relname
+                     AND p.policyname = 'exige_segundo_fator_da_equipe_maxima' AND p.permissive = 'RESTRICTIVE')));
+
+SELECT pg_temp.confere('D-740 · toda tabela da importação que a equipe Máxima lê exige o segundo fator', '',
+  (SELECT coalesce(string_agg(p.tablename, ',' ORDER BY p.tablename), '') FROM pg_policies p
+   WHERE p.schemaname = 'migracao' AND p.permissive = 'PERMISSIVE' AND 'authenticated' = ANY (p.roles)
+     AND NOT EXISTS (SELECT 1 FROM pg_policies r WHERE r.schemaname = 'migracao' AND r.tablename = p.tablename
+                     AND r.policyname = 'exige_segundo_fator_da_equipe_maxima' AND r.permissive = 'RESTRICTIVE')));
+
 SELECT pg_temp.confere('D-825 · nenhuma política de escrita no central', '0',
   (SELECT count(*)::text FROM pg_policies WHERE schemaname = 'central' AND cmd <> 'SELECT'));
 
@@ -371,6 +391,61 @@ SELECT pg_temp.confere('D-051 · o consultor da A vê as atribuições do client
   (SELECT count(*) FILTER (WHERE cliente_id = :'cli_a') || '|' || count(*) FILTER (WHERE cliente_id = :'cli_b')
    FROM central.atribuicao_cliente));
 
+SELECT pg_temp.como_sem_segundo_fator(:'cons_a');
+SELECT pg_temp.confere('D-740 · consultor responsável da A só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) não lê o próprio usuario nem as regiões', '0|0',
+  (SELECT count(*) FROM central.usuario)::text || '|' || (SELECT count(*) FROM central.regiao)::text);
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) ainda lê o próprio papel na equipe, para o app pedir o código', 'consultor',
+  (SELECT string_agg(papel, ',') FROM central.equipe_maxima));
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) não lê os padrões Máxima nem as revisões da importação', '0|0|0|0',
+  (SELECT count(*) FROM central.padrao_versao)::text || '|' || (SELECT count(*) FROM central.categoria_animal)::text || '|' ||
+  (SELECT count(*) FROM migracao.revisao_categoria_lote)::text || '|' || (SELECT count(*) FROM migracao.suplemento_atual_lote)::text);
+SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) continua sem escrever direto', '42501|42501',
+  pg_temp.tenta(format($s$INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
+    VALUES ('d2000000-0000-0000-0000-000000000020', %L, %L, 'Pasto Novo', 40)$s$, :'faz_a', :'ret_a')) || '|' ||
+  pg_temp.tenta(format($s$UPDATE central.pasto SET nome = 'Outro' WHERE id = %L$s$, :'pas_a')));
+
+SELECT pg_temp.como_sem_nivel_na_sessao(:'cons_a');
+SELECT pg_temp.confere('D-740 · sessão sem o nível do segundo fator no JWT vale como aal1 para o consultor, ' || t.nome, 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'sec_a');
+SELECT pg_temp.confere('D-740 · consultor secundário da A só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'gestor');
+SELECT pg_temp.confere('D-740 · gestor da região só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'dir');
+SELECT pg_temp.confere('D-740 · diretoria só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'dir_t');
+SELECT pg_temp.confere('D-740 · diretoria técnica só com a senha (aal1), ' || t.nome || ': não lê nada', 'false|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · diretoria técnica só com a senha (aal1) não lê os padrões Máxima', '0',
+  (SELECT count(*) FROM central.padrao_versao)::text);
+
+SELECT pg_temp.como_sem_segundo_fator(:'sup_a');
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: suplementador da A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_segundo_fator(:'dono_a');
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: dono do cliente A, ' || t.nome || ': lê a A e não a B', 'true|false',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+
+SELECT pg_temp.como_sem_nivel_na_sessao(:'adm_b');
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: gerente da B, ' || t.nome || ': lê a B e não a A', 'false|true',
+  pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
+SELECT pg_temp.confere('D-740 · usuário da fazenda não usa segundo fator: gerente da B lê o próprio usuario e os padrões', '1|true',
+  (SELECT count(*) FROM central.usuario)::text || '|' || ((SELECT count(*) FROM central.padrao_versao) > 0)::text);
+
+SELECT pg_temp.como_sem_segundo_fator(:'cons_a');
+SELECT pg_temp.confere('D-740 · o usuário não consulta se outra pessoa precisa de segundo fator', '42501',
+  pg_temp.tenta(format('SELECT central.exige_segundo_fator(%L)', :'sup_a')));
+
 SELECT pg_temp.como(:'sem');
 SELECT pg_temp.confere('D-715 · sem vínculo, ' || t.nome || ': não lê nada', 'false|false',
   pg_temp.ve(t.nome, :'faz_a', :'faz_b')) FROM tabela_de_fazenda t ORDER BY t.nome;
@@ -428,6 +503,11 @@ SELECT pg_temp.confere('D-825 · a Edge Function (service_role) grava evento nov
   pg_temp.tenta(format($s$INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem,
     payload, payload_versao, situacao, regra_versao) VALUES ('d2000000-0000-0000-0000-000000000004', %L, 'chuva', '2026-11-29',
     now(), %L, 'app_campo', '{"mm":12}', 1, 'aceito', '1.0.0')$s$, :'faz_a', :'sup_a')));
+SELECT pg_temp.confere('D-740 · a Edge Function (service_role) consulta quem precisa de segundo fator: equipe Máxima sim, fazenda não, desligado da equipe sim',
+  'true|true|false|false|true',
+  central.exige_segundo_fator(:'cons_a')::text || '|' || central.exige_segundo_fator(:'dir_t')::text || '|' ||
+  central.exige_segundo_fator(:'sup_a')::text || '|' || central.exige_segundo_fator(:'adm_b')::text || '|' ||
+  central.exige_segundo_fator(:'inativ')::text);
 SELECT pg_temp.confere('D-709 · service_role muda só a situação do evento', 'ok|42501',
   pg_temp.tenta(format($s$UPDATE central.evento SET situacao = 'anulado' WHERE id = %L$s$, :'evt_a')) || '|' ||
   pg_temp.tenta(format($s$UPDATE central.evento SET payload = '{"nome":"outro"}' WHERE id = %L$s$, :'evt_a')));
