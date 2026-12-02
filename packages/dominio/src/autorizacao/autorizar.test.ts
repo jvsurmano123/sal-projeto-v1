@@ -43,9 +43,9 @@ describe('D-058 · cocho/sal (distribuição): quem pode lançar pela matriz pad
   });
 
   it('capataz lança distribuição no retiro dele', () => {
-    expect(autorizar(daFazenda('capataz', [RETIRO_NORTE]), lancarDistribuicaoNo(RETIRO_NORTE), FAZENDA_BOA_VISTA).ok).toBe(
-      true,
-    );
+    expect(
+      autorizar(daFazenda('capataz', [RETIRO_NORTE]), lancarDistribuicaoNo(RETIRO_NORTE), FAZENDA_BOA_VISTA).ok,
+    ).toBe(true);
   });
 
   it.each([
@@ -74,7 +74,9 @@ describe('D-058 · cocho/sal (distribuição): quem pode lançar pela matriz pad
 
 describe('D-057 · o capataz continua limitado aos retiros dele', () => {
   it('capataz do Retiro Norte não lança em cocho do Retiro Sul', () => {
-    expect(autorizar(daFazenda('capataz', [RETIRO_NORTE]), lancarDistribuicaoNo(RETIRO_SUL), FAZENDA_BOA_VISTA)).toEqual({
+    expect(
+      autorizar(daFazenda('capataz', [RETIRO_NORTE]), lancarDistribuicaoNo(RETIRO_SUL), FAZENDA_BOA_VISTA),
+    ).toEqual({
       ok: false,
       erro: {
         codigo: 'retiro_fora_do_escopo',
@@ -160,7 +162,9 @@ describe('D-714 · D-715 · ADR 0009 · escopo por vínculo explícito', () => {
   });
 
   it('o vínculo de uma fazenda não vale para outra: suplementador da Boa Vista não lança na Santa Rita', () => {
-    expect(autorizar(daFazenda('suplementador'), lancarDistribuicaoNo(RETIRO_NORTE), FAZENDA_SANTA_RITA).ok).toBe(false);
+    expect(autorizar(daFazenda('suplementador'), lancarDistribuicaoNo(RETIRO_NORTE), FAZENDA_SANTA_RITA).ok).toBe(
+      false,
+    );
   });
 
   it('com dois vínculos na mesma fazenda, basta um permitir a ação', () => {
