@@ -10,10 +10,17 @@ import {
   TelaCarteira,
   type AbaDoNucleo,
 } from '../funcionalidades/carteira';
-import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
+import {
+  CAMINHO_DA_CARTEIRA,
+  CAMINHO_DAS_FAZENDAS,
+  CAMINHO_DAS_FORRAGEIRAS,
+  CAMINHO_DOS_PADROES,
+  CAMINHO_DOS_PARAMETROS_DE_MANEJO,
+  CascaDoPc,
+} from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
-import { TelaPadroes } from '../funcionalidades/padroes';
+import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
@@ -31,6 +38,7 @@ function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'pastos') return <TelaPastos />;
   if (aba === 'lotacao') return <TelaLotacao />;
   if (aba === 'pan') return <TelaPan />;
+  if (aba === 'ajustes-locais') return <TelaAjustesLocais />;
   return <AbaDaFazenda aba={aba} />;
 }
 
@@ -59,6 +67,8 @@ function rotasDoNucleo(): RouteObject[] {
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },
+        { path: CAMINHO_DAS_FORRAGEIRAS, element: <TelaForrageiras /> },
+        { path: CAMINHO_DOS_PARAMETROS_DE_MANEJO, element: <TelaParametrosDeManejo /> },
         { path: '*', element: <PaginaNaoEncontrada /> },
       ],
     },

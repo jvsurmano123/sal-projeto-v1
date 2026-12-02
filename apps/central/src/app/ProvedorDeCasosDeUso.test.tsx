@@ -13,7 +13,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ligarCasosDeUso, type CasosDeUso } from './composicao';
+import { ligarCasosDeUso, ligarPadroesEmMemoria, type CasosDeUso } from './composicao';
 import { ProvedorDeCasosDeUso, useCasosDeUso } from './ProvedorDeCasosDeUso';
 
 function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
@@ -23,17 +23,20 @@ function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
 describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos de uso da composição', () => {
   it('a tela recebe pelo useCasosDeUso exatamente o objeto montado em app/composicao.ts', () => {
     const relogio = criarRelogioEmMemoria(paraInstante(0));
+    const papeis = criarLeitorDePapeisEmMemoria({});
+    const carteira = criarLeitorDaCarteiraEmMemoria({});
     const casosDeUso = ligarCasosDeUso({
       autenticador: criarAutenticadorEmMemoria({ contas: [] }),
-      papeis: criarLeitorDePapeisEmMemoria({}),
+      papeis,
       segundoFator: criarSegundoFatorEmMemoria({ relogio }),
       confianca: criarConfiancaEmMemoria(),
       relogio,
-      carteira: criarLeitorDaCarteiraEmMemoria({}),
+      carteira,
       vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
       pan: criarPanDaFazendaExemploEmMemoria(),
+      ...ligarPadroesEmMemoria(papeis, carteira),
     });
 
     render(

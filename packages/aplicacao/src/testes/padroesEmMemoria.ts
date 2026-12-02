@@ -1,7 +1,8 @@
-import type { DocumentoDoPadraoDeManejo } from '@central/dominio';
+import type { DocumentoDasForrageiras, DocumentoDoPadraoDeManejo } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
   AjusteDaFazendaRegistrado,
+  RepositorioDasForrageiras,
   RepositorioDeAjustesDaFazenda,
   RepositorioDoPadraoDeManejo,
 } from '../padroes/portas.ts';
@@ -43,6 +44,28 @@ export function criarRepositorioDeAjustesDaFazendaEmMemoria(): RepositorioDeAjus
         return ajuste;
       }),
     ajuste: (fazendaId) => ajustes.get(fazendaId),
+    falharAoLer: falhaProgramada.falharAoLer,
+  };
+}
+
+export type RepositorioDasForrageirasEmMemoria = RepositorioDasForrageiras & {
+  readonly documento: () => DocumentoDasForrageiras | undefined;
+  readonly falharAoLer: (falha: FalhaDeConexao) => void;
+};
+
+export function criarRepositorioDasForrageirasEmMemoria(
+  inicial?: DocumentoDasForrageiras,
+): RepositorioDasForrageirasEmMemoria {
+  let guardado = inicial;
+  const falhaProgramada = criarFalhaProgramada();
+  return {
+    ler: () => responder(falhaProgramada, () => guardado ?? null),
+    salvar: (documento) =>
+      responder(falhaProgramada, () => {
+        guardado = documento;
+        return documento;
+      }),
+    documento: () => guardado,
     falharAoLer: falhaProgramada.falharAoLer,
   };
 }

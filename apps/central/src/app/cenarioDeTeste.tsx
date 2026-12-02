@@ -19,10 +19,17 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso, type AdaptadoresDaPastagem } from './composicao';
+import {
+  ligarCasosDeUso,
+  ligarPadroesEmMemoria,
+  type AdaptadoresDaPastagem,
+  type PadroesEmMemoria,
+} from './composicao';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
+
+export { criarPadroesEmMemoria } from './composicao';
 
 export const ENDERECO_DO_APP_ATUAL_DE_TESTE = 'https://app-atual.maxima.test/';
 
@@ -58,6 +65,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly lotacao?: LotacaoEmMemoria;
   readonly pastagem?: AdaptadoresDaPastagem;
   readonly pan?: PanDaFazendaExemploEmMemoria;
+  readonly padroes?: PadroesEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -113,18 +121,22 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
   const lotacao = cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria();
   const pan = cenario.pan ?? criarPanDaFazendaExemploEmMemoria();
+  const papeis = criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] });
+  const carteira =
+    cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira);
+  const padroes = ligarPadroesEmMemoria(papeis, carteira, cenario.padroes);
   const casosDeUso = ligarCasosDeUso({
     autenticador,
-    papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
+    papeis,
     segundoFator,
     confianca,
     relogio,
-    carteira:
-      cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
+    carteira,
     vinculos: vinculosDo(cenario),
     lotacao,
     pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
     pan,
+    ...padroes,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -138,9 +150,20 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan, padroes };
 }
 
 export const SESSAO_DO_CONSULTOR = {
   estadoInicial: { tipo: 'ativa', sessao: { usuarioId: CONSULTOR_DE_TESTE.usuarioId } },
 } as const;
+
+export function abrirComoPapel(papel: PapelNaEquipeMaxima, caminho: string, cenario: CenarioDaCentral = {}) {
+  return abrirCentral({
+    ...SESSAO_DO_CONSULTOR,
+    flags: NUCLEO_LIGADO,
+    caminho,
+    papeis: { [CONSULTOR_DE_TESTE.usuarioId]: [papel] },
+    carteiras: { [CONSULTOR_DE_TESTE.usuarioId]: [FAZENDA_EXEMPLO] },
+    ...cenario,
+  });
+}

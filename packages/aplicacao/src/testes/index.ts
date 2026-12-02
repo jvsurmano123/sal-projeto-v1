@@ -14,8 +14,10 @@ export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarGeradorDeIdEmMemoria,
+  criarLeitorDoUsuarioEmMemoria,
   criarRelogioEmMemoria,
   type AutenticadorEmMemoria,
+  type LeitorDoUsuarioEmMemoria,
   type ContaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
 } from './emMemoria.ts';
@@ -53,8 +55,10 @@ export {
   type RepositorioDoPanEmMemoria,
 } from './emMemoria.ts';
 export {
+  criarRepositorioDasForrageirasEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
+  type RepositorioDasForrageirasEmMemoria,
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';

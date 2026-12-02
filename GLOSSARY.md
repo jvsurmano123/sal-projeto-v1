@@ -305,7 +305,10 @@ Texto de manejo escrito pelo consultor, geral e por pasto, publicado em versão 
 450 kg de peso vivo; sem pesagem, usa a equivalência da categoria, marcada como estimada (D-140).
 
 **Forrageira**:
-Capim do pasto na tabela padrão Máxima: produção potencial, diferimento, densidade, dias de safra e alturas de entrada e saída (D-913).
+Capim do pasto na tabela padrão Máxima: produção potencial, diferimento, densidade, dias de safra e alturas de entrada e saída (D-913). Cada linha tem um código estável, que liga o pasto à forrageira entre as versões da tabela, e o nome é único na tabela.
+
+**Tabela de forrageiras**:
+Documento versionado dos Padrões Máxima com uma linha por forrageira (T-602). Só a diretoria técnica edita o rascunho e publica a versão nova; a publicada não muda e os cálculos vivos passam a usar a nova (D-046, D-047).
 
 **Oferta de forragem (OF)**:
 kg de matéria seca à disposição de cada kg de peso vivo por dia, em fração do PV (padrão 5%, D-916).

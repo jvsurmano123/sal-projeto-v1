@@ -22,6 +22,10 @@ export type LeitorDePapeisNaEquipeMaxima = {
   ) => Promise<Resultado<ReadonlyArray<PapelNaEquipeMaxima>, FalhaDeConexao>>;
 };
 
+export type LeitorDoUsuarioParaAutorizar = {
+  readonly lerUsuario: (usuarioId: string) => Promise<Resultado<UsuarioParaAutorizar, FalhaDeConexao>>;
+};
+
 export type EstadoDoSegundoFator = {
   readonly fatorConfirmadoId: string | undefined;
   readonly confirmadoEm: Instante | undefined;

@@ -23,6 +23,7 @@ export type PedidoDoPadraoDaFazenda = { readonly usuario: UsuarioParaAutorizar; 
 
 export type PadraoDeManejoDaFazenda = {
   readonly parametros: ParametrosDeManejo;
+  readonly parametrosDoPadrao: ParametrosDeManejo;
   readonly tamanhoMaximoDeLote: TamanhoMaximoDeLote;
   readonly curvasDeGanho: ReadonlyArray<CurvaDeGanhoDoGrupo>;
   readonly versaoUsada: VersaoDePadraoUsada;
@@ -52,6 +53,7 @@ export function criarConsultarPadraoDeManejoDaFazenda(dependencias: Dependencias
     if (!parametros.ok) return parametros;
     return sucesso({
       parametros: parametros.valor,
+      parametrosDoPadrao: padrao.parametros,
       tamanhoMaximoDeLote: padrao.tamanhoMaximoDeLote,
       curvasDeGanho: padrao.curvasDeGanho,
       versaoUsada: versao,

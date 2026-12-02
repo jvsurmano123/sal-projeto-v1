@@ -5,6 +5,7 @@ import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
+import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
 import { criarRepositorioDeAjustesDaFazendaSupabase } from './adaptadores/repositorioDeAjustesDaFazendaSupabase.ts';
 import { criarRepositorioDoPadraoDeManejoSupabase } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
@@ -30,6 +31,7 @@ export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDo
       ligarCasosDeUsoDosPadroesMaxima({
         padroes: criarRepositorioDoPadraoDeManejoSupabase(cliente, autorId),
         ajustes,
+        forrageiras: criarRepositorioDasForrageirasSupabase(cliente, autorId),
         relogio: relogioDoServidor,
       }),
   };
