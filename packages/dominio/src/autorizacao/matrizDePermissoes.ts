@@ -1,3 +1,5 @@
+import type { PapelNaEquipeMaxima } from './acessoACentral';
+
 export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
 
 export type PapelDaMaxima =
@@ -6,8 +8,6 @@ export type PapelDaMaxima =
 export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
 
 export type Permissao = 'pode' | 'nao_pode' | 'so_nos_retiros_dele';
-
-export type PapelNaEquipeMaxima = 'consultor' | 'gestor' | 'diretoria' | 'diretoria_tecnica';
 
 export type TipoDeAcao =
   | 'ver_a_fazenda'

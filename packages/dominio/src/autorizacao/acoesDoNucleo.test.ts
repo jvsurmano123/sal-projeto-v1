@@ -3,11 +3,11 @@ import {
   autorizar,
   type AcaoNaFazenda,
   type PapelDaMaxima,
-  type PapelNaEquipeMaxima,
   type PerfilDaFazenda,
   type UsuarioParaAutorizar,
   type VinculoComAFazenda,
 } from './autorizar';
+import type { PapelNaEquipeMaxima } from './acessoACentral';
 
 const FAZENDA_BOA_VISTA = { id: 'fazenda-boa-vista' };
 const FAZENDA_SANTA_RITA = { id: 'fazenda-santa-rita' };

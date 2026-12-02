@@ -2,7 +2,7 @@
 
 Formato de tudo o que **entra** pelas bordas da Central Máxima: esquemas Zod dos comandos das Edge Functions, dos payloads de evento (por `payload_versao`) e da API pública `/v1`, mais os tipos gerados do banco (`banco.gerado.ts`, por `supabase gen types`). Só formato, nunca regra de negócio.
 
-Hoje o pacote tem a estrutura (`src/index.ts` sem regra) e os tipos gerados do schema `central` em `src/banco.gerado.ts`. Esse arquivo nunca é editado à mão: `pnpm banco:tipos` o regenera do banco local e o job `banco` do CI falha se ele não bater com as migrations (`pnpm banco:tipos:conferir`, ENG-076). Ele fica fora do verificador de comentários e do ESLint por configuração (ENG-124). Ver `docs/supabase-local.md`.
+Hoje o `src/index.ts` só expõe o tipo `Database` dos tipos gerados (usado pelo cliente do Supabase em `apps/central/src/plataforma/`). Os tipos do schema `central` ficam em `src/banco.gerado.ts`; esse arquivo nunca é editado à mão: `pnpm banco:tipos` o regenera do banco local e o job `banco` do CI falha se ele não bater com as migrations (`pnpm banco:tipos:conferir`, ENG-076). Ele fica fora do verificador de comentários e do ESLint por configuração (ENG-124). Ver `docs/supabase-local.md`.
 
 ## Decisões
 

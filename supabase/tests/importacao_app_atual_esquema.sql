@@ -5,6 +5,14 @@ BEGIN;
 \set faz_a   'f2000000-0000-0000-0000-0000000000a1'
 \set pas_1   'f5000000-0000-0000-0000-000000000001'
 \set pas_2   'f5000000-0000-0000-0000-000000000002'
+\set ret_a   'f4000000-0000-0000-0000-0000000000a1'
+\set pas_c   'f5000000-0000-0000-0000-0000000000c1'
+\set lot_1   'f6000000-0000-0000-0000-000000000001'
+\set lot_2   'f6000000-0000-0000-0000-000000000002'
+\set lot_3   'f6000000-0000-0000-0000-000000000003'
+\set evt_1   'f8000000-0000-0000-0000-000000000001'
+\set lote_1  'f9000000-0000-0000-0000-000000000001'
+\set a_revisar '5a000002-0000-4000-8000-000000000099'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -44,6 +52,13 @@ RESET ROLE;
 INSERT INTO central.fazenda (id, cliente_id, nome, fuso) VALUES (:'faz_a', :'cli_a', 'Fazenda Exemplo', 'America/Sao_Paulo');
 INSERT INTO central.vinculo_fazenda (id, usuario_id, fazenda_id, papel_vinculo, origem) VALUES
   ('f7000000-0000-0000-0000-000000000001', :'cons_a', :'faz_a', 'consultor_responsavel', 'atribuicao_cliente');
+INSERT INTO central.retiro (id, fazenda_id, nome) VALUES (:'ret_a', :'faz_a', 'Retiro Sede');
+INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome) VALUES (:'pas_c', :'faz_a', :'ret_a', 'Pasto escolhido');
+INSERT INTO central.evento (id, fazenda_id, tipo, dia_fato, registrado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao)
+VALUES (:'evt_1', :'faz_a', 'lote_criado', '2026-03-02', '2026-03-02 12:00:00+00', :'cons_a', 'migracao', '{"codigo":"L-0001"}', 1,
+  'aceito', '322.1');
+INSERT INTO central.lote (id, fazenda_id, codigo, nome, local_tipo, local_id, criado_por_evento_id)
+VALUES (:'lote_1', :'faz_a', 'L-0001', 'Rebanho misto', 'pasto', :'pas_c', :'evt_1');
 SET LOCAL ROLE service_role;
 
 SELECT pg_temp.confere('D-830 · pasto sem forrageira mapeada entra na revisão como pendente, sem revisor', 'ok|ok',
@@ -70,9 +85,57 @@ SELECT pg_temp.confere('D-913 · a AEE da revisão é fração entre 0 e 1', '23
   pg_temp.tenta(format($s$UPDATE migracao.revisao_forrageira_pasto SET aee_fracao = 1.2 WHERE pasto_origem_id = %L$s$, :'pas_2')) || '|' ||
   pg_temp.tenta(format($s$UPDATE migracao.revisao_forrageira_pasto SET aee_fracao = 0.85 WHERE pasto_origem_id = %L$s$, :'pas_2')));
 
+SELECT pg_temp.confere('D-830 · lote sem categoria entra na revisão como pendente: sem revisor, categoria, sexo nem era', 'ok|ok',
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.revisao_categoria_lote (id, fazenda_id, lote_origem_id, linha, texto_origem, cabecas, revisor_id, revisado_em)
+      VALUES (gen_random_uuid(), %L, %L, 1, 'Rebanho misto', 20, NULL, NULL)$s$, :'faz_a', :'lot_1')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.revisao_categoria_lote (id, fazenda_id, lote_origem_id, linha, cabecas, revisor_id, revisado_em)
+      VALUES (gen_random_uuid(), %L, %L, 1, 0, NULL, NULL)$s$, :'faz_a', :'lot_3')));
+
+SELECT pg_temp.confere('D-830 · a revisão de lote só fica revisada com categoria, sexo, era, revisor e hora', '23514|23514|ok',
+  pg_temp.tenta(format(
+    $s$UPDATE migracao.revisao_categoria_lote SET revisor_id = %L, revisado_em = now() WHERE lote_origem_id = %L$s$,
+    :'cons_a', :'lot_1')) || '|' ||
+  pg_temp.tenta(format(
+    $s$UPDATE migracao.revisao_categoria_lote SET categoria_codigo = 'garrote', sexo = 'macho', revisor_id = %L, revisado_em = now()
+       WHERE lote_origem_id = %L$s$, :'cons_a', :'lot_1')) || '|' ||
+  pg_temp.tenta(format(
+    $s$UPDATE migracao.revisao_categoria_lote SET categoria_codigo = 'garrote', sexo = 'macho', era = '2025-08-01', revisor_id = %L,
+       revisado_em = now() WHERE lote_origem_id = %L$s$, :'cons_a', :'lot_1')));
+
+SELECT pg_temp.confere('D-844 · lote sem pasto fica pendente com motivo sem_local e só é revisado com o pasto escolhido', 'ok|23514|ok|23514',
+  pg_temp.tenta(format(
+    $s$INSERT INTO migracao.revisao_categoria_lote (id, fazenda_id, lote_origem_id, linha, motivo, categoria_codigo, sexo, cabecas,
+       revisor_id, revisado_em) VALUES (gen_random_uuid(), %L, %L, 1, 'sem_local', 'touro', 'macho', 1, NULL, NULL)$s$,
+    :'faz_a', :'lot_2')) || '|' ||
+  pg_temp.tenta(format(
+    $s$UPDATE migracao.revisao_categoria_lote SET era = '2020-12-01', revisor_id = %L, revisado_em = now() WHERE lote_origem_id = %L$s$,
+    :'cons_a', :'lot_2')) || '|' ||
+  pg_temp.tenta(format(
+    $s$UPDATE migracao.revisao_categoria_lote SET era = '2020-12-01', pasto_id = %L, revisor_id = %L, revisado_em = now()
+       WHERE lote_origem_id = %L$s$, :'pas_c', :'cons_a', :'lot_2')) || '|' ||
+  pg_temp.tenta(format(
+    $s$UPDATE migracao.revisao_categoria_lote SET motivo = 'outro' WHERE lote_origem_id = %L$s$, :'lot_2')));
+
+SELECT pg_temp.confere('D-043 · composição sem sexo só quando a era é estimada; com sexo, a composição segue normal', '23514|ok|ok',
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.lote_composicao (id, fazenda_id, lote_id, categoria_id, sexo, era, era_estimada, cabecas)
+      VALUES (gen_random_uuid(), %L, %L, %L, NULL, '2024-12-01', false, 20)$s$, :'faz_a', :'lote_1', :'a_revisar')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.lote_composicao (id, fazenda_id, lote_id, categoria_id, sexo, era, era_estimada, cabecas)
+      VALUES (gen_random_uuid(), %L, %L, %L, NULL, '2024-12-01', true, 20)$s$, :'faz_a', :'lote_1', :'a_revisar')) || '|' ||
+  pg_temp.tenta(format(
+    $s$INSERT INTO central.lote_composicao (id, fazenda_id, lote_id, categoria_id, sexo, era, era_estimada, cabecas)
+      VALUES (gen_random_uuid(), %L, %L, %L, 'macho', '2024-12-01', false, 5)$s$, :'faz_a', :'lote_1', :'a_revisar')));
+
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons_a', 'role', 'authenticated')::text, true);
+
+SELECT pg_temp.confere('D-830 · a consultora da fazenda vê as revisões de lote pendentes e revisadas', '1|2',
+  (SELECT count(*) FILTER (WHERE revisor_id IS NULL)::text || '|' || count(*) FILTER (WHERE revisor_id IS NOT NULL)::text
+   FROM migracao.revisao_categoria_lote));
 
 SELECT pg_temp.confere('D-830 · a consultora da fazenda vê a revisão pendente e a revisada', '1|1',
   (SELECT count(*) FILTER (WHERE revisor_id IS NULL)::text || '|' || count(*) FILTER (WHERE revisor_id IS NOT NULL)::text

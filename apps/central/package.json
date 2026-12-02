@@ -8,10 +8,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:acesso": "playwright test -c playwright.acesso.config.ts"
   },
   "dependencies": {
+    "@central/aplicacao": "workspace:*",
+    "@central/contratos": "workspace:*",
+    "@central/dominio": "workspace:*",
     "@central/ui": "workspace:*",
+    "@supabase/supabase-js": "2.103.0",
+    "lucide-react": "1.8.0",
     "react": "19.2.5",
     "react-dom": "19.2.5",
     "react-router": "7.14.0"

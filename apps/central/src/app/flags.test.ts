@@ -24,10 +24,17 @@ describe('D-732 · ENG-017 · flags por bloco lidas só em app/flags.ts', () => 
     expect(flags.blocoCampo).toBe('desligada');
   });
 
-  it('nenhum arquivo do app além de app/flags.ts lê import.meta.env ou VITE_FLAG_', () => {
+  it('nenhum arquivo do app além de app/flags.ts lê VITE_FLAG_', () => {
     const leitoresDeFlag = Object.entries(codigosDoApp)
-      .filter(([, codigo]) => codigo.includes('import.meta.env') || codigo.includes('VITE_FLAG_'))
+      .filter(([, codigo]) => codigo.includes('VITE_FLAG_'))
       .map(([caminho]) => caminho);
     expect(leitoresDeFlag).toEqual(['/src/app/flags.ts']);
+  });
+
+  it('só app/flags.ts e app/ambiente.ts leem import.meta.env', () => {
+    const leitoresDoAmbiente = Object.entries(codigosDoApp)
+      .filter(([, codigo]) => codigo.includes('import.meta.env'))
+      .map(([caminho]) => caminho);
+    expect(leitoresDoAmbiente).toEqual(['/src/app/ambiente.ts', '/src/app/flags.ts']);
   });
 });

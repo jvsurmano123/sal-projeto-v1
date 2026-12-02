@@ -1,9 +1,9 @@
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import type { PapelNaEquipeMaxima } from './acessoACentral';
 import {
   MATRIZ_DOS_PADROES_MAXIMA,
   MATRIZ_PADRAO_DE_PERMISSOES,
   type PapelDaMaxima,
-  type PapelNaEquipeMaxima,
   type PapelNaMatriz,
   type PerfilDaFazenda,
   type Permissao,
@@ -11,13 +11,7 @@ import {
   type TipoDeAcaoNosPadroesMaxima,
 } from './matrizDePermissoes';
 
-export type {
-  PapelDaMaxima,
-  PapelNaEquipeMaxima,
-  PerfilDaFazenda,
-  TipoDeAcao,
-  TipoDeAcaoNosPadroesMaxima,
-} from './matrizDePermissoes';
+export type { PapelDaMaxima, PerfilDaFazenda, TipoDeAcao, TipoDeAcaoNosPadroesMaxima } from './matrizDePermissoes';
 
 export type VinculoComAFazenda =
   | {

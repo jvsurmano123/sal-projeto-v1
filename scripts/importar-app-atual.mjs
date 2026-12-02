@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { URL_LOCAL_PADRAO } from './semear-banco.mjs';
 import { resolverDestino } from './importacao-app-atual/destino.mjs';
 import { planejarImportacaoDaEstrutura } from './importacao-app-atual/planejar-estrutura.mjs';
+import { planejarImportacaoDosLotes } from './importacao-app-atual/planejar-lotes.mjs';
 import { consultaDeLeitura, gravacaoDoPlano, registroDeFalha } from './importacao-app-atual/sql.mjs';
 
 const ESPACO_DE_NOMES_DA_IMPORTACAO = '5b0003200000400080000000000003a0';
@@ -79,7 +80,13 @@ function criarExecutorDeSql(conexao, executar) {
   };
 }
 
-export function importarAppAtual({ url, ambiente = {}, executar = spawnSync, gerarId = idDeterministico }) {
+export function importarAppAtual({
+  url,
+  ambiente = {},
+  executar = spawnSync,
+  gerarId = idDeterministico,
+  agora = new Date(),
+}) {
   const destino = resolverDestino(url, ambiente);
   if (!destino.ok) return { ok: false, erro: `recusado: ${destino.erro}` };
   if (!ambiente.IMPORTACAO_AUTOR_EMAIL) {
@@ -98,7 +105,7 @@ export function importarAppAtual({ url, ambiente = {}, executar = spawnSync, ger
     return { ok: false, erro: 'recusado: IMPORTACAO_AUTOR_EMAIL não é um usuário ativo da equipe Máxima no central.' };
   }
 
-  const plano = planejarImportacaoDaEstrutura({
+  const estrutura = planejarImportacaoDaEstrutura({
     origem: { fazendas: lido.fazendas, retiros: lido.retiros, pastos: lido.pastos },
     destino: {
       dePara: lido.dePara,
@@ -109,6 +116,30 @@ export function importarAppAtual({ url, ambiente = {}, executar = spawnSync, ger
     autorId: lido.autorId,
     gerarId,
   });
+
+  const lotes = planejarImportacaoDosLotes({
+    origem: { lotes: lido.lotes, retiros: lido.retiros, pastos: lido.pastos },
+    destino: {
+      ligacoes: [...lido.dePara, ...estrutura.dePara],
+      categorias: lido.categorias,
+      ultimoCodigoPorFazenda: lido.ultimoCodigoPorFazenda,
+      fusoPorFazenda: {
+        ...lido.fusoPorFazenda,
+        ...Object.fromEntries(estrutura.fazendas.map((fazenda) => [fazenda.id, fazenda.fuso])),
+      },
+      lotesComRevisao: lido.lotesComRevisao,
+    },
+    autorId: lido.autorId,
+    gerarId,
+    agora,
+  });
+
+  const plano = {
+    ...estrutura,
+    ...lotes,
+    dePara: [...estrutura.dePara, ...lotes.dePara],
+    foraDaImportacao: { ...estrutura.foraDaImportacao, ...lotes.foraDaImportacao },
+  };
 
   const execucao = {
     id: randomUUID(),
@@ -143,7 +174,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   );
   console.log(`  pastos: ${importados.pastures} de ${origem.pastures} · sem parâmetro (em revisão): ${semParametro}`);
   console.log(
-    `  fora da importação: ${fora.retirosSemFazenda} retiros sem fazenda, ${fora.pastosSemRetiro} pastos sem retiro`,
+    `  lotes ativos: ${importados.lots} de ${origem.lots} · a revisar (categoria): ${resultado.contagens.lotes_a_revisar}` +
+      ` · sem pasto (em revisão): ${resultado.contagens.lotes_sem_local}`,
+  );
+  const { cabecas } = resultado.contagens;
+  console.log(`  cabeças: ${cabecas.importadas} importadas + ${cabecas.sem_pasto} em lotes sem pasto = ${cabecas.origem} na origem`);
+  console.log(
+    `  fora da importação: ${fora.retirosSemFazenda} retiros sem fazenda, ${fora.pastosSemRetiro} pastos sem retiro,` +
+      ` ${fora.lotesSemFazenda} lotes sem fazenda`,
   );
   console.log(
     `  criados agora: ${Object.entries(criados)

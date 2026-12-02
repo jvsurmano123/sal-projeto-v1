@@ -39,7 +39,7 @@ O volume é pequeno, e a migração inteira roda em minutos. O risco está na **
 | `de_para` | Id antigo → id novo (`tabela_origem`, `id_origem`, `tabela_destino`, `id_destino`) e a execução que criou a ligação. Um id novo vem de um só id antigo; regravar a mesma ligação não duplica (C10). Um pasto antigo pode virar `pasto` e `cocho` (D-834) |
 | `de_para_categoria` | Texto de categoria do app atual → código da lista D-906. A comparação ignora acento, caixa, sublinhado e espaços (`migracao.normalizar_texto`). Texto ambíguo (`vaca`, `bezerro`, `boi`) vai para `a_revisar` |
 | `de_para_forrageira` | `grass_type` ou `grass_species` → código da forrageira. Sem par no catálogo (ex.: `Panicum maximum` sem cultivar, Tifton) fica com o código vazio: o consultor decide na revisão |
-| `revisao_categoria_lote` | Revisão do consultor por lote antigo (D-830): uma linha por categoria × sexo × era × raça, com as cabeças. Não aceita `a_revisar` |
+| `revisao_categoria_lote` | Revisão do consultor por lote antigo (D-830): uma linha por categoria × sexo × era × raça, com as cabeças. Não aceita `a_revisar`. A importação abre a linha 1 **pendente** (sem revisor, com o texto da origem, o sexo e as cabeças) com o motivo `categoria` (sem categoria ou texto que não casa) ou `sem_local` (lote ativo sem pasto). Revisada exige categoria, sexo, era, revisor e hora; `sem_local` revisada exige também o pasto escolhido |
 | `revisao_forrageira_pasto` | Revisão de cada pasto antigo que a importação não conseguiu parametrizar: nasce **pendente** (sem revisor) com a forrageira sugerida, quando houver, e a AEE da origem; fica **revisada** quando o consultor escolhe a forrageira (e a AEE, se faltar). Revisada exige forrageira, revisor e hora |
 
 **Importação da estrutura (#320).** `pnpm importar:app-atual` lê `farms`, `retiros` e `pastures` (só leitura) e grava no `central` e no `migracao`, numa transação só:
@@ -58,6 +58,21 @@ Regras da rodada:
 - **Onde roda.** Local (localhost) ou homologação (`IMPORTACAO_AMBIENTE=homologacao` e `IMPORTACAO_HOMOLOGACAO_REF` igual ao projeto da URL, nunca o de produção). Produção só com `IMPORTACAO_AMBIENTE=producao` e `IMPORTACAO_APROVACAO` com o link da aprovação do dono na issue #357, que fica gravado na execução. O autor é `IMPORTACAO_AUTOR_EMAIL`, usuário ativo da equipe Máxima no `central`.
 - **Log sem dado pessoal (ENG-112):** só contagens; o erro do banco não é repassado.
 - **Conferência ponta a ponta:** `pnpm banco:testar-importacao` (no CI, depois dos seeds).
+
+**Importação dos lotes ativos (#322).** O mesmo comando lê `lots` sem `arquivado_em` (lote arquivado não entra) e cria, para cada um:
+
+| Destino | Regra |
+|---|---|
+| `evento` `lote_criado` | Origem `migracao`, aceito, autor = `IMPORTACAO_AUTOR_EMAIL`, dia do fato = `created_at` no dia da fazenda; o payload traz código, nome, local, a composição e a origem (`app_atual`, `lots`, id antigo). É o `lote.criado_por_evento_id` |
+| `lote` | No pasto de origem; código `L-0001`… único na fazenda (D-822), na ordem de `created_at`, continuando do maior código que a fazenda já tem |
+| `lote_composicao` | Uma linha: cabeças = `animal_count` (nulo ou negativo vira 0); categoria pelo de-para, só da versão vigente; sexo da origem, ou o da categoria quando a origem não tem; **era estimada** (`era_estimada = true`) = mês da importação menos a idade de referência da categoria (tabela abaixo); peso médio = `average_weight_kg` com a data da importação, `peso_estimado = true` e `peso_origem = app_atual` no evento. Sem peso (nulo ou 0): sem peso nem data, e o cálculo usa a UA da categoria marcada "≈ estimado" (D-043, D-140) |
+
+Idade de referência (meses, provisória, decisão do coordenador D-924 sobre a #322, mesmas idades da seed da fazenda típica): bezerro/bezerra ao pé 5; desmamados 9; garrote 16; tourinho 17; novilha 18; novilha de reposição 28; boi magro 28; boi em terminação 34; primípara 36; rufião 36; vacas com cria, prenhe e solteira 60; touro 60; vaca e touro de descarte 108; `a_revisar` 24. Sai quando a `idade_meses_sugerida` (D-070) entrar no padrão.
+
+- **Sem categoria** (ou texto que não casa, ou `a_revisar` no de-para, ou código fora da versão vigente): a composição entra com a linha técnica `a_revisar`, com as cabeças e o peso na lotação, e abre `revisao_categoria_lote` pendente (`categoria`). Sem sexo na origem e sem categoria, o sexo fica **vazio**, nunca inventado: `lote_composicao.sexo` só aceita vazio com a era estimada.
+- **Lote ativo sem pasto** (ou com pasto de outra fazenda): não vira `lote` (o lote precisa de local), mas não some (D-844): abre revisão `sem_local` com a categoria sugerida, o sexo e as cabeças, e as cabeças aparecem na saída do comando e em `contagens.cabecas.sem_pasto`. Lote de fazenda não importada só é contado.
+- **C1** inclui os lotes ativos com pasto; **C3** (cabeças da composição = `animal_count`) é conferida na transação para os lotes criados na rodada; a execução guarda as cabeças da origem, as importadas e as sem pasto (**C2**: importadas + sem pasto = origem).
+- **Idempotente:** lote já no `de_para` não é tocado (nem composição, nem evento, nem revisão); a categoria que o consultor revisou fica. Aplicar a revisão à composição é do fluxo da tela de revisão, com evento.
 
 Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões apontam para `central.fazenda` e `central.usuario`. Leitura: só a equipe Máxima ativa com vínculo na fazenda (consultores, gestor, diretoria) lê as revisões; de-para e execuções são só do serviço. Escrita só pelo serviço (`service_role`), sem `DELETE`.
 

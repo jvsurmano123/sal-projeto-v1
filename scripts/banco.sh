@@ -18,6 +18,15 @@ testar() {
   docker cp "$RAIZ/supabase" "$CONTAINER_BANCO:/tmp/sal/supabase"
   docker exec -e CONEXAO=postgresql://postgres:postgres@127.0.0.1:5432/postgres "$CONTAINER_BANCO" \
     bash /tmp/sal/supabase/tests/replica_local/montar.sh
+  expor_schema_central
+}
+
+expor_schema_central() {
+  docker exec "$CONTAINER_BANCO" psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+    -c "ALTER ROLE authenticator SET pgrst.db_schemas = 'public, graphql_public, central'" \
+    -c "NOTIFY pgrst, 'reload config'" \
+    -c "NOTIFY pgrst, 'reload schema'"
+  echo "ok: schema central exposto na API local (PostgREST)"
 }
 
 exigir_schema_central() {
