@@ -17,7 +17,7 @@ describe('D-732 · ENG-017 · rotas da Central atrás da flag de cada bloco', ()
   });
 
   it('com a flag do Bloco 2 ligada, /campo abre o início do campo', async () => {
-    abrirCentral({ ...SESSAO_DO_CONSULTOR, caminho: '/campo', flags: { blocoCampo: 'ligada' } });
+    abrirCentral({ ...SESSAO_DO_CONSULTOR, caminho: '/campo', flags: { blocoCampo: 'ligada', nucleo: 'desligada' } });
 
     expect(await screen.findByRole('heading', { name: 'Campo' })).toBeTruthy();
   });
