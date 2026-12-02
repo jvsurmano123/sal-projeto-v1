@@ -83,6 +83,10 @@ _Evite_: Proprietário (pode não ser quem usa o app)
 O produtor ou empresa que contrata a consultoria da Máxima, identificado por CPF/CNPJ; pode ter várias Fazendas (D-344).
 _Evite_: Fazenda (é uma das propriedades do Cliente), conta
 
+**Cliente provisório**:
+Cliente criado pela importação do app atual com o nome da Fazenda, sem CPF/CNPJ, para a Fazenda já existir no `central`; o consultor completa o cadastro e tira a marca (D-833).
+_Evite_: cliente falso, cliente genérico
+
 **Fazenda**:
 Uma propriedade de um Cliente, com retiros, pastos, rebanho e estoque próprios; todos os planos são por Fazenda (D-345).
 _Evite_: Propriedade, unidade
