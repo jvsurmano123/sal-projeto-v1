@@ -16,3 +16,54 @@ export type {
   LeitorDePapeisNaEquipeMaxima,
   Sessao,
 } from './autorizacao/portas.ts';
+export type { Relogio } from './compartilhado/portas.ts';
+export {
+  criarCriarRascunhoDoPan,
+  type DependenciasDeCriarRascunhoDoPan,
+  type ErroDeCriarRascunhoDoPan,
+} from './nutricao/casos-de-uso/criarRascunhoDoPan.ts';
+export {
+  criarEditarCabecasPlanejadas,
+  type ComandoDeEditarCabecasPlanejadas,
+  type DependenciasDeEditarCabecasPlanejadas,
+  type ErroDeEditarCabecasPlanejadas,
+} from './nutricao/casos-de-uso/editarCabecasPlanejadas.ts';
+export {
+  criarEditarCelulaDoPan,
+  type CelulaInformada,
+  type ComandoDeEditarCelulaDoPan,
+  type DependenciasDeEditarCelulaDoPan,
+  type ErroDeEditarCelulaDoPan,
+} from './nutricao/casos-de-uso/editarCelulaDoPan.ts';
+export {
+  criarPreencherComUsoAtual,
+  type DependenciasDePreencherComUsoAtual,
+  type ErroDePreencherComUsoAtual,
+} from './nutricao/casos-de-uso/preencherComUsoAtual.ts';
+export {
+  criarPublicarPan,
+  type ComandoDePublicarPan,
+  type DependenciasDePublicarPan,
+  type ErroDePublicarPan,
+} from './nutricao/casos-de-uso/publicarPan.ts';
+export {
+  criarResumoDoPan,
+  type DependenciasDoResumoDoPan,
+  type ErroDoResumoDoPan,
+  type ResumoDoPan,
+} from './nutricao/casos-de-uso/resumoDoPan.ts';
+export type { ErroAoAbrirOPan, PanNaoEncontrado, PedidoDoPan } from './nutricao/documentoDoPan.ts';
+export type {
+  CustoDoInsumo,
+  EmbalagemAtiva,
+  FormulaVigente,
+  IngredienteDaFormula,
+  LeitorDeNutricao,
+  LeitorDePadroesVigentes,
+  LeitorDoRebanhoAtual,
+  Leitura,
+  RepositorioDoPan,
+  SuplementoDaFazenda,
+  SuplementoEmUsoNoLote,
+} from './nutricao/portas.ts';
+export type { FormulaInvalida } from './nutricao/suplementosDaVersao.ts';

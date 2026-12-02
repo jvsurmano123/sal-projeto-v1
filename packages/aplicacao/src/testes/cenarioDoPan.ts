@@ -48,96 +48,109 @@ export const PEDIDO = { usuario: RESPONSAVEL, fazendaId: FAZENDA, ano: ANO } as 
 
 export type OpcoesDoCenario = { readonly preencherComUsoAtualLigado?: boolean };
 
-export function montarCenarioDoPan({ preencherComUsoAtualLigado = false }: OpcoesDoCenario = {}) {
-  const repositorio = criarRepositorioDoPanEmMemoria();
-  const nutricao = criarLeitorDeNutricaoEmMemoria({
+const CATEGORIAS_DO_EXEMPLO = ['garrote', 'vaca_com_cria', 'bezerro_mamando'] as const;
+
+const EXEMPLO_DA_SPEC = {
+  suplementos: [
+    { id: 'mineral-m', consumoDeReferencia: 100, pesoDoSaco: 25 },
+    { id: 'proteinado-p', consumoDeReferencia: 1000, pesoDoSaco: 30 },
+  ],
+  formulas: [
+    { suplementoId: 'mineral-m', ingredientes: { 'nucleo-mineral': 0.6, 'sal-comum': 0.4 } },
+    { suplementoId: 'proteinado-p', ingredientes: { 'nucleo-proteico': 0.4, 'milho-moido': 0.6 } },
+  ],
+  custos: { 'nucleo-mineral': 4, 'sal-comum': 1, 'nucleo-proteico': 5, 'milho-moido': 1.5 },
+  rebanho: { garrote: 250, vaca_com_cria: 180, bezerro_mamando: 150 },
+  versaoDasCategorias: 3,
+  agora: '2027-01-10T12:00:00-04:00',
+} as const;
+
+function nutricaoDoExemplo() {
+  return criarLeitorDeNutricaoEmMemoria({
     suplementos: [
-      { id: 'mineral-m', consumoDeReferencia: gramasPorCabecaDiaDeTeste(100) },
-      { id: 'proteinado-p', consumoDeReferencia: gramasPorCabecaDiaDeTeste(1000) },
+      ...EXEMPLO_DA_SPEC.suplementos.map(({ id, consumoDeReferencia }) => ({
+        id,
+        consumoDeReferencia: gramasPorCabecaDiaDeTeste(consumoDeReferencia),
+      })),
       { id: 'importado', consumoDeReferencia: null },
     ],
-    embalagens: [
-      { suplementoId: 'mineral-m', pesoDoSaco: pesoDoSacoDeTeste(25) },
-      { suplementoId: 'proteinado-p', pesoDoSaco: pesoDoSacoDeTeste(30) },
-    ],
-    formulas: [
-      {
-        suplementoId: 'mineral-m',
-        ingredientes: [
-          { insumoId: 'nucleo-mineral', inclusao: fracaoDeTeste(0.6) },
-          { insumoId: 'sal-comum', inclusao: fracaoDeTeste(0.4) },
-        ],
-      },
-      {
-        suplementoId: 'proteinado-p',
-        ingredientes: [
-          { insumoId: 'nucleo-proteico', inclusao: fracaoDeTeste(0.4) },
-          { insumoId: 'milho-moido', inclusao: fracaoDeTeste(0.6) },
-        ],
-      },
-    ],
-    custos: [
-      { insumoId: 'nucleo-mineral', custo: reaisPorKgDeTeste(4) },
-      { insumoId: 'sal-comum', custo: reaisPorKgDeTeste(1) },
-      { insumoId: 'nucleo-proteico', custo: reaisPorKgDeTeste(5) },
-      { insumoId: 'milho-moido', custo: reaisPorKgDeTeste(1.5) },
-    ],
+    embalagens: EXEMPLO_DA_SPEC.suplementos.map(({ id, pesoDoSaco }) => ({
+      suplementoId: id,
+      pesoDoSaco: pesoDoSacoDeTeste(pesoDoSaco),
+    })),
+    formulas: EXEMPLO_DA_SPEC.formulas.map(({ suplementoId, ingredientes }) => ({
+      suplementoId,
+      ingredientes: Object.entries(ingredientes).map(([insumoId, inclusao]) => ({
+        insumoId,
+        inclusao: fracaoDeTeste(inclusao),
+      })),
+    })),
+    custos: Object.entries(EXEMPLO_DA_SPEC.custos).map(([insumoId, custo]) => ({
+      insumoId,
+      custo: reaisPorKgDeTeste(custo),
+    })),
   });
-  const rebanho = criarLeitorDoRebanhoAtualEmMemoria({
-    cabecas: [
-      { categoria: 'garrote', cabecas: cabecasDeTeste(250) },
-      { categoria: 'vaca_com_cria', cabecas: cabecasDeTeste(180) },
-      { categoria: 'bezerro_mamando', cabecas: cabecasDeTeste(150) },
-    ],
+}
+
+function rebanhoDoExemplo() {
+  return criarLeitorDoRebanhoAtualEmMemoria({
+    cabecas: CATEGORIAS_DO_EXEMPLO.map((categoria) => ({
+      categoria,
+      cabecas: cabecasDeTeste(EXEMPLO_DA_SPEC.rebanho[categoria]),
+    })),
     suplementosEmUso: [
       { categoria: 'garrote', suplementoId: 'mineral-m' },
       { categoria: 'vaca_com_cria', suplementoId: 'mineral-m' },
     ],
   });
-  const padroes = criarLeitorDePadroesVigentesEmMemoria({ categorias: 3 });
-  const relogio = criarRelogioEmMemoria(instanteDeTeste('2027-01-10T12:00:00-04:00'));
+}
 
+export function montarCenarioDoPan({ preencherComUsoAtualLigado = false }: OpcoesDoCenario = {}) {
+  const pans = criarRepositorioDoPanEmMemoria();
+  const nutricao = nutricaoDoExemplo();
+  const rebanho = rebanhoDoExemplo();
+  const padroes = criarLeitorDePadroesVigentesEmMemoria({
+    categorias: EXEMPLO_DA_SPEC.versaoDasCategorias,
+    forrageiras: 1,
+    parametros_manejo: 1,
+  });
+  const relogio = criarRelogioEmMemoria(instanteDeTeste(EXEMPLO_DA_SPEC.agora));
   return {
-    repositorio,
+    repositorio: pans,
     nutricao,
     rebanho,
     padroes,
-    relogio,
-    criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans: repositorio, rebanho }),
-    preencherComUsoAtual: criarPreencherComUsoAtual({
-      pans: repositorio,
-      rebanho,
-      nutricao,
-      preencherComUsoAtualLigado,
-    }),
-    editarCelulaDoPan: criarEditarCelulaDoPan({ pans: repositorio, nutricao }),
-    editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans: repositorio }),
-    resumoDoPan: criarResumoDoPan({ pans: repositorio, nutricao }),
-    publicarPan: criarPublicarPan({ pans: repositorio, nutricao, padroes, relogio }),
+    criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho }),
+    preencherComUsoAtual: criarPreencherComUsoAtual({ pans, rebanho, nutricao, preencherComUsoAtualLigado }),
+    editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
+    editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
+    resumoDoPan: criarResumoDoPan({ pans, nutricao }),
+    publicarPan: criarPublicarPan({ pans, nutricao, padroes, relogio }),
   };
 }
 
 export type CenarioDoPan = ReturnType<typeof montarCenarioDoPan>;
 
-const CATEGORIAS_DO_EXEMPLO = ['garrote', 'vaca_com_cria', 'bezerro_mamando'] as const;
+const MESES_DO_ANO = 12;
 
-const CONSUMO_DO_EXEMPLO_EM_JANEIRO_E_FEVEREIRO = { garrote: 100, vaca_com_cria: 80 } as const;
+const PLANO_DO_EXEMPLO = {
+  garrote: { consumo: 100, ultimoMes: 2 },
+  vaca_com_cria: { consumo: 80, ultimoMes: 2 },
+  bezerro_mamando: { consumo: 0, ultimoMes: 0 },
+} as const;
+
+function celulaDoExemplo(categoria: (typeof CATEGORIAS_DO_EXEMPLO)[number], mes: number) {
+  const { consumo, ultimoMes } = PLANO_DO_EXEMPLO[categoria];
+  return mes > ultimoMes
+    ? ({ tipo: 'sem_suplementacao' } as const)
+    : ({ tipo: 'suplemento', suplementoId: 'mineral-m', consumo } as const);
+}
 
 export async function prepararPanDoExemplo(cenario: CenarioDoPan): Promise<void> {
   await cenario.criarRascunhoDoPan(PEDIDO);
   for (const categoria of CATEGORIAS_DO_EXEMPLO) {
-    for (let mes = 1; mes <= 12; mes += 1) {
-      const consumo =
-        categoria === 'bezerro_mamando' || mes > 2 ? undefined : CONSUMO_DO_EXEMPLO_EM_JANEIRO_E_FEVEREIRO[categoria];
-      await cenario.editarCelulaDoPan({
-        ...PEDIDO,
-        categoria,
-        mes,
-        celula:
-          consumo === undefined
-            ? { tipo: 'sem_suplementacao' }
-            : { tipo: 'suplemento', suplementoId: 'mineral-m', consumo },
-      });
+    for (let mes = 1; mes <= MESES_DO_ANO; mes += 1) {
+      await cenario.editarCelulaDoPan({ ...PEDIDO, categoria, mes, celula: celulaDoExemplo(categoria, mes) });
     }
   }
 }

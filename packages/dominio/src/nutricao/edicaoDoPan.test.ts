@@ -185,6 +185,19 @@ describe('D-300 · spec 0006 (P-02) · preencher com o uso atual', () => {
     expect(preenchido.celulas.every(({ celula }) => celula.tipo === 'vazia')).toBe(true);
   });
 
+  it('suplemento em uso sem consumo de referência não preenche, e ainda conta para a categoria ficar em branco', () => {
+    const preenchido = preencherComUsoAtual(rascunhoDeGarrotes(), [
+      { categoria: 'garrote', ...mineral },
+      { categoria: 'garrote', suplemento: 'importado', consumoDeReferencia: null },
+    ]);
+    const soImportado = preencherComUsoAtual(rascunhoDeGarrotes(), [
+      { categoria: 'garrote', suplemento: 'importado', consumoDeReferencia: null },
+    ]);
+
+    expect(preenchido.celulas.every(({ celula }) => celula.tipo === 'vazia')).toBe(true);
+    expect(soImportado.celulas.every(({ celula }) => celula.tipo === 'vazia')).toBe(true);
+  });
+
   it('não cria categoria que não está no rascunho', () => {
     const preenchido = preencherComUsoAtual(rascunhoDeGarrotes(), [{ categoria: 'touro', ...mineral }]);
 
