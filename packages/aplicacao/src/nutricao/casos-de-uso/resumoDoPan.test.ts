@@ -90,4 +90,53 @@ describe('D-302 · spec 0006 (R-07, R-11, PAN-15) · resumo do PAN', () => {
 
     expect(await cenario.resumoDoPan(PEDIDO)).toEqual({ ok: false, erro: { codigo: 'falha_no_servidor' } });
   });
+  it('spec 0006 (R-03 a R-05) · janeiro do exemplo: Mineral M com 1.221,4 kg, 49 sacos e R$ 3.419,92, e o total do mês', async () => {
+    const cenario = montarCenarioDoPan();
+    await prepararPanDoExemplo(cenario);
+
+    const resumo = await cenario.resumoDoPan(PEDIDO);
+
+    if (!resumo.ok) throw new ErroInterno(`resumo falhou: ${resumo.erro.codigo}`);
+    const janeiro = resumo.valor.calculo.meses.find(({ mes }) => mes === 1);
+    expect(janeiro?.quilos).toBeCloseTo(1221.4, 6);
+    expect(janeiro?.sacos).toBe(49);
+    expect(janeiro?.custo).toBe(3419.92);
+    expect(resumo.valor.totaisDosMeses[0]).toEqual({
+      mes: 1,
+      quilos: 1221.4,
+      custoConhecido: 3419.92,
+      temSuplementoSemPreco: false,
+    });
+    expect(resumo.valor.totaisDasCategorias.map(({ categoria }) => categoria)).toEqual([
+      'garrote',
+      'vaca_com_cria',
+      'bezerro_mamando',
+    ]);
+    expect(resumo.valor.versao.suplementos.map(({ suplemento }) => suplemento)).toEqual(['mineral-m']);
+    expect(resumo.valor.versaoPublicada).toBeNull();
+  });
+
+  it('D-301 · spec 0006 (R-09) · lista as células sem plano antes de publicar', async () => {
+    const cenario = montarCenarioDoPan();
+    await prepararPanDoExemplo(cenario);
+    await cenario.editarCelulaDoPan({ ...PEDIDO, categoria: 'garrote', mes: 3, celula: { tipo: 'vazia' } });
+
+    const resumo = await cenario.resumoDoPan(PEDIDO);
+
+    expect(resumo.ok && resumo.valor.pendencias).toEqual([{ categoria: 'garrote', mes: 3 }]);
+  });
+
+  it('T-220 · D-724 · mostra o que o rascunho mudou em relação à versão publicada', async () => {
+    const cenario = montarCenarioDoPan();
+    await prepararPanDoExemplo(cenario);
+    await cenario.publicarPan({ ...PEDIDO, fusoDaFazenda: FUSO });
+    await cenario.editarCabecasPlanejadas({ ...PEDIDO, categoria: 'garrote', mes: 2, cabecas: 200 });
+
+    const resumo = await cenario.resumoDoPan(PEDIDO);
+
+    if (!resumo.ok) throw new ErroInterno(`resumo falhou: ${resumo.erro.codigo}`);
+    expect(resumo.valor.versaoPublicada).toBe(1);
+    expect(resumo.valor.calculoAnterior?.custoDoAno).toBe(6508.88);
+    expect(resumo.valor.alteracoes).toEqual([{ categoria: 'garrote', mes: 2, mudouCabecas: true, mudouPlano: false }]);
+  });
 });

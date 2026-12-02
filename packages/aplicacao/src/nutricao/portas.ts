@@ -14,6 +14,7 @@ export type { Leitura } from '../compartilhado/portas.ts';
 
 export type SuplementoDaFazenda = {
   readonly id: string;
+  readonly nome: string;
   readonly consumoDeReferencia: GramasPorCabecaDia | null;
 };
 

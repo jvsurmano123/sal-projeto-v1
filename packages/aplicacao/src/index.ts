@@ -16,6 +16,11 @@ export {
   type DependenciasDeEntrarNaCentral,
 } from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
+  criarLerUsuarioNaFazenda,
+  type DependenciasDoUsuarioNaFazenda,
+  type ErroDoUsuarioNaFazenda,
+} from './autorizacao/casos-de-uso/lerUsuarioNaFazenda.ts';
+export {
   criarUsarCodigoDeReserva,
   type ComandoDeUsarCodigoDeReserva,
   type DependenciasDeUsarCodigoDeReserva,
@@ -35,6 +40,7 @@ export type {
   EstadoDoSegundoFator,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDeVinculosNaFazenda,
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
@@ -82,6 +88,7 @@ export {
   type ErroDoResumoDoPan,
   type ResumoDoPan,
 } from './nutricao/casos-de-uso/resumoDoPan.ts';
+export { criarAnoDoProximoPan } from './nutricao/anoDoProximoPan.ts';
 export type { ErroAoAbrirOPan, PanNaoEncontrado, PedidoDoPan } from './nutricao/documentoDoPan.ts';
 export type {
   CustoDoInsumo,

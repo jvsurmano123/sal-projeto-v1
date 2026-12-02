@@ -50,10 +50,10 @@ export type OpcoesDoCenario = { readonly preencherComUsoAtualLigado?: boolean };
 
 const CATEGORIAS_DO_EXEMPLO = ['garrote', 'vaca_com_cria', 'bezerro_mamando'] as const;
 
-const EXEMPLO_DA_SPEC = {
+export const EXEMPLO_DA_SPEC = {
   suplementos: [
-    { id: 'mineral-m', consumoDeReferencia: 100, pesoDoSaco: 25 },
-    { id: 'proteinado-p', consumoDeReferencia: 1000, pesoDoSaco: 30 },
+    { id: 'mineral-m', nome: 'Mineral M', consumoDeReferencia: 100, pesoDoSaco: 25 },
+    { id: 'proteinado-p', nome: 'Proteinado P', consumoDeReferencia: 1000, pesoDoSaco: 30 },
   ],
   formulas: [
     { suplementoId: 'mineral-m', ingredientes: { 'nucleo-mineral': 0.6, 'sal-comum': 0.4 } },
@@ -65,14 +65,15 @@ const EXEMPLO_DA_SPEC = {
   agora: '2027-01-10T12:00:00-04:00',
 } as const;
 
-function nutricaoDoExemplo() {
+export function nutricaoDoExemplo() {
   return criarLeitorDeNutricaoEmMemoria({
     suplementos: [
-      ...EXEMPLO_DA_SPEC.suplementos.map(({ id, consumoDeReferencia }) => ({
+      ...EXEMPLO_DA_SPEC.suplementos.map(({ id, nome, consumoDeReferencia }) => ({
         id,
+        nome,
         consumoDeReferencia: gramasPorCabecaDiaDeTeste(consumoDeReferencia),
       })),
-      { id: 'importado', consumoDeReferencia: null },
+      { id: 'importado', nome: 'Importado', consumoDeReferencia: null },
     ],
     embalagens: EXEMPLO_DA_SPEC.suplementos.map(({ id, pesoDoSaco }) => ({
       suplementoId: id,
@@ -92,7 +93,7 @@ function nutricaoDoExemplo() {
   });
 }
 
-function rebanhoDoExemplo() {
+export function rebanhoDoExemplo() {
   return criarLeitorDoRebanhoAtualEmMemoria({
     cabecas: CATEGORIAS_DO_EXEMPLO.map((categoria) => ({
       categoria,

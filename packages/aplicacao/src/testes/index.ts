@@ -41,3 +41,10 @@ export {
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
+export {
+  criarLeitorDeVinculosEmMemoria,
+  criarPanDaFazendaExemploEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
+  type LeitorDeVinculosEmMemoria,
+  type PanDaFazendaExemploEmMemoria,
+} from './panDaFazendaExemplo.ts';
