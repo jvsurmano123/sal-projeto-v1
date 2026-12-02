@@ -384,6 +384,30 @@ SELECT pg_temp.confere('D-050 · a diretoria técnica lê os pastos das duas faz
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'serra')::text || '|' ||
   (SELECT count(*) FROM central.pasto WHERE fazenda_id = :'luzia')::text);
 
+SELECT pg_temp.confere('D-355 · calendário sanitário publicado para o ano, com a campanha obrigatória de brucelose nas bezerras',
+  'publicado|1|5|1|Vacina B19 brucelose:11',
+  (SELECT d.estado || '|' || v.numero FROM central.documento d JOIN central.documento_versao v ON v.id = d.versao_publicada_id
+   WHERE d.tipo = 'calendario_sanitario') || '|' ||
+  (SELECT count(*)::text FROM central.calendario_sanitario_item_vigente) || '|' ||
+  (SELECT count(*)::text FROM central.calendario_sanitario_item_vigente WHERE obrigatorio) || '|' ||
+  (SELECT i.nome || ':' || c.mes FROM central.calendario_sanitario_item_vigente c
+   JOIN central.insumo_fazenda i ON i.id = c.produto_id WHERE c.obrigatorio));
+
+SELECT pg_temp.confere('D-354 · todo item do calendário é de uma categoria que existe no rebanho e de um produto de sanidade', '0|0',
+  (SELECT count(*) FROM central.calendario_sanitario_item i
+   WHERE NOT EXISTS (SELECT 1 FROM central.lote_composicao c WHERE c.categoria_id = i.categoria_id))::text || '|' ||
+  (SELECT count(*) FROM central.calendario_sanitario_item i JOIN central.insumo_fazenda f ON f.id = i.produto_id
+   WHERE f.tipo <> 'sanidade')::text);
+
+SELECT pg_temp.confere('D-327 · plano de tratos publicado com a Adubação de manutenção em 3 pastos, 150 kg/ha de adubo de pastagem',
+  'Adubação de manutenção|3|150.000|pastagem|true',
+  (SELECT o.nome || '|' || count(*) || '|' || o.dose_kg_ha || '|' || f.tipo || '|' ||
+          bool_and(o.area_ha = p.area_oficial_ha)::text
+   FROM central.trato_operacao_vigente o
+   JOIN central.insumo_fazenda f ON f.id = o.insumo_id
+   JOIN central.pasto p ON p.id = o.pasto_id
+   GROUP BY o.nome, o.dose_kg_ha, f.tipo));
+
 SELECT pg_temp.como(:'leitura');
 SELECT pg_temp.confere('D-058 · o perfil só leitura lê a fazenda, o PAN, os parâmetros dos pastos e as vedações', '24|192|24|2',
   (SELECT count(*) FROM central.pasto)::text || '|' || (SELECT count(*) FROM central.pan_item)::text || '|' ||
