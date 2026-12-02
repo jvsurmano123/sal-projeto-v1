@@ -76,7 +76,7 @@ O modelo tem **cinco camadas**:
 
 | Entidade | Campos principais | Notas |
 |---|---|---|
-| `cliente` | id, nome, cpf_cnpj (único, D-343), tipo_pessoa, ativo, aceite_dados_anonimos_em (D-215) | **Parte contratante** (pessoa ou empresa). Cancelado = `ativo=false`, histórico preservado (D-056). |
+| `cliente` | id, nome, cpf_cnpj (único, D-343), tipo_pessoa, provisorio, ativo, aceite_dados_anonimos_em (D-215) | **Parte contratante** (pessoa ou empresa). Cancelado = `ativo=false`, histórico preservado (D-056). `provisorio = true` só no cliente criado pela importação do app atual, que pode ficar sem CPF/CNPJ e tipo de pessoa até o consultor completar (D-833). |
 | `cliente_socio` | cliente_id, usuario_id, nome, cpf, principal | **Sócios e familiares donos da operação** (D-827): todos têm perfil `admin` nas fazendas do cliente e veem tudo. |
 | `contrato` | cliente_id, inicio, fim, renovacao_automatica, mensalidade, reajuste, arquivo_id, ativo | D-623. RLS: gestor/diretoria; consultor sem valor (D-625), via view. |
 | `contrato_fazenda` | contrato_id, fazenda_id, frequencia_visita_dias | D-347. |
@@ -228,6 +228,8 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `entrega_link` | entrega_id, token_hash, expira_em, revogado_em (D-726) |
 | `entrega_visualizacao` | entrega_id, usuario_id ou link, em (D-174) |
 | `entrega_avaliacao` | entrega_id ou visita_id, nota 1–5, comentario (D-641) |
+
+**Regra no domínio (#334).** `@central/dominio` (`documento-versionado/`) publica o rascunho como versão N + 1 com `vigente_desde` = dia da fazenda recebido de quem chama (D-303), recusa conteúdo que não passa na validação do tipo (ex.: R-09 do PAN) e grava em `padrao_versoes` e `regra_versao` as versões usadas (D-722). Versão publicada não muda; editar abre um rascunho baseado na vN (D-724, D-047). A trava no banco (recusar `update` da versão publicada) não é desta regra.
 
 ### 9.2 Conteúdo por tipo de documento (tabelas filhas da versão)
 | Tipo | Conteúdo normalizado |

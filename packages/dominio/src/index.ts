@@ -32,6 +32,7 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
+export * from './documento-versionado';
 export {
   custoDoSuplementoPorKg,
   reaisPorKgDeReaisPorTonelada,
@@ -72,6 +73,7 @@ export {
   type TotalDoSuplemento,
   type VersaoDoPan,
 } from './nutricao/pan';
+export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos';
 export {
   criarPesoDoSaco,
@@ -183,26 +185,7 @@ export {
   type Vedacao,
   type VedacaoInformada,
 } from './pastagem/vedacao';
-export * from './planejamento/balancoForrageiro';
-export * from './planejamento/calendarioDasEpocas';
-export {
-  validarCurvaDeGanho,
-  type CurvaDeGanho,
-  type CurvaDeGanhoInformada,
-  type ErroDeCurvaDeGanho,
-} from './planejamento/curvaDeGanho';
-export {
-  ganhoDoMes,
-  pesoMedioProjetadoNoMes,
-  projetarPeso,
-  VERSAO_REGRA_DA_PROJECAO_DE_PESO,
-  type ErroDeProjecaoDePeso,
-  type GanhoDoMes,
-  type LoteProjetado,
-  type MesDaProjecao,
-  type PartidaDaProjecao,
-  type ProjecaoDePeso,
-} from './planejamento/projecaoDePeso';
+export * from './planejamento';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas';
 export {
   criarTabelaDeUaDeReferencia,

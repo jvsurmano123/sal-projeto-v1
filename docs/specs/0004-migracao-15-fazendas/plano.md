@@ -40,7 +40,24 @@ O volume é pequeno, e a migração inteira roda em minutos. O risco está na **
 | `de_para_categoria` | Texto de categoria do app atual → código da lista D-906. A comparação ignora acento, caixa, sublinhado e espaços (`migracao.normalizar_texto`). Texto ambíguo (`vaca`, `bezerro`, `boi`) vai para `a_revisar` |
 | `de_para_forrageira` | `grass_type` ou `grass_species` → código da forrageira. Sem par no catálogo (ex.: `Panicum maximum` sem cultivar, Tifton) fica com o código vazio: o consultor decide na revisão |
 | `revisao_categoria_lote` | Revisão do consultor por lote antigo (D-830): uma linha por categoria × sexo × era × raça, com as cabeças. Não aceita `a_revisar` |
-| `revisao_forrageira_pasto` | Forrageira escolhida pelo consultor para cada pasto antigo |
+| `revisao_forrageira_pasto` | Revisão de cada pasto antigo que a importação não conseguiu parametrizar: nasce **pendente** (sem revisor) com a forrageira sugerida, quando houver, e a AEE da origem; fica **revisada** quando o consultor escolhe a forrageira (e a AEE, se faltar). Revisada exige forrageira, revisor e hora |
+
+**Importação da estrutura (#320).** `pnpm importar:app-atual` lê `farms`, `retiros` e `pastures` (só leitura) e grava no `central` e no `migracao`, numa transação só:
+
+| Origem | Destino | Regra |
+|---|---|---|
+| `farms` | `cliente` provisório + `fazenda` | Cliente com o nome da fazenda e `provisorio = true`, sem CPF/CNPJ (D-833). O app atual não tem UF: o fuso entra como `America/Sao_Paulo` (horário de Brasília), provisório, e o consultor confirma (checklist, item 5) |
+| `retiros` | `retiro` | Direto |
+| `pastures` | `pasto` | `total_area_ha` → `area_oficial_ha` (vazia se não for positiva) |
+| `pastures` | `pasto_parametro` | `effective_area_pct` ÷ 100 → `aee_fracao`; forrageira pelo de-para (`grass_species` vale mais que `grass_type`: espécie sem par **não** cai no tipo) e só da versão vigente do padrão. A revisão do consultor vale mais que o de-para. Sem forrageira ou sem AEE válida, nenhum parâmetro é inventado: o pasto vai para `revisao_forrageira_pasto` |
+
+Regras da rodada:
+- **Idempotente (C10).** Os ids novos são uuid v5 determinísticos (id antigo + tabela de destino) e ficam no `de_para`; rodar de novo só cria o que falta. Nada que já existe no `central` é atualizado: fuso, cliente, área, forrageira, AEE e produção ajustados pelo consultor nunca são sobrescritos. Pasto que já tem qualquer `pasto_parametro` não ganha outro.
+- **C1 dentro da transação.** Se fazendas, retiros ou pastos importáveis não baterem com o `de_para`, a rodada falha e nada é gravado. Retiro sem fazenda e pasto sem retiro ficam fora e são contados.
+- **Execução registrada** em `migracao.execucao` (ambiente, autor por id, versão do script, contagens de origem, importados, criados e pendentes). Falha registra `falhou` sem dado da origem.
+- **Onde roda.** Local (localhost) ou homologação (`IMPORTACAO_AMBIENTE=homologacao` e `IMPORTACAO_HOMOLOGACAO_REF` igual ao projeto da URL, nunca o de produção). Produção só com `IMPORTACAO_AMBIENTE=producao` e `IMPORTACAO_APROVACAO` com o link da aprovação do dono na issue #357, que fica gravado na execução. O autor é `IMPORTACAO_AUTOR_EMAIL`, usuário ativo da equipe Máxima no `central`.
+- **Log sem dado pessoal (ENG-112):** só contagens; o erro do banco não é repassado.
+- **Conferência ponta a ponta:** `pnpm banco:testar-importacao` (no CI, depois dos seeds).
 
 Nenhuma tabela tem chave estrangeira para o schema antigo (D-701); as revisões apontam para `central.fazenda` e `central.usuario`. Leitura: só a equipe Máxima ativa com vínculo na fazenda (consultores, gestor, diretoria) lê as revisões; de-para e execuções são só do serviço. Escrita só pelo serviço (`service_role`), sem `DELETE`.
 
