@@ -34,12 +34,12 @@ describe('ENG-021 · Quilos de suplemento nunca são negativos', () => {
   });
 });
 
-describe('D-901 · Sacos são contados em inteiros', () => {
-  it.each([0, 1, 49])('aceita %s sacos', (informado) => {
+describe('D-901 · issue 201 · Sacos são contados em inteiros maiores que zero', () => {
+  it.each([1, 49])('aceita %s sacos', (informado) => {
     expect(criarSacos(informado)).toEqual({ ok: true, valor: informado });
   });
 
-  it.each([-3, 4.3, Number.NaN])('recusa %s sacos', (informado) => {
+  it.each([0, -3, 4.3, Number.NaN])('recusa %s sacos com sacos_invalidos', (informado) => {
     expect(criarSacos(informado)).toEqual({ ok: false, erro: { codigo: 'sacos_invalidos', informado } });
   });
 });
