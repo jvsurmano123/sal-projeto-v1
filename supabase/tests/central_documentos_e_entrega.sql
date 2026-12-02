@@ -239,6 +239,8 @@ SELECT pg_temp.confere('D-724 · a trava vale para o PAN: depois de publicar, it
   pg_temp.tenta(format($s$INSERT INTO central.pan_rebanho_planejado (id, fazenda_id, documento_versao_id, categoria_id, mes, cabecas)
     VALUES ('ef000000-0000-0000-0000-000000000002', %L, %L, %L, 2, 250)$s$, :'faz_a', :'ver_pan', :'garrote')));
 
+SELECT set_config('central.autor_id', :'cons', true), set_config('central.via', 'api', true);
+
 SELECT pg_temp.confere('D-172 · entrega guarda versão, arquivo do PDF, hash, quem e quando', 'ok|ok',
   pg_temp.tenta(format($s$INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminho, arquivo_sha256,
     arquivo_bytes, entregue_por, entregue_em, comentario_consultor)
@@ -267,6 +269,50 @@ SELECT pg_temp.confere('D-172 · entrega com caminho fora da fazenda, hash invá
 SELECT pg_temp.confere('D-172 · o PDF entregue fica como registro: a Edge Function não edita nem apaga a entrega', '42501|42501',
   pg_temp.tenta(format($s$UPDATE central.entrega SET arquivo_bytes = 1 WHERE id = %L$s$, :'ent_1')) || '|' ||
   pg_temp.tenta(format($s$DELETE FROM central.entrega WHERE id = %L$s$, :'ent_1')));
+
+SELECT pg_temp.confere('D-216 · edição do rascunho fica na auditoria com antes, depois e via sistema sem autor',
+  'insert|update|Tirar 20 garrotes da Aroeira para o Ipê.|Tirar 25 garrotes da Aroeira para o Ipê.|sistema|',
+  (SELECT string_agg(operacao, '|' ORDER BY em, operacao) FROM central.auditoria
+   WHERE tabela = 'carga_suporte_recomendacao' AND registro_id = 'eb000000-0000-0000-0000-000000000002') || '|' ||
+  (SELECT (antes ->> 'texto') || '|' || (depois ->> 'texto') || '|' || via || '|' || coalesce(autor_id::text, '')
+   FROM central.auditoria
+   WHERE tabela = 'carga_suporte_recomendacao' AND registro_id = 'eb000000-0000-0000-0000-000000000002' AND operacao = 'update'));
+
+SELECT pg_temp.confere('D-216 · publicar a versão fica na auditoria: antes rascunho, depois publicada', 'rascunho|publicada',
+  (SELECT (antes ->> 'estado') || '|' || (depois ->> 'estado') FROM central.auditoria
+   WHERE tabela = 'documento_versao' AND registro_id = :'ver_cs' AND operacao = 'update'));
+
+SELECT pg_temp.confere('D-216 · resultado, premissa e balanço do forrageiro também ficam na auditoria', '5|1|2',
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'carga_suporte_resultado') || '|' ||
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'planejamento_alimentar_lote' AND operacao = 'insert') || '|' ||
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'planejamento_alimentar_resultado'));
+
+SELECT pg_temp.confere('D-216 · entrega gravada pela Edge Function fica com autor e via api', :'cons' || '|api|insert',
+  (SELECT autor_id || '|' || via || '|' || operacao FROM central.auditoria WHERE tabela = 'entrega' AND registro_id = :'ent_1'));
+
+SELECT pg_temp.confere('D-216 · cadastro do núcleo também fica na auditoria: renomear o pasto pela API', 'ok',
+  pg_temp.tenta(format($s$UPDATE central.pasto SET nome = 'Pasto do Ipê Roxo' WHERE id = %L$s$, :'pas_a2')));
+SELECT pg_temp.confere('D-216 · a auditoria do cadastro tem antes, depois, autor e via',
+  'Pasto do Ipê|Pasto do Ipê Roxo|' || :'cons' || '|api|1',
+  (SELECT (antes ->> 'nome') || '|' || (depois ->> 'nome') || '|' || autor_id || '|' || via FROM central.auditoria
+   WHERE tabela = 'pasto' AND registro_id = :'pas_a2' AND operacao = 'update') || '|' ||
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'pasto' AND registro_id = :'pas_a2' AND operacao = 'insert'));
+
+SELECT set_config('central.via', 'agente', true);
+SELECT pg_temp.confere('D-218 · o agente trava o documento em nome do usuário', 'ok',
+  pg_temp.tenta(format($s$UPDATE central.documento SET travado_por = %L, travado_em = now() WHERE id = %L$s$, :'cons', :'doc_cs')));
+SELECT pg_temp.confere('D-218 · a auditoria marca a via agente com o usuário como autor', :'cons' || '|agente',
+  (SELECT autor_id || '|' || via FROM central.auditoria WHERE tabela = 'documento' AND registro_id = :'doc_cs'
+   AND operacao = 'update'));
+
+SELECT pg_temp.confere('D-216 · update que não muda nada não gera linha de auditoria', 'ok|1',
+  pg_temp.tenta(format($s$UPDATE central.documento SET ano = ano WHERE id = %L$s$, :'doc_cs')) || '|' ||
+  (SELECT count(*)::text FROM central.auditoria WHERE tabela = 'documento' AND registro_id = :'doc_cs' AND operacao = 'update'));
+
+SELECT set_config('central.autor_id', '', true), set_config('central.via', 'api', true);
+SELECT pg_temp.confere('D-216 · escrita pela API sem autor é recusada pela auditoria', '23514',
+  pg_temp.tenta(format($s$UPDATE central.documento SET travado_por = NULL, travado_em = NULL WHERE id = %L$s$, :'doc_cs')));
+SELECT set_config('central.via', '', true);
 
 SELECT pg_temp.confere('D-826 · a Edge Function não apaga conteúdo dos documentos: ' || t.nome, '42501',
   pg_temp.tenta(format('DELETE FROM central.%I', t.nome)))
