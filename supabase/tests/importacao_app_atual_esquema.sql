@@ -160,6 +160,33 @@ SELECT pg_temp.confere('spec 0006 P-02 · a_revisar não é categoria de uso atu
       VALUES (gen_random_uuid(), %L, %L, 'a_revisar', %L)$s$, :'faz_a', :'lot_3', :'sup_2')) || '|' ||
   pg_temp.tenta($s$DELETE FROM migracao.suplemento_atual_lote$s$));
 
+SELECT pg_temp.confere('#321 · controller sem par claro fica na revisao_consultor, uma por perfil, e a fazenda acompanha o motivo',
+  'ok|ok|23505|23514|23514',
+  pg_temp.tenta($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000001', 'sem_fazenda')$s$) || '|' ||
+  pg_temp.tenta(format($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo, fazenda_id)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000002', 'sem_email', %L)$s$, :'faz_a')) || '|' ||
+  pg_temp.tenta($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000001', 'sem_fazenda')$s$) || '|' ||
+  pg_temp.tenta(format($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo, fazenda_id)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000003', 'sem_fazenda', %L)$s$, :'faz_a')) || '|' ||
+  pg_temp.tenta($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000004', 'adivinhado')$s$));
+
+SELECT pg_temp.confere('#321 · revisão de responsável (vários na fazenda, cliente com responsável) exige o consultor já criado',
+  '23514|ok|23514',
+  pg_temp.tenta(format($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo, fazenda_id)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000005', 'varios_na_fazenda', %L)$s$, :'faz_a')) || '|' ||
+  pg_temp.tenta(format($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo, fazenda_id, usuario_id)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000005', 'cliente_com_responsavel', %L, %L)$s$, :'faz_a', :'cons_a')) || '|' ||
+  pg_temp.tenta(format($s$INSERT INTO migracao.revisao_consultor (id, perfil_origem_id, motivo, fazenda_id, usuario_id)
+    VALUES (gen_random_uuid(), 'fb000000-0000-0000-0000-000000000006', 'sem_email', %L, %L)$s$, :'faz_a', :'cons_a')));
+
+SELECT pg_temp.confere('#321 · a revisão de consultor se resolve com a hora e nunca se apaga', 'ok|42501',
+  pg_temp.tenta($s$UPDATE migracao.revisao_consultor SET resolvida_em = now()
+    WHERE perfil_origem_id = 'fb000000-0000-0000-0000-000000000001'$s$) || '|' ||
+  pg_temp.tenta($s$DELETE FROM migracao.revisao_consultor$s$));
+
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons_a', 'role', 'authenticated')::text, true);
@@ -174,5 +201,8 @@ SELECT pg_temp.confere('D-830 · a consultora da fazenda vê a revisão pendente
 
 SELECT pg_temp.confere('spec 0006 P-02 · a consultora da fazenda lê o suplemento atual dos lotes', '2',
   (SELECT count(*)::text FROM migracao.suplemento_atual_lote));
+
+SELECT pg_temp.confere('#321 · a revisão de consultor tem e-mail de origem por trás: só o serviço lê', '42501',
+  pg_temp.tenta($s$SELECT count(*) FROM migracao.revisao_consultor$s$));
 
 \ir replica_local/fim.sql

@@ -32,6 +32,7 @@
     "banco:semear": "node scripts/semear-banco.mjs",
     "banco:semear-app-atual": "node scripts/semear-app-atual.mjs",
     "importar:app-atual": "node scripts/importar-app-atual.mjs",
+    "equipe:definir": "node scripts/definir-equipe.mjs",
     "banco:testar-importacao": "bash scripts/testar-importacao-app-atual.sh",
     "arquitetura": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json",
     "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid",
