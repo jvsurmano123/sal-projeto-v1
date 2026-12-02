@@ -229,6 +229,8 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `entrega_visualizacao` | entrega_id, usuario_id ou link, em (D-174) |
 | `entrega_avaliacao` | entrega_id ou visita_id, nota 1–5, comentario (D-641) |
 
+**Regra no domínio (#334).** `@central/dominio` (`documento-versionado/`) publica o rascunho como versão N + 1 com `vigente_desde` = dia da fazenda recebido de quem chama (D-303), recusa conteúdo que não passa na validação do tipo (ex.: R-09 do PAN) e grava em `padrao_versoes` e `regra_versao` as versões usadas (D-722). Versão publicada não muda; editar abre um rascunho baseado na vN (D-724, D-047). A trava no banco (recusar `update` da versão publicada) não é desta regra.
+
 ### 9.2 Conteúdo por tipo de documento (tabelas filhas da versão)
 | Tipo | Conteúdo normalizado |
 |---|---|
