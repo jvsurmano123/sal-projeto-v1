@@ -28,6 +28,18 @@ O deploy de produção lia as variáveis do `.env` do repositório. Sem ele, a V
 4. Só então una o PR. Se esquecer o passo 2, o build falha na Vercel ("configuração do Supabase inválida"),
    o deploy não é publicado e **a versão atual continua no ar**. Cadastre as variáveis e use "Redeploy".
 
+## Central Máxima (`apps/central`) e Edge Functions
+
+A Central tem o seu modelo, `apps/central/.env.example` (copie para `apps/central/.env.local`), com
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_ENDERECO_DO_APP_ATUAL`, obrigatórias, e as flags
+`VITE_FLAG_BLOCO_CAMPO` e `VITE_FLAG_NUCLEO`, opcionais. As regras são as mesmas do app atual e ficam em
+`@central/contratos` (#211): sem uma variável obrigatória, com URL fora de `https://<projeto>.supabase.co`
+(ou local) ou com chave de serviço, o `dev`, o `build` e o `preview` param na partida dizendo o nome da
+variável, nunca o valor. No projeto da Vercel da Central, as três obrigatórias entram em Production,
+Preview e Development (`VITE_ENDERECO_DO_APP_ATUAL` é o link do app atual em produção). As Edge Functions
+validam `SUPABASE_URL` e `SUPABASE_ANON_KEY`, injetadas pelo Supabase, antes de atender
+(`supabase/functions/README.md`).
+
 ## Observações
 
 - A chave anon é pública por desenho (a proteção do banco é o RLS) e continua no histórico antigo do git.
