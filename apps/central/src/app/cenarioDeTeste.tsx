@@ -1,10 +1,13 @@
+import type { FalhaDeConexao, LeitorDaCarteira } from '@central/aplicacao';
 import { paraInstante, type Instante, type PapelNaEquipeMaxima } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
+  criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
+  type FazendaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
 } from '@central/aplicacao/testes';
@@ -42,6 +45,36 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly papeis?: Readonly<Record<string, ReadonlyArray<PapelNaEquipeMaxima>>>;
   readonly segundoFator?: Omit<OpcoesDoSegundoFatorEmMemoria, 'relogio'>;
   readonly confiancas?: Readonly<Record<string, Instante>>;
+  readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
+  readonly falhaAoLerCarteira?: FalhaDeConexao;
+  readonly leitorDaCarteira?: LeitorDaCarteira;
+};
+
+export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
+
+export const FAZENDA_EXEMPLO: FazendaEmMemoria = {
+  fazendaId: 'fazenda-exemplo',
+  nome: 'Fazenda Exemplo',
+  municipio: 'Nova Xavantina',
+  uf: 'MT',
+  clienteId: 'cliente-exemplo',
+  clienteNome: 'Agropecuária Exemplo',
+};
+
+export const FAZENDA_AURORA: FazendaEmMemoria = {
+  fazendaId: 'fazenda-aurora',
+  nome: 'Fazenda Aurora',
+  municipio: 'Água Boa',
+  uf: 'MT',
+  clienteId: 'cliente-exemplo',
+  clienteNome: 'Agropecuária Exemplo',
+};
+
+export const SITIO_BOA_VISTA: FazendaEmMemoria = {
+  fazendaId: 'sitio-boa-vista',
+  nome: 'Sítio Boa Vista',
+  clienteId: 'cliente-boa-vista',
+  clienteNome: 'Pecuária Boa Vista',
 };
 
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
@@ -61,10 +94,12 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     segundoFator,
     confianca,
     relogio,
+    carteira:
+      cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
   });
   const roteador = createMemoryRouter(
     montarRotas({
-      flags: cenario.flags ?? { blocoCampo: 'desligada' },
+      flags: cenario.flags ?? { blocoCampo: 'desligada', nucleo: 'desligada' },
       enderecoDoAppAtual: ENDERECO_DO_APP_ATUAL_DE_TESTE,
     }),
     { initialEntries: [cenario.caminho ?? '/'] },

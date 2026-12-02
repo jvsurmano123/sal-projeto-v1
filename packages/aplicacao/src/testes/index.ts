@@ -1,3 +1,4 @@
+export { criarLeitorDaCarteiraEmMemoria, type FazendaEmMemoria } from './carteiraEmMemoria.ts';
 export { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
 export {
   criarCadastroDoNucleoEmMemoria,
