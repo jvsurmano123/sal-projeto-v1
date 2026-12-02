@@ -1,6 +1,10 @@
 import { ErroInterno } from '@central/dominio';
 
-export type AmbienteDoServidor = { readonly urlDoSupabase: string; readonly chaveAnonima: string };
+export type AmbienteDoServidor = {
+  readonly urlDoSupabase: string;
+  readonly chaveAnonima: string;
+  readonly chaveDeServico: string;
+};
 
 export type LerVariavel = (nome: string) => string | undefined;
 
@@ -8,6 +12,7 @@ export function lerAmbienteDoServidor(lerVariavel: LerVariavel = (nome) => Deno.
   return {
     urlDoSupabase: variavelObrigatoria(lerVariavel, 'SUPABASE_URL'),
     chaveAnonima: variavelObrigatoria(lerVariavel, 'SUPABASE_ANON_KEY'),
+    chaveDeServico: variavelObrigatoria(lerVariavel, 'SUPABASE_SERVICE_ROLE_KEY'),
   };
 }
 

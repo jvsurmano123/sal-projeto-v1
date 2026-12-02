@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte com os dias do ano, a lotação, a projeção de peso, o PAN, a autorização única e o documento versionado e o balanço forrageiro por época do núcleo', () => {
+  it('expõe as construtoras, o Resultado, as funções do dia da fazenda, os objetos de valor, os padrões de manejo, as contas de rebanho, a capacidade de suporte com os dias do ano, a lotação e a recomendação da lotação, o gado do lote, a projeção de peso, o PAN, a autorização única e o documento versionado e o balanço forrageiro por época do núcleo', () => {
     expect(Object.keys(dominio).sort()).toEqual([
       'DIAS_DE_CONFIANCA_NO_APARELHO',
       'DIAS_DO_ANO',
@@ -74,6 +74,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'ehPapelNaEquipeMaxima',
       'estaVedadoNoDia',
       'falha',
+      'gadoDoLote',
       'ganhoDoMes',
       'limparCodigoDeReserva',
       'limparCodigoDoAutenticador',
@@ -111,6 +112,7 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'validarCurvaDeGanho',
       'validarPadraoDeManejo',
       'validarPublicacaoDoPan',
+      'validarRecomendacaoDaLotacao',
       'versaoVigente',
       'versaoVigenteNoDia',
     ]);

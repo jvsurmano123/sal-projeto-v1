@@ -10,3 +10,18 @@ export {
   type RespostaDaFuncao,
   type SucessoDaFuncao,
 } from './respostaDaFuncao.ts';
+export {
+  esquemaDaVersaoPublicadaDoPadrao,
+  esquemaDeAjustarPadraoDaFazenda,
+  esquemaDeEditarPadrao,
+  esquemaDePublicarPadrao,
+  esquemaDoAjusteDaFazendaRegistrado,
+  esquemaDoPadraoDeManejoInformado,
+  esquemaDoRascunhoDoPadrao,
+  type AjustarPadraoDaFazenda,
+  type AjusteDaFazendaRegistradoNaResposta,
+  type EditarPadrao,
+  type PublicarPadrao,
+  type RascunhoDoPadrao,
+  type VersaoPublicadaDoPadrao,
+} from './padroes.ts';

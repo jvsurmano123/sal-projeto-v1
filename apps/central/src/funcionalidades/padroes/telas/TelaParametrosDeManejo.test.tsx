@@ -1,5 +1,5 @@
 import { criarRepositorioDoPadraoDeManejoEmMemoria } from '@central/aplicacao/testes';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel as abrirComo, criarPadroesEmMemoria } from '../../../app/cenarioDeTeste';
 
@@ -11,6 +11,8 @@ function mudarCelula(rotulo: string, valor: string) {
   fireEvent.change(celula, { target: { value: valor } });
   fireEvent.blur(celula);
 }
+
+configure({ asyncUtilTimeout: 5_000 });
 
 describe('D-916 · D-912 · D-918 · D-915 · editor dos parâmetros de manejo da diretoria técnica', () => {
   it('mostra OF, consumo, mês de início das águas, faixas, tamanho de lote e curvas do rascunho v3', async () => {

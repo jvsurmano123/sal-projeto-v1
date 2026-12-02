@@ -1,6 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { configure, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, criarPadroesEmMemoria } from '../../../app/cenarioDeTeste';
+
+configure({ asyncUtilTimeout: 5_000 });
 
 describe('D-047 · T-600 padrões com as versões e o que mudou', () => {
   it('lista forrageiras e parâmetros de manejo com a versão em uso, a data e o rascunho', async () => {

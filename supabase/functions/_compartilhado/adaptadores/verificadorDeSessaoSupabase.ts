@@ -5,7 +5,9 @@ import type { AmbienteDoServidor } from './ambiente.ts';
 
 const PRIMEIRO_STATUS_DE_DEFEITO = 500;
 
-export function criarVerificadorDeSessaoSupabase(ambiente: AmbienteDoServidor): VerificadorDeSessao {
+export function criarVerificadorDeSessaoSupabase(
+  ambiente: Pick<AmbienteDoServidor, 'urlDoSupabase' | 'chaveAnonima'>,
+): VerificadorDeSessao {
   const cliente = createClient(ambiente.urlDoSupabase, ambiente.chaveAnonima, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });

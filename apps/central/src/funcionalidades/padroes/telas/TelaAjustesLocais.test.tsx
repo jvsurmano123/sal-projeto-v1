@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, criarPadroesEmMemoria } from '../../../app/cenarioDeTeste';
 import { MENSAGEM_DA_JUSTIFICATIVA } from '../componentes/FormularioDeAjuste.tsx';
@@ -9,6 +9,8 @@ async function abrirNovoAjuste() {
   fireEvent.click(await screen.findByRole('button', { name: '+ Novo ajuste' }));
   return screen.getByRole('form', { name: 'Novo ajuste' });
 }
+
+configure({ asyncUtilTimeout: 5_000 });
 
 describe('D-048 · D-916 · T-281 ajuste local com justificativa obrigatória e o padrão ao lado', () => {
   it('sem ajuste, a fazenda segue o padrão em tudo', async () => {

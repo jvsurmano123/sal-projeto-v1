@@ -52,6 +52,51 @@ export type Database = {
           },
         ];
       };
+      auditoria: {
+        Row: {
+          antes: Json | null;
+          autor_id: string | null;
+          depois: Json | null;
+          em: string;
+          id: string;
+          operacao: string;
+          registro_id: string;
+          tabela: string;
+          via: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          antes?: Json | null;
+          autor_id?: string | null;
+          depois?: Json | null;
+          em?: string;
+          id?: string;
+          operacao: string;
+          registro_id: string;
+          tabela: string;
+          via: string;
+        };
+        Update: {
+          antes?: Json | null;
+          autor_id?: string | null;
+          depois?: Json | null;
+          em?: string;
+          id?: string;
+          operacao?: string;
+          registro_id?: string;
+          tabela?: string;
+          via?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'auditoria_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categoria_animal: {
         Row: {
           classe_tamanho_lote: string | null;
@@ -1103,6 +1148,42 @@ export type Database = {
           },
         ];
       };
+      padrao_rascunho: {
+        Row: {
+          baseado_na: number | null;
+          conteudo: Json | null;
+          editado_em: string;
+          editado_por: string;
+          id: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          baseado_na?: number | null;
+          conteudo?: Json | null;
+          editado_em?: string;
+          editado_por: string;
+          id: string;
+          tipo: string;
+        };
+        Update: {
+          baseado_na?: number | null;
+          conteudo?: Json | null;
+          editado_em?: string;
+          editado_por?: string;
+          id?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'padrao_rascunho_editado_por_fk';
+            columns: ['editado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       padrao_versao: {
         Row: {
           criado_em: string;
@@ -1827,7 +1908,19 @@ export type Database = {
     Functions: {
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      publicar_padrao_de_manejo: {
+        Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
+        Returns: string;
+      };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
+      registrar_ajuste_do_padrao_da_fazenda: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
+        Returns: string;
+      };
+      salvar_rascunho_do_padrao: {
+        Args: { p_autor_id: string; p_baseado_na?: number; p_conteudo: Json; p_tipo: string };
+        Returns: undefined;
+      };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
     };
     Enums: {

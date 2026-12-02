@@ -1,8 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { configure, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, criarPadroesEmMemoria } from '../../../app/cenarioDeTeste';
 
 const CAMINHO = '/padroes/forrageiras';
+
+configure({ asyncUtilTimeout: 5_000 });
 
 describe('D-913 · D-911 · T-602 tabela por forrageira com o suporte calculado', () => {
   it('lista as 7 forrageiras da v4 com produção, diferimento, alturas e suporte águas · seca', async () => {

@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
-import { comporServidor } from './composicao.ts';
+import { comporPadroesMaxima, comporServidor } from './composicao.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+const AMBIENTE_DE_TESTE = {
+  urlDoSupabase: 'http://127.0.0.1:54321',
+  chaveAnonima: 'chave-anon-de-teste',
+  chaveDeServico: 'chave-de-servico-de-teste',
+};
+
 Deno.test('ADR 0010 · ENG-214 · a composição do servidor entrega as dependências do manipulador', async (t) => {
-  const dependencias = comporServidor({ urlDoSupabase: 'http://127.0.0.1:54321', chaveAnonima: 'chave-anon-de-teste' });
+  const dependencias = comporServidor(AMBIENTE_DE_TESTE);
 
   await t.step('cada requisição ganha um id uuid novo', () => {
     const primeiro = dependencias.novoIdDeRequisicao();
@@ -17,3 +23,18 @@ Deno.test('ADR 0010 · ENG-214 · a composição do servidor entrega as dependê
     assert.ok(dependencias.agoraEmMs() >= inicio);
   });
 });
+
+Deno.test(
+  'ADR 0010 · ENG-214 · #344 · a composição liga os casos de uso dos padrões Máxima ao autor da requisição',
+  () => {
+    const servidor = comporPadroesMaxima(AMBIENTE_DE_TESTE);
+    const casosDeUso = servidor.casosDeUsoDoAutor('0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70');
+
+    assert.equal(typeof servidor.lerUsuarioParaAutorizar, 'function');
+    assert.deepEqual(Object.keys(casosDeUso).sort(), [
+      'ajustarPadraoDaFazenda',
+      'editarPadraoDeManejo',
+      'publicarPadrao',
+    ]);
+  },
+);
