@@ -11,15 +11,27 @@ import { useSairDaCentral } from '../dados/useSairDaCentral';
 export const prancheta = 'T-002' as const;
 
 function CabecalhoDeEntrar({ motivo }: { readonly motivo: MotivoDeEntrar | undefined }) {
-  return motivo === 'sessao_expirada' ? (
-    <CabecalhoDeAcesso titulo="Precisamos confirmar que é você">
-      Sua sessão terminou. Para proteger as fazendas, entre de novo: você volta para a mesma página.
-    </CabecalhoDeAcesso>
-  ) : (
-    <CabecalhoDeAcesso titulo="Entrar na Central">
-      Use o e-mail e a senha que você já usa no app atual.
-    </CabecalhoDeAcesso>
-  );
+  switch (motivo) {
+    case 'sessao_expirada':
+      return (
+        <CabecalhoDeAcesso titulo="Precisamos confirmar que é você">
+          Sua sessão terminou. Para proteger as fazendas, entre de novo: você volta para a mesma página.
+        </CabecalhoDeAcesso>
+      );
+    case 'codigos_errados':
+      return (
+        <CabecalhoDeAcesso titulo="Entre de novo">
+          Foram 5 códigos errados seguidos. Para proteger as fazendas, entre de novo com o e-mail e a senha e confira o
+          código no app autenticador.
+        </CabecalhoDeAcesso>
+      );
+    case undefined:
+      return (
+        <CabecalhoDeAcesso titulo="Entrar na Central">
+          Use o e-mail e a senha que você já usa no app atual.
+        </CabecalhoDeAcesso>
+      );
+  }
 }
 
 export function TelaEntrar({ enderecoDoAppAtual }: { readonly enderecoDoAppAtual: string }) {

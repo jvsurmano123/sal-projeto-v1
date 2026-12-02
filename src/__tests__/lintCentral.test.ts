@@ -255,7 +255,7 @@ describe('ENG-011 · ENG-014 · ENG-015 · ENG-216 · importações e globais pr
 
   it('relógio e ids só nos adaptadores relogio.ts e ids.ts', async () => {
     const codigo = 'export const lerAgora = (): number => Date.now() + new Date().getTime();\n';
-    expect(await acusar('apps/central/src/plataforma/relogio.ts', codigo)).toEqual([]);
+    expect(await acusar('apps/central/src/plataforma/ids.ts', codigo)).toEqual([]);
     expect(await acusar('apps/central/src/funcionalidades/carteira/exemplo.ts', codigo)).toContain(
       'no-restricted-properties',
     );
