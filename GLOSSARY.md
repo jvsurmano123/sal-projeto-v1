@@ -278,6 +278,12 @@ Produção de capim que o pasto entrega no ano (kg de MS/ha): produção potenci
 Capim guardado em pé nas águas para alimentar a seca (kg de MS/ha). Não é Pasto vedado: o pasto diferido continua nas contas (spec 0005, C-05).
 _Evite_: Vedação (é o pasto fora de uso)
 
+**Saldo da época**:
+Oferta aproveitável de capim menos a demanda do rebanho na época, em kg de MS; negativo é déficit (spec 0006, F-05).
+
+**Equivalente em silagem**:
+Toneladas de silagem e hectares de milho que cobririam o déficit da época (padrão 33% MS e 40 t/ha, ajustáveis). É informativo: a recomendação é escrita pelo consultor (D-106).
+
 **Resíduo final da seca**:
 Capim que sobra no pasto no fim da seca (kg de MS/ha e cm): Produção efetiva − cobertura morta desejada − forragem consumida no ano (spec 0005, 3.2).
 

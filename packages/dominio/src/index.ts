@@ -175,24 +175,7 @@ export {
   type Vedacao,
   type VedacaoInformada,
 } from './pastagem/vedacao';
-export {
-  validarCurvaDeGanho,
-  type CurvaDeGanho,
-  type CurvaDeGanhoInformada,
-  type ErroDeCurvaDeGanho,
-} from './planejamento/curvaDeGanho';
-export {
-  ganhoDoMes,
-  pesoMedioProjetadoNoMes,
-  projetarPeso,
-  VERSAO_REGRA_DA_PROJECAO_DE_PESO,
-  type ErroDeProjecaoDePeso,
-  type GanhoDoMes,
-  type LoteProjetado,
-  type MesDaProjecao,
-  type PartidaDaProjecao,
-  type ProjecaoDePeso,
-} from './planejamento/projecaoDePeso';
+export * from './planejamento';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas';
 export {
   criarTabelaDeUaDeReferencia,
