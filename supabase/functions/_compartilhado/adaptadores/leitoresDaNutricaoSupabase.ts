@@ -1,0 +1,72 @@
+import type { LeitorDeNutricao, LeitorDePadroesVigentes, LeitorDoRebanhoAtual } from '@central/aplicacao';
+import { falha, sucesso } from '@central/dominio';
+import type { ClienteDoServidor } from './clienteDoServidor.ts';
+import { falhaDoSupabase } from './falhaDoSupabase.ts';
+import { lerLotesAtivos } from './leitoresDoNucleoSupabase.ts';
+import {
+  custoDoInsumoDaLinha,
+  COLUNAS_DA_EMBALAGEM,
+  COLUNAS_DA_FORMULA,
+  COLUNAS_DO_CUSTO_DO_INSUMO,
+  COLUNAS_DO_SUPLEMENTO,
+  embalagemDaLinha,
+  formulasVigentesDasLinhas,
+  suplementoDaLinha,
+} from './linhasDaNutricao.ts';
+import { cabecasPorCategoriaDosLotes } from './linhasDoRebanho.ts';
+import { converterTodas, lerResposta } from './respostaDaLeitura.ts';
+
+export function criarLeitorDoRebanhoAtualSupabase(
+  cliente: ClienteDoServidor,
+): Pick<LeitorDoRebanhoAtual, 'lerCabecasPorCategoria'> {
+  return {
+    lerCabecasPorCategoria: async (fazendaId) =>
+      lerResposta(await lerLotesAtivos(cliente, fazendaId), cabecasPorCategoriaDosLotes),
+  };
+}
+
+export function criarLeitorDeNutricaoSupabase(cliente: ClienteDoServidor): LeitorDeNutricao {
+  return {
+    lerSuplementos: async (fazendaId) =>
+      lerResposta(
+        await cliente.from('suplemento').select(COLUNAS_DO_SUPLEMENTO).eq('fazenda_id', fazendaId).eq('ativo', true),
+        (linhas) => converterTodas(linhas, suplementoDaLinha),
+      ),
+    lerEmbalagensAtivas: async (fazendaId) =>
+      lerResposta(
+        await cliente.from('embalagem').select(COLUNAS_DA_EMBALAGEM).eq('fazenda_id', fazendaId).eq('ativo', true),
+        (linhas) => converterTodas(linhas, embalagemDaLinha),
+      ),
+    lerFormulasVigentes: async (fazendaId) =>
+      lerResposta(
+        await cliente.from('formula').select(COLUNAS_DA_FORMULA).eq('fazenda_id', fazendaId),
+        formulasVigentesDasLinhas,
+      ),
+    lerCustosDosInsumos: async (fazendaId) =>
+      lerResposta(
+        await cliente
+          .from('insumo_fazenda')
+          .select(COLUNAS_DO_CUSTO_DO_INSUMO)
+          .eq('fazenda_id', fazendaId)
+          .eq('ativo', true),
+        (linhas) => converterTodas(linhas, custoDoInsumoDaLinha),
+      ),
+  };
+}
+
+export function criarLeitorDePadroesVigentesSupabase(cliente: ClienteDoServidor): LeitorDePadroesVigentes {
+  return {
+    lerVersaoVigente: async (tipo) => {
+      const lido = await cliente
+        .from('padrao_versao')
+        .select('numero')
+        .eq('tipo', tipo)
+        .eq('estado', 'publicada')
+        .order('numero', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (lido.error !== null) return falha(falhaDoSupabase(lido.status));
+      return lido.data === null ? falha({ codigo: 'falha_no_servidor' }) : sucesso(lido.data.numero);
+    },
+  };
+}
