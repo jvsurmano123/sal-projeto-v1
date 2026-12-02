@@ -24,6 +24,7 @@ export {
 } from './autorizacao/autorizar';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas';
 export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias';
+export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro';
 export { ErroInterno } from './compartilhado/erroInterno';
 export { criarFracao, type ErroDeFracao, type Fracao } from './compartilhado/fracao';
 export { criarHectares, type ErroDeHectares, type Hectares } from './compartilhado/hectares';
@@ -31,6 +32,58 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
+export {
+  custoDoSuplementoPorKg,
+  reaisPorKgDeReaisPorTonelada,
+  SEM_PRECO,
+  type CustoPorKg,
+  type ErroDaFormula,
+  type InsumoNaFormula,
+  type SemPreco,
+} from './nutricao/custoDoSuplemento';
+export { diasDoMes } from './nutricao/diasDoMes';
+export {
+  criarGramasPorCabecaDia,
+  type ErroDeGramasPorCabecaDia,
+  type GramasPorCabecaDia,
+} from './nutricao/gramasPorCabecaDia';
+export {
+  calcularPan,
+  compararComVersaoAnterior,
+  custoPorCabecaDia,
+  quilosDaCelula,
+  rascunhoComRebanhoAtual,
+  SEM_CABECAS,
+  validarPublicacaoDoPan,
+  VERSAO_REGRA_DO_PAN,
+  type CabecasDaCategoria,
+  type CalculoDoPan,
+  type CelulaDaCategoriaNoMes,
+  type CelulaDoPan,
+  type CelulaPlanejada,
+  type DiferencaDoMes,
+  type DiferencaDoSuplemento,
+  type ErroDePublicacaoDoPan,
+  type ErroDoCalculoDoPan,
+  type QuantidadeDoMes,
+  type ReaisPorCabecaDia,
+  type SemCabecas,
+  type SuplementoDaVersao,
+  type TotalDoSuplemento,
+  type VersaoDoPan,
+} from './nutricao/pan';
+export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos';
+export {
+  criarPesoDoSaco,
+  criarSacos,
+  sacosParaQuilos,
+  SEM_PESO_DO_SACO,
+  type ErroDePesoDoSaco,
+  type ErroDeSacos,
+  type PesoDoSaco,
+  type Sacos,
+  type SemPesoDoSaco,
+} from './nutricao/sacos';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva';
 export {
   balancoDeForragemDoAno,
