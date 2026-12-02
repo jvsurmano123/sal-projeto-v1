@@ -81,7 +81,7 @@ export type {
   PadroesVigentes,
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,
-  VedacaoDoPasto,
+  VedacaoNaLotacao,
 } from './pastagem/portas.ts';
 export type { LeitorDeRebanho, LocalDoLote, LoteAtivo } from './rebanho/portas.ts';
 export {
@@ -165,3 +165,41 @@ export type {
   RepositorioDeAjustesDaFazenda,
   RepositorioDoPadraoDeManejo,
 } from './padroes/portas.ts';
+export {
+  type AjusteDoPastoConferido,
+  type ComandoDeAjustarParametrosDoPasto,
+  type ErroDoAjusteDoPasto,
+  type ForrageiraNaoEncontrada,
+  type PastoNaoEncontrado,
+} from './pastagem/ajusteDoPasto.ts';
+export {
+  criarAjustarParametrosDoPasto,
+  type DependenciasDeAjustarParametrosDoPasto,
+} from './pastagem/casos-de-uso/ajustarParametrosDoPasto.ts';
+export {
+  criarConferirAjusteDoPasto,
+  type DependenciasDeConferirAjusteDoPasto,
+} from './pastagem/casos-de-uso/conferirAjusteDoPasto.ts';
+export {
+  criarRegistrarVedacao,
+  type ComandoDeRegistrarVedacao,
+  type DependenciasDeRegistrarVedacao,
+  type ErroDeRegistrarVedacao,
+} from './pastagem/casos-de-uso/registrarVedacao.ts';
+export type {
+  CategoriaRevisada,
+  LeitorDoPadraoDoPasto,
+  LoteParaRevisar,
+  MotivoDaVedacao,
+  ParametrosDoPastoAjustados,
+  PastoDoCadastro,
+  RepositorioDeCadastroDoNucleo,
+  SituacaoDaRevisaoDeCategoria,
+  VedacaoDoPasto,
+} from './pastagem/portasDoCadastro.ts';
+export {
+  criarCorrigirCategoriaDoLote,
+  type ComandoDeCorrigirCategoriaDoLote,
+  type DependenciasDeCorrigirCategoriaDoLote,
+  type ErroDeCorrigirCategoriaDoLote,
+} from './rebanho/casos-de-uso/corrigirCategoriaDoLote.ts';

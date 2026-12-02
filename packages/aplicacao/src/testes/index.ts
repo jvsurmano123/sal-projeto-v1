@@ -1,5 +1,12 @@
 export { verificarContratoDeRepositorioDeDocumentos } from './contratos.ts';
 export {
+  criarCadastroDoNucleoEmMemoria,
+  criarLeitorDoPadraoDoPastoEmMemoria,
+  type CadastroDoNucleoEmMemoria,
+  type DadosDoCadastroEmMemoria,
+  type DadosDoPadraoDoPastoEmMemoria,
+} from './cadastroDoNucleoEmMemoria.ts';
+export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarRelogioEmMemoria,

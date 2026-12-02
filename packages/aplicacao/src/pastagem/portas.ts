@@ -7,8 +7,8 @@ import type {
   ParametrosDeManejo,
   TabelaDeUaDeReferencia,
   TamanhoMaximoDeLote,
-  Vedacao,
 } from '@central/dominio';
+import type { VedacaoDoPasto } from './portasDoCadastro.ts';
 
 export type PastoDaFazenda = {
   readonly pastoId: string;
@@ -25,12 +25,12 @@ export type ParametrosDoPastoNaFazenda = {
   readonly ajuste?: AjusteLocalDoPasto;
 };
 
-export type VedacaoDoPasto = { readonly pastoId: string; readonly vedacao: Vedacao };
+export type VedacaoNaLotacao = Pick<VedacaoDoPasto, 'pastoId' | 'vedacao'>;
 
 export type LeitorDePastagem = {
   readonly lerPastos: (fazendaId: string) => Promise<ReadonlyArray<PastoDaFazenda>>;
   readonly lerParametrosDosPastos: (fazendaId: string) => Promise<ReadonlyArray<ParametrosDoPastoNaFazenda>>;
-  readonly lerVedacoes: (fazendaId: string) => Promise<ReadonlyArray<VedacaoDoPasto>>;
+  readonly lerVedacoes: (fazendaId: string) => Promise<ReadonlyArray<VedacaoNaLotacao>>;
 };
 
 export type MetasDaLotacao = { readonly pastosDentroDoSuporte: Fracao; readonly lotesAdequados: Fracao };

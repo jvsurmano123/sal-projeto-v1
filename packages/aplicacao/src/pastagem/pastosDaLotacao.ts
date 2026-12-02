@@ -17,7 +17,7 @@ import {
   type SuporteNasEpocas,
 } from '@central/dominio';
 import type { LoteAtivo } from '../rebanho/portas.ts';
-import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoDoPasto } from './portas.ts';
+import type { ParametrosDoPastoNaFazenda, PastoDaFazenda, VedacaoNaLotacao } from './portas.ts';
 
 export type ErroDoPastoNaLotacao =
   | { readonly codigo: 'forrageira_fora_do_padrao'; readonly pastoId: string; readonly forrageiraId: string }
@@ -42,7 +42,7 @@ export type PastoDaConsulta = PastoCalculado | PastoSemParametros;
 export type PastagemLida = {
   readonly pastos: ReadonlyArray<PastoDaFazenda>;
   readonly parametros: ReadonlyArray<ParametrosDoPastoNaFazenda>;
-  readonly vedacoes: ReadonlyArray<VedacaoDoPasto>;
+  readonly vedacoes: ReadonlyArray<VedacaoNaLotacao>;
 };
 
 export type PadraoDosPastos = {

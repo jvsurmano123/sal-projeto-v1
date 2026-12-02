@@ -6,14 +6,14 @@ import type {
   PadroesVigentes,
   ParametrosDoPastoNaFazenda,
   PastoDaFazenda,
-  VedacaoDoPasto,
+  VedacaoNaLotacao,
 } from '../pastagem/portas.ts';
 import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
 
 export type PastagemEmMemoria = {
   readonly pastos: ReadonlyArray<PastoDaFazenda>;
   readonly parametros: ReadonlyArray<ParametrosDoPastoNaFazenda>;
-  readonly vedacoes: ReadonlyArray<VedacaoDoPasto>;
+  readonly vedacoes: ReadonlyArray<VedacaoNaLotacao>;
 };
 
 export function criarLeitorDePastagemEmMemoria(
