@@ -259,8 +259,8 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `pan` | `pan_item(categoria_id, mes, suplemento_id \| sem_suplementacao, g_cab_dia)` (D-080, D-301), com `g_cab_dia` inteiro de 1 a 5.000 e FK para `suplemento` (R-01, P-08); `pan_rebanho_planejado(categoria_id, mes, cabecas ≥ 0)` (P-01, R-09); `pan_suplemento(suplemento_id, formula_versao_id, custo_kg, peso_saco_kg)` com o R$/kg e o peso do saco usados na versão, nulos quando "sem preço" ou "sem peso do saco" (R-08, D-722, D-921) |
 | `plano_tatico` | entradas planejadas (sistema, data, cabeças, categoria, dias, peso), ligação a lote quando realizada (D-124, D-357) |
 | `dieta_planejada` | sistema × fase → kg/cab/dia + composição (D-122) |
-| `calendario_sanitario` | `item(categoria, mes, produto, dose, obrigatorio)` (D-353) |
-| `tratos` | `operacao(nome, produto, dose_ha, mes)` + pastos (D-327) |
+| `calendario_sanitario` | `calendario_sanitario_item(categoria_id, mes, produto_id → insumo_fazenda, dose > 0, unidade_dose ml \| g \| dose, obrigatorio)`, um produto por categoria × mês (D-353, D-132); o campo lê pela visão `calendario_sanitario_item_vigente` (itens da versão publicada do documento, D-354, D-724) |
+| `tratos` | `trato_operacao(nome, insumo_id → insumo_fazenda, dose_kg_ha > 0, mes)` + `trato_operacao_pasto(pasto_id, area_ha > 0)`, a área usada no planejado fica guardada na versão (D-327, D-099a, D-722); o campo lê pela visão `trato_operacao_vigente` (uma linha por operação × pasto da versão publicada) |
 | `planejamento_alimentar` | planejamento forrageiro (balanço de capim, V-01 da spec 0006): `planejamento_alimentar_lote(lote_id, curva_ganho_id \| sem curva, peso_saida_kg só com curva)` com as premissas por lote (F-04), e `planejamento_alimentar_resultado(epoca, oferta_kg_ms, demanda_kg_ms, saldo_kg_ms, origem_peso, silagem_deficit_kg_ms + silagem_toneladas + silagem_hectares só com déficit)` gravado na publicação (D-349 a D-351, D-722) |
 | `metas` | `meta(indicador, ano, mes, valor)` (D-152) |
 | `fechamento_consumo` | mês, snapshot por categoria e lote, desvios, sugestões de fórmula (D-086 a D-093, D-307) |
