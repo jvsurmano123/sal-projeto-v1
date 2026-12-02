@@ -12,6 +12,7 @@ import {
 } from '../funcionalidades/carteira';
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
+import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
 import { TelaPadroes } from '../funcionalidades/padroes';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import type { Flags } from './flags';
@@ -29,6 +30,7 @@ function rotasDoCampo(flags: Flags): RouteObject[] {
 function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'pastos') return <TelaPastos />;
   if (aba === 'lotacao') return <TelaLotacao />;
+  if (aba === 'pan') return <TelaPan />;
   return <AbaDaFazenda aba={aba} />;
 }
 
@@ -53,6 +55,7 @@ function rotasDoNucleo(): RouteObject[] {
               element: telaDaAba(aba.id),
             })),
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
+            { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },

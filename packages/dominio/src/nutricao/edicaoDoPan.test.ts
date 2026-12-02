@@ -8,10 +8,12 @@ import {
 } from '../testes/index.ts';
 import {
   celulaComSuplemento,
+  celulasAlteradas,
   congelarSuplementos,
   editarCabecasPlanejadas,
   editarCelulaDoPan,
   preencherComUsoAtual,
+  usoAtualDaCategoria,
   rascunhoEmBrancoDoPan,
   suplementosDasCelulas,
 } from './edicaoDoPan.ts';
@@ -205,6 +207,46 @@ describe('D-300 · spec 0006 (P-02) · preencher com o uso atual', () => {
   });
 });
 
+describe('D-300 · spec 0006 (P-02) · prévia do uso atual por categoria', () => {
+  const mineral = { suplemento: 'mineral-m', consumoDeReferencia: gramasPorCabecaDiaDeTeste(100) };
+
+  it('um suplemento só nos lotes da categoria entra no PAN com o consumo de referência', () => {
+    expect(usoAtualDaCategoria([{ categoria: 'garrote', ...mineral }], 'garrote')).toEqual({
+      tipo: 'suplemento',
+      suplemento: 'mineral-m',
+      consumo: gramasPorCabecaDiaDeTeste(100),
+    });
+  });
+
+  it('o mesmo suplemento em vários lotes conta como um só', () => {
+    const usos = [
+      { categoria: 'garrote', ...mineral },
+      { categoria: 'garrote', ...mineral },
+    ] as const;
+
+    expect(usoAtualDaCategoria(usos, 'garrote').tipo).toBe('suplemento');
+  });
+
+  it('dois suplementos na categoria ficam em branco para o consultor escolher', () => {
+    const usos = [
+      { categoria: 'garrote', ...mineral },
+      { categoria: 'garrote', suplemento: 'proteinado-p', consumoDeReferencia: null },
+    ] as const;
+
+    expect(usoAtualDaCategoria(usos, 'garrote')).toEqual({ tipo: 'varios_suplementos' });
+  });
+
+  it('suplemento sem consumo de referência fica em branco e diz qual é', () => {
+    expect(
+      usoAtualDaCategoria([{ categoria: 'garrote', suplemento: 'importado', consumoDeReferencia: null }], 'garrote'),
+    ).toEqual({ tipo: 'sem_consumo_de_referencia', suplemento: 'importado' });
+  });
+
+  it('categoria sem suplemento nos lotes fica em branco', () => {
+    expect(usoAtualDaCategoria([{ categoria: 'touro', ...mineral }], 'garrote')).toEqual({ tipo: 'sem_suplemento' });
+  });
+});
+
 describe('D-722 · spec 0006 (R-08) · suplementos congelados na versão', () => {
   it('lista cada suplemento usado nas células uma vez só', () => {
     const editado = [JANEIRO, FEVEREIRO].reduce(
@@ -234,5 +276,36 @@ describe('D-722 · spec 0006 (R-08) · suplementos congelados na versão', () =>
     };
 
     expect(congelarSuplementos(editado, [mineral, proteinado]).suplementos).toEqual([mineral]);
+  });
+});
+
+describe('T-220 · D-724 · células alteradas no rascunho em relação à versão publicada', () => {
+  it('marca a mudança de cabeças e a de plano separadamente', () => {
+    const publicada = rascunhoDeGarrotes();
+    const comPlano = editarCelulaDoPan(publicada, {
+      categoria: 'garrote',
+      mes: JANEIRO,
+      celula: { tipo: 'suplemento', suplemento: 'mineral-m', consumo: gramasPorCabecaDiaDeTeste(100) },
+    });
+    const rascunho = editarCabecasPlanejadas(comPlano, {
+      categoria: 'garrote',
+      mes: FEVEREIRO,
+      cabecas: cabecasDeTeste(200),
+    });
+
+    expect(celulasAlteradas(rascunho, publicada)).toEqual([
+      { categoria: 'garrote', mes: JANEIRO, mudouCabecas: false, mudouPlano: true },
+      { categoria: 'garrote', mes: FEVEREIRO, mudouCabecas: true, mudouPlano: false },
+    ]);
+  });
+
+  it('não acusa alteração quando o rascunho é igual à versão publicada', () => {
+    expect(celulasAlteradas(rascunhoDeGarrotes(), rascunhoDeGarrotes())).toEqual([]);
+  });
+
+  it('célula que não existia na versão publicada conta como alterada', () => {
+    const publicada: VersaoDoPan = { ano: 2027, celulas: [], suplementos: [] };
+
+    expect(celulasAlteradas(rascunhoDeGarrotes(), publicada)).toHaveLength(12);
   });
 });

@@ -16,12 +16,15 @@ export {
   type PedidoDeDistribuicao,
 } from './distribuicao.ts';
 export {
+  CONSUMO_MAXIMO_DO_PAN,
+  CONSUMO_MINIMO_DO_PAN,
   criarGramasPorCabecaDia,
   type ErroDeGramasPorCabecaDia,
   type GramasPorCabecaDia,
 } from './gramasPorCabecaDia.ts';
 export {
   calcularPan,
+  celulasSemPlano,
   compararComVersaoAnterior,
   custoPorCabecaDia,
   quilosDaCelula,
@@ -47,18 +50,22 @@ export {
 } from './pan.ts';
 export {
   celulaComSuplemento,
+  celulasAlteradas,
   congelarSuplementos,
   editarCabecasPlanejadas,
   editarCelulaDoPan,
   preencherComUsoAtual,
+  usoAtualDaCategoria,
   rascunhoEmBrancoDoPan,
   suplementosDasCelulas,
+  type AlteracaoDaCelula,
   type EdicaoDaCelula,
   type EdicaoDasCabecas,
   type ErroDaEscolhaDoSuplemento,
   type ErroDoAnoDoPan,
   type EscolhaDoSuplemento,
   type SuplementoEmUso,
+  type UsoAtualDaCategoria,
 } from './edicaoDoPan.ts';
 export {
   celulaDoPan,
@@ -73,6 +80,14 @@ export {
   type PedidoDeInstrucao,
   type SemPlano,
 } from './instrucaoDeCocho.ts';
+export {
+  totaisDasCategorias,
+  totaisDosMeses,
+  totalDoAno,
+  type TotalDaCategoria,
+  type TotalDoMes,
+  type TotalSomado,
+} from './totaisDoPan.ts';
 export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './publicacaoDoPan.ts';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './quilos.ts';
 export {

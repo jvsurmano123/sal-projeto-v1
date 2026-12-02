@@ -226,14 +226,16 @@ export function calcularPan(versao: VersaoDoPan): Resultado<CalculoDoPan, ErroDo
   });
 }
 
-export function validarPublicacaoDoPan(versao: VersaoDoPan): Resultado<CalculoDoPan, ErroDePublicacaoDoPan> {
-  const calculado = calcularPan(versao);
-  if (!calculado.ok) {
-    return calculado;
-  }
-  const vazias = versao.celulas
+export function celulasSemPlano(versao: VersaoDoPan): ReadonlyArray<CelulaDaCategoriaNoMes> {
+  return versao.celulas
     .filter(({ cabecas, celula }) => cabecas > 0 && celula.tipo === 'vazia')
     .map(({ categoria, mes }) => ({ categoria, mes }));
+}
+
+export function validarPublicacaoDoPan(versao: VersaoDoPan): Resultado<CalculoDoPan, ErroDePublicacaoDoPan> {
+  const calculado = calcularPan(versao);
+  if (!calculado.ok) return calculado;
+  const vazias = celulasSemPlano(versao);
   if (vazias.length > 0) {
     return falha({ codigo: 'celulas_vazias_com_cabecas', celulas: vazias });
   }

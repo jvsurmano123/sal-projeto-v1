@@ -92,3 +92,4 @@ export {
   criarPastosDaFazendaExemploEmMemoria,
   type PastosDaFazendaExemploEmMemoria,
 } from './pastosDaFazendaExemplo.ts';
+export { criarPanDaFazendaExemploEmMemoria, type PanDaFazendaExemploEmMemoria } from './panDaFazendaExemplo.ts';

@@ -14,6 +14,7 @@ export type { Leitura } from '../compartilhado/portas.ts';
 
 export type SuplementoDaFazenda = {
   readonly id: string;
+  readonly nome: string;
   readonly consumoDeReferencia: GramasPorCabecaDia | null;
 };
 
@@ -35,11 +36,15 @@ export type LeitorDeNutricao = {
   readonly lerCustosDosInsumos: (fazendaId: string) => Leitura<ReadonlyArray<CustoDoInsumo>>;
 };
 
-export type SuplementoEmUsoNoLote = { readonly categoria: CategoriaAnimal; readonly suplementoId: string };
+export type LoteDoRebanhoAtual = {
+  readonly categoria: CategoriaAnimal;
+  readonly cabecas: number;
+  readonly suplementoId: string | null;
+};
 
 export type LeitorDoRebanhoAtual = {
   readonly lerCabecasPorCategoria: (fazendaId: string) => Leitura<ReadonlyArray<CabecasDaCategoria>>;
-  readonly lerSuplementosEmUso: (fazendaId: string) => Leitura<ReadonlyArray<SuplementoEmUsoNoLote>>;
+  readonly lerLotesAtivos: (fazendaId: string) => Leitura<ReadonlyArray<LoteDoRebanhoAtual>>;
 };
 
 export type RepositorioDoPan = {

@@ -12,6 +12,14 @@ import {
   criarPublicarLotacao,
   criarRegistrarVedacao,
   criarSalvarRecomendacaoDaLotacao,
+  criarAnoDoProximoPan,
+  criarCriarRascunhoDoPan,
+  criarEditarCabecasPlanejadas,
+  criarEditarCelulaDoPan,
+  criarPreencherComUsoAtual,
+  criarPreviaDoUsoAtual,
+  criarPublicarPan,
+  criarResumoDoPan,
   criarConfirmarConfiguracaoDoSegundoFator,
   criarConsultarCarteira,
   criarConfirmarSegundoFator,
@@ -23,21 +31,34 @@ import {
   type ConteudoDaLotacao,
   type LeitorDaCarteira,
   type LeitorDePadroes,
+  type LeitorDePadroesVigentes,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDoCadastroDaPastagem,
   type LeitorDePastagem,
   type LeitorDeRebanho,
+  type LeitorDeNutricao,
+  type LeitorDoRebanhoAtual,
   type LeitorDeVinculosNaFazenda,
+  type PedidoDoPan,
   type Relogio,
   type RepositorioDeDocumentos,
+  type RepositorioDoPan,
   type SegundoFator,
 } from '@central/aplicacao';
 import {
   criarLotacaoDaFazendaExemploEmMemoria,
+  criarPanDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
 } from '@central/aplicacao/testes';
-import type { Epoca, Fuso, RecomendacaoDaLotacao, UsuarioParaAutorizar } from '@central/dominio';
+import {
+  calendarioDasEpocas,
+  type Epoca,
+  type Fuso,
+  type InicioDoCalendario,
+  type RecomendacaoDaLotacao,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
@@ -57,6 +78,7 @@ export type AdaptadoresDaCentral = {
   readonly vinculos: LeitorDeVinculosNaFazenda;
   readonly lotacao: AdaptadoresDaLotacao;
   readonly pastagem: AdaptadoresDaPastagem;
+  readonly pan: AdaptadoresDoPan;
 };
 
 export type AdaptadoresDaPastagem = ReturnType<typeof criarPastosDaFazendaExemploEmMemoria>;
@@ -115,6 +137,33 @@ function ligarCasosDeUsoDosPastos({ relogio, pastagem }: Pick<AdaptadoresDaCentr
   };
 }
 
+export type AdaptadoresDoPan = {
+  readonly fuso: Fuso;
+  readonly inicioDasEpocas: Omit<InicioDoCalendario, 'ano'>;
+  readonly pans: RepositorioDoPan;
+  readonly nutricao: LeitorDeNutricao;
+  readonly rebanho: LeitorDoRebanhoAtual;
+  readonly padroes: LeitorDePadroesVigentes;
+};
+
+function ligarCasosDeUsoDoPan({ relogio, pan }: Pick<AdaptadoresDaCentral, 'relogio' | 'pan'>) {
+  const { fuso, pans, nutricao, rebanho, padroes } = pan;
+  const publicarPan = criarPublicarPan({ pans, nutricao, padroes, relogio });
+  return {
+    anoDoProximoPan: criarAnoDoProximoPan({ relogio, fuso }),
+    calendarioDoPan: (ano: number) => calendarioDasEpocas({ ano, ...pan.inicioDasEpocas }),
+    lerSuplementosDaFazenda: nutricao.lerSuplementos,
+    lerCabecasPorCategoria: rebanho.lerCabecasPorCategoria,
+    criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho }),
+    preencherComUsoAtual: criarPreencherComUsoAtual({ pans, rebanho, nutricao, preencherComUsoAtualLigado: true }),
+    editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
+    editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
+    resumoDoPan: criarResumoDoPan({ pans, nutricao }),
+    previaDoUsoAtual: criarPreviaDoUsoAtual({ rebanho, nutricao }),
+    publicarPan: (pedido: PedidoDoPan) => publicarPan({ ...pedido, fusoDaFazenda: fuso }),
+  };
+}
+
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
   const { autenticador, papeis, segundoFator, carteira, vinculos } = adaptadores;
   return {
@@ -132,6 +181,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),
+    ...ligarCasosDeUsoDoPan(adaptadores),
   };
 }
 
@@ -147,6 +197,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
     lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
     pastagem: criarPastosDaFazendaExemploEmMemoria(),
+    pan: criarPanDaFazendaExemploEmMemoria(),
   });
 }
 

@@ -51,6 +51,14 @@ describe('T-290 · D-170 · a barra mostra o estado, as alterações e a versão
     expect(screen.getByText(texto)).toBeTruthy();
   });
 
+  it('T-220 · D-724 · primeiro documento: "Rascunho novo", "nenhuma versão publicada" e Publicar v1', () => {
+    desenharBarra({ versaoBase: null, alteracoes: 0, detalheDaBase: 'primeiro PAN da fazenda' });
+
+    expect(screen.getByText('Rascunho novo')).toBeTruthy();
+    expect(screen.getByText('nenhuma versão publicada · primeiro PAN da fazenda')).toBeTruthy();
+    expect(botao('Publicar v1')).toBeTruthy();
+  });
+
   it('o estado de rascunho usa o fundo e o texto de atenção, com raio de 3 px', () => {
     desenharBarra();
     const estilo = getComputedStyle(screen.getByText('Rascunho · 6 alterações'));
@@ -133,6 +141,22 @@ describe('DESIGN.md 4.1 · D-047 · Publicar desabilitado diz o que falta', () =
     await userEvent.click(publicar, { force: true });
     expect(aoPublicar).not.toHaveBeenCalled();
     expect(botao('Salvar rascunho').hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('T-290 · T-294 · ações do documento na barra', () => {
+  it('Histórico e Entregar ficam antes de Salvar e Publicar, na ordem do Paper', () => {
+    desenharBarra({
+      acoes: (
+        <>
+          <button type="button">Histórico e versões</button>
+          <button type="button">Entregar v2</button>
+        </>
+      ),
+    });
+
+    const nomes = screen.getAllByRole('button').map((botao) => botao.textContent);
+    expect(nomes).toEqual(['Histórico e versões', 'Entregar v2', 'Salvar rascunho', 'Publicar v3']);
   });
 });
 

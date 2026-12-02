@@ -26,7 +26,7 @@ import type {
   LeitorDoRebanhoAtual,
   RepositorioDoPan,
   SuplementoDaFazenda,
-  SuplementoEmUsoNoLote,
+  LoteDoRebanhoAtual,
 } from '../nutricao/portas.ts';
 
 export type ContaEmMemoria = {
@@ -202,7 +202,7 @@ export function criarLeitorDeNutricaoEmMemoria(cadastro: DadosDeNutricaoEmMemori
 
 export type DadosDoRebanhoAtualEmMemoria = {
   readonly cabecas: ReadonlyArray<CabecasDaCategoria>;
-  readonly suplementosEmUso: ReadonlyArray<SuplementoEmUsoNoLote>;
+  readonly lotesAtivos: ReadonlyArray<LoteDoRebanhoAtual>;
 };
 
 export type LeitorDoRebanhoAtualEmMemoria = LeitorDoRebanhoAtual & {
@@ -215,7 +215,7 @@ export function criarLeitorDoRebanhoAtualEmMemoria(
   const falhaProgramada = criarFalhaProgramada();
   return {
     lerCabecasPorCategoria: () => responder(falhaProgramada, () => rebanho.cabecas),
-    lerSuplementosEmUso: () => responder(falhaProgramada, () => rebanho.suplementosEmUso),
+    lerLotesAtivos: () => responder(falhaProgramada, () => rebanho.lotesAtivos),
     falharAoLer: falhaProgramada.falharAoLer,
   };
 }

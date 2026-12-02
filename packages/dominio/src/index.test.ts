@@ -4,6 +4,8 @@ import * as dominio from '.';
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
   it('expõe a API pública do domínio: objetos de valor, rebanho, pastagem, planejamento, PAN, autorização, documento versionado, estoque, livro de eventos, distribuição, sanitário e tratos', () => {
     expect(Object.keys(dominio).sort()).toEqual([
+      'CONSUMO_MAXIMO_DO_PAN',
+      'CONSUMO_MINIMO_DO_PAN',
       'DIAS_DE_CONFIANCA_NO_APARELHO',
       'ErroInterno',
       'FOTO_DO_ESTOQUE_VAZIA',
@@ -47,6 +49,8 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'cargaSuporteDaFazenda',
       'celulaComSuplemento',
       'celulaDoPan',
+      'celulasAlteradas',
+      'celulasSemPlano',
       'classeDoLote',
       'classificarLotacao',
       'compararComVersaoAnterior',
@@ -151,7 +155,11 @@ describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => 
       'suplementosDasCelulas',
       'suporteEmCabecas',
       'suporteNaEpoca',
+      'totaisDasCategorias',
+      'totaisDosMeses',
+      'totalDoAno',
       'uaDoLote',
+      'usoAtualDaCategoria',
       'validarCurvaDeGanho',
       'validarDistribuicao',
       'validarPadraoDeManejo',

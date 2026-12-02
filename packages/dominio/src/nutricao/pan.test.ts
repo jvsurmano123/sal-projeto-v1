@@ -14,6 +14,7 @@ import { custoDoSuplementoPorKg, SEM_PRECO } from './custoDoSuplemento.ts';
 import { diasDoMes } from './diasDoMes.ts';
 import {
   calcularPan,
+  celulasSemPlano,
   compararComVersaoAnterior,
   custoPorCabecaDia,
   quilosDaCelula,
@@ -376,6 +377,31 @@ describe('D-301 · D-921 · spec 0006 (R-09) · pode publicar?', () => {
     const resultado = validarPublicacaoDoPan(versaoDeJaneiroEFevereiro([PROTEINADO_P_DA_VERSAO]));
 
     expect(resultado).toEqual({ ok: false, erro: { codigo: 'suplemento_sem_dados', suplemento: MINERAL_M } });
+  });
+});
+
+describe('D-301 · spec 0006 (R-09) · células sem plano que impedem publicar', () => {
+  it('lista Garrote · mar quando a célula está vazia com cabeças, antes de tentar publicar', () => {
+    const semPlano = celulasSemPlano(
+      versao(linha('garrote', 250, (mes) => (mes === MARCO ? VAZIA : com(MINERAL_M, 100)))),
+    );
+
+    expect(semPlano).toEqual([{ categoria: 'garrote', mes: MARCO }]);
+  });
+
+  it('não lista célula vazia com 0 cabeças nem "sem suplementação"', () => {
+    const semPlano = celulasSemPlano(
+      versao(
+        MESES.map((mes) => ({
+          categoria: 'bezerro_mamando' as const,
+          mes: mesDoAnoDeTeste(mes),
+          cabecas: cabecasDeTeste(mes === MARCO ? 0 : 150),
+          celula: mes === MARCO ? VAZIA : SEM_SUPLEMENTACAO,
+        })),
+      ),
+    );
+
+    expect(semPlano).toEqual([]);
   });
 });
 

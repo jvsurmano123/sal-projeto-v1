@@ -1,3 +1,4 @@
+export { cn } from './componentes/cn';
 export { Abas, type Aba } from './componentes/Abas';
 export { BarraDoDocumento, type AcaoEmAndamento } from './componentes/BarraDoDocumento';
 export { Botao, BotaoIcone, type PropsBotao, type PropsBotaoIcone } from './componentes/Botao';

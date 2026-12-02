@@ -8,12 +8,14 @@ import {
   criarLeitorDeVinculosEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
+  criarPanDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
   criarSegundoFatorEmMemoria,
   type FazendaEmMemoria,
   type LotacaoEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
+  type PanDaFazendaExemploEmMemoria,
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -55,6 +57,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly vinculos?: LeitorDeVinculosNaFazenda;
   readonly lotacao?: LotacaoEmMemoria;
   readonly pastagem?: AdaptadoresDaPastagem;
+  readonly pan?: PanDaFazendaExemploEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -109,6 +112,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
   const lotacao = cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria();
+  const pan = cenario.pan ?? criarPanDaFazendaExemploEmMemoria();
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
@@ -120,6 +124,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     vinculos: vinculosDo(cenario),
     lotacao,
     pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
+    pan,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -133,7 +138,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan };
 }
 
 export const SESSAO_DO_CONSULTOR = {

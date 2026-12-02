@@ -1,32 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { BarraDoDocumento } from './BarraDoDocumento';
+import { Botao } from './Botao';
 
 const nadaAFazer = () => undefined;
 
-function CatalogoDaBarra() {
+function BarrasBloqueadasECarregando() {
   return (
-    <div className="flex max-w-conteudo flex-col gap-8">
-      <h1 className="text-titulo-1">Barra do documento</h1>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-titulo-2">Rascunho</h2>
-        <BarraDoDocumento
-          documento="PAN 2027"
-          alteracoes={6}
-          versaoBase={2}
-          detalheDaBase="entregue 08/11 · cab do rebanho 01/12"
-          editando="você · trava ativa"
-          aoSalvar={nadaAFazer}
-          aoPublicar={nadaAFazer}
-        />
-        <BarraDoDocumento
-          documento="Lotação · águas 2026/27"
-          alteracoes={1}
-          versaoBase={1}
-          aoSalvar={nadaAFazer}
-          aoPublicar={nadaAFazer}
-        />
-      </section>
+    <>
       <section className="flex flex-col gap-3">
         <h2 className="text-titulo-2">Publicar bloqueado</h2>
         <BarraDoDocumento
@@ -58,6 +39,55 @@ function CatalogoDaBarra() {
           aoPublicar={nadaAFazer}
         />
       </section>
+    </>
+  );
+}
+
+function CatalogoDaBarra() {
+  return (
+    <div className="flex max-w-conteudo flex-col gap-8">
+      <h1 className="text-titulo-1">Barra do documento</h1>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-titulo-2">Rascunho</h2>
+        <BarraDoDocumento
+          documento="PAN 2027"
+          alteracoes={6}
+          versaoBase={2}
+          detalheDaBase="entregue 08/11 · cab do rebanho 01/12"
+          editando="você · trava ativa"
+          acoes={
+            <>
+              <Botao variante="texto" className="text-[13px] leading-4">
+                Histórico e versões
+              </Botao>
+              <Botao variante="secundario" className="px-3.5">
+                Entregar v2
+              </Botao>
+            </>
+          }
+          aoSalvar={nadaAFazer}
+          aoPublicar={nadaAFazer}
+        />
+        <BarraDoDocumento
+          documento="Lotação · águas 2026/27"
+          alteracoes={1}
+          versaoBase={1}
+          aoSalvar={nadaAFazer}
+          aoPublicar={nadaAFazer}
+        />
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-titulo-2">Primeiro documento</h2>
+        <BarraDoDocumento
+          documento="PAN 2027"
+          alteracoes={0}
+          versaoBase={null}
+          detalheDaBase="primeiro PAN da fazenda · cab do rebanho 01/12"
+          aoSalvar={nadaAFazer}
+          aoPublicar={nadaAFazer}
+        />
+      </section>
+      <BarrasBloqueadasECarregando />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   criarAutenticadorEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
+  criarPanDaFazendaExemploEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
@@ -32,6 +33,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
+      pan: criarPanDaFazendaExemploEmMemoria(),
     });
 
     render(
