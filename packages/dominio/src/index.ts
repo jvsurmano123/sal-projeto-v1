@@ -22,6 +22,22 @@ export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilha
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado';
 export {
+  criarDocumentoVersionado,
+  editarRascunho,
+  publicarRascunho,
+  versaoVigente,
+  versaoVigenteNoDia,
+  type DocumentoVersionado,
+  type ErroDasVersoesUsadas,
+  type ErroDePublicacao,
+  type PublicacaoDoDocumento,
+  type Rascunho,
+  type TipoDePadrao,
+  type VersaoDePadraoUsada,
+  type VersaoPublicada,
+  type VersoesUsadas,
+} from './documento-versionado/documentoVersionado';
+export {
   custoDoSuplementoPorKg,
   reaisPorKgDeReaisPorTonelada,
   SEM_PRECO,
@@ -61,6 +77,7 @@ export {
   type TotalDoSuplemento,
   type VersaoDoPan,
 } from './nutricao/pan';
+export { publicarPan, type DocumentoDoPan, type PublicacaoDoPan } from './nutricao/publicacaoDoPan';
 export { criarQuilos, type ErroDeQuilos, type Quilos } from './nutricao/quilos';
 export {
   criarPesoDoSaco,
