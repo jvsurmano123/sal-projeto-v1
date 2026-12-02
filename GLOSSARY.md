@@ -163,6 +163,10 @@ A evolução planejada do rebanho por categoria e mês; o que comprar e quando a
 **Calendário sanitário**:
 Aplicações de vacinas e vermífugos por categoria e mês, a partir de modelos da Máxima, com as campanhas obrigatórias travadas (D-130 a D-135).
 
+**Aplicação sanitária**:
+A baixa que a Fazenda dá num item do Calendário sanitário, lote a lote: Lote, dia, produto e cabeças, sem carência nem partida; pode ser parcial ("faltam 162") e o produto sai do estoque (D-134, D-354). Item com cabeças faltando depois do fim do mês fica **atrasado** (D-135).
+_Evite_: Vacinação (é um tipo de aplicação), manejo sanitário
+
 **POP (Procedimento Operacional Padrão)**:
 Instrução curta da Máxima, com foto e vídeo, para executar um lançamento ou tarefa de campo (D-600 a D-603).
 
@@ -271,6 +275,9 @@ _Evite_: Lote de fabricação (Lote é de animais)
 **Custo médio / Preço pendente**:
 Custo médio é o valor pago nas entradas dividido pelos kg com preço (D-324). Entrada lançada no campo fica com o Preço pendente até o gerente ou o dono completar (D-870). Os dois só aparecem para quem vê R$: admin, gerente, dono do cliente e equipe Máxima (D-054).
 _Evite_: Preço de custo, preço a definir
+**Baixa de estoque**:
+Saída de um Insumo da fazenda ou produto do estoque por uso: aplicação sanitária, trato executado, confinamento ou outro destino (D-120, D-134, D-099a).
+_Evite_: Saída, consumo (Consumo real é g/cab/dia no cocho)
 
 **Consumo real**:
 Quantidade distribuída ÷ cabeças ÷ dias, em g/cab/dia (D-087).
@@ -325,6 +332,10 @@ Oferta aproveitável de capim menos a demanda do rebanho na época, em kg de MS;
 
 **Equivalente em silagem**:
 Toneladas de silagem e hectares de milho que cobririam o déficit da época (padrão 33% MS e 40 t/ha, ajustáveis). É informativo: a recomendação é escrita pelo consultor (D-106).
+
+**Operação do trato / Trato executado**:
+A Operação do trato é uma linha do plano de Tratos culturais: nome, produto, dose em kg/ha, mês e os pastos escolhidos; o planejado do pasto é dose × área (D-099a, D-327). O Trato executado é o que a Fazenda informa: dia, área feita e quantidade usada, inclusive parcial; o plano mostra planejado × executado e o insumo sai do estoque (D-328).
+_Evite_: Adubação (é um tipo de operação), serviço
 
 **Resíduo final da seca**:
 Capim que sobra no pasto no fim da seca (kg de MS/ha e cm): Produção efetiva − cobertura morta desejada − forragem consumida no ano (spec 0005, 3.2).

@@ -38,6 +38,7 @@ import {
 } from '../pastagem/parametrosDoPasto.ts';
 import { validarCurvaDeGanho, type CurvaDeGanho, type CurvaDeGanhoInformada } from '../planejamento/curvaDeGanho.ts';
 import { criarVedacao, type Vedacao } from '../pastagem/vedacao.ts';
+import { criarDosePorHectare, type DosePorHectare } from '../tratos/tratoExecutado.ts';
 import {
   criarTabelaDeUaDeReferencia,
   type TabelaDeUaDeReferencia,
@@ -165,4 +166,8 @@ export function pesoDoSacoDeTeste(quilos: number): PesoDoSaco {
 
 export function reaisPorKgDeTeste(reaisPorKg: number): ReaisPorKg {
   return valorDaFabrica(criarReaisPorKg(reaisPorKg), String(reaisPorKg));
+}
+
+export function dosePorHectareDeTeste(quilosPorHectare: number): DosePorHectare {
+  return valorDaFabrica(criarDosePorHectare(quilosPorHectare), String(quilosPorHectare));
 }
