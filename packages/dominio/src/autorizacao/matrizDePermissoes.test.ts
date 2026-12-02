@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MATRIZ_PADRAO_DE_PERMISSOES } from './matrizDePermissoes';
+import { MATRIZ_DOS_PADROES_MAXIMA, MATRIZ_PADRAO_DE_PERMISSOES } from './matrizDePermissoes';
 
 describe('D-058 · ENG-222 · a matriz padrão é dado: uma linha por ação, uma coluna por papel', () => {
   it('a linha "cocho/sal (distribuição)" é a da D-058, com o capataz limitado aos retiros dele (D-057)', () => {
@@ -22,4 +22,59 @@ describe('D-058 · ENG-222 · a matriz padrão é dado: uma linha por ação, um
   it('todo papel com vínculo vê a fazenda: é o mesmo escopo do RLS (ADR 0009)', () => {
     expect(new Set(Object.values(MATRIZ_PADRAO_DE_PERMISSOES.ver_a_fazenda))).toEqual(new Set(['pode']));
   });
+});
+
+describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na mesma matriz', () => {
+  const SO_A_FAZENDA_E_A_LIDERANCA_NAO = {
+    admin: 'nao_pode',
+    gerente: 'nao_pode',
+    capataz: 'nao_pode',
+    vaqueiro: 'nao_pode',
+    suplementador: 'nao_pode',
+    leitura: 'nao_pode',
+    dono_cliente: 'nao_pode',
+    gestor_regiao: 'nao_pode',
+    diretoria: 'nao_pode',
+    diretoria_tecnica: 'nao_pode',
+  };
+
+  it.each([
+    'editar_lotacao',
+    'editar_planejamento_forrageiro',
+    'editar_pan',
+    'ajustar_parametros_do_pasto',
+    'registrar_vedacao',
+    'corrigir_categoria_do_lote',
+  ] as const)('a linha %s é dos dois consultores do vínculo', (acao) => {
+    expect(MATRIZ_PADRAO_DE_PERMISSOES[acao]).toEqual({
+      ...SO_A_FAZENDA_E_A_LIDERANCA_NAO,
+      consultor_responsavel: 'pode',
+      consultor_secundario: 'pode',
+    });
+  });
+
+  it.each(['publicar_lotacao', 'publicar_planejamento_forrageiro', 'publicar_pan'] as const)(
+    'a linha %s é só do consultor responsável (D-339)',
+    (acao) => {
+      expect(MATRIZ_PADRAO_DE_PERMISSOES[acao]).toEqual({
+        ...SO_A_FAZENDA_E_A_LIDERANCA_NAO,
+        consultor_responsavel: 'pode',
+        consultor_secundario: 'nao_pode',
+      });
+    },
+  );
+});
+
+describe('D-046 · os padrões Máxima têm matriz por papel na equipe Máxima', () => {
+  it.each(['editar_padroes_maxima', 'publicar_padroes_maxima'] as const)(
+    'a linha %s é só da diretoria técnica',
+    (acao) => {
+      expect(MATRIZ_DOS_PADROES_MAXIMA[acao]).toEqual({
+        consultor: 'nao_pode',
+        gestor: 'nao_pode',
+        diretoria: 'nao_pode',
+        diretoria_tecnica: 'pode',
+      });
+    },
+  );
 });

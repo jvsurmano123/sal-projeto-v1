@@ -20,7 +20,7 @@ function lancarDistribuicaoNo(retiroId: string): AcaoNaFazenda {
 }
 
 function usuarioCom(...vinculos: ReadonlyArray<VinculoComAFazenda>): UsuarioParaAutorizar {
-  return { id: 'usuario-1', vinculos };
+  return { id: 'usuario-1', vinculos, equipeMaxima: [] };
 }
 
 function daFazenda(perfil: PerfilDaFazenda, retiros: ReadonlyArray<string> = []): UsuarioParaAutorizar {
