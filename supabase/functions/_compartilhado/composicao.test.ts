@@ -12,6 +12,11 @@ const AMBIENTE_DE_TESTE = {
 Deno.test('ADR 0010 · ENG-214 · a composição do servidor entrega as dependências do manipulador', async (t) => {
   const dependencias = comporServidor(AMBIENTE_DE_TESTE);
 
+  await t.step('D-740 · a sessão e o segundo fator são conferidos pelos adaptadores do Supabase', () => {
+    assert.equal(typeof dependencias.verificarSessao, 'function');
+    assert.equal(typeof dependencias.exigeSegundoFator, 'function');
+  });
+
   await t.step('cada requisição ganha um id uuid novo', () => {
     const primeiro = dependencias.novoIdDeRequisicao();
     assert.match(primeiro, UUID);

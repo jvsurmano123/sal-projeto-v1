@@ -189,7 +189,7 @@ SELECT pg_temp.confere('#321 · a revisão de consultor se resolve com a hora e 
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons_a', 'role', 'authenticated')::text, true);
+SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons_a', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
 SELECT pg_temp.confere('D-830 · a consultora da fazenda vê as revisões de lote pendentes e revisadas', '1|2',
   (SELECT count(*) FILTER (WHERE revisor_id IS NULL)::text || '|' || count(*) FILTER (WHERE revisor_id IS NOT NULL)::text

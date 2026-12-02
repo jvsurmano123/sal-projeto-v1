@@ -2,7 +2,7 @@
 
 O PWA da Central Máxima (React + Vite, D-703), num app novo e separado do legado em `src/` (manual, seção 18, ponto 6). Aqui ficam as telas por funcionalidade (`src/funcionalidades/`), a composição que liga os adaptadores às portas (`src/app/composicao.ts`) e os adaptadores de plataforma (`src/plataforma/`).
 
-O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker) e a primeira funcionalidade, `acesso` (#345): entrar com e-mail e senha (T-002) e os estados de acesso (T-009). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 
 ## Como rodar
 
@@ -14,6 +14,7 @@ O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de us
 | `pnpm --filter @central/app test`            | Testes de componente e de estrutura (Vitest)                                                  | —                     |
 | `pnpm --filter @central/app test:e2e`        | E2E (Playwright): endereço separado e abrir sem rede                                          | —                     |
 | `pnpm --filter @central/app test:e2e:acesso` | E2E de acesso contra o Supabase local semeado (precisa de `API_URL` e `ANON_KEY`, ver abaixo) | —                     |
+| `pnpm --filter @central/app test:e2e:nucleo` | E2E da casca do PC do Núcleo (flag ligada) contra o Supabase local semeado                    | —                     |
 
 O app atual continua em http://localhost:5173 (`pnpm dev`). As portas da Central são fixas (`strictPort`): se estiverem ocupadas, o Vite para em vez de trocar de porta.
 
@@ -45,6 +46,7 @@ pnpm banco:subir && pnpm banco:testar && pnpm banco:semear
 eval "$(pnpm -s banco:status -o env)"
 VITE_SUPABASE_URL=$API_URL VITE_SUPABASE_ANON_KEY=$ANON_KEY VITE_ENDERECO_DO_APP_ATUAL=http://localhost:5173/ pnpm --filter @central/app dev
 API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:acesso
+API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:nucleo
 pnpm banco:derrubar
 ```
 
@@ -52,9 +54,10 @@ pnpm banco:derrubar
 
 Lidas **só** em `src/app/flags.ts`. Todas começam desligadas; uma flag liga apenas com o valor exato `ligada`.
 
-| Variável                | Bloco           | Padrão    | O que liga    |
-| ----------------------- | --------------- | --------- | ------------- |
-| `VITE_FLAG_BLOCO_CAMPO` | Bloco 2 · Campo | desligada | Rota `/campo` |
+| Variável                | Bloco                    | Padrão    | O que liga                                                                                                                                                                                             |
+| ----------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_FLAG_BLOCO_CAMPO` | Bloco 2 · Campo          | desligada | Rota `/campo`                                                                                                                                                                                          |
+| `VITE_FLAG_NUCLEO`      | Núcleo · 15 dias (D-910) | desligada | Casca do PC (S-01): a raiz vai para `/carteira`; página da fazenda em `/fazendas/:id/<aba>` com as abas Pastos, Lotação, Planejamento forrageiro e PAN (D-841); `/padroes` só para a diretoria técnica |
 
 Para ligar no dev: `VITE_FLAG_BLOCO_CAMPO=ligada pnpm --filter @central/app dev`, ou um `apps/central/.env.local` (não versionado).
 
@@ -64,7 +67,7 @@ O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra s
 
 ## Decisões
 
-D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`).
+D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`).
 
 ## O que pode e o que não pode importar
 
@@ -77,7 +80,7 @@ D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) 
 ## Testes
 
 - Vitest (`src/**/*.test.{ts,tsx}` e `vite.config.test.ts`): flags, rotas atrás de flag, provedor de casos de uso, pastas permitidas, quem importa `plataforma/`, portas e opções do PWA.
-- Playwright (`tests/`): o dev abre em endereço próprio (na tela de entrar) e o build abre sem rede depois da primeira visita. `tests/acesso/` roda à parte (`test:e2e:acesso`), no job `banco` do CI, que já sobe o Supabase local.
+- Playwright (`tests/`): o dev abre em endereço próprio (na tela de entrar) e o build abre sem rede depois da primeira visita. `tests/acesso/` e `tests/nucleo/` rodam à parte (`test:e2e:acesso` e `test:e2e:nucleo`), no job `central-acesso` do CI, que já sobe o Supabase local. O e2e do Núcleo entra com o gestor do seed, que o e2e de acesso não usa, para não depender do app autenticador ligado por outro teste.
 - A estrutura do monorepo é conferida por `pnpm test:run` (`src/__tests__/monorepoCentral.test.ts`).
 
 ## Métricas e alertas
