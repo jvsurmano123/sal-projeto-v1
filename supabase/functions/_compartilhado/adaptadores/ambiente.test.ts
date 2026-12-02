@@ -3,12 +3,16 @@ import { ErroInterno } from '@central/dominio';
 import { lerAmbienteDoServidor } from './ambiente.ts';
 
 Deno.test('ENG-170 · o ambiente do servidor vem das variáveis do Supabase', async (t) => {
-  await t.step('lê a URL e a chave anônima injetadas pelo runtime', () => {
-    const variaveis: Record<string, string> = { SUPABASE_URL: 'http://kong:8000', SUPABASE_ANON_KEY: 'anon' };
+  await t.step('lê a URL, a chave anônima e a chave de serviço injetadas pelo runtime', () => {
+    const variaveis: Record<string, string> = {
+      SUPABASE_URL: 'http://kong:8000',
+      SUPABASE_ANON_KEY: 'anon',
+      SUPABASE_SERVICE_ROLE_KEY: 'servico',
+    };
 
     assert.deepEqual(
       lerAmbienteDoServidor((nome) => variaveis[nome]),
-      { urlDoSupabase: 'http://kong:8000', chaveAnonima: 'anon' },
+      { urlDoSupabase: 'http://kong:8000', chaveAnonima: 'anon', chaveDeServico: 'servico' },
     );
   });
 
