@@ -76,7 +76,7 @@ O modelo tem **cinco camadas**:
 
 | Entidade | Campos principais | Notas |
 |---|---|---|
-| `cliente` | id, nome, cpf_cnpj (único, D-343), tipo_pessoa, ativo, aceite_dados_anonimos_em (D-215) | **Parte contratante** (pessoa ou empresa). Cancelado = `ativo=false`, histórico preservado (D-056). |
+| `cliente` | id, nome, cpf_cnpj (único, D-343), tipo_pessoa, provisorio, ativo, aceite_dados_anonimos_em (D-215) | **Parte contratante** (pessoa ou empresa). Cancelado = `ativo=false`, histórico preservado (D-056). `provisorio = true` só no cliente criado pela importação do app atual, que pode ficar sem CPF/CNPJ e tipo de pessoa até o consultor completar (D-833). |
 | `cliente_socio` | cliente_id, usuario_id, nome, cpf, principal | **Sócios e familiares donos da operação** (D-827): todos têm perfil `admin` nas fazendas do cliente e veem tudo. |
 | `contrato` | cliente_id, inicio, fim, renovacao_automatica, mensalidade, reajuste, arquivo_id, ativo | D-623. RLS: gestor/diretoria; consultor sem valor (D-625), via view. |
 | `contrato_fazenda` | contrato_id, fazenda_id, frequencia_visita_dias | D-347. |
