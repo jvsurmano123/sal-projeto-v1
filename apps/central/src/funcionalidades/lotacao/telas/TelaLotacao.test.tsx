@@ -330,7 +330,7 @@ describe('D-724 · T-290 · publicar mostra o resumo, cria a versão e a versão
   });
 });
 
-describe('D-844 · regra da #336: nada some em silêncio', () => {
+describe('D-844 · nada some em silêncio na lotação', () => {
   it('pasto sem parâmetros aparece "a revisar" e lote em pasto desconhecido vira aviso', async () => {
     const lotacao = criarLotacaoDaFazendaExemploEmMemoria({
       pastagem: {
