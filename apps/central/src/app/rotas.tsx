@@ -13,6 +13,7 @@ import {
 import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
+import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
 import { TelaPadroes } from '../funcionalidades/padroes';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import type { Flags } from './flags';
@@ -56,6 +57,10 @@ function rotasDoNucleo(): RouteObject[] {
             })),
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
             { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
+            ...DOCUMENTOS_ENTREGAVEIS.map(({ aba }) => ({
+              path: `${aba}/${TRECHO_DA_ENTREGA}/:versao`,
+              element: <TelaEntregarDocumento aba={aba} />,
+            })),
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },

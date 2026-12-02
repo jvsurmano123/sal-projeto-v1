@@ -1,7 +1,8 @@
-import type { FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
+import type { CanalDaEntrega, FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
 import { paraInstante, type Instante, type PapelNaEquipeMaxima, type UsuarioParaAutorizar } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
+  criarCanalDaEntregaEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
@@ -58,7 +59,10 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly lotacao?: LotacaoEmMemoria;
   readonly pastagem?: AdaptadoresDaPastagem;
   readonly pan?: PanDaFazendaExemploEmMemoria;
+  readonly canalDaEntrega?: CanalDaEntrega;
 };
+
+export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
 
@@ -125,6 +129,8 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     lotacao,
     pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
     pan,
+    entregas: cenario.canalDaEntrega ?? criarCanalDaEntregaEmMemoria(),
+    ids: { gerar: () => CHAVE_DE_ENTREGA_DE_TESTE },
   });
   const roteador = createMemoryRouter(
     montarRotas({

@@ -53,7 +53,9 @@ export { criarConsultarCarteira, type Carteira } from './carteira/casos-de-uso/c
 export type { DependenciasDaCarteira, ErroDaCarteira, FazendaDaCarteira } from './carteira/fazendasDaSessao.ts';
 export type { FazendaComVinculo, LeitorDaCarteira } from './carteira/portas.ts';
 export type { GeradorDeId, Relogio } from './compartilhado/portas.ts';
-export type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from './documento-versionado/portas.ts';
+export * from './documento-versionado/casos-de-uso/entregarDocumento.ts';
+export type * from './documento-versionado/entrega.ts';
+export type * from './documento-versionado/portas.ts';
 export { REVISAO_DE_DOCUMENTO_NOVO } from './documento-versionado/portas.ts';
 export {
   criarConsultarPlanejamentoForrageiro,

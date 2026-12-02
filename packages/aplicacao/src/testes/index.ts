@@ -12,8 +12,8 @@ export {
 } from './cadastroDoNucleoEmMemoria.ts';
 export {
   criarAutenticadorEmMemoria,
-  criarLeitorDePapeisEmMemoria,
   criarGeradorDeIdEmMemoria,
+  criarLeitorDePapeisEmMemoria,
   criarRelogioEmMemoria,
   type AutenticadorEmMemoria,
   type ContaEmMemoria,
@@ -93,3 +93,17 @@ export {
   type PastosDaFazendaExemploEmMemoria,
 } from './pastosDaFazendaExemplo.ts';
 export { criarPanDaFazendaExemploEmMemoria, type PanDaFazendaExemploEmMemoria } from './panDaFazendaExemplo.ts';
+export {
+  criarArquivoDeEntregasEmMemoria,
+  criarCanalDaEntregaEmMemoria,
+  PDF_EM_MEMORIA,
+  RESUMO_EM_MEMORIA,
+  type CanalDaEntregaEmMemoria,
+  type FalhasDoCanalEmMemoria,
+  criarGeradorDeIdsFixosEmMemoria,
+  criarGeradorDoPdfEmMemoria,
+  criarLeitorDaVersaoParaEntregaEmMemoria,
+  type ArquivoDeEntregasEmMemoria,
+  type GeradorDoPdfEmMemoria,
+  type VersaoGuardadaParaEntrega,
+} from './entregaEmMemoria.ts';

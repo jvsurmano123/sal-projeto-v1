@@ -1,4 +1,5 @@
 import { lerLotacao, lerPlanejamentoForrageiro } from '@central/aplicacao';
+import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasSupabase.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
@@ -7,6 +8,7 @@ import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
+import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
 import {
   criarLeitorDeNutricaoSupabase,
   criarLeitorDePadroesVigentesSupabase,
@@ -19,6 +21,7 @@ import {
   criarLeitorDeRebanhoSupabase,
   type LeitorDaFazenda,
 } from './adaptadores/leitoresDoNucleoSupabase.ts';
+import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
 import {
   criarRepositorioDaLotacaoSupabase,
@@ -40,6 +43,7 @@ import {
 } from './adaptadores/repositorioDoPlanejamentoForrageiroSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
 import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } from './cadastroDoNucleo.ts';
+import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
 import { RecalculoRecusado } from './errosDaGravacao.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
@@ -162,4 +166,14 @@ export function comporDocumentosDoNucleo(
         ...repositoriosDoAutor({ cliente, calculo, lerFazenda }, autorId),
       }),
   };
+}
+
+export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasEntregas {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarEntregasDeDocumentos(criarLeitorDoUsuarioSupabase(cliente), {
+    versoes: criarLeitorDaVersaoParaEntregaSupabase(cliente),
+    pdf: geradorDoPdfDaEntrega,
+    arquivo: criarArquivoDeEntregasSupabase(cliente),
+    relogio: relogioDoServidor,
+  });
 }

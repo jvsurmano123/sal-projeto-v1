@@ -28,6 +28,8 @@ import {
   criarUsarCodigoDeReserva,
   criarVerificarAcessoACentral,
   type Autenticador,
+  type CanalDaEntrega,
+  type GeradorDeId,
   type ConfiancaNoAparelho,
   type ConteudoDaLotacao,
   type LeitorDaCarteira,
@@ -61,8 +63,11 @@ import {
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
+import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
+import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
+import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
@@ -80,6 +85,8 @@ export type AdaptadoresDaCentral = {
   readonly lotacao: AdaptadoresDaLotacao;
   readonly pastagem: AdaptadoresDaPastagem;
   readonly pan: AdaptadoresDoPan;
+  readonly entregas: CanalDaEntrega;
+  readonly ids: GeradorDeId;
 };
 
 export type AdaptadoresDaPastagem = ReturnType<typeof criarPastosDaFazendaExemploEmMemoria>;
@@ -173,7 +180,7 @@ function ligarCasosDeUsoDoPan({ relogio, pan }: Pick<AdaptadoresDaCentral, 'relo
 }
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
-  const { autenticador, papeis, segundoFator, carteira, vinculos } = adaptadores;
+  const { autenticador, papeis, segundoFator, carteira, vinculos, entregas, ids } = adaptadores;
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
@@ -190,6 +197,11 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),
     ...ligarCasosDeUsoDoPan(adaptadores),
+    resumirParaEntrega: entregas.resumir,
+    verPreviaDaEntrega: entregas.verPrevia,
+    entregarDocumento: entregas.entregar,
+    baixarEntrega: entregas.baixar,
+    novaChaveDeEntrega: ids.gerar,
   };
 }
 
@@ -206,6 +218,8 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
     pastagem: criarPastosDaFazendaExemploEmMemoria(),
     pan: criarPanDaFazendaExemploEmMemoria(),
+    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
+    ids: geradorDeIdDoAparelho,
   });
 }
 

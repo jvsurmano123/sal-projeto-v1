@@ -1,6 +1,8 @@
 import { paraInstante } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
+  criarCanalDaEntregaEmMemoria,
+  criarGeradorDeIdsFixosEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
@@ -34,6 +36,8 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
       pan: criarPanDaFazendaExemploEmMemoria(),
+      entregas: criarCanalDaEntregaEmMemoria(),
+      ids: criarGeradorDeIdsFixosEmMemoria([]),
     });
 
     render(

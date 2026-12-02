@@ -82,3 +82,7 @@ import_map = "./functions/deno.json"
 
 [functions.publicar-documento]
 import_map = "./functions/deno.json"
+
+[functions.entregar-documento]
+import_map = "./functions/deno.json"
+static_files = ["./functions/_compartilhado/adaptadores/pdf-da-entrega/fontes/*.ttf"]
