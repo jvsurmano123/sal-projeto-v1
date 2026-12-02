@@ -117,7 +117,11 @@ INSERT INTO semente_insumo VALUES
   ('sal_comum', 4, 'Sal comum', 'ingrediente', 0.95),
   ('farelo_soja', 5, 'Farelo de soja', 'ingrediente', 2.35),
   ('milho', 6, 'Milho moído', 'ingrediente', 1.45),
-  ('ureia', 7, 'Ureia pecuária', 'ingrediente', 3.80);
+  ('ureia', 7, 'Ureia pecuária', 'ingrediente', 3.80),
+  ('vacina_clostridiose', 8, 'Vacina polivalente clostridioses', 'sanidade', 180.00),
+  ('vacina_b19', 9, 'Vacina B19 brucelose', 'sanidade', 250.00),
+  ('vermifugo', 10, 'Vermífugo ivermectina 1%', 'sanidade', 95.00),
+  ('adubo_npk', 11, 'Adubo NPK 20-05-20', 'pastagem', 2.90);
 
 CREATE TEMP TABLE semente_formula (suplemento text, insumo text, inclusao numeric, PRIMARY KEY (suplemento, insumo));
 INSERT INTO semente_formula VALUES
@@ -562,6 +566,70 @@ LEFT JOIN central.curva_ganho c ON c.grupo = p.grupo AND c.padrao_versao_id = (
   ORDER BY v.numero DESC LIMIT 1
 )
 CROSS JOIN semente_data d;
+
+INSERT INTO central.documento (id, fazenda_id, tipo, ano)
+SELECT pg_temp.semente_id(47, 1), d.fazenda_id, 'calendario_sanitario', d.ano FROM semente_data d;
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, regra_versao, resumo_impacto)
+SELECT pg_temp.semente_id(48, 1), d.fazenda_id, pg_temp.semente_id(47, 1), 1, '1.0.0',
+       'Calendário do ano: clostridioses nas vacas, vermífugo nos garrotes e a campanha obrigatória de brucelose nas bezerras'
+FROM semente_data d;
+
+INSERT INTO central.calendario_sanitario_item (
+  id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id, dose, unidade_dose, obrigatorio
+)
+SELECT pg_temp.semente_id(49, c.n), d.fazenda_id, pg_temp.semente_id(48, 1), k.id,
+       coalesce(c.mes, extract(month FROM d.hoje)::int), pg_temp.semente_id(25, i.n), c.dose, c.unidade_dose, c.obrigatorio
+FROM (VALUES
+  (1, 'vaca_com_cria', 11, 'vacina_clostridiose', 5.0, 'ml', false),
+  (2, 'primipara', 11, 'vacina_clostridiose', 5.0, 'ml', false),
+  (3, 'bezerra_mamando', 11, 'vacina_b19', 2.0, 'ml', true),
+  (4, 'garrote', NULL::int, 'vermifugo', 6.0, 'ml', false),
+  (5, 'novilha', NULL::int, 'vermifugo', 6.0, 'ml', false)
+) AS c(n, categoria, mes, insumo, dose, unidade_dose, obrigatorio)
+JOIN semente_categoria k ON k.codigo = c.categoria
+JOIN semente_insumo i ON i.codigo = c.insumo
+CROSS JOIN semente_data d;
+
+UPDATE central.documento_versao v
+SET estado = 'publicada', vigente_desde = make_date(d.ano, 1, 1), publicado_por = pg_temp.semente_id(1, 7),
+    publicado_em = (make_date(d.ano - 1, 12, 15) + time '15:00') AT TIME ZONE d.fuso
+FROM semente_data d
+WHERE v.id = pg_temp.semente_id(48, 1);
+
+UPDATE central.documento
+SET estado = 'publicado', versao_publicada_id = pg_temp.semente_id(48, 1)
+WHERE id = pg_temp.semente_id(47, 1);
+
+INSERT INTO central.documento (id, fazenda_id, tipo, ano)
+SELECT pg_temp.semente_id(50, 1), d.fazenda_id, 'tratos', d.ano FROM semente_data d;
+
+INSERT INTO central.documento_versao (id, fazenda_id, documento_id, numero, regra_versao, resumo_impacto)
+SELECT pg_temp.semente_id(51, 1), d.fazenda_id, pg_temp.semente_id(50, 1), 1, '1.0.0',
+       'Adubação de manutenção com NPK 20-05-20 em três pastos de braquiarão'
+FROM semente_data d;
+
+INSERT INTO central.trato_operacao (id, fazenda_id, documento_versao_id, nome, insumo_id, dose_kg_ha, mes)
+SELECT pg_temp.semente_id(52, 1), d.fazenda_id, pg_temp.semente_id(51, 1), 'Adubação de manutenção',
+       pg_temp.semente_id(25, i.n), 150, extract(month FROM d.hoje)::int
+FROM semente_insumo i CROSS JOIN semente_data d
+WHERE i.codigo = 'adubo_npk';
+
+INSERT INTO central.trato_operacao_pasto (id, fazenda_id, documento_versao_id, operacao_id, pasto_id, area_ha)
+SELECT pg_temp.semente_id(53, p.n), d.fazenda_id, pg_temp.semente_id(51, 1), pg_temp.semente_id(52, 1),
+       pg_temp.semente_id(7, p.n), p.area_ha
+FROM semente_pasto p CROSS JOIN semente_data d
+WHERE p.n IN (2, 3, 6);
+
+UPDATE central.documento_versao v
+SET estado = 'publicada', vigente_desde = make_date(d.ano, 1, 1), publicado_por = pg_temp.semente_id(1, 7),
+    publicado_em = (make_date(d.ano - 1, 12, 15) + time '15:30') AT TIME ZONE d.fuso
+FROM semente_data d
+WHERE v.id = pg_temp.semente_id(51, 1);
+
+UPDATE central.documento
+SET estado = 'publicado', versao_publicada_id = pg_temp.semente_id(51, 1)
+WHERE id = pg_temp.semente_id(50, 1);
 
 DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_regiao, pg_temp.semente_cliente,
   pg_temp.semente_equipe, pg_temp.semente_atribuicao, pg_temp.semente_categoria, pg_temp.semente_suplemento,

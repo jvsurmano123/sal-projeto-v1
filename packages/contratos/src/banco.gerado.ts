@@ -97,6 +97,72 @@ export type Database = {
           },
         ];
       };
+      calendario_sanitario_item: {
+        Row: {
+          categoria_id: string;
+          documento_versao_id: string;
+          dose: number;
+          fazenda_id: string;
+          id: string;
+          mes: number;
+          obrigatorio: boolean;
+          produto_id: string;
+          unidade_dose: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          categoria_id: string;
+          documento_versao_id: string;
+          dose: number;
+          fazenda_id: string;
+          id: string;
+          mes: number;
+          obrigatorio?: boolean;
+          produto_id: string;
+          unidade_dose: string;
+        };
+        Update: {
+          categoria_id?: string;
+          documento_versao_id?: string;
+          dose?: number;
+          fazenda_id?: string;
+          id?: string;
+          mes?: number;
+          obrigatorio?: boolean;
+          produto_id?: string;
+          unidade_dose?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calendario_sanitario_item_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calendario_sanitario_item_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'calendario_sanitario_item_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calendario_sanitario_item_produto_id_fk';
+            columns: ['produto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       carga_suporte_recomendacao: {
         Row: {
           documento_versao_id: string;
@@ -2086,6 +2152,116 @@ export type Database = {
           },
         ];
       };
+      trato_operacao: {
+        Row: {
+          documento_versao_id: string;
+          dose_kg_ha: number;
+          fazenda_id: string;
+          id: string;
+          insumo_id: string;
+          mes: number;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          documento_versao_id: string;
+          dose_kg_ha: number;
+          fazenda_id: string;
+          id: string;
+          insumo_id: string;
+          mes: number;
+          nome: string;
+        };
+        Update: {
+          documento_versao_id?: string;
+          dose_kg_ha?: number;
+          fazenda_id?: string;
+          id?: string;
+          insumo_id?: string;
+          mes?: number;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trato_operacao_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'trato_operacao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trato_operacao_insumo_id_fk';
+            columns: ['insumo_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      trato_operacao_pasto: {
+        Row: {
+          area_ha: number;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          operacao_id: string;
+          pasto_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          area_ha: number;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          operacao_id: string;
+          pasto_id: string;
+        };
+        Update: {
+          area_ha?: number;
+          documento_versao_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          operacao_id?: string;
+          pasto_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trato_operacao_pasto_documento_versao_id_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'trato_operacao_pasto_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trato_operacao_pasto_operacao_id_fk';
+            columns: ['operacao_id', 'documento_versao_id'];
+            isOneToOne: false;
+            referencedRelation: 'trato_operacao';
+            referencedColumns: ['id', 'documento_versao_id'];
+          },
+          {
+            foreignKeyName: 'trato_operacao_pasto_pasto_id_fk';
+            columns: ['pasto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'pasto';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       usuario: {
         Row: {
           ativo: boolean;
@@ -2211,7 +2387,82 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      calendario_sanitario_item_vigente: {
+        Row: {
+          ano: number | null;
+          categoria_id: string;
+          documento_id: string;
+          documento_versao_id: string;
+          dose: number;
+          fazenda_id: string;
+          id: string;
+          mes: number;
+          obrigatorio: boolean;
+          produto_id: string;
+          unidade_dose: string;
+          versao_numero: number;
+          vigente_desde: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'calendario_sanitario_item_categoria_id_fk';
+            columns: ['categoria_id'];
+            isOneToOne: false;
+            referencedRelation: 'categoria_animal';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calendario_sanitario_item_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calendario_sanitario_item_produto_id_fk';
+            columns: ['produto_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      trato_operacao_vigente: {
+        Row: {
+          ano: number | null;
+          area_ha: number;
+          documento_id: string;
+          documento_versao_id: string;
+          dose_kg_ha: number;
+          fazenda_id: string;
+          id: string;
+          insumo_id: string;
+          mes: number;
+          nome: string;
+          operacao_id: string;
+          pasto_id: string;
+          versao_numero: number;
+          vigente_desde: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'trato_operacao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trato_operacao_insumo_id_fk';
+            columns: ['insumo_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'insumo_fazenda';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
     };
     Functions: {
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
