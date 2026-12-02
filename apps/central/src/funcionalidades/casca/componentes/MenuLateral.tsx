@@ -4,11 +4,14 @@ import { Briefcase, ChevronsLeft, ChevronsRight, Ruler } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BotaoSair, LogoDaMaxima, usePapeisDaSessao } from '../../acesso';
 import { ItemDoMenu, type ModoDoMenu } from './ItemDoMenu.tsx';
+import { SubitensDosPadroes } from './SubitensDosPadroes.tsx';
 import { SimboloDaMaxima } from './SimboloDaMaxima.tsx';
 
 export const CAMINHO_DA_CARTEIRA = '/carteira';
 export const CAMINHO_DOS_PADROES = '/padroes';
 export const CAMINHO_DAS_FAZENDAS = '/fazendas';
+export const CAMINHO_DAS_FORRAGEIRAS = `${CAMINHO_DOS_PADROES}/forrageiras`;
+export const CAMINHO_DOS_PARAMETROS_DE_MANEJO = `${CAMINHO_DOS_PADROES}/parametros-de-manejo`;
 
 const NOME_DO_PAPEL: Record<PapelNaEquipeMaxima, string> = {
   consultor: 'Consultor',
@@ -121,6 +124,15 @@ export function MenuLateral({ modo, aoAlternar, contadorDaCarteira }: PropsDoMen
           <>
             <InicioDoGrupo modo={modo} titulo="Padrões Máxima" posicao="seguinte" />
             <ItemDoMenu para={CAMINHO_DOS_PADROES} rotulo="Padrões e versões" icone={Ruler} modo={modo} />
+            {modo === 'aberto' ? (
+              <SubitensDosPadroes
+                subitens={[
+                  { para: CAMINHO_DOS_PADROES, rotulo: 'Visão geral e versões' },
+                  { para: CAMINHO_DAS_FORRAGEIRAS, rotulo: 'Forrageiras' },
+                  { para: CAMINHO_DOS_PARAMETROS_DE_MANEJO, rotulo: 'Parâmetros de manejo' },
+                ]}
+              />
+            ) : null}
           </>
         ) : null}
       </nav>

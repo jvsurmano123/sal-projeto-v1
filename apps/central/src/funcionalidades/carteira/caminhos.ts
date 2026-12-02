@@ -5,6 +5,7 @@ export const ABAS_DO_NUCLEO = [
   { id: 'lotacao', rotulo: 'Lotação' },
   { id: 'planejamento-forrageiro', rotulo: 'Planejamento forrageiro' },
   { id: 'pan', rotulo: 'PAN' },
+  { id: 'ajustes-locais', rotulo: 'Ajustes locais' },
 ] as const;
 
 export type AbaDoNucleo = (typeof ABAS_DO_NUCLEO)[number]['id'];
