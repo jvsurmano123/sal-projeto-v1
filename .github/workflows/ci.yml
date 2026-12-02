@@ -52,6 +52,8 @@ jobs:
         run: pnpm exec vitest run --coverage
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
         run: pnpm test:dominio
+      - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
+        run: pnpm test:aplicacao
       - name: Testes do app da Central
         run: pnpm --filter @central/app test
       - name: Build
@@ -132,6 +134,34 @@ jobs:
           pnpm banco:semear
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" node scripts/semear-banco.mjs --conferir-login
+      - name: Derrubar o Supabase local
+        if: always()
+        run: pnpm banco:derrubar
+
+  central-acesso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Subir o Supabase local enxuto
+        run: pnpm banco:subir
+      - name: Réplica + migrations, com o schema central exposto na API local
+        run: pnpm banco:testar
+      - name: Seed da fazenda típica
+        run: pnpm banco:semear
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
+      - name: E2E de acesso da Central com o seed (T-002, T-009, #345)
+        run: |
+          eval "$(pnpm -s banco:status -o env)"
+          API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:e2e:acesso
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
