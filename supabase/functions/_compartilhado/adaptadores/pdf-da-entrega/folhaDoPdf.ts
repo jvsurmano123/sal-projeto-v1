@@ -1,5 +1,6 @@
-import { StandardFonts, type PDFDocument, type PDFFont, type PDFPage, type RGB } from 'pdf-lib';
+import type { PDFDocument, PDFFont, PDFPage, RGB } from 'pdf-lib';
 import { corDoToken } from './coresDaEntrega.ts';
+import { embutirFontes, type NomeDaFonte } from './fontesDaEntrega.ts';
 import { APROXIMADO } from './formatos.ts';
 
 export const LARGURA_DA_PAGINA = 595.28;
@@ -9,7 +10,7 @@ export const LARGURA_UTIL = LARGURA_DA_PAGINA - 2 * MARGEM;
 export const TOPO = ALTURA_DA_PAGINA - MARGEM;
 export const LIMITE_DO_CONTEUDO = 104;
 
-export type NomeDaFonte = 'regular' | 'negrito' | 'titulo';
+export type { NomeDaFonte } from './fontesDaEntrega.ts';
 
 export type EstiloDoTexto = { readonly fonte: NomeDaFonte; readonly tamanho: number; readonly cor: RGB };
 
@@ -66,12 +67,7 @@ const CAMINHO_DO_APROXIMADO = 'M4,-38 C14,-48 24,-48 31,-38 S48,-28 58,-38 M4,-1
 const SUBSTITUTO = '?';
 
 export async function abrirFolha(documento: PDFDocument): Promise<Folha> {
-  const [regular, negrito, titulo] = await Promise.all([
-    documento.embedFont(StandardFonts.Helvetica),
-    documento.embedFont(StandardFonts.HelveticaBold),
-    documento.embedFont(StandardFonts.TimesRomanBold),
-  ]);
-  return criarFolha(documento, { regular, negrito, titulo });
+  return criarFolha(documento, await embutirFontes(documento));
 }
 
 export function garantirEspaco(folha: Folha, altura: number): void {

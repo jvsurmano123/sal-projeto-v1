@@ -5,7 +5,7 @@ const LOCALIDADE = 'pt-BR';
 const QUILOS_POR_TONELADA = 1000;
 const CEM_POR_CENTO = 100;
 export const APROXIMADO = '≈';
-export const MENOS = '–';
+export const MENOS = '−';
 export const SEM_VALOR = '—';
 
 const formatadores = new Map<number, Intl.NumberFormat>();

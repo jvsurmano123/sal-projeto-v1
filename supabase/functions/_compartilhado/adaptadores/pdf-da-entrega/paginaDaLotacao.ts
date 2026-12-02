@@ -19,7 +19,7 @@ const FAIXAS: Readonly<
   acima_do_suporte: { palavra: 'Acima', frase: 'Acima do suporte', token: '--status-danger', forma: 'acima' },
 };
 
-const PROPORCOES = [0.18, 0.08, 0.07, 0.08, 0.09, 0.09, 0.19, 0.22];
+const PROPORCOES = [0.21, 0.08, 0.06, 0.07, 0.08, 0.09, 0.19, 0.22];
 const TITULOS = ['Pasto · retiro', 'AEE ha', 'Cab', 'Peso kg', 'Carga', 'Suporte', 'Carga ÷ suporte', 'Recomendação'];
 
 const COLUNAS: ReadonlyArray<Coluna> = TITULOS.map((titulo, indice) => ({

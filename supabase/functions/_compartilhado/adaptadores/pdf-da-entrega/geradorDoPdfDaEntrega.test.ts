@@ -21,6 +21,12 @@ async function textosDe(conteudo: ConteudoDaEntrega, comentario: string | null =
   return { paginas, todos: paginas.flat() };
 }
 
+function exigirTrechos(todos: ReadonlyArray<string>, esperados: ReadonlyArray<string>) {
+  const corrido = todos.join(' ');
+  const faltando = esperados.filter((esperado) => !corrido.includes(esperado));
+  assert.deepEqual(faltando, [], `trechos que não estão no PDF: ${faltando.join(' | ')}`);
+}
+
 function exigirTextos(todos: ReadonlyArray<string>, esperados: ReadonlyArray<string>) {
   const faltando = esperados.filter((esperado) => !todos.includes(esperado));
   assert.deepEqual(faltando, [], `textos que não estão no PDF: ${faltando.join(' | ')}`);
@@ -31,17 +37,21 @@ Deno.test('D-724 · T-293 · os números do PDF da lotação são os da versão 
 
   await t.step('cada pasto traz a área, as cabeças, o peso, a carga, o suporte e a faixa gravados', () => {
     exigirTextos(todos, ['Mata 2 · Sede', '96', '300', '373', '1.164', '933', 'Acima 125%']);
-    exigirTextos(todos, ['Bebedouro 2 ·', 'Barreiro', '140', '210', '420', '630', '600', 'Atenção', '105%']);
-    exigirTextos(todos, ['Veredão · Barreiro', '190', 'Vazio', 'Reserva · Barreiro', '85', 'Vedado']);
+    exigirTextos(todos, ['140', '210', '420', '630', '600', 'Atenção', '105%', '190', 'Vazio', '85', 'Vedado']);
+    exigirTrechos(todos, ['Bebedouro 2 · Barreiro', 'Veredão · Barreiro', 'Reserva · Barreiro']);
   });
 
   await t.step('a linha da fazenda traz o total publicado e a faixa com palavra (D-912)', () => {
-    exigirTextos(todos, ['Fazenda · 4 pastos', '2.096', '4.210', '747', '801', 'Dentro', '93%']);
+    exigirTextos(todos, ['2.096', '4.210', '747', '801', 'Dentro', '93%']);
+    exigirTrechos(todos, ['Fazenda · 4 pastos']);
   });
 
   await t.step('as recomendações publicadas vão no PDF (D-099)', () => {
-    exigirTextos(todos, ['Tirar 60 garrotes para o', 'Veredão até 15/12.', 'Vedado para a seca.']);
-    assert.ok(todos.some((texto) => texto.startsWith('A fazenda está dentro do suporte nas águas.')));
+    exigirTrechos(todos, [
+      'Tirar 60 garrotes para o Veredão até 15/12.',
+      'Vedado para a seca.',
+      'A fazenda está dentro do suporte nas águas. Aliviar a Mata 2 até 15/12.',
+    ]);
   });
 
   await t.step('o PDF tem a capa e a página da lotação', () => {
@@ -76,7 +86,7 @@ Deno.test('D-724 · T-293 · os números do PDF do planejamento forrageiro são 
   const { todos } = await textosDe(PLANEJAMENTO_DE_EXEMPLO);
 
   exigirTextos(todos, ['Águas · nov a mar', '6.296 t', '6.166 t', '+130 t', 'Sobra capim']);
-  exigirTextos(todos, ['Seca · abr a out', '6.039 t', '8.708 t', '–2.669 t', 'Falta capim']);
+  exigirTextos(todos, ['Seca · abr a out', '6.039 t', '8.708 t', '−2.669 t', 'Falta capim']);
   exigirTextos(todos, ['8.088 t de silagem ·', '202 ha']);
   exigirTextos(todos, ['B-01 · Bois', 'Boi', '551 kg', 'V-02 · Vacas com cria', 'sem curva', 'peso de hoje']);
 });
