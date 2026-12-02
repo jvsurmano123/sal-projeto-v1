@@ -5,7 +5,6 @@ import { criarRelogioEmMemoria } from '../../testes/emMemoria.ts';
 import {
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
-  criarLeitorDeRebanhoEmMemoria,
   criarRepositorioDeDocumentosEmMemoria,
 } from '../../testes/lotacaoEmMemoria.ts';
 import {
@@ -31,14 +30,16 @@ type Rascunho = { readonly recomendacao: RecomendacaoDaLotacao } | 'sem_rascunho
 async function montarCenario(rascunho: Rascunho = { recomendacao: RECOMENDACAO }) {
   const documentos = criarRepositorioDeDocumentosEmMemoria<ConteudoDaLotacao>();
   const relogio = criarRelogioEmMemoria(instanteDeTeste('2026-08-15T03:30:00Z'));
+  let lotes = LOTES_DA_FAZENDA_EXEMPLO;
+  const dependencias = {
+    pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: PASTAGEM_DA_FAZENDA_EXEMPLO }),
+    padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),
+    rebanho: { lerLotesAtivos: () => Promise.resolve(lotes) },
+    relogio,
+    documentos,
+  };
   if (rascunho !== 'sem_rascunho') {
-    await criarSalvarRecomendacaoDaLotacao({
-      pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: PASTAGEM_DA_FAZENDA_EXEMPLO }),
-      padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),
-      rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: LOTES_DA_FAZENDA_EXEMPLO }),
-      relogio,
-      documentos,
-    })({
+    await criarSalvarRecomendacaoDaLotacao(dependencias)({
       usuario: CONSULTOR_RESPONSAVEL,
       fazenda: FAZENDA_EXEMPLO,
       data: diaDeTeste('2026-08-14'),
@@ -47,7 +48,10 @@ async function montarCenario(rascunho: Rascunho = { recomendacao: RECOMENDACAO }
     });
   }
   const gravacoesAntes = documentos.guardados.length;
-  return { documentos, gravacoesAntes, publicarLotacao: criarPublicarLotacao({ documentos, relogio }) };
+  const trocarLotes = (novos: typeof lotes) => {
+    lotes = novos;
+  };
+  return { documentos, gravacoesAntes, trocarLotes, publicarLotacao: criarPublicarLotacao(dependencias) };
 }
 
 function comando(usuario: UsuarioParaAutorizar = CONSULTOR_RESPONSAVEL) {
@@ -79,6 +83,18 @@ describe('D-724 · D-722 · D-099 · publicar a lotação com a recomendação',
     );
     expect(documentos.guardados.at(-1)?.documento).toEqual(resultado.ok && resultado.valor);
     expect(documentos.guardados.at(-1)?.documento.rascunho).toBeNull();
+  });
+
+  it('D-722 · publicar recalcula a lotação com o rebanho de hoje, não com o número salvo no rascunho', async () => {
+    const { publicarLotacao, documentos, trocarLotes } = await montarCenario();
+    const doRascunho = documentos.guardados.at(-1)?.documento.rascunho?.conteudo.lotacao.fazenda;
+    trocarLotes(LOTES_DA_FAZENDA_EXEMPLO.filter(({ loteId }) => loteId !== 'lote-bois'));
+
+    const resultado = await publicarLotacao(comando());
+
+    const publicada = resultado.ok ? resultado.valor.versoes.at(-1)?.conteudo.lotacao.fazenda : undefined;
+    expect(doRascunho?.ok && doRascunho.valor.cabecas).toBe(447);
+    expect(publicada?.ok && publicada.valor.cabecas).toBe(360);
   });
 
   it('D-099 · recusa publicar sem a recomendação geral do consultor e nada é gravado', async () => {

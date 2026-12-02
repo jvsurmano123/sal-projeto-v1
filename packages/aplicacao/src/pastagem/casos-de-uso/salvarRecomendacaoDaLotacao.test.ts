@@ -31,14 +31,17 @@ const RECOMENDACAO = {
 function montarCenario(pastagem = PASTAGEM_DA_FAZENDA_EXEMPLO) {
   const documentos = criarRepositorioDeDocumentosEmMemoria<ConteudoDaLotacao>();
   const relogio = criarRelogioEmMemoria(instanteDeTeste('2026-08-15T14:00:00Z'));
-  const salvarRecomendacaoDaLotacao = criarSalvarRecomendacaoDaLotacao({
+  const leitura = {
     pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: pastagem }),
     padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),
     rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: LOTES_DA_FAZENDA_EXEMPLO }),
+  };
+  const salvarRecomendacaoDaLotacao = criarSalvarRecomendacaoDaLotacao({
+    ...leitura,
     relogio,
     documentos,
   });
-  const publicarLotacao = criarPublicarLotacao({ documentos, relogio });
+  const publicarLotacao = criarPublicarLotacao({ ...leitura, documentos, relogio });
   return { documentos, salvarRecomendacaoDaLotacao, publicarLotacao };
 }
 

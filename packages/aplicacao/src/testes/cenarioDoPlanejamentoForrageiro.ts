@@ -17,7 +17,6 @@ import {
 import {
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
-  criarLeitorDeRebanhoEmMemoria,
   criarRepositorioDeDocumentosDoAnoEmMemoria,
   type PastagemEmMemoria,
 } from './lotacaoEmMemoria.ts';
@@ -46,13 +45,14 @@ export type CenarioDoPlanejamentoForrageiro = {
 
 export function montarCenarioDoPlanejamentoForrageiro(cenario: CenarioDoPlanejamentoForrageiro = {}) {
   const planejamentos = criarRepositorioDeDocumentosDoAnoEmMemoria<ConteudoDoPlanejamentoForrageiro>();
+  let lotes = cenario.lotes ?? LOTES_DA_FAZENDA_EXEMPLO;
   const leitura = {
     pastagem: criarLeitorDePastagemEmMemoria({ [FAZENDA_EXEMPLO.id]: cenario.pastagem ?? PASTAGEM_DA_FAZENDA_EXEMPLO }),
     padroes: criarLeitorDePadroesEmMemoria(
       PADROES_VIGENTES,
       cenario.ajusteDaFazenda === undefined ? {} : { [FAZENDA_EXEMPLO.id]: cenario.ajusteDaFazenda },
     ),
-    rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: cenario.lotes ?? LOTES_DA_FAZENDA_EXEMPLO }),
+    rebanho: { lerLotesAtivos: () => Promise.resolve(lotes) },
     planejamentos,
   };
   return {
@@ -60,9 +60,12 @@ export function montarCenarioDoPlanejamentoForrageiro(cenario: CenarioDoPlanejam
     consultarPlanejamentoForrageiro: criarConsultarPlanejamentoForrageiro(leitura),
     salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro(leitura),
     publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({
-      planejamentos,
+      ...leitura,
       relogio: criarRelogioEmMemoria(instanteDeTeste('2026-02-10T15:00:00Z')),
     }),
+    trocarLotes: (novos: ReadonlyArray<LoteAtivo>) => {
+      lotes = novos;
+    },
   };
 }
 

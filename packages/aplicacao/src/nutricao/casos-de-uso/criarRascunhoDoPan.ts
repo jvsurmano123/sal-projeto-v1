@@ -20,7 +20,7 @@ export type ErroDeCriarRascunhoDoPan =
 
 export type DependenciasDeCriarRascunhoDoPan = {
   readonly pans: RepositorioDoPan;
-  readonly rebanho: LeitorDoRebanhoAtual;
+  readonly rebanho: Pick<LeitorDoRebanhoAtual, 'lerCabecasPorCategoria'>;
 };
 
 export function criarCriarRascunhoDoPan(dependencias: DependenciasDeCriarRascunhoDoPan) {

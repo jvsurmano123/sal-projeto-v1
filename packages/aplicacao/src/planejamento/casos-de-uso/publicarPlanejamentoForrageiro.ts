@@ -1,8 +1,10 @@
 import {
   autorizar,
+  editarRascunho,
   falha,
   paraDiaDaFazenda,
   publicarRascunho,
+  sucesso,
   validarRecomendacaoDoPlanejamentoForrageiro,
   type DocumentoVersionado,
   type ErroDaRecomendacaoDoPlanejamentoForrageiro,
@@ -12,7 +14,12 @@ import {
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { Relogio } from '../../compartilhado/portas.ts';
-import type { PedidoDePlanejamentoForrageiro } from '../lerPlanejamentoForrageiro.ts';
+import {
+  lerPlanejamentoForrageiro,
+  type DependenciasDoCalculoDoPlanejamento,
+  type ErroDaConsultaDoPlanejamentoForrageiro,
+  type PedidoDePlanejamentoForrageiro,
+} from '../lerPlanejamentoForrageiro.ts';
 import type { ConteudoDoPlanejamentoForrageiro } from '../planejamentoForrageiroConsultado.ts';
 import type { RepositorioDePlanejamentosForrageiros } from '../portas.ts';
 
@@ -21,12 +28,27 @@ export type ComandoDePublicarPlanejamentoForrageiro = PedidoDePlanejamentoForrag
 };
 
 export type ErroDePublicarPlanejamentoForrageiro =
-  RecusaNaFazenda | ErroDePublicacao<ErroDaRecomendacaoDoPlanejamentoForrageiro>;
+  | RecusaNaFazenda
+  | ErroDaConsultaDoPlanejamentoForrageiro
+  | ErroDePublicacao<ErroDaRecomendacaoDoPlanejamentoForrageiro>;
 
-export type DependenciasDePublicarPlanejamentoForrageiro = {
+export type DependenciasDePublicarPlanejamentoForrageiro = DependenciasDoCalculoDoPlanejamento & {
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;
   readonly relogio: Relogio;
 };
+
+async function recalcularRascunho(
+  dependencias: DependenciasDoCalculoDoPlanejamento,
+  comando: ComandoDePublicarPlanejamentoForrageiro,
+  { planejamento: doRascunho, recomendacao }: ConteudoDoPlanejamentoForrageiro,
+): Promise<Resultado<ConteudoDoPlanejamentoForrageiro, ErroDaConsultaDoPlanejamentoForrageiro>> {
+  const planejamento = await lerPlanejamentoForrageiro(dependencias, {
+    fazenda: comando.fazenda,
+    ano: comando.ano,
+    premissasInformadas: doRascunho.premissas,
+  });
+  return planejamento.ok ? sucesso({ planejamento: planejamento.valor, recomendacao }) : planejamento;
+}
 
 export function criarPublicarPlanejamentoForrageiro(dependencias: DependenciasDePublicarPlanejamentoForrageiro) {
   return async function publicarPlanejamentoForrageiro(
@@ -40,9 +62,13 @@ export function criarPublicarPlanejamentoForrageiro(dependencias: DependenciasDe
     if (documento === undefined || documento.rascunho === null) {
       return falha({ codigo: 'sem_rascunho' });
     }
-    const publicado = publicarRascunho(documento, {
+    const recalculado = await recalcularRascunho(dependencias, comando, documento.rascunho.conteudo);
+    if (!recalculado.ok) {
+      return recalculado;
+    }
+    const publicado = publicarRascunho(editarRascunho(documento, recalculado.valor), {
       dia: paraDiaDaFazenda(dependencias.relogio.agora(), comando.fazenda.fuso),
-      versoesUsadas: documento.rascunho.conteudo.planejamento.versoesUsadas,
+      versoesUsadas: recalculado.valor.planejamento.versoesUsadas,
       validar: (conteudo: ConteudoDoPlanejamentoForrageiro) =>
         validarRecomendacaoDoPlanejamentoForrageiro(conteudo.recomendacao),
     });

@@ -70,6 +70,17 @@ describe('D-349 · D-722 · D-724 · D-106 · publicarPlanejamentoForrageiro: ve
     expect(conteudo?.planejamento.balanco.aguas.silagem?.hectares).toBeCloseTo(8001 / 0.33 / 1000 / 40, 6);
   });
 
+  it('D-722 · publicar recalcula o balanço com o rebanho de hoje, não com o número salvo no rascunho', async () => {
+    const cenario = await montarComRascunho();
+    const doRascunho = cenario.planejamentos.guardados.at(-1)?.documento.rascunho?.conteudo.planejamento.balanco;
+    cenario.trocarLotes([]);
+
+    const documento = valorDe(await cenario.publicarPlanejamentoForrageiro(comando()));
+
+    expect(doRascunho?.aguas.demandaEmKgMs).toBeGreaterThan(0);
+    expect(documento.versoes[0]?.conteudo.planejamento.balanco.aguas.demandaEmKgMs).toBe(0);
+  });
+
   it('D-349 · editar depois de publicar abre o rascunho baseado na v1, e a v1 não muda', async () => {
     const cenario = await montarComRascunho();
     const publicado = valorDe(await cenario.publicarPlanejamentoForrageiro(comando()));

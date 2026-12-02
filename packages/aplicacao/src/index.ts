@@ -57,10 +57,11 @@ export {
   type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro,
   type ErroDeSalvarRascunhoDoPlanejamentoForrageiro,
 } from './planejamento/casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
-export type {
-  DependenciasDoCalculoDoPlanejamento,
-  ErroDaConsultaDoPlanejamentoForrageiro,
-  PedidoDePlanejamentoForrageiro,
+export {
+  lerPlanejamentoForrageiro,
+  type DependenciasDoCalculoDoPlanejamento,
+  type ErroDaConsultaDoPlanejamentoForrageiro,
+  type PedidoDePlanejamentoForrageiro,
 } from './planejamento/lerPlanejamentoForrageiro.ts';
 export type {
   AvisoDoPlanejamentoForrageiro,
@@ -86,7 +87,12 @@ export {
   type DependenciasDeSalvarRecomendacaoDaLotacao,
   type ErroDeSalvarRecomendacaoDaLotacao,
 } from './pastagem/casos-de-uso/salvarRecomendacaoDaLotacao.ts';
-export type { DependenciasDaLotacao, ErroDaConsultaDaLotacao, PedidoDeLotacao } from './pastagem/lerLotacao.ts';
+export {
+  lerLotacao,
+  type DependenciasDaLotacao,
+  type ErroDaConsultaDaLotacao,
+  type PedidoDeLotacao,
+} from './pastagem/lerLotacao.ts';
 export type { AvisoDaConsulta } from './pastagem/avisosDaLotacao.ts';
 export type {
   ConteudoDaLotacao,
