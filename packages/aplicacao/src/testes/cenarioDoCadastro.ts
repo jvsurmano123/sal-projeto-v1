@@ -20,6 +20,7 @@ export const MOMBACA = 'mombaca';
 export const LOTE_IMPORTADO = 'lote-importado-sem-categoria';
 export const LOTE_COM_CATEGORIA = 'lote-de-garrotes';
 export const LOTE_JA_REVISADO = 'lote-ja-revisado';
+export const AREA_FORMADA_EM_HA = 100;
 export const AGORA = instanteDeTeste('2026-12-02T09:30:00-04:00');
 
 export const RESPONSAVEL: UsuarioParaAutorizar = {
@@ -70,7 +71,9 @@ const FORRAGEIRAS = {
 export function montarCenarioDoCadastro() {
   const cadastro = criarCadastroDoNucleoEmMemoria({
     fazendaId: FAZENDA,
-    pastos: [{ id: PASTO, areaFormada: hectaresDeTeste(100), fracaoDeProducaoEfetiva: fracaoDeTeste(1) }],
+    pastos: [
+      { id: PASTO, areaFormada: hectaresDeTeste(AREA_FORMADA_EM_HA), fracaoDeProducaoEfetiva: fracaoDeTeste(1) },
+    ],
     lotes: [
       { id: LOTE_IMPORTADO, categoria: 'a_revisar', revisaoDaImportacao: 'pendente' },
       { id: LOTE_COM_CATEGORIA, categoria: 'garrote', revisaoDaImportacao: 'sem_revisao' },

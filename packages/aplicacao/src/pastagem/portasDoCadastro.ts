@@ -1,0 +1,66 @@
+import type {
+  AjusteLocalDoPasto,
+  CategoriaAnimal,
+  CategoriaDoLote,
+  Fracao,
+  Hectares,
+  Instante,
+  PadraoDoPasto,
+  Vedacao,
+} from '@central/dominio';
+import type { Leitura } from '../nutricao/portas.ts';
+
+export type PastoDoCadastro = {
+  readonly id: string;
+  readonly areaFormada: Hectares;
+  readonly fracaoDeProducaoEfetiva: Fracao;
+};
+
+export type ParametrosDoPastoAjustados = {
+  readonly fazendaId: string;
+  readonly pastoId: string;
+  readonly forrageiraId: string;
+  readonly fracaoDaAreaEfetiva: Fracao;
+  readonly ajuste: AjusteLocalDoPasto | null;
+  readonly autorId: string;
+  readonly ajustadoEm: Instante;
+};
+
+export type MotivoDaVedacao = 'vedacao' | 'reforma';
+
+export type VedacaoDoPasto = {
+  readonly fazendaId: string;
+  readonly pastoId: string;
+  readonly vedacao: Vedacao;
+  readonly motivo: MotivoDaVedacao;
+  readonly autorId: string;
+  readonly registradaEm: Instante;
+};
+
+export type SituacaoDaRevisaoDeCategoria = 'pendente' | 'fechada' | 'sem_revisao';
+
+export type LoteParaRevisar = {
+  readonly id: string;
+  readonly categoria: CategoriaDoLote;
+  readonly revisaoDaImportacao: SituacaoDaRevisaoDeCategoria;
+};
+
+export type CategoriaRevisada = {
+  readonly fazendaId: string;
+  readonly loteId: string;
+  readonly categoria: CategoriaAnimal;
+  readonly revisorId: string;
+  readonly revisadaEm: Instante;
+};
+
+export type RepositorioDeCadastroDoNucleo = {
+  readonly lerPasto: (fazendaId: string, pastoId: string) => Leitura<PastoDoCadastro | null>;
+  readonly guardarParametrosDoPasto: (parametros: ParametrosDoPastoAjustados) => Leitura<ParametrosDoPastoAjustados>;
+  readonly guardarVedacao: (vedacao: VedacaoDoPasto) => Leitura<VedacaoDoPasto>;
+  readonly lerLoteParaRevisar: (fazendaId: string, loteId: string) => Leitura<LoteParaRevisar | null>;
+  readonly guardarCategoriaRevisada: (revisada: CategoriaRevisada) => Leitura<CategoriaRevisada>;
+};
+
+export type LeitorDoPadraoDoPasto = {
+  readonly lerPadraoDoPasto: (fazendaId: string, forrageiraId: string) => Leitura<PadraoDoPasto | null>;
+};
