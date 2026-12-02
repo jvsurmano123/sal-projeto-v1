@@ -3,9 +3,13 @@ import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
-import { agoraEmMsDoServidor } from './adaptadores/relogio.ts';
+import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
+import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
+import { criarRepositorioDeAjustesDaFazendaSupabase } from './adaptadores/repositorioDeAjustesDaFazendaSupabase.ts';
+import { criarRepositorioDoPadraoDeManejoSupabase } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
+import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 
 export function comporServidor(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): DependenciasDaFuncao {
   return {
@@ -14,5 +18,19 @@ export function comporServidor(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     escreverLog: escreverLogNoConsole,
     agoraEmMs: agoraEmMsDoServidor,
     novoIdDeRequisicao,
+  };
+}
+
+export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDosPadroesMaxima {
+  const cliente = criarClienteDoServidor(ambiente);
+  const ajustes = criarRepositorioDeAjustesDaFazendaSupabase(cliente);
+  return {
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    casosDeUsoDoAutor: (autorId) =>
+      ligarCasosDeUsoDosPadroesMaxima({
+        padroes: criarRepositorioDoPadraoDeManejoSupabase(cliente, autorId),
+        ajustes,
+        relogio: relogioDoServidor,
+      }),
   };
 }

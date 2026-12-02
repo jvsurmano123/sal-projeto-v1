@@ -1,3 +1,5 @@
+import type { UsuarioParaAutorizar } from '@central/dominio';
+
 export type NivelDaSessao = 'aal1' | 'aal2';
 
 export type UsuarioAutenticado = { readonly id: string; readonly nivelDaSessao: NivelDaSessao };
@@ -5,6 +7,8 @@ export type UsuarioAutenticado = { readonly id: string; readonly nivelDaSessao: 
 export type VerificadorDeSessao = (token: string) => Promise<UsuarioAutenticado | undefined>;
 
 export type ConsultaDoSegundoFator = (usuarioId: string) => Promise<boolean>;
+
+export type LeitorDoUsuarioParaAutorizar = (usuarioId: string) => Promise<UsuarioParaAutorizar>;
 
 const PREFIXO_BEARER = /^bearer\s+(\S+)$/i;
 

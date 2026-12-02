@@ -16,6 +16,16 @@ Deno.test('ENG-170 · o ambiente do servidor vem das variáveis do Supabase', as
     );
   });
 
+  await t.step('ENG-072 · sem a chave de serviço a function não sobe, porque só ela grava depois de autorizar', () => {
+    const variaveis: Record<string, string> = { SUPABASE_URL: 'http://kong:8000', SUPABASE_ANON_KEY: 'anon' };
+
+    assert.throws(
+      () => lerAmbienteDoServidor((nome) => variaveis[nome]),
+      (erro: unknown) =>
+        erro instanceof ErroInterno && erro.message === 'variável de ambiente SUPABASE_SERVICE_ROLE_KEY ausente',
+    );
+  });
+
   await t.step('variável ausente é defeito de configuração, com o nome dela e sem valor', () => {
     assert.throws(
       () => lerAmbienteDoServidor((nome) => (nome === 'SUPABASE_URL' ? 'http://kong:8000' : undefined)),
