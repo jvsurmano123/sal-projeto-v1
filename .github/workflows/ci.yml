@@ -16,6 +16,8 @@ permissions:
 
 # Valores fictícios: o build só precisa que as variáveis existam. Nenhum segredo é usado.
 env:
+  CENTRAL_PORTA_DESENVOLVIMENTO: '5280'
+  CENTRAL_PORTA_PREVIA: '5281'
   VITE_SUPABASE_URL: https://example.supabase.co
   VITE_SUPABASE_ANON_KEY: dummy
 

@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 
-export const PORTA_DE_DESENVOLVIMENTO = 5180;
-export const PORTA_DA_PREVIA = 5181;
+export const PORTA_DE_DESENVOLVIMENTO = Number(process.env['CENTRAL_PORTA_DESENVOLVIMENTO'] ?? 5180);
+export const PORTA_DA_PREVIA = Number(process.env['CENTRAL_PORTA_PREVIA'] ?? 5181);
 
 export const opcoesDoPwa = {
   registerType: 'autoUpdate',
