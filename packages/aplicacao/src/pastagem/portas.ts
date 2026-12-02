@@ -1,6 +1,7 @@
 import type {
   AjusteLocalDaFazenda,
   AjusteLocalDoPasto,
+  CurvaDeGanhoDoGrupo,
   Fracao,
   Hectares,
   ParametrosDaForrageira,
@@ -45,6 +46,7 @@ export type PadroesVigentes = {
     readonly manejo: ParametrosDeManejo;
     readonly tamanhoMaximoDeLote: TamanhoMaximoDeLote;
     readonly metas: MetasDaLotacao;
+    readonly curvasDeGanho: ReadonlyArray<CurvaDeGanhoDoGrupo>;
   };
   readonly categorias: { readonly versao: number; readonly uaDeReferencia: TabelaDeUaDeReferencia };
 };

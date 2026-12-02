@@ -336,6 +336,11 @@ Toneladas de silagem e hectares de milho que cobririam o déficit da época (pad
 **Operação do trato / Trato executado**:
 A Operação do trato é uma linha do plano de Tratos culturais: nome, produto, dose em kg/ha, mês e os pastos escolhidos; o planejado do pasto é dose × área (D-099a, D-327). O Trato executado é o que a Fazenda informa: dia, área feita e quantidade usada, inclusive parcial; o plano mostra planejado × executado e o insumo sai do estoque (D-328).
 _Evite_: Adubação (é um tipo de operação), serviço
+**Planejamento forrageiro**:
+Balanço de capim da fazenda inteira por Época no ano: oferta, demanda, saldo e equivalente em silagem, com a recomendação escrita pelo consultor. É um documento versionado; o balanço vivo é só do consultor e o cliente vê a versão entregue (spec 0006 Parte B, V-01, D-349, D-350, D-352).
+
+**Premissa do lote**:
+Grupo da Curva de ganho e peso de venda escolhidos para um Lote no Planejamento forrageiro. Começa sugerida pelo grupo da categoria com mais cabeças (Boi, Garrote, Bezerro) e é editável; lote sem curva fica com o peso de hoje (spec 0006, F-04).
 
 **Resíduo final da seca**:
 Capim que sobra no pasto no fim da seca (kg de MS/ha e cm): Produção efetiva − cobertura morta desejada − forragem consumida no ano (spec 0005, 3.2).

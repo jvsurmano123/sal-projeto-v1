@@ -71,7 +71,10 @@ function referenciaDaConsulta(
   };
 }
 
-async function lerDaFazenda(dependencias: DependenciasDaLotacao, fazendaId: string) {
+export async function lerDaFazenda(
+  dependencias: Pick<DependenciasDaLotacao, 'pastagem' | 'padroes' | 'rebanho'>,
+  fazendaId: string,
+) {
   const [pastos, parametros, vedacoes, padroes, ajusteDaFazenda, lotes] = await Promise.all([
     dependencias.pastagem.lerPastos(fazendaId),
     dependencias.pastagem.lerParametrosDosPastos(fazendaId),
@@ -83,6 +86,9 @@ async function lerDaFazenda(dependencias: DependenciasDaLotacao, fazendaId: stri
   return { pastagem: { pastos, parametros, vedacoes }, padroes, ajusteDaFazenda, lotes };
 }
 
-function gadoDosLotesAtivos(lotes: ReadonlyArray<LoteAtivo>, padroes: PadroesVigentes): ReadonlyArray<GadoDoLoteAtivo> {
+export function gadoDosLotesAtivos(
+  lotes: ReadonlyArray<LoteAtivo>,
+  padroes: PadroesVigentes,
+): ReadonlyArray<GadoDoLoteAtivo> {
   return lotes.map((lote) => ({ lote, gado: gadoDoLote(lote.composicao, padroes.categorias.uaDeReferencia) }));
 }
