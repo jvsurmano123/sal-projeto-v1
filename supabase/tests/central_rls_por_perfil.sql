@@ -258,7 +258,7 @@ INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, supleme
   ('cb700000-0000-0000-0000-0000000000a1', :'faz_a', :'ver_a', :'supl_a', :'fv_a', 4.2, 25),
   ('cb700000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'supl_b', :'fv_b', 5.1, 30);
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 35 tabelas da spec 0003', '35',
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 37 tabelas da spec 0003', '37',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',
