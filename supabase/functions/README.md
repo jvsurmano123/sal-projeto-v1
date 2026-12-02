@@ -49,11 +49,14 @@ Cada linha tem `nivel` (`debug`, `info`, `aviso`, `erro`), `mensagem`, `funcao`,
 
 ## Funções
 
-| Função                   | Caso de uso (`@central/aplicacao`) | Entrada (`@central/contratos`)                          | Quem pode                                                                                        | Decisões            |
-| ------------------------ | ---------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------- |
-| `editar-padrao`          | `editarPadraoDeManejo`             | `esquemaDeEditarPadrao`                                 | só a diretoria técnica                                                                           | D-046, D-047, D-216 |
-| `publicar-padrao`        | `publicarPadrao`                   | `esquemaDePublicarPadrao` (`fuso` IANA de quem publica) | só a diretoria técnica                                                                           | D-046, D-047, D-216 |
-| `ajustar-padrao-fazenda` | `ajustarPadraoDaFazenda`           | `esquemaDeAjustarPadraoDaFazenda`                       | quem tem vínculo com a fazenda e pode planejar (consultor responsável e secundário, pela matriz) | D-048, D-216        |
+| Função                    | Caso de uso (`@central/aplicacao`) | Entrada (`@central/contratos`)                          | Quem pode                                                                                        | Decisões            |
+| ------------------------- | ---------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------- |
+| `editar-padrao`           | `editarPadraoDeManejo`             | `esquemaDeEditarPadrao`                                 | só a diretoria técnica                                                                           | D-046, D-047, D-216 |
+| `publicar-padrao`         | `publicarPadrao`                   | `esquemaDePublicarPadrao` (`fuso` IANA de quem publica) | só a diretoria técnica                                                                           | D-046, D-047, D-216 |
+| `ajustar-padrao-fazenda`  | `ajustarPadraoDaFazenda`           | `esquemaDeAjustarPadraoDaFazenda`                       | quem tem vínculo com a fazenda e pode planejar (consultor responsável e secundário, pela matriz) | D-048, D-216        |
+| `ajustar-pasto`           | `ajustarParametrosDoPasto`         | `esquemaDeAjustarPasto`                                 | quem tem vínculo com a fazenda e pode planejar (consultor responsável e secundário, pela matriz) | D-913, D-048, D-216 |
+| `registrar-vedacao`       | `registrarVedacao`                 | `esquemaDeRegistrarVedacao`                             | quem tem vínculo com a fazenda e pode planejar (consultor responsável e secundário, pela matriz) | D-917, D-331, D-216 |
+| `corrigir-categoria-lote` | `corrigirCategoriaDoLote`          | `esquemaDeCorrigirCategoriaDoLote`                      | quem tem vínculo com a fazenda e pode planejar (consultor responsável e secundário, pela matriz) | D-830, D-216        |
 
 Cada uma é dividida em `index.ts` (só `servirFuncao(definir…(comporPadroesMaxima()))`) e no arquivo da definição (`editarPadrao.ts`…), que recebe o `ServidorDosPadroesMaxima` (`_compartilhado/padroesMaxima.ts`) e é testado com os repositórios em memória de `@central/aplicacao/testes`. A definição lê o usuário para autorizar (vínculos, perfil, retiros e papéis ativos na equipe Máxima) pelo `lerUsuarioParaAutorizar`, chama o caso de uso e converte o erro com `falhaDoCasoDeUso`: recusa de autorização é 403, falha do banco é 500 `defeito_interno`, o resto é regra (422) com `campo` e `detalhe` quando houver.
 
@@ -61,14 +64,24 @@ Cada uma é dividida em `index.ts` (só `servirFuncao(definir…(comporPadroesMa
 
 **Idempotência** (ENG-090): editar com o mesmo conteúdo não muda nada nem gera auditoria; repetir a publicação não cria outra versão (o domínio responde `sem_rascunho`, 422, e o banco devolve a versão já criada se o número repetir); repetir o mesmo ajuste devolve o mesmo registro, sem gravar de novo.
 
+### Cadastro do núcleo (issue 342)
+
+As três funções do cadastro seguem o mesmo molde, com o `ServidorDoCadastroDoNucleo` (`_compartilhado/cadastroDoNucleo.ts`). Todo comando traz a **`chave`** (uuid gerado pelo app uma vez e reenviado igual em cada nova tentativa, ENG-090), e o repositório `RepositorioDeCadastroDoNucleo` é criado **por comando** com essa chave (`casosDeUsoDoComando(chave)`).
+
+- **`ajustar-pasto`**: forrageira (pelo **código** do padrão, ex. `braquiarao`, o mesmo que a leitura do núcleo devolve), fração da área efetiva e, opcionalmente, produção potencial, diferimento e oferta de forragem, sempre com justificativa. Responde o suporte novo do pasto para a tela conferir. Grava por `central.guardar_parametros_do_pasto`: a chave vira o `id` do `pasto_parametro`, a linha ativa anterior é inativada, e o gatilho `central.auditar_escrita()` audita a inativação e a linha nova.
+- **`registrar-vedacao`**: início, fim e motivo (`vedacao` ou `reforma`). Grava por `central.registrar_vedacao_do_pasto`: a chave vira o `id` do evento `vedacao` e o `periodo_vedacao` aponta para ele.
+- **`corrigir-categoria-lote`**: só para lote importado com a linha técnica `a_revisar` e revisão de categoria pendente (D-830). Grava por `central.corrigir_categoria_do_lote_importado`: a chave vira o `id` do evento `mudanca_categoria`, a linha `a_revisar` da composição recebe a categoria e o sexo dela, a versão do lote sobe e a `migracao.revisao_categoria_lote` fecha com categoria, sexo, era, revisor e hora. Repetir a chave devolve a mesma resposta (a função lê a correção já aplicada pelo evento).
+
+Nas três, a função do banco marca o autor e `via = 'api'` na transação (`central.autor_id`, `central.via`) para o gatilho de auditoria, e repetir a mesma chave devolve o instante já gravado sem gravar nem auditar de novo; a mesma chave em outro pasto, lote ou tipo de evento é recusada (`unique_violation`, 500). As leituras do servidor são `central.ler_lote_para_revisar` (categoria do lote e situação da revisão da importação), o `pasto` ativo com área oficial (sem área, o pasto não serve para o ajuste) e o leitor do padrão do pasto (forrageira na última versão publicada e o padrão de manejo vigente com o ajuste da fazenda).
+
 ## Pastas
 
 - `_compartilhado/servir.ts`: a entrada de toda função.
 - `_compartilhado/manipulador.ts`, `resposta.ts`, `log.ts` e `autenticacao.ts`: o que é comum, sem plataforma, testado com dependências em memória (`_compartilhado/testes/`).
 - `_compartilhado/composicao.ts`: o **único** lugar que cria os adaptadores do servidor (ENG-214).
-- `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids, ambiente, cliente `service_role` (`clienteDoServidor.ts`), leitor do usuário para autorizar e os repositórios do padrão de manejo e dos ajustes da fazenda no Supabase.
-- `_compartilhado/padroesMaxima.ts`: liga os casos de uso dos padrões às portas (usado pela composição e pelos testes).
-- `_compartilhado/testes/`: dependências em memória, cenário dos padrões e um PostgREST falso para testar os adaptadores sem banco.
+- `_compartilhado/adaptadores/`: Auth do Supabase, escritor de log, relógio, ids, ambiente, cliente `service_role` (`clienteDoServidor.ts`), leitor do usuário para autorizar, os repositórios do padrão de manejo e dos ajustes da fazenda, o repositório do cadastro do núcleo e o leitor do padrão do pasto no Supabase.
+- `_compartilhado/padroesMaxima.ts` e `_compartilhado/cadastroDoNucleo.ts`: ligam os casos de uso dos padrões e do cadastro às portas (usados pela composição e pelos testes).
+- `_compartilhado/testes/`: dependências em memória, cenários dos padrões e do cadastro e um PostgREST falso para testar os adaptadores sem banco. Os testes importam os adaptadores em memória direto do arquivo (`@central/aplicacao/testes/cadastroDoNucleoEmMemoria.ts`), nunca pelo índice, que importa o `vitest`.
 
 ## O que pode e o que não pode importar
 

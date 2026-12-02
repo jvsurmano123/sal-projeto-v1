@@ -62,3 +62,12 @@ import_map = "./functions/deno.json"
 
 [functions.ajustar-padrao-fazenda]
 import_map = "./functions/deno.json"
+
+[functions.ajustar-pasto]
+import_map = "./functions/deno.json"
+
+[functions.registrar-vedacao]
+import_map = "./functions/deno.json"
+
+[functions.corrigir-categoria-lote]
+import_map = "./functions/deno.json"
