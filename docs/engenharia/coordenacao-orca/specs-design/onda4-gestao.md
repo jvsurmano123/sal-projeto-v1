@@ -1,0 +1,5 @@
+# Onda 4D · Gestor, diretoria e padrões Máxima
+Leia primeiro e siga `.orca-specs/briefing-comum.md` (nesta worktree). Design system ORIGINAL: página "01 · Design system" do arquivo "Central máxima", com as cascas da página 02 (S-01). **Não use** a página "00 · Direção de arte" nem o arquivo "Variacoes design system".
+**Página do Paper (arquivo "Central máxima"):** crie `09 · Gestão e padrões`. **Diário:** `docs/produto/central-maxima/prototipos/onda-4-gestao.md`.
+Telas (inventário, seções 3.5 e 6), em PC (e no celular as de consulta rápida): T-300 Equipe; T-301 Carteira da região; T-302 Previsão de núcleo; T-303 Aprovações (entregas e despesas); T-304 Contratos e renovações; T-305 Capacidade e custo por cliente (margem só para a diretoria); T-306 Satisfação; T-307 Distribuir carteira; T-308 Relatório gerencial; T-309 Custo de IA; padrões T-600 a T-613 (visão de versões e editor de cada padrão, com "publicar nova versão"); layout de PDF das entregas (modelo Máxima).
+Siga os Review Checkpoints do guia do Paper.

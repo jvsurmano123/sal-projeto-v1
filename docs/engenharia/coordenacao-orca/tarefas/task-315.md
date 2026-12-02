@@ -1,0 +1,17 @@
+# Tarefa: issue #315 · [Núcleo · Banco] Equipe Máxima, atribuição de clientes e vínculo do consultor
+
+Implemente a issue #315 do repositório jvsurmano123/sal-projeto-v1 (leia com `gh issue view 315` e o épico dela). É do **Núcleo · 15 dias** (D-910) e destrava a tela de entrar do consultor (#345). Já estão na main: schema `central` com RLS (#205), tipos gerados (#206, `pnpm banco:tipos`/`banco:tipos:conferir`), padrões Máxima no banco (#314, se o PR #369 já tiver entrado; senão integre quando entrar) e a fazenda de teste (#207, `pnpm banco:semear`, com usuários de cada perfil). Atualize o seed e os testes de RLS por perfil para cobrir a equipe Máxima e o vínculo do consultor. O dono delegou as aprovações (D-924): decida detalhes pela spec 0003 e pelas decisões D-715/D-716 e registre no PR. A VPS é compartilhada: Supabase local só para testar, com project_id/portas próprios se houver conflito, e derrube depois.
+
+Em paralelo: #216, #314, #328, #347. Mexa só no que a sua tarefa exige e integre a main antes de abrir o PR.
+
+## Regras comuns (leia antes de tudo)
+- Responda e escreva em **português do Brasil**.
+- Leia `AGENTS.md`, `docs/engenharia/manual.md`, `docs/engenharia/checklist-revisao.md`, `docs/engenharia/backlog-e-tarefas.md` e a `docs/adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md`. Siga as regras ENG à risca, em especial: **nenhum comentário em nenhum arquivo novo** (ENG-199, inclusive JSON/tsconfig/YAML quando possível), sem `eslint-disable`/`@ts-ignore`, versões exatas de dependências (ENG-206), Context7 antes de instalar qualquer dependência (AGENTS.md), **somente pnpm**.
+- A tarefa é a issue do GitHub indicada (`gh issue view N`). Os critérios de aceite dela são o contrato. Se um critério for impossível ou contraditório, use `ask` antes de inventar.
+- **Não altere o app atual** (`src/`, `public/`, configs da raiz que o app atual usa) além do mínimo que a tarefa exige; o app atual precisa continuar passando em `pnpm build`, `pnpm test:run` e no CI.
+- Banco: **nunca** toque no Supabase de produção. Use só local/Docker. A VPS é compartilhada (4 CPUs, ~8 GB livres, outros serviços rodando): suba containers só para testar e derrube em seguida.
+- Git: crie uma branch `feat/<numero>-<slug>` a partir de `origin/main`. Conventional Commits em pt-BR; toda mensagem de commit termina com a linha `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. A autoria git já está configurada (jvsurmano123); não a altere.
+- Ao terminar: rode lint/tipos/testes localmente, faça push e abra **um PR** para `main` com o modelo do manual (ENG-134: O que muda, Por quê, Onde focar na revisão, Como verifiquei, Riscos, Checklist), com `Closes #N` (ENG-139), e a descrição terminando com a linha `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Use `--body-file`. **Não faça merge.**
+- Quadro do projeto: mova a issue para "Fazendo" ao começar e para "Revisão" ao abrir o PR: `gh project item-list 1 --owner jvsurmano123 --limit 300 --format json` para achar o item; projeto `PVT_kwHOC7H8Dc4BuGJc`, campo Status `PVTSSF_lAHOC7H8Dc4BuGJczhsMPkg` (pegue os ids das opções com `gh project field-list 1 --owner jvsurmano123 --format json`).
+- Espere o CI do PR terminar (`gh pr checks <n> --watch`). Se falhar por causa sua, corrija e faça push de novo.
+- `worker_done` com: número e link do PR, resultado do CI, o que foi verificado (comandos e saídas resumidas), desvios dos critérios e riscos.

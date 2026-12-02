@@ -1,0 +1,19 @@
+# Pendentes do coordenador (02/12)
+- Quando #406 e #420 entrarem: pedir integração da main a #415 (ctx_ab3f5d8054d3), #417 (ctx_26202b10040e, em CONFLITO) e às telas que conflitarem; reativar vigia.
+- Quando #406, #416, #413, #418, #419 entrarem: chamar #422 (ctx_a82dedd4e99e/ctx_ec7263dc0f65) para integrar e ajustar Leitura<T>.
+- #423 (#342): aguardando renomear migration p/ 20261202231000; depois vigia (entra após #416).
+- #343 (ctx_18664286c899) codando.
+- Abrir tarefas de acabamento: PAN (celular, Exportar, Histórico, Entregar, O que mudou, prévia), Lotação (dados faltantes, Exportar, celular/escuro), Pastos (KML, Novo, Excluir, cochos, retiro/área), Revisão (Concluir revisão).
+- #423 renomeado (fec2218): pôr vigia quando #416 entrar.
+- #424 (#343) pronto: entra depois de #416/#413; pôr no vigia quando 416 entrar.
+- #426 (#411) pronto: entra depois de #414; pôr no vigia quando 414 entrar.
+- #427 (#355) pronto: entra depois de #424.
+- #429 (acabamento PAN, issue 425) pronto: entra depois de #415.
+- #431 (Concluir revisão, issue 430) pronto: entra depois de #417; SQL não rodou local, CI banco confirma.
+- #409 fora do vigia: só depois do #416 entrar (ordem por causa do aal2).
+- #432 (acabamento Lotação+Pastos, issue 428) pronto: entra depois de #418 e #419.
+- #421 saiu do vigia (edge-functions = vitest, storybook cancelado por tempo): integrar main depois do #420 e voltar à lista.
+- CI DESLIGADO (gh workflow disable 423716958) a pedido do dono para a demo de 03/12; religar depois com gh workflow enable 423716958 e resolver falhas. Vigia parado.
+- Donos de módulo: Base do campo ctx_481eedcaa5a9; Sanitário+Tratos ctx_e012e1f1347d; Estoque ctx_625bc25e06f4; Rebanho ctx_c7db95353cae. Próximos: Distribuição (241-247), Pasto (248-253), Ações+Voz (288-294).
+- Depois do integrador: reorganização (módulos se registram sozinhos, READMEs por módulo, tipos gerados no merge), dono da plataforma, fila de merge local com renumeração de migrations; só então liberar telas e subir para 6-7 agentes.
+- Quando o PR da Distribuição (242) entrar: pedir ao dono da Base do campo (ctx_481eedcaa5a9) para aceitar EventoDeDistribuicao v2 na união dos eventos.

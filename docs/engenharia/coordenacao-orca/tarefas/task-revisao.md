@@ -1,0 +1,5 @@
+# Tarefa: revisão de agente (ENG-135) dos PRs de banco e Edge Functions do núcleo
+
+Revise, sem reescrever, os PRs #416 (documentos, trava, entrega, auditoria), #423 (Edge Functions de cadastro), #424 (salvar rascunho e publicar documentos) e #427 (PDF de entrega). Foco: segurança (RLS, service_role só no servidor, SECURITY DEFINER com search_path fixo, nenhuma chave em log, autorização por perfil e vínculo, aal2 do PR #409), integridade (sem DELETE, eventos imutáveis, trava da versão publicada, idempotência, conflito de versão), D-722 (servidor recalcula), ENG do manual (docs/engenharia/manual.md e checklist-revisao.md) e a ADR 0010.
+
+Para cada PR, poste um comentário de revisão (`gh pr review <n> --comment --body-file ...`) com os achados ordenados por gravidade, cada um com arquivo:linha, cenário concreto de falha e correção sugerida; marque o checklist de revisão. Achado grave e objetivo (falha de segurança ou perda de dado): corrija você mesmo com commit na branch do PR (sem force-push), rode os testes da área e diga no comentário. Não faça merge. worker_done com o resumo dos achados por PR.

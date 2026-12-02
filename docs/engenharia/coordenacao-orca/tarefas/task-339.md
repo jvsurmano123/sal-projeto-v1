@@ -1,0 +1,17 @@
+# Tarefa: issue #339 · [Núcleo · Aplicação] Criar, editar, resumir e publicar o PAN
+
+Implemente a issue #339 do repositório jvsurmano123/sal-projeto-v1 (leia com `gh issue view 339` e o épico #308). Caso de uso do **Núcleo · 15 dias** (D-910) na camada `@central/aplicacao`: criar, editar, resumir e publicar o PAN, seguindo o molde da ADR 0010 (portas pequenas, versões em memória, nada de Supabase) e o padrão já usado na aplicação (#345). Domínio pronto na main: PAN (#333: calcularPan, validarPublicacaoDoPan, compararComVersaoAnterior, rascunhoComRebanhoAtual), publicarPan e documento versionado (#334), autorização do núcleo (#335). **Imports relativos com extensão '.ts' explícita** (regra desde o #395; rode `pnpm extensoes:ts` se precisar). Em paralelo a #336 também mexe em `@central/aplicacao` (lotação): cuidado com o index.ts e integre a main antes de abrir o PR. TDD com testes em commit próprio antes do código. O dono delegou as aprovações (D-924).
+
+Em paralelo: #318, #321, #336, #346.
+
+## Regras comuns (leia antes de tudo)
+- Responda e escreva em **português do Brasil**.
+- Leia `AGENTS.md`, `docs/engenharia/manual.md`, `docs/engenharia/checklist-revisao.md`, `docs/engenharia/backlog-e-tarefas.md` e a `docs/adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md`. Siga as regras ENG à risca, em especial: **nenhum comentário em nenhum arquivo novo** (ENG-199, inclusive JSON/tsconfig/YAML quando possível), sem `eslint-disable`/`@ts-ignore`, versões exatas de dependências (ENG-206), Context7 antes de instalar qualquer dependência (AGENTS.md), **somente pnpm**.
+- A tarefa é a issue do GitHub indicada (`gh issue view N`). Os critérios de aceite dela são o contrato. Se um critério for impossível ou contraditório, use `ask` antes de inventar.
+- **Não altere o app atual** (`src/`, `public/`, configs da raiz que o app atual usa) além do mínimo que a tarefa exige; o app atual precisa continuar passando em `pnpm build`, `pnpm test:run` e no CI.
+- Banco: **nunca** toque no Supabase de produção. Use só local/Docker. A VPS é compartilhada (4 CPUs, ~8 GB livres, outros serviços rodando): suba containers só para testar e derrube em seguida.
+- Git: crie uma branch `feat/<numero>-<slug>` a partir de `origin/main`. Conventional Commits em pt-BR; toda mensagem de commit termina com a linha `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. A autoria git já está configurada (jvsurmano123); não a altere.
+- Ao terminar: rode lint/tipos/testes localmente, faça push e abra **um PR** para `main` com o modelo do manual (ENG-134: O que muda, Por quê, Onde focar na revisão, Como verifiquei, Riscos, Checklist), com `Closes #N` (ENG-139), e a descrição terminando com a linha `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Use `--body-file`. **Não faça merge.**
+- Quadro do projeto: mova a issue para "Fazendo" ao começar e para "Revisão" ao abrir o PR: `gh project item-list 1 --owner jvsurmano123 --limit 300 --format json` para achar o item; projeto `PVT_kwHOC7H8Dc4BuGJc`, campo Status `PVTSSF_lAHOC7H8Dc4BuGJczhsMPkg` (pegue os ids das opções com `gh project field-list 1 --owner jvsurmano123 --format json`).
+- Espere o CI do PR terminar (`gh pr checks <n> --watch`). Se falhar por causa sua, corrija e faça push de novo.
+- `worker_done` com: número e link do PR, resultado do CI, o que foi verificado (comandos e saídas resumidas), desvios dos critérios e riscos.

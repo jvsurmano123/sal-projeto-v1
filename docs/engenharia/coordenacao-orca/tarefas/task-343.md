@@ -1,0 +1,7 @@
+# Tarefa: issue #343 · Edge Functions de rascunho e publicação da lotação, do planejamento forrageiro e do PAN
+
+Implemente a issue #343 (`gh issue view 343`, épico #310) seguindo o molde das Edge Functions de padrões na main (#407), a base da #208, a spec 0006 e a ADR 0010. Casos de uso: lotação (#336, na main), PAN (#339, na main) e planejamento forrageiro (#338, PR #413 na fila: branch `origin/feat/338-planejamento-forrageiro`).
+
+Branch `feat/343-functions-documentos-nucleo` criada a partir de `origin/feat/318-documentos-lotacao-forrageiro-entrega` (PR #416: tabelas de documentos, trava da versão publicada, resultados, entrega e auditoria), integrando por commit de merge a origin/main e a branch do #413. Quando #416 e #413 entrarem na main, integre a main de novo. Atenção: o #416 diz que publicar precisa gravar o conteúdo antes de publicar (a trava recusa depois); o #422 (leitura do núcleo, branch `feat/341-leitura-do-nucleo`) registrou que `RepositorioDeDocumentos.buscar` não devolve Resultado e que `ConteudoDaLotacao` não é reconstruível do banco: resolva isso no adaptador Postgres do servidor e registre a decisão no PR. Siga o padrão do PR #420 nos testes Deno (importar os arquivos em memória direto, nunca o índice de `@central/aplicacao/testes`) e, quando o #409 (aal2) entrar, ajuste.
+
+Ao publicar, o servidor recalcula com o domínio e ignora números do navegador (D-722); versão esperada desatualizada devolve conflito. Teste por perfil e auditoria. O dono delegou as aprovações (D-924).
