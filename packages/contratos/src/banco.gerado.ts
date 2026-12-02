@@ -973,7 +973,7 @@ export type Database = {
           peso_estimado: boolean;
           peso_medio_kg: number | null;
           raca_id: string | null;
-          sexo: string;
+          sexo: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -988,7 +988,7 @@ export type Database = {
           peso_estimado?: boolean;
           peso_medio_kg?: number | null;
           raca_id?: string | null;
-          sexo: string;
+          sexo?: string | null;
         };
         Update: {
           cabecas?: number;
@@ -1002,7 +1002,7 @@ export type Database = {
           peso_estimado?: boolean;
           peso_medio_kg?: number | null;
           raca_id?: string | null;
-          sexo?: string;
+          sexo?: string | null;
         };
         Relationships: [
           {

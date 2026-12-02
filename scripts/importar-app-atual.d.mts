@@ -11,6 +11,7 @@ export function importarAppAtual(entrada: {
   ambiente?: Record<string, string | undefined>;
   executar?: ExecutorDoImportador;
   gerarId?: (chave: string) => string;
+  agora?: Date | string;
 }):
   | { ok: true; ambiente: string; destino: string; contagens: Record<string, unknown>; erro?: undefined }
   | { ok: false; erro: string; contagens?: undefined };
