@@ -105,7 +105,7 @@ jobs:
 
   arquitetura:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 10
     steps:
@@ -122,7 +122,7 @@ jobs:
 
   edge-functions:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 10
     defaults:
@@ -140,7 +140,7 @@ jobs:
 
   central-pwa:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 15
     steps:
@@ -159,7 +159,7 @@ jobs:
 
   storybook:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 10
     steps:
@@ -180,7 +180,7 @@ jobs:
 
   banco:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 10
     steps:
@@ -223,7 +223,7 @@ jobs:
 
   central-acesso:
     needs: mudancas
-    if: ${{ github.event_name == 'push' || needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true' }}
+    if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 15
     steps:
