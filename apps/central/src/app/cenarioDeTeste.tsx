@@ -13,7 +13,9 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso } from './composicao';
+import { ligarCasosDeUso, ligarPadroesEmMemoria, type PadroesEmMemoria } from './composicao';
+
+export { criarPadroesEmMemoria } from './composicao';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
@@ -48,6 +50,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
   readonly falhaAoLerCarteira?: FalhaDeConexao;
   readonly leitorDaCarteira?: LeitorDaCarteira;
+  readonly padroes?: PadroesEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -88,14 +91,18 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
+  const papeis = criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] });
+  const carteira =
+    cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira);
+  const padroes = ligarPadroesEmMemoria(papeis, carteira, cenario.padroes);
   const casosDeUso = ligarCasosDeUso({
     autenticador,
-    papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
+    papeis,
     segundoFator,
     confianca,
     relogio,
-    carteira:
-      cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
+    carteira,
+    ...padroes,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -109,9 +116,20 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, padroes };
 }
 
 export const SESSAO_DO_CONSULTOR = {
   estadoInicial: { tipo: 'ativa', sessao: { usuarioId: CONSULTOR_DE_TESTE.usuarioId } },
 } as const;
+
+export function abrirComoPapel(papel: PapelNaEquipeMaxima, caminho: string, cenario: CenarioDaCentral = {}) {
+  return abrirCentral({
+    ...SESSAO_DO_CONSULTOR,
+    flags: NUCLEO_LIGADO,
+    caminho,
+    papeis: { [CONSULTOR_DE_TESTE.usuarioId]: [papel] },
+    carteiras: { [CONSULTOR_DE_TESTE.usuarioId]: [FAZENDA_EXEMPLO] },
+    ...cenario,
+  });
+}

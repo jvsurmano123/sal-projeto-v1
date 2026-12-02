@@ -9,8 +9,15 @@ import {
   ProvedorDaCarteira,
   TelaCarteira,
 } from '../funcionalidades/carteira';
-import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
-import { TelaPadroes } from '../funcionalidades/padroes';
+import {
+  CAMINHO_DA_CARTEIRA,
+  CAMINHO_DAS_FAZENDAS,
+  CAMINHO_DAS_FORRAGEIRAS,
+  CAMINHO_DOS_PADROES,
+  CAMINHO_DOS_PARAMETROS_DE_MANEJO,
+  CascaDoPc,
+} from '../funcionalidades/casca';
+import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
 
@@ -39,10 +46,15 @@ function rotasDoNucleo(): RouteObject[] {
           element: <PaginaDaFazenda />,
           children: [
             { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
-            ...ABAS_DO_NUCLEO.map((aba) => ({ path: aba.id, element: <AbaDaFazenda aba={aba.id} /> })),
+            ...ABAS_DO_NUCLEO.map((aba) => ({
+              path: aba.id,
+              element: aba.id === 'ajustes-locais' ? <TelaAjustesLocais /> : <AbaDaFazenda aba={aba.id} />,
+            })),
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },
+        { path: CAMINHO_DAS_FORRAGEIRAS, element: <TelaForrageiras /> },
+        { path: CAMINHO_DOS_PARAMETROS_DE_MANEJO, element: <TelaParametrosDeManejo /> },
         { path: '*', element: <PaginaNaoEncontrada /> },
       ],
     },

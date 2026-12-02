@@ -1,5 +1,12 @@
 import {
   criarAbrirFazendaDaCarteira,
+  criarAjustarPadraoDaFazenda,
+  criarConsultarForrageiras,
+  criarConsultarPadraoDeManejo,
+  criarConsultarPadraoDeManejoDaFazenda,
+  criarEditarPadraoDeManejo,
+  criarLerUsuarioDaSessao,
+  criarPublicarPadrao,
   criarConfirmarConfiguracaoDoSegundoFator,
   criarConsultarCarteira,
   criarConfirmarSegundoFator,
@@ -9,11 +16,17 @@ import {
   type Autenticador,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
+  type LeitorDeForrageiras,
   type LeitorDePapeisNaEquipeMaxima,
+  type LeitorDoUsuarioParaAutorizar,
   type Relogio,
+  type RepositorioDeAjustesDaFazenda,
+  type RepositorioDoPadraoDeManejo,
   type SegundoFator,
 } from '@central/aplicacao';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
+import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
+import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
 import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
@@ -29,7 +42,24 @@ export type AdaptadoresDaCentral = {
   readonly confianca: ConfiancaNoAparelho;
   readonly relogio: Relogio;
   readonly carteira: LeitorDaCarteira;
+  readonly usuarios: LeitorDoUsuarioParaAutorizar;
+  readonly padroes: RepositorioDoPadraoDeManejo;
+  readonly ajustes: RepositorioDeAjustesDaFazenda;
+  readonly forrageiras: LeitorDeForrageiras;
 };
+
+function ligarPadroesMaxima(adaptadores: AdaptadoresDaCentral) {
+  const { autenticador, usuarios, padroes, ajustes, forrageiras, relogio } = adaptadores;
+  return {
+    lerUsuarioDaSessao: criarLerUsuarioDaSessao({ autenticador, usuarios }),
+    consultarPadraoDeManejo: criarConsultarPadraoDeManejo({ padroes }),
+    editarPadraoDeManejo: criarEditarPadraoDeManejo({ padroes }),
+    publicarPadrao: criarPublicarPadrao({ padroes, relogio }),
+    consultarForrageiras: criarConsultarForrageiras({ padroes, forrageiras }),
+    consultarPadraoDeManejoDaFazenda: criarConsultarPadraoDeManejoDaFazenda({ padroes, ajustes }),
+    ajustarPadraoDaFazenda: criarAjustarPadraoDaFazenda({ padroes, ajustes, relogio }),
+  };
+}
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
   const { autenticador, papeis, segundoFator, carteira } = adaptadores;
@@ -45,18 +75,36 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
+    ...ligarPadroesMaxima(adaptadores),
   };
+}
+
+export type PadroesEmMemoria = ReturnType<typeof criarPadroesDaFazendaExemplo>;
+
+export function criarPadroesEmMemoria(): PadroesEmMemoria {
+  return criarPadroesDaFazendaExemplo();
+}
+
+export function ligarPadroesEmMemoria(
+  papeis: LeitorDePapeisNaEquipeMaxima,
+  carteira: LeitorDaCarteira,
+  padroes: PadroesEmMemoria = criarPadroesEmMemoria(),
+) {
+  return { usuarios: criarLeitorDoUsuarioPelaCarteira({ papeis, carteira }), ...padroes };
 }
 
 export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
   const cliente = criarClienteSupabase(ambiente.supabase);
+  const papeis = criarLeitorDePapeisSupabase(cliente);
+  const carteira = criarLeitorDaCarteiraSupabase(cliente);
   return ligarCasosDeUso({
     autenticador: criarAutenticadorSupabase(cliente, armazenamento),
-    papeis: criarLeitorDePapeisSupabase(cliente),
+    papeis,
     segundoFator: criarSegundoFatorSupabase(cliente),
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
-    carteira: criarLeitorDaCarteiraSupabase(cliente),
+    carteira,
+    ...ligarPadroesEmMemoria(papeis, carteira),
   });
 }
 
