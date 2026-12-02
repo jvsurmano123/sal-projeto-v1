@@ -1,5 +1,5 @@
 import { contarCodigoErrado, falha, type Falha } from '@central/dominio';
-import type { Autenticador, ErroDeCodigo, FalhaDeConexao } from '../portas';
+import type { Autenticador, ErroDeCodigo, FalhaDeConexao } from '../portas.ts';
 
 export type ErroDaSegundaConfirmacao =
   | { readonly codigo: 'codigo_incompleto' }

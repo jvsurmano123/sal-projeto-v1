@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { paraInstante, type Instante } from '../compartilhado/datas';
+import { paraInstante, type Instante } from '../compartilhado/datas.ts';
 import {
   confiarNoAparelhoAte,
   contarCodigoErrado,
   decidirSegundoFator,
   limparCodigoDeReserva,
   limparCodigoDoAutenticador,
-} from './segundoFator';
+} from './segundoFator.ts';
 
 const AGORA = paraInstante(Date.parse('2026-12-02T15:00:00Z'));
 

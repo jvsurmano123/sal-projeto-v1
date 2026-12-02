@@ -6,7 +6,7 @@ import {
   type PerfilDaFazenda,
   type UsuarioParaAutorizar,
   type VinculoComAFazenda,
-} from './autorizar';
+} from './autorizar.ts';
 
 const FAZENDA_BOA_VISTA = { id: 'fazenda-boa-vista' };
 const FAZENDA_SANTA_RITA = { id: 'fazenda-santa-rita' };
@@ -20,7 +20,7 @@ function lancarDistribuicaoNo(retiroId: string): AcaoNaFazenda {
 }
 
 function usuarioCom(...vinculos: ReadonlyArray<VinculoComAFazenda>): UsuarioParaAutorizar {
-  return { id: 'usuario-1', vinculos };
+  return { id: 'usuario-1', vinculos, equipeMaxima: [] };
 }
 
 function daFazenda(perfil: PerfilDaFazenda, retiros: ReadonlyArray<string> = []): UsuarioParaAutorizar {

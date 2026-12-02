@@ -1,6 +1,6 @@
 import { falha, sucesso, type Instante } from '@central/dominio';
-import type { Relogio } from '../compartilhado/portas';
-import type { ConfiancaNoAparelho, FalhaDeConexao, SegundoFator } from '../autorizacao/portas';
+import type { Relogio } from '../compartilhado/portas.ts';
+import type { ConfiancaNoAparelho, FalhaDeConexao, SegundoFator } from '../autorizacao/portas.ts';
 
 export const CODIGO_DO_AUTENTICADOR_EM_MEMORIA = '123456';
 

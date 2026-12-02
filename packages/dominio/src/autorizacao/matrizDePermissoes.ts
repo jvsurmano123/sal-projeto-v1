@@ -1,3 +1,5 @@
+import type { PapelNaEquipeMaxima } from './acessoACentral.ts';
+
 export type PerfilDaFazenda = 'admin' | 'gerente' | 'capataz' | 'vaqueiro' | 'suplementador' | 'leitura';
 
 export type PapelDaMaxima =
@@ -7,7 +9,49 @@ export type PapelNaMatriz = PerfilDaFazenda | 'dono_cliente' | PapelDaMaxima;
 
 export type Permissao = 'pode' | 'nao_pode' | 'so_nos_retiros_dele';
 
-export type TipoDeAcao = 'ver_a_fazenda' | 'lancar_distribuicao';
+export type TipoDeAcao =
+  | 'ver_a_fazenda'
+  | 'lancar_distribuicao'
+  | 'editar_lotacao'
+  | 'publicar_lotacao'
+  | 'editar_planejamento_forrageiro'
+  | 'publicar_planejamento_forrageiro'
+  | 'editar_pan'
+  | 'publicar_pan'
+  | 'ajustar_parametros_do_pasto'
+  | 'registrar_vedacao'
+  | 'corrigir_categoria_do_lote';
+
+export type TipoDeAcaoNosPadroesMaxima = 'editar_padroes_maxima' | 'publicar_padroes_maxima';
+
+type LinhaDaMatriz = Readonly<Record<PapelNaMatriz, Permissao>>;
+
+const PLANEJAMENTO_DO_CONSULTOR = {
+  admin: 'nao_pode',
+  gerente: 'nao_pode',
+  capataz: 'nao_pode',
+  vaqueiro: 'nao_pode',
+  suplementador: 'nao_pode',
+  leitura: 'nao_pode',
+  dono_cliente: 'nao_pode',
+  consultor_responsavel: 'pode',
+  consultor_secundario: 'pode',
+  gestor_regiao: 'nao_pode',
+  diretoria: 'nao_pode',
+  diretoria_tecnica: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const PUBLICACAO_DO_CONSULTOR_RESPONSAVEL = {
+  ...PLANEJAMENTO_DO_CONSULTOR,
+  consultor_secundario: 'nao_pode',
+} as const satisfies LinhaDaMatriz;
+
+const SO_A_DIRETORIA_TECNICA = {
+  consultor: 'nao_pode',
+  gestor: 'nao_pode',
+  diretoria: 'nao_pode',
+  diretoria_tecnica: 'pode',
+} as const satisfies Readonly<Record<PapelNaEquipeMaxima, Permissao>>;
 
 export const MATRIZ_PADRAO_DE_PERMISSOES = {
   ver_a_fazenda: {
@@ -38,4 +82,18 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
     diretoria: 'nao_pode',
     diretoria_tecnica: 'nao_pode',
   },
-} as const satisfies Readonly<Record<TipoDeAcao, Readonly<Record<PapelNaMatriz, Permissao>>>>;
+  editar_lotacao: PLANEJAMENTO_DO_CONSULTOR,
+  publicar_lotacao: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
+  editar_planejamento_forrageiro: PLANEJAMENTO_DO_CONSULTOR,
+  publicar_planejamento_forrageiro: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
+  editar_pan: PLANEJAMENTO_DO_CONSULTOR,
+  publicar_pan: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
+  ajustar_parametros_do_pasto: PLANEJAMENTO_DO_CONSULTOR,
+  registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,
+  corrigir_categoria_do_lote: PLANEJAMENTO_DO_CONSULTOR,
+} as const satisfies Readonly<Record<TipoDeAcao, LinhaDaMatriz>>;
+
+export const MATRIZ_DOS_PADROES_MAXIMA = {
+  editar_padroes_maxima: SO_A_DIRETORIA_TECNICA,
+  publicar_padroes_maxima: SO_A_DIRETORIA_TECNICA,
+} as const satisfies Readonly<Record<TipoDeAcaoNosPadroesMaxima, Readonly<Record<PapelNaEquipeMaxima, Permissao>>>>;

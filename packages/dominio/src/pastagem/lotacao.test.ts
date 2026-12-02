@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import type { Resultado } from '../compartilhado/resultado';
-import type { OrigemDoPeso } from '../rebanho/pesoMedio';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
+import type { OrigemDoPeso } from '../rebanho/pesoMedio.ts';
 import {
   cabecasDeTeste,
   diaDeTeste,
@@ -10,14 +10,14 @@ import {
   pesoMedioDeTeste,
   suporteNasEpocasDeTeste,
   vedacaoDeTeste,
-} from '../testes';
+} from '../testes/index.ts';
 import {
   CASAS_DECIMAIS_DOS_CASOS_DOURADOS,
   FAIXAS_DE_LOTACAO_DA_PLANILHA,
   PASTOS_DA_FAZENDA_EXEMPLO,
   SUPORTE_DO_PASTO_01,
   SUPORTE_DO_PASTO_17,
-} from '../testes/pastosDosCasosDourados';
+} from '../testes/pastosDosCasosDourados.ts';
 import {
   cargaSuporteDaFazenda,
   lotacaoDoPasto,
@@ -26,7 +26,7 @@ import {
   type LotacaoDoPasto,
   type PastoNaLotacao,
   type ReferenciaDaLotacao,
-} from './lotacao';
+} from './lotacao.ts';
 
 const NA_SECA: ReferenciaDaLotacao = {
   epoca: 'seca',

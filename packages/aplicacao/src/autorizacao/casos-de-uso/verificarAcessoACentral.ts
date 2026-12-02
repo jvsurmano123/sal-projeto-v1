@@ -6,14 +6,14 @@ import {
   type EtapaDoSegundoFator,
   type Resultado,
 } from '@central/dominio';
-import type { Relogio } from '../../compartilhado/portas';
+import type { Relogio } from '../../compartilhado/portas.ts';
 import type {
   Autenticador,
   ConfiancaNoAparelho,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
   SegundoFator,
-} from '../portas';
+} from '../portas.ts';
 
 export type SituacaoDoAcesso =
   | AcessoACentral

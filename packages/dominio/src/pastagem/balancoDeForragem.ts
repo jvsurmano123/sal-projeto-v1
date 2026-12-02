@@ -1,9 +1,9 @@
-import { DIAS_DO_ANO } from '../compartilhado/dias';
-import type { Fracao } from '../compartilhado/fracao';
-import { marcar } from '../compartilhado/marca';
-import type { SuporteDoPasto } from './capacidadeDeSuporte';
-import type { KgMsPorHa } from './kgMsPorHa';
-import type { ParametrosDoPasto } from './parametrosDoPasto';
+import { DIAS_DO_ANO } from '../compartilhado/dias.ts';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import type { SuporteDoPasto } from './capacidadeDeSuporte.ts';
+import type { KgMsPorHa } from './kgMsPorHa.ts';
+import type { ParametrosDoPasto } from './parametrosDoPasto.ts';
 
 export type ResiduoFinalDaSeca = { readonly kgMsPorHa: number; readonly alturaEmCm: number };
 

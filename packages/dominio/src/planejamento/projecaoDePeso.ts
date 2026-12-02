@@ -1,17 +1,17 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { DIAS_MEDIOS_DO_MES } from '../compartilhado/dias';
-import { marcar } from '../compartilhado/marca';
-import { mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { QUILOS_DE_PESO_VIVO_POR_ARROBA, type Arrobas } from '../rebanho/arrobas';
-import type { OrigemDoPeso, PesoMedio } from '../rebanho/pesoMedio';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { DIAS_MEDIOS_DO_MES } from '../compartilhado/dias.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { mesDepoisDe, type MesDoAno } from '../compartilhado/mesDoAno.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { QUILOS_DE_PESO_VIVO_POR_ARROBA, type Arrobas } from '../rebanho/arrobas.ts';
+import type { OrigemDoPeso, PesoMedio } from '../rebanho/pesoMedio.ts';
 import {
   pesoMedioPonderado,
   type ErroDePesoMedioPonderado,
   type ParcelaDoPesoMedio,
   type PesoMedioPonderado,
-} from '../rebanho/pesoMedioPonderado';
-import type { CurvaDeGanho } from './curvaDeGanho';
+} from '../rebanho/pesoMedioPonderado.ts';
+import type { CurvaDeGanho } from './curvaDeGanho.ts';
 
 export const VERSAO_REGRA_DA_PROJECAO_DE_PESO = 1;
 

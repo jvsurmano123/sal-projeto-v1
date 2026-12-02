@@ -4,7 +4,7 @@ export {
   type AutenticadorEmMemoria,
   type ContaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
-} from './emMemoria';
+} from './emMemoria.ts';
 export {
   CODIGO_DO_AUTENTICADOR_EM_MEMORIA,
   CODIGOS_DE_RESERVA_EM_MEMORIA,
@@ -14,4 +14,4 @@ export {
   type ConfiancaEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
   type SegundoFatorEmMemoria,
-} from './segundoFatorEmMemoria';
+} from './segundoFatorEmMemoria.ts';

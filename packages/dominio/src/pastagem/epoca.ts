@@ -1,4 +1,4 @@
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 
 const EPOCAS = ['aguas', 'seca'] as const;
 

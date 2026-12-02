@@ -1,4 +1,4 @@
-import { paraInstante, type Instante } from '../compartilhado/datas';
+import { paraInstante, type Instante } from '../compartilhado/datas.ts';
 
 export const LIMITE_DE_CODIGOS_ERRADOS = 5;
 export const HORAS_DA_CONFIRMACAO_SEM_CONFIAR = 12;

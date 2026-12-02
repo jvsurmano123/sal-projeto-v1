@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { criarDocumentoVersionado, editarRascunho, versaoVigente } from '../documento-versionado';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { criarDocumentoVersionado, editarRascunho, versaoVigente } from '../documento-versionado/index.ts';
 import {
   cabecasDeTeste,
   diaDeTeste,
@@ -8,9 +8,9 @@ import {
   mesDoAnoDeTeste,
   pesoDoSacoDeTeste,
   reaisPorKgDeTeste,
-} from '../testes';
-import { VERSAO_REGRA_DO_PAN, type CelulaDoPan, type VersaoDoPan } from './pan';
-import { publicarPan, type DocumentoDoPan } from './publicacaoDoPan';
+} from '../testes/index.ts';
+import { VERSAO_REGRA_DO_PAN, type CelulaDoPan, type VersaoDoPan } from './pan.ts';
+import { publicarPan, type DocumentoDoPan } from './publicacaoDoPan.ts';
 
 const JANEIRO = 1;
 const FEVEREIRO = 2;

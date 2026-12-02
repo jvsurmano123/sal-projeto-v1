@@ -1,4 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["deno", "node"],
+    "paths": {
+      "@central/aplicacao": ["../../packages/aplicacao/src/index.ts"],
+      "@central/contratos": ["../../packages/contratos/src/index.ts"],
+      "@central/dominio": ["../../packages/dominio/src/index.ts"]
+    }
+  },
   "include": ["**/*.ts"]
 }

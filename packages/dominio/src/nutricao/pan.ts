@@ -1,15 +1,15 @@
-import type { Cabecas } from '../compartilhado/cabecas';
-import { paraCentavos, reaisDeCentavos, type Reais } from '../compartilhado/dinheiro';
-import type { Dias } from '../compartilhado/dias';
-import { marcar, type Marca } from '../compartilhado/marca';
-import { MESES_DO_ANO, type MesDoAno } from '../compartilhado/mesDoAno';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import type { CategoriaAnimal } from '../rebanho/categoriaAnimal';
-import { SEM_PRECO, type CustoPorKg, type SemPreco } from './custoDoSuplemento';
-import { diasDoMes } from './diasDoMes';
-import type { GramasPorCabecaDia } from './gramasPorCabecaDia';
-import { GRAMAS_POR_QUILO, paraGramas, quilosDeGramas, type Quilos } from './quilos';
-import { sacosParaQuilos, somarSacos, type PesoDoSaco, type Sacos, type SemPesoDoSaco } from './sacos';
+import type { Cabecas } from '../compartilhado/cabecas.ts';
+import { paraCentavos, reaisDeCentavos, type Reais } from '../compartilhado/dinheiro.ts';
+import type { Dias } from '../compartilhado/dias.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { MESES_DO_ANO, type MesDoAno } from '../compartilhado/mesDoAno.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import type { CategoriaAnimal } from '../rebanho/categoriaAnimal.ts';
+import { SEM_PRECO, type CustoPorKg, type SemPreco } from './custoDoSuplemento.ts';
+import { diasDoMes } from './diasDoMes.ts';
+import type { GramasPorCabecaDia } from './gramasPorCabecaDia.ts';
+import { GRAMAS_POR_QUILO, paraGramas, quilosDeGramas, type Quilos } from './quilos.ts';
+import { sacosParaQuilos, somarSacos, type PesoDoSaco, type Sacos, type SemPesoDoSaco } from './sacos.ts';
 
 export const VERSAO_REGRA_DO_PAN = 1;
 

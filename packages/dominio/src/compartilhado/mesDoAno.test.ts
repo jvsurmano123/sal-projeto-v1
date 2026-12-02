@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarMesDoAno } from './mesDoAno';
+import { criarMesDoAno } from './mesDoAno.ts';
 
 describe('D-919 · spec 0006 (F-01) · MesDoAno vai de 1 (janeiro) a 12 (dezembro)', () => {
   it.each([1, 11, 12])('aceita o mês %s', (informado) => {

@@ -1,5 +1,5 @@
 import { decidirAcessoACentral, sucesso, type AcessoACentral, type Resultado } from '@central/dominio';
-import type { Autenticador, ErroDeEntrarComEmail, LeitorDePapeisNaEquipeMaxima } from '../portas';
+import type { Autenticador, ErroDeEntrarComEmail, LeitorDePapeisNaEquipeMaxima } from '../portas.ts';
 
 export type ComandoDeEntrar = {
   readonly email: string;

@@ -1,6 +1,6 @@
 import { falha, limparCodigoDoAutenticador, sucesso, type Resultado } from '@central/dominio';
-import type { Autenticador, SegundoFator } from '../portas';
-import { recusarCodigo, type ErroDaSegundaConfirmacao } from './codigoErrado';
+import type { Autenticador, SegundoFator } from '../portas.ts';
+import { recusarCodigo, type ErroDaSegundaConfirmacao } from './codigoErrado.ts';
 
 export type ComandoDeConfirmarConfiguracao = {
   readonly fatorId: string;

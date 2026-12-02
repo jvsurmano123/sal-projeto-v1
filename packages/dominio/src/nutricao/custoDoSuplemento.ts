@@ -1,8 +1,8 @@
-import { criarReaisPorKg, type ErroDeReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro';
-import type { Fracao } from '../compartilhado/fracao';
-import { marcar } from '../compartilhado/marca';
-import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
-import { GRAMAS_POR_QUILO } from './quilos';
+import { criarReaisPorKg, type ErroDeReaisPorKg, type ReaisPorKg } from '../compartilhado/dinheiro.ts';
+import type { Fracao } from '../compartilhado/fracao.ts';
+import { marcar } from '../compartilhado/marca.ts';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { GRAMAS_POR_QUILO } from './quilos.ts';
 
 const TOLERANCIA_DA_SOMA_DAS_INCLUSOES = 1e-9;
 const QUILOS_POR_TONELADA = GRAMAS_POR_QUILO;

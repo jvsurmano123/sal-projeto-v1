@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { criarDias, type Dias } from '../compartilhado/dias';
-import { ErroInterno } from '../compartilhado/erroInterno';
-import { mesDoAnoDeTeste } from '../testes';
-import { calendarioDasEpocas, type CalendarioDasEpocas } from './calendarioDasEpocas';
+import { criarDias, type Dias } from '../compartilhado/dias.ts';
+import { ErroInterno } from '../compartilhado/erroInterno.ts';
+import { mesDoAnoDeTeste } from '../testes/index.ts';
+import { calendarioDasEpocas, type CalendarioDasEpocas } from './calendarioDasEpocas.ts';
 
 const NOVEMBRO = mesDoAnoDeTeste(11);
 

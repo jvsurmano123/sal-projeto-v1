@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cabecasDeTeste, pesoMedioDeTeste } from '../testes';
-import { arrobasDePesoVivo } from './arrobas';
+import { cabecasDeTeste, pesoMedioDeTeste } from '../testes/index.ts';
+import { arrobasDePesoVivo } from './arrobas.ts';
 
 describe('D-915 · CD-25 · arrobasDePesoVivo usa 30 kg de peso vivo por arroba', () => {
   it('CD-25 · 111 cabeças de 240 kg = 8 @/cab e 888 @ no lote', () => {

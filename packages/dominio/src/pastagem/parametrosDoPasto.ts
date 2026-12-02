@@ -1,18 +1,18 @@
-import { validarAjusteLocal, type AjusteLocal, type ErroDeAjusteLocal } from '../compartilhado/ajusteLocal';
-import { marcar, type Marca } from '../compartilhado/marca';
-import { sucesso, type Resultado } from '../compartilhado/resultado';
+import { validarAjusteLocal, type AjusteLocal, type ErroDeAjusteLocal } from '../compartilhado/ajusteLocal.ts';
+import { marcar, type Marca } from '../compartilhado/marca.ts';
+import { sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import {
   criarParametrosDaForrageira,
   type ErroDeParametrosDaForrageira,
   type ParametrosDaForrageira,
   type ParametrosDaForrageiraInformados,
-} from './parametrosDaForrageira';
+} from './parametrosDaForrageira.ts';
 import {
   criarParametrosDeManejo,
   type ErroDeParametrosDeManejo,
   type ParametrosDeManejo,
   type ParametrosDeManejoInformados,
-} from './parametrosDeManejo';
+} from './parametrosDeManejo.ts';
 
 type CampoDaOferta = 'ofertaDeForragemNasAguas' | 'ofertaDeForragemNaSeca';
 

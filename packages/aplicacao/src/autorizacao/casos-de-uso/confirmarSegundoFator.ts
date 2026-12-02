@@ -1,7 +1,7 @@
 import { confiarNoAparelhoAte, falha, limparCodigoDoAutenticador, sucesso, type Resultado } from '@central/dominio';
-import type { Relogio } from '../../compartilhado/portas';
-import type { Autenticador, ConfiancaNoAparelho, SegundoFator } from '../portas';
-import { recusarCodigo, type ErroDaSegundaConfirmacao } from './codigoErrado';
+import type { Relogio } from '../../compartilhado/portas.ts';
+import type { Autenticador, ConfiancaNoAparelho, SegundoFator } from '../portas.ts';
+import { recusarCodigo, type ErroDaSegundaConfirmacao } from './codigoErrado.ts';
 
 export type ComandoDeConfirmarSegundoFator = {
   readonly codigo: string;

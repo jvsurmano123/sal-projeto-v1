@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decidirAcessoACentral, ehPapelNaEquipeMaxima } from './acessoACentral';
+import { decidirAcessoACentral, ehPapelNaEquipeMaxima } from './acessoACentral.ts';
 
 describe('D-910 · D-715 · quem entra na Central no núcleo', () => {
   it('consultor ativo na equipe Máxima entra na Central', () => {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cabecasDeTeste, hectaresDeTeste, kgPvPorHaDeTeste, pesoMedioDeTeste } from '../testes';
+import { cabecasDeTeste, hectaresDeTeste, kgPvPorHaDeTeste, pesoMedioDeTeste } from '../testes/index.ts';
 import {
   CASAS_DECIMAIS_DOS_CASOS_DOURADOS,
   SUPORTE_DO_PASTO_01,
   SUPORTE_DO_PASTO_17,
-} from '../testes/pastosDosCasosDourados';
-import { cargaDoPasto, saldoEmCabecas, suporteEmCabecas } from './cargaDoPasto';
+} from '../testes/pastosDosCasosDourados.ts';
+import { cargaDoPasto, saldoEmCabecas, suporteEmCabecas } from './cargaDoPasto.ts';
 
 const PESO_DO_PASTO_01 = pesoMedioDeTeste(325.7260273972603, 'pesagem');
 const AREA_EFETIVA_DO_PASTO_01 = hectaresDeTeste(5.994000000000001);

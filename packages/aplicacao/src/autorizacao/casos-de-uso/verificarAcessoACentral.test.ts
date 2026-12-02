@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { paraInstante, type Instante } from '@central/dominio';
-import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria';
+import { criarAutenticadorEmMemoria, criarLeitorDePapeisEmMemoria } from '../../testes/emMemoria.ts';
 import {
   criarConfiancaEmMemoria,
   criarRelogioFixo,
   criarSegundoFatorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
-} from '../../testes/segundoFatorEmMemoria';
-import type { EstadoDaSessao, FalhaDeConexao } from '../portas';
-import { criarVerificarAcessoACentral } from './verificarAcessoACentral';
+} from '../../testes/segundoFatorEmMemoria.ts';
+import type { EstadoDaSessao, FalhaDeConexao } from '../portas.ts';
+import { criarVerificarAcessoACentral } from './verificarAcessoACentral.ts';
 
 const DIRETORIA_TECNICA = 'usuario-diretoria-tecnica';
 const CONSULTOR = 'usuario-consultor';

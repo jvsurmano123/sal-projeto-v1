@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paraIdDeEvento } from './ids';
+import { paraIdDeEvento } from './ids.ts';
 
 describe('ENG-020 · ADR 0007 · id do evento em uuid v7', () => {
   it('aceita um uuid v7 e devolve o mesmo texto', () => {

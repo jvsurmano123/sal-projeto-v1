@@ -5,7 +5,7 @@ import type {
   EstadoDaSessao,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
-} from '../autorizacao/portas';
+} from '../autorizacao/portas.ts';
 
 export type ContaEmMemoria = {
   readonly usuarioId: string;

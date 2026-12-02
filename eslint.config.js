@@ -28,6 +28,13 @@ const RELOGIO_E_IDS = [
   'supabase/functions/_compartilhado/adaptadores/ids.ts',
 ]
 
+const ENVELOPE_DA_RESPOSTA = [
+  'packages/contratos/src/respostaDaFuncao.ts',
+  'supabase/functions/_compartilhado/resposta.ts',
+  'supabase/functions/**/*.test.ts',
+]
+const ESCRITOR_DE_LOG_DO_SERVIDOR = ['supabase/functions/_compartilhado/adaptadores/escritorDeLogNoConsole*.ts']
+
 const NOMES_VAZIOS = ['dados', 'info', 'tmp', 'obj', 'item2', 'helper', 'utils', 'manager', 'service', 'qtd', 'lt', 'cab']
 
 const SEM_EXPORTACAO_DEFAULT = [
@@ -69,7 +76,7 @@ const PROPRIEDADES_DE_RELOGIO_E_ID = [
 ]
 
 const CAMINHO_INTERNO_DE_PACOTE = {
-  group: ['@central/*/src', '@central/*/src/**'],
+  group: ['@central/*/src', '@central/*/src/**', '@central/*/*', '!@central/*/testes'],
   message: 'ENG-014: importe só pelo index.ts do pacote (@central/<pacote>).',
 }
 
@@ -206,6 +213,15 @@ export default defineConfig([
       'no-restricted-properties': 'off',
       'no-restricted-imports': ['error', { patterns: [CAMINHO_INTERNO_DE_PACOTE] }],
     },
+  },
+  {
+    files: SERVIDOR,
+    ignores: ESCRITOR_DE_LOG_DO_SERVIDOR,
+    rules: { 'no-console': 'error' },
+  },
+  {
+    files: ENVELOPE_DA_RESPOSTA,
+    rules: { 'id-denylist': ['error', ...NOMES_VAZIOS.filter((nome) => nome !== 'dados')] },
   },
   {
     files: CONFIGURACOES_COM_DEFAULT,

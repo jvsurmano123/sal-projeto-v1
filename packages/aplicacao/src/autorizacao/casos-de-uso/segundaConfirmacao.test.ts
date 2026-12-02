@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { falha, paraInstante } from '@central/dominio';
-import { criarAutenticadorEmMemoria } from '../../testes/emMemoria';
+import { criarAutenticadorEmMemoria } from '../../testes/emMemoria.ts';
 import {
   CODIGO_DO_AUTENTICADOR_EM_MEMORIA,
   CODIGOS_DE_RESERVA_EM_MEMORIA,
@@ -8,10 +8,10 @@ import {
   criarRelogioFixo,
   criarSegundoFatorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
-} from '../../testes/segundoFatorEmMemoria';
-import { criarConfirmarConfiguracaoDoSegundoFator } from './configurarSegundoFator';
-import { criarConfirmarSegundoFator } from './confirmarSegundoFator';
-import { criarUsarCodigoDeReserva } from './usarCodigoDeReserva';
+} from '../../testes/segundoFatorEmMemoria.ts';
+import { criarConfirmarConfiguracaoDoSegundoFator } from './configurarSegundoFator.ts';
+import { criarConfirmarSegundoFator } from './confirmarSegundoFator.ts';
+import { criarUsarCodigoDeReserva } from './usarCodigoDeReserva.ts';
 
 const CONSULTOR = 'usuario-consultor';
 const AGORA = paraInstante(Date.parse('2026-12-02T15:00:00Z'));

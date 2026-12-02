@@ -1,6 +1,6 @@
 import { falha, limparCodigoDeReserva, sucesso, type Resultado } from '@central/dominio';
-import type { Autenticador, SegundoFator } from '../portas';
-import { recusarCodigo, type ErroDaSegundaConfirmacao } from './codigoErrado';
+import type { Autenticador, SegundoFator } from '../portas.ts';
+import { recusarCodigo, type ErroDaSegundaConfirmacao } from './codigoErrado.ts';
 
 export type ComandoDeUsarCodigoDeReserva = {
   readonly codigo: string;
