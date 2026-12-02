@@ -40,6 +40,92 @@ Preview e Development (`VITE_ENDERECO_DO_APP_ATUAL` é o link do app atual em pr
 validam `SUPABASE_URL` e `SUPABASE_ANON_KEY`, injetadas pelo Supabase, antes de atender
 (`supabase/functions/README.md`).
 
+## Central Máxima em produção (issue 356)
+
+A Central entra em produção num **endereço próprio**, num projeto da Vercel separado do app atual. O app
+atual continua com o mesmo projeto (**rotasmaxima**), o mesmo `vercel.json` da raiz, o mesmo build e as mesmas
+rotas. As migrations do núcleo (schemas `central`, `seguranca` e `migracao`) chegam ao banco de produção **só
+pelo pipeline** (D-731, ENG-070), com a aprovação do dono a cada execução.
+
+Tudo o que está nesta seção fica pronto no repositório. **Quem cria os segredos, aprova e executa é o dono.**
+Nenhum agente acessa o banco de produção, cria segredo ou mexe na Vercel.
+
+### O que já está no repositório
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Aplicador das migrations do núcleo | `scripts/aplicar-migrations-nucleo.mjs` | Lê `supabase_migrations.schema_migrations` e aplica, em ordem, só as migrations `AAAAMMDDHHMMSS_central_*.sql` e `AAAAMMDDHHMMSS_migracao_*.sql` que faltam. Cada uma roda numa transação junto com o registro da versão no histórico: ou entra inteira e registrada, ou não entra. Recusa migration com versão anterior à última do núcleo já aplicada (só para frente). Em produção, só roda dentro do GitHub Actions, na `main`, com o endereço da execução do workflow |
+| Workflow das migrations | `.github/workflows/migrations-nucleo-producao.yml` | Manual (`workflow_dispatch`), só na `main`, no runner da VPS, no environment protegido `producao`. Modo `plano` lista as pendentes sem gravar (transação somente leitura); modo `aplicar` grava. O resultado vai para o resumo da execução |
+| Projeto da Vercel da Central | `apps/central/vercel.json` | Build do `apps/central` (`vite build`, saída `dist`), deploy só da `main`, rotas do PWA, cache e cabeçalhos de segurança (CSP só com o próprio endereço, o Supabase e as fontes do Google). O build é pulado quando o commit não mexe no `apps/central`, nos `packages` nem no lockfile |
+| Validação na partida | `apps/central/src/app/ambiente.ts` (issue 211) | Sem variável obrigatória, com URL fora do Supabase ou com chave de serviço, o build da Vercel para e o deploy anterior continua no ar |
+| Teste de fumaça | `apps/central/fumaca/` e `.github/workflows/fumaca-central.yml` | Contra a URL informada: entra com e-mail, senha e o código do app autenticador (2FA), vê a carteira e abre uma fazenda na aba Pastos. Só lê; não grava nada |
+
+Por que um aplicador próprio e não `supabase db push`: o histórico de migrations de produção foi copiado de
+outro projeto e diverge do repositório (`supabase/migrations/README.md`). O `db push` tentaria aplicar as
+migrations antigas do app atual (`0000`…`0048`). O aplicador olha só as do núcleo e registra cada uma no mesmo
+histórico que a CLI usa.
+
+### O que o dono cria (uma vez)
+
+**No GitHub** (Settings > Environments > New environment):
+
+1. Environment `producao`, com **Required reviewers** = o dono e **Deployment branches** = só `main`.
+2. Segredos do environment `producao` (os nomes são estes; os valores, só o dono vê):
+
+| Segredo | Valor |
+| --- | --- |
+| `PRODUCAO_BANCO_URL` | Conexão do **Session pooler** do projeto de produção (painel do Supabase > Connect): `postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`. O runner da VPS não alcança o host direto `db.<ref>.supabase.co`, que é só IPv6 |
+| `FUMACA_EMAIL` | E-mail de uma conta da equipe Máxima usada só para o teste de fumaça, com ao menos uma fazenda na carteira |
+| `FUMACA_SENHA` | Senha dessa conta |
+| `FUMACA_SEGREDO_TOTP` | A chave do app autenticador dessa conta (o texto de "Não consegue ler? Digite esta chave no app", em base32), guardada no momento de ligar o 2FA |
+
+3. Variável opcional do environment: `FUMACA_FAZENDA`, o nome da fazenda que a fumaça abre (sem ela, abre a
+   primeira da carteira).
+
+**No Supabase de produção** (painel, depois das migrations aplicadas):
+
+1. Settings > API > **Exposed schemas**: acrescentar `central` (o `migracao` e o `seguranca` **não** entram).
+2. Authentication > Multi-Factor: **TOTP** ligado (cadastro e verificação), como no `supabase/config.toml`.
+
+**Na Vercel** (novo projeto, sem tocar no **rotasmaxima**):
+
+1. Add New > Project > o mesmo repositório, nome sugerido `central-maxima`, **Root Directory** `apps/central`
+   (o framework, o build e a saída vêm do `apps/central/vercel.json`).
+2. Settings > Environment Variables, em **Production**: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (as
+   mesmas do app atual: a chave é a **anon/publishable**, nunca a `service_role`), `VITE_ENDERECO_DO_APP_ATUAL`
+   (o link do app atual em produção) e `VITE_FLAG_NUCLEO=ligada` (liga a casca com a carteira).
+3. Settings > Domains: o domínio próprio da Central (ex.: `central.<domínio da Máxima>`).
+
+### Ordem da publicação
+
+1. Unir o PR com as migrations na `main` (CI verde: o job `banco` aplica tudo numa réplica limpa).
+2. Actions > **Migrations do núcleo em produção** > Run workflow > modo `plano`. Aprovar a execução (o GitHub
+   pede a aprovação do environment `producao`). Conferir no resumo a lista de pendentes.
+3. Run workflow de novo com modo `aplicar` e aprovar. O resumo lista cada migration aplicada. Rodar `plano` de
+   novo deve mostrar `0 migration(s) pendente(s)`.
+4. Expor o schema `central` na API (acima).
+5. Criar o projeto da Vercel e o domínio (acima). O primeiro deploy sai da `main`.
+6. Actions > **Fumaça da Central** > Run workflow com a URL da Central (`https://…`, sem caminho) e aprovar.
+   Verde = entrou com 2FA, viu a carteira e abriu uma fazenda.
+
+Para rodar a fumaça de outra máquina: `FUMACA_URL=… FUMACA_EMAIL=… FUMACA_SENHA=… FUMACA_SEGREDO_TOTP=…
+pnpm --filter @central/app test:fumaca` (o Chromium do Playwright precisa estar instalado). A configuração
+recusa URL sem `https` (salvo `localhost`) e diz qual variável falta, nunca o valor.
+
+### Volta atrás
+
+O app atual não depende de nada da Central: projeto da Vercel separado, e os schemas do núcleo não são
+referenciados pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual segue no ar sem mudança**.
+
+| O que deu errado | Como voltar |
+| --- | --- |
+| Deploy novo da Central com defeito | Vercel > projeto da Central > Deployments > o deploy anterior > **Instant Rollback**. Volta na hora; o próximo push na `main` publica de novo |
+| Build da Central falhou (variável faltando ou chave errada) | Nada a desfazer: a Vercel não publica e o deploy anterior continua no ar. Corrigir a variável e usar **Redeploy** |
+| Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos **Exposed schemas**: a API deixa de servir o núcleo na hora, sem apagar dado |
+| Uma migration falhou no `aplicar` | Ela foi desfeita inteira (transação) e não entrou no histórico; as anteriores ficaram aplicadas e registradas. O resumo da execução diz qual falhou. Corrigir com uma **migration nova** (nunca editar a antiga), passar pelo CI e rodar o workflow de novo |
+| Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo workflow. Migration destrutiva (apagar tabela ou schema do núcleo) exige o plano de volta no PR e a aprovação do dono |
+| Desistir do núcleo antes de ter dado real | Migration nova que apaga os schemas `central`, `seguranca` e `migracao` e remove as versões do núcleo de `supabase_migrations.schema_migrations`, aprovada pelo dono e aplicada pelo workflow. Antes dela, dump dos três schemas (`pg_dump --schema=central --schema=seguranca --schema=migracao`, pelo Session pooler, como em `docs/specs/0001-limpeza-backups-e-baseline/design.md`, §3.1) |
+
 ## Observações
 
 - A chave anon é pública por desenho (a proteção do banco é o RLS) e continua no histórico antigo do git.

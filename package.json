@@ -35,6 +35,7 @@
     "importar:conferir": "node scripts/conferir-importacao.mjs",
     "equipe:definir": "node scripts/definir-equipe.mjs",
     "banco:testar-importacao": "bash scripts/testar-importacao-app-atual.sh",
+    "migrations:nucleo": "node scripts/aplicar-migrations-nucleo.mjs",
     "arquitetura": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json",
     "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid",
     "ui:storybook": "pnpm --filter @central/ui storybook",
