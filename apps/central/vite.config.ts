@@ -24,7 +24,7 @@ export const opcoesDoPwa = {
   },
 } satisfies Partial<VitePWAOptions>;
 
-export function validarAmbienteNaPartida(): Plugin {
+function validarAmbienteNaPartida(): Plugin {
   return {
     name: 'central:validar-ambiente',
     configResolved(configuracao) {
