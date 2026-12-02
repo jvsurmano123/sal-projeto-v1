@@ -10,9 +10,12 @@ import {
   criarPastosDaFazendaExemploEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
+  criarRevisaoDaImportacaoEmMemoria,
   criarSegundoFatorEmMemoria,
+  dadosDaImportacaoDeExemplo,
   type FazendaEmMemoria,
   type LotacaoEmMemoria,
+  type RevisaoDaImportacaoEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
   type PanDaFazendaExemploEmMemoria,
@@ -66,6 +69,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly pastagem?: AdaptadoresDaPastagem;
   readonly pan?: PanDaFazendaExemploEmMemoria;
   readonly padroes?: PadroesEmMemoria;
+  readonly importacao?: RevisaoDaImportacaoEmMemoria;
 };
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
@@ -125,6 +129,8 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const carteira =
     cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira);
   const padroes = ligarPadroesEmMemoria(papeis, carteira, cenario.padroes);
+  const importacao =
+    cenario.importacao ?? criarRevisaoDaImportacaoEmMemoria(dadosDaImportacaoDeExemplo('fazenda-exemplo'));
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis,
@@ -136,6 +142,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     lotacao,
     pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
     pan,
+    importacao,
     ...padroes,
   });
   const roteador = createMemoryRouter(
@@ -150,7 +157,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan, padroes };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan, padroes, importacao };
 }
 
 export const SESSAO_DO_CONSULTOR = {

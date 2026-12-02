@@ -2,6 +2,12 @@ import type { FazendaAberta } from '@central/aplicacao';
 import { Abas } from '@central/ui';
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { CAMINHO_DA_CARTEIRA, MolduraDaPagina, TelaSemPermissao } from '../../casca';
+import {
+  estaNaRevisao,
+  PendenciasDaImportacao,
+  ProvedorDaRevisaoDaImportacao,
+  type FazendaDaRevisao,
+} from '../../revisao-da-importacao';
 import { ABAS_DO_NUCLEO, abaDoEndereco, enderecoDaFazenda, type AbaDoNucleo } from '../caminhos.ts';
 import { FalhaDaLeitura } from '../componentes/FalhaDaLeitura.tsx';
 import { SeletorDeFazenda } from '../componentes/SeletorDeFazenda.tsx';
@@ -29,7 +35,12 @@ function EsperaDaFazenda() {
   );
 }
 
-function CabecalhoDaFazenda({ aberta, aba }: { readonly aberta: FazendaAberta; readonly aba: AbaDoNucleo }) {
+function CabecalhoDaFazenda(props: {
+  readonly aberta: FazendaAberta;
+  readonly aba: AbaDoNucleo;
+  readonly naRevisao: 'na_revisao' | 'nas_abas';
+}) {
+  const { aberta, aba } = props;
   const { fazenda, fazendasDoCliente } = aberta;
   return (
     <header className="flex flex-col gap-4 px-12 pt-8">
@@ -55,6 +66,7 @@ function CabecalhoDaFazenda({ aberta, aba }: { readonly aberta: FazendaAberta; r
           fazendas={fazendasDoCliente}
           enderecoDe={(outra) => enderecoDaFazenda(outra.fazendaId, aba)}
         />
+        {props.naRevisao === 'nas_abas' ? <PendenciasDaImportacao fazendaId={fazenda.fazendaId} /> : null}
       </div>
     </header>
   );
@@ -64,23 +76,35 @@ function FazendaAbertaComAbas({ aberta }: { readonly aberta: FazendaAberta }) {
   const local = useLocation();
   const navegar = useNavigate();
   const aba = abaDoEndereco(local.pathname);
+  const naRevisao = estaNaRevisao(local.pathname) ? 'na_revisao' : 'nas_abas';
+  const { fazendaId } = aberta.fazenda;
+  const fazendaDaRevisao: FazendaDaRevisao = {
+    nome: aberta.fazenda.nome,
+    enderecoDasAbas: enderecoDaFazenda(fazendaId),
+  };
   return (
-    <div className="mx-auto flex w-full max-w-conteudo flex-col gap-4">
-      <CabecalhoDaFazenda aberta={aberta} aba={aba} />
-      <div className="[&_[role=tablist]]:px-12">
-        <Abas
-          rotulo="Abas da fazenda"
-          abas={ABAS_DO_NUCLEO}
-          ativa={aba}
-          aoMudar={(destino) => {
-            const proxima = ABAS_DO_NUCLEO.find((candidata) => candidata.id === destino);
-            if (proxima !== undefined) void navegar(enderecoDaFazenda(aberta.fazenda.fazendaId, proxima.id));
-          }}
-        >
-          <Outlet />
-        </Abas>
+    <ProvedorDaRevisaoDaImportacao fazendaId={fazendaId}>
+      <div className="mx-auto flex w-full max-w-conteudo flex-col gap-4">
+        <CabecalhoDaFazenda aberta={aberta} aba={aba} naRevisao={naRevisao} />
+        {naRevisao === 'na_revisao' ? (
+          <Outlet context={fazendaDaRevisao} />
+        ) : (
+          <div className="[&_[role=tablist]]:px-12">
+            <Abas
+              rotulo="Abas da fazenda"
+              abas={ABAS_DO_NUCLEO}
+              ativa={aba}
+              aoMudar={(destino) => {
+                const proxima = ABAS_DO_NUCLEO.find((candidata) => candidata.id === destino);
+                if (proxima !== undefined) void navegar(enderecoDaFazenda(fazendaId, proxima.id));
+              }}
+            >
+              <Outlet />
+            </Abas>
+          </div>
+        )}
       </div>
-    </div>
+    </ProvedorDaRevisaoDaImportacao>
   );
 }
 

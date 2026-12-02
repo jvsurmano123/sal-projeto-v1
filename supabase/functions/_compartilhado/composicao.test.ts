@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { comporPadroesMaxima, comporServidor } from './composicao.ts';
+import { comporPadroesMaxima, comporRevisaoDaImportacao, comporServidor } from './composicao.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -45,3 +45,9 @@ Deno.test(
     ]);
   },
 );
+
+Deno.test('ADR 0010 · ENG-214 · D-830 · a composição liga a conclusão da revisão da importação', () => {
+  const servidor = comporRevisaoDaImportacao(AMBIENTE_DE_TESTE);
+
+  assert.deepEqual(Object.keys(servidor).sort(), ['concluirRevisaoDaImportacao', 'lerUsuarioParaAutorizar']);
+});

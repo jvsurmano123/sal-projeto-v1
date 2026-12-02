@@ -5,6 +5,7 @@ import {
   criarLeitorDaCarteiraEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
   criarLeitorDePapeisEmMemoria,
+  criarImportacaoDaFazendaExemploEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
   criarRelogioEmMemoria,
@@ -36,6 +37,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
       pan: criarPanDaFazendaExemploEmMemoria(),
+      importacao: criarImportacaoDaFazendaExemploEmMemoria(),
       ...ligarPadroesEmMemoria(papeis, carteira),
     });
 

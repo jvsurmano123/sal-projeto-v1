@@ -9,6 +9,9 @@ import {
   criarConsultarLotacao,
   criarConsultarPastos,
   criarLerUsuarioNaFazenda,
+  criarConcluirRevisaoDaImportacao,
+  criarConsultarRevisaoDaImportacao,
+  criarCorrigirCategoriaDoLote,
   criarPublicarLotacao,
   criarRegistrarVedacao,
   criarSalvarRecomendacaoDaLotacao,
@@ -39,10 +42,12 @@ import {
   type ConfiancaNoAparelho,
   type ConteudoDaLotacao,
   type LeitorDaCarteira,
+  type LeitorDaRevisaoDaImportacao,
   type LeitorDePadroes,
   type LeitorDePadroesVigentes,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDoCadastroDaPastagem,
+  type LeitorDoPadraoDoPasto,
   type LeitorDoUsuarioParaAutorizar,
   type LeitorDePastagem,
   type LeitorDeRebanho,
@@ -51,14 +56,17 @@ import {
   type LeitorDeVinculosNaFazenda,
   type PedidoDoPan,
   type Relogio,
+  type RegistroDaConclusaoDaRevisao,
   type RepositorioDasForrageiras,
   type RepositorioDeAjustesDaFazenda,
+  type RepositorioDeCadastroDoNucleo,
   type RepositorioDeDocumentos,
   type RepositorioDoPadraoDeManejo,
   type RepositorioDoPan,
   type SegundoFator,
 } from '@central/aplicacao';
 import {
+  criarImportacaoDaFazendaExemploEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
@@ -98,6 +106,14 @@ export type AdaptadoresDaCentral = {
   readonly lotacao: AdaptadoresDaLotacao;
   readonly pastagem: AdaptadoresDaPastagem;
   readonly pan: AdaptadoresDoPan;
+  readonly importacao: AdaptadoresDaImportacao;
+};
+
+export type AdaptadoresDaImportacao = {
+  readonly revisao: LeitorDaRevisaoDaImportacao;
+  readonly conclusao: RegistroDaConclusaoDaRevisao;
+  readonly cadastro: RepositorioDeCadastroDoNucleo;
+  readonly padroes: LeitorDoPadraoDoPasto;
 };
 
 export type AdaptadoresDaPastagem = ReturnType<typeof criarPastosDaFazendaExemploEmMemoria>;
@@ -198,6 +214,16 @@ function ligarPadroesMaxima(adaptadores: AdaptadoresDaCentral) {
   };
 }
 
+function ligarCasosDeUsoDaImportacao({ relogio, importacao }: Pick<AdaptadoresDaCentral, 'relogio' | 'importacao'>) {
+  const { revisao, conclusao, cadastro, padroes } = importacao;
+  return {
+    consultarRevisaoDaImportacao: criarConsultarRevisaoDaImportacao({ revisao }),
+    concluirRevisaoDaImportacao: criarConcluirRevisaoDaImportacao({ conclusao, relogio }),
+    corrigirCategoriaDoLote: criarCorrigirCategoriaDoLote({ cadastro, relogio }),
+    ajustarParametrosDoPastoDaImportacao: criarAjustarParametrosDoPasto({ cadastro, padroes, relogio }),
+  };
+}
+
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
   const { autenticador, papeis, segundoFator, carteira, vinculos } = adaptadores;
   return {
@@ -217,6 +243,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),
     ...ligarCasosDeUsoDoPan(adaptadores),
+    ...ligarCasosDeUsoDaImportacao(adaptadores),
   };
 }
 
@@ -250,6 +277,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     pastagem: criarPastosDaFazendaExemploEmMemoria(),
     pan: criarPanDaFazendaExemploEmMemoria(),
     ...ligarPadroesEmMemoria(papeis, carteira),
+    importacao: criarImportacaoDaFazendaExemploEmMemoria(),
   });
 }
 

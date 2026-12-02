@@ -2802,6 +2802,10 @@ export type Database = {
       };
     };
     Functions: {
+      concluir_revisao_da_importacao: {
+        Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
+        Returns: Json;
+      };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };

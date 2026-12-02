@@ -22,6 +22,7 @@ import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
 import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
+import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
 
@@ -64,6 +65,7 @@ function rotasDoNucleo(): RouteObject[] {
             })),
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
             { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
+            { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },
