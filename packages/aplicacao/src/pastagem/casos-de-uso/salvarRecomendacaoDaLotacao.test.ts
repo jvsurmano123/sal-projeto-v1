@@ -21,7 +21,10 @@ import {
 } from '../../testes/fazendaExemplo.ts';
 import type { ConteudoDaLotacao } from '../lotacaoConsultada.ts';
 import { criarPublicarLotacao } from './publicarLotacao.ts';
-import { criarSalvarRecomendacaoDaLotacao } from './salvarRecomendacaoDaLotacao.ts';
+import {
+  criarSalvarRecomendacaoDaLotacao,
+  type ComandoDeSalvarRecomendacaoDaLotacao,
+} from './salvarRecomendacaoDaLotacao.ts';
 
 const RECOMENDACAO = {
   geral: 'Fazenda em atenção na seca: tirar 20 garrotes do Pasto 01 para o Pasto 02.',
@@ -36,11 +39,10 @@ function montarCenario(pastagem = PASTAGEM_DA_FAZENDA_EXEMPLO) {
     padroes: criarLeitorDePadroesEmMemoria(PADROES_VIGENTES, {}),
     rebanho: criarLeitorDeRebanhoEmMemoria({ [FAZENDA_EXEMPLO.id]: LOTES_DA_FAZENDA_EXEMPLO }),
   };
-  const salvarRecomendacaoDaLotacao = criarSalvarRecomendacaoDaLotacao({
-    ...leitura,
-    relogio,
-    documentos,
-  });
+  const salvar = criarSalvarRecomendacaoDaLotacao({ ...leitura, relogio, documentos });
+  const salvarRecomendacaoDaLotacao = (
+    comando: Omit<ComandoDeSalvarRecomendacaoDaLotacao, 'revisao'> & { readonly revisao?: number },
+  ) => salvar({ ...comando, revisao: comando.revisao ?? documentos.revisao(comando.fazenda.id) });
   const publicarLotacao = criarPublicarLotacao({ ...leitura, documentos, relogio });
   return { documentos, salvarRecomendacaoDaLotacao, publicarLotacao };
 }
@@ -144,5 +146,19 @@ describe('D-099 · D-722 · D-724 · salvar a recomendação da lotação em ras
       erro: { codigo: 'forrageira_fora_do_padrao', pastoId: 'pasto-01', forrageiraId: 'forrageira-aposentada' },
     });
     expect(documentos.guardados).toEqual([]);
+  });
+
+  it('D-724 · duas gravações sobre a mesma revisão: a segunda é recusada e a primeira fica', async () => {
+    const { documentos, salvarRecomendacaoDaLotacao } = montarCenario();
+    const geral = (texto: string) => ({ ...comando(), revisao: 0, recomendacao: { geral: texto, porPasto: [] } });
+
+    const [primeira, segunda] = await Promise.all([
+      salvarRecomendacaoDaLotacao(geral('Primeira recomendação.')),
+      salvarRecomendacaoDaLotacao(geral('Segunda recomendação.')),
+    ]);
+
+    expect(primeira.ok && primeira.valor.revisao).toBe(1);
+    expect(segunda).toEqual({ ok: false, erro: { codigo: 'rascunho_desatualizado', revisaoEsperada: 0 } });
+    expect(rascunhoGuardado(documentos.guardados).conteudo.recomendacao.geral).toBe('Primeira recomendação.');
   });
 });

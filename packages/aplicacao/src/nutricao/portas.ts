@@ -11,6 +11,7 @@ import type {
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
+import { REVISAO_DE_DOCUMENTO_NOVO, type RascunhoDesatualizado } from '../documento-versionado/portas.ts';
 
 export type { Leitura } from '../compartilhado/portas.ts';
 
@@ -46,12 +47,9 @@ export type LeitorDoRebanhoAtual = {
 
 export type PanGuardado = DocumentoDoPan & { readonly revisao: number };
 
-export type RascunhoDesatualizado = {
-  readonly codigo: 'rascunho_desatualizado';
-  readonly revisaoEsperada: number;
-};
+export type { RascunhoDesatualizado } from '../documento-versionado/portas.ts';
 
-export const REVISAO_DE_PAN_NOVO = 0;
+export const REVISAO_DE_PAN_NOVO = REVISAO_DE_DOCUMENTO_NOVO;
 
 export type RepositorioDoPan = {
   readonly ler: (fazendaId: string, ano: number) => Leitura<PanGuardado | null>;

@@ -45,6 +45,7 @@ async function montarCenario(rascunho: Rascunho = { recomendacao: RECOMENDACAO }
       data: diaDeTeste('2026-08-14'),
       epoca: 'seca',
       recomendacao: rascunho.recomendacao,
+      revisao: 0,
     });
   }
   const gravacoesAntes = documentos.guardados.length;

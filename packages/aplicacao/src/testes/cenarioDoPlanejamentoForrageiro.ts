@@ -2,7 +2,10 @@ import { ErroInterno, type AjusteLocalDaFazenda, type Resultado } from '@central
 import { instanteDeTeste } from '@central/dominio/testes';
 import { criarConsultarPlanejamentoForrageiro } from '../planejamento/casos-de-uso/consultarPlanejamentoForrageiro.ts';
 import { criarPublicarPlanejamentoForrageiro } from '../planejamento/casos-de-uso/publicarPlanejamentoForrageiro.ts';
-import { criarSalvarRascunhoDoPlanejamentoForrageiro } from '../planejamento/casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
+import {
+  criarSalvarRascunhoDoPlanejamentoForrageiro,
+  type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro,
+} from '../planejamento/casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
 import type { ConteudoDoPlanejamentoForrageiro } from '../planejamento/planejamentoForrageiroConsultado.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
 import { criarRelogioEmMemoria } from './emMemoria.ts';
@@ -18,6 +21,7 @@ import {
   criarLeitorDePadroesEmMemoria,
   criarLeitorDePastagemEmMemoria,
   criarRepositorioDeDocumentosDoAnoEmMemoria,
+  type RepositorioDeDocumentosDoAnoEmMemoria,
   type PastagemEmMemoria,
 } from './lotacaoEmMemoria.ts';
 
@@ -43,6 +47,14 @@ export type CenarioDoPlanejamentoForrageiro = {
   readonly ajusteDaFazenda?: AjusteLocalDaFazenda;
 };
 
+function salvarNaRevisaoAtual(
+  planejamentos: RepositorioDeDocumentosDoAnoEmMemoria<ConteudoDoPlanejamentoForrageiro>,
+  salvar: ReturnType<typeof criarSalvarRascunhoDoPlanejamentoForrageiro>,
+) {
+  return (comando: Omit<ComandoDeSalvarRascunhoDoPlanejamentoForrageiro, 'revisao'> & { readonly revisao?: number }) =>
+    salvar({ ...comando, revisao: comando.revisao ?? planejamentos.revisao(comando.fazenda.id, comando.ano) });
+}
+
 export function montarCenarioDoPlanejamentoForrageiro(cenario: CenarioDoPlanejamentoForrageiro = {}) {
   const planejamentos = criarRepositorioDeDocumentosDoAnoEmMemoria<ConteudoDoPlanejamentoForrageiro>();
   let lotes = cenario.lotes ?? LOTES_DA_FAZENDA_EXEMPLO;
@@ -58,7 +70,10 @@ export function montarCenarioDoPlanejamentoForrageiro(cenario: CenarioDoPlanejam
   return {
     planejamentos,
     consultarPlanejamentoForrageiro: criarConsultarPlanejamentoForrageiro(leitura),
-    salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro(leitura),
+    salvarRascunhoDoPlanejamentoForrageiro: salvarNaRevisaoAtual(
+      planejamentos,
+      criarSalvarRascunhoDoPlanejamentoForrageiro(leitura),
+    ),
     publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({
       ...leitura,
       relogio: criarRelogioEmMemoria(instanteDeTeste('2026-02-10T15:00:00Z')),

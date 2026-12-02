@@ -6,7 +6,6 @@ import {
   publicarRascunho,
   sucesso,
   validarRecomendacaoDoPlanejamentoForrageiro,
-  type DocumentoVersionado,
   type ErroDaRecomendacaoDoPlanejamentoForrageiro,
   type ErroDePublicacao,
   type RecusaNaFazenda,
@@ -14,6 +13,7 @@ import {
   type UsuarioParaAutorizar,
 } from '@central/dominio';
 import type { Relogio } from '../../compartilhado/portas.ts';
+import type { DocumentoComRevisao, RascunhoDesatualizado } from '../../documento-versionado/portas.ts';
 import {
   lerPlanejamentoForrageiro,
   type DependenciasDoCalculoDoPlanejamento,
@@ -30,6 +30,7 @@ export type ComandoDePublicarPlanejamentoForrageiro = PedidoDePlanejamentoForrag
 export type ErroDePublicarPlanejamentoForrageiro =
   | RecusaNaFazenda
   | ErroDaConsultaDoPlanejamentoForrageiro
+  | RascunhoDesatualizado
   | ErroDePublicacao<ErroDaRecomendacaoDoPlanejamentoForrageiro>;
 
 export type DependenciasDePublicarPlanejamentoForrageiro = DependenciasDoCalculoDoPlanejamento & {
@@ -53,7 +54,7 @@ async function recalcularRascunho(
 export function criarPublicarPlanejamentoForrageiro(dependencias: DependenciasDePublicarPlanejamentoForrageiro) {
   return async function publicarPlanejamentoForrageiro(
     comando: ComandoDePublicarPlanejamentoForrageiro,
-  ): Promise<Resultado<DocumentoVersionado<ConteudoDoPlanejamentoForrageiro>, ErroDePublicarPlanejamentoForrageiro>> {
+  ): Promise<Resultado<DocumentoComRevisao<ConteudoDoPlanejamentoForrageiro>, ErroDePublicarPlanejamentoForrageiro>> {
     const autorizacao = autorizar(comando.usuario, { tipo: 'publicar_planejamento_forrageiro' }, comando.fazenda);
     if (!autorizacao.ok) {
       return autorizacao;
@@ -72,9 +73,10 @@ export function criarPublicarPlanejamentoForrageiro(dependencias: DependenciasDe
       validar: (conteudo: ConteudoDoPlanejamentoForrageiro) =>
         validarRecomendacaoDoPlanejamentoForrageiro(conteudo.recomendacao),
     });
-    if (publicado.ok) {
-      await dependencias.planejamentos.guardar(comando.fazenda.id, comando.ano, publicado.valor);
-    }
-    return publicado;
+    if (!publicado.ok) return publicado;
+    return dependencias.planejamentos.guardar(comando.fazenda.id, comando.ano, {
+      documento: publicado.valor,
+      revisaoEsperada: documento.revisao,
+    });
   };
 }

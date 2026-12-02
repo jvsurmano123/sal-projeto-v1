@@ -169,13 +169,10 @@ export type {
   LeitorDePadroesVigentes,
   LeitorDoRebanhoAtual,
   Leitura,
-  PanGuardado,
-  RascunhoDesatualizado,
   RepositorioDoPan,
   SuplementoDaFazenda,
   SuplementoEmUsoNoLote,
 } from './nutricao/portas.ts';
-export { REVISAO_DE_PAN_NOVO } from './nutricao/portas.ts';
 export type { FormulaInvalida } from './nutricao/suplementosDaVersao.ts';
 export {
   criarAjustarPadraoDaFazenda,
