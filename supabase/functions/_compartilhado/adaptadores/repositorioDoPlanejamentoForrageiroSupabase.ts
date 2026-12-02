@@ -102,8 +102,12 @@ export function criarRepositorioDoPlanejamentoForrageiroSupabase(
       if (!temVersao(lido)) return undefined;
       const fazenda = await exigirFazenda(dependencias.lerFazenda, fazendaId);
       const recalcular = (entrada: unknown) => dependencias.recalcular(fazenda, ano, entradaDaLinha(entrada));
-      return montarDocumento(lido, { daVigente: ({ entrada }) => recalcular(entrada), doRascunho: recalcular });
+      const documento = await montarDocumento(lido, {
+        daVigente: ({ entrada }) => recalcular(entrada),
+        doRascunho: recalcular,
+      });
+      return { ...documento, revisao: lido.revisao };
     },
-    guardar: (fazendaId, ano, documento) => gravar(chaveDo(fazendaId, ano), documento, null).then(() => undefined),
+    guardar: (fazendaId, ano, gravacao) => gravar(chaveDo(fazendaId, ano), gravacao),
   };
 }

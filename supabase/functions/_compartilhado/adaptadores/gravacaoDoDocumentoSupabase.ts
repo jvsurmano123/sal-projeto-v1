@@ -1,11 +1,6 @@
+import type { RepositorioDeDocumentos } from '@central/aplicacao';
 import type { Json } from '@central/contratos';
-import {
-  ErroInterno,
-  versaoVigente,
-  type DocumentoVersionado,
-  type VersaoPublicada,
-  type VersoesUsadas,
-} from '@central/dominio';
+import { ErroInterno, falha, sucesso, versaoVigente, type VersaoPublicada, type VersoesUsadas } from '@central/dominio';
 import { ConflitoDeVersaoNoBanco, PublicacaoRecusadaNoBanco, type MotivoDaRecusaNoBanco } from '../errosDaGravacao.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import type { ChaveDoDocumento } from './documentoDoNucleoSupabase.ts';
@@ -41,18 +36,12 @@ export type ConversaoParaOBanco<C> = {
   readonly conteudo: (conteudo: C) => Json;
 };
 
-export type RevisaoEsperada = number | null;
-
 export type GravadorDoDocumento = {
-  readonly salvarRascunho: (
-    chave: ChaveDoDocumento,
-    entrada: Json,
-    revisaoEsperada: RevisaoEsperada,
-  ) => Promise<number>;
+  readonly salvarRascunho: (chave: ChaveDoDocumento, entrada: Json, revisaoEsperada: number) => Promise<number>;
   readonly publicar: (
     chave: ChaveDoDocumento,
     versao: Omit<VersaoPublicada<unknown>, 'conteudo'>,
-    gravado: { readonly entrada: Json; readonly conteudo: Json; readonly revisaoEsperada: RevisaoEsperada },
+    gravado: { readonly entrada: Json; readonly conteudo: Json; readonly revisaoEsperada: number },
   ) => Promise<void>;
 };
 
@@ -65,10 +54,10 @@ function argumentosDaVersao(versao: Omit<VersaoPublicada<unknown>, 'conteudo'>) 
   };
 }
 
-function argumentosOpcionais(chave: ChaveDoDocumento, revisaoEsperada: RevisaoEsperada) {
+function argumentosOpcionais(chave: ChaveDoDocumento, revisaoEsperada: number) {
   return {
     ...(chave.ano === null ? {} : { p_ano: chave.ano }),
-    ...(revisaoEsperada === null ? {} : { p_revisao_esperada: revisaoEsperada }),
+    p_revisao_esperada: revisaoEsperada,
   };
 }
 
@@ -101,17 +90,17 @@ export function criarGravadorDoDocumento(cliente: ClienteDoServidor, autorId: st
   };
 }
 
+type GravacaoDoDocumento<C> = Parameters<RepositorioDeDocumentos<C>['guardar']>[1];
+
+type DocumentoGravado<C> = ReturnType<RepositorioDeDocumentos<C>['guardar']>;
+
 export function criarGravacaoDoDocumento<C>(
   cliente: ClienteDoServidor,
   autorId: string,
   paraOBanco: ConversaoParaOBanco<C>,
 ) {
   const gravador = criarGravadorDoDocumento(cliente, autorId);
-  return async (
-    chave: ChaveDoDocumento,
-    documento: DocumentoVersionado<C>,
-    revisaoEsperada: RevisaoEsperada,
-  ): Promise<RevisaoEsperada> => {
+  const gravar = async (chave: ChaveDoDocumento, { documento, revisaoEsperada }: GravacaoDoDocumento<C>) => {
     if (documento.rascunho !== null) {
       return gravador.salvarRascunho(chave, paraOBanco.entrada(documento.rascunho.conteudo), revisaoEsperada);
     }
@@ -122,6 +111,14 @@ export function criarGravacaoDoDocumento<C>(
       conteudo: paraOBanco.conteudo(vigente.conteudo),
       revisaoEsperada,
     });
-    return revisaoEsperada === null ? null : revisaoEsperada + 1;
+    return revisaoEsperada + 1;
+  };
+  return async (chave: ChaveDoDocumento, gravacao: GravacaoDoDocumento<C>): DocumentoGravado<C> => {
+    try {
+      return sucesso({ ...gravacao.documento, revisao: await gravar(chave, gravacao) });
+    } catch (erro) {
+      if (!(erro instanceof ConflitoDeVersaoNoBanco)) throw erro;
+      return falha({ codigo: 'rascunho_desatualizado', revisaoEsperada: gravacao.revisaoEsperada });
+    }
   };
 }

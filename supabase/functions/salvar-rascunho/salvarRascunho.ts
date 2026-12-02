@@ -15,7 +15,7 @@ import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from '../_compartilhado/falhaD
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
 import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
 
-type Salvo = Resultado<DocumentoVersionado<unknown> & { readonly revisao?: number }, ErroDoCasoDeUso>;
+type Salvo = Resultado<DocumentoVersionado<unknown> & { readonly revisao: number }, ErroDoCasoDeUso>;
 
 function respostaDoRascunho(tipo: TipoDoDocumentoDoNucleo, salvo: Salvo): Resultado<RascunhoSalvo, FalhaNaFuncao> {
   if (!salvo.ok) return falha(falhaDoCasoDeUso(salvo.erro));
@@ -23,7 +23,7 @@ function respostaDoRascunho(tipo: TipoDoDocumentoDoNucleo, salvo: Salvo): Result
     tipo,
     versaoVigente: versaoVigente(salvo.valor)?.numero ?? null,
     baseadoNa: salvo.valor.rascunho?.baseadoNa ?? null,
-    revisao: salvo.valor.revisao ?? null,
+    revisao: salvo.valor.revisao,
   });
 }
 
@@ -62,6 +62,7 @@ function salvarNoCasoDeUso(pedido: PedidoNaFazenda, entrada: SalvarRascunhoDoDoc
       return casosDeUso.salvarRecomendacaoDaLotacao({
         usuario,
         fazenda,
+        revisao: entrada.revisao,
         epoca: entrada.epoca,
         recomendacao: entrada.recomendacao,
       });
@@ -70,6 +71,7 @@ function salvarNoCasoDeUso(pedido: PedidoNaFazenda, entrada: SalvarRascunhoDoDoc
         usuario,
         fazenda,
         ano: entrada.ano,
+        revisao: entrada.revisao,
         premissas: entrada.premissas,
         recomendacao: entrada.recomendacao,
       });

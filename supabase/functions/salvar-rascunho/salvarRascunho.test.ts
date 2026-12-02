@@ -21,11 +21,18 @@ import { definirSalvarRascunho } from './salvarRascunho.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRascunhoSalvo);
 
-const LOTACAO = { tipo: 'carga_suporte', fazendaId: FAZENDA, epoca: 'seca', recomendacao: RECOMENDACAO_DA_LOTACAO };
+const LOTACAO = {
+  tipo: 'carga_suporte',
+  fazendaId: FAZENDA,
+  revisao: 0,
+  epoca: 'seca',
+  recomendacao: RECOMENDACAO_DA_LOTACAO,
+};
 const PLANEJAMENTO = {
   tipo: 'planejamento_alimentar',
   fazendaId: FAZENDA,
   ano: ANO,
+  revisao: 0,
   premissas: [],
   recomendacao: RECOMENDACAO_DO_PLANEJAMENTO,
 };
@@ -45,7 +52,7 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
     assert.equal(status, 200);
     assert.deepEqual(corpo, {
       ok: true,
-      dados: { tipo: 'carga_suporte', versaoVigente: null, baseadoNa: null, revisao: null },
+      dados: { tipo: 'carga_suporte', versaoVigente: null, baseadoNa: null, revisao: 1 },
     });
     assert.equal(esquemaDaResposta.safeParse(corpo).success, true);
     const rascunho = lotacoes.guardados.at(-1)?.documento.rascunho;
@@ -155,6 +162,27 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
       assert.deepEqual([celula(10), celula(11)], [{ tipo: 'sem_suplementacao' }, { tipo: 'vazia' }]);
     },
   );
+
+  for (const corpo of [LOTACAO, PLANEJAMENTO]) {
+    await t.step(`D-724 · duas gravações de ${corpo.tipo} sobre a mesma revisão: a segunda recebe 409`, async () => {
+      const { salvar, lotacoes, planejamentos } = montar();
+
+      const [primeira, segunda] = await Promise.all([chamarFuncao(salvar, corpo), chamarFuncao(salvar, corpo)]);
+
+      assert.deepEqual([primeira.status, segunda.status], [200, 409]);
+      assert.deepEqual(segunda.corpo, { ok: false, erros: [{ codigo: 'rascunho_desatualizado' }] });
+      assert.equal(lotacoes.guardados.length + planejamentos.guardados.length, 1);
+    });
+  }
+
+  await t.step('D-724 · gravar a lotação sem a revisão lida é recusado no esquema (400)', async () => {
+    const { salvar } = montar();
+    const semRevisao = Object.fromEntries(Object.entries(LOTACAO).filter(([campo]) => campo !== 'revisao'));
+
+    const { status } = await chamarFuncao(salvar, semRevisao);
+
+    assert.equal(status, 400);
+  });
 
   await t.step('D-724 · edição do PAN sem a revisão lida é recusada no esquema (400)', async () => {
     const { salvar } = montar();

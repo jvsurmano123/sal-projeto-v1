@@ -106,6 +106,7 @@ export const esquemaDeSalvarRascunhoDoDocumento = z.discriminatedUnion('tipo', [
   z.strictObject({
     tipo: z.literal('carga_suporte'),
     fazendaId: z.uuid(),
+    revisao,
     epoca: esquemaDaEpoca,
     recomendacao: esquemaDaRecomendacaoDaLotacao,
   }),
@@ -113,6 +114,7 @@ export const esquemaDeSalvarRascunhoDoDocumento = z.discriminatedUnion('tipo', [
     tipo: z.literal('planejamento_alimentar'),
     fazendaId: z.uuid(),
     ano,
+    revisao,
     premissas: z.array(esquemaDaPremissaDoLote),
     recomendacao: texto,
   }),
@@ -133,7 +135,7 @@ export const esquemaDoRascunhoSalvo = z.strictObject({
   tipo: tipoDoDocumento,
   versaoVigente: numeroDaVersao.nullable(),
   baseadoNa: numeroDaVersao.nullable(),
-  revisao: revisao.nullable(),
+  revisao,
 });
 
 export const esquemaDoDocumentoPublicado = z.strictObject({

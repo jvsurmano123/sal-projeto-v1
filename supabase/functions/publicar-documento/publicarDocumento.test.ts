@@ -26,12 +26,19 @@ import { definirPublicarDocumento } from './publicarDocumento.ts';
 
 const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoDocumentoPublicado);
 
-const LOTACAO = { tipo: 'carga_suporte', fazendaId: FAZENDA, epoca: 'seca', recomendacao: RECOMENDACAO_DA_LOTACAO };
+const LOTACAO = {
+  tipo: 'carga_suporte',
+  fazendaId: FAZENDA,
+  revisao: 0,
+  epoca: 'seca',
+  recomendacao: RECOMENDACAO_DA_LOTACAO,
+};
 const PUBLICAR_LOTACAO = { tipo: 'carga_suporte', fazendaId: FAZENDA, versaoEsperada: null };
 const PLANEJAMENTO = {
   tipo: 'planejamento_alimentar',
   fazendaId: FAZENDA,
   ano: ANO,
+  revisao: 0,
   premissas: [],
   recomendacao: RECOMENDACAO_DO_PLANEJAMENTO,
 };
@@ -133,7 +140,7 @@ Deno.test('D-724 · D-722 · ENG-103 · publicar-documento publica a lotação r
   await t.step('D-724 · versão esperada desatualizada: 409 e nada é sobrescrito', async () => {
     const { publicar, salvar, lotacoes } = await comRascunho();
     await chamarFuncao(publicar, PUBLICAR_LOTACAO);
-    await chamarFuncao(salvar, { ...LOTACAO, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
+    await chamarFuncao(salvar, { ...LOTACAO, revisao: 2, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
     const gravados = lotacoes.guardados.length;
 
     const { status, corpo } = await chamarFuncao(publicar, PUBLICAR_LOTACAO);
@@ -161,7 +168,7 @@ Deno.test('D-724 · D-722 · ENG-103 · publicar-documento publica a lotação r
   await t.step('D-724 · versão esperada de duas versões atrás continua sendo conflito (409)', async () => {
     const { publicar, salvar } = await comRascunho();
     await chamarFuncao(publicar, PUBLICAR_LOTACAO);
-    await chamarFuncao(salvar, { ...LOTACAO, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
+    await chamarFuncao(salvar, { ...LOTACAO, revisao: 2, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
     await chamarFuncao(publicar, { ...PUBLICAR_LOTACAO, versaoEsperada: 1 });
 
     const { status } = await chamarFuncao(publicar, PUBLICAR_LOTACAO);
@@ -173,7 +180,7 @@ Deno.test('D-724 · D-722 · ENG-103 · publicar-documento publica a lotação r
     const { publicar, salvar, lotacoes } = await comRascunho();
     await chamarFuncao(publicar, PUBLICAR_LOTACAO);
     const versao1 = lotacoes.guardados.at(-1)?.documento.versoes[0];
-    await chamarFuncao(salvar, { ...LOTACAO, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
+    await chamarFuncao(salvar, { ...LOTACAO, revisao: 2, recomendacao: { geral: 'Vender 30 bois.', porPasto: [] } });
 
     const { status, corpo } = await chamarFuncao(publicar, { ...PUBLICAR_LOTACAO, versaoEsperada: 1 });
 

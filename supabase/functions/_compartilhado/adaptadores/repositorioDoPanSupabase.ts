@@ -15,7 +15,6 @@ import {
   type Resultado,
   type VersaoDoPan,
 } from '@central/dominio';
-import { ConflitoDeVersaoNoBanco } from '../errosDaGravacao.ts';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import {
   lerDocumentoDoNucleo,
@@ -220,15 +219,6 @@ export function criarRepositorioDoPanSupabase(cliente: ClienteDoServidor, autorI
       return sucesso({ ...documento, revisao: lido.revisao });
     },
     lerAnosComPan: (fazendaId) => lerAnosComPan(cliente, fazendaId),
-    salvar: async (fazendaId, ano, { documento, revisaoEsperada }) => {
-      try {
-        const revisao = await gravar(chaveDo(fazendaId, ano), documento, revisaoEsperada);
-        return sucesso({ ...documento, revisao: revisao ?? revisaoEsperada + 1 });
-      } catch (erro) {
-        if (erro instanceof ConflitoDeVersaoNoBanco)
-          return falha({ codigo: 'rascunho_desatualizado', revisaoEsperada });
-        throw erro;
-      }
-    },
+    salvar: (fazendaId, ano, gravacao) => gravar(chaveDo(fazendaId, ano), gravacao),
   };
 }

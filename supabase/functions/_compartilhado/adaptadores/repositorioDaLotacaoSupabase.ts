@@ -140,8 +140,12 @@ export function criarRepositorioDaLotacaoSupabase(
       if (!temVersao(lido)) return undefined;
       const fazenda = await exigirFazenda(dependencias.lerFazenda, fazendaId);
       const recalcular = (entrada: unknown) => dependencias.recalcular(fazenda, entradaDaLinha(entrada));
-      return montarDocumento(lido, { daVigente: ({ entrada }) => recalcular(entrada), doRascunho: recalcular });
+      const documento = await montarDocumento(lido, {
+        daVigente: ({ entrada }) => recalcular(entrada),
+        doRascunho: recalcular,
+      });
+      return { ...documento, revisao: lido.revisao };
     },
-    guardar: (fazendaId, documento) => gravar(chaveDa(fazendaId), documento, null).then(() => undefined),
+    guardar: (fazendaId, gravacao) => gravar(chaveDa(fazendaId), gravacao),
   };
 }

@@ -15,7 +15,6 @@ import {
 import { esquemaDaEntradaDoPan, type EntradaDaLotacao } from '@central/contratos';
 import { ErroInterno, type DiaDaFazenda, type VersoesUsadas } from '@central/dominio';
 import { diaDeTeste, instanteDeTeste } from '@central/dominio/testes';
-import { ConflitoDeVersaoNoBanco } from '../errosDaGravacao.ts';
 import { AMBIENTE_DO_POSTGREST_FALSO, comPostgrestFalso, type PedidoRecebido } from '../testes/postgrestFalso.ts';
 import { criarClienteDoServidor } from './clienteDoServidor.ts';
 import { criarRepositorioDaLotacaoSupabase, resultadosDaLotacao } from './repositorioDaLotacaoSupabase.ts';
@@ -139,13 +138,19 @@ Deno.test('D-722 · D-724 · repositório da lotação no Supabase', async (t) =
         recalcular: () => Promise.resolve(conteudo),
       });
 
-      await repositorio.guardar(FAZENDA, { versoes: [], rascunho: { conteudo, baseadoNa: null } });
+      const salvo = await repositorio.guardar(FAZENDA, {
+        documento: { versoes: [], rascunho: { conteudo, baseadoNa: null } },
+        revisaoEsperada: 0,
+      });
+
+      assert.equal(salvo.ok && salvo.valor.revisao, 1);
 
       assert.deepEqual(corpoDaChamada(pedidos, 'salvar_rascunho_de_documento'), {
         p_fazenda_id: FAZENDA,
         p_tipo: 'carga_suporte',
         p_entrada: { epoca: 'seca', recomendacao: RECOMENDACAO },
         p_autor_id: AUTOR,
+        p_revisao_esperada: 0,
       });
     });
   });
@@ -158,7 +163,7 @@ Deno.test('D-722 · D-724 · repositório da lotação no Supabase', async (t) =
       });
       const versao = { numero: 1, conteudo, vigenteDesde: HOJE, versoesUsadas: VERSOES_USADAS };
 
-      await repositorio.guardar(FAZENDA, { versoes: [versao], rascunho: null });
+      await repositorio.guardar(FAZENDA, { documento: { versoes: [versao], rascunho: null }, revisaoEsperada: 4 });
 
       const resultados = resultadosDaLotacao(conteudo.lotacao);
       assert.deepEqual(corpoDaChamada(pedidos, 'publicar_documento'), {
@@ -171,6 +176,7 @@ Deno.test('D-722 · D-724 · repositório da lotação no Supabase', async (t) =
         p_entrada: { epoca: 'seca', recomendacao: RECOMENDACAO },
         p_conteudo: { recomendacoes: [{ pastoId: null, texto: RECOMENDACAO.geral }], resultados },
         p_autor_id: AUTOR,
+        p_revisao_esperada: 4,
       });
       assert.deepEqual(resultados[0] && [resultados[0].situacao, resultados[0].pastoId, resultados[0].cabecas], [
         'fazenda',
@@ -184,7 +190,7 @@ Deno.test('D-722 · D-724 · repositório da lotação no Supabase', async (t) =
     });
   });
 
-  await t.step('D-724 · outra versão publicada no meio do caminho vira conflito de versão', async () => {
+  await t.step('D-724 · documento que mudou no meio do caminho devolve rascunho_desatualizado', async () => {
     const respostas = {
       'rpc/publicar_documento': () => Response.json({ code: '40001', message: 'não é a próxima' }, { status: 409 }),
     };
@@ -195,9 +201,9 @@ Deno.test('D-722 · D-724 · repositório da lotação no Supabase', async (t) =
       });
       const versao = { numero: 2, conteudo, vigenteDesde: HOJE, versoesUsadas: VERSOES_USADAS };
 
-      await assert.rejects(
-        repositorio.guardar(FAZENDA, { versoes: [versao], rascunho: null }),
-        ConflitoDeVersaoNoBanco,
+      assert.deepEqual(
+        await repositorio.guardar(FAZENDA, { documento: { versoes: [versao], rascunho: null }, revisaoEsperada: 4 }),
+        { ok: false, erro: { codigo: 'rascunho_desatualizado', revisaoEsperada: 4 } },
       );
     });
   });
@@ -235,7 +241,7 @@ Deno.test('D-349 · D-722 · repositório do planejamento forrageiro no Supabase
 
       const documento = await repositorio.buscar(FAZENDA, 2027);
 
-      assert.deepEqual(documento, { versoes: [], rascunho: { conteudo, baseadoNa: null } });
+      assert.deepEqual(documento, { versoes: [], rascunho: { conteudo, baseadoNa: null }, revisao: 5 });
       assert.deepEqual(recalculadas, [{ ano: 2027, entrada: { premissas, recomendacao: 'Silagem.' } }]);
       assert.equal(pedidos.find((pedido) => pedido.caminho === 'documento')?.busca.get('ano'), 'eq.2027');
     });
@@ -249,7 +255,10 @@ Deno.test('D-349 · D-722 · repositório do planejamento forrageiro no Supabase
       });
       const versao = { numero: 1, conteudo, vigenteDesde: HOJE, versoesUsadas: VERSOES_USADAS };
 
-      await repositorio.guardar(FAZENDA, 2027, { versoes: [versao], rascunho: null });
+      await repositorio.guardar(FAZENDA, 2027, {
+        documento: { versoes: [versao], rascunho: null },
+        revisaoEsperada: 3,
+      });
 
       assert.deepEqual(corpoDaChamada(pedidos, 'publicar_documento'), {
         p_fazenda_id: FAZENDA,
@@ -269,6 +278,7 @@ Deno.test('D-349 · D-722 · repositório do planejamento forrageiro no Supabase
         },
         p_autor_id: AUTOR,
         p_ano: 2027,
+        p_revisao_esperada: 3,
       });
       assert.deepEqual(
         resultadosDoPlanejamento(conteudo.planejamento).map(({ epoca, demandaKgMs }) => [epoca, demandaKgMs]),
