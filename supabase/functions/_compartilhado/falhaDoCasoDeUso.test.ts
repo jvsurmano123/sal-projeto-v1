@@ -30,6 +30,13 @@ Deno.test('ENG-156 · #344 · o erro do caso de uso vira a falha da function com
     });
   });
 
+  await t.step('ENG-090 · chave reutilizada com outro conteúdo é 409 chave_reutilizada', () => {
+    assert.deepEqual(falhaDe({ codigo: 'chave_reutilizada' }), {
+      tipo: 'conflito_de_versao',
+      erros: [{ codigo: 'chave_reutilizada' }],
+    });
+  });
+
   await t.step('erro de regra é 422 com o campo, a classe ou o grupo que falhou', () => {
     assert.deepEqual(falhaDe({ codigo: 'campo_nao_ajustavel', campo: 'materiaSecaDaSilagem' }), {
       tipo: 'regra',

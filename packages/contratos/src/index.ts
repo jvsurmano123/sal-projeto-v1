@@ -38,3 +38,18 @@ export {
   type RascunhoDoPadrao,
   type VersaoPublicadaDoPadrao,
 } from './padroes.ts';
+export {
+  esquemaDaCategoriaCorrigida,
+  esquemaDaVedacaoRegistrada,
+  esquemaDeAjustarPasto,
+  esquemaDeCorrigirCategoriaDoLote,
+  esquemaDeRegistrarVedacao,
+  esquemaDoPastoAjustado,
+  esquemaDoPayloadDaMudancaDeCategoria,
+  type AjustarPasto,
+  type CategoriaCorrigida,
+  type CorrigirCategoriaDoLote,
+  type PastoAjustado,
+  type RegistrarVedacao,
+  type VedacaoRegistrada,
+} from './cadastroDoNucleo.ts';

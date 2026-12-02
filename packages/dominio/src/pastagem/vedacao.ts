@@ -23,3 +23,7 @@ export function vedacaoNoDia(vedacoes: ReadonlyArray<Vedacao>, dia: DiaDaFazenda
 export function estaVedadoNoDia(vedacoes: ReadonlyArray<Vedacao>, dia: DiaDaFazenda): boolean {
   return vedacaoNoDia(vedacoes, dia) !== undefined;
 }
+
+export function vedacoesSeSobrepoem(vedacao: Vedacao, outra: Vedacao): boolean {
+  return !ehDepoisDe(vedacao.inicio, outra.fim) && !ehDepoisDe(outra.inicio, vedacao.fim);
+}

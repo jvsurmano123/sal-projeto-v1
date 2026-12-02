@@ -1,4 +1,11 @@
-import { falha, sucesso, type ParametrosDaForrageira, type ParametrosDeManejo, type Resultado } from '@central/dominio';
+import {
+  falha,
+  sucesso,
+  vedacoesSeSobrepoem,
+  type ParametrosDaForrageira,
+  type ParametrosDeManejo,
+  type Resultado,
+} from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type {
   CategoriaRevisada,
@@ -58,6 +65,19 @@ function guardarEm<T>(acesso: Acesso, guardados: T[]) {
     });
 }
 
+function guardarVedacaoSemSobrepor(acesso: Acesso, vedacoes: VedacaoDoPasto[]) {
+  return async (vedacao: VedacaoDoPasto) => {
+    const sobreposta = vedacoes.some(
+      (registrada) =>
+        registrada.fazendaId === vedacao.fazendaId &&
+        registrada.pastoId === vedacao.pastoId &&
+        vedacoesSeSobrepoem(registrada.vedacao, vedacao.vedacao),
+    );
+    if (sobreposta) return falha({ codigo: 'vedacao_sobreposta' as const, pastoId: vedacao.pastoId });
+    return guardarEm(acesso, vedacoes)(vedacao);
+  };
+}
+
 export function criarCadastroDoNucleoEmMemoria(cadastroInicial: DadosDoCadastroEmMemoria): CadastroDoNucleoEmMemoria {
   const acesso = criarAcesso();
   const lotes = new Map(cadastroInicial.lotes.map((lote) => [lote.id, lote]));
@@ -66,7 +86,7 @@ export function criarCadastroDoNucleoEmMemoria(cadastroInicial: DadosDoCadastroE
   return {
     ...criarLeituras(cadastroInicial, acesso, lotes),
     guardarParametrosDoPasto: guardarEm(acesso, parametros),
-    guardarVedacao: guardarEm(acesso, vedacoes),
+    guardarVedacao: guardarVedacaoSemSobrepor(acesso, vedacoes),
     guardarCategoriaRevisada: (revisada: CategoriaRevisada) =>
       acesso.responder(() => {
         lotes.set(revisada.loteId, {

@@ -11,6 +11,7 @@ import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
 import type { Relogio } from '../../compartilhado/portas.ts';
 import type {
   CategoriaRevisada,
+  ChaveReutilizada,
   RepositorioDeCadastroDoNucleo,
   SituacaoDaRevisaoDeCategoria,
 } from '../../pastagem/portasDoCadastro.ts';
@@ -25,6 +26,7 @@ export type ComandoDeCorrigirCategoriaDoLote = {
 export type ErroDeCorrigirCategoriaDoLote =
   | RecusaNaFazenda
   | FalhaDeConexao
+  | ChaveReutilizada
   | { readonly codigo: 'lote_nao_encontrado'; readonly fazendaId: string; readonly loteId: string }
   | { readonly codigo: 'lote_sem_categoria_a_revisar'; readonly loteId: string; readonly categoria: CategoriaDoLote }
   | {

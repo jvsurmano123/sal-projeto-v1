@@ -28,7 +28,9 @@ function conteudoParaOBanco(conteudo: PadraoDeManejoInformado) {
   return esquemaDoPadraoDeManejoInformado.parse(conteudo);
 }
 
-async function lerDocumento(cliente: ClienteDoServidor): Leitura<DocumentoDoPadraoDeManejo | null> {
+export async function lerDocumentoDoPadraoDeManejo(
+  cliente: ClienteDoServidor,
+): Leitura<DocumentoDoPadraoDeManejo | null> {
   const [versoes, rascunho] = await Promise.all([
     cliente
       .from('padrao_versao')
@@ -72,7 +74,7 @@ export function criarRepositorioDoPadraoDeManejoSupabase(
   autorId: string,
 ): RepositorioDoPadraoDeManejo {
   return {
-    ler: () => lerDocumento(cliente),
+    ler: () => lerDocumentoDoPadraoDeManejo(cliente),
     salvar: async (documento) => {
       const gravado =
         documento.rascunho === null

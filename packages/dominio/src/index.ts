@@ -130,6 +130,7 @@ export {
   criarVedacao,
   estaVedadoNoDia,
   vedacaoNoDia,
+  vedacoesSeSobrepoem,
   type ErroDeVedacao,
   type Vedacao,
   type VedacaoInformada,
@@ -140,6 +141,7 @@ export * from './sanitario/index.ts';
 export * from './tratos/index.ts';
 export { arrobasDePesoVivo, type Arrobas, type ArrobasDoLote } from './rebanho/arrobas.ts';
 export {
+  CATEGORIAS_ANIMAIS,
   criarTabelaDeUaDeReferencia,
   type CategoriaAnimal,
   type CategoriaDoLote,
