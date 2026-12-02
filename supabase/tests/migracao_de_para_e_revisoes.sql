@@ -286,6 +286,37 @@ SELECT pg_temp.confere('D-825 · anônimo não enxerga o schema migracao', '4250
   pg_temp.tenta('SELECT 1 FROM migracao.revisao_categoria_lote') || '|' || pg_temp.tenta('SELECT 1 FROM migracao.execucao'));
 
 RESET ROLE;
+\ir ../seed/app_atual.sql
+
+SELECT pg_temp.confere('D-830 · nos lotes do app atual (seed #313), o de-para resolve 8, manda 2 para a_revisar e 1 fica sem categoria',
+  '8|2|1',
+  (SELECT count(*) FILTER (WHERE r.categoria NOT IN ('a_revisar', 'sem de-para')) || '|'
+     || count(*) FILTER (WHERE r.categoria = 'a_revisar') || '|'
+     || count(*) FILTER (WHERE r.categoria = 'sem de-para')
+   FROM public.lots l
+   CROSS JOIN LATERAL (SELECT coalesce(pg_temp.categoria_de(l.animal_category), 'sem de-para') AS categoria) r
+   WHERE l.id::text LIKE 'a7a1%'));
+
+SELECT pg_temp.confere('D-830 · "VACA PARIDA", "garrote " e "Bois gordos" do app atual caem na categoria certa',
+  'boi_terminacao|garrote|vaca_com_cria',
+  (SELECT string_agg(pg_temp.categoria_de(l.animal_category), '|' ORDER BY pg_temp.categoria_de(l.animal_category))
+   FROM public.lots l WHERE l.id::text LIKE 'a7a1%' AND l.animal_category IN ('VACA PARIDA', 'garrote ', 'Bois gordos')));
+
+SELECT pg_temp.confere('D-830 · nos pastos do app atual (seed #313), Marandu e "Braquiarão" viram braquiarão; Xaraés e capim desconhecido ficam para revisão',
+  'Aroeira:braquiarao/revisar|Buriti:sem de-para/sem de-para|Manga dos Bezerros:sem de-para/sem de-para|Mangueira:braquiarao/braquiarao|Pasto do Rio:braquiarao/sem de-para',
+  (SELECT string_agg(
+     p.name || ':' || pg_temp.forrageira_de('grass_type', coalesce(p.grass_type, '')) || '/'
+       || pg_temp.forrageira_de('grass_species', coalesce(p.grass_species, '')),
+     '|' ORDER BY p.name)
+   FROM public.pastures p
+   WHERE p.id::text LIKE 'a7a1%' AND p.name IN ('Aroeira', 'Buriti', 'Manga dos Bezerros', 'Mangueira', 'Pasto do Rio')));
+
+SELECT pg_temp.confere('D-830 · todo capim do app atual com par no catálogo resolve; os demais aparecem como revisar ou sem de-para', '0',
+  (SELECT count(*)::text FROM public.pastures p
+   WHERE p.id::text LIKE 'a7a1%' AND p.grass_type IS NOT NULL
+     AND pg_temp.forrageira_de('grass_type', p.grass_type) NOT IN (
+       SELECT f.codigo FROM central.forrageira f UNION ALL SELECT 'revisar' UNION ALL SELECT 'sem de-para')));
+
 SELECT pg_temp.confere('D-826 · trigger recusa DELETE de revisão e execução até para o dono das tabelas', '23001|23001|23001',
   pg_temp.tenta('DELETE FROM migracao.revisao_categoria_lote') || '|' ||
   pg_temp.tenta('DELETE FROM migracao.revisao_forrageira_pasto') || '|' ||

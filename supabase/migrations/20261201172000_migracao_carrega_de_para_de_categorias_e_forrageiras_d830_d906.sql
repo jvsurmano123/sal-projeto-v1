@@ -29,7 +29,9 @@ INSERT INTO migracao.de_para_categoria (id, texto_origem, categoria_codigo) VALU
   ('5b000001-0000-4000-8000-000000000028', 'Bezerra desmamada', 'bezerra_desmamada'),
   ('5b000001-0000-4000-8000-000000000029', 'Bezerro ao pé', 'bezerro_mamando'),
   ('5b000001-0000-4000-8000-000000000030', 'Bezerra ao pé', 'bezerra_mamando'),
-  ('5b000001-0000-4000-8000-000000000031', 'Novilha de reposição', 'novilha_erada');
+  ('5b000001-0000-4000-8000-000000000031', 'Novilha de reposição', 'novilha_erada'),
+  ('5b000001-0000-4000-8000-000000000032', 'Vaca parida', 'vaca_com_cria'),
+  ('5b000001-0000-4000-8000-000000000033', 'Bois gordos', 'boi_terminacao');
 
 INSERT INTO migracao.de_para_forrageira (id, campo_origem, texto_origem, forrageira_codigo) VALUES
   ('5b000002-0000-4000-8000-000000000001', 'grass_type', 'brachiaria_brizantha', 'braquiarao'),
@@ -52,4 +54,9 @@ INSERT INTO migracao.de_para_forrageira (id, campo_origem, texto_origem, forrage
   ('5b000002-0000-4000-8000-000000000018', 'grass_species', 'Panicum maximum', NULL),
   ('5b000002-0000-4000-8000-000000000019', 'grass_species', 'Andropogon gayanus', NULL),
   ('5b000002-0000-4000-8000-000000000020', 'grass_species', 'Cynodon spp.', NULL),
-  ('5b000002-0000-4000-8000-000000000021', 'grass_species', 'Outra', NULL);
+  ('5b000002-0000-4000-8000-000000000021', 'grass_species', 'Outra', NULL),
+  ('5b000002-0000-4000-8000-000000000022', 'grass_type', 'Braquiarão', 'braquiarao'),
+  ('5b000002-0000-4000-8000-000000000023', 'grass_species', 'Marandu', 'braquiarao'),
+  ('5b000002-0000-4000-8000-000000000024', 'grass_species', 'Braquiarão', 'braquiarao'),
+  ('5b000002-0000-4000-8000-000000000025', 'grass_species', 'Mombaça', 'mombaca'),
+  ('5b000002-0000-4000-8000-000000000026', 'grass_species', 'Xaraés', NULL);
