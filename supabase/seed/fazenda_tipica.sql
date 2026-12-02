@@ -96,46 +96,98 @@ BEGIN
   END IF;
 END $$;
 
-CREATE TEMP TABLE semente_suplemento (codigo text PRIMARY KEY, id uuid, nome text);
+CREATE TEMP TABLE semente_suplemento (
+  codigo text PRIMARY KEY, n int, id uuid, nome text, tipo text, consumo_referencia_g int, peso_saco_kg numeric
+);
 INSERT INTO semente_suplemento VALUES
-  ('mineral', '5eed00cb-0000-4000-8000-000000000001', 'Sal mineral 80'),
-  ('proteinado', '5eed00cb-0000-4000-8000-000000000002', 'Proteinado da seca 40'),
-  ('creep', '5eed00cb-0000-4000-8000-000000000003', 'Ração de creep-feeding 20'),
-  ('terminacao', '5eed00cb-0000-4000-8000-000000000004', 'Proteico-energético de terminação');
+  ('mineral', 1, '5eed00cb-0000-4000-8000-000000000001', 'Sal mineral 80', 'mineral', 80, 25),
+  ('proteinado', 2, '5eed00cb-0000-4000-8000-000000000002', 'Proteinado da seca 40', 'proteinado', 400, 30),
+  ('creep', 3, '5eed00cb-0000-4000-8000-000000000003', 'Ração de creep-feeding 20', 'racao', 300, 40),
+  ('terminacao', 4, '5eed00cb-0000-4000-8000-000000000004', 'Proteico-energético de terminação', 'energetico', 1200, 40);
+
+CREATE TEMP TABLE semente_insumo (codigo text PRIMARY KEY, n int, nome text, tipo text, custo_kg numeric);
+INSERT INTO semente_insumo VALUES
+  ('nucleo_mineral', 1, 'Núcleo mineral 120 P', 'nucleo', 4.20),
+  ('nucleo_proteico', 2, 'Núcleo proteico da seca', 'nucleo', 5.10),
+  ('nucleo_creep', 3, 'Núcleo para creep-feeding', 'nucleo', 6.40),
+  ('sal_comum', 4, 'Sal comum', 'ingrediente', 0.95),
+  ('farelo_soja', 5, 'Farelo de soja', 'ingrediente', 2.35),
+  ('milho', 6, 'Milho moído', 'ingrediente', 1.45),
+  ('ureia', 7, 'Ureia pecuária', 'ingrediente', 3.80);
+
+CREATE TEMP TABLE semente_formula (suplemento text, insumo text, inclusao numeric, PRIMARY KEY (suplemento, insumo));
+INSERT INTO semente_formula VALUES
+  ('mineral', 'nucleo_mineral', 0.50), ('mineral', 'sal_comum', 0.50),
+  ('proteinado', 'nucleo_proteico', 0.30), ('proteinado', 'farelo_soja', 0.20), ('proteinado', 'milho', 0.35),
+  ('proteinado', 'ureia', 0.05), ('proteinado', 'sal_comum', 0.10),
+  ('creep', 'milho', 0.55), ('creep', 'farelo_soja', 0.35), ('creep', 'nucleo_creep', 0.10),
+  ('terminacao', 'milho', 0.70), ('terminacao', 'farelo_soja', 0.15), ('terminacao', 'nucleo_proteico', 0.10),
+  ('terminacao', 'sal_comum', 0.05);
 
 CREATE TEMP TABLE semente_retiro (n int PRIMARY KEY, fazenda_n int, nome text);
 INSERT INTO semente_retiro VALUES (1, 1, 'Sede'), (2, 1, 'Retiro da Mata'), (3, 1, 'Retiro do Brejão'), (4, 2, 'Único');
 
-CREATE TEMP TABLE semente_pasto (n int PRIMARY KEY, retiro_n int, nome text, area_ha numeric);
+CREATE TEMP TABLE semente_pasto (n int PRIMARY KEY, retiro_n int, nome text, area_ha numeric, forrageira text, aee numeric);
 INSERT INTO semente_pasto VALUES
-  (1, 1, 'Piquete da Sede', 38.50),
-  (2, 1, 'Pasto do Curral', 52.30),
-  (3, 1, 'Pasto da Aroeira', 237.40),
-  (4, 1, 'Pasto do Angico', 210.10),
-  (5, 1, 'Pasto da Represa', 194.90),
-  (6, 1, 'Pasto do Pequi', 109.00),
-  (7, 1, 'Pasto da Estrada', 94.70),
-  (8, 1, 'Maternidade', 61.20),
-  (9, 2, 'Pasto da Mata 1', 126.80),
-  (10, 2, 'Pasto da Mata 2', 105.00),
-  (11, 2, 'Pasto do Jatobá', 164.10),
-  (12, 2, 'Pasto da Cabeceira', 201.40),
-  (13, 2, 'Pasto do Ipê', 156.80),
-  (14, 2, 'Pasto da Baixada', 155.80),
-  (15, 2, 'Pasto do Cedro', 205.10),
-  (16, 2, 'Pasto do Buritizal', 132.60),
-  (17, 3, 'Pasto do Brejão', 349.60),
-  (18, 3, 'Pasto da Lagoa', 392.20),
-  (19, 3, 'Pasto do Capão', 375.50),
-  (20, 3, 'Pasto da Divisa', 208.70),
-  (21, 3, 'Pasto do Tamboril', 148.80),
-  (22, 3, 'Pasto da Serra', 186.40),
-  (23, 3, 'Pasto do Barreiro', 84.30),
-  (24, 3, 'Pasto do Chapadão', 96.60),
-  (31, 4, 'Pasto do Babaçu', 142.30),
-  (32, 4, 'Pasto da Vereda', 118.70),
-  (33, 4, 'Pasto do Pau-Brasil', 96.40),
-  (34, 4, 'Pasto da Ponte', 74.90);
+  (1, 1, 'Piquete da Sede', 38.50, 'mombaca', 0.95),
+  (2, 1, 'Pasto do Curral', 52.30, 'braquiarao', 0.90),
+  (3, 1, 'Pasto da Aroeira', 237.40, 'braquiarao', 0.90),
+  (4, 1, 'Pasto do Angico', 210.10, 'mombaca', 0.92),
+  (5, 1, 'Pasto da Represa', 194.90, 'mombaca_braquiarao', 0.88),
+  (6, 1, 'Pasto do Pequi', 109.00, 'braquiarao', 0.85),
+  (7, 1, 'Pasto da Estrada', 94.70, 'braquiarao_decumbens', 0.90),
+  (8, 1, 'Maternidade', 61.20, 'decumbens', 0.95),
+  (9, 2, 'Pasto da Mata 1', 126.80, 'decumbens', 0.90),
+  (10, 2, 'Pasto da Mata 2', 105.00, 'decumbens', 0.90),
+  (11, 2, 'Pasto do Jatobá', 164.10, 'braquiarao_decumbens', 0.85),
+  (12, 2, 'Pasto da Cabeceira', 201.40, 'braquiarao', 0.88),
+  (13, 2, 'Pasto do Ipê', 156.80, 'braquiarao', 0.90),
+  (14, 2, 'Pasto da Baixada', 155.80, 'tobiata_braquiarao', 0.85),
+  (15, 2, 'Pasto do Cedro', 205.10, 'braquiarao', 0.80),
+  (16, 2, 'Pasto do Buritizal', 132.60, 'decumbens', 0.80),
+  (17, 3, 'Pasto do Brejão', 349.60, 'angola_braquiarao', 0.80),
+  (18, 3, 'Pasto da Lagoa', 392.20, 'angola_braquiarao', 0.82),
+  (19, 3, 'Pasto do Capão', 375.50, 'braquiarao', 0.88),
+  (20, 3, 'Pasto da Divisa', 208.70, 'braquiarao', 0.90),
+  (21, 3, 'Pasto do Tamboril', 148.80, 'braquiarao_decumbens', 0.90),
+  (22, 3, 'Pasto da Serra', 186.40, 'braquiarao', 0.75),
+  (23, 3, 'Pasto do Barreiro', 84.30, 'decumbens', 0.92),
+  (24, 3, 'Pasto do Chapadão', 96.60, 'braquiarao', 0.95),
+  (31, 4, 'Pasto do Babaçu', 142.30, 'braquiarao', 0.85),
+  (32, 4, 'Pasto da Vereda', 118.70, 'decumbens', 0.80),
+  (33, 4, 'Pasto do Pau-Brasil', 96.40, 'mombaca', 0.90),
+  (34, 4, 'Pasto da Ponte', 74.90, 'braquiarao_decumbens', 0.88);
+
+CREATE TEMP TABLE semente_ajuste_pasto (
+  pasto_n int PRIMARY KEY, producao numeric, diferimento numeric, of_aguas numeric, of_seca numeric, justificativa text
+);
+INSERT INTO semente_ajuste_pasto VALUES
+  (4, NULL, NULL, 0.0600, NULL, 'Lote de terminação: oferta maior nas águas para segurar o ganho de peso'),
+  (18, NULL, 5200, NULL, NULL, 'Baixada encharcada nas águas: o capim passa do ponto e guarda menos para a seca'),
+  (24, 8500, 4800, NULL, NULL, 'Solo arenoso de chapada: produção abaixo da tabela na análise de solo de 2025');
+
+CREATE TEMP TABLE semente_vedacao (n int PRIMARY KEY, pasto_n int, motivo text, dias_desde_inicio int, dias_ate_fim int);
+INSERT INTO semente_vedacao VALUES
+  (1, 16, 'vedacao', 20, 120),
+  (2, 22, 'reforma', 45, 60);
+
+CREATE TEMP TABLE semente_forrageira (codigo text PRIMARY KEY, id uuid);
+INSERT INTO semente_forrageira
+SELECT f.codigo, f.id
+FROM central.forrageira f
+WHERE f.codigo IN (SELECT DISTINCT forrageira FROM semente_pasto)
+  AND f.padrao_versao_id = (
+    SELECT v.id FROM central.padrao_versao v
+    WHERE v.tipo = 'forrageiras' AND v.estado = 'publicada'
+    ORDER BY v.numero DESC LIMIT 1);
+
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM semente_forrageira) <> (SELECT count(DISTINCT forrageira) FROM semente_pasto) THEN
+    RAISE EXCEPTION 'o padrão Máxima publicado não tem as forrageiras que o seed usa (D-913): rode pnpm banco:testar antes'
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+END $$;
 
 CREATE TEMP TABLE semente_cocho_extra (n int PRIMARY KEY, pasto_n int, so_bezerros boolean);
 INSERT INTO semente_cocho_extra VALUES
@@ -271,6 +323,31 @@ SELECT pg_temp.semente_id(19, a.usuario_n), pg_temp.semente_id(2, a.cliente_n), 
        'responsavel', make_date(d.ano - 1, 7, 1)
 FROM semente_atribuicao a CROSS JOIN semente_data d;
 
+INSERT INTO central.suplemento (id, fazenda_id, nome, tipo, consumo_referencia_g)
+SELECT s.id, d.fazenda_id, s.nome, s.tipo, s.consumo_referencia_g FROM semente_suplemento s CROSS JOIN semente_data d;
+
+INSERT INTO central.embalagem (id, fazenda_id, suplemento_id, nome, peso_kg)
+SELECT pg_temp.semente_id(24, s.n), d.fazenda_id, s.id, 'Saco ' || s.peso_saco_kg::int || ' kg', s.peso_saco_kg
+FROM semente_suplemento s CROSS JOIN semente_data d;
+
+INSERT INTO central.insumo_fazenda (id, fazenda_id, nome, tipo, custo_kg)
+SELECT pg_temp.semente_id(25, i.n), d.fazenda_id, i.nome, i.tipo, i.custo_kg FROM semente_insumo i CROSS JOIN semente_data d;
+
+INSERT INTO central.formula (id, fazenda_id, suplemento_id)
+SELECT pg_temp.semente_id(26, s.n), d.fazenda_id, s.id FROM semente_suplemento s CROSS JOIN semente_data d;
+
+INSERT INTO central.formula_versao (id, fazenda_id, formula_id, numero, vigente_desde, motivo, autor_id)
+SELECT pg_temp.semente_id(27, s.n), d.fazenda_id, pg_temp.semente_id(26, s.n), 1, make_date(d.ano - 1, 12, 1), 'manual',
+       pg_temp.semente_id(1, 7)
+FROM semente_suplemento s CROSS JOIN semente_data d;
+
+INSERT INTO central.formula_ingrediente (id, fazenda_id, formula_versao_id, insumo_fazenda_id, inclusao)
+SELECT pg_temp.semente_id(28, s.n * 100 + i.n), d.fazenda_id, pg_temp.semente_id(27, s.n), pg_temp.semente_id(25, i.n), f.inclusao
+FROM semente_formula f
+JOIN semente_suplemento s ON s.codigo = f.suplemento
+JOIN semente_insumo i ON i.codigo = f.insumo
+CROSS JOIN semente_data d;
+
 INSERT INTO central.retiro (id, fazenda_id, nome)
 SELECT pg_temp.semente_id(6, r.n), pg_temp.semente_id(3, r.fazenda_n), r.nome FROM semente_retiro r;
 
@@ -292,6 +369,37 @@ WHERE u.perfil = 'admin';
 INSERT INTO central.pasto (id, fazenda_id, retiro_id, nome, area_oficial_ha)
 SELECT pg_temp.semente_id(7, p.n), pg_temp.semente_id(3, r.fazenda_n), pg_temp.semente_id(6, p.retiro_n), p.nome, p.area_ha
 FROM semente_pasto p JOIN semente_retiro r ON r.n = p.retiro_n;
+
+INSERT INTO central.pasto_parametro (
+  id, fazenda_id, pasto_id, forrageira_id, aee_fracao, producao_potencial_kg_ms_ha, diferimento_kg_ms_ha,
+  oferta_forragem_aguas, oferta_forragem_seca, justificativa, autor_id, criado_em
+)
+SELECT pg_temp.semente_id(20, p.n), pg_temp.semente_id(3, r.fazenda_n), pg_temp.semente_id(7, p.n), f.id, p.aee, a.producao,
+       a.diferimento, a.of_aguas, a.of_seca, a.justificativa, pg_temp.semente_id(1, c.usuario_n),
+       ((d.hoje - 40) + time '14:00') AT TIME ZONE d.fuso
+FROM semente_pasto p
+JOIN semente_retiro r ON r.n = p.retiro_n
+JOIN semente_atribuicao c ON c.cliente_n = r.fazenda_n
+JOIN semente_forrageira f ON f.codigo = p.forrageira
+LEFT JOIN semente_ajuste_pasto a ON a.pasto_n = p.n
+CROSS JOIN semente_data d;
+
+INSERT INTO central.evento (
+  id, fazenda_id, tipo, dia_fato, registrado_em, sincronizado_em, autor_id, origem, payload, payload_versao, situacao, regra_versao
+)
+SELECT pg_temp.semente_id(9, 200 + v.n), d.fazenda_id, 'vedacao', d.hoje - v.dias_desde_inicio,
+       ((d.hoje - v.dias_desde_inicio) + time '08:00') AT TIME ZONE d.fuso,
+       ((d.hoje - v.dias_desde_inicio) + time '08:01') AT TIME ZONE d.fuso,
+       pg_temp.semente_id(1, 7), 'central',
+       jsonb_build_object('pasto_id', pg_temp.semente_id(7, v.pasto_n), 'inicio', d.hoje - v.dias_desde_inicio,
+                          'fim', d.hoje + v.dias_ate_fim, 'motivo', v.motivo),
+       1, 'aceito', '1.0.0'
+FROM semente_vedacao v CROSS JOIN semente_data d;
+
+INSERT INTO central.periodo_vedacao (id, fazenda_id, pasto_id, inicio, fim, motivo, evento_id)
+SELECT pg_temp.semente_id(21, v.n), d.fazenda_id, pg_temp.semente_id(7, v.pasto_n), d.hoje - v.dias_desde_inicio,
+       d.hoje + v.dias_ate_fim, v.motivo, pg_temp.semente_id(9, 200 + v.n)
+FROM semente_vedacao v CROSS JOIN semente_data d;
 
 INSERT INTO central.cocho (id, fazenda_id, pasto_id, nome)
 SELECT pg_temp.semente_id(8, c.n), pg_temp.semente_id(3, r.fazenda_n), pg_temp.semente_id(7, c.pasto_n),
@@ -359,6 +467,20 @@ JOIN semente_suplemento s
   ON s.codigo = CASE WHEN pg_temp.semente_mes_de_seca(m.mes) THEN p.suplemento_seca ELSE p.suplemento_aguas END
 CROSS JOIN semente_data d;
 
+INSERT INTO central.pan_rebanho_planejado (id, fazenda_id, documento_versao_id, categoria_id, mes, cabecas)
+SELECT pg_temp.semente_id(29, k.n * 100 + m.mes), d.fazenda_id, pg_temp.semente_id(14, 1), k.id, m.mes,
+       (SELECT sum(c.cabecas) FROM semente_composicao c WHERE c.categoria = k.codigo)
+FROM (SELECT codigo, id, row_number() OVER (ORDER BY id)::int AS n FROM semente_categoria) k
+CROSS JOIN generate_series(1, 12) AS m(mes)
+CROSS JOIN semente_data d;
+
+INSERT INTO central.pan_suplemento (id, fazenda_id, documento_versao_id, suplemento_id, formula_versao_id, custo_kg, peso_saco_kg)
+SELECT pg_temp.semente_id(30, s.n), d.fazenda_id, pg_temp.semente_id(14, 1), s.id, pg_temp.semente_id(27, s.n),
+       (SELECT round(sum(f.inclusao * i.custo_kg), 4) FROM semente_formula f JOIN semente_insumo i ON i.codigo = f.insumo
+        WHERE f.suplemento = s.codigo),
+       s.peso_saco_kg
+FROM semente_suplemento s CROSS JOIN semente_data d;
+
 WITH cocho_do_lote AS (
   SELECT l.n AS lote_n, c.n AS cocho_n, coalesce(e.so_bezerros, false) AS so_bezerros,
          EXISTS (SELECT 1 FROM semente_cocho_extra x WHERE x.pasto_n = l.pasto_n AND x.so_bezerros) AS lote_com_creep
@@ -400,6 +522,7 @@ FROM central.lote_cocho lc CROSS JOIN semente_data d;
 
 DROP TABLE pg_temp.semente_data, pg_temp.semente_usuario, pg_temp.semente_regiao, pg_temp.semente_cliente,
   pg_temp.semente_equipe, pg_temp.semente_atribuicao, pg_temp.semente_categoria, pg_temp.semente_suplemento,
-  pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote, pg_temp.semente_composicao, pg_temp.semente_pan,
-  pg_temp.semente_cocho_extra;
+  pg_temp.semente_insumo, pg_temp.semente_formula, pg_temp.semente_retiro, pg_temp.semente_pasto, pg_temp.semente_lote,
+  pg_temp.semente_composicao, pg_temp.semente_pan, pg_temp.semente_cocho_extra, pg_temp.semente_ajuste_pasto,
+  pg_temp.semente_vedacao, pg_temp.semente_forrageira;
 DROP FUNCTION pg_temp.semente_id(int, int), pg_temp.semente_mes_de_seca(int);

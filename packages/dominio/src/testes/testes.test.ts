@@ -11,8 +11,10 @@ import {
   parametrosDaForrageiraDeTeste,
   parametrosDeManejoDeTeste,
   pesoMedioDeTeste,
+  suporteNasEpocasDeTeste,
   tabelaDeUaDeReferenciaDeTeste,
   tamanhoMaximoDeLoteDeTeste,
+  vedacaoDeTeste,
 } from '.';
 
 const BRAQUIARAO = {
@@ -92,7 +94,17 @@ describe('ENG-101 · fábricas de teste do domínio compartilhado', () => {
     expect(tabelaDeUaDeReferenciaDeTeste(UA_DE_REFERENCIA).garrote).toBe(0.7);
   });
 
+  it('suporteNasEpocasDeTeste e vedacaoDeTeste criam o suporte das épocas e a vedação do pasto', () => {
+    expect(suporteNasEpocasDeTeste({ nasAguas: 600, naSeca: 604.65, mediaDoAno: 602.74 })).toEqual({
+      nasAguas: 600,
+      naSeca: 604.65,
+      mediaDoAno: 602.74,
+    });
+    expect(vedacaoDeTeste('2026-12-01', '2027-04-15')).toEqual({ inicio: '2026-12-01', fim: '2027-04-15' });
+  });
+
   it.each([
+    ['vedação com fim antes do início', () => vedacaoDeTeste('2027-04-15', '2026-12-01')],
     ['fração acima de 1', () => fracaoDeTeste(1.2)],
     ['tamanho máximo zero', () => tamanhoMaximoDeLoteDeTeste({ ...TAMANHO_MAXIMO, engorda: 0 })],
     ['UA de referência zero', () => tabelaDeUaDeReferenciaDeTeste({ ...UA_DE_REFERENCIA, garrote: 0 })],

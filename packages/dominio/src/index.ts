@@ -43,6 +43,22 @@ export {
   type SuporteDoPasto,
   type SuporteNasEpocas,
 } from './pastagem/capacidadeDeSuporte';
+export {
+  cargaDoPasto,
+  saldoEmCabecas,
+  suporteEmCabecas,
+  type CabecasCalculadas,
+  type Carga,
+  type GadoNoPasto,
+  type SaldoNoPasto,
+  type SuporteNoPasto,
+} from './pastagem/cargaDoPasto';
+export {
+  classificarLotacao,
+  relacaoCargaSuporte,
+  type ClassificacaoDeLotacao,
+  type RelacaoCargaSuporte,
+} from './pastagem/classificacaoDeLotacao';
 export { criarEpoca, type Epoca, type ErroDeEpoca } from './pastagem/epoca';
 export {
   criarFaixasDeLotacao,
@@ -52,6 +68,20 @@ export {
 } from './pastagem/faixasDeLotacao';
 export { criarKgMsPorHa, type ErroDeKgMsPorHa, type KgMsPorHa } from './pastagem/kgMsPorHa';
 export { criarKgPvPorHa, type ErroDeKgPvPorHa, type KgPvPorHa } from './pastagem/kgPvPorHa';
+export {
+  cargaSuporteDaFazenda,
+  lotacaoDoPasto,
+  percentualDePastosDentroDoSuporte,
+  VERSAO_REGRA_DA_LOTACAO,
+  type AvisoDaLotacao,
+  type ErroDaLotacaoDaFazenda,
+  type ErroDePastosDentroDoSuporte,
+  type LotacaoDaFazenda,
+  type LotacaoDoPasto,
+  type PastoNaLotacao,
+  type PastosDentroDoSuporte,
+  type ReferenciaDaLotacao,
+} from './pastagem/lotacao';
 export {
   criarUaPorHectare,
   paraUaPorHectare,
@@ -88,6 +118,13 @@ export {
   type ErroDeSuporteDaFazenda,
   type SuporteDoPastoNaFazenda,
 } from './pastagem/suporteDaFazenda';
+export {
+  criarVedacao,
+  estaVedadoNoDia,
+  type ErroDeVedacao,
+  type Vedacao,
+  type VedacaoInformada,
+} from './pastagem/vedacao';
 export {
   validarCurvaDeGanho,
   type CurvaDeGanho,

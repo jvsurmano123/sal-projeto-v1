@@ -134,6 +134,10 @@ jobs:
           pnpm banco:semear
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" node scripts/semear-banco.mjs --conferir-login
+      - name: Dados sintéticos do app atual (schema public), duas vezes (#313)
+        run: |
+          pnpm banco:semear-app-atual
+          pnpm banco:semear-app-atual
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar

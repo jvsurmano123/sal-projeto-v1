@@ -1,0 +1,21 @@
+import { ehDepoisDe, type DiaDaFazenda } from '../compartilhado/datas';
+import { marcar, type Marca } from '../compartilhado/marca';
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado';
+
+export type VedacaoInformada = { readonly inicio: DiaDaFazenda; readonly fim: DiaDaFazenda };
+
+export type Vedacao = Marca<VedacaoInformada, 'Vedacao'>;
+
+export type ErroDeVedacao = { readonly codigo: 'vedacao_com_fim_antes_do_inicio' } & VedacaoInformada;
+
+export function criarVedacao(informada: VedacaoInformada): Resultado<Vedacao, ErroDeVedacao> {
+  const { inicio, fim } = informada;
+  if (ehDepoisDe(inicio, fim)) {
+    return falha({ codigo: 'vedacao_com_fim_antes_do_inicio', inicio, fim });
+  }
+  return sucesso(marcar<VedacaoInformada, 'Vedacao'>({ inicio, fim }));
+}
+
+export function estaVedadoNoDia(vedacoes: ReadonlyArray<Vedacao>, dia: DiaDaFazenda): boolean {
+  return vedacoes.some((vedacao) => !ehDepoisDe(vedacao.inicio, dia) && !ehDepoisDe(dia, vedacao.fim));
+}
