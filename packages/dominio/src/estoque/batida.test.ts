@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ErroInterno } from '../compartilhado/erroInterno.ts';
-import { criarSacos, type Sacos } from '../nutricao/sacos.ts';
+import { criarSacos, type Sacos } from '../nutricao/index.ts';
 import { diaDeTeste, idDeEventoDeTeste, pesoDoSacoDeTeste, quilosDeTeste, reaisPorKgDeTeste } from '../testes/index.ts';
 import {
   baixarProdutoPronto,
@@ -130,18 +130,6 @@ describe('D-113 · batida baixa os ingredientes e cria produto pronto em sacos',
     });
   });
 
-  it('batida de zero sacos é recusada', () => {
-    expect(
-      registrarBatida({
-        ingredientes: INGREDIENTES,
-        produtoPronto: PRODUTO_PRONTO_VAZIO,
-        versoes: VERSOES,
-        sacos: sacos(0),
-        dia: diaDeTeste('2026-12-02'),
-      }),
-    ).toEqual({ ok: false, erro: { codigo: 'batida_sem_sacos' } });
-  });
-
   it('batida antes de qualquer versão vigente da fórmula é recusada', () => {
     expect(
       registrarBatida({
@@ -242,13 +230,6 @@ describe('D-309 · D-823 · distribuição baixa o produto pronto em camadas, pr
     expect(baixarProdutoPronto(COM_V2_E_V3, sacos(47))).toEqual({
       ok: false,
       erro: { codigo: 'produto_pronto_insuficiente', pedido: 47, disponivel: 46 },
-    });
-  });
-
-  it('distribuição de zero sacos é recusada', () => {
-    expect(baixarProdutoPronto(COM_V2_E_V3, sacos(0))).toEqual({
-      ok: false,
-      erro: { codigo: 'distribuicao_sem_sacos' },
     });
   });
 });

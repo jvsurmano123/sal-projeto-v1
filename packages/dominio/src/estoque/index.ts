@@ -26,6 +26,13 @@ export {
   type ResultadoDaContagem,
 } from './contagem.ts';
 export {
+  aplicarEventoDoEstoque,
+  FOTO_DO_ESTOQUE_VAZIA,
+  type ErroDoEventoDoEstoque,
+  type EventoDoEstoque,
+  type FotoDoEstoque,
+} from './fotoDoEstoque.ts';
+export {
   completarPreco,
   converterEmbalagens,
   custoMedio,

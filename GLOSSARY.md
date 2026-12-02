@@ -203,6 +203,14 @@ Ponto de distribuição de suplemento de um Lote; um Lote pode ter vários, um p
 Fato registrado sobre rebanho, estoque ou consumo (compra, transferência, pesagem, morte, Distribuição, batida…); nunca é alterado, só corrigido por outro Evento (D-707, D-709).
 _Evite_: Lançamento (é o ato de registrar; o que fica gravado é o Evento)
 
+**Livro de eventos / Foto atual**:
+O Livro de eventos guarda, sem alterar, todos os Eventos da Fazenda; a Foto atual (lote hoje, saldo de estoque) é recalculada dele na ordem do Dia da fazenda e, no mesmo dia, do id do Evento (D-707, ENG-096).
+_Evite_: Histórico (é uma leitura do Livro), estado salvo
+
+**Correção / Anulação**:
+Correção é um Evento novo que substitui outro nas contas; Anulação é o Evento que tira outro das contas (o "apagar" do admin). Nos dois casos o Evento original continua no Livro de eventos (D-709, D-335, D-336).
+_Evite_: Editar, excluir
+
 **Dia da fazenda**:
 A data de um fato no fuso da Fazenda, sem hora; é a data que vale nos cálculos (D-710, D-730).
 _Evite_: Data UTC, data do celular
