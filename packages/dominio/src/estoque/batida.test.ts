@@ -80,9 +80,9 @@ describe('D-113 · batida baixa os ingredientes e cria produto pronto em sacos',
       }),
     );
 
-    expect(batida.ingredientes.nucleo?.quilos).toBe(50);
-    expect(batida.ingredientes.sal?.quilos).toBe(400);
-    expect(batida.ingredientes.milho?.quilos).toBe(0);
+    expect(batida.ingredientes['nucleo']?.quilos).toBe(50);
+    expect(batida.ingredientes['sal']?.quilos).toBe(400);
+    expect(batida.ingredientes['milho']?.quilos).toBe(0);
     expect(batida.produtoPronto.camadas).toEqual([
       { versaoDaFormula: 3, sacos: 40, produzidaEm: diaDeTeste('2026-12-02') },
     ]);
@@ -106,7 +106,7 @@ describe('D-113 · batida baixa os ingredientes e cria produto pronto em sacos',
       }),
     );
 
-    expect(batida.ingredientes.nucleo && custoMedio(batida.ingredientes.nucleo)).toBe(2);
+    expect(batida.ingredientes['nucleo'] && custoMedio(batida.ingredientes['nucleo'])).toBe(2);
   });
 
   it('ingrediente insuficiente bloqueia a batida com o motivo: o que falta, quanto precisa e quanto tem', () => {

@@ -24,10 +24,12 @@ function valorDe<T>(resultado: { readonly ok: true; readonly valor: T } | { read
   return resultado.valor;
 }
 
-function entradaEmKg(saldo: SaldoDoInsumo, numero: number, quilos: number, preco: number | typeof PRECO_PENDENTE) {
+type EntradaEmKg = { readonly id: number; readonly quilos: number; readonly preco: number | typeof PRECO_PENDENTE };
+
+function entradaEmKg(saldo: SaldoDoInsumo, { id, quilos, preco }: EntradaEmKg) {
   return valorDe(
     registrarEntrada(saldo, {
-      entradaId: idDeEventoDeTeste(numero),
+      entradaId: idDeEventoDeTeste(id),
       embalagens: quilos,
       embalagem: UM_KG,
       preco: typeof preco === 'number' ? reaisPorKgDeTeste(preco) : preco,
@@ -76,20 +78,28 @@ describe('D-325 · entrada pela embalagem convertida na unidade de uso', () => {
 
 describe('D-324 · custo real é o custo médio ponderado do preço pago nas entradas', () => {
   it('100 kg a R$ 2,00 + 100 kg a R$ 3,00 = R$ 2,50/kg', () => {
-    const saldo = entradaEmKg(entradaEmKg(SALDO_VAZIO, 1, 100, 2), 2, 100, 3);
+    const saldo = entradaEmKg(entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 100, preco: 2 }), {
+      id: 2,
+      quilos: 100,
+      preco: 3,
+    });
 
     expect(saldo.quilos).toBe(200);
     expect(custoMedio(saldo)).toBe(2.5);
   });
 
   it('pondera pela quantidade: 300 kg a R$ 2,00 + 100 kg a R$ 3,00 = R$ 2,25/kg', () => {
-    const saldo = entradaEmKg(entradaEmKg(SALDO_VAZIO, 1, 300, 2), 2, 100, 3);
+    const saldo = entradaEmKg(entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 300, preco: 2 }), {
+      id: 2,
+      quilos: 100,
+      preco: 3,
+    });
 
     expect(custoMedio(saldo)).toBe(2.25);
   });
 
   it('arredonda o custo médio em 4 casas (R$/kg): 2 kg a R$ 1,00 + 1 kg a R$ 2,00 = R$ 1,3333/kg', () => {
-    const saldo = entradaEmKg(entradaEmKg(SALDO_VAZIO, 1, 2, 1), 2, 1, 2);
+    const saldo = entradaEmKg(entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 2, preco: 1 }), { id: 2, quilos: 1, preco: 2 });
 
     expect(custoMedio(saldo)).toBe(1.3333);
   });
@@ -112,8 +122,8 @@ describe('D-324 · custo real é o custo médio ponderado do preço pago nas ent
 
 describe('D-870 · entrada pelo campo sem preço fica "preço pendente"', () => {
   it('entrada sem preço soma no saldo, fica pendente e não muda o custo médio', () => {
-    const comPreco = entradaEmKg(SALDO_VAZIO, 1, 100, 2);
-    const comPendente = entradaEmKg(comPreco, 2, 50, PRECO_PENDENTE);
+    const comPreco = entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 100, preco: 2 });
+    const comPendente = entradaEmKg(comPreco, { id: 2, quilos: 50, preco: PRECO_PENDENTE });
 
     expect(comPendente.quilos).toBe(150);
     expect(comPendente.entradasComPrecoPendente).toEqual([{ entradaId: idDeEventoDeTeste(2), quilos: 50 }]);
@@ -121,11 +131,15 @@ describe('D-870 · entrada pelo campo sem preço fica "preço pendente"', () => 
   });
 
   it('só entrada sem preço deixa o custo médio "sem preço"', () => {
-    expect(custoMedio(entradaEmKg(SALDO_VAZIO, 1, 50, PRECO_PENDENTE))).toBe(SEM_PRECO);
+    expect(custoMedio(entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 50, preco: PRECO_PENDENTE }))).toBe(SEM_PRECO);
   });
 
   it('completar o preço tira a pendência e entra no custo médio: 100 kg a R$ 2,00 + 50 kg a R$ 3,50 = R$ 2,50/kg', () => {
-    const comPendente = entradaEmKg(entradaEmKg(SALDO_VAZIO, 1, 100, 2), 2, 50, PRECO_PENDENTE);
+    const comPendente = entradaEmKg(entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 100, preco: 2 }), {
+      id: 2,
+      quilos: 50,
+      preco: PRECO_PENDENTE,
+    });
 
     const completo = valorDe(completarPreco(comPendente, idDeEventoDeTeste(2), reaisPorKgDeTeste(3.5)));
 
@@ -135,7 +149,7 @@ describe('D-870 · entrada pelo campo sem preço fica "preço pendente"', () => 
   });
 
   it('completar o preço de uma entrada que não está pendente é recusado', () => {
-    const saldo = entradaEmKg(SALDO_VAZIO, 1, 100, 2);
+    const saldo = entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 100, preco: 2 });
 
     expect(completarPreco(saldo, idDeEventoDeTeste(1), reaisPorKgDeTeste(3))).toEqual({
       ok: false,
@@ -144,7 +158,7 @@ describe('D-870 · entrada pelo campo sem preço fica "preço pendente"', () => 
   });
 
   it('completar com R$ 0,00 é recusado e a entrada continua pendente', () => {
-    const comPendente = entradaEmKg(SALDO_VAZIO, 1, 50, PRECO_PENDENTE);
+    const comPendente = entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 50, preco: PRECO_PENDENTE });
 
     expect(completarPreco(comPendente, idDeEventoDeTeste(1), reaisPorKgDeTeste(0))).toEqual({
       ok: false,
@@ -154,7 +168,7 @@ describe('D-870 · entrada pelo campo sem preço fica "preço pendente"', () => 
 });
 
 describe('D-890 · baixa fora do cocho exige motivo escrito, sem lista de destinos', () => {
-  const saldo = entradaEmKg(SALDO_VAZIO, 1, 250, 2);
+  const saldo = entradaEmKg(SALDO_VAZIO, { id: 1, quilos: 250, preco: 2 });
 
   it('baixa com motivo escrito tira do saldo e não muda o custo médio', () => {
     const depois = valorDe(registrarBaixa(saldo, { quilos: quilosDeTeste(30), motivo: 'Saco rasgado na chuva' }));

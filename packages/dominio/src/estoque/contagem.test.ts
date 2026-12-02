@@ -22,7 +22,10 @@ const SALDO_DE_250_KG: SaldoDoInsumo = valorDe(
 );
 
 function ajusteDe(saldo: SaldoDoInsumo, quilosContados: number): AjusteDeEstoque {
-  const contagem = contarEstoque(saldo, { quilosContados: quilosDeTeste(quilosContados), contadoEm: diaDeTeste('2026-12-02') });
+  const contagem = contarEstoque(saldo, {
+    quilosContados: quilosDeTeste(quilosContados),
+    contadoEm: diaDeTeste('2026-12-02'),
+  });
   if (contagem.tipo !== 'ajuste') {
     throw new ErroInterno('esperava ajuste');
   }
