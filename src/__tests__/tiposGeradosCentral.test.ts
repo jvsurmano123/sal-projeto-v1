@@ -121,7 +121,7 @@ describe('ENG-076 · o CI regenera os tipos e falha se divergirem das migrations
     expect(posicao('pnpm install --frozen-lockfile')).toBeGreaterThan(-1);
     expect(posicao('pnpm install --frozen-lockfile')).toBeLessThan(posicao('pnpm banco:subir'));
     expect(posicao('pnpm banco:testar')).toBeLessThan(posicao('pnpm banco:tipos:conferir'));
-    expect(posicao('pnpm banco:tipos:conferir')).toBeLessThan(posicao('pnpm banco:derrubar'));
+    expect(posicao('pnpm banco:tipos:conferir')).toBeLessThan(job.lastIndexOf('pnpm banco:derrubar'));
     expect(job).not.toMatch(/run: pnpm banco:tipos:conferir\n\s+continue-on-error/);
   });
 });

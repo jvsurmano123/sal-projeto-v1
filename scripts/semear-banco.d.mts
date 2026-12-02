@@ -1,4 +1,5 @@
 export declare const URL_LOCAL_PADRAO: string;
+export declare function urlDoBancoLocal(ambiente: Record<string, string | undefined>): string;
 export declare const ARQUIVO_DO_SEED: string;
 export declare const SENHA_LOCAL_DO_SEED: string;
 export declare const USUARIOS_DO_SEED: ReadonlyArray<{ email: string; perfil: string }>;

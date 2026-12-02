@@ -1,11 +1,14 @@
 import {
+  criarAbrirFazendaDaCarteira,
   criarConfirmarConfiguracaoDoSegundoFator,
+  criarConsultarCarteira,
   criarConfirmarSegundoFator,
   criarEntrarNaCentral,
   criarUsarCodigoDeReserva,
   criarVerificarAcessoACentral,
   type Autenticador,
   type ConfiancaNoAparelho,
+  type LeitorDaCarteira,
   type LeitorDePapeisNaEquipeMaxima,
   type Relogio,
   type SegundoFator,
@@ -14,6 +17,7 @@ import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
 import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
+import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
@@ -24,10 +28,11 @@ export type AdaptadoresDaCentral = {
   readonly segundoFator: SegundoFator;
   readonly confianca: ConfiancaNoAparelho;
   readonly relogio: Relogio;
+  readonly carteira: LeitorDaCarteira;
 };
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
-  const { autenticador, papeis, segundoFator } = adaptadores;
+  const { autenticador, papeis, segundoFator, carteira } = adaptadores;
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
@@ -38,6 +43,8 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     usarCodigoDeReserva: criarUsarCodigoDeReserva({ autenticador, segundoFator }),
     sairDaCentral: autenticador.sair,
     observarFimDaSessao: autenticador.observarFimDaSessao,
+    consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
+    abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
   };
 }
 
@@ -49,6 +56,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage) {
     segundoFator: criarSegundoFatorSupabase(cliente),
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
+    carteira: criarLeitorDaCarteiraSupabase(cliente),
   });
 }
 

@@ -6,6 +6,7 @@ import { FalhaAoConferirAcesso } from '../componentes/FalhaAoConferirAcesso';
 import { MolduraDeAcesso } from '../componentes/MolduraDeAcesso';
 import { useAcessoACentral } from '../dados/useAcessoACentral';
 import { useSairDaCentral } from '../dados/useSairDaCentral';
+import { ProvedorDosPapeis } from '../papeisDaSessao.tsx';
 import { TelaSegundaConfirmacao } from './TelaSegundaConfirmacao';
 
 export const prancheta = 'T-009' as const;
@@ -20,7 +21,11 @@ export function PortaoDeAcesso({ enderecoDoAppAtual }: { readonly enderecoDoAppA
   if (leitura.tipo === 'pronta') {
     switch (leitura.situacao.tipo) {
       case 'liberado':
-        return <Outlet />;
+        return (
+          <ProvedorDosPapeis papeis={leitura.situacao.papeis}>
+            <Outlet />
+          </ProvedorDosPapeis>
+        );
       case 'sem_sessao':
         return <Navigate replace to={enderecoDeEntrar(aqui)} />;
       case 'sessao_expirada':

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-export BANCO_URL="${BANCO_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+export BANCO_URL="${BANCO_URL:-$(bash "$RAIZ/scripts/banco.sh" url)}"
 export IMPORTACAO_AUTOR_EMAIL=consultor@maxima.test
 FALHAS=0
 
@@ -113,7 +113,7 @@ sql "INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_da
 
 fazendas_que_ve() {
   sql "SET ROLE authenticated;
-       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\"}';
+       SET request.jwt.claims = '{\"sub\": \"$1\", \"role\": \"authenticated\", \"aal\": \"aal2\"}';
        SELECT coalesce(string_agg(nome, ',' ORDER BY nome), 'nenhuma') FROM central.fazenda;"
 }
 

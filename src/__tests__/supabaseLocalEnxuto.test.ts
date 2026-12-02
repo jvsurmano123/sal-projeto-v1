@@ -35,7 +35,7 @@ function ligado(secao: string): string | undefined {
 }
 
 describe('D-731 · Supabase local enxuto (issue #199)', () => {
-  it.each(['studio', 'realtime', 'storage', 'analytics', 'local_smtp', 'db.pooler'])(
+  it.each(['studio', 'realtime', 'analytics', 'local_smtp', 'db.pooler'])(
     'desliga o serviço %s, que a Fase 0 não usa',
     (secao) => {
       expect(ligado(secao)).toBe('false');
@@ -44,6 +44,12 @@ describe('D-731 · Supabase local enxuto (issue #199)', () => {
 
   it.each(['api', 'auth', 'edge_runtime'])('mantém ligado o serviço %s', (secao) => {
     expect(ligado(secao)).toBe('true');
+  });
+
+  it('D-175 · mantém ligado o storage, onde fica o bucket privado dos PDFs de entrega', () => {
+    expect(ligado('storage')).toBe('true');
+    const excluidos = /FORA_DO_ENXUTO=(\S+)/.exec(scriptBanco)?.[1].split(',') ?? [];
+    expect(excluidos).not.toEqual(expect.arrayContaining(['storage-api']));
   });
 
   it('usa o Postgres 17, a mesma major de produção', () => {
