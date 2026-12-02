@@ -41,3 +41,23 @@ export {
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
+export {
+  criarImportacaoDaFazendaExemploEmMemoria,
+  dadosDaImportacaoDeExemplo,
+  FORRAGEIRAS_DO_CATALOGO_DE_EXEMPLO,
+  LOTES_IMPORTADOS_DE_EXEMPLO,
+  PASTOS_IMPORTADOS_DE_EXEMPLO,
+  REVISADO_PELA_RENATA_EM,
+  type ImportacaoDaFazendaExemploEmMemoria,
+} from './importacaoDaFazendaExemplo.ts';
+export {
+  criarRevisaoDaImportacaoEmMemoria,
+  type DadosDaImportacaoEmMemoria,
+  type ForrageiraDoCatalogoEmMemoria,
+  type RevisaoDaImportacaoEmMemoria,
+} from './revisaoDaImportacaoEmMemoria.ts';
+export {
+  criarLeitorDeVinculosEmMemoria,
+  criarVinculosDeConsultorResponsavelEmMemoria,
+  type LeitorDeVinculosEmMemoria,
+} from './vinculosEmMemoria.ts';

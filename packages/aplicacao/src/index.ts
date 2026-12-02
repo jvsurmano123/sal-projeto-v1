@@ -16,6 +16,11 @@ export {
   type DependenciasDeEntrarNaCentral,
 } from './autorizacao/casos-de-uso/entrarNaCentral.ts';
 export {
+  criarLerUsuarioNaFazenda,
+  type DependenciasDoUsuarioNaFazenda,
+  type ErroDoUsuarioNaFazenda,
+} from './autorizacao/casos-de-uso/lerUsuarioNaFazenda.ts';
+export {
   criarUsarCodigoDeReserva,
   type ComandoDeUsarCodigoDeReserva,
   type DependenciasDeUsarCodigoDeReserva,
@@ -35,6 +40,7 @@ export type {
   EstadoDoSegundoFator,
   FalhaDeConexao,
   LeitorDePapeisNaEquipeMaxima,
+  LeitorDeVinculosNaFazenda,
   SegundoFator,
   Sessao,
 } from './autorizacao/portas.ts';
@@ -166,3 +172,28 @@ export {
   type DependenciasDeCorrigirCategoriaDoLote,
   type ErroDeCorrigirCategoriaDoLote,
 } from './rebanho/casos-de-uso/corrigirCategoriaDoLote.ts';
+export {
+  criarConsultarRevisaoDaImportacao,
+  type DependenciasDeConsultarRevisaoDaImportacao,
+  type ErroDaRevisaoDaImportacao,
+  type LoteNaRevisao,
+  type LoteSemPasto,
+  type PastoNaRevisao,
+  type PedidoDaRevisaoDaImportacao,
+  type ProgressoDaRevisao,
+  type RevisadoPor,
+  type RevisaoDaImportacao,
+  type SituacaoNaRevisao,
+} from './migracao/casos-de-uso/consultarRevisaoDaImportacao.ts';
+export type {
+  ForrageiraDoCatalogo,
+  LeitorDaRevisaoDaImportacao,
+  LoteDaImportacao,
+  LoteNoAppAtual,
+  MotivoDaRevisaoDoLote,
+  PastoDaImportacao,
+  PastoNoAppAtual,
+  RelatorioDaImportacao,
+  RevisaoRegistrada,
+  SexoNoAppAtual,
+} from './migracao/portas.ts';
