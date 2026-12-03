@@ -128,7 +128,7 @@ export function TelaDoLote() {
       {estado.tipo === 'pronta' ? (
         <>
           {estado.origem === 'exemplo' ? <AvisoDeDadosDeExemplo /> : null}
-          <ConteudoDoLote loteId={loteId} conjunto={estado.dados} />
+          <ConteudoDoLote loteId={loteId} conjunto={estado.conteudo} />
         </>
       ) : null}
     </MolduraDaAba>

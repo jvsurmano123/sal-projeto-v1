@@ -26,5 +26,5 @@ export function ConteudoDaLeitura<T>(props: {
     );
   }
   const origem: OrigemDosDados = estado.origem;
-  return <>{props.children(estado.dados, origem === 'exemplo' ? <AvisoDeDadosDeExemplo /> : null)}</>;
+  return <>{props.children(estado.conteudo, origem === 'exemplo' ? <AvisoDeDadosDeExemplo /> : null)}</>;
 }

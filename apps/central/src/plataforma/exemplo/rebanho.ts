@@ -8,7 +8,7 @@ import { DADOS_DOS_LOTES } from './rebanho/lotes.ts';
 import { PROJECAO_DE_EXEMPLO } from './rebanho/projecao.ts';
 
 function emExemplo<T>(conteudo: T) {
-  return Promise.resolve(sucesso({ origem: 'exemplo' as const, ['dados']: conteudo }));
+  return Promise.resolve(sucesso({ origem: 'exemplo' as const, conteudo }));
 }
 
 export const rebanhoDeExemplo: LeitorRebanho = {

@@ -152,7 +152,7 @@ export function TelaPbc() {
   const [periodo, setPeriodo] = useState<string>();
   const [escolhendo, setEscolhendo] = useState<'sim' | 'nao'>('nao');
   const { aviso, simular } = useSimulacao();
-  const periodoAtual = periodo ?? (leitura.estado.tipo === 'pronta' ? leitura.estado.dados.periodo : 'Período');
+  const periodoAtual = periodo ?? (leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo.periodo : 'Período');
   return (
     <PaginaDaAba
       sobretitulo="Painel de bordo do cliente"

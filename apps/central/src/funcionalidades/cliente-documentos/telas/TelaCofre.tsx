@@ -24,7 +24,7 @@ export function TelaCofre() {
     <PaginaDaAba
       sobretitulo="T-271"
       titulo="Cofre de documentos"
-      descricao={descricaoDoCofre(leitura.estado.tipo === 'pronta' ? leitura.estado.dados : undefined)}
+      descricao={descricaoDoCofre(leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo : undefined)}
       leitura={leitura}
       acoes={
         <Botao

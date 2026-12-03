@@ -4,7 +4,7 @@ import { CONFIGURACOES_DE_EXEMPLO, CONTRATO_DE_EXEMPLO, IMPORTACAO_DE_EXEMPLO } 
 import { ESTRUTURA_DE_EXEMPLO } from './cadastro/estrutura.ts';
 
 function emExemplo<T>(conteudo: T) {
-  return Promise.resolve(sucesso({ origem: 'exemplo' as const, ['dados']: conteudo }));
+  return Promise.resolve(sucesso({ origem: 'exemplo' as const, conteudo }));
 }
 
 export const cadastroDeExemplo: LeitorCadastro = {

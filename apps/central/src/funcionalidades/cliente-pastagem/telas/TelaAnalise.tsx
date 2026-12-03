@@ -60,7 +60,7 @@ export function TelaAnalise() {
   const leitura = useDadosDaTela(paginaDoCliente.pastagem.analise);
   const [retiro, setRetiro] = useState(TODOS);
   const [simulado, setSimulado] = useState<'sim' | 'nao'>('nao');
-  const pronta = leitura.estado.tipo === 'pronta' ? leitura.estado.dados : undefined;
+  const pronta = leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo : undefined;
   const retiros = [...new Set(pronta?.pastos.map((pasto) => pasto.retiro) ?? [])];
   return (
     <PaginaDaAba

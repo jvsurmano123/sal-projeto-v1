@@ -12,7 +12,7 @@ export function TelaTabelaDePrecos() {
   const [novo, setNovo] = useState<'sim' | 'nao'>('nao');
   const { aviso, simular } = useSimulacaoDeGravacao();
   const { estado } = leitura;
-  const podeVer = estado.tipo !== 'pronta' || estado.dados.podeVerReais === 'sim';
+  const podeVer = estado.tipo !== 'pronta' || estado.conteudo.podeVerReais === 'sim';
   return (
     <PaginaDaAba
       titulo="Tabela de preços do cliente"

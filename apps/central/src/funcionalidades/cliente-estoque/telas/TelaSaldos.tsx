@@ -62,7 +62,7 @@ export function TelaSaldos() {
       descricao={
         <>
           Use “Entrada de estoque” ao receber insumo e “Ajustar saldo” depois de um inventário.
-          {estado.tipo === 'pronta' ? ` Atualizado há ${String(estado.dados.atualizadoHaMin)} min.` : null}
+          {estado.tipo === 'pronta' ? ` Atualizado há ${String(estado.conteudo.atualizadoHaMin)} min.` : null}
         </>
       }
       leitura={leitura}

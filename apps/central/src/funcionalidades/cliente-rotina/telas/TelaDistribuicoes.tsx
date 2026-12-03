@@ -20,7 +20,7 @@ export function TelaDistribuicoes() {
   const [retiro, setRetiro] = useState(TODOS_OS_RETIROS);
   const { aviso, simular } = useSimulacaoDeGravacao();
   const { estado } = leitura;
-  const pronto = estado.tipo === 'pronta' ? estado.dados : undefined;
+  const pronto = estado.tipo === 'pronta' ? estado.conteudo : undefined;
   return (
     <PaginaDaAba
       titulo="Histórico de distribuições"

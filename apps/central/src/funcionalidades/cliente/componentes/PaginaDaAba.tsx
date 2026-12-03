@@ -63,7 +63,7 @@ export function PaginaDaAba<T>(props: {
   readonly descricao?: ReactNode;
   readonly acoes?: ReactNode;
   readonly leitura: LeituraDaTela<T>;
-  readonly children: (dados: T) => ReactNode;
+  readonly children: (conteudo: T) => ReactNode;
 }) {
   const { leitura, children, ...cabecalho } = props;
   const { estado } = leitura;
@@ -77,7 +77,7 @@ export function PaginaDaAba<T>(props: {
       {estado.tipo === 'pronta' ? (
         <>
           {estado.origem === 'exemplo' ? <AvisoDeDadosDeExemplo /> : null}
-          {children(estado.dados)}
+          {children(estado.conteudo)}
         </>
       ) : null}
     </MolduraDaAba>

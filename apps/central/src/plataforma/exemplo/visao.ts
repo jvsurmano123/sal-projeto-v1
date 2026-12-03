@@ -4,7 +4,7 @@ import { LINHA_DO_TEMPO_DE_EXEMPLO } from './visao/linhaDoTempo.ts';
 import { PBC_DE_EXEMPLO } from './visao/pbc.ts';
 
 function emExemplo<T>(conteudo: T) {
-  return Promise.resolve(sucesso({ origem: 'exemplo' as const, ['dados']: conteudo }));
+  return Promise.resolve(sucesso({ origem: 'exemplo' as const, conteudo }));
 }
 
 export const visaoDeExemplo: LeitorVisao = {

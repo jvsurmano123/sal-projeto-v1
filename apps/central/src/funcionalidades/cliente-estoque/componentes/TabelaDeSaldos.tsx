@@ -31,7 +31,11 @@ function BotaoDeAcao(props: { readonly rotulo: string; readonly texto: string; r
   );
 }
 
-function AcoesDaLinha(props: { readonly insumo: Insumo; readonly acoes: AcoesDoSaldo; readonly enderecoDasBatidas: string }) {
+function AcoesDaLinha(props: {
+  readonly insumo: Insumo;
+  readonly acoes: AcoesDoSaldo;
+  readonly enderecoDasBatidas: string;
+}) {
   const { insumo, acoes } = props;
   const ajustar = (
     <BotaoDeAcao

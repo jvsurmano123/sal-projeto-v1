@@ -108,7 +108,7 @@ describe('T-265 · histórico de distribuições', () => {
     fireEvent.change(screen.getByLabelText('Retiro'), { target: { value: 'Retiro Novo' } });
     expect(within(tabela).getAllByRole('row')).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Pasto 12 · 30/11 06:41' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Brejinho · 29/11 07:12' }));
     expect(screen.getByText('1 selecionado')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Excluir lançamentos' }));
     expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();

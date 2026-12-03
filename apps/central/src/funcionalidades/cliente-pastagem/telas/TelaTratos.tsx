@@ -140,7 +140,7 @@ export function TelaTratos() {
   const [nova, setNova] = useState<'sim' | 'nao'>('nao');
   return (
     <PaginaDaAba
-      sobretitulo={`Pastagem · ${leitura.estado.tipo === 'pronta' ? leitura.estado.dados.safra : 'safra'}`}
+      sobretitulo={`Pastagem · ${leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo.safra : 'safra'}`}
       titulo="Tratos culturais"
       leitura={leitura}
       acoes={

@@ -39,7 +39,11 @@ export function MapaDaPrevia(props: {
             <polygon
               points={poligono.pontos}
               strokeWidth={selecionado ? 3 : 1.5}
-              className={classeDo(props.incluidos.includes(poligono.id) ? 'sim' : 'nao', selecionado ? 'sim' : 'nao', semRetiro ? 'sim' : 'nao')}
+              className={classeDo(
+                props.incluidos.includes(poligono.id) ? 'sim' : 'nao',
+                selecionado ? 'sim' : 'nao',
+                semRetiro ? 'sim' : 'nao',
+              )}
             />
             {selecionado ? (
               <text

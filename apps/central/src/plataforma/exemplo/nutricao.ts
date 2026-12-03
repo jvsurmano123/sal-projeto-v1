@@ -6,7 +6,7 @@ import { FECHAMENTO_DE_EXEMPLO } from './nutricao/fechamento.ts';
 import { FORMULAS_DE_EXEMPLO } from './nutricao/formulas.ts';
 
 function emExemplo<T>(conteudo: T) {
-  return Promise.resolve(sucesso({ origem: 'exemplo' as const, ['dados']: conteudo }));
+  return Promise.resolve(sucesso({ origem: 'exemplo' as const, conteudo }));
 }
 
 export const nutricaoDeExemplo: LeitorNutricao = {

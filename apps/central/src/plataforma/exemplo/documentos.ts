@@ -5,7 +5,7 @@ import { DOSSIE_DE_EXEMPLO, RETROSPECTIVA_DE_EXEMPLO } from './documentos/dossie
 import { ENTREGAS_DE_EXEMPLO } from './documentos/entregas.ts';
 
 function emExemplo<T>(conteudo: T) {
-  return Promise.resolve(sucesso({ origem: 'exemplo' as const, ['dados']: conteudo }));
+  return Promise.resolve(sucesso({ origem: 'exemplo' as const, conteudo }));
 }
 
 export const documentosDeExemplo: LeitorDocumentos = {

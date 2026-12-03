@@ -18,7 +18,7 @@ export function TelaProjecao() {
   const leitura = useDadosDaTela(paginaDoCliente.estoque.projecaoDeInsumos);
   const [aberto, setAberto] = useState<InsumoDaProjecaoDaTelaDeEstoque | null>(null);
   const { estado } = leitura;
-  const pronto = estado.tipo === 'pronta' ? estado.dados : undefined;
+  const pronto = estado.tipo === 'pronta' ? estado.conteudo : undefined;
   return (
     <PaginaDaAba
       titulo="Projeção de insumos"

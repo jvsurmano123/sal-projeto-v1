@@ -14,6 +14,20 @@ function pasto(pastoId: string, nome: string) {
   return { pastoId, nome, retiroId: RETIRO, areaFormada: hectaresDeTeste(40) };
 }
 
+const REBANHO_COM_GARROTES = {
+  lerLotesAtivos: () =>
+    Promise.resolve(
+      sucesso([
+        {
+          loteId: 'garrotes',
+          nome: 'G-01',
+          local: { tipo: 'pasto' as const, pastoId: PASTO_COM_GARROTES },
+          composicao: [{ categoria: 'garrote' as const, cabecas: cabecasDeTeste(30) }],
+        },
+      ]),
+    ),
+};
+
 export function montarServidorDosPastosEmMemoria(perfil: PerfilDeTeste) {
   const pastagem = criarPastagemEditavelEmMemoria(FAZENDA_DA_CARTEIRA, {
     pastos: [pasto(PASTO_VAZIO, 'Aroeira'), pasto(PASTO_COM_GARROTES, 'Angico')],
@@ -26,19 +40,7 @@ export function montarServidorDosPastosEmMemoria(perfil: PerfilDeTeste) {
       lerRetiros: (fazendaId) =>
         Promise.resolve(fazendaId === FAZENDA_DA_CARTEIRA ? [{ id: RETIRO, nome: 'Sede' }] : []),
     },
-    rebanho: {
-      lerLotesAtivos: () =>
-        Promise.resolve(
-          sucesso([
-            {
-              loteId: 'garrotes',
-              nome: 'G-01',
-              local: { tipo: 'pasto' as const, pastoId: PASTO_COM_GARROTES },
-              composicao: [{ categoria: 'garrote' as const, cabecas: cabecasDeTeste(30) }],
-            },
-          ]),
-        ),
-    },
+    rebanho: REBANHO_COM_GARROTES,
     relogio: criarRelogioEmMemoria(instanteDeTeste(AGORA)),
     pastosDoModo: () => pastagem,
   });

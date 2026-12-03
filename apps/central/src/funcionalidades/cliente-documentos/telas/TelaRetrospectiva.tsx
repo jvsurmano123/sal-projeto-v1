@@ -36,7 +36,7 @@ export function TelaRetrospectiva() {
   return (
     <PaginaDaAba
       sobretitulo="T-273"
-      titulo={estado.tipo === 'pronta' ? `Retrospectiva ${String(estado.dados.ano)}` : 'Retrospectiva anual'}
+      titulo={estado.tipo === 'pronta' ? `Retrospectiva ${String(estado.conteudo.ano)}` : 'Retrospectiva anual'}
       descricao="Rascunho automático"
       leitura={leitura}
       acoes={<Botao onClick={simular}>Entregar</Botao>}

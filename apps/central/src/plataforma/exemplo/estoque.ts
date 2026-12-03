@@ -5,7 +5,7 @@ import { PROJECAO_DE_EXEMPLO } from './estoque/projecao.ts';
 import { SALDOS_DE_EXEMPLO } from './estoque/saldos.ts';
 
 function emExemplo<T>(conteudo: T) {
-  return Promise.resolve(sucesso({ origem: 'exemplo' as const, ['dados']: conteudo }));
+  return Promise.resolve(sucesso({ origem: 'exemplo' as const, conteudo }));
 }
 
 export const estoqueDeExemplo: LeitorEstoque = {

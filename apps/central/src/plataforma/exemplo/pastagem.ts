@@ -9,7 +9,7 @@ export const pastagemDeExemplo: LeitorPastagem = {
     Promise.resolve(
       sucesso({
         origem: 'exemplo',
-        dados: {
+        conteudo: {
           dadosDe: 'Dados de hoje, 07:12',
           avaliacoesDe: 'avaliações de pasto de 18/11/2026',
           mapaOffline: { baixadoEm: '28/11', tamanho: '46 MB' },
@@ -18,10 +18,13 @@ export const pastagemDeExemplo: LeitorPastagem = {
         },
       }),
     ),
-  tratos: () => Promise.resolve(sucesso({ origem: 'exemplo', dados: TRATOS_DE_EXEMPLO })),
-  areasEChuva: () => Promise.resolve(sucesso({ origem: 'exemplo', dados: AREAS_E_CHUVA_DE_EXEMPLO })),
+  tratos: () => Promise.resolve(sucesso({ origem: 'exemplo', conteudo: TRATOS_DE_EXEMPLO })),
+  areasEChuva: () => Promise.resolve(sucesso({ origem: 'exemplo', conteudo: AREAS_E_CHUVA_DE_EXEMPLO })),
   analise: () =>
     Promise.resolve(
-      sucesso({ origem: 'exemplo', dados: { pastos: PASTOS_DE_EXEMPLO, faixasDaEficiencia: { boa: 80, media: 60 } } }),
+      sucesso({
+        origem: 'exemplo',
+        conteudo: { pastos: PASTOS_DE_EXEMPLO, faixasDaEficiencia: { boa: 80, media: 60 } },
+      }),
     ),
 };

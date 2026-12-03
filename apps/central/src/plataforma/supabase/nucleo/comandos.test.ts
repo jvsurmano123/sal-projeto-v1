@@ -1,60 +1,74 @@
-import { criarGeradorDeIdsFixosEmMemoria } from '@central/aplicacao/testes';
-import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
-import { describe, expect, it, vi } from 'vitest';
-import type { ClienteSupabase } from '../clienteSupabase.ts';
+import type { Database } from '@central/contratos';
+import { CONSULTOR_RESPONSAVEL, criarGeradorDeIdsFixosEmMemoria } from '@central/aplicacao/testes';
+import { createClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
 import { criarComandosDoNucleo } from './comandos.ts';
 
 const ID_NOVO = '019a0000-0000-7000-8000-0000000000aa';
-const PEDIDO_DO_PASTO = { fazendaId: 'f1', retiroId: 'r1', nome: 'Pasto novo', areaFormada: 12 } as never;
+const ENDERECO_DE_TESTE = 'http://127.0.0.1:54321';
+const PUBLICAR = { fazendaId: 'f1', ano: 2026, versaoEsperada: 3 };
 
-function cenario(resposta: { data: unknown; error: unknown }) {
-  const invoke = vi.fn((_funcao: string, _opcoes: unknown) => Promise.resolve(resposta));
-  const cliente = { functions: { invoke } } as unknown as ClienteSupabase;
-  return { invoke, comandos: criarComandosDoNucleo({ cliente, ids: criarGeradorDeIdsFixosEmMemoria([ID_NOVO]) }) };
+type Chamada = { readonly funcao: string; readonly corpo: unknown };
+
+function json(corpo: unknown, status = 200) {
+  return new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-const aceita = (dados: unknown = null) => ({ data: { ok: true, dados }, error: null });
+const aceita = () => json({ ok: true, ['dados']: null });
 
-const recusada = (codigo: string) => ({
-  data: null,
-  error: new FunctionsHttpError(new Response(JSON.stringify({ ok: false, erros: [{ codigo }] }), { status: 409 })),
-});
+const recusada = (codigo: string) => () => json({ ok: false, erros: [{ codigo }] }, 409);
 
-const PUBLICAR = { fazendaId: 'f1', ano: 2026, versaoEsperada: 3 };
+function cenario(responder: () => Response) {
+  const chamadas: Chamada[] = [];
+  const fetch = async (entrada: RequestInfo | URL, opcoes?: RequestInit) => {
+    const url = new URL(entrada instanceof Request ? entrada.url : entrada);
+    const texto = typeof opcoes?.body === 'string' ? opcoes.body : 'null';
+    chamadas.push({ funcao: url.pathname.replace('/functions/v1/', ''), corpo: JSON.parse(texto) });
+    return Promise.resolve(responder());
+  };
+  const cliente = createClient<Database, 'central'>(ENDERECO_DE_TESTE, 'chave-anon-de-teste', {
+    db: { schema: 'central' },
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch },
+  });
+  return { chamadas, comandos: criarComandosDoNucleo({ cliente, ids: criarGeradorDeIdsFixosEmMemoria([ID_NOVO]) }) };
+}
 
 describe('comandos do núcleo pelas funções do servidor (D-840, ENG-070)', () => {
   it('a célula do PAN leva a revisão que a tela leu', async () => {
-    const { invoke, comandos } = cenario(aceita());
-    const celula = { suplementoId: 's1', consumo: 100 } as never;
-    await comandos.editarCelulaDoPan({
-      fazendaId: 'f1',
-      ano: 2026,
-      revisao: 7,
-      categoria: 'garrote' as never,
-      mes: 2,
-      celula,
-    });
-    expect(invoke).toHaveBeenCalledWith('salvar-rascunho', {
-      body: {
-        tipo: 'pan',
-        fazendaId: 'f1',
-        ano: 2026,
-        alteracao: { acao: 'editar_celula', revisao: 7, categoria: 'garrote', mes: 2, celula },
+    const { chamadas, comandos } = cenario(aceita);
+    const celula = { tipo: 'suplemento' as const, suplementoId: 's1', consumo: 100 };
+    await comandos.editarCelulaDoPan({ fazendaId: 'f1', ano: 2026, revisao: 7, categoria: 'garrote', mes: 2, celula });
+    expect(chamadas).toEqual([
+      {
+        funcao: 'salvar-rascunho',
+        corpo: {
+          tipo: 'pan',
+          fazendaId: 'f1',
+          ano: 2026,
+          alteracao: { acao: 'editar_celula', revisao: 7, categoria: 'garrote', mes: 2, celula },
+        },
       },
-    });
+    ]);
   });
 
   it('publicar leva a versão que a tela leu', async () => {
-    const { invoke, comandos } = cenario(aceita());
+    const { chamadas, comandos } = cenario(aceita);
     await comandos.publicarPan(PUBLICAR);
-    expect(invoke).toHaveBeenCalledWith('publicar-documento', { body: { tipo: 'pan', ...PUBLICAR } });
+    expect(chamadas).toEqual([{ funcao: 'publicar-documento', corpo: { tipo: 'pan', ...PUBLICAR } }]);
   });
 
   it('cadastrar pasto gera o id no aparelho e devolve o mesmo id', async () => {
-    const { invoke, comandos } = cenario(aceita());
-    const resultado = await comandos.cadastrarPasto(PEDIDO_DO_PASTO);
-    expect(resultado).toEqual({ ok: true, valor: { pastoId: ID_NOVO } });
-    expect(invoke.mock.calls[0]?.[1]).toMatchObject({ body: { modo: 'cadastrar', pastoId: ID_NOVO } });
+    const { chamadas, comandos } = cenario(aceita);
+    const pedido = {
+      fazendaId: 'f1',
+      retiroId: 'r1',
+      nome: 'Pasto novo',
+      areaFormada: 12,
+      usuario: CONSULTOR_RESPONSAVEL,
+    };
+    expect(await comandos.cadastrarPasto(pedido)).toEqual({ ok: true, valor: { pastoId: ID_NOVO } });
+    expect(chamadas[0]).toMatchObject({ funcao: 'guardar-pasto', corpo: { modo: 'cadastrar', pastoId: ID_NOVO } });
   });
 
   it.each(['rascunho_desatualizado', 'versao_desatualizada', 'sem_permissao'])('repassa %s à tela', async (codigo) => {
@@ -63,12 +77,18 @@ describe('comandos do núcleo pelas funções do servidor (D-840, ENG-070)', () 
   });
 
   it.each([
-    ['sem rede', { data: null, error: new FunctionsFetchError(new Error('rede')) }, 'sem_conexao'],
+    [
+      'sem rede',
+      () => {
+        throw new TypeError('fetch failed');
+      },
+      'sem_conexao',
+    ],
     ['defeito do servidor', recusada('defeito_interno'), 'falha_no_servidor'],
-    ['resposta fora do contrato', { data: 'texto', error: null }, 'falha_no_servidor'],
-    ['erro desconhecido', { data: null, error: new Error('x') }, 'falha_no_servidor'],
-  ])('%s vira um código que a tela entende', async (_caso, resposta, codigo) => {
-    const { comandos } = cenario(resposta);
+    ['resposta fora do contrato', () => new Response('texto', { status: 200 }), 'falha_no_servidor'],
+    ['erro desconhecido', () => json({ inesperado: true }, 500), 'falha_no_servidor'],
+  ])('%s vira um código que a tela entende', async (_caso, responder, codigo) => {
+    const { comandos } = cenario(responder);
     expect(await comandos.publicarPan(PUBLICAR)).toEqual({ ok: false, erro: { codigo } });
   });
 });

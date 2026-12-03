@@ -59,10 +59,7 @@ function Corpo(props: {
       <ListaDePastos
         pastos={pastos}
         total={props.conteudo.pastos.length}
-        marcados={marcacao.marcados}
-        aoMarcar={marcacao.aoMarcar}
-        aoMarcarTodos={marcacao.aoMarcarTodos}
-        aoLimpar={marcacao.aoLimpar}
+        {...marcacao}
         aoExcluir={() => {
           setExcluindo('sim');
         }}
@@ -116,7 +113,7 @@ export function TelaMapa() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.pastagem.mapa);
   const [simulado, setSimulado] = useState<'sim' | 'nao'>('nao');
-  const pronta = leitura.estado.tipo === 'pronta' ? leitura.estado.dados : undefined;
+  const pronta = leitura.estado.tipo === 'pronta' ? leitura.estado.conteudo : undefined;
   const simular = () => {
     setSimulado('sim');
   };

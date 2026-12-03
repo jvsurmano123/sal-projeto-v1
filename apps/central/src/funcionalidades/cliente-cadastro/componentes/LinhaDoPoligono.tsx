@@ -6,16 +6,49 @@ import { RETIRO_PADRAO, type PoligonoEmEdicao } from './useRascunhoDaImportacao.
 const CAMPO =
   'h-9 min-w-0 border border-input bg-card px-2 text-sm text-foreground disabled:bg-secondary disabled:opacity-55';
 
-export function LinhaDoPoligono(props: {
+type Props = {
   readonly poligono: PoligonoDaTelaDeCadastro;
   readonly edicao: PoligonoEmEdicao;
   readonly retiros: readonly { readonly id: string; readonly nome: string }[];
   readonly selecionado: 'sim' | 'nao';
   readonly aoSelecionar: () => void;
   readonly aoMudar: (mudanca: Partial<PoligonoEmEdicao>) => void;
-}) {
+};
+
+function CamposDeRetiroEArea(props: Props) {
   const { poligono, edicao } = props;
   const semRetiro = edicao.incluir && edicao.retiroId === RETIRO_PADRAO;
+  return (
+    <>
+      <select
+        aria-label={`Retiro de ${poligono.nome}`}
+        value={edicao.retiroId}
+        disabled={!edicao.incluir}
+        className={cn(
+          CAMPO,
+          'col-start-2 sm:col-start-auto',
+          semRetiro && 'border-destructive font-semibold text-destructive',
+        )}
+        onChange={(evento) => {
+          props.aoMudar({ retiroId: evento.target.value });
+        }}
+      >
+        <option value={RETIRO_PADRAO}>Retiro…</option>
+        {props.retiros.map((retiro) => (
+          <option key={retiro.id} value={retiro.id}>
+            {retiro.nome}
+          </option>
+        ))}
+      </select>
+      <span className="col-start-2 text-sm text-muted-foreground tabular-nums sm:col-start-auto sm:text-right">
+        {`≈ ${decimalPtBr(poligono.areaHa, 1)} ha`}
+      </span>
+    </>
+  );
+}
+
+export function LinhaDoPoligono(props: Props) {
+  const { poligono, edicao } = props;
   return (
     <li
       onFocus={props.aoSelecionar}
@@ -46,29 +79,7 @@ export function LinhaDoPoligono(props: {
           props.aoMudar({ nome: evento.target.value });
         }}
       />
-      <select
-        aria-label={`Retiro de ${poligono.nome}`}
-        value={edicao.retiroId}
-        disabled={!edicao.incluir}
-        className={cn(
-          CAMPO,
-          'col-start-2 sm:col-start-auto',
-          semRetiro && 'border-destructive font-semibold text-destructive',
-        )}
-        onChange={(evento) => {
-          props.aoMudar({ retiroId: evento.target.value });
-        }}
-      >
-        <option value={RETIRO_PADRAO}>Retiro…</option>
-        {props.retiros.map((retiro) => (
-          <option key={retiro.id} value={retiro.id}>
-            {retiro.nome}
-          </option>
-        ))}
-      </select>
-      <span className="col-start-2 text-sm text-muted-foreground tabular-nums sm:col-start-auto sm:text-right">
-        {`≈ ${decimalPtBr(poligono.areaHa, 1)} ha`}
-      </span>
+      <CamposDeRetiroEArea {...props} />
       <input
         type="text"
         inputMode="numeric"

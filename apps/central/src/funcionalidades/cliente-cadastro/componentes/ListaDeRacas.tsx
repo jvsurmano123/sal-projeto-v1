@@ -1,6 +1,36 @@
 import { Botao } from '@central/ui';
 import { useId, useState } from 'react';
 
+function ChipsDeRacas(props: {
+  readonly racas: readonly string[];
+  readonly aoMudar: (racas: readonly string[]) => void;
+}) {
+  if (props.racas.length === 0)
+    return <p className="text-sm leading-5 text-muted-foreground">Nenhuma raça cadastrada.</p>;
+  return (
+    <ul aria-label="Raças" className="flex flex-wrap gap-2">
+      {props.racas.map((raca) => (
+        <li
+          key={raca}
+          className="inline-flex items-center gap-1.5 rounded-[3px] bg-secondary py-1.5 pr-1.5 pl-2.5 text-[13px] leading-4 font-medium text-foreground"
+        >
+          {raca}
+          <button
+            type="button"
+            aria-label={`Excluir raça ${raca}`}
+            className="flex size-6 cursor-pointer items-center justify-center hover:bg-border"
+            onClick={() => {
+              props.aoMudar(props.racas.filter((item) => item !== raca));
+            }}
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ListaDeRacas(props: {
   readonly racas: readonly string[];
   readonly aoMudar: (racas: readonly string[]) => void;
@@ -22,30 +52,7 @@ export function ListaDeRacas(props: {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm leading-5 font-medium text-foreground">Raças da fazenda</p>
-      {props.racas.length === 0 ? (
-        <p className="text-sm leading-5 text-muted-foreground">Nenhuma raça cadastrada.</p>
-      ) : (
-        <ul aria-label="Raças" className="flex flex-wrap gap-2">
-          {props.racas.map((raca) => (
-            <li
-              key={raca}
-              className="inline-flex items-center gap-1.5 rounded-[3px] bg-secondary py-1.5 pr-1.5 pl-2.5 text-[13px] leading-4 font-medium text-foreground"
-            >
-              {raca}
-              <button
-                type="button"
-                aria-label={`Excluir raça ${raca}`}
-                className="flex size-6 cursor-pointer items-center justify-center hover:bg-border"
-                onClick={() => {
-                  props.aoMudar(props.racas.filter((item) => item !== raca));
-                }}
-              >
-                <span aria-hidden="true">✕</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ChipsDeRacas racas={props.racas} aoMudar={props.aoMudar} />
       <div className="flex gap-2">
         <input
           type="text"
