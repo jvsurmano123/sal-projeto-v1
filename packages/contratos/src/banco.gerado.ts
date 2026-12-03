@@ -3360,6 +3360,7 @@ export type Database = {
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
+      pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
         Args: { p_fazenda_id: string };
         Returns: {
@@ -3394,6 +3395,7 @@ export type Database = {
         Returns: string;
       };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
+      regioes_que_gerencio: { Args: Record<PropertyKey, never>; Returns: string[] };
       registrar_ajuste_do_padrao_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
@@ -3441,6 +3443,7 @@ export type Database = {
         Returns: undefined;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
     };

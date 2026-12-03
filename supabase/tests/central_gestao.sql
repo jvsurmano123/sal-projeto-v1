@@ -23,6 +23,8 @@ BEGIN;
 \set k3     'a9700000-0000-0000-0000-000000000003'
 \set k4     'a9700000-0000-0000-0000-000000000004'
 \set k5     'a9700000-0000-0000-0000-000000000005'
+\set cons_o 'a9000000-0000-0000-0000-0000000000c4'
+\set reg_o  'a9100000-0000-0000-0000-000000000002'
 
 CREATE TEMP TABLE resultado (n serial, teste text, esperado text, obtido text) ON COMMIT DROP;
 GRANT ALL ON resultado TO anon, authenticated, service_role;
@@ -184,5 +186,26 @@ SELECT central.guardar_usuario_fazenda(gen_random_uuid(), :'adm', 2, '{}',
     'retiros', '[]'::jsonb, 'excecoes', '[]'::jsonb, 'ativo', true));
 SELECT pg_temp.confere('D-053 · reativar devolve o vínculo', '1',
   (SELECT count(*)::text FROM central.vinculo_fazenda WHERE usuario_id = :'vaq'));
+
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (:'cons_o', 'gc4@gestao.teste', now());
+INSERT INTO central.usuario (id, nome, tipo, dois_fatores_obrigatorio) VALUES (:'cons_o', 'Consultor de outra região', 'maxima', true);
+INSERT INTO central.regiao (id, nome) VALUES (:'reg_o', 'Outra região');
+INSERT INTO central.equipe_maxima (id, usuario_id, papel, regiao_id) VALUES (gen_random_uuid(), :'cons_o', 'consultor', :'reg_o');
+CREATE FUNCTION pg_temp.equipe_que_le() RETURNS text LANGUAGE sql AS $$
+  WITH do_teste(id) AS (VALUES ('a9000000-0000-0000-0000-0000000000c1'::uuid), ('a9000000-0000-0000-0000-0000000000c2'),
+    ('a9000000-0000-0000-0000-0000000000c3'), ('a9000000-0000-0000-0000-0000000000c4'))
+  SELECT concat_ws('|', (SELECT count(*) FROM central.equipe_maxima WHERE usuario_id IN (SELECT id FROM do_teste)),
+    (SELECT count(*) FROM central.usuario WHERE id IN (SELECT id FROM do_teste)))
+$$;
+SET ROLE authenticated;
+SELECT pg_temp.como(:'gest');
+SELECT pg_temp.confere('D-050 · gestor lê a equipe e os nomes da própria região, não os de outra', '2|2', pg_temp.equipe_que_le());
+SELECT pg_temp.como(:'dire');
+SELECT pg_temp.confere('D-050 · diretoria lê a equipe de todas as regiões', '4|4', pg_temp.equipe_que_le());
+SELECT pg_temp.como(:'cons');
+SELECT pg_temp.confere('D-050 · consultor só lê a si mesmo', '1|1', pg_temp.equipe_que_le());
+SELECT pg_temp.como(:'gest', 'aal1');
+SELECT pg_temp.confere('D-740 · sem segundo fator o gestor não lê nomes da equipe', '0', split_part(pg_temp.equipe_que_le(), '|', 2));
+RESET ROLE;
 
 \ir replica_local/fim.sql
