@@ -61,12 +61,54 @@ function alternar(atuais: ReadonlyArray<string>, id: string): string[] {
   return atuais.includes(id) ? atuais.filter((outro) => outro !== id) : [...atuais, id];
 }
 
+function AcoesDaDistribuicao(props: {
+  readonly alteradas: number;
+  readonly aoTrocar: () => void;
+  readonly aoSalvar: () => void;
+}) {
+  return (
+    <>
+      <Botao variante="secundario" onClick={props.aoTrocar}>
+        Troca temporária
+      </Botao>
+      <Botao disabled={props.alteradas === 0} onClick={props.aoSalvar}>
+        {textoDeMudancas(props.alteradas)}
+      </Botao>
+    </>
+  );
+}
+
+function QuadroDaDistribuicao(props: {
+  readonly consultores: DistribuicaoDeExemplo['consultores'];
+  readonly linhas: ReadonlyArray<LinhaDistribuida>;
+  readonly marcados: ReadonlyArray<string>;
+  readonly aoMover: (destino: string) => void;
+  readonly aoMarcar: (id: string) => void;
+  readonly aoEditar: (edicao: EdicaoDaLinha) => void;
+}) {
+  const nomes = props.consultores.map(({ nome }) => nome);
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-3">
+        <BarraDeMover nomes={nomes} selecionados={props.marcados.length} aoMover={props.aoMover} />
+        <TabelaDeDistribuicao
+          linhas={props.linhas}
+          marcados={props.marcados}
+          nomes={nomes}
+          aoMarcar={props.aoMarcar}
+          aoEditar={props.aoEditar}
+        />
+      </div>
+      <ImpactoNaCarga consultores={props.consultores} linhas={props.linhas} />
+    </div>
+  );
+}
+
 function Conteudo({ exemplo }: { readonly exemplo: DistribuicaoDeExemplo }) {
   const [linhas, setLinhas] = useState(() => iniciarLinhas(exemplo.clientes));
   const [marcados, setMarcados] = useState<ReadonlyArray<string>>([]);
   const [troca, setTroca] = useState<'fechada' | 'aberta'>('fechada');
   const aviso = useNadaGravado();
-  const nomes = exemplo.consultores.map(({ nome }) => nome);
   const alteradas = linhas.filter(foiAlterada).length;
   return (
     <>
@@ -74,50 +116,32 @@ function Conteudo({ exemplo }: { readonly exemplo: DistribuicaoDeExemplo }) {
         sobretitulo="Equipe › Distribuir carteira · Centro-Oeste"
         titulo="Distribuir carteira"
         acao={
-          <>
-            <Botao
-              variante="secundario"
-              onClick={() => {
-                setTroca('aberta');
-              }}
-            >
-              Troca temporária
-            </Botao>
-            <Botao
-              disabled={alteradas === 0}
-              onClick={() => {
-                aviso.registrar(`${String(alteradas)} mudanças de carteira`);
-              }}
-            >
-              {textoDeMudancas(alteradas)}
-            </Botao>
-          </>
+          <AcoesDaDistribuicao
+            alteradas={alteradas}
+            aoTrocar={() => {
+              setTroca('aberta');
+            }}
+            aoSalvar={() => {
+              aviso.registrar(`${String(alteradas)} mudanças de carteira`);
+            }}
+          />
         }
       />
       <AvisoNadaGravado acao={aviso.acao} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3">
-          <BarraDeMover
-            nomes={nomes}
-            selecionados={marcados.length}
-            aoMover={(destino) => {
-              setLinhas((atuais) => moverMarcados(atuais, marcados, destino));
-            }}
-          />
-          <TabelaDeDistribuicao
-            linhas={linhas}
-            marcados={marcados}
-            nomes={nomes}
-            aoMarcar={(id) => {
-              setMarcados((atuais) => alternar(atuais, id));
-            }}
-            aoEditar={(edicao) => {
-              setLinhas((atuais) => aplicar(atuais, edicao));
-            }}
-          />
-        </div>
-        <ImpactoNaCarga consultores={exemplo.consultores} linhas={linhas} />
-      </div>
+      <QuadroDaDistribuicao
+        consultores={exemplo.consultores}
+        linhas={linhas}
+        marcados={marcados}
+        aoMover={(destino) => {
+          setLinhas((atuais) => moverMarcados(atuais, marcados, destino));
+        }}
+        aoMarcar={(id) => {
+          setMarcados((atuais) => alternar(atuais, id));
+        }}
+        aoEditar={(edicao) => {
+          setLinhas((atuais) => aplicar(atuais, edicao));
+        }}
+      />
       {troca === 'aberta' ? (
         <ModalDaTroca
           troca={exemplo.troca}

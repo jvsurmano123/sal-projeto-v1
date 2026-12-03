@@ -32,19 +32,19 @@ function iniciais({ contrato, fazendas }: Props, id: string, hoje: string): Dado
 }
 
 type Edicao = {
-  readonly dados: DadosDoContrato;
+  readonly valores: DadosDoContrato;
   readonly aoMudar: (mudanca: Partial<DadosDoContrato>) => void;
 };
 
-function FazendasCobertas({ dados, aoMudar, fazendas }: Edicao & Pick<Props, 'fazendas'>) {
+function FazendasCobertas({ valores, aoMudar, fazendas }: Edicao & Pick<Props, 'fazendas'>) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="pb-1 text-sm font-semibold">Fazendas cobertas e frequência de visita</legend>
       {fazendas
-        .filter(({ clienteId }) => clienteId === dados.clienteId)
+        .filter(({ clienteId }) => clienteId === valores.clienteId)
         .map(({ fazendaId, nome }) => {
-          const coberta = dados.fazendas.find((fazenda) => fazenda.fazendaId === fazendaId);
-          const outras = dados.fazendas.filter((fazenda) => fazenda.fazendaId !== fazendaId);
+          const coberta = valores.fazendas.find((fazenda) => fazenda.fazendaId === fazendaId);
+          const outras = valores.fazendas.filter((fazenda) => fazenda.fazendaId !== fazendaId);
           return (
             <div key={fazendaId} className="flex flex-col gap-1">
               <Marcador
@@ -72,14 +72,14 @@ function FazendasCobertas({ dados, aoMudar, fazendas }: Edicao & Pick<Props, 'fa
   );
 }
 
-function Vigencia({ dados, aoMudar }: Edicao) {
+function Vigencia({ valores, aoMudar }: Edicao) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
         <Entrada
           rotulo="Início"
           type="date"
-          valor={dados.inicio}
+          valor={valores.inicio}
           aoMudar={(inicio) => {
             aoMudar({ inicio });
           }}
@@ -87,7 +87,7 @@ function Vigencia({ dados, aoMudar }: Edicao) {
         <Entrada
           rotulo="Fim"
           type="date"
-          valor={dados.fim}
+          valor={valores.fim}
           aoMudar={(fim) => {
             aoMudar({ fim });
           }}
@@ -95,7 +95,7 @@ function Vigencia({ dados, aoMudar }: Edicao) {
       </div>
       <Escolha
         rotulo="Renovação"
-        valor={dados.renovacao}
+        valor={valores.renovacao}
         opcoes={[
           { valor: 'manual', rotulo: ROTULO_DA_RENOVACAO.manual },
           { valor: 'automatica', rotulo: ROTULO_DA_RENOVACAO.automatica },
@@ -108,12 +108,12 @@ function Vigencia({ dados, aoMudar }: Edicao) {
   );
 }
 
-function EscolhaDoCliente({ dados, aoMudar, fazendas, contrato }: Edicao & Pick<Props, 'fazendas' | 'contrato'>) {
+function EscolhaDoCliente({ valores, aoMudar, fazendas, contrato }: Edicao & Pick<Props, 'fazendas' | 'contrato'>) {
   const clientes = new Map(fazendas.map(({ clienteId, clienteNome }) => [clienteId, clienteNome]));
   return (
     <Escolha
       rotulo="Cliente"
-      valor={dados.clienteId}
+      valor={valores.clienteId}
       disabled={contrato !== null}
       opcoes={[...clientes].map(([valor, rotulo]) => ({ valor, rotulo }))}
       aoMudar={(clienteId) => {
@@ -126,19 +126,19 @@ function EscolhaDoCliente({ dados, aoMudar, fazendas, contrato }: Edicao & Pick<
 export function FormularioDoContrato(props: Props) {
   const { gestao } = useCasosDeUso();
   const { situacao, enviar } = useEnvio(props.aoGravar);
-  const [dados, setDados] = useState(() => iniciais(props, gestao.novoId(), gestao.hoje()));
-  const [texto, setTexto] = useState(props.contrato === null ? '' : String(dados.mensalidade).replace('.', ','));
+  const [valores, setValores] = useState(() => iniciais(props, gestao.novoId(), gestao.hoje()));
+  const [texto, setTexto] = useState(props.contrato === null ? '' : String(valores.mensalidade).replace('.', ','));
   const mensalidade = lerDecimal(texto);
   const edicao = {
-    dados,
+    valores,
     aoMudar: (mudanca: Partial<DadosDoContrato>) => {
-      setDados((anterior) => ({ ...anterior, ...mudanca }));
+      setValores((anterior) => ({ ...anterior, ...mudanca }));
     },
   };
   const gravar = () => {
     if (mensalidade === null) return;
     const tipo = props.contrato === null ? 'criar' : 'editar';
-    enviar(gestao.enviarContrato, { id: dados.id, comando: { tipo, contrato: { ...dados, mensalidade } } });
+    enviar(gestao.enviarContrato, { id: valores.id, comando: { tipo, contrato: { ...valores, mensalidade } } });
   };
   return (
     <Gaveta
@@ -146,7 +146,7 @@ export function FormularioDoContrato(props: Props) {
       aoFechar={props.aoFechar}
       rodape={
         <Botao
-          disabled={mensalidade === null || dados.fazendas.length === 0}
+          disabled={mensalidade === null || valores.fazendas.length === 0}
           carregando={situacao.tipo === 'enviando'}
           onClick={gravar}
         >

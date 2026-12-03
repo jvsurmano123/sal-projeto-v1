@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 
@@ -31,10 +31,10 @@ describe('T-601 e T-603 a T-613 · editores dos Padrões Máxima com dados de ex
   it('T-601 · consumo acima do máximo bloqueia a publicação até ser corrigido', async () => {
     abrir('/padroes/categorias');
     const publicar = await screen.findByRole('button', { name: 'Publicar v8' });
-    expect((publicar as HTMLButtonElement).disabled).toBe(true);
+    expect(publicar.hasAttribute('disabled')).toBe(true);
     expect(screen.getByText('Acima do máx. (3,5 % PV)')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Consumo em % do PV de Boi magro'), { target: { value: '2,4' } });
-    expect((publicar as HTMLButtonElement).disabled).toBe(false);
+    expect(publicar.hasAttribute('disabled')).toBe(false);
   });
 
   it('T-601 · publicar mostra o que muda e avisa que nada foi gravado', async () => {
@@ -42,14 +42,14 @@ describe('T-601 e T-603 a T-613 · editores dos Padrões Máxima com dados de ex
     fireEvent.change(await screen.findByLabelText('Consumo em % do PV de Boi magro'), { target: { value: '2,4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Publicar v8' }));
     expect(await screen.findByText(/63 planos publicados/)).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Publicar v8' }).at(-1) as HTMLElement);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar v8' }));
     expect(screen.getByText(/Exemplo: nada foi gravado/)).toBeTruthy();
   });
 
   it('T-603 · máximo menor que o mínimo é inválido e impede a publicação', async () => {
     abrir('/padroes/fatores');
     expect(await screen.findByText('Máx. menor que o mín.')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Publicar v4' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Publicar v4' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('T-604 · "Criar rascunho" abre a edição e publicar não grava nada', async () => {
@@ -71,7 +71,7 @@ describe('T-601 e T-603 a T-613 · editores dos Padrões Máxima com dados de ex
       target: { value: '20' },
     });
     expect(screen.getByText(/Soma 105%/)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Publicar v3' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Publicar v3' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('T-609 · editar a pergunta de um item conta como alteração no rascunho', async () => {
@@ -90,7 +90,7 @@ describe('T-601 e T-603 a T-613 · editores dos Padrões Máxima com dados de ex
   it('T-612 · a lista só liga e desliga depois de criar o rascunho', async () => {
     abrir('/padroes/causas-e-racas');
     const chave = await screen.findByRole('checkbox', { name: 'Picada de cobra ativa' });
-    expect((chave as HTMLInputElement).disabled).toBe(true);
+    expect(chave.hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Criar rascunho v6' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Picada de cobra ativa' }));
     expect(screen.getByText(/1 alteração/)).toBeTruthy();
@@ -99,7 +99,7 @@ describe('T-601 e T-603 a T-613 · editores dos Padrões Máxima com dados de ex
   it('T-613 · subir um artigo muda a ordem da trilha', async () => {
     abrir('/padroes/trilha');
     fireEvent.click(await screen.findByRole('button', { name: 'Subir Montar o PAN da seca' }));
-    const linhas = screen.getAllByRole('row').map((linha) => linha.textContent ?? '');
+    const linhas = screen.getAllByRole('row').map((linha) => linha.textContent);
     expect(linhas[1]).toContain('Montar o PAN da seca');
   });
 });

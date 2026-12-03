@@ -107,4 +107,3 @@ export function QuadroDeCotacoes({ cotacoes }: { readonly cotacoes: ReadonlyArra
     </Cartao>
   );
 }
-

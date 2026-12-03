@@ -26,7 +26,7 @@ export function PreviaDoRelatorio(props: {
           <dl className="grid grid-cols-2 gap-3 border-y border-border py-3 sm:grid-cols-4">
             {relatorio.indicadores.map(({ rotulo, valor }) => (
               <div key={rotulo} className="flex flex-col">
-                <dt className="text-[11px] text-muted-foreground">{rotulo}</dt>
+                <dt className="text-xs text-muted-foreground">{rotulo}</dt>
                 <dd className="text-xl font-semibold tabular-nums">{valor}</dd>
               </div>
             ))}
@@ -36,15 +36,15 @@ export function PreviaDoRelatorio(props: {
           <section className="flex flex-col gap-1.5">
             <h3 className="text-sm font-semibold">Carga da equipe</h3>
             {relatorio.carga.map(({ nome, horas, capacidade }) => (
-              <p key={nome} className="grid grid-cols-[4rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
+              <div key={nome} className="grid grid-cols-[4rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
                 {nome}
                 <BarraDeCarga horas={horas} capacidade={capacidade} />
                 <span className="text-right tabular-nums">{percentualDaCarga(horas, capacidade)}%</span>
-              </p>
+              </div>
             ))}
           </section>
         ) : null}
-        <p className="text-[11px] text-muted-foreground">{relatorio.geradoEm}</p>
+        <p className="text-xs text-muted-foreground">{relatorio.geradoEm}</p>
       </article>
     </div>
   );

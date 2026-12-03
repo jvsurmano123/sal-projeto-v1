@@ -68,6 +68,47 @@ function TabelaDeFatores(props: {
 
 type EdicaoDaTolerancia = { readonly id: string; readonly campo: 'minimo' | 'maximo'; readonly valor: number };
 
+function LinhaDaTolerancia(props: {
+  readonly tolerancia: ToleranciaDeSuplemento;
+  readonly aoMudar: (edicao: EdicaoDaTolerancia) => void;
+}) {
+  const t = props.tolerancia;
+  return (
+    <tr className="border-t border-border">
+      <th scope="row" className="px-3 py-1.5 text-left font-semibold">
+        {t.suplemento}
+      </th>
+      <td className="px-1 py-1 text-right">
+        <CelulaEditavel
+          rotulo={`Mínimo de ${t.suplemento}`}
+          valor={t.minimo}
+          original={t.minimoOriginal}
+          casas={0}
+          invalida="nao"
+          aoMudar={(valor) => {
+            props.aoMudar({ id: t.id, campo: 'minimo', valor });
+          }}
+        />
+      </td>
+      <td className="px-1 py-1 text-right">
+        <CelulaEditavel
+          rotulo={`Máximo de ${t.suplemento}`}
+          valor={t.maximo}
+          original={t.maximoOriginal}
+          casas={0}
+          invalida={toleranciaInvalida(t) ? 'sim' : 'nao'}
+          aoMudar={(valor) => {
+            props.aoMudar({ id: t.id, campo: 'maximo', valor });
+          }}
+        />
+      </td>
+      <td className={`px-3 py-1.5 ${toleranciaInvalida(t) ? 'text-status-danger' : 'text-muted-foreground'}`}>
+        {toleranciaInvalida(t) ? 'Máx. menor que o mín.' : t.observacao}
+      </td>
+    </tr>
+  );
+}
+
 function TabelaDeTolerancias(props: {
   readonly tolerancias: ReadonlyArray<ToleranciaDeSuplemento>;
   readonly aoMudar: (edicao: EdicaoDaTolerancia) => void;
@@ -93,38 +134,7 @@ function TabelaDeTolerancias(props: {
         </thead>
         <tbody>
           {props.tolerancias.map((t) => (
-            <tr key={t.id} className="border-t border-border">
-              <th scope="row" className="px-3 py-1.5 text-left font-semibold">
-                {t.suplemento}
-              </th>
-              <td className="px-1 py-1 text-right">
-                <CelulaEditavel
-                  rotulo={`Mínimo de ${t.suplemento}`}
-                  valor={t.minimo}
-                  original={t.minimoOriginal}
-                  casas={0}
-                  invalida="nao"
-                  aoMudar={(valor) => {
-                    props.aoMudar({ id: t.id, campo: 'minimo', valor });
-                  }}
-                />
-              </td>
-              <td className="px-1 py-1 text-right">
-                <CelulaEditavel
-                  rotulo={`Máximo de ${t.suplemento}`}
-                  valor={t.maximo}
-                  original={t.maximoOriginal}
-                  casas={0}
-                  invalida={toleranciaInvalida(t) ? 'sim' : 'nao'}
-                  aoMudar={(valor) => {
-                    props.aoMudar({ id: t.id, campo: 'maximo', valor });
-                  }}
-                />
-              </td>
-              <td className={`px-3 py-1.5 ${toleranciaInvalida(t) ? 'text-status-danger' : 'text-muted-foreground'}`}>
-                {toleranciaInvalida(t) ? 'Máx. menor que o mín.' : t.observacao}
-              </td>
-            </tr>
+            <LinhaDaTolerancia key={t.id} tolerancia={t} aoMudar={props.aoMudar} />
           ))}
         </tbody>
       </table>

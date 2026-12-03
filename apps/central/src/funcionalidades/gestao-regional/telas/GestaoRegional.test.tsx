@@ -57,9 +57,9 @@ describe('T-300 a T-309 · telas da gestão com dados de exemplo', () => {
   it('T-303 · devolver exige comentário e avisa que nada foi gravado', async () => {
     abrir('gestor', '/gestao/aprovacoes');
     const devolver = await screen.findByRole('button', { name: 'Devolver com comentário' });
-    expect((devolver as HTMLButtonElement).disabled).toBe(true);
+    expect(devolver.hasAttribute('disabled')).toBe(true);
     fireEvent.change(screen.getByLabelText('Comentário para o consultor'), { target: { value: 'Revise o garrote.' } });
-    expect((devolver as HTMLButtonElement).disabled).toBe(false);
+    expect(devolver.hasAttribute('disabled')).toBe(false);
     fireEvent.click(devolver);
     expect(screen.getByText(/Exemplo: nada foi gravado/)).toBeTruthy();
   });
@@ -109,7 +109,7 @@ describe('T-300 a T-309 · telas da gestão com dados de exemplo', () => {
     expect(await screen.findByText('Carga da equipe')).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Equipe (visitas, entregas, carga)' }));
     expect(screen.queryByText('Carga da equipe')).toBeNull();
-    expect((screen.getByRole('checkbox', { name: /Margem por cliente/ }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole('checkbox', { name: /Margem por cliente/ }).hasAttribute('disabled')).toBe(true);
   });
 
   it('T-309 · quem chegou na cota aparece como bloqueado até o dia 1º', async () => {

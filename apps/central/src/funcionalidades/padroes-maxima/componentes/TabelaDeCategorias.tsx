@@ -1,7 +1,5 @@
 import type { CategoriaAnimal } from '../tipos.ts';
-import { CelulaEditavel } from './CelulaEditavel.tsx';
-
-export type CampoDaCategoria = 'pesoDeReferencia' | 'uaPorCabeca' | 'consumoPercentualDoPv';
+import { type CampoDaCategoria, LinhaDaCategoria } from './LinhaDaCategoria.tsx';
 
 export type EdicaoDaCategoria = { readonly id: string; readonly campo: CampoDaCategoria; readonly valor: number };
 
@@ -36,7 +34,7 @@ export function TabelaDeCategorias(props: {
   readonly modo: 'rascunho' | 'publicado';
   readonly aoEditar: (edicao: EdicaoDaCategoria) => void;
 }) {
-  const editar = (id: string, campo: CampoDaCategoria) => (valor: number) => {
+  const editar = (id: string, campo: CampoDaCategoria, valor: number) => {
     props.aoEditar({ id, campo, valor });
   };
   return (
@@ -56,64 +54,16 @@ export function TabelaDeCategorias(props: {
           </tr>
         </thead>
         <tbody>
-          {props.categorias.map((c) => {
-            const invalido = consumoInvalido(c, props.maximo);
-            return (
-              <tr key={c.id} className="border-t border-border">
-                <th scope="row" className="px-3 py-1.5 text-left font-semibold">
-                  {c.nome}
-                </th>
-                <td className="px-3 py-1.5">{c.sexo}</td>
-                <td className="px-3 py-1.5">{c.idade}</td>
-                {props.modo === 'rascunho' ? (
-                  <>
-                    <td className="px-1 py-1 text-right">
-                      <span className="inline-flex items-center gap-1">
-                        {c.pesoEstimado === 'sim' ? <span title="Estimado, sem pesagem">≈</span> : null}
-                        <CelulaEditavel
-                          rotulo={`Peso de referência de ${c.nome}`}
-                          valor={c.pesoDeReferencia}
-                          original={c.pesoOriginal}
-                          casas={0}
-                          invalida="nao"
-                          aoMudar={editar(c.id, 'pesoDeReferencia')}
-                        />
-                      </span>
-                    </td>
-                    <td className="px-1 py-1 text-right">
-                      <CelulaEditavel
-                        rotulo={`UA por cabeça de ${c.nome}`}
-                        valor={c.uaPorCabeca}
-                        original={c.uaOriginal}
-                        casas={2}
-                        invalida="nao"
-                        aoMudar={editar(c.id, 'uaPorCabeca')}
-                      />
-                    </td>
-                    <td className="px-1 py-1 text-right">
-                      <CelulaEditavel
-                        rotulo={`Consumo em % do PV de ${c.nome}`}
-                        valor={c.consumoPercentualDoPv}
-                        original={c.consumoOriginal}
-                        casas={1}
-                        invalida={invalido ? 'sim' : 'nao'}
-                        aoMudar={editar(c.id, 'consumoPercentualDoPv')}
-                      />
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{c.pesoDeReferencia}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{c.uaPorCabeca}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{c.consumoPercentualDoPv}</td>
-                  </>
-                )}
-                <td className={`px-3 py-1.5 ${invalido ? 'text-status-danger' : ''}`}>
-                  {invalido ? `Acima do máx. (${props.maximo.toLocaleString('pt-BR')} % PV)` : c.passaASer}
-                </td>
-              </tr>
-            );
-          })}
+          {props.categorias.map((c) => (
+            <LinhaDaCategoria
+              key={c.id}
+              categoria={c}
+              modo={props.modo}
+              situacao={consumoInvalido(c, props.maximo) ? 'invalida' : 'valida'}
+              maximo={props.maximo}
+              aoEditar={editar}
+            />
+          ))}
         </tbody>
       </table>
     </div>

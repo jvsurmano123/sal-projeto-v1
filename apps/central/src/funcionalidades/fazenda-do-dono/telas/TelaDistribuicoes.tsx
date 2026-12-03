@@ -1,11 +1,14 @@
 import { Botao } from '@central/ui';
-import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Escolha, Gaveta, GradeDeNumeros, Numero, Vazio, textoDoNumero } from '../../comum';
-import { AcoesDasDistribuicoes } from '../componentes/AcoesDasDistribuicoes.tsx';
+import { Gaveta, GradeDeNumeros, Numero, textoDoNumero } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
-import { TabelaDeDistribuicoes } from '../componentes/TabelaDeDistribuicoes.tsx';
+import {
+  AvisoDePastosSemDistribuicao,
+  BarraDeFiltros,
+  BarraDeSelecao,
+  ListaDasDistribuicoes,
+} from '../componentes/PecasDoHistorico.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
 
@@ -34,6 +37,20 @@ function Resumo({
         detalhe={`${String(toneladas).replace('.', ',')} t · saco de ${String(historico.pesoDoSacoKg)} kg`}
       />
     </GradeDeNumeros>
+  );
+}
+
+function Indicadores(props: {
+  readonly aviso: string | null;
+  readonly historico: HistoricoDeDistribuicoes;
+  readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
+}) {
+  return (
+    <>
+      <AvisoDeExemplo mensagem={props.aviso} />
+      <Resumo historico={props.historico} lancamentos={props.lancamentos} />
+      <AvisoDePastosSemDistribuicao pastos={props.historico.pastosSemDistribuicao} />
+    </>
   );
 }
 
@@ -73,71 +90,41 @@ function CorpoDasDistribuicoes({ historico }: { readonly historico: HistoricoDeD
   const [exclusao, setExclusao] = useState<ReadonlyArray<string>>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const visiveis = lista.filter((lancamento) => retiro === 'todos' || lancamento.retiro === retiro);
-  const opcoes = [
-    { valor: 'todos', rotulo: 'Todos os retiros' },
-    ...historico.retiros.map((nome) => ({ valor: nome, rotulo: nome })),
-  ];
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <p className="text-sm">
-            Período <span className="font-medium tabular-nums">{historico.periodo}</span>
-          </p>
-          <Escolha rotulo="Retiro" valor={retiro} opcoes={opcoes} aoMudar={setRetiro} />
-        </div>
-        <AcoesDasDistribuicoes
-          registros={visiveis.length}
-          aoAtualizar={() => {
-            setAviso('Nada mudou: os dados de exemplo são fixos.');
-          }}
-          aoExportar={(saida) => {
-            setAviso(`${saida} não foi gerado.`);
-          }}
-        />
-      </div>
-      <AvisoDeExemplo mensagem={aviso} />
-      <Resumo historico={historico} lancamentos={visiveis} />
-      <p className="flex items-center gap-2 border-l-3 border-status-warning bg-status-warning-soft p-3 text-sm">
-        <TriangleAlert aria-hidden="true" className="size-4" />
-        {historico.pastosSemDistribuicao.length} pastos sem distribuição: {historico.pastosSemDistribuicao.join(', ')}
-      </p>
-      {ehDono && marcados.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 bg-foreground px-3 py-2 text-sm text-background">
-          <span className="grow font-semibold">{marcados.length} selecionados</span>
-          <Botao
-            variante="texto"
-            onClick={() => {
-              setMarcados([]);
-            }}
-          >
-            Limpar
-          </Botao>
-          <Botao
-            variante="perigo"
-            onClick={() => {
-              setExclusao(marcados);
-            }}
-          >
-            Excluir selecionados
-          </Botao>
-        </div>
-      ) : null}
-      {visiveis.length === 0 ? (
-        <Vazio titulo="Nenhuma distribuição neste período">Mude o período ou o retiro.</Vazio>
-      ) : (
-        <TabelaDeDistribuicoes
-          lancamentos={visiveis}
-          selecionados={marcados}
-          podeExcluir={ehDono ? 'sim' : 'nao'}
-          aoMarcar={(id) => {
-            setMarcados((atual) => (atual.includes(id) ? atual.filter((outro) => outro !== id) : [...atual, id]));
-          }}
-          aoExcluir={(id) => {
-            setExclusao([id]);
-          }}
-        />
-      )}
+      <BarraDeFiltros
+        periodo={historico.periodo}
+        retiro={retiro}
+        retiros={historico.retiros}
+        registros={visiveis.length}
+        aoMudarRetiro={setRetiro}
+        aoAtualizar={() => {
+          setAviso('Nada mudou: os dados de exemplo são fixos.');
+        }}
+        aoExportar={(saida) => {
+          setAviso(`${saida} não foi gerado.`);
+        }}
+      />
+      <Indicadores aviso={aviso} historico={historico} lancamentos={visiveis} />
+      <BarraDeSelecao
+        quantidade={marcados.length}
+        podeExcluir={ehDono ? 'sim' : 'nao'}
+        aoLimpar={() => {
+          setMarcados([]);
+        }}
+        aoExcluir={() => {
+          setExclusao(marcados);
+        }}
+      />
+      <ListaDasDistribuicoes
+        lancamentos={visiveis}
+        selecionados={marcados}
+        podeExcluir={ehDono ? 'sim' : 'nao'}
+        aoMudarMarcados={setMarcados}
+        aoExcluir={(id) => {
+          setExclusao([id]);
+        }}
+      />
       {exclusao.length > 0 ? (
         <ConfirmarExclusao
           quantidade={exclusao.length}

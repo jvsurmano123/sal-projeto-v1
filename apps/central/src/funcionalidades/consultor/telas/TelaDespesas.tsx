@@ -31,10 +31,27 @@ function CorpoDasDespesas({ despesas }: { readonly despesas: DespesasDoMes }) {
   const visitas = [...new Set(lancamentos.map((lancamento) => lancamento.visita))];
   return (
     <>
-      <FaixaDoPrazo despesas={despesas} aoGerarRelatorio={() => { setAviso('O relatório de reembolso em PDF não foi gerado.'); }} />
+      <FaixaDoPrazo
+        despesas={despesas}
+        aoGerarRelatorio={() => {
+          setAviso('O relatório de reembolso em PDF não foi gerado.');
+        }}
+      />
       <div className="flex flex-wrap gap-3">
-        <Botao variante="secundario" onClick={() => { setGaveta('aberta'); }}>Lançar despesa</Botao>
-        <Botao disabled={faltam > 0} onClick={() => { setAviso('O mês não foi enviado para aprovação.'); }}>
+        <Botao
+          variante="secundario"
+          onClick={() => {
+            setGaveta('aberta');
+          }}
+        >
+          Lançar despesa
+        </Botao>
+        <Botao
+          disabled={faltam > 0}
+          onClick={() => {
+            setAviso('O mês não foi enviado para aprovação.');
+          }}
+        >
           {faltam > 0 ? `Anexe ${String(faltam)} foto(s) para enviar` : 'Enviar para aprovação'}
         </Botao>
       </div>
@@ -47,7 +64,9 @@ function CorpoDasDespesas({ despesas }: { readonly despesas: DespesasDoMes }) {
       {gaveta === 'aberta' ? (
         <GavetaDeDespesa
           visitas={visitas}
-          aoFechar={() => { setGaveta('fechada'); }}
+          aoFechar={() => {
+            setGaveta('fechada');
+          }}
           aoSalvar={(novo) => {
             setLancamentos((atual) => [novo, ...atual]);
             setGaveta('fechada');
@@ -62,7 +81,12 @@ function CorpoDasDespesas({ despesas }: { readonly despesas: DespesasDoMes }) {
 export function TelaDespesas() {
   const { exemplos } = useCasosDeUso();
   return (
-    <TelaDeExemplo ler={exemplos.consultor.lerDespesas} sobretitulo="Planejamento e apoio" titulo="Despesas e km" descricao="Cada despesa e cada km ficam ligados à visita e ao cliente.">
+    <TelaDeExemplo
+      ler={exemplos.consultor.lerDespesas}
+      sobretitulo="Planejamento e apoio"
+      titulo="Despesas e km"
+      descricao="Cada despesa e cada km ficam ligados à visita e ao cliente."
+    >
       {(despesas) => <CorpoDasDespesas despesas={despesas} />}
     </TelaDeExemplo>
   );

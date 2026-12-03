@@ -1,9 +1,8 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { BotaoSair, usePapeisDaSessao } from '../../acesso';
-import { CAMINHOS_DA_MAXIMA, LinkComoBotao } from '../../casca';
 import { Cartao, Escolha, Marcador } from '../../comum';
+import { CartaoDaConta, CartaoDaIdentidade } from '../componentes/CartoesDoPerfil.tsx';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { PerfilDoConsultor } from '../tipos.ts';
@@ -17,29 +16,13 @@ const TEMAS = [
 ];
 
 function CorpoDoPerfil({ perfil }: { readonly perfil: PerfilDoConsultor }) {
-  const papeis = usePapeisDaSessao();
   const [tema, setTema] = useState('aparelho');
   const [fotos, setFotos] = useState<'sim' | 'nao'>('sim');
   const [avisos, setAvisos] = useState<'sim' | 'nao'>('sim');
   const [aviso, setAviso] = useState<string | null>(null);
   return (
     <>
-      <Cartao>
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid size-12 place-items-center rounded-full bg-accent font-semibold text-accent-foreground"
-          >
-            {perfil.iniciais}
-          </span>
-          <div className="flex flex-col text-sm">
-            <span className="font-semibold">{perfil.nome}</span>
-            <span className="text-muted-foreground">
-              {perfil.funcao} · papéis: {papeis.join(', ')}
-            </span>
-          </div>
-        </div>
-      </Cartao>
+      <CartaoDaIdentidade perfil={perfil} />
       <Cartao titulo="Preferências">
         <Escolha rotulo="Tema" valor={tema} opcoes={TEMAS} aoMudar={setTema} />
         <Marcador
@@ -67,15 +50,7 @@ function CorpoDoPerfil({ perfil }: { readonly perfil: PerfilDoConsultor }) {
         </div>
       </Cartao>
       <AvisoDeExemplo mensagem={aviso} />
-      <Cartao titulo="Conta">
-        <p className="text-sm text-muted-foreground">
-          {perfil.pendentes} lançamentos aguardando envio. Sair não apaga o que está guardado no aparelho.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <LinkComoBotao para={CAMINHOS_DA_MAXIMA.agentes}>Agentes conectados</LinkComoBotao>
-          <BotaoSair />
-        </div>
-      </Cartao>
+      <CartaoDaConta perfil={perfil} />
     </>
   );
 }

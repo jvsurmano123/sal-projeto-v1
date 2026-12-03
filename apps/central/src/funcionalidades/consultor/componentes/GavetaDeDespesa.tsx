@@ -32,22 +32,49 @@ function CamposDaDespesa(props: {
 }) {
   const { formulario, tentou, mudar } = props;
   const erroDoDia = tentou === 'sim' && formulario.dia.trim() === '' ? 'Informe o dia.' : undefined;
-  const erroDoValor = tentou === 'sim' && lerValor(formulario.valor) === null ? 'Informe um valor maior que zero.' : undefined;
+  const erroDoValor =
+    tentou === 'sim' && lerValor(formulario.valor) === null ? 'Informe um valor maior que zero.' : undefined;
   return (
     <>
-      <Escolha rotulo="Tipo" valor={formulario.tipo} opcoes={TIPOS} aoMudar={(tipo) => { mudar({ tipo }); }} />
+      <Escolha
+        rotulo="Tipo"
+        valor={formulario.tipo}
+        opcoes={TIPOS}
+        aoMudar={(tipo) => {
+          mudar({ tipo });
+        }}
+      />
       <Escolha
         rotulo="Visita"
         valor={formulario.visita}
         opcoes={props.visitas.map((nome) => ({ valor: nome, rotulo: nome }))}
-        aoMudar={(visita) => { mudar({ visita }); }}
+        aoMudar={(visita) => {
+          mudar({ visita });
+        }}
       />
-      <Entrada rotulo="Dia (dd/mm)" valor={formulario.dia} aoMudar={(dia) => { mudar({ dia }); }} erro={erroDoDia} />
-      <Entrada rotulo="Valor (R$)" inputMode="decimal" valor={formulario.valor} aoMudar={(valor) => { mudar({ valor }); }} erro={erroDoValor} />
+      <Entrada
+        rotulo="Dia (dd/mm)"
+        valor={formulario.dia}
+        aoMudar={(dia) => {
+          mudar({ dia });
+        }}
+        erro={erroDoDia}
+      />
+      <Entrada
+        rotulo="Valor (R$)"
+        inputMode="decimal"
+        valor={formulario.valor}
+        aoMudar={(valor) => {
+          mudar({ valor });
+        }}
+        erro={erroDoValor}
+      />
       <Marcador
         rotulo="Foto do recibo anexada"
         checked={formulario.recibo === 'sim'}
-        aoMudar={(marcado) => { mudar({ recibo: marcado ? 'sim' : 'nao' }); }}
+        aoMudar={(marcado) => {
+          mudar({ recibo: marcado ? 'sim' : 'nao' });
+        }}
       />
     </>
   );
@@ -58,7 +85,13 @@ export function GavetaDeDespesa(props: {
   readonly aoSalvar: (lancamento: LancamentoDeDespesa) => void;
   readonly aoFechar: () => void;
 }) {
-  const [formulario, setFormulario] = useState<Formulario>({ tipo: 'Pedágio', visita: props.visitas[0] ?? '', dia: '', valor: '', recibo: 'nao' });
+  const [formulario, setFormulario] = useState<Formulario>({
+    tipo: 'Pedágio',
+    visita: props.visitas[0] ?? '',
+    dia: '',
+    valor: '',
+    recibo: 'nao',
+  });
   const [tentou, setTentou] = useState<'sim' | 'nao'>('nao');
   const salvar = () => {
     setTentou('sim');
@@ -77,7 +110,9 @@ export function GavetaDeDespesa(props: {
   };
   const rodape = (
     <>
-      <Botao variante="secundario" onClick={props.aoFechar}>Cancelar</Botao>
+      <Botao variante="secundario" onClick={props.aoFechar}>
+        Cancelar
+      </Botao>
       <Botao onClick={salvar}>Lançar despesa</Botao>
     </>
   );
@@ -87,7 +122,9 @@ export function GavetaDeDespesa(props: {
         formulario={formulario}
         visitas={props.visitas}
         tentou={tentou}
-        mudar={(parte) => { setFormulario((atual) => ({ ...atual, ...parte })); }}
+        mudar={(parte) => {
+          setFormulario((atual) => ({ ...atual, ...parte }));
+        }}
       />
     </Gaveta>
   );

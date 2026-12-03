@@ -35,14 +35,21 @@ function Bloco(props: { readonly bloco: BlocoDoPop; readonly numero: number }) {
   );
 }
 
+type BlocoNumerado = { readonly bloco: BlocoDoPop; readonly numero: number };
+
+function numerar(blocos: ReadonlyArray<BlocoDoPop>): BlocoNumerado[] {
+  return blocos.reduce<BlocoNumerado[]>((numerados, bloco) => {
+    const anterior = numerados.at(-1)?.numero ?? 0;
+    return [...numerados, { bloco, numero: bloco.tipo === 'passo' ? anterior + 1 : anterior }];
+  }, []);
+}
+
 function Corpo({ blocos }: { readonly blocos: ReadonlyArray<BlocoDoPop> }) {
-  let passos = 0;
   return (
     <div className="flex flex-col gap-4 border border-border bg-card p-4 md:p-5">
-      {blocos.map((bloco) => {
-        if (bloco.tipo === 'passo') passos += 1;
-        return <Bloco key={bloco.texto} bloco={bloco} numero={passos} />;
-      })}
+      {numerar(blocos).map(({ bloco, numero }) => (
+        <Bloco key={bloco.texto} bloco={bloco} numero={numero} />
+      ))}
     </div>
   );
 }

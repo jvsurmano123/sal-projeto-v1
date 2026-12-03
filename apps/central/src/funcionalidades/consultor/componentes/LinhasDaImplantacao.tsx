@@ -102,15 +102,52 @@ type PropsDaLinhaDoLote = {
 function LinhaDoLote(props: PropsDaLinhaDoLote) {
   const { lote } = props;
   const ocupados = props.lotes.filter((outro) => outro.id !== lote.id).map((outro) => outro.pasto);
-  const pastos = props.pastos.map((valor) => (ocupados.includes(valor) ? { valor, bloqueada: 'sim' as const } : { valor }));
+  const pastos = props.pastos.map((valor) =>
+    ocupados.includes(valor) ? { valor, bloqueada: 'sim' as const } : { valor },
+  );
   const categorias = props.categorias.map((valor) => ({ valor }));
   return (
     <LinhaEmGrade colunas="grid-cols-2 md:grid-cols-[1.5fr_1fr_1.5fr_1.5fr_auto]">
-      <CampoDeLinha rotulo={`Nome do lote ${lote.nome}`} valor={lote.nome} aoMudar={(nome) => { props.aoMudar(lote.id, { nome }); }} />
-      <CampoDeLinha rotulo={`Cabeças de ${lote.nome}`} tipo="number" valor={String(lote.cabecas)} aoMudar={(texto) => { props.aoMudar(lote.id, { cabecas: Number(texto) }); }} />
-      <EscolhaDeLinha rotulo={`Pasto de ${lote.nome}`} valor={lote.pasto} opcoes={pastos} aoMudar={(pasto) => { props.aoMudar(lote.id, { pasto }); }} />
-      <EscolhaDeLinha rotulo={`Categoria de ${lote.nome}`} valor={lote.categoria} opcoes={categorias} aoMudar={(categoria) => { props.aoMudar(lote.id, { categoria }); }} />
-      <Botao variante="secundario" aria-label={`Remover ${lote.nome}`} onClick={() => { props.aoRemover(lote.id); }}>Remover</Botao>
+      <CampoDeLinha
+        rotulo={`Nome do lote ${lote.nome}`}
+        valor={lote.nome}
+        aoMudar={(nome) => {
+          props.aoMudar(lote.id, { nome });
+        }}
+      />
+      <CampoDeLinha
+        rotulo={`Cabeças de ${lote.nome}`}
+        tipo="number"
+        valor={String(lote.cabecas)}
+        aoMudar={(texto) => {
+          props.aoMudar(lote.id, { cabecas: Number(texto) });
+        }}
+      />
+      <EscolhaDeLinha
+        rotulo={`Pasto de ${lote.nome}`}
+        valor={lote.pasto}
+        opcoes={pastos}
+        aoMudar={(pasto) => {
+          props.aoMudar(lote.id, { pasto });
+        }}
+      />
+      <EscolhaDeLinha
+        rotulo={`Categoria de ${lote.nome}`}
+        valor={lote.categoria}
+        opcoes={categorias}
+        aoMudar={(categoria) => {
+          props.aoMudar(lote.id, { categoria });
+        }}
+      />
+      <Botao
+        variante="secundario"
+        aria-label={`Remover ${lote.nome}`}
+        onClick={() => {
+          props.aoRemover(lote.id);
+        }}
+      >
+        Remover
+      </Botao>
     </LinhaEmGrade>
   );
 }
