@@ -1,5 +1,7 @@
 import type {
   AcaoDoPlano,
+  ComandoDaCarteira,
+  ComandoDaSatisfacao,
   AlertaDaFazenda,
   ComandoDaAcao,
   ComandoDaEquipe,
@@ -53,6 +55,8 @@ export type CanalDaGestao = {
   readonly enviarAprovacao: (pedido: ComAlvo<ComandoDoPedido>) => EnvioDaGestao;
   readonly enviarEquipe: (pedido: ComAlvo<ComandoDaEquipe>) => EnvioDaGestao;
   readonly enviarContrato: (pedido: ComAlvo<ComandoDoContrato>) => EnvioDaGestao;
+  readonly enviarSatisfacao: (pedido: ComAlvo<ComandoDaSatisfacao>) => EnvioDaGestao;
+  readonly enviarCarteira: (pedido: ComAlvo<ComandoDaCarteira>) => EnvioDaGestao;
 };
 
 export type NomeNaFazenda = { readonly usuarioId: string; readonly nome: string; readonly papel: string };

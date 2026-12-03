@@ -100,7 +100,7 @@ export type SaldoDeEstoque = {
   readonly diasRestantes: number | null;
   readonly duracaoEmTexto: string;
   readonly urgencia: UrgenciaDoEstoque;
-  readonly custoMedio: number;
+  readonly custoMedio: number | null;
   readonly unidadeDoCusto: string;
   readonly ultimaEntrada: string;
 };
@@ -108,7 +108,7 @@ export type SaldoDeEstoque = {
 export type EstoqueDaFazenda = {
   readonly projecao: string;
   readonly desembolsoPeriodo: string;
-  readonly desembolsoEstimado: number;
+  readonly desembolsoEstimado: number | null;
   readonly compras: ReadonlyArray<CompraPrevista>;
   readonly saldos: ReadonlyArray<SaldoDeEstoque>;
 };
@@ -133,6 +133,7 @@ export type EntregaRecebida = {
   readonly vigente: 'sim' | 'nao';
   readonly nova: 'sim' | 'nao';
   readonly lidaEm: string | null;
+  readonly arquivo?: string;
   readonly resumo: string;
   readonly comentario: string;
   readonly numeros: ReadonlyArray<NumeroDaEntrega>;
@@ -221,7 +222,7 @@ export type HistoricoDeDistribuicoes = {
   readonly pastosAtendidos: number;
   readonly pastosTotal: number;
   readonly pastosSemDistribuicao: ReadonlyArray<string>;
-  readonly pesoDoSacoKg: number;
+  readonly pesoDoSacoKg: number | null;
   readonly atualizadoAs: string;
   readonly totalDeLancamentos: number;
   readonly totalDeSacos: number;

@@ -33,6 +33,7 @@ import {
 } from './adaptadores/repositoriosDaGestaoSupabase.ts';
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
+import { criarRepositorioDosPadroesDocumentaisSupabase } from './adaptadores/repositorioDosPadroesDocumentaisSupabase.ts';
 import {
   criarRepositorioDaLotacaoSupabase,
   type RecalcularLotacao,
@@ -61,11 +62,16 @@ import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } fr
 import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
 import { RecalculoRecusado } from './errosDaGravacao.ts';
+import {
+  criarRepositorioDaCarteiraSupabase,
+  criarRepositorioDaSatisfacaoSupabase,
+} from './adaptadores/repositoriosDaGestaoRegionalSupabase.ts';
 import { ligarGestao, type ServidorDaGestao } from './gestao.ts';
 import { ligarLancamentosDoCampo, type ServidorDosLancamentos } from './lancamentosDoCampo.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
+import { ligarCasosDeUsoDosPadroesDocumentais, type ServidorDosPadroesDocumentais } from './padroesDocumentais.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
 
 export function comporServidor(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): DependenciasDaFuncao {
@@ -90,6 +96,20 @@ export function comporPadroesMaxima(ambiente: AmbienteDoServidor = lerAmbienteDo
         forrageiras: criarRepositorioDasForrageirasSupabase(cliente, autorId),
         relogio: relogioDoServidor,
       }),
+  };
+}
+
+export function comporPadroesDocumentais(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDosPadroesDocumentais {
+  const cliente = criarClienteDoServidor(ambiente);
+  return {
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    casosDeUsoDoAutor: (autorId) =>
+      ligarCasosDeUsoDosPadroesDocumentais(
+        criarRepositorioDosPadroesDocumentaisSupabase(cliente, autorId),
+        relogioDoServidor,
+      ),
   };
 }
 
@@ -233,6 +253,8 @@ export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServido
     pedidos: criarRepositorioDosPedidosSupabase(cliente),
     equipe: criarRepositorioDaEquipeSupabase(cliente),
     contratos: criarRepositorioDosContratosSupabase(cliente),
+    satisfacao: criarRepositorioDaSatisfacaoSupabase(cliente),
+    carteiras: criarRepositorioDaCarteiraSupabase(cliente),
   });
 }
 

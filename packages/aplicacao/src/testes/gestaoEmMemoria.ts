@@ -1,19 +1,23 @@
 import {
   decidirAcao,
   decidirAlerta,
+  decidirCarteira,
   decidirContrato,
   decidirEquipe,
   decidirPedido,
+  decidirSatisfacao,
   decidirVisita,
   falha,
   sucesso,
   type AcaoDoPlano,
   type AlertaDaFazenda,
+  type CarteiraDoCliente,
   type Contrato,
   type ContextoDoComando,
   type PedidoDeAprovacao,
   type PessoaDaFazenda,
   type Resultado,
+  type RespostaDeSatisfacao,
   type UsuarioParaAutorizar,
   type Visita,
 } from '@central/dominio';
@@ -28,6 +32,8 @@ export type GestaoEmMemoria = {
   readonly pedidos?: ReadonlyArray<PedidoDeAprovacao>;
   readonly equipe?: ReadonlyArray<PessoaDaFazenda>;
   readonly contratos?: ReadonlyArray<Contrato>;
+  readonly satisfacao?: ReadonlyArray<RespostaDeSatisfacao>;
+  readonly carteiras?: ReadonlyArray<CarteiraDoCliente>;
   readonly nomes?: ReadonlyArray<NomeNaFazenda>;
   readonly retiros?: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
 };
@@ -75,6 +81,8 @@ function criarColecoes(gestao: GestaoEmMemoria) {
     pedidos: criarColecao(gestao.pedidos, decidirPedido, contexto),
     equipe: criarColecao(gestao.equipe, decidirEquipe, contexto),
     contratos: criarColecao(gestao.contratos, decidirContrato, contexto),
+    satisfacao: criarColecao(gestao.satisfacao, decidirSatisfacao, contexto),
+    carteiras: criarColecao(gestao.carteiras, decidirCarteira, contexto),
   };
 }
 
@@ -109,6 +117,8 @@ export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
       enviarAprovacao: colecoes.pedidos.enviar,
       enviarEquipe: colecoes.equipe.enviar,
       enviarContrato: colecoes.contratos.enviar,
+      enviarSatisfacao: colecoes.satisfacao.enviar,
+      enviarCarteira: colecoes.carteiras.enviar,
     },
   };
 }

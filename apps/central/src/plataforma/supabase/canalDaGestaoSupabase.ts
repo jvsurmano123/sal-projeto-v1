@@ -41,5 +41,7 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     enviarAprovacao: (pedido) => enviar(cliente, 'responder-aprovacao', pedido),
     enviarEquipe: (pedido) => enviar(cliente, 'gerir-equipe-fazenda', pedido),
     enviarContrato: (pedido) => enviar(cliente, 'gerir-contrato', pedido),
+    enviarSatisfacao: (pedido) => enviar(cliente, 'responder-satisfacao', pedido),
+    enviarCarteira: (pedido) => enviar(cliente, 'distribuir-carteira', pedido),
   };
 }

@@ -3,17 +3,21 @@ import { esquemaDoRegistroGravado, type EsquemaDeEntrada } from '@central/contra
 import {
   decidirAcao,
   decidirAlerta,
+  decidirCarteira,
   decidirContrato,
   decidirEquipe,
   decidirPedido,
+  decidirSatisfacao,
   decidirVisita,
   falha,
   sucesso,
   type AcaoDoPlano,
   type AlertaDaFazenda,
+  type CarteiraDoCliente,
   type Contrato,
   type PedidoDeAprovacao,
   type PessoaDaFazenda,
+  type RespostaDeSatisfacao,
   type Resultado,
   type UsuarioParaAutorizar,
   type Visita,
@@ -29,6 +33,8 @@ export type RepositoriosDaGestao = {
   readonly pedidos: RepositorioDaGestao<PedidoDeAprovacao>;
   readonly equipe: RepositorioDaGestao<PessoaDaFazenda>;
   readonly contratos: RepositorioDaGestao<Contrato>;
+  readonly satisfacao: RepositorioDaGestao<RespostaDeSatisfacao>;
+  readonly carteiras: RepositorioDaGestao<CarteiraDoCliente>;
 };
 
 export type DependenciasDaGestao = RepositoriosDaGestao & {
@@ -46,6 +52,12 @@ export function ligarGestao(dependencias: DependenciasDaGestao) {
     executarPedido: criarExecutarComando({ repositorio: dependencias.pedidos, decidir: decidirPedido, relogio }),
     executarEquipe: criarExecutarComando({ repositorio: dependencias.equipe, decidir: decidirEquipe, relogio }),
     executarContrato: criarExecutarComando({ repositorio: dependencias.contratos, decidir: decidirContrato, relogio }),
+    executarSatisfacao: criarExecutarComando({
+      repositorio: dependencias.satisfacao,
+      decidir: decidirSatisfacao,
+      relogio,
+    }),
+    executarCarteira: criarExecutarComando({ repositorio: dependencias.carteiras, decidir: decidirCarteira, relogio }),
   };
 }
 

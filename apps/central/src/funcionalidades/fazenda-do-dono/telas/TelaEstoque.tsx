@@ -11,6 +11,7 @@ export const prancheta = 'T-405' as const;
 
 function Desembolso({ estoque, vePreco }: { readonly estoque: EstoqueDaFazenda; readonly vePreco: 'sim' | 'nao' }) {
   if (vePreco === 'nao') return <>Desembolso {estoque.desembolsoPeriodo}: sem acesso a valores</>;
+  if (estoque.desembolsoEstimado === null) return <>Desembolso {estoque.desembolsoPeriodo}: sem base</>;
   return (
     <>
       Desembolso {estoque.desembolsoPeriodo}{' '}

@@ -43,9 +43,14 @@ function PastosSemDistribuicao(props: { readonly pastos: ReadonlyArray<string>; 
   );
 }
 
+function pesoDistribuido(historico: HistoricoDeDistribuicoes): string {
+  if (historico.pesoDoSacoKg === null) return 'peso do saco sem base';
+  const toneladas = (historico.totalDeSacos * historico.pesoDoSacoKg) / 1000;
+  return `${toneladas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} t · saco de ${String(historico.pesoDoSacoKg)} kg`;
+}
+
 export function ResumoDoHistorico(props: { readonly historico: HistoricoDeDistribuicoes; readonly fazendaId: string }) {
   const { historico } = props;
-  const toneladas = (historico.totalDeSacos * historico.pesoDoSacoKg) / 1000;
   return (
     <div className="flex flex-col border border-border bg-card md:flex-row">
       <Celula
@@ -63,7 +68,7 @@ export function ResumoDoHistorico(props: { readonly historico: HistoricoDeDistri
         rotulo="Sacos distribuídos"
         valor={textoDoNumero(historico.totalDeSacos)}
         unidade="sacos"
-        detalhe={`${toneladas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} t · saco de ${String(historico.pesoDoSacoKg)} kg`}
+        detalhe={pesoDistribuido(historico)}
       />
       <PastosSemDistribuicao pastos={historico.pastosSemDistribuicao} fazendaId={props.fazendaId} />
     </div>

@@ -1,0 +1,94 @@
+import type { Leitura, RepositorioDaGestao } from '@central/aplicacao';
+import { esquemaDaLinhaDaDespesa } from '@central/contratos';
+import {
+  falha,
+  sucesso,
+  type ClienteNovo,
+  type DespesaDoConsultor,
+  type LoteDaImplantacao,
+  type RetiroDaImplantacao,
+} from '@central/dominio';
+import type { ClienteDoServidor } from './clienteDoServidor.ts';
+import { falhaDoSupabase } from './falhaDoSupabase.ts';
+import {
+  argumentos,
+  converter,
+  criarConsultaDaChave,
+  resultadoDaGravacao,
+} from './repositoriosDaGestaoSupabase.ts';
+
+export type ItemDaImplantacao = RetiroDaImplantacao | LoteDaImplantacao;
+
+export function criarRepositorioDasDespesasSupabase(
+  cliente: ClienteDoServidor,
+): RepositorioDaGestao<DespesaDoConsultor> {
+  return {
+    ler: async (id) => {
+      const lida = await cliente.from('despesa_do_consultor').select().eq('id', id).maybeSingle();
+      return converter(lida, (linha) => esquemaDaLinhaDaDespesa.parse(linha));
+    },
+    jaGravou: criarConsultaDaChave(cliente),
+    guardar: async (gravacao) =>
+      resultadoDaGravacao(await cliente.rpc('guardar_despesa_do_consultor', argumentos(gravacao))),
+  };
+}
+
+async function lerClienteNovo(cliente: ClienteDoServidor, id: string): Leitura<ClienteNovo | null> {
+  const [lido, fazendas, atribuicao] = await Promise.all([
+    cliente.from('cliente').select('id, nome, tipo_pessoa, cpf_cnpj').eq('id', id).maybeSingle(),
+    cliente.from('fazenda').select('id, nome').eq('cliente_id', id),
+    cliente.from('atribuicao_cliente').select('consultor_id').eq('cliente_id', id).eq('tipo', 'responsavel').limit(1),
+  ]);
+  const falhou = [lido, fazendas, atribuicao].find((resposta) => resposta.error !== null);
+  if (falhou !== undefined) return falha(falhaDoSupabase(falhou.status));
+  const linha = lido.data;
+  if (linha === null) return sucesso(null);
+  return sucesso({
+    id: linha.id,
+    versao: 1,
+    nome: linha.nome,
+    tipoPessoa: linha.tipo_pessoa === 'fisica' ? 'fisica' : 'juridica',
+    documento: linha.cpf_cnpj ?? '',
+    fazendas: (fazendas.data ?? []).map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome })),
+    consultorId: atribuicao.data?.[0]?.consultor_id ?? '',
+  });
+}
+
+export function criarRepositorioDosClientesNovosSupabase(cliente: ClienteDoServidor): RepositorioDaGestao<ClienteNovo> {
+  return {
+    ler: (id) => lerClienteNovo(cliente, id),
+    jaGravou: criarConsultaDaChave(cliente),
+    guardar: async (gravacao) => resultadoDaGravacao(await cliente.rpc('guardar_cliente_novo', argumentos(gravacao))),
+  };
+}
+
+async function lerItemDaImplantacao(cliente: ClienteDoServidor, id: string): Leitura<ItemDaImplantacao | null> {
+  const [retiro, lote] = await Promise.all([
+    cliente.from('retiro').select('id, fazenda_id, nome').eq('id', id).maybeSingle(),
+    cliente.from('lote').select('id, fazenda_id, nome, local_id').eq('id', id).maybeSingle(),
+  ]);
+  if (retiro.error !== null) return falha(falhaDoSupabase(retiro.status));
+  if (retiro.data !== null) {
+    return sucesso({ id: retiro.data.id, fazendaId: retiro.data.fazenda_id, versao: 1, nome: retiro.data.nome });
+  }
+  return converter(lote, (linha) => ({
+    id: linha.id,
+    fazendaId: linha.fazenda_id,
+    versao: 1,
+    nome: linha.nome,
+    pastoId: linha.local_id,
+    categoriaId: '',
+    cabecas: 0,
+  }));
+}
+
+export function criarRepositorioDaImplantacaoSupabase(
+  cliente: ClienteDoServidor,
+): RepositorioDaGestao<ItemDaImplantacao> {
+  return {
+    ler: (id) => lerItemDaImplantacao(cliente, id),
+    jaGravou: criarConsultaDaChave(cliente),
+    guardar: async (gravacao) =>
+      resultadoDaGravacao(await cliente.rpc('guardar_item_da_implantacao', argumentos(gravacao))),
+  };
+}

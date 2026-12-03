@@ -20,7 +20,23 @@ import type {
 
 export type ErroDeExemplo = { readonly codigo: string };
 
-type Leitura<T> = () => Promise<Resultado<T, ErroDeExemplo>>;
+export type OrigemDaLeitura = 'banco' | 'exemplo' | 'estatico';
+
+export type LidoDaFazenda<T> = { readonly origem: OrigemDaLeitura; readonly dados: T };
+
+export type LeituraDaFazenda<T> = (fazendaId: string) => Promise<Resultado<LidoDaFazenda<T>, ErroDeExemplo>>;
+
+type Leitura<T> = LeituraDaFazenda<T>;
+
+export type ResultadoDoComando = Promise<Resultado<'gravado' | 'exemplo', ErroDeExemplo>>;
+
+export type DecisaoNoServidor = 'aprovado' | 'rejeitado';
+
+export type PedidoDeDecisao = {
+  readonly fazendaId: string;
+  readonly eventoId: string;
+  readonly decisao: DecisaoNoServidor;
+};
 
 export type ExemplosDaFazenda = {
   readonly lerInicio: Leitura<InicioDaFazenda>;
@@ -39,4 +55,6 @@ export type ExemplosDaFazenda = {
   readonly lerAvisos: Leitura<ReadonlyArray<AvisoDaFazenda>>;
   readonly lerAjustes: Leitura<AjustesDaFazenda>;
   readonly lerPreferencias: Leitura<PreferenciasDaPessoa>;
+  readonly marcarEntregaLida: (entregaId: string) => ResultadoDoComando;
+  readonly decidirRevisao: (pedido: PedidoDeDecisao) => ResultadoDoComando;
 };

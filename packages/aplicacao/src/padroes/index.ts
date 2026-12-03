@@ -57,3 +57,17 @@ export type {
   RepositorioDeAjustesDaFazenda,
   RepositorioDoPadraoDeManejo,
 } from './portas.ts';
+export {
+  criarPublicarPadraoDocumental,
+  criarSalvarRascunhoDoPadrao,
+  type ComandoDePublicarPadraoDocumental,
+  type ComandoDeSalvarRascunhoDoPadrao,
+  type ErroDePublicarPadraoDocumental,
+  type ErroDeSalvarRascunhoDoPadrao,
+  type RepositorioDosPadroesDocumentais,
+} from './casos-de-uso/padroesDocumentais.ts';
+export type {
+  EnvioDoPadrao,
+  FalhaDoPedidoDoPadrao,
+  PadroesDocumentaisNaCentral,
+} from './padroesDocumentaisNaCentral.ts';

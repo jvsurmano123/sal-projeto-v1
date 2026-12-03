@@ -1,8 +1,9 @@
 import { podeAbrirAreaDaFazenda } from '@central/dominio';
 import type { Resultado } from '@central/dominio';
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../casca';
 import { ConteudoDaLeitura, SeloDeExemplo, useLeitura, type ErroDaLeitura } from '../../comum';
+import type { LidoDaFazenda, OrigemDaLeitura } from '../portas.ts';
 
 export function usePermissoes() {
   const fazenda = useFazendaDaSessao();
@@ -26,17 +27,19 @@ function sobretituloDe(
 }
 
 export function TelaDaFazenda<T>(props: {
-  readonly ler: () => Promise<Resultado<T, ErroDaLeitura>>;
+  readonly ler: (fazendaId: string) => Promise<Resultado<LidoDaFazenda<T>, ErroDaLeitura>>;
   readonly area: string;
   readonly sobretitulo?: string;
   readonly cabecalho?: ModoDoCabecalho;
   readonly titulo: string;
   readonly descricao?: string;
   readonly acaoDoCabecalho?: ReactNode;
-  readonly children: (valor: T) => ReactNode;
+  readonly children: (valor: T, origem: OrigemDaLeitura) => ReactNode;
 }) {
   const { fazenda } = usePermissoes();
-  const leitura = useLeitura(props.ler);
+  const { ler } = props;
+  const lerDaFazenda = useCallback(() => ler(fazenda.fazendaId), [ler, fazenda.fazendaId]);
+  const leitura = useLeitura(lerDaFazenda);
   return (
     <MolduraDaPagina>
       {props.cabecalho === 'nenhum' ? null : (
@@ -47,9 +50,13 @@ export function TelaDaFazenda<T>(props: {
           {props.acaoDoCabecalho}
         </div>
       )}
-      <SeloDeExemplo />
       <ConteudoDaLeitura leitura={leitura} rotulo={`Abrindo ${props.titulo}…`}>
-        {props.children}
+        {(lido) => (
+          <>
+            {lido.origem === 'exemplo' ? <SeloDeExemplo /> : null}
+            {props.children(lido.dados, lido.origem)}
+          </>
+        )}
       </ConteudoDaLeitura>
     </MolduraDaPagina>
   );

@@ -1,0 +1,79 @@
+import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
+import { DONOS_DA_FAZENDA, exigirPapel, type ContextoDoComando, type RecusaDoComando } from './registro.ts';
+
+export const NOTA_MAXIMA_DO_NPS = 10;
+const PROMOTOR = 9;
+const DETRATOR = 6;
+const CEM = 100;
+
+export type RespostaDeSatisfacao = {
+  readonly id: string;
+  readonly fazendaId: string;
+  readonly versao: number;
+  readonly nota: number;
+  readonly comentario: string;
+  readonly respondenteId: string;
+  readonly respondidoEm: string;
+};
+
+export type ComandoDaSatisfacao = {
+  readonly tipo: 'responder';
+  readonly resposta: Pick<RespostaDeSatisfacao, 'id' | 'fazendaId' | 'nota' | 'comentario'>;
+};
+
+export type RecusaDaSatisfacao = RecusaDoComando | { readonly codigo: 'nota_fora_da_escala' };
+
+const QUEM_RESPONDE = [...DONOS_DA_FAZENDA, 'gerente'] as const;
+
+export function notaDoNpsValida(nota: number): boolean {
+  return Number.isInteger(nota) && nota >= 0 && nota <= NOTA_MAXIMA_DO_NPS;
+}
+
+export function decidirSatisfacao(
+  atual: RespostaDeSatisfacao | null,
+  { resposta }: ComandoDaSatisfacao,
+  { autor, agora }: ContextoDoComando,
+): Resultado<RespostaDeSatisfacao, RecusaDaSatisfacao> {
+  const permitido = exigirPapel(autor, resposta.fazendaId, QUEM_RESPONDE);
+  if (!permitido.ok) return permitido;
+  if (atual !== null) return falha({ codigo: 'situacao_nao_permite' });
+  if (!notaDoNpsValida(resposta.nota)) return falha({ codigo: 'nota_fora_da_escala' });
+  return sucesso({
+    ...resposta,
+    comentario: resposta.comentario.trim(),
+    versao: 1,
+    respondenteId: autor.id,
+    respondidoEm: agora,
+  });
+}
+
+export type ResumoDoNps = {
+  readonly nps: number;
+  readonly respostas: number;
+  readonly promotores: number;
+  readonly neutros: number;
+  readonly detratores: number;
+};
+
+function percentual(parte: number, total: number): number {
+  return Math.round((parte / total) * CEM);
+}
+
+export function resumirNps(notas: ReadonlyArray<number>): ResumoDoNps | null {
+  if (notas.length === 0) return null;
+  const promotores = notas.filter((nota) => nota >= PROMOTOR).length;
+  const detratores = notas.filter((nota) => nota <= DETRATOR).length;
+  const neutros = notas.length - promotores - detratores;
+  return {
+    nps: Math.round(((promotores - detratores) / notas.length) * CEM),
+    respostas: notas.length,
+    promotores: percentual(promotores, notas.length),
+    neutros: percentual(neutros, notas.length),
+    detratores: percentual(detratores, notas.length),
+  };
+}
+
+export function trimestreDoDia(dia: string): string {
+  const mes = Number(dia.slice(5, 7));
+  return `${dia.slice(0, 4)}-T${String(Math.ceil(mes / 3))}`;
+}
