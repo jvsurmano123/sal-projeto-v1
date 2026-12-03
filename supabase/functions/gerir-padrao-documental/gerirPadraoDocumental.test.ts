@@ -61,7 +61,7 @@ Deno.test('D-047 · D-046 · gerir-padrao-documental grava o rascunho e publica 
     const documento = guardados.get('trilha');
     const versao = documento?.versoes.at(0);
     assert.deepEqual(versao?.conteudo, TRILHA);
-    assert.equal(versao?.vigenteDesde, '2027-01-10');
+    assert.equal(versao.vigenteDesde, '2027-01-10');
     assert.equal(documento?.rascunho, null);
   });
 

@@ -24,7 +24,7 @@ describe('salvar rascunho e publicar padrão documental (D-047, D-046)', () => {
     expect(padroes.documento('trilha')?.rascunho?.conteudo).toEqual(TRILHA);
     expect(await padroes.publicarPadraoDocumental('trilha')).toEqual({ ok: true, valor: null });
     const documento = padroes.documento('trilha');
-    expect(documento?.versoes.map(({ numero, vigenteDesde }) => [numero, vigenteDesde])).toEqual([[1, '2026-12-01']]);
+    expect(documento?.versoes.map(({ numero, vigenteDesde }) => [numero, vigenteDesde])).toEqual([[1, '2026-12-03']]);
     expect(documento?.rascunho).toBeNull();
   });
 

@@ -187,3 +187,62 @@ describe('T-300 e T-301 · equipe e carteira lidas do banco', () => {
     expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 });
+
+describe('T-305 e T-306 · telas lidas do banco', () => {
+  const CARGA = [{ id: 'renata', nome: 'Renata Alves', horas: 4.5, capacidade: null }];
+  const regiao = {
+    lerCapacidadeEMargem: () =>
+      Promise.resolve(
+        sucesso({
+          origem: 'banco' as const,
+          alcance: 'Centro-Oeste',
+          periodo: 'dezembro 2026',
+          carga: CARGA,
+          clientes: [],
+          total: {
+            rotulo: 'Centro-Oeste · 0 clientes',
+            horasDeVisita: 0,
+            horasDeEscritorio: null,
+            despesas: null,
+            custoDoMes: null,
+            mensalidade: null,
+          },
+        }),
+      ),
+    lerSatisfacao: () =>
+      Promise.resolve(
+        sucesso({
+          origem: 'banco' as const,
+          regiao: 'Centro-Oeste',
+          trimestre: '4º trimestre 2026',
+          nps: null,
+          respondentes: 0,
+          donos: 2,
+          promotores: 0,
+          neutros: 0,
+          detratores: 0,
+          notaDasVisitas: null,
+          notasDasVisitas: null,
+          notaDasEntregas: null,
+          notasDasEntregas: null,
+          notasBaixas: 0,
+          respostas: [],
+          consultores: [],
+        }),
+      ),
+  };
+
+  it('T-305 · sem capacidade-alvo cadastrada a carga aparece como "sem base" e sem selo de exemplo', async () => {
+    abrirComoPapel('gestor', '/gestao/capacidade', { flags: CENTRAL_COMPLETA, regiao });
+    expect(await screen.findAllByText('Renata Alves')).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
+    expect(screen.getAllByText('sem base').length).toBeGreaterThan(0);
+  });
+
+  it('T-306 · sem respostas no trimestre o NPS fica "sem base"', async () => {
+    abrirComoPapel('gestor', '/gestao/satisfacao', { flags: CENTRAL_COMPLETA, regiao });
+    expect(await screen.findByText(/4º trimestre 2026/)).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
+    expect(screen.getAllByText('sem base').length).toBeGreaterThan(0);
+  });
+});
