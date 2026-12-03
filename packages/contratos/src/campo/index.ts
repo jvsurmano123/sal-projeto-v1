@@ -13,3 +13,10 @@ export {
   type RegistrarEventos,
 } from './lancamento.ts';
 export { esquemaDoPacoteDoCampo } from './pacote.ts';
+export {
+  esquemaDaFotoGuardada,
+  esquemaDeGuardarFoto,
+  TAMANHO_MAXIMO_DA_FOTO_EM_BASE64,
+  type FotoGuardadaNaResposta,
+  type GuardarFoto,
+} from './foto.ts';
