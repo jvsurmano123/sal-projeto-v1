@@ -41,7 +41,7 @@ describe('T-005 · D-053 · aceitar o convite', () => {
   it('o link colado em "Falta o convite" leva ao convite', async () => {
     const { roteador } = abrirConvite('/convite');
     fireEvent.change(await screen.findByLabelText('Link ou código do convite'), {
-      target: { value: `https://central.test/convite/${TOKEN}` },
+      target: { value: `central.test/convite/${TOKEN}` },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Usar convite' }));
     expect(await screen.findByRole('heading', { name: 'João Ferraz convidou você' })).toBeTruthy();

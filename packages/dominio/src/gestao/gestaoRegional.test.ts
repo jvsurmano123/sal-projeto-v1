@@ -102,17 +102,15 @@ describe('D-340 · D-342 · distribuir a carteira', () => {
     expect(codigo(decidirCarteira(CARTEIRA, comando, por(daMaxima('consultor_responsavel', [FAZENDA, OUTRA]))))).toBe(
       'acao_fora_do_perfil',
     );
-    expect(codigo(decidirCarteira({ ...CARTEIRA, fazendaIds: [] }, comando, gestor))).toBe(
-      'sem_vinculo_com_a_fazenda',
-    );
+    expect(codigo(decidirCarteira({ ...CARTEIRA, fazendaIds: [] }, comando, gestor))).toBe('sem_vinculo_com_a_fazenda');
     expect(codigo(decidirCarteira(null, comando, gestor))).toBe('registro_nao_encontrado');
   });
 
   it('recusa troca sem mudança, responsável igual ao secundário e início no passado', () => {
     const dia = '2026-12-03';
-    expect(codigo(decidirCarteira(CARTEIRA, { tipo: 'trocar_responsavel', consultorId: 'ana', inicio: dia }, gestor))).toBe(
-      'sem_mudanca',
-    );
+    expect(
+      codigo(decidirCarteira(CARTEIRA, { tipo: 'trocar_responsavel', consultorId: 'ana', inicio: dia }, gestor)),
+    ).toBe('sem_mudanca');
     expect(
       codigo(decidirCarteira(CARTEIRA, { tipo: 'trocar_responsavel', consultorId: 'bruno', inicio: dia }, gestor)),
     ).toBe('responsavel_igual_ao_secundario');
@@ -120,9 +118,13 @@ describe('D-340 · D-342 · distribuir a carteira', () => {
       codigo(decidirCarteira(CARTEIRA, { tipo: 'trocar_secundario', consultorId: 'ana', inicio: dia }, gestor)),
     ).toBe('responsavel_igual_ao_secundario');
     expect(
-      codigo(decidirCarteira(CARTEIRA, { tipo: 'trocar_secundario', consultorId: 'carla', inicio: '2026-11-30' }, gestor)),
+      codigo(
+        decidirCarteira(CARTEIRA, { tipo: 'trocar_secundario', consultorId: 'carla', inicio: '2026-11-30' }, gestor),
+      ),
     ).toBe('inicio_no_passado');
-    expect(decidirCarteira(CARTEIRA, { tipo: 'trocar_secundario', consultorId: null, inicio: dia }, gestor)).toMatchObject({
+    expect(
+      decidirCarteira(CARTEIRA, { tipo: 'trocar_secundario', consultorId: null, inicio: dia }, gestor),
+    ).toMatchObject({
       valor: { secundarioId: null },
     });
   });
@@ -134,7 +136,10 @@ describe('D-340 · D-342 · distribuir a carteira', () => {
     });
     expect(codigo(decidirCarteira(CARTEIRA, { ...troca, fim: '2026-12-10' }, gestor))).toBe('fim_antes_do_inicio');
     expect(codigo(decidirCarteira({ ...CARTEIRA, responsavelId: null }, troca, gestor))).toBe('situacao_nao_permite');
-    const comTroca = { ...CARTEIRA, trocaTemporaria: { consultorId: 'carla', inicio: '2026-12-01', fim: '2026-12-20' } };
+    const comTroca = {
+      ...CARTEIRA,
+      trocaTemporaria: { consultorId: 'carla', inicio: '2026-12-01', fim: '2026-12-20' },
+    };
     expect(codigo(decidirCarteira(comTroca, troca, gestor))).toBe('situacao_nao_permite');
     expect(codigo(decidirCarteira(CARTEIRA, { ...troca, consultorId: 'ana' }, gestor))).toBe('sem_mudanca');
   });

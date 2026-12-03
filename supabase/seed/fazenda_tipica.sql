@@ -24,7 +24,10 @@ BEGIN
   FROM pg_class c
   WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p')
     AND c.relname NOT IN ('usuario', 'padrao_versao', 'categoria_animal', 'forrageira', 'parametro_manejo', 'tamanho_maximo_lote', 'curva_ganho',
-      'raca', 'causa_morte', 'auditoria');
+      'raca', 'causa_morte', 'auditoria', 'padrao_documento', 'termo_de_uso');
+  IF to_regclass('seguranca.resumo_do_convite') IS NOT NULL THEN
+    v_tabelas := v_tabelas || ', seguranca.resumo_do_convite';
+  END IF;
   IF to_regnamespace('migracao') IS NOT NULL THEN
     v_tabelas := v_tabelas || ', migracao.revisao_categoria_lote, migracao.revisao_forrageira_pasto, migracao.suplemento_atual_lote, migracao.revisao_consultor, migracao.revisao_concluida';
   END IF;

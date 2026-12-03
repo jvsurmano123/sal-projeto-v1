@@ -3,13 +3,6 @@ import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasS
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
-import {
-  cofreDeTokensDoServidor,
-  criarContasDeAcessoSupabase,
-  criarRepositorioDeConvitesSupabase,
-} from './adaptadores/convitesSupabase.ts';
-import { ligarConvites, type ServidorDeConvites } from './convites.ts';
-import type { DependenciasDaFuncaoPublica } from './manipuladorPublico.ts';
 import { criarLeitorDaVersaoVigenteSupabase } from './adaptadores/documentoDoNucleoSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
@@ -30,14 +23,6 @@ import {
 } from './adaptadores/leitoresDoNucleoSupabase.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
-import {
-  criarRepositorioDaEquipeSupabase,
-  criarRepositorioDasAcoesSupabase,
-  criarRepositorioDasVisitasSupabase,
-  criarRepositorioDosAlertasSupabase,
-  criarRepositorioDosContratosSupabase,
-  criarRepositorioDosPedidosSupabase,
-} from './adaptadores/repositoriosDaGestaoSupabase.ts';
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
 import { criarRepositorioDosPadroesDocumentaisSupabase } from './adaptadores/repositorioDosPadroesDocumentaisSupabase.ts';
@@ -69,11 +54,6 @@ import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } fr
 import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
 import { RecalculoRecusado } from './errosDaGravacao.ts';
-import {
-  criarRepositorioDaCarteiraSupabase,
-  criarRepositorioDaSatisfacaoSupabase,
-} from './adaptadores/repositoriosDaGestaoRegionalSupabase.ts';
-import { ligarGestao, type ServidorDaGestao } from './gestao.ts';
 import { ligarLancamentosDoCampo, type ServidorDosLancamentos } from './lancamentosDoCampo.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
@@ -249,22 +229,6 @@ export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServi
   });
 }
 
-export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDaGestao {
-  const cliente = criarClienteDoServidor(ambiente);
-  return ligarGestao({
-    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
-    relogio: relogioDoServidor,
-    acoes: criarRepositorioDasAcoesSupabase(cliente),
-    alertas: criarRepositorioDosAlertasSupabase(cliente),
-    visitas: criarRepositorioDasVisitasSupabase(cliente),
-    pedidos: criarRepositorioDosPedidosSupabase(cliente),
-    equipe: criarRepositorioDaEquipeSupabase(cliente),
-    contratos: criarRepositorioDosContratosSupabase(cliente),
-    satisfacao: criarRepositorioDaSatisfacaoSupabase(cliente),
-    carteiras: criarRepositorioDaCarteiraSupabase(cliente, relogioDoServidor),
-  });
-}
-
 export function comporLancamentosDoCampo(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
 ): ServidorDosLancamentos {
@@ -275,19 +239,6 @@ export function comporLancamentosDoCampo(
   });
 }
 
-export function comporServidorPublico(): DependenciasDaFuncaoPublica {
-  return { escreverLog: escreverLogNoConsole, agoraEmMs: agoraEmMsDoServidor, novoIdDeRequisicao };
-}
-
-export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDeConvites {
-  const cliente = criarClienteDoServidor(ambiente);
-  return ligarConvites({
-    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
-    convites: criarRepositorioDeConvitesSupabase(cliente),
-    cofre: cofreDeTokensDoServidor,
-    contas: criarContasDeAcessoSupabase(cliente),
-    relogio: relogioDoServidor,
-  });
-}
-
+export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
+export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';

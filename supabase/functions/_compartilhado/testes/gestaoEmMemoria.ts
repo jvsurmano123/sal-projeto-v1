@@ -26,10 +26,7 @@ export function criarRepositorioEmMemoria<T extends Registro>(iniciais: Readonly
   };
 }
 
-export function montarGestaoEmMemoria(
-  perfilInicial: PerfilDeTeste,
-  carteiras: ReadonlyArray<CarteiraDoCliente> = [],
-) {
+export function montarGestaoEmMemoria(perfilInicial: PerfilDeTeste, carteiras: ReadonlyArray<CarteiraDoCliente> = []) {
   let perfil = perfilInicial;
   const repositorios: Omit<Parameters<typeof ligarGestao>[0], 'lerUsuarioParaAutorizar' | 'relogio'> = {
     acoes: criarRepositorioEmMemoria(),

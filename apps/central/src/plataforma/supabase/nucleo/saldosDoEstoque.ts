@@ -13,12 +13,20 @@ export type LinhaDoSaldo = {
     readonly nome: string;
     readonly embalagem: ReadonlyArray<{ readonly peso_kg: number; readonly ativo: boolean }>;
   } | null;
-  readonly estoque_custo: ReadonlyArray<{ readonly quilos_com_preco: number; readonly valor_pago: number }>;
+  readonly estoque_custo: CustoDoSaldo | ReadonlyArray<CustoDoSaldo> | null;
 };
 
+type CustoDoSaldo = { readonly quilos_com_preco: number; readonly valor_pago: number };
+
+function custoDaLinha(custo: LinhaDoSaldo['estoque_custo']): CustoDoSaldo | null {
+  if (custo === null) return null;
+  if ('quilos_com_preco' in custo) return custo;
+  return custo[0] ?? null;
+}
+
 function reaisPorQuilo(linha: LinhaDoSaldo): number | null {
-  const custo = linha.estoque_custo[0];
-  if (custo === undefined || custo.quilos_com_preco <= 0) return null;
+  const custo = custoDaLinha(linha.estoque_custo);
+  if (custo === null || custo.quilos_com_preco <= 0) return null;
   return custo.valor_pago / custo.quilos_com_preco;
 }
 
