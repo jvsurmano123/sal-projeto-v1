@@ -1,5 +1,11 @@
 import { ligarCampoNoAparelho, type PerfilDoCampo } from '@central/aplicacao';
-import { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes';
+import {
+  AGORA_NO_CAMPO,
+  criarCofreDeFotosEmMemoria,
+  criarCofreDoCampoEmMemoria,
+  criarRelogioEmMemoria,
+  criarServidorDeFotosEmMemoria,
+} from '@central/aplicacao/testes';
 import { falha, sucesso } from '@central/dominio';
 import { pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import { render } from '@testing-library/react';
@@ -24,8 +30,11 @@ export async function abrirComoConsultor(rota: string) {
     guardadoEm: '2026-12-03T10:00:00.000Z',
   };
   let proximo = 0;
+  const fotos = criarCofreDeFotosEmMemoria();
   const campo = ligarCampoNoAparelho({
     cofre,
+    cofreFotos: fotos.cofre,
+    servidorDeFotos: criarServidorDeFotosEmMemoria().servidor,
     servidor: {
       lerPacote: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
       registrar: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
@@ -44,7 +53,7 @@ export async function abrirComoConsultor(rota: string) {
       },
     },
     voz: { transcrever: () => Promise.resolve({ transcricao: 'Texto de exemplo', campos: {}, exemplo: true }) },
-    conexao: { estaOnline: () => false, observar: () => () => undefined },
+    conexao: { estaOnline: () => false, estaEmWifi: () => false, observar: () => () => undefined },
   });
   const roteador = createMemoryRouter(rotasDoCampo(), { initialEntries: [`/campo/${I.fazenda}/${rota}`] });
   render(
@@ -52,5 +61,5 @@ export async function abrirComoConsultor(rota: string) {
       <RouterProvider router={roteador} />
     </ProvedorDoCampo>,
   );
-  return { cofre };
+  return { cofre, fotos };
 }

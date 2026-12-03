@@ -1,4 +1,4 @@
-import type { ItemDaFila, PerfilDoCampo } from '@central/aplicacao';
+import type { FotoPendente, ItemDaFila, PerfilDoCampo } from '@central/aplicacao';
 import type { PacoteDoCampo } from '@central/dominio';
 import { Dexie, type EntityTable } from 'dexie';
 
@@ -17,6 +17,7 @@ export class BancoDoAparelho extends Dexie {
   declare readonly fila: EntityTable<LinhaDaFila, 'id'>;
   declare readonly perfis: EntityTable<PerfilDoCampo, 'usuarioId'>;
   declare readonly audios: EntityTable<AudioGuardado, 'id'>;
+  declare readonly fotos: EntityTable<FotoPendente, 'id'>;
 
   constructor(nome: string) {
     super(nome);
@@ -25,6 +26,9 @@ export class BancoDoAparelho extends Dexie {
       fila: 'id, fazendaId, ordem, [fazendaId+ordem]',
       perfis: 'usuarioId',
       audios: 'id, fazendaId',
+    });
+    this.version(2).stores({
+      fotos: 'id, fazendaId, eventoId, [fazendaId+eventoId]',
     });
   }
 }

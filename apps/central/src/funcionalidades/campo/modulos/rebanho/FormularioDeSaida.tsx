@@ -1,3 +1,5 @@
+import { FotoDoLancamento } from '../../componentes/FotoDoLancamento.tsx';
+import { useFotoDoLancamento } from '../../componentes/useFotoDoLancamento.ts';
 import { numero } from '../../componentes/formatos.ts';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { AbasDoComercio, type AbaDoComercio } from './componentes/AbasDoComercio.tsx';
@@ -23,6 +25,7 @@ export function FormularioDeSaida({ tipo, aoMudarAba }: PropsFormularioDeSaida) 
   const { lotes } = useLotesDoRebanho();
   const decisao = useDecisaoDaAcao('comprar_vender_ou_abater');
   const lancamento = useLancarNoRebanho();
+  const foto = useFotoDoLancamento();
   const { valores, mudar, limpar } = useValores(SAIDA_INICIAL);
   const situacao = situacaoDaSaida(tipo, lotes, valores);
   const fato = fatoDaSaida(tipo, situacao, valores);
@@ -36,7 +39,10 @@ export function FormularioDeSaida({ tipo, aoMudarAba }: PropsFormularioDeSaida) 
       lancamento={lancamento}
       resumoDoSalvo={`${nome} de ${numero(totalQueSai(situacao.linhas))} cab de ${situacao.lote?.nome ?? 'lote'}.`}
       aoSalvar={() => {
-        if (fato !== null) void lancamento.enviar(fato);
+        if (fato === null) return;
+        void lancamento.enviar(fato).then((salvo) => {
+          if (salvo !== null) void foto.anexarAoEvento(salvo.id);
+        });
       }}
       aoLancarOutro={limpar}
       {...(situacao.oQueFalta === undefined ? {} : { oQueFalta: situacao.oQueFalta })}
@@ -59,6 +65,7 @@ export function FormularioDeSaida({ tipo, aoMudarAba }: PropsFormularioDeSaida) 
           }}
         />
         <CamposDoRomaneio tipo={tipo} valores={valores} situacao={situacao} mudar={mudar} />
+        <FotoDoLancamento rotulo="Foto do romaneio (opcional)" foto={foto.foto} aoTrocar={foto.escolher} />
         <AvisoDeAprovacao decisao={decisao} cabecas={totalQueSai(situacao.linhas)} />
       </AbasDoComercio>
     </MoldeDeLancamento>
