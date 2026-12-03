@@ -37,7 +37,8 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 - Telas reais (leitura):
   - Estoque · Saldos;
   - Planos · Calendário sanitário;
-  - Pastagem · Tratos culturais.
+  - Pastagem · Tratos culturais;
+  - Rotina · Ações do cliente.
 - Telas reais (gravação): Calendário sanitário (T-241).
   - Cada célula abre um diálogo com produto, dose, unidade e obrigatório.
   - Salvar manda o rascunho inteiro com a revisão lida.
@@ -46,6 +47,10 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - Lê a versão publicada (`trato_operacao_vigente`), o rascunho do documento e os eventos `trato_executado` da safra, agregados por pasto com data, autor, área e quantidade.
   - Operação nova, edição e pastos com área entram no diálogo; salvar manda o rascunho inteiro com a revisão lida e o gravador gera o id da operação nova.
   - Publicar leva a versão lida; a tela avisa quando a operação do mês passado não terminou.
+- Ações do cliente (T-261), leitura real:
+  - Lê `acao_do_plano` por RLS e o nome do responsável na RPC `pessoas_da_fazenda`.
+  - Atrasada, vence ou aberta sai do prazo no dia da fazenda; feita e validada viram o contador do ano; cancelada não aparece.
+  - Concluir e criar ação continuam simulados até a gravação por `registrar-acao` ser ligada na sessão Gestão.
 - As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
 
 ### Falta
@@ -58,7 +63,7 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 ### Testes (03/12, depois do merge com a `main`)
 
 - `tsc`, `lint:central`, `verificar:comentarios`, `arquitetura` e `prettier --check`: ok.
-- vitest do app: 750 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
+- vitest do app: 764 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
 - `test:aplicacao`: 459 ok. Deno: 100 ok. Banco do zero + `banco:testar` + `banco:tipos:conferir`: ok.
 - `test:dominio`: todos os testes passam, mas a cobertura de ramos fica em 89,26% (mínimo 90%). A queda vem de `packages/dominio/src/campo` (arquivos `aplicar*` e lançamentos), que são da sessão Campo; o domínio está idêntico à `main`. Os arquivos desta sessão ficam entre 94% e 100%.
 
@@ -83,6 +88,9 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - O ano do plano é o ano da fazenda + 1 e a safra é escrita `2026/27` (outubro a setembro).
   - O insumo é obrigatório mesmo em operação mecânica (roçada, por exemplo); a quantidade planejada é área × dose em kg.
   - Uma operação do mês anterior aparece "Atrasada" enquanto a área executada não fecha a planejada; a execução conta só os pastos do plano.
+- **Ações do cliente:**
+  - "Vence logo" são os 7 dias antes do prazo; o resto fica "Aberta". Não existe estado "em andamento" no banco.
+  - Visitas e alertas ficam de exemplo porque o RLS deles esconde `usuario_fazenda` e `dono_cliente` (tabelas da sessão Gestão).
 - "Registrar nascimento" pede o lote ou abre de dentro dele? "Ver como o cliente" mostra só as entregas recebidas?
 
 ### Só existe na VPS
