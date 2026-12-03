@@ -102,6 +102,8 @@ describe('T-300 a T-309 · telas da gestão com dados de exemplo', () => {
     abrir('gestor', '/gestao/distribuir-carteira');
     fireEvent.click(await screen.findByRole('button', { name: 'Troca temporária' }));
     expect(await screen.findByText(/Sobrecarga/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirmar troca' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText(/^Fim/), { target: { value: '2026-12-20' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar troca' }));
     expect(screen.getByText(/Exemplo: nada foi gravado/)).toBeTruthy();
   });

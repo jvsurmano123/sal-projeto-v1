@@ -73,7 +73,7 @@ export function decidirDespesa(
   return mudarLancada(atual, comando, hoje);
 }
 
-function mudarLancada(atual: DespesaDoConsultor, comando: Exclude<ComandoDaDespesa, { tipo: 'lancar' }>, hoje: string) {
+function mudarLancada(atual: DespesaDoConsultor, comando: Exclude<ComandoDaDespesa, { tipo: 'lancar' }>, hoje: string): Decisao {
   const versao = atual.versao + 1;
   if (comando.tipo === 'anular') {
     return estaEmBranco(comando.motivo)
