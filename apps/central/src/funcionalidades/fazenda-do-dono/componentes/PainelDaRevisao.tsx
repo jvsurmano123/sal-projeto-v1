@@ -12,7 +12,7 @@ export const TEXTO_DA_DECISAO: Readonly<Record<DecisaoDaRevisao, string>> = {
 
 function Lado({ lado }: { readonly lado: LadoDoConflito }) {
   return (
-    <div className="flex min-w-0 grow basis-0 flex-col gap-1.5 border border-border p-3.5">
+    <div className="flex min-w-0 flex-col gap-1.5 border border-border p-3.5 md:grow md:basis-0">
       <SobretituloDeSecao>{lado.rotulo}</SobretituloDeSecao>
       <p className="text-[15px] leading-[18px] font-semibold">{lado.valor}</p>
       <p className="text-[13px] leading-4 text-muted-foreground">{lado.quando}</p>

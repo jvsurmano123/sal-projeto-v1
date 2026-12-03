@@ -15,7 +15,7 @@ function Categoria(props: { readonly categoria: CategoriaDeAjuda; readonly aoAbr
     <button
       type="button"
       onClick={props.aoAbrir}
-      className="flex min-h-11 min-w-0 grow basis-0 flex-col items-start gap-1.5 border border-border bg-card p-4.5 text-left hover:bg-secondary"
+      className="flex min-h-11 min-w-0 flex-col md:grow md:basis-0 items-start gap-1.5 border border-border bg-card p-4.5 text-left hover:bg-secondary"
     >
       <span className="text-base leading-5 font-semibold">{categoria.titulo}</span>
       <span className="text-[13px] leading-[18px] text-muted-foreground">{categoria.descricao}</span>

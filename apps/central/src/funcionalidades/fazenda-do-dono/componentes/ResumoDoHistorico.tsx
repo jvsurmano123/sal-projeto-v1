@@ -11,7 +11,7 @@ function Celula(props: {
   readonly detalhe: string;
 }) {
   return (
-    <div className="flex min-w-0 grow basis-0 flex-col gap-1 border-border px-5 py-4 not-first:border-t md:not-first:border-t-0 md:not-first:border-l">
+    <div className="flex min-w-0 flex-col gap-1 border-border md:grow md:basis-0 px-5 py-4 not-first:border-t md:not-first:border-t-0 md:not-first:border-l">
       <span className="text-[13px] leading-4 font-medium text-muted-foreground">{props.rotulo}</span>
       <span className="text-[32px] leading-[38px] font-semibold tabular-nums">
         {props.valor}
@@ -27,7 +27,7 @@ function Celula(props: {
 function PastosSemDistribuicao(props: { readonly pastos: ReadonlyArray<string>; readonly fazendaId: string }) {
   if (props.pastos.length === 0) return null;
   return (
-    <div className="flex min-w-0 grow-[1.3] basis-0 flex-col gap-1.5 border-border bg-status-warning-soft px-5 py-4 not-first:border-t md:not-first:border-t-0 md:not-first:border-l">
+    <div className="flex min-w-0 flex-col md:grow-[1.3] md:basis-0 gap-1.5 border-border bg-status-warning-soft px-5 py-4 not-first:border-t md:not-first:border-t-0 md:not-first:border-l">
       <p className="flex items-center gap-1.5 text-[13px] leading-4 font-semibold text-status-warning">
         <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
         {props.pastos.length} pastos sem distribuição
