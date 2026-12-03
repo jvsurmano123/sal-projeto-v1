@@ -1,12 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, ligarOAutenticador } from '../acesso/passos';
+import { entrar, ligarOAutenticador, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { PAGINA_DA_SERRA_DOURADA, varrerAsTelasDaPaginaDoCliente } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
 const CONSULTORA_B = 'consultora-b@maxima.test';
 const GERENTE = 'gerente@serradourada.test';
-const SERRA_DOURADA = '/fazendas/5eed0003-0000-4000-8000-000000000001';
+const SERRA_DOURADA = PAGINA_DA_SERRA_DOURADA;
 const MINUTOS_DO_FLUXO = 4;
+const MINUTOS_DA_VARREDURA = 10;
 const MILISSEGUNDOS_POR_MINUTO = 60_000;
 
 async function publicarComResumo(pagina: Page, versao: number, titulo: RegExp) {
@@ -70,6 +72,16 @@ test('D-820 · D-310 · D-349 · D-080 · D-175 · pasto → lotação → plane
   await page.getByRole('button', { name: 'Baixar PDF' }).click();
   const pdf = await download;
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+});
+
+test('T-200 a T-294 · todas as telas da página do cliente abrem por navegação', async ({ page }) => {
+  test.setTimeout(MINUTOS_DA_VARREDURA * MILISSEGUNDOS_POR_MINUTO);
+  await page.goto('/');
+  await entrar(page, CONSULTOR, SENHA_LOCAL_DO_SEED);
+  await passarPelaSegundaConfirmacao(page, CONSULTOR);
+  await expect(page.getByRole('heading', { level: 1, name: 'Carteira' })).toBeVisible();
+  const comExemplo = await varrerAsTelasDaPaginaDoCliente(page);
+  console.log('telas com dados de exemplo:', comExemplo.join(', '));
 });
 
 test('D-058 · D-715 · o gerente da fazenda não entra na Central para publicar o PAN', async ({ page }) => {

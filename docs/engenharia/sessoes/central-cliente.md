@@ -57,7 +57,7 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - Salvar chama `salvar-configuracao-fazenda` com `chave` nova; a recusa por perfil e a validação do servidor aparecem na tela com o caminho de saída.
   - As raças ficam só leitura no modo real: não há função para editá-las ainda.
 - As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
-- Fluxo real validado no navegador (03/12), `apps/central/tests/nucleo/fluxoDoConsultor.spec.ts`, 4 testes verdes com o banco local semeado:
+- Fluxo real validado no navegador (03/12), `apps/central/tests/nucleo/fluxoDoConsultor.spec.ts`, 5 testes verdes com o banco local semeado:
   - consultor: novo pasto → lotação publicada v1 (com a recomendação geral, D-099) → planejamento publicado v1 (com a recomendação do consultor, D-349) → PAN 2026 editado e publicado v2 → entrega real v2 pela Edge Function `entregar-documento` → "Baixar PDF" com download do arquivo;
   - gerente da fazenda: fica no portão de acesso ("Seu acesso é pelo app atual") e não abre o PAN nem vê ação de publicar;
   - consultora B: "Esta fazenda não está na sua carteira".
@@ -66,12 +66,69 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - o link "Entregar vN" do PAN abre a entrega real (`entregar/:versao?ano=…`); a tela provisória `pan/entrega` foi apagada;
   - o PDF da entrega mede texto pela tabela de avanços da própria fonte (fontkit) em vez de `widthOfTextAtSize`; a geração do PAN caiu de ~2,2 s para ~0,5 s de CPU e deixou de estourar o limite do edge runtime local.
 - Para repetir o e2e: `pnpm banco:semear` e apagar `auth.mfa_factors`/`auth.mfa_challenges` antes (o seed não limpa esses fatores e o login cai na segunda confirmação).
+- Todas as telas da área abrem por navegação de verdade, clicando nas abas do cliente:
+  - o teste "T-200 a T-294 · todas as telas da página do cliente abrem por navegação", em `apps/central/tests/nucleo/fluxoDoConsultor.spec.ts` com a varredura em `telasDaPaginaDoCliente.ts`, entra como consultor e aproveita o autenticador já ligado pelo teste do fluxo; abre as 9 abas e percorre as 41 telas pelos links internos, conferindo o título de cada uma e o detalhe do lote L-08 (T-211);
+  - o teste marca quais telas ainda mostram o aviso "Dados de exemplo";
+  - 30,3 s no total contra o banco local, na rodada final com os 5 testes verdes; a varredura anterior, que recarregava a página inteira por rota, gastava ~25–40 s por tela.
+
+### Tabela final tela × situação (03/12)
+
+| Tela | Situação |
+|---|---|
+| T-200 PBC | dados de exemplo |
+| T-201 Linha do tempo | dados de exemplo |
+| T-210 Lotes / T-211 detalhe do lote | dados de exemplo |
+| T-212 Projeção de rebanho | dados de exemplo |
+| T-213 Lotes encerrados | dados de exemplo |
+| T-214 Cadastro de lotes em massa | dados de exemplo |
+| T-215 Históricos do rebanho | dados de exemplo |
+| T-216 Compras e vendas | dados de exemplo |
+| T-220 PAN | **real**: leitura, edição, salvar rascunho, publicar, entrega do PDF e histórico de versões |
+| T-221 Fechamento de consumo | dados de exemplo |
+| T-222 Fórmulas | dados de exemplo |
+| T-223 Dieta planejada | dados de exemplo |
+| T-224 Confinamento | dados de exemplo |
+| T-230 Mapa / Pastos | mapa de exemplo; cadastro de pastos **real** (guardar-pasto e inativar-pastos) |
+| T-232 Carga suporte | **real** (leitura; publicar pela barra do documento) |
+| T-233 Tratos culturais | **real**: leitura e gravação (salvar rascunho e publicar) |
+| T-234 Planejamento forrageiro | **real**: leitura e gravação (editar e publicar forrageiras) |
+| T-235 Áreas integradas e chuva | dados de exemplo |
+| T-236 Análise de pastagens | dados de exemplo |
+| T-240 Plano Tático | dados de exemplo |
+| T-241 Calendário sanitário | **real**: leitura e gravação |
+| T-242 Metas | dados de exemplo |
+| T-250 Saldos de estoque | **real**: leitura por RLS (R$ só para quem vê) |
+| T-251 Projeção de insumos | dados de exemplo |
+| T-252 Tabela de preços | dados de exemplo |
+| T-260 Visitas | dados de exemplo |
+| T-261 Ações do cliente | **real**: leitura; concluir e criar seguem simulados |
+| T-262 Alertas | dados de exemplo |
+| T-263 Revisões de sincronização | dados de exemplo |
+| T-264 Sugestões de correção | dados de exemplo |
+| T-265 Histórico de distribuições | dados de exemplo |
+| T-270 Entregas | dados de exemplo |
+| T-271 Cofre | dados de exemplo |
+| T-272 Dossiê de crédito | dados de exemplo |
+| T-273 Retrospectiva | dados de exemplo |
+| T-280 Estrutura | dados de exemplo |
+| T-281 Ajustes locais | **real**: leitura do padrão e ajuste por `ajustar-padrao-fazenda` |
+| T-282 Contrato | dados de exemplo |
+| T-283 Importar pastos | dados de exemplo |
+| T-284 Configurações da fazenda | **real**: leitura e gravação |
+| T-290 a T-294 barra do documento | **real no PAN e na lotação/planejamento**: publicar, entregar, histórico; aprovação do consultor marcado segue só desenhada |
+
+Nenhuma das 41 telas das abas está faltando: todas abrem. O que falta é ligar as 31 telas de exemplo (contando o detalhe do lote, que abre pelo link da lista) às tabelas que ainda não têm leitor (Estoque · projeção e preços; Rotina · visitas, alertas, revisões, sugestões, distribuições; Documentos; Cadastro · estrutura, contrato, importação; Rebanho e nutrição de exemplo).
+
+**Não validado nesta rodada:**
+- A navegação foi exercitada na densidade de escritório (1440 × 900); a página do cliente no celular não foi conferida no navegador.
+- O Paper não foi reconferido tela a tela nesta rodada; vale o diário de protótipos + `DESIGN.md`. Onde o Paper diverge do código já está registrado nas dúvidas abaixo.
+- As telas de exemplo não têm gravação real: os botões simulam e nada é enviado ao banco.
+- A aprovação do consultor marcado (T-292) está desenhada, mas não ligada a função de servidor.
 
 ### Falta
 
-- Estoque: projeção, preços e consumo. Rotina: visitas, ações e alertas (as tabelas são da sessão Gestão). Estrutura, Contrato, Entregas e Cofre.
+- Ligar as telas que ainda são de exemplo (tabela acima): Estoque · projeção e preços; Rotina · visitas, alertas, revisões, sugestões e distribuições; Documentos; Cadastro · estrutura, contrato e importação; Rebanho e nutrição de exemplo (as tabelas que faltam são da sessão Gestão).
 - Aplicar a migration e as funções novas no projeto de teste `central-maxima-teste`, combinando antes com a sessão "Projeto central máxima no Supabase".
-- Tabela final tela × situação.
 
 ### Testes (03/12, depois do merge com a `main`)
 
