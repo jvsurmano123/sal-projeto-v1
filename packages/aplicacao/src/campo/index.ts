@@ -19,6 +19,17 @@ export type {
   LancamentoParaDecidir,
   RepositorioDosLancamentos,
 } from './servidor/portas.ts';
+export {
+  caminhoDaFoto,
+  criarGuardarFoto,
+  MAXIMO_DE_BYTES_DA_FOTO,
+  type ComandoDeGuardarFoto,
+  type ErroDeGuardarFoto,
+  type FotoDoCampo,
+  type FotoGuardada,
+  type FotoParaGravar,
+  type RepositorioDasFotos,
+} from './servidor/guardarFoto.ts';
 export type {
   CofreDoCampo,
   ErroNoEnvio,
