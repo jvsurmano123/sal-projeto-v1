@@ -1,11 +1,12 @@
-import type { DadosDasConfiguracoesDaTelaDeCadastro } from '@central/aplicacao';
-import { Botao, NumeroComUnidade } from '@central/ui';
+import type { DadosDasConfiguracoesDaTelaDeCadastro, GravadorDasConfiguracoesDaFazenda } from '@central/aplicacao';
+import { Botao, cn, NumeroComUnidade } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
 import { ListaDeRacas } from '../componentes/ListaDeRacas.tsx';
 import { OndeAparecem } from '../componentes/OndeAparecem.tsx';
-import { erroDaCapacidade, erroDoPeso } from '../componentes/validacaoDasConfiguracoes.ts';
+import { type AvisoDasConfiguracoes, useGravacaoDasConfiguracoes } from '../componentes/useGravacaoDasConfiguracoes.ts';
+import { erroDaCapacidade, erroDoPeso, numeroDe } from '../componentes/validacaoDasConfiguracoes.ts';
 
 export const prancheta = 'T-284' as const;
 
@@ -50,17 +51,59 @@ function CamposDeQuantidade(props: {
   );
 }
 
-function Formulario({ conteudo }: { readonly conteudo: DadosDasConfiguracoesDaTelaDeCadastro }) {
+function NomeDaFazenda({ fazenda }: { readonly fazenda: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-sm leading-5 font-medium text-foreground">Nome da fazenda</p>
+      <p className="text-base leading-[22px] font-semibold text-foreground">
+        {fazenda} <span className="text-[13px] font-normal text-muted-foreground">· muda em Cadastro › Estrutura</span>
+      </p>
+    </div>
+  );
+}
+
+function AvisoDoSalvamento({ aviso }: { readonly aviso: AvisoDasConfiguracoes | undefined }) {
+  if (aviso === undefined) return null;
+  return (
+    <p
+      role="status"
+      className={cn(
+        'border-l-4 px-3 py-2 text-sm text-foreground',
+        aviso.tom === 'ok' ? 'border-status-ok bg-status-ok-soft' : 'border-status-danger bg-status-danger-soft',
+      )}
+    >
+      {aviso.texto}
+    </p>
+  );
+}
+
+function Formulario(props: {
+  readonly conteudo: DadosDasConfiguracoesDaTelaDeCadastro;
+  readonly fazendaId: string;
+  readonly gravador: GravadorDasConfiguracoesDaFazenda | undefined;
+  readonly recarregar: () => void;
+  readonly aoAvisar: (aviso: AvisoDasConfiguracoes) => void;
+}) {
+  const { conteudo, fazendaId, gravador, recarregar, aoAvisar } = props;
   const [peso, setPeso] = useState(String(conteudo.pesoDoSacoKg).replace('.', ','));
   const [capacidade, setCapacidade] = useState(String(conteudo.capacidadeDoVeiculoSacos));
   const [racas, setRacas] = useState(conteudo.racas);
   const [mostrarErros, setMostrarErros] = useState<'sim' | 'nao'>('nao');
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const { aviso: avisoSimulado, simular } = useSimulacaoDeGravacao();
+  const { salvando, salvar } = useGravacaoDasConfiguracoes({
+    gravador,
+    fazendaId,
+    recarregar,
+    aoSimular: simular,
+    aoAvisar,
+  });
   const erroPeso = mostrarErros === 'sim' ? erroDoPeso(peso) : undefined;
   const erroCapacidade = mostrarErros === 'sim' ? erroDaCapacidade(capacidade) : undefined;
-  const salvar = () => {
+  const salvarConfiguracoes = () => {
     setMostrarErros('sim');
-    if (erroDoPeso(peso) === undefined && erroDaCapacidade(capacidade) === undefined) simular();
+    if (erroDoPeso(peso) === undefined && erroDaCapacidade(capacidade) === undefined) {
+      salvar({ pesoDoSacoKg: numeroDe(peso), capacidadeDoVeiculoSacos: numeroDe(capacidade) });
+    }
   };
   return (
     <div className="flex flex-col items-start gap-6 lg:flex-row">
@@ -69,16 +112,10 @@ function Formulario({ conteudo }: { readonly conteudo: DadosDasConfiguracoesDaTe
         className="flex w-full flex-col gap-4 border border-border bg-card p-4 lg:w-[560px] lg:shrink-0 lg:p-5"
         onSubmit={(evento) => {
           evento.preventDefault();
-          salvar();
+          salvarConfiguracoes();
         }}
       >
-        <div className="flex flex-col gap-1.5">
-          <p className="text-sm leading-5 font-medium text-foreground">Nome da fazenda</p>
-          <p className="text-base leading-[22px] font-semibold text-foreground">
-            {conteudo.fazenda}{' '}
-            <span className="text-[13px] font-normal text-muted-foreground">· muda em Cadastro › Estrutura</span>
-          </p>
-        </div>
+        <NomeDaFazenda fazenda={conteudo.fazenda} />
         <CamposDeQuantidade
           peso={peso}
           capacidade={capacidade}
@@ -87,10 +124,12 @@ function Formulario({ conteudo }: { readonly conteudo: DadosDasConfiguracoesDaTe
           aoMudarPeso={setPeso}
           aoMudarCapacidade={setCapacidade}
         />
-        <ListaDeRacas racas={racas} aoMudar={setRacas} />
+        <ListaDeRacas racas={racas} aoMudar={setRacas} leitura={gravador === undefined ? 'editar' : 'somente'} />
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-3">
-          {aviso}
-          <Botao type="submit">Salvar configurações</Botao>
+          {avisoSimulado}
+          <Botao type="submit" carregando={salvando === 'sim'} textoCarregando="Salvando…">
+            Salvar configurações
+          </Botao>
         </div>
       </form>
       <OndeAparecem />
@@ -101,6 +140,9 @@ function Formulario({ conteudo }: { readonly conteudo: DadosDasConfiguracoesDaTe
 export function TelaConfiguracoes() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.cadastro.configuracoes);
+  const [aviso, setAviso] = useState<AvisoDasConfiguracoes>();
+  const gravador = paginaDoCliente.cadastro.gravacaoDasConfiguracoes;
+  const real = leitura.estado.tipo === 'pronta' && leitura.estado.origem === 'real';
   return (
     <PaginaDaAba
       sobretitulo="T-284"
@@ -108,7 +150,19 @@ export function TelaConfiguracoes() {
       descricao="Valem para todos os aparelhos desta fazenda. Quem edita: administrador da fazenda e consultor marcado."
       leitura={leitura}
     >
-      {(conteudo) => <Formulario key={leitura.fazendaId} conteudo={conteudo} />}
+      {(conteudo) => (
+        <>
+          <AvisoDoSalvamento aviso={aviso} />
+          <Formulario
+            key={leitura.fazendaId}
+            conteudo={conteudo}
+            fazendaId={leitura.fazendaId}
+            gravador={real ? gravador : undefined}
+            recarregar={leitura.tentarDeNovo}
+            aoAvisar={setAviso}
+          />
+        </>
+      )}
     </PaginaDaAba>
   );
 }
