@@ -1,5 +1,5 @@
 import type { LoteDoCampo } from '@central/dominio';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { DiaDoFato } from './DiaDoFato.tsx';
 
 export type PropsLoteEDia = {

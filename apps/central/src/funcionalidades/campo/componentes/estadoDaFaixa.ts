@@ -2,7 +2,7 @@ import type { ItemDaFila } from '@central/aplicacao';
 
 export type EstadoDaFaixa =
   | { readonly tipo: 'tudo_enviado'; readonly ultimoEnvioEm: string | null }
-  | { readonly tipo: 'enviando'; readonly pendentes: number }
+  | { readonly tipo: 'enviando'; readonly pendentes: number; readonly total: number }
   | { readonly tipo: 'sem_sinal'; readonly pendentes: number }
   | { readonly tipo: 'envio_falhou'; readonly pendentes: number }
   | { readonly tipo: 'com_problema'; readonly problemas: number }
@@ -21,17 +21,18 @@ export type EntradaDaFaixa = {
   readonly online: boolean;
   readonly enviando: boolean;
   readonly envioFalhou?: boolean;
+  readonly totalDoEnvio?: number;
   readonly ultimoEnvioEm: string | null;
   readonly agora: number;
 };
 
 function situacaoDoEnvio(
   pendentes: number,
-  { online, enviando, envioFalhou = false }: EntradaDaFaixa,
+  { online, enviando, envioFalhou = false, totalDoEnvio = 0 }: EntradaDaFaixa,
 ): EstadoDaFaixa | null {
   if (!online) return { tipo: 'sem_sinal', pendentes };
   if (pendentes === 0) return null;
-  if (enviando) return { tipo: 'enviando', pendentes };
+  if (enviando) return { tipo: 'enviando', pendentes, total: Math.max(totalDoEnvio, pendentes) };
   return envioFalhou ? { tipo: 'envio_falhou', pendentes } : { tipo: 'sem_sinal', pendentes };
 }
 

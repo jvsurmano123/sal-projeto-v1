@@ -59,6 +59,19 @@ describe('T-501 · faixa de sincronização', () => {
     expect(estadoDaFaixa(entrada([item('aguardando_envio')], { enviando: true })).tipo).toBe('enviando');
   });
 
+  it('T-501 · o envio guarda o total do início e conta o que já saiu da fila', () => {
+    const restantes = [
+      item('aguardando_envio', '2026-12-03T11:00:00.000Z'),
+      item('aguardando_envio', '2026-12-03T11:01:00.000Z'),
+    ];
+    expect(estadoDaFaixa(entrada(restantes, { enviando: true, totalDoEnvio: 12 }))).toEqual({
+      tipo: 'enviando',
+      pendentes: 2,
+      total: 12,
+    });
+    expect(estadoDaFaixa(entrada(restantes, { enviando: true, totalDoEnvio: 1 }))).toMatchObject({ total: 2 });
+  });
+
   it('D-206 · recusado vira problema e em revisão vira conflito', () => {
     expect(estadoDaFaixa(entrada([item('recusado'), item('em_revisao')])).tipo).toBe('com_problema');
     expect(estadoDaFaixa(entrada([item('em_revisao')])).tipo).toBe('conflito');

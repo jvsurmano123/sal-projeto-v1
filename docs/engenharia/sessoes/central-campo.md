@@ -45,7 +45,7 @@ Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `9
 | T-501 Faixa de sincronização | real | Tudo enviado, enviando, sem sinal, envio falhou, com problema, conflito, muitos acumulados, aviso forte de 5 dias |
 | T-502 Pronto para o campo | real | |
 | T-510 Cochos do retiro | real | Escolha de retiro; capataz sem retiro vê aviso |
-| T-511 Lançar distribuição | real | Sem a linha "PAN g/cab/dia" no cartão (a rota não devolve) |
+| T-511 Lançar distribuição | real | Com a linha "PAN g/cab/dia" (média das linhas com plano) |
 | T-512 Rota do dia | real | |
 | T-513 Retroativo | real | Só admin, por permissão |
 | T-520 Batida | real | Falta o PDF da ficha da batida |
@@ -73,10 +73,10 @@ Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `9
 
 1. Fotos (D-729) em avaliação de pasto, morte e romaneio; a tabela `evento_foto` existe, a função `guardar-foto` não.
 2. Voz real (gravação e transcrição) e o conteúdo real do "Como fazer".
-3. PDF da batida, "aprovar e alocar" da transferência, linha do PAN no cartão do cocho e seletor de dia nos formulários de estoque e rebanho.
-4. Corrigir lançamento recusado (T-592, prancheta "Corrigir lançamento", casos A e B). Hoje dá para tentar de novo e descartar.
+3. PDF da batida e "aprovar e alocar" da transferência.
+4. Corrigir lançamento recusado: feito para a distribuição (cocho e sacos, caso A). Os outros tipos só têm tentar de novo e descartar. O caso B (ajuste com o lote mudado) é decisão do gerente na revisão.
 5. O que o Paper pede e o domínio ainda não tem: apartação e lote novo na desmama; pasto bloqueado por transferência pendente; estado "envio não confirmado" na transferência; capim, tipo e % de área na avaliação; motivo "Outro" na vedação; época do ano no subtítulo; "cocho 1 de 2" no lançar; agrupar paradas na rota.
-6. Faixa de sincronização: "Enviando 3 de 12…" (hoje mostra só o total) e "2 fotos no Wi-Fi" (depende das fotos).
+6. Faixa de sincronização: "2 fotos no Wi-Fi" (depende das fotos).
 7. Tela de tablet da distribuição (T-510 + T-511 lado a lado, 1024 px).
 
 Telas conferidas no Paper em 03/12: grade, faixa, menu, pronto, pendências, distribuição, estoque, rebanho e rotina. Onde o Paper usa 13 a 15 px, o código usa 16 px (regra do campo no `DESIGN.md`); ver dúvida 15.

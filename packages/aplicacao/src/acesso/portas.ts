@@ -104,9 +104,7 @@ export type ContaDaSessao = {
 };
 
 export type FalhaDasPreferencias =
-  | FalhaDeConexao
-  | { readonly codigo: 'sem_sessao' }
-  | { readonly codigo: 'registro_desatualizado' };
+  FalhaDeConexao | { readonly codigo: 'sem_sessao' } | { readonly codigo: 'registro_desatualizado' };
 
 export type PreferenciasDaConta = {
   readonly ler: () => Promise<Resultado<PreferenciasDoUsuario, FalhaDasPreferencias>>;

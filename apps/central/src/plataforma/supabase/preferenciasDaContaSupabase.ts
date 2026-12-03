@@ -14,7 +14,7 @@ import { falhaDaConsulta } from './respostaDaLeitura.ts';
 const VERSAO_MUDOU = '40001';
 
 function canaisComoJson(canais: CanaisPorTipoDeAviso): Json {
-  return Object.fromEntries(Object.entries(canais).map(([tipo, lista]) => [tipo, [...(lista ?? [])]]));
+  return Object.fromEntries(Object.entries(canais).map(([tipo, lista]) => [tipo, [...lista]]));
 }
 
 async function lerPreferencias(

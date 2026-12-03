@@ -19,11 +19,15 @@ export async function lerAjustes(
   fazendaId: string,
 ): Promise<Resultado<AjustesDaFazenda, ErroDeExemplo>> {
   const lida = linhasDa(
-    await cliente.from('configuracao_da_fazenda').select().eq('fazenda_id', fazendaId).maybeSingle(),
+    await cliente
+      .from('configuracao_da_fazenda')
+      .select('versao, peso_do_saco_kg, capacidade_do_veiculo_kg')
+      .eq('fazenda_id', fazendaId),
   );
   if (!lida.ok) return lida;
-  if (lida.valor === null) return sucesso(SEM_CONFIGURACAO);
-  const linha = esquemaDaLinhaDaConfiguracaoDaFazenda.safeParse(lida.valor);
+  const registro = lida.valor[0];
+  if (registro === undefined) return sucesso(SEM_CONFIGURACAO);
+  const linha = esquemaDaLinhaDaConfiguracaoDaFazenda.safeParse(registro);
   if (!linha.success) return falha({ codigo: 'falha_no_servidor' });
   const { versao, pesoDoSacoKg, capacidadeDoVeiculoKg } = linha.data;
   return sucesso({ versao, pesoDoSacoKg, capacidadeDoVeiculoKg });
@@ -39,7 +43,9 @@ export async function salvarAjustes(cliente: ClienteSupabase, pedido: PedidoDosA
   return feito.ok ? sucesso('gravado') : feito;
 }
 
-export async function lerPreferencias(cliente: ClienteSupabase): Promise<Resultado<PreferenciasDaPessoa, ErroDeExemplo>> {
+export async function lerPreferencias(
+  cliente: ClienteSupabase,
+): Promise<Resultado<PreferenciasDaPessoa, ErroDeExemplo>> {
   const eu = await quemSou(cliente);
   if (eu === null) return falha({ codigo: 'sem_sessao' });
   const usuario = await cliente.from('usuario').select('nome').eq('id', eu).maybeSingle();

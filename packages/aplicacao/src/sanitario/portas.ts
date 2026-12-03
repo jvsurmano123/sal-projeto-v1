@@ -1,5 +1,12 @@
-import type { AplicacaoSanitaria, Fuso, ItemDoCalendarioSanitario, LoteNoSanitario } from '@central/dominio';
+import type {
+  AplicacaoSanitaria,
+  CalendarioSanitarioInformado,
+  Fuso,
+  ItemDoCalendarioSanitario,
+  LoteNoSanitario,
+} from '@central/dominio';
 import type { Leitura } from '../compartilhado/portas.ts';
+import type { RepositorioDeDocumentosDoAno } from '../documento-versionado/portas.ts';
 
 export type LoteDoSanitario = LoteNoSanitario & {
   readonly retiroId: string;
@@ -16,3 +23,12 @@ export type LeitorDoSanitario = {
     itemId: string,
   ) => Leitura<ReadonlyArray<AplicacaoSanitaria>>;
 };
+
+export type CategoriasVigentes = { readonly numero: number; readonly ids: ReadonlyArray<string> };
+
+export type LeitorDoCadastroDoCalendarioSanitario = {
+  readonly lerCategoriasVigentes: () => Leitura<CategoriasVigentes>;
+  readonly lerProdutosSanitarios: (fazendaId: string) => Leitura<ReadonlyArray<string>>;
+};
+
+export type RepositorioDoCalendarioSanitario = RepositorioDeDocumentosDoAno<CalendarioSanitarioInformado>;

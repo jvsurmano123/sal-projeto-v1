@@ -25,6 +25,7 @@ export function FaixasDoCampo() {
     online,
     enviando: envio.tipo === 'enviando',
     envioFalhou: envio.tipo === 'falhou',
+    totalDoEnvio: envio.tipo === 'enviando' ? envio.totalNoInicio : 0,
     ultimoEnvioEm: envio.ultimoEnvioEm,
     agora: agora(),
   });

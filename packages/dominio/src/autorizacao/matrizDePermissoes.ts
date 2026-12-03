@@ -19,6 +19,10 @@ export type TipoDeAcao =
   | 'publicar_planejamento_forrageiro'
   | 'editar_pan'
   | 'publicar_pan'
+  | 'editar_calendario_sanitario'
+  | 'publicar_calendario_sanitario'
+  | 'editar_tratos'
+  | 'publicar_tratos'
   | 'ajustar_parametros_do_pasto'
   | 'ajustar_padrao_da_fazenda'
   | 'registrar_vedacao'
@@ -147,6 +151,10 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   publicar_planejamento_forrageiro: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
   editar_pan: PLANEJAMENTO_DO_CONSULTOR,
   publicar_pan: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
+  editar_calendario_sanitario: PLANEJAMENTO_DO_CONSULTOR,
+  publicar_calendario_sanitario: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
+  editar_tratos: PLANEJAMENTO_DO_CONSULTOR,
+  publicar_tratos: PUBLICACAO_DO_CONSULTOR_RESPONSAVEL,
   ajustar_parametros_do_pasto: PLANEJAMENTO_DO_CONSULTOR,
   ajustar_padrao_da_fazenda: PLANEJAMENTO_DO_CONSULTOR,
   registrar_vedacao: PLANEJAMENTO_DO_CONSULTOR,

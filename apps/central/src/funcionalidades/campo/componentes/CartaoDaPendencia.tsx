@@ -1,14 +1,15 @@
 import type { ItemDaFila } from '@central/aplicacao';
 import { cn } from '@central/ui';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
 import { SeloDaFila } from './SeloDaFila.tsx';
 
 const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
 
-const ERROS: Readonly<Record<string, string>> = {
+export const ERROS: Readonly<Record<string, string>> = {
   produto_pronto_insuficiente:
     'Não havia sacos prontos suficientes no estoque. Tente de novo depois da batida ou descarte.',
   saldo_insuficiente: 'O saldo não era suficiente. Tente de novo depois da entrada ou descarte.',
@@ -20,9 +21,13 @@ const ERROS: Readonly<Record<string, string>> = {
 const TEXTO_DO_CONFLITO =
   'Outro celular mexeu neste lote ao mesmo tempo. O gerente vai decidir. Não precisa lançar de novo.';
 
-export type AcoesDoCartao = { readonly aoTentarDeNovo: () => void; readonly aoDescartar: () => void };
+export type AcoesDoCartao = {
+  readonly aoTentarDeNovo: () => void;
+  readonly aoDescartar: () => void;
+  readonly corrigirPara: string | null;
+};
 
-function BotoesDoProblema({ aoTentarDeNovo, aoDescartar }: AcoesDoCartao) {
+function BotoesDoProblema({ aoTentarDeNovo, aoDescartar, corrigirPara }: AcoesDoCartao) {
   return (
     <div className="flex gap-2">
       <button
@@ -35,6 +40,18 @@ function BotoesDoProblema({ aoTentarDeNovo, aoDescartar }: AcoesDoCartao) {
       >
         Tentar de novo
       </button>
+      {corrigirPara === null ? null : (
+        <Link
+          to={corrigirPara}
+          className={cn(
+            'flex h-12 grow items-center justify-center gap-2 bg-primary text-base font-semibold text-primary-foreground active:bg-success',
+            FOCO,
+          )}
+        >
+          <Pencil aria-hidden="true" size={18} />
+          Corrigir
+        </Link>
+      )}
       <button
         type="button"
         aria-label="Descartar lançamento"

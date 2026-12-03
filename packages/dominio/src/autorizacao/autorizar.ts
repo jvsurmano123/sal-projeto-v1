@@ -46,6 +46,10 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'publicar_planejamento_forrageiro' }
   | { readonly tipo: 'editar_pan' }
   | { readonly tipo: 'publicar_pan' }
+  | { readonly tipo: 'editar_calendario_sanitario' }
+  | { readonly tipo: 'publicar_calendario_sanitario' }
+  | { readonly tipo: 'editar_tratos' }
+  | { readonly tipo: 'publicar_tratos' }
   | { readonly tipo: 'ajustar_parametros_do_pasto'; readonly justificativa: string }
   | { readonly tipo: 'ajustar_padrao_da_fazenda'; readonly justificativa: string }
   | { readonly tipo: 'registrar_vedacao' }

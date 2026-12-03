@@ -4,7 +4,7 @@ import { cn } from '@central/ui';
 import { Trash2 } from 'lucide-react';
 import { dataCurta, lerInteiro, vedacaoDoPasto } from '../apoioDoRebanho.ts';
 import { AvisoDoRebanho } from '../componentes/AvisoDoRebanho.tsx';
-import { CampoDeSelecao } from '../componentes/CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { TextoDoCampo } from '../componentes/TextoDoCampo.tsx';
 import { EscolhaNoPastoOcupado } from './EscolhaNoPastoOcupado.tsx';
 import {

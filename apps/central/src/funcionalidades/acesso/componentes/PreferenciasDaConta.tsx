@@ -42,7 +42,8 @@ function ehTema(valor: string): valor is TemaDaPessoa {
 
 function MensagemDaGravacao({ mensagem }: { readonly mensagem: MensagemDasPreferencias | null }) {
   if (mensagem === null) return null;
-  const cor = mensagem.tipo === 'feito' ? 'border-status-info bg-status-info-soft' : 'border-destructive bg-status-danger-soft';
+  const cor =
+    mensagem.tipo === 'feito' ? 'border-status-info bg-status-info-soft' : 'border-destructive bg-status-danger-soft';
   return (
     <p role="status" className={`border-l-3 p-3 text-sm leading-5 text-foreground ${cor}`}>
       {mensagem.texto}

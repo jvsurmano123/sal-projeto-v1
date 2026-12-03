@@ -2,7 +2,7 @@ import type { LinhaDoLote, PacoteDoCampo } from '@central/dominio';
 import { numero } from '../../../componentes/formatos.ts';
 import { rotuloDaLinha } from '../apoioDoRebanho.ts';
 import { ultimaPesagem, type PesoDigitado } from '../regrasDaPesagem.ts';
-import { NumeroDoCampo } from './NumeroDoCampo.tsx';
+import { NumeroDoCampo } from '../../../componentes/NumeroDoCampo.tsx';
 
 export type PropsLinhaDePesagem = {
   readonly foto: PacoteDoCampo;

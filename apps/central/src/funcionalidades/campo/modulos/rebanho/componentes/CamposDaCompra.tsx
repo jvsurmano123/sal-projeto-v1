@@ -1,9 +1,9 @@
 import type { PacoteDoCampo } from '@central/dominio';
 import { categoriasDaCompra, type ValoresDaCompra } from '../regrasDaCompra.ts';
 import { CampoDeCabecas } from './CampoDeCabecas.tsx';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { DiaDoFato } from './DiaDoFato.tsx';
-import { NumeroDoCampo } from './NumeroDoCampo.tsx';
+import { NumeroDoCampo } from '../../../componentes/NumeroDoCampo.tsx';
 import { TextoDoCampo } from './TextoDoCampo.tsx';
 
 export type PropsCamposDaCompra = {

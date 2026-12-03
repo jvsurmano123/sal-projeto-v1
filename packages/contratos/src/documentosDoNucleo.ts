@@ -1,4 +1,6 @@
+import { UNIDADES_DA_DOSE_SANITARIA } from '@central/dominio';
 import { z } from 'zod';
+import { decimal } from './decimal.ts';
 
 const TAMANHO_MAXIMO_DO_TEXTO = 10_000;
 const MESES_DO_ANO = 12;
@@ -34,6 +36,14 @@ const categoria = z.enum(CATEGORIAS_DO_PAN);
 const cabecas = z.number().int().min(0).max(MAIOR_INTEIRO);
 const numeroDaVersao = z.number().int().min(1).max(MAIOR_INTEIRO);
 const revisao = z.number().int().min(0).max(MAIOR_INTEIRO);
+const TAMANHO_MAXIMO_DO_NOME = 200;
+const LIMITE_DA_DOSE = 100_000_000;
+const LIMITE_DA_DOSE_POR_HECTARE = 1_000_000_000;
+const LIMITE_DA_AREA = 100_000_000;
+
+function positivo(casas: number, limite: number) {
+  return decimal(casas, limite).refine((valor) => valor > 0, { message: 'maior que zero' });
+}
 
 export const esquemaDaEpoca = z.enum(['aguas', 'seca']);
 
@@ -103,6 +113,32 @@ export const esquemaDaEntradaDoPan = z.strictObject({
   ),
 });
 
+export const esquemaDaEntradaDoCalendarioSanitario = z.strictObject({
+  itens: z.array(
+    z.strictObject({
+      categoriaId: z.uuid(),
+      mes,
+      produtoId: z.uuid(),
+      dose: positivo(4, LIMITE_DA_DOSE),
+      unidadeDose: z.enum(UNIDADES_DA_DOSE_SANITARIA),
+      obrigatorio: z.boolean(),
+    }),
+  ),
+});
+
+export const esquemaDaEntradaDosTratos = z.strictObject({
+  operacoes: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      nome: z.string().trim().min(1).max(TAMANHO_MAXIMO_DO_NOME),
+      insumoId: z.uuid(),
+      doseKgHa: positivo(3, LIMITE_DA_DOSE_POR_HECTARE),
+      mes,
+      pastos: z.array(z.strictObject({ pastoId: z.uuid(), areaHa: positivo(4, LIMITE_DA_AREA) })).min(1),
+    }),
+  ),
+});
+
 export const esquemaDeSalvarRascunhoDoDocumento = z.discriminatedUnion('tipo', [
   z.strictObject({
     tipo: z.literal('carga_suporte'),
@@ -120,6 +156,14 @@ export const esquemaDeSalvarRascunhoDoDocumento = z.discriminatedUnion('tipo', [
     recomendacao: texto,
   }),
   z.strictObject({ tipo: z.literal('pan'), fazendaId: z.uuid(), ano, alteracao: esquemaDaAlteracaoDoPan }),
+  z.strictObject({
+    tipo: z.literal('calendario_sanitario'),
+    fazendaId: z.uuid(),
+    ano,
+    revisao,
+    ...esquemaDaEntradaDoCalendarioSanitario.shape,
+  }),
+  z.strictObject({ tipo: z.literal('tratos'), fazendaId: z.uuid(), ano, revisao, ...esquemaDaEntradaDosTratos.shape }),
 ]);
 
 const versaoEsperada = numeroDaVersao.nullable();
@@ -128,9 +172,11 @@ export const esquemaDePublicarDocumento = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('carga_suporte'), fazendaId: z.uuid(), versaoEsperada }),
   z.strictObject({ tipo: z.literal('planejamento_alimentar'), fazendaId: z.uuid(), ano, versaoEsperada }),
   z.strictObject({ tipo: z.literal('pan'), fazendaId: z.uuid(), ano, versaoEsperada }),
+  z.strictObject({ tipo: z.literal('calendario_sanitario'), fazendaId: z.uuid(), ano, versaoEsperada }),
+  z.strictObject({ tipo: z.literal('tratos'), fazendaId: z.uuid(), ano, versaoEsperada }),
 ]);
 
-const tipoDoDocumento = z.enum(['carga_suporte', 'planejamento_alimentar', 'pan']);
+const tipoDoDocumento = z.enum(['carga_suporte', 'planejamento_alimentar', 'pan', 'calendario_sanitario', 'tratos']);
 
 export const esquemaDoRascunhoSalvo = z.strictObject({
   tipo: tipoDoDocumento,
@@ -193,6 +239,8 @@ export type TipoDoDocumentoDoNucleo = z.infer<typeof tipoDoDocumento>;
 export type EntradaDaLotacao = z.infer<typeof esquemaDaEntradaDaLotacao>;
 export type EntradaDoPlanejamentoForrageiro = z.infer<typeof esquemaDaEntradaDoPlanejamentoForrageiro>;
 export type EntradaDoPan = z.infer<typeof esquemaDaEntradaDoPan>;
+export type EntradaDoCalendarioSanitario = z.infer<typeof esquemaDaEntradaDoCalendarioSanitario>;
+export type EntradaDosTratos = z.infer<typeof esquemaDaEntradaDosTratos>;
 export type SalvarRascunhoDoDocumento = z.infer<typeof esquemaDeSalvarRascunhoDoDocumento>;
 export type PublicarDocumento = z.infer<typeof esquemaDePublicarDocumento>;
 export type RascunhoSalvo = z.infer<typeof esquemaDoRascunhoSalvo>;
