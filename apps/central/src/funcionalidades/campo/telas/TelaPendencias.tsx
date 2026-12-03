@@ -1,3 +1,4 @@
+import type { ItemDaFila } from '@central/aplicacao';
 import { CabecalhoDeTela, cn } from '@central/ui';
 import { CircleX, CloudUpload, Download, Inbox, LoaderCircle, WifiOff } from 'lucide-react';
 import { useState } from 'react';
@@ -109,10 +110,12 @@ function useDescarte() {
   const comando = (id: string) => ({ fazendaId, id, autorId: perfil.usuarioId });
   return {
     confirmar,
-    acoes: (id: string): AcoesDoCartao => ({
-      aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(id)),
+    acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
+      corrigirPara:
+        lancamento.tipo === 'distribuicao' ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
+      aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
       aoDescartar: () => {
-        setConfirmar(id);
+        setConfirmar(lancamento.id);
       },
     }),
     cancelar: () => {
@@ -190,7 +193,7 @@ export function TelaPendencias() {
         ) : (
           <ul aria-label="Lançamentos deste aparelho" className="flex flex-col gap-3">
             {meus.map((item) => (
-              <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item.lancamento.id)} />
+              <CartaoDaPendencia key={item.lancamento.id} item={item} acoes={descarte.acoes(item)} />
             ))}
           </ul>
         )}

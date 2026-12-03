@@ -2,7 +2,7 @@ import type { LoteDoCampo } from '@central/dominio';
 import { cabecasDoLote } from '@central/dominio';
 import { cn } from '@central/ui';
 import { numero } from '../../../componentes/formatos.ts';
-import { CampoDeSelecao } from '../componentes/CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import type { DestinoEmEdicao, EscolhaNoPastoOcupado as Escolha } from './estadoDaTransferencia.ts';
 
 export type PropsEscolhaNoPastoOcupado = {
