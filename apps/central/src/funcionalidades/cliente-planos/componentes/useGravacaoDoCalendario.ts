@@ -26,7 +26,10 @@ function versaoEsperada(conteudo: DadosDoCalendarioSanitarioDaTelaDePlanos) {
 }
 
 export function useGravacaoDoCalendario(
-  conteudo: DadosDoCalendarioSanitarioDaTelaDePlanos,
+  {
+    conteudo,
+    categorias,
+  }: { readonly conteudo: DadosDoCalendarioSanitarioDaTelaDePlanos; readonly categorias: Categorias },
   gravacao: GravacaoDoCalendario | undefined,
   aoSimular: () => void,
 ) {
@@ -34,7 +37,7 @@ export function useGravacaoDoCalendario(
   if (gravacao === undefined) return { acao, salvar: aoSimular, publicar: aoSimular };
   const { gravador, fazendaId, recarregar, aoAvisar } = gravacao;
   const pedido = { fazendaId, ano: conteudo.ano };
-  const salvarItens = (categorias: Categorias) =>
+  const salvarItens = () =>
     gravador.salvarRascunho({ ...pedido, revisao: conteudo.revisao ?? 0, itens: itensDoRascunho(categorias) });
   const concluir = (resposta: Resposta, texto: string) => {
     setAcao('nenhuma');
@@ -45,13 +48,13 @@ export function useGravacaoDoCalendario(
     aoAvisar({ tom: 'ok', texto });
     recarregar();
   };
-  const salvar = async (categorias: Categorias) => {
+  const salvar = async () => {
     setAcao('salvando');
-    concluir(await salvarItens(categorias), 'Rascunho salvo.');
+    concluir(await salvarItens(), 'Rascunho salvo.');
   };
-  const publicar = async (categorias: Categorias) => {
+  const publicar = async () => {
     setAcao('publicando');
-    const salvo = await salvarItens(categorias);
+    const salvo = await salvarItens();
     if (!salvo.ok) {
       concluir(salvo, '');
       return;
@@ -61,7 +64,7 @@ export function useGravacaoDoCalendario(
   };
   return {
     acao,
-    salvar: (categorias: Categorias) => void salvar(categorias),
-    publicar: (categorias: Categorias) => void publicar(categorias),
+    salvar: () => void salvar(),
+    publicar: () => void publicar(),
   };
 }
