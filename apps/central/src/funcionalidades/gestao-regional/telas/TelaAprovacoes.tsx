@@ -1,0 +1,108 @@
+import { Abas } from '@central/ui';
+import { useState } from 'react';
+import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
+import { MolduraDaPagina } from '../../casca';
+import { ConteudoDaLeitura, Vazio, useLeitura } from '../../comum';
+import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { DetalheDaEntrega, type DecisaoDaEntrega } from '../componentes/DetalheDaEntrega.tsx';
+import { PainelDeDespesas } from '../componentes/PainelDeDespesas.tsx';
+import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import type { AprovacoesDeExemplo } from '../tiposDasAprovacoes.ts';
+
+export const prancheta = 'T-303' as const;
+
+function PainelDasEntregas(props: {
+  readonly aprovacoes: AprovacoesDeExemplo;
+  readonly aoDecidir: (resumo: string) => void;
+}) {
+  const [decididas, setDecididas] = useState<ReadonlyArray<string>>([]);
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const pendentes = props.aprovacoes.entregas.filter(({ id }) => !decididas.includes(id));
+  const aberta = pendentes.find(({ id }) => id === escolhida) ?? pendentes[0];
+  if (aberta === undefined) {
+    return (
+      <Vazio titulo="Nenhuma entrega aguardando">
+        Quando um consultor marcado enviar uma entrega, ela aparece aqui.
+      </Vazio>
+    );
+  }
+  return (
+    <div className="grid gap-4 pt-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <ul aria-label="Aguardando você · mais antigas primeiro" className="flex flex-col border border-border bg-card">
+        {pendentes.map((entrega) => (
+          <li key={entrega.id} className="border-b border-border last:border-b-0">
+            <button
+              type="button"
+              aria-current={entrega.id === aberta.id ? 'true' : undefined}
+              onClick={() => {
+                setEscolhida(entrega.id);
+              }}
+              className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left hover:bg-secondary ${entrega.id === aberta.id ? 'border-l-3 border-primary bg-secondary' : ''}`}
+            >
+              <span className="flex justify-between gap-2 text-sm font-semibold">
+                {entrega.titulo}
+                <span className="text-xs font-semibold text-status-warning">{entrega.quando}</span>
+              </span>
+              <span className="text-[13px] text-muted-foreground">{entrega.detalhe}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <DetalheDaEntrega
+        key={aberta.id}
+        entrega={aberta}
+        aoDecidir={(decisao: DecisaoDaEntrega) => {
+          setDecididas((atuais) => [...atuais, aberta.id]);
+          props.aoDecidir(`${decisao === 'aprovada' ? 'Aprovada' : 'Devolvida com comentário'}: ${aberta.titulo}`);
+        }}
+      />
+    </div>
+  );
+}
+
+function PainelDasDespesas(props: {
+  readonly aprovacoes: AprovacoesDeExemplo;
+  readonly aoDecidir: (resumo: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4 pt-4">
+      {props.aprovacoes.despesas.map((despesa) => (
+        <PainelDeDespesas key={despesa.id} despesa={despesa} aoDecidir={props.aoDecidir} />
+      ))}
+    </div>
+  );
+}
+
+function ConteudoDasAprovacoes({ aprovacoes }: { readonly aprovacoes: AprovacoesDeExemplo }) {
+  const [aba, setAba] = useState('entregas');
+  const aviso = useNadaGravado();
+  const abas = [
+    { id: 'entregas', rotulo: `Entregas (${String(aprovacoes.entregas.length)})` },
+    { id: 'despesas', rotulo: `Despesas e km (${String(aprovacoes.despesas.length)})` },
+  ];
+  return (
+    <>
+      <AvisoNadaGravado acao={aviso.acao} />
+      <Abas rotulo="Tipo de aprovação" abas={abas} ativa={aba} aoMudar={setAba}>
+        {aba === 'entregas' ? (
+          <PainelDasEntregas aprovacoes={aprovacoes} aoDecidir={aviso.registrar} />
+        ) : (
+          <PainelDasDespesas aprovacoes={aprovacoes} aoDecidir={aviso.registrar} />
+        )}
+      </Abas>
+    </>
+  );
+}
+
+export function TelaAprovacoes() {
+  const { exemplos } = useCasosDeUso();
+  const leitura = useLeitura(exemplos.gestao.lerAprovacoes);
+  return (
+    <MolduraDaPagina>
+      <TopoDaTela sobretitulo="Gestão · Centro-Oeste · 6 aguardando" titulo="Aprovações" />
+      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo as aprovações…">
+        {(aprovacoes) => <ConteudoDasAprovacoes aprovacoes={aprovacoes} />}
+      </ConteudoDaLeitura>
+    </MolduraDaPagina>
+  );
+}

@@ -1,19 +1,15 @@
-import type { PapelNaEquipeMaxima } from '@central/dominio';
+import { podeAbrirArea, type PapelNaEquipeMaxima } from '@central/dominio';
 import { BotaoIcone } from '@central/ui';
-import { Briefcase, ChevronsLeft, ChevronsRight, Ruler } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Ruler } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BotaoSair, LogoDaMaxima, usePapeisDaSessao } from '../../acesso';
+import { CAMINHO_DA_CARTEIRA, CAMINHO_DOS_PADROES, PADROES_DO_MENU, PADROES_DO_NUCLEO } from '../caminhos.ts';
+import { gruposDoMenu, MENU_DO_NUCLEO } from '../menusDaMaxima.ts';
 import { ItemDoMenu, type ModoDoMenu } from './ItemDoMenu.tsx';
 import { SubitensDosPadroes } from './SubitensDosPadroes.tsx';
 import { SimboloDaMaxima } from './SimboloDaMaxima.tsx';
 
-export const CAMINHO_DA_CARTEIRA = '/carteira';
-export const CAMINHO_DOS_PADROES = '/padroes';
-export const CAMINHO_DAS_FAZENDAS = '/fazendas';
-export const CAMINHO_DAS_FORRAGEIRAS = `${CAMINHO_DOS_PADROES}/forrageiras`;
-export const CAMINHO_DOS_PARAMETROS_DE_MANEJO = `${CAMINHO_DOS_PADROES}/parametros-de-manejo`;
-
-const NOME_DO_PAPEL: Record<PapelNaEquipeMaxima, string> = {
+export const NOME_DO_PAPEL: Record<PapelNaEquipeMaxima, string> = {
   consultor: 'Consultor',
   gestor: 'Gestor',
   diretoria: 'Diretoria',
@@ -36,7 +32,7 @@ function TituloDoGrupo({ children, posicao }: { readonly children: string; reado
   );
 }
 
-function InicioDoGrupo({
+export function InicioDoGrupo({
   modo,
   titulo,
   posicao,
@@ -50,7 +46,7 @@ function InicioDoGrupo({
   return <span aria-hidden="true" className="mx-3 my-2 block h-px w-8 bg-border" />;
 }
 
-function MarcaDoMenu({ modo, aoAlternar }: { readonly modo: ModoDoMenu; readonly aoAlternar: () => void }) {
+export function MarcaDoMenu({ modo, aoAlternar }: { readonly modo: ModoDoMenu; readonly aoAlternar: () => void }) {
   if (modo === 'recolhido') {
     return (
       <div className="flex h-16 shrink-0 items-center justify-center border-b border-border">
@@ -93,48 +89,59 @@ function RodapeDoMenu({ modo, aoAlternar }: { readonly modo: ModoDoMenu; readonl
   );
 }
 
+export type VarianteDoMenu = 'nucleo' | 'completo';
+
 export type PropsDoMenuLateral = {
   readonly modo: ModoDoMenu;
   readonly aoAlternar: () => void;
   readonly contadorDaCarteira?: ReactNode;
+  readonly variante: VarianteDoMenu;
 };
 
-export function MenuLateral({ modo, aoAlternar, contadorDaCarteira }: PropsDoMenuLateral) {
+function ItensDaMaxima({ modo, contadorDaCarteira, variante }: Omit<PropsDoMenuLateral, 'aoAlternar'>) {
+  const papeis = usePapeisDaSessao();
+  const grupos = variante === 'completo' ? gruposDoMenu(papeis) : MENU_DO_NUCLEO;
+  return grupos.map(({ titulo, itens }, posicao) => (
+    <div key={titulo} className="flex flex-col gap-0.5">
+      <InicioDoGrupo modo={modo} titulo={titulo} posicao={posicao === 0 ? 'primeiro' : 'seguinte'} />
+      {itens.map((item) => (
+        <ItemDoMenu
+          key={item.para}
+          {...item}
+          modo={modo}
+          contador={item.para === CAMINHO_DA_CARTEIRA ? contadorDaCarteira : undefined}
+        />
+      ))}
+    </div>
+  ));
+}
+
+function ItensDosPadroes({ modo, variante }: Pick<PropsDoMenuLateral, 'modo' | 'variante'>) {
+  return (
+    <>
+      <InicioDoGrupo modo={modo} titulo="Padrões Máxima" posicao="seguinte" />
+      <ItemDoMenu para={CAMINHO_DOS_PADROES} rotulo="Padrões e versões" icone={Ruler} modo={modo} />
+      {modo === 'aberto' ? (
+        <SubitensDosPadroes subitens={variante === 'completo' ? PADROES_DO_MENU : PADROES_DO_NUCLEO} />
+      ) : null}
+    </>
+  );
+}
+
+export function MenuLateral({ modo, aoAlternar, contadorDaCarteira, variante }: PropsDoMenuLateral) {
   const papeis = usePapeisDaSessao();
   return (
     <aside
       aria-label="Menu lateral"
-      className={`sticky top-0 flex h-dvh shrink-0 flex-col border-r border-border bg-sidebar ${modo === 'recolhido' ? 'w-18' : 'w-66'}`}
+      className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-sidebar md:flex ${modo === 'recolhido' ? 'w-18' : 'w-66'}`}
     >
       <MarcaDoMenu modo={modo} aoAlternar={aoAlternar} />
       <nav
         aria-label="Navegação principal"
-        className={`flex grow flex-col gap-0.5 py-4 ${modo === 'recolhido' ? 'items-center' : 'px-3'}`}
+        className={`flex grow flex-col gap-0.5 overflow-y-auto py-4 ${modo === 'recolhido' ? 'items-center' : 'px-3'}`}
       >
-        <InicioDoGrupo modo={modo} titulo="Rotina" posicao="primeiro" />
-        <ItemDoMenu
-          para={CAMINHO_DA_CARTEIRA}
-          rotulo="Carteira"
-          icone={Briefcase}
-          ativoTambemEm={[CAMINHO_DAS_FAZENDAS]}
-          modo={modo}
-          contador={contadorDaCarteira}
-        />
-        {ehDiretoriaTecnica(papeis) ? (
-          <>
-            <InicioDoGrupo modo={modo} titulo="Padrões Máxima" posicao="seguinte" />
-            <ItemDoMenu para={CAMINHO_DOS_PADROES} rotulo="Padrões e versões" icone={Ruler} modo={modo} />
-            {modo === 'aberto' ? (
-              <SubitensDosPadroes
-                subitens={[
-                  { para: CAMINHO_DOS_PADROES, rotulo: 'Visão geral e versões' },
-                  { para: CAMINHO_DAS_FORRAGEIRAS, rotulo: 'Forrageiras' },
-                  { para: CAMINHO_DOS_PARAMETROS_DE_MANEJO, rotulo: 'Parâmetros de manejo' },
-                ]}
-              />
-            ) : null}
-          </>
-        ) : null}
+        <ItensDaMaxima modo={modo} contadorDaCarteira={contadorDaCarteira} variante={variante} />
+        {podeAbrirArea(papeis, 'padroes') ? <ItensDosPadroes modo={modo} variante={variante} /> : null}
       </nav>
       <RodapeDoMenu modo={modo} aoAlternar={aoAlternar} />
     </aside>

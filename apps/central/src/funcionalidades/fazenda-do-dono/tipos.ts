@@ -1,0 +1,204 @@
+export type SituacaoDoIndicador = 'ok' | 'warning' | 'danger' | 'estimado' | 'sem_base';
+
+export type IndicadorDoInicio = {
+  readonly id: string;
+  readonly rotulo: string;
+  readonly valor: string;
+  readonly unidade: string;
+  readonly situacao: SituacaoDoIndicador;
+  readonly detalhe: string;
+  readonly trecho: string;
+};
+
+export type CotacaoDoDia = {
+  readonly produto: string;
+  readonly preco: number;
+  readonly unidade: string;
+  readonly variacao: number;
+};
+
+export type InicioDaFazenda = {
+  readonly aprovacoesPendentes: number;
+  readonly entregaNova: string;
+  readonly acoesAbertas: number;
+  readonly acoesVencidas: number;
+  readonly chuvaDiaria: ReadonlyArray<number>;
+  readonly chuvaPrevistaMm: number;
+  readonly chuvaMediaMm: number;
+  readonly indicadores: ReadonlyArray<IndicadorDoInicio>;
+  readonly cotacoes: ReadonlyArray<CotacaoDoDia>;
+  readonly comentario: { readonly texto: string; readonly autor: string; readonly quando: string };
+  readonly entregas: ReadonlyArray<{ readonly id: string; readonly titulo: string; readonly estado: string }>;
+};
+
+export type LoteDoRebanho = {
+  readonly id: string;
+  readonly nome: string;
+  readonly pasto: string;
+  readonly categoria: string;
+  readonly cabecas: number;
+  readonly pesoMedioKg: number | null;
+};
+
+export type RebanhoDaFazenda = { readonly unidadesAnimais: number; readonly lotes: ReadonlyArray<LoteDoRebanho> };
+
+export type PastoDaFazenda = {
+  readonly id: string;
+  readonly nome: string;
+  readonly retiro: string;
+  readonly areaHa: number;
+  readonly cabecas: number;
+  readonly lotacao: 'ok' | 'warning' | 'danger' | 'vedado';
+  readonly invasoras: number | null;
+};
+
+export type PastagemDaFazenda = {
+  readonly eficienciaPercentual: number;
+  readonly pastos: ReadonlyArray<PastoDaFazenda>;
+};
+
+export type LoteDaNutricao = {
+  readonly id: string;
+  readonly lote: string;
+  readonly suplemento: string;
+  readonly consumoGramas: number;
+  readonly alvoGramas: number;
+  readonly custoPorCabeca: number;
+  readonly situacao: 'ok' | 'warning' | 'danger';
+};
+
+export type NutricaoDaFazenda = { readonly demandaDaSemanaKg: number; readonly lotes: ReadonlyArray<LoteDaNutricao> };
+
+export type SistemaDoPlano = {
+  readonly id: string;
+  readonly nome: string;
+  readonly planejado: number;
+  readonly realizado: number;
+  readonly proximaEtapa: string;
+};
+
+export type PlanoTaticoDaFazenda = { readonly vigencia: string; readonly sistemas: ReadonlyArray<SistemaDoPlano> };
+
+export type CompraPrevista = {
+  readonly id: string;
+  readonly insumo: string;
+  readonly dataLimite: string;
+  readonly quantidade: string;
+  readonly custoEstimado: number;
+  readonly diasQueDura: number;
+};
+
+export type SaldoDeEstoque = {
+  readonly id: string;
+  readonly insumo: string;
+  readonly saldo: string;
+  readonly usoPorDia: string;
+  readonly diasRestantes: number;
+  readonly custoMedio: number;
+};
+
+export type EstoqueDaFazenda = {
+  readonly compras: ReadonlyArray<CompraPrevista>;
+  readonly saldos: ReadonlyArray<SaldoDeEstoque>;
+};
+
+export type TipoDeEntrega = 'PAN' | 'Fechamento' | 'Relatório' | 'Retrospectiva';
+
+export type EntregaRecebida = {
+  readonly id: string;
+  readonly titulo: string;
+  readonly tipo: TipoDeEntrega;
+  readonly entregueEm: string;
+  readonly versao: number;
+  readonly nova: 'sim' | 'nao';
+  readonly comentario: string;
+};
+
+export type LadoDoConflito = { readonly quem: string; readonly valor: string; readonly quando: string };
+
+export type RevisaoDeSincronizacao = {
+  readonly id: string;
+  readonly tipo: 'Lote' | 'Batida' | 'Estoque';
+  readonly titulo: string;
+  readonly antes: string;
+  readonly ladoA: LadoDoConflito;
+  readonly ladoB: LadoDoConflito;
+  readonly impacto: string;
+};
+
+export type DocumentoDaFazenda = {
+  readonly id: string;
+  readonly nome: string;
+  readonly tipo: string;
+  readonly validade: string | null;
+  readonly situacao: 'em_dia' | 'vence' | 'vencido';
+  readonly evento: string | null;
+};
+
+export type DocumentosDaFazenda = {
+  readonly documentos: ReadonlyArray<DocumentoDaFazenda>;
+  readonly secoesDoDossie: ReadonlyArray<string>;
+};
+
+export type TipoDeEventoDaLinha = 'chuva' | 'pedido' | 'acao' | 'entrega' | 'morte';
+
+export type EventoDaLinhaDoTempo = {
+  readonly id: string;
+  readonly dia: string;
+  readonly tipo: TipoDeEventoDaLinha;
+  readonly titulo: string;
+  readonly detalhe: string;
+};
+
+export type DistribuicaoLancada = {
+  readonly id: string;
+  readonly dia: string;
+  readonly pasto: string;
+  readonly retiro: string;
+  readonly sacos: number;
+  readonly cocho: 'boa' | 'ruim' | 'sem_dado';
+  readonly sobraAntes: 'sim' | 'nao' | 'sem_dado';
+  readonly local: string;
+  readonly lancadoPor: string;
+  readonly envio: 'enviado' | 'aguardando' | 'problema';
+};
+
+export type HistoricoDeDistribuicoes = {
+  readonly periodo: string;
+  readonly retiros: ReadonlyArray<string>;
+  readonly pastosAtendidos: number;
+  readonly pastosTotal: number;
+  readonly pastosSemDistribuicao: ReadonlyArray<string>;
+  readonly pesoDoSacoKg: number;
+  readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
+};
+
+export type PerguntaDeAjuda = { readonly pergunta: string; readonly resposta: string };
+
+export type TemaDeAjuda = {
+  readonly id: string;
+  readonly titulo: string;
+  readonly soOnline: 'sim' | 'nao';
+  readonly perguntas: ReadonlyArray<PerguntaDeAjuda>;
+};
+
+export type AjudaDaFazenda = { readonly temas: ReadonlyArray<TemaDeAjuda>; readonly consultora: string };
+
+export type ResultadoDeBusca = {
+  readonly id: string;
+  readonly tipo: 'lote' | 'pasto' | 'entrega' | 'documento';
+  readonly titulo: string;
+  readonly contexto: string;
+};
+
+export type AvisoDaFazenda = {
+  readonly id: string;
+  readonly gravidade: 'danger' | 'conflict' | 'warning' | 'info';
+  readonly titulo: string;
+  readonly texto: string;
+  readonly quando: string;
+};
+
+export type AjustesDaFazenda = { readonly pesoDoSacoKg: number; readonly capacidadeDoVeiculoKg: number };
+
+export type PreferenciasDaPessoa = { readonly iniciais: string; readonly pendentes: number };

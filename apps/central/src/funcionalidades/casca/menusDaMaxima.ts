@@ -1,0 +1,104 @@
+import { podeAbrirArea, type AreaDaMaxima, type PapelNaEquipeMaxima } from '@central/dominio';
+import {
+  BookOpen,
+  Briefcase,
+  Calendar,
+  ChartNoAxesColumn,
+  CircleHelp,
+  Cpu,
+  FileText,
+  Gauge,
+  ListChecks,
+  Percent,
+  Receipt,
+  ShieldCheck,
+  Smile,
+  Sun,
+  TrendingUp,
+  TriangleAlert,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react';
+import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHOS_DA_MAXIMA as C } from './caminhos.ts';
+
+export type ItemDeMenu = {
+  readonly para: string;
+  readonly rotulo: string;
+  readonly icone: LucideIcon;
+  readonly ativoTambemEm?: ReadonlyArray<string>;
+};
+
+export type GrupoDeMenu = {
+  readonly titulo: string;
+  readonly area: AreaDaMaxima;
+  readonly itens: ReadonlyArray<ItemDeMenu>;
+};
+
+const ITEM = {
+  meuDia: { para: C.meuDia, rotulo: 'Meu dia', icone: Sun, ativoTambemEm: [C.visitas] },
+  carteira: {
+    para: CAMINHO_DA_CARTEIRA,
+    rotulo: 'Carteira',
+    icone: Briefcase,
+    ativoTambemEm: [CAMINHO_DAS_FAZENDAS, '/clientes', C.implantacao],
+  },
+  agenda: { para: C.agenda, rotulo: 'Agenda', icone: Calendar },
+  alertas: { para: C.alertas, rotulo: 'Alertas', icone: TriangleAlert },
+  acoes: { para: C.acoes, rotulo: 'Ações', icone: ListChecks },
+  equipe: { para: C.equipe, rotulo: 'Equipe', icone: UsersRound, ativoTambemEm: [C.distribuir] },
+  aprovacoes: { para: C.aprovacoes, rotulo: 'Aprovações', icone: ShieldCheck },
+} as const satisfies Readonly<Record<string, ItemDeMenu>>;
+
+const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
+  {
+    titulo: 'Rotina',
+    area: 'rotina',
+    itens: [ITEM.meuDia, ITEM.carteira, ITEM.agenda, ITEM.alertas, ITEM.acoes],
+  },
+  {
+    titulo: 'Gestão',
+    area: 'gestao',
+    itens: [
+      ITEM.equipe,
+      { para: C.carteiraDaRegiao, rotulo: 'Carteira da região', icone: Briefcase },
+      { para: C.nucleoDaRegiao, rotulo: 'Núcleo da região', icone: TrendingUp },
+      ITEM.aprovacoes,
+      { para: C.contratos, rotulo: 'Contratos e renovações', icone: FileText },
+      { para: C.capacidade, rotulo: 'Capacidade e custo', icone: Gauge },
+      { para: C.satisfacao, rotulo: 'Satisfação', icone: Smile },
+      { para: C.relatorio, rotulo: 'Relatório gerencial', icone: ChartNoAxesColumn },
+    ],
+  },
+  {
+    titulo: 'Diretoria',
+    area: 'diretoria',
+    itens: [
+      { para: C.margem, rotulo: 'Margem por cliente', icone: Percent },
+      { para: C.custoDeIa, rotulo: 'Custo de IA', icone: Cpu },
+    ],
+  },
+  {
+    titulo: 'Planejamento e apoio',
+    area: 'rotina',
+    itens: [
+      { para: C.previsaoDeNucleo, rotulo: 'Previsão de núcleo', icone: TrendingUp },
+      { para: C.conhecimento, rotulo: 'Conhecimento', icone: BookOpen },
+      { para: C.despesas, rotulo: 'Despesas e km', icone: Receipt },
+      { para: C.ajuda, rotulo: 'Ajuda', icone: CircleHelp },
+    ],
+  },
+];
+
+export function gruposDoMenu(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<GrupoDeMenu> {
+  return GRUPOS.filter(({ area }) => podeAbrirArea(papeis, area));
+}
+
+export function atalhosDoCelular(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<ItemDeMenu> {
+  return podeAbrirArea(papeis, 'gestao')
+    ? [ITEM.meuDia, ITEM.equipe, ITEM.aprovacoes, ITEM.alertas]
+    : [ITEM.meuDia, ITEM.carteira, ITEM.agenda, ITEM.alertas];
+}
+
+export const MENU_DO_NUCLEO: ReadonlyArray<GrupoDeMenu> = [
+  { titulo: 'Rotina', area: 'rotina', itens: [ITEM.carteira] },
+];

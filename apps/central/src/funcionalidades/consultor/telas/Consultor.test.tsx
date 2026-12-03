@@ -1,0 +1,149 @@
+import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+
+configure({ asyncUtilTimeout: 5_000 });
+
+const NADA_GRAVADO = /Exemplo: nada foi gravado/;
+
+const TELAS: ReadonlyArray<readonly [string, string]> = [
+  ['/despesas', 'Despesas e km'],
+  ['/conhecimento', 'Conhecimento'],
+  ['/assistente', 'Assistente'],
+  ['/busca', 'Busca'],
+  ['/notificacoes', 'Notificações'],
+  ['/previsao-de-nucleo', 'Previsão de núcleo'],
+  ['/clientes/novo', 'Novo cliente'],
+  ['/implantacao/f1', 'Implantação'],
+  ['/ajuda', 'Ajuda'],
+  ['/perfil', 'Perfil e preferências'],
+  ['/perfil/agentes', 'Agentes conectados'],
+];
+
+async function abrir(caminho: string) {
+  const aberto = abrirComoPapel('consultor', caminho, { flags: CENTRAL_COMPLETA });
+  await waitFor(() => {
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+  return aberto;
+}
+
+function digitar(rotulo: string, valor: string) {
+  fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
+}
+
+describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
+  it.each(TELAS)('%s abre com o título "%s" e o selo de exemplo', async (caminho, titulo) => {
+    await abrir(caminho);
+    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
+    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
+  });
+
+  it('T-108 · o envio do mês fica desligado enquanto faltar comprovante e diz o que falta', async () => {
+    await abrir('/despesas');
+    const envio = await screen.findByRole('button', { name: 'Anexe 2 foto(s) para enviar' });
+    expect(envio.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-108 · lançar despesa entra na tabela e avisa que nada foi gravado', async () => {
+    await abrir('/despesas');
+    fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
+    digitar('Dia (dd/mm)', '28/11');
+    digitar('Valor (R$)', '40');
+    const gaveta = within(screen.getByRole('dialog'));
+    fireEvent.click(gaveta.getByRole('button', { name: 'Lançar despesa' }));
+    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+    expect(screen.getByText('28/11')).toBeTruthy();
+  });
+
+  it('T-109 · concluir um módulo atualiza o progresso só na tela', async () => {
+    await abrir('/conhecimento');
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar como concluído: Sanitário e mortalidade' }));
+    expect(await screen.findByText('3 de 5')).toBeTruthy();
+    expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
+  });
+
+  it('T-110 · a pergunta recebe resposta de exemplo e a ação sugerida não grava nada', async () => {
+    await abrir('/assistente');
+    digitar('Pergunte sobre os dados da carteira', 'Quais lotes estão no vermelho?');
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByText(/Resposta de exemplo/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e criar' }));
+    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+  });
+
+  it('T-111 · a busca filtra por texto e mostra o vazio', async () => {
+    await abrir('/busca');
+    digitar('Buscar cliente, fazenda, lote, pasto, entrega ou documento', 'aroeira 3');
+    expect(await screen.findByText('Pasto Aroeira 3')).toBeTruthy();
+    expect(screen.queryByText('Fazenda Boa Vista')).toBeNull();
+    digitar('Buscar cliente, fazenda, lote, pasto, entrega ou documento', 'zzz');
+    expect(await screen.findByRole('heading', { name: 'Nada encontrado' })).toBeTruthy();
+  });
+
+  it('T-112 · marcar um aviso como lido só vale na tela', async () => {
+    await abrir('/notificacoes');
+    fireEvent.click(await screen.findByRole('button', { name: /Marcar como lida: 1 conflito/ }));
+    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+    expect(screen.getByText('Lida')).toBeTruthy();
+  });
+
+  it('T-113 · a previsão mostra "≈" no total e troca para quilos', async () => {
+    await abrir('/previsao-de-nucleo');
+    expect(await screen.findByText('≈ 1.630')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Quilos' }));
+    expect(await screen.findByText('≈ 48.900')).toBeTruthy();
+    expect(screen.getByText('sem núcleo Máxima')).toBeTruthy();
+  });
+
+  it('T-120 · CNPJ já cadastrado bloqueia o avanço e mostra a saída', async () => {
+    await abrir('/clientes/novo');
+    digitar('CNPJ', '12.345.678/0001-90');
+    expect(await screen.findByText('Já existe um cliente com este CNPJ.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Abrir a carteira' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Documento já cadastrado' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-120 · cliente novo percorre as etapas e a criação avisa que nada foi gravado', async () => {
+    await abrir('/clientes/novo');
+    digitar('CNPJ', '11.111.111/0001-11');
+    digitar('Nome ou razão social', 'Agropecuária Nova');
+    fireEvent.click(screen.getByRole('button', { name: 'Avançar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avançar' }));
+    digitar('Nome da fazenda', 'Fazenda Nova');
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar fazenda' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avançar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar cliente' }));
+    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+  });
+
+  it('T-121 · a implantação importa pastos e salva lotes só em exemplo', async () => {
+    await abrir('/implantacao/f1');
+    for (let passo = 0; passo < 2; passo += 1) fireEvent.click(await screen.findByRole('button', { name: 'Avançar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar KML, KMZ ou GeoJSON' }));
+    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Avançar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar mais uma linha' }));
+    expect(screen.getByRole('button', { name: 'Salvar todos os lotes (3)' })).toBeTruthy();
+  });
+
+  it('T-410 · a ajuda filtra as perguntas', async () => {
+    await abrir('/ajuda');
+    digitar('Buscar na ajuda', 'recibo');
+    expect(await screen.findByText('Preciso de foto do recibo?')).toBeTruthy();
+    expect(screen.queryByText('Como faço check-in sem sinal?')).toBeNull();
+  });
+
+  it('T-007 · salvar as preferências avisa que nada foi gravado', async () => {
+    await abrir('/perfil');
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar preferências' }));
+    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+  });
+
+  it('T-008 · revogar um agente marca como revogado só na tela', async () => {
+    await abrir('/perfil/agentes');
+    fireEvent.click(await screen.findByRole('button', { name: 'Revogar Assistente de planilhas' }));
+    expect(await screen.findByText('Revogado')).toBeTruthy();
+    expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
+  });
+});

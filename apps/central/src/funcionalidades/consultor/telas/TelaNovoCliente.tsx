@@ -1,0 +1,113 @@
+import { Botao } from '@central/ui';
+import { useState } from 'react';
+import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
+import { EtapasDoAssistente } from '../componentes/EtapasDoAssistente.tsx';
+import {
+  achouDuplicado,
+  EtapaDasFazendas,
+  EtapaDoProdutor,
+  EtapaDosSocios,
+  rotuloDoDocumento,
+  type RascunhoDeCliente,
+} from '../componentes/EtapasDoCliente.tsx';
+import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import type { CadastroDeClientes } from '../tipos.ts';
+
+export const prancheta = 'T-120' as const;
+
+const ETAPAS = ['Produtor', 'Sócios', 'Fazendas', 'Revisão'];
+
+const VAZIO: RascunhoDeCliente = { tipo: 'empresa', documento: '', nome: '', socios: [], fazendas: [] };
+
+function oQueFalta(rascunho: RascunhoDeCliente, etapa: number, cadastro: CadastroDeClientes) {
+  if (etapa === 0) {
+    if (rascunho.documento.trim() === '') return `Informe o ${rotuloDoDocumento(rascunho.tipo)}`;
+    if (achouDuplicado(cadastro, rascunho.documento) !== undefined) return 'Documento já cadastrado';
+    if (rascunho.nome.trim() === '') return 'Informe o nome do produtor';
+  }
+  if (etapa === 2 && rascunho.fazendas.length === 0) return 'Adicione uma fazenda';
+  return null;
+}
+
+function Revisao({ rascunho }: { readonly rascunho: RascunhoDeCliente }) {
+  return (
+    <dl className="grid max-w-[560px] grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+      <dt className="text-muted-foreground">{rotuloDoDocumento(rascunho.tipo)}</dt>
+      <dd>{rascunho.documento}</dd>
+      <dt className="text-muted-foreground">Produtor</dt>
+      <dd>{rascunho.nome}</dd>
+      <dt className="text-muted-foreground">Sócios</dt>
+      <dd>{rascunho.socios.join(', ') || 'nenhum'}</dd>
+      <dt className="text-muted-foreground">Fazendas</dt>
+      <dd>{rascunho.fazendas.map((fazenda) => fazenda.nome).join(', ')}</dd>
+    </dl>
+  );
+}
+
+function CorpoDoNovoCliente({ cadastro }: { readonly cadastro: CadastroDeClientes }) {
+  const [rascunho, setRascunho] = useState(VAZIO);
+  const [etapa, setEtapa] = useState(0);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const falta = oQueFalta(rascunho, etapa, cadastro);
+  const mudar = (parte: Partial<RascunhoDeCliente>) => {
+    setRascunho((atual) => ({ ...atual, ...parte }));
+  };
+  const ultima = etapa === ETAPAS.length - 1;
+  return (
+    <>
+      <EtapasDoAssistente etapas={ETAPAS} atual={etapa} />
+      {etapa === 0 ? (
+        <EtapaDoProdutor rascunho={rascunho} mudar={mudar} duplicado={achouDuplicado(cadastro, rascunho.documento)} />
+      ) : null}
+      {etapa === 1 ? <EtapaDosSocios rascunho={rascunho} mudar={mudar} /> : null}
+      {etapa === 2 ? <EtapaDasFazendas rascunho={rascunho} cadastro={cadastro} mudar={mudar} /> : null}
+      {ultima ? <Revisao rascunho={rascunho} /> : null}
+      <AvisoDeExemplo mensagem={aviso} />
+      <div className="flex flex-wrap gap-3">
+        {etapa > 0 ? (
+          <Botao
+            variante="secundario"
+            onClick={() => {
+              setEtapa(etapa - 1);
+            }}
+          >
+            Voltar
+          </Botao>
+        ) : null}
+        {ultima ? (
+          <Botao
+            onClick={() => {
+              setAviso('O cliente não foi criado.');
+            }}
+          >
+            Criar cliente
+          </Botao>
+        ) : (
+          <Botao
+            disabled={falta !== null}
+            onClick={() => {
+              setEtapa(etapa + 1);
+            }}
+          >
+            {falta ?? 'Avançar'}
+          </Botao>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function TelaNovoCliente() {
+  const { exemplos } = useCasosDeUso();
+  return (
+    <TelaDeExemplo
+      ler={exemplos.consultor.lerCadastroDeClientes}
+      sobretitulo="Carteira"
+      titulo="Novo cliente"
+      descricao="CPF ou CNPJ repetido é bloqueado. Sócios e fazendas entram depois do produtor."
+    >
+      {(cadastro) => <CorpoDoNovoCliente cadastro={cadastro} />}
+    </TelaDeExemplo>
+  );
+}
