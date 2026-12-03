@@ -1,77 +1,102 @@
 import type { LancadoNoAparelho } from '@central/aplicacao';
-import { BotaoDeCampo, Botao } from '@central/ui';
-import { CircleCheck, CircleX, Hourglass, Smartphone, type LucideIcon } from 'lucide-react';
+import { cn } from '@central/ui';
+import { CircleCheck, CircleX, Clock, CloudUpload, type LucideIcon } from 'lucide-react';
 
 export type PropsResultadoDaTransferencia = {
   readonly salvo: LancadoNoAparelho | null;
   readonly erro: string | null;
   readonly online: boolean;
+  readonly resumo: string;
   readonly aoCorrigir: () => void;
   readonly aoNova: () => void;
   readonly aoConcluir: () => void;
 };
 
-type Caso = { readonly icone: LucideIcon; readonly titulo: string; readonly texto: string; readonly cor: string };
+type Caso = {
+  readonly icone: LucideIcon;
+  readonly titulo: string;
+  readonly texto: string;
+  readonly faixa: string;
+  readonly cor: string;
+};
 
 function casoDoResultado({
   salvo,
   erro,
   online,
-}: Pick<PropsResultadoDaTransferencia, 'salvo' | 'erro' | 'online'>): Caso {
+  resumo,
+}: Pick<PropsResultadoDaTransferencia, 'salvo' | 'erro' | 'online' | 'resumo'>): Caso {
   if (salvo === null) {
     return {
       icone: CircleX,
       titulo: 'Não foi possível transferir',
       texto: erro ?? 'Confira os dados e tente de novo.',
-      cor: 'border-status-danger bg-status-danger-soft text-status-danger',
+      faixa: 'border-t-status-danger',
+      cor: 'text-status-danger',
     };
   }
   if (salvo.decisao === 'pode_com_aprovacao') {
     return {
-      icone: Hourglass,
+      icone: Clock,
       titulo: 'Aguardando aprovação',
-      texto: 'O pedido ficou salvo no aparelho. A transferência só vale depois que o gestor aprovar.',
-      cor: 'border-status-info bg-status-info-soft text-status-info',
+      texto: 'O pedido ficou salvo no aparelho. Os animais continuam na origem até o gestor aprovar.',
+      faixa: 'border-t-status-info',
+      cor: 'text-status-info',
     };
   }
   return online
     ? {
         icone: CircleCheck,
-        titulo: 'Transferência registrada',
-        texto: 'Salva no aparelho e já indo para a fazenda.',
-        cor: 'border-status-ok bg-status-ok-soft text-status-ok',
+        titulo: 'Transferência concluída',
+        texto: resumo,
+        faixa: 'border-t-status-ok',
+        cor: 'text-status-ok',
       }
     : {
-        icone: Smartphone,
+        icone: CloudUpload,
         titulo: 'Salva no aparelho',
-        texto: 'Sem sinal: vai para a fazenda quando conectar.',
-        cor: 'border-status-offline bg-status-offline-soft text-status-offline',
+        texto: 'Vai ser enviada sozinha quando tiver sinal. Os animais só mudam de pasto depois do envio.',
+        faixa: 'border-t-status-offline',
+        cor: 'text-status-offline',
       };
 }
+
+const BOTAO =
+  'flex h-13 min-w-0 flex-1 items-center justify-center px-2 text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
 export function ResultadoDaTransferencia({
   salvo,
   erro,
   online,
+  resumo,
   aoCorrigir,
   aoNova,
   aoConcluir,
 }: PropsResultadoDaTransferencia) {
-  const { icone: Icone, titulo, texto, cor } = casoDoResultado({ salvo, erro, online });
+  const { icone: Icone, titulo, texto, faixa, cor } = casoDoResultado({ salvo, erro, online, resumo });
   return (
-    <section role={salvo === null ? 'alert' : 'status'} className={`flex flex-col gap-3 border-2 p-4 ${cor}`}>
-      <Icone aria-hidden="true" size={32} strokeWidth={2} />
-      <h2 className="text-xl leading-6 font-semibold">{titulo}</h2>
-      <p className="text-base leading-6 text-foreground">{texto}</p>
+    <section
+      role={salvo === null ? 'alert' : 'status'}
+      className={cn('flex flex-col gap-2.5 border-t-3 bg-card p-4', faixa)}
+    >
+      <div className="flex items-center gap-2.5">
+        <Icone aria-hidden="true" size={24} strokeWidth={2} className={cn('shrink-0', cor)} />
+        <h2 className="font-body text-lg leading-5.5 font-semibold">{titulo}</h2>
+      </div>
+      <p className="text-base leading-5">{texto}</p>
       {salvo === null ? (
-        <BotaoDeCampo onClick={aoCorrigir}>Corrigir</BotaoDeCampo>
+        <button type="button" onClick={aoCorrigir} className={cn(BOTAO, 'bg-primary text-primary-foreground')}>
+          Corrigir quantidades
+        </button>
       ) : (
-        <BotaoDeCampo onClick={aoConcluir}>Voltar ao rebanho</BotaoDeCampo>
-      )}
-      {salvo === null ? null : (
-        <Botao variante="secundario" onClick={aoNova} className="min-h-12 w-full">
-          Nova transferência
-        </Botao>
+        <div className="flex gap-2">
+          <button type="button" onClick={aoNova} className={cn(BOTAO, 'bg-primary text-primary-foreground')}>
+            Nova transferência
+          </button>
+          <button type="button" onClick={aoConcluir} className={cn(BOTAO, 'border-2 border-input')}>
+            Voltar ao início
+          </button>
+        </div>
       )}
     </section>
   );

@@ -1,8 +1,8 @@
 import type { LinhaDoLote, PacoteDoCampo } from '@central/dominio';
-import { NumeroComUnidade } from '@central/ui';
 import { numero } from '../../../componentes/formatos.ts';
 import { rotuloDaLinha } from '../apoioDoRebanho.ts';
 import { ultimaPesagem, type PesoDigitado } from '../regrasDaPesagem.ts';
+import { NumeroDoCampo } from './NumeroDoCampo.tsx';
 
 export type PropsLinhaDePesagem = {
   readonly foto: PacoteDoCampo;
@@ -14,27 +14,22 @@ export type PropsLinhaDePesagem = {
 export function LinhaDePesagem({ foto, linha, digitado, aoMudar }: PropsLinhaDePesagem) {
   const nome = rotuloDaLinha(foto, linha);
   return (
-    <li className="flex flex-col gap-2 border-b border-border p-3 last:border-b-0">
-      <span className="text-base leading-5 font-semibold">{nome}</span>
-      <span className="text-base leading-5">{`${numero(linha.cabecas)} cab · ${ultimaPesagem(linha)}`}</span>
-      <div className="grid grid-cols-2 gap-3">
-        <NumeroComUnidade
+    <li className="flex min-h-18 items-center gap-2 border-b border-border px-3 py-2 last:border-b-0">
+      <span className="flex min-w-0 grow flex-col">
+        <span className="text-base leading-5 font-semibold">{nome}</span>
+        <span className="text-base leading-5">{`${numero(linha.cabecas)} cab · ${ultimaPesagem(linha)}`}</span>
+      </span>
+      <div className="w-32 shrink-0">
+        <NumeroDoCampo
           rotulo={`Peso médio · ${nome}`}
+          estiloDoRotulo="oculto"
+          tamanho="compacto"
           unidade="kg"
           placeholder="—"
-          value={digitado.peso}
-          onChange={(evento) => {
-            aoMudar({ peso: evento.target.value });
-          }}
-        />
-        <NumeroComUnidade
-          rotulo={`Animais pesados · ${nome}`}
-          unidade="cab"
-          inputMode="numeric"
-          placeholder="—"
-          value={digitado.pesados}
-          onChange={(evento) => {
-            aoMudar({ pesados: evento.target.value });
+          valor={digitado.peso}
+          aspecto={digitado.peso.trim() === '' ? 'vazio' : 'cheio'}
+          aoMudar={(peso) => {
+            aoMudar({ peso });
           }}
         />
       </div>

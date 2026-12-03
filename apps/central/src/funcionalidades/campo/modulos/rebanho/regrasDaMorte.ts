@@ -56,7 +56,7 @@ export function situacaoDaMorte(
     causa,
     cabecas,
     acima,
-    erroDaQuantidade: acima ? `Passa do lote: só há ${numero(linha.cabecas)} cabeças nesta linha.` : undefined,
+    erroDaQuantidade: acima ? `Passa dos ${numero(linha.cabecas)} animais da linha. Confira o número.` : undefined,
   };
   return { ...base, oQueFalta: oQueFalta(base, valores.descricao) };
 }

@@ -1,5 +1,6 @@
-import { CampoDeTexto, NumeroComUnidade } from '@central/ui';
 import type { SituacaoDaSaida, TipoDeSaida, ValoresDaSaida } from '../regrasDaSaida.ts';
+import { NumeroDoCampo } from './NumeroDoCampo.tsx';
+import { TextoDoCampo } from './TextoDoCampo.tsx';
 
 export type PropsCamposDoRomaneio = {
   readonly tipo: TipoDeSaida;
@@ -8,44 +9,57 @@ export type PropsCamposDoRomaneio = {
   readonly mudar: (mudanca: Partial<ValoresDaSaida>) => void;
 };
 
-function Carcaca({ valores, situacao, mudar }: Omit<PropsCamposDoRomaneio, 'tipo'>) {
+function Rendimento({ rendimento }: { readonly rendimento: string | null }) {
   return (
-    <>
-      <NumeroComUnidade
-        rotulo="Peso da carcaça (romaneio)"
-        unidade="kg"
-        value={valores.carcaca}
-        onChange={(evento) => {
-          mudar({ carcaca: evento.target.value });
-        }}
-      />
-      <p className="flex items-center justify-between border-l-4 border-status-info bg-status-info-soft p-3 text-base">
-        <span>Rendimento</span>
-        <span className="font-semibold tabular-nums">{situacao.rendimento ?? 'sem pesagem'}</span>
-      </p>
-    </>
+    <p className="flex justify-between bg-secondary px-3 py-2.5 text-base leading-5 tabular-nums">
+      <span>Rendimento de carcaça</span>
+      <span className="font-semibold">{rendimento ?? 'sem pesagem'}</span>
+    </p>
   );
 }
 
 export function CamposDoRomaneio({ tipo, valores, situacao, mudar }: PropsCamposDoRomaneio) {
+  const abate = tipo === 'abate';
   return (
     <>
-      <NumeroComUnidade
-        rotulo={tipo === 'abate' ? 'Peso vivo (romaneio)' : 'Peso vivo (opcional)'}
-        unidade="kg"
-        value={valores.vivo}
-        onChange={(evento) => {
-          mudar({ vivo: evento.target.value });
-        }}
-      />
-      {tipo === 'abate' ? <Carcaca valores={valores} situacao={situacao} mudar={mudar} /> : null}
-      <CampoDeTexto
-        rotulo="GTA (opcional)"
-        value={valores.gta}
-        onChange={(evento) => {
-          mudar({ gta: evento.target.value });
-        }}
-      />
+      <div className="flex flex-col gap-2">
+        {abate ? <span className="text-base leading-5 font-semibold">Romaneio do frigorífico</span> : null}
+        <div className="flex gap-2">
+          <NumeroDoCampo
+            estiloDoRotulo="leve"
+            tamanho="compacto"
+            rotulo={abate ? 'Peso vivo total' : 'Peso vivo total (opcional)'}
+            unidade="kg"
+            valor={valores.vivo}
+            aoMudar={(vivo) => {
+              mudar({ vivo });
+            }}
+          />
+          {abate ? (
+            <NumeroDoCampo
+              estiloDoRotulo="leve"
+              tamanho="compacto"
+              rotulo="Peso de carcaça"
+              unidade="kg"
+              valor={valores.carcaca}
+              aoMudar={(carcaca) => {
+                mudar({ carcaca });
+              }}
+            />
+          ) : null}
+        </div>
+        {abate ? <Rendimento rendimento={situacao.rendimento} /> : null}
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-base leading-5 font-semibold">Documentos</span>
+        <TextoDoCampo
+          rotulo="GTA (opcional)"
+          valor={valores.gta}
+          aoMudar={(gta) => {
+            mudar({ gta });
+          }}
+        />
+      </div>
     </>
   );
 }

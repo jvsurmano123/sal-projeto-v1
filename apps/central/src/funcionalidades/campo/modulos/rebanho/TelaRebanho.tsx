@@ -20,8 +20,8 @@ function AvisoDoPerfil({ comercio, transferencia }: PropsAvisoDoPerfil) {
   const viraPedido = transferencia === 'pode_com_aprovacao';
   if (!semComercio && !viraPedido) return null;
   return (
-    <p className="flex items-start gap-3 bg-secondary p-3 text-base leading-6">
-      <Info aria-hidden="true" size={24} className="mt-0.5 shrink-0" />
+    <p className="flex items-start gap-2 bg-secondary p-3 text-base leading-5">
+      <Info aria-hidden="true" size={20} className="shrink-0" />
       <span>
         {semComercio ? 'Compra, venda e abate não aparecem para o seu perfil. ' : null}
         {viraPedido ? (
@@ -47,8 +47,10 @@ export function TelaRebanho() {
       titulo="Rebanho"
       subtitulo={`${retiroNome ?? 'Todos os retiros'} · ${numero(cabecas)} cab em ${String(lotes.length)} lotes`}
     >
-      <h2 className="text-base leading-5.5 font-semibold">O que aconteceu?</h2>
-      <AcoesDoRebanho base={`/campo/${fazendaId}/rebanho`} comComercio={comercio !== null} sugestoes={sugestoes} />
+      <section className="flex flex-col gap-2">
+        <h2 className="font-body text-base leading-5.5 font-semibold">O que aconteceu?</h2>
+        <AcoesDoRebanho base={`/campo/${fazendaId}/rebanho`} comComercio={comercio !== null} sugestoes={sugestoes} />
+      </section>
       <AvisoDoPerfil comercio={comercio} transferencia={transferencia} />
       <LotesDoRetiro foto={campo.foto} lotes={lotes} fila={campo.fila} />
     </TelaDoCampo>

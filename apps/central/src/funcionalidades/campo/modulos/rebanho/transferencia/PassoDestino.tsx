@@ -23,12 +23,14 @@ function SomaDosDestinos({ soma, total }: { readonly soma: number; readonly tota
       <p
         role="status"
         className={cn(
-          'flex items-center justify-between border-l-4 p-3 text-base',
+          'flex items-center justify-between border-l-3 p-3 text-base',
           fecha ? 'border-status-ok bg-status-ok-soft' : 'border-status-warning bg-status-warning-soft',
         )}
       >
         <span className="font-semibold">Soma dos destinos</span>
-        <span className="font-semibold tabular-nums">{`${numero(soma)} de ${numero(total)}${fecha ? ' ✓' : ''}`}</span>
+        <span
+          className={cn('font-bold tabular-nums', fecha && 'text-status-ok')}
+        >{`${numero(soma)} de ${numero(total)}${fecha ? ' ✓' : ''}`}</span>
       </p>
       {soma < total && soma > 0 ? (
         <AvisoDoRebanho tom="informativo">{`Os outros ${numero(total - soma)} cab ficam no pasto de origem.`}</AvisoDoRebanho>
@@ -47,7 +49,7 @@ export function PassoDestino({ foto, origem, dia, estado, aoMudar }: PropsPassoD
     });
   };
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <ModosDeDestino
         modo={estado.modo}
         total={total}
@@ -86,7 +88,7 @@ export function PassoDestino({ foto, origem, dia, estado, aoMudar }: PropsPassoD
               proxima: estado.proxima + 1,
             });
           }}
-          className="flex min-h-12 items-center justify-center gap-2 border-2 border-dashed border-input text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          className="flex h-12 items-center justify-center gap-2 border-2 border-dashed border-input text-base font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           <Plus aria-hidden="true" size={20} />
           Adicionar outro pasto
