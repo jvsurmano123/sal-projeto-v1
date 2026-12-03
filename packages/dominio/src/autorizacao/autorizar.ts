@@ -119,25 +119,24 @@ function ehResponsavel(usuarioId: string, acao: AcaoNaFazenda): boolean {
   return acao.tipo === 'marcar_acao_como_feita' && acao.responsavelId === usuarioId;
 }
 
+const CONDICAO_DA_PERMISSAO: Record<
+  Permissao,
+  (vinculo: VinculoComAFazenda, acao: AcaoNaFazenda, usuarioId: string) => DecisaoDeAutorizacao | undefined
+> = {
+  pode: () => 'pode',
+  pode_com_aprovacao: () => 'pode_com_aprovacao',
+  so_nos_retiros_dele: (vinculo, acao) => (ehRetiroDoVinculo(vinculo, acao) ? 'pode' : undefined),
+  so_o_proprio_evento: (_, acao, usuarioId) => (ehProprioEventoNoMesAberto(usuarioId, acao) ? 'pode' : undefined),
+  so_se_responsavel: (_, acao, usuarioId) => (ehResponsavel(usuarioId, acao) ? 'pode' : undefined),
+  nao_pode: () => undefined,
+};
+
 function decisaoDoVinculo(
   vinculo: VinculoComAFazenda,
   acao: AcaoNaFazenda,
   usuarioId: string,
 ): DecisaoDeAutorizacao | undefined {
-  switch (permissaoDoVinculo(vinculo, acao)) {
-    case 'pode':
-      return 'pode';
-    case 'pode_com_aprovacao':
-      return 'pode_com_aprovacao';
-    case 'so_nos_retiros_dele':
-      return ehRetiroDoVinculo(vinculo, acao) ? 'pode' : undefined;
-    case 'so_o_proprio_evento':
-      return ehProprioEventoNoMesAberto(usuarioId, acao) ? 'pode' : undefined;
-    case 'so_se_responsavel':
-      return ehResponsavel(usuarioId, acao) ? 'pode' : undefined;
-    case 'nao_pode':
-      return undefined;
-  }
+  return CONDICAO_DA_PERMISSAO[permissaoDoVinculo(vinculo, acao)](vinculo, acao, usuarioId);
 }
 
 function melhorAutorizacao(
