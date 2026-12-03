@@ -96,3 +96,4 @@ export {
   type SalvarRascunhoDoDocumento,
   type TipoDoDocumentoDoNucleo,
 } from './documentosDoNucleo.ts';
+export * from './campo/index.ts';

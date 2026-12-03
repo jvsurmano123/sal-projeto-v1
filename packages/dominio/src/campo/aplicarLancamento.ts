@@ -1,0 +1,105 @@
+import { criarDiaDaFazenda } from '../compartilhado/datas.ts';
+import { sucesso } from '../compartilhado/resultado.ts';
+import { aplicarDistribuicao } from './aplicarDistribuicao.ts';
+import { aplicarAjuste, aplicarBaixa, aplicarBatida, aplicarEntrada } from './aplicarEstoque.ts';
+import {
+  aplicarAbate,
+  aplicarCompra,
+  aplicarMorte,
+  aplicarMudancaDeCategoria,
+  aplicarNascimento,
+  aplicarPesagem,
+  aplicarVenda,
+} from './aplicarRebanho.ts';
+import {
+  aplicarAcaoFeita,
+  aplicarAvaliacao,
+  aplicarChuva,
+  aplicarComentario,
+  aplicarSanitario,
+  aplicarTrato,
+  aplicarVedacao,
+} from './aplicarRotina.ts';
+import { aplicarTransferencia } from './aplicarTransferencia.ts';
+import { recusar, type AplicacaoNoPacote, type ContextoDoFato } from './apoio.ts';
+import type { FatoDoTipo, LancamentoDoCampo, PayloadsDoCampo, TipoDeLancamento } from './lancamento.ts';
+import type { PacoteDoCampo, SituacaoDoEvento } from './pacoteDoCampo.ts';
+
+type Regras = {
+  readonly [T in TipoDeLancamento]: (
+    pacote: PacoteDoCampo,
+    payload: PayloadsDoCampo[T],
+    contexto: ContextoDoFato,
+  ) => AplicacaoNoPacote;
+};
+
+const REGRAS: Regras = {
+  distribuicao: aplicarDistribuicao,
+  batida: aplicarBatida,
+  estoque_entrada: aplicarEntrada,
+  estoque_baixa: aplicarBaixa,
+  estoque_ajuste: aplicarAjuste,
+  nascimento: aplicarNascimento,
+  morte: aplicarMorte,
+  pesagem: aplicarPesagem,
+  desmama: aplicarMudancaDeCategoria,
+  mudanca_categoria: (pacote, payload, contexto) =>
+    aplicarMudancaDeCategoria(pacote, { ...payload, loteDestinoId: null }, contexto),
+  transferencia: aplicarTransferencia,
+  compra: aplicarCompra,
+  venda: aplicarVenda,
+  abate: aplicarAbate,
+  avaliacao_pasto: aplicarAvaliacao,
+  chuva: aplicarChuva,
+  vedacao: aplicarVedacao,
+  aplicacao_sanitaria: aplicarSanitario,
+  trato_executado: aplicarTrato,
+  acao_feita: aplicarAcaoFeita,
+  acao_comentada: aplicarComentario,
+};
+
+function aplicarFato<T extends TipoDeLancamento>(
+  pacote: PacoteDoCampo,
+  fato: FatoDoTipo<T>,
+  contexto: ContextoDoFato,
+): AplicacaoNoPacote {
+  return REGRAS[fato.tipo](pacote, fato.payload, contexto);
+}
+
+export function aplicarLancamento(
+  pacote: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+  hoje: string,
+): AplicacaoNoPacote {
+  if (!criarDiaDaFazenda(lancamento.diaFato).ok) return recusar('dia_invalido', 'diaFato');
+  if (lancamento.tipo !== 'vedacao' && lancamento.diaFato > hoje) return recusar('dia_no_futuro', 'diaFato');
+  return aplicarFato(pacote, lancamento, { id: lancamento.id, dia: lancamento.diaFato, hoje });
+}
+
+export function anotarNoHistorico(
+  pacote: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+  registro: { readonly autorId: string; readonly situacao: SituacaoDoEvento },
+): PacoteDoCampo {
+  if (pacote.eventos.some(({ id }) => id === lancamento.id)) return pacote;
+  const evento = {
+    id: lancamento.id,
+    tipo: lancamento.tipo,
+    diaFato: lancamento.diaFato,
+    registradoEm: lancamento.registradoEm,
+    autorId: registro.autorId,
+    situacao: registro.situacao,
+    payload: { ...lancamento.payload },
+  };
+  return { ...pacote, eventos: [...pacote.eventos, evento] };
+}
+
+export function aplicarEAnotar(
+  pacote: PacoteDoCampo,
+  lancamento: LancamentoDoCampo,
+  registro: { readonly autorId: string; readonly hoje: string },
+): AplicacaoNoPacote {
+  const aplicado = aplicarLancamento(pacote, lancamento, registro.hoje);
+  if (!aplicado.ok) return aplicado;
+  return sucesso(anotarNoHistorico(aplicado.valor, lancamento, { autorId: registro.autorId, situacao: 'aceito' }));
+}

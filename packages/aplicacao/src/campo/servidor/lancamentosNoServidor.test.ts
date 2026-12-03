@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+import { type FatoDoCampo, type UsuarioParaAutorizar } from '@central/dominio';
+import { IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
+import { AGORA_NO_CAMPO, criarLancamentosEmMemoria, criarRelogioEmMemoria } from '../../testes/index.ts';
+import { criarDecidirLancamento } from './decidirLancamento.ts';
+import { criarRegistrarLancamento } from './registrarLancamento.ts';
+
+const DISTRIBUICAO: FatoDoCampo = {
+  tipo: 'distribuicao',
+  payload: {
+    cochoId: I.cochoBuriti,
+    loteId: I.loteGarrotes,
+    suplementoId: I.mineral,
+    sacos: 5,
+    instrucaoSacos: 1,
+    modo: 'hoje',
+    detalhes: { cochoRuim: false, reservatorio: null, observacao: null, local: null },
+  },
+};
+
+const TRANSFERENCIA: FatoDoCampo = {
+  tipo: 'transferencia',
+  payload: {
+    loteId: I.loteGarrotes,
+    destinos: [
+      {
+        pastoId: I.pastoIpe,
+        juntarComLoteId: null,
+        novoNome: null,
+        linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 100 }],
+      },
+    ],
+  },
+};
+
+const OUTRO_USUARIO = '00000000-0000-4000-8018-000000000099';
+const admin: UsuarioParaAutorizar = { ...usuarioDoCampo('admin'), id: OUTRO_USUARIO };
+
+function montar() {
+  const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
+  const dependencias = { lancamentos, relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO) };
+  return {
+    lancamentos,
+    registrar: criarRegistrarLancamento(dependencias),
+    decidir: criarDecidirLancamento(dependencias),
+  };
+}
+
+const comando = (lancamento = lancamentoDeTeste(DISTRIBUICAO), aparelhoId = 'celular-a') => ({
+  usuario: usuarioDoCampo('capataz'),
+  aparelhoId,
+  lancamento,
+});
+
+describe('D-206 · D-713 · registrar lançamento do campo no servidor', () => {
+  it('reenviar o mesmo lançamento grava uma vez só', async () => {
+    const { registrar, lancamentos } = montar();
+    const enviado = comando();
+    expect(await registrar(enviado)).toEqual({ ok: true, valor: { situacao: 'aceito', repeticao: 'primeira_vez' } });
+    expect(await registrar(enviado)).toEqual({ ok: true, valor: { situacao: 'aceito', repeticao: 'ja_gravado' } });
+    expect(lancamentos.gravados()).toHaveLength(1);
+    expect(lancamentos.pacoteAtual().suplementos[0]?.sacos).toBe(7);
+  });
+
+  it('quem perdeu a permissão depois de gravar ainda recebe a situação do que já entrou', async () => {
+    const { registrar } = montar();
+    const enviado = comando();
+    await registrar(enviado);
+    const semPerfil = await registrar({ ...enviado, usuario: usuarioDoCampo('leitura') });
+    expect(semPerfil).toMatchObject({ ok: true, valor: { repeticao: 'ja_gravado' } });
+  });
+
+  it('ENG-090 · a mesma chave com outro conteúdo é recusada', async () => {
+    const { registrar } = montar();
+    const primeiro = lancamentoDeTeste(DISTRIBUICAO);
+    await registrar(comando(primeiro));
+    const payload = { ...DISTRIBUICAO.payload, sacos: 1 };
+    const outro = lancamentoDeTeste({ tipo: 'distribuicao', payload }, { id: primeiro.id });
+    expect(await registrar(comando(outro))).toEqual({ ok: false, erro: { codigo: 'chave_reutilizada' } });
+  });
+
+  it('D-058 · perfil sem permissão é recusado e nada é gravado', async () => {
+    const { registrar, lancamentos } = montar();
+    const recusado = await registrar({ ...comando(), usuario: usuarioDoCampo('vaqueiro') });
+    expect(recusado).toMatchObject({ ok: false, erro: { codigo: 'acao_fora_do_perfil' } });
+    expect(lancamentos.gravados()).toHaveLength(0);
+  });
+
+  it('D-206 · outro aparelho com versão antiga vai para revisão sem mexer no saldo', async () => {
+    const { registrar, lancamentos } = montar();
+    await registrar(comando());
+    const conflito = await registrar(comando(lancamentoDeTeste(DISTRIBUICAO), 'celular-b'));
+    expect(conflito).toMatchObject({ ok: true, valor: { situacao: 'em_revisao' } });
+    expect(lancamentos.pacoteAtual().suplementos[0]?.sacos).toBe(7);
+  });
+
+  it('regra que não passa no servidor vai para revisão humana', async () => {
+    const { registrar } = montar();
+    const payload = { ...DISTRIBUICAO.payload, sacos: 99 };
+    const demais = await registrar(comando(lancamentoDeTeste({ tipo: 'distribuicao', payload })));
+    expect(demais).toMatchObject({ ok: true, valor: { situacao: 'em_revisao' } });
+  });
+
+  it('D-709 · o lançado ontem sem internet e enviado hoje é aceito no dia do fato', async () => {
+    const { registrar } = montar();
+    const ontem = { diaFato: '2026-12-02', registradoEm: '2026-12-02T15:00:00.000Z' };
+    expect(await registrar(comando(lancamentoDeTeste(DISTRIBUICAO, ontem)))).toMatchObject({
+      ok: true,
+      valor: { situacao: 'aceito' },
+    });
+  });
+
+  it('celular com relógio adiantado não grava no futuro', async () => {
+    const { registrar } = montar();
+    const amanha = { diaFato: '2026-12-04', registradoEm: '2026-12-04T15:00:00.000Z' };
+    expect(await registrar(comando(lancamentoDeTeste(DISTRIBUICAO, amanha)))).toMatchObject({
+      ok: true,
+      valor: { situacao: 'em_revisao' },
+    });
+  });
+
+  it('refaz quando outro lançamento entrou no meio e desiste depois de muitas tentativas', async () => {
+    const { registrar, lancamentos } = montar();
+    lancamentos.recusarPorCorrida(3);
+    expect(await registrar(comando())).toMatchObject({ ok: true, valor: { situacao: 'aceito' } });
+    lancamentos.recusarPorCorrida(50);
+    expect(await registrar(comando(lancamentoDeTeste(DISTRIBUICAO)))).toEqual({
+      ok: false,
+      erro: { codigo: 'falha_no_servidor' },
+    });
+  });
+});
+
+describe('D-055 · D-207 · decidir lançamento', () => {
+  async function comTransferencia() {
+    const montado = montar();
+    const lancamento = lancamentoDeTeste(TRANSFERENCIA);
+    expect(await montado.registrar(comando(lancamento))).toMatchObject({ valor: { situacao: 'aguardando_aprovacao' } });
+    return { ...montado, pedido: { fazendaId: I.fazenda, eventoId: lancamento.id, motivo: null } };
+  }
+
+  const pastoDoLote = (lancamentos: ReturnType<typeof montar>['lancamentos']) =>
+    lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes)?.pastoId;
+
+  it('a transferência só muda o lote depois que o admin aprova', async () => {
+    const { decidir, lancamentos, pedido } = await comTransferencia();
+    expect(pastoDoLote(lancamentos)).toBe(I.pastoBuriti);
+    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toEqual({ ok: true, valor: 'aceito' });
+    expect(pastoDoLote(lancamentos)).toBe(I.pastoIpe);
+    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado' })).toMatchObject({
+      erro: { codigo: 'lancamento_ja_decidido' },
+    });
+  });
+
+  it('a rejeição exige motivo e não muda nada', async () => {
+    const { decidir, lancamentos, pedido } = await comTransferencia();
+    const rejeitar = { ...pedido, usuario: admin, decisao: 'rejeitado' as const };
+    expect(await decidir(rejeitar)).toMatchObject({ erro: { codigo: 'motivo_da_rejeicao_obrigatorio' } });
+    expect(await decidir({ ...rejeitar, motivo: 'Pasto molhado' })).toEqual({ ok: true, valor: 'rejeitado' });
+    expect(pastoDoLote(lancamentos)).toBe(I.pastoBuriti);
+  });
+
+  it('capataz não aprova e ninguém decide o próprio pedido', async () => {
+    const { decidir, pedido } = await comTransferencia();
+    const aprovar = { ...pedido, decisao: 'aprovado' as const };
+    expect(await decidir({ ...aprovar, usuario: usuarioDoCampo('capataz') })).toMatchObject({
+      erro: { codigo: 'acao_fora_do_perfil' },
+    });
+    expect(await decidir({ ...aprovar, usuario: usuarioDoCampo('gerente') })).toMatchObject({
+      erro: { codigo: 'nao_pode_decidir_o_proprio_lancamento' },
+    });
+  });
+
+  it('a revisão é do admin ou do consultor', async () => {
+    const { registrar, decidir } = montar();
+    await registrar(comando());
+    const conflito = lancamentoDeTeste(DISTRIBUICAO);
+    await registrar(comando(conflito, 'celular-b'));
+    const pedido = { fazendaId: I.fazenda, eventoId: conflito.id, decisao: 'aprovado' as const, motivo: null };
+    expect(await decidir({ ...pedido, usuario: usuarioDoCampo('gerente') })).toMatchObject({
+      erro: { codigo: 'acao_fora_do_perfil' },
+    });
+    const consultor: UsuarioParaAutorizar = {
+      id: OUTRO_USUARIO,
+      vinculos: [{ papel: 'consultor_responsavel', fazendaId: I.fazenda }],
+      equipeMaxima: ['consultor'],
+    };
+    expect(await decidir({ ...pedido, usuario: consultor })).toEqual({ ok: true, valor: 'aceito' });
+  });
+});

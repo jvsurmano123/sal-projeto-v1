@@ -176,3 +176,5 @@ export function reaisPorKgDeTeste(reaisPorKg: number): ReaisPorKg {
 export function dosePorHectareDeTeste(quilosPorHectare: number): DosePorHectare {
   return valorDaFabrica(criarDosePorHectare(quilosPorHectare), String(quilosPorHectare));
 }
+export { IDS_DO_CAMPO } from './idsDoCampoDeTeste.ts';
+export { HOJE_NO_CAMPO, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from './pacoteDoCampoDeTeste.ts';
