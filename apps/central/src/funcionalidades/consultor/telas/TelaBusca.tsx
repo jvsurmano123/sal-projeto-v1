@@ -64,13 +64,20 @@ function CorpoDaBusca({ resultados }: { readonly resultados: ReadonlyArray<Resul
         {achados.length} resultado(s)
       </p>
       {achados.length === 0 ? (
-        <Vazio titulo="Nada encontrado">Tente outro nome ou tire o filtro de tipo.</Vazio>
+        <Vazio titulo="Nada encontrado">
+          <p className="text-foreground">Nada encontrado para &quot;{termo.trim()}&quot; na sua carteira.</p>
+          <p>Dica: procure pelo nome do lote ou da fazenda. A busca só funciona com internet.</p>
+        </Vazio>
       ) : (
         <div className="flex flex-col border-t border-border bg-card">
           {presentes
             .filter(({ valor }) => tipo === 'todos' || tipo === valor)
             .map(({ valor, rotulo }) => (
-              <GrupoDeResultados key={valor} rotulo={rotulo} itens={achados.filter((achado) => achado.tipo === valor)} />
+              <GrupoDeResultados
+                key={valor}
+                rotulo={rotulo}
+                itens={achados.filter((achado) => achado.tipo === valor)}
+              />
             ))}
         </div>
       )}

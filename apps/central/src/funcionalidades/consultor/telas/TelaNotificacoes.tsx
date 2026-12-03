@@ -9,11 +9,40 @@ import type { NotificacoesDoConsultor } from '../tipos.ts';
 
 export const prancheta = 'T-112' as const;
 
+function CanaisDeAviso(props: {
+  readonly canais: NotificacoesDoConsultor['canais'];
+  readonly aoSalvar: (aviso: string) => void;
+}) {
+  const [ligados, setLigados] = useState(() =>
+    props.canais.filter((canal) => canal.ligado === 'sim').map((canal) => canal.id),
+  );
+  return (
+    <Cartao titulo="Canais de aviso">
+      {props.canais.map((canal) => (
+        <Marcador
+          key={canal.id}
+          rotulo={canal.rotulo}
+          checked={ligados.includes(canal.id)}
+          aoMudar={(marcado) => {
+            setLigados((atual) => (marcado ? [...atual, canal.id] : atual.filter((id) => id !== canal.id)));
+          }}
+        />
+      ))}
+      <div>
+        <Botao
+          onClick={() => {
+            props.aoSalvar('Os canais não foram salvos.');
+          }}
+        >
+          Salvar canais
+        </Botao>
+      </div>
+    </Cartao>
+  );
+}
+
 function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: NotificacoesDoConsultor }) {
   const [lidas, setLidas] = useState<ReadonlyArray<string>>([]);
-  const [ligados, setLigados] = useState(() =>
-    notificacoes.canais.filter((canal) => canal.ligado === 'sim').map((canal) => canal.id),
-  );
   const [aviso, setAviso] = useState<string | null>(null);
   const [aba, setAba] = useState<'nao_lidas' | 'todas'>('nao_lidas');
   const naoLidas = notificacoes.avisos.filter(({ id }) => !lidas.includes(id));
@@ -59,27 +88,7 @@ function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: Notific
           </p>
         </div>
       </Abas>
-      <Cartao titulo="Canais de aviso">
-        {notificacoes.canais.map((canal) => (
-          <Marcador
-            key={canal.id}
-            rotulo={canal.rotulo}
-            checked={ligados.includes(canal.id)}
-            aoMudar={(marcado) => {
-              setLigados((atual) => (marcado ? [...atual, canal.id] : atual.filter((id) => id !== canal.id)));
-            }}
-          />
-        ))}
-        <div>
-          <Botao
-            onClick={() => {
-              setAviso('Os canais não foram salvos.');
-            }}
-          >
-            Salvar canais
-          </Botao>
-        </div>
-      </Cartao>
+      <CanaisDeAviso canais={notificacoes.canais} aoSalvar={setAviso} />
     </>
   );
 }

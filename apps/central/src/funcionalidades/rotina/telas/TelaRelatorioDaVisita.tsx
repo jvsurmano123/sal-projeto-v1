@@ -42,7 +42,10 @@ function DadosDaVisita({ visita }: { readonly visita: Visita }) {
       <h2 className="border-b border-border p-4 font-body text-titulo-3 font-semibold">Dados da visita</h2>
       <dl>
         {linhas.map(([rotulo, valor]) => (
-          <div key={rotulo} className="flex items-center justify-between border-b border-border px-4 py-2.5 last:border-b-0">
+          <div
+            key={rotulo}
+            className="flex items-center justify-between border-b border-border px-4 py-2.5 last:border-b-0"
+          >
             <dt className="text-sm">{rotulo}</dt>
             <dd className="text-sm font-semibold tabular-nums">{valor}</dd>
           </div>
@@ -86,7 +89,7 @@ function EditorDoRelatorio({ visita, aoGravar }: { readonly visita: Visita; read
 
 export function TelaRelatorioDaVisita() {
   return (
-    <MolduraDaVisita titulo="Relatório de visita" noRelatorio>
+    <MolduraDaVisita titulo="Relatório de visita" contexto="relatorio">
       {(visita, aoGravar) =>
         visita.situacao === 'concluida' ? (
           <EditorDoRelatorio visita={visita} aoGravar={aoGravar} />

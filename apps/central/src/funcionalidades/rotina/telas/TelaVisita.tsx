@@ -25,7 +25,7 @@ export const prancheta = 'T-104' as const;
 
 export function MolduraDaVisita(props: {
   readonly titulo: string;
-  readonly noRelatorio?: boolean;
+  readonly contexto?: 'relatorio';
   readonly children: (visita: Visita, aoGravar: () => void) => ReactNode;
 }) {
   const { visitaId } = useParams();
@@ -41,7 +41,7 @@ export function MolduraDaVisita(props: {
             <>
               <CabecalhoDaPagina
                 sobretitulo={
-                  props.noRelatorio === true
+                  props.contexto === 'relatorio'
                     ? `${nomeDaFazenda(visita.fazendaId)} › visita de ${textoDoDia(visita.dia).slice(0, 5)}`
                     : nomeDaFazenda(visita.fazendaId)
                 }

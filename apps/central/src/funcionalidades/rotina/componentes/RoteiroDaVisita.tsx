@@ -64,7 +64,7 @@ function RespostasDoItem({ item, aoMudar }: Pick<ItemProps, 'item' | 'aoMudar'>)
           onClick={() => {
             aoMudar({ ...item, resposta });
           }}
-          className={`min-h-12 px-2 text-base font-semibold ${item.resposta === resposta ? MARCADA[resposta] : 'bg-card text-foreground'}`}
+          className={`min-h-12 px-1 text-base font-semibold whitespace-nowrap ${item.resposta === resposta ? MARCADA[resposta] : 'bg-card text-foreground'}`}
         >
           {ROTULO[resposta]}
         </button>
