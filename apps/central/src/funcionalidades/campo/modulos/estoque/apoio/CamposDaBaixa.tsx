@@ -1,7 +1,8 @@
 import type { InsumoDoCampo } from '@central/dominio';
 import { NumeroComUnidade } from '@central/ui';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { ItemDaBaixa, ValoresDaBaixa } from './calculosDaBaixa.ts';
+import { NUMERO_DE_CAMPO } from './classesDeCampo.ts';
 import { DiaDoLancamento } from './DiaDoLancamento.tsx';
 import { SeletorDeInsumo } from './SeletorDeInsumo.tsx';
 
@@ -12,7 +13,7 @@ export type PropsCamposDaBaixa = {
 };
 
 const BOTAO_TRACEJADO =
-  'flex h-14 items-center justify-center gap-2 border-2 border-dashed border-input text-lg font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground';
+  'flex h-12 items-center justify-center border-2 border-dashed border-input text-base leading-5 font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
 type PropsDoItem = {
   readonly insumos: ReadonlyArray<InsumoDoCampo>;
@@ -24,7 +25,7 @@ type PropsDoItem = {
 
 function CartaoDoItem({ insumos, item, posicao, aoMudar, aoTirar }: PropsDoItem) {
   return (
-    <div className="flex flex-col gap-2 border-2 border-input bg-card p-3">
+    <div className="flex flex-col gap-2 border border-border bg-card p-3">
       <SeletorDeInsumo
         rotulo={`Insumo ${String(posicao)}`}
         insumos={insumos}
@@ -34,6 +35,7 @@ function CartaoDoItem({ insumos, item, posicao, aoMudar, aoTirar }: PropsDoItem)
         }}
       />
       <NumeroComUnidade
+        className={NUMERO_DE_CAMPO}
         rotulo="Quantidade que saiu"
         unidade="kg"
         value={item.quilos}
@@ -58,20 +60,20 @@ function CartaoDoItem({ insumos, item, posicao, aoMudar, aoTirar }: PropsDoItem)
 function MotivoDaBaixa({ motivo, aoMudar }: { readonly motivo: string; readonly aoMudar: (motivo: string) => void }) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="motivo-da-baixa" className="text-lg leading-6 font-semibold">
-        Motivo <span className="text-destructive">(obrigatório)</span>
+      <label htmlFor="motivo-da-baixa" className="text-base leading-5 font-semibold">
+        Motivo <span className="font-medium text-destructive">(obrigatório)</span>
       </label>
       <textarea
         id="motivo-da-baixa"
-        rows={3}
+        rows={2}
         value={motivo}
         onChange={({ target }) => {
           aoMudar(target.value);
         }}
         aria-describedby="ajuda-do-motivo"
-        className="min-h-28 border-2 border-input bg-card p-3 text-lg leading-6 focus-visible:border-foreground focus-visible:outline-none"
+        className="min-h-22 resize-none border-2 border-input bg-card px-4 py-3.5 text-[17px] leading-6 focus-visible:border-foreground focus-visible:outline-none"
       />
-      <p id="ajuda-do-motivo" className="text-base leading-6">
+      <p id="ajuda-do-motivo" className="text-base leading-5.5">
         Escreva para onde foi e por quê. Ex.: &quot;Sacos molhados na chuva&quot;, &quot;Ração dos cavalos&quot;.
       </p>
     </div>
@@ -83,7 +85,7 @@ export function CamposDaBaixa({ insumos, valores, aoMudar }: PropsCamposDaBaixa)
   const primeiro = insumos[0];
   return (
     <>
-      <h2 className="text-lg leading-6 font-semibold">Insumos que saíram</h2>
+      <h2 className="font-body text-base leading-5 font-semibold">Insumos que saíram</h2>
       {itens.map((item, indice) => (
         <CartaoDoItem
           key={`item-${String(indice)}`}
@@ -113,8 +115,7 @@ export function CamposDaBaixa({ insumos, valores, aoMudar }: PropsCamposDaBaixa)
           }}
           className={BOTAO_TRACEJADO}
         >
-          <Plus aria-hidden="true" size={22} />
-          Adicionar insumo
+          + Adicionar insumo
         </button>
       )}
       <DiaDoLancamento rotulo="Dia da baixa" />

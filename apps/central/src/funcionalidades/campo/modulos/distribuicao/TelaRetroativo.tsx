@@ -3,11 +3,11 @@ import { Info, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { EstadoDoCampo } from '../../componentes/EstadoDoCampo.tsx';
-import { diaCurto } from '../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { CartaoDoCocho } from './apoio/CartaoDoCocho.tsx';
 import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
+import { diaEMes } from './apoio/datas.ts';
 import { diaAnterior } from './apoio/numeros.ts';
 import { PainelDoRetroativo } from './apoio/PainelDoRetroativo.tsx';
 import { foiLancada, useRotaDoRetiro } from './apoio/useRotaDoRetiro.ts';
@@ -21,11 +21,16 @@ function CochosDoDia({ base }: { readonly base: string }) {
   const semLancamento = rota.itens.filter((item) => !foiLancada(item));
   return (
     <section aria-label="Cochos do dia" className="flex flex-col gap-3">
-      <h2 className="text-base leading-5 font-semibold tracking-wider uppercase">
-        {`Cochos de ${diaCurto(rota.dia)} · ${String(semLancamento.length)} sem lançamento`}
+      <h2 className="font-body text-base leading-5 font-semibold tracking-widest uppercase">
+        {`Cochos de ${diaEMes(rota.dia)} · ${String(semLancamento.length)} sem lançamento`}
       </h2>
       {rota.itens.map((item) => (
-        <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
+        <CartaoDoCocho
+          key={chaveDaParada(item.parada)}
+          item={item}
+          para={caminhoDaParada(base, item.parada)}
+          destaque="aviso"
+        />
       ))}
     </section>
   );
@@ -42,7 +47,7 @@ function SemPermissao({ voltarPara }: { readonly voltarPara: string }) {
 }
 
 export function TelaRetroativo() {
-  const { fazendaId, perfil, campo, modoCorrecao, ligarModoCorrecao } = useFazendaNoCampo();
+  const { fazendaId, perfil, campo, retiroId, modoCorrecao, ligarModoCorrecao } = useFazendaNoCampo();
   const navegar = useNavigate();
   const ontem = diaAnterior(campo.hoje);
   const [dia, setDia] = useState(modoCorrecao ?? ontem);
@@ -50,9 +55,12 @@ export function TelaRetroativo() {
   const permitido = autorizar(perfil.usuario, { tipo: 'lancar_distribuicao_retroativa' }, { id: fazendaId }).ok;
   const valido = dia !== '' && dia < campo.hoje;
   const ligado = modoCorrecao !== null;
+  const retiro = campo.foto.retiros.find(({ id }) => id === retiroId)?.nome;
+  const nome = perfil.nome ?? perfil.email.split('@')[0] ?? '';
+  const subtitulo = [retiro, nome, 'admin'].filter((parte) => parte !== undefined).join(' · ');
   if (!permitido) return <SemPermissao voltarPara={base} />;
   return (
-    <TelaDoCampo titulo="Lançamento retroativo" subtitulo={perfil.email.split('@')[0] ?? ''} voltarPara={base}>
+    <TelaDoCampo titulo="Distribuição" subtitulo={subtitulo} voltarPara={base}>
       <PainelDoRetroativo
         ligado={ligado}
         dia={dia}
@@ -67,11 +75,11 @@ export function TelaRetroativo() {
         }}
       />
       {ligado ? <CochosDoDia base={base} /> : null}
-      <p className="flex items-start gap-2 bg-secondary p-3 text-base leading-6">
+      <p className="flex items-start gap-2 bg-secondary p-3 text-base leading-5">
         <Info aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
         <span>
-          O lançamento fica com duas datas: <strong>{diaCurto(valido ? dia : campo.hoje)}</strong> (quando aconteceu) e
-          hoje (quando foi registrado). As contas usam o dia em que aconteceu.
+          O lançamento fica com duas datas: <strong>{diaEMes(valido ? dia : campo.hoje)}</strong> (quando aconteceu) e
+          hoje (quando foi registrado). As contas usam {diaEMes(valido ? dia : campo.hoje)}.
         </span>
       </p>
       <button
@@ -80,7 +88,7 @@ export function TelaRetroativo() {
           ligarModoCorrecao(null);
           void navegar(base);
         }}
-        className="h-14 border-2 border-input bg-card text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="h-14 border-2 border-input bg-card text-[17px] font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         Voltar para hoje
       </button>
