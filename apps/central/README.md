@@ -6,6 +6,7 @@ O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de us
 O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348) e, na aba PAN, a grade do PAN com cabeças, kg, sacos, custo e publicar (T-220, T-291, #352), a lista por categoria no celular (D-843), exportar (D-210), histórico de versões (T-294), o que mudou no publicar, o caminho da entrega em `pan/entrega` (T-293, o PDF vem na #355) e a prévia do uso atual no primeiro PAN (P-02). Enquanto a leitura real (#341) e as Edge Functions (#343) não existem, o PAN usa os adaptadores em memória da Fazenda Exemplo (`@central/aplicacao/testes`); a troca é a linha `pan:` (e `vinculos:`) em `src/app/composicao.ts`. Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348) e a `revisao-da-importacao` (T-285, #354). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348), a aba Lotação (`lotacao`, T-232, #350) e a aba Planejamento forrageiro (`planejamento`, T-234, #351). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348), e a `entrega` (T-293, issue 355): prévia, entrega e download do PDF de uma versão publicada em `/fazendas/:id/<lotacao|planejamento-forrageiro|pan>/entregar/:versao` (`?ano=` no planejamento forrageiro e no PAN), ligada à Edge Function `entregar-documento` e ao bucket privado `entrega`. O resumo da capa vem da Fazenda Exemplo em memória (`plataforma/memoria/`) até a leitura real entrar. Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 
 ## Como rodar
 
@@ -19,6 +20,7 @@ O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de us
 | `pnpm --filter @central/app test:e2e:acesso` | E2E de acesso contra o Supabase local semeado (precisa de `API_URL` e `ANON_KEY`, ver abaixo) | —                     |
 | `pnpm --filter @central/app test:e2e:nucleo` | E2E da casca do PC do Núcleo (flag ligada) contra o Supabase local semeado                    | —                     |
 | `pnpm --filter @central/app test:integracao` | Leitura do núcleo com o RLS do usuário no Supabase local semeado (mesmas variáveis)           | —                     |
+| `pnpm --filter @central/app test:fumaca`     | Fumaça contra a URL informada: entra com 2FA, abre a carteira e uma fazenda (`FUMACA_*`)      | —                     |
 
 O app atual continua em http://localhost:5173 (`pnpm dev`). As portas da Central são fixas (`strictPort`): se estiverem ocupadas, o Vite para em vez de trocar de porta.
 
@@ -54,6 +56,10 @@ API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:nucleo
 API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:integracao
 pnpm banco:derrubar
 ```
+
+## Produção (issue 356)
+
+Projeto próprio na Vercel, com `Root Directory` = `apps/central` e a configuração em `apps/central/vercel.json` (só a `main` publica). As migrations do núcleo vão para produção pelo workflow `Migrations do núcleo em produção`, com aprovação do dono, e o teste de fumaça (`fumaca/`) roda pelo workflow `Fumaça da Central`. Passo a passo, segredos e volta atrás: `docs/deploy-ambientes.md`.
 
 ## Flags por bloco (D-732)
 

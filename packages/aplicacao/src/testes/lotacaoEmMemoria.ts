@@ -1,5 +1,12 @@
-import { sucesso, type AjusteLocalDaFazenda, type DocumentoVersionado } from '@central/dominio';
-import type { RepositorioDeDocumentos, RepositorioDeDocumentosDoAno } from '../documento-versionado/portas.ts';
+import { falha, sucesso, type AjusteLocalDaFazenda, type Resultado } from '@central/dominio';
+import {
+  REVISAO_DE_DOCUMENTO_NOVO,
+  type DocumentoComRevisao,
+  type GravacaoDoDocumento,
+  type RascunhoDesatualizado,
+  type RepositorioDeDocumentos,
+  type RepositorioDeDocumentosDoAno,
+} from '../documento-versionado/portas.ts';
 import type {
   LeitorDePadroes,
   LeitorDePastagem,
@@ -42,21 +49,33 @@ export function criarLeitorDeRebanhoEmMemoria(
   return { lerLotesAtivos: (fazendaId) => Promise.resolve(sucesso(lotesPorFazenda[fazendaId] ?? [])) };
 }
 
-export type DocumentoGuardado<C> = { readonly fazendaId: string; readonly documento: DocumentoVersionado<C> };
+export type DocumentoGuardado<C> = { readonly fazendaId: string; readonly documento: DocumentoComRevisao<C> };
 
 export type RepositorioDeDocumentosEmMemoria<C> = RepositorioDeDocumentos<C> & {
   readonly guardados: ReadonlyArray<DocumentoGuardado<C>>;
+  readonly revisao: (fazendaId: string) => number;
 };
+
+function gravarNaRevisao<C>(
+  atual: DocumentoComRevisao<C> | undefined,
+  { documento, revisaoEsperada }: GravacaoDoDocumento<C>,
+): Resultado<DocumentoComRevisao<C>, RascunhoDesatualizado> {
+  const revisao = atual?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO;
+  if (revisao !== revisaoEsperada) return falha({ codigo: 'rascunho_desatualizado', revisaoEsperada });
+  return sucesso({ ...documento, revisao: revisao + 1 });
+}
 
 export function criarRepositorioDeDocumentosEmMemoria<C>(): RepositorioDeDocumentosEmMemoria<C> {
   const guardados: DocumentoGuardado<C>[] = [];
+  const atual = (fazendaId: string) => guardados.findLast((guardado) => guardado.fazendaId === fazendaId)?.documento;
   return {
     guardados,
-    buscar: (fazendaId) =>
-      Promise.resolve(guardados.findLast((guardado) => guardado.fazendaId === fazendaId)?.documento),
-    guardar: (fazendaId, documento) => {
-      guardados.push({ fazendaId, documento });
-      return Promise.resolve();
+    revisao: (fazendaId) => atual(fazendaId)?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO,
+    buscar: (fazendaId) => Promise.resolve(atual(fazendaId)),
+    guardar: (fazendaId, gravacao) => {
+      const gravado = gravarNaRevisao(atual(fazendaId), gravacao);
+      if (gravado.ok) guardados.push({ fazendaId, documento: gravado.valor });
+      return Promise.resolve(gravado);
     },
   };
 }
@@ -65,19 +84,21 @@ export type DocumentoGuardadoNoAno<C> = DocumentoGuardado<C> & { readonly ano: n
 
 export type RepositorioDeDocumentosDoAnoEmMemoria<C> = RepositorioDeDocumentosDoAno<C> & {
   readonly guardados: ReadonlyArray<DocumentoGuardadoNoAno<C>>;
+  readonly revisao: (fazendaId: string, ano: number) => number;
 };
 
 export function criarRepositorioDeDocumentosDoAnoEmMemoria<C>(): RepositorioDeDocumentosDoAnoEmMemoria<C> {
   const guardados: DocumentoGuardadoNoAno<C>[] = [];
+  const atual = (fazendaId: string, ano: number) =>
+    guardados.findLast((guardado) => guardado.fazendaId === fazendaId && guardado.ano === ano)?.documento;
   return {
     guardados,
-    buscar: (fazendaId, ano) =>
-      Promise.resolve(
-        guardados.findLast((guardado) => guardado.fazendaId === fazendaId && guardado.ano === ano)?.documento,
-      ),
-    guardar: (fazendaId, ano, documento) => {
-      guardados.push({ fazendaId, ano, documento });
-      return Promise.resolve();
+    revisao: (fazendaId, ano) => atual(fazendaId, ano)?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO,
+    buscar: (fazendaId, ano) => Promise.resolve(atual(fazendaId, ano)),
+    guardar: (fazendaId, ano, gravacao) => {
+      const gravado = gravarNaRevisao(atual(fazendaId, ano), gravacao);
+      if (gravado.ok) guardados.push({ fazendaId, ano, documento: gravado.valor });
+      return Promise.resolve(gravado);
     },
   };
 }

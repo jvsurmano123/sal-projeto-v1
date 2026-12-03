@@ -3,7 +3,7 @@ import { ehPositivo, encontrarCampoInvalido, type RegrasDosCampos } from '../com
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import type { ClasseDeTamanhoDeLote } from './tamanhoMaximoDeLote.ts';
 
-const CATEGORIAS_ANIMAIS = [
+export const CATEGORIAS_ANIMAIS = [
   'bezerro_mamando',
   'bezerra_mamando',
   'bezerro_desmamado',

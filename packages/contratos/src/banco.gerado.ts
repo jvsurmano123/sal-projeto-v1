@@ -498,6 +498,7 @@ export type Database = {
           fazenda_id: string;
           id: string;
           requer_aprovacao: boolean;
+          revisao: number;
           tipo: string;
           travado_em: string | null;
           travado_por: string | null;
@@ -511,6 +512,7 @@ export type Database = {
           fazenda_id: string;
           id: string;
           requer_aprovacao?: boolean;
+          revisao?: number;
           tipo: string;
           travado_em?: string | null;
           travado_por?: string | null;
@@ -523,6 +525,7 @@ export type Database = {
           fazenda_id?: string;
           id?: string;
           requer_aprovacao?: boolean;
+          revisao?: number;
           tipo?: string;
           travado_em?: string | null;
           travado_por?: string | null;
@@ -556,6 +559,7 @@ export type Database = {
         Row: {
           criado_em: string;
           documento_id: string;
+          entrada: Json | null;
           estado: string;
           fazenda_id: string;
           id: string;
@@ -571,6 +575,7 @@ export type Database = {
         Insert: {
           criado_em?: string;
           documento_id: string;
+          entrada?: Json | null;
           estado?: string;
           fazenda_id: string;
           id: string;
@@ -585,6 +590,7 @@ export type Database = {
         Update: {
           criado_em?: string;
           documento_id?: string;
+          entrada?: Json | null;
           estado?: string;
           fazenda_id?: string;
           id?: string;
@@ -2806,9 +2812,95 @@ export type Database = {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
       };
+      corrigir_categoria_do_lote_importado: {
+        Args: {
+          p_categoria_codigo: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_lote_id: string;
+          p_revisada_em: string;
+          p_revisor_id: string;
+        };
+        Returns: string;
+      };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
+      guardar_parametros_do_pasto: {
+        Args: {
+          p_aee_fracao: number;
+          p_autor_id: string;
+          p_chave: string;
+          p_diferimento_kg_ms_ha?: number;
+          p_fazenda_id: string;
+          p_forrageira_codigo: string;
+          p_justificativa?: string;
+          p_oferta_forragem_aguas?: number;
+          p_oferta_forragem_seca?: number;
+          p_pasto_id: string;
+          p_producao_potencial_kg_ms_ha?: number;
+        };
+        Returns: string;
+      };
+      ler_lote_para_revisar: {
+        Args: { p_fazenda_id: string; p_lote_id: string };
+        Returns: {
+          categoria: string;
+          revisao: string;
+        }[];
+      };
+      conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
+      documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
+      gravar_conteudo_da_carga_suporte: {
+        Args: {
+          p_conteudo: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      gravar_conteudo_do_pan: {
+        Args: {
+          p_conteudo: Json;
+          p_padrao_versoes: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      gravar_conteudo_do_planejamento_alimentar: {
+        Args: {
+          p_conteudo: Json;
+          p_padrao_versoes: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
+      padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
+      publicar_documento: {
+        Args: {
+          p_ano?: number;
+          p_autor_id: string;
+          p_conteudo: Json;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_numero: number;
+          p_padrao_versoes: Json;
+          p_regra_versao: string;
+          p_revisao_esperada?: number;
+          p_tipo: string;
+          p_vigente_desde: string;
+        };
+        Returns: string;
+      };
       publicar_padrao_de_manejo: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
@@ -2821,6 +2913,44 @@ export type Database = {
       registrar_ajuste_do_padrao_da_fazenda: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
+      };
+      registrar_vedacao_do_pasto: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_fim: string;
+          p_inicio: string;
+          p_motivo: string;
+          p_pasto_id: string;
+          p_registrada_em: string;
+        };
+        Returns: string;
+      };
+      registrar_entrega: {
+        Args: {
+          p_arquivo_bytes: number;
+          p_arquivo_caminho: string;
+          p_arquivo_sha256: string;
+          p_autor_id: string;
+          p_comentario?: string;
+          p_documento_versao_id: string;
+          p_entregue_em: string;
+          p_fazenda_id: string;
+          p_id: string;
+        };
+        Returns: Json;
+      };
+      salvar_rascunho_de_documento: {
+        Args: {
+          p_ano?: number;
+          p_autor_id: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_revisao_esperada?: number;
+          p_tipo: string;
+        };
+        Returns: number;
       };
       salvar_rascunho_do_padrao: {
         Args: { p_autor_id: string; p_baseado_na?: number; p_conteudo: Json; p_tipo: string };

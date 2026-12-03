@@ -19,16 +19,18 @@ import type {
   LeitorDoUsuarioParaAutorizar,
 } from '../autorizacao/portas.ts';
 import type { GeradorDeId, Relogio } from '../compartilhado/portas.ts';
-import type {
-  CustoDoInsumo,
-  EmbalagemAtiva,
-  FormulaVigente,
-  LeitorDeNutricao,
-  LeitorDePadroesVigentes,
-  LeitorDoRebanhoAtual,
-  RepositorioDoPan,
-  SuplementoDaFazenda,
-  LoteDoRebanhoAtual,
+import {
+  REVISAO_DE_PAN_NOVO,
+  type CustoDoInsumo,
+  type EmbalagemAtiva,
+  type FormulaVigente,
+  type LeitorDeNutricao,
+  type LeitorDePadroesVigentes,
+  type LeitorDoRebanhoAtual,
+  type LoteDoRebanhoAtual,
+  type PanGuardado,
+  type RepositorioDoPan,
+  type SuplementoDaFazenda,
 } from '../nutricao/portas.ts';
 
 export type ContaEmMemoria = {
@@ -151,12 +153,15 @@ export function responder<T>(falhaProgramada: FalhaProgramada, valor: () => T): 
 
 export type RepositorioDoPanEmMemoria = RepositorioDoPan & {
   readonly documento: (fazendaId: string, ano: number) => DocumentoDoPan | undefined;
+  readonly revisao: (fazendaId: string, ano: number) => number;
 };
 
 export function criarRepositorioDoPanEmMemoria(): RepositorioDoPanEmMemoria {
-  const documentos = new Map<string, DocumentoDoPan>();
+  const documentos = new Map<string, PanGuardado>();
   const chave = (fazendaId: string, ano: number) => `${fazendaId}:${String(ano)}`;
   const falhaProgramada = criarFalhaProgramada();
+  const revisao = (fazendaId: string, ano: number) =>
+    documentos.get(chave(fazendaId, ano))?.revisao ?? REVISAO_DE_PAN_NOVO;
   return {
     ler: (fazendaId, ano) => responder(falhaProgramada, () => documentos.get(chave(fazendaId, ano)) ?? null),
     lerAnosComPan: (fazendaId) =>
@@ -166,12 +171,19 @@ export function criarRepositorioDoPanEmMemoria(): RepositorioDoPanEmMemoria {
           return daFazenda === fazendaId ? [Number(ano)] : [];
         }),
       ),
-    salvar: (fazendaId, ano, documento) =>
-      responder(falhaProgramada, () => {
-        documentos.set(chave(fazendaId, ano), documento);
-        return documento;
-      }),
+    salvar: async (fazendaId, ano, { documento, revisaoEsperada }) => {
+      const atual = revisao(fazendaId, ano);
+      if (atual !== revisaoEsperada) {
+        return falha({ codigo: 'rascunho_desatualizado', revisaoEsperada });
+      }
+      return responder(falhaProgramada, () => {
+        const guardado = { ...documento, revisao: atual + 1 };
+        documentos.set(chave(fazendaId, ano), guardado);
+        return guardado;
+      });
+    },
     documento: (fazendaId, ano) => documentos.get(chave(fazendaId, ano)),
+    revisao,
   };
 }
 

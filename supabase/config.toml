@@ -76,3 +76,22 @@ import_map = "./functions/deno.json"
 
 [functions.concluir-revisao-importacao]
 import_map = "./functions/deno.json"
+
+[functions.ajustar-pasto]
+import_map = "./functions/deno.json"
+
+[functions.registrar-vedacao]
+import_map = "./functions/deno.json"
+
+[functions.corrigir-categoria-lote]
+import_map = "./functions/deno.json"
+
+[functions.salvar-rascunho]
+import_map = "./functions/deno.json"
+
+[functions.publicar-documento]
+import_map = "./functions/deno.json"
+
+[functions.entregar-documento]
+import_map = "./functions/deno.json"
+static_files = ["./functions/_compartilhado/adaptadores/pdf-da-entrega/fontes/*.ttf"]

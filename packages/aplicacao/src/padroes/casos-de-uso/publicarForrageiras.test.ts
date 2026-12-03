@@ -193,8 +193,9 @@ function montarLotacaoComAsForrageiras(forrageiras: RepositorioDasForrageirasEmM
       await criarSalvarRecomendacaoDaLotacao({ ...dependencias, documentos })({
         ...pedido,
         recomendacao: RECOMENDACAO,
+        revisao: 0,
       });
-      return criarPublicarLotacao({ documentos, relogio })({
+      return criarPublicarLotacao({ ...dependencias, documentos })({
         usuario: CONSULTOR_RESPONSAVEL,
         fazenda: FAZENDA_EXEMPLO,
       });

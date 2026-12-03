@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import { comporPadroesMaxima, comporRevisaoDaImportacao, comporServidor } from './composicao.ts';
+import {
+  comporDocumentosDoNucleo,
+  comporPadroesMaxima,
+  comporRevisaoDaImportacao,
+  comporServidor,
+} from './composicao.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -51,3 +56,26 @@ Deno.test('ADR 0010 · ENG-214 · D-830 · a composição liga a conclusão da r
 
   assert.deepEqual(Object.keys(servidor).sort(), ['concluirRevisaoDaImportacao', 'lerUsuarioParaAutorizar']);
 });
+
+Deno.test(
+  'ADR 0010 · ENG-214 · a composição liga os casos de uso dos documentos do núcleo ao autor da requisição',
+  () => {
+    const servidor = comporDocumentosDoNucleo(AMBIENTE_DE_TESTE);
+    const casosDeUso = servidor.casosDeUsoDoAutor('0190f3a2-7c4e-7a10-9b1d-2f3c4d5e6f70');
+
+    assert.deepEqual(
+      [typeof servidor.lerUsuarioParaAutorizar, typeof servidor.lerFazenda, typeof servidor.lerVersaoVigente],
+      ['function', 'function', 'function'],
+    );
+    assert.deepEqual(Object.keys(casosDeUso).sort(), [
+      'criarRascunhoDoPan',
+      'editarCabecasPlanejadas',
+      'editarCelulaDoPan',
+      'publicarLotacao',
+      'publicarPan',
+      'publicarPlanejamentoForrageiro',
+      'salvarRascunhoDoPlanejamentoForrageiro',
+      'salvarRecomendacaoDaLotacao',
+    ]);
+  },
+);

@@ -20,10 +20,11 @@ export {
   type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro,
   type ErroDeSalvarRascunhoDoPlanejamentoForrageiro,
 } from './casos-de-uso/salvarRascunhoDoPlanejamentoForrageiro.ts';
-export type {
-  DependenciasDoCalculoDoPlanejamento,
-  ErroDaConsultaDoPlanejamentoForrageiro,
-  PedidoDePlanejamentoForrageiro,
+export {
+  lerPlanejamentoForrageiro,
+  type DependenciasDoCalculoDoPlanejamento,
+  type ErroDaConsultaDoPlanejamentoForrageiro,
+  type PedidoDePlanejamentoForrageiro,
 } from './lerPlanejamentoForrageiro.ts';
 export type {
   AvisoDoPlanejamentoForrageiro,

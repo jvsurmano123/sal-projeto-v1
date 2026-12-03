@@ -1,12 +1,5 @@
-import {
-  autorizar,
-  sucesso,
-  type DocumentoVersionado,
-  type RecusaNaFazenda,
-  type Resultado,
-  type UsuarioParaAutorizar,
-} from '@central/dominio';
-import type { RepositorioDeDocumentos } from '../../documento-versionado/portas.ts';
+import { autorizar, sucesso, type RecusaNaFazenda, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
+import type { DocumentoComRevisao, RepositorioDeDocumentos } from '../../documento-versionado/portas.ts';
 import type { ConteudoDaLotacao, FazendaDaLotacao } from '../lotacaoConsultada.ts';
 
 export type ComandoDeAbrirDocumentoDaLotacao = {
@@ -14,7 +7,7 @@ export type ComandoDeAbrirDocumentoDaLotacao = {
   readonly fazenda: Pick<FazendaDaLotacao, 'id'>;
 };
 
-export type DocumentoDaLotacao = DocumentoVersionado<ConteudoDaLotacao> | undefined;
+export type DocumentoDaLotacao = DocumentoComRevisao<ConteudoDaLotacao> | undefined;
 
 export type DependenciasDeAbrirDocumentoDaLotacao = {
   readonly documentos: RepositorioDeDocumentos<ConteudoDaLotacao>;

@@ -1,11 +1,5 @@
-import {
-  autorizar,
-  sucesso,
-  type DocumentoVersionado,
-  type RecusaNaFazenda,
-  type Resultado,
-  type UsuarioParaAutorizar,
-} from '@central/dominio';
+import { autorizar, sucesso, type RecusaNaFazenda, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
+import type { DocumentoComRevisao } from '../../documento-versionado/portas.ts';
 import type { PedidoDePlanejamentoForrageiro } from '../lerPlanejamentoForrageiro.ts';
 import type { ConteudoDoPlanejamentoForrageiro } from '../planejamentoForrageiroConsultado.ts';
 import type { RepositorioDePlanejamentosForrageiros } from '../portas.ts';
@@ -14,7 +8,7 @@ export type ComandoDeAbrirDocumentoDoPlanejamentoForrageiro = PedidoDePlanejamen
   readonly usuario: UsuarioParaAutorizar;
 };
 
-export type DocumentoDoPlanejamentoForrageiro = DocumentoVersionado<ConteudoDoPlanejamentoForrageiro> | undefined;
+export type DocumentoDoPlanejamentoForrageiro = DocumentoComRevisao<ConteudoDoPlanejamentoForrageiro> | undefined;
 
 export type DependenciasDeAbrirDocumentoDoPlanejamentoForrageiro = {
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;

@@ -2,15 +2,21 @@ import {
   editarRascunho,
   falha,
   preencherComUsoAtual as preencherVersaoComUsoAtual,
-  type DocumentoDoPan,
   type Resultado,
 } from '@central/dominio';
 import { abrirPan, conteudoEmEdicao, type ErroAoAbrirOPan, type PedidoDoPan } from '../documentoDoPan.ts';
-import type { LeitorDeNutricao, LeitorDoRebanhoAtual, RepositorioDoPan } from '../portas.ts';
+import type {
+  LeitorDeNutricao,
+  LeitorDoRebanhoAtual,
+  PanGuardado,
+  RascunhoDesatualizado,
+  RepositorioDoPan,
+} from '../portas.ts';
 import { suplementosEmUso } from '../usoAtual.ts';
 
 export type ErroDePreencherComUsoAtual =
   | ErroAoAbrirOPan
+  | RascunhoDesatualizado
   | { readonly codigo: 'preencher_com_uso_atual_desligado' }
   | { readonly codigo: 'so_no_primeiro_pan_da_fazenda' };
 
@@ -24,7 +30,7 @@ export type DependenciasDePreencherComUsoAtual = {
 export function criarPreencherComUsoAtual(dependencias: DependenciasDePreencherComUsoAtual) {
   return async function preencherComUsoAtual(
     pedido: PedidoDoPan,
-  ): Promise<Resultado<DocumentoDoPan, ErroDePreencherComUsoAtual>> {
+  ): Promise<Resultado<PanGuardado, ErroDePreencherComUsoAtual>> {
     if (!dependencias.preencherComUsoAtualLigado) {
       return falha({ codigo: 'preencher_com_uso_atual_desligado' });
     }
@@ -43,6 +49,9 @@ export function criarPreencherComUsoAtual(dependencias: DependenciasDePreencherC
     if (!suplementos.ok) return suplementos;
     const usos = suplementosEmUso(lotes.valor, suplementos.valor);
     const preenchido = preencherVersaoComUsoAtual(conteudoEmEdicao(documento.valor), usos);
-    return dependencias.pans.salvar(pedido.fazendaId, pedido.ano, editarRascunho(documento.valor, preenchido));
+    return dependencias.pans.salvar(pedido.fazendaId, pedido.ano, {
+      documento: editarRascunho(documento.valor, preenchido),
+      revisaoEsperada: documento.valor.revisao,
+    });
   };
 }

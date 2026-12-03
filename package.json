@@ -35,6 +35,7 @@
     "importar:conferir": "node scripts/conferir-importacao.mjs",
     "equipe:definir": "node scripts/definir-equipe.mjs",
     "banco:testar-importacao": "bash scripts/testar-importacao-app-atual.sh",
+    "migrations:nucleo": "node scripts/aplicar-migrations-nucleo.mjs",
     "arquitetura": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json",
     "arquitetura:desenho": "depcruise packages apps/central supabase/functions --config .dependency-cruiser.json --output-type mermaid",
     "ui:storybook": "pnpm --filter @central/ui storybook",
@@ -86,6 +87,7 @@
   "devDependencies": {
     "@dyad-sh/react-vite-component-tagger": "^0.8.0",
     "@eslint/js": "^9.39.4",
+    "@pdf-lib/fontkit": "1.1.1",
     "@playwright/test": "^1.59.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
@@ -105,6 +107,7 @@
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.4.0",
     "jsdom": "^29.0.2",
+    "pdf-lib": "1.17.1",
     "prettier": "3.10.1",
     "shadcn": "^4.11.0",
     "typescript": "~6.0.2",

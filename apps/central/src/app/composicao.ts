@@ -8,6 +8,8 @@ import {
   criarUsarCodigoDeReserva,
   criarVerificarAcessoACentral,
   type Autenticador,
+  type CanalDaEntrega,
+  type GeradorDeId,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
   type LeitorDePadroes,
@@ -39,6 +41,9 @@ import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
 import { criarClienteSupabase, type ClienteSupabase } from '../plataforma/supabase/clienteSupabase';
 import { criarLeitoresDoNucleoSupabase } from '../plataforma/supabase/leitoresDoNucleoSupabase';
+import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
+import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
+import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
@@ -74,10 +79,12 @@ export type AdaptadoresDaCentral = {
   readonly pan: AdaptadoresDoPan;
   readonly importacao: AdaptadoresDaImportacao;
   readonly planejamento: AdaptadoresDoPlanejamento;
+  readonly entregas: CanalDaEntrega;
+  readonly ids: GeradorDeId;
 };
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
-  const { autenticador, papeis, segundoFator, carteira, vinculos } = adaptadores;
+  const { autenticador, papeis, segundoFator, carteira, vinculos, entregas, ids } = adaptadores;
   return {
     entrarNaCentral: criarEntrarNaCentral({ autenticador, papeis }),
     verificarAcessoACentral: criarVerificarAcessoACentral(adaptadores),
@@ -97,6 +104,11 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     ...ligarCasosDeUsoDoPan(adaptadores),
     ...ligarCasosDeUsoDaImportacao(adaptadores),
     ...ligarCasosDeUsoDoPlanejamento(adaptadores.relogio, adaptadores.planejamento),
+    resumirParaEntrega: entregas.resumir,
+    verPreviaDaEntrega: entregas.verPrevia,
+    entregarDocumento: entregas.entregar,
+    baixarEntrega: entregas.baixar,
+    novaChaveDeEntrega: ids.gerar,
   };
 }
 
@@ -165,6 +177,8 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage, nuc
     pastagem: criarPastosDaFazendaExemploEmMemoria(),
     ...ligarPadroesEmMemoria(papeis, carteira),
     importacao: criarImportacaoDaFazendaExemploEmMemoria(),
+    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
+    ids: geradorDeIdDoAparelho,
   });
 }
 

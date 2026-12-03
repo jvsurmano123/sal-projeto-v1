@@ -64,6 +64,10 @@ As policies RLS da tabela `farms` existem apenas no banco (e no dump de réplica
 3. Para ambientes de teste leves, `supabase/migrations/*.sql` aplicado em ordem cobre as partes versionadas; depois compare com o dump (`diff` de `pg_dump --schema-only` dos dois) e trate cada diferença como débito de versionamento.
 4. Toda alteração nova de esquema, inclusive destrutiva, entra aqui como migration **e** é aplicada pelo fluxo normal (manual 06: nunca SQL solto no painel; destrutiva exige plano de volta no design). Desde o hotfix #48 os arquivos novos usam o formato de timestamp da CLI do Supabase (`AAAAMMDDhhmmss_nome.sql`), e não mais `00NN_` (design 0001 §2).
 
+## Núcleo da Central (`central`, `seguranca` e `migracao`) em produção
+
+As migrations `AAAAMMDDHHMMSS_central_*.sql` e `AAAAMMDDHHMMSS_migracao_*.sql` vão para produção **só** pelo workflow `.github/workflows/migrations-nucleo-producao.yml` (D-731), com a aprovação do dono, usando `scripts/aplicar-migrations-nucleo.mjs` (`pnpm migrations:nucleo`, que por padrão só lista as pendentes). Ele não usa `supabase db push`, por causa do histórico divergente descrito acima, e registra cada versão do núcleo em `supabase_migrations.schema_migrations` na mesma transação da migration. Passo a passo e volta atrás: `docs/deploy-ambientes.md`.
+
 ## Migrations em PRs abertos
 
 - `20261123182034_remove_schemas_backup.sql`: hotfix #48 / issue #125. **Não aplicada em produção** até a release R1, depois do merge do Aprovador e da escalada ao dono (manual 10).

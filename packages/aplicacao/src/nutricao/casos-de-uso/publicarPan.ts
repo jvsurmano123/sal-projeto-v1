@@ -5,7 +5,6 @@ import {
   paraDiaDaFazenda,
   publicarPan as publicarPanNoDominio,
   suplementosDasCelulas,
-  type DocumentoDoPan,
   type ErroDePublicacao,
   type ErroDePublicacaoDoPan,
   type Fuso,
@@ -13,12 +12,19 @@ import {
 } from '@central/dominio';
 import type { Relogio } from '../../compartilhado/portas.ts';
 import { abrirPan, type ErroAoAbrirOPan, type PedidoDoPan } from '../documentoDoPan.ts';
-import type { LeitorDeNutricao, LeitorDePadroesVigentes, RepositorioDoPan } from '../portas.ts';
+import type {
+  LeitorDeNutricao,
+  LeitorDePadroesVigentes,
+  PanGuardado,
+  RascunhoDesatualizado,
+  RepositorioDoPan,
+} from '../portas.ts';
 import { lerSuplementosDaVersao, type FormulaInvalida } from '../suplementosDaVersao.ts';
 
 export type ComandoDePublicarPan = PedidoDoPan & { readonly fusoDaFazenda: Fuso };
 
-export type ErroDePublicarPan = ErroAoAbrirOPan | FormulaInvalida | ErroDePublicacao<ErroDePublicacaoDoPan>;
+export type ErroDePublicarPan =
+  ErroAoAbrirOPan | RascunhoDesatualizado | FormulaInvalida | ErroDePublicacao<ErroDePublicacaoDoPan>;
 
 export type DependenciasDePublicarPan = {
   readonly pans: RepositorioDoPan;
@@ -28,9 +34,7 @@ export type DependenciasDePublicarPan = {
 };
 
 export function criarPublicarPan(dependencias: DependenciasDePublicarPan) {
-  return async function publicarPan(
-    comando: ComandoDePublicarPan,
-  ): Promise<Resultado<DocumentoDoPan, ErroDePublicarPan>> {
+  return async function publicarPan(comando: ComandoDePublicarPan): Promise<Resultado<PanGuardado, ErroDePublicarPan>> {
     const { fazendaId, ano } = comando;
     const aberto = await abrirPan(dependencias.pans, comando, { tipo: 'publicar_pan' });
     if (!aberto.ok) return aberto;
@@ -49,6 +53,6 @@ export function criarPublicarPan(dependencias: DependenciasDePublicarPan) {
       },
     );
     if (!publicado.ok) return publicado;
-    return dependencias.pans.salvar(fazendaId, ano, publicado.valor);
+    return dependencias.pans.salvar(fazendaId, ano, { documento: publicado.valor, revisaoEsperada: documento.revisao });
   };
 }

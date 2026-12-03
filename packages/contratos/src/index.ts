@@ -1,4 +1,5 @@
 export type { Database } from './banco.gerado.ts';
+export type { Json } from './banco.gerado.ts';
 export {
   errosDaEntradaInvalida,
   esquemaDeErroDaFuncao,
@@ -51,3 +52,47 @@ export {
   type RascunhoDoPadrao,
   type VersaoPublicadaDoPadrao,
 } from './padroes.ts';
+export {
+  esquemaDaCategoriaCorrigida,
+  esquemaDaVedacaoRegistrada,
+  esquemaDeAjustarPasto,
+  esquemaDeCorrigirCategoriaDoLote,
+  esquemaDeRegistrarVedacao,
+  esquemaDoPastoAjustado,
+  esquemaDoPayloadDaMudancaDeCategoria,
+  type AjustarPasto,
+  type CategoriaCorrigida,
+  type CorrigirCategoriaDoLote,
+  type PastoAjustado,
+  type RegistrarVedacao,
+  type VedacaoRegistrada,
+} from './cadastroDoNucleo.ts';
+export {
+  CATEGORIAS_DO_PAN,
+  esquemaDaAlteracaoDoPan,
+  esquemaDaCelulaInformadaDoPan,
+  esquemaDaEntradaDaLotacao,
+  esquemaDaEntradaDoPan,
+  esquemaDaEntradaDoPlanejamentoForrageiro,
+  esquemaDaEpoca,
+  esquemaDaPremissaDoLote,
+  esquemaDaRecomendacaoDaLotacao,
+  esquemaDeSalvarRascunhoDoDocumento,
+  esquemaDaEntregaRegistrada,
+  esquemaDeEntregarDocumento,
+  esquemaDePublicarDocumento,
+  esquemaDoDocumentoEntregue,
+  esquemaDoDocumentoPublicado,
+  esquemaDoRascunhoSalvo,
+  type DocumentoEntregueNaResposta,
+  type DocumentoPublicado,
+  type EntregarDocumento,
+  type LinhaDaEntregaRegistrada,
+  type EntradaDaLotacao,
+  type EntradaDoPan,
+  type EntradaDoPlanejamentoForrageiro,
+  type PublicarDocumento,
+  type RascunhoSalvo,
+  type SalvarRascunhoDoDocumento,
+  type TipoDoDocumentoDoNucleo,
+} from './documentosDoNucleo.ts';

@@ -1,7 +1,8 @@
-import type { FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
+import type { CanalDaEntrega, FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
 import { paraInstante, type Instante, type PapelNaEquipeMaxima, type UsuarioParaAutorizar } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
+  criarCanalDaEntregaEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarLeitorDePapeisEmMemoria,
@@ -69,7 +70,10 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly padroes?: PadroesEmMemoria;
   readonly importacao?: RevisaoDaImportacaoEmMemoria;
   readonly planejamento?: PlanejamentoEmMemoria;
+  readonly canalDaEntrega?: CanalDaEntrega;
 };
+
+export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
 
@@ -113,6 +117,10 @@ function vinculosDo(cenario: CenarioDaCentral): LeitorDeVinculosNaFazenda {
 
 function fazendaExemplo(cenario: CenarioDaCentral) {
   return {
+    vinculos: vinculosDo(cenario),
+    pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
+    entregas: cenario.canalDaEntrega ?? criarCanalDaEntregaEmMemoria(),
+    ids: { gerar: () => CHAVE_DE_ENTREGA_DE_TESTE },
     lotacao: cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria(),
     planejamento: cenario.planejamento ?? criarPlanejamentoDaFazendaExemploEmMemoria(),
     pan: cenario.pan ?? criarPanDaFazendaExemploEmMemoria(),
@@ -131,7 +139,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
-  const { lotacao, planejamento, pan, importacao } = fazendaExemplo(cenario);
+  const nucleo = fazendaExemplo(cenario);
   const papeis = criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] });
   const carteira =
     cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira);
@@ -143,12 +151,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     confianca,
     relogio,
     carteira,
-    vinculos: vinculosDo(cenario),
-    lotacao,
-    pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
-    pan,
-    importacao,
-    planejamento,
+    ...nucleo,
     ...padroes,
   });
   const roteador = createMemoryRouter(
@@ -163,6 +166,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
+  const { lotacao, pan, importacao, planejamento } = nucleo;
   return {
     autenticador,
     roteador,

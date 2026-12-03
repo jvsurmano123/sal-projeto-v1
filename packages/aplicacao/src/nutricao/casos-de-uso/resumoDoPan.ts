@@ -29,6 +29,7 @@ import type { LeitorDeNutricao, RepositorioDoPan } from '../portas.ts';
 import { lerSuplementosDaVersao, type FormulaInvalida } from '../suplementosDaVersao.ts';
 
 export type ResumoDoPan = {
+  readonly revisao: number;
   readonly conteudo: 'rascunho' | 'versao_vigente';
   readonly versao: VersaoDoPan;
   readonly calculo: CalculoDoPan;
@@ -139,6 +140,7 @@ export function criarResumoDoPan(dependencias: DependenciasDoResumoDoPan) {
     const comparacao = compararComAAnterior(versao.valor, calculo.valor, resumido.anterior);
     if (!comparacao.ok) return comparacao;
     return sucesso({
+      revisao: documento.valor.revisao,
       conteudo: resumido.tipo,
       ...totaisDoResumo(versao.valor, calculo.valor),
       versaoPublicada: documento.valor.versoes.at(-1)?.numero ?? null,

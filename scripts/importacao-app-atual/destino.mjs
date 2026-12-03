@@ -29,10 +29,7 @@ const conexaoRemota = (endereco) => ({
   ssl: true,
 });
 
-export function resolverDestino(url, ambiente = {}) {
-  const local = validarUrlLocal(url);
-  if (local.ok) return { ok: true, ambiente: 'local', destino: local.destino, conexao: local.conexao };
-
+export function lerServidorRemoto(url) {
   let endereco;
   try {
     endereco = new URL(url);
@@ -49,6 +46,16 @@ export function resolverDestino(url, ambiente = {}) {
 
   const ref = refDoProjeto(endereco);
   if (!ref) return recusar('o servidor não é local nem um projeto Supabase reconhecido.');
+  return { ok: true, ref, conexao: conexaoRemota(endereco) };
+}
+
+export function resolverDestino(url, ambiente = {}) {
+  const local = validarUrlLocal(url);
+  if (local.ok) return { ok: true, ambiente: 'local', destino: local.destino, conexao: local.conexao };
+
+  const remoto = lerServidorRemoto(url);
+  if (!remoto.ok) return remoto;
+  const { ref } = remoto;
   const destino = `projeto ${ref}`;
 
   if (ambiente.IMPORTACAO_AMBIENTE === 'homologacao') {
@@ -56,7 +63,7 @@ export function resolverDestino(url, ambiente = {}) {
     if (ambiente.IMPORTACAO_HOMOLOGACAO_REF !== ref) {
       return recusar('IMPORTACAO_HOMOLOGACAO_REF precisa ser o mesmo projeto da BANCO_URL.');
     }
-    return { ok: true, ambiente: 'homologacao', destino, conexao: conexaoRemota(endereco) };
+    return { ok: true, ambiente: 'homologacao', destino, conexao: remoto.conexao };
   }
 
   if (ambiente.IMPORTACAO_AMBIENTE === 'producao') {
@@ -69,7 +76,7 @@ export function resolverDestino(url, ambiente = {}) {
       ok: true,
       ambiente: 'producao',
       destino,
-      conexao: conexaoRemota(endereco),
+      conexao: remoto.conexao,
       aprovacao: ambiente.IMPORTACAO_APROVACAO,
     };
   }

@@ -105,14 +105,18 @@ export function ligarCasosDeUsoDaLotacao({
   const dependencias = { ...lotacao, relogio };
   const consultar = criarConsultarLotacao(dependencias);
   const salvar = criarSalvarRecomendacaoDaLotacao(dependencias);
-  const publicar = criarPublicarLotacao({ documentos, relogio });
+  const publicar = criarPublicarLotacao(dependencias);
   const abrir = criarAbrirDocumentoDaLotacao({ documentos });
   const fazendaDo = (fazendaId: string) => ({ id: fazendaId, fuso });
   return {
     consultarLotacao: ({ usuario, fazendaId, epoca }: PedidoDaLotacao & { readonly epoca: Epoca }) =>
       consultar({ usuario, fazenda: fazendaDo(fazendaId), epoca }),
     salvarRecomendacaoDaLotacao: (
-      pedido: PedidoDaLotacao & { readonly epoca: Epoca; readonly recomendacao: RecomendacaoDaLotacao },
+      pedido: PedidoDaLotacao & {
+        readonly epoca: Epoca;
+        readonly recomendacao: RecomendacaoDaLotacao;
+        readonly revisao: number;
+      },
     ) => salvar({ ...pedido, fazenda: fazendaDo(pedido.fazendaId) }),
     publicarLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) => publicar({ usuario, fazenda: fazendaDo(fazendaId) }),
     abrirDocumentoDaLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) =>

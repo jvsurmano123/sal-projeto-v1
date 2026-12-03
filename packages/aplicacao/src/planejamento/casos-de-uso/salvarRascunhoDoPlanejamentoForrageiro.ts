@@ -2,13 +2,12 @@ import {
   autorizar,
   criarDocumentoVersionado,
   editarRascunho,
-  sucesso,
-  type DocumentoVersionado,
   type PremissaDoLote,
   type RecusaNaFazenda,
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
+import type { DocumentoComRevisao, RascunhoDesatualizado, RevisaoLida } from '../../documento-versionado/portas.ts';
 import {
   lerPlanejamentoForrageiro,
   type ErroDaConsultaDoPlanejamentoForrageiro,
@@ -17,19 +16,21 @@ import {
 import type { ConteudoDoPlanejamentoForrageiro } from '../planejamentoForrageiroConsultado.ts';
 import type { DependenciasDoPlanejamentoForrageiro } from './consultarPlanejamentoForrageiro.ts';
 
-export type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro = PedidoDePlanejamentoForrageiro & {
-  readonly usuario: UsuarioParaAutorizar;
-  readonly premissas: ReadonlyArray<PremissaDoLote>;
-  readonly recomendacao: string;
-};
+export type ComandoDeSalvarRascunhoDoPlanejamentoForrageiro = PedidoDePlanejamentoForrageiro &
+  RevisaoLida & {
+    readonly usuario: UsuarioParaAutorizar;
+    readonly premissas: ReadonlyArray<PremissaDoLote>;
+    readonly recomendacao: string;
+  };
 
-export type ErroDeSalvarRascunhoDoPlanejamentoForrageiro = RecusaNaFazenda | ErroDaConsultaDoPlanejamentoForrageiro;
+export type ErroDeSalvarRascunhoDoPlanejamentoForrageiro =
+  RecusaNaFazenda | ErroDaConsultaDoPlanejamentoForrageiro | RascunhoDesatualizado;
 
 export function criarSalvarRascunhoDoPlanejamentoForrageiro(dependencias: DependenciasDoPlanejamentoForrageiro) {
   return async function salvarRascunhoDoPlanejamentoForrageiro(
     comando: ComandoDeSalvarRascunhoDoPlanejamentoForrageiro,
   ): Promise<
-    Resultado<DocumentoVersionado<ConteudoDoPlanejamentoForrageiro>, ErroDeSalvarRascunhoDoPlanejamentoForrageiro>
+    Resultado<DocumentoComRevisao<ConteudoDoPlanejamentoForrageiro>, ErroDeSalvarRascunhoDoPlanejamentoForrageiro>
   > {
     const autorizacao = autorizar(comando.usuario, { tipo: 'editar_planejamento_forrageiro' }, comando.fazenda);
     if (!autorizacao.ok) {
@@ -47,7 +48,9 @@ export function criarSalvarRascunhoDoPlanejamentoForrageiro(dependencias: Depend
     const existente = await dependencias.planejamentos.buscar(comando.fazenda.id, comando.ano);
     const documento =
       existente === undefined ? criarDocumentoVersionado(conteudo) : editarRascunho(existente, conteudo);
-    await dependencias.planejamentos.guardar(comando.fazenda.id, comando.ano, documento);
-    return sucesso(documento);
+    return dependencias.planejamentos.guardar(comando.fazenda.id, comando.ano, {
+      documento,
+      revisaoEsperada: comando.revisao,
+    });
   };
 }

@@ -1,4 +1,4 @@
-import type { DocumentoDaLotacao, LotacaoParaATela } from '@central/aplicacao';
+import { REVISAO_DE_DOCUMENTO_NOVO, type DocumentoDaLotacao, type LotacaoParaATela } from '@central/aplicacao';
 import { autorizar, type RecomendacaoDaLotacao, type UsuarioParaAutorizar } from '@central/dominio';
 import { useCallback, useEffect, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
@@ -91,8 +91,15 @@ function useLeituraDaLotacao(fazendaId: string) {
   return { casos, leitura, recarregar, tentarDeNovo };
 }
 
+function revisaoLida(leitura: LeituraDaLotacao): number {
+  return leitura.tipo === 'pronta'
+    ? (leitura.lotacao.documento?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO)
+    : REVISAO_DE_DOCUMENTO_NOVO;
+}
+
 export function useLotacaoDaFazenda(fazendaId: string) {
   const { casos, leitura, recarregar, tentarDeNovo } = useLeituraDaLotacao(fazendaId);
+  const revisao = revisaoLida(leitura);
 
   const agir = useCallback(
     async (acao: (usuario: UsuarioParaAutorizar) => Promise<ResultadoDaAcao>): Promise<ResultadoDaAcao> => {
@@ -108,9 +115,9 @@ export function useLotacaoDaFazenda(fazendaId: string) {
   const salvar = useCallback(
     (epoca: 'aguas' | 'seca', recomendacao: RecomendacaoDaLotacao) =>
       agir(async (usuario) =>
-        paraAcao(await casos.salvarRecomendacaoDaLotacao({ usuario, fazendaId, epoca, recomendacao })),
+        paraAcao(await casos.salvarRecomendacaoDaLotacao({ usuario, fazendaId, epoca, recomendacao, revisao })),
       ),
-    [agir, casos, fazendaId],
+    [agir, casos, fazendaId, revisao],
   );
 
   const publicar = useCallback(

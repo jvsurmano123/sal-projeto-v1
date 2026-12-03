@@ -1,19 +1,8 @@
 import { z } from 'zod';
+import { decimal } from './decimal.ts';
 
 const MESES_NA_CURVA = 12;
 const MAIOR_INTEIRO_DO_BANCO = 2_147_483_647;
-const TOLERANCIA_DAS_CASAS_DECIMAIS = 1e-6;
-
-function decimal(casas: number, limite: number) {
-  const escala = 10 ** casas;
-  return z
-    .number()
-    .min(0)
-    .lt(limite)
-    .refine((valor) => Math.abs(Math.round(valor * escala) - valor * escala) < TOLERANCIA_DAS_CASAS_DECIMAIS, {
-      message: `até ${String(casas)} casas decimais`,
-    });
-}
 
 const fracao = decimal(4, 100);
 const mesDoAno = z.number().int().min(1).max(MESES_NA_CURVA);

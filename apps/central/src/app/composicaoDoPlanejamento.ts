@@ -39,6 +39,7 @@ export type PedidoDoPlanejamento = {
 export type RascunhoDoPlanejamento = PedidoDoPlanejamento & {
   readonly premissas: ReadonlyArray<PremissaDoLote>;
   readonly recomendacao: string;
+  readonly revisao: number;
 };
 
 export type AjusteDasPremissasDaFazenda = {
@@ -53,7 +54,7 @@ export function ligarCasosDeUsoDoPlanejamento(relogio: Relogio, planejamento: Ad
   const { fuso, planejamentos, padraoDeManejo, ajustes } = planejamento;
   const consultar = criarConsultarPlanejamentoForrageiro(planejamento);
   const salvar = criarSalvarRascunhoDoPlanejamentoForrageiro(planejamento);
-  const publicar = criarPublicarPlanejamentoForrageiro({ planejamentos, relogio });
+  const publicar = criarPublicarPlanejamentoForrageiro({ ...planejamento, relogio });
   const abrir = criarAbrirDocumentoDoPlanejamentoForrageiro({ planejamentos });
   const ajustar = criarAjustarPadraoDaFazenda({ padroes: padraoDeManejo, ajustes, relogio });
   const fazendaDo = (fazendaId: string) => ({ id: fazendaId, fuso });

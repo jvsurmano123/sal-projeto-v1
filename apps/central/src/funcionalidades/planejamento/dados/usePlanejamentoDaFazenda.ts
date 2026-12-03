@@ -1,4 +1,8 @@
-import type { DocumentoDoPlanejamentoForrageiro, PlanejamentoForrageiroConsultado } from '@central/aplicacao';
+import {
+  REVISAO_DE_DOCUMENTO_NOVO,
+  type DocumentoDoPlanejamentoForrageiro,
+  type PlanejamentoForrageiroConsultado,
+} from '@central/aplicacao';
 import { autorizar, type AjusteLocalDaFazenda, type PremissaDoLote, type UsuarioParaAutorizar } from '@central/dominio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
@@ -103,6 +107,12 @@ function paraAcao(resultado: ResultadoDoCaso): ResultadoDaAcao {
   return resultado.ok ? { ok: true } : { ok: false, codigo: resultado.erro.codigo };
 }
 
+function revisaoLida(leitura: LeituraDoPlanejamento): number {
+  return leitura.tipo === 'pronta'
+    ? (leitura.carregado.documento?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO)
+    : REVISAO_DE_DOCUMENTO_NOVO;
+}
+
 export type RascunhoEditado = {
   readonly premissas: ReadonlyArray<PremissaDoLote>;
   readonly recomendacao: string;
@@ -110,6 +120,7 @@ export type RascunhoEditado = {
 
 export function usePlanejamentoDaFazenda(fazendaId: string) {
   const { casos, leitura, recarregar, tentarDeNovo } = useLeituraDoPlanejamento(fazendaId);
+  const revisao = revisaoLida(leitura);
 
   const agir = useCallback(
     async (
@@ -128,19 +139,25 @@ export function usePlanejamentoDaFazenda(fazendaId: string) {
   const salvar = useCallback(
     (ano: number, rascunho: RascunhoEditado) =>
       agir(async (usuario) =>
-        paraAcao(await casos.salvarRascunhoDoPlanejamentoForrageiro({ usuario, fazendaId, ano, ...rascunho })),
+        paraAcao(await casos.salvarRascunhoDoPlanejamentoForrageiro({ usuario, fazendaId, ano, ...rascunho, revisao })),
       ),
-    [agir, casos, fazendaId],
+    [agir, casos, fazendaId, revisao],
   );
 
   const publicar = useCallback(
     (ano: number, rascunho: RascunhoEditado) =>
       agir(async (usuario) => {
-        const salvo = await casos.salvarRascunhoDoPlanejamentoForrageiro({ usuario, fazendaId, ano, ...rascunho });
+        const salvo = await casos.salvarRascunhoDoPlanejamentoForrageiro({
+          usuario,
+          fazendaId,
+          ano,
+          ...rascunho,
+          revisao,
+        });
         if (!salvo.ok) return paraAcao(salvo);
         return paraAcao(await casos.publicarPlanejamentoForrageiro({ usuario, fazendaId, ano }));
       }),
-    [agir, casos, fazendaId],
+    [agir, casos, fazendaId, revisao],
   );
 
   const ajustarPremissasDaFazenda = useCallback(
