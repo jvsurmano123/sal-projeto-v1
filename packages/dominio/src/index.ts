@@ -23,6 +23,7 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno.ts';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids.ts';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
+export * from './distribuicao/index.ts';
 export * from './documento-versionado/index.ts';
 export * from './estoque/index.ts';
 export * from './livro-de-eventos/index.ts';
