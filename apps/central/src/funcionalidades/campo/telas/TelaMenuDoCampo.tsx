@@ -58,7 +58,9 @@ function CabecalhoDoMenu({ voltarPara }: { readonly voltarPara: string }) {
     <header className="flex shrink-0 items-center gap-3 border-b-2 border-foreground bg-card py-3 pr-2 pl-4">
       <img src={seloDaMaxima} alt="Máxima Agronegócios" className="size-12 shrink-0 object-contain" />
       <div className="flex min-w-0 grow flex-col">
-        <h1 className="truncate text-[17px] leading-5.5 font-semibold">{perfil.nome ?? perfil.email.split('@')[0]}</h1>
+        <h1 className="font-body truncate text-[17px] leading-5.5 font-semibold">
+          {perfil.nome ?? perfil.email.split('@')[0]}
+        </h1>
         <p className="truncate text-[15px] leading-5">
           {retiro === undefined ? papelPorExtenso : `${papelPorExtenso} · ${retiro}`}
         </p>

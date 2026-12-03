@@ -62,7 +62,7 @@ function Item({
   return (
     <div className="flex min-h-16 items-center gap-3 border-b border-border px-4 py-3">
       <div className="flex grow flex-col">
-        <h2 className="text-base leading-5 font-semibold">{titulo}</h2>
+        <h2 className="font-body text-base leading-5 font-semibold">{titulo}</h2>
         <p className="text-[15px] leading-4.5">{detalhe}</p>
       </div>
       {children}
@@ -136,12 +136,12 @@ function DadosNoAparelho() {
   return (
     <section aria-labelledby="dados-no-aparelho" className="flex flex-col gap-2 border-b border-border p-4">
       <div className="flex items-center justify-between">
-        <h2 id="dados-no-aparelho" className="text-base leading-5 font-semibold">
+        <h2 id="dados-no-aparelho" className="font-body text-base leading-5 font-semibold">
           Dados no aparelho
         </h2>
         <Selo tom={deHoje ? 'ok' : 'atencao'}>{deHoje ? 'De hoje' : 'Antigo'}</Selo>
       </div>
-      <p className="text-[15px] leading-5">{`Último pacote: ${diaCurto(diaDoPacote(campo)).replace(',', '')} às ${horaCurta(campo.baixadoEm)}`}</p>
+      <p className="text-[15px] leading-5">{`Último pacote: ${diaCurto(diaDoPacote(campo))} às ${horaCurta(campo.baixadoEm)}`}</p>
       <dl className="flex flex-col gap-0.5">
         <Linha rotulo="Pastos" valor={foto.pastos.length} />
         <Linha rotulo="Lotes" valor={foto.lotes.filter(({ ativo }) => ativo).length} />
@@ -170,7 +170,7 @@ function ProtecaoDosDados({
   return (
     <section aria-labelledby="protecao" className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center justify-between">
-        <h2 id="protecao" className="text-base leading-5 font-semibold">
+        <h2 id="protecao" className="font-body text-base leading-5 font-semibold">
           Proteção dos dados
         </h2>
         <SeloDaChecagem checagem={aparelho.protegido} />

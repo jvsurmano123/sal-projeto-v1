@@ -49,7 +49,7 @@ function CabecalhoDaGrade() {
     <header className="flex h-15 shrink-0 items-center gap-2.5 border-b-2 border-foreground bg-card pr-2 pl-3">
       <img src={seloDaMaxima} alt="Máxima Agronegócios" className="size-10 shrink-0 object-contain" />
       <div className="flex min-w-0 grow flex-col">
-        <h1 className="truncate text-base leading-5 font-semibold">
+        <h1 className="font-body truncate text-base leading-5 font-semibold">
           {retiro === undefined ? nomeDaFazenda : `${nomeDaFazenda} · ${retiro}`}
         </h1>
         <p className="truncate text-base leading-5">{`${perfil.nome ?? perfil.email.split('@')[0] ?? ''} · ${papel ?? ''}`}</p>
@@ -113,7 +113,7 @@ export function TelaGradeDoCampo() {
   ];
   return (
     <TelaDoCampo cabecalho={<CabecalhoDaGrade />} rodape={<BotaoDeVozDaGrade para={`${base}/voz`} />}>
-      <h2 className="text-base leading-5.5 font-semibold">O que vai lançar?</h2>
+      <h2 className="font-body text-base leading-5.5 font-semibold">O que vai lançar?</h2>
       <nav aria-label="Módulos do campo" className="flex flex-col gap-2">
         {emLinhas(tiles, 3).map((linha) => (
           <div key={linha.map(({ chave }) => chave).join('-')} className="flex gap-2">
