@@ -22,54 +22,61 @@ Proibido: tocar produção (Supabase remoto é só leitura e nem é necessário;
 
 ## Estado na migração (03/12/2026)
 
-Branch `claude/central-cliente-17a72b`, a partir de `f96255ad`. Nada desta área foi enviado à `main`.
+Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já está na `main` (último envio: `10110f78`).
 
 ### Feito
 
-- Servidor: funções novas `guardar-pasto` e `inativar-pastos`, ação `preencher_com_uso_atual` do PAN, migration `20261203100000` e o teste `supabase/tests/central_cadastro_dos_pastos.sql`.
-- Navegador com a flag ligada: leituras por RLS e gravações por função, em `apps/central/src/plataforma/supabase/nucleo/`. As telas mandam a revisão ou versão que leram e avisam em caso de conflito.
-- Esqueleto das abas do cliente, rotas em `app/rotasDoCliente.tsx` e porta `paginaDoCliente` com dados de exemplo.
-- Telas com dados de exemplo escritas: Visão (T-200, T-201), Rebanho (T-210 a T-216), Pastagem (T-230, T-233, T-235, T-236) e Planos (T-240 a T-242).
-
-### Incompleto, sem revisão (subagentes parados no meio)
-
-- Nutrição: `TelaFechamento` (T-221) e `TelaFormulas` (T-222) escritas; diálogos de documento (publicar, entregar, histórico, aprovação). `rotas.tsx` ainda não liga nada. Faltam T-223, T-224 e conferir T-291 a T-294.
-- Rotina: visitas, ações, alertas, revisões e sugestões escritas, sem rotas. Falta distribuições (T-265).
-- Estoque, Documentos e Cadastro: tipos e dados de exemplo podem existir; faltam as telas e as rotas.
+- Servidor:
+  - funções `guardar-pasto` e `inativar-pastos`;
+  - ação `preencher_com_uso_atual` do PAN;
+  - `salvar-rascunho` e `publicar-documento` para `calendario_sanitario` e `tratos` (D-353, D-327), com as migrations `20261203100000` e `20261203110000`;
+  - testes SQL e Deno das funções novas.
+- Permissões novas na matriz: editar o calendário sanitário e os tratos (consultor responsável e secundário); publicar (só o responsável).
+- Navegador com a flag `nucleo` ligada: leituras por RLS e gravações por função, em `apps/central/src/plataforma/supabase/nucleo/`.
+- Abas do cliente com rotas e a porta `paginaDoCliente`. Cada grupo usa o leitor real quando existe e o de exemplo quando não.
+- Telas reais (leitura):
+  - Estoque · Saldos;
+  - Planos · Calendário sanitário.
+- Telas reais (gravação): Calendário sanitário (T-241).
+  - Cada célula abre um diálogo com produto, dose, unidade e obrigatório.
+  - Salvar manda o rascunho inteiro com a revisão lida.
+  - Publicar leva a versão lida.
+- As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
 
 ### Falta
 
-- Revisar o código de todos os subagentes e ligar as rotas.
-- Pranchetas de celular e estados (vazio, offline, sem permissão) de Pastagem e Planos; visão de uma categoria por vez no calendário sanitário.
-- Tornar real o que for simples: entregas, estrutura e saldos.
-- Atualizar `docs/specs/0003-modelo-de-dados-central/modelo.md` com as funções novas.
-- `apps/central/tests/nucleo/casca.spec.ts` ainda espera a aba Pastos como a primeira.
-- Validar no navegador: pasto → lotação → planejamento → PAN → publicar → PDF com o consultor; negar para gerente e consultora B.
-- eslint, tsc, testes, banco e push à `main` por blocos. Tabela final tela × situação.
+- Tratos (T-233): leitor real (`trato_operacao` e execuções do campo) e gravação pelo `salvar-rascunho`/`publicar-documento` já prontos no servidor.
+- Estoque: projeção, preços e consumo. Rotina: visitas, ações e alertas (as tabelas são da sessão Gestão). Estrutura, Contrato, Entregas e Cofre.
+- Validar no navegador o fluxo pasto → lotação → planejamento → PAN → publicar → PDF com o consultor, e a recusa para o gerente e a consultora B.
+- Aplicar a migration e as funções novas no projeto de teste `central-maxima-teste`, combinando antes com a sessão "Projeto central máxima no Supabase".
+- Tabela final tela × situação.
 
-### Testes
+### Testes (03/12, depois do merge com a `main`)
 
-- Deno: 76 passaram. Teste SQL novo: 12 de 12.
-- `tsc` do app: o último erro visto, em `useRascunhoDoPlano.ts`, foi corrigido e não rodou de novo. Depois disso entraram arquivos sem checagem.
-- vitest: rodada interrompida. Falhas vistas, sem causa confirmada: revisão da importação ("vazio: fazenda que não veio do app atual") e PAN ("colar do Excel", talvez lentidão).
-- Rebanho e Visão: 12 passaram segundo o subagente. Pastagem e Planos: nunca rodaram.
-- eslint completo e `banco:testar` completo: não terminados depois das últimas mudanças.
+- `tsc`, `lint:central`, `verificar:comentarios`, `arquitetura` e `prettier --check`: ok.
+- vitest do app: 735 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
+- `test:aplicacao`: 459 ok. Deno: 100 ok. Banco do zero + `banco:testar` + `banco:tipos:conferir`: ok.
+- `test:dominio`: todos os testes passam, mas a cobertura de ramos fica em 89,25% (mínimo 90%). A queda vem de `packages/dominio/src/campo` (arquivos `aplicar*` e lançamentos), que são da sessão Campo. Os arquivos desta sessão ficam entre 94% e 100%.
 
 ### Recados das outras sessões
 
-- Campo: cria `central.acao`, `evento_revisao` e `evento_aprovacao` em `20261203202000`. Não temos tabela de ações.
 - Campo (issue 439): usuário logado não lê mais `custo_kg` de `insumo_fazenda` nem de `pan_suplemento`; quem vê R$ lê `central.insumo_custo` e `central.pan_suplemento_custo`. Conferir `repositorioDoPan.ts` e os leitores da nutrição.
-- Gestão: sobe a flag `centralCompleta` (`VITE_FLAG_CENTRAL_COMPLETA`); não criamos flag parecida.
+- Campo: a cobertura de ramos do domínio (acima) precisa de testes nos arquivos do Campo.
 
-### Dúvidas para o dono
+### Dúvidas para o dono (adotada a opção segura)
 
+- **Calendário sanitário:**
+  - O Paper mostra só o nome do produto na célula, mas o banco precisa de dose e unidade. Adotado: diálogo com produto, dose, unidade e obrigatório.
+  - Célula obrigatória fica travada no modo de exemplo; no modo real o consultor pode editar, porque é ele quem marca o obrigatório.
+  - No modo real, categoria sem nenhum mês mostra as células (em vez da linha vazia do Paper) para dar como começar o calendário.
+  - "Aplicar modelo…" some no modo real porque ainda não há modelos no banco.
+- Épocas do calendário fixas: águas de outubro a março, seca de abril a setembro.
 - Pasto não tem `revisao`: duas pessoas alterando o mesmo pasto não geram aviso.
-- Início das épocas e fuso do ano do plano estão fixos (novembro, 150 dias; America/Cuiaba).
+- Início das épocas e fuso do ano do plano fixos (novembro, 150 dias; America/Cuiaba).
 - O nome de quem publicou aparece como "Equipe Máxima" quando o RLS não deixa ler.
+- Tratos aceitam insumo ativo de qualquer tipo e recusam pasto sem área oficial.
 - "Registrar nascimento" pede o lote ou abre de dentro dele? "Ver como o cliente" mostra só as entregas recebidas?
-- Regra real de validação do calendário sanitário e da ocupação acima de 100% em meses futuros.
 
 ### Só existe na VPS
 
-- Banco `central-cliente` e servidor de funções (recriáveis pelos comandos do projeto). O `supabase functions serve` é necessário para o banco enxergar funções novas.
-- Guia dos subagentes e logs em pasta temporária (dispensáveis).
+- Banco local `central-cliente` (recriável com `banco:subir`). Nada a guardar.
