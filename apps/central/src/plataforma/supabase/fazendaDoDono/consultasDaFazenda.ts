@@ -8,12 +8,13 @@ const FUSO_PADRAO = 'America/Cuiaba';
 
 type Resposta<T> =
   | { readonly data: T; readonly error: null; readonly status: number }
-  | { readonly data: null; readonly error: unknown; readonly status: number };
+  | { readonly data: null; readonly error: { readonly message: string }; readonly status: number };
 
 export type Lido<T> = Resultado<T, FalhaDeConexao>;
 
 export function linhasDa<T>(resposta: Resposta<T>): Lido<T> {
-  return resposta.error === null ? sucesso(resposta.data) : falha(falhaDaConsulta(resposta.status));
+  if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+  return sucesso(resposta.data);
 }
 
 export async function lerFuso(cliente: ClienteSupabase, fazendaId: string): Promise<Lido<string>> {
