@@ -1,7 +1,9 @@
 import {
   falha,
+  PREFERENCIAS_SEM_ESCOLHA,
   sucesso,
   TAMANHO_MINIMO_DA_SENHA,
+  type PreferenciasDoUsuario,
   type SituacaoDoConvite,
   type SituacaoDoTermo,
   type TermoDeUso,
@@ -14,6 +16,7 @@ import type {
   ContasDeAcesso,
   ConviteDaLista,
   DetalhesDoConvite,
+  PreferenciasDaConta,
   RepositorioDeConvites,
 } from '../acesso/portas.ts';
 
@@ -177,6 +180,18 @@ function criarCanalDosConvitesEmMemoria(convites: ConvitesPorChave): CanalDosCon
   };
 }
 
+function criarPreferenciasEmMemoria(): PreferenciasDaConta {
+  let guardadas: PreferenciasDoUsuario = PREFERENCIAS_SEM_ESCOLHA;
+  return {
+    ler: () => Promise.resolve(sucesso(guardadas)),
+    salvar: (novas) => {
+      if (novas.versao !== guardadas.versao) return Promise.resolve(falha({ codigo: 'registro_desatualizado' }));
+      guardadas = { ...novas, versao: novas.versao + 1 };
+      return Promise.resolve(sucesso(guardadas.versao));
+    },
+  };
+}
+
 export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
   const convites: ConvitesPorChave = new Map(opcoes.convites ?? []);
   const estado = { termo: opcoes.termo ?? 'aceito', senhaTrocada: '', linksPedidos: new Array<string>() };
@@ -200,6 +215,7 @@ export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
       },
       sairDosOutrosAparelhos: () => Promise.resolve(sucesso(null)),
     },
+    preferencias: criarPreferenciasEmMemoria(),
   };
   return { adaptadores, convites, estado };
 }

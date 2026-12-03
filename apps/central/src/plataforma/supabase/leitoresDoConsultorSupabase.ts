@@ -115,7 +115,7 @@ async function lerCadastro(cliente: ClienteSupabase) {
 export function criarLeitoresDoConsultorSupabase(
   cliente: ClienteSupabase,
   relogio: Relogio,
-): ConsultorReal['leitores'] {
+): Omit<ConsultorReal['leitores'], 'lerTrilha' | 'lerPrevisaoDeNucleo'> {
   return {
     lerDespesas: () => lerDespesas(cliente, diaDeHoje(relogio)),
     lerNotificacoes: () => lerNotificacoes(cliente),

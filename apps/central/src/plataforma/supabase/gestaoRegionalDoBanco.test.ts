@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { aprovacoesDaRegiao, relatorioDaRegiao } from './aprovacoesERelatorioDaRegiao.ts';
 import { capacidadeEMargemDaRegiao, distribuicaoDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
-import { nucleoDaRegiao, type LinhasDoNucleo } from './nucleoDaRegiao.ts';
+import type { LinhasDoNucleo } from './consumoDoPan.ts';
+import { nucleoDaRegiao } from './nucleoDaRegiao.ts';
 import type { LinhasDaRegiao } from './regiaoDaGestao.ts';
 import { rotuloDoTrimestre, satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
 

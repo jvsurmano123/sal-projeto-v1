@@ -2,7 +2,7 @@ import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
 import { falha, sucesso } from '@central/dominio';
 import type { ComandosDoConsultor, ExemplosDoConsultor } from '../../../funcionalidades/consultor/portas.ts';
 import { AJUDA, AGENTES, CADASTRO, IMPLANTACAO, NOTIFICACOES, PERFIL, PREVISAO } from './consultorDeCarteira.ts';
-import { BUSCA, CONHECIMENTO, CONVERSA, DESPESAS } from './consultorDeRotina.ts';
+import { BUSCA, CONHECIMENTO, CONVERSA, DESPESAS, TRILHA } from './consultorDeRotina.ts';
 
 function pronto<T>(valor: T) {
   return () => Promise.resolve(sucesso(valor));
@@ -11,6 +11,7 @@ function pronto<T>(valor: T) {
 export const exemplosDoConsultor: ExemplosDoConsultor = {
   lerDespesas: pronto(DESPESAS),
   lerConhecimento: pronto(CONHECIMENTO),
+  lerTrilha: pronto(TRILHA),
   lerConversa: pronto(CONVERSA),
   lerBusca: pronto(BUSCA),
   lerNotificacoes: pronto(NOTIFICACOES),
@@ -34,4 +35,5 @@ export const comandosDoConsultorDeExemplo: ComandosDoConsultor = {
   enviarImplantacao: soExemplo,
   enviarPasto: soExemplo,
   marcarAvisosComoLidos: soExemplo,
+  concluirArtigoDaTrilha: soExemplo,
 };

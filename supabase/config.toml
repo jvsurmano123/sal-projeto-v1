@@ -92,6 +92,9 @@ import_map = "./functions/deno.json"
 [functions.decidir-lancamento]
 import_map = "./functions/deno.json"
 
+[functions.guardar-foto]
+import_map = "./functions/deno.json"
+
 [functions.registrar-vedacao]
 import_map = "./functions/deno.json"
 
@@ -136,6 +139,9 @@ import_map = "./functions/deno.json"
 import_map = "./functions/deno.json"
 
 [functions.implantar-fazenda]
+import_map = "./functions/deno.json"
+
+[functions.salvar-configuracao-fazenda]
 import_map = "./functions/deno.json"
 
 [functions.gerir-convite]

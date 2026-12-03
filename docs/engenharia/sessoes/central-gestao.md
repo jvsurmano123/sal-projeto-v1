@@ -26,7 +26,7 @@ Proibido: tocar produção (Supabase remoto é só leitura e nem é necessário;
 
 # Estado na migração (03/12/2026, sessão na nuvem)
 
-Branch `claude/central-gestao-87a054`, tudo na `main` por merge (sem force, rebase ou squash). Blocos: cascas e back-end da gestão (`38fe1c7`), telas conforme o Paper (`943edbf`), equipe e carteira reais com segundo fator (`570df0bc`) e, por último, as cinco frentes ligadas ao banco (este merge).
+Branch `claude/central-gestao-87a054`, tudo na `main` por merge (sem force, rebase ou squash). Blocos: cascas e back-end da gestão (`38fe1c7`), telas conforme o Paper (`943edbf`), equipe e carteira reais com segundo fator (`570df0bc`), as cinco frentes ligadas ao banco e, por último, previsão de núcleo, trilha do consultor, configurações da fazenda, preferências e canais de aviso (`8d711f14` e este merge).
 
 ## Conferido antes do último merge
 
@@ -37,9 +37,16 @@ Branch `claude/central-gestao-87a054`, tudo na `main` por merge (sem force, reba
 - Navegador (Playwright, banco local semeado, flags `nucleo` e `centralCompleta` ligadas): consultor, gestor, diretoria técnica, dono e gerente, todas as rotas da área; termo de uso aceito pelos cinco; sem erro de console. Achado e corrigido: a tela de Estoque do dono quebrava porque o banco devolve o custo do saldo como registro único (`saldosDoEstoque.ts`, vindo da `main`).
 - `packages/ui` (Vitest no navegador) não roda neste ambiente; não foi alterado.
 
+### Rodada de previsão, trilha, configurações e preferências
+
+- Banco do zero (`banco:derrubar && banco:subir && banco:testar`, rede `central-gestao`): todos os testes SQL verdes, incluindo `central_trilha_do_consultor` (15 cenários) e `central_configuracao_e_preferencias` (27). `banco:tipos:conferir` bate e `banco:semear` ok.
+- `tsc -b` = 0; eslint de `packages`, `supabase/functions` e `apps/central` sem erro; prettier e `verificar:comentarios` (1944 arquivos) ok; `pnpm arquitetura` sem violação (o `salvar-configuracao-fazenda` passou a compor por `composicao.ts`).
+- Vitest: central 745, aplicação 459, domínio 1590, raiz 2276 (3 expected fail). Integração: 6. Deno 2.1.4: `verificar` ok e `testar` 101 testes.
+- Falta o passeio no navegador desta rodada; ele será feito junto com a conferência das telas novas (trilha, previsão de núcleo, configurações, preferências).
+
 ## Migrations desta área
 
-`20261203300000` a `20261203300400` (visita, ação, alerta, aprovação, contrato, equipe da região), `300500`/`300510` (padrões documentais e v1 provisória), `300600` a `300630` (satisfação, pedido de entrega, capacidade, distribuição da carteira), `300700` a `300720` (despesa, aviso, cliente novo e implantação), `300800` (leitura da entrega), `300900` (convite e termo de uso). Edge Functions novas: `gerir-padrao-documental`, `responder-satisfacao`, `distribuir-carteira`, `registrar-despesa`, `cadastrar-cliente`, `implantar-fazenda`, `gerir-convite`, `aceitar-convite` (pública, token de uso único guardado só como hash).
+`20261203300000` a `20261203300400` (visita, ação, alerta, aprovação, contrato, equipe da região), `300500`/`300510` (padrões documentais e v1 provisória), `300600` a `300630` (satisfação, pedido de entrega, capacidade, distribuição da carteira), `300700` a `300730` (despesa, aviso, cliente novo, implantação e progresso da trilha), `300800` (leitura da entrega), `300850` (configuração da fazenda: peso do saco e capacidade do veículo), `300860` (preferência do usuário: tema, fotos no wi-fi e canais por tipo de aviso), `300900` (convite e termo de uso). Edge Functions novas: `gerir-padrao-documental`, `responder-satisfacao`, `distribuir-carteira`, `registrar-despesa`, `cadastrar-cliente`, `implantar-fazenda`, `gerir-convite`, `aceitar-convite` (pública, token de uso único guardado só como hash) e `salvar-configuracao-fazenda`.
 
 ## Tela × situação
 
@@ -50,11 +57,12 @@ Branch `claude/central-gestao-87a054`, tudo na `main` por merge (sem force, reba
 | S-01, S-02, S-03 (cascas e menus por papel) | real |
 | T-001 a T-003 (e-mail e 2º fator) | real; entrar por celular (SMS) é exemplo: não há provedor |
 | T-005, T-006, T-009 (convite, termo de uso), recuperar senha | real |
-| T-007, T-008 | perfil real (nome e papéis); preferências e canais não são guardados |
+| T-007, T-008 | real: perfil (nome e papéis), preferências (tema e fotos no wi-fi) e canais por tipo de aviso guardados; o canal é só guardado, não há provedor de envio |
 | T-100 a T-107 | real |
 | T-108 Despesas, T-111 Busca, T-112 Notificações, T-120 Novo cliente, T-121 Implantação | real |
-| T-109 Conhecimento, T-110 Assistente, agentes | exemplo: sem tabela da trilha e sem serviço de IA |
-| T-113 Previsão de núcleo (consultor) | exemplo: cálculo por consultor não definido |
+| T-109 Conhecimento (trilha) | real: artigos vêm do padrão documental tipo `trilha` (versão vigente) e a conclusão por artigo é gravada; materiais, casos e certificado seguem exemplo |
+| T-110 Assistente, agentes | exemplo: sem serviço de IA |
+| T-113 Previsão de núcleo (consultor) | real: lê o PAN publicado de cada fazenda da carteira; a regra da janela de 12 meses segue como dúvida |
 | T-300 a T-308 | real (horas de escritório, custo, margem, saúde e entregas em dia: "sem base") |
 | T-309 Custo de IA | exemplo: não há medição de uso de IA |
 | T-600, T-602, T-603, T-605 a T-611, T-613 | real (lê e publica vN) |
@@ -62,7 +70,7 @@ Branch `claude/central-gestao-87a054`, tudo na `main` por merge (sem force, reba
 | T-401, T-402, T-403, T-404, T-405, T-406, T-407, T-408, T-409, T-411, notificações da fazenda | real |
 | T-400 Início da fazenda | exemplo: PBC, tempo e cotações dependem de serviços inexistentes |
 | T-410 Ajuda | conteúdo fixo |
-| Configurações da fazenda | exemplo: não há coluna para peso do saco e capacidade do veículo |
+| Configurações da fazenda | real: peso do saco e capacidade do veículo versionados (só admin da fazenda e consultor responsável) |
 
 ## Falta (serviço, dado ou decisão)
 
@@ -117,8 +125,14 @@ Em todas foi aplicada a opção mais segura; mudar é uma migration ou uma regra
 3. Lote da implantação: era estimada pela idade mínima da categoria.
 4. Quem recebe avisos: pedido de aprovação → dono e admin (gerente também, menos compra/venda e abate), não quem pediu; decisão → quem pediu; entrega → dono, admin e gerente; alerta → consultores da fazenda.
 5. Despesas: valor por km, quem aprova o mês e prazo, bucket da foto do recibo; gestor só vê despesas de consultores com região.
-6. Preferências do perfil e canais de aviso não são guardadas. Criar tabela?
-7. Trilha de conhecimento e previsão de núcleo precisam de tabela e cálculo definidos.
+6. Preferências e canais de aviso: guardados por pessoa (tema, fotos só no wi-fi, canais por tipo de aviso). O canal escolhido não dispara envio; falta provedor.
+7. Trilha lê o padrão documental tipo `trilha` (versão vigente) e grava a conclusão por artigo; previsão de núcleo lê o PAN publicado da carteira. Materiais, casos, certificado e a janela de 12 meses do Núcleo (item 7 de "Gestão regional") seguem em aberto.
+
+### Configurações da fazenda e preferências
+1. Quem edita a configuração da fazenda: hoje só o admin da fazenda e o consultor responsável. O gerente e o dono_cliente ficam de fora; certo?
+2. Limites aceitos: peso do saco de 1 a 100 kg e capacidade do veículo de 1 a 100.000 kg. São os valores certos?
+3. A configuração é versionada com concorrência otimista (quem grava com versão vencida recebe conflito e recarrega). Manter?
+4. Preferências: tema, fotos só no wi-fi e canais por tipo de aviso, um registro por pessoa. Falta decidir se o gestor pode ver as preferências de outro alguém (hoje não).
 ### Padrões Máxima
 1. Quem edita: hoje só a diretoria técnica (D-046); a D-338 fala em diretoria e diretoria técnica. A diretoria também edita?
 2. A v1 dos 9 padrões documentais é provisória (valores do Paper); a diretoria técnica precisa revisar e publicar a v2.

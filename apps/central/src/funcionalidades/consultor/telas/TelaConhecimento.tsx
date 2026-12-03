@@ -1,65 +1,128 @@
+import { sucesso } from '@central/dominio';
 import { Abas } from '@central/ui';
-import { useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { SeloDeExemplo, textoDaFalha, Vazio } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { CasosDaBase, MateriaisDaBase, NovosNaBase } from '../componentes/NovosNaBase.tsx';
 import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import { TrilhaDeFormacao } from '../componentes/TrilhaDeFormacao.tsx';
-import type { ConhecimentoDoConsultor } from '../tipos.ts';
+import type { ConhecimentoDoConsultor, TrilhaDoConsultor } from '../tipos.ts';
 
 export const prancheta = 'T-109' as const;
 
 type IdDaAba = 'trilha' | 'materiais' | 'casos';
 
-function CorpoDoConhecimento({ conhecimento }: { readonly conhecimento: ConhecimentoDoConsultor }) {
-  const [modulos, setModulos] = useState(conhecimento.modulos);
+type Conhecimento = { readonly trilha: TrilhaDoConsultor; readonly base: ConhecimentoDoConsultor };
+
+function useConcluirModulo(trilha: TrilhaDoConsultor) {
+  const { consultor } = useCasosDeUso();
+  const [modulos, setModulos] = useState(trilha.modulos);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [ativa, setAtiva] = useState<IdDaAba>('trilha');
-  const abas = [
-    { id: 'trilha', rotulo: 'Trilha de formação' },
-    { id: 'materiais', rotulo: `Materiais técnicos · ${String(conhecimento.materiais.length)}` },
-    { id: 'casos', rotulo: `Casos de clientes · ${String(conhecimento.casos.length)}` },
-  ] as const;
+  const [falha, setFalha] = useState<string | null>(null);
+  const marcar = (id: string) => {
+    setModulos((atual) => atual.map((modulo) => (modulo.id === id ? { ...modulo, situacao: 'concluido' } : modulo)));
+  };
+  const concluir = (id: string) => {
+    if (trilha.origem === 'exemplo' || trilha.versaoId === null) {
+      marcar(id);
+      setAviso('O progresso só vale nesta tela.');
+      return;
+    }
+    void consultor.concluirArtigoDaTrilha({ versaoId: trilha.versaoId, artigoId: id }).then((resultado) => {
+      setFalha(resultado.ok ? null : textoDaFalha(resultado.erro));
+      if (resultado.ok) marcar(id);
+    });
+  };
+  return { modulos, aviso, falha, concluir };
+}
+
+function DaBaseDeExemplo(props: { readonly trilha: TrilhaDoConsultor; readonly children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {props.trilha.origem === 'banco' ? <SeloDeExemplo /> : null}
+      {props.children}
+    </div>
+  );
+}
+
+function PainelDaTrilha({ conhecimento }: { readonly conhecimento: Conhecimento }) {
+  const { trilha, base } = conhecimento;
+  const { modulos, aviso, falha, concluir } = useConcluirModulo(trilha);
   return (
     <>
       <AvisoDeExemplo mensagem={aviso} />
-      <Abas
-        rotulo="Conhecimento"
-        abas={abas}
-        ativa={ativa}
-        aoMudar={(id) => {
-          setAtiva(id === 'materiais' || id === 'casos' ? id : 'trilha');
-        }}
-      >
-        <div className="pt-6">
-          {ativa === 'materiais' ? <MateriaisDaBase materiais={conhecimento.materiais} /> : null}
-          {ativa === 'casos' ? <CasosDaBase casos={conhecimento.casos} /> : null}
-          {ativa === 'trilha' ? (
-            <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
-              <TrilhaDeFormacao
-                titulo={conhecimento.trilha}
-                modulos={modulos}
-                aoConcluir={(id) => {
-                  setModulos((atual) =>
-                    atual.map((modulo) => (modulo.id === id ? { ...modulo, situacao: 'concluido' } : modulo)),
-                  );
-                  setAviso('O progresso só vale nesta tela.');
-                }}
-              />
-              <NovosNaBase materiais={conhecimento.materiais} casos={conhecimento.casos} />
-            </div>
-          ) : null}
-        </div>
-      </Abas>
+      {falha === null ? null : (
+        <p role="alert" className="border-l-3 border-destructive bg-status-danger-soft p-3 text-sm text-foreground">
+          {falha}
+        </p>
+      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+        {modulos.length === 0 ? (
+          <Vazio titulo="Trilha ainda não publicada">
+            A diretoria técnica publica a trilha de formação em Padrões Máxima. Quando sair, os artigos aparecem aqui.
+          </Vazio>
+        ) : (
+          <TrilhaDeFormacao titulo={trilha.titulo} modulos={modulos} aoConcluir={concluir} />
+        )}
+        <DaBaseDeExemplo trilha={trilha}>
+          <NovosNaBase materiais={base.materiais} casos={base.casos} />
+        </DaBaseDeExemplo>
+      </div>
     </>
+  );
+}
+
+function CorpoDoConhecimento({ conhecimento }: { readonly conhecimento: Conhecimento }) {
+  const [ativa, setAtiva] = useState<IdDaAba>('trilha');
+  const { trilha, base } = conhecimento;
+  const abas = [
+    { id: 'trilha', rotulo: 'Trilha de formação' },
+    { id: 'materiais', rotulo: `Materiais técnicos · ${String(base.materiais.length)}` },
+    { id: 'casos', rotulo: `Casos de clientes · ${String(base.casos.length)}` },
+  ] as const;
+  return (
+    <Abas
+      rotulo="Conhecimento"
+      abas={abas}
+      ativa={ativa}
+      aoMudar={(id) => {
+        setAtiva(id === 'materiais' || id === 'casos' ? id : 'trilha');
+      }}
+    >
+      <div className="flex flex-col gap-4 pt-6">
+        {ativa === 'materiais' ? (
+          <DaBaseDeExemplo trilha={trilha}>
+            <MateriaisDaBase materiais={base.materiais} />
+          </DaBaseDeExemplo>
+        ) : null}
+        {ativa === 'casos' ? (
+          <DaBaseDeExemplo trilha={trilha}>
+            <CasosDaBase casos={base.casos} />
+          </DaBaseDeExemplo>
+        ) : null}
+        {ativa === 'trilha' ? <PainelDaTrilha conhecimento={conhecimento} /> : null}
+      </div>
+    </Abas>
   );
 }
 
 export function TelaConhecimento() {
   const { exemplos } = useCasosDeUso();
+  const { lerTrilha, lerConhecimento } = exemplos.consultor;
+  const ler = useMemo(
+    () => async () => {
+      const [trilha, base] = await Promise.all([lerTrilha(), lerConhecimento()]);
+      if (!trilha.ok) return trilha;
+      if (!base.ok) return base;
+      return sucesso<Conhecimento>({ trilha: trilha.valor, base: base.valor });
+    },
+    [lerTrilha, lerConhecimento],
+  );
   return (
     <TelaDeExemplo
-      ler={exemplos.consultor.lerConhecimento}
+      ler={ler}
+      origemDe={({ trilha }) => trilha.origem}
       sobretitulo="Planejamento e apoio"
       titulo="Conhecimento"
       descricao="Só para a equipe Máxima · conteúdo mantido pela diretoria técnica"

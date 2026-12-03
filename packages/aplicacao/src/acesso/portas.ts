@@ -1,4 +1,11 @@
-import type { AlvoDoConvite, Convite, Resultado, SituacaoDoConvite, SituacaoDoTermo } from '@central/dominio';
+import type {
+  AlvoDoConvite,
+  Convite,
+  PreferenciasDoUsuario,
+  Resultado,
+  SituacaoDoConvite,
+  SituacaoDoTermo,
+} from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
 
@@ -96,8 +103,17 @@ export type ContaDaSessao = {
   readonly sairDosOutrosAparelhos: () => Promise<Resultado<null, FalhaDeConexao>>;
 };
 
+export type FalhaDasPreferencias =
+  FalhaDeConexao | { readonly codigo: 'sem_sessao' } | { readonly codigo: 'registro_desatualizado' };
+
+export type PreferenciasDaConta = {
+  readonly ler: () => Promise<Resultado<PreferenciasDoUsuario, FalhaDasPreferencias>>;
+  readonly salvar: (preferencias: PreferenciasDoUsuario) => Promise<Resultado<number, FalhaDasPreferencias>>;
+};
+
 export type AdaptadoresDoAcesso = {
   readonly convites: CanalDosConvites;
   readonly termo: TermoDaCentral;
   readonly conta: ContaDaSessao;
+  readonly preferencias: PreferenciasDaConta;
 };

@@ -9,6 +9,7 @@ import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao } from '../nucleo/chamarFuncao.ts';
 import { criarLeitorDosSaldos } from '../nucleo/leitorDosSaldos.ts';
 import { avisosDaFazenda } from './avisosDaFazenda.ts';
+import { lerAjustes, lerPreferencias, salvarAjustes } from './configuracaoDaFazenda.ts';
 import { lerLinhasDasEntregas, linhasDa, lerFuso } from './consultasDaFazenda.ts';
 import { distribuicoesDaFazenda } from './distribuicoesDaFazenda.ts';
 import { documentosDaFazenda } from './documentosDaFazenda.ts';
@@ -28,8 +29,11 @@ export type LeitoresDaFazendaDoDono = Pick<
   | 'lerLinhaDoTempo'
   | 'lerDistribuicoes'
   | 'lerAvisos'
+  | 'lerAjustes'
+  | 'lerPreferencias'
   | 'marcarEntregaLida'
   | 'decidirRevisao'
+  | 'salvarAjustes'
 >;
 
 function doBanco<T>(conteudo: T): Resultado<LidoDaFazenda<T>, ErroDeExemplo> {
@@ -102,8 +106,11 @@ function comOrigem<T>(ler: (fazendaId: string) => Promise<Resultado<T, ErroDeExe
   };
 }
 
-function comandos(cliente: ClienteSupabase): Pick<LeitoresDaFazendaDoDono, 'marcarEntregaLida' | 'decidirRevisao'> {
+function comandos(
+  cliente: ClienteSupabase,
+): Pick<LeitoresDaFazendaDoDono, 'marcarEntregaLida' | 'decidirRevisao' | 'salvarAjustes'> {
   return {
+    salvarAjustes: (pedido) => salvarAjustes(cliente, pedido),
     marcarEntregaLida: async (entregaId) => {
       const resposta = await cliente.rpc('marcar_entrega_lida', { p_entrega_id: entregaId });
       return resposta.error === null ? sucesso('gravado') : falha({ codigo: 'falha_no_servidor' });
@@ -134,6 +141,8 @@ export function criarLeitorDaFazendaDoDonoSupabase(
       return linhas.ok ? sucesso(distribuicoesDaFazenda(linhas.valor)) : linhas;
     }),
     lerAvisos: comOrigem((fazendaId) => lerAvisos(cliente, fazendaId, relogio.agora())),
+    lerAjustes: comOrigem((fazendaId) => lerAjustes(cliente, fazendaId)),
+    lerPreferencias: comOrigem(() => lerPreferencias(cliente)),
     ...comandos(cliente),
   };
 }

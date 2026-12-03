@@ -12,6 +12,7 @@ import type {
   NotificacoesDoConsultor,
   PerfilDoConsultor,
   PrevisaoDeNucleoDaCarteira,
+  TrilhaDoConsultor,
 } from './tipos.ts';
 
 export type ErroDeExemplo = { readonly codigo: string };
@@ -21,6 +22,7 @@ type Leitura<T> = () => Promise<Resultado<T, ErroDeExemplo>>;
 export type ExemplosDoConsultor = {
   readonly lerDespesas: Leitura<DespesasDoMes>;
   readonly lerConhecimento: Leitura<ConhecimentoDoConsultor>;
+  readonly lerTrilha: Leitura<TrilhaDoConsultor>;
   readonly lerConversa: Leitura<ConversaDoAssistente>;
   readonly lerBusca: Leitura<BuscaDoConsultor>;
   readonly lerNotificacoes: Leitura<NotificacoesDoConsultor>;
@@ -47,12 +49,22 @@ export type ComandosDoConsultor = {
   readonly enviarImplantacao: (pedido: Pedido<ComandoDaImplantacao>) => EnvioDaGestao;
   readonly enviarPasto: (pedido: Pedido<PastoNovo>) => EnvioDaGestao;
   readonly marcarAvisosComoLidos: (ids: ReadonlyArray<string>) => EnvioDaGestao;
+  readonly concluirArtigoDaTrilha: (artigo: ArtigoConcluido) => EnvioDaGestao;
 };
+
+export type ArtigoConcluido = { readonly versaoId: string; readonly artigoId: string };
 
 export type ConsultorReal = {
   readonly leitores: Pick<
     ExemplosDoConsultor,
-    'lerDespesas' | 'lerBusca' | 'lerNotificacoes' | 'lerCadastroDeClientes' | 'lerImplantacao' | 'lerPerfil'
+    | 'lerDespesas'
+    | 'lerBusca'
+    | 'lerNotificacoes'
+    | 'lerCadastroDeClientes'
+    | 'lerImplantacao'
+    | 'lerPerfil'
+    | 'lerTrilha'
+    | 'lerPrevisaoDeNucleo'
   >;
   readonly comandos: ComandosDoConsultor;
 };

@@ -261,6 +261,10 @@ export type AvisoDaFazenda = {
   readonly quando: string;
 };
 
-export type AjustesDaFazenda = { readonly pesoDoSacoKg: number; readonly capacidadeDoVeiculoKg: number };
+export type AjustesDaFazenda = {
+  readonly versao: number;
+  readonly pesoDoSacoKg: number | null;
+  readonly capacidadeDoVeiculoKg: number | null;
+};
 
-export type PreferenciasDaPessoa = { readonly iniciais: string; readonly pendentes: number };
+export type PreferenciasDaPessoa = { readonly iniciais: string; readonly pendentes: number | null };
