@@ -11,6 +11,8 @@ Sempre use @DESIGN.md como padrão de design do meu sistema --> Ele é a fonte d
 
 # AMBIENTE E VARIÁVEIS
 
+- **Banco de TESTE oficial da Central Máxima (Supabase)**: projeto `central-maxima-teste`, ref `znbkwjirbxcnujlgzkfa`, URL `https://znbkwjirbxcnujlgzkfa.supabase.co`, região `sa-east-1`. Todo agente usa SEMPRE este projeto em testes e desenvolvimento (`project_id` do MCP do Supabase = `znbkwjirbxcnujlgzkfa`). Nunca use `vyqhrmmhimrrmdufnzdn` (sal-distribuicao, produção do app atual) nem `omnbwnwskhckqgekqidx`. Detalhes em `docs/deploy-ambientes.md`.
+
 - Gerenciador de pacotes: SOMENTE pnpm (`pnpm install --frozen-lockfile`).
 - O `.env` NÃO é versionado. Copie `.env.example` para `.env.local` e use um projeto Supabase de TESTE; nunca o de produção. Guia e passo da Vercel em `docs/deploy-ambientes.md`.
 - Nunca grave nem exiba chaves em código, logs ou PRs. Chave `service_role`/`secret` jamais vai para o front-end (o build recusa).
