@@ -96,7 +96,12 @@ function colunas(
             id: 'custo',
             titulo: 'Custo médio',
             tipo: 'numero',
-            celula: (insumo) => `${reaisCompactos(insumo.custoMedio)}/${insumo.custoPor}`,
+            celula: (insumo) =>
+              insumo.custoMedio === null ? (
+                <span className="text-muted-foreground">sem preço</span>
+              ) : (
+                `${reaisCompactos(insumo.custoMedio)}/${insumo.custoPor}`
+              ),
           },
         ]
       : [];

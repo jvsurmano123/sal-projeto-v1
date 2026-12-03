@@ -37,6 +37,9 @@ export function GraficoDeConsumo(props: {
   readonly meses: readonly string[];
   readonly series: readonly SerieDeConsumoDaTelaDeEstoque[];
 }) {
+  if (props.series.length === 0) {
+    return <p className="text-sm leading-5 text-muted-foreground">Sem consumo registrado nos últimos 6 meses.</p>;
+  }
   const maior = Math.max(...props.series.flatMap((serie) => serie.valores), 1);
   const legenda = props.series.map((serie) => `— ${serie.nome} (${serie.unidade})`).join(' · ');
   const periodo = `${props.meses[0] ?? ''} → ${props.meses[props.meses.length - 1] ?? ''}`;
