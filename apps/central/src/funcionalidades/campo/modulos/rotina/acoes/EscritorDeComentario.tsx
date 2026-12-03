@@ -30,8 +30,8 @@ export function EscritorDeComentario({ acaoId, titulo }: Props) {
         carregando={estado.tipo === 'salvando'}
         {...(estado.tipo === 'salvo' ? { confirmacao: 'Comentário salvo' } : {})}
         onClick={() => {
-          void enviar({ tipo: 'acao_comentada', payload: { acaoId, texto: texto.trim() } }).then((ok) => {
-            if (ok) setTexto('');
+          void enviar({ tipo: 'acao_comentada', payload: { acaoId, texto: texto.trim() } }).then((id) => {
+            if (id !== null) setTexto('');
           });
         }}
       >

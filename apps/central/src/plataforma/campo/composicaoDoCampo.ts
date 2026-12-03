@@ -11,11 +11,13 @@ import { transcritorDaVozExemplo } from '../memoria/transcritorDaVozExemplo.ts';
 import { relogioDoAparelho } from '../relogio.ts';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { abrirBancoDoAparelho } from './bancoDoAparelho.ts';
+import { criarCofreDeFotosDexie } from './cofreDeFotosDexie.ts';
 import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
 import { criarConexaoDoNavegador } from './conexaoDoNavegador.ts';
 import { criarGuardaDoPerfilDexie } from './guardaDoPerfilDexie.ts';
 import { idDoAparelho } from './idDoAparelho.ts';
 import { lerPerfilDoCampo } from './perfilDoCampoSupabase.ts';
+import { criarServidorDeFotosSupabase } from './servidorDeFotosSupabase.ts';
 import { criarServidorDoCampoSupabase } from './servidorDoCampoSupabase.ts';
 
 const PRAZO_PARA_LER_O_PERFIL_EM_MS = 5000;
@@ -36,6 +38,8 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
   return ligarCampoNoAparelho({
     cofre: criarCofreDoCampoDexie(banco),
     servidor: criarServidorDoCampoSupabase(cliente, idDoAparelho(janela.localStorage)),
+    cofreFotos: criarCofreDeFotosDexie(banco),
+    servidorDeFotos: criarServidorDeFotosSupabase(cliente),
     guarda: criarGuardaDoPerfilDexie(banco),
     perfil: {
       lerPerfil: () => lerPerfilSeHouverSinal(cliente, conexao),
