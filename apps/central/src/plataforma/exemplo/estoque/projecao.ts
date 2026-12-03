@@ -1,0 +1,71 @@
+import type { DadosDaProjecaoDaTelaDeEstoque } from '@central/aplicacao';
+
+export const PROJECAO_DE_EXEMPLO: DadosDaProjecaoDaTelaDeEstoque = {
+  podeVerReais: 'sim',
+  pan: 'PAN v3 publicado',
+  prazoDoFornecedorDias: 15,
+  meses: ['dez', 'jan', 'fev', 'mar', 'abr', 'mai'],
+  insumos: [
+    {
+      id: 'nucleo-seca-80',
+      nome: 'Núcleo Máxima Seca 80',
+      precoPorT: 4180,
+      saldoHojeKg: 8400,
+      necessidadeKg: [10200, 4100, null, null, 6300, 11800],
+      compra: { dataIso: '2026-12-02', rotuloDaData: '02/12', detalhe: 'faltam 1.800 kg em dez', situacao: 'danger' },
+      calculo: {
+        mes: 'dez',
+        categorias: [
+          { categoria: 'Vaca', cabecas: 1406, gramasPorCabecaDia: 90, kg: 3920 },
+          { categoria: 'Garrote', cabecas: 1084, gramasPorCabecaDia: 120, kg: 4030 },
+          { categoria: 'Novilha', cabecas: 962, gramasPorCabecaDia: 75, kg: 2250 },
+        ],
+      },
+    },
+    {
+      id: 'nucleo-aguas-40',
+      nome: 'Núcleo Máxima Águas 40',
+      precoPorT: 3640,
+      saldoHojeKg: 0,
+      necessidadeKg: [null, 6200, 9800, 9800, 4900, null],
+      compra: { dataIso: '2026-12-15', rotuloDaData: '15/12', detalhe: '6.200 kg', situacao: 'warning' },
+      calculo: null,
+    },
+    {
+      id: 'ureia',
+      nome: 'Ureia pecuária',
+      precoPorT: 3020,
+      saldoHojeKg: 1150,
+      necessidadeKg: [1300, 600, null, null, 800, 1500],
+      compra: { dataIso: '2026-12-02', rotuloDaData: '02/12', detalhe: '150 kg', situacao: 'danger' },
+      calculo: null,
+    },
+    {
+      id: 'sal-branco',
+      nome: 'Sal branco',
+      precoPorT: 610,
+      saldoHojeKg: 12600,
+      necessidadeKg: [8400, 9100, 9800, 9800, 9400, 8700],
+      compra: { dataIso: '2027-01-20', rotuloDaData: '20/01', detalhe: '5.000 kg', situacao: 'ok' },
+      calculo: null,
+    },
+    {
+      id: 'milho-moido',
+      nome: 'Milho moído',
+      precoPorT: 1240,
+      saldoHojeKg: 0,
+      necessidadeKg: [9600, 9600, 9600, 9600, 9600, 9600],
+      compra: { dataIso: '2026-12-02', rotuloDaData: 'hoje', detalhe: 'esgotado', situacao: 'danger' },
+      calculo: null,
+    },
+    {
+      id: 'farelo-soja',
+      nome: 'Farelo de soja',
+      precoPorT: 2380,
+      saldoHojeKg: 3200,
+      necessidadeKg: [2800, 2800, 2800, 2800, 2800, 2800],
+      compra: { dataIso: '2026-12-10', rotuloDaData: '10/12', detalhe: '2.400 kg', situacao: 'ok' },
+      calculo: null,
+    },
+  ],
+};

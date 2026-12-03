@@ -1,24 +1,8 @@
 import { CAMINHO_DAS_FAZENDAS } from '../casca';
-
-export const ABAS_DO_NUCLEO = [
-  { id: 'pastos', rotulo: 'Pastos' },
-  { id: 'lotacao', rotulo: 'Lotação' },
-  { id: 'planejamento-forrageiro', rotulo: 'Planejamento forrageiro' },
-  { id: 'pan', rotulo: 'PAN' },
-  { id: 'ajustes-locais', rotulo: 'Ajustes locais' },
-] as const;
-
-export type AbaDoNucleo = (typeof ABAS_DO_NUCLEO)[number]['id'];
-
-export const ABA_INICIAL: AbaDoNucleo = 'pastos';
+import { ABA_INICIAL, type AbaDoNucleo } from './abasDoCliente.ts';
 
 export function enderecoDaFazenda(fazendaId: string, aba: AbaDoNucleo = ABA_INICIAL) {
   return `${CAMINHO_DAS_FAZENDAS}/${encodeURIComponent(fazendaId)}/${aba}`;
-}
-
-export function abaDoEndereco(caminho: string): AbaDoNucleo {
-  const partes = caminho.split('/').filter((parte) => parte !== '');
-  return ABAS_DO_NUCLEO.findLast((aba) => partes.includes(aba.id))?.id ?? ABA_INICIAL;
 }
 
 export function localDaFazenda(fazenda: { readonly municipio: string | undefined; readonly uf: string | undefined }) {

@@ -1,37 +1,56 @@
-import { describe, expect, it, vi } from 'vitest';
-import {
-  criarLeitorDeNutricaoEmMemoria,
-  criarLeitorDePastagemEmMemoria,
-  criarLeitorDeRebanhoEmMemoria,
-} from '@central/aplicacao/testes';
-import { escolherLeitoresDoNucleo, type PortasDeLeituraDoNucleo } from './composicao';
+import { createClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
+import type { Database } from '@central/contratos';
+import { nucleoReal } from '../plataforma/supabase/nucleo/nucleoReal.ts';
 
-function leitoresDeTeste(): PortasDeLeituraDoNucleo {
-  return {
-    pastagem: criarLeitorDePastagemEmMemoria({}),
-    padroes: { lerPadroesVigentes: vi.fn(), lerAjusteDaFazenda: vi.fn() },
-    rebanho: criarLeitorDeRebanhoEmMemoria({}),
-    nutricao: criarLeitorDeNutricaoEmMemoria({ suplementos: [], embalagens: [], formulas: [], custos: [] }),
-  };
-}
+const cliente = createClient<Database, 'central'>('http://127.0.0.1:1', 'chave-publica-de-teste', {
+  db: { schema: 'central' },
+});
 
-describe('D-910 · ADR 0010 · leitores reais do núcleo atrás de VITE_FLAG_NUCLEO', () => {
-  it('com a flag desligada, nenhuma porta troca e os leitores reais nem são criados', () => {
-    const criarReais = vi.fn(leitoresDeTeste);
-
-    expect(escolherLeitoresDoNucleo('desligada', criarReais)).toEqual({});
-    expect(criarReais).not.toHaveBeenCalled();
+describe('D-910 · ADR 0010 · núcleo real atrás de VITE_FLAG_NUCLEO', () => {
+  it('com a flag desligada, nada é ligado ao banco', () => {
+    expect(nucleoReal('desligada', cliente)).toBeUndefined();
   });
 
-  it('com a flag ligada, só as quatro portas com adaptador real testado são trocadas', () => {
-    const reais = leitoresDeTeste();
+  it('com a flag ligada, todas as portas do núcleo são reais e toda escrita é comando do servidor', () => {
+    const real = nucleoReal('ligada', cliente);
 
-    expect(escolherLeitoresDoNucleo('ligada', () => reais)).toEqual(reais);
-    expect(Object.keys(escolherLeitoresDoNucleo('ligada', leitoresDeTeste)).sort()).toEqual([
-      'nutricao',
+    expect(Object.keys(real?.adaptadores ?? {}).sort()).toEqual([
+      'ajustes',
+      'forrageiras',
+      'importacao',
+      'lotacao',
       'padroes',
+      'pan',
       'pastagem',
-      'rebanho',
+      'planejamento',
+      'usuarios',
+      'vinculos',
+    ]);
+    expect(Object.keys(real?.comandos ?? {}).sort()).toEqual([
+      'ajustarPadraoDaFazenda',
+      'ajustarParametrosDoPasto',
+      'ajustarParametrosDoPastoDaImportacao',
+      'ajustarPremissasDaFazenda',
+      'alterarCadastroDoPasto',
+      'cadastrarPasto',
+      'concluirRevisaoDaImportacao',
+      'corrigirCategoriaDoLote',
+      'criarRascunhoDoPan',
+      'editarCabecasPlanejadas',
+      'editarCelulaDoPan',
+      'editarForrageiras',
+      'editarPadraoDeManejo',
+      'inativarPastos',
+      'preencherComUsoAtual',
+      'publicarForrageiras',
+      'publicarLotacao',
+      'publicarPadrao',
+      'publicarPan',
+      'publicarPlanejamentoForrageiro',
+      'registrarVedacao',
+      'salvarRascunhoDoPlanejamentoForrageiro',
+      'salvarRecomendacaoDaLotacao',
     ]);
   });
 });

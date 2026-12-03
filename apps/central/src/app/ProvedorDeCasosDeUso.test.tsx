@@ -17,7 +17,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ligarCasosDeUso, ligarPadroesEmMemoria, type CasosDeUso } from './composicao';
+import { paginaDoClienteDeExemplo, ligarCasosDeUso, ligarPadroesEmMemoria, type CasosDeUso } from './composicao';
 import { ProvedorDeCasosDeUso, useCasosDeUso } from './ProvedorDeCasosDeUso';
 
 function TelaQueUsaCasosDeUso({ esperado }: { esperado: CasosDeUso }) {
@@ -45,6 +45,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       ...ligarPadroesEmMemoria(papeis, carteira),
       entregas: criarCanalDaEntregaEmMemoria(),
       ids: criarGeradorDeIdsFixosEmMemoria([]),
+      paginaDoCliente: paginaDoClienteDeExemplo,
     });
 
     render(

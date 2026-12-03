@@ -96,3 +96,15 @@ export {
   type SalvarRascunhoDoDocumento,
   type TipoDoDocumentoDoNucleo,
 } from './documentosDoNucleo.ts';
+export {
+  esquemaDeGuardarPasto,
+  esquemaDeInativarPastos,
+  esquemaDoPastoGuardado,
+  esquemaDosPastosInativados,
+  type GuardarPasto,
+  type InativarPastos,
+  type PastoGravado,
+  type PastosInativados,
+} from './cadastroDosPastos.ts';
+export { esquemaDoRelatorioDaImportacao, type RelatorioLidoDaImportacao } from './migracao.ts';
+export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';

@@ -1,0 +1,109 @@
+import type { LeitorDaTela } from './portas.ts';
+
+export type PontoDoPoligonoDaTelaDePastagem = readonly [number, number];
+
+export type PastoDaTelaDePastagem = {
+  readonly id: string;
+  readonly nome: string;
+  readonly retiro: string;
+  readonly areaHa: number;
+  readonly areaEfetivaHa: number;
+  readonly capim: string;
+  readonly perfilDeCrescimento: string;
+  readonly lote: string | null;
+  readonly cabecas: number;
+  readonly capacidadeUa: number;
+  readonly lotacaoUaHa: number | null;
+  readonly suporteUaHa: number;
+  readonly semPesagem: 'sim' | 'nao';
+  readonly vedadoHaDias: number | null;
+  readonly ocupadoHaDias: number | null;
+  readonly cochos: number;
+  readonly condicao: 'boa' | 'media' | 'ruim';
+  readonly nivelDeInfestacao: number;
+  readonly perfilDeInvasoras: string;
+  readonly aguada: string;
+  readonly cerca: string;
+  readonly condicaoDaCerca: 'boa' | 'regular' | 'ruim';
+  readonly poligono: readonly PontoDoPoligonoDaTelaDePastagem[];
+};
+
+export type DadosDoMapaDaTelaDePastagem = {
+  readonly dadosDe: string;
+  readonly avaliacoesDe: string;
+  readonly mapaOffline: { readonly baixadoEm: string; readonly tamanho: string };
+  readonly epocaDoSuporte: string;
+  readonly pastos: readonly PastoDaTelaDePastagem[];
+};
+
+export type ExecucaoDeTratoDaTelaDePastagem = {
+  readonly pasto: string;
+  readonly data: string | null;
+  readonly areaFeitaHa: number;
+  readonly areaDoPastoHa: number;
+  readonly quantidade: number | null;
+  readonly lancadoPor: string | null;
+};
+
+export type OperacaoDeTratoDaTelaDePastagem = {
+  readonly id: string;
+  readonly nome: string;
+  readonly produto: string;
+  readonly mes: string;
+  readonly pastos: number;
+  readonly areaPlanejadaHa: number;
+  readonly quantidadePlanejada: number;
+  readonly unidade: string;
+  readonly atrasada: 'sim' | 'nao';
+  readonly execucoes: readonly ExecucaoDeTratoDaTelaDePastagem[];
+};
+
+export type DadosDosTratosDaTelaDePastagem = {
+  readonly safra: string;
+  readonly plano: {
+    readonly titulo: string;
+    readonly versao: number;
+    readonly vigencia: string;
+  };
+  readonly operacoes: readonly OperacaoDeTratoDaTelaDePastagem[];
+};
+
+export type AreaIntegradaDaTelaDePastagem = {
+  readonly id: string;
+  readonly nome: string;
+  readonly origem: string;
+  readonly areaHa: number;
+  readonly tipo: string;
+  readonly meses: readonly ('pastejo' | 'lavoura' | 'livre')[];
+  readonly kgMsPorHa: number;
+};
+
+export type PluviometroDaTelaDePastagem = {
+  readonly id: string;
+  readonly nome: string;
+  readonly semLeituraHaDias: number | null;
+  readonly anoAtual: readonly (number | null)[];
+  readonly mediaHistorica: readonly number[];
+  readonly anoAnterior: readonly number[];
+};
+
+export type DadosDeAreasEChuvaDaTelaDePastagem = {
+  readonly ano: number;
+  readonly mesEmAndamento: number;
+  readonly dataDeCorte: string;
+  readonly anosDaMedia: number;
+  readonly areas: readonly AreaIntegradaDaTelaDePastagem[];
+  readonly pluviometros: readonly PluviometroDaTelaDePastagem[];
+};
+
+export type DadosDaAnaliseDaTelaDePastagem = {
+  readonly pastos: readonly PastoDaTelaDePastagem[];
+  readonly faixasDaEficiencia: { readonly boa: number; readonly media: number };
+};
+
+export type LeitorPastagem = {
+  readonly mapa: LeitorDaTela<DadosDoMapaDaTelaDePastagem>;
+  readonly tratos: LeitorDaTela<DadosDosTratosDaTelaDePastagem>;
+  readonly areasEChuva: LeitorDaTela<DadosDeAreasEChuvaDaTelaDePastagem>;
+  readonly analise: LeitorDaTela<DadosDaAnaliseDaTelaDePastagem>;
+};

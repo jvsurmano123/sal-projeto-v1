@@ -2,6 +2,7 @@ import {
   criarCriarRascunhoDoPan,
   criarEditarCabecasPlanejadas,
   criarEditarCelulaDoPan,
+  criarPreencherComUsoAtual,
   criarPublicarLotacao,
   criarPublicarPan,
   criarPublicarPlanejamentoForrageiro,
@@ -34,7 +35,7 @@ export type DependenciasDosDocumentosDoNucleo = {
   readonly planejamentos: RepositorioDePlanejamentosForrageiros;
   readonly pans: RepositorioDoPan;
   readonly nutricao: LeitorDeNutricao;
-  readonly rebanhoAtual: Pick<LeitorDoRebanhoAtual, 'lerCabecasPorCategoria'>;
+  readonly rebanhoAtual: LeitorDoRebanhoAtual;
   readonly padroesVigentes: LeitorDePadroesVigentes;
 };
 
@@ -44,6 +45,7 @@ export type CasosDeUsoDosDocumentosDoNucleo = {
   readonly salvarRascunhoDoPlanejamentoForrageiro: ReturnType<typeof criarSalvarRascunhoDoPlanejamentoForrageiro>;
   readonly publicarPlanejamentoForrageiro: ReturnType<typeof criarPublicarPlanejamentoForrageiro>;
   readonly criarRascunhoDoPan: ReturnType<typeof criarCriarRascunhoDoPan>;
+  readonly preencherComUsoAtual: ReturnType<typeof criarPreencherComUsoAtual>;
   readonly editarCelulaDoPan: ReturnType<typeof criarEditarCelulaDoPan>;
   readonly editarCabecasPlanejadas: ReturnType<typeof criarEditarCabecasPlanejadas>;
   readonly publicarPan: ReturnType<typeof criarPublicarPan>;
@@ -80,6 +82,12 @@ export function ligarCasosDeUsoDosDocumentosDoNucleo(
     salvarRascunhoDoPlanejamentoForrageiro: criarSalvarRascunhoDoPlanejamentoForrageiro({ ...calculo, planejamentos }),
     publicarPlanejamentoForrageiro: criarPublicarPlanejamentoForrageiro({ ...calculo, planejamentos, relogio }),
     criarRascunhoDoPan: criarCriarRascunhoDoPan({ pans, rebanho: dependencias.rebanhoAtual }),
+    preencherComUsoAtual: criarPreencherComUsoAtual({
+      pans,
+      rebanho: dependencias.rebanhoAtual,
+      nutricao,
+      preencherComUsoAtualLigado: true,
+    }),
     editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
     editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
     publicarPan: criarPublicarPan({ pans, nutricao, padroes, relogio }),

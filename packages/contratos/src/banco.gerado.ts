@@ -2875,11 +2875,32 @@ export type Database = {
         };
         Returns: string;
       };
+      guardar_pasto: {
+        Args: {
+          p_area_ha: number;
+          p_autor_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_pasto_id: string;
+          p_retiro_id: string;
+        };
+        Returns: string;
+      };
+      inativar_pastos: { Args: { p_autor_id: string; p_fazenda_id: string; p_pasto_ids: string[] }; Returns: string };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
           categoria: string;
           revisao: string;
+        }[];
+      };
+      ler_revisao_da_importacao: { Args: { p_fazenda_id: string }; Returns: Json };
+      ler_suplemento_atual_dos_lotes: {
+        Args: { p_fazenda_id: string };
+        Returns: {
+          lote_id: string;
+          suplemento_id: string;
         }[];
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };

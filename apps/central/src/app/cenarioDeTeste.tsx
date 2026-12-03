@@ -25,7 +25,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso, ligarPadroesEmMemoria, type PadroesEmMemoria } from './composicao';
+import { ligarCasosDeUso, ligarPadroesEmMemoria, paginaDoClienteDeExemplo, type PadroesEmMemoria } from './composicao';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
@@ -153,6 +153,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     carteira,
     ...nucleo,
     ...padroes,
+    paginaDoCliente: paginaDoClienteDeExemplo,
   });
   const roteador = createMemoryRouter(
     montarRotas({

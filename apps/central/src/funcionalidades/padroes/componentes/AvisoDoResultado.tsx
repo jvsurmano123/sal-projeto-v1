@@ -9,6 +9,10 @@ const MENSAGEM_DE_FALHA: Readonly<Record<string, string>> = {
   acao_fora_do_papel_na_equipe: 'Só a diretoria técnica salva e publica os Padrões Máxima.',
   conteudo_invalido: 'O rascunho tem item inválido. Corrija os campos em vermelho e publique de novo.',
   vigencia_antes_da_versao_vigente: 'A versão em uso começou depois de hoje. Fale com o suporte.',
+  versao_desatualizada:
+    'Outra pessoa alterou este documento enquanto você editava. Recarregue a página; nada foi sobrescrito.',
+  rascunho_desatualizado:
+    'Outra pessoa alterou este documento enquanto você editava. Recarregue a página; nada foi sobrescrito.',
   sem_rascunho: 'Não há rascunho para publicar. Altere algum valor e salve antes.',
 };
 

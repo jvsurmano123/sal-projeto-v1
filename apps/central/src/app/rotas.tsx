@@ -2,12 +2,10 @@ import { Navigate, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
 import {
   ABA_INICIAL,
-  ABAS_DO_NUCLEO,
   ContadorDaCarteira,
   PaginaDaFazenda,
   ProvedorDaCarteira,
   TelaCarteira,
-  type AbaDoNucleo,
 } from '../funcionalidades/carteira';
 import {
   CAMINHO_DA_CARTEIRA,
@@ -25,6 +23,7 @@ import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
 import type { Flags } from './flags';
+import { ROTAS_DO_CLIENTE } from './rotasDoCliente.tsx';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
 
 export type ConfiguracaoDasRotas = {
@@ -34,14 +33,6 @@ export type ConfiguracaoDasRotas = {
 
 function rotasDoCampo(flags: Flags): RouteObject[] {
   return flags.blocoCampo === 'ligada' ? [{ path: '/campo', element: <InicioDoCampo /> }] : [];
-}
-
-function telaDaAba(aba: AbaDoNucleo) {
-  if (aba === 'pastos') return <TelaPastos />;
-  if (aba === 'lotacao') return <TelaLotacao />;
-  if (aba === 'pan') return <TelaPan />;
-  if (aba === 'ajustes-locais') return <TelaAjustesLocais />;
-  return <TelaPlanejamentoForrageiro />;
 }
 
 function rotasDoNucleo(): RouteObject[] {
@@ -60,10 +51,12 @@ function rotasDoNucleo(): RouteObject[] {
           element: <PaginaDaFazenda />,
           children: [
             { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
-            ...ABAS_DO_NUCLEO.map((aba) => ({
-              path: aba.id,
-              element: telaDaAba(aba.id),
-            })),
+            { path: 'pastos', element: <TelaPastos /> },
+            { path: 'lotacao', element: <TelaLotacao /> },
+            { path: 'planejamento-forrageiro', element: <TelaPlanejamentoForrageiro /> },
+            { path: 'pan', element: <TelaPan /> },
+            { path: 'ajustes-locais', element: <TelaAjustesLocais /> },
+            ...ROTAS_DO_CLIENTE,
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
             { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
             { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },

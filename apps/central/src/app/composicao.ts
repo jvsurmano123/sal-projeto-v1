@@ -12,13 +12,10 @@ import {
   type GeradorDeId,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
-  type LeitorDePadroes,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDoUsuarioParaAutorizar,
-  type LeitorDePastagem,
-  type LeitorDeRebanho,
-  type LeitorDeNutricao,
   type LeitorDeVinculosNaFazenda,
+  type PaginaDoCliente,
   type Relogio,
   type RepositorioDasForrageiras,
   type RepositorioDeAjustesDaFazenda,
@@ -29,7 +26,6 @@ import {
   criarImportacaoDaFazendaExemploEmMemoria,
   criarLotacaoDaFazendaExemploEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
-  type PanDaFazendaExemploEmMemoria,
   criarPastosDaFazendaExemploEmMemoria,
   criarPlanejamentoDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
@@ -37,10 +33,10 @@ import {
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
 import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
+import { paginaDoClienteDeExemplo } from '../plataforma/exemplo';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
-import { criarClienteSupabase, type ClienteSupabase } from '../plataforma/supabase/clienteSupabase';
-import { criarLeitoresDoNucleoSupabase } from '../plataforma/supabase/leitoresDoNucleoSupabase';
+import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
 import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
 import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
@@ -49,6 +45,7 @@ import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePape
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
+import { nucleoReal, type TrocarComandos } from '../plataforma/supabase/nucleo/nucleoReal.ts';
 import { flags, type EstadoDaFlag } from './flags';
 import {
   ligarCasosDeUsoDaImportacao,
@@ -81,6 +78,7 @@ export type AdaptadoresDaCentral = {
   readonly planejamento: AdaptadoresDoPlanejamento;
   readonly entregas: CanalDaEntrega;
   readonly ids: GeradorDeId;
+  readonly paginaDoCliente: PaginaDoCliente;
 };
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
@@ -109,6 +107,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     entregarDocumento: entregas.entregar,
     baixarEntrega: entregas.baixar,
     novaChaveDeEntrega: ids.gerar,
+    paginaDoCliente: adaptadores.paginaDoCliente,
   };
 }
 
@@ -134,77 +133,41 @@ export function ligarPadroesEmMemoria(
   return { usuarios: criarLeitorDoUsuarioPelaCarteira({ papeis, carteira }), ...padroes };
 }
 
-function trocarPorLeitoresReais(
-  exemplo: ReturnType<typeof fazendaExemploEmMemoria>,
-  pan: PanDaFazendaExemploEmMemoria,
-  reais: Partial<PortasDeLeituraDoNucleo>,
-) {
-  const { pastagem, padroes, rebanho, nutricao } = reais;
+export { paginaDoClienteDeExemplo };
+
+function adaptadoresEmMemoria(papeis: LeitorDePapeisNaEquipeMaxima, carteira: LeitorDaCarteira) {
   return {
-    lotacao: {
-      ...exemplo.lotacao,
-      pastagem: pastagem ?? exemplo.lotacao.pastagem,
-      padroes: padroes ?? exemplo.lotacao.padroes,
-      rebanho: rebanho ?? exemplo.lotacao.rebanho,
-    },
-    planejamento: {
-      ...exemplo.planejamento,
-      pastagem: pastagem ?? exemplo.planejamento.pastagem,
-      padroes: padroes ?? exemplo.planejamento.padroes,
-      rebanho: rebanho ?? exemplo.planejamento.rebanho,
-    },
-    pan: { ...pan, nutricao: nutricao ?? pan.nutricao },
+    vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
+    ...fazendaExemploEmMemoria(),
+    pan: criarPanDaFazendaExemploEmMemoria(),
+    pastagem: criarPastosDaFazendaExemploEmMemoria(),
+    ...ligarPadroesEmMemoria(papeis, carteira),
+    importacao: criarImportacaoDaFazendaExemploEmMemoria(),
   };
 }
 
-export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage, nucleo: EstadoDaFlag = flags.nucleo) {
+export function comporCasosDeUso(
+  ambiente: Ambiente,
+  armazenamento: Storage,
+  nucleo: EstadoDaFlag = flags.nucleo,
+): CasosDeUso {
   const cliente = criarClienteSupabase(ambiente.supabase);
   const papeis = criarLeitorDePapeisSupabase(cliente);
   const carteira = criarLeitorDaCarteiraSupabase(cliente);
-  return ligarCasosDeUso({
+  const real = nucleoReal(nucleo, cliente);
+  const casosDeUso = ligarCasosDeUso({
     autenticador: criarAutenticadorSupabase(cliente, armazenamento),
     papeis,
     segundoFator: criarSegundoFatorSupabase(cliente),
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
     carteira,
-    vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
-    ...trocarPorLeitoresReais(
-      fazendaExemploEmMemoria(),
-      criarPanDaFazendaExemploEmMemoria(),
-      leitoresReaisDoNucleo(nucleo, cliente),
-    ),
-    pastagem: criarPastosDaFazendaExemploEmMemoria(),
-    ...ligarPadroesEmMemoria(papeis, carteira),
-    importacao: criarImportacaoDaFazendaExemploEmMemoria(),
-    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
+    ...(real?.adaptadores ?? adaptadoresEmMemoria(papeis, carteira)),
+    entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: real?.resumir ?? resumirComFazendaExemplo },
     ids: geradorDeIdDoAparelho,
+    paginaDoCliente: paginaDoClienteDeExemplo,
   });
+  return { ...casosDeUso, ...real?.comandos };
 }
 
-export type CasosDeUso = ReturnType<typeof ligarCasosDeUso>;
-
-export type PortasDeLeituraDoNucleo = {
-  readonly pastagem: LeitorDePastagem;
-  readonly padroes: LeitorDePadroes;
-  readonly rebanho: LeitorDeRebanho;
-  readonly nutricao: LeitorDeNutricao;
-};
-
-export function escolherLeitoresDoNucleo(
-  nucleo: EstadoDaFlag,
-  criarReais: () => PortasDeLeituraDoNucleo,
-): Partial<PortasDeLeituraDoNucleo> {
-  if (nucleo === 'desligada') {
-    return {};
-  }
-  const { pastagem, padroes, rebanho, nutricao } = criarReais();
-  return { pastagem, padroes, rebanho, nutricao };
-}
-
-export function leitoresReaisDoNucleo(
-  nucleo: EstadoDaFlag,
-  cliente: ClienteSupabase,
-): Partial<PortasDeLeituraDoNucleo> {
-  return escolherLeitoresDoNucleo(nucleo, () => criarLeitoresDoNucleoSupabase(cliente));
-}
+export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;

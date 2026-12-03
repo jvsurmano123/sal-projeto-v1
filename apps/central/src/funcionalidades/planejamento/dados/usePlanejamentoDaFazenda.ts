@@ -113,6 +113,10 @@ function revisaoLida(leitura: LeituraDoPlanejamento): number {
     : REVISAO_DE_DOCUMENTO_NOVO;
 }
 
+function versaoLida(leitura: LeituraDoPlanejamento): number | null {
+  return leitura.tipo === 'pronta' ? (leitura.carregado.documento?.versoes.at(-1)?.numero ?? null) : null;
+}
+
 export type RascunhoEditado = {
   readonly premissas: ReadonlyArray<PremissaDoLote>;
   readonly recomendacao: string;
@@ -121,6 +125,7 @@ export type RascunhoEditado = {
 export function usePlanejamentoDaFazenda(fazendaId: string) {
   const { casos, leitura, recarregar, tentarDeNovo } = useLeituraDoPlanejamento(fazendaId);
   const revisao = revisaoLida(leitura);
+  const versaoEsperada = versaoLida(leitura);
 
   const agir = useCallback(
     async (
@@ -155,9 +160,9 @@ export function usePlanejamentoDaFazenda(fazendaId: string) {
           revisao,
         });
         if (!salvo.ok) return paraAcao(salvo);
-        return paraAcao(await casos.publicarPlanejamentoForrageiro({ usuario, fazendaId, ano }));
+        return paraAcao(await casos.publicarPlanejamentoForrageiro({ usuario, fazendaId, ano, versaoEsperada }));
       }),
-    [agir, casos, fazendaId, revisao],
+    [agir, casos, fazendaId, revisao, versaoEsperada],
   );
 
   const ajustarPremissasDaFazenda = useCallback(

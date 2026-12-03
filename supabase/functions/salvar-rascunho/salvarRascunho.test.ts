@@ -215,6 +215,20 @@ Deno.test('D-724 · ENG-103 · salvar-rascunho guarda o rascunho dos documentos 
     assert.deepEqual(corpo, { ok: false, erros: [{ codigo: 'suplemento_nao_encontrado' }] });
   });
 
+  await t.step('D-912 · preencher com o uso atual grava o rascunho e devolve a revisão nova', async () => {
+    const { salvar } = montar();
+
+    const criado = await chamarFuncao(salvar, CRIAR_PAN);
+    const { status, corpo } = await chamarFuncao(salvar, {
+      ...CRIAR_PAN,
+      alteracao: { acao: 'preencher_com_uso_atual' },
+    });
+
+    assert.equal(criado.status, 200);
+    assert.equal(status, 200);
+    assert.deepEqual(corpo, { ok: true, dados: { tipo: 'pan', versaoVigente: null, baseadoNa: null, revisao: 2 } });
+  });
+
   await t.step('D-714 · o consultor secundário também salva o rascunho', async () => {
     const { salvar } = montar(CONSULTOR_SECUNDARIO);
 

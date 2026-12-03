@@ -1,0 +1,68 @@
+import type { DadosDoCofreDaTelaDeDocumentos } from '@central/aplicacao';
+
+export const COFRE_DE_EXEMPLO: DadosDoCofreDaTelaDeDocumentos = {
+  janelaDeVencimentoEmDias: 60,
+  categorias: [
+    { id: 'ambiental', rotulo: 'Ambiental (CAR, licença)', quantidade: 4 },
+    { id: 'sanitario', rotulo: 'Sanitário (GTA, vacinação)', quantidade: 9 },
+    { id: 'fundiario', rotulo: 'Fundiário (matrícula, ITR)', quantidade: 3 },
+    { id: 'contratos', rotulo: 'Contratos e crédito', quantidade: 5 },
+    { id: 'laudos', rotulo: 'Laudos e análises', quantidade: 2 },
+  ],
+  documentos: [
+    {
+      id: 'C-1',
+      nome: 'Licença ambiental de operação',
+      categoria: 'ambiental',
+      validade: '14/01/2027',
+      ligadoA: null,
+      situacao: 'vence',
+      textoDaSituacao: 'Vence em 45 dias',
+    },
+    {
+      id: 'C-2',
+      nome: 'Comprovante de vacinação · raiva',
+      categoria: 'sanitario',
+      validade: '30/12/2026',
+      ligadoA: 'Evento: vacinação 12/06',
+      situacao: 'vence',
+      textoDaSituacao: 'Vence em 30 dias',
+    },
+    {
+      id: 'C-3',
+      nome: 'CAR · Fazenda Boa Vista',
+      categoria: 'ambiental',
+      validade: 'sem validade',
+      ligadoA: null,
+      situacao: 'em-dia',
+      textoDaSituacao: 'Em dia',
+    },
+    {
+      id: 'C-4',
+      nome: 'GTA 0048812 · venda de 214 bois',
+      categoria: 'sanitario',
+      validade: 'uso único',
+      ligadoA: 'Evento: venda 18/11',
+      situacao: 'usada',
+      textoDaSituacao: 'Usada',
+    },
+    {
+      id: 'C-5',
+      nome: 'Análise de solo · Pasto 12 a 18',
+      categoria: 'laudos',
+      validade: '—',
+      ligadoA: 'Pastos 12 a 18 · tratos',
+      situacao: 'em-dia',
+      textoDaSituacao: 'Em dia',
+    },
+    {
+      id: 'C-6',
+      nome: 'Cédula rural · custeio 2026',
+      categoria: 'contratos',
+      validade: '30/06/2027',
+      ligadoA: 'Dossiê de crédito',
+      situacao: 'em-dia',
+      textoDaSituacao: 'Em dia',
+    },
+  ],
+};

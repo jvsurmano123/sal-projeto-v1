@@ -44,6 +44,11 @@ import {
   type RecalcularPlanejamentoForrageiro,
 } from './adaptadores/repositorioDoPlanejamentoForrageiroSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
+import {
+  criarLeitorDosRetirosSupabase,
+  criarRepositorioDePastosSupabase,
+} from './adaptadores/repositorioDePastosSupabase.ts';
+import { ligarCadastroDosPastos, type ServidorDoCadastroDosPastos } from './cadastroDosPastos.ts';
 import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } from './cadastroDoNucleo.ts';
 import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
@@ -106,6 +111,19 @@ export function comporCadastroDoNucleo(
       }),
     lerCorrecaoPelaChave: criarLeitorDaCorrecaoPelaChaveSupabase(cliente),
   };
+}
+
+export function comporCadastroDosPastos(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDoCadastroDosPastos {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarCadastroDosPastos(criarLeitorDoUsuarioSupabase(cliente), {
+    pastagem: criarLeitorDePastagemSupabase(cliente),
+    cadastro: criarLeitorDosRetirosSupabase(cliente),
+    rebanho: criarLeitorDeRebanhoSupabase(cliente),
+    relogio: relogioDoServidor,
+    pastosDoModo: (modo) => criarRepositorioDePastosSupabase(cliente, modo),
+  });
 }
 
 function lerOCalculoDoNucleo(cliente: ClienteDoServidor) {

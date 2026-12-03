@@ -78,9 +78,14 @@ function useLeituraDoPan(fazendaId: string, ano: number) {
 
   useEffect(() => {
     let ativo = true;
-    void lerPan(casos, fazendaId, ano).then((lida) => {
-      if (ativo) setLeitura(lida);
-    });
+    lerPan(casos, fazendaId, ano).then(
+      (lida) => {
+        if (ativo) setLeitura(lida);
+      },
+      () => {
+        if (ativo) setLeitura({ tipo: 'falhou', codigo: 'falha_desconhecida' });
+      },
+    );
     return () => {
       ativo = false;
     };
@@ -111,10 +116,9 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
   );
 
   const pedido = (usuario: UsuarioParaAutorizar) => ({ usuario, fazendaId, ano });
-  const revisaoAtual = async (usuario: UsuarioParaAutorizar) => {
-    const resumo = await casos.resumoDoPan(pedido(usuario));
-    return resumo.ok ? resumo.valor.revisao : REVISAO_DE_DOCUMENTO_NOVO;
-  };
+  const lido = leitura.tipo === 'pronto' ? leitura.pan.resumo : undefined;
+  const revisao = lido?.revisao ?? REVISAO_DE_DOCUMENTO_NOVO;
+  const versaoEsperada = lido?.versaoPublicada ?? null;
 
   return {
     leitura,
@@ -127,9 +131,7 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
         return casos.preencherComUsoAtual(pedido(usuario));
       }),
     editarCelula: (categoria: CategoriaAnimal, mes: number, celula: CelulaInformada) =>
-      agir(async (usuario) =>
-        casos.editarCelulaDoPan({ ...pedido(usuario), categoria, mes, celula, revisao: await revisaoAtual(usuario) }),
-      ),
+      agir(async (usuario) => casos.editarCelulaDoPan({ ...pedido(usuario), categoria, mes, celula, revisao })),
     editarCabecas: (categoria: CategoriaAnimal, mes: number, cabecas: number) =>
       agir(async (usuario) =>
         casos.editarCabecasPlanejadas({
@@ -137,10 +139,10 @@ export function usePanDaFazenda(fazendaId: string, ano: number) {
           categoria,
           mes,
           cabecas,
-          revisao: await revisaoAtual(usuario),
+          revisao,
         }),
       ),
-    publicar: () => agir((usuario) => casos.publicarPan(pedido(usuario))),
+    publicar: () => agir((usuario) => casos.publicarPan({ ...pedido(usuario), versaoEsperada })),
   };
 }
 
