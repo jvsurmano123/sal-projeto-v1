@@ -11,3 +11,4 @@ export { TelaTermoDeUso } from './telas/TelaTermoDeUso.tsx';
 export { TelaEsqueciASenha, TelaNovaSenha } from './telas/TelaRecuperarSenha.tsx';
 export { SegurancaDaConta } from './componentes/SegurancaDaConta.tsx';
 export { ROTULO_DO_PERFIL_CONVIDAVEL, textoDaValidade } from './textos.ts';
+export { CartaoDasPreferencias, CartaoDosCanaisDeAviso } from './componentes/PreferenciasDaConta.tsx';

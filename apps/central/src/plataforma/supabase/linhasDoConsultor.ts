@@ -25,12 +25,6 @@ const FUNCAO_DO_PAPEL: Readonly<Record<string, string>> = {
   diretoria_tecnica: 'Diretoria técnica',
 };
 
-export const CANAIS_DE_AVISO: NotificacoesDoConsultor['canais'] = [
-  { id: 'app', rotulo: 'Avisos dentro da Central', ligado: 'sim' },
-  { id: 'push', rotulo: 'Aviso no celular', ligado: 'nao' },
-  { id: 'whatsapp', rotulo: 'WhatsApp', ligado: 'nao' },
-];
-
 type Nomeado = { readonly id: string; readonly nome: string };
 
 export type VisitaDoMes = {
@@ -131,7 +125,6 @@ export function avisosDaPessoa(linhas: ReadonlyArray<LinhaDoAviso>): Notificacoe
   });
   return {
     origem: 'banco',
-    canais: CANAIS_DE_AVISO,
     avisos: linhas.map((linha) => ({
       id: linha.id,
       gravidade: gravidadeDoAviso(linha.gravidade),

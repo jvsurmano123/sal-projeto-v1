@@ -161,3 +161,9 @@ export {
   type AceiteDoConvite,
   type PedidoDoConvite,
 } from './acesso.ts';
+export {
+  esquemaDaLinhaDaConfiguracaoDaFazenda,
+  esquemaDaLinhaDaPreferencia,
+  esquemaDoPedidoDaConfiguracaoDaFazenda,
+  esquemaDosCanaisDeAviso,
+} from './configuracoes.ts';

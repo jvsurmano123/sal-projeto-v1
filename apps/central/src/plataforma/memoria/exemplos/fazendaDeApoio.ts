@@ -92,6 +92,6 @@ export const AVISOS_DA_FAZENDA: ReadonlyArray<AvisoDaFazenda> = [
   },
 ];
 
-export const AJUSTES: AjustesDaFazenda = { pesoDoSacoKg: 30, capacidadeDoVeiculoKg: 6000 };
+export const AJUSTES: AjustesDaFazenda = { versao: 1, pesoDoSacoKg: 30, capacidadeDoVeiculoKg: 6000 };
 
 export const PREFERENCIAS: PreferenciasDaPessoa = { iniciais: 'JF', pendentes: 2 };

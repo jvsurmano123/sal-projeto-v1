@@ -847,6 +847,42 @@ export type Database = {
           },
         ];
       };
+      configuracao_da_fazenda: {
+        Row: {
+          capacidade_do_veiculo_kg: number | null;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          peso_do_saco_kg: number | null;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacidade_do_veiculo_kg?: number | null;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          peso_do_saco_kg?: number | null;
+          versao: number;
+        };
+        Update: {
+          capacidade_do_veiculo_kg?: number | null;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          peso_do_saco_kg?: number | null;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'configuracao_da_fazenda_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       contrato: {
         Row: {
           cliente_id: string;
@@ -3527,6 +3563,85 @@ export type Database = {
           },
         ];
       };
+      preferencia_do_usuario: {
+        Row: {
+          atualizado_em: string;
+          canais: NonNullable<Json>;
+          fotos_so_no_wifi: boolean;
+          id: string;
+          tema: string;
+          usuario_id: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          canais: NonNullable<Json>;
+          fotos_so_no_wifi: boolean;
+          id: string;
+          tema: string;
+          usuario_id: string;
+          versao: number;
+        };
+        Update: {
+          atualizado_em?: string;
+          canais?: NonNullable<Json>;
+          fotos_so_no_wifi?: boolean;
+          id?: string;
+          tema?: string;
+          usuario_id?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'preferencia_do_usuario_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      progresso_da_trilha: {
+        Row: {
+          artigo_id: string;
+          concluido_em: string;
+          id: string;
+          padrao_versao_id: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artigo_id: string;
+          concluido_em?: string;
+          id?: string;
+          padrao_versao_id: string;
+          usuario_id: string;
+        };
+        Update: {
+          artigo_id?: string;
+          concluido_em?: string;
+          id?: string;
+          padrao_versao_id?: string;
+          usuario_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'progresso_da_trilha_padrao_versao_id_fk';
+            columns: ['padrao_versao_id'];
+            isOneToOne: false;
+            referencedRelation: 'padrao_versao';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'progresso_da_trilha_usuario_id_fk';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       raca: {
         Row: {
           codigo: string;
@@ -4320,6 +4435,8 @@ export type Database = {
         };
         Returns: undefined;
       };
+      canais_de_aviso_validos: { Args: { p_canais: Json }; Returns: boolean };
+      concluir_artigo_da_trilha: { Args: { p_artigo_id: string; p_versao_id: string }; Returns: boolean };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
@@ -4458,6 +4575,10 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      guardar_configuracao_da_fazenda: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
       guardar_contrato: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -4552,6 +4673,7 @@ export type Database = {
         Args: { p_fazenda_id: string; p_papeis: string[]; p_perfis: string[] };
         Returns: string[];
       };
+      pode_configurar_a_fazenda: { Args: { p_autor_id: string; p_fazenda_id: string }; Returns: boolean };
       pode_convidar: {
         Args: {
           p_autor_id: string;
@@ -4629,6 +4751,10 @@ export type Database = {
         Returns: string;
       };
       revogar_convite: { Args: { p_autor_id: string; p_id: string; p_versao_esperada: number }; Returns: undefined };
+      salvar_minhas_preferencias: {
+        Args: { p_canais: Json; p_fotos_so_no_wifi: boolean; p_tema: string; p_versao_esperada: number };
+        Returns: number;
+      };
       salvar_rascunho_de_documento: {
         Args: {
           p_ano?: number;

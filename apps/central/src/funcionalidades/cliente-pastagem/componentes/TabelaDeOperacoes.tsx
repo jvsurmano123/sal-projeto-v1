@@ -1,7 +1,7 @@
 import type { OperacaoDeTratoDaTelaDePastagem } from '@central/aplicacao';
 import { SeloDeStatus } from '@central/ui';
 import { CalendarClock } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import {
   areaExecutada,
   numeroPtBr,
@@ -85,8 +85,65 @@ function Execucoes({ operacao }: { readonly operacao: OperacaoDeTratoDaTelaDePas
   );
 }
 
-export function TabelaDeOperacoes({ operacoes }: { readonly operacoes: readonly OperacaoDeTratoDaTelaDePastagem[] }) {
-  const [aberta, setAberta] = useState<string | undefined>('calagem-nov');
+function LinhaDaOperacao(props: {
+  readonly operacao: OperacaoDeTratoDaTelaDePastagem;
+  readonly expandida: 'sim' | 'nao';
+  readonly aoAlternar: () => void;
+  readonly aoEditar: ((operacao: OperacaoDeTratoDaTelaDePastagem) => void) | undefined;
+}) {
+  const { operacao, expandida } = props;
+  return (
+    <>
+      <tr className="border-t border-border hover:bg-secondary">
+        <td className="px-3 py-2">
+          <button
+            type="button"
+            aria-expanded={expandida === 'sim'}
+            onClick={props.aoAlternar}
+            className="min-h-11 cursor-pointer text-left font-semibold lg:min-h-0"
+          >
+            {expandida === 'sim' ? '▾ ' : ''}
+            {operacao.nome}
+          </button>
+          {props.aoEditar === undefined ? null : (
+            <button
+              type="button"
+              aria-label={`Editar ${operacao.nome}`}
+              onClick={() => {
+                props.aoEditar?.(operacao);
+              }}
+              className="ml-3 min-h-11 cursor-pointer text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Editar
+            </button>
+          )}
+        </td>
+        <td className="px-3 py-2">{operacao.produto}</td>
+        <td className="px-3 py-2">{operacao.mes}</td>
+        <td className="px-3 py-2 whitespace-nowrap">{operacao.pastos} pastos</td>
+        <td className="px-3 py-2">
+          <Progresso operacao={operacao} />
+        </td>
+        <td className="px-3 py-2">
+          <Situacao operacao={operacao} />
+        </td>
+      </tr>
+      {expandida === 'sim' ? (
+        <tr className="bg-secondary">
+          <td colSpan={6} className="px-3 py-2">
+            <Execucoes operacao={operacao} />
+          </td>
+        </tr>
+      ) : null}
+    </>
+  );
+}
+
+export function TabelaDeOperacoes(props: {
+  readonly operacoes: readonly OperacaoDeTratoDaTelaDePastagem[];
+  readonly aoEditar?: (operacao: OperacaoDeTratoDaTelaDePastagem) => void;
+}) {
+  const [aberta, setAberta] = useState<string | undefined>(props.operacoes[1]?.id);
   return (
     <div className="overflow-x-auto border border-border bg-card">
       <table aria-label="Operações de tratos culturais" className="w-full border-collapse text-left text-sm">
@@ -100,44 +157,17 @@ export function TabelaDeOperacoes({ operacoes }: { readonly operacoes: readonly 
           </tr>
         </thead>
         <tbody>
-          {operacoes.map((operacao) => {
-            const expandida = aberta === operacao.id;
-            return (
-              <Fragment key={operacao.id}>
-                <tr className="border-t border-border hover:bg-secondary">
-                  <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      aria-expanded={expandida}
-                      onClick={() => {
-                        setAberta(expandida ? undefined : operacao.id);
-                      }}
-                      className="min-h-11 cursor-pointer text-left font-semibold lg:min-h-0"
-                    >
-                      {expandida ? '▾ ' : ''}
-                      {operacao.nome}
-                    </button>
-                  </td>
-                  <td className="px-3 py-2">{operacao.produto}</td>
-                  <td className="px-3 py-2">{operacao.mes}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{operacao.pastos} pastos</td>
-                  <td className="px-3 py-2">
-                    <Progresso operacao={operacao} />
-                  </td>
-                  <td className="px-3 py-2">
-                    <Situacao operacao={operacao} />
-                  </td>
-                </tr>
-                {expandida ? (
-                  <tr className="bg-secondary">
-                    <td colSpan={6} className="px-3 py-2">
-                      <Execucoes operacao={operacao} />
-                    </td>
-                  </tr>
-                ) : null}
-              </Fragment>
-            );
-          })}
+          {props.operacoes.map((operacao) => (
+            <LinhaDaOperacao
+              key={operacao.id}
+              operacao={operacao}
+              expandida={aberta === operacao.id ? 'sim' : 'nao'}
+              aoAlternar={() => {
+                setAberta(aberta === operacao.id ? undefined : operacao.id);
+              }}
+              aoEditar={props.aoEditar}
+            />
+          ))}
         </tbody>
       </table>
     </div>

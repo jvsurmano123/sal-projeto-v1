@@ -5,13 +5,13 @@ import type {
   Leitura,
   Relogio,
 } from '@central/aplicacao';
-import { falha, paraDiaDaFazenda, sucesso, type Fuso } from '@central/dominio';
+import { falha, sucesso, type Fuso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
+import { anoDoProximoPlano } from './anoDoPlano.ts';
 import { calendarioSanitarioDoLido } from './calendarioSanitario.ts';
 import { itensDaEntradaDoCalendario } from './entradaDoCalendario.ts';
 
-const DIGITOS_DO_ANO = 4;
 const COLUNAS_DO_DOCUMENTO =
   'id, revisao, documento_versao!documento_versao_documento_id_fk (numero, estado, vigente_desde, entrada)';
 const FALHA_NO_SERVIDOR = { codigo: 'falha_no_servidor' } as const;
@@ -21,15 +21,6 @@ type Dependencias = {
   readonly relogio: Relogio;
   readonly lerFuso: (fazendaId: string) => Promise<Fuso>;
 };
-
-async function anoDoProximoPlano({ relogio, lerFuso }: Dependencias, fazendaId: string) {
-  try {
-    const hoje = paraDiaDaFazenda(relogio.agora(), await lerFuso(fazendaId));
-    return Number(hoje.slice(0, DIGITOS_DO_ANO)) + 1;
-  } catch {
-    return undefined;
-  }
-}
 
 function itemDaLinha(linha: {
   readonly categoria_id: string | null;

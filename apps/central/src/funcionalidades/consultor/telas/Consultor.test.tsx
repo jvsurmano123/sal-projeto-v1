@@ -90,12 +90,12 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     expect(screen.getByText('Lida')).toBeTruthy();
   });
 
-  it('T-113 · a previsão mostra "≈" no total e troca para quilos', async () => {
+  it('T-113 · a previsão mostra "≈" no total, troca para quilos e marca o cliente sem plano', async () => {
     await abrir('/previsao-de-nucleo');
     expect(await screen.findByText('≈ 1.630')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Quilos' }));
     expect(await screen.findByText('≈ 48.900')).toBeTruthy();
-    expect(screen.getByText('sem núcleo Máxima')).toBeTruthy();
+    expect(screen.getByText('sem plano')).toBeTruthy();
   });
 
   it('T-120 · CNPJ já cadastrado bloqueia o avanço e mostra a saída', async () => {

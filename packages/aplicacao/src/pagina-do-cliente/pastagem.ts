@@ -1,3 +1,4 @@
+import type { GravacaoDaTela } from './planos.ts';
 import type { LeitorDaTela } from './portas.ts';
 
 export type PontoDoPoligonoDaTelaDePastagem = readonly [number, number];
@@ -45,27 +46,76 @@ export type ExecucaoDeTratoDaTelaDePastagem = {
   readonly lancadoPor: string | null;
 };
 
+export type PastoDaOperacaoDeTrato = {
+  readonly pastoId: string;
+  readonly nome: string;
+  readonly areaHa: number;
+};
+
+export type InsumoDoTratoDaTelaDePastagem = {
+  readonly id: string;
+  readonly nome: string;
+  readonly unidade: string;
+};
+
 export type OperacaoDeTratoDaTelaDePastagem = {
   readonly id: string;
   readonly nome: string;
   readonly produto: string;
   readonly mes: string;
+  readonly mesNumero: number;
   readonly pastos: number;
   readonly areaPlanejadaHa: number;
   readonly quantidadePlanejada: number;
   readonly unidade: string;
+  readonly insumoId: string;
+  readonly doseKgHa: number;
   readonly atrasada: 'sim' | 'nao';
+  readonly pastosDoPlano: readonly PastoDaOperacaoDeTrato[];
   readonly execucoes: readonly ExecucaoDeTratoDaTelaDePastagem[];
 };
 
 export type DadosDosTratosDaTelaDePastagem = {
   readonly safra: string;
+  readonly ano: number;
+  readonly mesAtual: number;
+  readonly revisao: number | null;
+  readonly emRascunho: 'sim' | 'nao';
   readonly plano: {
     readonly titulo: string;
     readonly versao: number;
     readonly vigencia: string;
   };
+  readonly insumos: readonly InsumoDoTratoDaTelaDePastagem[];
+  readonly pastos: readonly PastoDaOperacaoDeTrato[];
   readonly operacoes: readonly OperacaoDeTratoDaTelaDePastagem[];
+};
+
+export type OperacaoDoRascunhoDosTratos = {
+  readonly id: string | null;
+  readonly nome: string;
+  readonly insumoId: string;
+  readonly doseKgHa: number;
+  readonly mes: number;
+  readonly pastos: readonly { readonly pastoId: string; readonly areaHa: number }[];
+};
+
+export type PedidoDoRascunhoDosTratos = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly revisao: number;
+  readonly operacoes: readonly OperacaoDoRascunhoDosTratos[];
+};
+
+export type PedidoDePublicarTratos = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly versaoEsperada: number | null;
+};
+
+export type GravadorDosTratos = {
+  readonly salvarRascunho: (pedido: PedidoDoRascunhoDosTratos) => GravacaoDaTela;
+  readonly publicar: (pedido: PedidoDePublicarTratos) => GravacaoDaTela;
 };
 
 export type AreaIntegradaDaTelaDePastagem = {
@@ -106,4 +156,5 @@ export type LeitorPastagem = {
   readonly tratos: LeitorDaTela<DadosDosTratosDaTelaDePastagem>;
   readonly areasEChuva: LeitorDaTela<DadosDeAreasEChuvaDaTelaDePastagem>;
   readonly analise: LeitorDaTela<DadosDaAnaliseDaTelaDePastagem>;
+  readonly gravacaoDosTratos?: GravadorDosTratos;
 };

@@ -34,4 +34,5 @@ export const exemplosDaFazenda: ExemplosDaFazenda = {
   lerPreferencias: pronto(PREFERENCIAS),
   marcarEntregaLida: naoGrava,
   decidirRevisao: naoGrava,
+  salvarAjustes: naoGrava,
 };

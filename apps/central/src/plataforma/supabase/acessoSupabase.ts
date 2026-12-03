@@ -19,6 +19,7 @@ import {
 import { decidirSituacaoDoTermo, falha, sucesso, type Resultado } from '@central/dominio';
 import { FunctionsFetchError, FunctionsHttpError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { criarPreferenciasDaContaSupabase } from './preferenciasDaContaSupabase.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
 const COLUNAS_DO_CONVITE =
@@ -161,5 +162,10 @@ function criarConta(cliente: ClienteSupabase): ContaDaSessao {
 }
 
 export function criarAcessoSupabase(cliente: ClienteSupabase): AdaptadoresDoAcesso {
-  return { convites: criarCanalDosConvites(cliente), termo: criarTermo(cliente), conta: criarConta(cliente) };
+  return {
+    convites: criarCanalDosConvites(cliente),
+    termo: criarTermo(cliente),
+    conta: criarConta(cliente),
+    preferencias: criarPreferenciasDaContaSupabase(cliente),
+  };
 }

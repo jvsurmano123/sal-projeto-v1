@@ -1,6 +1,7 @@
 import { Botao, SeloDeStatus } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { CartaoDosCanaisDeAviso } from '../../acesso';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 import type { OrigemDaLeitura } from '../portas.ts';
@@ -47,6 +48,7 @@ function CorpoDasNotificacoes(props: {
           </li>
         ))}
       </ul>
+      <CartaoDosCanaisDeAviso origem={props.origem === 'banco' ? 'banco' : 'exemplo'} />
     </>
   );
 }

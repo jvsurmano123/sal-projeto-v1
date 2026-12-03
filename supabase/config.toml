@@ -141,6 +141,9 @@ import_map = "./functions/deno.json"
 [functions.implantar-fazenda]
 import_map = "./functions/deno.json"
 
+[functions.salvar-configuracao-fazenda]
+import_map = "./functions/deno.json"
+
 [functions.gerir-convite]
 import_map = "./functions/deno.json"
 

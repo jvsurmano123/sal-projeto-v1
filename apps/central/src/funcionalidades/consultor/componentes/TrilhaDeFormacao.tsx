@@ -20,7 +20,7 @@ function LinhaDoModulo(props: { readonly modulo: ModuloDaTrilha; readonly aoConc
         {palavra}
       </span>
       <span className="min-w-0 grow basis-40 text-sm leading-5 font-medium text-foreground">{modulo.titulo}</span>
-      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{modulo.minutos} min</span>
+      <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{modulo.detalhe}</span>
       {modulo.situacao === 'concluido' ? null : (
         <Botao
           variante={modulo.situacao === 'andamento' ? 'primario' : 'secundario'}
