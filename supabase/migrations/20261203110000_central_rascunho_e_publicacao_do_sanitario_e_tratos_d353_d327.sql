@@ -92,12 +92,12 @@ BEGIN
       USING ERRCODE = 'unique_violation';
   END IF;
 
-  INSERT INTO central.calendario_sanitario_item AS i (id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id,
+  INSERT INTO central.calendario_sanitario_item (id, fazenda_id, documento_versao_id, categoria_id, mes, produto_id,
     dose, unidade_dose, obrigatorio)
   SELECT gen_random_uuid(), p_versao.fazenda_id, p_versao.id, (e ->> 'categoriaId')::uuid, (e ->> 'mes')::smallint,
     (e ->> 'produtoId')::uuid, (e ->> 'dose')::numeric, e ->> 'unidadeDose', (e ->> 'obrigatorio')::boolean
   FROM jsonb_array_elements(p_conteudo -> 'itens') e
-  ON CONFLICT ON CONSTRAINT calendario_sanitario_item_documento_versao_id_categoria_id_mes_produto_id_uq DO UPDATE
+  ON CONFLICT (documento_versao_id, categoria_id, mes, produto_id) DO UPDATE
     SET dose = EXCLUDED.dose, unidade_dose = EXCLUDED.unidade_dose, obrigatorio = EXCLUDED.obrigatorio;
 END
 $$;

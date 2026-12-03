@@ -77,8 +77,9 @@ RESET ROLE;
 
 SET LOCAL ROLE service_role;
 
-SELECT pg_temp.confere('D-353 · D-724 · o primeiro rascunho do calendário sanitário cria o documento do ano', '1|rascunho|2',
-  central.salvar_rascunho_de_documento(:'faz_a', 'calendario_sanitario', :'calendario', :'cons', 2027)::text || '|' ||
+SELECT pg_temp.confere('D-353 · D-724 · o primeiro rascunho do calendário sanitário deixa o documento na revisão 1', '1',
+  central.salvar_rascunho_de_documento(:'faz_a', 'calendario_sanitario', :'calendario', :'cons', 2027)::text);
+SELECT pg_temp.confere('D-724 · o rascunho do calendário guarda a entrada inteira no documento do ano', 'rascunho|2',
   (SELECT v.estado || '|' || jsonb_array_length(v.entrada -> 'itens') FROM central.documento_versao v
    JOIN central.documento d ON d.id = v.documento_id
    WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'calendario_sanitario' AND d.ano = 2027));
@@ -164,19 +165,17 @@ SELECT pg_temp.confere('D-327 · o campo lê uma linha por operação × pasto, 
      (SELECT DISTINCT t.nome FROM central.trato_operacao_vigente t WHERE t.fazenda_id = :'faz_a')
    FROM central.documento d WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'tratos'));
 
-SELECT pg_temp.confere('D-722 · a operação publicada ganha id novo e o id do aparelho fica só na entrada', 'f|t',
+SELECT pg_temp.confere('D-722 · a operação publicada ganha id novo e o id do aparelho fica só na entrada', 'false|true',
   (SELECT bool_or(o.id = :'op_1')::text FROM central.trato_operacao o WHERE o.fazenda_id = :'faz_a') || '|' ||
   (SELECT (v.entrada -> 'operacoes' -> 0 ->> 'id' = :'op_1')::text FROM central.documento d
    JOIN central.documento_versao v ON v.id = d.versao_publicada_id WHERE d.fazenda_id = :'faz_a' AND d.tipo = 'tratos'));
 
-SELECT pg_temp.confere('D-724 · a versão 2 dos tratos tem linhas próprias e a v1 continua igual', '2|1|2',
-  central.salvar_rascunho_de_documento(:'faz_a', 'tratos',
+SELECT pg_temp.confere('D-724 · um rascunho novo dos tratos não muda o que o campo lê da v1', 'ok|1|2',
+  pg_temp.tenta(format($s$SELECT central.salvar_rascunho_de_documento(%L, 'tratos', %L, %L, 2027)$s$, :'faz_a',
     format('{"operacoes":[{"id":"%s","nome":"Calagem das águas","insumoId":"%s","doseKgHa":1800,"mes":10,'
-      '"pastos":[{"pastoId":"%s","areaHa":30}]}]}', :'op_1', :'calcario', :'pas_a1')::jsonb, :'cons', 2027, 2)::text
-  || '|' ||
-  (SELECT count(*)::text FROM central.trato_operacao_vigente t WHERE t.fazenda_id = :'faz_a' AND t.versao_numero = 1)
-    IS NOT NULL || '|' ||
-  (SELECT count(*)::text FROM central.trato_operacao_vigente t WHERE t.fazenda_id = :'faz_a'));
+      '"pastos":[{"pastoId":"%s","areaHa":30}]}]}', :'op_1', :'calcario', :'pas_a1'), :'cons')) || '|' ||
+  (SELECT string_agg(DISTINCT t.versao_numero::text, ',') || '|' || count(*)
+   FROM central.trato_operacao_vigente t WHERE t.fazenda_id = :'faz_a'));
 
 RESET ROLE;
 
