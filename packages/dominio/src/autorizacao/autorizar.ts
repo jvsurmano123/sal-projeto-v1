@@ -13,12 +13,19 @@ import {
 
 export type { PapelDaMaxima, PerfilDaFazenda, TipoDeAcao, TipoDeAcaoNosPadroesMaxima } from './matrizDePermissoes.ts';
 
+export type ExcecoesDoUsuario = Readonly<Partial<Record<TipoDeAcao, 'liga' | 'desliga'>>>;
+
+export type DecisaoDeAutorizacao = 'pode' | 'pode_com_aprovacao';
+
+export type Autorizacao = { readonly decisao: DecisaoDeAutorizacao; readonly vinculo: VinculoComAFazenda };
+
 export type VinculoComAFazenda =
   | {
       readonly papel: 'usuario_fazenda';
       readonly fazendaId: string;
       readonly perfil: PerfilDaFazenda;
       readonly retiros: ReadonlyArray<string>;
+      readonly excecoes?: ExcecoesDoUsuario;
     }
   | { readonly papel: 'dono_cliente' | PapelDaMaxima; readonly fazendaId: string };
 
@@ -45,7 +52,20 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'cadastrar_pasto' }
   | { readonly tipo: 'corrigir_categoria_do_lote' }
   | { readonly tipo: 'corrigir_evento'; readonly autorId: string; readonly mes: 'aberto' | 'fechado' }
-  | { readonly tipo: 'anular_evento' };
+  | { readonly tipo: 'anular_evento' }
+  | { readonly tipo: 'lancar_rebanho'; readonly retiroId: string }
+  | { readonly tipo: 'lancar_pasto_e_chuva'; readonly retiroId: string }
+  | { readonly tipo: 'dar_baixa_sanitaria'; readonly retiroId: string }
+  | { readonly tipo: 'dar_baixa_de_tratos'; readonly retiroId: string }
+  | { readonly tipo: 'transferir_entre_pastos' }
+  | { readonly tipo: 'comprar_vender_ou_abater' }
+  | { readonly tipo: 'lancar_batida' }
+  | { readonly tipo: 'lancar_entrada_e_baixa_de_insumo' }
+  | { readonly tipo: 'ajustar_estoque' }
+  | { readonly tipo: 'aprovar' }
+  | { readonly tipo: 'ver_pbc_e_entregas' }
+  | { readonly tipo: 'ver_valores_em_reais' }
+  | { readonly tipo: 'marcar_acao_como_feita'; readonly responsavelId: string };
 
 export type AcaoNosPadroesMaxima = { readonly tipo: TipoDeAcaoNosPadroesMaxima };
 
@@ -57,7 +77,9 @@ export type RecusaNaFazenda =
   | ({ readonly codigo: 'retiro_fora_do_escopo'; readonly retiroId: string } & ContextoDaRecusa)
   | ({ readonly codigo: 'ajuste_local_sem_justificativa' } & ContextoDaRecusa)
   | ({ readonly codigo: 'evento_de_outra_pessoa' } & ContextoDaRecusa)
-  | ({ readonly codigo: 'mes_fechado' } & ContextoDaRecusa);
+  | ({ readonly codigo: 'mes_fechado' } & ContextoDaRecusa)
+  | ({ readonly codigo: 'acao_desligada_para_o_usuario' } & ContextoDaRecusa)
+  | ({ readonly codigo: 'nao_e_o_responsavel' } & ContextoDaRecusa);
 
 export type RecusaNosPadroesMaxima = {
   readonly codigo: 'acao_fora_do_papel_na_equipe';
@@ -70,7 +92,15 @@ function papelNaMatriz(vinculo: VinculoComAFazenda): PapelNaMatriz {
   return vinculo.papel === 'usuario_fazenda' ? vinculo.perfil : vinculo.papel;
 }
 
+function excecaoDoVinculo(vinculo: VinculoComAFazenda, acao: AcaoNaFazenda): 'liga' | 'desliga' | undefined {
+  return vinculo.papel === 'usuario_fazenda' ? vinculo.excecoes?.[acao.tipo] : undefined;
+}
+
 function permissaoDoVinculo(vinculo: VinculoComAFazenda, acao: AcaoNaFazenda): Permissao {
+  const excecao = excecaoDoVinculo(vinculo, acao);
+  if (excecao !== undefined) {
+    return excecao === 'liga' ? 'pode' : 'nao_pode';
+  }
   return MATRIZ_PADRAO_DE_PERMISSOES[acao.tipo][papelNaMatriz(vinculo)];
 }
 
@@ -82,13 +112,49 @@ function ehProprioEventoNoMesAberto(usuarioId: string, acao: AcaoNaFazenda): boo
   return acao.tipo === 'corrigir_evento' && acao.autorId === usuarioId && acao.mes === 'aberto';
 }
 
-function vinculoPermite(vinculo: VinculoComAFazenda, acao: AcaoNaFazenda, usuarioId: string): boolean {
-  const permissao = permissaoDoVinculo(vinculo, acao);
-  return (
-    permissao === 'pode' ||
-    (permissao === 'so_nos_retiros_dele' && ehRetiroDoVinculo(vinculo, acao)) ||
-    (permissao === 'so_o_proprio_evento' && ehProprioEventoNoMesAberto(usuarioId, acao))
-  );
+function ehResponsavel(usuarioId: string, acao: AcaoNaFazenda): boolean {
+  return acao.tipo === 'marcar_acao_como_feita' && acao.responsavelId === usuarioId;
+}
+
+function decisaoDoVinculo(
+  vinculo: VinculoComAFazenda,
+  acao: AcaoNaFazenda,
+  usuarioId: string,
+): DecisaoDeAutorizacao | undefined {
+  switch (permissaoDoVinculo(vinculo, acao)) {
+    case 'pode':
+      return 'pode';
+    case 'pode_com_aprovacao':
+      return 'pode_com_aprovacao';
+    case 'so_nos_retiros_dele':
+      return ehRetiroDoVinculo(vinculo, acao) ? 'pode' : undefined;
+    case 'so_o_proprio_evento':
+      return ehProprioEventoNoMesAberto(usuarioId, acao) ? 'pode' : undefined;
+    case 'so_se_responsavel':
+      return ehResponsavel(usuarioId, acao) ? 'pode' : undefined;
+    case 'nao_pode':
+      return undefined;
+  }
+}
+
+function melhorAutorizacao(
+  vinculos: ReadonlyArray<VinculoComAFazenda>,
+  acao: AcaoNaFazenda,
+  usuarioId: string,
+): Autorizacao | undefined {
+  const autorizacoes = vinculos.flatMap((vinculo) => {
+    const decisao = decisaoDoVinculo(vinculo, acao, usuarioId);
+    return decisao === undefined ? [] : [{ decisao, vinculo }];
+  });
+  return autorizacoes.find(({ decisao }) => decisao === 'pode') ?? autorizacoes[0];
+}
+
+function algumVinculoCom(
+  vinculos: ReadonlyArray<VinculoComAFazenda>,
+  acao: AcaoNaFazenda,
+  permissao: Permissao,
+): boolean {
+  return vinculos.some((vinculo) => permissaoDoVinculo(vinculo, acao) === permissao);
 }
 
 function recusaDoProprioEvento(usuarioId: string, acao: AcaoNaFazenda): 'evento_de_outra_pessoa' | 'mes_fechado' {
@@ -104,17 +170,17 @@ function recusar(
   if (vinculosNaFazenda.length === 0) {
     return { codigo: 'sem_vinculo_com_a_fazenda', ...contexto };
   }
-  const limitadoAoRetiro = vinculosNaFazenda.some(
-    (vinculo) => permissaoDoVinculo(vinculo, acao) === 'so_nos_retiros_dele',
-  );
-  if (limitadoAoRetiro && 'retiroId' in acao) {
+  if (vinculosNaFazenda.some((vinculo) => excecaoDoVinculo(vinculo, acao) === 'desliga')) {
+    return { codigo: 'acao_desligada_para_o_usuario', ...contexto };
+  }
+  if (algumVinculoCom(vinculosNaFazenda, acao, 'so_nos_retiros_dele') && 'retiroId' in acao) {
     return { codigo: 'retiro_fora_do_escopo', ...contexto, retiroId: acao.retiroId };
   }
-  const limitadoAoProprioEvento = vinculosNaFazenda.some(
-    (vinculo) => permissaoDoVinculo(vinculo, acao) === 'so_o_proprio_evento',
-  );
-  if (limitadoAoProprioEvento) {
+  if (algumVinculoCom(vinculosNaFazenda, acao, 'so_o_proprio_evento')) {
     return { codigo: recusaDoProprioEvento(usuarioId, acao), ...contexto };
+  }
+  if (algumVinculoCom(vinculosNaFazenda, acao, 'so_se_responsavel')) {
+    return { codigo: 'nao_e_o_responsavel', ...contexto };
   }
   return { codigo: 'acao_fora_do_perfil', ...contexto };
 }
@@ -127,16 +193,16 @@ function autorizarNaFazenda(
   usuario: UsuarioParaAutorizar,
   acao: AcaoNaFazenda,
   fazendaId: string,
-): Resultado<VinculoComAFazenda, RecusaNaFazenda> {
+): Resultado<Autorizacao, RecusaNaFazenda> {
   const vinculosNaFazenda = usuario.vinculos.filter((vinculo) => vinculo.fazendaId === fazendaId);
-  const vinculoQuePermite = vinculosNaFazenda.find((vinculo) => vinculoPermite(vinculo, acao, usuario.id));
-  if (vinculoQuePermite === undefined) {
+  const autorizacao = melhorAutorizacao(vinculosNaFazenda, acao, usuario.id);
+  if (autorizacao === undefined) {
     return falha(recusar(vinculosNaFazenda, acao, { fazendaId, usuarioId: usuario.id }));
   }
   if (faltaJustificativa(acao)) {
     return falha({ codigo: 'ajuste_local_sem_justificativa', acao: acao.tipo, fazendaId });
   }
-  return sucesso(vinculoQuePermite);
+  return sucesso(autorizacao);
 }
 
 function autorizarNosPadroesMaxima(
@@ -158,7 +224,7 @@ export function autorizar(
   usuario: UsuarioParaAutorizar,
   acao: AcaoNaFazenda,
   fazenda: FazendaParaAutorizar,
-): Resultado<VinculoComAFazenda, RecusaNaFazenda>;
+): Resultado<Autorizacao, RecusaNaFazenda>;
 export function autorizar(
   usuario: UsuarioParaAutorizar,
   acao: AcaoNosPadroesMaxima,
@@ -167,7 +233,7 @@ export function autorizar(
   usuario: UsuarioParaAutorizar,
   acao: AcaoNaFazenda | AcaoNosPadroesMaxima,
   fazenda?: FazendaParaAutorizar,
-): Resultado<VinculoComAFazenda | PapelNaEquipeMaxima, RecusaDeAutorizacao> {
+): Resultado<Autorizacao | PapelNaEquipeMaxima, RecusaDeAutorizacao> {
   if (ehAcaoNosPadroesMaxima(acao)) {
     return autorizarNosPadroesMaxima(usuario, acao);
   }
