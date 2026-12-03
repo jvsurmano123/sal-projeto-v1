@@ -1,50 +1,100 @@
-import { SeloDeStatus } from '@central/ui';
-import { WifiOff } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Entrada, Vazio } from '../../comum';
+import { Vazio } from '../../comum';
+import { SobretituloDeSecao } from '../componentes/CartaoDeSecao.tsx';
+import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { TelaDaFazenda } from '../componentes/TelaDaFazenda.tsx';
-import type { AjudaDaFazenda, TemaDeAjuda } from '../tipos.ts';
+import type { AjudaDaFazenda, CategoriaDeAjuda, PerguntaDeAjuda } from '../tipos.ts';
 
 export const prancheta = 'T-410' as const;
 
-function perguntasQueBatem(tema: TemaDeAjuda, termo: string) {
-  const busca = termo.trim().toLowerCase();
-  return tema.perguntas.filter((item) => `${item.pergunta} ${item.resposta}`.toLowerCase().includes(busca));
+function Categoria(props: { readonly categoria: CategoriaDeAjuda; readonly aoAbrir: () => void }) {
+  const { categoria } = props;
+  return (
+    <button
+      type="button"
+      onClick={props.aoAbrir}
+      className="flex min-h-11 min-w-0 grow basis-0 flex-col items-start gap-1.5 border border-border bg-card p-4.5 text-left hover:bg-secondary"
+    >
+      <span className="text-base leading-5 font-semibold">{categoria.titulo}</span>
+      <span className="text-[13px] leading-[18px] text-muted-foreground">{categoria.descricao}</span>
+      <span className="text-[13px] leading-4 font-medium text-primary">{categoria.contagem} →</span>
+    </button>
+  );
 }
 
-function TemaDaAjuda({ tema, termo }: { readonly tema: TemaDeAjuda; readonly termo: string }) {
-  const perguntas = perguntasQueBatem(tema, termo);
-  if (perguntas.length === 0) return null;
+function Pergunta({ item, aberta }: { readonly item: PerguntaDeAjuda; readonly aberta: boolean }) {
   return (
-    <Cartao
-      titulo={tema.titulo}
-      acao={tema.soOnline === 'sim' ? <SeloDeStatus estado="offline" palavra="Só online" icone={WifiOff} /> : undefined}
-    >
-      {perguntas.map((item) => (
-        <details key={item.pergunta} className="border-t border-border py-2 text-sm">
-          <summary className="min-h-11 cursor-pointer font-medium md:min-h-8">{item.pergunta}</summary>
-          <p className="pt-1 text-muted-foreground">{item.resposta}</p>
-        </details>
-      ))}
-    </Cartao>
+    <details open={aberta} className="group border-t border-border py-3.5 last:border-b">
+      <summary className="flex min-h-6 cursor-pointer list-none items-baseline gap-2 text-[15px] leading-[18px] font-semibold [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="w-3 shrink-0 group-open:hidden">
+          +
+        </span>
+        <span aria-hidden="true" className="hidden w-3 shrink-0 group-open:inline">
+          −
+        </span>
+        {item.pergunta}
+      </summary>
+      <p className="pt-1.5 pl-5 text-sm leading-[21px] text-muted-foreground">{item.resposta}</p>
+    </details>
   );
+}
+
+function perguntasQueBatem(perguntas: ReadonlyArray<PerguntaDeAjuda>, termo: string) {
+  const busca = termo.trim().toLocaleLowerCase('pt-BR');
+  return perguntas.filter((item) => `${item.pergunta} ${item.resposta}`.toLocaleLowerCase('pt-BR').includes(busca));
 }
 
 function CorpoDaAjuda({ ajuda }: { readonly ajuda: AjudaDaFazenda }) {
   const [termo, setTermo] = useState('');
-  const achou = ajuda.temas.some((tema) => perguntasQueBatem(tema, termo).length > 0);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const perguntas = perguntasQueBatem(ajuda.perguntas, termo);
   return (
     <>
-      <Entrada rotulo="Buscar na ajuda" type="search" valor={termo} aoMudar={setTermo} />
-      {achou ? (
-        ajuda.temas.map((tema) => <TemaDaAjuda key={tema.id} tema={tema} termo={termo} />)
-      ) : (
-        <Vazio titulo="Nenhuma pergunta encontrada">Tente outra palavra.</Vazio>
-      )}
-      <Cartao titulo="Fale com a sua consultora">
-        <p className="text-sm">{ajuda.consultora}</p>
-      </Cartao>
+      <div className="flex flex-col gap-3">
+        <label className="flex h-12 w-full items-center gap-2.5 border border-input bg-card px-3.5 focus-within:outline-2 focus-within:outline-ring md:w-[640px]">
+          <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            aria-label="Buscar na ajuda"
+            placeholder="Ex.: como aprovar uma transferência"
+            value={termo}
+            onChange={(evento) => {
+              setTermo(evento.target.value);
+            }}
+            className="w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        <p className="text-[13px] leading-4 text-muted-foreground">
+          Perguntas e tutoriais com base nos POPs da Máxima. Vídeos e fotos precisam de internet.
+        </p>
+      </div>
+      <AvisoDeExemplo mensagem={aviso} />
+      <div className="flex flex-col gap-4 md:flex-row">
+        {ajuda.categorias.map((categoria) => (
+          <Categoria
+            key={categoria.id}
+            categoria={categoria}
+            aoAbrir={() => {
+              setAviso('A lista de artigos não foi aberta.');
+            }}
+          />
+        ))}
+      </div>
+      <section className="flex max-w-[820px] flex-col">
+        <div className="pb-2">
+          <SobretituloDeSecao>Perguntas frequentes</SobretituloDeSecao>
+        </div>
+        {perguntas.length === 0 ? (
+          <Vazio titulo="Nenhuma pergunta encontrada">Tente outra palavra.</Vazio>
+        ) : (
+          perguntas.map((item, posicao) => (
+            <Pergunta key={item.pergunta} item={item} aberta={posicao === 0 && termo === ''} />
+          ))
+        )}
+        <p className="pt-3.5 text-[13px] leading-4 text-muted-foreground">{ajuda.consultora}</p>
+      </section>
     </>
   );
 }
@@ -52,12 +102,7 @@ function CorpoDaAjuda({ ajuda }: { readonly ajuda: AjudaDaFazenda }) {
 export function TelaAjuda() {
   const { exemplos } = useCasosDeUso();
   return (
-    <TelaDaFazenda
-      ler={exemplos.fazenda.lerAjuda}
-      area="Administração"
-      titulo="Ajuda"
-      descricao="Perguntas frequentes e tutoriais."
-    >
+    <TelaDaFazenda ler={exemplos.fazenda.lerAjuda} area="Administração" titulo="Como podemos ajudar?" semSobretitulo>
       {(ajuda) => <CorpoDaAjuda ajuda={ajuda} />}
     </TelaDaFazenda>
   );

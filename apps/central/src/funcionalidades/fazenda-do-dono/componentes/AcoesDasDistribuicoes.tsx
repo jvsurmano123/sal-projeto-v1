@@ -1,5 +1,5 @@
 import { Botao } from '@central/ui';
-import { Download, RefreshCw } from 'lucide-react';
+import { ChevronDown, Download, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
 const SAIDAS = [
@@ -9,13 +9,12 @@ const SAIDAS = [
 ];
 
 export function AcoesDasDistribuicoes(props: {
-  readonly registros: number;
   readonly aoAtualizar: () => void;
   readonly aoExportar: (saida: string) => void;
 }) {
   const [aberto, setAberto] = useState<'sim' | 'nao'>('nao');
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="relative flex flex-col items-end gap-2">
       <div className="flex gap-2">
         <Botao variante="secundario" onClick={props.aoAtualizar}>
           <RefreshCw aria-hidden="true" className="size-4" />
@@ -23,19 +22,19 @@ export function AcoesDasDistribuicoes(props: {
         </Botao>
         <Botao
           aria-expanded={aberto === 'sim'}
-          disabled={props.registros === 0}
           onClick={() => {
             setAberto(aberto === 'sim' ? 'nao' : 'sim');
           }}
         >
           <Download aria-hidden="true" className="size-4" />
           Exportar
+          <ChevronDown aria-hidden="true" className="size-4" />
         </Botao>
       </div>
       {aberto === 'sim' ? (
         <ul
           aria-label="Saídas de exportação"
-          className="flex w-full max-w-[420px] flex-col divide-y divide-border border border-border bg-card shadow-flutuante"
+          className="absolute top-full right-0 z-10 mt-2 flex w-[min(420px,calc(100vw-32px))] flex-col divide-y divide-border border border-border bg-card shadow-flutuante"
         >
           {SAIDAS.map((saida) => (
             <li key={saida.id}>

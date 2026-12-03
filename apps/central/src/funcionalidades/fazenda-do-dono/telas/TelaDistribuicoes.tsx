@@ -1,58 +1,16 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Gaveta, GradeDeNumeros, Numero, textoDoNumero } from '../../comum';
+import { Gaveta } from '../../comum';
+import { AcoesDasDistribuicoes } from '../componentes/AcoesDasDistribuicoes.tsx';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
-import {
-  AvisoDePastosSemDistribuicao,
-  BarraDeFiltros,
-  BarraDeSelecao,
-  ListaDasDistribuicoes,
-} from '../componentes/PecasDoHistorico.tsx';
+import { BarraDeFiltros, ListaDasDistribuicoes } from '../componentes/PecasDoHistorico.tsx';
+import { ResumoDoHistorico } from '../componentes/ResumoDoHistorico.tsx';
+import type { TotaisDaTabela } from '../componentes/TabelaDeDistribuicoes.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
 
 export const prancheta = 'T-411' as const;
-
-function Resumo({
-  historico,
-  lancamentos,
-}: {
-  readonly historico: HistoricoDeDistribuicoes;
-  readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
-}) {
-  const sacos = lancamentos.reduce((soma, lancamento) => soma + lancamento.sacos, 0);
-  const toneladas = (sacos * historico.pesoDoSacoKg) / 1000;
-  return (
-    <GradeDeNumeros>
-      <Numero
-        rotulo="Pastos atendidos"
-        valor={`${String(historico.pastosAtendidos)} de ${String(historico.pastosTotal)}`}
-        detalhe="com distribuição no período"
-      />
-      <Numero rotulo="Lançamentos" valor={textoDoNumero(lancamentos.length)} detalhe="registros de auditoria" />
-      <Numero
-        rotulo="Sacos distribuídos"
-        valor={textoDoNumero(sacos)}
-        detalhe={`${String(toneladas).replace('.', ',')} t · saco de ${String(historico.pesoDoSacoKg)} kg`}
-      />
-    </GradeDeNumeros>
-  );
-}
-
-function Indicadores(props: {
-  readonly aviso: string | null;
-  readonly historico: HistoricoDeDistribuicoes;
-  readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
-}) {
-  return (
-    <>
-      <AvisoDeExemplo mensagem={props.aviso} />
-      <Resumo historico={props.historico} lancamentos={props.lancamentos} />
-      <AvisoDePastosSemDistribuicao pastos={props.historico.pastosSemDistribuicao} />
-    </>
-  );
-}
 
 function ConfirmarExclusao(props: {
   readonly quantidade: number;
@@ -82,47 +40,69 @@ function ConfirmarExclusao(props: {
   );
 }
 
-function CorpoDasDistribuicoes({ historico }: { readonly historico: HistoricoDeDistribuicoes }) {
-  const { ehDono } = usePermissoes();
+function totaisDe(
+  historico: HistoricoDeDistribuicoes,
+  visiveis: ReadonlyArray<DistribuicaoLancada>,
+  filtrado: boolean,
+): TotaisDaTabela {
+  if (!filtrado) {
+    return {
+      lancamentos: historico.totalDeLancamentos,
+      pastos: historico.pastosAtendidos,
+      sacos: historico.totalDeSacos,
+      cochoRuim: historico.lancamentosComCochoRuim,
+      restantes: historico.totalDeLancamentos - visiveis.length,
+    };
+  }
+  return {
+    lancamentos: visiveis.length,
+    pastos: new Set(visiveis.map((lancamento) => lancamento.pasto)).size,
+    sacos: visiveis.reduce((soma, lancamento) => soma + lancamento.sacos, 0),
+    cochoRuim: visiveis.filter((lancamento) => lancamento.cocho === 'ruim').length,
+    restantes: 0,
+  };
+}
+
+function CorpoDasDistribuicoes(props: {
+  readonly historico: HistoricoDeDistribuicoes;
+  readonly aviso: string | null;
+  readonly avisar: (mensagem: string) => void;
+}) {
+  const { historico } = props;
+  const { ehDono, fazenda } = usePermissoes();
   const [lista, setLista] = useState(historico.lancamentos);
   const [retiro, setRetiro] = useState('todos');
+  const [busca, setBusca] = useState('');
   const [marcados, setMarcados] = useState<ReadonlyArray<string>>([]);
   const [exclusao, setExclusao] = useState<ReadonlyArray<string>>([]);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const visiveis = lista.filter((lancamento) => retiro === 'todos' || lancamento.retiro === retiro);
+  const termo = busca.trim().toLocaleLowerCase('pt-BR');
+  const visiveis = lista.filter(
+    (lancamento) =>
+      (retiro === 'todos' || lancamento.retiro === retiro) &&
+      lancamento.pasto.toLocaleLowerCase('pt-BR').includes(termo),
+  );
   return (
     <>
       <BarraDeFiltros
         periodo={historico.periodo}
         retiro={retiro}
         retiros={historico.retiros}
-        registros={visiveis.length}
+        busca={busca}
+        atualizacao={`Atualizado às ${historico.atualizadoAs} · ${String(historico.totalDeLancamentos)} lançamentos`}
         aoMudarRetiro={setRetiro}
-        aoAtualizar={() => {
-          setAviso('Nada mudou: os dados de exemplo são fixos.');
-        }}
-        aoExportar={(saida) => {
-          setAviso(`${saida} não foi gerado.`);
-        }}
+        aoMudarBusca={setBusca}
       />
-      <Indicadores aviso={aviso} historico={historico} lancamentos={visiveis} />
-      <BarraDeSelecao
-        quantidade={marcados.length}
-        podeExcluir={ehDono ? 'sim' : 'nao'}
-        aoLimpar={() => {
-          setMarcados([]);
-        }}
-        aoExcluir={() => {
-          setExclusao(marcados);
-        }}
-      />
+      <AvisoDeExemplo mensagem={props.aviso} />
+      <ResumoDoHistorico historico={historico} fazendaId={fazenda.fazendaId} />
       <ListaDasDistribuicoes
         lancamentos={visiveis}
         selecionados={marcados}
         podeExcluir={ehDono ? 'sim' : 'nao'}
+        totais={totaisDe(historico, visiveis, retiro !== 'todos' || termo !== '')}
         aoMudarMarcados={setMarcados}
-        aoExcluir={(id) => {
-          setExclusao([id]);
+        aoExcluir={setExclusao}
+        aoVerMais={() => {
+          props.avisar('Os outros lançamentos não foram carregados.');
         }}
       />
       {exclusao.length > 0 ? (
@@ -135,7 +115,7 @@ function CorpoDasDistribuicoes({ historico }: { readonly historico: HistoricoDeD
             setLista((atual) => atual.filter((lancamento) => !exclusao.includes(lancamento.id)));
             setMarcados([]);
             setExclusao([]);
-            setAviso('Os lançamentos continuam no servidor.');
+            props.avisar('Os lançamentos continuam no servidor.');
           }}
         />
       ) : null}
@@ -145,14 +125,25 @@ function CorpoDasDistribuicoes({ historico }: { readonly historico: HistoricoDeD
 
 export function TelaDistribuicoes() {
   const { exemplos } = useCasosDeUso();
+  const [aviso, setAviso] = useState<string | null>(null);
   return (
     <TelaDaFazenda
       ler={exemplos.fazenda.lerDistribuicoes}
       area="Acompanhamento"
       titulo="Histórico de distribuições"
       descricao="Cada abastecimento de cocho lançado no campo, com qualidade, sobra e local."
+      acaoDoCabecalho={
+        <AcoesDasDistribuicoes
+          aoAtualizar={() => {
+            setAviso('Nada mudou: os dados de exemplo são fixos.');
+          }}
+          aoExportar={(saida) => {
+            setAviso(`${saida} não foi gerado.`);
+          }}
+        />
+      }
     >
-      {(historico) => <CorpoDasDistribuicoes historico={historico} />}
+      {(historico) => <CorpoDasDistribuicoes historico={historico} aviso={aviso} avisar={setAviso} />}
     </TelaDaFazenda>
   );
 }

@@ -210,6 +210,7 @@ export type DistribuicaoLancada = {
   readonly cocho: 'boa' | 'ruim' | 'sem_dado';
   readonly sobraAntes: 'sim' | 'nao' | 'sem_dado';
   readonly local: string;
+  readonly localAlerta: 'sim' | 'nao';
   readonly lancadoPor: string;
   readonly envio: 'enviado' | 'aguardando' | 'problema';
 };
@@ -221,19 +222,28 @@ export type HistoricoDeDistribuicoes = {
   readonly pastosTotal: number;
   readonly pastosSemDistribuicao: ReadonlyArray<string>;
   readonly pesoDoSacoKg: number;
+  readonly atualizadoAs: string;
+  readonly totalDeLancamentos: number;
+  readonly totalDeSacos: number;
+  readonly lancamentosPorDia: string;
+  readonly lancamentosComCochoRuim: number;
   readonly lancamentos: ReadonlyArray<DistribuicaoLancada>;
 };
 
 export type PerguntaDeAjuda = { readonly pergunta: string; readonly resposta: string };
 
-export type TemaDeAjuda = {
+export type CategoriaDeAjuda = {
   readonly id: string;
   readonly titulo: string;
-  readonly soOnline: 'sim' | 'nao';
-  readonly perguntas: ReadonlyArray<PerguntaDeAjuda>;
+  readonly descricao: string;
+  readonly contagem: string;
 };
 
-export type AjudaDaFazenda = { readonly temas: ReadonlyArray<TemaDeAjuda>; readonly consultora: string };
+export type AjudaDaFazenda = {
+  readonly categorias: ReadonlyArray<CategoriaDeAjuda>;
+  readonly perguntas: ReadonlyArray<PerguntaDeAjuda>;
+  readonly consultora: string;
+};
 
 export type ResultadoDeBusca = {
   readonly id: string;

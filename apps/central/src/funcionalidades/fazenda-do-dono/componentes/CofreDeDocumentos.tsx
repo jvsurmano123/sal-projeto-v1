@@ -25,7 +25,7 @@ function LinhaDoDocumento({ documento }: { readonly documento: DocumentoDaFazend
       >
         {documento.validade ?? 'sem validade'}
       </p>
-      <p className="md:w-[130px] md:shrink-0">
+      <p className="whitespace-nowrap md:w-[170px] md:shrink-0">
         <SeloDoDocumento documento={documento} />
       </p>
     </li>
@@ -42,7 +42,7 @@ export function CofreDeDocumentos({ documentos }: { readonly documentos: Readonl
         <span className={`${CABECALHO} grow basis-0`}>Documento</span>
         <span className={`${CABECALHO} w-[130px] shrink-0`}>Tipo</span>
         <span className={`${CABECALHO} w-[110px] shrink-0`}>Validade</span>
-        <span className={`${CABECALHO} w-[130px] shrink-0`}>Situação</span>
+        <span className={`${CABECALHO} w-[170px] shrink-0`}>Situação</span>
       </div>
       <ul className="[&>li:first-child]:md:border-t">
         {documentos.map((documento) => (

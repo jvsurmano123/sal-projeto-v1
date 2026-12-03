@@ -19,8 +19,8 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['documentos', 'Documentos e dossiê'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
-  ['ajuda', 'Ajuda'],
-  ['avaliacao', 'Avaliação'],
+  ['ajuda', 'Como podemos ajudar?'],
+  ['avaliacao', 'De 0 a 10, quanto você recomendaria a Máxima a outro produtor?'],
   ['busca', 'Busca'],
   ['configuracoes', 'Configurações da fazenda'],
   ['notificacoes', 'Notificações'],
@@ -147,7 +147,7 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     await abrir('admin', 'avaliacao');
     expect((await screen.findByRole('button', { name: 'Escolha uma nota' })).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: '9' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar nota 9' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
   });
 
@@ -160,9 +160,10 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('T-410 · a ajuda filtra as perguntas e diz que não há suporte no app', async () => {
     await abrir('admin', 'ajuda');
-    fireEvent.change(await screen.findByLabelText('Buscar na ajuda'), { target: { value: 'sem sinal' } });
-    expect(await screen.findByText('O que acontece sem sinal?')).toBeTruthy();
-    expect(screen.getByText(/A Central não tem suporte por chat/)).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('Buscar na ajuda'), { target: { value: 'capataz' } });
+    expect(await screen.findByText('O capataz só vê os retiros dele?')).toBeTruthy();
+    expect(screen.queryByText(/Como baixo uma entrega/)).toBeNull();
+    expect(screen.getByText(/Não há canal de suporte no app/)).toBeTruthy();
   });
 
   it('T-111 · a busca da fazenda filtra por tipo', async () => {

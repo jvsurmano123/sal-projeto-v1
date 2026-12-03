@@ -15,10 +15,20 @@ export function usePermissoes() {
   };
 }
 
+function sobretituloDe(
+  props: { readonly area: string; readonly sobretitulo?: string; readonly semSobretitulo?: boolean },
+  fazenda: string,
+) {
+  if (props.semSobretitulo === true) return {};
+  return { sobretitulo: props.sobretitulo ?? `${fazenda} · ${props.area}` };
+}
+
 export function TelaDaFazenda<T>(props: {
   readonly ler: () => Promise<Resultado<T, ErroDaLeitura>>;
   readonly area: string;
   readonly sobretitulo?: string;
+  readonly semSobretitulo?: boolean;
+  readonly semCabecalho?: boolean;
   readonly titulo: string;
   readonly descricao?: string;
   readonly acaoDoCabecalho?: ReactNode;
@@ -28,12 +38,14 @@ export function TelaDaFazenda<T>(props: {
   const leitura = useLeitura(props.ler);
   return (
     <MolduraDaPagina>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <CabecalhoDaPagina sobretitulo={props.sobretitulo ?? `${fazenda.nome} · ${props.area}`} titulo={props.titulo}>
-          {props.descricao}
-        </CabecalhoDaPagina>
-        {props.acaoDoCabecalho}
-      </div>
+      {props.semCabecalho === true ? null : (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <CabecalhoDaPagina {...sobretituloDe(props, fazenda.nome)} titulo={props.titulo}>
+            {props.descricao}
+          </CabecalhoDaPagina>
+          {props.acaoDoCabecalho}
+        </div>
+      )}
       <SeloDeExemplo />
       <ConteudoDaLeitura leitura={leitura} rotulo={`Abrindo ${props.titulo}…`}>
         {props.children}

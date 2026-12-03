@@ -7,48 +7,55 @@ import type {
 } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
 
 export const AJUDA_DA_FAZENDA: AjudaDaFazenda = {
-  consultora: 'Fale com a sua consultora. A Central não tem suporte por chat.',
-  temas: [
+  consultora:
+    'Não achou? Fale com a sua consultora, Renata Alves, na próxima visita ou pelo contato que ela deixou. Não há canal de suporte no app.',
+  categorias: [
+    {
+      id: 'primeiros',
+      titulo: 'Primeiros passos',
+      descricao: 'Entrar pelo celular, convidar a equipe, ligar o modo campo',
+      contagem: '6 artigos',
+    },
     {
       id: 'pbc',
-      titulo: 'Início e PBC',
-      soOnline: 'nao',
-      perguntas: [
-        {
-          pergunta: 'O que é o PBC?',
-          resposta: 'É o painel com os quatro blocos da fazenda: área e pastagem, rebanho, nutrição e produção.',
-        },
-      ],
+      titulo: 'Entender o PBC',
+      descricao: 'O que é cada número, "estimado" e "sem pesagem"',
+      contagem: '9 artigos',
     },
     {
-      id: 'aprovacoes',
-      titulo: 'Aprovações e equipe',
-      soOnline: 'nao',
-      perguntas: [
-        { pergunta: 'Quem aprova uma venda?', resposta: 'Só o dono. O gerente vê o pedido, mas não decide.' },
-      ],
-    },
-    {
-      id: 'campo',
-      titulo: 'Campo e sem sinal',
-      soOnline: 'nao',
-      perguntas: [
-        {
-          pergunta: 'O que acontece sem sinal?',
-          resposta: 'O lançamento fica guardado no aparelho e sobe quando houver sinal.',
-        },
-      ],
+      id: 'sinal',
+      titulo: 'Sem sinal no campo',
+      descricao: 'Lançar offline, enviar depois, resolver conflitos',
+      contagem: '5 artigos',
     },
     {
       id: 'videos',
-      titulo: 'Vídeos',
-      soOnline: 'sim',
-      perguntas: [
-        {
-          pergunta: 'Onde ficam os tutoriais em vídeo?',
-          resposta: 'Aqui, nesta ajuda. Os vídeos só abrem com internet.',
-        },
-      ],
+      titulo: 'Tutoriais em vídeo',
+      descricao: 'Distribuição no cocho, pesagem, transferência (2–4 min)',
+      contagem: '12 vídeos · só online',
+    },
+  ],
+  perguntas: [
+    {
+      pergunta: 'Por que o número aparece com "≈"?',
+      resposta:
+        'É uma estimativa: falta pesagem recente de alguns lotes. Quando a equipe lançar a pesagem, o número fica exato.',
+    },
+    {
+      pergunta: 'Quem pode aprovar transferência, venda e abate?',
+      resposta: 'Só o dono. O gerente vê o pedido, mas não decide.',
+    },
+    {
+      pergunta: 'O capataz só vê os retiros dele?',
+      resposta: 'Sim. Cada pessoa vê só os retiros que foram liberados para ela.',
+    },
+    {
+      pergunta: 'Como baixo uma entrega em PDF?',
+      resposta: 'Abra a entrega em Entregas e use o botão PDF.',
+    },
+    {
+      pergunta: 'O que fazer quando aparece "Sessão expirada"?',
+      resposta: 'Entre de novo com o seu celular. O que você lançou sem sinal continua guardado no aparelho.',
     },
   ],
 };
