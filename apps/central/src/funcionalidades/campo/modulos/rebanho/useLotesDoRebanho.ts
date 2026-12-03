@@ -1,0 +1,22 @@
+import { autorizar, type LoteDoCampo } from '@central/dominio';
+import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
+import { lotesDoRetiro } from './apoioDoRebanho.ts';
+
+export type LotesDoRebanho = {
+  readonly lotes: ReadonlyArray<LoteDoCampo>;
+  readonly retiroNome: string | null;
+};
+
+export function useLotesDoRebanho(): LotesDoRebanho {
+  const { perfil, fazendaId, campo, retiroId } = useFazendaNoCampo();
+  const permitidos = campo.foto.retiros.filter(
+    ({ id }) => autorizar(perfil.usuario, { tipo: 'lancar_rebanho', retiroId: id }, { id: fazendaId }).ok,
+  );
+  const ids = permitidos.map(({ id }) => id);
+  const unico = permitidos.length === 1 ? permitidos[0] : undefined;
+  const escolhido = retiroId !== null && ids.includes(retiroId) ? retiroId : (unico?.id ?? null);
+  return {
+    lotes: lotesDoRetiro(campo.foto, ids, escolhido),
+    retiroNome: permitidos.find(({ id }) => id === escolhido)?.nome ?? null,
+  };
+}
