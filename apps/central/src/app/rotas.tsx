@@ -26,6 +26,7 @@ import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/inde
 import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
+import { rotasPublicasDoAcesso } from './rotasDoAcesso.tsx';
 import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
@@ -101,6 +102,7 @@ function rotasDoInicio(flags: Flags): RouteObject[] {
 export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas): RouteObject[] {
   const fazendaNaCentral = flags.centralCompleta ?? 'desligada';
   return [
+    ...rotasPublicasDoAcesso(fazendaNaCentral),
     {
       path: CAMINHO_DE_ENTRAR,
       element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,

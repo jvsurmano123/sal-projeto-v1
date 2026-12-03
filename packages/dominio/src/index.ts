@@ -25,6 +25,7 @@ export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compar
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
 export * from './documento-versionado/index.ts';
 export * from './estoque/index.ts';
+export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';

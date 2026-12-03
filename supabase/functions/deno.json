@@ -31,7 +31,7 @@
     "useUnknownInCatchVariables": true
   },
   "tasks": {
-    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts editar-forrageiras/index.ts publicar-forrageiras/index.ts concluir-revisao-importacao/index.ts ajustar-pasto/index.ts registrar-vedacao/index.ts corrigir-categoria-lote/index.ts salvar-rascunho/index.ts publicar-documento/index.ts entregar-documento/index.ts",
+    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts editar-forrageiras/index.ts publicar-forrageiras/index.ts concluir-revisao-importacao/index.ts ajustar-pasto/index.ts registrar-vedacao/index.ts corrigir-categoria-lote/index.ts salvar-rascunho/index.ts publicar-documento/index.ts entregar-documento/index.ts registrar-visita/index.ts registrar-acao/index.ts tratar-alerta/index.ts responder-aprovacao/index.ts gerir-equipe-fazenda/index.ts gerir-contrato/index.ts",
     "testar": "deno test --no-prompt --allow-net=127.0.0.1 --allow-read=../../src/assets/logo.svg,../../packages/ui/src/tema.css,_compartilhado/adaptadores/pdf-da-entrega/fontes"
   }
 }

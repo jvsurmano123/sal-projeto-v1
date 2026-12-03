@@ -131,3 +131,4 @@ export {
   type GeradorDoPdfEmMemoria,
   type VersaoGuardadaParaEntrega,
 } from './entregaEmMemoria.ts';
+export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';

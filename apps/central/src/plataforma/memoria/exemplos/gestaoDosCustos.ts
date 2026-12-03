@@ -1,0 +1,105 @@
+import type {
+  CapacidadeEMargemDeExemplo,
+  CustoDeIaDeExemplo,
+} from '../../../funcionalidades/gestao-regional/portas.ts';
+
+export const capacidadeEMargemDeExemplo: CapacidadeEMargemDeExemplo = {
+  alcance: 'Todas as regiões',
+  periodo: 'novembro 2026',
+  carga: [
+    { nome: 'Renata Alves', horas: 148, capacidade: 140 },
+    { nome: 'Paula Menezes', horas: 122, capacidade: 140 },
+    { nome: 'Diego Furtado', horas: 96, capacidade: 140 },
+  ],
+  clientes: [
+    {
+      id: 'boa-vista',
+      cliente: 'Agropecuária Boa Vista',
+      consultor: 'Diego Furtado',
+      horasDeVisita: 22,
+      horasDeEscritorio: 18,
+      despesas: 1230,
+      custoDoMes: 8430,
+      mensalidade: 9800,
+    },
+    {
+      id: 'tres-lagoas',
+      cliente: 'Grupo Três Lagoas',
+      consultor: 'Renata Alves',
+      horasDeVisita: 31,
+      horasDeEscritorio: 14,
+      despesas: 1640,
+      custoDoMes: 9740,
+      mensalidade: 14500,
+    },
+    {
+      id: 'ouro-fino',
+      cliente: 'Fazenda Ouro Fino',
+      consultor: 'Paula Menezes',
+      horasDeVisita: 8,
+      horasDeEscritorio: 6,
+      despesas: 380,
+      custoDoMes: 2900,
+      mensalidade: 5200,
+    },
+  ],
+  total: {
+    rotulo: 'Todas as regiões · 148',
+    horasDeVisita: 1312,
+    horasDeEscritorio: 896,
+    despesas: 61000,
+    custoDoMes: 404000,
+    mensalidade: 958000,
+  },
+};
+
+export const custoDeIaDeExemplo: CustoDeIaDeExemplo = {
+  periodo: 'novembro 2026',
+  gasto: 2840,
+  orcamento: 4000,
+  projecao: 3680,
+  pessoasQueUsaram: 38,
+  pessoasComAcesso: 52,
+  porUso: [
+    { rotulo: 'Assistente (conversa)', percentual: 44 },
+    { rotulo: 'Rascunho de relatório', percentual: 26 },
+    { rotulo: 'Voz para rascunho (campo)', percentual: 18 },
+    { rotulo: 'Outros', percentual: 12 },
+  ],
+  pessoas: [
+    {
+      id: 'renata',
+      nome: 'Renata Alves',
+      papel: 'Consultora',
+      regiao: 'Centro-Oeste',
+      pedidos: 412,
+      gasto: 150,
+      cota: 150,
+    },
+    {
+      id: 'diego',
+      nome: 'Diego Furtado',
+      papel: 'Consultor',
+      regiao: 'Centro-Oeste',
+      pedidos: 301,
+      gasto: 126,
+      cota: 150,
+    },
+    {
+      id: 'joao',
+      nome: 'João Batista',
+      papel: 'Capataz · Fazenda Santa Clara',
+      regiao: 'Centro-Oeste',
+      pedidos: 96,
+      gasto: 22,
+      cota: 45,
+    },
+    { id: 'carla', nome: 'Carla Nogueira', papel: 'Consultora', regiao: 'Sudeste', pedidos: 188, gasto: 71, cota: 150 },
+  ],
+  cotasPorPapel: [
+    { papel: 'Consultor', cota: 150 },
+    { papel: 'Gestor', cota: 200 },
+    { papel: 'Dono/gerente', cota: 60 },
+    { papel: 'Campo', cota: 45 },
+  ],
+};

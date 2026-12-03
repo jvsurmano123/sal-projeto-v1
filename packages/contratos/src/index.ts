@@ -96,3 +96,21 @@ export {
   type SalvarRascunhoDoDocumento,
   type TipoDoDocumentoDoNucleo,
 } from './documentosDoNucleo.ts';
+export {
+  esquemaDoPedidoDaAcao,
+  esquemaDoPedidoDaEquipe,
+  esquemaDoPedidoDaVisita,
+  esquemaDoPedidoDeAprovacao,
+  esquemaDoPedidoDoAlerta,
+  esquemaDoPedidoDoContrato,
+  esquemaDoRegistroGravado,
+} from './gestao.ts';
+export {
+  esquemaDaLinhaDaAcao,
+  esquemaDaLinhaDaEquipe,
+  esquemaDaLinhaDaVisita,
+  esquemaDaLinhaDoAlerta,
+  esquemaDaLinhaDoContrato,
+  esquemaDaLinhaDoPedido,
+  linhaDoRegistro,
+} from './linhasDaGestao.ts';

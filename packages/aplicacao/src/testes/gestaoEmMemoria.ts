@@ -1,0 +1,114 @@
+import {
+  decidirAcao,
+  decidirAlerta,
+  decidirContrato,
+  decidirEquipe,
+  decidirPedido,
+  decidirVisita,
+  falha,
+  sucesso,
+  type AcaoDoPlano,
+  type AlertaDaFazenda,
+  type Contrato,
+  type ContextoDoComando,
+  type PedidoDeAprovacao,
+  type PessoaDaFazenda,
+  type Resultado,
+  type UsuarioParaAutorizar,
+  type Visita,
+} from '@central/dominio';
+import type { CanalDaGestao, EnvioDaGestao, LeitorDaGestao, NomeNaFazenda } from '../gestao/portas.ts';
+
+export type GestaoEmMemoria = {
+  readonly autor: UsuarioParaAutorizar;
+  readonly agora: string;
+  readonly acoes?: ReadonlyArray<AcaoDoPlano>;
+  readonly alertas?: ReadonlyArray<AlertaDaFazenda>;
+  readonly visitas?: ReadonlyArray<Visita>;
+  readonly pedidos?: ReadonlyArray<PedidoDeAprovacao>;
+  readonly equipe?: ReadonlyArray<PessoaDaFazenda>;
+  readonly contratos?: ReadonlyArray<Contrato>;
+  readonly nomes?: ReadonlyArray<NomeNaFazenda>;
+  readonly retiros?: ReadonlyArray<{ readonly id: string; readonly nome: string }>;
+};
+
+type Decidir<T, C> = (
+  atual: T | null,
+  comando: C,
+  contexto: ContextoDoComando,
+) => Resultado<T, { readonly codigo: string }>;
+
+const SEM_PERMISSAO = ['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil'];
+
+function criarColecao<T extends { readonly id: string }, C>(
+  iniciais: ReadonlyArray<T> | undefined,
+  decidir: Decidir<T, C>,
+  contexto: ContextoDoComando,
+) {
+  const guardados = new Map((iniciais ?? []).map((registro) => [registro.id, registro]));
+  return {
+    todos: () => [...guardados.values()],
+    enviar: (pedido: { readonly id: string; readonly comando: C }): EnvioDaGestao => {
+      const decidido = decidir(guardados.get(pedido.id) ?? null, pedido.comando, contexto);
+      if (!decidido.ok) {
+        const { codigo } = decidido.erro;
+        return Promise.resolve(
+          falha(SEM_PERMISSAO.includes(codigo) ? { codigo: 'sem_permissao' } : { codigo: 'recusado', motivo: codigo }),
+        );
+      }
+      guardados.set(pedido.id, decidido.valor);
+      return Promise.resolve(sucesso(null));
+    },
+  };
+}
+
+function pronto<T>(valor: T) {
+  return Promise.resolve(sucesso(valor));
+}
+
+function criarColecoes(gestao: GestaoEmMemoria) {
+  const contexto = { autor: gestao.autor, agora: gestao.agora };
+  return {
+    acoes: criarColecao(gestao.acoes, decidirAcao, contexto),
+    alertas: criarColecao(gestao.alertas, decidirAlerta, contexto),
+    visitas: criarColecao(gestao.visitas, decidirVisita, contexto),
+    pedidos: criarColecao(gestao.pedidos, decidirPedido, contexto),
+    equipe: criarColecao(gestao.equipe, decidirEquipe, contexto),
+    contratos: criarColecao(gestao.contratos, decidirContrato, contexto),
+  };
+}
+
+type Colecoes = ReturnType<typeof criarColecoes>;
+
+function criarLeitor(colecoes: Colecoes, gestao: GestaoEmMemoria): LeitorDaGestao {
+  return {
+    lerAcoes: ({ fazendaId }) =>
+      pronto(colecoes.acoes.todos().filter((acao) => fazendaId === null || acao.fazendaId === fazendaId)),
+    lerAlertas: () => pronto(colecoes.alertas.todos()),
+    lerVisitas: ({ inicio, fim }) => pronto(colecoes.visitas.todos().filter(({ dia }) => dia >= inicio && dia <= fim)),
+    lerVisita: (id) => pronto(colecoes.visitas.todos().find((visita) => visita.id === id) ?? null),
+    lerPedidos: (fazendaId) => pronto(colecoes.pedidos.todos().filter((pedido) => pedido.fazendaId === fazendaId)),
+    lerEquipe: (fazendaId) => pronto(colecoes.equipe.todos().filter((pessoa) => pessoa.fazendaId === fazendaId)),
+    lerNomes: () => pronto(gestao.nomes ?? []),
+    lerRetiros: () => pronto(gestao.retiros ?? []),
+    lerContratos: () => pronto(colecoes.contratos.todos()),
+  };
+}
+
+export function criarGestaoEmMemoria(gestao: GestaoEmMemoria): {
+  readonly leitor: LeitorDaGestao;
+  readonly canal: CanalDaGestao;
+} {
+  const colecoes = criarColecoes(gestao);
+  return {
+    leitor: criarLeitor(colecoes, gestao),
+    canal: {
+      enviarAcao: colecoes.acoes.enviar,
+      enviarAlerta: colecoes.alertas.enviar,
+      enviarVisita: colecoes.visitas.enviar,
+      enviarAprovacao: colecoes.pedidos.enviar,
+      enviarEquipe: colecoes.equipe.enviar,
+      enviarContrato: colecoes.contratos.enviar,
+    },
+  };
+}

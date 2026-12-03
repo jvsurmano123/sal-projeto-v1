@@ -1,0 +1,96 @@
+import { Botao } from '@central/ui';
+import { Info } from 'lucide-react';
+import { useState } from 'react';
+import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
+import { MolduraDaPagina } from '../../casca';
+import { Cartao, ConteudoDaLeitura, Filtros, useLeitura, Vazio } from '../../comum';
+import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
+import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { GraficoDoNucleo } from '../componentes/GraficoDoNucleo.tsx';
+import { TabelaDoNucleo, totaisPorMes } from '../componentes/TabelaDoNucleo.tsx';
+import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import type { AgrupamentoDoNucleo, NucleoDaRegiaoDeExemplo } from '../tipos.ts';
+
+export const prancheta = 'T-302' as const;
+
+const AGRUPAMENTOS = [
+  { valor: 'nucleo', rotulo: 'Núcleo' },
+  { valor: 'consultor', rotulo: 'Consultor' },
+  { valor: 'cliente', rotulo: 'Cliente' },
+  { valor: 'regiao', rotulo: 'Região' },
+] as const;
+
+const PRIMEIRA_COLUNA: Record<AgrupamentoDoNucleo, string> = {
+  nucleo: 'Núcleo (Padrões · catálogo)',
+  consultor: 'Consultor',
+  cliente: 'Cliente',
+  regiao: 'Região',
+};
+
+function ConteudoDoNucleo({ nucleo }: { readonly nucleo: NucleoDaRegiaoDeExemplo }) {
+  const [agrupar, setAgrupar] = useState<AgrupamentoDoNucleo>('nucleo');
+  const linhas = nucleo.agrupamentos[agrupar];
+  if (linhas.length === 0) {
+    return (
+      <Vazio titulo="Nenhum PAN publicado na região">
+        A previsão soma a demanda de núcleo dos PANs publicados. Assim que um consultor publicar um PAN, ele aparece
+        aqui.
+      </Vazio>
+    );
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Filtros rotulo="Agrupar por" opcoes={AGRUPAMENTOS} ativo={agrupar} aoMudar={setAgrupar} />
+        <span className="text-[13px] text-muted-foreground">{nucleo.janela} · em toneladas</span>
+      </div>
+      <p className="flex items-start gap-2 border-l-3 border-status-info bg-status-info-soft p-3 text-sm">
+        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-status-info" />
+        <span>
+          <strong>Só previsão.</strong> Soma da demanda de núcleo dos PANs publicados. Não compara com vendas nem com
+          consumo real, e não gera pedido.
+        </span>
+      </p>
+      <Cartao>
+        <GraficoDoNucleo
+          meses={nucleo.meses}
+          epocas={nucleo.epocas}
+          totais={totaisPorMes(linhas, nucleo.meses.length)}
+        />
+      </Cartao>
+      <TabelaDoNucleo rotuloDoPrimeiro={PRIMEIRA_COLUNA[agrupar]} meses={nucleo.meses} linhas={linhas} />
+      <p className="text-[13px] leading-5 text-muted-foreground">
+        Clientes sem PAN publicado entram como "sem plano" e não somam ({nucleo.clientesSemPlano} clientes). A diretoria
+        soma todas as regiões.
+      </p>
+    </>
+  );
+}
+
+export function TelaNucleoDaRegiao() {
+  const { exemplos } = useCasosDeUso();
+  const leitura = useLeitura(exemplos.gestao.lerNucleoDaRegiao);
+  const aviso = useNadaGravado();
+  return (
+    <MolduraDaPagina>
+      <TopoDaTela
+        sobretitulo="Gestão · Centro-Oeste · só previsão (D-118)"
+        titulo="Previsão de núcleo"
+        acao={
+          <Botao
+            onClick={() => {
+              aviso.registrar('Planilha da previsão pedida');
+            }}
+          >
+            Exportar planilha
+          </Botao>
+        }
+      />
+      <AbasDaHome />
+      <AvisoNadaGravado acao={aviso.acao} />
+      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a previsão…">
+        {(nucleo) => <ConteudoDoNucleo nucleo={nucleo} />}
+      </ConteudoDaLeitura>
+    </MolduraDaPagina>
+  );
+}

@@ -34,6 +34,8 @@ import {
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
   type PanDaFazendaExemploEmMemoria,
+  criarGestaoEmMemoria,
+  type GestaoEmMemoria,
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -84,6 +86,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly importacao?: RevisaoDaImportacaoEmMemoria;
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
+  readonly gestao?: Partial<GestaoEmMemoria>;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -143,6 +146,14 @@ function fazendaExemplo(cenario: CenarioDaCentral) {
   };
 }
 
+function gestaoDo(cenario: CenarioDaCentral) {
+  return criarGestaoEmMemoria({
+    autor: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO,
+    agora: new Date(AGORA_DE_TESTE).toISOString(),
+    ...cenario.gestao,
+  });
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -169,6 +180,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso(cenario.fazendasDaPessoa ?? [])) },
     ...nucleo,
     ...padroes,
+    gestao: gestaoDo(cenario),
   });
   const roteador = createMemoryRouter(
     montarRotas({
