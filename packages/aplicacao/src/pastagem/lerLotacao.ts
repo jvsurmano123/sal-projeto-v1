@@ -10,6 +10,7 @@ import {
   type ReferenciaDaLotacao,
   type Resultado,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Relogio } from '../compartilhado/portas.ts';
 import type { LeitorDeRebanho, LoteAtivo } from '../rebanho/portas.ts';
 import { montarLotacaoConsultada, type FazendaDaLotacao, type LotacaoConsultada } from './lotacaoConsultada.ts';
@@ -29,16 +30,17 @@ export type PedidoDeLotacao = {
   readonly epoca: Epoca;
 };
 
-export type ErroDaConsultaDaLotacao = ErroDoManejoDaFazenda | ErroDoPastoNaLotacao;
+export type ErroDaConsultaDaLotacao = FalhaDeConexao | ErroDoManejoDaFazenda | ErroDoPastoNaLotacao;
 
-export type DadosDaLotacao = Awaited<ReturnType<typeof lerDadosDaLotacao>>;
+export type DadosDaLotacao = Extract<Awaited<ReturnType<typeof lerDadosDaLotacao>>, { readonly ok: true }>['valor'];
 
 export async function lerLotacao(
   dependencias: DependenciasDaLotacao,
   pedido: PedidoDeLotacao,
 ): Promise<Resultado<LotacaoConsultada, ErroDaConsultaDaLotacao>> {
   const lidos = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
-  return calcularLotacao(dependencias.relogio, pedido, lidos);
+  if (!lidos.ok) return lidos;
+  return calcularLotacao(dependencias.relogio, pedido, lidos.valor);
 }
 
 export function calcularLotacao(
@@ -94,7 +96,18 @@ export async function lerDadosDaLotacao(
     dependencias.padroes.lerAjusteDaFazenda(fazendaId),
     dependencias.rebanho.lerLotesAtivos(fazendaId),
   ]);
-  return { pastagem: { pastos, parametros, vedacoes }, padroes, ajusteDaFazenda, lotes };
+  if (!pastos.ok) return pastos;
+  if (!parametros.ok) return parametros;
+  if (!vedacoes.ok) return vedacoes;
+  if (!padroes.ok) return padroes;
+  if (!ajusteDaFazenda.ok) return ajusteDaFazenda;
+  if (!lotes.ok) return lotes;
+  return sucesso({
+    pastagem: { pastos: pastos.valor, parametros: parametros.valor, vedacoes: vedacoes.valor },
+    padroes: padroes.valor,
+    ajusteDaFazenda: ajusteDaFazenda.valor,
+    lotes: lotes.valor,
+  });
 }
 
 export function gadoDosLotesAtivos(

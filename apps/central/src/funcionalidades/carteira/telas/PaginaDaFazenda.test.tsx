@@ -29,7 +29,13 @@ describe('D-841 · página da fazenda com seletor e abas do núcleo', () => {
     expect(within(trilha).getByRole('link', { name: 'Carteira' }).getAttribute('href')).toBe('/carteira');
     expect(screen.getByRole('button', { name: 'Fazenda: Fazenda Exemplo. Trocar de fazenda' })).toBeTruthy();
     const abas = within(screen.getByRole('tablist', { name: 'Abas da fazenda' })).getAllByRole('tab');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Pastos', 'Lotação', 'Planejamento forrageiro', 'PAN']);
+    expect(abas.map((aba) => aba.textContent)).toEqual([
+      'Pastos',
+      'Lotação',
+      'Planejamento forrageiro',
+      'PAN',
+      'Ajustes locais',
+    ]);
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Pastos');
     expect(await screen.findByRole('heading', { level: 2, name: 'Pastos' })).toBeTruthy();
     const menu = screen.getByRole('navigation', { name: 'Navegação principal' });

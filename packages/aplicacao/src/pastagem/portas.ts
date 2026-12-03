@@ -10,6 +10,7 @@ import type {
   TabelaDeUaDeReferencia,
   TamanhoMaximoDeLote,
 } from '@central/dominio';
+import type { Leitura } from '../compartilhado/portas.ts';
 import type { VedacaoDoPasto } from './portasDoCadastro.ts';
 
 export type PastoDaFazenda = {
@@ -30,9 +31,9 @@ export type ParametrosDoPastoNaFazenda = {
 export type VedacaoNaLotacao = Pick<VedacaoDoPasto, 'pastoId' | 'vedacao'>;
 
 export type LeitorDePastagem = {
-  readonly lerPastos: (fazendaId: string) => Promise<ReadonlyArray<PastoDaFazenda>>;
-  readonly lerParametrosDosPastos: (fazendaId: string) => Promise<ReadonlyArray<ParametrosDoPastoNaFazenda>>;
-  readonly lerVedacoes: (fazendaId: string) => Promise<ReadonlyArray<VedacaoNaLotacao>>;
+  readonly lerPastos: (fazendaId: string) => Leitura<ReadonlyArray<PastoDaFazenda>>;
+  readonly lerParametrosDosPastos: (fazendaId: string) => Leitura<ReadonlyArray<ParametrosDoPastoNaFazenda>>;
+  readonly lerVedacoes: (fazendaId: string) => Leitura<ReadonlyArray<VedacaoNaLotacao>>;
 };
 
 export type MetasDaLotacao = { readonly pastosDentroDoSuporte: Fracao; readonly lotesAdequados: Fracao };
@@ -53,8 +54,8 @@ export type PadroesVigentes = {
 };
 
 export type LeitorDePadroes = {
-  readonly lerPadroesVigentes: () => Promise<PadroesVigentes>;
-  readonly lerAjusteDaFazenda: (fazendaId: string) => Promise<AjusteLocalDaFazenda | undefined>;
+  readonly lerPadroesVigentes: () => Leitura<PadroesVigentes>;
+  readonly lerAjusteDaFazenda: (fazendaId: string) => Leitura<AjusteLocalDaFazenda | undefined>;
 };
 
 export type FazendaDaPastagem = { readonly id: string; readonly fuso: Fuso };

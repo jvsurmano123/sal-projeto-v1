@@ -24,7 +24,20 @@ export {
   type VariaveisLidas,
 } from './ambiente.ts';
 export {
+  esquemaDaRevisaoDaImportacaoConcluida,
+  esquemaDeConcluirRevisaoDaImportacao,
+  type ConcluirRevisaoDaImportacao,
+  type RevisaoDaImportacaoConcluidaNaResposta,
+} from './migracao.ts';
+export {
+  esquemaDaTabelaDeForrageirasInformada,
   esquemaDaVersaoPublicadaDoPadrao,
+  esquemaDeEditarForrageiras,
+  esquemaDePublicarForrageiras,
+  esquemaDoRascunhoDasForrageiras,
+  type EditarForrageiras,
+  type PublicarForrageiras,
+  type RascunhoDasForrageiras,
   esquemaDeAjustarPadraoDaFazenda,
   esquemaDeEditarPadrao,
   esquemaDePublicarPadrao,

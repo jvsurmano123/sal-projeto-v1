@@ -1,4 +1,9 @@
-import type { AjusteLocalDaFazenda, DocumentoDoPadraoDeManejo, Instante } from '@central/dominio';
+import type {
+  AjusteLocalDaFazenda,
+  DocumentoDasForrageiras,
+  DocumentoDoPadraoDeManejo,
+  Instante,
+} from '@central/dominio';
 import type { Leitura } from '../compartilhado/portas.ts';
 
 export type AjusteDaFazendaRegistrado = {
@@ -15,4 +20,9 @@ export type RepositorioDoPadraoDeManejo = {
 export type RepositorioDeAjustesDaFazenda = {
   readonly ler: (fazendaId: string) => Leitura<AjusteDaFazendaRegistrado | null>;
   readonly salvar: (fazendaId: string, ajuste: AjusteDaFazendaRegistrado) => Leitura<AjusteDaFazendaRegistrado>;
+};
+
+export type RepositorioDasForrageiras = {
+  readonly ler: () => Leitura<DocumentoDasForrageiras | null>;
+  readonly salvar: (documento: DocumentoDasForrageiras) => Leitura<DocumentoDasForrageiras>;
 };

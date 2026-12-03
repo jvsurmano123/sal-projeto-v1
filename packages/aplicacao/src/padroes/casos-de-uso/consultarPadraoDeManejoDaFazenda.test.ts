@@ -29,6 +29,7 @@ describe('D-047 · D-722 · a nova versão do padrão vale na hora para a lotaç
       ok: true,
       valor: {
         parametros: PADRAO_DO_NUCLEO.parametros,
+        parametrosDoPadrao: PADRAO_DO_NUCLEO.parametros,
         tamanhoMaximoDeLote: PADRAO_DO_NUCLEO.tamanhoMaximoDeLote,
         curvasDeGanho: PADRAO_DO_NUCLEO.curvasDeGanho,
         versaoUsada: { tipo: 'parametros_manejo', numero: 1 },
@@ -68,6 +69,7 @@ describe('D-048 · D-916 · o ajuste local da fazenda vale sobre o padrão vigen
       ok: true,
       valor: {
         parametros: { ...PADRAO_DO_NUCLEO.parametros, ...AJUSTE_DA_OFERTA.valores },
+        parametrosDoPadrao: PADRAO_DO_NUCLEO.parametros,
         versaoUsada: { tipo: 'parametros_manejo', numero: 1 },
         ajuste: { ajuste: AJUSTE_DA_OFERTA, autorId: CONSULTOR.id, registradoEm: instanteDeTeste(AGORA) },
       },

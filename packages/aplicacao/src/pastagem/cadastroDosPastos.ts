@@ -42,12 +42,13 @@ export async function guardarPastoConferido(
     dependencias.pastagem.lerPastos(fazendaId),
     dependencias.cadastro.lerRetiros(fazendaId),
   ]);
-  const existe = pastosDaFazenda.some((pasto) => pasto.pastoId === pastoId);
+  if (!pastosDaFazenda.ok) return pastosDaFazenda;
+  const existe = pastosDaFazenda.valor.some((pasto) => pasto.pastoId === pastoId);
   if (pedido.pastoNovo === 'nao' && !existe) return falha({ codigo: 'pasto_nao_encontrado', fazendaId, pastoId });
   const conferido = criarCadastroDoPasto(pedido, {
     pastoId,
     retiros: retiros.map(({ id }) => id),
-    pastosDaFazenda,
+    pastosDaFazenda: pastosDaFazenda.valor,
   });
   if (!conferido.ok) return conferido;
   const guardado = await dependencias.pastos.guardarPasto({

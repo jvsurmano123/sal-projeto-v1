@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:integracao": "vitest run -c vitest.integracao.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:acesso": "playwright test -c playwright.acesso.config.ts",
     "test:e2e:nucleo": "playwright test -c playwright.nucleo.config.ts"

@@ -34,11 +34,14 @@ export function criarConsultarLotacao(dependencias: DependenciasDeConsultarLotac
       dependencias.cadastro.lerRetiros(fazendaId),
       dependencias.cadastro.lerForrageiras(),
     ]);
-    const lotacao = calcularLotacao(dependencias.relogio, comando, lidos);
+    if (!lidos.ok) {
+      return lidos;
+    }
+    const lotacao = calcularLotacao(dependencias.relogio, comando, lidos.valor);
     if (!lotacao.ok) {
       return lotacao;
     }
-    const cadastro = montarCadastroDaLotacao(lidos, { retiros, forrageiras }, lotacao.valor.referencia);
+    const cadastro = montarCadastroDaLotacao(lidos.valor, { retiros, forrageiras }, lotacao.valor.referencia);
     return sucesso({ ...lotacao.valor, cadastro });
   };
 }

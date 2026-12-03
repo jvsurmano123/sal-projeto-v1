@@ -19,8 +19,14 @@ import {
   type PremissaDoLote,
   type Resultado,
 } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import { avisosDaConsulta } from '../pastagem/avisosDaLotacao.ts';
-import { gadoDosLotesAtivos, lerDadosDaLotacao, type DependenciasDaLotacao } from '../pastagem/lerLotacao.ts';
+import {
+  gadoDosLotesAtivos,
+  lerDadosDaLotacao,
+  type DadosDaLotacao,
+  type DependenciasDaLotacao,
+} from '../pastagem/lerLotacao.ts';
 import type { FazendaDaLotacao } from '../pastagem/lotacaoConsultada.ts';
 import {
   calcularPastos,
@@ -31,10 +37,13 @@ import {
   type PastoDaConsulta,
 } from '../pastagem/pastosDaLotacao.ts';
 import type { PadroesVigentes } from '../pastagem/portas.ts';
+import { premissasDaFazenda } from './premissasDaFazenda.ts';
 import type { LoteAtivo } from '../rebanho/portas.ts';
+import { curvasDisponiveis, lotesDoPlanejamento } from './lotesDoPlanejamento.ts';
 import {
   montarPlanejamentoForrageiro,
   type AvisoDoPlanejamentoForrageiro,
+  type PartesDoPlanejamento,
   type PlanejamentoForrageiroConsultado,
 } from './planejamentoForrageiroConsultado.ts';
 
@@ -46,6 +55,7 @@ export type PedidoDePlanejamentoForrageiro = {
 };
 
 export type ErroDaConsultaDoPlanejamentoForrageiro =
+  | FalhaDeConexao
   | ErroDoManejoDaFazenda
   | ErroDoPastoNaLotacao
   | ErroDoCalendarioDasEpocas
@@ -57,7 +67,7 @@ type LotesDoBalanco = {
   readonly avisos: ReadonlyArray<AvisoDoPlanejamentoForrageiro>;
 };
 
-type LidoDaFazenda = Awaited<ReturnType<typeof lerDadosDaLotacao>>;
+type LidoDaFazenda = DadosDaLotacao;
 
 type BaseDoPlanejamento = {
   readonly manejo: ParametrosDeManejo;
@@ -73,7 +83,14 @@ export async function lerPlanejamentoForrageiro(
   dependencias: DependenciasDoCalculoDoPlanejamento,
   pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
 ): Promise<Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro>> {
-  const lido = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
+  const leitura = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
+  return leitura.ok ? calcularPlanejamento(leitura.valor, pedido) : leitura;
+}
+
+function calcularPlanejamento(
+  lido: LidoDaFazenda,
+  pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
+): Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro> {
   const base = baseDoPlanejamento(lido, pedido.ano);
   if (!base.ok) {
     return base;
@@ -84,17 +101,52 @@ export async function lerPlanejamentoForrageiro(
   if (!doBalanco.ok) {
     return doBalanco;
   }
-  const { pastos, calculados, calendario, gadoDosLotes } = base.valor;
   return sucesso(
-    montarPlanejamentoForrageiro({
-      calendario,
-      padroes,
-      balanco: balancoDoAno(base.valor, doBalanco.valor.lotes, padroes),
-      premissas: comPremissa.map(({ premissa }) => premissa),
-      pastosSemParametros: pastos.length - calculados.length,
-      avisos: [...avisosDaConsulta(pastos, gadoDosLotes), ...doBalanco.valor.avisos],
-    }),
+    montarPlanejamentoForrageiro(
+      partesDoPlanejamento({
+        base: base.valor,
+        lido,
+        ano: pedido.ano,
+        premissas: comPremissa.map(({ premissa }) => premissa),
+        doBalanco: doBalanco.valor,
+      }),
+    ),
   );
+}
+
+type EntradaDasPartes = {
+  readonly base: BaseDoPlanejamento;
+  readonly lido: LidoDaFazenda;
+  readonly ano: number;
+  readonly premissas: ReadonlyArray<PremissaDoLote>;
+  readonly doBalanco: LotesDoBalanco;
+};
+
+function partesDoPlanejamento({ base, lido, ano, premissas, doBalanco }: EntradaDasPartes): PartesDoPlanejamento {
+  const { pastos, calculados, calendario, gadoDosLotes, manejo } = base;
+  const { padroes } = lido;
+  const { curvasDeGanho } = padroes.parametrosDeManejo;
+  return {
+    calendario,
+    padroes,
+    balanco: balancoDoAno(base, doBalanco.lotes, padroes),
+    premissas,
+    pastosSemParametros: pastos.length - calculados.length,
+    pastos: {
+      naConta: calculados.length,
+      total: pastos.length,
+      comVedacao: calculados.filter(({ naLotacao }) => naLotacao.vedacoes.length > 0).length,
+    },
+    premissasDaFazenda: premissasDaFazenda(manejo, lido.ajusteDaFazenda),
+    lotes: lotesDoPlanejamento({
+      gadoDosLotes,
+      premissas,
+      curvas: curvasDeGanho,
+      inicio: { ano, primeiroMes: calendario.epocas.aguas.meses[0] ?? manejo.mesDeInicioDasAguas },
+    }),
+    curvasDeGanho: curvasDisponiveis(curvasDeGanho),
+    avisos: [...avisosDaConsulta(pastos, gadoDosLotes), ...doBalanco.avisos],
+  };
 }
 
 function balancoDoAno(

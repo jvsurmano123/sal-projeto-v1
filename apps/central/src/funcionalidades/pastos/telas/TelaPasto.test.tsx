@@ -163,7 +163,7 @@ describe('T-231 · troca de retiro e de área formada', () => {
 
     expect(await screen.findByText('Cadastro salvo · a lotação foi recalculada')).toBeTruthy();
     const pastos = await pastagem.pastagem.lerPastos('fazenda-exemplo');
-    expect(pastos.find((pasto) => pasto.pastoId === 'pasto-02')).toMatchObject({
+    expect(pastos.ok && pastos.valor.find((pasto) => pasto.pastoId === 'pasto-02')).toMatchObject({
       retiroId: 'retiro-corrego',
       areaFormada: 80,
     });

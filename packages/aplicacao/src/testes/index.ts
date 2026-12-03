@@ -14,8 +14,10 @@ export {
   criarAutenticadorEmMemoria,
   criarLeitorDePapeisEmMemoria,
   criarGeradorDeIdEmMemoria,
+  criarLeitorDoUsuarioEmMemoria,
   criarRelogioEmMemoria,
   type AutenticadorEmMemoria,
+  type LeitorDoUsuarioEmMemoria,
   type ContaEmMemoria,
   type OpcoesDoAutenticadorEmMemoria,
 } from './emMemoria.ts';
@@ -53,8 +55,10 @@ export {
   type RepositorioDoPanEmMemoria,
 } from './emMemoria.ts';
 export {
+  criarRepositorioDasForrageirasEmMemoria,
   criarRepositorioDeAjustesDaFazendaEmMemoria,
   criarRepositorioDoPadraoDeManejoEmMemoria,
+  type RepositorioDasForrageirasEmMemoria,
   type RepositorioDeAjustesDaFazendaEmMemoria,
   type RepositorioDoPadraoDeManejoEmMemoria,
 } from './padroesEmMemoria.ts';
@@ -64,6 +68,21 @@ export {
   type DadosDaLotacaoEmMemoria,
   type LotacaoEmMemoria,
 } from './lotacaoDaFazendaExemplo.ts';
+export {
+  criarImportacaoDaFazendaExemploEmMemoria,
+  dadosDaImportacaoDeExemplo,
+  FORRAGEIRAS_DO_CATALOGO_DE_EXEMPLO,
+  LOTES_IMPORTADOS_DE_EXEMPLO,
+  PASTOS_IMPORTADOS_DE_EXEMPLO,
+  REVISADO_PELA_RENATA_EM,
+  type ImportacaoDaFazendaExemploEmMemoria,
+} from './importacaoDaFazendaExemplo.ts';
+export {
+  criarRevisaoDaImportacaoEmMemoria,
+  type DadosDaImportacaoEmMemoria,
+  type ForrageiraDoCatalogoEmMemoria,
+  type RevisaoDaImportacaoEmMemoria,
+} from './revisaoDaImportacaoEmMemoria.ts';
 export {
   criarLeitorDeVinculosEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
@@ -93,3 +112,8 @@ export {
   type PastosDaFazendaExemploEmMemoria,
 } from './pastosDaFazendaExemplo.ts';
 export { criarPanDaFazendaExemploEmMemoria, type PanDaFazendaExemploEmMemoria } from './panDaFazendaExemplo.ts';
+export {
+  criarPlanejamentoDaFazendaExemploEmMemoria,
+  type PlanejamentoEmMemoria,
+} from './planejamentoDaFazendaExemplo.ts';
+export { BOIS_DO_EXEMPLO_DA_SPEC, SO_O_PASTO_01 } from './cenarioDoPlanejamentoForrageiro.ts';

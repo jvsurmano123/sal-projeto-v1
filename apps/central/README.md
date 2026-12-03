@@ -4,6 +4,8 @@ O PWA da Central Máxima (React + Vite, D-703), num app novo e separado do legad
 
 O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348), e a aba Lotação (`lotacao`, T-232, #350). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348) e, na aba PAN, a grade do PAN com cabeças, kg, sacos, custo e publicar (T-220, T-291, #352), a lista por categoria no celular (D-843), exportar (D-210), histórico de versões (T-294), o que mudou no publicar, o caminho da entrega em `pan/entrega` (T-293, o PDF vem na #355) e a prévia do uso atual no primeiro PAN (P-02). Enquanto a leitura real (#341) e as Edge Functions (#343) não existem, o PAN usa os adaptadores em memória da Fazenda Exemplo (`@central/aplicacao/testes`); a troca é a linha `pan:` (e `vinculos:`) em `src/app/composicao.ts`. Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348) e a `revisao-da-importacao` (T-285, #354). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
+O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de uso e service worker), a funcionalidade `acesso` (#345, #346): entrar com e-mail e senha (T-002), segunda confirmação (T-004) e os estados de acesso (T-009), e, atrás da flag do Núcleo, a `casca` do PC (S-01) com a `carteira` e a página da fazenda (#348), a aba Lotação (`lotacao`, T-232, #350) e a aba Planejamento forrageiro (`planejamento`, T-234, #351). Toda rota, menos `/entrar`, passa pelo `PortaoDeAcesso`. As telas dos blocos seguintes entram atrás da flag do seu bloco (ENG-017).
 
 ## Como rodar
 
@@ -16,6 +18,7 @@ O app tem o esqueleto (#210: rotas, flags, composição, provedor de casos de us
 | `pnpm --filter @central/app test:e2e`        | E2E (Playwright): endereço separado e abrir sem rede                                          | —                     |
 | `pnpm --filter @central/app test:e2e:acesso` | E2E de acesso contra o Supabase local semeado (precisa de `API_URL` e `ANON_KEY`, ver abaixo) | —                     |
 | `pnpm --filter @central/app test:e2e:nucleo` | E2E da casca do PC do Núcleo (flag ligada) contra o Supabase local semeado                    | —                     |
+| `pnpm --filter @central/app test:integracao` | Leitura do núcleo com o RLS do usuário no Supabase local semeado (mesmas variáveis)           | —                     |
 
 O app atual continua em http://localhost:5173 (`pnpm dev`). As portas da Central são fixas (`strictPort`): se estiverem ocupadas, o Vite para em vez de trocar de porta.
 
@@ -48,6 +51,7 @@ eval "$(pnpm -s banco:status -o env)"
 VITE_SUPABASE_URL=$API_URL VITE_SUPABASE_ANON_KEY=$ANON_KEY VITE_ENDERECO_DO_APP_ATUAL=http://localhost:5173/ pnpm --filter @central/app dev
 API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:acesso
 API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:e2e:nucleo
+API_URL=$API_URL ANON_KEY=$ANON_KEY pnpm --filter @central/app test:integracao
 pnpm banco:derrubar
 ```
 
@@ -62,6 +66,8 @@ Lidas **só** em `src/app/flags.ts`. Todas começam desligadas; uma flag liga ap
 
 Para ligar no dev: `VITE_FLAG_BLOCO_CAMPO=ligada pnpm --filter @central/app dev`, ou um `apps/central/.env.local` (não versionado).
 
+Com `VITE_FLAG_NUCLEO=ligada`, `leitoresReaisDoNucleo` (em `src/app/composicao.ts`) troca a Fazenda Exemplo em memória pelos leitores do Supabase em `src/plataforma/supabase/` nas portas `LeitorDePastagem`, `LeitorDePadroes`, `LeitorDeRebanho` e `LeitorDeNutricao`. Cada linha do banco vira objeto do domínio só pelas funções `linhas*.ts`, testadas; linha que não converte e erro de rede viram `Resultado` de erro (`falha_no_servidor` ou `sem_conexao`), sem nada no console.
+
 ## PWA
 
 O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra sozinho (`injectRegister: 'script-defer'`). Ele guarda o app inteiro (`**/*.{js,css,html}`) e responde qualquer rota com o `index.html`, por isso o app abre sem rede depois da primeira visita. Em `dev` o service worker fica desligado; use `build` + `preview` para testar.
@@ -70,6 +76,7 @@ O `vite-plugin-pwa` gera o service worker no build (`generateSW`) e o registra s
 
 D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-232 e T-290 (`src/funcionalidades/lotacao/`), T-230 e T-231 (`src/funcionalidades/pastos/`).
 D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-220, T-291, T-293 (caminho) e T-294 (`src/funcionalidades/nutricao-pan/`).
+D-700, D-703, D-732, D-832, D-910, D-924 · ADR 0005, ADR 0010 (seções 1 e 4) · ENG-010, ENG-012, ENG-013, ENG-017, ENG-210, ENG-214. Telas: T-002 e T-009 (`src/funcionalidades/acesso/`), S-01 (`src/funcionalidades/casca/`), T-101 e D-841 (`src/funcionalidades/carteira/`), T-232 e T-290 (`src/funcionalidades/lotacao/`), T-234 (`src/funcionalidades/planejamento/`).
 
 ## O que pode e o que não pode importar
 

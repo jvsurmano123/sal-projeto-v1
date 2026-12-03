@@ -29,7 +29,7 @@
     "useUnknownInCatchVariables": true
   },
   "tasks": {
-    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts",
+    "verificar": "deno check ../../packages/dominio/src/index.ts ../../packages/aplicacao/src/index.ts ../../packages/contratos/src/index.ts _compartilhado/servir.ts editar-padrao/index.ts publicar-padrao/index.ts ajustar-padrao-fazenda/index.ts editar-forrageiras/index.ts publicar-forrageiras/index.ts concluir-revisao-importacao/index.ts",
     "testar": "deno test --no-prompt --allow-net=127.0.0.1"
   }
 }

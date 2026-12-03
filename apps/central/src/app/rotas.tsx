@@ -3,18 +3,26 @@ import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidade
 import {
   ABA_INICIAL,
   ABAS_DO_NUCLEO,
-  AbaDaFazenda,
   ContadorDaCarteira,
   PaginaDaFazenda,
   ProvedorDaCarteira,
   TelaCarteira,
   type AbaDoNucleo,
 } from '../funcionalidades/carteira';
-import { CAMINHO_DA_CARTEIRA, CAMINHO_DAS_FAZENDAS, CAMINHO_DOS_PADROES, CascaDoPc } from '../funcionalidades/casca';
+import {
+  CAMINHO_DA_CARTEIRA,
+  CAMINHO_DAS_FAZENDAS,
+  CAMINHO_DAS_FORRAGEIRAS,
+  CAMINHO_DOS_PADROES,
+  CAMINHO_DOS_PARAMETROS_DE_MANEJO,
+  CascaDoPc,
+} from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
-import { TelaPadroes } from '../funcionalidades/padroes';
+import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
+import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/index.ts';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
+import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
 import type { Flags } from './flags';
 import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
 
@@ -31,7 +39,8 @@ function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'pastos') return <TelaPastos />;
   if (aba === 'lotacao') return <TelaLotacao />;
   if (aba === 'pan') return <TelaPan />;
-  return <AbaDaFazenda aba={aba} />;
+  if (aba === 'ajustes-locais') return <TelaAjustesLocais />;
+  return <TelaPlanejamentoForrageiro />;
 }
 
 function rotasDoNucleo(): RouteObject[] {
@@ -56,9 +65,12 @@ function rotasDoNucleo(): RouteObject[] {
             })),
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
             { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
+            { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },
           ],
         },
         { path: CAMINHO_DOS_PADROES, element: <TelaPadroes /> },
+        { path: CAMINHO_DAS_FORRAGEIRAS, element: <TelaForrageiras /> },
+        { path: CAMINHO_DOS_PARAMETROS_DE_MANEJO, element: <TelaParametrosDeManejo /> },
         { path: '*', element: <PaginaNaoEncontrada /> },
       ],
     },

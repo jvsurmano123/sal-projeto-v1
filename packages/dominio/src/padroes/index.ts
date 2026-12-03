@@ -11,3 +11,20 @@ export {
   type PadraoDeManejoInformado,
   type PadraoDeManejoVigente,
 } from './padraoDeManejo.ts';
+export {
+  codigoDaForrageira,
+  errosDaTabelaDeForrageiras,
+  parametrosPorForrageira,
+  publicarTabelaDeForrageiras,
+  tabelaDeForrageirasVigente,
+  validarForrageira,
+  validarTabelaDeForrageiras,
+  VERSAO_REGRA_DA_TABELA_DE_FORRAGEIRAS,
+  type DocumentoDasForrageiras,
+  type ErroDaTabelaDeForrageiras,
+  type ErroNaLinhaDaTabela,
+  type ForrageiraDaTabela,
+  type ForrageiraInformada,
+  type TabelaDeForrageirasInformada,
+  type TabelaDeForrageirasVigente,
+} from './tabelaDeForrageiras.ts';

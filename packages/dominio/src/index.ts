@@ -14,7 +14,7 @@ export {
 export * from './autorizacao/index.ts';
 export { type BaixaDeEstoque, type DestinoDaBaixa } from './compartilhado/baixaDeEstoque.ts';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas.ts';
-export { criarDias, type Dias, type ErroDeDias } from './compartilhado/dias.ts';
+export { criarDias, DIAS_DO_ANO, type Dias, type ErroDeDias } from './compartilhado/dias.ts';
 export { criarReaisPorKg, type ErroDeReaisPorKg, type Reais, type ReaisPorKg } from './compartilhado/dinheiro.ts';
 export { ErroInterno } from './compartilhado/erroInterno.ts';
 export { criarFracao, type ErroDeFracao, type Fracao } from './compartilhado/fracao.ts';

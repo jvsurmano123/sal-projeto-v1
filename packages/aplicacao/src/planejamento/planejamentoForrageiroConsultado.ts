@@ -9,11 +9,19 @@ import {
 } from '@central/dominio';
 import type { AvisoDaConsulta } from '../pastagem/avisosDaLotacao.ts';
 import type { PadroesVigentes } from '../pastagem/portas.ts';
+import type { CurvaDisponivel, LoteDoPlanejamento } from './lotesDoPlanejamento.ts';
+import type { PremissasDaFazenda } from './premissasDaFazenda.ts';
 
 export type EpocaDoPlanejamento = { readonly meses: readonly MesDoAno[]; readonly diasDaEpoca: number };
 
 export type AvisoDoPlanejamentoForrageiro =
   AvisoDaConsulta | { readonly codigo: 'categoria_a_revisar'; readonly loteId: string; readonly cabecas: number };
+
+export type PastosNaConta = {
+  readonly naConta: number;
+  readonly total: number;
+  readonly comVedacao: number;
+};
 
 export type PlanejamentoForrageiroConsultado = {
   readonly ano: number;
@@ -21,6 +29,10 @@ export type PlanejamentoForrageiroConsultado = {
   readonly balanco: BalancoForrageiro;
   readonly premissas: ReadonlyArray<PremissaDoLote>;
   readonly pastosSemParametros: number;
+  readonly pastos: PastosNaConta;
+  readonly premissasDaFazenda: PremissasDaFazenda;
+  readonly lotes: ReadonlyArray<LoteDoPlanejamento>;
+  readonly curvasDeGanho: ReadonlyArray<CurvaDisponivel>;
   readonly avisos: ReadonlyArray<AvisoDoPlanejamentoForrageiro>;
   readonly versoesUsadas: VersoesUsadas;
 };
