@@ -57,11 +57,19 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - Salvar chama `salvar-configuracao-fazenda` com `chave` nova; a recusa por perfil e a validação do servidor aparecem na tela com o caminho de saída.
   - As raças ficam só leitura no modo real: não há função para editá-las ainda.
 - As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
+- Fluxo real validado no navegador (03/12), `apps/central/tests/nucleo/fluxoDoConsultor.spec.ts`, 4 testes verdes com o banco local semeado:
+  - consultor: novo pasto → lotação publicada v1 (com a recomendação geral, D-099) → planejamento publicado v1 (com a recomendação do consultor, D-349) → PAN 2026 editado e publicado v2 → entrega real v2 pela Edge Function `entregar-documento` → "Baixar PDF" com download do arquivo;
+  - gerente da fazenda: fica no portão de acesso ("Seu acesso é pelo app atual") e não abre o PAN nem vê ação de publicar;
+  - consultora B: "Esta fazenda não está na sua carteira".
+- Correções do bloco:
+  - o PAN lê custo por kg da view `central.pan_suplemento_custo` (recado da sessão Campo); antes a leitura falhava para quem não pode ver `pan_suplemento.custo_kg`;
+  - o link "Entregar vN" do PAN abre a entrega real (`entregar/:versao?ano=…`); a tela provisória `pan/entrega` foi apagada;
+  - o PDF da entrega mede texto pela tabela de avanços da própria fonte (fontkit) em vez de `widthOfTextAtSize`; a geração do PAN caiu de ~2,2 s para ~0,5 s de CPU e deixou de estourar o limite do edge runtime local.
+- Para repetir o e2e: `pnpm banco:semear` e apagar `auth.mfa_factors`/`auth.mfa_challenges` antes (o seed não limpa esses fatores e o login cai na segunda confirmação).
 
 ### Falta
 
 - Estoque: projeção, preços e consumo. Rotina: visitas, ações e alertas (as tabelas são da sessão Gestão). Estrutura, Contrato, Entregas e Cofre.
-- Validar no navegador o fluxo pasto → lotação → planejamento → PAN → publicar → PDF com o consultor, e a recusa para o gerente e a consultora B.
 - Aplicar a migration e as funções novas no projeto de teste `central-maxima-teste`, combinando antes com a sessão "Projeto central máxima no Supabase".
 - Tabela final tela × situação.
 
@@ -74,7 +82,7 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 
 ### Recados das outras sessões
 
-- Campo (issue 439): usuário logado não lê mais `custo_kg` de `insumo_fazenda` nem de `pan_suplemento`; quem vê R$ lê `central.insumo_custo` e `central.pan_suplemento_custo`. Conferir `repositorioDoPan.ts` e os leitores da nutrição.
+- Campo (issue 439): usuário logado não lê mais `custo_kg` de `insumo_fazenda` nem de `pan_suplemento`; quem vê R$ lê `central.insumo_custo` e `central.pan_suplemento_custo`. Feito: `repositorioDoPan.ts` já lê `pan_suplemento_custo`; os leitores da nutrição foram conferidos.
 - Campo: a cobertura de ramos do domínio (acima) precisa de testes nos arquivos do Campo.
 
 ### Dúvidas para o dono (adotada a opção segura)
@@ -100,6 +108,8 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - Sem configuração gravada, o formulário abre com 30 kg de peso de saco (padrão da Máxima) e capacidade 0, que a validação pede para preencher.
   - A capacidade é editada em sacos e guardada em kg (sacos × peso do saco); o peso do saco é limitado a 100 kg e a capacidade a 100.000 kg pelo servidor.
   - As raças só leem `raca_fazenda`; editar raças ainda não tem função nem Edge Function.
+- **Fluxo do PAN:** "Preencher com o uso atual" só vale no primeiro PAN da fazenda (spec 0006, P-02); com o PAN 2026 publicado do seed, o rascunho de 2027 não mostra a prévia. Adotado: o e2e edita uma célula do PAN 2026 e publica a v2.
+- **Acesso do gerente:** o gerente da fazenda não entra na Central (portão "Seu acesso é pelo app atual"), então a recusa é total, não só de publicar. Se o dono quiser que ele leia, falta decidir o papel.
 - "Registrar nascimento" pede o lote ou abre de dentro dele? "Ver como o cliente" mostra só as entregas recebidas?
 
 ### Só existe na VPS

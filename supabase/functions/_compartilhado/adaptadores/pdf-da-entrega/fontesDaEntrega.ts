@@ -11,6 +11,13 @@ export const ARQUIVOS_DAS_FONTES: Readonly<Record<NomeDaFonte, string>> = {
 
 const NOMES: ReadonlyArray<NomeDaFonte> = ['regular', 'negrito', 'titulo'];
 
+export type MedidorDeTexto = (texto: string, tamanho: number) => number;
+
+export type FontesDaEntrega = {
+  readonly fontes: Readonly<Record<NomeDaFonte, PDFFont>>;
+  readonly medir: Readonly<Record<NomeDaFonte, MedidorDeTexto>>;
+};
+
 let arquivosLidos: Promise<ReadonlyArray<Uint8Array>> | undefined;
 
 function lerArquivos(): Promise<ReadonlyArray<Uint8Array>> {
@@ -20,7 +27,23 @@ function lerArquivos(): Promise<ReadonlyArray<Uint8Array>> {
   return arquivosLidos;
 }
 
-export async function embutirFontes(documento: PDFDocument): Promise<Readonly<Record<NomeDaFonte, PDFFont>>> {
+function criarMedidor(arquivo: Uint8Array): MedidorDeTexto {
+  const fonte = fontkit.create(arquivo);
+  const avancos = new Map<number, number>();
+  return (texto, tamanho) => {
+    let total = 0;
+    for (const caractere of texto) {
+      const codigo = caractere.codePointAt(0) ?? 0;
+      const guardado = avancos.get(codigo);
+      const avanco = guardado === undefined ? fonte.glyphForCodePoint(codigo).advanceWidth : guardado;
+      if (guardado === undefined) avancos.set(codigo, avanco);
+      total += avanco;
+    }
+    return (total / fonte.unitsPerEm) * tamanho;
+  };
+}
+
+export async function embutirFontes(documento: PDFDocument): Promise<FontesDaEntrega> {
   documento.registerFontkit(fontkit);
   const arquivos = await lerArquivos();
   const [regular, negrito, titulo] = await Promise.all(
@@ -29,5 +52,12 @@ export async function embutirFontes(documento: PDFDocument): Promise<Readonly<Re
   if (regular === undefined || negrito === undefined || titulo === undefined) {
     throw new RangeError('fontes da entrega incompletas');
   }
-  return { regular, negrito, titulo };
+  const [regularMedida, negritoMedida, tituloMedida] = arquivos.map((arquivo) => criarMedidor(arquivo));
+  if (regularMedida === undefined || negritoMedida === undefined || tituloMedida === undefined) {
+    throw new RangeError('medidas das fontes da entrega incompletas');
+  }
+  return {
+    fontes: { regular, negrito, titulo },
+    medir: { regular: regularMedida, negrito: negritoMedida, titulo: tituloMedida },
+  };
 }

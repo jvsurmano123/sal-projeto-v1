@@ -9,11 +9,15 @@ const SERRA_DOURADA = '/fazendas/5eed0003-0000-4000-8000-000000000001';
 const MINUTOS_DO_FLUXO = 4;
 const MILISSEGUNDOS_POR_MINUTO = 60_000;
 
-async function publicar(pagina: Page, titulo: RegExp) {
-  await pagina.getByRole('button', { name: 'Publicar v1' }).click();
+async function publicarComResumo(pagina: Page, versao: number, titulo: RegExp) {
+  const rotulo = `Publicar v${String(versao)}`;
+  await pagina.getByRole('button', { name: rotulo }).click();
   const resumo = pagina.getByRole('dialog', { name: titulo });
-  await resumo.getByRole('button', { name: 'Publicar v1' }).click();
-  await expect(pagina.getByRole('button', { name: 'Publicar v2' })).toBeVisible();
+  await resumo.getByRole('button', { name: rotulo }).click();
+}
+
+async function publicarDireto(pagina: Page) {
+  await pagina.getByRole('button', { name: 'Publicar v1' }).click();
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -37,30 +41,44 @@ test('D-820 · D-310 · D-349 · D-080 · D-175 · pasto → lotação → plane
   await expect(page.getByRole('heading', { level: 2, name: 'Pasto do Teste e2e' })).toBeVisible();
 
   await page.goto(`${SERRA_DOURADA}/lotacao`);
-  await publicar(page, /Publicar a lotação v1/);
+  await page
+    .getByRole('textbox', { name: /Recomendação de manejo/ })
+    .fill('Manter os lotes nas águas e conferir a pesagem do Pasto do Teste e2e.');
+  await publicarComResumo(page, 1, /Publicar a lotação v1/);
+  await expect(page.getByText('Publicada v1')).toBeVisible();
 
   await page.goto(`${SERRA_DOURADA}/planejamento-forrageiro`);
-  await publicar(page, /Publicar o planejamento/);
+  await page
+    .getByRole('textbox', { name: 'Recomendação do consultor' })
+    .fill('Manter a silagem da seca e vender os bois que passam do suporte.');
+  await publicarDireto(page);
+  await expect(page.getByText('Publicado v1')).toBeVisible();
 
-  await page.goto(`${SERRA_DOURADA}/pan`);
-  await page.getByRole('button', { name: 'Preencher com o uso atual' }).click();
-  await publicar(page, /Publicar o PAN 2027 · v1/);
+  await page.goto(`${SERRA_DOURADA}/pan?ano=2026`);
+  const garrote = page.getByRole('textbox', { name: 'Garrote · jan · g/cab/dia' });
+  await garrote.fill('90');
+  await garrote.press('Enter');
+  await expect(page.getByRole('button', { name: 'Publicar v2' })).toBeVisible();
+  await publicarComResumo(page, 2, /Publicar o PAN 2026 · v2/);
+  await expect(page.getByText('PAN 2026 · v2 publicado. Vale a partir de hoje.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Entregar v1' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Entregar o PAN 2027 · v1' })).toBeVisible();
+  await page.getByRole('link', { name: 'Entregar v2' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Entregar o PAN 2026 · v2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Entregar v2' }).click();
+  await expect(page.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar PDF' }).click();
   const pdf = await download;
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
 });
 
-test('D-058 · D-715 · o gerente da fazenda não publica o PAN', async ({ page }) => {
+test('D-058 · D-715 · o gerente da fazenda não entra na Central para publicar o PAN', async ({ page }) => {
   await page.goto('/');
   await entrar(page, GERENTE, SENHA_LOCAL_DO_SEED);
+  await expect(page.getByRole('heading', { level: 1, name: 'Seu acesso é pelo app atual' })).toBeVisible();
   await page.goto(`${SERRA_DOURADA}/pan`);
-  await expect(page.getByRole('heading', { name: /PAN · Programa Anual de Nutrição 2027/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /PAN · Programa Anual de Nutrição/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Publicar v/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Novo pasto' })).toHaveCount(0);
 });
 
 test('D-066 · D-715 · a consultora de outra fazenda não abre a Serra Dourada', async ({ page }) => {

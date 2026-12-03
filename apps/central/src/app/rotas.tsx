@@ -19,7 +19,7 @@ import {
   PortaoDaArea,
 } from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
-import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
+import { TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
 import { TelaAjustesLocais, TelaForrageiras, TelaPadroes, TelaParametrosDeManejo } from '../funcionalidades/padroes';
 import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/index.ts';
 import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
@@ -64,7 +64,6 @@ function rotasDoNucleo(flags: Flags): RouteObject[] {
             { path: 'ajustes-locais', element: <TelaAjustesLocais /> },
             ...ROTAS_DO_CLIENTE,
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
-            { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
             { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },
             ...DOCUMENTOS_ENTREGAVEIS.map(({ aba }) => ({
               path: `${aba}/${TRECHO_DA_ENTREGA}/:versao`,

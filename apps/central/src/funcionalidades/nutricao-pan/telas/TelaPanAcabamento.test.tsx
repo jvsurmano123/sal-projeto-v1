@@ -2,7 +2,7 @@ import { criarPanDaFazendaExemploEmMemoria } from '@central/aplicacao/testes';
 import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { abrirPan, abrirPanSemeado, celula, digitar, PLANO_DO_EXEMPLO, semearPan } from './panDeTeste.tsx';
-import { prancheta as pranchetaDaEntrega } from './TelaEntregaDoPan.tsx';
+import { prancheta as pranchetaDaEntrega } from '../../entrega/telas/TelaEntregarDocumento.tsx';
 
 configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20_000 });
@@ -86,7 +86,7 @@ describe('T-293 · entregar leva ao caminho da entrega (o PDF é a issue 355)', 
     expect(screen.queryByRole('link', { name: /Entregar/ })).toBeNull();
   });
 
-  it('com a v1 publicada, "Entregar v1" abre a entrega da versão e volta ao PAN', async () => {
+  it('com a v1 publicada, "Entregar v1" abre a entrega da versão', async () => {
     await abrirPanSemeado();
     await publicarPelaTela(1);
 
@@ -94,8 +94,6 @@ describe('T-293 · entregar leva ao caminho da entrega (o PDF é a issue 355)', 
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Entregar o PAN 2027 · v1' })).toBeTruthy();
     expect(pranchetaDaEntrega).toBe('T-293');
-    fireEvent.click(screen.getByRole('link', { name: 'Voltar ao PAN' }));
-    await screen.findByRole('table', { name: /Grade do PAN 2027/ });
   });
 });
 

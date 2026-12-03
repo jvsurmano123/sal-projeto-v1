@@ -1,6 +1,6 @@
 import type { PDFDocument, PDFFont, PDFPage, RGB } from 'pdf-lib';
 import { corDoToken } from './coresDaEntrega.ts';
-import { embutirFontes, type NomeDaFonte } from './fontesDaEntrega.ts';
+import { embutirFontes, type FontesDaEntrega, type NomeDaFonte } from './fontesDaEntrega.ts';
 import { APROXIMADO } from './formatos.ts';
 
 export const LARGURA_DA_PAGINA = 595.28;
@@ -17,6 +17,7 @@ export type EstiloDoTexto = { readonly fonte: NomeDaFonte; readonly tamanho: num
 export type Folha = {
   readonly documento: PDFDocument;
   readonly fontes: Readonly<Record<NomeDaFonte, PDFFont>>;
+  readonly medir: (fonte: NomeDaFonte, texto: string, tamanho: number) => number;
   readonly pagina: () => PDFPage;
   readonly y: () => number;
   readonly descer: (altura: number) => void;
@@ -26,15 +27,14 @@ export type Folha = {
   readonly aoAbrirPagina: (cabecalho: (folha: Folha) => void) => void;
 };
 
-type Fontes = Folha['fontes'];
-
-function criarFolha(documento: PDFDocument, fontes: Fontes): Folha {
+function criarFolha(documento: PDFDocument, { fontes, medir }: FontesDaEntrega): Folha {
   let pagina = documento.addPage([LARGURA_DA_PAGINA, ALTURA_DA_PAGINA]);
   let y = TOPO;
   let cabecalho: (folha: Folha) => void = () => undefined;
   const folha: Folha = {
     documento,
     fontes,
+    medir: (fonte, texto, tamanho) => medir[fonte](texto, tamanho),
     pagina: () => pagina,
     y: () => y,
     descer: (altura) => {
@@ -70,6 +70,14 @@ export async function abrirFolha(documento: PDFDocument): Promise<Folha> {
   return criarFolha(documento, await embutirFontes(documento));
 }
 
+function larguraDoTrecho(folha: Folha, trecho: string, estiloDoTrecho: EstiloDoTexto): number {
+  return folha.medir(
+    estiloDoTrecho.fonte,
+    textoSeguro(trecho, folha.fontes[estiloDoTrecho.fonte]),
+    estiloDoTrecho.tamanho,
+  );
+}
+
 export function garantirEspaco(folha: Folha, altura: number): void {
   if (folha.y() - altura < LIMITE_DO_CONTEUDO) folha.novaPagina();
 }
@@ -88,15 +96,14 @@ function textoSeguro(texto: string, fonte: PDFFont): string {
     .join('');
 }
 
-export function larguraDoTexto(folha: Folha, texto: string, estilo: EstiloDoTexto): number {
-  const fonte = folha.fontes[estilo.fonte];
+export function larguraDoTexto(folha: Folha, texto: string, estiloDoTexto: EstiloDoTexto): number {
   return texto
     .split(APROXIMADO)
     .reduce(
       (total, trecho, indice) =>
         total +
-        fonte.widthOfTextAtSize(textoSeguro(trecho, fonte), estilo.tamanho) +
-        (indice > 0 ? estilo.tamanho * LARGURA_DO_APROXIMADO : 0),
+        larguraDoTrecho(folha, trecho, estiloDoTexto) +
+        (indice > 0 ? estiloDoTexto.tamanho * LARGURA_DO_APROXIMADO : 0),
       0,
     );
 }
@@ -124,7 +131,7 @@ export function escreverTexto(folha: Folha, texto: string, ponto: PontoDoTexto &
     const seguro = textoSeguro(trecho, fonte);
     if (seguro === '') return;
     folha.pagina().drawText(seguro, { x, y: ponto.y, size: estilo.tamanho, font: fonte, color: estilo.cor });
-    x += fonte.widthOfTextAtSize(seguro, estilo.tamanho);
+    x += folha.medir(estilo.fonte, seguro, estilo.tamanho);
   });
 }
 

@@ -160,7 +160,7 @@ function BarraDoPan({ ano, pan, editor }: Pick<PropsDoEditor, 'ano' | 'pan'> & {
           </Botao>
           {resumo.versaoPublicada === null ? null : (
             <Link
-              to={`entrega?ano=${String(ano)}&versao=${String(resumo.versaoPublicada)}`}
+              to={`entregar/${String(resumo.versaoPublicada)}?ano=${String(ano)}`}
               className="inline-flex h-10 shrink-0 items-center border border-input bg-card px-3.5 font-body text-sm leading-4.5 font-medium whitespace-nowrap text-foreground transition-colors duration-150 hover:border-foreground hover:bg-secondary"
             >
               {`Entregar v${String(resumo.versaoPublicada)}`}
