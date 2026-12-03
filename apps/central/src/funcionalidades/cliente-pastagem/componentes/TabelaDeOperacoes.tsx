@@ -85,8 +85,11 @@ function Execucoes({ operacao }: { readonly operacao: OperacaoDeTratoDaTelaDePas
   );
 }
 
-export function TabelaDeOperacoes({ operacoes }: { readonly operacoes: readonly OperacaoDeTratoDaTelaDePastagem[] }) {
-  const [aberta, setAberta] = useState<string | undefined>('calagem-nov');
+export function TabelaDeOperacoes(props: {
+  readonly operacoes: readonly OperacaoDeTratoDaTelaDePastagem[];
+  readonly aoEditar?: (operacao: OperacaoDeTratoDaTelaDePastagem) => void;
+}) {
+  const [aberta, setAberta] = useState<string | undefined>(props.operacoes[1]?.id);
   return (
     <div className="overflow-x-auto border border-border bg-card">
       <table aria-label="Operações de tratos culturais" className="w-full border-collapse text-left text-sm">
@@ -100,7 +103,7 @@ export function TabelaDeOperacoes({ operacoes }: { readonly operacoes: readonly 
           </tr>
         </thead>
         <tbody>
-          {operacoes.map((operacao) => {
+          {props.operacoes.map((operacao) => {
             const expandida = aberta === operacao.id;
             return (
               <Fragment key={operacao.id}>
@@ -117,6 +120,18 @@ export function TabelaDeOperacoes({ operacoes }: { readonly operacoes: readonly 
                       {expandida ? '▾ ' : ''}
                       {operacao.nome}
                     </button>
+                    {props.aoEditar === undefined ? null : (
+                      <button
+                        type="button"
+                        aria-label={`Editar ${operacao.nome}`}
+                        onClick={() => {
+                          props.aoEditar?.(operacao);
+                        }}
+                        className="ml-3 min-h-11 cursor-pointer text-sm font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        Editar
+                      </button>
+                    )}
                   </td>
                   <td className="px-3 py-2">{operacao.produto}</td>
                   <td className="px-3 py-2">{operacao.mes}</td>

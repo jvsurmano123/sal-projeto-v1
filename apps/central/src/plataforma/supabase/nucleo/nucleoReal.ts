@@ -7,8 +7,10 @@ import { criarAdaptadoresDoNucleo } from './adaptadoresDoNucleo.ts';
 import { criarComandosDoNucleo, type ComandosDoNucleo } from './comandos.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
 import { criarGravadorDoCalendarioSanitario } from './gravadorDoCalendarioSanitario.ts';
+import { criarGravadorDosTratos } from './gravadorDosTratos.ts';
 import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
+import { criarLeitorDosTratos } from './leitorDosTratos.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
 
 export type NucleoReal = ReturnType<typeof criarNucleoReal>;
@@ -42,6 +44,10 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
     planos: {
       calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDoCalendarioSanitario: criarGravadorDoCalendarioSanitario(cliente),
+    },
+    pastagem: {
+      tratos: criarLeitorDosTratos({ cliente, relogio: relogioDoAparelho, lerFuso }),
+      gravacaoDosTratos: criarGravadorDosTratos(cliente),
     },
   };
 }
