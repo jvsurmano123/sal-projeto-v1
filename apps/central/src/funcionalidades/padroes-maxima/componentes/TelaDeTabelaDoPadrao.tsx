@@ -15,8 +15,8 @@ export function TelaDeTabelaDoPadrao(props: {
   readonly codigo: string;
   readonly titulo: string;
   readonly larguras: ReadonlyArray<string>;
-  readonly colunasDiscretas?: ReadonlyArray<number>;
-  readonly seloEmTexto?: boolean;
+  readonly colunasDiscretas: ReadonlyArray<number>;
+  readonly estiloDoSelo: 'selo' | 'texto';
 }) {
   return (
     <MolduraDaPagina>
@@ -38,7 +38,7 @@ export function TelaDeTabelaDoPadrao(props: {
                   linhas={exemplo.linhas}
                   larguras={props.larguras}
                   colunasDiscretas={props.colunasDiscretas}
-                  seloEmTexto={props.seloEmTexto}
+                  estiloDoSelo={props.estiloDoSelo}
                 />
                 <p className="text-[13px] leading-5 text-muted-foreground">{exemplo.nota}</p>
               </>

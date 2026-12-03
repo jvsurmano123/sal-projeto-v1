@@ -52,8 +52,8 @@ function Lista(props: {
                 <span className="flex justify-end">
                   <Interruptor
                     rotulo={`${item.nome} ativa`}
-                    ligado={item.ativa === 'sim'}
-                    desabilitado={props.modo === 'publicado'}
+                    estado={item.ativa === 'sim' ? 'ligado' : 'desligado'}
+                    modo={props.modo === 'publicado' ? 'travado' : 'editavel'}
                     aoMudar={() => {
                       props.aoAlternar(item.id);
                     }}

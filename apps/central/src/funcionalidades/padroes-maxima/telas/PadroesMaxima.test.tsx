@@ -89,10 +89,10 @@ describe('T-601 e T-603 a T-613 · editores dos Padrões Máxima com dados de ex
 
   it('T-612 · a lista só liga e desliga depois de criar o rascunho', async () => {
     abrir('/padroes/causas-e-racas');
-    const chave = await screen.findByRole('checkbox', { name: 'Picada de cobra ativa' });
+    const chave = await screen.findByRole('switch', { name: 'Picada de cobra ativa' });
     expect(chave.hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Criar rascunho v6' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Picada de cobra ativa' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Picada de cobra ativa' }));
     expect(screen.getByText(/1 alteração/)).toBeTruthy();
   });
 

@@ -25,16 +25,22 @@ function SeloComoTexto({
 }) {
   const { Icone, classe } = SELO_EM_TEXTO[selo];
   return (
-    <span className={`inline-flex items-center gap-1.5 font-semibold ${classe}`}>
+    <span className={`flex items-center gap-1.5 font-semibold ${classe}`}>
       <Icone aria-hidden="true" className="size-4 shrink-0" />
       {celula.texto}
     </span>
   );
 }
 
-function Conteudo({ celula, seloEmTexto }: { readonly celula: CelulaDoPadrao; readonly seloEmTexto: boolean }) {
+function Conteudo({
+  celula,
+  estiloDoSelo,
+}: {
+  readonly celula: CelulaDoPadrao;
+  readonly estiloDoSelo: 'selo' | 'texto';
+}) {
   if (celula.selo !== 'nenhum') {
-    return seloEmTexto ? (
+    return estiloDoSelo === 'texto' ? (
       <SeloComoTexto celula={celula} selo={celula.selo} />
     ) : (
       <SeloDeStatus estado={celula.selo} palavra={celula.texto} />
@@ -64,10 +70,10 @@ export function TabelaDoPadrao(props: {
   readonly colunas: ReadonlyArray<ColunaDoPadrao>;
   readonly linhas: ReadonlyArray<LinhaDoPadrao>;
   readonly larguras: ReadonlyArray<string>;
-  readonly colunasDiscretas?: ReadonlyArray<number>;
-  readonly seloEmTexto?: boolean;
+  readonly colunasDiscretas: ReadonlyArray<number>;
+  readonly estiloDoSelo: 'selo' | 'texto';
 }) {
-  const discretas = props.colunasDiscretas ?? [];
+  const discretas = props.colunasDiscretas;
   return (
     <div className="overflow-x-auto border border-border bg-card">
       <table aria-label={props.rotulo} className="w-full table-fixed border-collapse text-sm">
@@ -99,11 +105,11 @@ export function TabelaDoPadrao(props: {
                 const classes = `px-4 py-3 ${coluna?.alinhamento === 'direita' ? 'text-right tabular-nums' : 'text-left'} ${CLASSE_DA_CELULA[situacao]}`;
                 return posicao === 0 ? (
                   <th key={coluna?.rotulo ?? posicao} scope="row" className={`${classes} font-semibold`}>
-                    <Conteudo celula={celula} seloEmTexto={props.seloEmTexto === true} />
+                    <Conteudo celula={celula} estiloDoSelo={props.estiloDoSelo} />
                   </th>
                 ) : (
                   <td key={coluna?.rotulo ?? posicao} className={classes}>
-                    <Conteudo celula={celula} seloEmTexto={props.seloEmTexto === true} />
+                    <Conteudo celula={celula} estiloDoSelo={props.estiloDoSelo} />
                   </td>
                 );
               })}
