@@ -46,6 +46,12 @@ export function retirosDoUsuario(
   retiros: ReadonlyArray<{ readonly id: string }>,
 ): ReadonlyArray<string> {
   return retiros
-    .filter(({ id }) => autorizar(usuario, { tipo: 'lancar_distribuicao', retiroId: id }, { id: fazendaId }).ok)
+    .filter(({ id }) =>
+      MODULOS_DO_CAMPO.some((modulo) =>
+        ACOES_DO_MODULO[modulo](id, usuario.id).some(
+          (acao) => 'retiroId' in acao && autorizar(usuario, acao, { id: fazendaId }).ok,
+        ),
+      ),
+    )
     .map(({ id }) => id);
 }

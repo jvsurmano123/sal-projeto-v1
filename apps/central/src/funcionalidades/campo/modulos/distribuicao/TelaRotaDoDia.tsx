@@ -8,6 +8,7 @@ import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { ResumoDaRota } from './apoio/ResumoDaRota.tsx';
 import { deuProblema, estaNoAparelho, foiLancada, useRotaDoRetiro, type ItemDaRota } from './apoio/useRotaDoRetiro.ts';
 import { cn } from '@central/ui';
+import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
 
 export const prancheta = 'T-512' as const;
 
@@ -67,9 +68,9 @@ export function TelaRotaDoDia() {
       <h2 className="text-base leading-5 font-semibold tracking-wider uppercase">Na ordem da rota</h2>
       <ol className="flex flex-col">
         {rota.itens.map((item, indice) => (
-          <li key={item.parada.cocho.id}>
+          <li key={chaveDaParada(item.parada)}>
             <Link
-              to={`${voltar}/${item.parada.cocho.id}`}
+              to={caminhoDaParada(voltar, item.parada)}
               className={cn(
                 'flex min-h-16 items-center gap-3 border-b border-border px-1 py-3 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground',
                 indice === proxima && 'border-2 border-primary bg-card px-3',

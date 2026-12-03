@@ -58,7 +58,15 @@ type PropsDoProvedor = {
   readonly children: ReactNode;
 };
 
-export function ProvedorDaFazendaNoCampo({ perfil, fazendaId, campo, online, envio, sincronizar, children }: PropsDoProvedor) {
+export function ProvedorDaFazendaNoCampo({
+  perfil,
+  fazendaId,
+  campo,
+  online,
+  envio,
+  sincronizar,
+  children,
+}: PropsDoProvedor) {
   const { lancarNoCampo } = useCasosDoCampo();
   const retiros = useMemo(
     () => retirosDoUsuario(perfil.usuario, fazendaId, campo.foto.retiros),
@@ -69,7 +77,8 @@ export function ProvedorDaFazendaNoCampo({ perfil, fazendaId, campo, online, env
     [perfil.usuario, fazendaId, campo.foto.retiros],
   );
   const [escolhido, setEscolhido] = useState<string | null>(() => retiroGuardado(fazendaId));
-  const retiroId = escolhido !== null && retiros.includes(escolhido) ? escolhido : retiros.length === 1 ? (retiros[0] ?? null) : null;
+  const retiroId =
+    escolhido !== null && retiros.includes(escolhido) ? escolhido : retiros.length === 1 ? (retiros[0] ?? null) : null;
   const [modoCorrecao, ligarModoCorrecao] = useState<string | null>(null);
   const diaDoLancamento = modoCorrecao ?? campo.hoje;
 

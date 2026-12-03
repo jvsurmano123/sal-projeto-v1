@@ -11,6 +11,7 @@ import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { diaAnterior } from './apoio/numeros.ts';
 import { PainelDoRetroativo } from './apoio/PainelDoRetroativo.tsx';
 import { foiLancada, useRotaDoRetiro } from './apoio/useRotaDoRetiro.ts';
+import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
 
 export const prancheta = 'T-513' as const;
 
@@ -24,7 +25,7 @@ function CochosDoDia({ base }: { readonly base: string }) {
         {`Cochos de ${diaCurto(rota.dia)} · ${String(semLancamento.length)} sem lançamento`}
       </h2>
       {rota.itens.map((item) => (
-        <CartaoDoCocho key={item.parada.cocho.id} item={item} para={`${base}/${item.parada.cocho.id}`} />
+        <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
       ))}
     </section>
   );
