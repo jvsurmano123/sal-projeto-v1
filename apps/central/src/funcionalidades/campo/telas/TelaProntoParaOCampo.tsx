@@ -23,7 +23,9 @@ function Linha({ rotulo, valor }: { readonly rotulo: string; readonly valor: str
 export function TelaProntoParaOCampo() {
   const { campo, online, envio, sincronizar, retiroId, perfil } = useFazendaNoCampo();
   const { foto, baixadoEm, fila } = campo;
-  const pendentes = fila.filter(({ situacao, autorId }) => situacao === 'aguardando_envio' && autorId === perfil.usuarioId).length;
+  const pendentes = fila.filter(
+    ({ situacao, autorId }) => situacao === 'aguardando_envio' && autorId === perfil.usuarioId,
+  ).length;
   const faltas = [
     ...(retiroId === null ? ['Escolher o retiro onde você vai trabalhar'] : []),
     ...(pendentes > 0 ? [`Enviar ${String(pendentes)} lançamentos que estão no aparelho`] : []),

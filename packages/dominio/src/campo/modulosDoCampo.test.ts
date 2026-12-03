@@ -31,4 +31,12 @@ describe('D-058 · módulos que cada perfil vê na grade do campo', () => {
     expect(retirosDoUsuario(usuarioDoCampo('capataz', [I.retiroNorte]), I.fazenda, RETIROS)).toEqual([I.retiroNorte]);
     expect(retirosDoUsuario(usuarioDoCampo('gerente'), I.fazenda, RETIROS)).toHaveLength(2);
   });
+
+  it('D-058 · vaqueiro não lança distribuição, mas tem os retiros onde lança rebanho', () => {
+    expect(retirosDoUsuario(usuarioDoCampo('vaqueiro'), I.fazenda, RETIROS)).toHaveLength(2);
+  });
+
+  it('só leitura não tem retiro de trabalho', () => {
+    expect(retirosDoUsuario(usuarioDoCampo('leitura'), I.fazenda, RETIROS)).toEqual([]);
+  });
 });

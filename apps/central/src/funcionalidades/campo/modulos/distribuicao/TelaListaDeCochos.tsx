@@ -11,6 +11,7 @@ import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { ResumoDaRota } from './apoio/ResumoDaRota.tsx';
 import { foiLancada, useRotaDoRetiro, type ItemDaRota } from './apoio/useRotaDoRetiro.ts';
 import { EscolherRetiro } from './EscolherRetiro.tsx';
+import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
 
 export const prancheta = 'T-510' as const;
 
@@ -25,7 +26,7 @@ function SecaoDeCochos({ titulo, itens, base }: PropsDaSecao) {
     <section aria-label={titulo} className="flex flex-col gap-3">
       <h2 className="text-base leading-5 font-semibold tracking-wider uppercase">{`${titulo} · ${String(itens.length)}`}</h2>
       {itens.map((item) => (
-        <CartaoDoCocho key={item.parada.cocho.id} item={item} para={`${base}/${item.parada.cocho.id}`} />
+        <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
       ))}
     </section>
   );

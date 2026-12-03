@@ -41,6 +41,23 @@ describe('D-082 · D-083 · rota do dia com a instrução em sacos', () => {
     });
   });
 
+  it('cocho com dois lotes: lançar um lote não marca o outro como feito', () => {
+    const cochosDosLotes = [
+      { loteId: I.loteGarrotes, cochoId: I.cochoBuriti, suplementoId: I.mineral, categorias: [I.garrote] },
+      { loteId: I.loteVacas, cochoId: I.cochoBuriti, suplementoId: I.mineral, categorias: [] },
+    ];
+    const hoje = lancamentoDeTeste(DISTRIBUICAO);
+    const pacote = anotarNoHistorico(pacoteDoCampoDeTeste({ cochosDosLotes }), hoje, {
+      autorId: I.usuario,
+      situacao: 'aceito',
+    });
+    const paradas = rotaDoCampo(pacote, I.retiroNorte, HOJE_NO_CAMPO);
+    expect(paradas.map(({ lote, lancamentoId }) => [lote.id, lancamentoId])).toEqual([
+      [I.loteGarrotes, hoje.id],
+      [I.loteVacas, null],
+    ]);
+  });
+
   it('D-083 · sem célula no PAN é "sem plano" e sem peso do saco é avisado', () => {
     expect(rotaDoCampo(pacoteDoCampoDeTeste({ pan: [] }), I.retiroNorte, HOJE_NO_CAMPO)[0]?.instrucao).toEqual({
       tipo: 'sem_plano',
