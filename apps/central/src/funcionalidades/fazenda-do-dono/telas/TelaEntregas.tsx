@@ -18,17 +18,17 @@ const FILTROS_DE_TIPO: ReadonlyArray<{ readonly valor: TipoDeEntrega; readonly r
   { valor: 'Retrospectiva', rotulo: 'Retrospectiva' },
 ];
 
-function SeloDaEntrega(props: { readonly entrega: EntregaRecebida; readonly lida: boolean }) {
+function SeloDaEntrega(props: { readonly entrega: EntregaRecebida; readonly lida: 'sim' | 'nao' }) {
   const { entrega } = props;
-  if (!props.lida) return <SeloDeStatus estado="info" palavra="Nova · não aberta" />;
+  if (props.lida === 'nao') return <SeloDeStatus estado="info" palavra="Nova · não aberta" />;
   if (entrega.vigente === 'sim') return <SeloDeStatus estado="ok" palavra={`v${String(entrega.versao)} · vigente`} />;
   return <SeloDeStatus estado="offline" palavra={`Lida ${entrega.lidaEm ?? 'agora'}`} />;
 }
 
 function LinhaDaEntrega(props: {
   readonly entrega: EntregaRecebida;
-  readonly lida: boolean;
-  readonly selecionada: boolean;
+  readonly lida: 'sim' | 'nao';
+  readonly selecionada: 'sim' | 'nao';
   readonly aoSelecionar: () => void;
 }) {
   const { entrega } = props;
@@ -36,9 +36,9 @@ function LinhaDaEntrega(props: {
     <li className="border-t border-border first:border-t-0">
       <button
         type="button"
-        aria-pressed={props.selecionada}
+        aria-pressed={props.selecionada === 'sim'}
         onClick={props.aoSelecionar}
-        className={`flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-secondary ${props.selecionada ? 'border-l-3 border-l-primary bg-secondary' : ''}`}
+        className={`flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-secondary ${props.selecionada === 'sim' ? 'border-l-3 border-l-primary bg-secondary' : ''}`}
       >
         <span className="flex min-w-0 grow flex-col gap-0.5">
           <span className="text-[15px] leading-[18px] font-semibold">{entrega.titulo}</span>
@@ -78,8 +78,8 @@ function CorpoDasEntregas({ entregas }: { readonly entregas: ReadonlyArray<Entre
             <LinhaDaEntrega
               key={entrega.id}
               entrega={entrega}
-              lida={lida(entrega)}
-              selecionada={entrega.id === atual?.id}
+              lida={lida(entrega) ? 'sim' : 'nao'}
+              selecionada={entrega.id === atual?.id ? 'sim' : 'nao'}
               aoSelecionar={() => {
                 setSelecionada(entrega.id);
               }}

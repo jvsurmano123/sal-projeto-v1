@@ -11,27 +11,27 @@ export const prancheta = 'T-404' as const;
 
 function LinhaDaRevisao(props: {
   readonly revisao: RevisaoDeSincronizacao;
-  readonly resolvida: boolean;
-  readonly selecionada: boolean;
+  readonly resolvida: 'sim' | 'nao';
+  readonly selecionada: 'sim' | 'nao';
   readonly aoSelecionar: () => void;
 }) {
   const { revisao, resolvida } = props;
-  const Icone = resolvida ? CircleCheck : GitMerge;
+  const Icone = resolvida === 'sim' ? CircleCheck : GitMerge;
   const complemento = revisao.detalhe === null ? '' : `${revisao.detalhe} · `;
   return (
     <li className="border-t border-border first:border-t-0">
       <button
         type="button"
-        aria-pressed={props.selecionada}
+        aria-pressed={props.selecionada === 'sim'}
         onClick={props.aoSelecionar}
-        className={`flex min-h-11 w-full flex-col gap-0.5 px-3.5 py-3 text-left ${props.selecionada ? 'border-l-3 border-status-conflict bg-status-conflict-soft' : 'hover:bg-secondary'}`}
+        className={`flex min-h-11 w-full flex-col gap-0.5 px-3.5 py-3 text-left ${props.selecionada === 'sim' ? 'border-l-3 border-status-conflict bg-status-conflict-soft' : 'hover:bg-secondary'}`}
       >
         <span className="text-sm leading-[18px] font-semibold">{revisao.titulo}</span>
         <span
-          className={`flex items-center gap-1 text-xs leading-4 ${resolvida ? 'text-status-ok' : 'text-status-conflict'}`}
+          className={`flex items-center gap-1 text-xs leading-4 ${resolvida === 'sim' ? 'text-status-ok' : 'text-status-conflict'}`}
         >
           <Icone aria-hidden="true" className="size-3.5 shrink-0" />
-          {resolvida ? 'Resolvido' : 'Conflito'} · {complemento}
+          {resolvida === 'sim' ? 'Resolvido' : 'Conflito'} · {complemento}
           {revisao.quando}
         </span>
       </button>
@@ -54,8 +54,8 @@ function CorpoDasRevisoes({ revisoes }: { readonly revisoes: ReadonlyArray<Revis
             <LinhaDaRevisao
               key={revisao.id}
               revisao={revisao}
-              resolvida={decisoes[revisao.id] !== undefined}
-              selecionada={revisao.id === atual.id}
+              resolvida={decisoes[revisao.id] !== undefined ? 'sim' : 'nao'}
+              selecionada={revisao.id === atual.id ? 'sim' : 'nao'}
               aoSelecionar={() => {
                 setSelecionada(revisao.id);
               }}

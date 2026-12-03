@@ -36,7 +36,7 @@ export const LINHA_DO_TEMPO: ReadonlyArray<EventoDaLinhaDoTempo> = [
     dia: 'Qui 28/11',
     hora: '17:30',
     categoria: 'entrega',
-    tom: 'info',
+    tom: 'entrega',
     titulo: 'Entrega: Fechamento de consumo · outubro 2026',
     detalhe: 'Renata Alves · consumo 9% abaixo do PAN',
     emRevisao: null,

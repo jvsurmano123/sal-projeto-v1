@@ -19,7 +19,7 @@ const FILTROS: ReadonlyArray<{ readonly valor: Filtro; readonly rotulo: string }
 ];
 
 const COR_DO_PONTO: Readonly<Record<TomDoEvento, string>> = {
-  info: 'bg-status-info',
+  entrega: 'bg-status-info',
   ok: 'bg-status-ok',
   warning: 'bg-status-warning',
   danger: 'bg-status-danger',

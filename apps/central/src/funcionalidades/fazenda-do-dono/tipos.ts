@@ -188,7 +188,7 @@ export type DocumentosDaFazenda = {
 
 export type CategoriaDaLinha = 'rebanho' | 'entrega' | 'visita' | 'acao' | 'alerta';
 
-export type TomDoEvento = 'info' | 'ok' | 'warning' | 'danger' | 'chuva';
+export type TomDoEvento = 'entrega' | 'ok' | 'warning' | 'danger' | 'chuva';
 
 export type EventoDaLinhaDoTempo = {
   readonly id: string;

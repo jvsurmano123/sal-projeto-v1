@@ -43,9 +43,9 @@ function ConfirmarExclusao(props: {
 function totaisDe(
   historico: HistoricoDeDistribuicoes,
   visiveis: ReadonlyArray<DistribuicaoLancada>,
-  filtrado: boolean,
+  filtrado: 'sim' | 'nao',
 ): TotaisDaTabela {
-  if (!filtrado) {
+  if (filtrado === 'nao') {
     return {
       lancamentos: historico.totalDeLancamentos,
       pastos: historico.pastosAtendidos,
@@ -98,7 +98,7 @@ function CorpoDasDistribuicoes(props: {
         lancamentos={visiveis}
         selecionados={marcados}
         podeExcluir={ehDono ? 'sim' : 'nao'}
-        totais={totaisDe(historico, visiveis, retiro !== 'todos' || termo !== '')}
+        totais={totaisDe(historico, visiveis, retiro !== 'todos' || termo !== '' ? 'sim' : 'nao')}
         aoMudarMarcados={setMarcados}
         aoExcluir={setExclusao}
         aoVerMais={() => {

@@ -24,9 +24,9 @@ function Categoria(props: { readonly categoria: CategoriaDeAjuda; readonly aoAbr
   );
 }
 
-function Pergunta({ item, aberta }: { readonly item: PerguntaDeAjuda; readonly aberta: boolean }) {
+function Pergunta({ item, aberta }: { readonly item: PerguntaDeAjuda; readonly aberta: 'sim' | 'nao' }) {
   return (
-    <details open={aberta} className="group border-t border-border py-3.5 last:border-b">
+    <details open={aberta === 'sim'} className="group border-t border-border py-3.5 last:border-b">
       <summary className="flex min-h-6 cursor-pointer list-none items-baseline gap-2 text-[15px] leading-[18px] font-semibold [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="w-3 shrink-0 group-open:hidden">
           +
@@ -90,7 +90,7 @@ function CorpoDaAjuda({ ajuda }: { readonly ajuda: AjudaDaFazenda }) {
           <Vazio titulo="Nenhuma pergunta encontrada">Tente outra palavra.</Vazio>
         ) : (
           perguntas.map((item, posicao) => (
-            <Pergunta key={item.pergunta} item={item} aberta={posicao === 0 && termo === ''} />
+            <Pergunta key={item.pergunta} item={item} aberta={posicao === 0 && termo === '' ? 'sim' : 'nao'} />
           ))
         )}
         <p className="pt-3.5 text-[13px] leading-4 text-muted-foreground">{ajuda.consultora}</p>
@@ -102,7 +102,12 @@ function CorpoDaAjuda({ ajuda }: { readonly ajuda: AjudaDaFazenda }) {
 export function TelaAjuda() {
   const { exemplos } = useCasosDeUso();
   return (
-    <TelaDaFazenda ler={exemplos.fazenda.lerAjuda} area="Administração" titulo="Como podemos ajudar?" semSobretitulo>
+    <TelaDaFazenda
+      ler={exemplos.fazenda.lerAjuda}
+      area="Administração"
+      titulo="Como podemos ajudar?"
+      cabecalho="sem_sobretitulo"
+    >
       {(ajuda) => <CorpoDaAjuda ajuda={ajuda} />}
     </TelaDaFazenda>
   );

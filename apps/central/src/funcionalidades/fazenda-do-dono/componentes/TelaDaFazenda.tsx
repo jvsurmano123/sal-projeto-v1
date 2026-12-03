@@ -15,11 +15,13 @@ export function usePermissoes() {
   };
 }
 
+type ModoDoCabecalho = 'completo' | 'sem_sobretitulo' | 'nenhum';
+
 function sobretituloDe(
-  props: { readonly area: string; readonly sobretitulo?: string; readonly semSobretitulo?: boolean },
+  props: { readonly area: string; readonly sobretitulo?: string; readonly cabecalho?: ModoDoCabecalho },
   fazenda: string,
 ) {
-  if (props.semSobretitulo === true) return {};
+  if (props.cabecalho === 'sem_sobretitulo') return {};
   return { sobretitulo: props.sobretitulo ?? `${fazenda} · ${props.area}` };
 }
 
@@ -27,8 +29,7 @@ export function TelaDaFazenda<T>(props: {
   readonly ler: () => Promise<Resultado<T, ErroDaLeitura>>;
   readonly area: string;
   readonly sobretitulo?: string;
-  readonly semSobretitulo?: boolean;
-  readonly semCabecalho?: boolean;
+  readonly cabecalho?: ModoDoCabecalho;
   readonly titulo: string;
   readonly descricao?: string;
   readonly acaoDoCabecalho?: ReactNode;
@@ -38,7 +39,7 @@ export function TelaDaFazenda<T>(props: {
   const leitura = useLeitura(props.ler);
   return (
     <MolduraDaPagina>
-      {props.semCabecalho === true ? null : (
+      {props.cabecalho === 'nenhum' ? null : (
         <div className="flex flex-wrap items-end justify-between gap-4">
           <CabecalhoDaPagina {...sobretituloDe(props, fazenda.nome)} titulo={props.titulo}>
             {props.descricao}

@@ -108,7 +108,7 @@ function CorpoDaAvaliacao() {
 export function TelaAvaliacao() {
   const { exemplos } = useCasosDeUso();
   return (
-    <TelaDaFazenda ler={exemplos.fazenda.lerPreferencias} area="Acompanhamento" titulo="Avaliação" semCabecalho>
+    <TelaDaFazenda ler={exemplos.fazenda.lerPreferencias} area="Acompanhamento" titulo="Avaliação" cabecalho="nenhum">
       {() => <CorpoDaAvaliacao />}
     </TelaDaFazenda>
   );

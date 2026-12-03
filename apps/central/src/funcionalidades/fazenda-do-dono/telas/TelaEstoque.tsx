@@ -9,8 +9,8 @@ import type { EstoqueDaFazenda } from '../tipos.ts';
 
 export const prancheta = 'T-405' as const;
 
-function Desembolso({ estoque, vePreco }: { readonly estoque: EstoqueDaFazenda; readonly vePreco: boolean }) {
-  if (!vePreco) return <>Desembolso {estoque.desembolsoPeriodo}: sem acesso a valores</>;
+function Desembolso({ estoque, vePreco }: { readonly estoque: EstoqueDaFazenda; readonly vePreco: 'sim' | 'nao' }) {
+  if (vePreco === 'nao') return <>Desembolso {estoque.desembolsoPeriodo}: sem acesso a valores</>;
   return (
     <>
       Desembolso {estoque.desembolsoPeriodo}{' '}
@@ -28,10 +28,10 @@ function CorpoDoEstoque(props: { readonly estoque: EstoqueDaFazenda; readonly av
       <QuadroDasCompras
         compras={estoque.compras}
         projecao={estoque.projecao}
-        desembolso={<Desembolso estoque={estoque} vePreco={vePreco} />}
-        vePreco={vePreco}
+        desembolso={<Desembolso estoque={estoque} vePreco={vePreco ? 'sim' : 'nao'} />}
+        vePreco={vePreco ? 'sim' : 'nao'}
       />
-      <TabelaDosSaldos saldos={estoque.saldos} vePreco={vePreco} />
+      <TabelaDosSaldos saldos={estoque.saldos} vePreco={vePreco ? 'sim' : 'nao'} />
     </>
   );
 }

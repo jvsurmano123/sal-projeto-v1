@@ -15,7 +15,7 @@ const COR_DOS_DIAS: Record<UrgenciaDoEstoque, string> = {
   neutro: '',
 };
 
-function LinhaDaCompra(props: { readonly compra: CompraPrevista; readonly vePreco: boolean }) {
+function LinhaDaCompra(props: { readonly compra: CompraPrevista; readonly vePreco: 'sim' | 'nao' }) {
   const { compra } = props;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 md:px-5">
@@ -28,7 +28,7 @@ function LinhaDaCompra(props: { readonly compra: CompraPrevista; readonly vePrec
       </span>
       <span className="min-w-0 grow basis-48 text-[15px] leading-[18px] font-semibold">{compra.insumo}</span>
       <span className="w-[150px] shrink-0 text-sm tabular-nums">{compra.quantidade}</span>
-      {props.vePreco ? (
+      {props.vePreco === 'sim' ? (
         <span className="w-[120px] shrink-0 text-right text-sm font-semibold tabular-nums">
           ≈ {reaisInteiros(compra.custoEstimado)}
         </span>
@@ -44,7 +44,7 @@ export function QuadroDasCompras(props: {
   readonly compras: ReadonlyArray<CompraPrevista>;
   readonly projecao: string;
   readonly desembolso: ReactNode;
-  readonly vePreco: boolean;
+  readonly vePreco: 'sim' | 'nao';
 }) {
   return (
     <section className="flex flex-col border border-border bg-card">
@@ -73,7 +73,7 @@ function Duracao({ saldo }: { readonly saldo: SaldoDeEstoque }) {
   );
 }
 
-function LinhaDoSaldo(props: { readonly saldo: SaldoDeEstoque; readonly vePreco: boolean }) {
+function LinhaDoSaldo(props: { readonly saldo: SaldoDeEstoque; readonly vePreco: 'sim' | 'nao' }) {
   const { saldo } = props;
   return (
     <tr className="h-10 border-t border-border text-sm tabular-nums">
@@ -85,7 +85,7 @@ function LinhaDoSaldo(props: { readonly saldo: SaldoDeEstoque; readonly vePreco:
       <td className={`px-3 text-right ${saldo.diasRestantes === null ? 'text-muted-foreground' : ''}`}>
         <Duracao saldo={saldo} />
       </td>
-      {props.vePreco ? (
+      {props.vePreco === 'sim' ? (
         <td className="hidden px-3 text-right md:table-cell">
           {reaisInteiros(saldo.custoMedio)}/{saldo.unidadeDoCusto}
         </td>
@@ -95,7 +95,10 @@ function LinhaDoSaldo(props: { readonly saldo: SaldoDeEstoque; readonly vePreco:
   );
 }
 
-export function TabelaDosSaldos(props: { readonly saldos: ReadonlyArray<SaldoDeEstoque>; readonly vePreco: boolean }) {
+export function TabelaDosSaldos(props: {
+  readonly saldos: ReadonlyArray<SaldoDeEstoque>;
+  readonly vePreco: 'sim' | 'nao';
+}) {
   return (
     <div className="overflow-x-auto border border-border bg-card">
       <table className="w-full border-collapse">
@@ -114,7 +117,7 @@ export function TabelaDosSaldos(props: { readonly saldos: ReadonlyArray<SaldoDeE
             <th scope="col" className={`${CABECALHO} text-right`}>
               Dura
             </th>
-            {props.vePreco ? (
+            {props.vePreco === 'sim' ? (
               <th scope="col" className={`${CABECALHO} hidden text-right md:table-cell`}>
                 Custo médio
               </th>
