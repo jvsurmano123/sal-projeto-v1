@@ -52,7 +52,7 @@ describe('T-108 · despesa do consultor: cada um lança e corrige só as suas', 
     ['despesa no futuro', CONSULTOR, { ...PEDAGIO, dia: '2026-12-04' }, 'despesa_no_futuro'],
     ['km sem quilômetros', CONSULTOR, { ...PEDAGIO, categoria: 'km' as const }, 'km_obrigatorio'],
     ['pedágio sem valor', CONSULTOR, { ...PEDAGIO, valor: 0 }, 'valor_obrigatorio'],
-  ])('recusa %s', (_nome, autor, despesa, esperado) => {
+  ])('recusa %s', (...[, autor, despesa, esperado]) => {
     expect(codigo(decidirDespesa(null, { tipo: 'lancar', despesa }, por(autor)))).toBe(esperado);
   });
 
@@ -122,7 +122,7 @@ describe('T-120 · novo cliente: a equipe da Máxima cadastra com documento vál
       },
       'fazenda_repetida',
     ],
-  ])('recusa %s', (_nome, autor, cliente, esperado) => {
+  ])('recusa %s', (...[, autor, cliente, esperado]) => {
     expect(codigo(decidirClienteNovo(null, { tipo: 'cadastrar', cliente }, por(autor)))).toBe(esperado);
   });
 
@@ -151,7 +151,7 @@ describe('T-121 · implantação: só o consultor da fazenda cria retiro e lote'
     ['o dono', DONO, lote, 'acao_fora_do_perfil'],
     ['lote sem cabeças', CONSULTOR, { ...lote, lote: { ...lote.lote, cabecas: 0 } }, 'cabecas_invalidas'],
     ['retiro sem nome', CONSULTOR, { ...retiro, retiro: { ...retiro.retiro, nome: ' ' } }, 'nome_obrigatorio'],
-  ])('recusa %s', (_nome, autor, comando, esperado) => {
+  ])('recusa %s', (...[, autor, comando, esperado]) => {
     expect(codigo(decidirImplantacao(null, comando, por(autor)))).toBe(esperado);
   });
 

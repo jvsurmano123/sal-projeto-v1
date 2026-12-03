@@ -82,28 +82,39 @@ function versaoDaFazenda(nucleo: LinhasDoNucleo, fazendaId: string) {
   );
 }
 
+type ItemDoPan = LinhasDoNucleo['itens'][number];
+type PlanoDaFazenda = { readonly fazenda: LinhasDoNucleo['fazendas'][number]; readonly versaoId: string };
+
+function toneladasDoItem(nucleo: LinhasDoNucleo, item: ItemDoPan, janela: ReadonlyArray<MesDaJanela>) {
+  const cabecas =
+    nucleo.rebanho.find(
+      (linha) =>
+        linha.documento_versao_id === item.documento_versao_id &&
+        linha.categoria_id === item.categoria_id &&
+        linha.mes === item.mes,
+    )?.cabecas ?? 0;
+  return janela.map((mesDaJanela) =>
+    mesDaJanela.mes === item.mes ? ((item.g_cab_dia ?? 0) * cabecas * diasNoMes(mesDaJanela)) / GRAMAS_POR_TONELADA : 0,
+  );
+}
+
 function consumosDaVersao(
   nucleo: LinhasDoNucleo,
-  fazenda: LinhasDoNucleo['fazendas'][number],
-  versaoId: string,
+  { fazenda, versaoId }: PlanoDaFazenda,
   janela: ReadonlyArray<MesDaJanela>,
 ): ReadonlyArray<Consumo> {
-  const porSuplemento = new Map<string, Array<number>>();
-  for (const item of nucleo.itens) {
-    if (item.documento_versao_id !== versaoId || item.g_cab_dia === null || item.suplemento_id === null) continue;
-    const cabecas =
-      nucleo.rebanho.find(
-        (linha) =>
-          linha.documento_versao_id === versaoId && linha.categoria_id === item.categoria_id && linha.mes === item.mes,
-      )?.cabecas ?? 0;
+  const porSuplemento = new Map<string, ReadonlyArray<number>>();
+  const itens = nucleo.itens.filter(
+    (item) => item.documento_versao_id === versaoId && item.g_cab_dia !== null && item.suplemento_id !== null,
+  );
+  for (const item of itens) {
     const nome = nucleo.suplementos.find(({ id }) => id === item.suplemento_id)?.nome ?? 'Suplemento sem nome';
-    const toneladas = porSuplemento.get(nome) ?? Array.from({ length: MESES_DA_JANELA }, () => 0);
-    const posicao = janela.findIndex(({ mes }) => mes === item.mes);
-    const mesDaJanela = janela[posicao];
-    if (mesDaJanela === undefined) continue;
-    toneladas[posicao] =
-      (toneladas[posicao] ?? 0) + (item.g_cab_dia * cabecas * diasNoMes(mesDaJanela)) / GRAMAS_POR_TONELADA;
-    porSuplemento.set(nome, toneladas);
+    const antes = porSuplemento.get(nome) ?? [];
+    const doItem = toneladasDoItem(nucleo, item, janela);
+    porSuplemento.set(
+      nome,
+      doItem.map((toneladas, posicao) => toneladas + (antes[posicao] ?? 0)),
+    );
   }
   return [...porSuplemento].map(([suplemento, toneladas]) => ({
     fazendaId: fazenda.id,
@@ -117,7 +128,7 @@ function consumosDaRegiao(linhas: LinhasDaRegiao, nucleo: LinhasDoNucleo) {
   const janela = mesesDaJanela(linhas.hoje);
   return nucleo.fazendas.flatMap((fazenda) => {
     const versaoId = versaoDaFazenda(nucleo, fazenda.id);
-    return versaoId === null ? [] : consumosDaVersao(nucleo, fazenda, versaoId, janela);
+    return versaoId === null ? [] : consumosDaVersao(nucleo, { fazenda, versaoId }, janela);
   });
 }
 

@@ -50,18 +50,18 @@ function Faixa(props: {
 
 function Linha(props: {
   readonly indicador: IndicadorDoPadrao;
-  readonly alterado: boolean;
+  readonly alterado: 'sim' | 'nao';
   readonly modo: ModoDoPadrao;
   readonly aoMudar: (edicao: EdicaoDaFaixa) => void;
 }) {
   const { indicador } = props;
   return (
     <li
-      className={`grid gap-2 border-t border-border px-3 py-3 md:grid-cols-[14rem_9rem_minmax(0,1fr)] md:items-center ${props.alterado ? 'bg-status-warning-soft' : ''}`}
+      className={`grid gap-2 border-t border-border px-3 py-3 md:grid-cols-[14rem_9rem_minmax(0,1fr)] md:items-center ${props.alterado === 'sim' ? 'bg-status-warning-soft' : ''}`}
     >
       <div className="flex flex-col">
         <span className="font-semibold">
-          {props.alterado ? '• ' : ''}
+          {props.alterado === 'sim' ? '• ' : ''}
           {indicador.nome}
         </span>
         <span className="text-xs text-muted-foreground">{indicador.unidade}</span>
@@ -124,7 +124,7 @@ function ListaDeIndicadores(props: {
         <Linha
           key={indicador.id}
           indicador={indicador}
-          alterado={foiAlterado(indicador, props.publicado)}
+          alterado={foiAlterado(indicador, props.publicado) ? 'sim' : 'nao'}
           modo={props.modo}
           aoMudar={props.aoMudar}
         />

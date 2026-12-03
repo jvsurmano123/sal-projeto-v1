@@ -261,7 +261,7 @@ export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServido
     equipe: criarRepositorioDaEquipeSupabase(cliente),
     contratos: criarRepositorioDosContratosSupabase(cliente),
     satisfacao: criarRepositorioDaSatisfacaoSupabase(cliente),
-    carteiras: criarRepositorioDaCarteiraSupabase(cliente),
+    carteiras: criarRepositorioDaCarteiraSupabase(cliente, relogioDoServidor),
   });
 }
 
@@ -289,3 +289,5 @@ export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     relogio: relogioDoServidor,
   });
 }
+
+export { comporConsultor } from './adaptadores/consultorDoServidor.ts';

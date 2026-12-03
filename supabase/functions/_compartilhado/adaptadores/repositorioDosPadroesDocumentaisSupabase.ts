@@ -79,12 +79,13 @@ async function lerDocumento(
   return sucesso(documentoDasLinhas(tipo, versoes.data, rascunho.data));
 }
 
-async function gravar(
-  cliente: ClienteDoServidor,
-  autorId: string,
-  tipo: TipoDePadraoDocumental,
-  documento: DocumentoDoPadraoDocumental,
-) {
+type PedidoDeGravacao = {
+  readonly autorId: string;
+  readonly tipo: TipoDePadraoDocumental;
+  readonly documento: DocumentoDoPadraoDocumental;
+};
+
+async function gravar(cliente: ClienteDoServidor, { autorId, tipo, documento }: PedidoDeGravacao) {
   const { rascunho } = documento;
   if (rascunho !== null) {
     return cliente.rpc('salvar_rascunho_do_padrao', {
@@ -112,7 +113,7 @@ export function criarRepositorioDosPadroesDocumentaisSupabase(
   return {
     ler: (tipo) => lerDocumento(cliente, tipo),
     salvar: async (tipo, documento) => {
-      const gravado = await gravar(cliente, autorId, tipo, documento);
+      const gravado = await gravar(cliente, { autorId, tipo, documento });
       return gravado.error === null ? sucesso(documento) : falha(falhaDoSupabase(gravado.status));
     },
   };

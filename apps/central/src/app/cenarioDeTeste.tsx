@@ -174,6 +174,7 @@ function gestaoDo(cenario: CenarioDaCentral) {
 }
 
 function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {
+  if (cenario.padroesDocumentais !== undefined) return cenario.padroesDocumentais;
   const papeis = cenario.papeis?.[CONSULTOR_DE_TESTE.usuarioId] ?? ['consultor'];
   return criarPadroesDocumentaisEmMemoria({
     autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: papeis },
@@ -218,7 +219,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     paginaDoCliente: paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
     acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
-    padroesDocumentais: cenario.padroesDocumentais ?? padroesDocumentaisDo(cenario, relogio),
+    padroesDocumentais: padroesDocumentaisDo(cenario, relogio),
     ...leitoresOpcionaisDo(cenario),
   });
   const roteador = createMemoryRouter(

@@ -1,4 +1,10 @@
-import type { FalhaDaGravacaoDaGestao, GravacaoDaGestao, Leitura, RepositorioDaGestao } from '@central/aplicacao';
+import type {
+  FalhaDaGravacaoDaGestao,
+  GravacaoDaGestao,
+  Leitura,
+  RepositorioDaGestao,
+  Relogio,
+} from '@central/aplicacao';
 import { esquemaDaLinhaDaSatisfacao, linhaDoRegistro, type Json } from '@central/contratos';
 import {
   falha,
@@ -49,7 +55,9 @@ export function resultadoDaGravacaoRegional(resposta: {
   if (resposta.error === null) return sucesso(null);
   const { code, message } = resposta.error;
   if (code === UNICIDADE) {
-    return falha(message.includes(UMA_POR_TRIMESTRE) ? { codigo: 'registro_recusado' } : { codigo: 'chave_reutilizada' });
+    return falha(
+      message.includes(UMA_POR_TRIMESTRE) ? { codigo: 'registro_recusado' } : { codigo: 'chave_reutilizada' },
+    );
   }
   return falha(FALHA_PELO_CODIGO[code] ?? falhaDoSupabase(resposta.status));
 }
@@ -111,7 +119,11 @@ export function carteiraDasLinhas(
   };
 }
 
-async function lerCarteira(cliente: ClienteDoServidor, id: string): Leitura<CarteiraDoCliente | null> {
+async function lerCarteira(
+  cliente: ClienteDoServidor,
+  relogio: Relogio,
+  id: string,
+): Leitura<CarteiraDoCliente | null> {
   const [existe, fazendas, atribuicoes, comandos] = await Promise.all([
     cliente.from('cliente').select('id').eq('id', id).maybeSingle(),
     cliente.from('fazenda').select('id').eq('cliente_id', id),
@@ -125,14 +137,17 @@ async function lerCarteira(cliente: ClienteDoServidor, id: string): Leitura<Cart
   const falhou = [existe, fazendas, atribuicoes, comandos].find(({ error }) => error !== null);
   if (falhou !== undefined) return falha(falhaDoSupabase(falhou.status));
   if (existe.data === null) return sucesso(null);
-  const hoje = new Date().toISOString().slice(0, TAMANHO_DO_DIA);
+  const hoje = new Date(relogio.agora()).toISOString().slice(0, TAMANHO_DO_DIA);
   const linhas = { fazendas: fazendas.data ?? [], atribuicoes: atribuicoes.data ?? [], comandos: comandos.count ?? 0 };
   return sucesso(carteiraDasLinhas(id, linhas, hoje));
 }
 
-export function criarRepositorioDaCarteiraSupabase(cliente: ClienteDoServidor): RepositorioDaGestao<CarteiraDoCliente> {
+export function criarRepositorioDaCarteiraSupabase(
+  cliente: ClienteDoServidor,
+  relogio: Relogio,
+): RepositorioDaGestao<CarteiraDoCliente> {
   return {
-    ler: (id) => lerCarteira(cliente, id),
+    ler: (id) => lerCarteira(cliente, relogio, id),
     jaGravou: criarConsultaDaChave(cliente),
     guardar: async (gravacao) =>
       resultadoDaGravacaoRegional(await cliente.rpc('guardar_carteira_do_cliente', argumentos(gravacao))),

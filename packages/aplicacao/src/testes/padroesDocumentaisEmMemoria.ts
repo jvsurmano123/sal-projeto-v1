@@ -43,7 +43,9 @@ function respostaDoEnvio(
   return falha({ codigo: 'recusado', motivo: codigo });
 }
 
-export function criarPadroesDocumentaisEmMemoria(opcoes: OpcoesDosPadroesDocumentaisEmMemoria): PadroesDocumentaisEmMemoria {
+export function criarPadroesDocumentaisEmMemoria(
+  opcoes: OpcoesDosPadroesDocumentaisEmMemoria,
+): PadroesDocumentaisEmMemoria {
   const guardados = new Map<TipoDePadraoDocumental, DocumentoDoPadraoDocumental>();
   for (const [chave, documento] of Object.entries(opcoes.iniciais ?? {})) {
     guardados.set(tipoConhecido(chave, documento), documento);
@@ -68,6 +70,6 @@ export function criarPadroesDocumentaisEmMemoria(opcoes: OpcoesDosPadroesDocumen
 
 function tipoConhecido(chave: string, documento: DocumentoDoPadraoDocumental): TipoDePadraoDocumental {
   const tipo = documento.versoes.at(-1)?.conteudo.tipo ?? documento.rascunho?.conteudo.tipo;
-  if (tipo !== chave || tipo === undefined) throw new ErroInterno(`documento inicial fora do tipo ${chave}`);
+  if (tipo === undefined || tipo !== chave) throw new ErroInterno(`documento inicial fora do tipo ${chave}`);
   return tipo;
 }

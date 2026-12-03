@@ -1,6 +1,5 @@
 import {
   conteudoVazioDoPadrao,
-  ErroInterno,
   validarPadraoDocumental,
   versaoVigente,
   type ConteudoDoPadraoDocumental,
@@ -55,9 +54,7 @@ export function padraoNaTela<T extends TipoDePadraoDocumental>(
 ): PadraoNaTela<ConteudoDoTipo<T>> {
   const publicado = doTipoOuNulo(tipo, documento === null ? undefined : versaoVigente(documento)?.conteudo);
   const rascunho = doTipoOuNulo(tipo, documento?.rascunho?.conteudo);
-  const vazio = doTipoOuNulo(tipo, conteudoVazioDoPadrao(tipo));
-  const inicial = rascunho ?? publicado ?? vazio;
-  if (inicial === null) throw new ErroInterno(`padrão ${tipo} sem conteúdo inicial`);
+  const inicial = rascunho ?? publicado ?? conteudoVazioDoPadrao(tipo);
   return { documento: documentoDaTela(documento), publicado, inicial };
 }
 

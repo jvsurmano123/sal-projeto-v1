@@ -26,7 +26,7 @@ function BarraDoPadrao(props: {
   readonly documento: DocumentoDoPadrao;
   readonly modo: ModoDoPadrao;
   readonly alteracoes: number;
-  readonly salvando: boolean;
+  readonly acao: AcaoNoPadrao;
   readonly aoCriar: () => void;
   readonly aoSalvar: () => void;
 }) {
@@ -50,8 +50,8 @@ function BarraDoPadrao(props: {
       {documento.detalhe === '' ? null : <span className="text-muted-foreground">· {documento.detalhe}</span>}
       <span className="grow" />
       {emRascunho ? (
-        <Botao variante="secundario" disabled={props.salvando} onClick={props.aoSalvar}>
-          {props.salvando ? 'Salvando…' : 'Salvar rascunho'}
+        <Botao variante="secundario" disabled={props.acao !== 'nenhuma'} onClick={props.aoSalvar}>
+          {props.acao === 'salvando' ? 'Salvando…' : 'Salvar rascunho'}
         </Botao>
       ) : (
         <Botao variante="secundario" onClick={props.aoCriar}>
@@ -59,6 +59,51 @@ function BarraDoPadrao(props: {
         </Botao>
       )}
     </div>
+  );
+}
+
+type AcoesDoCorpo = {
+  readonly acao: AcaoNoPadrao;
+  readonly aoSalvar: () => void;
+  readonly aoPublicar: () => void;
+  readonly selo: ReactNode;
+  readonly aviso: ReactNode;
+};
+
+function useAcoesDoCorpo(props: {
+  readonly gravacao: GravacaoNaBarra | undefined;
+  readonly aoPublicar: (() => void) | undefined;
+  readonly versao: number;
+}): AcoesDoCorpo {
+  const exemplo = useNadaGravado();
+  const { gravacao } = props;
+  if (gravacao !== undefined) return { ...gravacao, selo: null, aviso: <AvisoDaGravacao aviso={gravacao.aviso} /> };
+  return {
+    acao: 'nenhuma',
+    aoSalvar: () => {
+      exemplo.registrar('Rascunho salvo');
+    },
+    aoPublicar:
+      props.aoPublicar ??
+      (() => {
+        exemplo.registrar(`Publicação da v${String(props.versao)} pedida`);
+      }),
+    selo: <SeloDeExemplo />,
+    aviso: <AvisoNadaGravado acao={exemplo.acao} />,
+  };
+}
+
+function AvisoDeBloqueio(props: { readonly versao: number; readonly motivo: string }) {
+  return (
+    <p
+      role="alert"
+      className="flex items-center gap-3 border-l-3 border-status-danger bg-status-danger-soft px-4 py-3 text-sm"
+    >
+      <CircleX aria-hidden="true" className="size-4 shrink-0 text-status-danger" />
+      <span>
+        "Publicar v{props.versao}" fica desligado até corrigir <strong>{props.motivo}</strong>.
+      </span>
+    </p>
   );
 }
 
@@ -73,26 +118,19 @@ export function CorpoDoPadrao(props: {
   readonly children: (modo: ModoDoPadrao) => ReactNode;
 }) {
   const [modo, setModo] = useState<ModoDoPadrao>(props.documento.modoInicial);
-  const aviso = useNadaGravado();
   const versao = props.documento.versaoPublicada + 1;
-  const { gravacao } = props;
-  const publicar =
-    gravacao?.aoPublicar ??
-    props.aoPublicar ??
-    (() => {
-      aviso.registrar(`Publicação da v${String(versao)} pedida`);
-    });
-  const ocupado = gravacao !== undefined && gravacao.acao !== 'nenhuma';
+  const acoes = useAcoesDoCorpo({ gravacao: props.gravacao, aoPublicar: props.aoPublicar, versao });
+  const motivo = props.motivoParaNaoPublicar;
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <CabecalhoDaPagina sobretitulo={`Padrões Máxima › ${props.codigo}`} titulo={props.titulo} />
-          {gravacao === undefined ? <SeloDeExemplo /> : null}
+          {acoes.selo}
         </div>
         {modo === 'rascunho' ? (
-          <Botao disabled={props.motivoParaNaoPublicar !== undefined || ocupado} onClick={publicar}>
-            {gravacao?.acao === 'publicando' ? `Publicando v${String(versao)}…` : `Publicar v${String(versao)}`}
+          <Botao disabled={motivo !== undefined || acoes.acao !== 'nenhuma'} onClick={acoes.aoPublicar}>
+            {acoes.acao === 'publicando' ? `Publicando v${String(versao)}…` : `Publicar v${String(versao)}`}
           </Botao>
         ) : null}
       </div>
@@ -100,29 +138,14 @@ export function CorpoDoPadrao(props: {
         documento={props.documento}
         modo={modo}
         alteracoes={props.alteracoes}
-        salvando={ocupado}
+        acao={acoes.acao}
         aoCriar={() => {
           setModo('rascunho');
         }}
-        aoSalvar={
-          gravacao?.aoSalvar ??
-          (() => {
-            aviso.registrar('Rascunho salvo');
-          })
-        }
+        aoSalvar={acoes.aoSalvar}
       />
-      {modo === 'rascunho' && props.motivoParaNaoPublicar !== undefined ? (
-        <p
-          role="alert"
-          className="flex items-center gap-3 border-l-3 border-status-danger bg-status-danger-soft px-4 py-3 text-sm"
-        >
-          <CircleX aria-hidden="true" className="size-4 shrink-0 text-status-danger" />
-          <span>
-            "Publicar v{versao}" fica desligado até corrigir <strong>{props.motivoParaNaoPublicar}</strong>.
-          </span>
-        </p>
-      ) : null}
-      {gravacao === undefined ? <AvisoNadaGravado acao={aviso.acao} /> : <AvisoDaGravacao aviso={gravacao.aviso} />}
+      {modo === 'rascunho' && motivo !== undefined ? <AvisoDeBloqueio versao={versao} motivo={motivo} /> : null}
+      {acoes.aviso}
       {props.children(modo)}
     </>
   );

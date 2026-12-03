@@ -12,7 +12,14 @@ import type { AprovacoesDeExemplo } from '../tiposDasAprovacoes.ts';
 
 export const prancheta = 'T-303' as const;
 
-type Decidir = (id: string, decisao: DecisaoDaEntrega, comentario: string, titulo: string) => void;
+type DecisaoTomada = {
+  readonly id: string;
+  readonly decisao: DecisaoDaEntrega;
+  readonly comentario: string;
+  readonly titulo: string;
+};
+
+type Decidir = (decisao: DecisaoTomada) => void;
 
 function PainelDasEntregas(props: { readonly aprovacoes: AprovacoesDeExemplo; readonly aoDecidir: Decidir }) {
   const [decididas, setDecididas] = useState<ReadonlyArray<string>>([]);
@@ -62,7 +69,7 @@ function PainelDasEntregas(props: { readonly aprovacoes: AprovacoesDeExemplo; re
         entrega={aberta}
         aoDecidir={(decisao: DecisaoDaEntrega, comentario: string) => {
           setDecididas((atuais) => [...atuais, aberta.id]);
-          props.aoDecidir(aberta.id, decisao, comentario, aberta.titulo);
+          props.aoDecidir({ id: aberta.id, decisao, comentario, titulo: aberta.titulo });
         }}
       />
     </div>
@@ -93,7 +100,7 @@ function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
   const { gestao } = useCasosDeUso();
   const aviso = useNadaGravado();
   const { situacao, enviar } = useEnvio(aoGravar);
-  const decidir: Decidir = (id, decisao, comentario, titulo) => {
+  const decidir: Decidir = ({ id, decisao, comentario, titulo }) => {
     if (aprovacoes.origem === 'exemplo') {
       aviso.registrar(`${decisao === 'aprovada' ? 'Aprovada' : 'Devolvida com comentário'}: ${titulo}`);
       return;

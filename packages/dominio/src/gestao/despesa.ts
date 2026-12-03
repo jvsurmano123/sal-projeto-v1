@@ -40,21 +40,23 @@ export type RecusaDaDespesa =
 
 type Decisao = Resultado<DespesaDoConsultor, RecusaDaDespesa>;
 
-function recusaDosDados(dados: DadosDaDespesa, hoje: string): RecusaDaDespesa | null {
-  if (dados.dia > hoje) return { codigo: 'despesa_no_futuro' };
-  if (dados.categoria === 'km') return dados.km !== null && dados.km > 0 ? null : { codigo: 'km_obrigatorio' };
-  return dados.valor !== null && dados.valor > 0 ? null : { codigo: 'valor_obrigatorio' };
+const TAMANHO_DO_DIA = 10;
+
+function recusaDosCampos(campos: DadosDaDespesa, hoje: string): RecusaDaDespesa | null {
+  if (campos.dia > hoje) return { codigo: 'despesa_no_futuro' };
+  if (campos.categoria === 'km') return campos.km !== null && campos.km > 0 ? null : { codigo: 'km_obrigatorio' };
+  return campos.valor !== null && campos.valor > 0 ? null : { codigo: 'valor_obrigatorio' };
 }
 
-function comDados(atual: DespesaDoConsultor, dados: DadosDaDespesa, hoje: string): Decisao {
-  const recusa = recusaDosDados(dados, hoje);
+function comCampos(atual: DespesaDoConsultor, campos: DadosDaDespesa, hoje: string): Decisao {
+  const recusa = recusaDosCampos(campos, hoje);
   if (recusa !== null) return falha(recusa);
-  const km = dados.categoria === 'km' ? dados.km : null;
-  return sucesso({ ...atual, ...dados, km, detalhe: dados.detalhe.trim() });
+  const km = campos.categoria === 'km' ? campos.km : null;
+  return sucesso({ ...atual, ...campos, km, detalhe: campos.detalhe.trim() });
 }
 
-function nova(dados: DadosDaDespesa, autorId: string): DespesaDoConsultor {
-  return { ...dados, consultorId: autorId, versao: 1, situacao: 'lancada', motivo: null };
+function nova(campos: DadosDaDespesa, autorId: string): DespesaDoConsultor {
+  return { ...campos, consultorId: autorId, versao: 1, situacao: 'lancada', motivo: null };
 }
 
 export function decidirDespesa(
@@ -63,18 +65,22 @@ export function decidirDespesa(
   { autor, agora }: ContextoDoComando,
 ): Decisao {
   if (autor.equipeMaxima.length === 0) return falha({ codigo: 'acao_fora_do_perfil' });
-  const hoje = agora.slice(0, 10);
-  if (comando.tipo === 'lancar') return comDados(nova(comando.despesa, autor.id), comando.despesa, hoje);
+  const hoje = agora.slice(0, TAMANHO_DO_DIA);
+  if (comando.tipo === 'lancar') return comCampos(nova(comando.despesa, autor.id), comando.despesa, hoje);
   if (atual === null) return falha({ codigo: 'registro_nao_encontrado' });
   if (atual.consultorId !== autor.id) return falha({ codigo: 'despesa_de_outra_pessoa' });
   if (atual.situacao !== 'lancada') return falha({ codigo: 'situacao_nao_permite' });
+  return mudarLancada(atual, comando, hoje);
+}
+
+function mudarLancada(atual: DespesaDoConsultor, comando: Exclude<ComandoDaDespesa, { tipo: 'lancar' }>, hoje: string) {
   const versao = atual.versao + 1;
   if (comando.tipo === 'anular') {
     return estaEmBranco(comando.motivo)
       ? falha({ codigo: 'motivo_obrigatorio' })
       : sucesso({ ...atual, versao, situacao: 'anulada', motivo: comando.motivo.trim() });
   }
-  const corrigida = comDados(atual, { ...comando.despesa, id: atual.id }, hoje);
+  const corrigida = comCampos(atual, { ...comando.despesa, id: atual.id }, hoje);
   return corrigida.ok ? sucesso({ ...corrigida.valor, versao }) : corrigida;
 }
 

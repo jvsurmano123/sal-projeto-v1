@@ -87,16 +87,16 @@ function lerPedidos(cliente: ClienteSupabase) {
   );
 }
 
-async function comLinhas<E, T>(
-  cliente: ClienteSupabase,
-  relogio: Relogio,
-  extra: () => Promise<Resultado<E, Falha>>,
-  montar: (linhas: LinhasDaRegiao, extra: E) => T,
-): Promise<Resultado<T, Falha>> {
-  const [linhas, lido] = await Promise.all([lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio)), extra()]);
-  if (!linhas.ok) return linhas;
-  if (!lido.ok) return lido;
-  return sucesso(montar(linhas.valor, lido.valor));
+function leitorComLinhas(cliente: ClienteSupabase, relogio: Relogio) {
+  return async <E, T>(
+    extra: () => Promise<Resultado<E, Falha>>,
+    montar: (linhas: LinhasDaRegiao, extra: E) => T,
+  ): Promise<Resultado<T, Falha>> => {
+    const [linhas, lido] = await Promise.all([lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio)), extra()]);
+    if (!linhas.ok) return linhas;
+    if (!lido.ok) return lido;
+    return sucesso(montar(linhas.valor, lido.valor));
+  };
 }
 
 async function lerCargaERespostas(cliente: ClienteSupabase) {
@@ -120,16 +120,15 @@ export function criarLeitorDaGestaoRegionalSupabase(
   cliente: ClienteSupabase,
   relogio: Relogio,
 ): LeitoresDaGestaoRegional {
+  const comLinhas = leitorComLinhas(cliente, relogio);
   return {
-    lerNucleoDaRegiao: () => comLinhas(cliente, relogio, () => lerNucleo(cliente), nucleoDaRegiao),
-    lerAprovacoes: () => comLinhas(cliente, relogio, () => lerPedidos(cliente), aprovacoesDaRegiao),
-    lerCapacidadeEMargem: () => comLinhas(cliente, relogio, () => lerCarga(cliente), capacidadeEMargemDaRegiao),
-    lerSatisfacao: () => comLinhas(cliente, relogio, () => lerRespostas(cliente), satisfacaoDaRegiao),
-    lerDistribuicao: () => comLinhas(cliente, relogio, () => lerCarga(cliente), distribuicaoDaRegiao),
+    lerNucleoDaRegiao: () => comLinhas(() => lerNucleo(cliente), nucleoDaRegiao),
+    lerAprovacoes: () => comLinhas(() => lerPedidos(cliente), aprovacoesDaRegiao),
+    lerCapacidadeEMargem: () => comLinhas(() => lerCarga(cliente), capacidadeEMargemDaRegiao),
+    lerSatisfacao: () => comLinhas(() => lerRespostas(cliente), satisfacaoDaRegiao),
+    lerDistribuicao: () => comLinhas(() => lerCarga(cliente), distribuicaoDaRegiao),
     lerRelatorioGerencial: () =>
       comLinhas(
-        cliente,
-        relogio,
         () => lerCargaERespostas(cliente),
         (linhas, lido) => relatorioDaRegiao(linhas, { ...lido, autor: linhas.eu }),
       ),

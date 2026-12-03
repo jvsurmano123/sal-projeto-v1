@@ -3,8 +3,14 @@ import { carteiraDasLinhas, resultadoDaGravacaoRegional } from './repositoriosDa
 
 const HOJE = '2026-12-03';
 
-function atribuicao(consultor: string, tipo: string, inicio: string, fim: string | null, temporaria = false) {
-  return { consultor_id: consultor, tipo, inicio, fim, temporaria };
+type Periodo = { readonly inicio: string; readonly fim: string | null };
+
+function fixa(consultor: string, tipo: string, { inicio, fim }: Periodo) {
+  return { consultor_id: consultor, tipo, inicio, fim, temporaria: false };
+}
+
+function temporaria(consultor: string, { inicio, fim }: Periodo) {
+  return { consultor_id: consultor, tipo: 'responsavel', inicio, fim, temporaria: true };
 }
 
 Deno.test('repositórios da gestão regional no Supabase', async (t) => {
@@ -14,10 +20,10 @@ Deno.test('repositórios da gestão regional no Supabase', async (t) => {
       {
         fazendas: [{ id: 'f1' }, { id: 'f2' }],
         atribuicoes: [
-          atribuicao('antiga', 'responsavel', '2025-01-01', '2026-01-01'),
-          atribuicao('ana', 'responsavel', '2026-01-01', null),
-          atribuicao('bruno', 'secundario', '2026-01-01', null),
-          atribuicao('carla', 'responsavel', '2026-12-01', '2026-12-20', true),
+          fixa('antiga', 'responsavel', { inicio: '2025-01-01', fim: '2026-01-01' }),
+          fixa('ana', 'responsavel', { inicio: '2026-01-01', fim: null }),
+          fixa('bruno', 'secundario', { inicio: '2026-01-01', fim: null }),
+          temporaria('carla', { inicio: '2026-12-01', fim: '2026-12-20' }),
         ],
         comandos: 2,
       },

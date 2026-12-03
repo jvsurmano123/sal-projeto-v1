@@ -65,7 +65,8 @@ function erroDosFatores({ fatores, tolerancias }: ConteudoDosFatores): Erro {
     () => semItens(fatores.length),
     () => idRepetido(fatores.map(({ escore }) => String(escore))),
     () => idRepetido(tolerancias.map(({ id }) => id)),
-    () => cadaUm(fatores, (f) => semTexto({ rotulo: f.rotulo }) ?? numeroInvalido(`fator ${String(f.escore)}`, f.fator, 0)),
+    () =>
+      cadaUm(fatores, (f) => semTexto({ rotulo: f.rotulo }) ?? numeroInvalido(`fator ${String(f.escore)}`, f.fator, 0)),
     () =>
       cadaUm(tolerancias, (t) =>
         primeiro(
@@ -135,7 +136,32 @@ function erroDasLinhas<T extends { readonly id: string }>(
   );
 }
 
+type ConteudoDeTabela = Extract<
+  ConteudoDoPadraoDocumental,
+  { tipo: 'modelos_sanitarios' | 'alertas' | 'recomendacoes' | 'trilha' }
+>;
+
+function erroDaTabela(conteudo: ConteudoDeTabela): Erro {
+  switch (conteudo.tipo) {
+    case 'modelos_sanitarios':
+      return erroDasLinhas(conteudo.itens, ({ procedimento, publico, meses }) => ({ procedimento, publico, meses }));
+    case 'alertas':
+      return erroDasLinhas(conteudo.itens, ({ alerta, limite, prazo }) => ({ alerta, limite, prazo }));
+    case 'recomendacoes':
+      return erroDasLinhas(conteudo.itens, ({ titulo, area, texto }) => ({ titulo, area, texto }));
+    case 'trilha':
+      return erroDasLinhas(conteudo.artigos, ({ titulo, trilha, publico }) => ({ titulo, trilha, publico }));
+  }
+}
+
+const TIPOS_DE_TABELA = ['modelos_sanitarios', 'alertas', 'recomendacoes', 'trilha'] as const;
+
+function ehTabela(conteudo: ConteudoDoPadraoDocumental): conteudo is ConteudoDeTabela {
+  return TIPOS_DE_TABELA.some((tipo) => tipo === conteudo.tipo);
+}
+
 function erroDoConteudo(conteudo: ConteudoDoPadraoDocumental): Erro {
+  if (ehTabela(conteudo)) return erroDaTabela(conteudo);
   switch (conteudo.tipo) {
     case 'fatores':
       return erroDosFatores(conteudo);
@@ -147,30 +173,6 @@ function erroDoConteudo(conteudo: ConteudoDoPadraoDocumental): Erro {
       return erroDoRoteiro(conteudo);
     case 'pops':
       return erroDosPops(conteudo);
-    case 'modelos_sanitarios':
-      return erroDasLinhas(conteudo.itens, (item) => ({
-        procedimento: item.procedimento,
-        publico: item.publico,
-        meses: item.meses,
-      }));
-    case 'alertas':
-      return erroDasLinhas(conteudo.itens, (item) => ({
-        alerta: item.alerta,
-        limite: item.limite,
-        prazo: item.prazo,
-      }));
-    case 'recomendacoes':
-      return erroDasLinhas(conteudo.itens, (item) => ({
-        titulo: item.titulo,
-        area: item.area,
-        texto: item.texto,
-      }));
-    case 'trilha':
-      return erroDasLinhas(conteudo.artigos, (item) => ({
-        titulo: item.titulo,
-        trilha: item.trilha,
-        publico: item.publico,
-      }));
   }
 }
 

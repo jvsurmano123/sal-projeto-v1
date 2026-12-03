@@ -73,7 +73,12 @@ export function resumirNps(notas: ReadonlyArray<number>): ResumoDoNps | null {
   };
 }
 
+const INICIO_DO_MES = 5;
+const FIM_DO_MES = 7;
+const FIM_DO_ANO = 4;
+const MESES_DO_TRIMESTRE = 3;
+
 export function trimestreDoDia(dia: string): string {
-  const mes = Number(dia.slice(5, 7));
-  return `${dia.slice(0, 4)}-T${String(Math.ceil(mes / 3))}`;
+  const mes = Number(dia.slice(INICIO_DO_MES, FIM_DO_MES));
+  return `${dia.slice(0, FIM_DO_ANO)}-T${String(Math.ceil(mes / MESES_DO_TRIMESTRE))}`;
 }

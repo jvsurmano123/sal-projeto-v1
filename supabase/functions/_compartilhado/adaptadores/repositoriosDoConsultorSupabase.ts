@@ -41,7 +41,12 @@ async function lerClienteNovo(cliente: ClienteDoServidor, id: string): Leitura<C
 }
 
 function clienteDaLinha(
-  linha: { readonly id: string; readonly nome: string; readonly tipo_pessoa: string; readonly cpf_cnpj: string | null },
+  linha: {
+    readonly id: string;
+    readonly nome: string;
+    readonly tipo_pessoa: string | null;
+    readonly cpf_cnpj: string | null;
+  },
   fazendas: ReadonlyArray<{ readonly id: string; readonly nome: string }>,
   consultorId: string,
 ): ClienteNovo {

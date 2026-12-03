@@ -1,7 +1,7 @@
 export type OpcaoDaCelula = { readonly valor: string; readonly rotulo: string };
 
-function classesDaCelula(alterada: boolean): string {
-  return alterada
+function classesDaCelula(alterada: 'sim' | 'nao'): string {
+  return alterada === 'sim'
     ? 'border border-border bg-status-warning-soft'
     : 'border border-transparent bg-transparent hover:border-input';
 }
@@ -14,7 +14,7 @@ export function CelulaDeTexto(props: {
   readonly aoMudar: (valor: string) => void;
 }) {
   const alterada = props.valor !== props.original;
-  const classes = `h-9 w-full rounded-none px-2 text-sm ${classesDaCelula(alterada)}`;
+  const classes = `h-9 w-full rounded-none px-2 text-sm ${classesDaCelula(alterada ? 'sim' : 'nao')}`;
   return (
     <span className="relative flex items-center">
       {alterada ? (

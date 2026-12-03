@@ -51,23 +51,29 @@ function versaoDaLinha(
   return { numero: linha.numero, vigenteDesde: vigenteDesde.valor, versoesUsadas, conteudo };
 }
 
+type RascunhoLido = DocumentoDoPadraoDocumental['rascunho'];
+
+function rascunhoDaLinha(
+  tipo: TipoDePadraoDocumental,
+  linha: LinhaDoRascunhoDocumental | null,
+): Resultado<RascunhoLido, ForaDoFormato> {
+  if (linha === null || linha.conteudo === null) return sucesso(null);
+  const conteudo = conteudoDoTipo(tipo, linha.conteudo);
+  if (conteudo === null) return falha({ codigo: 'falha_no_servidor' });
+  return sucesso({ conteudo, baseadoNa: linha.baseado_na });
+}
+
 export function documentoDasLinhas(
   tipo: TipoDePadraoDocumental,
   linhas: ReadonlyArray<LinhaDaVersaoDocumental>,
-  rascunho: LinhaDoRascunhoDocumental | null,
+  linhaDoRascunho: LinhaDoRascunhoDocumental | null,
 ): Resultado<DocumentoDoPadraoDocumental | null, ForaDoFormato> {
   const versoes = linhas.map((linha) => versaoDaLinha(tipo, linha));
-  const bruto = rascunho === null ? null : rascunho.conteudo;
-  const conteudoDoRascunho = bruto === null ? null : conteudoDoTipo(tipo, bruto);
-  const rascunhoForaDoFormato = bruto !== null && conteudoDoRascunho === null;
   const validas = versoes.filter((versao) => versao !== null);
-  if (validas.length !== versoes.length || rascunhoForaDoFormato) return falha({ codigo: 'falha_no_servidor' });
-  if (validas.length === 0 && conteudoDoRascunho === null) return sucesso(null);
-  return sucesso({
-    versoes: validas,
-    rascunho:
-      conteudoDoRascunho === null ? null : { conteudo: conteudoDoRascunho, baseadoNa: rascunho?.baseado_na ?? null },
-  });
+  const rascunho = rascunhoDaLinha(tipo, linhaDoRascunho);
+  if (validas.length !== versoes.length || !rascunho.ok) return falha({ codigo: 'falha_no_servidor' });
+  if (validas.length === 0 && rascunho.valor === null) return sucesso(null);
+  return sucesso({ versoes: validas, rascunho: rascunho.valor });
 }
 
 async function ler(

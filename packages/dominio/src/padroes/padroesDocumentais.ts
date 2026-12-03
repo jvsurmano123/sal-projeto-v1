@@ -173,23 +173,18 @@ export type DocumentoDoPadraoDocumental = DocumentoVersionado<ConteudoDoPadraoDo
 
 export const VERSAO_REGRA_DOS_PADROES_DOCUMENTAIS = 1;
 
-export function conteudoVazioDoPadrao(tipo: TipoDePadraoDocumental): ConteudoDoPadraoDocumental {
-  switch (tipo) {
-    case 'fatores':
-      return { tipo, fatores: [], tolerancias: [] };
-    case 'metas':
-      return { tipo, indicadores: [] };
-    case 'saude':
-      return { tipo, pesos: [], tempos: [], capacidades: [] };
-    case 'roteiro_visita':
-      return { tipo, tiposDeResposta: [], secoes: [] };
-    case 'pops':
-      return { tipo, pops: [] };
-    case 'trilha':
-      return { tipo, artigos: [] };
-    case 'modelos_sanitarios':
-    case 'alertas':
-    case 'recomendacoes':
-      return { tipo, itens: [] };
-  }
+const CONTEUDO_VAZIO: { readonly [T in TipoDePadraoDocumental]: ConteudoDoTipo<T> } = {
+  fatores: { tipo: 'fatores', fatores: [], tolerancias: [] },
+  modelos_sanitarios: { tipo: 'modelos_sanitarios', itens: [] },
+  metas: { tipo: 'metas', indicadores: [] },
+  alertas: { tipo: 'alertas', itens: [] },
+  saude: { tipo: 'saude', pesos: [], tempos: [], capacidades: [] },
+  roteiro_visita: { tipo: 'roteiro_visita', tiposDeResposta: [], secoes: [] },
+  recomendacoes: { tipo: 'recomendacoes', itens: [] },
+  pops: { tipo: 'pops', pops: [] },
+  trilha: { tipo: 'trilha', artigos: [] },
+};
+
+export function conteudoVazioDoPadrao<T extends TipoDePadraoDocumental>(tipo: T): ConteudoDoTipo<T> {
+  return CONTEUDO_VAZIO[tipo];
 }
