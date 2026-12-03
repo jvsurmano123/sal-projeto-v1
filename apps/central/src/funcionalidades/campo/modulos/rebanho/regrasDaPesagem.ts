@@ -1,54 +1,54 @@
 import type { FatoDoCampo, LinhaDoLote, LoteDoCampo } from '@central/dominio';
 import { numero } from '../../componentes/formatos.ts';
-import { dataCurta, lerInteiro, lerNumero } from './apoioDoRebanho.ts';
+import { lerInteiro, lerNumero, mesCurto } from './apoioDoRebanho.ts';
 
-export type PesoDigitado = { readonly peso: string; readonly pesados: string };
+export type PesoDigitado = { readonly peso: string };
 
 export type ValoresDaPesagem = {
   readonly loteId: string;
   readonly digitado: Readonly<Record<string, PesoDigitado>>;
+  readonly pesados: string;
 };
 
-export const PESAGEM_INICIAL: ValoresDaPesagem = { loteId: '', digitado: {} };
+export const PESAGEM_INICIAL: ValoresDaPesagem = { loteId: '', digitado: {}, pesados: '' };
 
-export const SEM_DIGITAR: PesoDigitado = { peso: '', pesados: '' };
+export const SEM_DIGITAR: PesoDigitado = { peso: '' };
 
 type LinhaPesada = { readonly composicaoId: string; readonly pesoMedioKg: number; readonly animaisPesados: number };
 
-export function ultimaPesagem(linha: LinhaDoLote): string {
-  if (linha.pesoMedioKg === null || linha.pesoDia === null) return 'sem pesagem';
-  return `última: ${numero(linha.pesoMedioKg, 1)} kg (${dataCurta(linha.pesoDia)})`;
+function pesoSemCasasVazias(peso: number): string {
+  return numero(peso, Number.isInteger(peso) ? 0 : 1);
 }
 
-function pendenciaDaLinha(linha: LinhaDoLote, { peso, pesados }: PesoDigitado): string | undefined {
-  if (lerNumero(peso) === null) return undefined;
-  const quantos = lerInteiro(pesados);
-  if (quantos === null || quantos <= 0) return 'Informe quantos animais pesou';
-  return quantos > linha.cabecas ? 'Animais pesados acima do lote' : undefined;
+export function ultimaPesagem(linha: LinhaDoLote): string {
+  if (linha.pesoMedioKg === null || linha.pesoDia === null) return 'sem pesagem';
+  return `última: ${pesoSemCasasVazias(linha.pesoMedioKg)} kg (${mesCurto(linha.pesoDia)})`;
 }
 
 export function linhasComCabecas(lote: LoteDoCampo | undefined): ReadonlyArray<LinhaDoLote> {
   return (lote?.composicao ?? []).filter(({ cabecas }) => cabecas > 0);
 }
 
+function linhasComPeso(lote: LoteDoCampo | undefined, valores: ValoresDaPesagem): ReadonlyArray<LinhaDoLote> {
+  return linhasComCabecas(lote).filter((linha) => lerNumero((valores.digitado[linha.id] ?? SEM_DIGITAR).peso) !== null);
+}
+
 export function linhasPesadas(lote: LoteDoCampo | undefined, valores: ValoresDaPesagem): ReadonlyArray<LinhaPesada> {
-  return linhasComCabecas(lote).flatMap<LinhaPesada>((linha) => {
-    const { peso, pesados } = valores.digitado[linha.id] ?? SEM_DIGITAR;
-    const pesoMedioKg = lerNumero(peso);
-    const animaisPesados = lerInteiro(pesados);
-    return pesoMedioKg === null || animaisPesados === null
-      ? []
-      : [{ composicaoId: linha.id, pesoMedioKg, animaisPesados }];
+  const animaisPesados = lerInteiro(valores.pesados);
+  if (animaisPesados === null) return [];
+  return linhasComPeso(lote, valores).flatMap<LinhaPesada>((linha) => {
+    const pesoMedioKg = lerNumero((valores.digitado[linha.id] ?? SEM_DIGITAR).peso);
+    return pesoMedioKg === null ? [] : [{ composicaoId: linha.id, pesoMedioKg, animaisPesados }];
   });
 }
 
 export function oQueFaltaNaPesagem(lote: LoteDoCampo | undefined, valores: ValoresDaPesagem): string | undefined {
   if (lote === undefined) return 'Escolha o lote';
-  const pendencia = linhasComCabecas(lote)
-    .map((linha) => pendenciaDaLinha(linha, valores.digitado[linha.id] ?? SEM_DIGITAR))
-    .find((achada) => achada !== undefined);
-  if (pendencia !== undefined) return pendencia;
-  return linhasPesadas(lote, valores).length === 0 ? 'Informe o peso de ao menos uma linha' : undefined;
+  const comPeso = linhasComPeso(lote, valores);
+  if (comPeso.length === 0) return 'Informe o peso de ao menos uma linha';
+  const quantos = lerInteiro(valores.pesados);
+  if (quantos === null || quantos <= 0) return 'Informe quantos animais pesou';
+  return comPeso.some((linha) => quantos > linha.cabecas) ? 'Animais pesados acima do lote' : undefined;
 }
 
 export function fatoDaPesagem(lote: LoteDoCampo | undefined, valores: ValoresDaPesagem): FatoDoCampo | null {

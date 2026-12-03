@@ -56,23 +56,25 @@ export function FormularioDeDistribuicao({ parada }: { readonly parada: ParadaDa
       }
     >
       <CabecalhoDaInstrucao parada={parada} />
-      <ContadorDeSacos
-        rotulo="Quantos sacos colocou no cocho?"
-        sacos={valores.sacos}
-        aoMudar={(sacos) => {
-          setDados({ ...valores, sacos });
-        }}
-      />
-      {parada.instrucao.tipo === 'sacos' ? (
-        <p className="text-base leading-6">{diferencaDeSacos(valores.sacos, parada.instrucao.sacos)}</p>
-      ) : null}
-      <CamposDoCocho
-        valores={valores}
-        aoMudar={(parte) => {
-          setDados({ ...valores, ...parte });
-        }}
-      />
-      <ErroDoLancamento situacao={situacao} />
+      <div className="flex flex-col gap-5 pt-1">
+        <ContadorDeSacos
+          rotulo="Quantos sacos colocou no cocho?"
+          sacos={valores.sacos}
+          aoMudar={(sacos) => {
+            setDados({ ...valores, sacos });
+          }}
+        />
+        {parada.instrucao.tipo === 'sacos' ? (
+          <p className="text-base leading-5">{diferencaDeSacos(valores.sacos, parada.instrucao.sacos)}</p>
+        ) : null}
+        <CamposDoCocho
+          valores={valores}
+          aoMudar={(parte) => {
+            setDados({ ...valores, ...parte });
+          }}
+        />
+        <ErroDoLancamento situacao={situacao} />
+      </div>
     </TelaDoCampo>
   );
 }

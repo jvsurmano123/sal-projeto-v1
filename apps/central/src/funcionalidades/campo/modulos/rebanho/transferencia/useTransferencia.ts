@@ -59,7 +59,7 @@ export function useTransferencia() {
       setEstado(ESTADO_INICIAL);
     },
     concluir: () => {
-      void navegar(base);
+      void navegar(`/campo/${fazendaId}`);
     },
   };
 }

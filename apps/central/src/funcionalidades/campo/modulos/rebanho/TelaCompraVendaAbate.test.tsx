@@ -15,11 +15,11 @@ describe('T-545 · compra, venda e abate', () => {
   it('gerente vê que a venda precisa de aprovação e a fila guarda a decisão', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: `${BASE}/compra-venda-abate`, perfil: 'gerente' });
     await esperarTela('Compra, venda e abate');
-    expect(screen.getByText('Precisa de aprovação.')).toBeTruthy();
+    expect(screen.getByText('vão para a aprovação do dono')).toBeTruthy();
     preencher('Lote', I.loteGarrotes);
     expect(botao('Informe quantos saíram')).toBeTruthy();
     preencher('Garrote Nelore · há 100 cab', '30');
-    clicar('Salvar venda');
+    clicar('Enviar para aprovação');
     expect(await screen.findByText(/Precisa de aprovação: o gestor vai conferir/)).toBeTruthy();
     const fila = await filaDoAparelho(cofre);
     expect(fila).toHaveLength(1);
@@ -36,15 +36,15 @@ describe('T-545 · compra, venda e abate', () => {
   it('admin não vê o aviso de aprovação e lança o abate com o romaneio', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: `${BASE}/compra-venda-abate`, perfil: 'admin' });
     await esperarTela('Compra, venda e abate');
-    expect(screen.queryByText('Precisa de aprovação.')).toBeNull();
+    expect(screen.queryByText('vão para a aprovação do dono')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Abate' }));
     preencher('Lote', I.loteGarrotes);
     preencher('Garrote Nelore · há 100 cab', '10');
     expect(botao('Informe o peso vivo')).toBeTruthy();
-    preencher('Peso vivo (romaneio)', '5000');
-    preencher('Peso da carcaça (romaneio)', '5200');
+    preencher('Peso vivo total', '5000');
+    preencher('Peso de carcaça', '5200');
     expect(botao('Carcaça precisa ser menor que o peso vivo')).toBeTruthy();
-    preencher('Peso da carcaça (romaneio)', '2700');
+    preencher('Peso de carcaça', '2700');
     expect(screen.getByText('54,0%')).toBeTruthy();
     preencher('GTA (opcional)', 'GTA-123');
     clicar('Salvar abate');

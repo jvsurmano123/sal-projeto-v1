@@ -39,7 +39,7 @@ function pacoteComPastoNovo() {
 }
 
 function escolherOrigem(nome: string) {
-  fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${nome}`) }));
+  fireEvent.click(screen.getByRole('radio', { name: new RegExp(nome) }));
   clicar('Continuar');
 }
 
@@ -48,12 +48,12 @@ describe('T-543 · transferência', () => {
     const { cofre } = await renderizarNoCampo({ caminho: `${BASE}/transferencia`, perfil: 'vaqueiro' });
     await esperarTela('Transferência');
     expect(botao('Escolha o lote')).toBeTruthy();
-    escolherOrigem('Garrotes\\s*Buriti');
+    escolherOrigem('Garrotes · 100 cab');
     expect(botao('Escolha o pasto de destino')).toBeTruthy();
     preencher('Pasto do destino 1', I.pastoIpe);
     clicar('Revisar transferência');
-    expect(screen.getByText(/Precisa de aprovação\./)).toBeTruthy();
-    clicar('Salvar transferência');
+    expect(screen.getByText('Precisa de aprovação')).toBeTruthy();
+    clicar('Pedir transferência');
     expect(await screen.findByText('Aguardando aprovação')).toBeTruthy();
     const fila = await filaDoAparelho(cofre);
     expect(fila).toHaveLength(1);
@@ -78,7 +78,7 @@ describe('T-543 · transferência', () => {
       pacote: pacoteComPastoNovo(),
     });
     await esperarTela('Transferência');
-    escolherOrigem('Garrotes\\s*Buriti');
+    escolherOrigem('Garrotes · 100 cab');
     fireEvent.click(screen.getByRole('radio', { name: /Dividir entre vários pastos/ }));
     preencher('Pasto do destino 1', I.pastoIpe);
     preencher('Quantos vão para o destino 1', '60');
@@ -91,7 +91,7 @@ describe('T-543 · transferência', () => {
     preencher('Nome do lote no destino', 'Garrotes 24-B');
     expect(screen.getByText('100 de 100 ✓')).toBeTruthy();
     clicar('Revisar transferência');
-    expect(screen.queryByText(/Precisa de aprovação\./)).toBeNull();
+    expect(screen.queryByText('Precisa de aprovação')).toBeNull();
     clicar('Salvar transferência');
     expect(await screen.findByText('Salva no aparelho')).toBeTruthy();
     const fila = await filaDoAparelho(cofre);
@@ -122,7 +122,7 @@ describe('T-543 · transferência', () => {
       pacote: pacoteComPastoNovo(),
     });
     await esperarTela('Transferência');
-    escolherOrigem('Garrotes\\s*Buriti');
+    escolherOrigem('Garrotes · 100 cab');
     fireEvent.click(screen.getByRole('radio', { name: /Dividir entre vários pastos/ }));
     preencher('Pasto do destino 1', I.pastoIpe);
     preencher('Quantos vão para o destino 1', '101');

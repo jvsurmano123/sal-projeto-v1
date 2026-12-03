@@ -1,23 +1,34 @@
 import type { SugestaoDeCategoria } from '@central/dominio';
 import { sugestoesDeCategoria } from '@central/dominio';
-import { Abas } from '@central/ui';
 import { numero } from '../../componentes/formatos.ts';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { nomeDaCategoria } from './apoioDoRebanho.ts';
+import { OpcoesEmFicha } from './componentes/OpcoesEmFicha.tsx';
 import { CamposDaDesmama } from './componentes/CamposDaDesmama.tsx';
 import { MoldeDeLancamento } from './componentes/MoldeDeLancamento.tsx';
 import { SugestoesPorIdade } from './componentes/SugestoesPorIdade.tsx';
-import { DESMAMA_INICIAL, fatoDaDesmama, modoDoValor, situacaoDaDesmama } from './regrasDaDesmama.ts';
+import {
+  DESMAMA_INICIAL,
+  fatoDaDesmama,
+  modoDoValor,
+  situacaoDaDesmama,
+  type ModoDaMudanca,
+} from './regrasDaDesmama.ts';
 import { useLancarNoRebanho } from './useLancarNoRebanho.ts';
 import { useLotesDoRebanho } from './useLotesDoRebanho.ts';
 import { useValores } from './useValores.ts';
 
 export const prancheta = 'T-546' as const;
 
-const ABAS = [
-  { id: 'desmama', rotulo: 'Desmama' },
-  { id: 'mudanca_categoria', rotulo: 'Mudar categoria' },
+const OPCOES = [
+  { valor: 'desmama', rotulo: 'Desmama' },
+  { valor: 'mudanca_categoria', rotulo: 'Categoria' },
 ];
+
+function rotuloDoBotao(modo: ModoDaMudanca, cabecas: number | null): string {
+  if (cabecas !== null && cabecas > 0) return `Salvar · ${numero(cabecas)} cab`;
+  return modo === 'desmama' ? 'Salvar desmama' : 'Salvar mudança';
+}
 
 export function TelaDesmama() {
   const { campo } = useFazendaNoCampo();
@@ -37,13 +48,12 @@ export function TelaDesmama() {
       paraId: sugestao.paraId,
     });
   };
-  const desmama = valores.modo === 'desmama';
   return (
     <MoldeDeLancamento
       titulo="Desmama e categoria"
-      subtitulo="Sugestões pela idade"
+      subtitulo="Sem peso · animais mudam de categoria"
       tipoDaVoz={valores.modo}
-      rotuloDoBotao={desmama ? 'Salvar desmama' : 'Salvar mudança'}
+      rotuloDoBotao={rotuloDoBotao(valores.modo, situacao.cabecas)}
       lancamento={lancamento}
       resumoDoSalvo={`${numero(situacao.cabecas ?? 0)} cab para ${nomeDaCategoria(campo.foto, valores.paraId)}.`}
       aoSalvar={() => {
@@ -53,16 +63,15 @@ export function TelaDesmama() {
       {...(situacao.oQueFalta === undefined ? {} : { oQueFalta: situacao.oQueFalta })}
     >
       <SugestoesPorIdade foto={campo.foto} sugestoes={sugestoes} aoAplicar={aplicar} />
-      <Abas
-        rotulo="Tipo de mudança"
-        abas={ABAS}
-        ativa={valores.modo}
-        aoMudar={(id) => {
-          mudar({ modo: modoDoValor(id) });
+      <OpcoesEmFicha
+        rotulo="O que aconteceu?"
+        valor={valores.modo}
+        opcoes={OPCOES}
+        aoEscolher={(valor) => {
+          mudar({ modo: modoDoValor(valor) });
         }}
-      >
-        <CamposDaDesmama foto={campo.foto} lotes={lotes} valores={valores} situacao={situacao} mudar={mudar} />
-      </Abas>
+      />
+      <CamposDaDesmama foto={campo.foto} lotes={lotes} valores={valores} situacao={situacao} mudar={mudar} />
     </MoldeDeLancamento>
   );
 }

@@ -16,14 +16,14 @@ export type PropsModosDeDestino = {
 
 export function ModosDeDestino({ modo, total, aoEscolher }: PropsModosDeDestino) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="pb-2 text-lg leading-6 font-semibold">Para onde vai o gado?</legend>
+    <fieldset className="flex flex-col gap-2.5">
+      <legend className="pb-2.5 font-body text-lg leading-5.5 font-semibold">Para onde vai o gado?</legend>
       {MODOS.map(({ valor, rotulo }) => (
         <label
           key={valor}
           className={cn(
-            'flex min-h-14 cursor-pointer items-center gap-3 border-2 bg-card px-3 text-base leading-5',
-            modo === valor ? 'border-primary bg-status-ok-soft' : 'border-input',
+            'flex min-h-14 cursor-pointer items-center gap-3 border-2 bg-card px-3.5 py-2 text-base leading-5 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground',
+            modo === valor ? 'border-primary font-semibold' : 'border-input',
           )}
         >
           <input
@@ -34,7 +34,7 @@ export function ModosDeDestino({ modo, total, aoEscolher }: PropsModosDeDestino)
             onChange={(evento) => {
               aoEscolher(modoDoValor(evento.target.value));
             }}
-            className="size-6 accent-primary"
+            className="size-5.5 shrink-0 appearance-none rounded-full border-2 border-input checked:border-6 checked:border-primary"
           />
           {rotulo(total)}
         </label>

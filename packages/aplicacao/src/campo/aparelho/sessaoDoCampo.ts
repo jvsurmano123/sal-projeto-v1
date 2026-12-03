@@ -6,6 +6,7 @@ export type FazendaDoPerfil = { readonly id: string; readonly nome: string };
 export type PerfilDoCampo = {
   readonly usuarioId: string;
   readonly email: string;
+  readonly nome?: string | null;
   readonly usuario: UsuarioParaAutorizar;
   readonly fazendas: ReadonlyArray<FazendaDoPerfil>;
   readonly guardadoEm: string;

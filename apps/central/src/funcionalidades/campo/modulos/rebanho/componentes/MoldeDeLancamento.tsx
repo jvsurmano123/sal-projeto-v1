@@ -71,7 +71,7 @@ export function MoldeDeLancamento({
     >
       {children}
       {lancamento.erro === null ? null : (
-        <AvisoDoRebanho tom="perigo" alerta>
+        <AvisoDoRebanho tom="perigo" alerta forma="caixa">
           {lancamento.erro}
         </AvisoDoRebanho>
       )}

@@ -1,57 +1,73 @@
-import { Check, FlaskConical } from 'lucide-react';
 import { BotaoDeCampo } from '@central/ui';
 import type { RascunhoDaVoz } from '@central/aplicacao';
+import { Check, FlaskConical, Play } from 'lucide-react';
+import { diaEMes } from '../compartilhado/dia.ts';
+import { cronometro } from './telas.ts';
 
-type Props = {
-  readonly rascunho: RascunhoDaVoz;
-  readonly aoCorrigir: () => void;
-  readonly aoConfirmar: () => void;
-};
+const CAIXA_DA_VOZ = 'flex min-h-14 items-center border-l-3 border-status-info bg-status-info-soft px-3 text-base';
 
-export function RascunhoDaVozNaTela({ rascunho, aoCorrigir, aoConfirmar }: Props) {
-  const campos = Object.entries(rascunho.campos);
+type PropsDoCorpo = { readonly rascunho: RascunhoDaVoz; readonly segundos: number; readonly hoje: string };
+
+export function RascunhoDaVozNaTela({ rascunho, segundos, hoje }: PropsDoCorpo) {
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <section
         aria-label="Rascunho da voz"
-        className="flex flex-col gap-2 border-l-3 border-status-info bg-status-info-soft p-3"
+        className="flex flex-col gap-1.5 border-l-3 border-status-info bg-status-info-soft p-3.5"
       >
-        <h2 className="text-lg font-semibold text-status-info">Preenchido pela voz · confira</h2>
+        <h2 className="font-body text-base leading-5 font-semibold text-status-info">Preenchido pela voz · confira</h2>
         {rascunho.exemplo ? (
           <p className="flex w-fit items-center gap-1.5 rounded-[3px] border border-dashed border-status-estimated bg-status-estimated-soft px-2.5 py-1 text-base font-semibold text-status-estimated">
             <FlaskConical aria-hidden="true" size={16} />
             Dados de exemplo
           </p>
         ) : null}
-        <p className="text-base leading-6 italic">{`“${rascunho.transcricao}”`}</p>
+        <p className="text-base leading-5 italic">{`“${rascunho.transcricao}”`}</p>
+        <p className="flex items-center gap-1.5 text-base leading-5 font-semibold text-status-info">
+          <Play aria-hidden="true" size={16} fill="currentColor" />
+          {`Ouvir o áudio (${cronometro(segundos)})`}
+        </p>
       </section>
-      {campos.length === 0 ? null : (
-        <dl className="flex flex-col gap-2">
-          {campos.map(([nome, valor]) => (
-            <div key={nome} className="flex flex-col gap-1 border-l-3 border-status-info bg-status-info-soft p-3">
-              <dt className="text-base font-semibold">{nome}</dt>
-              <dd className="text-base">{valor}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={aoCorrigir}
-          className="min-h-18 min-w-0 flex-1 border-2 border-foreground bg-card text-xl font-semibold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground active:bg-secondary"
-        >
-          Corrigir
-        </button>
-        <BotaoDeCampo
-          className="min-w-0 flex-1"
-          onClick={aoConfirmar}
-          {...(rascunho.exemplo ? { oQueFalta: 'Exemplo · não lança nada' } : {})}
-        >
-          <Check aria-hidden="true" size={24} strokeWidth={2.5} />
-          Confirmar
-        </BotaoDeCampo>
+      {Object.entries(rascunho.campos).map(([nome, valor]) => (
+        <div key={nome} className="flex flex-col gap-1.5">
+          <p className="text-base leading-5 font-semibold">{nome}</p>
+          <p className={CAIXA_DA_VOZ}>{valor}</p>
+        </div>
+      ))}
+      <div className="flex flex-col gap-1.5">
+        <p className="text-base leading-5 font-semibold">Dia</p>
+        <p className="flex min-h-14 items-center border border-dashed border-input bg-secondary px-3 text-base">
+          {`≈ ${diaEMes(hoje)} · dia da gravação`}
+        </p>
       </div>
-    </>
+    </div>
+  );
+}
+
+type PropsDoRodape = {
+  readonly exemplo: boolean;
+  readonly aoCorrigir: () => void;
+  readonly aoConfirmar: () => void;
+};
+
+export function RodapeDoRascunho({ exemplo, aoCorrigir, aoConfirmar }: PropsDoRodape) {
+  return (
+    <div className="flex gap-2 border-t border-border bg-card px-4 pt-3 pb-4 font-body">
+      <button
+        type="button"
+        onClick={aoCorrigir}
+        className="h-18 w-30 shrink-0 border-2 border-foreground bg-card text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-foreground active:bg-secondary"
+      >
+        Corrigir
+      </button>
+      <BotaoDeCampo
+        className="min-w-0 flex-1"
+        onClick={aoConfirmar}
+        {...(exemplo ? { oQueFalta: 'Exemplo · não lança nada' } : {})}
+      >
+        <Check aria-hidden="true" size={22} strokeWidth={2.5} />
+        Confirmar
+      </BotaoDeCampo>
+    </div>
   );
 }

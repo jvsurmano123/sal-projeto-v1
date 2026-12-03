@@ -1,4 +1,4 @@
-import { NumeroComUnidade } from '@central/ui';
+import { NumeroDoCampo } from './NumeroDoCampo.tsx';
 
 export type PropsCampoDeCabecas = {
   readonly rotulo: string;
@@ -9,15 +9,6 @@ export type PropsCampoDeCabecas = {
 
 export function CampoDeCabecas({ rotulo, valor, aoMudar, erro }: PropsCampoDeCabecas) {
   return (
-    <NumeroComUnidade
-      rotulo={rotulo}
-      unidade="cab"
-      inputMode="numeric"
-      value={valor}
-      onChange={(evento) => {
-        aoMudar(evento.target.value);
-      }}
-      erro={erro}
-    />
+    <NumeroDoCampo rotulo={rotulo} unidade="cab" inputMode="numeric" valor={valor} aoMudar={aoMudar} erro={erro} />
   );
 }

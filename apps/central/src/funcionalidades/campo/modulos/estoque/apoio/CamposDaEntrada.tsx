@@ -2,6 +2,7 @@ import type { InsumoDoCampo, PacoteDoCampo } from '@central/dominio';
 import { NumeroComUnidade, cn } from '@central/ui';
 import { numero } from '../../../componentes/formatos.ts';
 import type { CalculoDaEntrada, ValoresDaEntrada } from './calculosDaEntrada.ts';
+import { NUMERO_DE_CAMPO } from './classesDeCampo.ts';
 import { DiaDoLancamento } from './DiaDoLancamento.tsx';
 import { SeletorDeInsumo } from './SeletorDeInsumo.tsx';
 
@@ -26,8 +27,8 @@ function EscolhaDaEmbalagem({
 }) {
   const opcoes = [...embalagens.map(({ id, nome }) => ({ id, nome })), { id: null, nome: 'kg' }];
   return (
-    <div role="radiogroup" aria-label="Embalagem" className="flex flex-col gap-2">
-      <span className="text-lg leading-6 font-semibold">Embalagem</span>
+    <div role="radiogroup" aria-label="Embalagem" className="flex flex-col gap-1.5">
+      <span className="text-base leading-5 font-semibold">Embalagem</span>
       <div className="flex flex-wrap gap-2">
         {opcoes.map(({ id, nome }) => (
           <button
@@ -39,7 +40,7 @@ function EscolhaDaEmbalagem({
               aoEscolher(id);
             }}
             className={cn(
-              'h-14 min-w-24 flex-1 border-2 px-3 text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+              'h-12 min-w-24 flex-1 border-2 px-3 text-base leading-5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground',
               id === escolhida ? 'border-foreground bg-foreground text-background' : 'border-input bg-card',
             )}
           >
@@ -53,14 +54,14 @@ function EscolhaDaEmbalagem({
 
 function AvisoDePreco() {
   return (
-    <section aria-label="Aviso sobre o valor" className="flex flex-col gap-1 border-2 border-dashed border-input p-3">
-      <p className="flex items-center justify-between gap-2 text-lg leading-6 font-semibold">
+    <section aria-label="Aviso sobre o valor" className="flex flex-col gap-1.5 border border-dashed border-input p-3">
+      <p className="flex items-center justify-between gap-2 text-base leading-5 font-semibold">
         Preço
-        <span className="rounded-[3px] bg-status-warning-soft px-2.5 py-1 text-base leading-4 text-status-warning">
-          pendente
+        <span className="rounded-[3px] bg-status-warning-soft px-2 py-[3px] text-base leading-4 font-semibold text-status-warning">
+          — pendente
         </span>
       </p>
-      <p className="text-base leading-6">
+      <p className="text-base leading-5">
         Você lança só a quantidade. O preço fica pendente até o gerente ou o dono completar no escritório.
       </p>
     </section>
@@ -86,8 +87,9 @@ export function CamposDaEntrada({ insumos, embalagens, valores, calculo, aoMudar
           aoMudar({ embalagemId });
         }}
       />
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         <NumeroComUnidade
+          className={NUMERO_DE_CAMPO}
           rotulo="Quantidade recebida"
           unidade={calculo.embalagemId === null ? 'kg' : 'embalagens'}
           value={valores.quantidade}
@@ -96,13 +98,13 @@ export function CamposDaEntrada({ insumos, embalagens, valores, calculo, aoMudar
           }}
         />
         {quilos === undefined ? null : (
-          <p className="text-base leading-6">{`= ${numero(quilos, 1)} kg · o saldo passa a ${numero(insumo.quilos + quilos, 1)} kg`}</p>
+          <p className="text-base leading-5">{`= ${numero(quilos, 1)} kg · o saldo passa a ${numero(insumo.quilos + quilos, 1)} kg`}</p>
         )}
       </div>
       <AvisoDePreco />
       <DiaDoLancamento rotulo="Dia da chegada" />
-      <div className="flex flex-col gap-2">
-        <label htmlFor="observacao-da-entrada" className="text-lg leading-6 font-semibold">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="observacao-da-entrada" className="text-base leading-5 font-semibold">
           Observação <span className="font-normal">(se quiser)</span>
         </label>
         <input
@@ -112,7 +114,7 @@ export function CamposDaEntrada({ insumos, embalagens, valores, calculo, aoMudar
             aoMudar({ observacao: target.value });
           }}
           placeholder="Ex.: NF 1234, fornecedor"
-          className="h-14 border-2 border-input bg-card px-3 text-lg focus-visible:border-foreground focus-visible:outline-none"
+          className="h-14 border-2 border-input bg-card px-3.5 text-base leading-5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
         />
       </div>
     </>

@@ -1,6 +1,5 @@
 import { autorizar } from '@central/dominio';
 import { useState } from 'react';
-import { diaCurto } from '../../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { AvisoDeErro } from '../compartilhado/AvisoDeErro.tsx';
@@ -8,6 +7,7 @@ import { CampoDeData } from '../compartilhado/CampoDeData.tsx';
 import { EscolhaEmBotoes } from '../compartilhado/EscolhaEmBotoes.tsx';
 import { RodapeDaRotina } from '../compartilhado/RodapeDaRotina.tsx';
 import { SeletorNativo } from '../compartilhado/SeletorNativo.tsx';
+import { opcoesDePasto } from '../compartilhado/opcoesDePasto.ts';
 import { useLancar } from '../compartilhado/useLancar.ts';
 import { AvisosDaVedacao } from './AvisosDaVedacao.tsx';
 
@@ -35,7 +35,6 @@ export function TelaVedacao() {
   const [inicio, setInicio] = useState('');
   const [fim, setFim] = useState('');
   const podeRegistrar = autorizar(perfil.usuario, { tipo: 'registrar_vedacao' }, { id: fazendaId }).ok;
-  const pastos = campo.foto.pastos.filter((pasto) => retiroId === null || pasto.retiroId === retiroId);
   const mudando =
     <T,>(acao: (valor: T) => void) =>
     (valor: T) => {
@@ -45,8 +44,8 @@ export function TelaVedacao() {
 
   return (
     <TelaDoCampo
-      titulo="Vedação de pasto"
-      subtitulo={`Hoje · ${diaCurto(campo.hoje)}`}
+      titulo="Vedação"
+      subtitulo="Pasto fechado para descanso ou reforma"
       voltarPara={`/campo/${fazendaId}/pasto`}
       rodape={
         <RodapeDaRotina
@@ -66,19 +65,21 @@ export function TelaVedacao() {
         vazio="Escolha o pasto"
         valor={pastoId}
         aoEscolher={mudando(setPastoId)}
-        opcoes={pastos.map(({ id, nome }) => ({ valor: id, rotulo: nome }))}
+        opcoes={opcoesDePasto(campo.foto, retiroId)}
       />
       <EscolhaEmBotoes
         rotulo="Motivo"
         valor={motivo}
         aoEscolher={mudando(setMotivo)}
         opcoes={[
-          { valor: 'vedacao', rotulo: 'Vedação' },
+          { valor: 'vedacao', rotulo: 'Descanso' },
           { valor: 'reforma', rotulo: 'Reforma' },
         ]}
       />
-      <CampoDeData rotulo="Início" valor={inicio} aoMudar={mudando(setInicio)} />
-      <CampoDeData rotulo="Fim" valor={fim} aoMudar={mudando(setFim)} />
+      <div className="grid grid-cols-2 gap-2">
+        <CampoDeData rotulo="Começa" valor={inicio} aoMudar={mudando(setInicio)} />
+        <CampoDeData rotulo="Termina" valor={fim} aoMudar={mudando(setFim)} />
+      </div>
       <AvisosDaVedacao
         podeRegistrar={podeRegistrar}
         jaMarcadas={campo.foto.vedacoes.filter((item) => item.pastoId === pastoId)}
