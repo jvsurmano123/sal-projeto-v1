@@ -99,10 +99,9 @@ function BarraDoPlano(props: {
   );
 }
 
-function Corpo(props: {
+function useOperacoesDoPlano(props: {
   readonly conteudo: DadosDosTratosDaTelaDePastagem;
   readonly gravacao: GravacaoDosTratos | undefined;
-  readonly nova: 'sim' | 'nao';
   readonly aoFecharNova: () => void;
 }) {
   const [operacoes, setOperacoes] = useState(props.conteudo.operacoes);
@@ -113,38 +112,65 @@ function Corpo(props: {
   const gravar = useGravacaoDosTratos({ conteudo: props.conteudo, operacoes }, props.gravacao, () => {
     setSimulado('sim');
   });
-  const alteracoes = contarAlteracoes(props.conteudo.operacoes, operacoes);
+  const fechar = () => {
+    setEditando(undefined);
+    props.aoFecharNova();
+  };
   const aplicar = (informada: OperacaoInformada) => {
     const id = editando?.id ?? `nova-${String(proximoId)}`;
     const operacao = montarOperacaoDaTela({ id, informada, conteudo: props.conteudo, anterior: editando });
     setOperacoes((atuais) =>
-      editando === undefined ? [...atuais, operacao] : atuais.map((atual) => (atual.id === editando.id ? operacao : atual)),
+      editando === undefined
+        ? [...atuais, operacao]
+        : atuais.map((atual) => (atual.id === editando.id ? operacao : atual)),
     );
     setProximoId((atual) => atual + 1);
     setEditando(undefined);
     setEditandoPlano('sim');
     props.aoFecharNova();
   };
+  return {
+    operacoes,
+    editando,
+    editandoPlano,
+    simulado,
+    gravar,
+    aplicar,
+    fechar,
+    editarPlano: () => {
+      setEditandoPlano('sim');
+    },
+    simular: () => {
+      setSimulado('sim');
+    },
+    setEditando,
+  };
+}
+
+function Corpo(props: {
+  readonly conteudo: DadosDosTratosDaTelaDePastagem;
+  readonly gravacao: GravacaoDosTratos | undefined;
+  readonly nova: 'sim' | 'nao';
+  readonly aoFecharNova: () => void;
+}) {
+  const plano = useOperacoesDoPlano(props);
+  const alteracoes = contarAlteracoes(props.conteudo.operacoes, plano.operacoes);
   return (
     <>
       <BarraDoPlano
         conteudo={props.conteudo}
         alteracoes={alteracoes}
-        acao={gravar.acao}
+        acao={plano.gravar.acao}
         gravacao={props.gravacao}
-        editando={editandoPlano}
-        aoEditar={() => {
-          setEditandoPlano('sim');
-        }}
-        aoSimular={() => {
-          setSimulado('sim');
-        }}
-        aoSalvar={gravar.salvar}
-        aoPublicar={gravar.publicar}
+        editando={plano.editandoPlano}
+        aoEditar={plano.editarPlano}
+        aoSimular={plano.simular}
+        aoSalvar={plano.gravar.salvar}
+        aoPublicar={plano.gravar.publicar}
       />
-      <Resumo operacoes={operacoes} />
-      <TabelaDeOperacoes operacoes={operacoes} aoEditar={setEditando} />
-      {operacoes.length === 0 ? (
+      <Resumo operacoes={plano.operacoes} />
+      <TabelaDeOperacoes operacoes={plano.operacoes} aoEditar={plano.setEditando} />
+      {plano.operacoes.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nenhuma operação no plano. Comece com “Nova operação”; o campo informa a execução depois de publicar.
         </p>
@@ -153,18 +179,15 @@ function Corpo(props: {
         A fazenda informa a execução no campo (data, área feita e quantidade, pode ser parcial). O insumo baixa do
         estoque. Área acima do pasto pede conferência.
       </p>
-      <AvisoSimulado ativo={simulado} />
-      {props.nova === 'sim' || editando !== undefined ? (
+      <AvisoSimulado ativo={plano.simulado} />
+      {props.nova === 'sim' || plano.editando !== undefined ? (
         <DialogoDeOperacao
           insumos={props.conteudo.insumos}
           pastos={props.conteudo.pastos}
           mesAtual={props.conteudo.mesAtual}
-          inicial={editando}
-          aoFechar={() => {
-            setEditando(undefined);
-            props.aoFecharNova();
-          }}
-          aoConfirmar={aplicar}
+          inicial={plano.editando}
+          aoFechar={plano.fechar}
+          aoConfirmar={plano.aplicar}
         />
       ) : null}
     </>

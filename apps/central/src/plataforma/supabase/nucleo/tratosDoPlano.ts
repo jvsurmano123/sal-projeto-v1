@@ -54,8 +54,9 @@ function areaDaOperacao(operacao: OperacaoLida) {
 }
 
 function areaFeita(operacao: OperacaoLida, eventos: readonly EventoDeTrato[]) {
+  const pastosDoPlano = new Set(operacao.pastos.map((pasto) => pasto.pastoId));
   return eventos
-    .filter((evento) => evento.operacaoId === operacao.id)
+    .filter((evento) => evento.operacaoId === operacao.id && pastosDoPlano.has(evento.pastoId))
     .reduce((soma, evento) => soma + evento.areaFeitaHa, 0);
 }
 
@@ -74,7 +75,14 @@ function execucoesDaOperacao(operacao: OperacaoLida, lido: LidoDosTratos): Execu
       .sort((a, b) => a.diaFato.localeCompare(b.diaFato));
     const ultimo = doPasto.at(-1);
     if (ultimo === undefined) {
-      return { pasto: nome, data: null, areaFeitaHa: 0, areaDoPastoHa: pasto.areaHa, quantidade: null, lancadoPor: null };
+      return {
+        pasto: nome,
+        data: null,
+        areaFeitaHa: 0,
+        areaDoPastoHa: pasto.areaHa,
+        quantidade: null,
+        lancadoPor: null,
+      };
     }
     return {
       pasto: nome,
@@ -87,10 +95,7 @@ function execucoesDaOperacao(operacao: OperacaoLida, lido: LidoDosTratos): Execu
   });
 }
 
-export function operacaoDaTela(
-  operacao: OperacaoLida,
-  lido: LidoDosTratos,
-): OperacaoDeTratoDaTelaDePastagem {
+export function operacaoDaTela(operacao: OperacaoLida, lido: LidoDosTratos): OperacaoDeTratoDaTelaDePastagem {
   const insumo = lido.insumos.find((conhecido) => conhecido.id === operacao.insumoId);
   const pastosDoPlano = operacao.pastos.map((pasto) => ({
     pastoId: pasto.pastoId,

@@ -78,7 +78,7 @@ describe('T-233 · tratos culturais com o Núcleo', () => {
   it('operação nova entra no rascunho e salvar manda o plano inteiro, com id nulo para a nova', async () => {
     const { salvos } = abrirComGravador();
     await adicionarOperacao();
-    expect(screen.getByText('1 alteração')).toBeTruthy();
+    expect(screen.getByText('Rascunho · 1 alteração')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
     expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
     expect(salvos).toEqual([
@@ -87,7 +87,14 @@ describe('T-233 · tratos culturais com o Núcleo', () => {
         ano: 2027,
         revisao: 3,
         operacoes: [
-          { id: 'op-1', nome: 'Calagem', insumoId: 'i1', doseKgHa: 1200, mes: 10, pastos: [{ pastoId: 'p1', areaHa: 48.5 }] },
+          {
+            id: 'op-1',
+            nome: 'Calagem',
+            insumoId: 'i1',
+            doseKgHa: 1200,
+            mes: 10,
+            pastos: [{ pastoId: 'p1', areaHa: 48.5 }],
+          },
           {
             id: null,
             nome: 'Gessagem nov/26',
@@ -111,7 +118,14 @@ describe('T-233 · tratos culturais com o Núcleo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
     expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
     expect(salvos[0]?.operacoes).toEqual([
-      { id: 'op-1', nome: 'Calagem', insumoId: 'i1', doseKgHa: 1500, mes: 10, pastos: [{ pastoId: 'p1', areaHa: 48.5 }] },
+      {
+        id: 'op-1',
+        nome: 'Calagem',
+        insumoId: 'i1',
+        doseKgHa: 1500,
+        mes: 10,
+        pastos: [{ pastoId: 'p1', areaHa: 48.5 }],
+      },
     ]);
   });
 

@@ -51,7 +51,7 @@ describe('plano de tratos lido do banco (T-233)', () => {
       areaPlanejadaHa: 68.5,
       quantidadePlanejada: 82200,
       unidade: 'kg',
-      atrasada: 'nao',
+      atrasada: 'sim',
     });
     expect(operacao.pastosDoPlano).toEqual([
       { pastoId: 'p1', nome: 'Mangueiro', areaHa: 48.5 },

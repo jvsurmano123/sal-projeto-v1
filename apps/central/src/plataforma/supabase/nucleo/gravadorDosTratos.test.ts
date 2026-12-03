@@ -39,6 +39,9 @@ describe('gravação dos tratos pelas funções do servidor (T-233)', () => {
     expect(chamadas).toHaveLength(1);
     const chamada = chamadas[0];
     expect(chamada?.funcao).toBe('salvar-rascunho');
+    const idGerado: unknown = expect.stringMatching(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
     expect(chamada?.corpo).toEqual({
       tipo: 'tratos',
       fazendaId: 'f1',
@@ -46,7 +49,7 @@ describe('gravação dos tratos pelas funções do servidor (T-233)', () => {
       revisao: 1,
       operacoes: [
         {
-          id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+          id: idGerado,
           nome: 'Calagem dez/26',
           insumoId: 'i1',
           doseKgHa: 1200,

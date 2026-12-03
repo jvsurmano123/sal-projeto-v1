@@ -4,12 +4,7 @@ import { falha, paraDiaDaFazenda, sucesso, type Fuso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { anoDoProximoPlano } from './anoDoPlano.ts';
-import {
-  planoDeTratosDoLido,
-  type EventoDeTrato,
-  type LidoDosTratos,
-  type OperacaoLida,
-} from './tratosDoPlano.ts';
+import { planoDeTratosDoLido, type EventoDeTrato, type LidoDosTratos, type OperacaoLida } from './tratosDoPlano.ts';
 
 const COLUNAS_DO_DOCUMENTO =
   'id, revisao, documento_versao!documento_versao_documento_id_fk (numero, estado, vigente_desde, entrada)';
@@ -63,7 +58,12 @@ function lerDoBanco(cliente: ClienteSupabase, fazendaId: string, ano: number) {
       .maybeSingle(),
     cliente.from('trato_operacao_vigente').select(COLUNAS_DA_VIEW).eq('fazenda_id', fazendaId).eq('ano', ano),
     cliente.from('insumo_fazenda').select('id, nome, unidade_uso').eq('fazenda_id', fazendaId).eq('ativo', true),
-    cliente.from('pasto').select('id, nome, area_oficial_ha').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+    cliente
+      .from('pasto')
+      .select('id, nome, area_oficial_ha')
+      .eq('fazenda_id', fazendaId)
+      .eq('ativo', true)
+      .order('nome'),
     cliente
       .from('evento')
       .select(COLUNAS_DO_EVENTO)
@@ -144,11 +144,33 @@ function pessoasDaFazenda(linhas: Lido[5]['data']) {
   return new Map((linhas ?? []).map((pessoa) => [pessoa.usuario_id, pessoa.nome]));
 }
 
+function insumosDoLido(linhas: Lido[2]['data']): LidoDosTratos['insumos'] {
+  return (linhas ?? []).map((insumo) => ({ id: insumo.id, nome: insumo.nome, unidade: insumo.unidade_uso }));
+}
+
+function pastosDoLido(linhas: Lido[3]['data']): LidoDosTratos['pastos'] {
+  return (linhas ?? []).map((pasto) => ({ id: pasto.id, nome: pasto.nome, areaHa: pasto.area_oficial_ha ?? 0 }));
+}
+
+function eventosDoLido(linhas: Lido[4]['data']): LidoDosTratos['eventos'] {
+  return (linhas ?? []).flatMap((linha) => {
+    const evento = eventoDaLinha(linha);
+    return evento === undefined ? [] : [evento];
+  });
+}
+
+function operacoesDoLido(documento: Lido[0]['data'], vigentes: Lido[1]): readonly OperacaoLida[] | undefined {
+  const { rascunho } = versoesDoDocumento(documento);
+  const doRascunho = operacoesDoRascunho(rascunho?.entrada);
+  if (rascunho !== undefined && doRascunho === undefined) return undefined;
+  return doRascunho ?? operacoesDaView(vigentes.data ?? []);
+}
+
 function montarConteudo(ano: number, mesAtual: number, lido: Lido): LidoDosTratos | undefined {
   const [documento, vigentes, insumos, pastos, eventos, pessoas] = lido;
   const { publicada, rascunho } = versoesDoDocumento(documento.data);
-  const operacoesDoBanco = operacoesDoRascunho(rascunho?.entrada);
-  if (rascunho !== undefined && operacoesDoBanco === undefined) return undefined;
+  const operacoes = operacoesDoLido(documento.data, vigentes);
+  if (operacoes === undefined) return undefined;
   return {
     ano,
     mesAtual,
@@ -156,18 +178,11 @@ function montarConteudo(ano: number, mesAtual: number, lido: Lido): LidoDosTrato
     versaoPublicada: publicada?.numero ?? 0,
     vigenteDesde: publicada?.vigente_desde ?? null,
     emRascunho: rascunho === undefined ? 'nao' : 'sim',
-    operacoes: operacoesDoBanco ?? operacoesDaView(vigentes.data ?? []),
-    insumos: (insumos.data ?? []).map((insumo) => ({
-      id: insumo.id,
-      nome: insumo.nome,
-      unidade: insumo.unidade_uso,
-    })),
-    pastos: (pastos.data ?? []).map((pasto) => ({ id: pasto.id, nome: pasto.nome, areaHa: pasto.area_oficial_ha ?? 0 })),
+    operacoes,
+    insumos: insumosDoLido(insumos.data),
+    pastos: pastosDoLido(pastos.data),
     autores: pessoasDaFazenda(pessoas.data),
-    eventos: (eventos.data ?? []).flatMap((linha) => {
-      const evento = eventoDaLinha(linha);
-      return evento === undefined ? [] : [evento];
-    }),
+    eventos: eventosDoLido(eventos.data),
   };
 }
 

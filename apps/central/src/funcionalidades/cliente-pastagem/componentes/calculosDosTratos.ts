@@ -5,7 +5,8 @@ import type {
 } from '@central/aplicacao';
 
 const MENSAGENS_DA_RECUSA: Readonly<Record<string, string>> = {
-  rascunho_desatualizado: 'Outra pessoa mudou este rascunho depois que você abriu. Recarregue a tela e refaça a mudança.',
+  rascunho_desatualizado:
+    'Outra pessoa mudou este rascunho depois que você abriu. Recarregue a tela e refaça a mudança.',
   versao_desatualizada: 'Saiu uma versão nova depois que você abriu. Recarregue a tela antes de publicar.',
   sem_rascunho: 'Não há rascunho para publicar. Salve uma mudança antes.',
   sem_permissao: 'Você não tem permissão para mudar os tratos desta fazenda.',

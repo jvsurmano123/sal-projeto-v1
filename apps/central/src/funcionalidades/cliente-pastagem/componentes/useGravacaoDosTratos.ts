@@ -26,10 +26,7 @@ function versaoEsperada(conteudo: DadosDosTratosDaTelaDePastagem) {
 }
 
 export function useGravacaoDosTratos(
-  {
-    conteudo,
-    operacoes,
-  }: { readonly conteudo: DadosDosTratosDaTelaDePastagem; readonly operacoes: Operacoes },
+  { conteudo, operacoes }: { readonly conteudo: DadosDosTratosDaTelaDePastagem; readonly operacoes: Operacoes },
   gravacao: GravacaoDosTratos | undefined,
   aoSimular: () => void,
 ) {

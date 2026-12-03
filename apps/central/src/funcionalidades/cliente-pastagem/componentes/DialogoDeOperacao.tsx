@@ -27,7 +27,7 @@ function areaEmTexto(areaHa: number) {
 }
 
 function rascunhoInicial(props: {
-  readonly inicial: OperacaoDeTratoDaTelaDePastagem | undefined;
+  readonly inicial?: OperacaoDeTratoDaTelaDePastagem | undefined;
   readonly insumos: readonly InsumoDoDialogo[];
   readonly mesAtual: number;
 }): Rascunho {
@@ -44,6 +44,16 @@ function rascunhoInicial(props: {
   };
 }
 
+type ParteDoPasto = { readonly informado: { pastoId: string; areaHa: number } } | { readonly erro: string };
+
+function parteDoPasto(pasto: PastoDoDialogo, area: string): ParteDoPasto {
+  const areaHa = decimal(area);
+  if (!Number.isFinite(areaHa) || areaHa <= 0) return { erro: `Informe a área de ${pasto.nome} (maior que zero).` };
+  if (areaHa > pasto.areaHa)
+    return { erro: `A área de ${pasto.nome} passa da área oficial (${areaEmTexto(pasto.areaHa)} ha).` };
+  return { informado: { pastoId: pasto.pastoId, areaHa } };
+}
+
 function validar(rascunho: Rascunho, pastos: readonly PastoDoDialogo[]): OperacaoInformada | string {
   if (rascunho.nome.trim() === '') return 'Dê um nome à operação (ex.: Calagem dez/26).';
   if (rascunho.insumoId === '') return 'Escolha o insumo da operação.';
@@ -54,12 +64,17 @@ function validar(rascunho: Rascunho, pastos: readonly PastoDoDialogo[]): Operaca
   for (const escolhido of rascunho.escolhidos) {
     const pasto = pastos.find((conhecido) => conhecido.pastoId === escolhido.pastoId);
     if (pasto === undefined) continue;
-    const areaHa = decimal(escolhido.area);
-    if (!Number.isFinite(areaHa) || areaHa <= 0) return `Informe a área de ${pasto.nome} (maior que zero).`;
-    if (areaHa > pasto.areaHa) return `A área de ${pasto.nome} passa da área oficial (${areaEmTexto(pasto.areaHa)} ha).`;
-    informados.push({ pastoId: pasto.pastoId, areaHa });
+    const parte = parteDoPasto(pasto, escolhido.area);
+    if ('erro' in parte) return parte.erro;
+    informados.push(parte.informado);
   }
-  return { nome: rascunho.nome.trim(), insumoId: rascunho.insumoId, doseKgHa: dose, mes: rascunho.mes, pastos: informados };
+  return {
+    nome: rascunho.nome.trim(),
+    insumoId: rascunho.insumoId,
+    doseKgHa: dose,
+    mes: rascunho.mes,
+    pastos: informados,
+  };
 }
 
 function LinhaDoPasto(props: {
@@ -142,6 +157,43 @@ function CamposDaOperacao(props: {
   );
 }
 
+function CampoDePastos(props: {
+  readonly pastos: readonly PastoDoDialogo[];
+  readonly escolhidos: readonly Escolhido[];
+  readonly aoMudar: (escolhidos: readonly Escolhido[]) => void;
+}) {
+  const { pastos, escolhidos } = props;
+  return (
+    <fieldset className="flex flex-col">
+      <legend className="mb-1 text-[13px] font-medium">Pastos e área</legend>
+      {pastos.map((pasto) => {
+        const escolhido = escolhidos.find((conhecido) => conhecido.pastoId === pasto.pastoId);
+        return (
+          <LinhaDoPasto
+            key={pasto.pastoId}
+            pasto={pasto}
+            escolhido={escolhido}
+            aoMarcar={(marcado) => {
+              props.aoMudar(
+                marcado
+                  ? [...escolhidos, { pastoId: pasto.pastoId, area: areaEmTexto(pasto.areaHa) }]
+                  : escolhidos.filter((conhecido) => conhecido.pastoId !== pasto.pastoId),
+              );
+            }}
+            aoMudarArea={(area) => {
+              props.aoMudar(
+                escolhidos.map((conhecido) =>
+                  conhecido.pastoId === pasto.pastoId ? { ...conhecido, area } : conhecido,
+                ),
+              );
+            }}
+          />
+        );
+      })}
+    </fieldset>
+  );
+}
+
 export function DialogoDeOperacao(props: {
   readonly insumos: readonly InsumoDoDialogo[];
   readonly pastos: readonly PastoDoDialogo[];
@@ -179,33 +231,13 @@ export function DialogoDeOperacao(props: {
     >
       <p className="text-sm text-muted-foreground">Entra no rascunho do plano de tratos e vale depois de publicar.</p>
       <CamposDaOperacao rascunho={rascunho} insumos={props.insumos} aoMudar={mudar} />
-      <fieldset className="flex flex-col">
-        <legend className="mb-1 text-[13px] font-medium">Pastos e área</legend>
-        {props.pastos.map((pasto) => {
-          const escolhido = rascunho.escolhidos.find((conhecido) => conhecido.pastoId === pasto.pastoId);
-          return (
-            <LinhaDoPasto
-              key={pasto.pastoId}
-              pasto={pasto}
-              escolhido={escolhido}
-              aoMarcar={(marcado) => {
-                mudar({
-                  escolhidos: marcado
-                    ? [...rascunho.escolhidos, { pastoId: pasto.pastoId, area: areaEmTexto(pasto.areaHa) }]
-                    : rascunho.escolhidos.filter((conhecido) => conhecido.pastoId !== pasto.pastoId),
-                });
-              }}
-              aoMudarArea={(area) => {
-                mudar({
-                  escolhidos: rascunho.escolhidos.map((conhecido) =>
-                    conhecido.pastoId === pasto.pastoId ? { ...conhecido, area } : conhecido,
-                  ),
-                });
-              }}
-            />
-          );
-        })}
-      </fieldset>
+      <CampoDePastos
+        pastos={props.pastos}
+        escolhidos={rascunho.escolhidos}
+        aoMudar={(escolhidos) => {
+          mudar({ escolhidos });
+        }}
+      />
       {semInsumos ? (
         <p className="text-sm text-muted-foreground">
           A fazenda não tem insumo ativo no estoque. Cadastre no estoque antes.
