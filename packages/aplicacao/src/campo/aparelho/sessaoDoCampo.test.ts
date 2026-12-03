@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { falha, sucesso } from '@central/dominio';
+import { usuarioDoCampo } from '@central/dominio/testes';
+import {
+  criarAbrirCampo,
+  criarSairDoCampo,
+  type ErroDoPerfil,
+  type GuardaDoPerfil,
+  type PerfilDoCampo,
+} from './sessaoDoCampo.ts';
+
+const PERFIL: PerfilDoCampo = {
+  usuarioId: 'u-1',
+  email: 'capataz@exemplo.test',
+  usuario: usuarioDoCampo('capataz'),
+  fazendas: [{ id: 'f-1', nome: 'Fazenda de teste' }],
+  guardadoEm: '2026-12-03T10:00:00.000Z',
+};
+
+function montar(resposta: PerfilDoCampo | ErroDoPerfil, guardado: PerfilDoCampo | null = null) {
+  let noAparelho = guardado;
+  let saiu = false;
+  const guarda: GuardaDoPerfil = {
+    lerUltimo: () => Promise.resolve(noAparelho),
+    guardar: (perfil) => {
+      noAparelho = perfil;
+      return Promise.resolve();
+    },
+    esquecer: () => {
+      noAparelho = null;
+      return Promise.resolve();
+    },
+  };
+  const servidor = {
+    lerPerfil: () => Promise.resolve('codigo' in resposta ? falha(resposta) : sucesso(resposta)),
+    sair: () => {
+      saiu = true;
+      return Promise.resolve();
+    },
+  };
+  return {
+    abrir: criarAbrirCampo({ guarda, servidor }),
+    sair: criarSairDoCampo({ guarda, servidor }),
+    noAparelho: () => noAparelho,
+    saiu: () => saiu,
+  };
+}
+
+describe('abrir o campo', () => {
+  it('com internet, lê o perfil no servidor e guarda no aparelho para abrir sem sinal depois', async () => {
+    const campo = montar(PERFIL);
+    expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'servidor' });
+    expect(campo.noAparelho()).toEqual(PERFIL);
+  });
+
+  it('sem internet, abre com o perfil guardado no aparelho (D-209: sem limite de dias offline)', async () => {
+    const campo = montar({ codigo: 'sem_conexao' }, PERFIL);
+    expect(await campo.abrir()).toEqual({ tipo: 'pronto', perfil: PERFIL, origem: 'aparelho' });
+  });
+
+  it('sem internet e sem perfil guardado, avisa que precisa de sinal na primeira vez', async () => {
+    const campo = montar({ codigo: 'sem_conexao' });
+    expect(await campo.abrir()).toEqual({ tipo: 'sem_internet_e_sem_perfil' });
+  });
+
+  it('sessão encerrada no servidor esquece o perfil guardado e pede para entrar de novo', async () => {
+    const campo = montar({ codigo: 'sem_sessao' }, PERFIL);
+    expect(await campo.abrir()).toEqual({ tipo: 'sem_sessao' });
+    expect(campo.noAparelho()).toBeNull();
+  });
+
+  it('falha do servidor sem perfil guardado não abre o campo', async () => {
+    const campo = montar({ codigo: 'falha_no_servidor' });
+    expect(await campo.abrir()).toEqual({ tipo: 'falha_no_servidor' });
+  });
+
+  it('sair esquece o perfil do aparelho e encerra a sessão', async () => {
+    const campo = montar(PERFIL, PERFIL);
+    await campo.sair();
+    expect(campo.noAparelho()).toBeNull();
+    expect(campo.saiu()).toBe(true);
+  });
+});

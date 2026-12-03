@@ -17,3 +17,9 @@ export {
   type TratoInformado,
   type TratoRegistrado,
 } from './tratoExecutado.ts';
+export {
+  criarEventoDoTratoExecutado,
+  type DadosDoTratoExecutado,
+  type ErroDoEventoDoTratoExecutado,
+  type EventoDoTratoExecutado,
+} from './eventoDoTratoExecutado.ts';

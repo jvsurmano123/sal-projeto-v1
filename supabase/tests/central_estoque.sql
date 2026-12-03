@@ -324,6 +324,75 @@ SELECT pg_temp.confere('D-054 · admin da B vê os valores em R$ da B e não os 
   pg_temp.contagem('estoque_custo', :'faz_a') || '|' || pg_temp.contagem('estoque_entrada_preco', :'faz_a') || ' · ' ||
   pg_temp.contagem('estoque_custo', :'faz_b') || '|' || pg_temp.contagem('estoque_entrada_preco', :'faz_b'));
 
+RESET ROLE;
+
+CREATE FUNCTION pg_temp.o_que_le_dos_custos(p_fazenda text) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.tenta('SELECT custo_kg FROM central.insumo_fazenda') || '|' ||
+         pg_temp.tenta('SELECT custo_kg FROM central.pan_suplemento') || '|' ||
+         pg_temp.tenta('SELECT id, nome, estoque_seguranca_kg FROM central.insumo_fazenda') || '|' ||
+         ((SELECT count(*) FROM central.insumo_custo WHERE fazenda_id = p_fazenda::uuid) > 0)::text
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.o_que_le_dos_custos(text) TO authenticated;
+
+SET LOCAL ROLE authenticated;
+
+SELECT pg_temp.como(:'adm');
+SELECT pg_temp.confere('D-054 · admin: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|true',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · admin: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'ger');
+SELECT pg_temp.confere('D-054 · gerente: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|true',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · gerente: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'dono');
+SELECT pg_temp.confere('D-054 · dono do cliente: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|true',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · dono do cliente: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'cons');
+SELECT pg_temp.confere('D-054 · consultor responsável: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|true',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · consultor responsável: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'cap');
+SELECT pg_temp.confere('D-054 · capataz: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|false',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · capataz: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'vaq');
+SELECT pg_temp.confere('D-054 · vaqueiro: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|false',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · vaqueiro: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'sup');
+SELECT pg_temp.confere('D-054 · suplementador: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|false',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · suplementador: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'lei');
+SELECT pg_temp.confere('D-054 · leitura: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|false',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · leitura: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+SELECT pg_temp.como(:'adm_b');
+SELECT pg_temp.confere('D-054 · admin de outra fazenda: custo do insumo e do PAN só pela visão de quem vê R$', '42501|42501|ok|false',
+  pg_temp.o_que_le_dos_custos(:'faz_a'));
+SELECT pg_temp.confere('D-054 · admin de outra fazenda: a visão do custo do PAN segue a mesma regra', 'true',
+  (SELECT bool_and(central.ve_valores_em_reais(fazenda_id)) IS NOT FALSE FROM central.pan_suplemento_custo)::text);
+
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', json_build_object('sub', :'cons', 'role', 'authenticated', 'aal', 'aal1')::text, true);
 SELECT pg_temp.confere('D-740 · consultor só com a senha (aal1) não lê estoque, custo, preço nem catálogo', '0|0|0|0|0 · 0',
   pg_temp.o_que_le(:'faz_a') || ' · ' || (SELECT count(*)::text FROM central.insumo_catalogo));

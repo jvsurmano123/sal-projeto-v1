@@ -32,7 +32,7 @@ export function criarLeitorDeNutricaoSupabase(cliente: ClienteSupabase) {
     lerCustosDosInsumos: async (fazendaId) =>
       lerResposta(
         await cliente
-          .from('insumo_fazenda')
+          .from('insumo_custo')
           .select(COLUNAS_DO_CUSTO_DO_INSUMO)
           .eq('fazenda_id', fazendaId)
           .eq('ativo', true),

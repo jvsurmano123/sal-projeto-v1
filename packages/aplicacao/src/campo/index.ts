@@ -1,0 +1,57 @@
+export type { GeradorDeIdDeEvento, RegistradorDeEventos, RepositorioDeEventos } from './portas.ts';
+export {
+  criarRegistrarLancamento,
+  type ComandoDeRegistrarLancamento,
+  type DependenciasDosLancamentos,
+  type ErroDeRegistrarLancamento,
+} from './servidor/registrarLancamento.ts';
+export {
+  criarDecidirLancamento,
+  type ComandoDeDecidirLancamento,
+  type ErroDeDecidirLancamento,
+} from './servidor/decidirLancamento.ts';
+export type {
+  DecisaoDoLancamento,
+  DecisaoDoServidor,
+  FalhaDaGravacaoDoLancamento,
+  GravacaoDoLancamento,
+  LancamentoGravado,
+  LancamentoParaDecidir,
+  RepositorioDosLancamentos,
+} from './servidor/portas.ts';
+export type {
+  CofreDoCampo,
+  ErroNoEnvio,
+  ItemDaFila,
+  MarcacaoDoItem,
+  NovoItemDaFila,
+  ResultadoDoEnvio,
+  ServidorDoCampo,
+} from './aparelho/portas.ts';
+export {
+  criarLancarNoCampo,
+  type ComandoDeLancarNoCampo,
+  type ErroDeLancarNoCampo,
+  type LancadoNoAparelho,
+} from './aparelho/lancarNoCampo.ts';
+export { criarSincronizarCampo, type ComandoDeSincronizarCampo } from './aparelho/sincronizarCampo.ts';
+export { criarLerCampo, type CampoNoAparelho } from './aparelho/lerCampo.ts';
+export {
+  criarAbrirCampo,
+  criarSairDoCampo,
+  type AberturaDoCampo,
+  type ErroDoPerfil,
+  type FazendaDoPerfil,
+  type GuardaDoPerfil,
+  type PerfilDoCampo,
+  type ServidorDoPerfil,
+} from './aparelho/sessaoDoCampo.ts';
+export {
+  ligarCampoNoAparelho,
+  type AdaptadoresDoCampoNoAparelho,
+  type CasosDeUsoDoCampo,
+  type ConexaoDoAparelho,
+  type RascunhoDaVoz,
+  type TranscritorDaVoz,
+} from './aparelho/ligarCampoNoAparelho.ts';
+export { criarDescartarDoCampo, type ComandoDeDescartar, type ErroDeDescartar } from './aparelho/descartarDoCampo.ts';

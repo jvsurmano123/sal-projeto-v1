@@ -56,7 +56,7 @@ END $$;
 CREATE TEMP TABLE tabela_de_padrao (nome text PRIMARY KEY, linhas_v1 int) ON COMMIT DROP;
 GRANT SELECT ON tabela_de_padrao TO anon, authenticated, service_role;
 INSERT INTO tabela_de_padrao VALUES
-  ('padrao_versao', 3), ('categoria_animal', 19), ('forrageira', 14), ('parametro_manejo', 1),
+  ('padrao_versao', 5), ('categoria_animal', 19), ('forrageira', 14), ('parametro_manejo', 1),
   ('tamanho_maximo_lote', 5), ('curva_ganho', 5);
 
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
@@ -106,7 +106,8 @@ INSERT INTO central.padrao_ajuste_fazenda (id, fazenda_id, padrao_versao_id, pad
 
 SELECT pg_temp.confere('D-047 · versão 1 publicada de categorias, forrageiras e parâmetros de manejo',
   'categorias:1:publicada:2026-12-01,forrageiras:1:publicada:2026-12-01,parametros_manejo:1:publicada:2026-12-01',
-  (SELECT string_agg(tipo || ':' || numero || ':' || estado || ':' || vigente_desde, ',' ORDER BY tipo) FROM central.padrao_versao));
+  (SELECT string_agg(tipo || ':' || numero || ':' || estado || ':' || vigente_desde, ',' ORDER BY tipo) FROM central.padrao_versao
+   WHERE tipo IN ('categorias', 'forrageiras', 'parametros_manejo')));
 
 SELECT pg_temp.confere('D-906 · as 18 categorias com a UA de referência, na ordem da lista',
   'bezerro_mamando:macho:0.25:bezerros,bezerra_mamando:femea:0.25:bezerras,bezerro_desmamado:macho:0.45:bezerros,'

@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
+import { rotasDoCampo } from '../funcionalidades/campo';
 import {
   ABA_INICIAL,
   ContadorDaCarteira,
@@ -28,16 +29,12 @@ import { rotasPublicasDoAcesso } from './rotasDoAcesso.tsx';
 import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
 import { ROTAS_DO_CLIENTE } from './rotasDoCliente.tsx';
-import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
+import { Inicio, PaginaNaoEncontrada } from './paginas';
 
 export type ConfiguracaoDasRotas = {
   readonly flags: Flags;
   readonly enderecoDoAppAtual: string;
 };
-
-function rotasDoCampo(flags: Flags): RouteObject[] {
-  return flags.blocoCampo === 'ligada' ? [{ path: '/campo', element: <InicioDoCampo /> }] : [];
-}
 
 function rotasDoNucleo(flags: Flags): RouteObject[] {
   const completa = flags.centralCompleta === 'ligada';
@@ -100,9 +97,10 @@ export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas)
       path: CAMINHO_DE_ENTRAR,
       element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
     },
+    ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
     {
       element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
-      children: [...rotasDoCampo(flags), ...rotasDoInicio(flags)],
+      children: rotasDoInicio(flags),
     },
   ];
 }

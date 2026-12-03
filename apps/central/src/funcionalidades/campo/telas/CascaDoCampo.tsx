@@ -1,0 +1,54 @@
+import { DatabaseZap, LoaderCircle } from 'lucide-react';
+import { Outlet, useParams } from 'react-router';
+import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
+import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
+import { useCampoNoAparelho } from '../dados/useCampoNoAparelho.ts';
+import { useSincronizacao } from '../dados/useSincronizacao.ts';
+import { usePerfilDoCampo } from './PortaoDoCampo.tsx';
+
+export const prancheta = 'S-04' as const;
+
+export function CascaDoCampo() {
+  const { fazendaId = '' } = useParams();
+  const perfil = usePerfilDoCampo();
+  const leitura = useCampoNoAparelho(fazendaId);
+  const { online, envio, sincronizar } = useSincronizacao(fazendaId, perfil.usuarioId);
+  if (leitura.tipo === 'pronta') {
+    return (
+      <ProvedorDaFazendaNoCampo
+        perfil={perfil}
+        fazendaId={fazendaId}
+        campo={leitura.campo}
+        online={online}
+        envio={envio}
+        sincronizar={sincronizar}
+      >
+        <Outlet />
+      </ProvedorDaFazendaNoCampo>
+    );
+  }
+  return (
+    <main className="flex min-h-dvh flex-col gap-4 bg-background p-4 font-body text-foreground">
+      {leitura.tipo === 'lendo' ? (
+        <p role="status" className="flex items-center gap-2 text-base">
+          <LoaderCircle aria-hidden="true" size={20} className="motion-safe:animate-spin" />
+          Lendo o aparelho…
+        </p>
+      ) : (
+        <EstadoDoCampo
+          icone={DatabaseZap}
+          titulo="O aparelho ainda não tem os dados da fazenda"
+          acao={{
+            rotulo: online ? 'Preparar para o campo' : 'Sem sinal: conecte para preparar',
+            aoClicar: () => void sincronizar(),
+            carregando: envio.tipo === 'enviando',
+          }}
+        >
+          {envio.tipo === 'falhou'
+            ? 'Não foi possível baixar agora. Tente de novo perto do Wi-Fi da sede.'
+            : 'Baixe uma vez com internet. Depois você lança sem sinal.'}
+        </EstadoDoCampo>
+      )}
+    </main>
+  );
+}

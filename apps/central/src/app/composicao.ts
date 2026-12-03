@@ -32,6 +32,7 @@ import {
   criarPlanejamentoDaFazendaExemploEmMemoria,
   criarVinculosDeConsultorResponsavelEmMemoria,
 } from '@central/aplicacao/testes';
+import { comporCampoNoAparelho } from '../plataforma/campo/composicaoDoCampo.ts';
 import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
 import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
@@ -39,7 +40,7 @@ import { paginaDoClienteDeExemplo } from '../plataforma/exemplo';
 import { exemplosDaCentral } from '../plataforma/memoria/exemplos/index.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
-import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
+import { clienteSupabaseCompartilhado } from '../plataforma/supabase/clienteSupabase';
 import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
 import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
 import { criarAdaptadoresDaGestaoSupabase } from '../plataforma/supabase/gestaoSupabase.ts';
@@ -162,7 +163,7 @@ export function comporCasosDeUso(
   armazenamento: Storage,
   nucleo: EstadoDaFlag = flags.nucleo,
 ): CasosDeUso {
-  const cliente = criarClienteSupabase(ambiente.supabase);
+  const cliente = clienteSupabaseCompartilhado(ambiente.supabase);
   const papeis = criarLeitorDePapeisSupabase(cliente);
   const carteira = criarLeitorDaCarteiraSupabase(cliente);
   const real = nucleoReal(nucleo, cliente);
@@ -184,3 +185,7 @@ export function comporCasosDeUso(
 }
 
 export type CasosDeUso = TrocarComandos<ReturnType<typeof ligarCasosDeUso>>;
+
+export function comporCampo(ambiente: Ambiente, janela: Window) {
+  return comporCampoNoAparelho(clienteSupabaseCompartilhado(ambiente.supabase), janela);
+}
