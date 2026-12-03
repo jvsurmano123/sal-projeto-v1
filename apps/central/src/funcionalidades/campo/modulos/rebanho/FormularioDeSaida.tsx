@@ -32,7 +32,7 @@ export function FormularioDeSaida({ tipo, aoMudarAba }: PropsFormularioDeSaida) 
       titulo="Compra, venda e abate"
       subtitulo={nome}
       tipoDaVoz={tipo}
-      rotuloDoBotao={`Salvar ${nome.toLowerCase()}`}
+      rotuloDoBotao={decisao === 'pode_com_aprovacao' ? 'Enviar para aprovação' : `Salvar ${nome.toLowerCase()}`}
       lancamento={lancamento}
       resumoDoSalvo={`${nome} de ${numero(totalQueSai(situacao.linhas))} cab de ${situacao.lote?.nome ?? 'lote'}.`}
       aoSalvar={() => {
@@ -42,8 +42,8 @@ export function FormularioDeSaida({ tipo, aoMudarAba }: PropsFormularioDeSaida) 
       {...(situacao.oQueFalta === undefined ? {} : { oQueFalta: situacao.oQueFalta })}
     >
       <AbasDoComercio ativa={tipo} aoMudar={aoMudarAba}>
-        <AvisoDeAprovacao decisao={decisao} />
         <LoteEDia
+          rotuloDoDia="Dia do embarque"
           lotes={lotes}
           valor={valores.loteId}
           aoMudar={(loteId) => {
@@ -59,6 +59,7 @@ export function FormularioDeSaida({ tipo, aoMudarAba }: PropsFormularioDeSaida) 
           }}
         />
         <CamposDoRomaneio tipo={tipo} valores={valores} situacao={situacao} mudar={mudar} />
+        <AvisoDeAprovacao decisao={decisao} cabecas={totalQueSai(situacao.linhas)} />
       </AbasDoComercio>
     </MoldeDeLancamento>
   );

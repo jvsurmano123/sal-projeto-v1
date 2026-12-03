@@ -12,7 +12,7 @@ describe('T-510 · lista de cochos do retiro', () => {
   it('capataz com um retiro cai direto nos cochos dele, com instrução em sacos', async () => {
     await renderizarNoCampo({ caminho: LISTA, perfil: 'capataz', retiros: [I.retiroNorte] });
     expect(await screen.findByText('Cocho do Buriti')).toBeTruthy();
-    expect(screen.getByText('Retiro Norte · qui, 03/12', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Retiro Norte · qui 03/12', { exact: false })).toBeTruthy();
     expect(screen.getByText('1', { selector: 'span' })).toBeTruthy();
     expect(screen.getByText('Lote Garrotes · 100 cab')).toBeTruthy();
   });

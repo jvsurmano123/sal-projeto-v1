@@ -1,5 +1,6 @@
 import { NumeroComUnidade, cn } from '@central/ui';
 import { Check } from 'lucide-react';
+import { NUMERO_DE_CAMPO } from './classesDeCampo.ts';
 
 export type PropsReservatorioDoCocho = {
   readonly tem: boolean;
@@ -20,11 +21,11 @@ function Opcao({ marcada, rotulo, aoEscolher }: PropsDaOpcao) {
       aria-checked={marcada}
       onClick={aoEscolher}
       className={cn(
-        'flex h-14 flex-1 items-center justify-center gap-2 border-2 text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+        'flex h-14 flex-1 items-center justify-center gap-2 border-2 text-[17px] font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground',
         marcada ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card text-foreground',
       )}
     >
-      {marcada ? <Check aria-hidden="true" size={22} /> : null}
+      {marcada ? <Check aria-hidden="true" size={20} strokeWidth={2.5} /> : null}
       {rotulo}
     </button>
   );
@@ -33,9 +34,9 @@ function Opcao({ marcada, rotulo, aoEscolher }: PropsDaOpcao) {
 export function ReservatorioDoCocho(props: PropsReservatorioDoCocho) {
   const { tem, antes, colocou, aoMudarTem, aoMudarAntes, aoMudarColocou } = props;
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-lg leading-6 font-semibold">Tem reservatório?</legend>
-      <div role="radiogroup" aria-label="Tem reservatório?" className="flex">
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-base leading-5 font-semibold">Tem reservatório?</legend>
+      <div role="radiogroup" aria-label="Tem reservatório?" className="flex gap-2">
         <Opcao
           marcada={tem}
           rotulo="Sim"
@@ -52,8 +53,9 @@ export function ReservatorioDoCocho(props: PropsReservatorioDoCocho) {
         />
       </div>
       {tem ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <NumeroComUnidade
+            className={NUMERO_DE_CAMPO}
             rotulo="Tinha antes"
             unidade="sacos"
             inputMode="numeric"
@@ -63,6 +65,7 @@ export function ReservatorioDoCocho(props: PropsReservatorioDoCocho) {
             }}
           />
           <NumeroComUnidade
+            className={NUMERO_DE_CAMPO}
             rotulo="Colocou"
             unidade="sacos"
             inputMode="numeric"

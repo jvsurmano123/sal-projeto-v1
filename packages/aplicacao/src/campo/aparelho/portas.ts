@@ -20,6 +20,7 @@ export type CofreDoCampo = {
   readonly enfileirar: (item: NovoItemDaFila) => Promise<void>;
   readonly marcar: (marcacoes: ReadonlyArray<MarcacaoDoItem>) => Promise<void>;
   readonly descartar: (id: string) => Promise<void>;
+  readonly reabrir: (id: string) => Promise<void>;
   readonly observar: (aoMudar: () => void) => () => void;
 };
 

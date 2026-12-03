@@ -1,8 +1,10 @@
 import { numero } from '../../componentes/formatos.ts';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
+import { mesEAno, nomeDoPasto, resumoDasMaes } from './apoioDoRebanho.ts';
 import { CampoDeObservacao } from './componentes/CampoDeObservacao.tsx';
+import { CampoDeSelecao } from './componentes/CampoDeSelecao.tsx';
+import { DiaDoFato } from './componentes/DiaDoFato.tsx';
 import { LinhasDoNascimento } from './componentes/LinhasDoNascimento.tsx';
-import { LoteEDia } from './componentes/LoteEDia.tsx';
 import { MoldeDeLancamento } from './componentes/MoldeDeLancamento.tsx';
 import { fatoDoNascimento, NASCIMENTO_INICIAL, oQueFaltaNoNascimento, totalDosNascidos } from './regrasDoNascimento.ts';
 import { useLancarNoRebanho } from './useLancarNoRebanho.ts';
@@ -18,12 +20,14 @@ export function TelaNascimento() {
   const { valores, mudar, limpar } = useValores(NASCIMENTO_INICIAL);
   const total = totalDosNascidos(valores);
   const oQueFalta = oQueFaltaNoNascimento(valores);
+  const lote = lotes.find(({ id }) => id === valores.loteId);
+  const dica = resumoDasMaes(campo.foto, lote);
   return (
     <MoldeDeLancamento
       titulo="Nascimento"
-      subtitulo="Bezerros nascidos ao pé da vaca"
+      subtitulo='Bezerros entram como "ao pé"'
       tipoDaVoz="nascimento"
-      rotuloDoBotao="Salvar nascimento"
+      rotuloDoBotao={total > 0 ? `Salvar · ${numero(total)} bezerros` : 'Salvar nascimento'}
       lancamento={lancamento}
       resumoDoSalvo={`${numero(total)} bezerros ao pé.`}
       aoSalvar={() => {
@@ -32,25 +36,35 @@ export function TelaNascimento() {
       aoLancarOutro={limpar}
       {...(oQueFalta === undefined ? {} : { oQueFalta })}
     >
-      <LoteEDia
-        lotes={lotes}
-        rotulo="Lote das mães"
-        valor={valores.loteId}
-        aoMudar={(loteId) => {
-          mudar({ loteId });
-        }}
-      />
-      <LinhasDoNascimento foto={campo.foto} valores={valores} mudar={mudar} />
-      <p className="flex items-center justify-between border-l-4 border-status-ok bg-status-ok-soft p-3 text-base">
-        <span>Total ao pé</span>
-        <span className="font-semibold tabular-nums">{`${numero(total)} cab`}</span>
-      </p>
-      <CampoDeObservacao
-        valor={valores.observacao}
-        aoMudar={(observacao) => {
-          mudar({ observacao });
-        }}
-      />
+      <div className="flex flex-col gap-4.5">
+        <DiaDoFato rotulo="Dia do nascimento" completo dica="Não pode ser no futuro." />
+        <CampoDeSelecao
+          rotulo="Lote das mães"
+          valor={valores.loteId}
+          aoMudar={(loteId) => {
+            mudar({ loteId });
+          }}
+          vazio="Escolha o lote"
+          opcoes={lotes.map((atual) => ({
+            valor: atual.id,
+            rotulo: `${atual.nome} · ${nomeDoPasto(campo.foto, atual.pastoId)}`,
+          }))}
+          {...(dica === undefined ? {} : { dica })}
+        />
+        <div className="flex flex-col gap-2">
+          <LinhasDoNascimento foto={campo.foto} valores={valores} mudar={mudar} />
+          <p className="flex justify-between bg-secondary px-3 py-2.5 text-base leading-5">
+            <span>Total</span>
+            <span className="font-semibold tabular-nums">{`${numero(total)} bezerros · era ${mesEAno(campo.hoje)}`}</span>
+          </p>
+        </div>
+        <CampoDeObservacao
+          valor={valores.observacao}
+          aoMudar={(observacao) => {
+            mudar({ observacao });
+          }}
+        />
+      </div>
     </MoldeDeLancamento>
   );
 }

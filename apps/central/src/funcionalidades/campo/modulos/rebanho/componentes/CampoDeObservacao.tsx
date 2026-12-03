@@ -1,4 +1,4 @@
-import { CampoDeTexto } from '@central/ui';
+import { TextoDoCampo } from './TextoDoCampo.tsx';
 
 export type PropsCampoDeObservacao = {
   readonly rotulo?: string;
@@ -6,14 +6,14 @@ export type PropsCampoDeObservacao = {
   readonly aoMudar: (texto: string) => void;
 };
 
-export function CampoDeObservacao({ rotulo = 'Observações (opcional)', valor, aoMudar }: PropsCampoDeObservacao) {
+export function CampoDeObservacao({ rotulo = 'Observações', valor, aoMudar }: PropsCampoDeObservacao) {
   return (
-    <CampoDeTexto
+    <TextoDoCampo
       rotulo={rotulo}
-      value={valor}
-      onChange={(evento) => {
-        aoMudar(evento.target.value);
-      }}
+      complemento="(se quiser)"
+      placeholder="Observações adicionais"
+      valor={valor}
+      aoMudar={aoMudar}
     />
   );
 }

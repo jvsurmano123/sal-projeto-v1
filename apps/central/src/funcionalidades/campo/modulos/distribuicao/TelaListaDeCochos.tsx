@@ -23,8 +23,8 @@ type PropsDaSecao = { readonly titulo: string; readonly itens: ReadonlyArray<Ite
 function SecaoDeCochos({ titulo, itens, base }: PropsDaSecao) {
   if (itens.length === 0) return null;
   return (
-    <section aria-label={titulo} className="flex flex-col gap-3">
-      <h2 className="text-base leading-5 font-semibold tracking-wider uppercase">{`${titulo} · ${String(itens.length)}`}</h2>
+    <section aria-label={titulo} className="flex flex-col gap-2">
+      <h2 className="font-body text-base leading-5 font-semibold tracking-widest uppercase">{`${titulo} · ${String(itens.length)}`}</h2>
       {itens.map((item) => (
         <CartaoDoCocho key={chaveDaParada(item.parada)} item={item} para={caminhoDaParada(base, item.parada)} />
       ))}

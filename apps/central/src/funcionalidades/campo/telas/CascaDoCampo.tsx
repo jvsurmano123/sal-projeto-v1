@@ -1,9 +1,11 @@
 import { DatabaseZap, LoaderCircle } from 'lucide-react';
+import { useEffect } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { ProvedorDaFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCampoNoAparelho } from '../dados/useCampoNoAparelho.ts';
 import { useSincronizacao } from '../dados/useSincronizacao.ts';
+import { aplicarTemaGuardado } from '../dados/useTemaDoCampo.ts';
 import { usePerfilDoCampo } from './PortaoDoCampo.tsx';
 
 export const prancheta = 'S-04' as const;
@@ -12,7 +14,8 @@ export function CascaDoCampo() {
   const { fazendaId = '' } = useParams();
   const perfil = usePerfilDoCampo();
   const leitura = useCampoNoAparelho(fazendaId);
-  const { online, envio, sincronizar } = useSincronizacao(fazendaId, perfil.usuarioId);
+  const { online, semSinalDesde, envio, sincronizar } = useSincronizacao(fazendaId, perfil.usuarioId);
+  useEffect(aplicarTemaGuardado, []);
   if (leitura.tipo === 'pronta') {
     return (
       <ProvedorDaFazendaNoCampo
@@ -20,6 +23,7 @@ export function CascaDoCampo() {
         fazendaId={fazendaId}
         campo={leitura.campo}
         online={online}
+        semSinalDesde={semSinalDesde}
         envio={envio}
         sincronizar={sincronizar}
       >

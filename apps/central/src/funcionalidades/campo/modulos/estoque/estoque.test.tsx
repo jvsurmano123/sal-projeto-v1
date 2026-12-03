@@ -11,7 +11,7 @@ describe('T-530 · entrada de estoque', () => {
 
   it('lança só a quantidade, sem campo de preço, e grava na fila', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: ESTOQUE, perfil: 'suplementador', retiros: [I.retiroNorte] });
-    expect(await screen.findByText('pendente')).toBeTruthy();
+    expect(await screen.findByText('— pendente')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /preço/i })).toBeNull();
     expect(screen.queryByText(/R\$/)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'kg' }));

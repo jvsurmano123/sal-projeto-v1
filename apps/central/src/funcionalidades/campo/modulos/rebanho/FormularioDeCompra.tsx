@@ -23,7 +23,7 @@ export function FormularioDeCompra({ aoMudarAba }: PropsFormularioDeCompra) {
       titulo="Compra, venda e abate"
       subtitulo="Compra"
       tipoDaVoz="compra"
-      rotuloDoBotao="Salvar compra"
+      rotuloDoBotao={decisao === 'pode_com_aprovacao' ? 'Enviar para aprovação' : 'Salvar compra'}
       lancamento={lancamento}
       resumoDoSalvo={`Compra de ${numero(situacao.cabecas ?? 0)} cab.`}
       aoSalvar={() => {
@@ -33,9 +33,9 @@ export function FormularioDeCompra({ aoMudarAba }: PropsFormularioDeCompra) {
       {...(situacao.oQueFalta === undefined ? {} : { oQueFalta: situacao.oQueFalta })}
     >
       <AbasDoComercio ativa="compra" aoMudar={aoMudarAba}>
-        <AvisoDeAprovacao decisao={decisao} />
         <CamposDoDestinoDaCompra foto={campo.foto} valores={valores} mudar={mudar} />
         <CamposDosAnimaisComprados foto={campo.foto} valores={valores} mudar={mudar} />
+        <AvisoDeAprovacao decisao={decisao} cabecas={situacao.cabecas ?? 0} sentido="entrada" />
       </AbasDoComercio>
     </MoldeDeLancamento>
   );

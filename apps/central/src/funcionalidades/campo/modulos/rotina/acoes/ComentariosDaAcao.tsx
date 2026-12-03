@@ -1,5 +1,4 @@
 import { comentariosDaAcao } from '@central/dominio';
-import { MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 
@@ -16,9 +15,8 @@ export function ComentariosDaAcao({ acaoId }: { readonly acaoId: string }) {
         onClick={() => {
           setAberto(!aberto);
         }}
-        className="flex min-h-12 items-center gap-2 text-left text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="flex min-h-12 items-center text-left text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
-        <MessageSquare aria-hidden="true" size={20} />
         {`${String(comentarios.length)} comentário${comentarios.length === 1 ? '' : 's'} · ver`}
       </button>
       {aberto ? (

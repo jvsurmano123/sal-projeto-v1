@@ -29,7 +29,7 @@ function Selo({ selo }: { readonly selo: SeloDoLote }) {
 export function LotesDoRetiro({ foto, lotes, fila }: PropsLotesDoRetiro) {
   return (
     <section aria-label="Lotes do retiro" className="flex flex-col">
-      <h2 className="pb-2 text-base leading-5 font-semibold tracking-widest uppercase">Lotes do retiro</h2>
+      <h2 className="py-2 font-body text-base leading-5 font-semibold tracking-widest uppercase">Lotes do retiro</h2>
       {lotes.length === 0 ? (
         <EstadoDoCampo icone={Users} titulo="Nenhum lote ativo">
           Este retiro ainda não tem lote com animais.
@@ -37,7 +37,10 @@ export function LotesDoRetiro({ foto, lotes, fila }: PropsLotesDoRetiro) {
       ) : (
         <ul>
           {lotes.map((lote) => (
-            <li key={lote.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
+            <li
+              key={lote.id}
+              className="flex min-h-15 items-center justify-between gap-2.5 border-b border-border py-2 last:border-b-0"
+            >
               <span className="flex min-w-0 flex-col text-base leading-5">
                 <span className="font-semibold">{`${lote.nome} · ${nomeDoPasto(foto, lote.pastoId)}`}</span>
                 <span>{`${numero(cabecasDoLote(lote))} cab · ${textoDoPeso(lote)}`}</span>

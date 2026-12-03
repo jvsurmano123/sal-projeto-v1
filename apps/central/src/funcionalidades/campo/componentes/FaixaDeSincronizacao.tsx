@@ -31,7 +31,21 @@ function icone(Icone: typeof CircleCheck, extra = '') {
 
 const COR_DE_PERIGO = 'bg-status-danger-soft text-status-danger border-status-danger';
 
-function visual(estado: EstadoDaFaixa, agora: number): Visual {
+export type MomentoDaFaixa = { readonly agora: number; readonly semSinalDesde: number | null };
+
+function horaCurta(instante: number): string {
+  return new Date(instante).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function desde(instante: number | null): string | null {
+  return instante === null ? null : `desde ${horaCurta(instante)}`;
+}
+
+function conflitosParaRevisao(quantidade: number): string {
+  return `${String(quantidade)} ${quantidade === 1 ? 'conflito enviado' : 'conflitos enviados'} para revisão`;
+}
+
+function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa): Visual {
   switch (estado.tipo) {
     case 'tudo_enviado':
       return {
@@ -51,7 +65,7 @@ function visual(estado: EstadoDaFaixa, agora: number): Visual {
       return {
         icone: icone(WifiOff),
         titulo: `Sem sinal · ${noAparelho(estado.pendentes)}`,
-        detalhe: null,
+        detalhe: desde(semSinalDesde),
         cor: 'bg-status-offline-soft text-status-offline border-status-offline',
       };
     case 'envio_falhou':
@@ -71,7 +85,7 @@ function visual(estado: EstadoDaFaixa, agora: number): Visual {
     case 'conflito':
       return {
         icone: icone(GitMerge),
-        titulo: `${String(estado.conflitos)} enviado para revisão`,
+        titulo: conflitosParaRevisao(estado.conflitos),
         detalhe: null,
         cor: 'bg-status-conflict-soft text-status-conflict border-status-conflict',
       };
@@ -94,14 +108,14 @@ function visual(estado: EstadoDaFaixa, agora: number): Visual {
 
 export function FaixaDeSincronizacao({
   estado,
-  agora,
+  momento,
   para,
 }: {
   readonly estado: EstadoDaFaixa;
-  readonly agora: number;
+  readonly momento: MomentoDaFaixa;
   readonly para: string;
 }) {
-  const { icone, titulo, detalhe, cor } = visual(estado, agora);
+  const { icone, titulo, detalhe, cor } = visual(estado, momento);
   const forte = estado.tipo === 'aviso_forte';
   return (
     <Link
@@ -117,7 +131,16 @@ export function FaixaDeSincronizacao({
       <span className="flex items-center gap-2.5">
         {icone}
         <span className="grow text-[15px] leading-4.5 font-semibold">{titulo}</span>
-        {!forte && detalhe !== null ? <span className="text-sm leading-4 underline-offset-2">{detalhe}</span> : null}
+        {!forte && detalhe !== null ? (
+          <span
+            className={cn(
+              'shrink-0',
+              estado.tipo === 'com_problema' ? 'text-sm leading-4.5 font-semibold underline' : 'text-[13px] leading-4',
+            )}
+          >
+            {detalhe}
+          </span>
+        ) : null}
       </span>
       {forte && detalhe !== null ? <span className="text-[15px] leading-5">{detalhe}</span> : null}
     </Link>
@@ -133,7 +156,7 @@ export function FaixaDoModoCorrecao({ dia }: { readonly dia: string }) {
       <History aria-hidden="true" size={20} strokeWidth={2} className="shrink-0" />
       <span className="flex flex-col">
         <span className="text-[15px] leading-4.5 font-semibold">Modo correção ligado</span>
-        <span className="text-sm leading-4.5">Lançando para {dia}</span>
+        <span className="text-sm leading-4.5 text-foreground">Lançando para {dia}</span>
       </span>
     </div>
   );

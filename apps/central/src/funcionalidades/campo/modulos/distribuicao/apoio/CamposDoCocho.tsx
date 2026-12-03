@@ -10,7 +10,7 @@ export type PropsCamposDoCocho = {
 
 function ProblemaNoCocho({ valores, aoMudar }: PropsCamposDoCocho) {
   return (
-    <>
+    <div className="flex flex-col gap-1.5">
       <button
         type="button"
         aria-pressed={valores.cochoRuim}
@@ -18,7 +18,7 @@ function ProblemaNoCocho({ valores, aoMudar }: PropsCamposDoCocho) {
           aoMudar({ cochoRuim: !valores.cochoRuim });
         }}
         className={cn(
-          'flex h-14 items-center justify-center gap-2 border-2 text-lg font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+          'flex h-14 items-center justify-center gap-2.5 border-2 text-[17px] font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground',
           valores.cochoRuim
             ? 'border-status-warning bg-status-warning-soft text-status-warning'
             : 'border-input bg-card',
@@ -27,8 +27,8 @@ function ProblemaNoCocho({ valores, aoMudar }: PropsCamposDoCocho) {
         <TriangleAlert aria-hidden="true" size={22} />
         {valores.cochoRuim ? 'Problema no cocho reportado' : 'Reportar problema no cocho'}
       </button>
-      <p className="-mt-2 text-base leading-6">Só se tiver: quebrado, molhado, sujo, reservatório vazando.</p>
-    </>
+      <p className="text-base leading-5.5">Só se tiver: quebrado, molhado, sujo, reservatório vazando.</p>
+    </div>
   );
 }
 
@@ -51,18 +51,18 @@ export function CamposDoCocho({ valores, aoMudar }: PropsCamposDoCocho) {
         }}
       />
       <div className="flex flex-col gap-2">
-        <label htmlFor="observacao-do-cocho" className="text-lg leading-6 font-semibold">
+        <label htmlFor="observacao-do-cocho" className="text-base leading-5 font-semibold">
           Observação <span className="font-normal">(se quiser)</span>
         </label>
         <textarea
           id="observacao-do-cocho"
-          rows={3}
+          rows={2}
           value={valores.observacao}
           onChange={({ target }) => {
             aoMudar({ observacao: target.value });
           }}
-          placeholder="Ex.: falta de acesso, porteira fechada..."
-          className="min-h-24 border-2 border-input bg-card p-3 text-base leading-6 focus-visible:border-foreground focus-visible:outline-none"
+          placeholder="Ex.: falta de acesso, porteira fechada…"
+          className="min-h-18 resize-none border-2 border-input bg-card px-3.5 py-3 text-base leading-5.5 placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none"
         />
       </div>
       <p className="flex items-start gap-2 bg-secondary p-3 text-base leading-5">

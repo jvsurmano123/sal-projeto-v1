@@ -17,7 +17,7 @@ export type PropsTelaDoCampo = {
 };
 
 export function FaixasDoCampo() {
-  const { campo, perfil, online, envio, fazendaId, modoCorrecao } = useFazendaNoCampo();
+  const { campo, perfil, online, semSinalDesde, envio, fazendaId, modoCorrecao } = useFazendaNoCampo();
   const { agora } = useCasosDoCampo();
   const estado = estadoDaFaixa({
     fila: campo.fila,
@@ -30,7 +30,11 @@ export function FaixasDoCampo() {
   });
   return (
     <>
-      <FaixaDeSincronizacao estado={estado} agora={agora()} para={`/campo/${fazendaId}/pendencias`} />
+      <FaixaDeSincronizacao
+        estado={estado}
+        momento={{ agora: agora(), semSinalDesde }}
+        para={`/campo/${fazendaId}/pendencias`}
+      />
       {modoCorrecao === null ? null : <FaixaDoModoCorrecao dia={diaCurto(modoCorrecao)} />}
     </>
   );
