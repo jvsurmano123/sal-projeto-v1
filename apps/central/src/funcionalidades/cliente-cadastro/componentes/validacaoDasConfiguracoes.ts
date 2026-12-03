@@ -1,4 +1,4 @@
-function numeroDe(texto: string) {
+export function numeroDe(texto: string) {
   return Number(texto.trim().replace(',', '.'));
 }
 

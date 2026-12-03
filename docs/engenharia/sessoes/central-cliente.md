@@ -51,6 +51,11 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
   - Lê `acao_do_plano` por RLS e o nome do responsável na RPC `pessoas_da_fazenda`.
   - Atrasada, vence ou aberta sai do prazo no dia da fazenda; feita e validada viram o contador do ano; cancelada não aparece.
   - Concluir e criar ação continuam simulados até a gravação por `registrar-acao` ser ligada na sessão Gestão.
+- Configurações da fazenda (T-284), leitura e gravação:
+  - Lê `configuracao_da_fazenda` (peso do saco e capacidade do veículo em kg), o nome da `fazenda` e as raças ativas de `raca_fazenda`.
+  - A capacidade aparece em sacos (kg ÷ peso do saco) e volta para kg (sacos × peso) ao salvar.
+  - Salvar chama `salvar-configuracao-fazenda` com `chave` nova; a recusa por perfil e a validação do servidor aparecem na tela com o caminho de saída.
+  - As raças ficam só leitura no modo real: não há função para editá-las ainda.
 - As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
 
 ### Falta
@@ -91,6 +96,10 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 - **Ações do cliente:**
   - "Vence logo" são os 7 dias antes do prazo; o resto fica "Aberta". Não existe estado "em andamento" no banco.
   - Visitas e alertas ficam de exemplo porque o RLS deles esconde `usuario_fazenda` e `dono_cliente` (tabelas da sessão Gestão).
+- **Configurações da fazenda:**
+  - Sem configuração gravada, o formulário abre com 30 kg de peso de saco (padrão da Máxima) e capacidade 0, que a validação pede para preencher.
+  - A capacidade é editada em sacos e guardada em kg (sacos × peso do saco); o peso do saco é limitado a 100 kg e a capacidade a 100.000 kg pelo servidor.
+  - As raças só leem `raca_fazenda`; editar raças ainda não tem função nem Edge Function.
 - "Registrar nascimento" pede o lote ou abre de dentro dele? "Ver como o cliente" mostra só as entregas recebidas?
 
 ### Só existe na VPS
