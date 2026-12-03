@@ -104,6 +104,17 @@ function vinculosDo(cenario: CenarioDaCentral): LeitorDeVinculosNaFazenda {
   );
 }
 
+function adaptadoresDoNucleo(cenario: CenarioDaCentral) {
+  return {
+    vinculos: vinculosDo(cenario),
+    lotacao: cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria(),
+    pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
+    pan: cenario.pan ?? criarPanDaFazendaExemploEmMemoria(),
+    entregas: cenario.canalDaEntrega ?? criarCanalDaEntregaEmMemoria(),
+    ids: { gerar: () => CHAVE_DE_ENTREGA_DE_TESTE },
+  };
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -115,8 +126,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
-  const lotacao = cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria();
-  const pan = cenario.pan ?? criarPanDaFazendaExemploEmMemoria();
+  const nucleo = adaptadoresDoNucleo(cenario);
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis: criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] }),
@@ -125,12 +135,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     relogio,
     carteira:
       cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira),
-    vinculos: vinculosDo(cenario),
-    lotacao,
-    pastagem: cenario.pastagem ?? criarPastosDaFazendaExemploEmMemoria(),
-    pan,
-    entregas: cenario.canalDaEntrega ?? criarCanalDaEntregaEmMemoria(),
-    ids: { gerar: () => CHAVE_DE_ENTREGA_DE_TESTE },
+    ...nucleo,
   });
   const roteador = createMemoryRouter(
     montarRotas({
@@ -144,7 +149,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
       <RouterProvider router={roteador} />
     </ProvedorDeCasosDeUso>,
   );
-  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao, pan };
+  return { autenticador, roteador, casosDeUso, segundoFator, confianca, lotacao: nucleo.lotacao, pan: nucleo.pan };
 }
 
 export const SESSAO_DO_CONSULTOR = {
