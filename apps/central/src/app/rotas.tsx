@@ -3,7 +3,6 @@ import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidade
 import {
   ABA_INICIAL,
   ABAS_DO_NUCLEO,
-  AbaDaFazenda,
   ContadorDaCarteira,
   PaginaDaFazenda,
   ProvedorDaCarteira,
@@ -41,8 +40,7 @@ function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'lotacao') return <TelaLotacao />;
   if (aba === 'pan') return <TelaPan />;
   if (aba === 'ajustes-locais') return <TelaAjustesLocais />;
-  if (aba === 'planejamento-forrageiro') return <TelaPlanejamentoForrageiro />;
-  return <AbaDaFazenda aba={aba} />;
+  return <TelaPlanejamentoForrageiro />;
 }
 
 function rotasDoNucleo(): RouteObject[] {

@@ -24,12 +24,8 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import {
-  ligarCasosDeUso,
-  ligarPadroesEmMemoria,
-  type AdaptadoresDaPastagem,
-  type PadroesEmMemoria,
-} from './composicao';
+import { ligarCasosDeUso, ligarPadroesEmMemoria, type PadroesEmMemoria } from './composicao';
+import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
@@ -119,6 +115,8 @@ function fazendaExemplo(cenario: CenarioDaCentral) {
   return {
     lotacao: cenario.lotacao ?? criarLotacaoDaFazendaExemploEmMemoria(),
     planejamento: cenario.planejamento ?? criarPlanejamentoDaFazendaExemploEmMemoria(),
+    pan: cenario.pan ?? criarPanDaFazendaExemploEmMemoria(),
+    importacao: cenario.importacao ?? criarRevisaoDaImportacaoEmMemoria(dadosDaImportacaoDeExemplo('fazenda-exemplo')),
   };
 }
 
@@ -133,14 +131,11 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...(cenario.segundoFator ?? SEGUNDO_FATOR_CONFIRMADO_HA_UMA_HORA),
   });
   const confianca = criarConfiancaEmMemoria(cenario.confiancas);
-  const { lotacao, planejamento } = fazendaExemplo(cenario);
-  const pan = cenario.pan ?? criarPanDaFazendaExemploEmMemoria();
+  const { lotacao, planejamento, pan, importacao } = fazendaExemplo(cenario);
   const papeis = criarLeitorDePapeisEmMemoria(cenario.papeis ?? { [CONSULTOR_DE_TESTE.usuarioId]: ['consultor'] });
   const carteira =
     cenario.leitorDaCarteira ?? criarLeitorDaCarteiraEmMemoria(cenario.carteiras ?? {}, cenario.falhaAoLerCarteira);
   const padroes = ligarPadroesEmMemoria(papeis, carteira, cenario.padroes);
-  const importacao =
-    cenario.importacao ?? criarRevisaoDaImportacaoEmMemoria(dadosDaImportacaoDeExemplo('fazenda-exemplo'));
   const casosDeUso = ligarCasosDeUso({
     autenticador,
     papeis,

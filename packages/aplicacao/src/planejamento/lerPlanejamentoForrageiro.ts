@@ -84,10 +84,13 @@ export async function lerPlanejamentoForrageiro(
   pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
 ): Promise<Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro>> {
   const leitura = await lerDadosDaLotacao(dependencias, pedido.fazenda.id);
-  if (!leitura.ok) {
-    return leitura;
-  }
-  const lido = leitura.valor;
+  return leitura.ok ? calcularPlanejamento(leitura.valor, pedido) : leitura;
+}
+
+function calcularPlanejamento(
+  lido: LidoDaFazenda,
+  pedido: PedidoDePlanejamentoForrageiro & { readonly premissasInformadas: ReadonlyArray<PremissaDoLote> },
+): Resultado<PlanejamentoForrageiroConsultado, ErroDaConsultaDoPlanejamentoForrageiro> {
   const base = baseDoPlanejamento(lido, pedido.ano);
   if (!base.ok) {
     return base;
