@@ -33,7 +33,6 @@ const PAPEIS = [
       `/fazendas/${SERRA}/planejamento-forrageiro`,
       `/fazendas/${SERRA}/pan`,
       `/fazendas/${SERRA}/ajustes-locais`,
-      `/fazendas/${SERRA}/pan/entrega`,
     ],
   },
   {
