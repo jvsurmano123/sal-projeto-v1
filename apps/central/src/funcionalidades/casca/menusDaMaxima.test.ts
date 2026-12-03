@@ -16,9 +16,7 @@ function rotulosDoGrupo(papel: Parameters<typeof gruposDoMenu>[0][number], titul
 
 describe('S-01 · menu lateral por papel (inventário 1.2)', () => {
   it('o consultor abre a própria carteira e a própria previsão de núcleo', () => {
-    expect(destinos('consultor')).toEqual(
-      expect.arrayContaining([CAMINHO_DA_CARTEIRA, C.previsaoDeNucleo]),
-    );
+    expect(destinos('consultor')).toEqual(expect.arrayContaining([CAMINHO_DA_CARTEIRA, C.previsaoDeNucleo]));
     expect(destinos('consultor')).not.toContain(C.carteiraDaRegiao);
   });
 
