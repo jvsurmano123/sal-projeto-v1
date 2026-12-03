@@ -14,7 +14,13 @@ export function CascaDoCampo() {
   const { fazendaId = '' } = useParams();
   const perfil = usePerfilDoCampo();
   const leitura = useCampoNoAparelho(fazendaId);
-  const { online, semSinalDesde, envio, sincronizar } = useSincronizacao(fazendaId, perfil.usuarioId);
+  const pendentes =
+    leitura.tipo === 'pronta'
+      ? leitura.campo.fila.filter(
+          ({ situacao, autorId }) => situacao === 'aguardando_envio' && autorId === perfil.usuarioId,
+        ).length
+      : 0;
+  const { online, semSinalDesde, envio, sincronizar } = useSincronizacao(fazendaId, perfil.usuarioId, pendentes);
   useEffect(aplicarTemaGuardado, []);
   if (leitura.tipo === 'pronta') {
     return (

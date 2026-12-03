@@ -57,7 +57,7 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
     case 'enviando':
       return {
         icone: icone(RefreshCw, 'motion-safe:animate-spin'),
-        titulo: `Enviando ${String(estado.pendentes)}…`,
+        titulo: `Enviando ${String(Math.min(estado.total, estado.total - estado.pendentes + 1))} de ${String(estado.total)}…`,
         detalhe: null,
         cor: 'bg-status-syncing-soft text-status-syncing border-status-syncing',
       };

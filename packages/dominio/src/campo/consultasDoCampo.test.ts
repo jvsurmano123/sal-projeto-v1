@@ -23,7 +23,7 @@ const DISTRIBUICAO = {
 describe('D-082 · D-083 · rota do dia com a instrução em sacos', () => {
   it('100 garrotes × 100 g × 1 dia em sacos de 25 kg = 1 saco', () => {
     expect(rotaDoCampo(pacoteDoCampoDeTeste(), I.retiroNorte, HOJE_NO_CAMPO)[0]).toMatchObject({
-      instrucao: { tipo: 'sacos', sacos: 1, quilos: 10, dias: 1 },
+      instrucao: { tipo: 'sacos', sacos: 1, quilos: 10, dias: 1, gCabDia: 100 },
       cabecas: 100,
       lancamentoId: null,
     });
@@ -35,7 +35,7 @@ describe('D-082 · D-083 · rota do dia com a instrução em sacos', () => {
     const registro = { autorId: I.usuario, situacao: 'aceito' } as const;
     const pacote = anotarNoHistorico(anotarNoHistorico(pacoteDoCampoDeTeste(), ontem, registro), hoje, registro);
     expect(rotaDoCampo(pacote, I.retiroNorte, HOJE_NO_CAMPO)[0]).toMatchObject({
-      instrucao: { sacos: 3, dias: 6 },
+      instrucao: { sacos: 3, dias: 6, gCabDia: 100 },
       lancamentoId: hoje.id,
       sacosLancados: 5,
     });

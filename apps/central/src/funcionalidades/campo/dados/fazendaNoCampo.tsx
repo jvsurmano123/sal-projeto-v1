@@ -26,6 +26,7 @@ export type FazendaNoCampo = {
   readonly diaDoLancamento: string;
   readonly modoCorrecao: string | null;
   readonly ligarModoCorrecao: (dia: string | null) => void;
+  readonly escolherDia: (dia: string | null) => void;
   readonly lancar: (fato: FatoDoCampo) => Promise<Resultado<LancadoNoAparelho, ErroDeLancarNoCampo>>;
 };
 
@@ -83,7 +84,8 @@ export function ProvedorDaFazendaNoCampo({
   const retiroId =
     escolhido !== null && retiros.includes(escolhido) ? escolhido : retiros.length === 1 ? (retiros[0] ?? null) : null;
   const [modoCorrecao, ligarModoCorrecao] = useState<string | null>(null);
-  const diaDoLancamento = modoCorrecao ?? campo.hoje;
+  const [diaEscolhido, escolherDia] = useState<string | null>(null);
+  const diaDoLancamento = modoCorrecao ?? diaEscolhido ?? campo.hoje;
 
   const lancar = useCallback(
     async (fato: FatoDoCampo) => {
@@ -113,6 +115,7 @@ export function ProvedorDaFazendaNoCampo({
     diaDoLancamento,
     modoCorrecao,
     ligarModoCorrecao,
+    escolherDia,
     lancar,
   };
   return <Contexto value={valor}>{children}</Contexto>;
