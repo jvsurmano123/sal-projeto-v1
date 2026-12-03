@@ -54,7 +54,7 @@ export function TelaDaFazenda<T>(props: {
         {(lido) => (
           <>
             {lido.origem === 'exemplo' ? <SeloDeExemplo /> : null}
-            {props.children(lido.dados, lido.origem)}
+            {props.children(lido.conteudo, lido.origem)}
           </>
         )}
       </ConteudoDaLeitura>

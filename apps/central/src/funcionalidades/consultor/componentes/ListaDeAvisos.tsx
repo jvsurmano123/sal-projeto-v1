@@ -61,6 +61,9 @@ export function ListaDeAvisos(props: {
   readonly lidas: ReadonlyArray<string>;
   readonly aoMarcar: (id: string) => void;
 }) {
+  if (props.avisos.length === 0) {
+    return <p className="border border-border bg-card p-4 text-sm text-muted-foreground">Nenhum aviso por aqui.</p>;
+  }
   return (
     <ul className="flex flex-col divide-y divide-border border border-border bg-card">
       {props.avisos.map((item) => (

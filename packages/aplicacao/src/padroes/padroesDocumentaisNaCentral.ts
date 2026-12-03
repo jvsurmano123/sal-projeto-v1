@@ -8,9 +8,7 @@ import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Leitura } from '../compartilhado/portas.ts';
 
 export type FalhaDoPedidoDoPadrao =
-  | FalhaDeConexao
-  | { readonly codigo: 'sem_permissao' }
-  | { readonly codigo: 'recusado'; readonly motivo: string };
+  FalhaDeConexao | { readonly codigo: 'sem_permissao' } | { readonly codigo: 'recusado'; readonly motivo: string };
 
 export type EnvioDoPadrao = Promise<Resultado<null, FalhaDoPedidoDoPadrao>>;
 

@@ -7,6 +7,7 @@ import {
   decidirRevogacaoDoConvite,
   decidirValidadeDoConvite,
   expiracaoDoConvite,
+  type AlvoDoConvite,
   type Convite,
   type PedidoDeConvite,
 } from './convite.ts';
@@ -65,13 +66,23 @@ describe('D-053 · D-845 · quem convida e para qual papel', () => {
   });
 
   it.each([
-    ['gerente da fazenda', GERENTE, PARA_A_FAZENDA, 'acao_fora_do_perfil'],
-    ['gestor para a fazenda', GESTOR, PARA_A_FAZENDA, 'sem_vinculo_com_a_fazenda'],
-    ['gestor convidando outro gestor', GESTOR, PARA_A_MAXIMA('gestor'), 'acao_fora_do_papel_na_equipe'],
-    ['dono convidando para a Máxima', DONO, PARA_A_MAXIMA('consultor'), 'acao_fora_do_papel_na_equipe'],
-    ['gestor convidando consultor', GESTOR, PARA_A_MAXIMA('consultor'), 'ok'],
-    ['diretoria convidando gestor', DIRETORIA, PARA_A_MAXIMA('gestor'), 'ok'],
-  ])('%s: %s', (_rotulo, autor, pedido, esperado) => {
+    { caso: 'gerente da fazenda', autor: GERENTE, pedido: PARA_A_FAZENDA, esperado: 'acao_fora_do_perfil' },
+    { caso: 'gestor para a fazenda', autor: GESTOR, pedido: PARA_A_FAZENDA, esperado: 'sem_vinculo_com_a_fazenda' },
+    {
+      caso: 'gestor convidando outro gestor',
+      autor: GESTOR,
+      pedido: PARA_A_MAXIMA('gestor'),
+      esperado: 'acao_fora_do_papel_na_equipe',
+    },
+    {
+      caso: 'dono convidando para a Máxima',
+      autor: DONO,
+      pedido: PARA_A_MAXIMA('consultor'),
+      esperado: 'acao_fora_do_papel_na_equipe',
+    },
+    { caso: 'gestor convidando consultor', autor: GESTOR, pedido: PARA_A_MAXIMA('consultor'), esperado: 'ok' },
+    { caso: 'diretoria convidando gestor', autor: DIRETORIA, pedido: PARA_A_MAXIMA('gestor'), esperado: 'ok' },
+  ])('$caso: $esperado', ({ autor, pedido, esperado }) => {
     expect(codigo(decidirNovoConvite(pedido, { autor, agora: AGORA }))).toBe(esperado);
   });
 
@@ -79,7 +90,7 @@ describe('D-053 · D-845 · quem convida e para qual papel', () => {
     const contexto = { autor: DONO, agora: AGORA };
     expect(codigo(decidirNovoConvite({ ...PARA_A_FAZENDA, email: 'sem-arroba' }, contexto))).toBe('email_invalido');
     expect(codigo(decidirNovoConvite({ ...PARA_A_FAZENDA, nome: '  ' }, contexto))).toBe('nome_obrigatorio');
-    const capataz = { tipo: 'fazenda', fazendaId: FAZENDA, perfil: 'capataz', retiros: [] } as const;
+    const capataz: AlvoDoConvite = { tipo: 'fazenda', fazendaId: FAZENDA, perfil: 'capataz', retiros: [] };
     expect(codigo(decidirNovoConvite({ ...PARA_A_FAZENDA, alvo: capataz }, contexto))).toBe('capataz_sem_retiro');
   });
 });

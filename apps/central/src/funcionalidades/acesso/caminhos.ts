@@ -33,3 +33,8 @@ export function motivoDeEntrar(parametros: URLSearchParams): MotivoDeEntrar | un
   const pedido = parametros.get('motivo');
   return MOTIVOS.find((motivo) => motivo === pedido);
 }
+
+export const CAMINHOS_DA_SENHA = {
+  esqueci: '/entrar/esqueci-a-senha',
+  nova: '/entrar/nova-senha',
+} as const;

@@ -1,4 +1,11 @@
-import { falha, sucesso, type SituacaoDoTermo, type TermoDeUso } from '@central/dominio';
+import {
+  falha,
+  sucesso,
+  TAMANHO_MINIMO_DA_SENHA,
+  type SituacaoDoConvite,
+  type SituacaoDoTermo,
+  type TermoDeUso,
+} from '@central/dominio';
 import { mascararEmail } from '../acesso/casos-de-uso/convites.ts';
 import type {
   AdaptadoresDoAcesso,
@@ -52,46 +59,68 @@ export function criarContasEmMemoria(existentes: ReadonlyArray<string> = []) {
   return contas;
 }
 
-export function criarRepositorioDeConvitesEmMemoria(iniciais: ReadonlyArray<[string, DetalhesDoConvite]> = []) {
-  const porResumo = new Map(iniciais);
-  const aceites: Array<{ readonly conviteId: string; readonly usuarioId: string; readonly nome: string }> = [];
-  const acharPeloId = (id: string) => [...porResumo.values()].find((convite) => convite.id === id) ?? null;
-  const trocar = (id: string, novo: (atual: DetalhesDoConvite) => DetalhesDoConvite) => {
-    for (const [resumo, convite] of porResumo) if (convite.id === id) porResumo.set(resumo, novo(convite));
-  };
-  const repositorio: RepositorioDeConvites & { readonly porResumo: typeof porResumo; readonly aceites: typeof aceites } = {
-    porResumo,
-    aceites,
-    lerPeloResumo: (resumo) => Promise.resolve(sucesso(porResumo.get(resumo) ?? null)),
-    lerPeloId: (id) => Promise.resolve(sucesso(acharPeloId(id))),
+type ConvitesPorChave = Map<string, DetalhesDoConvite>;
+type Aceite = { readonly conviteId: string; readonly usuarioId: string; readonly nome: string };
+
+function acharPeloId(convites: ConvitesPorChave, id: string) {
+  return [...convites.values()].find((convite) => convite.id === id) ?? null;
+}
+
+function trocar(convites: ConvitesPorChave, id: string, situacao: SituacaoDoConvite) {
+  for (const [chave, convite] of convites) {
+    if (convite.id === id) convites.set(chave, { ...convite, versao: convite.versao + 1, situacao });
+  }
+}
+
+function gravacoesEmMemoria(
+  porResumo: ConvitesPorChave,
+  aceites: Aceite[],
+): Pick<RepositorioDeConvites, 'criar' | 'revogar' | 'aceitar'> {
+  return {
     criar: (autorId, convite, resumo) => {
       porResumo.set(resumo, { ...convite, quemConvidou: autorId, lugar: 'Fazenda', nomesDosRetiros: [] });
       return Promise.resolve(sucesso(null));
     },
     revogar: (_autorId, id, versaoEsperada) => {
-      const atual = acharPeloId(id);
-      if (atual?.versao !== versaoEsperada) return Promise.resolve(falha({ codigo: 'registro_desatualizado' }));
-      trocar(id, (convite) => ({ ...convite, versao: convite.versao + 1, situacao: 'revogado' }));
+      if (acharPeloId(porResumo, id)?.versao !== versaoEsperada) {
+        return Promise.resolve(falha({ codigo: 'registro_desatualizado' }));
+      }
+      trocar(porResumo, id, 'revogado');
       return Promise.resolve(sucesso(null));
     },
     aceitar: (conviteId, usuarioId, nome) => {
       aceites.push({ conviteId, usuarioId, nome });
-      trocar(conviteId, (convite) => ({ ...convite, versao: convite.versao + 1, situacao: 'aceito' }));
+      trocar(porResumo, conviteId, 'aceito');
       return Promise.resolve(sucesso(null));
     },
+  };
+}
+
+export function criarRepositorioDeConvitesEmMemoria(iniciais: ReadonlyArray<[string, DetalhesDoConvite]> = []) {
+  const porResumo: ConvitesPorChave = new Map(iniciais);
+  const aceites: Aceite[] = [];
+  const repositorio: RepositorioDeConvites & {
+    readonly porResumo: ConvitesPorChave;
+    readonly aceites: ReadonlyArray<Aceite>;
+  } = {
+    porResumo,
+    aceites,
+    lerPeloResumo: (resumo) => Promise.resolve(sucesso(porResumo.get(resumo) ?? null)),
+    lerPeloId: (id) => Promise.resolve(sucesso(acharPeloId(porResumo, id))),
+    ...gravacoesEmMemoria(porResumo, aceites),
   };
   return repositorio;
 }
 
 export type OpcoesDoAcessoEmMemoria = {
   readonly convites?: ReadonlyArray<[string, DetalhesDoConvite]>;
-  readonly termo?: TermoDeUso | null;
-  readonly termoAceito?: boolean;
+  readonly termo?: SituacaoDoTermo['tipo'];
 };
 
-function situacaoDoTermo(termo: TermoDeUso | null, aceito: boolean): SituacaoDoTermo {
-  if (termo === null) return { tipo: 'sem_termo' };
-  return aceito ? { tipo: 'aceito', versao: termo.versao, aceitoEm: '2026-12-01T12:00:00.000Z' } : { tipo: 'pendente', termo };
+function situacaoDoTermo(tipo: SituacaoDoTermo['tipo']): SituacaoDoTermo {
+  if (tipo === 'sem_termo') return { tipo };
+  if (tipo === 'pendente') return { tipo, termo: TERMO_EM_MEMORIA };
+  return { tipo, versao: TERMO_EM_MEMORIA.versao, aceitoEm: '2026-12-01T12:00:00.000Z' };
 }
 
 function paraLista(convite: DetalhesDoConvite): ConviteDaLista {
@@ -99,66 +128,64 @@ function paraLista(convite: DetalhesDoConvite): ConviteDaLista {
   return { id, versao, nome, email, alvo, expiraEm, situacao };
 }
 
-function criarCanalDosConvitesEmMemoria(convites: Map<string, DetalhesDoConvite>): CanalDosConvites {
-  return {
-  abrir: (token) => {
+function abrirEmMemoria(convites: ConvitesPorChave): CanalDosConvites['abrir'] {
+  return (token) => {
     const convite = convites.get(token);
     if (convite?.situacao !== 'pendente') return Promise.resolve(falha({ codigo: 'convite_invalido' }));
     const { quemConvidou, lugar, alvo, nomesDosRetiros, expiraEm } = convite;
     return Promise.resolve(
       sucesso({ quemConvidou, lugar, alvo, nomesDosRetiros, expiraEm, emailMascarado: mascararEmail(convite.email) }),
     );
-  },
-  aceitar: ({ token, senha }) => {
+  };
+}
+
+function aceitarEmMemoria(convites: ConvitesPorChave): CanalDosConvites['aceitar'] {
+  return ({ token, senha }) => {
     const convite = convites.get(token);
     if (convite?.situacao !== 'pendente') return Promise.resolve(falha({ codigo: 'convite_invalido' }));
-    if (senha.length < 8) return Promise.resolve(falha({ codigo: 'senha_curta' }));
-    convites.set(token, { ...convite, situacao: 'aceito' });
+    if (senha.length < TAMANHO_MINIMO_DA_SENHA) return Promise.resolve(falha({ codigo: 'senha_curta' }));
+    trocar(convites, convite.id, 'aceito');
     return Promise.resolve(sucesso({ email: convite.email }));
-  },
-  criar: (pedido) => {
+  };
+}
+
+function criarEmMemoria(convites: ConvitesPorChave): CanalDosConvites['criar'] {
+  return (pedido) => {
     const token = `token-${pedido.id}`;
     const expiraEm = '2026-12-09T15:00:00.000Z';
-    convites.set(token, {
-      ...pedido,
-      versao: 1,
-      criadoPor: 'eu',
-      expiraEm,
-      situacao: 'pendente',
-      quemConvidou: 'Você',
-      lugar: 'Fazenda',
-      nomesDosRetiros: [],
-    });
+    const detalhes = { quemConvidou: 'Você', lugar: 'Fazenda', nomesDosRetiros: [] };
+    convites.set(token, { ...pedido, ...detalhes, versao: 1, criadoPor: 'eu', expiraEm, situacao: 'pendente' });
     return Promise.resolve(sucesso({ id: pedido.id, token, expiraEm }));
-  },
-  revogar: ({ id }) => {
-    for (const [token, convite] of convites) {
-      if (convite.id === id) convites.set(token, { ...convite, situacao: 'revogado', versao: convite.versao + 1 });
-    }
-    return Promise.resolve(sucesso(null));
-  },
-  listarDaFazenda: (fazendaId) =>
-    Promise.resolve(
-      sucesso(
-        [...convites.values()]
-          .filter(({ alvo }) => alvo.tipo === 'fazenda' && alvo.fazendaId === fazendaId)
-          .map(paraLista),
-      ),
-    ),
-};
+  };
+}
+
+function criarCanalDosConvitesEmMemoria(convites: ConvitesPorChave): CanalDosConvites {
+  return {
+    abrir: abrirEmMemoria(convites),
+    aceitar: aceitarEmMemoria(convites),
+    criar: criarEmMemoria(convites),
+    revogar: ({ id }) => {
+      trocar(convites, id, 'revogado');
+      return Promise.resolve(sucesso(null));
+    },
+    listarDaFazenda: (fazendaId) => {
+      const daFazenda = [...convites.values()].filter(
+        ({ alvo }) => alvo.tipo === 'fazenda' && alvo.fazendaId === fazendaId,
+      );
+      return Promise.resolve(sucesso(daFazenda.map(paraLista)));
+    },
+  };
 }
 
 export function criarAcessoEmMemoria(opcoes: OpcoesDoAcessoEmMemoria = {}) {
-  const convites = new Map(opcoes.convites ?? []);
-  const termo = opcoes.termo === undefined ? TERMO_EM_MEMORIA : opcoes.termo;
-  const linksPedidos: string[] = [];
-  const estado = { termoAceito: opcoes.termoAceito ?? true, senhaTrocada: '', linksPedidos };
+  const convites: ConvitesPorChave = new Map(opcoes.convites ?? []);
+  const estado = { termo: opcoes.termo ?? 'aceito', senhaTrocada: '', linksPedidos: new Array<string>() };
   const adaptadores: AdaptadoresDoAcesso = {
     convites: criarCanalDosConvitesEmMemoria(convites),
     termo: {
-      lerSituacao: () => Promise.resolve(sucesso(situacaoDoTermo(termo, estado.termoAceito))),
+      lerSituacao: () => Promise.resolve(sucesso(situacaoDoTermo(estado.termo))),
       aceitar: () => {
-        estado.termoAceito = true;
+        estado.termo = 'aceito';
         return Promise.resolve(sucesso(null));
       },
     },

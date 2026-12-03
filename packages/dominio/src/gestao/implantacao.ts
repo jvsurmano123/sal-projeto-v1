@@ -100,9 +100,7 @@ export type ComandoDaImplantacao =
   | { readonly tipo: 'criar_lote'; readonly lote: Omit<LoteDaImplantacao, 'versao'> };
 
 export type RecusaDaImplantacao =
-  | RecusaDoComando
-  | { readonly codigo: 'nome_obrigatorio' }
-  | { readonly codigo: 'cabecas_invalidas' };
+  RecusaDoComando | { readonly codigo: 'nome_obrigatorio' } | { readonly codigo: 'cabecas_invalidas' };
 
 type Implantado = RetiroDaImplantacao | LoteDaImplantacao;
 

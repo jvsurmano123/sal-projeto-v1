@@ -92,7 +92,7 @@ SELECT central.guardar_despesa_do_consultor(:'k4', :'cons_o', 0, '{"tipo":"lanca
 SELECT pg_temp.confere('T-108 · anular com versão velha é recusado', '40001', pg_temp.tenta(format(
   'SELECT central.guardar_despesa_do_consultor(%L, %L, 3, %L, %L)', :'k5', :'cons', '{"tipo":"anular"}',
   pg_temp.despesa(:'desp', :'cons', 4, :'vis', 'anulada')::text)));
-SELECT pg_temp.confere('T-108 · apagar a despesa é recusado', 'P0001',
+SELECT pg_temp.confere('T-108 · apagar a despesa é recusado', '23001',
   pg_temp.tenta(format('DELETE FROM central.despesa_do_consultor WHERE id = %L', :'desp')));
 
 CREATE FUNCTION pg_temp.despesas_que_le() RETURNS text LANGUAGE sql AS $$

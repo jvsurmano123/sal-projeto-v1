@@ -1,9 +1,21 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
-import { Entrada, Escolha, Gaveta, Marcador } from '../../comum';
-import type { LancamentoDeDespesa } from '../tipos.ts';
+import { Entrada, Escolha, Gaveta, lerDecimal, Marcador } from '../../comum';
+import type { LancamentoDeDespesa, VisitaDaDespesa } from '../tipos.ts';
 
 type Tipo = LancamentoDeDespesa['tipo'];
+
+export type DespesaDoFormulario = {
+  readonly tipo: Exclude<Tipo, 'Km (odômetro)'>;
+  readonly visitaId: string | null;
+  readonly visita: string;
+  readonly dia: string;
+  readonly diaIso: string;
+  readonly valor: number;
+  readonly recibo: 'sim' | 'nao';
+};
+
+export type FotoDoRecibo = 'marcador' | 'indisponivel';
 
 type Formulario = {
   readonly tipo: string;
@@ -14,26 +26,42 @@ type Formulario = {
 };
 
 const TIPOS = ['Pedágio', 'Hospedagem', 'Alimentação'].map((tipo) => ({ valor: tipo, rotulo: tipo }));
+const SEM_VISITA = '';
 
 function lerValor(texto: string) {
-  const valor = Number(texto.replace(',', '.'));
-  return Number.isFinite(valor) && valor > 0 ? valor : null;
+  const valor = lerDecimal(texto);
+  return valor !== null && valor > 0 ? valor : null;
 }
 
-function tipoEscolhido(texto: string): Tipo {
+export function diaIsoDe(texto: string, hoje: string): string | null {
+  const partes = /^(\d{1,2})\/(\d{1,2})$/.exec(texto.trim());
+  if (partes === null) return null;
+  const [, dia = '', mes = ''] = partes;
+  const iso = `${hoje.slice(0, 4)}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+  return Number.isNaN(Date.parse(`${iso}T12:00:00Z`)) ? null : iso;
+}
+
+function tipoEscolhido(texto: string): DespesaDoFormulario['tipo'] {
   return texto === 'Hospedagem' || texto === 'Alimentação' ? texto : 'Pedágio';
 }
 
 function CamposDaDespesa(props: {
   readonly formulario: Formulario;
-  readonly visitas: ReadonlyArray<string>;
+  readonly visitas: ReadonlyArray<VisitaDaDespesa>;
+  readonly hoje: string;
+  readonly foto: FotoDoRecibo;
   readonly tentou: 'sim' | 'nao';
   readonly mudar: (parte: Partial<Formulario>) => void;
 }) {
   const { formulario, tentou, mudar } = props;
-  const erroDoDia = tentou === 'sim' && formulario.dia.trim() === '' ? 'Informe o dia.' : undefined;
+  const erroDoDia =
+    tentou === 'sim' && diaIsoDe(formulario.dia, props.hoje) === null ? 'Informe o dia como dd/mm.' : undefined;
   const erroDoValor =
     tentou === 'sim' && lerValor(formulario.valor) === null ? 'Informe um valor maior que zero.' : undefined;
+  const visitas = [
+    ...props.visitas.map(({ id, rotulo }) => ({ valor: id, rotulo })),
+    { valor: SEM_VISITA, rotulo: 'Sem visita' },
+  ];
   return (
     <>
       <Escolha
@@ -47,7 +75,7 @@ function CamposDaDespesa(props: {
       <Escolha
         rotulo="Visita"
         valor={formulario.visita}
-        opcoes={props.visitas.map((nome) => ({ valor: nome, rotulo: nome }))}
+        opcoes={visitas}
         aoMudar={(visita) => {
           mudar({ visita });
         }}
@@ -69,25 +97,33 @@ function CamposDaDespesa(props: {
         }}
         erro={erroDoValor}
       />
-      <Marcador
-        rotulo="Foto do recibo anexada"
-        checked={formulario.recibo === 'sim'}
-        aoMudar={(marcado) => {
-          mudar({ recibo: marcado ? 'sim' : 'nao' });
-        }}
-      />
+      {props.foto === 'marcador' ? (
+        <Marcador
+          rotulo="Foto do recibo anexada"
+          checked={formulario.recibo === 'sim'}
+          aoMudar={(marcado) => {
+            mudar({ recibo: marcado ? 'sim' : 'nao' });
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Foto do recibo: o envio de arquivo ainda não está ligado. A despesa fica como &quot;falta foto&quot;.
+        </p>
+      )}
     </>
   );
 }
 
 export function GavetaDeDespesa(props: {
-  readonly visitas: ReadonlyArray<string>;
-  readonly aoSalvar: (lancamento: LancamentoDeDespesa) => void;
+  readonly visitas: ReadonlyArray<VisitaDaDespesa>;
+  readonly hoje: string;
+  readonly foto: FotoDoRecibo;
+  readonly aoSalvar: (despesa: DespesaDoFormulario) => void;
   readonly aoFechar: () => void;
 }) {
   const [formulario, setFormulario] = useState<Formulario>({
     tipo: 'Pedágio',
-    visita: props.visitas[0] ?? '',
+    visita: props.visitas[0]?.id ?? SEM_VISITA,
     dia: '',
     valor: '',
     recibo: 'nao',
@@ -96,16 +132,17 @@ export function GavetaDeDespesa(props: {
   const salvar = () => {
     setTentou('sim');
     const valor = lerValor(formulario.valor);
-    if (valor === null || formulario.dia.trim() === '') return;
+    const diaIso = diaIsoDe(formulario.dia, props.hoje);
+    if (valor === null || diaIso === null) return;
+    const visita = props.visitas.find(({ id }) => id === formulario.visita);
     props.aoSalvar({
-      id: `novo-${formulario.dia}-${formulario.tipo}`,
-      dia: formulario.dia,
-      visita: formulario.visita,
       tipo: tipoEscolhido(formulario.tipo),
-      detalhe: 'Lançado agora',
-      km: 0,
-      fotos: formulario.recibo === 'sim' ? 1 : 0,
+      visitaId: visita?.id ?? null,
+      visita: visita?.rotulo ?? 'Sem visita',
+      dia: formulario.dia.trim(),
+      diaIso,
       valor,
+      recibo: formulario.recibo,
     });
   };
   const rodape = (
@@ -121,6 +158,8 @@ export function GavetaDeDespesa(props: {
       <CamposDaDespesa
         formulario={formulario}
         visitas={props.visitas}
+        hoje={props.hoje}
+        foto={props.foto}
         tentou={tentou}
         mudar={(parte) => {
           setFormulario((atual) => ({ ...atual, ...parte }));

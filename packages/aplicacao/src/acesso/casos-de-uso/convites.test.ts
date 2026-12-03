@@ -38,7 +38,10 @@ describe('D-053 · convidar e aceitar', () => {
   it('o dono convida: o token volta uma vez e só o resumo fica guardado', async () => {
     const { convites, dependencias } = montar();
     const criado = await criarConvidarPessoa(dependencias)(DONO, PEDIDO);
-    expect(criado).toEqual({ ok: true, valor: { id: 'c1', token: 'token-secreto', expiraEm: '2026-12-10T12:00:00.000Z' } });
+    expect(criado).toEqual({
+      ok: true,
+      valor: { id: 'c1', token: 'token-secreto', expiraEm: '2026-12-10T12:00:00.000Z' },
+    });
     expect([...convites.porResumo.keys()]).toEqual([resumoEmMemoria('token-secreto')]);
   });
 

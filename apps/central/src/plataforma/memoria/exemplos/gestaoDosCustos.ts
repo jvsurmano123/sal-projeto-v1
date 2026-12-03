@@ -4,12 +4,13 @@ import type {
 } from '../../../funcionalidades/gestao-regional/portas.ts';
 
 export const capacidadeEMargemDeExemplo: CapacidadeEMargemDeExemplo = {
+  origem: 'exemplo',
   alcance: 'Todas as regiões',
   periodo: 'novembro 2026',
   carga: [
-    { nome: 'Renata Alves', horas: 148, capacidade: 140 },
-    { nome: 'Paula Menezes', horas: 122, capacidade: 140 },
-    { nome: 'Diego Furtado', horas: 96, capacidade: 140 },
+    { id: 'renata', nome: 'Renata Alves', horas: 148, capacidade: 140 },
+    { id: 'paula', nome: 'Paula Menezes', horas: 122, capacidade: 140 },
+    { id: 'diego', nome: 'Diego Furtado', horas: 96, capacidade: 140 },
   ],
   clientes: [
     {

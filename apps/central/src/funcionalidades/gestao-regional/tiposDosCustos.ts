@@ -1,7 +1,10 @@
+import type { OrigemDosDados } from './tipos.ts';
+
 export type CargaDoConsultor = {
+  readonly id: string;
   readonly nome: string;
   readonly horas: number;
-  readonly capacidade: number;
+  readonly capacidade: number | null;
 };
 
 export type CustoDoCliente = {
@@ -9,22 +12,23 @@ export type CustoDoCliente = {
   readonly cliente: string;
   readonly consultor: string;
   readonly horasDeVisita: number;
-  readonly horasDeEscritorio: number;
-  readonly despesas: number;
-  readonly custoDoMes: number;
-  readonly mensalidade: number;
+  readonly horasDeEscritorio: number | null;
+  readonly despesas: number | null;
+  readonly custoDoMes: number | null;
+  readonly mensalidade: number | null;
 };
 
 export type TotalDoCusto = {
   readonly rotulo: string;
   readonly horasDeVisita: number;
-  readonly horasDeEscritorio: number;
-  readonly despesas: number;
-  readonly custoDoMes: number;
-  readonly mensalidade: number;
+  readonly horasDeEscritorio: number | null;
+  readonly despesas: number | null;
+  readonly custoDoMes: number | null;
+  readonly mensalidade: number | null;
 };
 
 export type CapacidadeEMargemDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly alcance: string;
   readonly periodo: string;
   readonly carga: ReadonlyArray<CargaDoConsultor>;
@@ -49,18 +53,20 @@ export type SatisfacaoDoConsultor = {
 };
 
 export type SatisfacaoDeExemplo = {
+  readonly origem: OrigemDosDados;
+  readonly regiao: string;
   readonly trimestre: string;
-  readonly nps: number;
+  readonly nps: number | null;
   readonly respondentes: number;
   readonly donos: number;
   readonly promotores: number;
   readonly neutros: number;
   readonly detratores: number;
-  readonly notaDasVisitas: number;
-  readonly notasDasVisitas: number;
-  readonly notaDasEntregas: number;
-  readonly notasDasEntregas: number;
-  readonly notasBaixas: number;
+  readonly notaDasVisitas: number | null;
+  readonly notasDasVisitas: number | null;
+  readonly notaDasEntregas: number | null;
+  readonly notasDasEntregas: number | null;
+  readonly notasBaixas: number | null;
   readonly respostas: ReadonlyArray<RespostaDeSatisfacao>;
   readonly consultores: ReadonlyArray<SatisfacaoDoConsultor>;
 };
@@ -72,22 +78,15 @@ export type ClienteParaDistribuir = {
   readonly horasPorMes: number;
   readonly responsavel: string;
   readonly secundario: string;
-};
-
-export type TrocaTemporaria = {
-  readonly ausente: string;
-  readonly inicio: string;
-  readonly fim: string;
-  readonly clientes: number;
-  readonly horasPorMes: number;
-  readonly sugestaoDeQuemCobre: string;
+  readonly trocaAte: string | null;
 };
 
 export type DistribuicaoDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly regiao: string;
+  readonly hoje: string;
   readonly consultores: ReadonlyArray<CargaDoConsultor>;
   readonly clientes: ReadonlyArray<ClienteParaDistribuir>;
-  readonly troca: TrocaTemporaria;
 };
 
 export type SecaoDoRelatorio = {
@@ -100,6 +99,7 @@ export type SecaoDoRelatorio = {
 export type IndicadorDoRelatorio = { readonly rotulo: string; readonly valor: string };
 
 export type RelatorioGerencialDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly periodo: string;
   readonly regiao: string;
   readonly manchete: string;

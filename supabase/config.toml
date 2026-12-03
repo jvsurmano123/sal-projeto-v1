@@ -137,3 +137,10 @@ import_map = "./functions/deno.json"
 
 [functions.implantar-fazenda]
 import_map = "./functions/deno.json"
+
+[functions.gerir-convite]
+import_map = "./functions/deno.json"
+
+[functions.aceitar-convite]
+import_map = "./functions/deno.json"
+verify_jwt = false

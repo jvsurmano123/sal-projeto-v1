@@ -68,10 +68,7 @@ function podeConvidarParaAMaxima(autor: UsuarioParaAutorizar, papel: PapelDaMaxi
   return papel === 'consultor' && autor.equipeMaxima.includes('gestor');
 }
 
-function exigirQuemConvida(
-  autor: UsuarioParaAutorizar,
-  alvo: AlvoDoConvite,
-): Resultado<null, RecusaDoConvite> {
+function exigirQuemConvida(autor: UsuarioParaAutorizar, alvo: AlvoDoConvite): Resultado<null, RecusaDoConvite> {
   if (alvo.tipo === 'maxima') {
     return podeConvidarParaAMaxima(autor, alvo.papel)
       ? sucesso(null)
@@ -109,10 +106,7 @@ export function decidirNovoConvite(
   });
 }
 
-export function decidirValidadeDoConvite(
-  convite: Convite | null,
-  agora: string,
-): Resultado<Convite, RecusaDoAceite> {
+export function decidirValidadeDoConvite(convite: Convite | null, agora: string): Resultado<Convite, RecusaDoAceite> {
   if (convite === null) return falha({ codigo: 'convite_invalido' });
   if (convite.situacao === 'aceito') return falha({ codigo: 'convite_usado' });
   if (convite.situacao === 'revogado') return falha({ codigo: 'convite_revogado' });
@@ -122,12 +116,12 @@ export function decidirValidadeDoConvite(
 
 export function decidirAceiteDoConvite(
   convite: Convite | null,
-  dados: { readonly nome: string; readonly senha: string; readonly agora: string },
+  pedido: { readonly nome: string; readonly senha: string; readonly agora: string },
 ): Resultado<Convite, RecusaDoAceite> {
-  const valido = decidirValidadeDoConvite(convite, dados.agora);
+  const valido = decidirValidadeDoConvite(convite, pedido.agora);
   if (!valido.ok) return valido;
-  if (dados.nome.trim() === '') return falha({ codigo: 'nome_obrigatorio' });
-  if (dados.senha.length < TAMANHO_MINIMO_DA_SENHA) return falha({ codigo: 'senha_curta' });
+  if (pedido.nome.trim() === '') return falha({ codigo: 'nome_obrigatorio' });
+  if (pedido.senha.length < TAMANHO_MINIMO_DA_SENHA) return falha({ codigo: 'senha_curta' });
   return valido;
 }
 

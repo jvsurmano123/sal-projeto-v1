@@ -5,7 +5,9 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, Filtros, useLeitura } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import { ouSemBase, SemBase } from '../componentes/SemBase.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { RespostaDeSatisfacao, SatisfacaoDeExemplo, SatisfacaoDoConsultor } from '../tiposDosCustos.ts';
 
 export const prancheta = 'T-306' as const;
@@ -32,7 +34,7 @@ function NpsDoTrimestre({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) 
   return (
     <Cartao titulo={`NPS do trimestre · "recomenda a Máxima?"`}>
       <p className="text-4xl font-semibold tabular-nums">
-        +{exemplo.nps}{' '}
+        {exemplo.nps === null ? <SemBase /> : `${exemplo.nps >= 0 ? '+' : ''}${String(exemplo.nps)}`}{' '}
         <span className="text-sm font-normal text-muted-foreground">
           {exemplo.respondentes} de {exemplo.donos} donos responderam
         </span>
@@ -51,10 +53,14 @@ function NpsDoTrimestre({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) 
   );
 }
 
+function quantasNotas(total: number | null) {
+  return total === null ? 'a nota rápida ainda não é coletada' : `${String(total)} notas`;
+}
+
 function NotasRapidas({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) {
   const itens = [
-    { valor: exemplo.notaDasVisitas, texto: `visitas · ${String(exemplo.notasDasVisitas)} notas`, tom: '' },
-    { valor: exemplo.notaDasEntregas, texto: `entregas · ${String(exemplo.notasDasEntregas)} notas`, tom: '' },
+    { valor: exemplo.notaDasVisitas, texto: `visitas · ${quantasNotas(exemplo.notasDasVisitas)}`, tom: '' },
+    { valor: exemplo.notaDasEntregas, texto: `entregas · ${quantasNotas(exemplo.notasDasEntregas)}`, tom: '' },
     { valor: exemplo.notasBaixas, texto: 'notas 1 ou 2', tom: 'text-status-danger' },
   ];
   return (
@@ -62,7 +68,9 @@ function NotasRapidas({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) {
       <div className="flex flex-wrap gap-x-8 gap-y-3">
         {itens.map(({ valor, texto, tom }) => (
           <p key={texto} className="flex flex-col">
-            <span className={`text-3xl font-semibold tabular-nums ${tom}`}>{valor.toLocaleString('pt-BR')}</span>
+            <span className={`text-3xl font-semibold tabular-nums ${tom}`}>
+              {ouSemBase(valor, (numero) => numero.toLocaleString('pt-BR'))}
+            </span>
             <span className="text-[13px] text-muted-foreground">{texto}</span>
           </p>
         ))}
@@ -105,14 +113,16 @@ const COLUNAS: ColunaDaTabela<SatisfacaoDoConsultor>[] = [
       c.nps === null ? (
         <span className="text-muted-foreground">{c.observacao}</span>
       ) : (
-        <span className={c.nps < 10 ? 'font-semibold text-status-danger' : ''}>{`+${String(c.nps)}`}</span>
+        <span
+          className={c.nps < 10 ? 'font-semibold text-status-danger' : ''}
+        >{`${c.nps >= 0 ? '+' : ''}${String(c.nps)}`}</span>
       ),
   },
   {
     id: 'visita',
     titulo: 'Visita',
     tipo: 'numero',
-    celula: (c) => (c.visita === null ? '—' : c.visita.toLocaleString('pt-BR')),
+    celula: (c) => ouSemBase(c.visita, (nota) => nota.toLocaleString('pt-BR')),
   },
 ];
 
@@ -139,6 +149,9 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
               <Resposta key={resposta.id} resposta={resposta} />
             ))}
           </ul>
+          {exemplo.respostas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum dono respondeu neste trimestre.</p>
+          ) : null}
         </Cartao>
         <TabelaDensa
           rotulo="Satisfação por consultor"
@@ -158,10 +171,12 @@ export function TelaSatisfacao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerSatisfacao);
   const aviso = useNadaGravado();
+  const topo = topoDaLeitura(leitura.situacao, ({ trimestre }) => ` · ${trimestre}`);
   return (
     <MolduraDaPagina>
       <TopoDaTela
-        sobretitulo="Gestão · Centro-Oeste · 4º trimestre 2026"
+        sobretitulo={topo.sobretitulo}
+        origem={topo.origem}
         titulo="Satisfação"
         acao={
           <Botao

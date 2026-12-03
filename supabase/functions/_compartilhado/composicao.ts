@@ -3,6 +3,13 @@ import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasS
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
+import {
+  cofreDeTokensDoServidor,
+  criarContasDeAcessoSupabase,
+  criarRepositorioDeConvitesSupabase,
+} from './adaptadores/convitesSupabase.ts';
+import { ligarConvites, type ServidorDeConvites } from './convites.ts';
+import type { DependenciasDaFuncaoPublica } from './manipuladorPublico.ts';
 import { criarLeitorDaVersaoVigenteSupabase } from './adaptadores/documentoDoNucleoSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { novoIdDeRequisicao } from './adaptadores/ids.ts';
@@ -264,6 +271,21 @@ export function comporLancamentosDoCampo(
   const cliente = criarClienteDoServidor(ambiente);
   return ligarLancamentosDoCampo(criarLeitorDoUsuarioSupabase(cliente), {
     lancamentos: criarRepositorioDosLancamentosSupabase(cliente),
+    relogio: relogioDoServidor,
+  });
+}
+
+export function comporServidorPublico(): DependenciasDaFuncaoPublica {
+  return { escreverLog: escreverLogNoConsole, agoraEmMs: agoraEmMsDoServidor, novoIdDeRequisicao };
+}
+
+export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDeConvites {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarConvites({
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    convites: criarRepositorioDeConvitesSupabase(cliente),
+    cofre: cofreDeTokensDoServidor,
+    contas: criarContasDeAcessoSupabase(cliente),
     relogio: relogioDoServidor,
   });
 }

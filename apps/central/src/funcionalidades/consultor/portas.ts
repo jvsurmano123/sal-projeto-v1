@@ -1,7 +1,9 @@
-import type { Resultado } from '@central/dominio';
+import type { EnvioDaGestao } from '@central/aplicacao';
+import type { ComandoDaDespesa, ComandoDaImplantacao, ComandoDoClienteNovo, Resultado } from '@central/dominio';
 import type {
   AgenteConectado,
   AjudaDoConsultor,
+  BuscaDoConsultor,
   CadastroDeClientes,
   ConhecimentoDoConsultor,
   ConversaDoAssistente,
@@ -10,7 +12,6 @@ import type {
   NotificacoesDoConsultor,
   PerfilDoConsultor,
   PrevisaoDeNucleoDaCarteira,
-  ResultadoDeBusca,
 } from './tipos.ts';
 
 export type ErroDeExemplo = { readonly codigo: string };
@@ -21,12 +22,37 @@ export type ExemplosDoConsultor = {
   readonly lerDespesas: Leitura<DespesasDoMes>;
   readonly lerConhecimento: Leitura<ConhecimentoDoConsultor>;
   readonly lerConversa: Leitura<ConversaDoAssistente>;
-  readonly lerBusca: Leitura<ReadonlyArray<ResultadoDeBusca>>;
+  readonly lerBusca: Leitura<BuscaDoConsultor>;
   readonly lerNotificacoes: Leitura<NotificacoesDoConsultor>;
   readonly lerPrevisaoDeNucleo: Leitura<PrevisaoDeNucleoDaCarteira>;
   readonly lerCadastroDeClientes: Leitura<CadastroDeClientes>;
-  readonly lerImplantacao: Leitura<ImplantacaoDaFazenda>;
+  readonly lerImplantacao: (fazendaId: string) => Promise<Resultado<ImplantacaoDaFazenda, ErroDeExemplo>>;
   readonly lerAjuda: Leitura<AjudaDoConsultor>;
   readonly lerPerfil: Leitura<PerfilDoConsultor>;
   readonly lerAgentes: Leitura<ReadonlyArray<AgenteConectado>>;
+};
+
+type Pedido<C> = { readonly chave: string; readonly id: string; readonly comando: C };
+
+export type PastoNovo = {
+  readonly fazendaId: string;
+  readonly retiroId: string;
+  readonly nome: string;
+  readonly areaHa: number;
+};
+
+export type ComandosDoConsultor = {
+  readonly enviarDespesa: (pedido: Pedido<ComandoDaDespesa>) => EnvioDaGestao;
+  readonly enviarClienteNovo: (pedido: Pedido<ComandoDoClienteNovo>) => EnvioDaGestao;
+  readonly enviarImplantacao: (pedido: Pedido<ComandoDaImplantacao>) => EnvioDaGestao;
+  readonly enviarPasto: (pedido: Pedido<PastoNovo>) => EnvioDaGestao;
+  readonly marcarAvisosComoLidos: (ids: ReadonlyArray<string>) => EnvioDaGestao;
+};
+
+export type ConsultorReal = {
+  readonly leitores: Pick<
+    ExemplosDoConsultor,
+    'lerDespesas' | 'lerBusca' | 'lerNotificacoes' | 'lerCadastroDeClientes' | 'lerImplantacao' | 'lerPerfil'
+  >;
+  readonly comandos: ComandosDoConsultor;
 };

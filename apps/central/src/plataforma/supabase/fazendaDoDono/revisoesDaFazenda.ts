@@ -54,11 +54,19 @@ function revisaoDaLinha(linhas: LinhasDasRevisoes, revisao: LinhaDaRevisao): Rev
     antesValor: conflito ? 'Outra pessoa mexeu em' : 'Recusado no servidor',
     antesLocal: conflito ? `${textoDosAgregados(agregadosDo(revisao.detalhe))} antes deste envio` : 'ao chegar',
     ladoA: { rotulo: 'A · O que já vale', valor: 'Lançamentos já aceitos', quando: 'continuam como estão' },
-    ladoB: { rotulo: 'B · Lançamento do campo', valor: resumoDoLancamento(evento.tipo, evento.payload), quando: `${autor} · ${registrado}` },
+    ladoB: {
+      rotulo: 'B · Lançamento do campo',
+      valor: resumoDoLancamento(evento.tipo, evento.payload),
+      quando: `${autor} · ${registrado}`,
+    },
     impacto: impactoDa(revisao),
     opcoes: [
       { decisao: 'dois', destaque: 'Lançar este também:', texto: 'vale o que já estava e mais este lançamento.' },
-      { decisao: 'A', destaque: 'Ficar só com A:', texto: 'este lançamento é descartado e fica registrado como rejeitado.' },
+      {
+        decisao: 'A',
+        destaque: 'Ficar só com A:',
+        texto: 'este lançamento é descartado e fica registrado como rejeitado.',
+      },
     ],
     quemTambemResolve: 'o consultor responsável',
   };

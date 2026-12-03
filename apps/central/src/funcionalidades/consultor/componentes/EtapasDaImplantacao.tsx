@@ -1,7 +1,8 @@
 import { Botao, SeloDeStatus } from '@central/ui';
 import { useState } from 'react';
-import { Entrada } from '../../comum';
-import type { ImplantacaoDaFazenda, LoteDaImplantacao, PastoDaImplantacao } from '../tipos.ts';
+import { caminhoNaFazenda, LinkComoBotao } from '../../casca';
+import { Entrada, Escolha, lerDecimal } from '../../comum';
+import type { ImplantacaoDaFazenda, LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
 import { LinhasDosLotes, LinhasDosPastos } from './LinhasDaImplantacao.tsx';
 
 export const NOMES_DAS_ETAPAS = [
@@ -18,7 +19,7 @@ export const NOMES_DAS_ETAPAS = [
 type Aviso = (mensagem: string) => void;
 
 export function EtapaDosRetiros(props: {
-  readonly retiros: ReadonlyArray<string>;
+  readonly retiros: ReadonlyArray<OpcaoComId>;
   readonly aoAdicionar: (nome: string) => void;
 }) {
   const [nome, setNome] = useState('');
@@ -26,7 +27,7 @@ export function EtapaDosRetiros(props: {
     <div className="flex max-w-[560px] flex-col gap-3">
       <ul className="text-sm">
         {props.retiros.map((retiro) => (
-          <li key={retiro}>{retiro}</li>
+          <li key={retiro.id}>{retiro.nome}</li>
         ))}
       </ul>
       <Entrada rotulo="Nome do retiro" valor={nome} aoMudar={setNome} />
@@ -46,10 +47,46 @@ export function EtapaDosRetiros(props: {
   );
 }
 
+export type PastoDigitado = { readonly nome: string; readonly retiroId: string; readonly areaHa: number };
+
+function NovoPasto(props: {
+  readonly retiros: ReadonlyArray<OpcaoComId>;
+  readonly aoAdicionar: (pasto: PastoDigitado) => void;
+}) {
+  const [nome, setNome] = useState('');
+  const [retiroId, setRetiroId] = useState(props.retiros[0]?.id ?? '');
+  const [area, setArea] = useState('');
+  const areaHa = lerDecimal(area);
+  const completo = nome.trim() !== '' && retiroId !== '' && areaHa !== null && areaHa > 0;
+  const opcoes = props.retiros.map(({ id, nome: rotulo }) => ({ valor: id, rotulo }));
+  return (
+    <div className="flex max-w-[560px] flex-col gap-3 border-t border-border pt-3">
+      <Entrada rotulo="Nome do pasto" valor={nome} aoMudar={setNome} />
+      <Escolha rotulo="Retiro" valor={retiroId} opcoes={opcoes} aoMudar={setRetiroId} />
+      <Entrada rotulo="Área formada (ha)" inputMode="decimal" valor={area} aoMudar={setArea} />
+      <div>
+        <Botao
+          variante="secundario"
+          disabled={!completo}
+          onClick={() => {
+            if (areaHa === null) return;
+            props.aoAdicionar({ nome: nome.trim(), retiroId, areaHa });
+            setNome('');
+            setArea('');
+          }}
+        >
+          {props.retiros.length === 0 ? 'Cadastre um retiro antes' : 'Adicionar pasto'}
+        </Botao>
+      </div>
+    </div>
+  );
+}
+
 export function EtapaDosPastos(props: {
   readonly pastos: ReadonlyArray<PastoDaImplantacao>;
-  readonly retiros: ReadonlyArray<string>;
+  readonly retiros: ReadonlyArray<OpcaoComId>;
   readonly aoMudar: (id: string, parte: Partial<PastoDaImplantacao>) => void;
+  readonly aoAdicionar: (pasto: PastoDigitado) => void;
   readonly avisar: Aviso;
 }) {
   return (
@@ -69,6 +106,7 @@ export function EtapaDosPastos(props: {
         </span>
       </div>
       <LinhasDosPastos pastos={props.pastos} retiros={props.retiros} aoMudar={props.aoMudar} />
+      <NovoPasto retiros={props.retiros} aoAdicionar={props.aoAdicionar} />
     </div>
   );
 }
@@ -86,7 +124,7 @@ export function EtapaDosLotes(props: {
     <div className="flex flex-col gap-3">
       <LinhasDosLotes
         lotes={props.lotes}
-        pastos={props.implantacao.pastos.map((pasto) => pasto.nome)}
+        pastos={props.implantacao.pastos.map(({ id, nome }) => ({ id, nome }))}
         categorias={props.implantacao.categorias}
         aoMudar={props.aoMudar}
         aoRemover={props.aoRemover}
@@ -132,13 +170,17 @@ export function EtapaDeAbrir(props: { readonly implantacao: ImplantacaoDaFazenda
         Dá para abrir a fazenda sem sinal; o envio acontece quando conectar.
       </p>
       <div>
-        <Botao
-          onClick={() => {
-            props.avisar('A fazenda não foi aberta.');
-          }}
-        >
-          Abrir a fazenda
-        </Botao>
+        {props.implantacao.origem === 'banco' ? (
+          <LinkComoBotao para={caminhoNaFazenda(props.implantacao.fazendaId, 'inicio')}>Abrir a fazenda</LinkComoBotao>
+        ) : (
+          <Botao
+            onClick={() => {
+              props.avisar('A fazenda não foi aberta.');
+            }}
+          >
+            Abrir a fazenda
+          </Botao>
+        )}
       </div>
     </div>
   );

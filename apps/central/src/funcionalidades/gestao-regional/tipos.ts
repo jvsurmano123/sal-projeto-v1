@@ -79,6 +79,7 @@ export type LinhaDeNucleo = {
 export type AgrupamentoDoNucleo = 'nucleo' | 'consultor' | 'cliente' | 'regiao';
 
 export type NucleoDaRegiaoDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly regiao: string;
   readonly janela: string;
   readonly meses: ReadonlyArray<string>;

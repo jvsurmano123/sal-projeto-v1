@@ -10,12 +10,7 @@ import {
 } from '@central/dominio';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
-import {
-  argumentos,
-  converter,
-  criarConsultaDaChave,
-  resultadoDaGravacao,
-} from './repositoriosDaGestaoSupabase.ts';
+import { argumentos, converter, criarConsultaDaChave, resultadoDaGravacao } from './repositoriosDaGestaoSupabase.ts';
 
 export type ItemDaImplantacao = RetiroDaImplantacao | LoteDaImplantacao;
 
@@ -41,17 +36,24 @@ async function lerClienteNovo(cliente: ClienteDoServidor, id: string): Leitura<C
   ]);
   const falhou = [lido, fazendas, atribuicao].find((resposta) => resposta.error !== null);
   if (falhou !== undefined) return falha(falhaDoSupabase(falhou.status));
-  const linha = lido.data;
-  if (linha === null) return sucesso(null);
-  return sucesso({
+  if (lido.data === null) return sucesso(null);
+  return sucesso(clienteDaLinha(lido.data, fazendas.data ?? [], atribuicao.data?.[0]?.consultor_id ?? ''));
+}
+
+function clienteDaLinha(
+  linha: { readonly id: string; readonly nome: string; readonly tipo_pessoa: string; readonly cpf_cnpj: string | null },
+  fazendas: ReadonlyArray<{ readonly id: string; readonly nome: string }>,
+  consultorId: string,
+): ClienteNovo {
+  return {
     id: linha.id,
     versao: 1,
     nome: linha.nome,
     tipoPessoa: linha.tipo_pessoa === 'fisica' ? 'fisica' : 'juridica',
     documento: linha.cpf_cnpj ?? '',
-    fazendas: (fazendas.data ?? []).map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome })),
-    consultorId: atribuicao.data?.[0]?.consultor_id ?? '',
-  });
+    fazendas: fazendas.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome })),
+    consultorId,
+  };
 }
 
 export function criarRepositorioDosClientesNovosSupabase(cliente: ClienteDoServidor): RepositorioDaGestao<ClienteNovo> {

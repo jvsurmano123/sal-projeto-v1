@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { cofreDeTokensDoServidor, detalhesDoJson, linhaDoConvite } from './convitesSupabase.ts';
+
+Deno.test('convitesSupabase', async (t) => {
+  await t.step('o token tem 43 caracteres base64url e o resumo é o SHA-256 em hexadecimal', async () => {
+    const { token, resumo } = await cofreDeTokensDoServidor.sortear();
+    assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+    assert.match(resumo, /^[0-9a-f]{64}$/);
+    assert.equal(await cofreDeTokensDoServidor.resumir(token), resumo);
+    assert.equal(
+      await cofreDeTokensDoServidor.resumir('abc'),
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+  });
+
+  await t.step('o convite vai e volta do banco com o alvo certo', () => {
+    const detalhes = detalhesDoJson({
+      id: 'c1',
+      versao: 1,
+      alvo: 'maxima',
+      fazendaId: null,
+      perfil: null,
+      retiros: [],
+      regiaoId: 'r1',
+      papelMaxima: 'consultor',
+      email: 'a@b.com',
+      nome: 'Ana',
+      criadoPor: 'g1',
+      expiraEm: '2026-12-10T12:00:00+00:00',
+      situacao: 'pendente',
+      quemConvidou: 'Gestor',
+      fazenda: null,
+      regiao: 'Norte',
+      nomesDosRetiros: [],
+    });
+    assert.ok(detalhes !== null);
+    assert.equal(detalhes.lugar, 'Norte');
+    assert.equal(detalhes.expiraEm, '2026-12-10T12:00:00.000Z');
+    assert.deepEqual(linhaDoConvite(detalhes), {
+      id: 'c1',
+      alvo: 'maxima',
+      fazenda_id: null,
+      perfil: null,
+      retiros: [],
+      regiao_id: 'r1',
+      papel_maxima: 'consultor',
+      email: 'a@b.com',
+      nome: 'Ana',
+      expira_em: '2026-12-10T12:00:00.000Z',
+    });
+    assert.equal(detalhesDoJson(null), null);
+  });
+});

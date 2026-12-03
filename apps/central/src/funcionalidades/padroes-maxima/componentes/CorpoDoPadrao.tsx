@@ -3,10 +3,19 @@ import { CircleX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { CabecalhoDaPagina } from '../../casca';
 import { SeloDeExemplo } from '../../comum';
+import type { AcaoNoPadrao, AvisoDaGravacao as Aviso } from '../dados/usePadraoDocumental.ts';
 import type { DocumentoDoPadrao } from '../tipos.ts';
+import { AvisoDaGravacao } from './AvisoDaGravacao.tsx';
 import { AvisoNadaGravado, useNadaGravado } from './AvisoNadaGravado.tsx';
 
 export type ModoDoPadrao = 'rascunho' | 'publicado';
+
+export type GravacaoNaBarra = {
+  readonly acao: AcaoNoPadrao;
+  readonly aviso: Aviso | null;
+  readonly aoSalvar: () => void;
+  readonly aoPublicar: () => void;
+};
 
 function textoDasAlteracoes(total: number): string {
   if (total === 0) return 'sem alterações';
@@ -17,6 +26,7 @@ function BarraDoPadrao(props: {
   readonly documento: DocumentoDoPadrao;
   readonly modo: ModoDoPadrao;
   readonly alteracoes: number;
+  readonly salvando: boolean;
   readonly aoCriar: () => void;
   readonly aoSalvar: () => void;
 }) {
@@ -40,8 +50,8 @@ function BarraDoPadrao(props: {
       {documento.detalhe === '' ? null : <span className="text-muted-foreground">· {documento.detalhe}</span>}
       <span className="grow" />
       {emRascunho ? (
-        <Botao variante="secundario" onClick={props.aoSalvar}>
-          Salvar rascunho
+        <Botao variante="secundario" disabled={props.salvando} onClick={props.aoSalvar}>
+          {props.salvando ? 'Salvando…' : 'Salvar rascunho'}
         </Botao>
       ) : (
         <Botao variante="secundario" onClick={props.aoCriar}>
@@ -59,26 +69,30 @@ export function CorpoDoPadrao(props: {
   readonly alteracoes: number;
   readonly motivoParaNaoPublicar?: string;
   readonly aoPublicar?: () => void;
+  readonly gravacao?: GravacaoNaBarra;
   readonly children: (modo: ModoDoPadrao) => ReactNode;
 }) {
   const [modo, setModo] = useState<ModoDoPadrao>(props.documento.modoInicial);
   const aviso = useNadaGravado();
   const versao = props.documento.versaoPublicada + 1;
+  const { gravacao } = props;
   const publicar =
+    gravacao?.aoPublicar ??
     props.aoPublicar ??
     (() => {
       aviso.registrar(`Publicação da v${String(versao)} pedida`);
     });
+  const ocupado = gravacao !== undefined && gravacao.acao !== 'nenhuma';
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <CabecalhoDaPagina sobretitulo={`Padrões Máxima › ${props.codigo}`} titulo={props.titulo} />
-          <SeloDeExemplo />
+          {gravacao === undefined ? <SeloDeExemplo /> : null}
         </div>
         {modo === 'rascunho' ? (
-          <Botao disabled={props.motivoParaNaoPublicar !== undefined} onClick={publicar}>
-            Publicar v{versao}
+          <Botao disabled={props.motivoParaNaoPublicar !== undefined || ocupado} onClick={publicar}>
+            {gravacao?.acao === 'publicando' ? `Publicando v${String(versao)}…` : `Publicar v${String(versao)}`}
           </Botao>
         ) : null}
       </div>
@@ -86,12 +100,16 @@ export function CorpoDoPadrao(props: {
         documento={props.documento}
         modo={modo}
         alteracoes={props.alteracoes}
+        salvando={ocupado}
         aoCriar={() => {
           setModo('rascunho');
         }}
-        aoSalvar={() => {
-          aviso.registrar('Rascunho salvo');
-        }}
+        aoSalvar={
+          gravacao?.aoSalvar ??
+          (() => {
+            aviso.registrar('Rascunho salvo');
+          })
+        }
       />
       {modo === 'rascunho' && props.motivoParaNaoPublicar !== undefined ? (
         <p
@@ -104,7 +122,7 @@ export function CorpoDoPadrao(props: {
           </span>
         </p>
       ) : null}
-      <AvisoNadaGravado acao={aviso.acao} />
+      {gravacao === undefined ? <AvisoNadaGravado acao={aviso.acao} /> : <AvisoDaGravacao aviso={gravacao.aviso} />}
       {props.children(modo)}
     </>
   );

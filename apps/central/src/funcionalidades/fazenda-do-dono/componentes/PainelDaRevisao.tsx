@@ -74,7 +74,8 @@ export function PainelDaRevisao(props: {
   readonly aoConfirmar: (decisao: DecisaoDaRevisao) => void;
 }) {
   const { revisao, decisao } = props;
-  const { age } = usePermissoes();
+  const { fazenda } = usePermissoes();
+  const podeResolver = fazenda.papel === 'admin';
   return (
     <section
       aria-label={revisao.tituloDaPrevia}
@@ -102,7 +103,10 @@ export function PainelDaRevisao(props: {
       {decisao !== undefined ? (
         <p className="text-sm font-medium">Resolvido por você: {TEXTO_DA_DECISAO[decisao]}.</p>
       ) : null}
-      {decisao === undefined && age ? <Decisoes revisao={revisao} aoConfirmar={props.aoConfirmar} /> : null}
+      {decisao === undefined && !podeResolver ? (
+        <p className="text-sm text-muted-foreground">Quem decide é o dono (admin) ou o consultor responsável.</p>
+      ) : null}
+      {decisao === undefined && podeResolver ? <Decisoes revisao={revisao} aoConfirmar={props.aoConfirmar} /> : null}
     </section>
   );
 }

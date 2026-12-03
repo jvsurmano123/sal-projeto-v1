@@ -5,6 +5,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { QuadroDasCompras, TabelaDosSaldos, reaisInteiros } from '../componentes/TabelasDoEstoque.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
+import type { OrigemDaLeitura } from '../portas.ts';
 import type { EstoqueDaFazenda } from '../tipos.ts';
 
 export const prancheta = 'T-405' as const;
@@ -20,12 +21,16 @@ function Desembolso({ estoque, vePreco }: { readonly estoque: EstoqueDaFazenda; 
   );
 }
 
-function CorpoDoEstoque(props: { readonly estoque: EstoqueDaFazenda; readonly aviso: string | null }) {
+function CorpoDoEstoque(props: {
+  readonly estoque: EstoqueDaFazenda;
+  readonly aviso: string | null;
+  readonly origem: OrigemDaLeitura;
+}) {
   const { vePreco } = usePermissoes();
   const { estoque } = props;
   return (
     <>
-      <AvisoDeExemplo mensagem={props.aviso} />
+      <AvisoDeExemplo mensagem={props.aviso} origem={props.origem} />
       <QuadroDasCompras
         compras={estoque.compras}
         projecao={estoque.projecao}
@@ -50,7 +55,7 @@ export function TelaEstoque() {
         <Botao
           variante="secundario"
           onClick={() => {
-            setAviso('A planilha não foi gerada.');
+            setAviso('A exportação da planilha ainda não está disponível.');
           }}
         >
           <Download aria-hidden="true" className="size-4" />
@@ -58,7 +63,7 @@ export function TelaEstoque() {
         </Botao>
       }
     >
-      {(estoque) => <CorpoDoEstoque estoque={estoque} aviso={aviso} />}
+      {(estoque, origem) => <CorpoDoEstoque estoque={estoque} aviso={aviso} origem={origem} />}
     </TelaDaFazenda>
   );
 }

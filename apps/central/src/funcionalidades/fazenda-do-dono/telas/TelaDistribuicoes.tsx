@@ -8,6 +8,7 @@ import { BarraDeFiltros, ListaDasDistribuicoes } from '../componentes/PecasDoHis
 import { ResumoDoHistorico } from '../componentes/ResumoDoHistorico.tsx';
 import type { TotaisDaTabela } from '../componentes/TabelaDeDistribuicoes.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
+import type { OrigemDaLeitura } from '../portas.ts';
 import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../tipos.ts';
 
 export const prancheta = 'T-411' as const;
@@ -67,6 +68,7 @@ function CorpoDasDistribuicoes(props: {
   readonly historico: HistoricoDeDistribuicoes;
   readonly aviso: string | null;
   readonly avisar: (mensagem: string) => void;
+  readonly origem: OrigemDaLeitura;
 }) {
   const { historico } = props;
   const { ehDono, fazenda } = usePermissoes();
@@ -92,12 +94,12 @@ function CorpoDasDistribuicoes(props: {
         aoMudarRetiro={setRetiro}
         aoMudarBusca={setBusca}
       />
-      <AvisoDeExemplo mensagem={props.aviso} />
+      <AvisoDeExemplo mensagem={props.aviso} origem={props.origem} />
       <ResumoDoHistorico historico={historico} fazendaId={fazenda.fazendaId} />
       <ListaDasDistribuicoes
         lancamentos={visiveis}
         selecionados={marcados}
-        podeExcluir={ehDono ? 'sim' : 'nao'}
+        podeExcluir={ehDono && props.origem === 'exemplo' ? 'sim' : 'nao'}
         totais={totaisDe(historico, visiveis, retiro !== 'todos' || termo !== '' ? 'sim' : 'nao')}
         aoMudarMarcados={setMarcados}
         aoExcluir={setExclusao}
@@ -126,8 +128,10 @@ function CorpoDasDistribuicoes(props: {
 export function TelaDistribuicoes() {
   const { exemplos } = useCasosDeUso();
   const [aviso, setAviso] = useState<string | null>(null);
+  const [leitura, setLeitura] = useState(0);
   return (
     <TelaDaFazenda
+      key={leitura}
       ler={exemplos.fazenda.lerDistribuicoes}
       area="Acompanhamento"
       titulo="Histórico de distribuições"
@@ -135,15 +139,18 @@ export function TelaDistribuicoes() {
       acaoDoCabecalho={
         <AcoesDasDistribuicoes
           aoAtualizar={() => {
-            setAviso('Nada mudou: os dados de exemplo são fixos.');
+            setAviso(null);
+            setLeitura((anterior) => anterior + 1);
           }}
           aoExportar={(saida) => {
-            setAviso(`${saida} não foi gerado.`);
+            setAviso(`${saida}: a exportação ainda não está disponível.`);
           }}
         />
       }
     >
-      {(historico) => <CorpoDasDistribuicoes historico={historico} aviso={aviso} avisar={setAviso} />}
+      {(historico, origem) => (
+        <CorpoDasDistribuicoes historico={historico} aviso={aviso} avisar={setAviso} origem={origem} />
+      )}
     </TelaDaFazenda>
   );
 }

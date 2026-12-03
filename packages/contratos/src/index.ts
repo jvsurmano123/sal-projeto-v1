@@ -146,3 +146,14 @@ export {
   type PedidoDoPadraoDocumental,
   type RespostaDoPadraoDocumental,
 } from './padroesDocumentais.ts';
+export {
+  esquemaDoAceiteDoConvite,
+  esquemaDoAlvoDoConvite,
+  esquemaDoConviteAberto,
+  esquemaDoConviteAceito,
+  esquemaDoConviteCriado,
+  esquemaDoConviteRevogado,
+  esquemaDoPedidoDoConvite,
+  type AceiteDoConvite,
+  type PedidoDoConvite,
+} from './acesso.ts';

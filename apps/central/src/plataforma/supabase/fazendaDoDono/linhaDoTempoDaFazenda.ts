@@ -8,7 +8,7 @@ import { nomeDe, type Nome } from './entregasDaFazenda.ts';
 import { diaComSemana, diaNoFuso, horaNoFuso } from './formatos.ts';
 import { resumoDoLancamento } from './lancamentosDoCampo.ts';
 
-export const TIPOS_NA_LINHA_DO_TEMPO = [
+export const TIPOS_NA_LINHA_DO_TEMPO: ReadonlyArray<string> = [
   'lote_criado',
   'compra',
   'venda',
@@ -26,7 +26,7 @@ export const TIPOS_NA_LINHA_DO_TEMPO = [
   'vedacao',
   'chuva',
   'lote_encerrado',
-] as const;
+];
 
 const TOM_DO_LANCAMENTO: Readonly<Record<string, TomDoEvento>> = {
   morte: 'danger',

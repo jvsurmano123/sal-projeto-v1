@@ -38,40 +38,43 @@ INSERT INTO central.equipe_maxima (id, usuario_id, papel) VALUES
 
 SELECT central.salvar_rascunho_do_padrao('trilha',
   '{"tipo":"trilha","artigos":[{"id":"a1","titulo":"PBC","trilha":"Primeiro mês","publico":"Consultor novo"}]}', :'dt');
+SELECT pg_temp.confere('a v1 provisória dos nove padrões documentais nasce publicada', '9',
+  (SELECT count(*)::text FROM central.padrao_versao v JOIN central.padrao_documento d ON d.padrao_versao_id = v.id
+   WHERE v.numero = 1 AND v.estado = 'publicada'));
 SELECT pg_temp.confere('D-047 · o rascunho aceita o tipo documental novo', '1',
   (SELECT count(*)::text FROM central.padrao_rascunho WHERE tipo = 'trilha' AND conteudo IS NOT NULL));
 
-SELECT pg_temp.confere('D-047 · publicar a v1 grava a versão, o conteúdo e limpa o rascunho', 'ok',
-  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 1,
+SELECT pg_temp.confere('D-047 · publicar a v2 grava a versão, o conteúdo e limpa o rascunho', 'ok',
+  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 2,
     '{"tipo":"trilha","artigos":[{"id":"a1","titulo":"PBC","trilha":"Primeiro mês","publico":"Consultor novo"}]}',
     '2026-12-03', %L)$q$, :'dt')));
-SELECT pg_temp.confere('D-047 · a v1 está publicada, com um conteúdo e o rascunho vazio', 'publicada|1|t',
-  concat_ws('|', (SELECT estado FROM central.padrao_versao WHERE tipo = 'trilha' AND numero = 1),
+SELECT pg_temp.confere('D-047 · a v2 está publicada, com um conteúdo e o rascunho vazio', 'publicada|2|t',
+  concat_ws('|', (SELECT estado FROM central.padrao_versao WHERE tipo = 'trilha' AND numero = 2),
     (SELECT count(*) FROM central.padrao_documento WHERE padrao_tipo = 'trilha'),
     (SELECT conteudo IS NULL FROM central.padrao_rascunho WHERE tipo = 'trilha')));
 SELECT pg_temp.confere('D-216 · a publicação fica na auditoria com o autor', '1',
   (SELECT count(*)::text FROM central.auditoria a JOIN central.padrao_versao v ON v.id = a.registro_id
-   WHERE a.tabela = 'padrao_versao' AND v.tipo = 'trilha' AND a.autor_id = :'dt'));
+   WHERE a.tabela = 'padrao_versao' AND v.tipo = 'trilha' AND v.numero = 2 AND a.autor_id = :'dt'));
 SELECT pg_temp.confere('publicar de novo a mesma versão é idempotente', 'ok',
-  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 1, '{"tipo":"trilha","artigos":[]}',
+  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 2, '{"tipo":"trilha","artigos":[]}',
     '2026-12-03', %L)$q$, :'dt')));
-SELECT pg_temp.confere('D-047 · pular a v2 é recusado', '40001',
-  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 3, '{"tipo":"trilha","artigos":[]}',
+SELECT pg_temp.confere('D-047 · pular a v3 é recusado', '40001',
+  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 4, '{"tipo":"trilha","artigos":[]}',
     '2026-12-03', %L)$q$, :'dt')));
 SELECT pg_temp.confere('conteúdo de outro tipo é recusado', '23514',
-  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 2, '{"tipo":"pops","pops":[]}',
+  pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 3, '{"tipo":"pops","pops":[]}',
     '2026-12-03', %L)$q$, :'dt')));
 SELECT pg_temp.confere('padrão relacional não passa pela publicação documental', '23514',
   pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('categorias', 2, '{"tipo":"categorias"}',
     '2026-12-03', %L)$q$, :'dt')));
 SELECT pg_temp.confere('D-047 · o conteúdo da versão publicada não muda', '23001',
   pg_temp.tenta($q$UPDATE central.padrao_documento SET conteudo = '{"tipo":"trilha","artigos":[]}' WHERE padrao_tipo = 'trilha'$q$));
-SELECT pg_temp.confere('o conteúdo publicado não se apaga', 'P0001',
+SELECT pg_temp.confere('o conteúdo publicado não se apaga', '23001',
   pg_temp.tenta($q$DELETE FROM central.padrao_documento WHERE padrao_tipo = 'trilha'$q$));
 
 SET ROLE authenticated;
 SELECT pg_temp.como(:'cons');
-SELECT pg_temp.confere('a equipe Máxima lê a versão publicada e o rascunho', '1|1|1', pg_temp.o_que_le());
+SELECT pg_temp.confere('a equipe Máxima lê a versão publicada e o rascunho', '2|2|1', pg_temp.o_que_le());
 SELECT pg_temp.confere('D-046 · ninguém publica direto pelo banco: só a Edge Function', '42501',
   pg_temp.tenta(format($q$SELECT central.publicar_padrao_documental('trilha', 2, '{"tipo":"trilha","artigos":[]}',
     '2026-12-03', %L)$q$, :'cons')));

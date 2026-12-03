@@ -22,7 +22,7 @@ export type ErroDeExemplo = { readonly codigo: string };
 
 export type OrigemDaLeitura = 'banco' | 'exemplo' | 'estatico';
 
-export type LidoDaFazenda<T> = { readonly origem: OrigemDaLeitura; readonly dados: T };
+export type LidoDaFazenda<T> = { readonly origem: OrigemDaLeitura; readonly conteudo: T };
 
 export type LeituraDaFazenda<T> = (fazendaId: string) => Promise<Resultado<LidoDaFazenda<T>, ErroDeExemplo>>;
 

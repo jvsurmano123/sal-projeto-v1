@@ -19,8 +19,6 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['documentos', 'Documentos e dossiê'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
-  ['ajuda', 'Como podemos ajudar?'],
-  ['avaliacao', 'De 0 a 10, quanto você recomendaria a Máxima a outro produtor?'],
   ['busca', 'Busca'],
   ['configuracoes', 'Configurações da fazenda'],
   ['notificacoes', 'Notificações'],
@@ -143,12 +141,31 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
   });
 
-  it('T-409 · enviar a avaliação só fica ligado depois de escolher a nota', async () => {
-    await abrir('admin', 'avaliacao');
+  it('T-409 · D-641 · a avaliação só envia depois de escolher a nota e grava pela gestão', async () => {
+    abrirCentral({
+      flags: CENTRAL_COMPLETA,
+      caminho: '/fazenda/f1/avaliacao',
+      estadoInicial: { tipo: 'ativa', sessao: { usuarioId: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId } },
+      fazendasDaPessoa: [{ fazendaId: 'f1', nome: 'Serra Dourada', clienteNome: 'Agropecuária', papel: 'admin' }],
+      gestao: {
+        autor: {
+          id: ADMIN_DA_FAZENDA_DE_TESTE.usuarioId,
+          equipeMaxima: [],
+          vinculos: [{ papel: 'usuario_fazenda', fazendaId: 'f1', perfil: 'admin', retiros: [] }],
+        },
+      },
+    });
     expect((await screen.findByRole('button', { name: 'Escolha uma nota' })).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '9' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enviar nota 9' }));
-    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+    expect(await screen.findByText(/A sua nota foi enviada/)).toBeTruthy();
+  });
+
+  it('T-409 · D-642 · quem não é dono nem gerente não responde', async () => {
+    await abrir('leitura', 'avaliacao');
+    expect(await screen.findByText(/O seu papel só lê/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Escolha uma nota' })).toBeNull();
   });
 
   it('T-284 · número inválido nas configurações bloqueia o salvamento', async () => {
@@ -156,6 +173,18 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     fireEvent.change(await screen.findByLabelText('Peso do saco (kg)'), { target: { value: '0' } });
     expect(screen.getByText('Informe um número maior que zero.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Corrija os números' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('T-410 · a ajuda é conteúdo fixo e não leva o selo de exemplo', async () => {
+    await abrir('admin', 'ajuda');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Como podemos ajudar?' })).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
+  });
+
+  it('T-404 · o gerente vê o conflito mas quem decide é o dono', async () => {
+    await abrir('gerente', 'revisoes');
+    expect(await screen.findByText(/Quem decide é o dono/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirmar decisão' })).toBeNull();
   });
 
   it('T-410 · a ajuda filtra as perguntas e diz que não há suporte no app', async () => {

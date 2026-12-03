@@ -1,5 +1,6 @@
-import { sucesso } from '@central/dominio';
-import type { ExemplosDoConsultor } from '../../../funcionalidades/consultor/portas.ts';
+import type { FalhaDoPedidoDeGestao } from '@central/aplicacao';
+import { falha, sucesso } from '@central/dominio';
+import type { ComandosDoConsultor, ExemplosDoConsultor } from '../../../funcionalidades/consultor/portas.ts';
 import { AJUDA, AGENTES, CADASTRO, IMPLANTACAO, NOTIFICACOES, PERFIL, PREVISAO } from './consultorDeCarteira.ts';
 import { BUSCA, CONHECIMENTO, CONVERSA, DESPESAS } from './consultorDeRotina.ts';
 
@@ -19,4 +20,18 @@ export const exemplosDoConsultor: ExemplosDoConsultor = {
   lerAjuda: pronto(AJUDA),
   lerPerfil: pronto(PERFIL),
   lerAgentes: pronto(AGENTES),
+};
+
+const SO_EXEMPLO: FalhaDoPedidoDeGestao = { codigo: 'recusado', motivo: 'dados_de_exemplo' };
+
+function soExemplo() {
+  return Promise.resolve(falha(SO_EXEMPLO));
+}
+
+export const comandosDoConsultorDeExemplo: ComandosDoConsultor = {
+  enviarDespesa: soExemplo,
+  enviarClienteNovo: soExemplo,
+  enviarImplantacao: soExemplo,
+  enviarPasto: soExemplo,
+  marcarAvisosComoLidos: soExemplo,
 };

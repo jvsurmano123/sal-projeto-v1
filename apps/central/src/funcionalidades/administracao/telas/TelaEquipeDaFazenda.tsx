@@ -5,6 +5,7 @@ import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../casca';
 import { ConteudoDaLeitura, Entrada } from '../../comum';
+import { ConvitesDaFazenda } from '../componentes/ConvitesDaFazenda.tsx';
 import { GavetaDaPessoa } from '../componentes/GavetaDaPessoa.tsx';
 import { useEquipe } from '../dados/leituras.ts';
 import { ROTULO_DA_PERMISSAO, ROTULO_DO_PERFIL } from '../textos.ts';
@@ -197,9 +198,7 @@ export function TelaEquipeDaFazenda() {
                   setAberta(linha);
                 }}
               />
-              <p className="text-sm text-muted-foreground">
-                O convite por celular ainda não está ligado: peça ao consultor para cadastrar a pessoa.
-              </p>
+              <ConvitesDaFazenda fazendaId={fazendaId} retiros={retiros} />
               {aberta === null ? null : (
                 <GavetaDaPessoa
                   {...aberta}

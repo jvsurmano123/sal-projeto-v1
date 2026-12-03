@@ -1,7 +1,4 @@
-import type {
-  DistribuicaoLancada,
-  HistoricoDeDistribuicoes,
-} from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
+import type { DistribuicaoLancada, HistoricoDeDistribuicoes } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
 import { nomeDe, type Nome } from './entregasDaFazenda.ts';
 import { diaCompleto, diaComSemana, horaNoFuso } from './formatos.ts';
 import { numeroDo } from './lancamentosDoCampo.ts';

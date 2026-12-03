@@ -18,6 +18,17 @@ const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
   capataz_sem_retiro: 'O capataz precisa de pelo menos um retiro.',
   contrato_sem_fazenda: 'Escolha pelo menos uma fazenda.',
   contrato_com_fim_antes_do_inicio: 'O fim precisa ser depois do início.',
+  km_obrigatorio: 'Informe os quilômetros.',
+  valor_obrigatorio: 'Informe um valor maior que zero.',
+  despesa_no_futuro: 'A despesa não pode ser de um dia que ainda não chegou.',
+  despesa_de_outra_pessoa: 'Esta despesa é de outra pessoa.',
+  documento_invalido: 'Confira o CPF (11 dígitos) ou o CNPJ (14 dígitos).',
+  nome_obrigatorio: 'Preencha o nome.',
+  cliente_sem_fazenda: 'Adicione pelo menos uma fazenda.',
+  fazenda_repetida: 'Há duas fazendas com o mesmo nome.',
+  cabecas_invalidas: 'Informe as cabeças com um número inteiro maior que zero.',
+  registro_recusado: 'O servidor recusou: o nome ou o documento já existe, ou o item não é desta fazenda.',
+  dados_de_exemplo: 'Dados de exemplo: nada foi gravado.',
 };
 
 export function textoDaFalha(falha: FalhaDoPedidoDeGestao): string {

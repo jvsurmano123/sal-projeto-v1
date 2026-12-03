@@ -1,0 +1,60 @@
+import { PAPEIS_DA_MAXIMA_CONVIDAVEIS, PERFIS_CONVIDAVEIS, TAMANHO_MINIMO_DA_SENHA } from '@central/dominio';
+import { z } from 'zod';
+
+const TAMANHO_DO_NOME = 120;
+const TAMANHO_DO_EMAIL = 254;
+const TAMANHO_DA_SENHA = 72;
+const RETIROS_POR_CONVITE = 50;
+const TAMANHO_DO_TOKEN = 43;
+
+const nome = z.string().trim().min(1).max(TAMANHO_DO_NOME);
+const token = z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${String(TAMANHO_DO_TOKEN)}}$`));
+
+export const esquemaDoAlvoDoConvite = z.discriminatedUnion('tipo', [
+  z.strictObject({
+    tipo: z.literal('fazenda'),
+    fazendaId: z.uuid(),
+    perfil: z.enum(PERFIS_CONVIDAVEIS),
+    retiros: z.array(z.uuid()).max(RETIROS_POR_CONVITE),
+  }),
+  z.strictObject({ tipo: z.literal('maxima'), papel: z.enum(PAPEIS_DA_MAXIMA_CONVIDAVEIS), regiaoId: z.uuid() }),
+]);
+
+export const esquemaDoPedidoDoConvite = z.discriminatedUnion('tipo', [
+  z.strictObject({
+    tipo: z.literal('criar'),
+    id: z.uuid(),
+    email: z.string().trim().max(TAMANHO_DO_EMAIL),
+    nome,
+    alvo: esquemaDoAlvoDoConvite,
+  }),
+  z.strictObject({ tipo: z.literal('revogar'), id: z.uuid(), versao: z.int().min(1) }),
+]);
+
+export const esquemaDoAceiteDoConvite = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('abrir'), token }),
+  z.strictObject({
+    tipo: z.literal('aceitar'),
+    token,
+    nome,
+    senha: z.string().min(TAMANHO_MINIMO_DA_SENHA).max(TAMANHO_DA_SENHA),
+  }),
+]);
+
+export const esquemaDoConviteAberto = z.strictObject({
+  quemConvidou: z.string(),
+  lugar: z.string(),
+  alvo: esquemaDoAlvoDoConvite,
+  nomesDosRetiros: z.array(z.string()),
+  emailMascarado: z.string(),
+  expiraEm: z.string(),
+});
+
+export const esquemaDoConviteCriado = z.strictObject({ id: z.uuid(), token, expiraEm: z.string() });
+
+export const esquemaDoConviteRevogado = z.strictObject({ id: z.uuid(), versao: z.int() });
+
+export const esquemaDoConviteAceito = z.strictObject({ email: z.string() });
+
+export type PedidoDoConvite = z.infer<typeof esquemaDoPedidoDoConvite>;
+export type AceiteDoConvite = z.infer<typeof esquemaDoAceiteDoConvite>;

@@ -17,7 +17,11 @@ const CHAVE = '0190f3a2-7c4e-7a10-9b1d-00000000d0a1';
 const OUTRA_CHAVE = '0190f3a2-7c4e-7a10-9b1d-00000000d0a2';
 
 function retiro(fazendaId: string = FAZENDA_DA_CARTEIRA) {
-  return { chave: CHAVE, id: RETIRO, comando: { tipo: 'criar_retiro', retiro: { id: RETIRO, fazendaId, nome: 'Sede' } } };
+  return {
+    chave: CHAVE,
+    id: RETIRO,
+    comando: { tipo: 'criar_retiro', retiro: { id: RETIRO, fazendaId, nome: 'Sede' } },
+  };
 }
 
 function lote(cabecas = 120) {
@@ -26,7 +30,14 @@ function lote(cabecas = 120) {
     id: LOTE,
     comando: {
       tipo: 'criar_lote',
-      lote: { id: LOTE, fazendaId: FAZENDA_DA_CARTEIRA, nome: 'Garrotes 1', pastoId: PASTO, categoriaId: CATEGORIA, cabecas },
+      lote: {
+        id: LOTE,
+        fazendaId: FAZENDA_DA_CARTEIRA,
+        nome: 'Garrotes 1',
+        pastoId: PASTO,
+        categoriaId: CATEGORIA,
+        cabecas,
+      },
     },
   };
 }

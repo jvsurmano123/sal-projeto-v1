@@ -72,7 +72,8 @@ export function criarRevogarConvite(dependencias: Pick<DependenciasDosConvites, 
   ): Promise<Resultado<{ readonly id: string; readonly versao: number }, ErroDeConvidar>> => {
     const atual = await dependencias.convites.lerPeloId(pedido.id);
     if (!atual.ok) return atual;
-    if (atual.valor !== null && atual.valor.versao !== pedido.versao) return falha({ codigo: 'registro_desatualizado' });
+    if (atual.valor !== null && atual.valor.versao !== pedido.versao)
+      return falha({ codigo: 'registro_desatualizado' });
     const decidido = decidirRevogacaoDoConvite(atual.valor, autor);
     if (!decidido.ok) return decidido;
     const gravado = await dependencias.convites.revogar(autor.id, pedido.id, pedido.versao);
@@ -80,11 +81,15 @@ export function criarRevogarConvite(dependencias: Pick<DependenciasDosConvites, 
   };
 }
 
-async function lerValido(dependencias: Omit<DependenciasDosConvites, 'contas'>, token: string) {
+async function lerValido(
+  dependencias: Omit<DependenciasDosConvites, 'contas'>,
+  token: string,
+): Promise<Resultado<DetalhesDoConvite, ErroDoAceite>> {
   const lido = await dependencias.convites.lerPeloResumo(await dependencias.cofre.resumir(token));
   if (!lido.ok) return lido;
+  if (lido.valor === null) return falha({ codigo: 'convite_invalido' });
   const valido = decidirValidadeDoConvite(lido.valor, agoraEmTexto(dependencias.relogio));
-  return valido.ok && lido.valor !== null ? sucesso(lido.valor) : falha(valido.ok ? { codigo: 'convite_invalido' } : valido.erro);
+  return valido.ok ? sucesso(lido.valor) : valido;
 }
 
 export function criarAbrirConvite(dependencias: Omit<DependenciasDosConvites, 'contas'>) {

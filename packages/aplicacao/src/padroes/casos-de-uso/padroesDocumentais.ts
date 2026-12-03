@@ -39,9 +39,7 @@ export type ComandoDePublicarPadraoDocumental = {
 export type ErroDeSalvarRascunhoDoPadrao = RecusaNosPadroesMaxima | FalhaDeConexao;
 
 export type ErroDePublicarPadraoDocumental =
-  | RecusaNosPadroesMaxima
-  | FalhaDeConexao
-  | ErroDePublicacao<ErroDoPadraoDocumental>;
+  RecusaNosPadroesMaxima | FalhaDeConexao | ErroDePublicacao<ErroDoPadraoDocumental>;
 
 type Dependencias = { readonly padroes: RepositorioDosPadroesDocumentais };
 

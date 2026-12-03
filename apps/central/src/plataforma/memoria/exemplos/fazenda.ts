@@ -9,8 +9,8 @@ import { REVISOES } from './fazendaDeRevisoes.ts';
 import { AJUDA_DA_FAZENDA, AJUSTES, AVISOS_DA_FAZENDA, BUSCA_DA_FAZENDA, PREFERENCIAS } from './fazendaDeApoio.ts';
 import { INICIO, NUTRICAO, PASTAGEM, PLANO_TATICO, REBANHO } from './fazendaDeOperacao.ts';
 
-function pronto<T>(dados: T, origem: OrigemDaLeitura = 'exemplo') {
-  return () => Promise.resolve(sucesso({ origem, dados }));
+function pronto<T>(conteudo: T, origem: OrigemDaLeitura = 'exemplo') {
+  return () => Promise.resolve(sucesso({ origem, conteudo }));
 }
 
 const naoGrava = () => Promise.resolve(sucesso('exemplo' as const));

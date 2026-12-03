@@ -1,10 +1,10 @@
 import { Abas, Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Marcador } from '../../comum';
+import { Cartao, Marcador, textoDaFalha } from '../../comum';
 import { ListaDeAvisos } from '../componentes/ListaDeAvisos.tsx';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
-import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { NotificacoesDoConsultor } from '../tipos.ts';
 
 export const prancheta = 'T-112' as const;
@@ -31,7 +31,7 @@ function CanaisDeAviso(props: {
       <div>
         <Botao
           onClick={() => {
-            props.aoSalvar('Os canais não foram salvos.');
+            props.aoSalvar('Os canais não foram salvos: o envio por push, WhatsApp e e-mail ainda não existe.');
           }}
         >
           Salvar canais
@@ -41,18 +41,39 @@ function CanaisDeAviso(props: {
   );
 }
 
-function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: NotificacoesDoConsultor }) {
-  const [lidas, setLidas] = useState<ReadonlyArray<string>>([]);
+function useMarcarComoLidas(notificacoes: NotificacoesDoConsultor) {
+  const { consultor } = useCasosDeUso();
+  const [lidas, setLidas] = useState<ReadonlyArray<string>>(() =>
+    notificacoes.avisos.filter((item) => item.lida === 'sim').map(({ id }) => id),
+  );
   const [aviso, setAviso] = useState<string | null>(null);
+  const [falha, setFalha] = useState<string | null>(null);
+  const marcar = (ids: ReadonlyArray<string>) => {
+    if (notificacoes.origem === 'exemplo') {
+      setLidas((atual) => [...atual, ...ids]);
+      setAviso('A marca de lida só vale nesta tela.');
+      return;
+    }
+    void consultor.marcarAvisosComoLidos(ids).then((resultado) => {
+      setFalha(resultado.ok ? null : textoDaFalha(resultado.erro));
+      if (resultado.ok) setLidas((atual) => [...atual, ...ids]);
+    });
+  };
+  return { lidas, aviso, setAviso, falha, marcar };
+}
+
+function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: NotificacoesDoConsultor }) {
+  const { lidas, aviso, setAviso, falha, marcar } = useMarcarComoLidas(notificacoes);
   const [aba, setAba] = useState<'nao_lidas' | 'todas'>('nao_lidas');
   const naoLidas = notificacoes.avisos.filter(({ id }) => !lidas.includes(id));
-  const marcar = (ids: ReadonlyArray<string>) => {
-    setLidas((atual) => [...atual, ...ids]);
-    setAviso('A marca de lida só vale nesta tela.');
-  };
   return (
     <>
       <AvisoDeExemplo mensagem={aviso} />
+      {falha === null ? null : (
+        <p role="alert" className="border-l-3 border-destructive bg-status-danger-soft p-3 text-sm text-foreground">
+          {falha}
+        </p>
+      )}
       <Abas
         rotulo="Avisos"
         abas={[
@@ -96,7 +117,12 @@ function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: Notific
 export function TelaNotificacoes() {
   const { exemplos } = useCasosDeUso();
   return (
-    <TelaDeExemplo ler={exemplos.consultor.lerNotificacoes} sobretitulo="Central de avisos" titulo="Notificações">
+    <TelaDeExemplo
+      ler={exemplos.consultor.lerNotificacoes}
+      origemDe={origemDosDados}
+      sobretitulo="Central de avisos"
+      titulo="Notificações"
+    >
       {(notificacoes) => <CorpoDasNotificacoes notificacoes={notificacoes} />}
     </TelaDeExemplo>
   );

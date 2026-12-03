@@ -1,6 +1,12 @@
-import { paraInstante, type ConteudoDaTrilha, type UsuarioParaAutorizar } from '@central/dominio';
+import {
+  paraInstante,
+  validarPadraoDocumental,
+  type ConteudoDaTrilha,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
 import { describe, expect, it } from 'vitest';
 import { criarPadroesDocumentaisEmMemoria } from '../../testes/padroesDocumentaisEmMemoria.ts';
+import { CONTEUDOS_DA_VERSAO_1_DOS_PADROES } from '../../testes/padroesDocumentaisNaVersao1.ts';
 
 const DIRETORIA_TECNICA: UsuarioParaAutorizar = { id: 'dt', vinculos: [], equipeMaxima: ['diretoria_tecnica'] };
 const GESTOR: UsuarioParaAutorizar = { id: 'gestor', vinculos: [], equipeMaxima: ['gestor'] };
@@ -18,7 +24,7 @@ describe('salvar rascunho e publicar padrão documental (D-047, D-046)', () => {
     expect(padroes.documento('trilha')?.rascunho?.conteudo).toEqual(TRILHA);
     expect(await padroes.publicarPadraoDocumental('trilha')).toEqual({ ok: true, valor: null });
     const documento = padroes.documento('trilha');
-    expect(documento?.versoes.map(({ numero, vigenteDesde }) => [numero, vigenteDesde])).toEqual([[1, '2026-12-03']]);
+    expect(documento?.versoes.map(({ numero, vigenteDesde }) => [numero, vigenteDesde])).toEqual([[1, '2026-12-01']]);
     expect(documento?.rascunho).toBeNull();
   });
 
@@ -42,4 +48,11 @@ describe('salvar rascunho e publicar padrão documental (D-047, D-046)', () => {
     });
     expect(padroes.documento('trilha')?.versoes).toEqual([]);
   });
+
+  it.each(CONTEUDOS_DA_VERSAO_1_DOS_PADROES.map((conteudo) => [conteudo.tipo, conteudo]))(
+    'a v1 provisória de %s (a mesma da migration) é válida',
+    (_tipo, conteudo) => {
+      expect(validarPadraoDocumental(conteudo).ok).toBe(true);
+    },
+  );
 });

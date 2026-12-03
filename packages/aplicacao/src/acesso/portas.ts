@@ -74,7 +74,10 @@ export type CanalDosConvites = {
     readonly nome: string;
     readonly alvo: AlvoDoConvite;
   }) => Promise<Resultado<ConviteCriado, FalhaDoConvite>>;
-  readonly revogar: (pedido: { readonly id: string; readonly versao: number }) => Promise<Resultado<null, FalhaDoConvite>>;
+  readonly revogar: (pedido: {
+    readonly id: string;
+    readonly versao: number;
+  }) => Promise<Resultado<null, FalhaDoConvite>>;
   readonly listarDaFazenda: (fazendaId: string) => Leitura<ReadonlyArray<ConviteDaLista>>;
 };
 
@@ -87,7 +90,9 @@ export type ContaDaSessao = {
   readonly pedirLinkDeNovaSenha: (email: string, voltarPara: string) => Promise<Resultado<null, FalhaDeConexao>>;
   readonly trocarSenha: (
     senha: string,
-  ) => Promise<Resultado<null, FalhaDeConexao | { readonly codigo: 'sem_sessao' } | { readonly codigo: 'senha_recusada' }>>;
+  ) => Promise<
+    Resultado<null, FalhaDeConexao | { readonly codigo: 'sem_sessao' } | { readonly codigo: 'senha_recusada' }>
+  >;
   readonly sairDosOutrosAparelhos: () => Promise<Resultado<null, FalhaDeConexao>>;
 };
 
