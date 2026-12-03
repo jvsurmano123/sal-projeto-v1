@@ -1,4 +1,5 @@
 import { Botao } from '@central/ui';
+import { CircleX } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { CabecalhoDaPagina } from '../../casca';
 import { SeloDeExemplo } from '../../comum';
@@ -16,7 +17,6 @@ function BarraDoPadrao(props: {
   readonly documento: DocumentoDoPadrao;
   readonly modo: ModoDoPadrao;
   readonly alteracoes: number;
-  readonly motivo: string | undefined;
   readonly aoCriar: () => void;
   readonly aoSalvar: () => void;
 }) {
@@ -36,9 +36,8 @@ function BarraDoPadrao(props: {
       </span>
       <span>
         {emRascunho ? `${textoDasAlteracoes(props.alteracoes)} · ` : ''}baseado na {documento.baseadoEm}
-        {documento.detalhe === '' ? '' : ` · ${documento.detalhe}`}
       </span>
-      {props.motivo === undefined ? null : <span className="font-semibold text-status-danger">{props.motivo}</span>}
+      {documento.detalhe === '' ? null : <span className="text-muted-foreground">· {documento.detalhe}</span>}
       <span className="grow" />
       {emRascunho ? (
         <Botao variante="secundario" onClick={props.aoSalvar}>
@@ -87,7 +86,6 @@ export function CorpoDoPadrao(props: {
         documento={props.documento}
         modo={modo}
         alteracoes={props.alteracoes}
-        motivo={props.motivoParaNaoPublicar}
         aoCriar={() => {
           setModo('rascunho');
         }}
@@ -95,6 +93,17 @@ export function CorpoDoPadrao(props: {
           aviso.registrar('Rascunho salvo');
         }}
       />
+      {modo === 'rascunho' && props.motivoParaNaoPublicar !== undefined ? (
+        <p
+          role="alert"
+          className="flex items-center gap-3 border-l-3 border-status-danger bg-status-danger-soft px-4 py-3 text-sm"
+        >
+          <CircleX aria-hidden="true" className="size-4 shrink-0 text-status-danger" />
+          <span>
+            "Publicar v{versao}" fica desligado até corrigir <strong>{props.motivoParaNaoPublicar}</strong>.
+          </span>
+        </p>
+      ) : null}
       <AvisoNadaGravado acao={aviso.acao} />
       {props.children(modo)}
     </>
