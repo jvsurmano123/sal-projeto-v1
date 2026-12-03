@@ -54,7 +54,9 @@ describe('D-841 · página da fazenda com seletor e abas do núcleo', () => {
     await waitFor(() => {
       expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/plano-tatico');
     });
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Planos');
+    expect(
+      within(screen.getByRole('tablist', { name: 'Abas da fazenda' })).getByRole('tab', { selected: true }).textContent,
+    ).toBe('Planos');
   });
 
   it('a navegação da aba leva às telas do grupo e marca a atual', async () => {

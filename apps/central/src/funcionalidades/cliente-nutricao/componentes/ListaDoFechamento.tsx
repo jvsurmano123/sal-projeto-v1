@@ -5,6 +5,41 @@ import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { totaisDoFechamento } from './calculosDoFechamento.ts';
 import { inteiro, percentualComSinal, variacaoEmPercentual } from './formatar.ts';
 
+function LotesDaCategoria(props: {
+  readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
+  readonly fazendaId: string;
+}) {
+  return (
+    <ul className="bg-card">
+      {props.categoria.lotes.map((lote) => (
+        <li key={lote.id} className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-3 py-2">
+          <span className="flex flex-col text-sm">
+            <span>
+              {lote.id} · {lote.nome}
+            </span>
+            <span className="text-[13px] text-muted-foreground">
+              {inteiro(lote.cabecas)} cab ·{' '}
+              <Link
+                to={`${enderecoDaFazenda(props.fazendaId, 'lotes')}/${lote.id}`}
+                aria-label={`Abrir ${lote.id} (lista)`}
+                className="inline-flex min-h-11 items-center text-primary"
+              >
+                Abrir ›
+              </Link>
+            </span>
+          </span>
+          <span className="tabular-nums">
+            {inteiro(lote.realGramas)}{' '}
+            <span className="font-semibold text-status-danger">
+              {percentualComSinal(variacaoEmPercentual(lote.realGramas, lote.alvoGramas))}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function CartaoDaCategoria({
   categoria,
   aberta,
@@ -44,38 +79,7 @@ function CartaoDaCategoria({
           <SeloDeStatus estado={categoria.situacao} />
         </span>
       </button>
-      {aberta === 'sim' ? (
-        <ul className="bg-card">
-          {categoria.lotes.map((lote) => (
-            <li
-              key={lote.id}
-              className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-3 py-2"
-            >
-              <span className="flex flex-col text-sm">
-                <span>
-                  {lote.id} · {lote.nome}
-                </span>
-                <span className="text-[13px] text-muted-foreground">
-                  {inteiro(lote.cabecas)} cab ·{' '}
-                  <Link
-                    to={`${enderecoDaFazenda(fazendaId, 'lotes')}/${lote.id}`}
-                    aria-label={`Abrir ${lote.id} (lista)`}
-                    className="inline-flex min-h-11 items-center text-primary"
-                  >
-                    Abrir ›
-                  </Link>
-                </span>
-              </span>
-              <span className="tabular-nums">
-                {inteiro(lote.realGramas)}{' '}
-                <span className="font-semibold text-status-danger">
-                  {percentualComSinal(variacaoEmPercentual(lote.realGramas, lote.alvoGramas))}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {aberta === 'sim' ? <LotesDaCategoria categoria={categoria} fazendaId={fazendaId} /> : null}
     </li>
   );
 }

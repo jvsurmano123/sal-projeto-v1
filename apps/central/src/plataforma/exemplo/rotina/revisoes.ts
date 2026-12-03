@@ -34,8 +34,7 @@ export const REVISOES_DE_EXEMPLO: DadosDasRevisoesDaTelaDeRotina = {
             'Meta do PAN para o dia: 7,1 sacos',
           ],
         },
-        explicacao:
-          'Os dois lançamentos são do mesmo cocho e do mesmo dia: provavelmente é a mesma distribuição.',
+        explicacao: 'Os dois lançamentos são do mesmo cocho e do mesmo dia: provavelmente é a mesma distribuição.',
         quemDecide:
           'Quem decide: consultor marcado ou gerente da fazenda (D-207). O capataz recebe o aviso “sua distribuição de 28/11 foi revisada”.',
       },
@@ -84,8 +83,7 @@ export const SUGESTOES_DE_EXEMPLO: DadosDasSugestoesDaTelaDeRotina = {
       origem: 'ia',
       rotuloDaOrigem: 'IA · distribuição repetida',
       titulo: 'Distribuição no Pasto Aroeira · 25/11 · lançada 2× com 2 min de diferença',
-      descricao:
-        'Mesmo capataz, mesmo cocho, 8 sacos cada. O consumo do lote no dia ficaria em 410 g/cab (PAN 200).',
+      descricao: 'Mesmo capataz, mesmo cocho, 8 sacos cada. O consumo do lote no dia ficaria em 410 g/cab (PAN 200).',
       destaque: '',
       sugestaoRotulo: 'Sugestão',
       sugestaoTexto: 'Apagar o 2º lançamento',

@@ -56,6 +56,45 @@ function Ingredientes({ sugestao }: { readonly sugestao: SugestaoDeAjusteDaTelaD
   );
 }
 
+function Decidir(props: {
+  readonly decisao: Decisao;
+  readonly versaoNova: number;
+  readonly aoEditar: () => void;
+  readonly aoDecidir: (decisao: Decisao) => void;
+}) {
+  if (props.decisao !== 'pendente') {
+    return (
+      <p className="text-sm font-semibold text-foreground">
+        {props.decisao === 'aceita' ? `Sugestão aceita · fórmula v${String(props.versaoNova)}` : 'Sugestão recusada'}
+      </p>
+    );
+  }
+  return (
+    <div className="grid grid-cols-3 gap-2 lg:flex lg:flex-wrap lg:justify-end">
+      <Botao variante="secundario" className="order-2 lg:order-1" onClick={props.aoEditar}>
+        Editar
+      </Botao>
+      <Botao
+        variante="secundario"
+        className="order-1 lg:order-2"
+        onClick={() => {
+          props.aoDecidir('recusada');
+        }}
+      >
+        Recusar
+      </Botao>
+      <Botao
+        className="order-3"
+        onClick={() => {
+          props.aoDecidir('aceita');
+        }}
+      >
+        Aceitar
+      </Botao>
+    </div>
+  );
+}
+
 export function SugestaoDeAjuste(props: {
   readonly sugestao: SugestaoDeAjusteDaTelaDeNutricao;
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
@@ -85,37 +124,14 @@ export function SugestaoDeAjuste(props: {
       <p className="text-[13px] leading-[18px] text-muted-foreground">
         Aceita, vira a v{sugestao.versaoNova} da fórmula e vale na próxima batida; a fazenda é avisada (D-308).
       </p>
-      {decisao === 'pendente' ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              setEditando('sim');
-            }}
-          >
-            Editar
-          </Botao>
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              decidir('recusada');
-            }}
-          >
-            Recusar
-          </Botao>
-          <Botao
-            onClick={() => {
-              decidir('aceita');
-            }}
-          >
-            Aceitar
-          </Botao>
-        </div>
-      ) : (
-        <p className="text-sm font-semibold text-foreground">
-          {decisao === 'aceita' ? `Sugestão aceita · fórmula v${String(sugestao.versaoNova)}` : 'Sugestão recusada'}
-        </p>
-      )}
+      <Decidir
+        decisao={decisao}
+        versaoNova={sugestao.versaoNova}
+        aoEditar={() => {
+          setEditando('sim');
+        }}
+        aoDecidir={decidir}
+      />
       {editando === 'sim' ? (
         <DialogoDeEdicao
           sugestao={sugestao}

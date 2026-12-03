@@ -52,6 +52,7 @@ export type VersaoDoDocumentoDaTelaDeNutricao = {
   readonly versao: number;
   readonly estado: 'rascunho' | 'publicada' | 'entregue';
   readonly titulo: string;
+  readonly selo: string;
   readonly detalhe: string;
   readonly visualizacoes: readonly string[];
   readonly mudouAposEntrega: string | null;

@@ -82,7 +82,7 @@ function FazendaAbertaComAbas({ aberta }: { readonly aberta: FazendaAberta }) {
   const { fazendaId } = aberta.fazenda;
   const fazendaDaRevisao: FazendaDaRevisao = {
     nome: aberta.fazenda.nome,
-    enderecoDasAbas: enderecoDaFazenda(fazendaId),
+    enderecoDasAbas: enderecoDaFazenda(fazendaId, 'pastos'),
   };
   return (
     <ProvedorDaRevisaoDaImportacao fazendaId={fazendaId}>

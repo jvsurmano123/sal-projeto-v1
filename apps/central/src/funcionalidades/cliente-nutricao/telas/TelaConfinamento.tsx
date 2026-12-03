@@ -1,63 +1,45 @@
-import type { DadosDoConfinamentoDaTelaDeNutricao, GiroDoConfinamentoDaTelaDeNutricao } from '@central/aplicacao';
+import type { DadosDoConfinamentoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, FaixaDeNumeros, Numero, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
+import { Cartao, PaginaDaAba, Seletor, useDadosDaTela } from '../../cliente/index.ts';
+import { IndicadoresDoConfinamento } from '../componentes/IndicadoresDoConfinamento.tsx';
 import { GraficoDeGmd, TabelaDosGiros } from '../componentes/TabelaDosGiros.tsx';
-import { decimal, inteiro, reais } from '../componentes/formatar.ts';
-import { mediaPorCabeca } from '../componentes/mediaDosGiros.ts';
 import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-224' as const;
 
 const TODOS = 'todos';
 
-type Giro = GiroDoConfinamentoDaTelaDeNutricao;
-
-function valorOuSemBase(valor: number | null, formatar: (numero: number) => string) {
-  return valor === null ? 'sem base' : formatar(valor);
-}
-
-function Indicadores(props: { readonly giros: readonly Giro[]; readonly podeVerReais: 'sim' | 'nao' }) {
-  const finalizados = props.giros.filter((giro) => giro.situacao === 'finalizado');
-  const media = (campo: (giro: Giro) => number | null) => mediaPorCabeca(finalizados, campo);
+function Filtros(props: {
+  readonly conteudo: DadosDoConfinamentoDaTelaDeNutricao;
+  readonly retiro: string;
+  readonly ano: string;
+  readonly aoMudarRetiro: (valor: string) => void;
+  readonly aoMudarAno: (valor: string) => void;
+  readonly aoExportar: () => void;
+}) {
   return (
-    <FaixaDeNumeros>
-      <Numero
-        rotulo="GMD médio"
-        valor={valorOuSemBase(
-          media((giro) => giro.gmdKg),
-          (v) => decimal(v, 2),
-        )}
-        unidade="kg/dia"
-        detalhe={`${String(finalizados.length)} giros finalizados`}
+    <div className="flex flex-wrap items-end justify-end gap-2">
+      <Seletor
+        rotulo="Retiro"
+        valor={props.retiro}
+        aoMudar={props.aoMudarRetiro}
+        opcoes={[
+          { valor: TODOS, rotulo: 'Todos os retiros' },
+          ...props.conteudo.retiros.map((nome) => ({ valor: nome, rotulo: nome })),
+        ]}
       />
-      <Numero
-        rotulo="Rendimento de carcaça"
-        valor={valorOuSemBase(
-          media((giro) => giro.rendimentoPct),
-          (v) => decimal(v, 1),
-        )}
-        unidade="%"
+      <Seletor
+        rotulo="Ano"
+        valor={props.ano}
+        aoMudar={props.aoMudarAno}
+        opcoes={[{ valor: TODOS, rotulo: 'Todos' }, ...props.conteudo.anos.map((ano) => ({ valor: ano, rotulo: ano }))]}
       />
-      <Numero
-        rotulo="Conversão"
-        valor={valorOuSemBase(
-          media((giro) => giro.conversao),
-          (v) => decimal(v, 1),
-        )}
-        unidade="kg MS/kg"
-      />
-      {props.podeVerReais === 'sim' ? (
-        <Numero
-          rotulo="Custo da @ produzida"
-          valor={valorOuSemBase(
-            media((giro) => giro.custoArroba),
-            (v) => reais(v, 0),
-          )}
-        />
-      ) : null}
-    </FaixaDeNumeros>
+      <Botao variante="secundario" onClick={props.aoExportar}>
+        Exportar Excel
+      </Botao>
+    </div>
   );
 }
 
@@ -65,43 +47,37 @@ function Confinamento(props: { readonly conteudo: DadosDoConfinamentoDaTelaDeNut
   const { conteudo } = props;
   const [retiro, setRetiro] = useState(TODOS);
   const [ano, setAno] = useState(conteudo.anos[0] ?? TODOS);
+  const { aviso, simular } = useSimulacao();
   const giros = conteudo.giros.filter(
     (giro) => (retiro === TODOS || giro.retiro === retiro) && (ano === TODOS || giro.ano === ano),
   );
-  const cabecas = giros.reduce((soma, giro) => soma + giro.cabecas, 0);
   return (
     <>
-      <div className="flex flex-wrap items-end gap-4">
-        <Seletor
-          rotulo="Retiro"
-          valor={retiro}
-          aoMudar={setRetiro}
-          opcoes={[
-            { valor: TODOS, rotulo: 'Todos' },
-            ...conteudo.retiros.map((nome) => ({ valor: nome, rotulo: nome })),
-          ]}
-        />
-        <Seletor
-          rotulo="Ano"
-          valor={ano}
-          aoMudar={setAno}
-          opcoes={[{ valor: TODOS, rotulo: 'Todos' }, ...conteudo.anos.map((item) => ({ valor: item, rotulo: item }))]}
-        />
-        <p className="text-sm leading-5 text-muted-foreground">
-          {giros.length} giros · {inteiro(cabecas)} cab
-        </p>
-      </div>
-      <Indicadores giros={giros} podeVerReais={conteudo.podeVerReais} />
+      <Filtros
+        conteudo={conteudo}
+        retiro={retiro}
+        ano={ano}
+        aoMudarRetiro={setRetiro}
+        aoMudarAno={setAno}
+        aoExportar={simular}
+      />
+      {aviso}
+      <IndicadoresDoConfinamento
+        giros={giros}
+        podeVerReais={conteudo.podeVerReais}
+        precoDaArroba={conteudo.precoDaArrobaDeVenda}
+      />
+      <TabelaDosGiros giros={giros} podeVerReais={conteudo.podeVerReais} />
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
+        Valores em R$ só para quem vê R$ (D-054). Giro sem pesagem de saída mostra &quot;≈&quot; e &quot;na saída&quot;,
+        nunca número inventado.
+      </p>
       <Cartao titulo="GMD por giro · kg/dia">
         <GraficoDeGmd giros={giros} />
         <p className="text-[13px] leading-[18px] text-muted-foreground">
           tracejado = giro em andamento (≈ estimado até a saída)
         </p>
       </Cartao>
-      <TabelaDosGiros giros={giros} podeVerReais={conteudo.podeVerReais} />
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Indicadores calculados dos eventos de entrada, pesagem e saída (D-123); não há lançamento manual.
-      </p>
     </>
   );
 }
@@ -109,24 +85,13 @@ function Confinamento(props: { readonly conteudo: DadosDoConfinamentoDaTelaDeNut
 export function TelaConfinamento() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.nutricao.confinamento);
-  const { aviso, simular } = useSimulacao();
   return (
     <PaginaDaAba
-      sobretitulo="T-224"
       titulo="Confinamento"
+      descricao="Calculado dos lotes nos currais, das pesagens de entrada e saída, do romaneio e das baixas de insumo (D-123). Não é mais digitado por retiro."
       leitura={leitura}
-      acoes={
-        <Botao variante="secundario" onClick={simular}>
-          Exportar Excel
-        </Botao>
-      }
     >
-      {(conteudo) => (
-        <>
-          {aviso}
-          <Confinamento conteudo={conteudo} />
-        </>
-      )}
+      {(conteudo) => <Confinamento conteudo={conteudo} />}
     </PaginaDaAba>
   );
 }

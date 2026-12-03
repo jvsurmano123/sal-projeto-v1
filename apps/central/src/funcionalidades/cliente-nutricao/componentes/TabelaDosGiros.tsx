@@ -4,84 +4,63 @@ import { decimal, inteiro, reais } from './formatar.ts';
 
 type Giro = GiroDoConfinamentoDaTelaDeNutricao;
 
-function naSaida(valor: number | null, formatar: (numero: number) => string) {
-  return valor === null ? <span className="text-muted-foreground">na saída</span> : formatar(valor);
-}
-
 function pesoDoGiro(giro: Giro) {
   if (giro.pesoSaidaKg === null) return `${inteiro(giro.pesoEntradaKg)} → na saída`;
   const estimado = giro.situacao === 'em-andamento' ? '≈ ' : '';
   return `${inteiro(giro.pesoEntradaKg)} → ${estimado}${inteiro(giro.pesoSaidaKg)}`;
 }
 
-function colunasDosGiros(podeVerReais: 'sim' | 'nao'): readonly ColunaDeLeitura<Giro>[] {
-  const comuns: readonly ColunaDeLeitura<Giro>[] = [
-    { id: 'giro', titulo: 'Giro', tipo: 'texto', celula: (giro) => `${giro.id} · ${giro.lote}` },
-    { id: 'retiro', titulo: 'Retiro · currais', tipo: 'texto', celula: (giro) => `${giro.retiro} · ${giro.currais}` },
-    { id: 'periodo', titulo: 'Entrada → saída', tipo: 'texto', celula: (giro) => `${giro.entrada} → ${giro.saida}` },
-    { id: 'cabecas', titulo: 'Cab', tipo: 'numero', celula: (giro) => inteiro(giro.cabecas) },
-    { id: 'dias', titulo: 'Dias', tipo: 'numero', celula: (giro) => inteiro(giro.dias) },
-    {
-      id: 'peso',
-      titulo: 'Peso entrada → saída (kg)',
-      tipo: 'numero',
-      celula: pesoDoGiro,
-    },
-    {
-      id: 'gmd',
-      titulo: 'GMD (kg)',
-      tipo: 'numero',
-      celula: (giro) => (giro.situacao === 'em-andamento' ? `≈ ${decimal(giro.gmdKg, 2)}` : decimal(giro.gmdKg, 2)),
-    },
-    { id: 'gdc', titulo: 'GDC (kg)', tipo: 'numero', celula: (giro) => naSaida(giro.gdcKg, (v) => decimal(v, 2)) },
-    {
-      id: 'rendimento',
-      titulo: 'Rend. (%)',
-      tipo: 'numero',
-      celula: (giro) => naSaida(giro.rendimentoPct, (v) => decimal(v, 1)),
-    },
-    {
-      id: 'conversao',
-      titulo: 'Conv.',
-      tipo: 'numero',
-      celula: (giro) => naSaida(giro.conversao, (v) => decimal(v, 1)),
-    },
-    {
-      id: 'eficiencia',
-      titulo: 'Efic. (%)',
-      tipo: 'numero',
-      celula: (giro) => naSaida(giro.eficienciaPct, (v) => decimal(v, 1)),
-    },
-  ];
-  if (podeVerReais === 'nao') return comuns;
-  return [
-    ...comuns,
-    {
-      id: 'custo-dia',
-      titulo: 'Custo (R$/cab/dia)',
-      tipo: 'numero',
-      celula: (giro) => reais(giro.nutricaoCabDia + giro.operacionalCabDia, 2),
-    },
-    {
-      id: 'arroba',
-      titulo: 'Custo da @',
-      tipo: 'numero',
-      celula: (giro) => naSaida(giro.custoArroba, (v) => reais(v, 0)),
-    },
-    {
-      id: 'lucro',
-      titulo: 'Lucro/cab',
-      tipo: 'numero',
-      celula: (giro) => naSaida(giro.lucroCabeca, (v) => reais(v, 0)),
-    },
-  ];
+function Situacao({ giro }: { readonly giro: Giro }) {
+  if (giro.situacao === 'em-andamento') {
+    return <span className="text-xs leading-4 font-semibold text-status-info">Em andamento · {giro.dias} dias</span>;
+  }
+  return <span className="text-xs leading-4 font-semibold text-status-ok">✓ Finalizado · romaneio</span>;
 }
 
+const COLUNAS_SEM_REAIS: readonly ColunaDeLeitura<Giro>[] = [
+  { id: 'giro', titulo: 'Giro · lote', tipo: 'texto', celula: (giro) => `${giro.id} · ${giro.lote}` },
+  { id: 'curral', titulo: 'Curral', tipo: 'texto', celula: (giro) => giro.currais },
+  { id: 'periodo', titulo: 'Entrada → saída', tipo: 'texto', celula: (giro) => `${giro.entrada} → ${giro.saida}` },
+  { id: 'cabecas', titulo: 'Cab', tipo: 'numero', celula: (giro) => inteiro(giro.cabecas) },
+  { id: 'peso', titulo: 'Peso ent. → saída', tipo: 'numero', celula: pesoDoGiro },
+  { id: 'gmd', titulo: 'GMD', tipo: 'numero', celula: (giro) => decimal(giro.gmdKg, 2) },
+  {
+    id: 'rendimento',
+    titulo: 'Rend.',
+    tipo: 'numero',
+    celula: (giro) => (giro.rendimentoPct === null ? '—' : `${decimal(giro.rendimentoPct, 1)}%`),
+  },
+];
+
+const COLUNAS_DE_REAIS: readonly ColunaDeLeitura<Giro>[] = [
+  {
+    id: 'custo-dia',
+    titulo: 'R$/cab/dia',
+    tipo: 'numero',
+    celula: (giro) => decimal(giro.nutricaoCabDia + giro.operacionalCabDia, 2),
+  },
+  {
+    id: 'lucro',
+    titulo: 'Lucro/cab',
+    tipo: 'numero',
+    celula: (giro) =>
+      giro.lucroCabeca === null ? <span className="text-muted-foreground">na saída</span> : reais(giro.lucroCabeca, 0),
+  },
+];
+
+const COLUNA_DA_SITUACAO: ColunaDeLeitura<Giro> = {
+  id: 'situacao',
+  titulo: 'Situação',
+  tipo: 'texto',
+  celula: (giro) => <Situacao giro={giro} />,
+};
+
 export function TabelaDosGiros(props: { readonly giros: readonly Giro[]; readonly podeVerReais: 'sim' | 'nao' }) {
+  const colunas = [...COLUNAS_SEM_REAIS, ...(props.podeVerReais === 'sim' ? COLUNAS_DE_REAIS : []), COLUNA_DA_SITUACAO];
   return (
     <TabelaDeLeitura
       rotulo="Giros do confinamento"
-      colunas={colunasDosGiros(props.podeVerReais)}
+      colunas={colunas}
       linhas={props.giros}
       chaveDaLinha={(giro) => giro.id}
       vazio="Nenhum giro neste retiro e ano."

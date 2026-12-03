@@ -109,6 +109,49 @@ function LinhaDaCategoria(props: {
   );
 }
 
+function CabecalhoDaTabela(props: { readonly mostrarReais: 'sim' | 'nao' }) {
+  return (
+    <thead className="bg-secondary text-xs leading-4">
+      <tr>
+        {['Categoria · lote', 'Suplemento', 'Cab', 'Alvo g', 'Real g', 'Var.', 'Toler.', 'R$/cab/dia', 'Situação'].map(
+          (titulo, indice) => (
+            <th
+              key={titulo}
+              scope="col"
+              className={cn('px-3 py-2.5 font-semibold', indice >= 2 && indice <= 7 && 'text-right')}
+            >
+              {titulo === 'R$/cab/dia' && props.mostrarReais === 'nao' ? '' : titulo}
+            </th>
+          ),
+        )}
+      </tr>
+    </thead>
+  );
+}
+
+function TotalDaTabela(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutricao }) {
+  const totais = totaisDoFechamento(props.conteudo);
+  return (
+    <tfoot>
+      <tr className="border-t-2 border-foreground font-semibold">
+        <td className="px-3 py-3">Total da fazenda</td>
+        <td />
+        <td className="px-3 text-right tabular-nums">{inteiro(totais.cabecas)}</td>
+        <td className="px-3 text-right tabular-nums">{inteiro(totais.alvoGramas)}</td>
+        <td className="px-3 text-right tabular-nums">{inteiro(totais.realGramas)}</td>
+        <td className="px-3 text-right tabular-nums">{percentualComSinal(totais.variacaoPct)}</td>
+        <td />
+        <td className="px-3 text-right tabular-nums">
+          {props.conteudo.podeVerReais === 'sim'
+            ? `${decimal(totais.custoRealCabDia, 2)} / ${decimal(totais.custoPlanejadoCabDia, 2)}`
+            : null}
+        </td>
+        <td />
+      </tr>
+    </tfoot>
+  );
+}
+
 export function TabelaDoFechamento(props: {
   readonly conteudo: DadosDoFechamentoDaTelaDeNutricao;
   readonly fazendaId: string;
@@ -116,33 +159,10 @@ export function TabelaDoFechamento(props: {
   readonly alternar: Alternar;
 }) {
   const { conteudo } = props;
-  const totais = totaisDoFechamento(conteudo);
   return (
     <div className="hidden overflow-x-auto border border-border bg-card lg:block">
       <table aria-label="Fechamento por categoria" className="w-full border-collapse text-left text-sm leading-5">
-        <thead className="bg-secondary text-xs leading-4">
-          <tr>
-            {[
-              'Categoria · lote',
-              'Suplemento',
-              'Cab',
-              'Alvo g',
-              'Real g',
-              'Var.',
-              'Toler.',
-              'R$/cab/dia',
-              'Situação',
-            ].map((titulo, indice) => (
-              <th
-                key={titulo}
-                scope="col"
-                className={cn('px-3 py-2.5 font-semibold', indice >= 2 && indice <= 7 && 'text-right')}
-              >
-                {titulo === 'R$/cab/dia' && conteudo.podeVerReais === 'nao' ? '' : titulo}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <CabecalhoDaTabela mostrarReais={conteudo.podeVerReais} />
         <tbody>
           {conteudo.categorias.map((categoria) => {
             const aberta = props.abertas.includes(categoria.id) ? 'sim' : 'nao';
@@ -159,23 +179,7 @@ export function TabelaDoFechamento(props: {
             );
           })}
         </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-foreground font-semibold">
-            <td className="px-3 py-3">Total da fazenda</td>
-            <td />
-            <td className="px-3 text-right tabular-nums">{inteiro(totais.cabecas)}</td>
-            <td className="px-3 text-right tabular-nums">{inteiro(totais.alvoGramas)}</td>
-            <td className="px-3 text-right tabular-nums">{inteiro(totais.realGramas)}</td>
-            <td className="px-3 text-right tabular-nums">{percentualComSinal(totais.variacaoPct)}</td>
-            <td />
-            <td className="px-3 text-right tabular-nums">
-              {conteudo.podeVerReais === 'sim'
-                ? `${decimal(totais.custoRealCabDia, 2)} / ${decimal(totais.custoPlanejadoCabDia, 2)}`
-                : null}
-            </td>
-            <td />
-          </tr>
-        </tfoot>
+        <TotalDaTabela conteudo={conteudo} />
       </table>
     </div>
   );

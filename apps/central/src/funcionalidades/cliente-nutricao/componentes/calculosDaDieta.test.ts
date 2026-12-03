@@ -1,6 +1,6 @@
 import type { SistemaDaDietaDaTelaDeNutricao } from '@central/aplicacao';
 import { describe, expect, it } from 'vitest';
-import { diasDoGiro, necessidadeDoGiro } from './calculosDaDieta.ts';
+import { diasDoGiro, kgMedioPorDia, necessidadeDoGiro } from './calculosDaDieta.ts';
 
 const SISTEMA: SistemaDaDietaDaTelaDeNutricao = {
   id: 'conf',
@@ -27,5 +27,9 @@ describe('D-122 · necessidade de insumos do próximo giro da dieta planejada', 
       { ingrediente: 'Silagem', toneladas: 28 },
       { ingrediente: 'Núcleo', toneladas: 2 },
     ]);
+  });
+
+  it('faz a média do kg/cab/dia do ciclo ponderada pelos dias de cada fase', () => {
+    expect(kgMedioPorDia(SISTEMA)).toBeCloseTo(40 / 3);
   });
 });

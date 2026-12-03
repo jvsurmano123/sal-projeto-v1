@@ -74,8 +74,7 @@ export const ENTREGAS_DE_EXEMPLO: DadosDasEntregasDaTelaDeDocumentos = {
   rascunho: {
     titulo: 'Plano Tático v3',
     paginas: 4,
-    comentario:
-      'Seu Antônio, ajustei as entradas de dez e jan para não passar da capacidade do confinamento.',
+    comentario: 'Seu Antônio, ajustei as entradas de dez e jan para não passar da capacidade do confinamento.',
     validadeEmDias: 30,
     canais: ['WhatsApp', 'e-mail'],
     versoes: [

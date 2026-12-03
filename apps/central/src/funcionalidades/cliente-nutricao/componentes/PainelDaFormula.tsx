@@ -9,6 +9,35 @@ export type LinhaDaFormula = {
   readonly kgPorT: number;
 };
 
+function LinhaDoIngrediente(props: {
+  readonly linha: LinhaDaFormula;
+  readonly referenciaGramas: number;
+  readonly aoMudar: (nome: string, kgPorT: number) => void;
+}) {
+  const { linha } = props;
+  return (
+    <tr className="border-t border-border">
+      <td className="px-3 py-1.5">
+        {linha.nome}
+        {linha.origem === 'catalogo' ? <span className="text-xs text-muted-foreground"> · catálogo Máxima</span> : null}
+      </td>
+      <td className="px-3 text-right">
+        <input
+          type="number"
+          min={0}
+          aria-label={`kg/t de ${linha.nome}`}
+          value={linha.kgPorT}
+          onChange={(evento) => {
+            props.aoMudar(linha.nome, Number(evento.target.value));
+          }}
+          className="h-9 w-20 border border-input bg-card px-2 text-right tabular-nums"
+        />
+      </td>
+      <td className="px-3 text-right tabular-nums">{inteiro((props.referenciaGramas * linha.kgPorT) / 1000)}</td>
+    </tr>
+  );
+}
+
 function Ingredientes(props: {
   readonly suplemento: SuplementoDaTelaDeNutricao;
   readonly linhas: readonly LinhaDaFormula[];
@@ -33,29 +62,12 @@ function Ingredientes(props: {
       </thead>
       <tbody>
         {props.linhas.map((linha) => (
-          <tr key={linha.nome} className="border-t border-border">
-            <td className="px-3 py-1.5">
-              {linha.nome}
-              {linha.origem === 'catalogo' ? (
-                <span className="text-xs text-muted-foreground"> · catálogo Máxima</span>
-              ) : null}
-            </td>
-            <td className="px-3 text-right">
-              <input
-                type="number"
-                min={0}
-                aria-label={`kg/t de ${linha.nome}`}
-                value={linha.kgPorT}
-                onChange={(evento) => {
-                  props.aoMudar(linha.nome, Number(evento.target.value));
-                }}
-                className="h-9 w-20 border border-input bg-card px-2 text-right tabular-nums"
-              />
-            </td>
-            <td className="px-3 text-right tabular-nums">
-              {inteiro((props.suplemento.referenciaGramas * linha.kgPorT) / 1000)}
-            </td>
-          </tr>
+          <LinhaDoIngrediente
+            key={linha.nome}
+            linha={linha}
+            referenciaGramas={props.suplemento.referenciaGramas}
+            aoMudar={props.aoMudar}
+          />
         ))}
       </tbody>
       <tfoot>
@@ -71,6 +83,46 @@ function Ingredientes(props: {
   );
 }
 
+function VersoesDaFormula({ suplemento }: { readonly suplemento: SuplementoDaTelaDeNutricao }) {
+  const [vigente, ...anteriores] = suplemento.versoes;
+  return (
+    <section aria-label="Versões" className="flex flex-col gap-1 text-sm leading-5">
+      <h4 className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+        Versões (D-085)
+      </h4>
+      {vigente === undefined ? null : (
+        <p>
+          v{vigente.versao} · {vigente.quando}
+          {vigente.motivo === '' ? '' : ` · ${vigente.motivo}`}
+        </p>
+      )}
+      {anteriores.map((versao) => (
+        <p key={versao.versao} className="text-muted-foreground">
+          v{versao.versao} · {versao.quando}
+          {versao.motivo === '' ? '' : ` · ${versao.motivo}`}
+        </p>
+      ))}
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
+        Sacos batidos com a v{Math.max(1, suplemento.versao - 1)} continuam válidos até acabar (D-309).
+      </p>
+    </section>
+  );
+}
+
+function LotesDaFormula(props: { readonly lotes: readonly string[]; readonly aoEscolher: () => void }) {
+  return (
+    <section aria-label="Lotes que usam" className="flex flex-col gap-1 text-sm leading-5">
+      <h4 className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+        Lotes que usam
+      </h4>
+      <p>{props.lotes.join(' · ')}</p>
+      <Botao variante="texto" className="self-start" onClick={props.aoEscolher}>
+        Escolher lotes →
+      </Botao>
+    </section>
+  );
+}
+
 export function PainelDaFormula(props: {
   readonly suplemento: SuplementoDaTelaDeNutricao;
   readonly linhas: readonly LinhaDaFormula[];
@@ -82,7 +134,6 @@ export function PainelDaFormula(props: {
   readonly aoEscolherLotes: () => void;
 }) {
   const { suplemento } = props;
-  const [vigente, ...anteriores] = suplemento.versoes;
   return (
     <Cartao>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -103,35 +154,8 @@ export function PainelDaFormula(props: {
           }}
         />
       )}
-      <section aria-label="Versões" className="flex flex-col gap-1 text-sm leading-5">
-        <h4 className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
-          Versões (D-085)
-        </h4>
-        {vigente === undefined ? null : (
-          <p>
-            v{vigente.versao} · {vigente.quando}
-            {vigente.motivo === '' ? '' : ` · ${vigente.motivo}`}
-          </p>
-        )}
-        {anteriores.map((versao) => (
-          <p key={versao.versao} className="text-muted-foreground">
-            v{versao.versao} · {versao.quando}
-            {versao.motivo === '' ? '' : ` · ${versao.motivo}`}
-          </p>
-        ))}
-        <p className="text-[13px] leading-[18px] text-muted-foreground">
-          Sacos batidos com a v{Math.max(1, suplemento.versao - 1)} continuam válidos até acabar (D-309).
-        </p>
-      </section>
-      <section aria-label="Lotes que usam" className="flex flex-col gap-1 text-sm leading-5">
-        <h4 className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
-          Lotes que usam
-        </h4>
-        <p>{suplemento.lotes.join(' · ')}</p>
-        <Botao variante="texto" className="self-start" onClick={props.aoEscolherLotes}>
-          Escolher lotes →
-        </Botao>
-      </section>
+      <VersoesDaFormula suplemento={suplemento} />
+      <LotesDaFormula lotes={suplemento.lotes} aoEscolher={props.aoEscolherLotes} />
       <div className="flex flex-wrap justify-end gap-2">
         <Botao variante="secundario" onClick={props.aoCancelar}>
           Cancelar

@@ -55,7 +55,7 @@ describe('T-293 · D-175 · prévia e entrega do PDF de uma versão publicada', 
     expect(screen.getByLabelText('Comentário do consultor (vai no PDF)')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver prévia' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Baixar PDF' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Lotação');
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Pastagem');
   });
 
   it('a prévia manda o comentário e mostra o PDF gerado, sem entregar', async () => {

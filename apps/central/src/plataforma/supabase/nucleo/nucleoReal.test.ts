@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import type { Database } from '@central/contratos';
-import { nucleoReal } from '../plataforma/supabase/nucleo/nucleoReal.ts';
+import { nucleoReal } from './nucleoReal.ts';
 
 const cliente = createClient<Database, 'central'>('http://127.0.0.1:1', 'chave-publica-de-teste', {
   db: { schema: 'central' },

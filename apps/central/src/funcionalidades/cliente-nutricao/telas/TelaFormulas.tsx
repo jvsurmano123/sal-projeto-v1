@@ -14,6 +14,21 @@ export const prancheta = 'T-222' as const;
 
 type Edicoes = Readonly<Record<string, readonly LinhaDaFormula[]>>;
 
+function Introducao(props: { readonly fazendaId: string; readonly aoAbrirFabricacao: () => void }) {
+  return (
+    <p className="text-sm leading-5 text-muted-foreground">
+      As fórmulas são da fazenda; o núcleo Máxima entra como ingrediente do catálogo (D-084). Batidas:{' '}
+      <Botao variante="texto" className="inline-flex h-auto" onClick={props.aoAbrirFabricacao}>
+        Fabricação →
+      </Botao>{' '}
+      · Saldos:{' '}
+      <Link className="text-primary hover:underline" to={enderecoDaFazenda(props.fazendaId, 'saldos')}>
+        Estoque →
+      </Link>
+    </p>
+  );
+}
+
 function Formulas(props: { readonly conteudo: DadosDasFormulasDaTelaDeNutricao; readonly fazendaId: string }) {
   const { conteudo } = props;
   const [selecionadoId, setSelecionadoId] = useState(conteudo.suplementos[1]?.id ?? conteudo.suplementos[0]?.id ?? '');
@@ -29,16 +44,7 @@ function Formulas(props: { readonly conteudo: DadosDasFormulasDaTelaDeNutricao; 
   const candidatos = [...todos.keys()].filter((nome) => !linhas.some((linha) => linha.nome === nome));
   return (
     <>
-      <p className="text-sm leading-5 text-muted-foreground">
-        As fórmulas são da fazenda; o núcleo Máxima entra como ingrediente do catálogo (D-084). Batidas:{' '}
-        <Botao variante="texto" className="inline-flex h-auto" onClick={simular}>
-          Fabricação →
-        </Botao>{' '}
-        · Saldos:{' '}
-        <Link className="text-primary hover:underline" to={enderecoDaFazenda(props.fazendaId, 'saldos')}>
-          Estoque →
-        </Link>
-      </p>
+      <Introducao fazendaId={props.fazendaId} aoAbrirFabricacao={simular} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-start">
         <div className="flex flex-col gap-5">
           <NovoSuplemento consumoPadrao={conteudo.consumoPadraoGramas} aoCriar={simular} />

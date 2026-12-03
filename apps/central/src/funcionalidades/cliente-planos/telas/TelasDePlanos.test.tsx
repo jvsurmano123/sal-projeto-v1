@@ -7,7 +7,7 @@ const BASE = '/fazendas/fazenda-exemplo';
 async function abrir(caminho: string, titulo: string) {
   abrirComoPapel('consultor', `${BASE}/${caminho}`);
   expect(await screen.findByRole('heading', { level: 2, name: titulo })).toBeTruthy();
-  expect(screen.getByText('Dados de exemplo')).toBeTruthy();
+  expect(await screen.findByText('Dados de exemplo')).toBeTruthy();
 }
 
 describe('T-240 · Plano Tático', () => {
@@ -45,6 +45,8 @@ describe('T-242 · metas', () => {
     expect(screen.getByText('Estimado · 3 de 11 lotes sem pesagem')).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Série mensal' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Publicar acordadas' }));
-    expect(screen.getByRole('status').textContent).toContain('Simulado: nada foi gravado');
+    expect(
+      screen.getAllByRole('status').some((aviso) => aviso.textContent.includes('Simulado: nada foi gravado')),
+    ).toBe(true);
   });
 });

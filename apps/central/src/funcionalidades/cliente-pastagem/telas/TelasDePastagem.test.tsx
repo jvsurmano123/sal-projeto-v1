@@ -7,17 +7,17 @@ const BASE = '/fazendas/fazenda-exemplo';
 async function abrir(caminho: string, titulo: string) {
   abrirComoPapel('consultor', `${BASE}/${caminho}`);
   expect(await screen.findByRole('heading', { level: 2, name: titulo })).toBeTruthy();
-  expect(screen.getByText('Dados de exemplo')).toBeTruthy();
+  expect(await screen.findByText('Dados de exemplo')).toBeTruthy();
 }
 
 describe('T-230 · mapa e pastos', () => {
   it('pinta o mapa por indicador, sincroniza o painel e exclui em massa de forma simulada', async () => {
     await abrir('mapa', 'Mapa e pastos');
     expect(screen.getByText(/Mapa offline baixado · 28\/11 · 46 MB/)).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'Pasto Baixadão' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Pasto Baixadão' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /^Mata 2:/ }));
-    expect(screen.getByRole('region', { name: 'Pasto Mata 2' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Pasto Mata 2' })).toBeTruthy();
     expect(screen.getByText(/Lotado · 134%/, { selector: 'aside span' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Condição' }));
@@ -27,7 +27,9 @@ describe('T-230 · mapa e pastos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados' }));
     const dialogo = screen.getByRole('dialog');
     fireEvent.click(within(dialogo).getByRole('button', { name: /^Excluir 1 pastos/ }));
-    expect(screen.getByRole('status', { name: '' }).textContent).toContain('Simulado: nada foi gravado');
+    expect(
+      screen.getAllByRole('status').some((aviso) => aviso.textContent.includes('Simulado: nada foi gravado')),
+    ).toBe(true);
   });
 });
 

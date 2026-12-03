@@ -15,3 +15,9 @@ export function necessidadeDoGiro(sistema: SistemaDaDietaDaTelaDeNutricao): read
     return { ingrediente, toneladas: (kgPorCabeca * sistema.entradas) / 1000 };
   });
 }
+
+export function kgMedioPorDia(sistema: SistemaDaDietaDaTelaDeNutricao) {
+  const dias = diasDoGiro(sistema);
+  if (dias === 0) return 0;
+  return sistema.fases.reduce((soma, fase) => soma + fase.dias * fase.kgPorCabecaDia, 0) / dias;
+}

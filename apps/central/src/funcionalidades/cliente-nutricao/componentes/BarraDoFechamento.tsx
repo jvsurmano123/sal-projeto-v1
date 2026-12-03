@@ -20,7 +20,7 @@ export function BarraDoFechamento(props: {
           Rascunho · calculado agora
         </span>
         <span className="text-[13px] leading-4 text-muted-foreground">
-          conteudo até {conteudo.dadosAte} · prazo de entrega {conteudo.prazoDeEntrega}
+          dados até {conteudo.dadosAte} · prazo de entrega {conteudo.prazoDeEntrega}
         </span>
       </div>
       <span className="hidden grow lg:block" />
