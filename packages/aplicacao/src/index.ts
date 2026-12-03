@@ -19,9 +19,11 @@ export {
   type DependenciasDeCorrigirCategoriaDoLote,
   type ErroDeCorrigirCategoriaDoLote,
 } from './rebanho/casos-de-uso/corrigirCategoriaDoLote.ts';
-export type { GeradorDeIdDeEvento, RepositorioDeEventos } from './campo/portas.ts';
+export * from './campo/index.ts';
 export * from './migracao/index.ts';
 export * from './autorizacao/index.ts';
 export * from './pastagem/index.ts';
 export * from './nutricao/index.ts';
 export * from './padroes/index.ts';
+export * from './sanitario/index.ts';
+export * from './tratos/index.ts';

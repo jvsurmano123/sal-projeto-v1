@@ -27,10 +27,7 @@ type AcaoDoEstoque = Extract<
   AcaoNaFazenda,
   {
     readonly tipo:
-      | 'lancar_entrada_e_baixa_de_insumo'
-      | 'lancar_batida'
-      | 'completar_preco_da_entrada'
-      | 'ajustar_estoque';
+      'lancar_entrada_e_baixa_de_insumo' | 'lancar_batida' | 'completar_preco_da_entrada' | 'ajustar_estoque';
   }
 >['tipo'];
 
@@ -41,12 +38,9 @@ function pode(usuario: UsuarioParaAutorizar, tipo: AcaoDoEstoque): boolean {
 const PERFIS = ['admin', 'gerente', 'capataz', 'vaqueiro', 'suplementador', 'leitura'] as const;
 
 describe('D-058 · entrada, baixa de insumo e batida: admin, gerente e suplementador', () => {
-  it.each(['lancar_entrada_e_baixa_de_insumo', 'lancar_batida'] as const)(
-    '%s pelos perfis da fazenda',
-    (tipo) => {
-      expect(PERFIS.filter((perfil) => pode(daFazenda(perfil), tipo))).toEqual(['admin', 'gerente', 'suplementador']);
-    },
-  );
+  it.each(['lancar_entrada_e_baixa_de_insumo', 'lancar_batida'] as const)('%s pelos perfis da fazenda', (tipo) => {
+    expect(PERFIS.filter((perfil) => pode(daFazenda(perfil), tipo))).toEqual(['admin', 'gerente', 'suplementador']);
+  });
 
   it('o dono do cliente lança como o admin e o consultor não lança estoque', () => {
     expect(pode(DONO, 'lancar_entrada_e_baixa_de_insumo')).toBe(true);

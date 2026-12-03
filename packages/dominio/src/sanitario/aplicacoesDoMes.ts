@@ -10,6 +10,8 @@ export const VERSAO_REGRA_DO_SANITARIO_DO_MES = 1;
 
 const DIGITOS_DO_MES = 2;
 
+const DIGITOS_DO_ANO = 4;
+
 export type MesDaAplicacao = { readonly ano: number; readonly mes: MesDoAno };
 
 export type ItemDoCalendarioSanitario = {
@@ -81,6 +83,19 @@ export function aplicacoesDoMes(entrada: EntradaDoSanitarioDoMes): ReadonlyArray
       aplicacoes: itensDoMes.flatMap((item) => preverAplicacao(entrada, lote, item)),
     }))
     .filter((lote) => lote.aplicacoes.length > 0);
+}
+
+export type PedidoDaAplicacaoPrevista = {
+  readonly hoje: DiaDaFazenda;
+  readonly item: ItemDoCalendarioSanitario;
+  readonly lote: LoteNoSanitario;
+  readonly aplicacoes: ReadonlyArray<AplicacaoSanitaria>;
+};
+
+export function aplicacaoPrevistaDoLote(pedido: PedidoDaAplicacaoPrevista): AplicacaoPrevista | undefined {
+  const { hoje, item, lote, aplicacoes } = pedido;
+  const mes = { ano: Number(hoje.slice(0, DIGITOS_DO_ANO)), mes: item.mes };
+  return preverAplicacao({ mes, hoje, itens: [item], lotes: [lote], aplicacoes }, lote, item)[0];
 }
 
 export function registrarAplicacaoSanitaria(
