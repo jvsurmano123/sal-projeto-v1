@@ -85,6 +85,8 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     await abrir('/notificacoes');
     fireEvent.click(await screen.findByRole('button', { name: /Marcar como lida: 1 conflito/ }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Marcar como lida: 1 conflito/ })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Todas' }));
     expect(screen.getByText('Lida')).toBeTruthy();
   });
 

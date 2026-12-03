@@ -39,7 +39,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso, ligarPadroesEmMemoria, type PadroesEmMemoria } from './composicao';
+import { ligarCasosDeUso, ligarPadroesEmMemoria, type LeitoresDaRegiao, type PadroesEmMemoria } from './composicao';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
@@ -87,6 +87,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
   readonly gestao?: Partial<GestaoEmMemoria>;
+  readonly regiao?: LeitoresDaRegiao;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -181,6 +182,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...nucleo,
     ...padroes,
     gestao: gestaoDo(cenario),
+    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
   });
   const roteador = createMemoryRouter(
     montarRotas({

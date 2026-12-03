@@ -16,7 +16,8 @@ import {
 } from '../../comum';
 import { FormularioDaAcao } from '../componentes/FormularioDaAcao.tsx';
 import { caminhoDaVisita } from '../componentes/LinhaDaVisita.tsx';
-import { Chegada, RoteiroDaVisita, Saida, type EnviarNaVisita } from '../componentes/PassosDaVisita.tsx';
+import { Chegada, Saida, type EnviarNaVisita } from '../componentes/PassosDaVisita.tsx';
+import { RoteiroDaVisita } from '../componentes/RoteiroDaVisita.tsx';
 import { useVisita } from '../dados/leituras.ts';
 import { SELO_DA_VISITA } from '../textos.ts';
 
@@ -24,6 +25,7 @@ export const prancheta = 'T-104' as const;
 
 export function MolduraDaVisita(props: {
   readonly titulo: string;
+  readonly noRelatorio?: boolean;
   readonly children: (visita: Visita, aoGravar: () => void) => ReactNode;
 }) {
   const { visitaId } = useParams();
@@ -37,7 +39,14 @@ export function MolduraDaVisita(props: {
             <Vazio titulo="Visita não encontrada">Ela não existe ou não é da sua carteira.</Vazio>
           ) : (
             <>
-              <CabecalhoDaPagina sobretitulo={nomeDaFazenda(visita.fazendaId)} titulo={props.titulo}>
+              <CabecalhoDaPagina
+                sobretitulo={
+                  props.noRelatorio === true
+                    ? `${nomeDaFazenda(visita.fazendaId)} › visita de ${textoDoDia(visita.dia).slice(0, 5)}`
+                    : nomeDaFazenda(visita.fazendaId)
+                }
+                titulo={props.titulo}
+              >
                 {`${visita.objetivo} · ${textoDoDia(visita.dia)} às ${visita.hora.slice(0, 5)}`}
               </CabecalhoDaPagina>
               <div>

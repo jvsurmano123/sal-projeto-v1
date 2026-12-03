@@ -2,11 +2,19 @@ import { Botao, TabelaDensa } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, Filtros, GradeDeNumeros, Numero, useLeitura } from '../../comum';
+import { ConteudoDaLeitura, Filtros, GradeDeNumeros, Numero, useLeitura, type TomDoNumero } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { GavetaDoConsultor } from '../componentes/GavetaDoConsultor.tsx';
-import { colunasDaEquipe, filtrarEquipe, totalDaEquipe, type FiltroDaEquipe } from '../componentes/colunasDaEquipe.tsx';
+import {
+  colunasDaEquipe,
+  filtrarEquipe,
+  totalDaEquipe,
+  totalDosIndicadores,
+  type FiltroDaEquipe,
+} from '../componentes/colunasDaEquipe.tsx';
+import { NumeroSemBase } from '../componentes/SemBase.tsx';
+import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { ConsultorDaEquipe, EquipeDeExemplo } from '../tipos.ts';
@@ -20,35 +28,56 @@ const FILTROS = [
   { valor: 'atrasadas', rotulo: 'Visitas atrasadas' },
 ] as const;
 
+function NumeroDaEquipe(props: {
+  readonly rotulo: string;
+  readonly valor: string | null;
+  readonly detalhe: string;
+  readonly tom: TomDoNumero;
+}) {
+  if (props.valor === null) return <NumeroSemBase rotulo={props.rotulo} detalhe={props.detalhe} />;
+  return <Numero rotulo={props.rotulo} valor={props.valor} detalhe={props.detalhe} tom={props.tom} />;
+}
+
+function textoOuNulo(valor: number | null, texto: (numero: number) => string) {
+  return valor === null ? null : texto(valor);
+}
+
 function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
-  const feitas = equipe.consultores.reduce((soma, { visitasFeitas }) => soma + visitasFeitas, 0);
-  const contratadas = equipe.consultores.reduce((soma, { visitasContratadas }) => soma + visitasContratadas, 0);
-  const emDia = equipe.consultores.reduce((soma, { entregasEmDia }) => soma + entregasEmDia, 0);
-  const previstas = equipe.consultores.reduce((soma, { entregasPrevistas }) => soma + entregasPrevistas, 0);
+  const total = totalDosIndicadores(equipe.consultores);
   return (
     <GradeDeNumeros>
       <Numero
-        rotulo="Visitas feitas × contratadas"
-        valor={`${String(feitas)} de ${String(contratadas)}`}
+        rotulo={total.contratadas === null ? 'Visitas feitas no mês' : 'Visitas feitas × contratadas'}
+        valor={
+          total.contratadas === null ? String(total.feitas) : `${String(total.feitas)} de ${String(total.contratadas)}`
+        }
         detalhe={`Atenção · ${String(equipe.visitasAtrasadas)} visitas atrasadas`}
-        tom="warning"
+        tom={equipe.visitasAtrasadas > 0 ? 'warning' : 'ok'}
       />
-      <Numero
+      <NumeroDaEquipe
         rotulo="Entregas em dia"
-        valor={`${String(equipe.entregasPercentual)}%`}
-        detalhe={`Na meta · ${String(emDia)} de ${String(previstas)} · alvo ${String(equipe.entregasAlvo)}%`}
+        valor={textoOuNulo(equipe.entregasPercentual, (n) => `${String(n)}%`)}
+        detalhe={
+          equipe.entregasPercentual === null || equipe.entregasAlvo === null
+            ? 'Entregas ainda não lidas do banco'
+            : `Na meta · ${String(total.emDia ?? 0)} de ${String(total.previstas ?? 0)} · alvo ${String(equipe.entregasAlvo)}%`
+        }
         tom="ok"
       />
-      <Numero
+      <NumeroDaEquipe
         rotulo="Clientes no vermelho"
-        valor={String(equipe.clientesNoVermelho)}
-        detalhe={`Crítico · ${String(equipe.renovacoesEm60Dias)} com renovação em 60 dias`}
+        valor={textoOuNulo(equipe.clientesNoVermelho, String)}
+        detalhe={`${String(equipe.renovacoesEm60Dias)} com renovação em 60 dias`}
         tom="danger"
       />
-      <Numero
+      <NumeroDaEquipe
         rotulo="Carga média da equipe"
-        valor={`${String(equipe.cargaMedia)}%`}
-        detalhe={`Na meta · ${String(equipe.consultoresAcimaDaCapacidade)} consultor acima de 100%`}
+        valor={textoOuNulo(equipe.cargaMedia, (n) => `${String(n)}%`)}
+        detalhe={
+          equipe.consultoresAcimaDaCapacidade === null
+            ? 'Horas e capacidade ainda sem registro'
+            : `${String(equipe.consultoresAcimaDaCapacidade)} consultor acima de 100%`
+        }
         tom="ok"
       />
     </GradeDeNumeros>
@@ -74,14 +103,16 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
         vazio="Nenhum consultor neste filtro."
         total={(visiveis) => totalDaEquipe(visiveis)}
         acoes={
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              aviso.registrar('Exportação da equipe pedida');
-            }}
-          >
-            Exportar
-          </Botao>
+          equipe.origem === 'exemplo' ? (
+            <Botao
+              variante="secundario"
+              onClick={() => {
+                aviso.registrar('Exportação da equipe pedida');
+              }}
+            >
+              Exportar
+            </Botao>
+          ) : undefined
         }
       />
       <AvisoNadaGravado acao={aviso.acao} />
@@ -104,10 +135,12 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
 export function TelaEquipe() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerEquipe);
+  const topo = topoDaLeitura(leitura.situacao, ({ periodo }) => ` · ${periodo}`);
   return (
     <MolduraDaPagina>
       <TopoDaTela
-        sobretitulo="Gestão · Centro-Oeste · novembro 2026"
+        sobretitulo={topo.sobretitulo}
+        origem={topo.origem}
         titulo="Equipe"
         acao={<LinkDeAcaoPrincipal para={CAMINHOS_DA_MAXIMA.distribuir}>Distribuir carteira</LinkDeAcaoPrincipal>}
       />

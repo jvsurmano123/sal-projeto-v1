@@ -18,17 +18,22 @@ export function usePermissoes() {
 export function TelaDaFazenda<T>(props: {
   readonly ler: () => Promise<Resultado<T, ErroDaLeitura>>;
   readonly area: string;
+  readonly sobretitulo?: string;
   readonly titulo: string;
   readonly descricao?: string;
+  readonly acaoDoCabecalho?: ReactNode;
   readonly children: (valor: T) => ReactNode;
 }) {
   const { fazenda } = usePermissoes();
   const leitura = useLeitura(props.ler);
   return (
     <MolduraDaPagina>
-      <CabecalhoDaPagina sobretitulo={`${fazenda.nome} · ${props.area}`} titulo={props.titulo}>
-        {props.descricao}
-      </CabecalhoDaPagina>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <CabecalhoDaPagina sobretitulo={props.sobretitulo ?? `${fazenda.nome} · ${props.area}`} titulo={props.titulo}>
+          {props.descricao}
+        </CabecalhoDaPagina>
+        {props.acaoDoCabecalho}
+      </div>
       <SeloDeExemplo />
       <ConteudoDaLeitura leitura={leitura} rotulo={`Abrindo ${props.titulo}…`}>
         {props.children}

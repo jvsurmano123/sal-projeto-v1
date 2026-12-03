@@ -1,4 +1,4 @@
-import { Botao } from '@central/ui';
+import { Abas, Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Cartao, Marcador } from '../../comum';
@@ -15,17 +15,50 @@ function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: Notific
     notificacoes.canais.filter((canal) => canal.ligado === 'sim').map((canal) => canal.id),
   );
   const [aviso, setAviso] = useState<string | null>(null);
+  const [aba, setAba] = useState<'nao_lidas' | 'todas'>('nao_lidas');
+  const naoLidas = notificacoes.avisos.filter(({ id }) => !lidas.includes(id));
+  const marcar = (ids: ReadonlyArray<string>) => {
+    setLidas((atual) => [...atual, ...ids]);
+    setAviso('A marca de lida só vale nesta tela.');
+  };
   return (
     <>
       <AvisoDeExemplo mensagem={aviso} />
-      <ListaDeAvisos
-        avisos={notificacoes.avisos}
-        lidas={lidas}
-        aoMarcar={(id) => {
-          setLidas((atual) => [...atual, id]);
-          setAviso('A marca de lida só vale nesta tela.');
+      <Abas
+        rotulo="Avisos"
+        abas={[
+          { id: 'nao_lidas', rotulo: `Não lidas · ${String(naoLidas.length)}` },
+          { id: 'todas', rotulo: 'Todas' },
+        ]}
+        ativa={aba}
+        aoMudar={(id) => {
+          setAba(id === 'todas' ? 'todas' : 'nao_lidas');
         }}
-      />
+      >
+        <div className="flex flex-col items-start gap-3 pt-4">
+          <Botao
+            variante="texto"
+            disabled={naoLidas.length === 0}
+            onClick={() => {
+              marcar(naoLidas.map(({ id }) => id));
+            }}
+          >
+            Marcar todas como lidas
+          </Botao>
+          <div className="w-full">
+            <ListaDeAvisos
+              avisos={aba === 'todas' ? notificacoes.avisos : naoLidas}
+              lidas={lidas}
+              aoMarcar={(id) => {
+                marcar([id]);
+              }}
+            />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Críticos chegam na hora por push e WhatsApp; o resto vem aqui e no resumo diário por e-mail.
+          </p>
+        </div>
+      </Abas>
       <Cartao titulo="Canais de aviso">
         {notificacoes.canais.map((canal) => (
           <Marcador

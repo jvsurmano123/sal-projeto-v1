@@ -49,9 +49,11 @@ import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaE
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarAdaptadoresDaGestaoSupabase } from '../plataforma/supabase/gestaoSupabase.ts';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
+import { criarLeitorDaRegiaoSupabase } from '../plataforma/supabase/leitorDaRegiaoSupabase.ts';
 import { criarLeitorDasFazendasDaPessoaSupabase } from '../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
+import type { ExemplosDaGestao } from '../funcionalidades/gestao-regional/portas.ts';
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 import { ligarCasosDeUsoDaGestao, type AdaptadoresDaGestao } from './composicaoDaGestao.ts';
@@ -89,7 +91,10 @@ export type AdaptadoresDaCentral = {
   readonly entregas: CanalDaEntrega;
   readonly ids: GeradorDeId;
   readonly gestao: AdaptadoresDaGestao;
+  readonly regiao?: LeitoresDaRegiao;
 };
+
+export type LeitoresDaRegiao = Partial<Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao'>>;
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
   const { autenticador, papeis, segundoFator, carteira, vinculos, entregas, ids } = adaptadores;
@@ -108,7 +113,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     lerFazendasDaPessoa: criarLerFazendasDaPessoa(adaptadores),
     lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
     ...ligarCasosDeUsoDaGestao(adaptadores),
-    exemplos: exemplosDaCentral,
+    exemplos: { ...exemplosDaCentral, gestao: { ...exemplosDaCentral.gestao, ...adaptadores.regiao } },
     ...ligarCasosDeUsoDosPadroes(adaptadores),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),
@@ -192,6 +197,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage, nuc
     entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
     ids: geradorDeIdDoAparelho,
     gestao: criarAdaptadoresDaGestaoSupabase(cliente),
+    regiao: escolherLeitoresDaRegiao(nucleo, () => criarLeitorDaRegiaoSupabase(cliente)),
   });
 }
 
@@ -213,6 +219,15 @@ export function escolherLeitoresDoNucleo(
   }
   const { pastagem, padroes, rebanho, nutricao } = criarReais();
   return { pastagem, padroes, rebanho, nutricao };
+}
+
+export function escolherLeitoresDaRegiao(
+  nucleo: EstadoDaFlag,
+  criarReais: () => Required<LeitoresDaRegiao>,
+): LeitoresDaRegiao {
+  if (nucleo === 'desligada') return {};
+  const { lerEquipe, lerCarteiraDaRegiao } = criarReais();
+  return { lerEquipe, lerCarteiraDaRegiao };
 }
 
 export function leitoresReaisDoNucleo(

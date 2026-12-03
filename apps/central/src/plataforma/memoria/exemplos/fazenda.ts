@@ -1,6 +1,8 @@
 import { sucesso } from '@central/dominio';
 import type { ExemplosDaFazenda } from '../../../funcionalidades/fazenda-do-dono/portas.ts';
-import { DISTRIBUICOES, DOCUMENTOS, LINHA_DO_TEMPO } from './fazendaDeAcompanhamento.ts';
+import { DISTRIBUICOES } from './fazendaDeAcompanhamento.ts';
+import { DOCUMENTOS } from './fazendaDosDocumentos.ts';
+import { LINHA_DO_TEMPO } from './fazendaDaLinhaDoTempo.ts';
 import { ENTREGAS } from './fazendaDeEntregas.ts';
 import { ESTOQUE } from './fazendaDoEstoque.ts';
 import { REVISOES } from './fazendaDeRevisoes.ts';

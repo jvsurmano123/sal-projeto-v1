@@ -13,10 +13,10 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['pastagem', 'Pastagem'],
   ['nutricao', 'Nutrição e suplementos'],
   ['plano-tatico', 'Plano Tático'],
-  ['estoque', 'Estoque e compras'],
+  ['estoque', 'Estoque e próximas compras'],
   ['entregas', 'Entregas recebidas'],
   ['revisoes', 'Revisões de sincronização'],
-  ['documentos', 'Documentos'],
+  ['documentos', 'Documentos e dossiê'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
   ['ajuda', 'Ajuda'],
@@ -50,9 +50,9 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('D-054 · papel só leitura não vê R$ no estoque nem no início', async () => {
     await abrir('leitura', 'estoque');
-    expect(await screen.findByText('Próximas compras', { selector: 'h2' })).toBeTruthy();
+    expect(await screen.findByText(/Próximas compras/, { selector: 'h2' })).toBeTruthy();
     expect(screen.queryByText(/R\$/)).toBeNull();
-    expect(screen.getByText(/não vê preços/)).toBeTruthy();
+    expect(screen.getByText(/sem acesso a valores/)).toBeTruthy();
   });
 
   it('D-054 · o dono vê os valores do estoque e as cotações do início', async () => {
@@ -109,15 +109,15 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('T-407 · gerar o dossiê avisa que nada foi gravado e exige uma seção', async () => {
     await abrir('admin', 'documentos');
-    fireEvent.click(await screen.findByRole('button', { name: 'Gerar PDF do dossiê' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Gerar PDF' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
   });
 
   it('T-408 · o filtro da linha do tempo esconde os outros tipos', async () => {
     await abrir('admin', 'linha-do-tempo');
-    fireEvent.click(await screen.findByRole('button', { name: 'Chuva' }));
-    expect(screen.getByText('Chuva de 22 mm')).toBeTruthy();
-    expect(screen.queryByText('PAN 2027 · v1 entregue')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Entregas' }));
+    expect(screen.getByText(/Entrega: Fechamento de consumo/)).toBeTruthy();
+    expect(screen.queryByText(/Chuva de 18 mm/)).toBeNull();
   });
 
   it('T-411 · o dono seleciona e exclui lançamentos só na tela', async () => {

@@ -166,25 +166,39 @@ export type RevisaoDeSincronizacao = {
 export type DocumentoDaFazenda = {
   readonly id: string;
   readonly nome: string;
+  readonly ligacao: string | null;
   readonly tipo: string;
   readonly validade: string | null;
   readonly situacao: 'em_dia' | 'vence' | 'vencido';
-  readonly evento: string | null;
+  readonly diasParaVencer: number | null;
+};
+
+export type SecaoDoDossie = {
+  readonly rotulo: string;
+  readonly padrao: 'sim' | 'nao';
+  readonly dinheiro: 'sim' | 'nao';
 };
 
 export type DocumentosDaFazenda = {
   readonly documentos: ReadonlyArray<DocumentoDaFazenda>;
-  readonly secoesDoDossie: ReadonlyArray<string>;
+  readonly finalidadeDoDossie: string;
+  readonly periodoDoDossie: string;
+  readonly secoesDoDossie: ReadonlyArray<SecaoDoDossie>;
 };
 
-export type TipoDeEventoDaLinha = 'chuva' | 'pedido' | 'acao' | 'entrega' | 'morte';
+export type CategoriaDaLinha = 'rebanho' | 'entrega' | 'visita' | 'acao' | 'alerta';
+
+export type TomDoEvento = 'info' | 'ok' | 'warning' | 'danger' | 'chuva';
 
 export type EventoDaLinhaDoTempo = {
   readonly id: string;
   readonly dia: string;
-  readonly tipo: TipoDeEventoDaLinha;
+  readonly hora: string;
+  readonly categoria: CategoriaDaLinha;
+  readonly tom: TomDoEvento;
   readonly titulo: string;
   readonly detalhe: string;
+  readonly emRevisao: string | null;
 };
 
 export type DistribuicaoLancada = {
