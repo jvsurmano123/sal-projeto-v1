@@ -4386,6 +4386,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      gravar_conteudo_do_calendario_sanitario: {
+        Args: {
+          p_conteudo: Json;
+          p_padrao_versoes: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
       gravar_conteudo_do_pan: {
         Args: {
           p_conteudo: Json;
@@ -4401,6 +4412,16 @@ export type Database = {
         Args: {
           p_conteudo: Json;
           p_padrao_versoes: Json;
+          p_versao: Omit<
+            Database['central']['Tables']['documento_versao']['Row'],
+            Database['central']['Tables']['documento_versao']['ComputedFields']
+          >;
+        };
+        Returns: undefined;
+      };
+      gravar_conteudo_dos_tratos: {
+        Args: {
+          p_conteudo: Json;
           p_versao: Omit<
             Database['central']['Tables']['documento_versao']['Row'],
             Database['central']['Tables']['documento_versao']['ComputedFields']

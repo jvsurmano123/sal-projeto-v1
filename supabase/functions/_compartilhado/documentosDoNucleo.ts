@@ -3,13 +3,19 @@ import {
   criarEditarCabecasPlanejadas,
   criarEditarCelulaDoPan,
   criarPreencherComUsoAtual,
+  criarPublicarCalendarioSanitario,
   criarPublicarLotacao,
   criarPublicarPan,
   criarPublicarPlanejamentoForrageiro,
+  criarPublicarTratos,
+  criarSalvarRascunhoDoCalendarioSanitario,
   criarSalvarRascunhoDoPlanejamentoForrageiro,
+  criarSalvarRascunhoDosTratos,
   criarSalvarRecomendacaoDaLotacao,
   type ConteudoDaLotacao,
   type FazendaDaLotacao,
+  type LeitorDoCadastroDoCalendarioSanitario,
+  type LeitorDoCadastroDoPlanoDeTratos,
   type LeitorDeNutricao,
   type LeitorDePadroes,
   type LeitorDePadroesVigentes,
@@ -18,6 +24,8 @@ import {
   type LeitorDoRebanhoAtual,
   type Relogio,
   type RepositorioDeDocumentos,
+  type RepositorioDoCalendarioSanitario,
+  type RepositorioDoPlanoDeTratos,
   type RepositorioDePlanejamentosForrageiros,
   type RepositorioDoPan,
 } from '@central/aplicacao';
@@ -37,6 +45,10 @@ export type DependenciasDosDocumentosDoNucleo = {
   readonly nutricao: LeitorDeNutricao;
   readonly rebanhoAtual: LeitorDoRebanhoAtual;
   readonly padroesVigentes: LeitorDePadroesVigentes;
+  readonly calendarios: RepositorioDoCalendarioSanitario;
+  readonly cadastroDoCalendario: LeitorDoCadastroDoCalendarioSanitario;
+  readonly planosDeTratos: RepositorioDoPlanoDeTratos;
+  readonly cadastroDosTratos: LeitorDoCadastroDoPlanoDeTratos;
 };
 
 export type CasosDeUsoDosDocumentosDoNucleo = {
@@ -49,6 +61,10 @@ export type CasosDeUsoDosDocumentosDoNucleo = {
   readonly editarCelulaDoPan: ReturnType<typeof criarEditarCelulaDoPan>;
   readonly editarCabecasPlanejadas: ReturnType<typeof criarEditarCabecasPlanejadas>;
   readonly publicarPan: ReturnType<typeof criarPublicarPan>;
+  readonly salvarRascunhoDoCalendarioSanitario: ReturnType<typeof criarSalvarRascunhoDoCalendarioSanitario>;
+  readonly publicarCalendarioSanitario: ReturnType<typeof criarPublicarCalendarioSanitario>;
+  readonly salvarRascunhoDosTratos: ReturnType<typeof criarSalvarRascunhoDosTratos>;
+  readonly publicarTratos: ReturnType<typeof criarPublicarTratos>;
 };
 
 export type DocumentoDaFazenda = {
@@ -71,6 +87,18 @@ export type ServidorDosDocumentosDoNucleo = {
   readonly casosDeUsoDoAutor: (autorId: string) => CasosDeUsoDosDocumentosDoNucleo;
 };
 
+function ligarCasosDeUsoDosPlanos(dependencias: DependenciasDosDocumentosDoNucleo) {
+  const { relogio } = dependencias;
+  const calendario = { calendarios: dependencias.calendarios, cadastro: dependencias.cadastroDoCalendario };
+  const tratos = { planosDeTratos: dependencias.planosDeTratos, cadastro: dependencias.cadastroDosTratos };
+  return {
+    salvarRascunhoDoCalendarioSanitario: criarSalvarRascunhoDoCalendarioSanitario(calendario),
+    publicarCalendarioSanitario: criarPublicarCalendarioSanitario({ ...calendario, relogio }),
+    salvarRascunhoDosTratos: criarSalvarRascunhoDosTratos(tratos),
+    publicarTratos: criarPublicarTratos({ ...tratos, relogio }),
+  };
+}
+
 export function ligarCasosDeUsoDosDocumentosDoNucleo(
   dependencias: DependenciasDosDocumentosDoNucleo,
 ): CasosDeUsoDosDocumentosDoNucleo {
@@ -91,6 +119,7 @@ export function ligarCasosDeUsoDosDocumentosDoNucleo(
     editarCelulaDoPan: criarEditarCelulaDoPan({ pans, nutricao }),
     editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
     publicarPan: criarPublicarPan({ pans, nutricao, padroes, relogio }),
+    ...ligarCasosDeUsoDosPlanos(dependencias),
   };
 }
 

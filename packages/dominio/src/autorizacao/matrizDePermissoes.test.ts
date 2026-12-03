@@ -42,6 +42,8 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     'editar_lotacao',
     'editar_planejamento_forrageiro',
     'editar_pan',
+    'editar_calendario_sanitario',
+    'editar_tratos',
     'ajustar_parametros_do_pasto',
     'ajustar_padrao_da_fazenda',
     'registrar_vedacao',
@@ -55,16 +57,19 @@ describe('D-040 · D-339 · D-910 · ENG-222 · as linhas do núcleo entram na m
     });
   });
 
-  it.each(['publicar_lotacao', 'publicar_planejamento_forrageiro', 'publicar_pan'] as const)(
-    'a linha %s é só do consultor responsável (D-339)',
-    (acao) => {
-      expect(MATRIZ_PADRAO_DE_PERMISSOES[acao]).toEqual({
-        ...SO_A_FAZENDA_E_A_LIDERANCA_NAO,
-        consultor_responsavel: 'pode',
-        consultor_secundario: 'nao_pode',
-      });
-    },
-  );
+  it.each([
+    'publicar_lotacao',
+    'publicar_planejamento_forrageiro',
+    'publicar_pan',
+    'publicar_calendario_sanitario',
+    'publicar_tratos',
+  ] as const)('a linha %s é só do consultor responsável (D-339)', (acao) => {
+    expect(MATRIZ_PADRAO_DE_PERMISSOES[acao]).toEqual({
+      ...SO_A_FAZENDA_E_A_LIDERANCA_NAO,
+      consultor_responsavel: 'pode',
+      consultor_secundario: 'nao_pode',
+    });
+  });
 });
 
 describe('D-046 · os padrões Máxima têm matriz por papel na equipe Máxima', () => {

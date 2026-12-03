@@ -23,3 +23,13 @@ export {
   type ErroDoEventoDeAplicacaoSanitaria,
   type EventoDeAplicacaoSanitaria,
 } from './eventoDaAplicacaoSanitaria.ts';
+export {
+  UNIDADES_DA_DOSE_SANITARIA,
+  validarCalendarioSanitario,
+  VERSAO_REGRA_DO_CALENDARIO_SANITARIO,
+  type CadastroDoCalendarioSanitario,
+  type CalendarioSanitarioInformado,
+  type ErroDoCalendarioSanitario,
+  type ItemInformadoDoCalendarioSanitario,
+  type UnidadeDaDoseSanitaria,
+} from './calendarioSanitario.ts';

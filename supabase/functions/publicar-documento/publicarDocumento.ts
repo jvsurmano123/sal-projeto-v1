@@ -26,20 +26,30 @@ const ACAO_DE_PUBLICAR: Readonly<Record<PublicarDocumento['tipo'], AcaoNaFazenda
   carga_suporte: { tipo: 'publicar_lotacao' },
   planejamento_alimentar: { tipo: 'publicar_planejamento_forrageiro' },
   pan: { tipo: 'publicar_pan' },
+  calendario_sanitario: { tipo: 'publicar_calendario_sanitario' },
+  tratos: { tipo: 'publicar_tratos' },
 };
 
 function anoDoDocumento(entrada: PublicarDocumento): number | null {
   return entrada.tipo === 'carga_suporte' ? null : entrada.ano;
 }
 
-function publicarNoCasoDeUso({ autor: usuario, fazenda, casosDeUso }: PedidoNaFazenda, entrada: PublicarDocumento) {
+function publicarNoCasoDeUso(
+  { autor: usuario, fazenda, casosDeUso }: PedidoNaFazenda,
+  entrada: PublicarDocumento,
+): Promise<Publicado> {
+  if (entrada.tipo === 'carga_suporte') return casosDeUso.publicarLotacao({ usuario, fazenda });
+  if (entrada.tipo === 'planejamento_alimentar') {
+    return casosDeUso.publicarPlanejamentoForrageiro({ usuario, fazenda, ano: entrada.ano });
+  }
+  const comando = { usuario, fazendaId: fazenda.id, ano: entrada.ano, fusoDaFazenda: fazenda.fuso };
   switch (entrada.tipo) {
-    case 'carga_suporte':
-      return casosDeUso.publicarLotacao({ usuario, fazenda });
-    case 'planejamento_alimentar':
-      return casosDeUso.publicarPlanejamentoForrageiro({ usuario, fazenda, ano: entrada.ano });
     case 'pan':
-      return casosDeUso.publicarPan({ usuario, fazendaId: fazenda.id, ano: entrada.ano, fusoDaFazenda: fazenda.fuso });
+      return casosDeUso.publicarPan(comando);
+    case 'calendario_sanitario':
+      return casosDeUso.publicarCalendarioSanitario(comando);
+    case 'tratos':
+      return casosDeUso.publicarTratos(comando);
   }
 }
 

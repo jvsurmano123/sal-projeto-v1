@@ -4,6 +4,7 @@ import type {
   FazendaDaPessoa,
   LeitorDaCarteira,
   LeitorDeVinculosNaFazenda,
+  PaginaDoCliente,
   Relogio,
 } from '@central/aplicacao';
 import {
@@ -102,6 +103,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
   readonly gestao?: Partial<GestaoEmMemoria>;
+  readonly paginaDoCliente?: PaginaDoCliente;
   readonly regiao?: LeitoresDaRegiao;
   readonly acesso?: OpcoesDoAcessoEmMemoria;
   readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
@@ -216,7 +218,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso(cenario.fazendasDaPessoa ?? [])) },
     ...nucleo,
     ...padroes,
-    paginaDoCliente: paginaDoClienteDeExemplo,
+    paginaDoCliente: cenario.paginaDoCliente ?? paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
     acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
     padroesDocumentais: padroesDocumentaisDo(cenario, relogio),

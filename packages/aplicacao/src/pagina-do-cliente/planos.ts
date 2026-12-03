@@ -1,3 +1,4 @@
+import type { Resultado } from '@central/dominio';
 import type { LeitorDaTela } from './portas.ts';
 
 export type SistemaDaTelaDePlanos = {
@@ -50,8 +51,18 @@ export type DadosDoPlanoTaticoDaTelaDePlanos = {
   readonly meses: readonly MesDoCronogramaDaTelaDePlanos[];
 };
 
+export type ItemDoCalendarioDaTelaDePlanos = {
+  readonly categoriaId: string;
+  readonly mes: number;
+  readonly produtoId: string;
+  readonly dose: number;
+  readonly unidadeDose: 'ml' | 'g' | 'dose';
+  readonly obrigatorio: boolean;
+};
+
 export type CelulaDoCalendarioDaTelaDePlanos = {
   readonly texto: string;
+  readonly itens: readonly ItemDoCalendarioDaTelaDePlanos[];
   readonly obrigatoria: 'sim' | 'nao';
   readonly alterada: 'sim' | 'nao';
   readonly erro: string | null;
@@ -65,6 +76,9 @@ export type CategoriaDoCalendarioDaTelaDePlanos = {
 };
 
 export type DadosDoCalendarioSanitarioDaTelaDePlanos = {
+  readonly ano: number;
+  readonly revisao: number | null;
+  readonly produtos: readonly { readonly id: string; readonly nome: string }[];
   readonly titulo: string;
   readonly versaoPublicada: number;
   readonly modeloDeBase: string;
@@ -107,8 +121,31 @@ export type DadosDasMetasDaTelaDePlanos = {
   readonly opcionaisDisponiveis: readonly { readonly id: string; readonly nome: string }[];
 };
 
+export type FalhaDaGravacaoDaTela = { readonly codigo: string; readonly campo?: string };
+
+export type GravacaoDaTela = Promise<Resultado<unknown, FalhaDaGravacaoDaTela>>;
+
+export type PedidoDoRascunhoDoCalendario = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly revisao: number;
+  readonly itens: readonly ItemDoCalendarioDaTelaDePlanos[];
+};
+
+export type PedidoDePublicarCalendario = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly versaoEsperada: number | null;
+};
+
+export type GravadorDoCalendarioSanitario = {
+  readonly salvarRascunho: (pedido: PedidoDoRascunhoDoCalendario) => GravacaoDaTela;
+  readonly publicar: (pedido: PedidoDePublicarCalendario) => GravacaoDaTela;
+};
+
 export type LeitorPlanos = {
   readonly planoTatico: LeitorDaTela<DadosDoPlanoTaticoDaTelaDePlanos>;
   readonly calendarioSanitario: LeitorDaTela<DadosDoCalendarioSanitarioDaTelaDePlanos>;
+  readonly gravacaoDoCalendarioSanitario?: GravadorDoCalendarioSanitario;
   readonly metas: LeitorDaTela<DadosDasMetasDaTelaDePlanos>;
 };
