@@ -1,14 +1,108 @@
 import type { InsumoDoSaldoDaTelaDeEstoque } from '@central/aplicacao';
+import { Botao } from '@central/ui';
+import { Link } from 'react-router';
 import { TabelaDeLeitura, inteiroPtBr, type ColunaDeLeitura } from '../../cliente/index.ts';
-import { reais } from './formatacao.ts';
+import { reaisCompactos } from './formatacao.ts';
 import { SeloDoInsumo } from './situacaoDoInsumo.tsx';
 
-const TIPO = { insumo: 'Insumo', suplemento: 'Produto pronto' } as const;
+type Insumo = InsumoDoSaldoDaTelaDeEstoque;
 
-function colunas(podeVerReais: 'sim' | 'nao'): ColunaDeLeitura<InsumoDoSaldoDaTelaDeEstoque>[] {
-  const base: ColunaDeLeitura<InsumoDoSaldoDaTelaDeEstoque>[] = [
-    { id: 'nome', titulo: 'Insumo', tipo: 'texto', celula: (insumo) => insumo.nome },
-    { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (insumo) => TIPO[insumo.tipo] },
+export type AcoesDoSaldo = {
+  readonly aoEntrar: (insumo: Insumo) => void;
+  readonly aoAjustar: (insumo: Insumo) => void;
+  readonly aoVerMais: (insumo: Insumo) => void;
+};
+
+const ACAO = 'h-6';
+
+function Ponto() {
+  return (
+    <span aria-hidden="true" className="text-muted-foreground">
+      ·
+    </span>
+  );
+}
+
+function BotaoDeAcao(props: { readonly rotulo: string; readonly texto: string; readonly aoClicar: () => void }) {
+  return (
+    <Botao variante="texto" className={ACAO} aria-label={props.rotulo} onClick={props.aoClicar}>
+      {props.texto}
+    </Botao>
+  );
+}
+
+function AcoesDaLinha(props: { readonly insumo: Insumo; readonly acoes: AcoesDoSaldo; readonly enderecoDasBatidas: string }) {
+  const { insumo, acoes } = props;
+  const ajustar = (
+    <BotaoDeAcao
+      rotulo={`Ajustar saldo de ${insumo.nome}`}
+      texto="Ajustar"
+      aoClicar={() => {
+        acoes.aoAjustar(insumo);
+      }}
+    />
+  );
+  if (insumo.tipo === 'suplemento') {
+    return (
+      <span className="inline-flex items-center justify-end gap-1.5">
+        <Link
+          to={props.enderecoDasBatidas}
+          aria-label={`Ver batidas de ${insumo.nome}`}
+          className="text-[13px] font-medium text-primary hover:underline"
+        >
+          Ver batidas
+        </Link>
+        <Ponto />
+        {ajustar}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      <BotaoDeAcao
+        rotulo={`Entrada de ${insumo.nome}`}
+        texto="Entrada"
+        aoClicar={() => {
+          acoes.aoEntrar(insumo);
+        }}
+      />
+      <Ponto />
+      {ajustar}
+      <Ponto />
+      <BotaoDeAcao
+        rotulo={`Mais ações de ${insumo.nome}`}
+        texto="⋯"
+        aoClicar={() => {
+          acoes.aoVerMais(insumo);
+        }}
+      />
+    </span>
+  );
+}
+
+function colunas(
+  podeVerReais: 'sim' | 'nao',
+  acoes: AcoesDoSaldo,
+  enderecoDasBatidas: string,
+): ColunaDeLeitura<Insumo>[] {
+  const custo: ColunaDeLeitura<Insumo>[] =
+    podeVerReais === 'sim'
+      ? [
+          {
+            id: 'custo',
+            titulo: 'Custo médio',
+            tipo: 'numero',
+            celula: (insumo) => `${reaisCompactos(insumo.custoMedio)}/${insumo.custoPor}`,
+          },
+        ]
+      : [];
+  return [
+    {
+      id: 'nome',
+      titulo: 'Insumo / suplemento',
+      tipo: 'texto',
+      celula: (insumo) => <span className={insumo.tipo === 'suplemento' ? 'font-bold' : undefined}>{insumo.nome}</span>,
+    },
     {
       id: 'saldo',
       titulo: 'Saldo',
@@ -19,51 +113,63 @@ function colunas(podeVerReais: 'sim' | 'nao'): ColunaDeLeitura<InsumoDoSaldoDaTe
       id: 'minimo',
       titulo: 'Mínimo',
       tipo: 'numero',
-      celula: (insumo) => `${inteiroPtBr(insumo.minimo)} ${insumo.unidade}`,
+      celula: (insumo) => <span className="text-muted-foreground">{inteiroPtBr(insumo.minimo)}</span>,
     },
     {
       id: 'dura',
       titulo: 'Dura',
       tipo: 'numero',
-      celula: (insumo) =>
-        insumo.duraDias === null ? (
-          <span className="text-muted-foreground">sem consumo</span>
-        ) : (
-          `${String(insumo.duraDias)} dias`
-        ),
+      celula: (insumo) => (insumo.duraDias === null ? '—' : `${String(insumo.duraDias)} dias`),
+    },
+    ...custo,
+    { id: 'situacao', titulo: 'Situação', tipo: 'texto', celula: (insumo) => <SeloDoInsumo insumo={insumo} /> },
+    {
+      id: 'acoes',
+      titulo: 'Ações',
+      tipo: 'numero',
+      celula: (insumo) => <AcoesDaLinha insumo={insumo} acoes={acoes} enderecoDasBatidas={enderecoDasBatidas} />,
     },
   ];
-  const custo: ColunaDeLeitura<InsumoDoSaldoDaTelaDeEstoque>[] =
-    podeVerReais === 'sim'
-      ? [
-          {
-            id: 'custo',
-            titulo: 'Custo médio',
-            tipo: 'numero',
-            celula: (insumo) => `${reais(insumo.custoMedio)} / ${insumo.custoPor}`,
-          },
-        ]
-      : [];
-  const situacao: ColunaDeLeitura<InsumoDoSaldoDaTelaDeEstoque> = {
-    id: 'situacao',
-    titulo: 'Situação',
-    tipo: 'texto',
-    celula: (insumo) => <SeloDoInsumo insumo={insumo} />,
-  };
-  return [...base, ...custo, situacao];
+}
+
+function ListaDoCelular(props: { readonly insumos: readonly Insumo[] }) {
+  if (props.insumos.length === 0) return null;
+  return (
+    <ul aria-label="Saldos de estoque" className="flex flex-col border border-border bg-card lg:hidden">
+      {props.insumos.map((insumo) => (
+        <li key={insumo.id} className="flex flex-col gap-1 border-t border-border px-4 py-3 first:border-t-0">
+          <span className="flex items-baseline justify-between gap-3 text-base leading-6 text-foreground">
+            <span className={insumo.tipo === 'suplemento' ? 'font-bold' : undefined}>{insumo.nome}</span>
+            <span className="font-semibold tabular-nums">{`${inteiroPtBr(insumo.saldo)} ${insumo.unidade}`}</span>
+          </span>
+          <span className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+            <SeloDoInsumo insumo={insumo} />
+            {insumo.duraDias === null ? null : <span>{`· ${String(insumo.duraDias)} dias`}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function TabelaDeSaldos(props: {
-  readonly insumos: readonly InsumoDoSaldoDaTelaDeEstoque[];
+  readonly insumos: readonly Insumo[];
   readonly podeVerReais: 'sim' | 'nao';
+  readonly acoes: AcoesDoSaldo;
+  readonly enderecoDasBatidas: string;
 }) {
   return (
-    <TabelaDeLeitura
-      rotulo="Saldos de estoque"
-      colunas={colunas(props.podeVerReais)}
-      linhas={props.insumos}
-      chaveDaLinha={(insumo) => insumo.id}
-      vazio="Nenhum insumo cadastrado. Cadastre o primeiro insumo para acompanhar o saldo."
-    />
+    <>
+      <ListaDoCelular insumos={props.insumos} />
+      <div className="hidden lg:block">
+        <TabelaDeLeitura
+          rotulo="Saldos de estoque"
+          colunas={colunas(props.podeVerReais, props.acoes, props.enderecoDasBatidas)}
+          linhas={props.insumos}
+          chaveDaLinha={(insumo) => insumo.id}
+          vazio="Nenhum insumo cadastrado. Cadastre o primeiro insumo para acompanhar o saldo."
+        />
+      </div>
+    </>
   );
 }

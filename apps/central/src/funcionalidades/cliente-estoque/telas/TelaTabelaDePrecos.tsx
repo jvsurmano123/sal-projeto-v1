@@ -15,19 +15,23 @@ export function TelaTabelaDePrecos() {
   const podeVer = estado.tipo !== 'pronta' || estado.dados.podeVerReais === 'sim';
   return (
     <PaginaDaAba
-      sobretitulo="T-252"
       titulo="Tabela de preços do cliente"
-      descricao="Preços que o cliente paga. Visíveis para dono, gerente e consultor."
+      descricao="Preço que esta fazenda paga por insumo. Alimenta o custo das batidas, o fechamento e a projeção."
       leitura={leitura}
       acoes={
         podeVer ? (
-          <Botao
-            onClick={() => {
-              setNovo('sim');
-            }}
-          >
-            Novo preço
-          </Botao>
+          <>
+            <Botao variante="secundario" onClick={simular}>
+              Copiar da tabela Máxima
+            </Botao>
+            <Botao
+              onClick={() => {
+                setNovo('sim');
+              }}
+            >
+              + Novo preço
+            </Botao>
+          </>
         ) : undefined
       }
     >

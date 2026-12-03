@@ -79,6 +79,7 @@ export type DadosDaRetrospectivaDaTelaDeDocumentos = {
   readonly desvioDoPlanoPercentual: number;
   readonly lotacaoUaPorHa: number;
   readonly lotesSemPesagem: number;
+  readonly fechamentoDoAno: string;
   readonly proximosPassos: readonly string[];
 };
 

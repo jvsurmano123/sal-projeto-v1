@@ -27,6 +27,17 @@ function inicial(conteudo: DadosDaImportacaoDaTelaDeCadastro): Readonly<Record<s
 export function useRascunhoDaImportacao(conteudo: DadosDaImportacaoDaTelaDeCadastro) {
   const [itens, setItens] = useState(() => inicial(conteudo));
   const [retiroPadraoId, setRetiroPadraoId] = useState(conteudo.retiroPadraoId);
+  const escolherPadrao = (id: string) => {
+    setRetiroPadraoId(id);
+    setItens((atuais) =>
+      Object.fromEntries(
+        Object.entries(atuais).map(([chave, item]) => [
+          chave,
+          item.retiroId === RETIRO_PADRAO ? { ...item, retiroId: id } : item,
+        ]),
+      ),
+    );
+  };
   const atualizar = (id: string, mudanca: Partial<PoligonoEmEdicao>) => {
     setItens((atuais) => {
       const atual = atuais[id];
@@ -35,5 +46,6 @@ export function useRascunhoDaImportacao(conteudo: DadosDaImportacaoDaTelaDeCadas
   };
   const incluidos = conteudo.poligonos.filter((poligono) => itens[poligono.id]?.incluir === true);
   const semNome = incluidos.filter((poligono) => (itens[poligono.id]?.nome.trim() ?? '') === '');
-  return { itens, retiroPadraoId, setRetiroPadraoId, atualizar, incluidos, semNome };
+  const semRetiro = incluidos.filter((poligono) => itens[poligono.id]?.retiroId === RETIRO_PADRAO);
+  return { itens, retiroPadraoId, escolherPadrao, atualizar, incluidos, semNome, semRetiro };
 }

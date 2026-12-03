@@ -37,12 +37,13 @@ function oQueFalta(modo: ModoDoEstoque, quantidade: string, nota: string) {
 
 export function DialogoDeEstoque(props: {
   readonly modo: ModoDoEstoque;
+  readonly insumoInicial?: string | undefined;
   readonly insumos: readonly InsumoDoSaldoDaTelaDeEstoque[];
   readonly aoFechar: () => void;
   readonly aoConfirmar: () => void;
 }) {
   const textos = TEXTOS[props.modo];
-  const [insumoId, setInsumoId] = useState(props.insumos[0]?.id ?? '');
+  const [insumoId, setInsumoId] = useState(props.insumoInicial ?? props.insumos[0]?.id ?? '');
   const [quantidade, setQuantidade] = useState('');
   const [nota, setNota] = useState('');
   const insumo = props.insumos.find((candidato) => candidato.id === insumoId);
@@ -50,7 +51,7 @@ export function DialogoDeEstoque(props: {
   return (
     <Dialogo
       forma="modal"
-      sobretitulo="T-250 · Saldos"
+      sobretitulo="Saldos de estoque"
       titulo={textos.titulo}
       aoFechar={props.aoFechar}
       rodape={

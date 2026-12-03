@@ -1,25 +1,35 @@
 import type { SerieDeConsumoDaTelaDeEstoque } from '@central/aplicacao';
 import { inteiroPtBr } from '../../cliente/index.ts';
 
-function Serie(props: { readonly serie: SerieDeConsumoDaTelaDeEstoque; readonly meses: readonly string[] }) {
-  const maior = Math.max(...props.serie.valores, 1);
+const LARGURA = 386;
+const ALTURA = 72;
+const CORES = ['stroke-chart-1', 'stroke-chart-2', 'stroke-chart-3'] as const;
+
+function pontos(valores: readonly number[], maior: number) {
+  const passo = valores.length > 1 ? LARGURA / (valores.length - 1) : 0;
+  return valores
+    .map(
+      (valor, indice) =>
+        `${indice === 0 ? 'M' : 'L'}${(indice * passo).toFixed(0)} ${(ALTURA - 4 - (valor / maior) * (ALTURA - 12)).toFixed(0)}`,
+    )
+    .join(' ');
+}
+
+function variacao(serie: SerieDeConsumoDaTelaDeEstoque | undefined) {
+  const primeiro = serie?.valores[0] ?? 0;
+  const ultimo = serie?.valores[serie.valores.length - 1] ?? 0;
+  return primeiro > 0 ? Math.floor(((ultimo - primeiro) / primeiro) * 100) : 0;
+}
+
+function ListaAcessivel(props: { readonly serie: SerieDeConsumoDaTelaDeEstoque; readonly meses: readonly string[] }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <h4 className="text-sm leading-5 font-semibold text-foreground">
-        {props.serie.nome} <span className="font-normal text-muted-foreground">({props.serie.unidade})</span>
-      </h4>
-      <ul aria-label={`Consumo de ${props.serie.nome}`} className="flex flex-col gap-1.5">
-        {props.serie.valores.map((valor, indice) => (
-          <li key={props.meses[indice]} className="flex items-center gap-3 text-[13px] leading-4">
-            <span className="w-8 shrink-0 text-muted-foreground">{props.meses[indice]}</span>
-            <span className="h-3 min-w-0 flex-1 bg-secondary">
-              <span className="block h-full bg-chart-1" style={{ width: `${String((valor / maior) * 100)}%` }} />
-            </span>
-            <span className="w-16 shrink-0 text-right text-foreground tabular-nums">{inteiroPtBr(valor)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul aria-label={`Consumo de ${props.serie.nome}`} className="sr-only">
+      {props.serie.valores.map((valor, indice) => (
+        <li
+          key={props.meses[indice]}
+        >{`${props.meses[indice] ?? ''}: ${inteiroPtBr(valor)} ${props.serie.unidade}`}</li>
+      ))}
+    </ul>
   );
 }
 
@@ -27,11 +37,36 @@ export function GraficoDeConsumo(props: {
   readonly meses: readonly string[];
   readonly series: readonly SerieDeConsumoDaTelaDeEstoque[];
 }) {
+  const maior = Math.max(...props.series.flatMap((serie) => serie.valores), 1);
+  const legenda = props.series.map((serie) => `— ${serie.nome} (${serie.unidade})`).join(' · ');
+  const periodo = `${props.meses[0] ?? ''} → ${props.meses[props.meses.length - 1] ?? ''}`;
+  const alta = variacao(props.series[0]);
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${String(LARGURA)} ${String(ALTURA)}`}
+        preserveAspectRatio="none"
+        className="h-[72px] w-full"
+      >
+        {props.series.map((serie, indice) => (
+          <path
+            key={serie.nome}
+            d={pontos(serie.valores, maior)}
+            fill="none"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            className={CORES[indice % CORES.length]}
+          />
+        ))}
+      </svg>
       {props.series.map((serie) => (
-        <Serie key={serie.nome} serie={serie} meses={props.meses} />
+        <ListaAcessivel key={serie.nome} serie={serie} meses={props.meses} />
       ))}
-    </div>
+      <p className="text-xs leading-4 text-muted-foreground">
+        {`${legenda} · ${periodo}`}
+        {alta > 0 ? ` · o consumo de ${props.series[0]?.nome ?? ''} subiu ${String(alta)}%` : ''}
+      </p>
+    </>
   );
 }

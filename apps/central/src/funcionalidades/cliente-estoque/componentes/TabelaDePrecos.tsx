@@ -1,24 +1,28 @@
 import type { PrecoDoClienteDaTelaDeEstoque } from '@central/aplicacao';
-import { Botao, SeloDeStatus } from '@central/ui';
+import { Botao } from '@central/ui';
+import { TriangleAlert } from 'lucide-react';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
-import { idadeEmMeses, reais } from './formatacao.ts';
+import { idadeEmMeses, reaisCompactos } from './formatacao.ts';
 
 type Linha = PrecoDoClienteDaTelaDeEstoque;
-
-function SituacaoDoPreco(props: { readonly linha: Linha; readonly hojeIso: string; readonly limite: number }) {
-  const { linha } = props;
-  if (linha.tabelaMaxima !== null && linha.preco > linha.tabelaMaxima) {
-    return <SeloDeStatus estado="danger" palavra="Acima da tabela" />;
-  }
-  if (idadeEmMeses(linha.valeDesdeIso, props.hojeIso) >= props.limite) {
-    return <SeloDeStatus estado="warning" palavra="Desatualizado" />;
-  }
-  return <SeloDeStatus estado="ok" palavra="Em dia" />;
-}
 
 function dataBr(iso: string) {
   const [ano = '', mes = '', dia = ''] = iso.split('-');
   return `${dia}/${mes}/${ano}`;
+}
+
+function ValeDesde(props: { readonly linha: Linha; readonly velho: 'sim' | 'nao' }) {
+  if (props.velho === 'nao') return <>{dataBr(props.linha.valeDesdeIso)}</>;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-status-warning">
+      <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+      {`${dataBr(props.linha.valeDesdeIso)} · velho`}
+    </span>
+  );
+}
+
+function rotuloDasVersoes(quantidade: number) {
+  return `${String(quantidade)} ${quantidade === 1 ? 'versão' : 'versões'} →`;
 }
 
 export function TabelaDePrecos(props: {
@@ -29,39 +33,44 @@ export function TabelaDePrecos(props: {
 }) {
   const colunas: ColunaDeLeitura<Linha>[] = [
     { id: 'insumo', titulo: 'Insumo', tipo: 'texto', celula: (linha) => linha.insumo },
-    { id: 'preco', titulo: 'Preço', tipo: 'numero', celula: (linha) => `${reais(linha.preco)} / ${linha.unidade}` },
+    { id: 'unidade', titulo: 'Unidade', tipo: 'texto', celula: (linha) => linha.unidade },
+    { id: 'preco', titulo: 'Preço', tipo: 'numero', celula: (linha) => reaisCompactos(linha.preco) },
     {
       id: 'maxima',
       titulo: 'Tabela Máxima',
       tipo: 'numero',
-      celula: (linha) =>
-        linha.tabelaMaxima === null ? (
-          <span className="text-muted-foreground">sem tabela</span>
-        ) : (
-          `${reais(linha.tabelaMaxima)} / ${linha.unidade}`
-        ),
+      celula: (linha) => (
+        <span className="text-muted-foreground">
+          {linha.tabelaMaxima === null ? '—' : reaisCompactos(linha.tabelaMaxima)}
+        </span>
+      ),
     },
-    { id: 'desde', titulo: 'Vale desde', tipo: 'texto', celula: (linha) => dataBr(linha.valeDesdeIso) },
-    { id: 'fornecedor', titulo: 'Fornecedor', tipo: 'texto', celula: (linha) => linha.fornecedor },
     {
-      id: 'situacao',
-      titulo: 'Situação',
+      id: 'desde',
+      titulo: 'Vale desde',
       tipo: 'texto',
-      celula: (linha) => <SituacaoDoPreco linha={linha} hojeIso={props.hojeIso} limite={props.limiteDeIdadeEmMeses} />,
+      celula: (linha) => (
+        <ValeDesde
+          linha={linha}
+          velho={idadeEmMeses(linha.valeDesdeIso, props.hojeIso) >= props.limiteDeIdadeEmMeses ? 'sim' : 'nao'}
+        />
+      ),
     },
+    { id: 'fornecedor', titulo: 'Fornecedor', tipo: 'texto', celula: (linha) => linha.fornecedor },
     {
       id: 'historico',
       titulo: 'Histórico',
-      tipo: 'texto',
+      tipo: 'numero',
       celula: (linha) => (
         <Botao
           variante="texto"
+          className="h-6"
           aria-label={`Ver histórico de ${linha.insumo}`}
           onClick={() => {
             props.aoVerHistorico(linha);
           }}
         >
-          Ver histórico
+          {rotuloDasVersoes(linha.historico.length)}
         </Botao>
       ),
     },

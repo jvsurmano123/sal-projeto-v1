@@ -3,7 +3,7 @@ import { TabelaDeLeitura } from '../../cliente/index.ts';
 
 function TextoDoRelatorio({ visita }: { readonly visita: VisitaDaTelaDeRotina }) {
   const { situacao, texto } = visita.relatorio;
-  if (situacao === 'rascunho') return <span className="font-semibold text-foreground">{texto}</span>;
+  if (situacao === 'rascunho') return <span className="font-medium text-foreground">{texto}</span>;
   return <span className="text-status-info">{texto}</span>;
 }
 

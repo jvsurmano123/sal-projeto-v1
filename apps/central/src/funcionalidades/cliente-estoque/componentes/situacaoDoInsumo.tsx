@@ -1,12 +1,12 @@
 import type { InsumoDoSaldoDaTelaDeEstoque } from '@central/aplicacao';
-import { SeloDeStatus, type EstadoDoSelo } from '@central/ui';
+import { TextoDeStatus, type SituacaoDoTexto } from './TextoDeStatus.tsx';
 
 type SituacaoDoInsumo = 'ok' | 'baixo' | 'esgotado';
 
-const SELO: Record<SituacaoDoInsumo, { readonly estado: EstadoDoSelo; readonly palavra: string }> = {
-  ok: { estado: 'ok', palavra: 'Ok' },
-  baixo: { estado: 'warning', palavra: 'Baixo' },
-  esgotado: { estado: 'danger', palavra: 'Esgotado' },
+const SELO: Record<SituacaoDoInsumo, { readonly situacao: SituacaoDoTexto; readonly palavra: string }> = {
+  ok: { situacao: 'ok', palavra: 'Ok' },
+  baixo: { situacao: 'warning', palavra: 'Baixo' },
+  esgotado: { situacao: 'danger', palavra: 'Esgotado' },
 };
 
 export function situacaoDoInsumo(insumo: InsumoDoSaldoDaTelaDeEstoque): SituacaoDoInsumo {
@@ -15,6 +15,6 @@ export function situacaoDoInsumo(insumo: InsumoDoSaldoDaTelaDeEstoque): Situacao
 }
 
 export function SeloDoInsumo({ insumo }: { readonly insumo: InsumoDoSaldoDaTelaDeEstoque }) {
-  const { estado, palavra } = SELO[situacaoDoInsumo(insumo)];
-  return <SeloDeStatus estado={estado} palavra={palavra} />;
+  const { situacao, palavra } = SELO[situacaoDoInsumo(insumo)];
+  return <TextoDeStatus situacao={situacao}>{palavra}</TextoDeStatus>;
 }

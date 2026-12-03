@@ -8,12 +8,7 @@ export function TelaContrato() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.cadastro.contrato);
   return (
-    <PaginaDaAba
-      sobretitulo="T-282"
-      titulo="Contrato"
-      descricao="Vigência e escopo da consultoria. O valor do contrato não aparece para o consultor."
-      leitura={leitura}
-    >
+    <PaginaDaAba sobretitulo="T-282" titulo="Contrato" leitura={leitura}>
       {(conteudo) => <CorpoDoContrato conteudo={conteudo} />}
     </PaginaDaAba>
   );

@@ -1,6 +1,5 @@
-import { Botao, CampoDeTexto } from '@central/ui';
-import { useState } from 'react';
-import { Cartao } from '../../cliente/index.ts';
+import { Botao } from '@central/ui';
+import { useId, useState } from 'react';
 
 export function ListaDeRacas(props: {
   readonly racas: readonly string[];
@@ -8,6 +7,7 @@ export function ListaDeRacas(props: {
 }) {
   const [nova, setNova] = useState('');
   const [erro, setErro] = useState<string>();
+  const idDoErro = useId();
   const adicionar = () => {
     const nome = nova.trim();
     if (nome === '') setErro('Escreva o nome da raça.');
@@ -20,43 +20,54 @@ export function ListaDeRacas(props: {
     }
   };
   return (
-    <Cartao titulo="Raças da fazenda">
+    <div className="flex flex-col gap-2">
+      <p className="text-sm leading-5 font-medium text-foreground">Raças da fazenda</p>
       {props.racas.length === 0 ? (
         <p className="text-sm leading-5 text-muted-foreground">Nenhuma raça cadastrada.</p>
       ) : (
-        <ul aria-label="Raças" className="flex flex-col divide-y divide-border text-sm leading-5">
+        <ul aria-label="Raças" className="flex flex-wrap gap-2">
           {props.racas.map((raca) => (
-            <li key={raca} className="flex items-center justify-between gap-3 py-1.5">
-              <span className="text-foreground">{raca}</span>
-              <Botao
-                variante="texto"
+            <li
+              key={raca}
+              className="inline-flex items-center gap-1.5 rounded-[3px] bg-secondary py-1.5 pr-1.5 pl-2.5 text-[13px] leading-4 font-medium text-foreground"
+            >
+              {raca}
+              <button
+                type="button"
                 aria-label={`Excluir raça ${raca}`}
+                className="flex size-6 cursor-pointer items-center justify-center hover:bg-border"
                 onClick={() => {
                   props.aoMudar(props.racas.filter((item) => item !== raca));
                 }}
               >
-                Excluir
-              </Botao>
+                <span aria-hidden="true">✕</span>
+              </button>
             </li>
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-48 flex-1">
-          <CampoDeTexto
-            rotulo="Nova raça"
-            value={nova}
-            erro={erro}
-            onChange={(evento) => {
-              setNova(evento.target.value);
-              setErro(undefined);
-            }}
-          />
-        </div>
-        <Botao type="button" variante="secundario" onClick={adicionar}>
-          Adicionar raça
+      <div className="flex gap-2">
+        <input
+          type="text"
+          aria-label="Nova raça"
+          aria-describedby={erro === undefined ? undefined : idDoErro}
+          placeholder="Nome da raça (ex: Nelore)"
+          value={nova}
+          onChange={(evento) => {
+            setNova(evento.target.value);
+            setErro(undefined);
+          }}
+          className="h-10 min-w-0 flex-1 border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground"
+        />
+        <Botao type="button" variante="secundario" aria-label="Adicionar raça" onClick={adicionar}>
+          Adicionar
         </Botao>
       </div>
-    </Cartao>
+      {erro === undefined ? null : (
+        <p id={idDoErro} className="text-[13px] leading-[18px] text-destructive">
+          {erro}
+        </p>
+      )}
+    </div>
   );
 }

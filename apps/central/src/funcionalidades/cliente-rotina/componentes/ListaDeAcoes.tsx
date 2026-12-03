@@ -1,7 +1,8 @@
 import type { AcaoDaTelaDeRotina } from '@central/aplicacao';
-import { Botao, SeloDeStatus, type EstadoDoSelo } from '@central/ui';
+import { Botao, type EstadoDoSelo } from '@central/ui';
 import { useState } from 'react';
 import { FiltroPorChips } from '../../cliente/index.ts';
+import { TextoDaSituacao } from './TextoDaSituacao.tsx';
 
 type Filtro = 'todas' | AcaoDaTelaDeRotina['situacao'];
 
@@ -21,9 +22,11 @@ function LinhaDaAcao(props: { readonly acao: AcaoDaTelaDeRotina; readonly aoConc
   const { acao } = props;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border py-3 first:border-t-0">
-      <SeloDeStatus estado={ESTADO[acao.situacao]} palavra={acao.rotuloDaSituacao} />
+      <span className="text-sm leading-5">
+        <TextoDaSituacao estado={ESTADO[acao.situacao]} palavra={acao.rotuloDaSituacao} />
+      </span>
       <span className="min-w-0 flex-1 text-sm leading-5 text-foreground">
-        {acao.titulo} · {acao.responsavel} · {acao.prazo}
+        · {acao.titulo} · {acao.responsavel} · {acao.prazo}
       </span>
       <Botao variante="texto" aria-label={`Concluir ${acao.titulo}`} onClick={props.aoConcluir}>
         Concluir

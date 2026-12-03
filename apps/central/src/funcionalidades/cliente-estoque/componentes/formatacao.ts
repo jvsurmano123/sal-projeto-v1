@@ -15,3 +15,16 @@ export function lerNumero(texto: string) {
   const valor = Number(texto.replace(',', '.'));
   return texto.trim() === '' || Number.isNaN(valor) ? null : valor;
 }
+
+export function reaisCompactos(valor: number) {
+  return `R$ ${decimalPtBr(valor, Number.isInteger(valor) ? 0 : 2)}`;
+}
+
+export function milReais(valor: number) {
+  return `${decimalPtBr(Math.round(valor / 1000), 0)} mil`;
+}
+
+export function diaEMes(iso: string) {
+  const [, mes = '', dia = ''] = iso.split('-');
+  return `${dia}/${mes}`;
+}

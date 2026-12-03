@@ -1,11 +1,12 @@
 import type { AlertaDaTelaDeRotina } from '@central/aplicacao';
-import { Botao, SeloDeStatus } from '@central/ui';
+import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
 import { DialogoComMotivo } from '../componentes/DialogoSimples.tsx';
 import { destinoDaAcao } from '../componentes/destinos.ts';
 import { LinkDeTexto } from '../componentes/LinkDeTexto.tsx';
+import { TextoDaSituacao } from '../componentes/TextoDaSituacao.tsx';
 
 export const prancheta = 'T-262' as const;
 
@@ -20,8 +21,8 @@ function CartaoDoAlerta(props: {
   return (
     <li className="flex flex-col gap-2 border-t border-border py-3 first:border-t-0">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 text-foreground">
-        <SeloDeStatus estado={alerta.gravidade} palavra={alerta.rotulo} />
-        <span>{alerta.texto}</span>
+        <TextoDaSituacao estado={alerta.gravidade} palavra={alerta.rotulo} />
+        <span>· {alerta.texto}</span>
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {alerta.acoes.map((acao) => {

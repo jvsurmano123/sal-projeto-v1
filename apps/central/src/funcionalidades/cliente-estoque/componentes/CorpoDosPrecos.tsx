@@ -31,7 +31,8 @@ export function CorpoDosPrecos(props: {
         aoVerHistorico={setHistorico}
       />
       <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Preço com mais de {String(conteudo.limiteDeIdadeEmMeses)} meses aparece como desatualizado.
+        Preço com mais de {String(conteudo.limiteDeIdadeEmMeses)} meses fica em atenção. Mudar um preço não altera
+        batidas antigas: vale a partir da data informada.
       </p>
       {historico === null ? null : (
         <GavetaDoHistorico

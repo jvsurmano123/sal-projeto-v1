@@ -21,9 +21,11 @@ export const RETROSPECTIVA_DE_EXEMPLO: DadosDaRetrospectivaDaTelaDeDocumentos = 
   cabecasNoInicio: 3880,
   cabecasNoFim: 4210,
   abates: 644,
-  desvioDoPlanoPercentual: 5,
+  desvioDoPlanoPercentual: -5,
   lotacaoUaPorHa: 0.94,
   lotesSemPesagem: 3,
+  fechamentoDoAno:
+    'O consumo de suplemento fechou o ano dentro da tolerância do PAN, e a seca derrubou o GMD de maio a agosto.',
   proximosPassos: [
     'Separar a meta de GMD por época (águas × seca).',
     'Pesar todos os lotes a cada 90 dias.',

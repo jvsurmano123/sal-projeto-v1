@@ -42,7 +42,6 @@ export function TelaRevisoes() {
   const { aviso, simular } = useSimulacaoDeGravacao();
   return (
     <PaginaDaAba
-      sobretitulo="T-263"
       titulo="Revisões de sincronização"
       descricao="Lançamentos do campo que não entraram sozinhos. Nada se perde: o que foi digitado no aparelho fica guardado até alguém decidir."
       leitura={leitura}

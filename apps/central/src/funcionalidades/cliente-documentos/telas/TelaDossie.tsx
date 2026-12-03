@@ -1,7 +1,7 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, PaginaDaAba, Seletor, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, Seletor, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
 import { ListaDeSecoes } from '../componentes/ListaDeSecoes.tsx';
 
 export const prancheta = 'T-272' as const;
@@ -16,7 +16,7 @@ export function TelaDossie() {
     <PaginaDaAba
       sobretitulo="T-272"
       titulo="Dossiê de crédito"
-      descricao="Monte o PDF para o banco escolhendo o período e as seções."
+      descricao="PDF para o banco ou a cooperativa, com os números da fazenda e os documentos do cofre. Só quem vê R$."
       leitura={leitura}
     >
       {(conteudo) => {
@@ -24,7 +24,7 @@ export function TelaDossie() {
         const marcadas = desmarcadas ?? padrao;
         const periodoAtual = periodo ?? conteudo.periodos[0] ?? '';
         return (
-          <>
+          <div className="flex max-w-[528px] flex-col gap-4">
             <Seletor
               rotulo="Período"
               valor={periodoAtual}
@@ -38,23 +38,21 @@ export function TelaDossie() {
                 setDesmarcadas(marcadas.includes(id) ? marcadas.filter((outra) => outra !== id) : [...marcadas, id]);
               }}
             />
-            <Cartao titulo="Resumo do dossiê">
-              <p className="text-sm leading-5 text-foreground tabular-nums">
-                {String(marcadas.length)} seções · ≈ {String(conteudo.paginas)} páginas · {periodoAtual}
+            <div className="flex flex-wrap gap-2">
+              <Botao variante="secundario" onClick={simular}>
+                Pré-visualizar
+              </Botao>
+              <Botao disabled={marcadas.length === 0} onClick={simular}>
+                {marcadas.length === 0 ? 'Marque ao menos uma seção' : 'Gerar PDF'}
+              </Botao>
+            </div>
+            {conteudo.loteSemPesagem > 0 ? (
+              <p className="text-[13px] leading-[18px] text-muted-foreground">
+                {`Lotação aparece como “≈ estimado” quando houver lote sem pesagem (${String(conteudo.loteSemPesagem)} hoje).`}
               </p>
-              {conteudo.loteSemPesagem > 0 ? (
-                <p className="text-[13px] leading-[18px] text-muted-foreground">
-                  {String(conteudo.loteSemPesagem)} lotes sem pesagem aparecem como estimados (≈) no dossiê.
-                </p>
-              ) : null}
-              <div>
-                <Botao disabled={marcadas.length === 0} onClick={simular}>
-                  {marcadas.length === 0 ? 'Marque ao menos uma seção' : 'Gerar PDF'}
-                </Botao>
-              </div>
-            </Cartao>
+            ) : null}
             {aviso}
-          </>
+          </div>
         );
       }}
     </PaginaDaAba>

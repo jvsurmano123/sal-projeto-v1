@@ -1,42 +1,48 @@
 import type { DadosDoHistoricoDeDistribuicoesDaTelaDeRotina } from '@central/aplicacao';
-import { Cartao, FaixaDeNumeros, Numero, inteiroPtBr } from '../../cliente/index.ts';
+import { TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Cartao, inteiroPtBr, type TomDoCartao } from '../../cliente/index.ts';
+
+function Indicador(props: {
+  readonly rotulo: string;
+  readonly valor: string;
+  readonly tom: TomDoCartao;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Cartao tom={props.tom} className="gap-1 lg:p-4">
+      <span className="text-[13px] leading-[18px] font-medium text-muted-foreground">{props.rotulo}</span>
+      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-[32px] leading-[38px] font-semibold text-foreground tabular-nums">{props.valor}</span>
+        <span className="text-sm leading-5 text-muted-foreground">{props.children}</span>
+      </span>
+    </Cartao>
+  );
+}
 
 export function ResumoDasDistribuicoes(props: { readonly conteudo: DadosDoHistoricoDeDistribuicoesDaTelaDeRotina }) {
   const { conteudo } = props;
   const faltaram = conteudo.pastosSemDistribuicao.length;
   const atendidos = conteudo.pastosNoTotal - faltaram;
   return (
-    <FaixaDeNumeros>
-      <Numero
-        rotulo="Sacos no período"
-        valor={inteiroPtBr(conteudo.sacosNoPeriodo)}
-        unidade="sacos"
-        detalhe={conteudo.periodo}
-      />
-      <Numero
-        rotulo="Total movimentado"
-        valor={inteiroPtBr(conteudo.sacosNoPeriodo * conteudo.kgPorSaco)}
-        unidade="kg"
-        detalhe={`${String(conteudo.kgPorSaco)} kg por saco`}
-      />
-      <Numero
-        rotulo="Pastos atendidos"
-        valor={`${String(atendidos)} de ${String(conteudo.pastosNoTotal)}`}
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Indicador rotulo="Sacos distribuídos no período" valor={inteiroPtBr(conteudo.sacosNoPeriodo)} tom="ok">
+        {`sacos · total de ${inteiroPtBr(conteudo.sacosNoPeriodo * conteudo.kgPorSaco)} kg movimentados`}
+      </Indicador>
+      <Indicador
+        rotulo="Pastos atendidos · com entrega no período"
+        valor={String(atendidos)}
         tom={faltaram === 0 ? 'ok' : 'warning'}
-        detalhe={faltaram === 0 ? 'Todos atendidos' : `Sem distribuição: ${conteudo.pastosSemDistribuicao.join(', ')}`}
-      />
-    </FaixaDeNumeros>
-  );
-}
-
-export function NotaDeAtualizacao(props: { readonly minutos: number }) {
-  return (
-    <Cartao className="p-3 lg:p-3">
-      <p role="status" className="text-[13px] leading-[18px] text-muted-foreground">
-        {props.minutos > 10
-          ? `Dados desatualizados: última leitura há ${String(props.minutos)} min. Toque em Atualizar.`
-          : `Atualizado há ${String(props.minutos)} min.`}
-      </p>
-    </Cartao>
+      >
+        {`de ${String(conteudo.pastosNoTotal)}`}
+        {faltaram === 0 ? null : (
+          <>
+            {' · '}
+            <TriangleAlert aria-hidden="true" className="inline size-3.5 align-text-bottom text-status-warning" />
+            {` ${String(faltaram)} sem distribuição: ${conteudo.pastosSemDistribuicao.join(', ')}`}
+          </>
+        )}
+      </Indicador>
+    </div>
   );
 }

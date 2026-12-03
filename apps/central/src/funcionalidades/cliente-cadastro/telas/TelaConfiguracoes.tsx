@@ -1,12 +1,54 @@
 import type { DadosDasConfiguracoesDaTelaDeCadastro } from '@central/aplicacao';
-import { Botao, CampoDeTexto, NumeroComUnidade } from '@central/ui';
+import { Botao, NumeroComUnidade } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
 import { ListaDeRacas } from '../componentes/ListaDeRacas.tsx';
+import { OndeAparecem } from '../componentes/OndeAparecem.tsx';
 import { erroDaCapacidade, erroDoPeso } from '../componentes/validacaoDasConfiguracoes.ts';
 
 export const prancheta = 'T-284' as const;
+
+function CamposDeQuantidade(props: {
+  readonly peso: string;
+  readonly capacidade: string;
+  readonly erroPeso: string | undefined;
+  readonly erroCapacidade: string | undefined;
+  readonly aoMudarPeso: (valor: string) => void;
+  readonly aoMudarCapacidade: (valor: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <NumeroComUnidade
+          rotulo="Peso padrão do saco"
+          unidade="kg"
+          inputMode="decimal"
+          value={props.peso}
+          erro={props.erroPeso}
+          onChange={(evento) => {
+            props.aoMudarPeso(evento.target.value);
+          }}
+        />
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
+          Converte sacos em kg na distribuição e no romaneio.
+        </p>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <NumeroComUnidade
+          rotulo="Capacidade do veículo"
+          unidade="sacos"
+          inputMode="numeric"
+          value={props.capacidade}
+          erro={props.erroCapacidade}
+          onChange={(evento) => {
+            props.aoMudarCapacidade(evento.target.value);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
 
 function Formulario({ conteudo }: { readonly conteudo: DadosDasConfiguracoesDaTelaDeCadastro }) {
   const [peso, setPeso] = useState(String(conteudo.pesoDoSacoKg).replace('.', ','));
@@ -21,51 +63,38 @@ function Formulario({ conteudo }: { readonly conteudo: DadosDasConfiguracoesDaTe
     if (erroDoPeso(peso) === undefined && erroDaCapacidade(capacidade) === undefined) simular();
   };
   return (
-    <form
-      aria-label="Configurações da fazenda"
-      className="flex max-w-2xl flex-col gap-5"
-      onSubmit={(evento) => {
-        evento.preventDefault();
-        salvar();
-      }}
-    >
-      <Cartao titulo="Fazenda">
-        <CampoDeTexto rotulo="Nome da fazenda" value={conteudo.fazenda} readOnly />
-        <NumeroComUnidade
-          rotulo="Peso padrão do saco"
-          unidade="kg"
-          inputMode="decimal"
-          value={peso}
-          erro={erroPeso}
-          onChange={(evento) => {
-            setPeso(evento.target.value);
-          }}
-        />
-        <NumeroComUnidade
-          rotulo="Capacidade do veículo"
-          unidade="sacos"
-          inputMode="numeric"
-          value={capacidade}
-          erro={erroCapacidade}
-          onChange={(evento) => {
-            setCapacidade(evento.target.value);
-          }}
-        />
-        {Number(capacidade) === 0 && erroCapacidade === undefined ? (
-          <p className="text-[13px] leading-[18px] text-muted-foreground">
-            Capacidade 0 significa que ainda não foi informada.
+    <div className="flex flex-col items-start gap-6 lg:flex-row">
+      <form
+        aria-label="Configurações da fazenda"
+        className="flex w-full flex-col gap-4 border border-border bg-card p-4 lg:w-[560px] lg:shrink-0 lg:p-5"
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          salvar();
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm leading-5 font-medium text-foreground">Nome da fazenda</p>
+          <p className="text-base leading-[22px] font-semibold text-foreground">
+            {conteudo.fazenda}{' '}
+            <span className="text-[13px] font-normal text-muted-foreground">· muda em Cadastro › Estrutura</span>
           </p>
-        ) : null}
-      </Cartao>
-      <ListaDeRacas racas={racas} aoMudar={setRacas} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Botao type="submit">Salvar configurações</Botao>
-        {aviso}
-      </div>
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Nome, e-mail e tema do seu perfil ficam no menu do perfil.
-      </p>
-    </form>
+        </div>
+        <CamposDeQuantidade
+          peso={peso}
+          capacidade={capacidade}
+          erroPeso={erroPeso}
+          erroCapacidade={erroCapacidade}
+          aoMudarPeso={setPeso}
+          aoMudarCapacidade={setCapacidade}
+        />
+        <ListaDeRacas racas={racas} aoMudar={setRacas} />
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-3">
+          {aviso}
+          <Botao type="submit">Salvar configurações</Botao>
+        </div>
+      </form>
+      <OndeAparecem />
+    </div>
   );
 }
 
@@ -76,7 +105,7 @@ export function TelaConfiguracoes() {
     <PaginaDaAba
       sobretitulo="T-284"
       titulo="Configurações da fazenda"
-      descricao="Valores que o campo e o Padrão Máxima usam nas contas de sacos e quilos."
+      descricao="Valem para todos os aparelhos desta fazenda. Quem edita: administrador da fazenda e consultor marcado."
       leitura={leitura}
     >
       {(conteudo) => <Formulario key={leitura.fazendaId} conteudo={conteudo} />}

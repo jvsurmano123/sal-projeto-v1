@@ -25,7 +25,7 @@ export function DialogoDeNovoPreco(props: {
   return (
     <Dialogo
       forma="modal"
-      sobretitulo="T-252 · Tabela de preços"
+      sobretitulo="Tabela de preços do cliente"
       titulo="Novo preço"
       aoFechar={props.aoFechar}
       rodape={

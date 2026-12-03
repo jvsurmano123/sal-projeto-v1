@@ -1,59 +1,89 @@
-import type {
-  DadosDoHistoricoDeDistribuicoesDaTelaDeRotina,
-  LancamentoDeDistribuicaoDaTelaDeRotina,
-} from '@central/aplicacao';
+import type { DadosDoHistoricoDeDistribuicoesDaTelaDeRotina } from '@central/aplicacao';
+import { Botao } from '@central/ui';
 import { useState } from 'react';
-import { FiltroPorChips } from '../../cliente/index.ts';
-import { PainelDeExportacao } from './PainelDeExportacao.tsx';
-import { NotaDeAtualizacao, ResumoDasDistribuicoes } from './ResumoDasDistribuicoes.tsx';
+import { Seletor } from '../../cliente/index.ts';
+import { filtrarPorRetiro, TODOS_OS_RETIROS } from './filtroDeRetiro.ts';
+import { ResumoDasDistribuicoes } from './ResumoDasDistribuicoes.tsx';
 import { TabelaDeDistribuicoes } from './TabelaDeDistribuicoes.tsx';
 
-const TODOS = 'todos';
-
-type FiltroDeEnvio = typeof TODOS | LancamentoDeDistribuicaoDaTelaDeRotina['envio'];
+function BarraDeSelecao(props: {
+  readonly quantidade: number;
+  readonly totalNoFiltro: number;
+  readonly aoSelecionarTudo: () => void;
+  readonly aoExcluir: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-secondary px-3 py-2 text-sm leading-5">
+      <span className="font-semibold text-foreground">
+        {props.quantidade} {props.quantidade === 1 ? 'selecionado' : 'selecionados'}
+      </span>
+      <Botao variante="texto" onClick={props.aoSelecionarTudo}>
+        {`Selecionar tudo no filtro (${props.totalNoFiltro.toLocaleString('pt-BR')})`}
+      </Botao>
+      <span className="grow" />
+      <Botao variante="texto" className="font-semibold text-destructive" onClick={props.aoExcluir}>
+        Excluir lançamentos
+      </Botao>
+      <span className="text-[13px] text-muted-foreground">só o administrador pode excluir</span>
+    </div>
+  );
+}
 
 export function CorpoDoHistorico(props: {
   readonly conteudo: DadosDoHistoricoDeDistribuicoesDaTelaDeRotina;
-  readonly aoExportar: () => void;
+  readonly retiro: string;
+  readonly aoMudarRetiro: (retiro: string) => void;
+  readonly aoExcluir: () => void;
 }) {
-  const { conteudo } = props;
-  const [retiro, setRetiro] = useState<string>(TODOS);
-  const [envio, setEnvio] = useState<FiltroDeEnvio>(TODOS);
-  const visiveis = conteudo.lancamentos.filter(
-    (item) => (retiro === TODOS || item.retiro === retiro) && (envio === TODOS || item.envio === envio),
-  );
-  const total = retiro === TODOS && envio === TODOS ? conteudo.lancamentosNoFiltro : visiveis.length;
+  const { conteudo, retiro } = props;
+  const [selecionados, setSelecionados] = useState<ReadonlySet<string>>(new Set());
+  const visiveis = filtrarPorRetiro(conteudo.lancamentos, retiro);
+  const total = retiro === TODOS_OS_RETIROS ? conteudo.lancamentosNoFiltro : visiveis.length;
+  const alternar = (id: string) => {
+    const proximo = new Set(selecionados);
+    if (!proximo.delete(id)) proximo.add(id);
+    setSelecionados(proximo);
+  };
   return (
     <>
-      <ResumoDasDistribuicoes conteudo={conteudo} />
-      <NotaDeAtualizacao minutos={conteudo.atualizadoHaMinutos} />
-      <FiltroPorChips
-        rotulo="Retiro"
-        valor={retiro}
-        aoMudar={setRetiro}
-        opcoes={[
-          { valor: TODOS, rotulo: 'Todos os retiros' },
-          ...conteudo.retiros.map((nome) => ({ valor: nome, rotulo: nome })),
-        ]}
-      />
-      <FiltroPorChips
-        rotulo="Situação do envio"
-        valor={envio}
-        aoMudar={setEnvio}
-        opcoes={[
-          { valor: TODOS, rotulo: 'Todos os envios' },
-          { valor: 'enviado', rotulo: 'Enviados' },
-          { valor: 'aparelho', rotulo: 'No aparelho' },
-          { valor: 'revisao', rotulo: 'Em revisão' },
-        ]}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm leading-5 text-muted-foreground">
-          {total.toLocaleString('pt-BR')} lançamentos no filtro · mostrando {visiveis.length}
+      <div className="flex flex-wrap items-end gap-3">
+        <Seletor
+          rotulo="Período"
+          valor={conteudo.periodo}
+          aoMudar={() => undefined}
+          opcoes={[{ valor: conteudo.periodo, rotulo: conteudo.periodo }]}
+        />
+        <Seletor
+          rotulo="Retiro"
+          valor={retiro}
+          aoMudar={props.aoMudarRetiro}
+          opcoes={[
+            { valor: TODOS_OS_RETIROS, rotulo: 'Todos os retiros' },
+            ...conteudo.retiros.map((nome) => ({ valor: nome, rotulo: nome })),
+          ]}
+        />
+        <p className="pb-2.5 text-[13px] leading-[18px] text-muted-foreground">
+          Exportação usa o período e o retiro escolhidos aqui
         </p>
-        <PainelDeExportacao vazio={visiveis.length === 0 ? 'sim' : 'nao'} aoExportar={props.aoExportar} />
       </div>
-      <TabelaDeDistribuicoes lancamentos={visiveis} />
+      <ResumoDasDistribuicoes conteudo={conteudo} />
+      {selecionados.size === 0 ? null : (
+        <BarraDeSelecao
+          quantidade={selecionados.size}
+          totalNoFiltro={total}
+          aoSelecionarTudo={() => {
+            setSelecionados(new Set(visiveis.map((item) => item.id)));
+          }}
+          aoExcluir={() => {
+            props.aoExcluir();
+            setSelecionados(new Set());
+          }}
+        />
+      )}
+      <TabelaDeDistribuicoes lancamentos={visiveis} selecionados={selecionados} aoAlternar={alternar} />
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
+        {`${total.toLocaleString('pt-BR')} lançamentos no filtro · mostrando ${String(visiveis.length)}`}
+      </p>
     </>
   );
 }

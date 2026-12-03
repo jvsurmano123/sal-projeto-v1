@@ -1,39 +1,38 @@
-import type { InsumoDaProjecaoDaTelaDeEstoque } from '@central/aplicacao';
-import { Botao } from '@central/ui';
+import type { DadosDaProjecaoDaTelaDeEstoque, InsumoDaProjecaoDaTelaDeEstoque } from '@central/aplicacao';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { GavetaDoCalculo } from '../componentes/GavetaDoCalculo.tsx';
+import { ResumoDaProjecao } from '../componentes/ResumoDaProjecao.tsx';
 import { TabelaDaProjecao } from '../componentes/TabelaDaProjecao.tsx';
 
 export const prancheta = 'T-251' as const;
+
+function descricaoDe(conteudo: DadosDaProjecaoDaTelaDeEstoque | undefined) {
+  if (conteudo === undefined) return undefined;
+  return `Calculada do ${conteudo.pan} × rebanho projetado × saldo de hoje. Prazo de entrega do fornecedor: ${String(conteudo.prazoDoFornecedorDias)} dias.`;
+}
 
 export function TelaProjecao() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.estoque.projecaoDeInsumos);
   const [aberto, setAberto] = useState<InsumoDaProjecaoDaTelaDeEstoque | null>(null);
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const { estado } = leitura;
+  const pronto = estado.tipo === 'pronta' ? estado.dados : undefined;
   return (
     <PaginaDaAba
-      sobretitulo="T-251"
       titulo="Projeção de insumos"
-      descricao={
-        leitura.estado.tipo === 'pronta'
-          ? `Base: ${leitura.estado.dados.pan} · prazo do fornecedor ${String(leitura.estado.dados.prazoDoFornecedorDias)} dias`
-          : undefined
-      }
+      descricao={descricaoDe(pronto)}
+      acoes={pronto === undefined ? undefined : <ResumoDaProjecao conteudo={pronto} />}
       leitura={leitura}
-      acoes={<Botao onClick={simular}>Gerar lista de compras</Botao>}
     >
       {(conteudo) => (
         <>
-          <Cartao tom="estimado" titulo="Necessidade estimada">
-            <p className="text-sm leading-5 text-foreground">
-              Os kg por mês são uma estimativa (≈) calculada do {conteudo.pan}. A data de compra já considera o prazo de{' '}
-              {String(conteudo.prazoDoFornecedorDias)} dias do fornecedor.
-            </p>
-          </Cartao>
           <TabelaDaProjecao conteudo={conteudo} aoVerCalculo={setAberto} />
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
+            Clicar num mês abre o cálculo: categorias × g/cab/dia do PAN × cabeças projetadas. Mês de troca de época usa
+            a fórmula das duas épocas.
+          </p>
           {aberto === null ? null : (
             <GavetaDoCalculo
               insumo={aberto}
@@ -42,7 +41,6 @@ export function TelaProjecao() {
               }}
             />
           )}
-          {aviso}
         </>
       )}
     </PaginaDaAba>

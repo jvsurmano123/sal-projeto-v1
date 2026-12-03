@@ -18,7 +18,6 @@ export function TelaSugestoes() {
   };
   return (
     <PaginaDaAba
-      sobretitulo="T-264"
       titulo="Sugestões de correção"
       descricao="Lançamentos que parecem errados, achados pelas regras do Padrão Máxima e pela IA. Nada muda sem alguém aceitar."
       leitura={leitura}

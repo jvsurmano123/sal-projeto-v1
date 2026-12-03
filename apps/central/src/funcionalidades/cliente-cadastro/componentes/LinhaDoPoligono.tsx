@@ -1,62 +1,86 @@
 import type { PoligonoDaTelaDeCadastro } from '@central/aplicacao';
-import { CampoDeTexto, NumeroComUnidade } from '@central/ui';
-import { Seletor, decimalPtBr } from '../../cliente/index.ts';
+import { cn } from '@central/ui';
+import { decimalPtBr } from '../../cliente/index.ts';
 import { RETIRO_PADRAO, type PoligonoEmEdicao } from './useRascunhoDaImportacao.ts';
+
+const CAMPO =
+  'h-9 min-w-0 border border-input bg-card px-2 text-sm text-foreground disabled:bg-secondary disabled:opacity-55';
 
 export function LinhaDoPoligono(props: {
   readonly poligono: PoligonoDaTelaDeCadastro;
   readonly edicao: PoligonoEmEdicao;
   readonly retiros: readonly { readonly id: string; readonly nome: string }[];
-  readonly nomeDoPadrao: string;
+  readonly selecionado: 'sim' | 'nao';
+  readonly aoSelecionar: () => void;
   readonly aoMudar: (mudanca: Partial<PoligonoEmEdicao>) => void;
 }) {
   const { poligono, edicao } = props;
+  const semRetiro = edicao.incluir && edicao.retiroId === RETIRO_PADRAO;
   return (
-    <li className="flex flex-col gap-3 border-t border-border p-4 first:border-t-0">
-      <label className="flex items-center gap-2 text-sm leading-5 font-medium text-foreground">
-        <input
-          type="checkbox"
-          checked={edicao.incluir}
-          className="size-5 accent-primary"
-          onChange={(evento) => {
-            props.aoMudar({ incluir: evento.target.checked });
-          }}
-        />
-        Importar {poligono.nome}
-        <span className="font-normal text-muted-foreground tabular-nums">· {decimalPtBr(poligono.areaHa, 1)} ha</span>
-      </label>
-      <div className="grid gap-3 md:grid-cols-3">
-        <CampoDeTexto
-          rotulo="Nome do pasto"
-          value={edicao.nome}
-          disabled={!edicao.incluir}
-          erro={edicao.incluir && edicao.nome.trim() === '' ? 'Dê um nome ao pasto.' : undefined}
-          onChange={(evento) => {
-            props.aoMudar({ nome: evento.target.value });
-          }}
-        />
-        <Seletor
-          rotulo="Retiro"
-          valor={edicao.retiroId}
-          opcoes={[
-            { valor: RETIRO_PADRAO, rotulo: `Retiro padrão (${props.nomeDoPadrao})` },
-            ...props.retiros.map((retiro) => ({ valor: retiro.id, rotulo: retiro.nome })),
-          ]}
-          aoMudar={(retiroId) => {
-            props.aoMudar({ retiroId });
-          }}
-        />
-        <NumeroComUnidade
-          rotulo="Capacidade (opcional)"
-          unidade="UA"
-          inputMode="numeric"
-          value={edicao.capacidade}
-          disabled={!edicao.incluir}
-          onChange={(evento) => {
-            props.aoMudar({ capacidade: evento.target.value });
-          }}
-        />
-      </div>
+    <li
+      onFocus={props.aoSelecionar}
+      onMouseEnter={props.aoSelecionar}
+      className={cn(
+        'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t border-border px-3 py-2 first:border-t-0',
+        'sm:grid-cols-[auto_minmax(0,1fr)_140px_84px_96px]',
+        props.selecionado === 'sim' && 'bg-secondary',
+      )}
+    >
+      <input
+        type="checkbox"
+        aria-label={`Importar ${poligono.nome}`}
+        checked={edicao.incluir}
+        className="size-5 accent-primary"
+        onChange={(evento) => {
+          props.aoMudar({ incluir: evento.target.checked });
+        }}
+      />
+      <input
+        type="text"
+        aria-label={`Nome do pasto ${poligono.nome}`}
+        value={edicao.nome}
+        disabled={!edicao.incluir}
+        aria-invalid={edicao.incluir && edicao.nome.trim() === '' ? true : undefined}
+        className={cn(CAMPO, 'font-medium', props.selecionado === 'sim' && 'font-bold')}
+        onChange={(evento) => {
+          props.aoMudar({ nome: evento.target.value });
+        }}
+      />
+      <select
+        aria-label={`Retiro de ${poligono.nome}`}
+        value={edicao.retiroId}
+        disabled={!edicao.incluir}
+        className={cn(
+          CAMPO,
+          'col-start-2 sm:col-start-auto',
+          semRetiro && 'border-destructive font-semibold text-destructive',
+        )}
+        onChange={(evento) => {
+          props.aoMudar({ retiroId: evento.target.value });
+        }}
+      >
+        <option value={RETIRO_PADRAO}>Retiro…</option>
+        {props.retiros.map((retiro) => (
+          <option key={retiro.id} value={retiro.id}>
+            {retiro.nome}
+          </option>
+        ))}
+      </select>
+      <span className="col-start-2 text-sm text-muted-foreground tabular-nums sm:col-start-auto sm:text-right">
+        {`≈ ${decimalPtBr(poligono.areaHa, 1)} ha`}
+      </span>
+      <input
+        type="text"
+        inputMode="numeric"
+        aria-label={`Capacidade (UA) de ${poligono.nome}`}
+        placeholder="Cap. (UA)"
+        value={edicao.capacidade}
+        disabled={!edicao.incluir}
+        className={cn(CAMPO, 'col-start-2 text-right tabular-nums sm:col-start-auto')}
+        onChange={(evento) => {
+          props.aoMudar({ capacidade: evento.target.value });
+        }}
+      />
     </li>
   );
 }

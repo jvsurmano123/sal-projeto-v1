@@ -1,48 +1,53 @@
 import type { BatidaRecenteDaTelaDeEstoque } from '@central/aplicacao';
-import { SeloDeStatus } from '@central/ui';
-import { TabelaDeLeitura, inteiroPtBr, type ColunaDeLeitura } from '../../cliente/index.ts';
-import { reais } from './formatacao.ts';
+import { Link } from 'react-router';
+import { inteiroPtBr } from '../../cliente/index.ts';
+import { reaisCompactos } from './formatacao.ts';
 
-function colunas(podeVerReais: 'sim' | 'nao'): ColunaDeLeitura<BatidaRecenteDaTelaDeEstoque>[] {
-  const base: ColunaDeLeitura<BatidaRecenteDaTelaDeEstoque>[] = [
-    { id: 'data', titulo: 'Data', tipo: 'texto', celula: (batida) => batida.data },
-    { id: 'suplemento', titulo: 'Suplemento', tipo: 'texto', celula: (batida) => batida.suplemento },
-    {
-      id: 'sacos',
-      titulo: 'Sacos',
-      tipo: 'numero',
-      celula: (batida) => `${inteiroPtBr(batida.sacos)} × ${inteiroPtBr(batida.kgPorSaco)} kg`,
-    },
+function LinhaDaBatida(props: {
+  readonly batida: BatidaRecenteDaTelaDeEstoque;
+  readonly podeVerReais: 'sim' | 'nao';
+  readonly enderecoDasRevisoes: string;
+}) {
+  const { batida } = props;
+  const partes = [
+    batida.data,
+    batida.suplemento,
+    `${inteiroPtBr(batida.sacos)} sc × ${inteiroPtBr(batida.kgPorSaco)} kg`,
+    ...(props.podeVerReais === 'sim' ? [`${reaisCompactos(batida.custoPorT)}/t`] : []),
   ];
-  const custo: ColunaDeLeitura<BatidaRecenteDaTelaDeEstoque>[] =
-    podeVerReais === 'sim'
-      ? [{ id: 'custo', titulo: 'Custo', tipo: 'numero', celula: (batida) => `${reais(batida.custoPorT)} / t` }]
-      : [];
-  const situacao: ColunaDeLeitura<BatidaRecenteDaTelaDeEstoque> = {
-    id: 'situacao',
-    titulo: 'Situação',
-    tipo: 'texto',
-    celula: (batida) =>
-      batida.conflito === 'sim' ? (
-        <SeloDeStatus estado="conflict" palavra="Conflito em revisão" />
-      ) : (
-        <SeloDeStatus estado="ok" palavra="Registrada" />
-      ),
-  };
-  return [...base, ...custo, situacao];
+  return (
+    <li className="text-sm leading-7 text-foreground tabular-nums">
+      {partes.join(' · ')}
+      {batida.conflito === 'sim' ? (
+        <>
+          {' · '}
+          <Link to={props.enderecoDasRevisoes} className="font-medium text-status-conflict hover:underline">
+            conflito em revisão
+          </Link>
+        </>
+      ) : null}
+    </li>
+  );
 }
 
 export function TabelaDeBatidas(props: {
   readonly batidas: readonly BatidaRecenteDaTelaDeEstoque[];
   readonly podeVerReais: 'sim' | 'nao';
+  readonly enderecoDasRevisoes: string;
 }) {
+  if (props.batidas.length === 0) {
+    return <p className="text-sm leading-5 text-muted-foreground">Nenhuma batida nos últimos dias.</p>;
+  }
   return (
-    <TabelaDeLeitura
-      rotulo="Batidas recentes"
-      colunas={colunas(props.podeVerReais)}
-      linhas={props.batidas}
-      chaveDaLinha={(batida) => batida.id}
-      vazio="Nenhuma batida nos últimos dias."
-    />
+    <ul aria-label="Batidas recentes" className="flex flex-col">
+      {props.batidas.map((batida) => (
+        <LinhaDaBatida
+          key={batida.id}
+          batida={batida}
+          podeVerReais={props.podeVerReais}
+          enderecoDasRevisoes={props.enderecoDasRevisoes}
+        />
+      ))}
+    </ul>
   );
 }

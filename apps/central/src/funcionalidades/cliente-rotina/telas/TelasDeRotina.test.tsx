@@ -97,20 +97,23 @@ describe('T-264 · sugestões', () => {
 });
 
 describe('T-265 · histórico de distribuições', () => {
-  it('resume, filtra por retiro e desliga a exportação quando não sobra registro', async () => {
+  it('resume, filtra por retiro, seleciona lançamentos e exporta', async () => {
     await abrir('distribuicoes', 'Histórico de distribuições');
-    expect(screen.getByText('85.380')).toBeTruthy();
-    expect(screen.getByText('38 de 41')).toBeTruthy();
+    expect(screen.getByText(/total de 85\.380 kg movimentados/)).toBeTruthy();
+    expect(screen.getByText('38')).toBeTruthy();
+    expect(screen.getByText(/3 sem distribuição: Pasto 22, Brejão, Capão Seco/)).toBeTruthy();
     const tabela = screen.getByRole('table', { name: 'Distribuições' });
     expect(within(tabela).getAllByRole('row')).toHaveLength(7);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retiro Novo' }));
+    fireEvent.change(screen.getByLabelText('Retiro'), { target: { value: 'Retiro Novo' } });
     expect(within(tabela).getAllByRole('row')).toHaveLength(3);
-    fireEvent.click(screen.getByRole('button', { name: 'Em revisão' }));
-    expect(screen.getByText('Nenhuma distribuição neste filtro.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Planilha (XLSX)' }).hasAttribute('disabled')).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Todos os retiros' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Pasto 12 · 30/11 06:41' }));
+    expect(screen.getByText('1 selecionado')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir lançamentos' }));
+    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
+    expect(screen.queryByText('1 selecionado')).toBeNull();
+
     fireEvent.click(screen.getByRole('button', { name: 'Planilha (XLSX)' }));
     expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
   });

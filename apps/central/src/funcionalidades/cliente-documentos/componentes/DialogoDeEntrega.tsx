@@ -12,6 +12,7 @@ function oQueFalta(validade: string, canais: readonly string[]) {
 
 export function DialogoDeEntrega(props: {
   readonly rascunho: RascunhoDeEntregaDaTelaDeDocumentos;
+  readonly aoCopiar: () => void;
   readonly aoFechar: () => void;
   readonly aoConfirmar: () => void;
 }) {
@@ -23,40 +24,47 @@ export function DialogoDeEntrega(props: {
   return (
     <Dialogo
       forma="modal"
-      sobretitulo="T-293 · Entregar"
       titulo={`Entregar ${rascunho.titulo}`}
       aoFechar={props.aoFechar}
       rodape={
         <>
-          <Botao variante="secundario" onClick={props.aoFechar}>
-            Cancelar
+          <Botao variante="secundario" onClick={props.aoCopiar}>
+            Copiar link
           </Botao>
           <Botao disabled={falta !== null} onClick={props.aoConfirmar}>
-            {falta ?? 'Entregar ao cliente'}
+            {falta ?? 'Gerar link e compartilhar'}
           </Botao>
         </>
       }
     >
-      <p className="text-sm leading-5 text-muted-foreground">
-        A Entrega congela esta versão no app e em PDF ({String(rascunho.paginas)} páginas).
-      </p>
-      <CampoDeTexto
-        rotulo="Comentário para o cliente"
-        value={comentario}
-        onChange={(evento) => {
-          setComentario(evento.target.value);
-        }}
-      />
-      <NumeroComUnidade
-        rotulo="O link vale por"
-        unidade="dias"
-        inputMode="numeric"
-        value={validade}
-        onChange={(evento) => {
-          setValidade(evento.target.value);
-        }}
-      />
-      <SeletorDeCanais canais={canais} aoMudar={setCanais} />
+      <div className="flex gap-3">
+        <div className="flex h-[156px] w-[120px] shrink-0 items-center justify-center border border-border bg-secondary text-center text-xs leading-4 text-muted-foreground">
+          <span>
+            Prévia do PDF
+            <br />
+            {`${String(rascunho.paginas)} páginas`}
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <CampoDeTexto
+            rotulo="Comentário para o cliente"
+            value={comentario}
+            onChange={(evento) => {
+              setComentario(evento.target.value);
+            }}
+          />
+          <NumeroComUnidade
+            rotulo="O link vale por"
+            unidade="dias"
+            inputMode="numeric"
+            value={validade}
+            onChange={(evento) => {
+              setValidade(evento.target.value);
+            }}
+          />
+          <SeletorDeCanais canais={canais} aoMudar={setCanais} />
+        </div>
+      </div>
     </Dialogo>
   );
 }

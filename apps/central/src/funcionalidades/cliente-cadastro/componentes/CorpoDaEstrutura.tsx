@@ -1,55 +1,60 @@
 import type { DadosDaEstruturaDaTelaDeCadastro, RetiroDaTelaDeCadastro } from '@central/aplicacao';
+import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { enderecoDaFazenda } from '../../carteira/index.ts';
-import { FaixaDeNumeros, FiltroPorChips, Numero } from '../../cliente/index.ts';
-import { TabelaDePastos, TabelaDeRetiros } from './TabelasDaEstrutura.tsx';
-
-const TODOS = 'todos';
-
-function soma(retiros: readonly RetiroDaTelaDeCadastro[], campo: 'currais' | 'cochos' | 'pluviometros') {
-  return String(retiros.reduce((total, retiro) => total + retiro[campo], 0));
-}
+import { ArvoreDaFazenda } from './ArvoreDaFazenda.tsx';
+import { TabelaDePastos } from './TabelasDaEstrutura.tsx';
 
 export function CorpoDaEstrutura(props: {
   readonly fazendaId: string;
   readonly conteudo: DadosDaEstruturaDaTelaDeCadastro;
+  readonly aoNovoRetiro: () => void;
+  readonly aoNovoPasto: () => void;
   readonly aoExcluir: (retiro: RetiroDaTelaDeCadastro) => void;
+  readonly aoAgir: () => void;
 }) {
   const { conteudo } = props;
-  const [filtro, setFiltro] = useState<string>(TODOS);
-  const pastos = filtro === TODOS ? conteudo.pastos : conteudo.pastos.filter((pasto) => pasto.retiroId === filtro);
+  const [escolhido, setEscolhido] = useState<string>();
+  const retiro = conteudo.retiros.find((item) => item.id === escolhido) ?? conteudo.retiros[0];
+  const pastos = conteudo.pastos.filter((pasto) => pasto.retiroId === retiro?.id);
   return (
     <>
-      <FaixaDeNumeros>
-        <Numero rotulo="Retiros" valor={String(conteudo.retiros.length)} />
-        <Numero rotulo="Currais" valor={soma(conteudo.retiros, 'currais')} />
-        <Numero rotulo="Cochos" valor={soma(conteudo.retiros, 'cochos')} />
-        <Numero rotulo="Pluviômetros" valor={soma(conteudo.retiros, 'pluviometros')} />
-        <Numero
-          rotulo="Sistemas de terminação"
-          valor={String(conteudo.sistemasDeTerminacao)}
-          detalhe={
-            <Link className="text-primary hover:underline" to={enderecoDaFazenda(props.fazendaId, 'plano-tatico')}>
-              Gerenciar no Plano Tático
-            </Link>
-          }
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <ArvoreDaFazenda
+          fazenda={conteudo.fazenda}
+          retiros={conteudo.retiros}
+          selecionadoId={retiro?.id}
+          sistemasDeTerminacao={conteudo.sistemasDeTerminacao}
+          racas={conteudo.racas}
+          enderecoDoPlano={enderecoDaFazenda(props.fazendaId, 'plano-tatico')}
+          enderecoDasRacas={enderecoDaFazenda(props.fazendaId, 'configuracoes')}
+          aoNovoRetiro={props.aoNovoRetiro}
+          aoEscolher={setEscolhido}
+          aoExcluir={props.aoExcluir}
         />
-      </FaixaDeNumeros>
-      <TabelaDeRetiros retiros={conteudo.retiros} aoExcluir={props.aoExcluir} />
-      <FiltroPorChips
-        rotulo="Pastos por retiro"
-        valor={filtro}
-        aoMudar={setFiltro}
-        opcoes={[
-          { valor: TODOS, rotulo: 'Todos os retiros' },
-          ...conteudo.retiros.map((retiro) => ({ valor: retiro.id, rotulo: retiro.nome })),
-        ]}
-      />
-      <TabelaDePastos pastos={pastos} retiros={conteudo.retiros} />
-      <p className="text-[13px] leading-[18px] text-muted-foreground">
-        Esta lista mostra os pastos já detalhados no cadastro. Área com ≈ é estimada, não medida.
-      </p>
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-display text-2xl leading-[30px] font-semibold text-foreground">
+              {retiro === undefined ? 'Pastos' : `${retiro.nome} · pastos`}
+            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={enderecoDaFazenda(props.fazendaId, 'importar-pastos')}
+                className="inline-flex h-11 items-center border border-input bg-card px-4 text-sm font-medium text-foreground hover:border-foreground hover:bg-secondary lg:h-10"
+              >
+                Importar KML
+              </Link>
+              <Botao onClick={props.aoNovoPasto}>+ Novo pasto</Botao>
+            </div>
+          </div>
+          <TabelaDePastos pastos={pastos} aoAgir={props.aoAgir} />
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
+            “≈” = área calculada do desenho no mapa; a oficial (matrícula/CAR) é digitada no pasto. Retiro com
+            lançamentos só pode ser desativado.
+          </p>
+        </div>
+      </div>
     </>
   );
 }

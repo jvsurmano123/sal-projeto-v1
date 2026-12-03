@@ -1,61 +1,53 @@
 import type { EntregaDaTelaDeDocumentos } from '@central/aplicacao';
-import { Botao, SeloDeStatus, type EstadoDoSelo } from '@central/ui';
+import { Botao } from '@central/ui';
+import { TriangleAlert } from 'lucide-react';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
+import { TextoDaSituacao, type TomDoTexto } from './TextoDaSituacao.tsx';
 
 type Linha = EntregaDaTelaDeDocumentos;
 
-const ESTADO: Record<Linha['situacao'], EstadoDoSelo> = {
-  entregue: 'ok',
-  mudou: 'warning',
-  substituida: 'offline',
-};
+const TOM: Record<Exclude<Linha['situacao'], 'mudou'>, TomDoTexto> = { entregue: 'informativo', substituida: 'neutro' };
 
-function acaoDaLinha(linha: Linha) {
-  if (linha.situacao === 'mudou') return 'Emitir nova versão';
-  if (linha.linkVencido === 'sim') return 'Renovar link';
-  return 'Reenviar';
+function Situacao(props: { readonly linha: Linha; readonly aoEmitir: () => void }) {
+  const { linha } = props;
+  if (linha.situacao !== 'mudou')
+    return <TextoDaSituacao tom={TOM[linha.situacao]}>{linha.textoDaSituacao}</TextoDaSituacao>;
+  return (
+    <Botao
+      variante="texto"
+      className="text-status-warning"
+      aria-label={`${linha.textoDaSituacao}: ${linha.nome}`}
+      onClick={props.aoEmitir}
+    >
+      <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+      {linha.textoDaSituacao}
+    </Botao>
+  );
 }
 
-export function TabelaDeEntregas(props: { readonly entregas: readonly Linha[]; readonly aoAgir: () => void }) {
+export function TabelaDeEntregas(props: { readonly entregas: readonly Linha[]; readonly aoEmitir: () => void }) {
   const colunas: ColunaDeLeitura<Linha>[] = [
-    {
-      id: 'nome',
-      titulo: 'Entrega',
-      tipo: 'texto',
-      celula: (linha) => `${linha.nome} · ${linha.versao}`,
-    },
-    { id: 'data', titulo: 'Entregue em', tipo: 'texto', celula: (linha) => linha.entregueEm },
+    { id: 'nome', titulo: 'Entrega', tipo: 'texto', celula: (linha) => linha.nome },
+    { id: 'versao', titulo: 'Versão', tipo: 'texto', celula: (linha) => linha.versao },
+    { id: 'data', titulo: 'Entregue', tipo: 'texto', celula: (linha) => linha.entregueEm },
     {
       id: 'visto',
       titulo: 'Visualizações',
       tipo: 'texto',
-      celula: (linha) => linha.visualizacoes ?? <span className="text-muted-foreground">ainda não vista</span>,
+      celula: (linha) => linha.visualizacoes ?? <span className="text-status-warning">não vista</span>,
     },
     {
       id: 'link',
       titulo: 'Link',
       tipo: 'texto',
       celula: (linha) =>
-        linha.linkVencido === 'sim' ? <SeloDeStatus estado="danger" palavra="Link vencido" /> : linha.linkValeAte,
+        linha.linkVencido === 'sim' ? <span className="text-muted-foreground">vencido</span> : linha.linkValeAte,
     },
     {
       id: 'situacao',
       titulo: 'Situação',
       tipo: 'texto',
-      celula: (linha) => <SeloDeStatus estado={ESTADO[linha.situacao]} palavra={linha.textoDaSituacao} />,
-    },
-    {
-      id: 'acao',
-      titulo: 'Ação',
-      tipo: 'texto',
-      celula: (linha) =>
-        linha.situacao === 'substituida' ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <Botao variante="texto" aria-label={`${acaoDaLinha(linha)}: ${linha.nome}`} onClick={props.aoAgir}>
-            {acaoDaLinha(linha)}
-          </Botao>
-        ),
+      celula: (linha) => <Situacao linha={linha} aoEmitir={props.aoEmitir} />,
     },
   ];
   return (
@@ -64,7 +56,7 @@ export function TabelaDeEntregas(props: { readonly entregas: readonly Linha[]; r
       colunas={colunas}
       linhas={props.entregas}
       chaveDaLinha={(linha) => linha.id}
-      vazio="Nenhuma entrega neste ano. Publique um plano e entregue ao cliente."
+      vazio="Nenhuma entrega neste filtro. Publique um plano e entregue ao cliente."
     />
   );
 }

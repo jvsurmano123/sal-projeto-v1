@@ -1,42 +1,34 @@
 import type { DocumentoDoCofreDaTelaDeDocumentos } from '@central/aplicacao';
-import { SeloDeStatus, type EstadoDoSelo } from '@central/ui';
 import { TabelaDeLeitura } from '../../cliente/index.ts';
+import { TextoDaSituacao, type TomDoTexto } from './TextoDaSituacao.tsx';
 
 type Linha = DocumentoDoCofreDaTelaDeDocumentos;
 
-const ESTADO: Record<Linha['situacao'], EstadoDoSelo> = {
-  vence: 'warning',
-  'em-dia': 'ok',
-  usada: 'offline',
-};
+const TOM: Record<Linha['situacao'], TomDoTexto> = { vence: 'warning', 'em-dia': 'ok', usada: 'ok' };
 
-export function TabelaDoCofre(props: {
-  readonly documentos: readonly Linha[];
-  readonly rotuloDaCategoria: (id: string) => string;
-}) {
+export function TabelaDoCofre(props: { readonly documentos: readonly Linha[] }) {
   return (
     <TabelaDeLeitura
       rotulo="Documentos do cofre"
       colunas={[
         { id: 'nome', titulo: 'Documento', tipo: 'texto', celula: (linha) => linha.nome },
-        {
-          id: 'categoria',
-          titulo: 'Categoria',
-          tipo: 'texto',
-          celula: (linha) => props.rotuloDaCategoria(linha.categoria),
-        },
         { id: 'validade', titulo: 'Validade', tipo: 'texto', celula: (linha) => linha.validade },
         {
           id: 'ligado',
           titulo: 'Ligado a',
           tipo: 'texto',
-          celula: (linha) => linha.ligadoA ?? <span className="text-muted-foreground">—</span>,
+          celula: (linha) =>
+            linha.ligadoA === null ? (
+              <span className="text-primary">—</span>
+            ) : (
+              <span className="text-primary">{linha.ligadoA}</span>
+            ),
         },
         {
           id: 'situacao',
           titulo: 'Situação',
           tipo: 'texto',
-          celula: (linha) => <SeloDeStatus estado={ESTADO[linha.situacao]} palavra={linha.textoDaSituacao} />,
+          celula: (linha) => <TextoDaSituacao tom={TOM[linha.situacao]}>{linha.textoDaSituacao}</TextoDaSituacao>,
         },
       ]}
       linhas={props.documentos}

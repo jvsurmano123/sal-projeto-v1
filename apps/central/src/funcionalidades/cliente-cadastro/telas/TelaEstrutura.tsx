@@ -1,5 +1,4 @@
 import type { RetiroDaTelaDeCadastro } from '@central/aplicacao';
-import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
@@ -25,36 +24,19 @@ export function TelaEstrutura() {
     simular();
   };
   return (
-    <PaginaDaAba
-      sobretitulo="T-280"
-      titulo="Estrutura da fazenda"
-      descricao="Retiros, pastos, currais, cochos, pluviômetros e sistemas de terminação."
-      leitura={leitura}
-      acoes={
-        <>
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              setDialogo({ tipo: 'retiro' });
-            }}
-          >
-            + Novo retiro
-          </Botao>
-          <Botao
-            onClick={() => {
-              setDialogo({ tipo: 'pasto' });
-            }}
-          >
-            + Novo pasto
-          </Botao>
-        </>
-      }
-    >
+    <PaginaDaAba sobretitulo="T-280" titulo="Estrutura da fazenda" leitura={leitura}>
       {(conteudo) => (
         <>
           <CorpoDaEstrutura
             fazendaId={leitura.fazendaId}
             conteudo={conteudo}
+            aoAgir={simular}
+            aoNovoRetiro={() => {
+              setDialogo({ tipo: 'retiro' });
+            }}
+            aoNovoPasto={() => {
+              setDialogo({ tipo: 'pasto' });
+            }}
             aoExcluir={(retiro) => {
               setDialogo({ tipo: 'excluir', retiro });
             }}

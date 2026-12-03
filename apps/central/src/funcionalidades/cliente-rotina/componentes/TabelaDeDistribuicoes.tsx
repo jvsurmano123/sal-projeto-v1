@@ -1,35 +1,54 @@
 import type { LancamentoDeDistribuicaoDaTelaDeRotina } from '@central/aplicacao';
-import { SeloDeStatus, type EstadoDoSelo } from '@central/ui';
+import type { EstadoDoSelo } from '@central/ui';
+import { Link, useParams } from 'react-router';
+import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { TabelaDeLeitura } from '../../cliente/index.ts';
+import { TextoDaSituacao } from './TextoDaSituacao.tsx';
 
-const ENVIO: Record<LancamentoDeDistribuicaoDaTelaDeRotina['envio'], { estado: EstadoDoSelo; palavra: string }> = {
+type Lancamento = LancamentoDeDistribuicaoDaTelaDeRotina;
+
+const ENVIO: Record<Lancamento['envio'], { estado: EstadoDoSelo; palavra: string }> = {
   enviado: { estado: 'ok', palavra: 'Enviado' },
   aparelho: { estado: 'offline', palavra: 'No aparelho' },
   revisao: { estado: 'conflict', palavra: 'Em revisão' },
 };
 
-function Qualidade({ valor }: { readonly valor: LancamentoDeDistribuicaoDaTelaDeRotina['qualidade'] }) {
-  if (valor === null) return <span className="text-muted-foreground">—</span>;
+const TRACO = <span className="text-muted-foreground">—</span>;
+
+function Qualidade({ valor }: { readonly valor: Lancamento['qualidade'] }) {
+  if (valor === null) return TRACO;
   return valor === 'boa' ? (
-    <SeloDeStatus estado="ok" palavra="Boa" />
+    <TextoDaSituacao estado="ok" palavra="Boa" />
   ) : (
-    <SeloDeStatus estado="warning" palavra="Ruim" />
+    <TextoDaSituacao estado="danger" palavra="Ruim" />
   );
 }
 
-function Sacos({ lancamento }: { readonly lancamento: LancamentoDeDistribuicaoDaTelaDeRotina }) {
+function Envio({ valor }: { readonly valor: Lancamento['envio'] }) {
+  const { estado, palavra } = ENVIO[valor];
+  if (valor === 'enviado') return <span className="text-[13px] font-medium text-status-ok">{palavra}</span>;
+  if (valor === 'aparelho') return <span className="text-[13px] font-medium text-status-offline">{palavra}</span>;
+  return <TextoDaSituacao estado={estado} palavra={palavra} />;
+}
+
+function Localizacao({ lancamento }: { readonly lancamento: Lancamento }) {
+  const { fazendaId = '' } = useParams();
+  if (lancamento.noMapa === 'nao') return <span className="text-muted-foreground">N/A</span>;
   return (
-    <span className="flex flex-col items-end">
-      <span className="font-semibold text-foreground">{lancamento.sacosAdicionados}</span>
-      <span className="text-xs leading-4 text-muted-foreground">
-        {lancamento.sacosAntes === null ? 'antes: sem registro' : `antes: ${String(lancamento.sacosAntes)}`}
-      </span>
-    </span>
+    <Link
+      to={enderecoDaFazenda(fazendaId, 'mapa')}
+      aria-label={`Ver ${lancamento.pasto} no mapa`}
+      className="text-primary hover:underline"
+    >
+      ver no mapa
+    </Link>
   );
 }
 
 export function TabelaDeDistribuicoes(props: {
-  readonly lancamentos: readonly LancamentoDeDistribuicaoDaTelaDeRotina[];
+  readonly lancamentos: readonly Lancamento[];
+  readonly selecionados: ReadonlySet<string>;
+  readonly aoAlternar: (id: string) => void;
 }) {
   return (
     <TabelaDeLeitura
@@ -38,6 +57,22 @@ export function TabelaDeDistribuicoes(props: {
       vazio="Nenhuma distribuição neste filtro."
       linhas={props.lancamentos}
       colunas={[
+        {
+          id: 'selecao',
+          titulo: '',
+          tipo: 'texto',
+          celula: (item) => (
+            <input
+              type="checkbox"
+              aria-label={`Selecionar ${item.pasto} · ${item.data}`}
+              checked={props.selecionados.has(item.id)}
+              onChange={() => {
+                props.aoAlternar(item.id);
+              }}
+              className="size-4 accent-primary"
+            />
+          ),
+        },
         { id: 'data', titulo: 'Data', tipo: 'texto', celula: (item) => item.data },
         { id: 'retiro', titulo: 'Retiro', tipo: 'texto', celula: (item) => item.retiro },
         { id: 'pasto', titulo: 'Pasto', tipo: 'texto', celula: (item) => item.pasto },
@@ -45,27 +80,23 @@ export function TabelaDeDistribuicoes(props: {
           id: 'local',
           titulo: 'Localização',
           tipo: 'texto',
-          celula: (item) => (item.noMapa === 'sim' ? 'No mapa' : 'Fora do mapa'),
+          celula: (item) => <Localizacao lancamento={item} />,
         },
-        { id: 'sacos', titulo: 'Sacos', tipo: 'numero', celula: (item) => <Sacos lancamento={item} /> },
+        {
+          id: 'sacos',
+          titulo: 'Sacos (antes → +)',
+          tipo: 'numero',
+          celula: (item) =>
+            `${item.sacosAntes === null ? '—' : String(item.sacosAntes)} → +${String(item.sacosAdicionados)}`,
+        },
         {
           id: 'reservatorio',
           titulo: 'Reservatório',
           tipo: 'texto',
-          celula: (item) => item.reservatorio ?? <span className="text-muted-foreground">—</span>,
+          celula: (item) => item.reservatorio ?? TRACO,
         },
-        {
-          id: 'qualidade',
-          titulo: 'Qualidade do cocho',
-          tipo: 'texto',
-          celula: (item) => <Qualidade valor={item.qualidade} />,
-        },
-        {
-          id: 'envio',
-          titulo: 'Envio',
-          tipo: 'texto',
-          celula: (item) => <SeloDeStatus estado={ENVIO[item.envio].estado} palavra={ENVIO[item.envio].palavra} />,
-        },
+        { id: 'qualidade', titulo: 'Qualidade', tipo: 'texto', celula: (item) => <Qualidade valor={item.qualidade} /> },
+        { id: 'envio', titulo: 'Envio', tipo: 'texto', celula: (item) => <Envio valor={item.envio} /> },
       ]}
     />
   );

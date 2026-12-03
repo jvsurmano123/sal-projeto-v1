@@ -61,7 +61,7 @@ export function PainelDaComparacao(props: {
         />
         <div className="flex flex-wrap justify-end gap-2">
           <Botao variante="secundario" disabled={faltaMotivo} onClick={props.aoDecidir}>
-            Ajustar valor...
+            Ajustar valor…
           </Botao>
           <Botao variante="secundario" disabled={faltaMotivo} onClick={props.aoDecidir}>
             Manter os {sistema.sacos} do sistema

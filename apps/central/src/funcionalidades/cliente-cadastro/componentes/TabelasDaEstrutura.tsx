@@ -1,52 +1,11 @@
-import type { PastoDaTelaDeCadastro, RetiroDaTelaDeCadastro } from '@central/aplicacao';
+import type { PastoDaTelaDeCadastro } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { TabelaDeLeitura, decimalPtBr } from '../../cliente/index.ts';
 
-const SEM_DADO = <span className="text-muted-foreground">—</span>;
-
-export function TabelaDeRetiros(props: {
-  readonly retiros: readonly RetiroDaTelaDeCadastro[];
-  readonly aoExcluir: (retiro: RetiroDaTelaDeCadastro) => void;
-}) {
-  return (
-    <TabelaDeLeitura
-      rotulo="Retiros"
-      chaveDaLinha={(retiro) => retiro.id}
-      vazio="Nenhum retiro cadastrado. Cadastre o primeiro para poder criar pastos."
-      linhas={props.retiros}
-      colunas={[
-        { id: 'nome', titulo: 'Retiro', tipo: 'texto', celula: (retiro) => <strong>{retiro.nome}</strong> },
-        { id: 'capataz', titulo: 'Capataz', tipo: 'texto', celula: (retiro) => retiro.capataz ?? SEM_DADO },
-        { id: 'pastos', titulo: 'Pastos', tipo: 'numero', celula: (retiro) => retiro.pastos },
-        { id: 'currais', titulo: 'Currais', tipo: 'numero', celula: (retiro) => retiro.currais },
-        { id: 'cochos', titulo: 'Cochos', tipo: 'numero', celula: (retiro) => retiro.cochos },
-        { id: 'pluviometros', titulo: 'Pluviômetros', tipo: 'numero', celula: (retiro) => retiro.pluviometros },
-        {
-          id: 'acoes',
-          titulo: 'Ações',
-          tipo: 'numero',
-          celula: (retiro) => (
-            <Botao
-              variante="texto"
-              aria-label={`Excluir ${retiro.nome}`}
-              onClick={() => {
-                props.aoExcluir(retiro);
-              }}
-            >
-              Excluir
-            </Botao>
-          ),
-        },
-      ]}
-    />
-  );
-}
-
 export function TabelaDePastos(props: {
   readonly pastos: readonly PastoDaTelaDeCadastro[];
-  readonly retiros: readonly RetiroDaTelaDeCadastro[];
+  readonly aoAgir: () => void;
 }) {
-  const nomeDoRetiro = (id: string) => props.retiros.find((retiro) => retiro.id === id)?.nome ?? '—';
   return (
     <TabelaDeLeitura
       rotulo="Pastos"
@@ -54,8 +13,7 @@ export function TabelaDePastos(props: {
       vazio="Nenhum pasto neste retiro."
       linhas={props.pastos}
       colunas={[
-        { id: 'nome', titulo: 'Pasto', tipo: 'texto', celula: (pasto) => <strong>{pasto.nome}</strong> },
-        { id: 'retiro', titulo: 'Retiro', tipo: 'texto', celula: (pasto) => nomeDoRetiro(pasto.retiroId) },
+        { id: 'nome', titulo: 'Pasto', tipo: 'texto', celula: (pasto) => pasto.nome },
         {
           id: 'area',
           titulo: 'Área (ha)',
@@ -69,12 +27,35 @@ export function TabelaDePastos(props: {
         },
         {
           id: 'capacidade',
-          titulo: 'Capacidade (UA)',
+          titulo: 'Capacidade',
           tipo: 'numero',
-          celula: (pasto) => pasto.capacidadeUa ?? SEM_DADO,
+          celula: (pasto) =>
+            pasto.capacidadeUa === null ? (
+              <span className="text-muted-foreground">opcional</span>
+            ) : (
+              `${String(pasto.capacidadeUa)} UA`
+            ),
         },
         { id: 'capim', titulo: 'Capim', tipo: 'texto', celula: (pasto) => pasto.capim },
         { id: 'cochos', titulo: 'Cochos', tipo: 'numero', celula: (pasto) => pasto.cochos },
+        {
+          id: 'acoes',
+          titulo: 'Ações',
+          tipo: 'numero',
+          celula: (pasto) => (
+            <span className="inline-flex items-center justify-end gap-1.5">
+              <Botao variante="texto" className="h-6" aria-label={`Editar ${pasto.nome}`} onClick={props.aoAgir}>
+                Editar
+              </Botao>
+              <span aria-hidden="true" className="text-muted-foreground">
+                ·
+              </span>
+              <Botao variante="texto" className="h-6" aria-label={`Mais ações de ${pasto.nome}`} onClick={props.aoAgir}>
+                ⋯
+              </Botao>
+            </span>
+          ),
+        },
       ]}
     />
   );

@@ -11,7 +11,7 @@ export function erroDoPeso(texto: string) {
 
 export function erroDaCapacidade(texto: string) {
   const valor = numeroDe(texto);
-  if (texto.trim() === '' || !Number.isInteger(valor) || valor < 0)
-    return 'Informe um número inteiro de sacos (0 se não souber).';
+  if (texto.trim() === '' || !Number.isInteger(valor) || valor < 1)
+    return 'Informe quantos sacos cabem por viagem (mínimo 1).';
   return undefined;
 }
