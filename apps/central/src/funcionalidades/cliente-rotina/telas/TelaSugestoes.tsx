@@ -4,10 +4,15 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
 import { DialogoComMotivo } from '../componentes/DialogoSimples.tsx';
+import { destinoDaAcao } from '../componentes/destinos.ts';
+import { LinkDeTexto } from '../componentes/LinkDeTexto.tsx';
 
 export const prancheta = 'T-264' as const;
 
 const ESTA_CERTO = 'Está certo';
+const CORRIGIR = 'Corrigir outro valor';
+
+type Dialogo = { readonly sugestao: SugestaoDaTelaDeRotina; readonly acao: string };
 
 function Descricao({ sugestao }: { readonly sugestao: SugestaoDaTelaDeRotina }) {
   const partes = sugestao.destaque === '' ? [sugestao.descricao] : sugestao.descricao.split(sugestao.destaque);
@@ -21,10 +26,12 @@ function Descricao({ sugestao }: { readonly sugestao: SugestaoDaTelaDeRotina }) 
 }
 
 function LinhaDaSugestao(props: {
+  readonly fazendaId: string;
   readonly sugestao: SugestaoDaTelaDeRotina;
   readonly aoAgir: (acao: string) => void;
 }) {
   const { sugestao } = props;
+  const destinoPrincipal = destinoDaAcao(props.fazendaId, sugestao.acaoPrincipal);
   return (
     <li className="flex flex-col gap-4 border-t border-border p-4 first:border-t-0 lg:flex-row lg:items-start lg:p-5">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -37,15 +44,21 @@ function LinhaDaSugestao(props: {
         <span className="text-xl leading-7 font-semibold text-foreground tabular-nums">{sugestao.sugestaoTexto}</span>
       </div>
       <div className="flex flex-col items-stretch gap-2 lg:w-52">
-        <Botao
-          variante={sugestao.origem === 'regra' ? 'primario' : 'secundario'}
-          className="h-11 justify-center lg:h-10"
-          onClick={() => {
-            props.aoAgir(sugestao.acaoPrincipal);
-          }}
-        >
-          {sugestao.acaoPrincipal}
-        </Botao>
+        {destinoPrincipal === undefined ? (
+          <Botao
+            variante={sugestao.origem === 'regra' ? 'primario' : 'secundario'}
+            className="h-11 justify-center lg:h-10"
+            onClick={() => {
+              props.aoAgir(sugestao.acaoPrincipal);
+            }}
+          >
+            {sugestao.acaoPrincipal}
+          </Botao>
+        ) : (
+          <LinkDeTexto para={destinoPrincipal} forma="secundario">
+            {sugestao.acaoPrincipal}
+          </LinkDeTexto>
+        )}
         <div className="flex flex-wrap justify-center gap-x-3">
           {sugestao.acoesSecundarias.map((acao) => (
             <Botao
@@ -68,7 +81,7 @@ function LinhaDaSugestao(props: {
 export function TelaSugestoes() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rotina.sugestoes);
-  const [certa, setCerta] = useState<SugestaoDaTelaDeRotina>();
+  const [dialogo, setDialogo] = useState<Dialogo>();
   const [tratadas, setTratadas] = useState<readonly string[]>([]);
   const { aviso, simular } = useSimulacaoDeGravacao();
   return (
@@ -78,17 +91,21 @@ export function TelaSugestoes() {
       descricao="Lançamentos que parecem errados, achados pelas regras do Padrão Máxima e pela IA. Nada muda sem alguém aceitar."
       leitura={leitura}
     >
-      {(dados) => (
+      {(dados) => {
+        const pendentes = dados.sugestoes.filter((sugestao) => !tratadas.includes(sugestao.id));
+        return (
         <>
-          <ul aria-label="Sugestões" className="border border-border bg-card">
-            {dados.sugestoes
-              .filter((sugestao) => !tratadas.includes(sugestao.id))
-              .map((sugestao) => (
+          {pendentes.length === 0 ? (
+            <p className="text-sm leading-5 text-foreground">Nenhuma sugestão pendente.</p>
+          ) : (
+            <ul aria-label="Sugestões" className="border border-border bg-card">
+              {pendentes.map((sugestao) => (
                 <LinhaDaSugestao
                   key={sugestao.id}
+                  fazendaId={leitura.fazendaId}
                   sugestao={sugestao}
                   aoAgir={(acao) => {
-                    if (acao === ESTA_CERTO) setCerta(sugestao);
+                    if (acao === ESTA_CERTO || acao === CORRIGIR) setDialogo({ sugestao, acao });
                     else {
                       setTratadas([...tratadas, sugestao.id]);
                       simular();
@@ -96,29 +113,36 @@ export function TelaSugestoes() {
                   }}
                 />
               ))}
-          </ul>
+            </ul>
+          )}
           <p className="text-[13px] leading-[18px] text-muted-foreground">
             “Está certo” pede uma frase de motivo e ensina a regra a não avisar de novo para este lote.
           </p>
-          {certa === undefined ? null : (
+          {dialogo === undefined ? null : (
             <DialogoComMotivo
-              titulo="Está certo"
-              rotuloDoCampo="Motivo (a regra não avisa de novo para este lote)"
-              textoDoBotao="Confirmar que está certo"
+              titulo={dialogo.acao}
+              rotuloDoCampo={
+                dialogo.acao === CORRIGIR ? 'Valor correto' : 'Motivo (a regra não avisa de novo para este lote)'
+              }
+              textoDoBotao={dialogo.acao === CORRIGIR ? 'Registrar correção' : 'Confirmar que está certo'}
               exigeMotivo="sim"
+              mensagemDaFalta={dialogo.acao === CORRIGIR ? 'Informe o valor correto' : 'Escreva o motivo'}
               aoFechar={() => {
-                setCerta(undefined);
+                setDialogo(undefined);
               }}
               aoConfirmar={() => {
-                setTratadas([...tratadas, certa.id]);
-                setCerta(undefined);
+                setTratadas([...tratadas, dialogo.sugestao.id]);
+                setDialogo(undefined);
                 simular();
               }}
-            />
+            >
+              <p className="text-sm leading-5 text-foreground">{dialogo.sugestao.titulo}</p>
+            </DialogoComMotivo>
           )}
           {aviso}
         </>
-      )}
+        );
+      }}
     </PaginaDaAba>
   );
 }

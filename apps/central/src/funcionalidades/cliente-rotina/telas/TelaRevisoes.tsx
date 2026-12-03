@@ -1,9 +1,9 @@
 import type { ItemDeRevisaoDaTelaDeRotina } from '@central/aplicacao';
-import { Botao, cn } from '@central/ui';
+import { cn } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
-import { PainelDaComparacao } from '../componentes/PainelDaComparacao.tsx';
+import { DetalheDaRevisao } from '../componentes/DetalheDaRevisao.tsx';
 
 export const prancheta = 'T-263' as const;
 
@@ -31,33 +31,6 @@ function ItemDaFila(props: {
       <span className="font-semibold text-foreground">{item.titulo}</span>
       <span className="text-[13px] text-muted-foreground">{item.apoio}</span>
     </button>
-  );
-}
-
-function DetalheDoItem(props: { readonly item: ItemDeRevisaoDaTelaDeRotina; readonly aoDecidir: () => void }) {
-  const { item } = props;
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      {item.comparacao === null ? (
-        <p className="border border-border bg-card p-4 text-sm leading-5 text-foreground">
-          {item.titulo}. {item.apoio}. Compare os lançamentos no histórico de distribuições antes de decidir.
-        </p>
-      ) : (
-        <PainelDaComparacao comparacao={item.comparacao} aoDecidir={props.aoDecidir} />
-      )}
-      {item.aviso === null ? null : (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-l-3 border-status-danger bg-status-danger-soft p-4 text-sm leading-5 text-status-danger">
-          <p className="min-w-0 flex-1">{item.aviso}</p>
-          <div className="flex flex-wrap gap-x-3">
-            {item.acoesDoAviso.map((acao) => (
-              <Botao key={acao} variante="texto" onClick={props.aoDecidir}>
-                {acao}
-              </Botao>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -98,7 +71,9 @@ export function TelaRevisoes() {
               {atual === undefined ? (
                 <p className="text-sm leading-5 text-muted-foreground">Nenhuma revisão pendente.</p>
               ) : (
-                <DetalheDoItem
+                <DetalheDaRevisao
+                  key={atual.id}
+                  fazendaId={leitura.fazendaId}
                   item={atual}
                   aoDecidir={() => {
                     setResolvidos([...resolvidos, atual.id]);

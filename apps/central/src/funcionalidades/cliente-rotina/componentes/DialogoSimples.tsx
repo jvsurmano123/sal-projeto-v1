@@ -7,6 +7,7 @@ export function DialogoComMotivo(props: {
   readonly rotuloDoCampo: string;
   readonly textoDoBotao: string;
   readonly exigeMotivo: 'sim' | 'nao';
+  readonly mensagemDaFalta?: string;
   readonly aoFechar: () => void;
   readonly aoConfirmar: (motivo: string) => void;
   readonly children?: ReactNode;
@@ -29,7 +30,7 @@ export function DialogoComMotivo(props: {
               props.aoConfirmar(motivo);
             }}
           >
-            {faltaMotivo ? 'Escreva o motivo' : props.textoDoBotao}
+            {faltaMotivo ? (props.mensagemDaFalta ?? 'Escreva o motivo') : props.textoDoBotao}
           </Botao>
         </>
       }

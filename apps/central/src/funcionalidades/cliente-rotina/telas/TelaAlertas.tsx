@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
 import { DialogoComMotivo } from '../componentes/DialogoSimples.tsx';
+import { destinoDaAcao } from '../componentes/destinos.ts';
+import { LinkDeTexto } from '../componentes/LinkDeTexto.tsx';
 
 export const prancheta = 'T-262' as const;
 
 const DISPENSAR = 'Dispensar com motivo';
 
 function CartaoDoAlerta(props: {
+  readonly fazendaId: string;
   readonly alerta: AlertaDaTelaDeRotina;
   readonly aoAgir: (acao: string) => void;
 }) {
@@ -21,18 +24,28 @@ function CartaoDoAlerta(props: {
         <span>{alerta.texto}</span>
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {alerta.acoes.map((acao) => (
-          <Botao
-            key={acao}
-            variante="texto"
-            aria-label={`${acao} · ${alerta.id}`}
-            onClick={() => {
-              props.aoAgir(acao);
-            }}
-          >
-            {acao}
-          </Botao>
-        ))}
+        {alerta.acoes.map((acao) => {
+          const destino = destinoDaAcao(props.fazendaId, acao);
+          if (destino !== undefined) {
+            return (
+              <LinkDeTexto key={acao} para={destino}>
+                {acao}
+              </LinkDeTexto>
+            );
+          }
+          return (
+            <Botao
+              key={acao}
+              variante="texto"
+              aria-label={`${acao} · ${alerta.id}`}
+              onClick={() => {
+                props.aoAgir(acao);
+              }}
+            >
+              {acao}
+            </Botao>
+          );
+        })}
       </div>
     </li>
   );
@@ -50,19 +63,26 @@ export function TelaAlertas() {
         const ativos = dados.alertas.filter((alerta) => !dispensados.includes(alerta.id));
         return (
           <>
-            <p className="text-sm leading-5 text-muted-foreground">{ativos.length} alertas ativos</p>
-            <ul aria-label="Alertas" className="border border-border bg-card px-4">
-              {ativos.map((alerta) => (
-                <CartaoDoAlerta
-                  key={alerta.id}
-                  alerta={alerta}
-                  aoAgir={(acao) => {
-                    if (acao === DISPENSAR) setDispensando(alerta);
-                    else simular();
-                  }}
-                />
-              ))}
-            </ul>
+            <p className="text-sm leading-5 text-muted-foreground">
+              {ativos.length} {ativos.length === 1 ? 'alerta ativo' : 'alertas ativos'}
+            </p>
+            {ativos.length === 0 ? (
+              <p className="text-sm leading-5 text-foreground">Nenhum alerta ativo para este cliente.</p>
+            ) : (
+              <ul aria-label="Alertas" className="border border-border bg-card px-4">
+                {ativos.map((alerta) => (
+                  <CartaoDoAlerta
+                    key={alerta.id}
+                    fazendaId={leitura.fazendaId}
+                    alerta={alerta}
+                    aoAgir={(acao) => {
+                      if (acao === DISPENSAR) setDispensando(alerta);
+                      else simular();
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
             {dispensando === undefined ? null : (
               <DialogoComMotivo
                 titulo="Dispensar alerta"

@@ -30,6 +30,7 @@ export function PainelDaComparacao(props: {
   const [motivo, setMotivo] = useState('');
   const { aparelho, sistema } = comparacao;
   const diferencaSacos = Math.abs(aparelho.sacos - sistema.sacos);
+  const faltaMotivo = motivo.trim() === '';
   const diferencaKg = Math.abs(aparelho.kg - sistema.kg);
   return (
     <section aria-label="Comparação do conflito" className="flex flex-col border border-border bg-card">
@@ -59,14 +60,19 @@ export function PainelDaComparacao(props: {
           }}
         />
         <div className="flex flex-wrap justify-end gap-2">
-          <Botao variante="secundario" onClick={props.aoDecidir}>
+          <Botao variante="secundario" disabled={faltaMotivo} onClick={props.aoDecidir}>
             Ajustar valor...
           </Botao>
-          <Botao variante="secundario" onClick={props.aoDecidir}>
+          <Botao variante="secundario" disabled={faltaMotivo} onClick={props.aoDecidir}>
             Manter os {sistema.sacos} do sistema
           </Botao>
-          <Botao onClick={props.aoDecidir}>Aceitar os {aparelho.sacos} do aparelho</Botao>
+          <Botao disabled={faltaMotivo} onClick={props.aoDecidir}>
+            Aceitar os {aparelho.sacos} do aparelho
+          </Botao>
         </div>
+        {faltaMotivo ? (
+          <p className="text-[13px] leading-[18px] text-muted-foreground">Escreva o motivo para liberar a decisão.</p>
+        ) : null}
         <p className="text-[13px] leading-[18px] text-muted-foreground">{comparacao.quemDecide}</p>
       </div>
     </section>

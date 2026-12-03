@@ -74,18 +74,22 @@ export function TelaAcoes() {
                 { valor: 'aberta', rotulo: `Abertas · ${contar(abertas, 'aberta')}` },
               ]}
             />
-            <ul aria-label="Ações" className="border border-border bg-card px-4">
-              {visiveis.map((acao) => (
-                <LinhaDaAcao
-                  key={acao.id}
-                  acao={acao}
-                  aoConcluir={() => {
-                    setFeitas([...feitas, acao.id]);
-                    simular();
-                  }}
-                />
-              ))}
-            </ul>
+            {visiveis.length === 0 ? (
+              <p className="text-sm leading-5 text-muted-foreground">Nenhuma ação nesta situação.</p>
+            ) : (
+              <ul aria-label="Ações" className="border border-border bg-card px-4">
+                {visiveis.map((acao) => (
+                  <LinhaDaAcao
+                    key={acao.id}
+                    acao={acao}
+                    aoConcluir={() => {
+                      setFeitas([...feitas, acao.id]);
+                      simular();
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
             <p className="text-sm leading-5 text-muted-foreground">
               {dados.concluidasNoAno + feitas.length} concluídas este ano
             </p>
@@ -95,6 +99,7 @@ export function TelaAcoes() {
                 rotuloDoCampo="O que precisa ser feito"
                 textoDoBotao="Criar ação"
                 exigeMotivo="sim"
+                mensagemDaFalta="Descreva a ação"
                 aoFechar={() => {
                   setAbrindo('nao');
                 }}

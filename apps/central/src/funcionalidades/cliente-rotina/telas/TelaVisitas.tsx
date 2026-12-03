@@ -59,6 +59,7 @@ export function TelaVisitas() {
               rotuloDoCampo="Assunto da visita"
               textoDoBotao="Agendar visita"
               exigeMotivo="sim"
+              mensagemDaFalta="Informe o assunto"
               aoFechar={() => {
                 setAbrindo('nao');
               }}
