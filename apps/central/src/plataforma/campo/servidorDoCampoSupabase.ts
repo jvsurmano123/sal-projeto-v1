@@ -21,16 +21,19 @@ function resultadoDoEvento(
   return idDoEvento === undefined ? null : { id: idDoEvento, situacao, erro };
 }
 
+type Remessa = { readonly fazendaId: string; readonly lancamentos: ReadonlyArray<LancamentoDoCampo> };
+
 async function registrar(
   cliente: ClienteSupabase,
   aparelhoId: () => string,
-  fazendaId: string,
-  lancamentos: ReadonlyArray<LancamentoDoCampo>,
+  { fazendaId, lancamentos }: Remessa,
 ): Promise<Resultado<ReadonlyArray<ResultadoDoEnvio>, FalhaDeConexao>> {
   const corpo = { fazendaId, aparelhoId: aparelhoId(), eventos: lancamentos };
   const chamada = await cliente.functions.invoke<unknown>(FUNCAO, { body: corpo });
   if (chamada.error !== null) {
-    return falha(chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' });
+    return falha(
+      chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
+    );
   }
   const lida = esquemaDaResposta.safeParse(chamada.data);
   if (!lida.success || !lida.data.ok) return falha({ codigo: 'falha_no_servidor' });
@@ -50,6 +53,6 @@ export function criarServidorDoCampoSupabase(cliente: ClienteSupabase, aparelhoI
       const lido = esquemaDoPacoteDoCampo.safeParse(data);
       return lido.success ? sucesso(lido.data) : falha({ codigo: 'falha_no_servidor' });
     },
-    registrar: (fazendaId, lancamentos) => registrar(cliente, aparelhoId, fazendaId, lancamentos),
+    registrar: (fazendaId, lancamentos) => registrar(cliente, aparelhoId, { fazendaId, lancamentos }),
   };
 }

@@ -35,7 +35,9 @@ function LinhaDaPendencia({ item, aoDescartar }: { readonly item: ItemDaFila; re
       {recusado ? (
         <>
           <p className="text-sm leading-5 text-status-danger">
-            {erro === null ? 'O servidor não aceitou este lançamento.' : (ERROS[erro.codigo] ?? `Motivo: ${erro.codigo}`)}
+            {erro === null
+              ? 'O servidor não aceitou este lançamento.'
+              : (ERROS[erro.codigo] ?? `Motivo: ${erro.codigo}`)}
           </p>
           <Botao variante="secundario" onClick={aoDescartar} className="self-start">
             Descartar
@@ -46,17 +48,47 @@ function LinhaDaPendencia({ item, aoDescartar }: { readonly item: ItemDaFila; re
   );
 }
 
+function ConfirmarDescarte({
+  aoCancelar,
+  aoConfirmar,
+}: {
+  readonly aoCancelar: () => void;
+  readonly aoConfirmar: () => void;
+}) {
+  return (
+    <div
+      role="alertdialog"
+      aria-label="Descartar lançamento"
+      className="flex flex-col gap-3 border-2 border-destructive bg-card p-4"
+    >
+      <p className="text-base">O lançamento sai do aparelho e não será enviado. Isso não pode ser desfeito.</p>
+      <div className="flex gap-2">
+        <Botao variante="secundario" onClick={aoCancelar}>
+          Cancelar
+        </Botao>
+        <Botao variante="perigo" onClick={aoConfirmar}>
+          Descartar
+        </Botao>
+      </div>
+    </div>
+  );
+}
+
 export function TelaPendencias() {
   const { campo, perfil, online, envio, sincronizar, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo } = useCasosDoCampo();
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const meus = campo.fila.filter(({ autorId }) => autorId === perfil.usuarioId).toReversed();
-  const deOutros = campo.fila.filter(({ autorId, situacao }) => autorId !== perfil.usuarioId && situacao === 'aguardando_envio');
+  const deOutros = campo.fila.filter(
+    ({ autorId, situacao }) => autorId !== perfil.usuarioId && situacao === 'aguardando_envio',
+  );
   const pendentes = meus.filter(({ situacao }) => situacao === 'aguardando_envio').length;
   return (
     <TelaDoCampo titulo="Sincronização e pendências" subtitulo={`${String(pendentes)} no aparelho`}>
       <BotaoDeCampo
-        onClick={() => void sincronizar()}
+        onClick={() => {
+          void sincronizar();
+        }}
         carregando={envio.tipo === 'enviando'}
         {...(online ? {} : { oQueFalta: 'Sem sinal: envia sozinho quando conectar' })}
       >
@@ -83,29 +115,23 @@ export function TelaPendencias() {
             <LinhaDaPendencia
               key={item.lancamento.id}
               item={item}
-              aoDescartar={() => setConfirmar(item.lancamento.id)}
+              aoDescartar={() => {
+                setConfirmar(item.lancamento.id);
+              }}
             />
           ))}
         </ul>
       )}
       {confirmar === null ? null : (
-        <div role="alertdialog" aria-label="Descartar lançamento" className="flex flex-col gap-3 border-2 border-destructive bg-card p-4">
-          <p className="text-base">O lançamento sai do aparelho e não será enviado. Isso não pode ser desfeito.</p>
-          <div className="flex gap-2">
-            <Botao variante="secundario" onClick={() => setConfirmar(null)}>
-              Cancelar
-            </Botao>
-            <Botao
-              variante="perigo"
-              onClick={() => {
-                void descartarDoCampo({ fazendaId, id: confirmar, autorId: perfil.usuarioId });
-                setConfirmar(null);
-              }}
-            >
-              Descartar
-            </Botao>
-          </div>
-        </div>
+        <ConfirmarDescarte
+          aoCancelar={() => {
+            setConfirmar(null);
+          }}
+          aoConfirmar={() => {
+            void descartarDoCampo({ fazendaId, id: confirmar, autorId: perfil.usuarioId });
+            setConfirmar(null);
+          }}
+        />
       )}
     </TelaDoCampo>
   );

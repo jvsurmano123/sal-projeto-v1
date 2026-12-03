@@ -18,7 +18,7 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
     servidor: criarServidorDoCampoSupabase(cliente, idDoAparelho(janela.localStorage)),
     guarda: criarGuardaDoPerfilDexie(banco),
     perfil: {
-      lerPerfil: () => lerPerfilDoCampo(cliente, () => new Date()),
+      lerPerfil: () => lerPerfilDoCampo(cliente, () => new Date(relogioDoAparelho.agora())),
       sair: async () => {
         const { error } = await cliente.auth.signOut();
         if (error !== null) await cliente.auth.signOut({ scope: 'local' });

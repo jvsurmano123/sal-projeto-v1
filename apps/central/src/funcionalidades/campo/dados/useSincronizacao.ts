@@ -4,7 +4,11 @@ import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
 export type EstadoDoEnvio =
   | { readonly tipo: 'parado'; readonly ultimoEnvioEm: string | null }
   | { readonly tipo: 'enviando'; readonly ultimoEnvioEm: string | null }
-  | { readonly tipo: 'falhou'; readonly ultimoEnvioEm: string | null; readonly motivo: 'sem_conexao' | 'falha_no_servidor' };
+  | {
+      readonly tipo: 'falhou';
+      readonly ultimoEnvioEm: string | null;
+      readonly motivo: 'sem_conexao' | 'falha_no_servidor';
+    };
 
 const INTERVALO_DO_ENVIO_EM_MS = 60_000;
 
@@ -38,11 +42,15 @@ export function useSincronizacao(fazendaId: string, autorId: string) {
   );
 
   useEffect(() => {
-    if (conexao.estaOnline()) void sincronizar();
-    const relogio = setInterval(() => {
+    const tentar = () => {
       if (conexao.estaOnline()) void sincronizar();
-    }, INTERVALO_DO_ENVIO_EM_MS);
-    return () => clearInterval(relogio);
+    };
+    const primeira = setTimeout(tentar, 0);
+    const relogio = setInterval(tentar, INTERVALO_DO_ENVIO_EM_MS);
+    return () => {
+      clearTimeout(primeira);
+      clearInterval(relogio);
+    };
   }, [conexao, sincronizar]);
 
   return { online, envio, sincronizar };

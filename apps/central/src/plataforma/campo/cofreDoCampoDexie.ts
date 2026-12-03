@@ -1,10 +1,6 @@
 import type { CofreDoCampo, ItemDaFila, MarcacaoDoItem, NovoItemDaFila } from '@central/aplicacao';
 import { liveQuery } from 'dexie';
-import type { BancoDoAparelho, LinhaDaFila } from './bancoDoAparelho.ts';
-
-function semId({ id: _id, ...item }: LinhaDaFila): ItemDaFila {
-  return item;
-}
+import type { BancoDoAparelho } from './bancoDoAparelho.ts';
 
 async function enfileirarUmaVez(banco: BancoDoAparelho, item: NovoItemDaFila): Promise<void> {
   await banco.transaction('rw', banco.fila, async () => {
@@ -30,10 +26,8 @@ export function criarCofreDoCampoDexie(banco: BancoDoAparelho): CofreDoCampo {
     guardarPacote: async (pacote) => {
       await banco.pacotes.put(pacote);
     },
-    lerFila: async (fazendaId) =>
-      (await banco.fila.where('[fazendaId+ordem]').between([fazendaId, 0], [fazendaId, Infinity]).toArray()).map(
-        semId,
-      ),
+    lerFila: async (fazendaId): Promise<ReadonlyArray<ItemDaFila>> =>
+      banco.fila.where('[fazendaId+ordem]').between([fazendaId, 0], [fazendaId, Infinity]).toArray(),
     enfileirar: (item) => enfileirarUmaVez(banco, item),
     marcar: (marcacoes) => marcarItens(banco, marcacoes),
     descartar: async (id) => {
@@ -43,8 +37,14 @@ export function criarCofreDoCampoDexie(banco: BancoDoAparelho): CofreDoCampo {
       const assinatura = liveQuery(async () => {
         const [pacotes, fila] = await Promise.all([banco.pacotes.toCollection().primaryKeys(), banco.fila.toArray()]);
         return { pacotes, fila };
-      }).subscribe({ next: () => aoMudar() });
-      return () => assinatura.unsubscribe();
+      }).subscribe({
+        next: () => {
+          aoMudar();
+        },
+      });
+      return () => {
+        assinatura.unsubscribe();
+      };
     },
   };
 }

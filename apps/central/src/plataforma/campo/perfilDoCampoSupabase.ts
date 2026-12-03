@@ -43,24 +43,40 @@ export function vinculosDasLinhas(
   });
 }
 
+type UsuarioDaSessao = { readonly id: string; readonly email?: string | undefined };
+
+async function lerUsuarioDaSessao(cliente: ClienteSupabase): Promise<Resultado<UsuarioDaSessao, ErroDoPerfil>> {
+  const sessao = await cliente.auth.getSession();
+  if (sessao.error !== null) return falha({ codigo: 'sem_conexao' });
+  const usuario = sessao.data.session?.user;
+  return usuario === undefined ? falha({ codigo: 'sem_sessao' }) : sucesso(usuario);
+}
+
+async function lerNomesDasFazendas(cliente: ClienteSupabase, ids: ReadonlyArray<string>) {
+  if (ids.length === 0) return { data: [], error: null, status: 200 };
+  return cliente.from('fazenda').select('id, nome').in('id', ids);
+}
+
+async function lerAcessosDoUsuario(cliente: ClienteSupabase, usuarioId: string) {
+  return Promise.all([
+    cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
+    cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros').eq('usuario_id', usuarioId).eq('ativo', true),
+    cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
+  ]);
+}
+
 export async function lerPerfilDoCampo(
   cliente: ClienteSupabase,
   agora: () => Date,
 ): Promise<Resultado<PerfilDoCampo, ErroDoPerfil>> {
-  const sessao = await cliente.auth.getSession();
-  if (sessao.error !== null) return falha({ codigo: 'sem_conexao' });
-  const usuario = sessao.data.session?.user;
-  if (usuario === undefined) return falha({ codigo: 'sem_sessao' });
-  const [vinculos, perfis, equipe] = await Promise.all([
-    cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuario.id),
-    cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros').eq('usuario_id', usuario.id).eq('ativo', true),
-    cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuario.id).eq('ativo', true),
-  ]);
+  const lido = await lerUsuarioDaSessao(cliente);
+  if (!lido.ok) return lido;
+  const usuario = lido.valor;
+  const [vinculos, perfis, equipe] = await lerAcessosDoUsuario(cliente, usuario.id);
   const comErro = [vinculos, perfis, equipe].find((resposta) => resposta.error !== null);
   if (comErro !== undefined) return falha(falhaDaConsulta(comErro.status));
   const vinculosLidos = vinculosDasLinhas(vinculos.data ?? [], perfis.data ?? []);
-  const ids = [...new Set(vinculosLidos.map(({ fazendaId }) => fazendaId))];
-  const fazendas = ids.length === 0 ? { data: [], error: null, status: 200 } : await cliente.from('fazenda').select('id, nome').in('id', ids);
+  const fazendas = await lerNomesDasFazendas(cliente, [...new Set(vinculosLidos.map(({ fazendaId }) => fazendaId))]);
   if (fazendas.error !== null) return falha(falhaDaConsulta(fazendas.status));
   return sucesso({
     usuarioId: usuario.id,
@@ -70,7 +86,7 @@ export async function lerPerfilDoCampo(
       vinculos: vinculosLidos,
       equipeMaxima: (equipe.data ?? []).map(({ papel }) => papel).filter(ehPapelNaEquipeMaxima),
     },
-    fazendas: (fazendas.data ?? []).map(({ id, nome }) => ({ id, nome })),
+    fazendas: fazendas.data.map(({ id, nome }) => ({ id, nome })),
     guardadoEm: agora().toISOString(),
   });
 }

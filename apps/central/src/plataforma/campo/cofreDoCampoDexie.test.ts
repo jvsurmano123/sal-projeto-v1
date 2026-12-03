@@ -88,8 +88,11 @@ function criarServidor() {
   return {
     servidor,
     gravados: () => lancamentos.gravados(),
-    ligar: (estado: boolean) => {
-      ligado = estado;
+    ligar: () => {
+      ligado = true;
+    },
+    desligar: () => {
+      ligado = false;
     },
   };
 }
@@ -103,7 +106,7 @@ describe('D-897 · cofre do aparelho no IndexedDB: nada perdido nem duplicado', 
     const nome = novoNome();
     const rede = criarServidor();
     await montar(nome, rede).sincronizar();
-    rede.ligar(false);
+    rede.desligar();
     const antes = montar(nome, rede);
     expect((await antes.lancar()).ok).toBe(true);
     expect((await antes.lancar()).ok).toBe(true);
@@ -113,7 +116,7 @@ describe('D-897 · cofre do aparelho no IndexedDB: nada perdido nem duplicado', 
       'aguardando_envio',
       'aguardando_envio',
     ]);
-    rede.ligar(true);
+    rede.ligar();
     await reaberto.sincronizar();
     await reaberto.sincronizar();
     expect(rede.gravados()).toHaveLength(2);
@@ -153,10 +156,10 @@ describe('D-897 · cofre do aparelho no IndexedDB: nada perdido nem duplicado', 
     const rede = criarServidor();
     const campo = montar(nome, rede);
     await campo.sincronizar();
-    rede.ligar(false);
+    rede.desligar();
     const sacos = (await campo.cofre.lerPacote(I.fazenda))?.suplementos[0]?.sacos ?? 0;
     for (let vez = 0; vez < Math.min(sacos, 100); vez += 1) await campo.lancar();
-    rede.ligar(true);
+    rede.ligar();
     await campo.sincronizar();
     expect(rede.gravados()).toHaveLength(Math.min(sacos, 100));
   });

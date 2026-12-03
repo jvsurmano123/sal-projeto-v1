@@ -7,10 +7,12 @@ export type LeituraDaAbertura = { readonly tipo: 'abrindo' } | AberturaDoCampo;
 export function useAberturaDoCampo() {
   const { abrirCampo } = useCasosDoCampo();
   const [leitura, setLeitura] = useState<LeituraDaAbertura>({ tipo: 'abrindo' });
-  const abrir = useCallback(() => {
+  useEffect(() => {
+    void abrirCampo().then(setLeitura);
+  }, [abrirCampo]);
+  const tentarDeNovo = useCallback(() => {
     setLeitura({ tipo: 'abrindo' });
     void abrirCampo().then(setLeitura);
   }, [abrirCampo]);
-  useEffect(abrir, [abrir]);
-  return { leitura, tentarDeNovo: abrir };
+  return { leitura, tentarDeNovo };
 }

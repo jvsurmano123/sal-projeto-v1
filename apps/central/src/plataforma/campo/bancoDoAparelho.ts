@@ -12,22 +12,25 @@ export type AudioGuardado = {
   readonly transcricao: string | null;
 };
 
-export type BancoDoAparelho = Dexie & {
-  readonly pacotes: EntityTable<PacoteDoCampo, 'fazendaId'>;
-  readonly fila: EntityTable<LinhaDaFila, 'id'>;
-  readonly perfis: EntityTable<PerfilDoCampo, 'usuarioId'>;
-  readonly audios: EntityTable<AudioGuardado, 'id'>;
-};
+export class BancoDoAparelho extends Dexie {
+  declare readonly pacotes: EntityTable<PacoteDoCampo, 'fazendaId'>;
+  declare readonly fila: EntityTable<LinhaDaFila, 'id'>;
+  declare readonly perfis: EntityTable<PerfilDoCampo, 'usuarioId'>;
+  declare readonly audios: EntityTable<AudioGuardado, 'id'>;
+
+  constructor(nome: string) {
+    super(nome);
+    this.version(1).stores({
+      pacotes: 'fazendaId',
+      fila: 'id, fazendaId, ordem, [fazendaId+ordem]',
+      perfis: 'usuarioId',
+      audios: 'id, fazendaId',
+    });
+  }
+}
 
 export const NOME_DO_BANCO_DO_APARELHO = 'central-campo';
 
 export function abrirBancoDoAparelho(nome: string = NOME_DO_BANCO_DO_APARELHO): BancoDoAparelho {
-  const banco = new Dexie(nome) as BancoDoAparelho;
-  banco.version(1).stores({
-    pacotes: 'fazendaId',
-    fila: 'id, fazendaId, ordem, [fazendaId+ordem]',
-    perfis: 'usuarioId',
-    audios: 'id, fazendaId',
-  });
-  return banco;
+  return new BancoDoAparelho(nome);
 }

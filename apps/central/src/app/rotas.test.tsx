@@ -16,10 +16,10 @@ describe('D-732 · ENG-017 · rotas da Central atrás da flag de cada bloco', ()
     expect(screen.queryByRole('heading', { name: 'Campo' })).toBeNull();
   });
 
-  it('com a flag do Bloco 2 ligada, /campo abre o início do campo', async () => {
-    abrirCentral({ ...SESSAO_DO_CONSULTOR, caminho: '/campo', flags: { blocoCampo: 'ligada', nucleo: 'desligada' } });
+  it('com a flag do Bloco 2 ligada, /campo abre o portão do campo fora do portão da Central', async () => {
+    abrirCentral({ caminho: '/campo', flags: { blocoCampo: 'ligada', nucleo: 'desligada' } });
 
-    expect(await screen.findByRole('heading', { name: 'Campo' })).toBeTruthy();
+    expect(await screen.findByText('O aparelho ainda não tem os dados da fazenda')).toBeTruthy();
   });
 
   it('endereço desconhecido mostra a página não encontrada com o caminho de volta ao início', async () => {

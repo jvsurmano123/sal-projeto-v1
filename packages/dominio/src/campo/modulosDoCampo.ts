@@ -14,26 +14,18 @@ export const MODULOS_DO_CAMPO: ReadonlyArray<ModuloDoCampo> = [
   'acoes',
 ];
 
-function acoesDoModulo(modulo: ModuloDoCampo, retiroId: string, usuarioId: string): ReadonlyArray<AcaoNaFazenda> {
-  switch (modulo) {
-    case 'distribuicao':
-      return [{ tipo: 'lancar_distribuicao', retiroId }];
-    case 'batida':
-      return [{ tipo: 'lancar_batida' }];
-    case 'estoque':
-      return [{ tipo: 'lancar_entrada_e_baixa_de_insumo' }, { tipo: 'ajustar_estoque' }];
-    case 'rebanho':
-      return [{ tipo: 'lancar_rebanho', retiroId }];
-    case 'pasto':
-      return [{ tipo: 'lancar_pasto_e_chuva', retiroId }];
-    case 'sanitario':
-      return [{ tipo: 'dar_baixa_sanitaria', retiroId }];
-    case 'tratos':
-      return [{ tipo: 'dar_baixa_de_tratos', retiroId }];
-    case 'acoes':
-      return [{ tipo: 'marcar_acao_como_feita', responsavelId: usuarioId }];
-  }
-}
+type AcoesDoModulo = (retiroId: string, usuarioId: string) => ReadonlyArray<AcaoNaFazenda>;
+
+const ACOES_DO_MODULO: Readonly<Record<ModuloDoCampo, AcoesDoModulo>> = {
+  distribuicao: (retiroId) => [{ tipo: 'lancar_distribuicao', retiroId }],
+  batida: () => [{ tipo: 'lancar_batida' }],
+  estoque: () => [{ tipo: 'lancar_entrada_e_baixa_de_insumo' }, { tipo: 'ajustar_estoque' }],
+  rebanho: (retiroId) => [{ tipo: 'lancar_rebanho', retiroId }],
+  pasto: (retiroId) => [{ tipo: 'lancar_pasto_e_chuva', retiroId }],
+  sanitario: (retiroId) => [{ tipo: 'dar_baixa_sanitaria', retiroId }],
+  tratos: (retiroId) => [{ tipo: 'dar_baixa_de_tratos', retiroId }],
+  acoes: (_retiroId, usuarioId) => [{ tipo: 'marcar_acao_como_feita', responsavelId: usuarioId }],
+};
 
 export function modulosDoCampo(
   usuario: UsuarioParaAutorizar,
@@ -43,7 +35,7 @@ export function modulosDoCampo(
   const fazenda = { id: fazendaId };
   return MODULOS_DO_CAMPO.filter((modulo) =>
     retiros.some(({ id }) =>
-      acoesDoModulo(modulo, id, usuario.id).some((acao) => autorizar(usuario, acao, fazenda).ok),
+      ACOES_DO_MODULO[modulo](id, usuario.id).some((acao) => autorizar(usuario, acao, fazenda).ok),
     ),
   );
 }
