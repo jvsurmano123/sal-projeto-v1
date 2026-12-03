@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  comporCadastroDosPastos,
   comporDocumentosDoNucleo,
   comporPadroesMaxima,
   comporRevisaoDaImportacao,
@@ -51,6 +52,17 @@ Deno.test(
   },
 );
 
+Deno.test('ADR 0010 · ENG-214 · D-820 · a composição liga o cadastro dos pastos', () => {
+  const servidor = comporCadastroDosPastos(AMBIENTE_DE_TESTE);
+
+  assert.deepEqual(Object.keys(servidor).sort(), [
+    'alterarCadastroDoPasto',
+    'cadastrarPasto',
+    'inativarPastos',
+    'lerUsuarioParaAutorizar',
+  ]);
+});
+
 Deno.test('ADR 0010 · ENG-214 · D-830 · a composição liga a conclusão da revisão da importação', () => {
   const servidor = comporRevisaoDaImportacao(AMBIENTE_DE_TESTE);
 
@@ -71,6 +83,7 @@ Deno.test(
       'criarRascunhoDoPan',
       'editarCabecasPlanejadas',
       'editarCelulaDoPan',
+      'preencherComUsoAtual',
       'publicarLotacao',
       'publicarPan',
       'publicarPlanejamentoForrageiro',

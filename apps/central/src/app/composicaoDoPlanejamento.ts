@@ -22,6 +22,7 @@ import {
 
 export type AdaptadoresDoPlanejamento = {
   readonly fuso: Fuso;
+  readonly lerFuso?: (fazendaId: string) => Promise<Fuso>;
   readonly pastagem: LeitorDePastagem;
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
@@ -35,6 +36,8 @@ export type PedidoDoPlanejamento = {
   readonly fazendaId: string;
   readonly ano: number;
 };
+
+export type PublicacaoDoPlanejamento = PedidoDoPlanejamento & { readonly versaoEsperada: number | null };
 
 export type RascunhoDoPlanejamento = PedidoDoPlanejamento & {
   readonly premissas: ReadonlyArray<PremissaDoLote>;
@@ -57,17 +60,17 @@ export function ligarCasosDeUsoDoPlanejamento(relogio: Relogio, planejamento: Ad
   const publicar = criarPublicarPlanejamentoForrageiro({ ...planejamento, relogio });
   const abrir = criarAbrirDocumentoDoPlanejamentoForrageiro({ planejamentos });
   const ajustar = criarAjustarPadraoDaFazenda({ padroes: padraoDeManejo, ajustes, relogio });
-  const fazendaDo = (fazendaId: string) => ({ id: fazendaId, fuso });
+  const fazendaDo = async (id: string) => ({ id, fuso: (await planejamento.lerFuso?.(id)) ?? fuso });
   return {
     anoDoPlanejamentoAtual: () => Number(paraDiaDaFazenda(relogio.agora(), fuso).slice(0, DIGITOS_DO_ANO)),
-    consultarPlanejamentoForrageiro: ({ usuario, fazendaId, ano }: PedidoDoPlanejamento) =>
-      consultar({ usuario, fazenda: fazendaDo(fazendaId), ano }),
-    abrirDocumentoDoPlanejamentoForrageiro: ({ usuario, fazendaId, ano }: PedidoDoPlanejamento) =>
-      abrir({ usuario, fazenda: fazendaDo(fazendaId), ano }),
-    salvarRascunhoDoPlanejamentoForrageiro: ({ fazendaId, ...pedido }: RascunhoDoPlanejamento) =>
-      salvar({ ...pedido, fazenda: fazendaDo(fazendaId) }),
-    publicarPlanejamentoForrageiro: ({ usuario, fazendaId, ano }: PedidoDoPlanejamento) =>
-      publicar({ usuario, fazenda: fazendaDo(fazendaId), ano }),
+    consultarPlanejamentoForrageiro: async ({ usuario, fazendaId, ano }: PedidoDoPlanejamento) =>
+      consultar({ usuario, fazenda: await fazendaDo(fazendaId), ano }),
+    abrirDocumentoDoPlanejamentoForrageiro: async ({ usuario, fazendaId, ano }: PedidoDoPlanejamento) =>
+      abrir({ usuario, fazenda: await fazendaDo(fazendaId), ano }),
+    salvarRascunhoDoPlanejamentoForrageiro: async ({ fazendaId, ...pedido }: RascunhoDoPlanejamento) =>
+      salvar({ ...pedido, fazenda: await fazendaDo(fazendaId) }),
+    publicarPlanejamentoForrageiro: async ({ usuario, fazendaId, ano }: PublicacaoDoPlanejamento) =>
+      publicar({ usuario, fazenda: await fazendaDo(fazendaId), ano }),
     ajustarPremissasDaFazenda: (pedido: AjusteDasPremissasDaFazenda) => ajustar(pedido),
   };
 }

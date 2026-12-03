@@ -45,7 +45,11 @@ export function TelaEntrar({
   const navegar = useNavigate();
   const [acesso, setAcesso] = useState<AcessoACentral | undefined>(undefined);
   const { estado, entrar } = useEntrarNaCentral((recebido) => {
-    if (recebido.tipo === 'liberado' || fazendaNaCentral === 'ligada') {
+    if (
+      recebido.tipo === 'liberado' ||
+      fazendaNaCentral === 'ligada' ||
+      caminhoDeVolta(parametros).startsWith('/campo')
+    ) {
       void navegar(caminhoDeVolta(parametros), { replace: true });
       return;
     }

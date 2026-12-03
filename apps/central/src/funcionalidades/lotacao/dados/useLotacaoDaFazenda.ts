@@ -97,9 +97,14 @@ function revisaoLida(leitura: LeituraDaLotacao): number {
     : REVISAO_DE_DOCUMENTO_NOVO;
 }
 
+function versaoLida(leitura: LeituraDaLotacao): number | null {
+  return leitura.tipo === 'pronta' ? (leitura.lotacao.documento?.versoes.at(-1)?.numero ?? null) : null;
+}
+
 export function useLotacaoDaFazenda(fazendaId: string) {
   const { casos, leitura, recarregar, tentarDeNovo } = useLeituraDaLotacao(fazendaId);
   const revisao = revisaoLida(leitura);
+  const versaoEsperada = versaoLida(leitura);
 
   const agir = useCallback(
     async (acao: (usuario: UsuarioParaAutorizar) => Promise<ResultadoDaAcao>): Promise<ResultadoDaAcao> => {
@@ -121,8 +126,8 @@ export function useLotacaoDaFazenda(fazendaId: string) {
   );
 
   const publicar = useCallback(
-    () => agir(async (usuario) => paraAcao(await casos.publicarLotacao({ usuario, fazendaId }))),
-    [agir, casos, fazendaId],
+    () => agir(async (usuario) => paraAcao(await casos.publicarLotacao({ usuario, fazendaId, versaoEsperada }))),
+    [agir, casos, fazendaId, versaoEsperada],
   );
 
   return { leitura, tentarDeNovo, salvar, publicar };

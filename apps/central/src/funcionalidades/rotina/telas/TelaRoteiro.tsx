@@ -1,14 +1,7 @@
 import type { Visita } from '@central/dominio';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, CAMINHOS_DA_MAXIMA, LinkComoBotao, MolduraDaPagina } from '../../casca';
-import {
-  ConteudoDaLeitura,
-  diasDaSemanaDe,
-  nomeDoDia,
-  textoDoDia,
-  useFazendasDaCarteira,
-  Vazio,
-} from '../../comum';
+import { ConteudoDaLeitura, diasDaSemanaDe, nomeDoDia, textoDoDia, useFazendasDaCarteira, Vazio } from '../../comum';
 import { useVisitas } from '../dados/leituras.ts';
 
 export const prancheta = 'T-103' as const;
@@ -28,9 +21,7 @@ function OrdemDasVisitas({ visitas }: { readonly visitas: ReadonlyArray<Visita> 
             </span>
             <span className="text-rotulo text-muted-foreground">{visita.objetivo}</span>
           </span>
-          <span className="shrink-0 text-sm leading-[18px] font-semibold tabular-nums">
-            {visita.hora.slice(0, 5)}
-          </span>
+          <span className="shrink-0 text-sm leading-[18px] font-semibold tabular-nums">{visita.hora.slice(0, 5)}</span>
         </li>
       ))}
     </ol>
@@ -67,9 +58,7 @@ export function TelaRoteiro() {
         {(todas) => {
           const visitas = todas.filter(({ situacao }) => situacao !== 'cancelada');
           if (visitas.length === 0) return <Vazio titulo="Nenhuma visita na semana">Agende a primeira visita.</Vazio>;
-          return (
-            <CartaoDaOrdem visitas={visitas} />
-          );
+          return <CartaoDaOrdem visitas={visitas} />;
         }}
       </ConteudoDaLeitura>
       <LinkComoBotao para={CAMINHOS_DA_MAXIMA.agenda}>Voltar à agenda</LinkComoBotao>

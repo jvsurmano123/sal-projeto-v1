@@ -8,7 +8,9 @@ import {
   ProvedorDaRevisaoDaImportacao,
   type FazendaDaRevisao,
 } from '../../revisao-da-importacao';
-import { ABAS_DO_NUCLEO, abaDoEndereco, enderecoDaFazenda, type AbaDoNucleo } from '../caminhos.ts';
+import { ABAS_DO_CLIENTE, telaDeEntradaDoGrupo, telaDoEndereco, type AbaDoNucleo } from '../abasDoCliente.ts';
+import { enderecoDaFazenda } from '../caminhos.ts';
+import { NavegacaoDaAba } from '../componentes/NavegacaoDaAba.tsx';
 import { FalhaDaLeitura } from '../componentes/FalhaDaLeitura.tsx';
 import { SeletorDeFazenda } from '../componentes/SeletorDeFazenda.tsx';
 import { useFazendaDaCarteira } from '../dados/useFazendaDaCarteira.ts';
@@ -43,7 +45,7 @@ function CabecalhoDaFazenda(props: {
   const { aberta, aba } = props;
   const { fazenda, fazendasDoCliente } = aberta;
   return (
-    <header className="flex flex-col gap-4 px-12 pt-8">
+    <header className="flex flex-col gap-4 px-4 pt-6 lg:px-12 lg:pt-8">
       <nav aria-label="Trilha">
         <ol className="flex items-center gap-2 text-[13px] leading-4">
           <li>
@@ -75,30 +77,31 @@ function CabecalhoDaFazenda(props: {
 function FazendaAbertaComAbas({ aberta }: { readonly aberta: FazendaAberta }) {
   const local = useLocation();
   const navegar = useNavigate();
-  const aba = abaDoEndereco(local.pathname);
+  const { grupo, tela } = telaDoEndereco(local.pathname);
   const naRevisao = estaNaRevisao(local.pathname) ? 'na_revisao' : 'nas_abas';
   const { fazendaId } = aberta.fazenda;
   const fazendaDaRevisao: FazendaDaRevisao = {
     nome: aberta.fazenda.nome,
-    enderecoDasAbas: enderecoDaFazenda(fazendaId),
+    enderecoDasAbas: enderecoDaFazenda(fazendaId, 'pastos'),
   };
   return (
     <ProvedorDaRevisaoDaImportacao fazendaId={fazendaId}>
       <div className="mx-auto flex w-full max-w-conteudo flex-col gap-4">
-        <CabecalhoDaFazenda aberta={aberta} aba={aba} naRevisao={naRevisao} />
+        <CabecalhoDaFazenda aberta={aberta} aba={tela} naRevisao={naRevisao} />
         {naRevisao === 'na_revisao' ? (
           <Outlet context={fazendaDaRevisao} />
         ) : (
-          <div className="[&_[role=tablist]]:px-12">
+          <div className="[&_[role=tablist]]:px-4 lg:[&_[role=tablist]]:px-12">
             <Abas
               rotulo="Abas da fazenda"
-              abas={ABAS_DO_NUCLEO}
-              ativa={aba}
+              abas={ABAS_DO_CLIENTE}
+              ativa={grupo.id}
               aoMudar={(destino) => {
-                const proxima = ABAS_DO_NUCLEO.find((candidata) => candidata.id === destino);
-                if (proxima !== undefined) void navegar(enderecoDaFazenda(fazendaId, proxima.id));
+                const proxima = telaDeEntradaDoGrupo(destino);
+                if (proxima !== undefined) void navegar(enderecoDaFazenda(fazendaId, proxima));
               }}
             >
+              <NavegacaoDaAba fazendaId={fazendaId} grupo={grupo} ativa={tela} />
               <Outlet />
             </Abas>
           </div>

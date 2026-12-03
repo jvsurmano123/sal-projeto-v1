@@ -1,0 +1,52 @@
+import {
+  ligarCampoNoAparelho,
+  type CasosDeUsoDoCampo,
+  type ConexaoDoAparelho,
+  type ErroDoPerfil,
+  type PerfilDoCampo,
+} from '@central/aplicacao';
+import { falha, type Resultado } from '@central/dominio';
+import { geradorDeIdDoAparelho } from '../ids.ts';
+import { transcritorDaVozExemplo } from '../memoria/transcritorDaVozExemplo.ts';
+import { relogioDoAparelho } from '../relogio.ts';
+import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
+import { abrirBancoDoAparelho } from './bancoDoAparelho.ts';
+import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
+import { criarConexaoDoNavegador } from './conexaoDoNavegador.ts';
+import { criarGuardaDoPerfilDexie } from './guardaDoPerfilDexie.ts';
+import { idDoAparelho } from './idDoAparelho.ts';
+import { lerPerfilDoCampo } from './perfilDoCampoSupabase.ts';
+import { criarServidorDoCampoSupabase } from './servidorDoCampoSupabase.ts';
+
+const PRAZO_PARA_LER_O_PERFIL_EM_MS = 5000;
+
+function lerPerfilSeHouverSinal(cliente: ClienteSupabase, conexao: ConexaoDoAparelho) {
+  if (!conexao.estaOnline()) return Promise.resolve(falha({ codigo: 'sem_conexao' as const }));
+  const prazo = new Promise<Resultado<PerfilDoCampo, ErroDoPerfil>>((resolver) => {
+    setTimeout(() => {
+      resolver(falha({ codigo: 'sem_conexao' }));
+    }, PRAZO_PARA_LER_O_PERFIL_EM_MS);
+  });
+  return Promise.race([lerPerfilDoCampo(cliente, () => new Date(relogioDoAparelho.agora())), prazo]);
+}
+
+export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window): CasosDeUsoDoCampo {
+  const banco = abrirBancoDoAparelho();
+  const conexao = criarConexaoDoNavegador(janela);
+  return ligarCampoNoAparelho({
+    cofre: criarCofreDoCampoDexie(banco),
+    servidor: criarServidorDoCampoSupabase(cliente, idDoAparelho(janela.localStorage)),
+    guarda: criarGuardaDoPerfilDexie(banco),
+    perfil: {
+      lerPerfil: () => lerPerfilSeHouverSinal(cliente, conexao),
+      sair: async () => {
+        const { error } = await cliente.auth.signOut();
+        if (error !== null) await cliente.auth.signOut({ scope: 'local' });
+      },
+    },
+    relogio: relogioDoAparelho,
+    ids: geradorDeIdDoAparelho,
+    voz: transcritorDaVozExemplo,
+    conexao,
+  });
+}

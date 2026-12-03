@@ -1,0 +1,93 @@
+import {
+  autorizar,
+  type AcaoNaFazenda,
+  type Autorizacao,
+  type RecusaNaFazenda,
+  type UsuarioParaAutorizar,
+} from '../autorizacao/autorizar.ts';
+import type { Resultado } from '../compartilhado/resultado.ts';
+import { falha, sucesso } from '../compartilhado/resultado.ts';
+import { acharLote, recusar, retiroDoPasto } from './apoio.ts';
+import type { ErroDoCampo, FatoDoCampo, FatoDoTipo, PayloadsDoCampo, TipoDeLancamento } from './lancamento.ts';
+import type { PacoteDoCampo } from './pacoteDoCampo.ts';
+
+type Acoes = Resultado<ReadonlyArray<AcaoNaFazenda>, ErroDoCampo>;
+
+type AcaoPorRetiro =
+  'lancar_distribuicao' | 'lancar_rebanho' | 'lancar_pasto_e_chuva' | 'dar_baixa_sanitaria' | 'dar_baixa_de_tratos';
+
+function noRetiro(tipo: AcaoPorRetiro, retiroId: string | undefined): Acoes {
+  return retiroId === undefined ? recusar('retiro_nao_encontrado') : sucesso([{ tipo, retiroId }]);
+}
+
+function doLote(pacote: PacoteDoCampo, tipo: AcaoPorRetiro, loteId: string): Acoes {
+  const lote = acharLote(pacote, loteId);
+  if (lote === undefined) return recusar('lote_nao_encontrado', 'loteId');
+  return noRetiro(tipo, retiroDoPasto(pacote, lote.pastoId));
+}
+
+type AcoesPorTipo = {
+  readonly [T in TipoDeLancamento]: (pacote: PacoteDoCampo, payload: PayloadsDoCampo[T]) => Acoes;
+};
+
+const fixa = (acao: AcaoNaFazenda) => () => sucesso([acao]);
+
+const noRebanho = (pacote: PacoteDoCampo, { loteId }: { readonly loteId: string }) =>
+  doLote(pacote, 'lancar_rebanho', loteId);
+
+const ACOES: AcoesPorTipo = {
+  distribuicao: (pacote, { modo, cochoId }) =>
+    modo === 'retroativo'
+      ? sucesso([{ tipo: 'lancar_distribuicao_retroativa' }])
+      : noRetiro('lancar_distribuicao', retiroDoCocho(pacote, cochoId)),
+  batida: fixa({ tipo: 'lancar_batida' }),
+  estoque_entrada: fixa({ tipo: 'lancar_entrada_e_baixa_de_insumo' }),
+  estoque_baixa: fixa({ tipo: 'lancar_entrada_e_baixa_de_insumo' }),
+  estoque_ajuste: fixa({ tipo: 'ajustar_estoque' }),
+  nascimento: noRebanho,
+  morte: noRebanho,
+  pesagem: noRebanho,
+  mudanca_categoria: noRebanho,
+  desmama: noRebanho,
+  transferencia: fixa({ tipo: 'transferir_entre_pastos' }),
+  compra: fixa({ tipo: 'comprar_vender_ou_abater' }),
+  venda: fixa({ tipo: 'comprar_vender_ou_abater' }),
+  abate: fixa({ tipo: 'comprar_vender_ou_abater' }),
+  avaliacao_pasto: (pacote, { pastoId }) => noRetiro('lancar_pasto_e_chuva', retiroDoPasto(pacote, pastoId)),
+  chuva: (_, { retiroId }) => noRetiro('lancar_pasto_e_chuva', retiroId),
+  vedacao: fixa({ tipo: 'registrar_vedacao' }),
+  aplicacao_sanitaria: (pacote, { loteId }) => doLote(pacote, 'dar_baixa_sanitaria', loteId),
+  trato_executado: (pacote, { pastoId }) => noRetiro('dar_baixa_de_tratos', retiroDoPasto(pacote, pastoId)),
+  acao_feita: (pacote, { acaoId }) => daAcao(pacote, acaoId),
+  acao_comentada: fixa({ tipo: 'ver_a_fazenda' }),
+};
+
+function retiroDoCocho(pacote: PacoteDoCampo, cochoId: string): string | undefined {
+  return retiroDoPasto(pacote, pacote.cochos.find(({ id }) => id === cochoId)?.pastoId ?? null);
+}
+
+function daAcao(pacote: PacoteDoCampo, acaoId: string): Acoes {
+  const acao = pacote.acoes.find(({ id }) => id === acaoId);
+  if (acao === undefined) return recusar('acao_nao_encontrada', 'acaoId');
+  return sucesso([{ tipo: 'marcar_acao_como_feita', responsavelId: acao.responsavelId }]);
+}
+
+export function acoesDoLancamento<T extends TipoDeLancamento>(pacote: PacoteDoCampo, fato: FatoDoTipo<T>): Acoes {
+  return ACOES[fato.tipo](pacote, fato.payload);
+}
+
+export function autorizarLancamento(
+  pacote: PacoteDoCampo,
+  fato: FatoDoCampo,
+  usuario: UsuarioParaAutorizar,
+): Resultado<Autorizacao['decisao'], ErroDoCampo | RecusaNaFazenda> {
+  const acoes = acoesDoLancamento(pacote, fato);
+  if (!acoes.ok) return acoes;
+  let decisao: Autorizacao['decisao'] = 'pode';
+  for (const acao of acoes.valor) {
+    const autorizado = autorizar(usuario, acao, { id: pacote.fazendaId });
+    if (!autorizado.ok) return falha(autorizado.erro);
+    if (autorizado.valor.decisao === 'pode_com_aprovacao') decisao = 'pode_com_aprovacao';
+  }
+  return sucesso(decisao);
+}

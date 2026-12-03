@@ -99,6 +99,13 @@ O modelo tem **cinco camadas**:
 - `periodo_vedacao` (D-331, D-917): fazenda_id, pasto_id, inicio, fim (obrigatório e maior ou igual ao início), motivo (`vedacao` | `reforma`), evento_id (o evento `vedacao` que o criou, D-707), ativo (falso quando o evento é anulado) e criado_em. A Edge Function `registrar-vedacao` (issue 342) grava por `central.registrar_vedacao_do_pasto` (só `service_role`): a chave do comando é o `id` do evento `vedacao` (dia do fato = início), e repetir a chave não cria outro período (ENG-090).
 - As duas tabelas: leitura por `vinculo_fazenda`, escrita só pela Edge Function (`service_role`), sem DELETE (trigger).
 
+**Cadastro de pastos pela Central (migration `20261203100000`, sessão Cliente e planos).**
+
+- `central.guardar_pasto` (só `service_role`), chamada pela Edge Function `guardar-pasto`: cadastra (modo `cadastrar`) ou altera (modo `alterar`) nome, retiro e área oficial. A chave do pasto é gerada no aparelho; repetir a chave com o mesmo conteúdo devolve o `criado_em` já gravado e com outro conteúdo é recusado (ENG-090). Recusa nome repetido entre pastos ativos da fazenda (sem diferença de maiúsculas e espaços) e retiro de outra fazenda (D-820). Grava o autor para a auditoria (D-216).
+- `central.inativar_pastos` (só `service_role`), chamada pela Edge Function `inativar-pastos`: inativa vários pastos de uma vez; recusa pasto de outra fazenda e pasto com lote ativo (D-820). Não apaga: o pasto fica com `ativo = false` e o histórico fica.
+- `central.ler_suplemento_atual_dos_lotes` (leitura de `authenticated`): o suplemento atual de cada lote vindo da importação do app atual, para a tela do PAN mostrar o "uso atual".
+- `central.ler_revisao_da_importacao` (leitura de `authenticated`, `SECURITY DEFINER`; só responde à equipe Máxima da fazenda com o segundo fator cumprido, D-740): o resumo da revisão da importação de uma fazenda (lotes, pastos e pendências), usado na revisão do consultor (D-830).
+
 ## 5. Padrões Máxima (versionados, D-046 a D-048)
 
 Cada conjunto de padrões é publicado pela diretoria técnica como uma **versão** (`padrao_versao`: tipo, número, vigente_desde, publicado_por, notas). As tabelas de conteúdo apontam para a versão. Cálculos e planos guardam o `padrao_versao_id` usado (D-722).
@@ -233,7 +240,7 @@ Os tipos de evento que entram nos lotes também alimentam a **linha do tempo** (
 | `estoque_custo` | valores do saldo do insumo em R$ (D-324): `quilos_com_preco` e `valor_pago`; o custo médio é `valor_pago ÷ quilos_com_preco`, calculado no domínio |
 | `estoque_entrada_preco` | preço pago de cada entrada (`entrada_evento_id`); nulo é o "preço pendente" da entrada do campo (D-870). O preço é completado uma vez, com quem informou e quando; trocar depois é recusado (corrigir é outro evento) |
 
-**Valores em R$ (D-054).** `estoque_custo` e `estoque_entrada_preco` só são lidos por quem `central.ve_valores_em_reais(fazenda_id)`: admin e gerente da fazenda, dono do cliente e equipe Máxima com vínculo. Capataz, vaqueiro, suplementador e leitura leem saldo e camadas, mas não custo nem preço. Por isso o preço pago **não vai no payload** do evento `estoque_entrada` (o livro de eventos é lido por todo vínculo): fica só em `estoque_entrada_preco`. Pendência conhecida: o `insumo_fazenda.custo_kg` do PAN (P-04) continua legível por todo vínculo; restringi-lo muda o leitor do PAN e fica para uma issue própria.
+**Valores em R$ (D-054).** `estoque_custo` e `estoque_entrada_preco` só são lidos por quem `central.ve_valores_em_reais(fazenda_id)`: admin e gerente da fazenda, dono do cliente e equipe Máxima com vínculo. Capataz, vaqueiro, suplementador e leitura leem saldo e camadas, mas não custo nem preço. Por isso o preço pago **não vai no payload** do evento `estoque_entrada` (o livro de eventos é lido por todo vínculo): fica só em `estoque_entrada_preco`. O `custo_kg` de `insumo_fazenda` e de `pan_suplemento` segue a mesma regra: a coluna não tem leitura para o usuário logado, e quem vê R$ lê pelas visões `insumo_custo` e `pan_suplemento_custo` (issue 439).
 
 ## 9. Planos e entregas (documento versionado, D-724)
 

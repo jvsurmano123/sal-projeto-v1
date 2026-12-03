@@ -1,0 +1,61 @@
+import { CabecalhoDeTela } from '@central/ui';
+import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
+import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
+import { estadoDaFaixa } from './estadoDaFaixa.ts';
+import { FaixaDeSincronizacao, FaixaDoModoCorrecao } from './FaixaDeSincronizacao.tsx';
+import { diaCurto } from './formatos.ts';
+
+export type PropsTelaDoCampo = {
+  readonly titulo?: string;
+  readonly subtitulo?: string;
+  readonly voltarPara?: string;
+  readonly cabecalho?: ReactNode;
+  readonly rodape?: ReactNode;
+  readonly children: ReactNode;
+};
+
+export function FaixasDoCampo() {
+  const { campo, perfil, online, envio, fazendaId, modoCorrecao } = useFazendaNoCampo();
+  const { agora } = useCasosDoCampo();
+  const estado = estadoDaFaixa({
+    fila: campo.fila,
+    autorId: perfil.usuarioId,
+    online,
+    enviando: envio.tipo === 'enviando',
+    envioFalhou: envio.tipo === 'falhou',
+    ultimoEnvioEm: envio.ultimoEnvioEm,
+    agora: agora(),
+  });
+  return (
+    <>
+      <FaixaDeSincronizacao estado={estado} agora={agora()} para={`/campo/${fazendaId}/pendencias`} />
+      {modoCorrecao === null ? null : <FaixaDoModoCorrecao dia={diaCurto(modoCorrecao)} />}
+    </>
+  );
+}
+
+export function TelaDoCampo({ titulo, subtitulo, voltarPara, cabecalho, rodape, children }: PropsTelaDoCampo) {
+  const navegar = useNavigate();
+  const { fazendaId } = useFazendaNoCampo();
+  return (
+    <div className="flex min-h-dvh flex-col bg-background font-body text-foreground" data-density="field">
+      {cabecalho ??
+        (titulo === undefined ? null : (
+          <CabecalhoDeTela
+            titulo={titulo}
+            {...(subtitulo === undefined ? {} : { subtitulo })}
+            aoVoltar={() => {
+              void navegar(voltarPara ?? `/campo/${fazendaId}`);
+            }}
+          />
+        ))}
+      <FaixasDoCampo />
+      <main id="conteudo" className="flex grow flex-col gap-4 px-4 pt-4 pb-6">
+        {children}
+      </main>
+      {rodape === undefined ? null : <div className="sticky bottom-0">{rodape}</div>}
+    </div>
+  );
+}

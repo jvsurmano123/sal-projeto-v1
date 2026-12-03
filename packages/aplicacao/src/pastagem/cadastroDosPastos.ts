@@ -13,7 +13,7 @@ import type { FalhaDeConexao } from '../autorizacao/portas.ts';
 import type { Relogio } from '../compartilhado/portas.ts';
 import type { PastoNaoEncontrado } from './ajusteDoPasto.ts';
 import type { LeitorDePastagem, LeitorDoCadastroDaPastagem } from './portas.ts';
-import type { PastoGuardado, RepositorioDePastos } from './portasDoCadastro.ts';
+import type { ChaveReutilizada, PastoGuardado, RepositorioDePastos } from './portasDoCadastro.ts';
 
 export type DependenciasDoCadastroDosPastos = {
   readonly pastagem: Pick<LeitorDePastagem, 'lerPastos'>;
@@ -22,7 +22,8 @@ export type DependenciasDoCadastroDosPastos = {
   readonly relogio: Relogio;
 };
 
-export type ErroDoCadastroDosPastos = RecusaNaFazenda | ErroDoCadastroDoPasto | PastoNaoEncontrado | FalhaDeConexao;
+export type ErroDoCadastroDosPastos =
+  RecusaNaFazenda | ErroDoCadastroDoPasto | PastoNaoEncontrado | ChaveReutilizada | FalhaDeConexao;
 
 export type PedidoDeGuardarPasto = CadastroDoPastoInformado & {
   readonly usuario: UsuarioParaAutorizar;

@@ -21,7 +21,7 @@ function abrirFazenda(caminho: string, cenario: Parameters<typeof abrirCentral>[
 }
 
 describe('D-841 · página da fazenda com seletor e abas do núcleo', () => {
-  it('mostra a trilha, o cliente, o seletor da fazenda e as abas Pastos, Lotação, Planejamento forrageiro e PAN', async () => {
+  it('mostra a trilha, o cliente, o seletor da fazenda e as 9 abas, abrindo na Visão', async () => {
     abrirFazenda('/fazendas/fazenda-exemplo');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Agropecuária Exemplo' })).toBeTruthy();
@@ -30,27 +30,42 @@ describe('D-841 · página da fazenda com seletor e abas do núcleo', () => {
     expect(screen.getByRole('button', { name: 'Fazenda: Fazenda Exemplo. Trocar de fazenda' })).toBeTruthy();
     const abas = within(screen.getByRole('tablist', { name: 'Abas da fazenda' })).getAllByRole('tab');
     expect(abas.map((aba) => aba.textContent)).toEqual([
-      'Pastos',
-      'Lotação',
-      'Planejamento forrageiro',
-      'PAN',
-      'Ajustes locais',
+      'Visão',
+      'Rebanho',
+      'Nutrição',
+      'Pastagem',
+      'Planos',
+      'Estoque',
+      'Rotina',
+      'Documentos',
+      'Cadastro',
     ]);
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Pastos');
-    expect(await screen.findByRole('heading', { level: 2, name: 'Pastos' })).toBeTruthy();
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Visão');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Visão · PBC' })).toBeTruthy();
     const menu = screen.getByRole('navigation', { name: 'Navegação principal' });
     expect(within(menu).getByRole('link', { name: 'Carteira' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('as setas do teclado trocam de aba e o endereço acompanha', async () => {
+  it('as setas do teclado trocam de aba e o endereço acompanha, na primeira tela da aba', async () => {
     const { roteador } = abrirFazenda('/fazendas/fazenda-exemplo/pastos');
 
-    fireEvent.keyDown(await screen.findByRole('tab', { name: 'Pastos' }), { key: 'ArrowRight' });
+    fireEvent.keyDown(await screen.findByRole('tab', { name: 'Pastagem' }), { key: 'ArrowRight' });
 
     await waitFor(() => {
-      expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/lotacao');
+      expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/plano-tatico');
     });
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Lotação');
+    expect(
+      within(screen.getByRole('tablist', { name: 'Abas da fazenda' })).getByRole('tab', { selected: true }).textContent,
+    ).toBe('Planos');
+  });
+
+  it('a navegação da aba leva às telas do grupo e marca a atual', async () => {
+    abrirFazenda('/fazendas/fazenda-exemplo/pastos');
+
+    const telas = await screen.findByRole('navigation', { name: 'Telas de Pastagem' });
+    expect(within(telas).getByRole('link', { current: 'page' }).textContent).toBe('Pastos');
+    fireEvent.click(within(telas).getByRole('link', { name: 'Lotação' }));
+
     expect(await screen.findByRole('heading', { level: 2, name: 'Carga suporte' })).toBeTruthy();
   });
 

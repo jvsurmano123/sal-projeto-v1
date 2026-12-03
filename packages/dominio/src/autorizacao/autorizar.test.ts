@@ -67,7 +67,7 @@ describe('D-058 · cocho/sal (distribuição): quem pode lançar pela matriz pad
 
     expect(autorizar(gerente, lancarDistribuicaoNo(RETIRO_SUL), FAZENDA_BOA_VISTA)).toEqual({
       ok: true,
-      valor: gerente.vinculos[0],
+      valor: { decisao: 'pode', vinculo: gerente.vinculos[0] },
     });
   });
 });
@@ -175,7 +175,7 @@ describe('D-714 · D-715 · ADR 0009 · escopo por vínculo explícito', () => {
 
     expect(autorizar(consultorQueTambemEhSuplementador, lancarDistribuicaoNo(RETIRO_SUL), FAZENDA_BOA_VISTA)).toEqual({
       ok: true,
-      valor: consultorQueTambemEhSuplementador.vinculos[1],
+      valor: { decisao: 'pode', vinculo: consultorQueTambemEhSuplementador.vinculos[1] },
     });
   });
 

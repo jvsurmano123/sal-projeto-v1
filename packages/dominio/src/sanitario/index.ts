@@ -1,4 +1,5 @@
 export {
+  aplicacaoPrevistaDoLote,
   aplicacoesDoMes,
   registrarAplicacaoSanitaria,
   VERSAO_REGRA_DO_SANITARIO_DO_MES,
@@ -13,5 +14,12 @@ export {
   type LinhaDoLoteNoSanitario,
   type LoteNoSanitario,
   type MesDaAplicacao,
+  type PedidoDaAplicacaoPrevista,
   type SituacaoDaAplicacao,
 } from './aplicacoesDoMes.ts';
+export {
+  criarEventoDeAplicacaoSanitaria,
+  type DadosDaAplicacaoSanitaria,
+  type ErroDoEventoDeAplicacaoSanitaria,
+  type EventoDeAplicacaoSanitaria,
+} from './eventoDaAplicacaoSanitaria.ts';

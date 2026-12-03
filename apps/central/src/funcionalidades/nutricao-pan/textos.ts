@@ -62,7 +62,11 @@ export function formatarReaisPorKg(valor: number): string {
   return `R$ ${formatarCentavos(valor)}/kg`;
 }
 
+const CONFLITOS = new Set(['rascunho_desatualizado', 'versao_desatualizada', 'documento_travado']);
+
 export function mensagemDaFalha(codigo: string): string {
+  if (CONFLITOS.has(codigo))
+    return 'Outra pessoa alterou este PAN enquanto você editava. Recarregue a página para ver a versão nova; nada foi sobrescrito.';
   if (codigo === 'sem_conexao') return 'Sem sinal: a alteração não foi salva. Confira a conexão e tente de novo.';
   if (codigo === 'sem_sessao') return 'Sua sessão terminou. Entre de novo para continuar.';
   if (codigo === 'pan_ja_existe') return 'Este PAN já foi criado em outra aba. Recarregue a página.';

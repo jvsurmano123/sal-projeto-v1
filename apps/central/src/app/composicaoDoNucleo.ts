@@ -32,6 +32,7 @@ import {
   criarPublicarPadrao,
   type Autenticador,
   type ConteudoDaLotacao,
+  type GeradorDeId,
   type LeitorDaRevisaoDaImportacao,
   type LeitorDePadroes,
   type LeitorDePadroesVigentes,
@@ -49,10 +50,10 @@ import {
   type RepositorioDeAjustesDaFazenda,
   type RepositorioDeCadastroDoNucleo,
   type RepositorioDeDocumentos,
+  type RepositorioDePastos,
   type RepositorioDoPadraoDeManejo,
   type RepositorioDoPan,
 } from '@central/aplicacao';
-import { criarPastosDaFazendaExemploEmMemoria } from '@central/aplicacao/testes';
 import {
   calendarioDasEpocas,
   type Epoca,
@@ -78,10 +79,22 @@ export type AdaptadoresDaImportacao = {
   readonly padroes: LeitorDoPadraoDoPasto;
 };
 
-export type AdaptadoresDaPastagem = ReturnType<typeof criarPastosDaFazendaExemploEmMemoria>;
+export type AdaptadoresDaPastagem = {
+  readonly pastagem: LeitorDePastagem &
+    Pick<RepositorioDeCadastroDoNucleo, 'lerPasto' | 'guardarParametrosDoPasto' | 'guardarVedacao'> &
+    RepositorioDePastos;
+  readonly padroes: LeitorDePadroes;
+  readonly rebanho: LeitorDeRebanho;
+  readonly cadastroDaPastagem: LeitorDoCadastroDaPastagem;
+  readonly padraoDoPasto: LeitorDoPadraoDoPasto;
+  readonly ids: GeradorDeId;
+};
+
+export type LeitorDoFuso = (fazendaId: string) => Promise<Fuso>;
 
 export type AdaptadoresDaLotacao = {
   readonly fuso: Fuso;
+  readonly lerFuso?: LeitorDoFuso;
   readonly pastagem: LeitorDePastagem;
   readonly padroes: LeitorDePadroes;
   readonly rebanho: LeitorDeRebanho;
@@ -93,6 +106,8 @@ export type PedidoDaLotacao = {
   readonly usuario: UsuarioParaAutorizar;
   readonly fazendaId: string;
 };
+
+export type VersaoLidaNaTela = { readonly versaoEsperada: number | null };
 
 export function ligarCasosDeUsoDaLotacao({
   relogio,
@@ -107,20 +122,21 @@ export function ligarCasosDeUsoDaLotacao({
   const salvar = criarSalvarRecomendacaoDaLotacao(dependencias);
   const publicar = criarPublicarLotacao(dependencias);
   const abrir = criarAbrirDocumentoDaLotacao({ documentos });
-  const fazendaDo = (fazendaId: string) => ({ id: fazendaId, fuso });
+  const fazendaDo = async (id: string) => ({ id, fuso: (await lotacao.lerFuso?.(id)) ?? fuso });
   return {
-    consultarLotacao: ({ usuario, fazendaId, epoca }: PedidoDaLotacao & { readonly epoca: Epoca }) =>
-      consultar({ usuario, fazenda: fazendaDo(fazendaId), epoca }),
-    salvarRecomendacaoDaLotacao: (
+    consultarLotacao: async ({ usuario, fazendaId, epoca }: PedidoDaLotacao & { readonly epoca: Epoca }) =>
+      consultar({ usuario, fazenda: await fazendaDo(fazendaId), epoca }),
+    salvarRecomendacaoDaLotacao: async (
       pedido: PedidoDaLotacao & {
         readonly epoca: Epoca;
         readonly recomendacao: RecomendacaoDaLotacao;
         readonly revisao: number;
       },
-    ) => salvar({ ...pedido, fazenda: fazendaDo(pedido.fazendaId) }),
-    publicarLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) => publicar({ usuario, fazenda: fazendaDo(fazendaId) }),
-    abrirDocumentoDaLotacao: ({ usuario, fazendaId }: PedidoDaLotacao) =>
-      abrir({ usuario, fazenda: fazendaDo(fazendaId) }),
+    ) => salvar({ ...pedido, fazenda: await fazendaDo(pedido.fazendaId) }),
+    publicarLotacao: async ({ usuario, fazendaId }: PedidoDaLotacao & VersaoLidaNaTela) =>
+      publicar({ usuario, fazenda: await fazendaDo(fazendaId) }),
+    abrirDocumentoDaLotacao: async ({ usuario, fazendaId }: PedidoDaLotacao) =>
+      abrir({ usuario, fazenda: await fazendaDo(fazendaId) }),
   };
 }
 
@@ -173,7 +189,8 @@ export function ligarCasosDeUsoDoPan({ relogio, pan }: { readonly relogio: Relog
     editarCabecasPlanejadas: criarEditarCabecasPlanejadas({ pans }),
     resumoDoPan: criarResumoDoPan({ pans, nutricao }),
     previaDoUsoAtual: criarPreviaDoUsoAtual({ rebanho, nutricao }),
-    publicarPan: (pedido: PedidoDoPan) => publicarPan({ ...pedido, fusoDaFazenda: fuso }),
+    publicarPan: ({ usuario, fazendaId, ano }: PedidoDoPan & VersaoLidaNaTela) =>
+      publicarPan({ usuario, fazendaId, ano, fusoDaFazenda: fuso }),
   };
 }
 

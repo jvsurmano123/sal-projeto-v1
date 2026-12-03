@@ -1,0 +1,114 @@
+import type { LeitorDaTela } from './portas.ts';
+
+export type SistemaDaTelaDePlanos = {
+  readonly id: string;
+  readonly nome: string;
+  readonly diasPadrao: number | null;
+  readonly capacidade: number | null;
+  readonly ativo: 'sim' | 'nao';
+};
+
+export type EntradaDaTelaDePlanos = {
+  readonly id: string;
+  readonly data: string;
+  readonly sistemaId: string;
+  readonly cabecas: number;
+  readonly dias: number;
+  readonly saida: string;
+  readonly situacao: 'planejada' | 'realizada' | 'cancelada';
+  readonly cabecasReais: number | null;
+};
+
+export type ContagemPorSistemaDaTelaDePlanos = Readonly<Record<string, number>>;
+
+export type MesDoCronogramaDaTelaDePlanos = {
+  readonly mes: string;
+  readonly entram: ContagemPorSistemaDaTelaDePlanos;
+  readonly emTerminacao: number;
+  readonly saem: ContagemPorSistemaDaTelaDePlanos;
+  readonly realizado: ContagemPorSistemaDaTelaDePlanos | null;
+  readonly emAndamento: 'sim' | 'nao';
+};
+
+export type VersaoDoPlanoDaTelaDePlanos = {
+  readonly versao: number;
+  readonly nota: string;
+};
+
+export type DadosDoPlanoTaticoDaTelaDePlanos = {
+  readonly titulo: string;
+  readonly versaoPublicada: number;
+  readonly alteracoes: number;
+  readonly detalheDaBase: string;
+  readonly editando: string;
+  readonly periodo: string;
+  readonly capacidadeDoConfinamento: number;
+  readonly sistemaDoConfinamento: string;
+  readonly versoes: readonly VersaoDoPlanoDaTelaDePlanos[];
+  readonly sistemas: readonly SistemaDaTelaDePlanos[];
+  readonly entradas: readonly EntradaDaTelaDePlanos[];
+  readonly meses: readonly MesDoCronogramaDaTelaDePlanos[];
+};
+
+export type CelulaDoCalendarioDaTelaDePlanos = {
+  readonly texto: string;
+  readonly obrigatoria: 'sim' | 'nao';
+  readonly alterada: 'sim' | 'nao';
+  readonly erro: string | null;
+};
+
+export type CategoriaDoCalendarioDaTelaDePlanos = {
+  readonly id: string;
+  readonly nome: string;
+  readonly detalhe: string;
+  readonly celulas: readonly (CelulaDoCalendarioDaTelaDePlanos | null)[];
+};
+
+export type DadosDoCalendarioSanitarioDaTelaDePlanos = {
+  readonly titulo: string;
+  readonly versaoPublicada: number;
+  readonly modeloDeBase: string;
+  readonly substitui: string;
+  readonly vigenteDesde: string;
+  readonly epocas: readonly ('aguas' | 'seca')[];
+  readonly categorias: readonly CategoriaDoCalendarioDaTelaDePlanos[];
+  readonly modelos: readonly { readonly id: string; readonly nome: string; readonly origem: string }[];
+};
+
+export type IndicadorDeMetaDaTelaDePlanos = {
+  readonly id: string;
+  readonly nome: string;
+  readonly tipo: 'núcleo' | 'opcional';
+  readonly realizado: string;
+  readonly realizadoEstimado: 'sim' | 'nao';
+  readonly sugestao: string;
+  readonly acordado: string | null;
+  readonly situacao: {
+    readonly estado: 'ok' | 'warning' | 'danger' | 'estimated';
+    readonly palavra: string;
+  };
+  readonly serie: {
+    readonly meta: number;
+    readonly unidade: string;
+    readonly mesAtual: number;
+    readonly meses: readonly (number | null)[];
+  } | null;
+};
+
+export type DadosDasMetasDaTelaDePlanos = {
+  readonly titulo: string;
+  readonly estado: string;
+  readonly descricao: string;
+  readonly anoRealizado: number;
+  readonly anoAcordado: number;
+  readonly faixas: { readonly ok: number; readonly atencao: number };
+  readonly observacao: string;
+  readonly indicadores: readonly IndicadorDeMetaDaTelaDePlanos[];
+  readonly opcionaisDisponiveis: readonly { readonly id: string; readonly nome: string }[];
+};
+
+export type LeitorPlanos = {
+  readonly planoTatico: LeitorDaTela<DadosDoPlanoTaticoDaTelaDePlanos>;
+  readonly calendarioSanitario: LeitorDaTela<DadosDoCalendarioSanitarioDaTelaDePlanos>;
+  readonly metas: LeitorDaTela<DadosDasMetasDaTelaDePlanos>;
+};

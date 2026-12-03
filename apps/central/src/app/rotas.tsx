@@ -1,13 +1,12 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
+import { rotasDoCampo } from '../funcionalidades/campo';
 import {
   ABA_INICIAL,
-  ABAS_DO_NUCLEO,
   ContadorDaCarteira,
   PaginaDaFazenda,
   ProvedorDaCarteira,
   TelaCarteira,
-  type AbaDoNucleo,
 } from '../funcionalidades/carteira';
 import {
   CAMINHO_DA_CARTEIRA,
@@ -29,24 +28,13 @@ import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/
 import { rotasPublicasDoAcesso } from './rotasDoAcesso.tsx';
 import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
-import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
+import { ROTAS_DO_CLIENTE } from './rotasDoCliente.tsx';
+import { Inicio, PaginaNaoEncontrada } from './paginas';
 
 export type ConfiguracaoDasRotas = {
   readonly flags: Flags;
   readonly enderecoDoAppAtual: string;
 };
-
-function rotasDoCampo(flags: Flags): RouteObject[] {
-  return flags.blocoCampo === 'ligada' ? [{ path: '/campo', element: <InicioDoCampo /> }] : [];
-}
-
-function telaDaAba(aba: AbaDoNucleo) {
-  if (aba === 'pastos') return <TelaPastos />;
-  if (aba === 'lotacao') return <TelaLotacao />;
-  if (aba === 'pan') return <TelaPan />;
-  if (aba === 'ajustes-locais') return <TelaAjustesLocais />;
-  return <TelaPlanejamentoForrageiro />;
-}
 
 function rotasDoNucleo(flags: Flags): RouteObject[] {
   const completa = flags.centralCompleta === 'ligada';
@@ -69,10 +57,12 @@ function rotasDoNucleo(flags: Flags): RouteObject[] {
           element: <PaginaDaFazenda />,
           children: [
             { index: true, element: <Navigate replace to={ABA_INICIAL} /> },
-            ...ABAS_DO_NUCLEO.map((aba) => ({
-              path: aba.id,
-              element: telaDaAba(aba.id),
-            })),
+            { path: 'pastos', element: <TelaPastos /> },
+            { path: 'lotacao', element: <TelaLotacao /> },
+            { path: 'planejamento-forrageiro', element: <TelaPlanejamentoForrageiro /> },
+            { path: 'pan', element: <TelaPan /> },
+            { path: 'ajustes-locais', element: <TelaAjustesLocais /> },
+            ...ROTAS_DO_CLIENTE,
             { path: 'pastos/:pastoId', element: <TelaPasto /> },
             { path: 'pan/entrega', element: <TelaEntregaDoPan /> },
             { path: CAMINHO_DA_REVISAO, element: <TelaRevisaoDaImportacao /> },
@@ -107,9 +97,10 @@ export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas)
       path: CAMINHO_DE_ENTRAR,
       element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
     },
+    ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
     {
       element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
-      children: [...rotasDoCampo(flags), ...rotasDoInicio(flags)],
+      children: rotasDoInicio(flags),
     },
   ];
 }

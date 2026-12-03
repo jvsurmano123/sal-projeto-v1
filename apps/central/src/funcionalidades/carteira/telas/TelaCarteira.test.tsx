@@ -35,7 +35,7 @@ describe('D-066 · D-715 · T-101 · carteira do consultor pelo vínculo', () =>
     fireEvent.click(await screen.findByRole('link', { name: 'Fazenda Exemplo' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Agropecuária Exemplo' })).toBeTruthy();
-    expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/pastos');
+    expect(roteador.state.location.pathname).toBe('/fazendas/fazenda-exemplo/pbc');
   });
 
   it('DESIGN.md §13 · carregando, a tabela mostra o esqueleto com a forma das linhas', async () => {

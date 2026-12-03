@@ -11,15 +11,6 @@ export function Inicio() {
   );
 }
 
-export function InicioDoCampo() {
-  return (
-    <main>
-      <h1>Campo</h1>
-      <p>Em construção.</p>
-    </main>
-  );
-}
-
 export function PaginaNaoEncontrada() {
   return (
     <main>

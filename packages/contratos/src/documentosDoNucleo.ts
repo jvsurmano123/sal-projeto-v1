@@ -69,6 +69,7 @@ export const esquemaDaCelulaInformadaDoPan = z.discriminatedUnion('tipo', [
 
 export const esquemaDaAlteracaoDoPan = z.discriminatedUnion('acao', [
   z.strictObject({ acao: z.literal('criar') }),
+  z.strictObject({ acao: z.literal('preencher_com_uso_atual') }),
   z.strictObject({
     acao: z.literal('editar_celula'),
     revisao,

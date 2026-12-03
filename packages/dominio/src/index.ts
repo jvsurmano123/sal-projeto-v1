@@ -12,6 +12,7 @@ export {
   type Instante,
 } from './compartilhado/datas.ts';
 export * from './autorizacao/index.ts';
+export * from './campo/index.ts';
 export { type BaixaDeEstoque, type DestinoDaBaixa } from './compartilhado/baixaDeEstoque.ts';
 export { criarCabecas, type Cabecas, type ErroDeCabecas } from './compartilhado/cabecas.ts';
 export { criarDias, DIAS_DO_ANO, type Dias, type ErroDeDias } from './compartilhado/dias.ts';
@@ -23,6 +24,7 @@ export { type AjusteLocal, type ErroDeAjusteLocal } from './compartilhado/ajuste
 export { criarMesDoAno, type ErroDeMesDoAno, type MesDoAno } from './compartilhado/mesDoAno.ts';
 export { paraIdDeEvento, type ErroDeIdDeEvento, type IdDeEvento } from './compartilhado/ids.ts';
 export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './compartilhado/resultado.ts';
+export * from './distribuicao/index.ts';
 export * from './documento-versionado/index.ts';
 export * from './estoque/index.ts';
 export * from './gestao/index.ts';

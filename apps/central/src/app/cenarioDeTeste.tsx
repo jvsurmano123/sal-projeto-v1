@@ -39,9 +39,17 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso, ligarPadroesEmMemoria, type LeitoresDaRegiao, type PadroesEmMemoria } from './composicao';
+import {
+  ligarCasosDeUso,
+  ligarPadroesEmMemoria,
+  paginaDoClienteDeExemplo,
+  type LeitoresDaRegiao,
+  type PadroesEmMemoria,
+} from './composicao';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
+import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
+import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
 
@@ -181,6 +189,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso(cenario.fazendasDaPessoa ?? [])) },
     ...nucleo,
     ...padroes,
+    paginaDoCliente: paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
     ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
   });
@@ -193,7 +202,9 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   );
   render(
     <ProvedorDeCasosDeUso casosDeUso={casosDeUso}>
-      <RouterProvider router={roteador} />
+      <ProvedorDoCampo campo={criarCampoDeTeste({}).campo}>
+        <RouterProvider router={roteador} />
+      </ProvedorDoCampo>
     </ProvedorDeCasosDeUso>,
   );
   const { lotacao, pan, importacao, planejamento } = nucleo;
