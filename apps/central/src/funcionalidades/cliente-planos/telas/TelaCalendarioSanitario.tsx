@@ -16,7 +16,7 @@ export const prancheta = 'T-241' as const;
 type Dialogo = 'modelo' | 'copiar' | 'publicar' | 'nenhum';
 
 function alterada(texto: string): CelulaDoCalendarioDaTelaDePlanos {
-  return { texto, obrigatoria: 'nao', alterada: 'sim', erro: null };
+  return { texto, itens: [], obrigatoria: 'nao', alterada: 'sim', erro: null };
 }
 
 function comCelula(

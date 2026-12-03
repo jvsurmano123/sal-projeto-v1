@@ -13,6 +13,7 @@ function celula(
 ): CelulaDoCalendarioDaTelaDePlanos {
   return {
     texto,
+    itens: [],
     obrigatoria: marca === 'obrigatoria' ? 'sim' : 'nao',
     alterada: marca === 'alterada' || marca === 'erro' ? 'sim' : 'nao',
     erro: erro ?? null,
@@ -32,6 +33,9 @@ function categoria(
 }
 
 export const CALENDARIO_SANITARIO_DE_EXEMPLO: DadosDoCalendarioSanitarioDaTelaDePlanos = {
+  ano: 2027,
+  revisao: null,
+  produtos: [],
   titulo: 'Calendário sanitário 2027',
   versaoPublicada: 1,
   modeloDeBase: 'Cria e recria · Centro-Oeste v4 (Padrão Máxima)',

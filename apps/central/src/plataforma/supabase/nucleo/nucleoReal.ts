@@ -5,6 +5,8 @@ import { geradorDeIdDoAparelho } from '../../ids.ts';
 import { relogioDoAparelho } from '../../relogio.ts';
 import { criarAdaptadoresDoNucleo } from './adaptadoresDoNucleo.ts';
 import { criarComandosDoNucleo, type ComandosDoNucleo } from './comandos.ts';
+import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
+import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
 
@@ -33,7 +35,11 @@ export type TrocarComandos<Casos extends Record<keyof ComandosDoNucleo, unknown>
 };
 
 function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina {
-  return { estoque: { saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho) } };
+  const lerFuso = criarLeitorDoFuso(cliente);
+  return {
+    estoque: { saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho) },
+    planos: { calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }) },
+  };
 }
 
 function criarNucleoReal(cliente: ClienteSupabase) {
