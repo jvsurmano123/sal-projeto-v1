@@ -2,7 +2,7 @@ import { numero } from '../../componentes/formatos.ts';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
 import { mesEAno, nomeDoPasto, resumoDasMaes } from './apoioDoRebanho.ts';
 import { CampoDeObservacao } from './componentes/CampoDeObservacao.tsx';
-import { CampoDeSelecao } from './componentes/CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../componentes/CampoDeSelecao.tsx';
 import { DiaDoFato } from './componentes/DiaDoFato.tsx';
 import { LinhasDoNascimento } from './componentes/LinhasDoNascimento.tsx';
 import { MoldeDeLancamento } from './componentes/MoldeDeLancamento.tsx';

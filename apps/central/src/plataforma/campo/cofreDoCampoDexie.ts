@@ -33,8 +33,8 @@ export function criarCofreDoCampoDexie(banco: BancoDoAparelho): CofreDoCampo {
     descartar: async (id) => {
       await banco.fila.delete(id);
     },
-    reabrir: async (id) => {
-      await banco.fila.update(id, { situacao: 'aguardando_envio', erro: null, enviadoEm: null });
+    reabrir: async (id, correcao) => {
+      await banco.fila.update(id, { ...correcao, situacao: 'aguardando_envio', erro: null, enviadoEm: null });
     },
     observar: (aoMudar) => {
       const assinatura = liveQuery(async () => {

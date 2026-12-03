@@ -2,7 +2,7 @@ import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { numero } from '../../../componentes/formatos.ts';
 import type { SituacaoDaDesmama, ValoresDaDesmama } from '../regrasDaDesmama.ts';
 import { CampoDeCabecas } from './CampoDeCabecas.tsx';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { LinhaDoLote } from './LinhaDoLote.tsx';
 import { LoteEDia } from './LoteEDia.tsx';
 

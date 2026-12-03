@@ -23,6 +23,7 @@ export type {
   CofreDoCampo,
   ErroNoEnvio,
   ItemDaFila,
+  CorrecaoDoItem,
   MarcacaoDoItem,
   NovoItemDaFila,
   ResultadoDoEnvio,
@@ -60,3 +61,4 @@ export {
   type ComandoDeTentarDeNovo,
   type ErroDeTentarDeNovo,
 } from './aparelho/tentarDeNovoNoCampo.ts';
+export { criarCorrigirNoCampo, type ComandoDeCorrigir, type ErroDeCorrigir } from './aparelho/corrigirNoCampo.ts';

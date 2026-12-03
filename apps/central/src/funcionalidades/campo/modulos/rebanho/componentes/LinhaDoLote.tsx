@@ -1,6 +1,6 @@
 import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { mesEAno, rotuloDaLinha } from '../apoioDoRebanho.ts';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 
 export type PropsLinhaDoLote = {
   readonly foto: PacoteDoCampo;

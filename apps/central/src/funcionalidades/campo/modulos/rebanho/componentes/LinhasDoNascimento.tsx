@@ -2,7 +2,7 @@ import type { PacoteDoCampo, SexoDoAnimal } from '@central/dominio';
 import { cn } from '@central/ui';
 import { Plus } from 'lucide-react';
 import { linhaEmBranco, sexoDoValor, type LinhaDeNascimento, type ValoresDoNascimento } from '../regrasDoNascimento.ts';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 
 const SEXOS: ReadonlyArray<{ readonly valor: SexoDoAnimal; readonly sigla: string; readonly nome: string }> = [
   { valor: 'macho', sigla: 'M', nome: 'Macho' },

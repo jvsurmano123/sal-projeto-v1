@@ -1,4 +1,4 @@
-import { NumeroDoCampo } from './NumeroDoCampo.tsx';
+import { NumeroDoCampo } from '../../../componentes/NumeroDoCampo.tsx';
 
 export type PropsCampoDeCabecas = {
   readonly rotulo: string;

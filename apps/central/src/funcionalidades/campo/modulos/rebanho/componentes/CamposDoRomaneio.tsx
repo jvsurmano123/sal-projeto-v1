@@ -1,5 +1,5 @@
 import type { SituacaoDaSaida, TipoDeSaida, ValoresDaSaida } from '../regrasDaSaida.ts';
-import { NumeroDoCampo } from './NumeroDoCampo.tsx';
+import { NumeroDoCampo } from '../../../componentes/NumeroDoCampo.tsx';
 import { TextoDoCampo } from './TextoDoCampo.tsx';
 
 export type PropsCamposDoRomaneio = {
