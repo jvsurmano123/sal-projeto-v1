@@ -15,6 +15,16 @@ O `pnpm run build` roda antes `scripts/verificar-env.mjs`: se faltar variável, 
 `https://<projeto>.supabase.co` (ou `localhost`), ou se a chave for de serviço (`service_role`/`sb_secret_`),
 o build falha com a explicação. Os testes (`pnpm test:run`) usam valores fictícios e não dependem de `.env`.
 
+## Banco de teste oficial da Central Máxima
+
+Projeto Supabase `central-maxima-teste` (ref `znbkwjirbxcnujlgzkfa`, região `sa-east-1`, organização JvsurmanoIA),
+criado em 03/12/2026 para desenvolvimento e testes. URL: `https://znbkwjirbxcnujlgzkfa.supabase.co`.
+
+- Use-o em `.env.local` e em `apps/central/.env.local` (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, esta última a chave
+  anon/publishable pega no painel: Project Settings > API). As chaves não são versionadas.
+- Nasce vazio. O esquema entra só por migration versionada, revisada e aplicada pelo pipeline (D-731, ENG-070).
+- Não é produção: `vyqhrmmhimrrmdufnzdn` (app atual) e `omnbwnwskhckqgekqidx` não servem para testes.
+
 ## Para o dono: passo obrigatório na Vercel (ANTES de unir o PR do #10)
 
 O deploy de produção lia as variáveis do `.env` do repositório. Sem ele, a Vercel precisa tê-las no painel.
