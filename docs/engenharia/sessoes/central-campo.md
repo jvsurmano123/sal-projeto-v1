@@ -26,16 +26,16 @@ Proibido: tocar produção (Supabase remoto é só leitura e nem é necessário;
 
 ## Estado na migração
 
-Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `947a19ba`), atrás da flag `VITE_FLAG_BLOCO_CAMPO` (desligada por padrão). As migrations do campo (`202612032xxxxx`) estão na `main`, mas só chegam à produção pelo workflow, com aprovação do dono.
+Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d`, `947a19ba`, `dbe66b7e` e `a49b920b`), atrás da flag `VITE_FLAG_BLOCO_CAMPO` (desligada por padrão). As migrations do campo (`202612032xxxxx`) estão na `main`, mas só chegam à produção pelo workflow, com aprovação do dono. A cobertura do pacote `dominio` na `main` está em 89,4% de branches (limite 90%), abaixo do limite antes desta sessão; não é regressão do campo.
 
 ### Feito
 
 - Banco: migrations `20261203201000`, `20261203202000` e `20261203203000`; teste `supabase/tests/central_campo.sql` com 13 cenários (envio aceito, reenvio sem duplicar, mesma chave com outro conteúdo, sequência velha, outro aparelho vira revisão, decidir aprova e fecha a revisão, decidir de novo, vaqueiro baixa o pacote, vaqueiro não chama função de servidor, admin de outra fazenda e sem vínculo não veem nada, anônimo recusado). `banco:testar` verde com a gestão junto (67 tabelas no schema `central`).
-- Edge Functions `registrar-eventos`, `decidir-lancamento` e `guardar-foto` (bucket privado `campo-fotos`), com a composição em `_compartilhado/composicao.ts`. Deno: 102 testes, 0 falhas.
+- Edge Functions `registrar-eventos`, `decidir-lancamento` e `guardar-foto` (bucket privado `campo-fotos`), com a composição em `_compartilhado/composicao.ts`. Deno: 103 testes, 0 falhas.
 - Aparelho (`apps/central/src/plataforma/campo`): cofre Dexie (IndexedDB) idempotente, perfil guardado para abrir sem internet, envio automático (ao abrir, ao voltar o sinal e a cada 60 s), id do aparelho e leitura do perfil com prazo de 5 s.
 - Fotos do campo (D-729): captura pelo celular com JPEG comprimido (lado máximo 1600 px), localização opcional pelo `navigator.geolocation`, cofre Dexie próprio e envio só no Wi-Fi depois que o evento é aceito. A tela mostra "N fotos aguardando · só no Wi-Fi · Enviar agora" e a sincronização envia as fotos sozinha quando o aparelho está no Wi-Fi.
 - Portão do campo fora do `PortaoDeAcesso`: `/campo` abre sem internet com o último perfil guardado.
-- Telas e componentes do campo, com 78 testes de tela que conferem o payload na fila.
+- Telas e componentes do campo, com 94 testes de tela que conferem o payload na fila (776 no app inteiro).
 - Conferido no navegador (build com service worker, banco local, Playwright, 360 px): com o capataz, lançar distribuição sem sinal, recarregar sem sinal (continua "1 no aparelho"), voltar o sinal (enviado em 1 s, "Tudo enviado") e recarregar de novo: **1 evento** no banco.
 
 ### Telas
