@@ -1,3 +1,39 @@
+CREATE FUNCTION central.acoes_do_campo(p_fazenda_id uuid, p_fuso text) RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $$
+BEGIN
+  IF to_regclass('central.acao_do_plano') IS NULL THEN
+    RETURN '[]'::jsonb;
+  END IF;
+  RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('id', a.id, 'titulo', a.titulo, 'detalhe', a.detalhe, 'area', a.area,
+      'prioridade', a.prioridade, 'prazo', a.prazo, 'responsavelId', a.responsavel_id, 'origem', a.origem,
+      'situacao', CASE WHEN a.situacao = 'aberta' THEN 'aberta' ELSE 'feita' END,
+      'feitaEm', (a.feita_em AT TIME ZONE p_fuso)::date) ORDER BY a.prazo, a.id)
+    FROM central.acao_do_plano a WHERE a.fazenda_id = p_fazenda_id AND a.situacao <> 'cancelada'), '[]'::jsonb);
+END
+$$;
+REVOKE ALL ON FUNCTION central.acoes_do_campo(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION central.acoes_do_campo(uuid, text) TO authenticated, service_role;
+
+CREATE FUNCTION central.marcar_acao_do_campo(p_id uuid, p_fazenda_id uuid, p_autor_id uuid, p_dia date) RETURNS void
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE central.acao_do_plano a SET situacao = 'feita', feita_por = p_autor_id, versao = a.versao + 1,
+    feita_em = p_dia::timestamp AT TIME ZONE f.fuso
+  FROM central.fazenda f
+  WHERE f.id = a.fazenda_id AND a.id = p_id AND a.fazenda_id = p_fazenda_id AND a.situacao = 'aberta';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'central.acao_do_plano: a ação % mudou depois da leitura', p_id USING ERRCODE = 'serialization_failure';
+  END IF;
+END
+$$;
+REVOKE ALL ON FUNCTION central.marcar_acao_do_campo(uuid, uuid, uuid, date) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION central.marcar_acao_do_campo(uuid, uuid, uuid, date) TO service_role;
+
 CREATE FUNCTION central.pacote_do_campo(p_fazenda_id uuid) RETURNS jsonb
 LANGUAGE sql
 STABLE
@@ -81,10 +117,7 @@ AS $$
       FROM central.trato_operacao_vigente t WHERE t.fazenda_id = f.id), '[]'::jsonb),
     'pluviometros', coalesce((SELECT jsonb_agg(jsonb_build_object('id', p.id, 'nome', p.nome, 'retiroId', p.retiro_id) ORDER BY p.nome)
       FROM central.pluviometro p WHERE p.fazenda_id = f.id AND p.ativo), '[]'::jsonb),
-    'acoes', coalesce((SELECT jsonb_agg(jsonb_build_object('id', a.id, 'titulo', a.titulo, 'detalhe', a.detalhe, 'area', a.area,
-        'prioridade', a.prioridade, 'prazo', a.prazo, 'responsavelId', a.responsavel_id,
-        'origem', a.origem, 'situacao', a.situacao, 'feitaEm', a.feita_em) ORDER BY a.prazo, a.id)
-      FROM central.acao a WHERE a.fazenda_id = f.id AND a.situacao <> 'cancelada'), '[]'::jsonb),
+    'acoes', central.acoes_do_campo(f.id, f.fuso),
     'eventos', coalesce((SELECT jsonb_agg(jsonb_build_object('id', e.id, 'tipo', e.tipo, 'diaFato', e.dia_fato,
         'registradoEm', e.registrado_em, 'autorId', e.autor_id, 'situacao', e.situacao, 'payload', e.payload) ORDER BY e.registrado_em, e.id)
       FROM central.evento e
@@ -175,8 +208,7 @@ BEGIN
   END LOOP;
 
   FOR v IN SELECT * FROM jsonb_array_elements(coalesce(p_efeitos -> 'acoesFeitas', '[]'::jsonb)) LOOP
-    UPDATE central.acao SET situacao = 'feita', feita_em = p_dia, feita_por = p_autor_id
-    WHERE id = (v ->> 'id')::uuid AND fazenda_id = p_fazenda_id;
+    PERFORM central.marcar_acao_do_campo((v ->> 'id')::uuid, p_fazenda_id, p_autor_id, p_dia);
   END LOOP;
 END
 $$;

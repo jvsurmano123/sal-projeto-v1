@@ -3,87 +3,6 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   central: {
     Tables: {
-      acao: {
-        Row: {
-          area: string;
-          criado_em: string;
-          criado_por: string;
-          detalhe: string | null;
-          fazenda_id: string;
-          feita_em: string | null;
-          feita_por: string | null;
-          id: string;
-          origem: string;
-          prazo: string;
-          prioridade: string;
-          responsavel_id: string;
-          situacao: string;
-          titulo: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          area: string;
-          criado_em?: string;
-          criado_por: string;
-          detalhe?: string | null;
-          fazenda_id: string;
-          feita_em?: string | null;
-          feita_por?: string | null;
-          id: string;
-          origem: string;
-          prazo: string;
-          prioridade: string;
-          responsavel_id: string;
-          situacao?: string;
-          titulo: string;
-        };
-        Update: {
-          area?: string;
-          criado_em?: string;
-          criado_por?: string;
-          detalhe?: string | null;
-          fazenda_id?: string;
-          feita_em?: string | null;
-          feita_por?: string | null;
-          id?: string;
-          origem?: string;
-          prazo?: string;
-          prioridade?: string;
-          responsavel_id?: string;
-          situacao?: string;
-          titulo?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'acao_criado_por_fk';
-            columns: ['criado_por'];
-            isOneToOne: false;
-            referencedRelation: 'usuario';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'acao_fazenda_id_fk';
-            columns: ['fazenda_id'];
-            isOneToOne: false;
-            referencedRelation: 'fazenda';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'acao_feita_por_fk';
-            columns: ['feita_por'];
-            isOneToOne: false;
-            referencedRelation: 'usuario';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'acao_responsavel_id_fk';
-            columns: ['responsavel_id'];
-            isOneToOne: false;
-            referencedRelation: 'usuario';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       aparelho: {
         Row: {
           fazenda_id: string;
@@ -3481,6 +3400,7 @@ export type Database = {
       };
     };
     Functions: {
+      acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -3604,6 +3524,10 @@ export type Database = {
           categoria: string;
           revisao: string;
         }[];
+      };
+      marcar_acao_do_campo: {
+        Args: { p_autor_id: string; p_dia: string; p_fazenda_id: string; p_id: string };
+        Returns: undefined;
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };

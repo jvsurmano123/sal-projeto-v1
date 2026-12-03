@@ -85,39 +85,6 @@ CREATE TABLE central.pluviometro (
 );
 CREATE INDEX pluviometro_retiro_id_fazenda_id_ix ON central.pluviometro (retiro_id, fazenda_id);
 
-CREATE TABLE central.acao (
-  id uuid NOT NULL,
-  fazenda_id uuid NOT NULL,
-  titulo text NOT NULL,
-  detalhe text,
-  area text NOT NULL,
-  prioridade text NOT NULL,
-  prazo date NOT NULL,
-  responsavel_id uuid NOT NULL,
-  origem text NOT NULL,
-  situacao text NOT NULL DEFAULT 'aberta',
-  feita_em date,
-  feita_por uuid,
-  criado_por uuid NOT NULL,
-  criado_em timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT acao_pk PRIMARY KEY (id),
-  CONSTRAINT acao_id_fazenda_id_uq UNIQUE (id, fazenda_id),
-  CONSTRAINT acao_fazenda_id_fk FOREIGN KEY (fazenda_id) REFERENCES central.fazenda (id),
-  CONSTRAINT acao_responsavel_id_fk FOREIGN KEY (responsavel_id) REFERENCES central.usuario (id),
-  CONSTRAINT acao_feita_por_fk FOREIGN KEY (feita_por) REFERENCES central.usuario (id),
-  CONSTRAINT acao_criado_por_fk FOREIGN KEY (criado_por) REFERENCES central.usuario (id),
-  CONSTRAINT acao_titulo_ck CHECK (btrim(titulo) <> ''),
-  CONSTRAINT acao_area_ck CHECK (area IN ('nutricao', 'rebanho', 'pasto', 'sanitario', 'tratos', 'estoque', 'gestao')),
-  CONSTRAINT acao_prioridade_ck CHECK (prioridade IN ('alta', 'media', 'baixa')),
-  CONSTRAINT acao_origem_ck CHECK (origem IN ('visita', 'alerta', 'manual', 'plano')),
-  CONSTRAINT acao_situacao_ck CHECK (situacao IN ('aberta', 'feita', 'cancelada')),
-  CONSTRAINT acao_feita_ck CHECK ((situacao = 'feita') = (feita_em IS NOT NULL) AND (feita_em IS NULL) = (feita_por IS NULL))
-);
-CREATE INDEX acao_fazenda_id_prazo_ix ON central.acao (fazenda_id, prazo);
-CREATE INDEX acao_responsavel_id_ix ON central.acao (responsavel_id);
-CREATE INDEX acao_feita_por_ix ON central.acao (feita_por);
-CREATE INDEX acao_criado_por_ix ON central.acao (criado_por);
-
 CREATE TABLE central.evento_foto (
   id uuid NOT NULL,
   fazenda_id uuid NOT NULL,
@@ -206,18 +173,6 @@ CREATE TRIGGER pluviometro_recusa_delete BEFORE DELETE ON central.pluviometro
 REVOKE ALL ON central.pluviometro FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON central.pluviometro TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON central.pluviometro TO service_role;
-
-ALTER TABLE central.acao ENABLE ROW LEVEL SECURITY;
-CREATE POLICY acao_le_por_vinculo ON central.acao
-  FOR SELECT TO authenticated
-  USING (fazenda_id IN (SELECT vf.fazenda_id FROM central.vinculo_fazenda vf WHERE vf.usuario_id = (SELECT auth.uid())));
-CREATE POLICY exige_segundo_fator_da_equipe_maxima ON central.acao AS RESTRICTIVE FOR SELECT TO authenticated
-  USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
-CREATE TRIGGER acao_recusa_delete BEFORE DELETE ON central.acao
-  FOR EACH ROW EXECUTE FUNCTION central.recusar_delete();
-REVOKE ALL ON central.acao FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON central.acao TO authenticated;
-GRANT SELECT, INSERT, UPDATE ON central.acao TO service_role;
 
 ALTER TABLE central.evento_foto ENABLE ROW LEVEL SECURITY;
 CREATE POLICY evento_foto_le_por_vinculo ON central.evento_foto

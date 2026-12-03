@@ -26,25 +26,27 @@ Proibido: tocar produção (Supabase remoto é só leitura e nem é necessário;
 
 ## Estado na migração
 
-Registro de 03/12/2026, sobre o commit `b557a407` da branch `claude/central-campo-fb0631`. Nada da área Campo desta sessão foi enviado à `main`.
+Registro de 03/12/2026, com o código do commit `b557a407` mais a troca da tabela de ações, da branch `claude/central-campo-fb0631`. Nada da área Campo desta sessão foi enviado à `main`.
 
 ### Feito
 
 - As seis branches (224, 225, 242, 254, 274, 282-286) estão mescladas na branch.
 - Issue 439: a migration `20261203201000` protege o custo do insumo. O ciclo do banco fechou com os testes, os tipos e o seed verdes.
-- Migrations `20261203202000` (revisão, aprovação, fotos, aparelho, pluviômetro, ação) e `20261203203000` (pacote do campo e gravação dos lançamentos).
+- Migrations `20261203202000` (revisão, aprovação, fotos, aparelho, pluviômetro) e `20261203203000` (pacote do campo e gravação dos lançamentos).
 - Domínio em `packages/dominio/src/campo`, contratos em `packages/contratos/src/campo`, aplicação em `packages/aplicacao/src/campo/{servidor,aparelho}`.
 - Edge Functions `registrar-eventos` e `decidir-lancamento`, com testes em Deno: `verificar` sem erro e 7 passos verdes.
 - Ninguém decide o próprio pedido; rejeitar exige motivo.
 
 ### Em andamento
 
-- Trocar `central.acao` por `central.acao_do_plano`, criada pela sessão de gestão na migration `20261203300000` (D-184). Ponto de partida: tirar a tabela da `20261203202000`, passar `central.pacote_do_campo` para plpgsql e ler e gravar `acao_do_plano` na `20261203203000`. `cancelada` fica fora; `feita` e `validada` chegam ao aparelho como feita. Ao marcar feita, gravar `feita_por`, `feita_em` (timestamptz) e somar 1 à `versao`. Ajustar também a contagem de tabelas em `central_rls_por_perfil.sql`, o `modelo.md`, os tipos gerados e o seed. Depende de a migration da gestão estar na `main`.
-- A sessão de gestão ainda não teve resposta. Responder: esta área não mexeu em `PortaoDeAcesso` nem em `decidirAcessoACentral` e não criou flag; `/campo` ficará fora desse portão, com portão próprio que abre sem internet; o pedido de aprovação do campo é o próprio evento em `aguardando_aprovacao` e aprovar por `decidir-lancamento` aplica o efeito no rebanho e no estoque, enquanto `pedido_de_aprovacao` só grava a decisão. Proposta: a T-403 lista também esses eventos.
+- Troca de `central.acao` por `central.acao_do_plano` (D-184): feita nas migrations `20261203202000` e `20261203203000`. `central.acoes_do_campo` devolve lista vazia enquanto a tabela da gestão não existir; `central.marcar_acao_do_campo` grava `feita`, `feita_por`, `feita_em` e soma 1 à `versao`.
+- Ciclo do banco depois da troca, em 03/12/2026: `testar` exit 0, tipos regenerados, seed ok. Ler e marcar ação com a tabela da gestão presente não foi testado; o ciclo rodou sem ela. Também não foi confirmado se a função de servidor tenta de novo quando `marcar_acao_do_campo` levanta `serialization_failure`.
+- Depois de regenerar os tipos, `tsc -b` não foi rodado de novo.
+- Pergunta pendente à gestão, enviada e sem resposta: quando a migration `20261203300000` entra na `main`? Na mesma mensagem foram a explicação do portão (`/campo` fora do `PortaoDeAcesso`, portão próprio que abre sem internet) e a proposta de a T-403 listar também os eventos em `aguardando_aprovacao` e chamar `decidir-lancamento`.
 
 ### Próximo passo
 
-1. Fechar a troca da ação e rodar o ciclo do banco (`derrubar`, `subir`, `testar`, `tipos`, `semear`); `banco:testar` só roda uma vez por banco.
+1. Mesclar a `main` quando a migration da gestão entrar, refazer o ciclo do banco (`derrubar`, `subir`, `testar`, `tipos`, `semear`) e testar as ações; `banco:testar` só roda uma vez por banco.
 2. Conferir `tsc -b`, eslint, prettier e todos os testes; mesclar a `main` e subir o bloco 1.
 3. Criar `supabase/tests/central_campo.sql` (permissão por perfil, repetição, conflito, aprovação, revisão), incluir em `TESTES_ESTADO_FINAL` de `supabase/tests/replica_local/montar.sh`; seed de pluviômetros e ações; `modelo.md`.
 4. Plataforma do aparelho em `apps/central/src/plataforma/campo`: cofre Dexie, envio, sessão sem internet, fotos com a função `guardar-foto`, voz atrás de porta. Acrescentar `dexie` e `fake-indexeddb` em `apps/central/package.json`.
