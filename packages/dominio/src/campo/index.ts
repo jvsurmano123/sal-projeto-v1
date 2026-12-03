@@ -61,3 +61,4 @@ export {
 } from './rotaDoCampo.ts';
 export { diaNaFazenda, hojeDoLancamento } from './hojeDoLancamento.ts';
 export { fotoDoAparelho, type LancamentoNaFila, type SituacaoNaFila } from './fotoDoAparelho.ts';
+export { MODULOS_DO_CAMPO, modulosDoCampo, retirosDoUsuario, type ModuloDoCampo } from './modulosDoCampo.ts';

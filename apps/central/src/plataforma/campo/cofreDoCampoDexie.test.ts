@@ -1,6 +1,12 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { criarLancarNoCampo, criarRegistrarLancamento, criarSincronizarCampo, type ServidorDoCampo } from '@central/aplicacao';
+import {
+  criarLancarNoCampo,
+  criarRegistrarLancamento,
+  criarSincronizarCampo,
+  type ResultadoDoEnvio,
+  type ServidorDoCampo,
+} from '@central/aplicacao';
 import { AGORA_NO_CAMPO, criarLancamentosEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes';
 import { falha, sucesso, type FatoDoCampo } from '@central/dominio';
 import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
@@ -71,7 +77,7 @@ function criarServidor() {
       Promise.resolve(ligado ? sucesso(lancamentos.pacoteAtual()) : falha({ codigo: 'sem_conexao' as const })),
     registrar: async (_, enviados) => {
       if (!ligado) return falha({ codigo: 'sem_conexao' });
-      const resultados = [];
+      const resultados: ResultadoDoEnvio[] = [];
       for (const lancamento of enviados) {
         const gravado = await registrar({ usuario, aparelhoId: 'aparelho-teste', lancamento });
         resultados.push({ id: lancamento.id, situacao: gravado.ok ? gravado.valor.situacao : 'recusado', erro: null });

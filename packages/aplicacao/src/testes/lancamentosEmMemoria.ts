@@ -180,6 +180,10 @@ export function criarCofreDoCampoEmMemoria(): CofreDoCampo {
       fila = fila.map((item) => marcarItem(item, marcacoes));
       return avisar();
     },
+    descartar: (id) => {
+      fila = fila.filter(({ lancamento }) => lancamento.id !== id);
+      return avisar();
+    },
     observar,
   };
 }

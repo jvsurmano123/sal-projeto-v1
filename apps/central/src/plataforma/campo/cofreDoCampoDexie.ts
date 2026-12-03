@@ -36,6 +36,9 @@ export function criarCofreDoCampoDexie(banco: BancoDoAparelho): CofreDoCampo {
       ),
     enfileirar: (item) => enfileirarUmaVez(banco, item),
     marcar: (marcacoes) => marcarItens(banco, marcacoes),
+    descartar: async (id) => {
+      await banco.fila.delete(id);
+    },
     observar: (aoMudar) => {
       const assinatura = liveQuery(async () => {
         const [pacotes, fila] = await Promise.all([banco.pacotes.toCollection().primaryKeys(), banco.fila.toArray()]);

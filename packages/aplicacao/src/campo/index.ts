@@ -54,3 +54,4 @@ export {
   type RascunhoDaVoz,
   type TranscritorDaVoz,
 } from './aparelho/ligarCampoNoAparelho.ts';
+export { criarDescartarDoCampo, type ComandoDeDescartar, type ErroDeDescartar } from './aparelho/descartarDoCampo.ts';

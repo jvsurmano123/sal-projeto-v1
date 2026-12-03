@@ -1,0 +1,49 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
+
+export type EstadoDoEnvio =
+  | { readonly tipo: 'parado'; readonly ultimoEnvioEm: string | null }
+  | { readonly tipo: 'enviando'; readonly ultimoEnvioEm: string | null }
+  | { readonly tipo: 'falhou'; readonly ultimoEnvioEm: string | null; readonly motivo: 'sem_conexao' | 'falha_no_servidor' };
+
+const INTERVALO_DO_ENVIO_EM_MS = 60_000;
+
+export function useSincronizacao(fazendaId: string, autorId: string) {
+  const { sincronizarCampo, conexao, agora } = useCasosDoCampo();
+  const [online, setOnline] = useState(conexao.estaOnline());
+  const [envio, setEnvio] = useState<EstadoDoEnvio>({ tipo: 'parado', ultimoEnvioEm: null });
+  const emAndamento = useRef(false);
+
+  const sincronizar = useCallback(async () => {
+    if (emAndamento.current) return;
+    emAndamento.current = true;
+    setEnvio((anterior) => ({ tipo: 'enviando', ultimoEnvioEm: anterior.ultimoEnvioEm }));
+    const resultado = await sincronizarCampo({ fazendaId, autorId });
+    emAndamento.current = false;
+    setEnvio((anterior) =>
+      resultado.ok
+        ? { tipo: 'parado', ultimoEnvioEm: new Date(agora()).toISOString() }
+        : { tipo: 'falhou', ultimoEnvioEm: anterior.ultimoEnvioEm, motivo: resultado.erro.codigo },
+    );
+  }, [sincronizarCampo, fazendaId, autorId, agora]);
+
+  useEffect(
+    () =>
+      conexao.observar(() => {
+        const ligado = conexao.estaOnline();
+        setOnline(ligado);
+        if (ligado) void sincronizar();
+      }),
+    [conexao, sincronizar],
+  );
+
+  useEffect(() => {
+    if (conexao.estaOnline()) void sincronizar();
+    const relogio = setInterval(() => {
+      if (conexao.estaOnline()) void sincronizar();
+    }, INTERVALO_DO_ENVIO_EM_MS);
+    return () => clearInterval(relogio);
+  }, [conexao, sincronizar]);
+
+  return { online, envio, sincronizar };
+}

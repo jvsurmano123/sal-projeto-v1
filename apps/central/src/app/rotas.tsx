@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { PortaoDeAcesso, TelaEntrar, CAMINHO_DE_ENTRAR } from '../funcionalidades/acesso';
+import { rotasDoCampo } from '../funcionalidades/campo';
 import {
   ABA_INICIAL,
   ABAS_DO_NUCLEO,
@@ -25,16 +26,13 @@ import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
 import type { Flags } from './flags';
-import { Inicio, InicioDoCampo, PaginaNaoEncontrada } from './paginas';
+import { Inicio, PaginaNaoEncontrada } from './paginas';
 
 export type ConfiguracaoDasRotas = {
   readonly flags: Flags;
   readonly enderecoDoAppAtual: string;
 };
 
-function rotasDoCampo(flags: Flags): RouteObject[] {
-  return flags.blocoCampo === 'ligada' ? [{ path: '/campo', element: <InicioDoCampo /> }] : [];
-}
 
 function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'pastos') return <TelaPastos />;
@@ -93,9 +91,10 @@ function rotasDoInicio(flags: Flags): RouteObject[] {
 export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas): RouteObject[] {
   return [
     { path: CAMINHO_DE_ENTRAR, element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} /> },
+    ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
     {
       element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} />,
-      children: [...rotasDoCampo(flags), ...rotasDoInicio(flags)],
+      children: rotasDoInicio(flags),
     },
   ];
 }
