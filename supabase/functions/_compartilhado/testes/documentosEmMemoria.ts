@@ -17,13 +17,7 @@ import {
   criarRepositorioDeDocumentosDoAnoEmMemoria,
   criarRepositorioDeDocumentosEmMemoria,
 } from '@central/aplicacao/testes/lotacaoEmMemoria.ts';
-import {
-  sucesso,
-  versaoVigente,
-  type DocumentoVersionado,
-  type Resultado,
-  type UsuarioParaAutorizar,
-} from '@central/dominio';
+import { sucesso, type DocumentoVersionado, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
 import {
   cabecasDeTeste,
   fracaoDeTeste,
@@ -40,6 +34,8 @@ import {
   type VersaoVigenteDoDocumento,
 } from '../documentosDoNucleo.ts';
 import { criarManipulador, type DefinicaoDaFuncao } from '../manipulador.ts';
+import { planosEmMemoria } from './planosDosDocumentosEmMemoria.ts';
+import { registrarPublicador, vigenteEmMemoria, type Publicacao, type Publicadores } from './publicadoresEmMemoria.ts';
 import { criarDependenciasEmMemoria, TOKEN_VALIDO } from './dependenciasEmMemoria.ts';
 
 export type PerfilDeTeste = Omit<UsuarioParaAutorizar, 'id'>;
@@ -124,112 +120,104 @@ function dependenciasEmMemoria(lerLotes: () => ReadonlyArray<LoteAtivo>) {
     nutricao: nutricaoDaFazenda(),
     rebanhoAtual: rebanhoAtualDaFazenda(),
     padroesVigentes: criarLeitorDePadroesVigentesEmMemoria({ categorias: 1, forrageiras: 4, parametros_manejo: 2 }),
+    ...planosEmMemoria(FAZENDA),
   };
 }
 
 type DependenciasEmMemoria = ReturnType<typeof dependenciasEmMemoria>;
 
-type Publicadores = Map<string, string>;
-
-function chaveDaPublicacao(tipo: string, fazendaId: string, numero: number) {
-  return `${tipo}|${fazendaId}|${String(numero)}`;
+function documentoDoAnoEmMemoria(
+  { planejamentos, calendarios, planosDeTratos }: DependenciasEmMemoria,
+  { tipo, fazendaId, ano }: DocumentoDaFazenda,
+): Promise<DocumentoVersionado<unknown> | undefined> | undefined {
+  if (tipo === 'planejamento_alimentar') return planejamentos.buscar(fazendaId, ano ?? 0);
+  if (tipo === 'calendario_sanitario') return calendarios.buscar(fazendaId, ano ?? 0);
+  if (tipo === 'tratos') return planosDeTratos.buscar(fazendaId, ano ?? 0);
+  return undefined;
 }
 
-function vigenteEmMemoria<C>(
-  [tipo, fazendaId]: readonly [string, string],
-  documento: DocumentoVersionado<C> | null | undefined,
-  publicadores: Publicadores,
-): VersaoVigenteDoDocumento | null {
-  const vigente = documento === null || documento === undefined ? undefined : versaoVigente(documento);
-  if (vigente === undefined) return null;
-  const publicadoPor = publicadores.get(chaveDaPublicacao(tipo, fazendaId, vigente.numero)) ?? null;
-  const temRascunho = documento?.rascunho !== null && documento?.rascunho !== undefined;
-  return { numero: vigente.numero, vigenteDesde: vigente.vigenteDesde, publicadoPor, temRascunho };
-}
-
-function lerVersaoVigenteEmMemoria(
-  { lotacoes, planejamentos, pans }: DependenciasEmMemoria,
-  publicadores: Publicadores,
-) {
-  return async ({ tipo, fazendaId, ano }: DocumentoDaFazenda): Promise<VersaoVigenteDoDocumento | null> => {
+function lerVersaoVigenteEmMemoria(dependencias: DependenciasEmMemoria, publicadores: Publicadores) {
+  const { lotacoes, pans } = dependencias;
+  return async (documento: DocumentoDaFazenda): Promise<VersaoVigenteDoDocumento | null> => {
+    const { tipo, fazendaId, ano } = documento;
     if (tipo === 'carga_suporte')
       return vigenteEmMemoria([tipo, fazendaId], await lotacoes.buscar(fazendaId), publicadores);
-    if (tipo === 'planejamento_alimentar') {
-      return vigenteEmMemoria([tipo, fazendaId], await planejamentos.buscar(fazendaId, ano ?? 0), publicadores);
-    }
+    const doAno = documentoDoAnoEmMemoria(dependencias, documento);
+    if (doAno !== undefined) return vigenteEmMemoria([tipo, fazendaId], await doAno, publicadores);
     const pan = await pans.ler(fazendaId, ano ?? 0);
     return pan.ok ? vigenteEmMemoria([tipo, fazendaId], pan.valor, publicadores) : null;
   };
 }
 
-type Publicacao<A, R> = {
-  readonly tipo: string;
-  readonly publicar: (comando: A) => Promise<R>;
-  readonly fazendaDe: (comando: A) => string;
-};
-
-function registrarPublicador<A, R extends Resultado<DocumentoVersionado<unknown>, unknown>>(
-  { tipo, publicar, fazendaDe }: Publicacao<A, R>,
-  autorId: string,
-  publicadores: Publicadores,
-) {
-  return async (comando: A): Promise<R> => {
-    const publicado = await publicar(comando);
-    const numero = publicado.ok ? versaoVigente(publicado.valor)?.numero : undefined;
-    if (numero !== undefined) publicadores.set(chaveDaPublicacao(tipo, fazendaDe(comando), numero), autorId);
-    return publicado;
-  };
-}
-
 function casosDeUsoEmMemoria(dependencias: DependenciasEmMemoria, autorId: string, publicadores: Publicadores) {
   const casos = ligarCasosDeUsoDosDocumentosDoNucleo(dependencias);
+  const registrar = <A, R extends Resultado<DocumentoVersionado<unknown>, unknown>>(publicacao: Publicacao<A, R>) =>
+    registrarPublicador(publicacao, autorId, publicadores);
   const pelaFazenda = (comando: { readonly fazenda: { readonly id: string } }) => comando.fazenda.id;
+  const pelaFazendaId = (comando: { readonly fazendaId: string }) => comando.fazendaId;
   return {
     ...casos,
-    publicarLotacao: registrarPublicador(
-      { tipo: 'carga_suporte', publicar: casos.publicarLotacao, fazendaDe: pelaFazenda },
-      autorId,
-      publicadores,
-    ),
-    publicarPlanejamentoForrageiro: registrarPublicador(
-      { tipo: 'planejamento_alimentar', publicar: casos.publicarPlanejamentoForrageiro, fazendaDe: pelaFazenda },
-      autorId,
-      publicadores,
-    ),
-    publicarPan: registrarPublicador(
-      { tipo: 'pan', publicar: casos.publicarPan, fazendaDe: ({ fazendaId }) => fazendaId },
-      autorId,
-      publicadores,
-    ),
+    publicarLotacao: registrar({ tipo: 'carga_suporte', publicar: casos.publicarLotacao, fazendaDe: pelaFazenda }),
+    publicarPlanejamentoForrageiro: registrar({
+      tipo: 'planejamento_alimentar',
+      publicar: casos.publicarPlanejamentoForrageiro,
+      fazendaDe: pelaFazenda,
+    }),
+    publicarPan: registrar({ tipo: 'pan', publicar: casos.publicarPan, fazendaDe: pelaFazendaId }),
+    publicarCalendarioSanitario: registrar({
+      tipo: 'calendario_sanitario',
+      publicar: casos.publicarCalendarioSanitario,
+      fazendaDe: pelaFazendaId,
+    }),
+    publicarTratos: registrar({ tipo: 'tratos', publicar: casos.publicarTratos, fazendaDe: pelaFazendaId }),
   };
 }
 
-export function montarServidorDosDocumentosEmMemoria(perfilInicial: PerfilDeTeste = CONSULTOR_RESPONSAVEL) {
-  const autores: string[] = [];
-  let perfil = perfilInicial;
-  let lotes: ReadonlyArray<LoteAtivo> = LOTES_DA_FAZENDA_EXEMPLO;
-  const dependencias = dependenciasEmMemoria(() => lotes);
-  const publicadores: Publicadores = new Map();
-  const servidor: ServidorDosDocumentosDoNucleo = {
-    lerUsuarioParaAutorizar: (usuarioId) => Promise.resolve({ id: usuarioId, ...perfil }),
+type EstadoDoServidor = {
+  perfil: PerfilDeTeste;
+  lotes: ReadonlyArray<LoteAtivo>;
+  readonly autores: string[];
+  readonly publicadores: Publicadores;
+};
+
+function servidorEmMemoria(
+  dependencias: DependenciasEmMemoria,
+  estado: EstadoDoServidor,
+): ServidorDosDocumentosDoNucleo {
+  return {
+    lerUsuarioParaAutorizar: (usuarioId) => Promise.resolve({ id: usuarioId, ...estado.perfil }),
     lerFazenda: (fazendaId) =>
       Promise.resolve(
         fazendaId === FAZENDA_QUE_NAO_EXISTE ? undefined : { id: fazendaId, fuso: fusoDeTeste('America/Cuiaba') },
       ),
-    lerVersaoVigente: lerVersaoVigenteEmMemoria(dependencias, publicadores),
+    lerVersaoVigente: lerVersaoVigenteEmMemoria(dependencias, estado.publicadores),
     casosDeUsoDoAutor: (autorId) => {
-      autores.push(autorId);
-      return casosDeUsoEmMemoria(dependencias, autorId, publicadores);
+      estado.autores.push(autorId);
+      return casosDeUsoEmMemoria(dependencias, autorId, estado.publicadores);
     },
   };
-  const { lotacoes, planejamentos, pans } = dependencias;
-  const trocarPerfil = (novo: PerfilDeTeste) => {
-    perfil = novo;
+}
+
+export function montarServidorDosDocumentosEmMemoria(perfilInicial: PerfilDeTeste = CONSULTOR_RESPONSAVEL) {
+  const estado: EstadoDoServidor = {
+    perfil: perfilInicial,
+    lotes: LOTES_DA_FAZENDA_EXEMPLO,
+    autores: [],
+    publicadores: new Map(),
   };
-  const trocarLotes = (novos: ReadonlyArray<LoteAtivo>) => {
-    lotes = novos;
+  const dependencias = dependenciasEmMemoria(() => estado.lotes);
+  return {
+    ...dependencias,
+    servidor: servidorEmMemoria(dependencias, estado),
+    dependencias,
+    autores: estado.autores,
+    trocarPerfil: (novo: PerfilDeTeste) => {
+      estado.perfil = novo;
+    },
+    trocarLotes: (novos: ReadonlyArray<LoteAtivo>) => {
+      estado.lotes = novos;
+    },
   };
-  return { servidor, dependencias, lotacoes, planejamentos, pans, autores, trocarPerfil, trocarLotes };
 }
 
 export async function chamarFuncao<Entrada, Saida>(

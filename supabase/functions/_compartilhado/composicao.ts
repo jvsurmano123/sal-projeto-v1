@@ -47,6 +47,12 @@ import {
   lerDocumentoDoPadraoDeManejo,
 } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
 import { criarRepositorioDoPanSupabase } from './adaptadores/repositorioDoPanSupabase.ts';
+import { criarRepositorioDoCalendarioSanitarioSupabase } from './adaptadores/repositorioDoCalendarioSanitarioSupabase.ts';
+import { criarRepositorioDoPlanoDeTratosSupabase } from './adaptadores/repositorioDoPlanoDeTratosSupabase.ts';
+import {
+  criarLeitorDoCadastroDoCalendarioSupabase,
+  criarLeitorDoCadastroDoPlanoDeTratosSupabase,
+} from './adaptadores/leitoresDoCadastroDosPlanosSupabase.ts';
 import {
   criarRepositorioDoPlanejamentoForrageiroSupabase,
   type RecalcularPlanejamentoForrageiro,
@@ -185,6 +191,8 @@ function repositoriosDoAutor({ cliente, calculo, lerFazenda }: BaseDosDocumentos
       recalcular: recalcularPlanejamento(calculo),
     }),
     pans: criarRepositorioDoPanSupabase(cliente, autorId),
+    calendarios: criarRepositorioDoCalendarioSanitarioSupabase(cliente, autorId),
+    planosDeTratos: criarRepositorioDoPlanoDeTratosSupabase(cliente, autorId),
   };
 }
 
@@ -198,6 +206,8 @@ export function comporDocumentosDoNucleo(
     nutricao: criarLeitorDeNutricaoSupabase(cliente),
     rebanhoAtual: criarLeitorDoRebanhoAtualSupabase(cliente),
     padroesVigentes: criarLeitorDePadroesVigentesSupabase(cliente),
+    cadastroDoCalendario: criarLeitorDoCadastroDoCalendarioSupabase(cliente),
+    cadastroDosTratos: criarLeitorDoCadastroDoPlanoDeTratosSupabase(cliente),
   };
   return {
     lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),

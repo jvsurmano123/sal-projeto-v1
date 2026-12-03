@@ -57,6 +57,29 @@ function salvarRascunhoDoPan(
   }
 }
 
+function salvarRascunhoDosPlanos(
+  { autor: usuario, casosDeUso }: PedidoNaFazenda,
+  entrada: Extract<SalvarRascunhoDoDocumento, { tipo: 'calendario_sanitario' | 'tratos' }>,
+): Promise<Salvo> {
+  const { fazendaId, ano, revisao } = entrada;
+  if (entrada.tipo === 'calendario_sanitario') {
+    return casosDeUso.salvarRascunhoDoCalendarioSanitario({
+      usuario,
+      fazendaId,
+      ano,
+      revisao,
+      calendario: { itens: entrada.itens },
+    });
+  }
+  return casosDeUso.salvarRascunhoDosTratos({
+    usuario,
+    fazendaId,
+    ano,
+    revisao,
+    plano: { operacoes: entrada.operacoes },
+  });
+}
+
 function salvarNoCasoDeUso(pedido: PedidoNaFazenda, entrada: SalvarRascunhoDoDocumento): Promise<Salvo> {
   const { autor: usuario, fazenda, casosDeUso } = pedido;
   switch (entrada.tipo) {
@@ -79,6 +102,9 @@ function salvarNoCasoDeUso(pedido: PedidoNaFazenda, entrada: SalvarRascunhoDoDoc
       });
     case 'pan':
       return salvarRascunhoDoPan(pedido, entrada);
+    case 'calendario_sanitario':
+    case 'tratos':
+      return salvarRascunhoDosPlanos(pedido, entrada);
   }
 }
 

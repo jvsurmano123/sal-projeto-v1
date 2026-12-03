@@ -23,3 +23,13 @@ export {
   type ErroDoEventoDoTratoExecutado,
   type EventoDoTratoExecutado,
 } from './eventoDoTratoExecutado.ts';
+export {
+  validarPlanoDeTratos,
+  VERSAO_REGRA_DO_PLANO_DE_TRATOS,
+  type CadastroDoPlanoDeTratos,
+  type ErroDoPlanoDeTratos,
+  type OperacaoInformadaDoTrato,
+  type PastoDoPlanoDeTratos,
+  type PastoInformadoDaOperacao,
+  type PlanoDeTratosInformado,
+} from './planoDeTratos.ts';
