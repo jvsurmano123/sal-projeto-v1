@@ -42,6 +42,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ligarCasosDeUso, ligarPadroesEmMemoria, type PadroesEmMemoria } from './composicao';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
+import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
+import { criarCampoDeTeste } from '../funcionalidades/campo/testes/renderizarNoCampo';
 import { ProvedorDeCasosDeUso } from './ProvedorDeCasosDeUso';
 import { montarRotas } from './rotas';
 
@@ -191,7 +193,9 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
   );
   render(
     <ProvedorDeCasosDeUso casosDeUso={casosDeUso}>
-      <RouterProvider router={roteador} />
+      <ProvedorDoCampo campo={criarCampoDeTeste({}).campo}>
+        <RouterProvider router={roteador} />
+      </ProvedorDoCampo>
     </ProvedorDeCasosDeUso>,
   );
   const { lotacao, pan, importacao, planejamento } = nucleo;

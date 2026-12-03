@@ -1,0 +1,140 @@
+import { cn } from '@central/ui';
+import { CircleCheck, CircleX, CloudUpload, GitMerge, History, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { EstadoDaFaixa } from './estadoDaFaixa.ts';
+
+export const prancheta = 'T-501' as const;
+
+type Visual = {
+  readonly icone: ReactNode;
+  readonly titulo: string;
+  readonly detalhe: string | null;
+  readonly cor: string;
+};
+
+function haQuanto(ultimoEnvioEm: string | null, agora: number): string | null {
+  if (ultimoEnvioEm === null) return null;
+  const minutos = Math.max(0, Math.round((agora - Date.parse(ultimoEnvioEm)) / 60_000));
+  if (minutos < 1) return 'agora';
+  if (minutos < 60) return `há ${String(minutos)} min`;
+  return `há ${String(Math.round(minutos / 60))} h`;
+}
+
+function noAparelho(quantidade: number): string {
+  return quantidade === 0 ? 'nada para enviar' : `${String(quantidade)} no aparelho`;
+}
+
+function icone(Icone: typeof CircleCheck, extra = '') {
+  return <Icone aria-hidden="true" size={20} strokeWidth={2} className={cn('shrink-0', extra)} />;
+}
+
+const COR_DE_PERIGO = 'bg-status-danger-soft text-status-danger border-status-danger';
+
+function visual(estado: EstadoDaFaixa, agora: number): Visual {
+  switch (estado.tipo) {
+    case 'tudo_enviado':
+      return {
+        icone: icone(CircleCheck),
+        titulo: 'Tudo enviado',
+        detalhe: haQuanto(estado.ultimoEnvioEm, agora),
+        cor: 'bg-status-ok-soft text-status-ok border-status-ok',
+      };
+    case 'enviando':
+      return {
+        icone: icone(RefreshCw, 'motion-safe:animate-spin'),
+        titulo: `Enviando ${String(estado.pendentes)}…`,
+        detalhe: null,
+        cor: 'bg-status-syncing-soft text-status-syncing border-status-syncing',
+      };
+    case 'sem_sinal':
+      return {
+        icone: icone(WifiOff),
+        titulo: `Sem sinal · ${noAparelho(estado.pendentes)}`,
+        detalhe: null,
+        cor: 'bg-status-offline-soft text-status-offline border-status-offline',
+      };
+    case 'envio_falhou':
+      return {
+        icone: icone(CircleX),
+        titulo: `Envio falhou · ${noAparelho(estado.pendentes)}`,
+        detalhe: 'Tenta de novo sozinho',
+        cor: COR_DE_PERIGO,
+      };
+    case 'com_problema':
+      return {
+        icone: icone(CircleX),
+        titulo: `${String(estado.problemas)} com problema`,
+        detalhe: 'Ver',
+        cor: COR_DE_PERIGO,
+      };
+    case 'conflito':
+      return {
+        icone: icone(GitMerge),
+        titulo: `${String(estado.conflitos)} enviado para revisão`,
+        detalhe: null,
+        cor: 'bg-status-conflict-soft text-status-conflict border-status-conflict',
+      };
+    case 'muitos_acumulados':
+      return {
+        icone: icone(TriangleAlert),
+        titulo: `${noAparelho(estado.pendentes)}. Conecte para enviar antes de lançar muito mais.`,
+        detalhe: null,
+        cor: 'bg-status-warning-soft text-status-warning border-status-warning',
+      };
+    case 'aviso_forte':
+      return {
+        icone: icone(CloudUpload),
+        titulo: `${String(estado.dias)} dias sem enviar · ${String(estado.pendentes)} lançamentos`,
+        detalhe: 'Leve o celular até o Wi-Fi da sede hoje. Pode continuar lançando.',
+        cor: 'bg-destructive text-primary-foreground border-destructive',
+      };
+  }
+}
+
+export function FaixaDeSincronizacao({
+  estado,
+  agora,
+  para,
+}: {
+  readonly estado: EstadoDaFaixa;
+  readonly agora: number;
+  readonly para: string;
+}) {
+  const { icone, titulo, detalhe, cor } = visual(estado, agora);
+  const forte = estado.tipo === 'aviso_forte';
+  return (
+    <Link
+      to={para}
+      role="status"
+      aria-live="polite"
+      className={cn(
+        'flex shrink-0 gap-2.5 border-b-2 px-3.5 font-body focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground',
+        forte ? 'flex-col py-3' : 'min-h-12 items-center py-2',
+        cor,
+      )}
+    >
+      <span className="flex items-center gap-2.5">
+        {icone}
+        <span className="grow text-[15px] leading-4.5 font-semibold">{titulo}</span>
+        {!forte && detalhe !== null ? <span className="text-sm leading-4 underline-offset-2">{detalhe}</span> : null}
+      </span>
+      {forte && detalhe !== null ? <span className="text-[15px] leading-5">{detalhe}</span> : null}
+    </Link>
+  );
+}
+
+export function FaixaDoModoCorrecao({ dia }: { readonly dia: string }) {
+  return (
+    <div
+      role="status"
+      className="flex min-h-12 shrink-0 items-center gap-2.5 border-b-2 border-status-warning bg-status-warning-soft px-3.5 py-2 font-body text-status-warning"
+    >
+      <History aria-hidden="true" size={20} strokeWidth={2} className="shrink-0" />
+      <span className="flex flex-col">
+        <span className="text-[15px] leading-4.5 font-semibold">Modo correção ligado</span>
+        <span className="text-sm leading-4.5">Lançando para {dia}</span>
+      </span>
+    </div>
+  );
+}

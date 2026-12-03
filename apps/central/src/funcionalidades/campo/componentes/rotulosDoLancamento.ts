@@ -1,0 +1,25 @@
+import type { TipoDeLancamento } from '@central/dominio';
+
+export const NOME_DO_LANCAMENTO: Readonly<Record<TipoDeLancamento, string>> = {
+  distribuicao: 'Distribuição',
+  batida: 'Batida',
+  estoque_entrada: 'Entrada de estoque',
+  estoque_baixa: 'Baixa de estoque',
+  estoque_ajuste: 'Contagem de estoque',
+  nascimento: 'Nascimento',
+  morte: 'Morte',
+  pesagem: 'Pesagem',
+  desmama: 'Desmama',
+  mudanca_categoria: 'Mudança de categoria',
+  transferencia: 'Transferência',
+  compra: 'Compra',
+  venda: 'Venda',
+  abate: 'Abate',
+  avaliacao_pasto: 'Avaliação de pasto',
+  chuva: 'Chuva',
+  vedacao: 'Vedação de pasto',
+  aplicacao_sanitaria: 'Sanitário',
+  trato_executado: 'Tratos',
+  acao_feita: 'Ação feita',
+  acao_comentada: 'Comentário em ação',
+};

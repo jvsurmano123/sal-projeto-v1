@@ -8,7 +8,7 @@ import {
   type LivroDeEventos,
 } from '@central/dominio';
 import type { FalhaDeConexao } from '../autorizacao/portas.ts';
-import type { GeradorDeIdDeEvento, RepositorioDeEventos } from '../campo/portas.ts';
+import type { GeradorDeIdDeEvento, RegistradorDeEventos, RepositorioDeEventos } from '../campo/portas.ts';
 
 const DIGITOS_DO_FINAL_DO_UUID = 12;
 
@@ -56,4 +56,21 @@ export function criarGeradorDeIdDeEventoEmMemoria(): GeradorDeIdDeEvento {
       return id.valor;
     },
   };
+}
+
+export type RegistradorDeEventosEmMemoria<E> = RegistradorDeEventos<E> & { readonly registrados: ReadonlyArray<E> };
+
+export function criarRegistradorDeEventosEmMemoria<E>(): RegistradorDeEventosEmMemoria<E> {
+  const registrados: E[] = [];
+  return {
+    registrados,
+    registrar: (evento) => {
+      registrados.push(evento);
+      return Promise.resolve(sucesso(null));
+    },
+  };
+}
+
+export function criarGeradorDeIdFixo(id: IdDeEvento): GeradorDeIdDeEvento {
+  return { gerar: () => id };
 }

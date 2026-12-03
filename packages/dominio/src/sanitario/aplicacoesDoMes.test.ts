@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ErroInterno } from '../compartilhado/erroInterno.ts';
 import { cabecasDeTeste, diaDeTeste, mesDoAnoDeTeste } from '../testes/index.ts';
 import {
+  aplicacaoPrevistaDoLote,
   aplicacoesDoMes,
   registrarAplicacaoSanitaria,
   VERSAO_REGRA_DO_SANITARIO_DO_MES,
@@ -303,5 +304,29 @@ describe('D-134 · registrarAplicacaoSanitaria: baixa simples e o produto sai do
 describe('ENG-027 · VERSAO_REGRA_DO_SANITARIO_DO_MES', () => {
   it('começa na versão 1', () => {
     expect(VERSAO_REGRA_DO_SANITARIO_DO_MES).toBe(1);
+  });
+});
+
+describe('D-354 · aplicacaoPrevistaDoLote: a aplicação prevista de um item num lote, para a baixa', () => {
+  it('devolve a prevista do item no lote com as baixas já feitas', () => {
+    expect(
+      aplicacaoPrevistaDoLote({
+        hoje: diaDeTeste('2026-11-05'),
+        item: VACINA_X_PARA_VACAS_EM_NOVEMBRO,
+        lote: LOTE_DAS_210_VACAS,
+        aplicacoes: [baixaDe48('2026-11-04')],
+      }),
+    ).toMatchObject({ itemId: 'item-vacina-x', cabecasPrevistas: 210, faltam: 162, situacao: 'parcial' });
+  });
+
+  it('lote sem a categoria do item não tem aplicação prevista', () => {
+    expect(
+      aplicacaoPrevistaDoLote({
+        hoje: diaDeTeste('2026-11-05'),
+        item: VACINA_X_PARA_VACAS_EM_NOVEMBRO,
+        lote: LOTE_DE_GARROTES,
+        aplicacoes: [],
+      }),
+    ).toBeUndefined();
   });
 });

@@ -46,7 +46,7 @@ export type LinhaDaFormula = {
 
 export const COLUNAS_DO_CUSTO_DO_INSUMO = 'id, custo_kg';
 
-export type LinhaDoCustoDoInsumo = { readonly id: string; readonly custo_kg: number | null };
+export type LinhaDoCustoDoInsumo = { readonly id: string | null; readonly custo_kg: number | null };
 
 export function suplementoDaLinha(linha: LinhaDoSuplemento): Resultado<SuplementoDaFazenda, LinhaInvalida> {
   if (linha.consumo_referencia_g === null) {
@@ -83,6 +83,7 @@ export function formulasVigentesDasLinhas(
 }
 
 export function custoDoInsumoDaLinha(linha: LinhaDoCustoDoInsumo): Resultado<CustoDoInsumo, LinhaInvalida> {
+  if (linha.id === null) return falha(LINHA_INVALIDA);
   if (linha.custo_kg === null) {
     return sucesso({ insumoId: linha.id, custo: SEM_PRECO });
   }

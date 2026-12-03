@@ -8,3 +8,7 @@ export type RepositorioDeEventos<F> = {
 };
 
 export type GeradorDeIdDeEvento = { readonly gerar: () => IdDeEvento };
+
+export type RegistradorDeEventos<E> = {
+  readonly registrar: (evento: E) => Promise<Resultado<null, FalhaDeConexao>>;
+};

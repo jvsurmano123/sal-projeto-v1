@@ -23,6 +23,8 @@ const ERROS_DO_CADASTRO: Readonly<
   ajuste_local_sem_justificativa: { geral: SEM_PERMISSAO },
   evento_de_outra_pessoa: { geral: SEM_PERMISSAO },
   mes_fechado: { geral: SEM_PERMISSAO },
+  acao_desligada_para_o_usuario: { geral: 'O admin da fazenda desligou esta ação para você.' },
+  nao_e_o_responsavel: { geral: 'Só o responsável pode fazer isso.' },
   pasto_nao_encontrado: { geral: FALHA_NO_CADASTRO },
   falha_no_servidor: { geral: FALHA_NO_CADASTRO },
 };
@@ -44,6 +46,8 @@ const MENSAGENS_DA_INATIVACAO: Readonly<Record<Exclude<ErroDeInativarPastos['cod
     ajuste_local_sem_justificativa: SEM_PERMISSAO,
     evento_de_outra_pessoa: SEM_PERMISSAO,
     mes_fechado: SEM_PERMISSAO,
+    acao_desligada_para_o_usuario: 'O admin da fazenda desligou esta ação para você.',
+    nao_e_o_responsavel: 'Só o responsável pode fazer isso.',
     pasto_nao_encontrado: FALHA_NA_EXCLUSAO,
     falha_no_servidor: FALHA_NA_EXCLUSAO,
   };
