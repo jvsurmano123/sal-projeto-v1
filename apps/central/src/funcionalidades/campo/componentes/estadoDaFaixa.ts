@@ -23,7 +23,14 @@ export type EntradaDaFaixa = {
   readonly agora: number;
 };
 
-export function estadoDaFaixa({ fila, autorId, online, enviando, ultimoEnvioEm, agora }: EntradaDaFaixa): EstadoDaFaixa {
+export function estadoDaFaixa({
+  fila,
+  autorId,
+  online,
+  enviando,
+  ultimoEnvioEm,
+  agora,
+}: EntradaDaFaixa): EstadoDaFaixa {
   const meus = fila.filter((item) => item.autorId === autorId);
   const pendentes = meus.filter(({ situacao }) => situacao === 'aguardando_envio');
   const problemas = meus.filter(({ situacao }) => situacao === 'recusado').length;
@@ -37,7 +44,8 @@ export function estadoDaFaixa({ fila, autorId, online, enviando, ultimoEnvioEm, 
   if (problemas > 0) return { tipo: 'com_problema', problemas };
   if (conflitos > 0) return { tipo: 'conflito', conflitos };
   if (pendentes.length >= LIMITE_DE_ACUMULADOS) return { tipo: 'muitos_acumulados', pendentes: pendentes.length };
-  if (pendentes.length > 0 && online && enviando) return { tipo: 'enviando', pendentes: pendentes.length };
+  if (!online) return { tipo: 'sem_sinal', pendentes: pendentes.length };
+  if (pendentes.length > 0 && enviando) return { tipo: 'enviando', pendentes: pendentes.length };
   if (pendentes.length > 0) return { tipo: 'sem_sinal', pendentes: pendentes.length };
   return { tipo: 'tudo_enviado', ultimoEnvioEm };
 }

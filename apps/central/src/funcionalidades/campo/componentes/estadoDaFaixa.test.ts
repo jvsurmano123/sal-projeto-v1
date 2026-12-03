@@ -44,6 +44,10 @@ describe('T-501 · faixa de sincronização', () => {
     });
   });
 
+  it('D-733 · sem sinal e sem nada na fila avisa que está offline, sem dizer que tudo foi enviado', () => {
+    expect(estadoDaFaixa(entrada([item('aceito')], { online: false }))).toEqual({ tipo: 'sem_sinal', pendentes: 0 });
+  });
+
   it('enviando quando há sinal e envio em andamento', () => {
     expect(estadoDaFaixa(entrada([item('aguardando_envio')], { enviando: true })).tipo).toBe('enviando');
   });

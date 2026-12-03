@@ -6,7 +6,12 @@ import type { EstadoDaFaixa } from './estadoDaFaixa.ts';
 
 export const prancheta = 'T-501' as const;
 
-type Visual = { readonly icone: ReactNode; readonly titulo: string; readonly detalhe: string | null; readonly cor: string };
+type Visual = {
+  readonly icone: ReactNode;
+  readonly titulo: string;
+  readonly detalhe: string | null;
+  readonly cor: string;
+};
 
 function haQuanto(ultimoEnvioEm: string | null, agora: number): string | null {
   if (ultimoEnvioEm === null) return null;
@@ -17,7 +22,7 @@ function haQuanto(ultimoEnvioEm: string | null, agora: number): string | null {
 }
 
 function noAparelho(quantidade: number): string {
-  return `${String(quantidade)} no aparelho`;
+  return quantidade === 0 ? 'nada para enviar' : `${String(quantidade)} no aparelho`;
 }
 
 function visual(estado: EstadoDaFaixa, agora: number): Visual {

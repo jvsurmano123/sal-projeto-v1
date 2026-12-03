@@ -18,9 +18,14 @@ describe('T-500 · grade de módulos por perfil (D-058)', () => {
     expect(grade.textContent).not.toContain('Estoque');
   });
 
-  it('T-501 · sem nada na fila a faixa diz tudo enviado', async () => {
-    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}` });
+  it('T-501 · com sinal e sem nada na fila a faixa diz tudo enviado', async () => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}`, online: true });
     expect(await screen.findByText('Tudo enviado')).toBeTruthy();
+  });
+
+  it('D-733 · sem sinal e sem nada na fila a faixa diz que está sem sinal', async () => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}` });
+    expect(await screen.findByText('Sem sinal · nada para enviar')).toBeTruthy();
   });
 
   it('aparelho sem dados leva a preparar para o campo', async () => {
