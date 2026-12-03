@@ -10,7 +10,7 @@ const ARQUIVOS_DE_EXEMPLO = [
   'packages/*/src/*/*.ts',
   'apps/central/*.ts',
   'apps/central/src/*.ts',
-  'apps/central/src/*/*.ts',
+  'apps/central/src/*/!(ids).ts',
   'apps/central/src/*/*/*.ts',
   'supabase/functions/*.ts',
   'supabase/functions/*/*.ts',

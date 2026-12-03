@@ -1,10 +1,10 @@
 import { criarAjustarParametrosDoPasto, criarCorrigirCategoriaDoLote, type Relogio } from '@central/aplicacao';
+import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import {
-  criarRelogioEmMemoria,
   criarRevisaoDaImportacaoEmMemoria,
-  dadosDaImportacaoDeExemplo,
   type RevisaoDaImportacaoEmMemoria,
-} from '@central/aplicacao/testes';
+} from '@central/aplicacao/testes/revisaoDaImportacaoEmMemoria.ts';
+import { dadosDaImportacaoDeExemplo } from '@central/aplicacao/testes/importacaoDaFazendaExemplo.ts';
 import type { UsuarioParaAutorizar } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { ligarRevisaoDaImportacao } from '../revisaoDaImportacao.ts';

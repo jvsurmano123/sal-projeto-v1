@@ -51,10 +51,10 @@ INSERT INTO migracao.execucao (id, ambiente, executada_por, versao_script) VALUE
 INSERT INTO migracao.de_para (id, tabela_origem, id_origem, tabela_destino, id_destino, execucao_id)
   VALUES (gen_random_uuid(), 'farms', :'far', 'fazenda', :'faz', :'exe');
 
-INSERT INTO migracao.revisao_categoria_lote (id, fazenda_id, lote_origem_id, linha, cabecas, motivo, texto_origem)
-  VALUES (:'rev_l', :'faz', :'lot', 1, 210, 'categoria', 'vaca');
-INSERT INTO migracao.revisao_forrageira_pasto (id, fazenda_id, pasto_origem_id)
-  VALUES (:'rev_p', :'faz', :'pas');
+INSERT INTO migracao.revisao_categoria_lote (id, fazenda_id, lote_origem_id, linha, cabecas, motivo, texto_origem, revisado_em)
+  VALUES (:'rev_l', :'faz', :'lot', 1, 210, 'categoria', 'vaca', NULL);
+INSERT INTO migracao.revisao_forrageira_pasto (id, fazenda_id, pasto_origem_id, revisado_em)
+  VALUES (:'rev_p', :'faz', :'pas', NULL);
 
 SELECT pg_temp.confere('D-830 · a tabela da conclusão tem RLS ligado e chave única por fazenda', 'true|revisao_concluida_pk',
   (SELECT c.relrowsecurity::text FROM pg_class c WHERE c.oid = 'migracao.revisao_concluida'::regclass) || '|' ||
