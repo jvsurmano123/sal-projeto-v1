@@ -38,7 +38,7 @@ function PedirCelular({ aoPedir }: { readonly aoPedir: (celular: string) => void
         erro={erro}
         aoMudar={setCelular}
       />
-      <Botao className="h-12" onClick={pedir}>
+      <Botao className="h-12 justify-center" onClick={pedir}>
         Receber código
       </Botao>
     </>
@@ -72,7 +72,7 @@ function ConferirCodigo({ celular }: { readonly celular: string }) {
         </p>
       ) : null}
       <Botao
-        className="h-12"
+        className="h-12 justify-center"
         disabled={soDigitos(codigo).length !== DIGITOS_DO_CODIGO}
         onClick={() => {
           void exemplos.acesso.conferirCodigo(soDigitos(codigo)).then(({ ok }) => {
@@ -91,6 +91,8 @@ function PassosDoCelular() {
   return celular === null ? <PedirCelular aoPedir={setCelular} /> : <ConferirCodigo celular={celular} />;
 }
 
+const SECUNDARIO =
+  'flex h-12 items-center justify-center border border-input bg-card text-sm font-medium text-foreground hover:border-foreground hover:bg-secondary';
 const LINK = 'flex min-h-11 items-center justify-center text-sm font-medium text-primary hover:underline';
 
 export function TelaEntrarComCelular() {
@@ -102,12 +104,17 @@ export function TelaEntrarComCelular() {
       <div className="flex flex-col gap-4 pt-4 md:pt-0">
         <SeloDeExemplo />
         <PassosDoCelular />
-        <Link to={CAMINHO_DE_ENTRAR} className={LINK}>
+        <hr className="border-border" />
+        <Link to={CAMINHO_DE_ENTRAR} className={SECUNDARIO}>
           Entrar com e-mail e senha (conta antiga)
         </Link>
-        <Link to={CAMINHOS_DE_EXEMPLO_DO_ACESSO.convite} className={LINK}>
-          Ainda não tem acesso? Peça um convite
-        </Link>
+        <p className="text-[13px] leading-5 text-muted-foreground">
+          Ainda não tem acesso?{' '}
+          <Link to={CAMINHOS_DE_EXEMPLO_DO_ACESSO.convite} className="font-medium text-primary hover:underline">
+            Peça um convite
+          </Link>{' '}
+          ao dono da fazenda ou à sua consultora.
+        </p>
       </div>
     </MolduraDeAcesso>
   );

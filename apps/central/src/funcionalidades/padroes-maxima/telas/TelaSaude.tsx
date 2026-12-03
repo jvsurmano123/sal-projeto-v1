@@ -21,11 +21,15 @@ function Pesos(props: {
 }) {
   const soma = somar(props.pesos);
   return (
-    <Cartao titulo="Pesos da nota de saúde (0–100)">
-      <p role="status" className={`text-sm font-semibold ${soma === 100 ? 'text-status-ok' : 'text-status-danger'}`}>
-        {soma === 100 ? <Check aria-hidden="true" className="mr-1 inline size-4" /> : null}
-        {soma === 100 ? 'Soma 100%' : `Soma ${String(soma)}%: ajuste para fechar 100%`}
-      </p>
+    <Cartao
+      titulo="Pesos da nota de saúde (0–100)"
+      acao={
+        <p role="status" className={`text-sm font-semibold ${soma === 100 ? 'text-status-ok' : 'text-status-danger'}`}>
+          {soma === 100 ? <Check aria-hidden="true" className="mr-1 inline size-4" /> : null}
+          {soma === 100 ? 'Soma 100%' : `Soma ${String(soma)}%: ajuste para fechar 100%`}
+        </p>
+      }
+    >
       <div aria-hidden="true" className="flex h-3">
         {props.pesos.map(({ id, percentual }, indice) => (
           <span key={id} className={CORES[indice % CORES.length]} style={{ width: `${String(percentual)}%` }} />
@@ -114,7 +118,7 @@ function Editor({ exemplo }: { readonly exemplo: SaudeDeExemplo }) {
       titulo="Nota de saúde e tempos padrão"
       documento={exemplo.documento}
       alteracoes={pesos.filter(({ percentual, original }) => percentual !== original).length}
-      {...(soma === 100 ? {} : { motivoParaNaoPublicar: 'Os pesos precisam somar 100%' })}
+      {...(soma === 100 ? {} : { motivoParaNaoPublicar: 'a soma dos pesos (precisa fechar 100%)' })}
     >
       {() => (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

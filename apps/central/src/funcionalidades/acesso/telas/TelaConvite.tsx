@@ -10,6 +10,8 @@ import type { ConviteDeExemplo } from '../portas.ts';
 
 export const prancheta = 'T-005' as const;
 
+const SECUNDARIO =
+  'flex h-12 items-center justify-center border border-input bg-card text-sm font-medium text-foreground hover:border-foreground hover:bg-secondary';
 const LINK = 'flex min-h-11 items-center justify-center text-sm font-medium text-primary hover:underline';
 
 export function TelaPedirConvite() {
@@ -24,7 +26,7 @@ export function TelaPedirConvite() {
         <SeloDeExemplo />
         <Entrada rotulo="Código do convite" placeholder="K7P-2QX" valor={codigo} aoMudar={setCodigo} />
         <Botao
-          className="h-12"
+          className="h-12 justify-center"
           disabled={codigo.trim() === ''}
           onClick={() => {
             void navegar(`${CAMINHOS_DE_EXEMPLO_DO_ACESSO.convite}/${encodeURIComponent(codigo.trim())}`);
@@ -67,14 +69,14 @@ function ConviteAberto({ convite }: { readonly convite: ConviteDeExemplo }) {
           </p>
         ) : null}
         <Botao
-          className="h-12"
+          className="h-12 justify-center"
           onClick={() => {
             setResposta('aceito');
           }}
         >
           Aceitar e entrar
         </Botao>
-        <Link to={CAMINHO_DE_ENTRAR} className={LINK}>
+        <Link to={CAMINHO_DE_ENTRAR} className={SECUNDARIO}>
           Não sou eu
         </Link>
       </div>
