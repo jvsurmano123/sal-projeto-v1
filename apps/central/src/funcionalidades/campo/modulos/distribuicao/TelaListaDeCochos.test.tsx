@@ -15,6 +15,7 @@ describe('T-510 · lista de cochos do retiro', () => {
     expect(screen.getByText('Retiro Norte · qui 03/12', { exact: false })).toBeTruthy();
     expect(screen.getByText('1', { selector: 'span' })).toBeTruthy();
     expect(screen.getByText('Lote Garrotes · 100 cab')).toBeTruthy();
+    expect(screen.getByText('PAN: 100 g/cab/dia')).toBeTruthy();
   });
 
   it('capataz só vê o retiro dele: o outro retiro nem aparece para trocar', async () => {

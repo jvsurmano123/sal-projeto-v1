@@ -6,7 +6,13 @@ import type { CochoDoCampo, LoteDoCampo, PacoteDoCampo, SuplementoDoCampo } from
 export const INTERVALO_PADRAO_DA_ROTA = 1;
 
 export type InstrucaoDoCocho =
-  | { readonly tipo: 'sacos'; readonly sacos: number; readonly quilos: number; readonly dias: number }
+  | {
+      readonly tipo: 'sacos';
+      readonly sacos: number;
+      readonly quilos: number;
+      readonly dias: number;
+      readonly gCabDia: number;
+    }
   | { readonly tipo: 'sem_plano' }
   | { readonly tipo: 'sem_peso_do_saco' };
 
@@ -41,17 +47,22 @@ function instrucaoDaParada(
 ): InstrucaoDoCocho {
   const mes = Number(hoje.slice(FIM_DO_ANO, FIM_DO_MES));
   const dias = diasDesdeAUltima(pacote, parada.cochoId, hoje);
-  const gramas = parada.lote.composicao.reduce((soma, linha) => {
+  const planejadas = parada.lote.composicao.flatMap((linha) => {
     const celula = pacote.pan.find(
       (item) =>
         item.categoriaId === linha.categoriaId && item.mes === mes && item.suplementoId === parada.suplemento.id,
     );
-    return soma + linha.cabecas * (celula?.gCabDia ?? 0) * dias;
-  }, 0);
+    const porCabeca = celula?.gCabDia ?? 0;
+    return porCabeca > 0 ? [{ cabecas: linha.cabecas, gramasPorDia: linha.cabecas * porCabeca }] : [];
+  });
+  const gramasPorDia = planejadas.reduce((soma, { gramasPorDia: g }) => soma + g, 0);
+  const cabecas = planejadas.reduce((soma, linha) => soma + linha.cabecas, 0);
+  const gramas = gramasPorDia * dias;
   if (gramas === 0) return { tipo: 'sem_plano' };
   if (parada.suplemento.pesoDoSacoKg === null) return { tipo: 'sem_peso_do_saco' };
   const sacos = Math.ceil(gramas / (parada.suplemento.pesoDoSacoKg * GRAMAS_POR_QUILO));
-  return { tipo: 'sacos', sacos, quilos: gramas / GRAMAS_POR_QUILO, dias };
+  const gCabDia = Math.round(gramasPorDia / Math.max(cabecas, 1));
+  return { tipo: 'sacos', sacos, quilos: gramas / GRAMAS_POR_QUILO, dias, gCabDia };
 }
 
 type LigacaoDaRota = PacoteDoCampo['cochosDosLotes'][number];

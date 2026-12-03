@@ -44,6 +44,11 @@ export function CabecalhoDaInstrucao({ parada }: { readonly parada: ParadaDaRota
           </span>
         </p>
         <p className="text-base leading-5">{`${suplemento.nome} · ${lote.nome} · ${numero(cabecas)} cab`}</p>
+        {instrucao.tipo === 'sacos' ? (
+          <p className="text-base leading-5 tabular-nums">
+            {`PAN: ${numero(instrucao.gCabDia)} g/cab/dia · ${numero(instrucao.quilos)} kg em ${numero(instrucao.dias)} ${instrucao.dias === 1 ? 'dia' : 'dias'}`}
+          </p>
+        ) : null}
       </section>
       <AvisosDaInstrucao parada={parada} />
     </>

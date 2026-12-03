@@ -16,6 +16,9 @@ function Detalhes({ item }: { readonly item: ItemDaRota }) {
     <span className="flex flex-col text-base leading-5">
       <span>{`Lote ${parada.lote.nome} · ${numero(parada.cabecas)} cab`}</span>
       <span>{parada.suplemento.nome}</span>
+      {parada.instrucao.tipo === 'sacos' ? (
+        <span className="tabular-nums">{`PAN: ${numero(parada.instrucao.gCabDia)} g/cab/dia`}</span>
+      ) : null}
     </span>
   );
 }
