@@ -108,3 +108,21 @@ export {
 } from './cadastroDosPastos.ts';
 export { esquemaDoRelatorioDaImportacao, type RelatorioLidoDaImportacao } from './migracao.ts';
 export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';
+export {
+  esquemaDoPedidoDaAcao,
+  esquemaDoPedidoDaEquipe,
+  esquemaDoPedidoDaVisita,
+  esquemaDoPedidoDeAprovacao,
+  esquemaDoPedidoDoAlerta,
+  esquemaDoPedidoDoContrato,
+  esquemaDoRegistroGravado,
+} from './gestao.ts';
+export {
+  esquemaDaLinhaDaAcao,
+  esquemaDaLinhaDaEquipe,
+  esquemaDaLinhaDaVisita,
+  esquemaDaLinhaDoAlerta,
+  esquemaDaLinhaDoContrato,
+  esquemaDaLinhaDoPedido,
+  linhaDoRegistro,
+} from './linhasDaGestao.ts';

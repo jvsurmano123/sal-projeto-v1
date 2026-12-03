@@ -1,5 +1,6 @@
 import {
   criarAbrirFazendaDaCarteira,
+  criarLerFazendasDaPessoa,
   criarLerUsuarioNaFazenda,
   criarConfirmarConfiguracaoDoSegundoFator,
   criarConsultarCarteira,
@@ -12,6 +13,7 @@ import {
   type GeradorDeId,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
+  type LeitorDasFazendasDaPessoa,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDoUsuarioParaAutorizar,
   type LeitorDeVinculosNaFazenda,
@@ -34,11 +36,14 @@ import { criarConfiancaNoAparelho } from '../plataforma/confiancaNoAparelho';
 import { criarLeitorDoUsuarioPelaCarteira } from '../plataforma/memoria/leitorDoUsuarioPelaCarteira.ts';
 import { criarPadroesDaFazendaExemplo } from '../plataforma/memoria/padroesDaFazendaExemplo.ts';
 import { paginaDoClienteDeExemplo } from '../plataforma/exemplo';
+import { exemplosDaCentral } from '../plataforma/memoria/exemplos/index.ts';
 import { relogioDoAparelho } from '../plataforma/relogio';
 import { criarAutenticadorSupabase } from '../plataforma/supabase/autenticadorSupabase';
 import { criarClienteSupabase } from '../plataforma/supabase/clienteSupabase';
 import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
 import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
+import { criarAdaptadoresDaGestaoSupabase } from '../plataforma/supabase/gestaoSupabase.ts';
+import { criarLeitorDasFazendasDaPessoaSupabase } from '../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
@@ -46,6 +51,7 @@ import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSu
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 import { nucleoReal, type TrocarComandos } from '../plataforma/supabase/nucleo/nucleoReal.ts';
+import { ligarCasosDeUsoDaGestao, type AdaptadoresDaGestao } from './composicaoDaGestao.ts';
 import { flags, type EstadoDaFlag } from './flags';
 import {
   ligarCasosDeUsoDaImportacao,
@@ -66,6 +72,7 @@ export type AdaptadoresDaCentral = {
   readonly confianca: ConfiancaNoAparelho;
   readonly relogio: Relogio;
   readonly carteira: LeitorDaCarteira;
+  readonly fazendasDaPessoa: LeitorDasFazendasDaPessoa;
   readonly vinculos: LeitorDeVinculosNaFazenda;
   readonly usuarios: LeitorDoUsuarioParaAutorizar;
   readonly padroes: RepositorioDoPadraoDeManejo;
@@ -79,6 +86,7 @@ export type AdaptadoresDaCentral = {
   readonly entregas: CanalDaEntrega;
   readonly ids: GeradorDeId;
   readonly paginaDoCliente: PaginaDoCliente;
+  readonly gestao: AdaptadoresDaGestao;
 };
 
 export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
@@ -95,7 +103,10 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
+    lerFazendasDaPessoa: criarLerFazendasDaPessoa(adaptadores),
     lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
+    ...ligarCasosDeUsoDaGestao(adaptadores),
+    exemplos: exemplosDaCentral,
     ...ligarCasosDeUsoDosPadroes(adaptadores),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
     ...ligarCasosDeUsoDosPastos(adaptadores),
@@ -162,10 +173,12 @@ export function comporCasosDeUso(
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
     carteira,
+    fazendasDaPessoa: criarLeitorDasFazendasDaPessoaSupabase(cliente),
     ...(real?.adaptadores ?? adaptadoresEmMemoria(papeis, carteira)),
     entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: real?.resumir ?? resumirComFazendaExemplo },
     ids: geradorDeIdDoAparelho,
     paginaDoCliente: paginaDoClienteDeExemplo,
+    gestao: criarAdaptadoresDaGestaoSupabase(cliente),
   });
   return { ...casosDeUso, ...real?.comandos };
 }

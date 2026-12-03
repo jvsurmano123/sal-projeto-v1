@@ -1,5 +1,13 @@
 export const CAMINHO_DE_ENTRAR = '/entrar';
 
+export const CAMINHOS_DE_EXEMPLO_DO_ACESSO = {
+  celular: '/entrar/celular',
+  convite: '/convite',
+  cadastrarCelular: '/primeiro-acesso/celular',
+  termo: '/termo-de-uso',
+  cadastroAntigo: '/signup',
+} as const;
+
 export type MotivoDeEntrar = 'sessao_expirada' | 'codigos_errados';
 
 const MOTIVOS: ReadonlyArray<MotivoDeEntrar> = ['sessao_expirada', 'codigos_errados'];

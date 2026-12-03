@@ -1,0 +1,10 @@
+export type { ExemplosDaGestao } from './portas.ts';
+export { TelaAprovacoes } from './telas/TelaAprovacoes.tsx';
+export { TelaCapacidade, TelaMargem } from './telas/TelaCapacidadeECusto.tsx';
+export { TelaCarteiraDaRegiao } from './telas/TelaCarteiraDaRegiao.tsx';
+export { TelaCustoDeIa } from './telas/TelaCustoDeIa.tsx';
+export { TelaDistribuirCarteira } from './telas/TelaDistribuirCarteira.tsx';
+export { TelaEquipe } from './telas/TelaEquipe.tsx';
+export { TelaNucleoDaRegiao } from './telas/TelaNucleoDaRegiao.tsx';
+export { TelaRelatorioGerencial } from './telas/TelaRelatorioGerencial.tsx';
+export { TelaSatisfacao } from './telas/TelaSatisfacao.tsx';

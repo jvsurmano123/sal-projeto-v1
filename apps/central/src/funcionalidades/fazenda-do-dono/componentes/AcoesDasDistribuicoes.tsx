@@ -1,0 +1,59 @@
+import { Botao } from '@central/ui';
+import { Download, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+
+const SAIDAS = [
+  { id: 'auditoria', rotulo: 'Auditoria (PDF)', descricao: 'Registro de cada lançamento, com local e quem lançou.' },
+  { id: 'desvios', rotulo: 'Desvios (PDF)', descricao: 'Só o que fugiu da instrução.' },
+  { id: 'planilha', rotulo: 'Planilha (XLSX)', descricao: 'Todas as linhas do filtro, para abrir no Excel.' },
+];
+
+export function AcoesDasDistribuicoes(props: {
+  readonly registros: number;
+  readonly aoAtualizar: () => void;
+  readonly aoExportar: (saida: string) => void;
+}) {
+  const [aberto, setAberto] = useState<'sim' | 'nao'>('nao');
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <div className="flex gap-2">
+        <Botao variante="secundario" onClick={props.aoAtualizar}>
+          <RefreshCw aria-hidden="true" className="size-4" />
+          Atualizar
+        </Botao>
+        <Botao
+          aria-expanded={aberto === 'sim'}
+          disabled={props.registros === 0}
+          onClick={() => {
+            setAberto(aberto === 'sim' ? 'nao' : 'sim');
+          }}
+        >
+          <Download aria-hidden="true" className="size-4" />
+          Exportar
+        </Botao>
+      </div>
+      {aberto === 'sim' ? (
+        <ul
+          aria-label="Saídas de exportação"
+          className="flex w-full max-w-[420px] flex-col divide-y divide-border border border-border bg-card shadow-flutuante"
+        >
+          {SAIDAS.map((saida) => (
+            <li key={saida.id}>
+              <button
+                type="button"
+                className="flex min-h-11 w-full flex-col px-3 py-2 text-left hover:bg-secondary"
+                onClick={() => {
+                  props.aoExportar(saida.rotulo);
+                  setAberto('nao');
+                }}
+              >
+                <span className="text-sm font-medium">{saida.rotulo}</span>
+                <span className="text-[13px] text-muted-foreground">{saida.descricao}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

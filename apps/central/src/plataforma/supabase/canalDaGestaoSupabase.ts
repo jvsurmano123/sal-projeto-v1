@@ -1,0 +1,45 @@
+import type { CanalDaGestao, EnvioDaGestao, FalhaDoPedidoDeGestao } from '@central/aplicacao';
+import { esquemaDeRespostaDaFuncao, esquemaDoRegistroGravado } from '@central/contratos';
+import { falha, sucesso } from '@central/dominio';
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
+import type { ClienteSupabase } from './clienteSupabase.ts';
+
+const esquemaDaResposta = esquemaDeRespostaDaFuncao(esquemaDoRegistroGravado);
+const SEM_PERMISSAO = new Set(['sem_vinculo_com_a_fazenda', 'acao_fora_do_perfil', 'nao_autenticado']);
+const DESATUALIZADO = new Set(['registro_desatualizado', 'chave_reutilizada']);
+const DEFEITO = new Set(['defeito_interno', 'falha_no_servidor']);
+
+export function falhaDoCodigoDaGestao(codigo: string | undefined): FalhaDoPedidoDeGestao {
+  if (codigo === undefined || DEFEITO.has(codigo)) return { codigo: 'falha_no_servidor' };
+  if (SEM_PERMISSAO.has(codigo)) return { codigo: 'sem_permissao' };
+  if (DESATUALIZADO.has(codigo)) return { codigo: 'registro_desatualizado' };
+  return { codigo: 'recusado', motivo: codigo };
+}
+
+async function falhaDaChamada(erro: unknown): Promise<FalhaDoPedidoDeGestao> {
+  if (erro instanceof FunctionsFetchError) return { codigo: 'sem_conexao' };
+  if (!(erro instanceof FunctionsHttpError) || !(erro.context instanceof Response)) {
+    return { codigo: 'falha_no_servidor' };
+  }
+  const lida = esquemaDaResposta.safeParse(await erro.context.json().catch(() => undefined));
+  return falhaDoCodigoDaGestao(lida.success && !lida.data.ok ? lida.data.erros[0]?.codigo : undefined);
+}
+
+async function enviar(cliente: ClienteSupabase, funcao: string, pedido: object): EnvioDaGestao {
+  const chamada = await cliente.functions.invoke<unknown>(funcao, { body: { ...pedido } });
+  const resposta: unknown = chamada.data;
+  if (chamada.error !== null) return falha(await falhaDaChamada(chamada.error));
+  const lida = esquemaDaResposta.safeParse(resposta);
+  return lida.success && lida.data.ok ? sucesso(null) : falha({ codigo: 'falha_no_servidor' });
+}
+
+export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
+  return {
+    enviarAcao: (pedido) => enviar(cliente, 'registrar-acao', pedido),
+    enviarAlerta: (pedido) => enviar(cliente, 'tratar-alerta', pedido),
+    enviarVisita: (pedido) => enviar(cliente, 'registrar-visita', pedido),
+    enviarAprovacao: (pedido) => enviar(cliente, 'responder-aprovacao', pedido),
+    enviarEquipe: (pedido) => enviar(cliente, 'gerir-equipe-fazenda', pedido),
+    enviarContrato: (pedido) => enviar(cliente, 'gerir-contrato', pedido),
+  };
+}

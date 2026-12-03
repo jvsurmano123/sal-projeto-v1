@@ -1,0 +1,145 @@
+import { Botao, SeloDeStatus } from '@central/ui';
+import { useState } from 'react';
+import { Entrada } from '../../comum';
+import type { ImplantacaoDaFazenda, LoteDaImplantacao, PastoDaImplantacao } from '../tipos.ts';
+import { LinhasDosLotes, LinhasDosPastos } from './LinhasDaImplantacao.tsx';
+
+export const NOMES_DAS_ETAPAS = [
+  'Fazenda',
+  'Retiros',
+  'Pastos',
+  'Lotes',
+  'Cochos',
+  'Estoque',
+  'Usuários',
+  'Abrir a fazenda',
+];
+
+type Aviso = (mensagem: string) => void;
+
+export function EtapaDosRetiros(props: {
+  readonly retiros: ReadonlyArray<string>;
+  readonly aoAdicionar: (nome: string) => void;
+}) {
+  const [nome, setNome] = useState('');
+  return (
+    <div className="flex max-w-[560px] flex-col gap-3">
+      <ul className="text-sm">
+        {props.retiros.map((retiro) => (
+          <li key={retiro}>{retiro}</li>
+        ))}
+      </ul>
+      <Entrada rotulo="Nome do retiro" valor={nome} aoMudar={setNome} />
+      <div>
+        <Botao
+          variante="secundario"
+          disabled={nome.trim() === ''}
+          onClick={() => {
+            props.aoAdicionar(nome.trim());
+            setNome('');
+          }}
+        >
+          Adicionar retiro
+        </Botao>
+      </div>
+    </div>
+  );
+}
+
+export function EtapaDosPastos(props: {
+  readonly pastos: ReadonlyArray<PastoDaImplantacao>;
+  readonly retiros: ReadonlyArray<string>;
+  readonly aoMudar: (id: string, parte: Partial<PastoDaImplantacao>) => void;
+  readonly avisar: Aviso;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Botao
+          variante="secundario"
+          onClick={() => {
+            props.avisar('Nenhum arquivo foi lido.');
+          }}
+        >
+          Importar KML, KMZ ou GeoJSON
+        </Botao>
+        <span className="text-[13px] text-muted-foreground">
+          Sem internet, o importado fica guardado no aparelho e é salvo quando conectar. Pastos que já existem são
+          pulados.
+        </span>
+      </div>
+      <LinhasDosPastos pastos={props.pastos} retiros={props.retiros} aoMudar={props.aoMudar} />
+    </div>
+  );
+}
+
+export function EtapaDosLotes(props: {
+  readonly lotes: ReadonlyArray<LoteDaImplantacao>;
+  readonly implantacao: ImplantacaoDaFazenda;
+  readonly aoMudar: (id: string, parte: Partial<LoteDaImplantacao>) => void;
+  readonly aoRemover: (id: string) => void;
+  readonly aoAdicionar: () => void;
+}) {
+  const nomes = props.lotes.map((lote) => lote.nome);
+  const repetido = nomes.length !== new Set(nomes).size;
+  return (
+    <div className="flex flex-col gap-3">
+      <LinhasDosLotes
+        lotes={props.lotes}
+        pastos={props.implantacao.pastos.map((pasto) => pasto.nome)}
+        categorias={props.implantacao.categorias}
+        aoMudar={props.aoMudar}
+        aoRemover={props.aoRemover}
+      />
+      {repetido ? (
+        <p role="alert" className="text-sm text-destructive">
+          Há dois lotes com o mesmo nome.
+        </p>
+      ) : null}
+      <div>
+        <Botao variante="secundario" onClick={props.aoAdicionar}>
+          Adicionar mais uma linha
+        </Botao>
+      </div>
+    </div>
+  );
+}
+
+export function EtapaDeResumo(props: { readonly linhas: ReadonlyArray<string> }) {
+  return (
+    <ul className="flex max-w-[560px] flex-col gap-1 text-sm">
+      {props.linhas.map((linha) => (
+        <li key={linha}>{linha}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function EtapaDeAbrir(props: { readonly implantacao: ImplantacaoDaFazenda; readonly avisar: Aviso }) {
+  return (
+    <div className="flex max-w-[560px] flex-col gap-3">
+      <ul className="flex flex-col gap-2 text-sm">
+        {props.implantacao.minimo.map((item) => (
+          <li key={item.id} className="flex items-center gap-2">
+            {item.feito === 'sim' ? <SeloDeStatus estado="ok" palavra="Feito" /> : null}
+            {item.feito === 'pulado' ? <SeloDeStatus estado="estimated" palavra="Pulado" /> : null}
+            {item.feito === 'nao' ? <SeloDeStatus estado="warning" palavra="Falta" /> : null}
+            {item.rotulo}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[13px] text-muted-foreground">
+        Dá para abrir a fazenda sem sinal; o envio acontece quando conectar.
+      </p>
+      <div>
+        <Botao
+          onClick={() => {
+            props.avisar('A fazenda não foi aberta.');
+          }}
+        >
+          Abrir a fazenda
+        </Botao>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,134 @@
+import type { AcaoDoPlano, AlertaDaFazenda, Visita } from '@central/dominio';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { abrirComoPapel, CENTRAL_COMPLETA, CONSULTOR_DE_TESTE } from '../../../app/cenarioDeTeste';
+
+const VISITA: Visita = {
+  id: 'visita-1',
+  fazendaId: 'fazenda-exemplo',
+  versao: 1,
+  consultorId: CONSULTOR_DE_TESTE.usuarioId,
+  dia: '2026-12-02',
+  hora: '07:30:00',
+  objetivo: 'Visita mensal',
+  situacao: 'agendada',
+  roteiro: [{ item: 'Aguadas', resposta: null, observacao: '' }],
+  kmInicial: null,
+  kmFinal: null,
+  checkinEm: null,
+  checkoutEm: null,
+  relatorio: '',
+  motivo: null,
+};
+
+const ALERTA: AlertaDaFazenda = {
+  id: 'alerta-1',
+  fazendaId: 'fazenda-exemplo',
+  versao: 1,
+  tipo: 'fazenda_sem_lancamentos',
+  gravidade: 'critico',
+  titulo: 'Fazenda sem lançamentos',
+  detalhe: 'Há 6 dias',
+  abertoEm: '2026-12-01T12:00:00Z',
+  situacao: 'aberto',
+  justificativa: null,
+  tratadoPor: null,
+  tratadoEm: null,
+};
+
+const ACAO: AcaoDoPlano = {
+  id: 'acao-1',
+  fazendaId: 'fazenda-exemplo',
+  versao: 2,
+  titulo: 'Reformar cocho',
+  detalhe: '',
+  area: 'nutricao',
+  prioridade: 'alta',
+  origem: 'avulsa',
+  origemId: null,
+  prazo: '2026-12-10',
+  responsavelId: 'capataz',
+  situacao: 'feita',
+  motivo: null,
+  feitaPor: 'capataz',
+  feitaEm: '2026-12-01T12:00:00Z',
+  validadaPor: null,
+  validadaEm: null,
+  criadaPor: CONSULTOR_DE_TESTE.usuarioId,
+};
+
+function abrir(caminho: string) {
+  return abrirComoPapel('consultor', caminho, {
+    flags: CENTRAL_COMPLETA,
+    gestao: { visitas: [VISITA], alertas: [ALERTA], acoes: [ACAO] },
+  });
+}
+
+function escrever(rotulo: string, valor: string) {
+  fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
+}
+
+describe('T-100 · meu dia', () => {
+  it('mostra a visita de hoje, o alerta aberto e a ação que espera validação', async () => {
+    abrir('/meu-dia');
+    expect(await screen.findByText('Visita mensal')).toBeTruthy();
+    expect(screen.getByText('Fazenda sem lançamentos')).toBeTruthy();
+    expect(screen.getByText('Reformar cocho')).toBeTruthy();
+  });
+});
+
+describe('T-102 · T-104 · agenda e visita', () => {
+  it('agenda uma visita e ela aparece na semana', async () => {
+    abrir('/agenda');
+    fireEvent.click(await screen.findByRole('button', { name: '+ Nova visita' }));
+    await screen.findByRole('option', { name: 'Fazenda Exemplo' });
+    escrever('Objetivo', 'Implantação');
+    fireEvent.click(screen.getByRole('button', { name: 'Agendar visita' }));
+    expect(await screen.findByText('Implantação')).toBeTruthy();
+  });
+
+  it('faz check-in, responde o roteiro e recusa km final menor que o inicial', async () => {
+    abrir('/visitas/visita-1');
+    await screen.findByRole('heading', { name: 'Chegada' });
+    escrever('Km inicial do veículo', '84.212');
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer check-in' }));
+    const respostas = await screen.findByRole('group', { name: 'Resposta de Aguadas' });
+    fireEvent.click(within(respostas).getByRole('button', { name: '✓ Ok' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar roteiro' }));
+    expect(await screen.findByText('1 de 1')).toBeTruthy();
+    escrever('Km final do veículo', '100');
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer check-out' }));
+    expect(await screen.findByText('O km final não pode ser menor que o inicial.')).toBeTruthy();
+  });
+
+  it('o relatório só abre depois do check-out', async () => {
+    abrir('/visitas/visita-1/relatorio');
+    expect(await screen.findByText('Ainda não há relatório')).toBeTruthy();
+  });
+
+  it('visita que não existe explica em vez de quebrar', async () => {
+    abrir('/visitas/outra');
+    expect(await screen.findByText('Visita não encontrada')).toBeTruthy();
+  });
+});
+
+describe('T-106 · D-193 · alertas', () => {
+  it('tratar exige justificativa e tira o alerta da lista de abertos', async () => {
+    abrir('/alertas');
+    fireEvent.click(await screen.findByRole('button', { name: 'Tratar' }));
+    const confirmar = screen.getByRole('button', { name: 'Marcar como tratado' });
+    expect(confirmar.hasAttribute('disabled')).toBe(true);
+    escrever('O que foi feito ou por que não precisa de ação', 'Equipe treinada');
+    fireEvent.click(confirmar);
+    expect(await screen.findByText('Nenhum alerta aqui')).toBeTruthy();
+  });
+});
+
+describe('T-107 · D-184 · ações', () => {
+  it('o consultor valida a ação que a fazenda marcou como feita', async () => {
+    abrir('/acoes');
+    fireEvent.click(await screen.findByRole('button', { name: /^Para validar/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Validar' }));
+    expect(await screen.findByText('Nenhuma ação aqui')).toBeTruthy();
+  });
+});

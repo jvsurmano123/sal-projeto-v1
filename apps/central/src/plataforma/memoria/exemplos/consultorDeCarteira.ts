@@ -1,0 +1,149 @@
+import type {
+  AgenteConectado,
+  AjudaDoConsultor,
+  CadastroDeClientes,
+  ImplantacaoDaFazenda,
+  NotificacoesDoConsultor,
+  PerfilDoConsultor,
+  PrevisaoDeNucleoDaCarteira,
+} from '../../../funcionalidades/consultor/tipos.ts';
+
+export const NOTIFICACOES: NotificacoesDoConsultor = {
+  avisos: [
+    {
+      id: 'n1',
+      gravidade: 'danger',
+      titulo: 'Estoque de proteinado 0,3% acaba em 4 dias',
+      texto: 'Fazenda Rio Manso · compra recomendada até 02/12.',
+      quando: 'há 2 h',
+    },
+    {
+      id: 'n2',
+      gravidade: 'conflict',
+      titulo: '1 conflito enviado para revisão',
+      texto: 'Fazenda Boa Vista · lote Garrote 07 lançado por duas pessoas.',
+      quando: 'ontem',
+    },
+    {
+      id: 'n3',
+      gravidade: 'warning',
+      titulo: 'Relatório da visita vence em 07/12',
+      texto: 'Santa Luzia · visita de 30/11 em rascunho.',
+      quando: 'ontem',
+    },
+    {
+      id: 'n4',
+      gravidade: 'info',
+      titulo: 'Entrega lida pelo cliente',
+      texto: 'PAN 2027 · v1 foi aberto pelo dono da Fazenda Boa Vista.',
+      quando: '28/11',
+    },
+  ],
+  canais: [
+    { id: 'app', rotulo: 'Avisos dentro da Central', ligado: 'sim' },
+    { id: 'push', rotulo: 'Aviso no celular', ligado: 'sim' },
+    { id: 'whatsapp', rotulo: 'WhatsApp', ligado: 'nao' },
+  ],
+};
+
+export const PREVISAO: PrevisaoDeNucleoDaCarteira = {
+  meses: ['2026-12', '2027-01', '2027-02', '2027-03'],
+  pesoDoSacoKg: 30,
+  linhas: [
+    { cliente: 'Agropecuária Santa Luzia', nucleo: 'Núcleo Recria 40', sacos: [820, 790, 760, 700], situacao: 'real' },
+    { cliente: 'Pecuária Rio Manso', nucleo: 'Núcleo Recria 40', sacos: [510, 540, 560, 520], situacao: 'estimada' },
+    { cliente: 'Agropec. Primavera', nucleo: 'Núcleo Terminação', sacos: [300, 340, 380, 360], situacao: 'real' },
+    { cliente: 'Pecuária Boa Vista', nucleo: null, sacos: [], situacao: 'real' },
+  ],
+};
+
+export const CADASTRO: CadastroDeClientes = {
+  jaCadastrados: [
+    { documento: '12345678000190', cliente: 'Pecuária Rio Manso', consultor: 'Renata Alves' },
+    { documento: '98765432100', cliente: 'João Ferraz', consultor: 'Paulo Mendes' },
+  ],
+  frequencias: [
+    { valor: 'quinzenal', rotulo: 'Quinzenal' },
+    { valor: 'mensal', rotulo: 'Mensal' },
+    { valor: 'bimestral', rotulo: 'Bimestral' },
+  ],
+};
+
+export const IMPLANTACAO: ImplantacaoDaFazenda = {
+  fazenda: 'Fazenda em implantação',
+  retiros: ['Sede', 'Barreiro'],
+  pastos: [
+    { id: 'p1', nome: 'Sede 1', retiro: 'Sede', areaHa: 84.2, capacidadeUa: 110 },
+    { id: 'p2', nome: 'Sede 2', retiro: 'Sede', areaHa: 62.5, capacidadeUa: 80 },
+    { id: 'p3', nome: 'Barreiro 1', retiro: 'Barreiro', areaHa: 120.8, capacidadeUa: 150 },
+  ],
+  lotes: [
+    { id: 'l1', nome: 'Garrote 01', cabecas: 180, pasto: 'Sede 1', categoria: 'Garrote' },
+    { id: 'l2', nome: 'Vaca 01', cabecas: 210, pasto: 'Barreiro 1', categoria: 'Vaca' },
+  ],
+  categorias: ['Bezerro', 'Garrote', 'Novilha', 'Vaca', 'Boi magro'],
+  convidados: ['Marcos (gerente)', 'Dona Lúcia (capataz)'],
+  minimo: [
+    { id: 'i1', rotulo: 'Fazenda e retiros', feito: 'sim' },
+    { id: 'i2', rotulo: 'Pelo menos 1 pasto', feito: 'sim' },
+    { id: 'i3', rotulo: 'Pelo menos 1 lote', feito: 'sim' },
+    { id: 'i4', rotulo: 'Estoque inicial · saldo inicial desconhecido', feito: 'pulado' },
+    { id: 'i5', rotulo: 'Usuários convidados', feito: 'nao' },
+  ],
+};
+
+export const AJUDA: AjudaDoConsultor = {
+  contato: 'Fale com a coordenação da Máxima pelo WhatsApp da equipe.',
+  temas: [
+    {
+      id: 'visita',
+      titulo: 'Visita e relatório',
+      soOnline: 'nao',
+      perguntas: [
+        {
+          pergunta: 'Como faço check-in sem sinal?',
+          resposta: 'O check-in fica guardado no aparelho e sobe quando houver sinal.',
+        },
+        {
+          pergunta: 'Até quando entrego o relatório?',
+          resposta: 'Até o prazo do calendário Máxima, mostrado no topo do relatório.',
+        },
+      ],
+    },
+    {
+      id: 'despesas',
+      titulo: 'Despesas e km',
+      soOnline: 'nao',
+      perguntas: [
+        {
+          pergunta: 'Preciso de foto do recibo?',
+          resposta: 'Sim. Sem foto o lançamento aparece como "sem comprovante" e não deve ser enviado.',
+        },
+      ],
+    },
+    {
+      id: 'videos',
+      titulo: 'Vídeos de treinamento',
+      soOnline: 'sim',
+      perguntas: [{ pergunta: 'Onde ficam os vídeos?', resposta: 'Em Conhecimento. Os vídeos só abrem com internet.' }],
+    },
+  ],
+};
+
+export const PERFIL: PerfilDoConsultor = {
+  nome: 'Renata Alves',
+  iniciais: 'RA',
+  funcao: 'Consultora · Centro-Oeste',
+  pendentes: 4,
+};
+
+export const AGENTES: ReadonlyArray<AgenteConectado> = [
+  {
+    id: 'ag1',
+    nome: 'Assistente de planilhas',
+    desde: '12/11/2026',
+    ultimoUso: 'ontem, 16:40',
+    permissoes: ['Lê dados da carteira', 'Lança com a marca "via agente"', 'Não vê valores em R$', 'Não aprova'],
+    acoes: 38,
+  },
+];

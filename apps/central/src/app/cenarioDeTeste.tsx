@@ -1,5 +1,17 @@
-import type { CanalDaEntrega, FalhaDeConexao, LeitorDaCarteira, LeitorDeVinculosNaFazenda } from '@central/aplicacao';
-import { paraInstante, type Instante, type PapelNaEquipeMaxima, type UsuarioParaAutorizar } from '@central/dominio';
+import type {
+  CanalDaEntrega,
+  FalhaDeConexao,
+  FazendaDaPessoa,
+  LeitorDaCarteira,
+  LeitorDeVinculosNaFazenda,
+} from '@central/aplicacao';
+import {
+  paraInstante,
+  sucesso,
+  type Instante,
+  type PapelNaEquipeMaxima,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
   criarCanalDaEntregaEmMemoria,
@@ -22,6 +34,8 @@ import {
   type OpcoesDoAutenticadorEmMemoria,
   type OpcoesDoSegundoFatorEmMemoria,
   type PanDaFazendaExemploEmMemoria,
+  criarGestaoEmMemoria,
+  type GestaoEmMemoria,
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -63,6 +77,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly carteiras?: Readonly<Record<string, ReadonlyArray<FazendaEmMemoria>>>;
   readonly falhaAoLerCarteira?: FalhaDeConexao;
   readonly leitorDaCarteira?: LeitorDaCarteira;
+  readonly fazendasDaPessoa?: ReadonlyArray<FazendaDaPessoa>;
   readonly vinculos?: LeitorDeVinculosNaFazenda;
   readonly lotacao?: LotacaoEmMemoria;
   readonly pastagem?: AdaptadoresDaPastagem;
@@ -71,11 +86,14 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly importacao?: RevisaoDaImportacaoEmMemoria;
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
+  readonly gestao?: Partial<GestaoEmMemoria>;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
 
 export const NUCLEO_LIGADO: Flags = { blocoCampo: 'desligada', nucleo: 'ligada' };
+
+export const CENTRAL_COMPLETA: Flags = { blocoCampo: 'desligada', nucleo: 'ligada', centralCompleta: 'ligada' };
 
 export const FAZENDA_EXEMPLO: FazendaEmMemoria = {
   fazendaId: 'fazenda-exemplo',
@@ -128,6 +146,14 @@ function fazendaExemplo(cenario: CenarioDaCentral) {
   };
 }
 
+function gestaoDo(cenario: CenarioDaCentral) {
+  return criarGestaoEmMemoria({
+    autor: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO,
+    agora: new Date(AGORA_DE_TESTE).toISOString(),
+    ...cenario.gestao,
+  });
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -151,9 +177,11 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     confianca,
     relogio,
     carteira,
+    fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso(cenario.fazendasDaPessoa ?? [])) },
     ...nucleo,
     ...padroes,
     paginaDoCliente: paginaDoClienteDeExemplo,
+    gestao: gestaoDo(cenario),
   });
   const roteador = createMemoryRouter(
     montarRotas({

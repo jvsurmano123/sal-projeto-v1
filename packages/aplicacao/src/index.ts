@@ -26,3 +26,4 @@ export * from './pastagem/index.ts';
 export * from './nutricao/index.ts';
 export * from './padroes/index.ts';
 export type * from './pagina-do-cliente/index.ts';
+export * from './gestao/index.ts';

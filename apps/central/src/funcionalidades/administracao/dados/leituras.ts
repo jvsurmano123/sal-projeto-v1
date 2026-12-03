@@ -1,0 +1,50 @@
+import { sucesso } from '@central/dominio';
+import { useCallback } from 'react';
+import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { useLeitura } from '../../comum';
+
+export function usePedidos(fazendaId: string) {
+  const { gestao } = useCasosDeUso();
+  return useLeitura(
+    useCallback(async () => {
+      const [pedidos, nomes, eu] = await Promise.all([
+        gestao.lerPedidos(fazendaId),
+        gestao.lerNomes(fazendaId),
+        gestao.quemSou(),
+      ]);
+      if (!pedidos.ok) return pedidos;
+      if (!nomes.ok) return nomes;
+      return sucesso({ pedidos: pedidos.valor, nomes: nomes.valor, eu });
+    }, [gestao, fazendaId]),
+  );
+}
+
+export function useEquipe(fazendaId: string) {
+  const { gestao } = useCasosDeUso();
+  return useLeitura(
+    useCallback(async () => {
+      const [equipe, nomes, retiros, eu] = await Promise.all([
+        gestao.lerEquipe(fazendaId),
+        gestao.lerNomes(fazendaId),
+        gestao.lerRetiros(fazendaId),
+        gestao.quemSou(),
+      ]);
+      if (!equipe.ok) return equipe;
+      if (!nomes.ok) return nomes;
+      if (!retiros.ok) return retiros;
+      return sucesso({ equipe: equipe.valor, nomes: nomes.valor, retiros: retiros.valor, eu });
+    }, [gestao, fazendaId]),
+  );
+}
+
+export function useContratos() {
+  const { gestao, consultarCarteira } = useCasosDeUso();
+  return useLeitura(
+    useCallback(async () => {
+      const [contratos, carteira] = await Promise.all([gestao.lerContratos(), consultarCarteira()]);
+      if (!contratos.ok) return contratos;
+      if (!carteira.ok) return carteira;
+      return sucesso({ contratos: contratos.valor, fazendas: carteira.valor.fazendas });
+    }, [gestao, consultarCarteira]),
+  );
+}

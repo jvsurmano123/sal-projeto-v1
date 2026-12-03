@@ -1,0 +1,117 @@
+import type { ContratoLido, FalhaDeConexao, LeitorDaGestao } from '@central/aplicacao';
+import {
+  esquemaDaLinhaDaAcao,
+  esquemaDaLinhaDaEquipe,
+  esquemaDaLinhaDaVisita,
+  esquemaDaLinhaDoAlerta,
+  esquemaDaLinhaDoContrato,
+  esquemaDaLinhaDoPedido,
+} from '@central/contratos';
+import { falha, sucesso, type Resultado } from '@central/dominio';
+import type { ClienteSupabase } from './clienteSupabase.ts';
+import { falhaDaConsulta, type RespostaDaConsulta } from './respostaDaLeitura.ts';
+
+type Esquema<T> = {
+  readonly safeParse: (linha: unknown) => { readonly success: true; readonly data: T } | { readonly success: false };
+};
+
+type Linhas = RespostaDaConsulta<ReadonlyArray<unknown>>;
+
+export function lerLinhas<T>(resposta: Linhas, esquema: Esquema<T>): Resultado<ReadonlyArray<T>, FalhaDeConexao> {
+  if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+  const lidas: T[] = [];
+  for (const linha of resposta.data) {
+    const lida = esquema.safeParse(linha);
+    if (!lida.success) return falha({ codigo: 'falha_no_servidor' });
+    lidas.push(lida.data);
+  }
+  return sucesso(lidas);
+}
+
+type ValorDoContrato = {
+  readonly contrato_id: string;
+  readonly contrato_versao: number;
+  readonly mensalidade: number;
+};
+
+export function contratosComValor(
+  contratos: ReadonlyArray<Omit<ContratoLido, 'mensalidade'>>,
+  valores: ReadonlyArray<ValorDoContrato>,
+): ReadonlyArray<ContratoLido> {
+  return contratos.map((contrato) => {
+    const doContrato = valores
+      .filter((valor) => valor.contrato_id === contrato.id)
+      .toSorted((a, b) => b.contrato_versao - a.contrato_versao);
+    return { ...contrato, mensalidade: doContrato[0]?.mensalidade ?? null };
+  });
+}
+
+type DaAgenda = 'lerAcoes' | 'lerAlertas' | 'lerVisitas' | 'lerVisita';
+
+function leiturasDaAgenda(cliente: ClienteSupabase): Pick<LeitorDaGestao, DaAgenda> {
+  return {
+    lerAcoes: async ({ fazendaId }) => {
+      const consulta = cliente.from('acao_do_plano').select().order('prazo');
+      return lerLinhas(
+        await (fazendaId === null ? consulta : consulta.eq('fazenda_id', fazendaId)),
+        esquemaDaLinhaDaAcao,
+      );
+    },
+    lerAlertas: async () =>
+      lerLinhas(
+        await cliente.from('alerta_da_fazenda').select().order('aberto_em', { ascending: false }),
+        esquemaDaLinhaDoAlerta,
+      ),
+    lerVisitas: async ({ inicio, fim }) =>
+      lerLinhas(
+        await cliente.from('visita').select().gte('dia', inicio).lte('dia', fim).order('dia').order('hora'),
+        esquemaDaLinhaDaVisita,
+      ),
+    lerVisita: async (id) => {
+      const lidas = lerLinhas(await cliente.from('visita').select().eq('id', id), esquemaDaLinhaDaVisita);
+      return lidas.ok ? sucesso(lidas.valor[0] ?? null) : lidas;
+    },
+  };
+}
+
+function leiturasDaFazenda(cliente: ClienteSupabase): Omit<LeitorDaGestao, DaAgenda | 'lerContratos'> {
+  return {
+    lerPedidos: async (fazendaId) =>
+      lerLinhas(
+        await cliente
+          .from('pedido_de_aprovacao')
+          .select()
+          .eq('fazenda_id', fazendaId)
+          .order('solicitado_em', { ascending: false }),
+        esquemaDaLinhaDoPedido,
+      ),
+    lerEquipe: async (fazendaId) =>
+      lerLinhas(await cliente.from('usuario_fazenda').select().eq('fazenda_id', fazendaId), esquemaDaLinhaDaEquipe),
+    lerNomes: async (fazendaId) => {
+      const resposta = await cliente.rpc('pessoas_da_fazenda', { p_fazenda_id: fazendaId });
+      if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+      return sucesso(resposta.data.map(({ usuario_id, nome, papel }) => ({ usuarioId: usuario_id, nome, papel })));
+    },
+    lerRetiros: async (fazendaId) => {
+      const resposta = await cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).order('nome');
+      return resposta.error === null ? sucesso(resposta.data) : falha(falhaDaConsulta(resposta.status));
+    },
+  };
+}
+
+export function criarLeitorDaGestaoSupabase(cliente: ClienteSupabase): LeitorDaGestao {
+  return {
+    ...leiturasDaAgenda(cliente),
+    ...leiturasDaFazenda(cliente),
+    lerContratos: async () => {
+      const [contratos, valores] = await Promise.all([
+        cliente.from('contrato').select().order('fim'),
+        cliente.from('contrato_valor').select('contrato_id, contrato_versao, mensalidade'),
+      ]);
+      const lidos = lerLinhas(contratos, esquemaDaLinhaDoContrato);
+      if (!lidos.ok) return lidos;
+      if (valores.error !== null) return falha(falhaDaConsulta(valores.status));
+      return sucesso(contratosComValor(lidos.valor, valores.data));
+    },
+  };
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CAMINHO_DA_CARTEIRA } from './MenuLateral.tsx';
+import { CAMINHO_DA_CARTEIRA } from '../caminhos.ts';
 
 export function CabecalhoDaPagina(props: {
   readonly sobretitulo?: string;
@@ -50,7 +50,11 @@ export function LinkComoBotao(props: { readonly para: string; readonly children:
 }
 
 export function MolduraDaPagina({ children }: { readonly children: ReactNode }) {
-  return <div className="mx-auto flex w-full max-w-conteudo flex-col gap-6 px-12 pt-12 pb-12">{children}</div>;
+  return (
+    <div className="mx-auto flex w-full max-w-conteudo flex-col gap-6 px-4 pt-6 pb-12 md:px-12 md:pt-12">
+      {children}
+    </div>
+  );
 }
 
 export function TelaSemPermissao(props: { readonly titulo: string; readonly children: ReactNode }) {
