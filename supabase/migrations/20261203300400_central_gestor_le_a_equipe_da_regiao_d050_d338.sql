@@ -38,8 +38,8 @@ SET search_path = ''
 AS $$
   SELECT em.usuario_id
   FROM central.equipe_maxima em
-  WHERE em.regiao_id IN (SELECT central.regioes_que_gerencio())
-     OR (SELECT central.sou_da_diretoria())
+  WHERE (SELECT central.sessao_cumpre_o_segundo_fator())
+    AND (em.regiao_id IN (SELECT central.regioes_que_gerencio()) OR (SELECT central.sou_da_diretoria()))
 $$;
 
 REVOKE ALL ON FUNCTION central.regioes_que_gerencio() FROM PUBLIC, anon;

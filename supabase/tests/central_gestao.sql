@@ -206,6 +206,7 @@ SELECT pg_temp.como(:'cons');
 SELECT pg_temp.confere('D-050 · consultor só lê a si mesmo', '1|1', pg_temp.equipe_que_le());
 SELECT pg_temp.como(:'gest', 'aal1');
 SELECT pg_temp.confere('D-740 · sem segundo fator o gestor não lê nomes da equipe', '0', split_part(pg_temp.equipe_que_le(), '|', 2));
+SELECT pg_temp.confere('D-740 · sem segundo fator o gestor só lê a própria linha da equipe', '1', split_part(pg_temp.equipe_que_le(), '|', 1));
 RESET ROLE;
 
 \ir replica_local/fim.sql
