@@ -2,14 +2,18 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { TextoLongo } from '../../comum';
 import type { EntregaParaAprovar } from '../tiposDasAprovacoes.ts';
+import { ouSemBase } from './SemBase.tsx';
 
 export type DecisaoDaEntrega = 'aprovada' | 'devolvida';
 
 function Resumo({ entrega }: { readonly entrega: EntregaParaAprovar }) {
   const itens = [
-    { rotulo: 'Células alteradas', valor: String(entrega.celulasAlteradas) },
-    { rotulo: 'Núcleo previsto (12 meses)', valor: `+${entrega.nucleoPrevistoEmToneladas.toLocaleString('pt-BR')} t` },
-    { rotulo: 'Fora da tolerância', valor: String(entrega.foraDaTolerancia) },
+    { rotulo: 'Células alteradas', valor: ouSemBase(entrega.celulasAlteradas) },
+    {
+      rotulo: 'Núcleo previsto (12 meses)',
+      valor: ouSemBase(entrega.nucleoPrevistoEmToneladas, (toneladas) => `+${toneladas.toLocaleString('pt-BR')} t`),
+    },
+    { rotulo: 'Fora da tolerância', valor: ouSemBase(entrega.foraDaTolerancia) },
   ];
   return (
     <section className="flex flex-col gap-3 border-b border-border px-6 py-5">

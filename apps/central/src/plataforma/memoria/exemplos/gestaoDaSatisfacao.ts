@@ -5,6 +5,8 @@ import type {
 } from '../../../funcionalidades/gestao-regional/portas.ts';
 
 export const satisfacaoDeExemplo: SatisfacaoDeExemplo = {
+  origem: 'exemplo',
+  regiao: 'Centro-Oeste',
   trimestre: '4º trimestre 2026',
   nps: 52,
   respondentes: 41,
@@ -61,13 +63,15 @@ export const satisfacaoDeExemplo: SatisfacaoDeExemplo = {
 };
 
 export const distribuicaoDeExemplo: DistribuicaoDeExemplo = {
+  origem: 'exemplo',
   regiao: 'Centro-Oeste',
+  hoje: '2026-11-30',
   consultores: [
-    { nome: 'Diego Furtado', horas: 97, capacidade: 140 },
-    { nome: 'Lúcia Prado', horas: 118, capacidade: 140 },
-    { nome: 'Bruno Sales', horas: 64, capacidade: 100 },
-    { nome: 'Renata Alves', horas: 148, capacidade: 140 },
-    { nome: 'Paula Menezes', horas: 122, capacidade: 140 },
+    { id: 'diego', nome: 'Diego Furtado', horas: 97, capacidade: 140 },
+    { id: 'lucia', nome: 'Lúcia Prado', horas: 118, capacidade: 140 },
+    { id: 'bruno', nome: 'Bruno Sales', horas: 64, capacidade: 100 },
+    { id: 'renata', nome: 'Renata Alves', horas: 148, capacidade: 140 },
+    { id: 'paula', nome: 'Paula Menezes', horas: 122, capacidade: 140 },
   ],
   clientes: [
     {
@@ -75,45 +79,42 @@ export const distribuicaoDeExemplo: DistribuicaoDeExemplo = {
       nome: 'Fazenda Santa Clara',
       detalhe: '1 fazenda',
       horasPorMes: 12,
-      responsavel: 'Diego Furtado',
-      secundario: 'Diego Furtado',
+      responsavel: 'diego',
+      secundario: 'lucia',
+      trocaAte: null,
     },
     {
       id: 'agua-limpa',
       nome: 'Fazenda Água Limpa',
       detalhe: '1 fazenda',
       horasPorMes: 9,
-      responsavel: 'Diego Furtado',
+      responsavel: 'diego',
       secundario: '',
+      trocaAte: null,
     },
     {
       id: 'boa-vista',
       nome: 'Agropecuária Boa Vista',
       detalhe: '2 fazendas',
       horasPorMes: 40,
-      responsavel: 'Diego Furtado',
-      secundario: 'Renata Alves',
+      responsavel: 'diego',
+      secundario: 'renata',
+      trocaAte: null,
     },
     {
       id: 'bom-retiro',
       nome: 'Sítio Bom Retiro',
       detalhe: '1 fazenda',
       horasPorMes: 6,
-      responsavel: 'Diego Furtado',
+      responsavel: 'diego',
       secundario: '',
+      trocaAte: null,
     },
   ],
-  troca: {
-    ausente: 'Tiago Ramos',
-    inicio: '30/11/2026',
-    fim: '11/12/2026',
-    clientes: 9,
-    horasPorMes: 52,
-    sugestaoDeQuemCobre: 'Paula Menezes',
-  },
 };
 
 export const relatorioGerencialDeExemplo: RelatorioGerencialDeExemplo = {
+  origem: 'exemplo',
   periodo: 'novembro 2026',
   regiao: 'Centro-Oeste',
   manchete: 'Carteira estável, Diego precisa de apoio',
@@ -135,8 +136,8 @@ export const relatorioGerencialDeExemplo: RelatorioGerencialDeExemplo = {
     { rotulo: 'NPS', valor: '+52' },
   ],
   carga: [
-    { nome: 'Renata', horas: 148, capacidade: 140 },
-    { nome: 'Paula', horas: 122, capacidade: 140 },
-    { nome: 'Diego', horas: 97, capacidade: 140 },
+    { id: 'renata', nome: 'Renata', horas: 148, capacidade: 140 },
+    { id: 'paula', nome: 'Paula', horas: 122, capacidade: 140 },
+    { id: 'diego', nome: 'Diego', horas: 97, capacidade: 140 },
   ],
 };

@@ -44,7 +44,7 @@ function paraJson(valor: object): Json {
   return ehJson(json) ? json : null;
 }
 
-function argumentos<T extends object>(gravacao: GravacaoDaGestao<T>) {
+export function argumentos<T extends object>(gravacao: GravacaoDaGestao<T>) {
   return {
     p_chave: gravacao.chave,
     p_autor_id: gravacao.autorId,
@@ -54,7 +54,7 @@ function argumentos<T extends object>(gravacao: GravacaoDaGestao<T>) {
   };
 }
 
-function resultadoDaGravacao(
+export function resultadoDaGravacao(
   resposta: RespostaDoBanco & { readonly error: { readonly code: string; readonly message: string } | null },
 ): Resultado<null, FalhaDaGravacaoDaGestao> {
   if (resposta.error === null) return sucesso(null);
@@ -64,12 +64,12 @@ function resultadoDaGravacao(
   return falha(FALHA_PELO_CODIGO[code] ?? falhaDoSupabase(resposta.status));
 }
 
-function converter<L, T>(lida: LinhaLida<L>, ler: (linha: L) => T): Leitura<T | null> {
+export function converter<L, T>(lida: LinhaLida<L>, ler: (linha: L) => T): Leitura<T | null> {
   if (lida.error !== null) return Promise.resolve(falha(falhaDoSupabase(lida.status)));
   return Promise.resolve(sucesso(lida.data === null ? null : ler(lida.data)));
 }
 
-function criarConsultaDaChave(cliente: ClienteDoServidor): RepositorioDaGestao<never>['jaGravou'] {
+export function criarConsultaDaChave(cliente: ClienteDoServidor): RepositorioDaGestao<never>['jaGravou'] {
   return async (chave) => {
     const { data, error, status } = await cliente.from('comando_da_gestao').select('id').eq('id', chave).maybeSingle();
     if (error !== null) return falha(falhaDoSupabase(status));

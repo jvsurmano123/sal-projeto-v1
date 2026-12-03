@@ -1,5 +1,6 @@
 import { falha, sucesso, type Resultado } from '../compartilhado/resultado.ts';
 import {
+  CONSULTORES_DA_FAZENDA,
   DONOS_DA_FAZENDA,
   estaEmBranco,
   exigirPapel,
@@ -8,7 +9,7 @@ import {
   type RecusaDoComando,
 } from './registro.ts';
 
-export const TIPOS_DO_PEDIDO = ['transferencia', 'compra_venda', 'abate', 'ajuste_estoque'] as const;
+export const TIPOS_DO_PEDIDO = ['transferencia', 'compra_venda', 'abate', 'ajuste_estoque', 'entrega'] as const;
 export const SITUACOES_DO_PEDIDO = ['pendente', 'aprovado', 'rejeitado'] as const;
 
 export type TipoDoPedido = (typeof TIPOS_DO_PEDIDO)[number];
@@ -45,6 +46,7 @@ const QUEM_PEDE: Readonly<Record<TipoDoPedido, ReadonlyArray<PapelNoComando>>> =
   compra_venda: ['gerente', 'capataz'],
   abate: ['gerente', 'capataz'],
   ajuste_estoque: ['gerente'],
+  entrega: CONSULTORES_DA_FAZENDA,
 };
 
 const QUEM_DECIDE: Readonly<Record<TipoDoPedido, ReadonlyArray<PapelNoComando>>> = {
@@ -52,6 +54,7 @@ const QUEM_DECIDE: Readonly<Record<TipoDoPedido, ReadonlyArray<PapelNoComando>>>
   compra_venda: DONOS_DA_FAZENDA,
   abate: DONOS_DA_FAZENDA,
   ajuste_estoque: [...DONOS_DA_FAZENDA, 'gerente'],
+  entrega: ['gestor_regiao', 'diretoria'],
 };
 
 export function podeDecidirPedido(tipo: TipoDoPedido, papel: PapelNoComando): boolean {

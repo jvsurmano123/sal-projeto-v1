@@ -125,3 +125,22 @@ import_map = "./functions/deno.json"
 
 [functions.gerir-contrato]
 import_map = "./functions/deno.json"
+
+[functions.gerir-padrao-documental]
+import_map = "./functions/deno.json"
+
+[functions.registrar-despesa]
+import_map = "./functions/deno.json"
+
+[functions.cadastrar-cliente]
+import_map = "./functions/deno.json"
+
+[functions.implantar-fazenda]
+import_map = "./functions/deno.json"
+
+[functions.gerir-convite]
+import_map = "./functions/deno.json"
+
+[functions.aceitar-convite]
+import_map = "./functions/deno.json"
+verify_jwt = false

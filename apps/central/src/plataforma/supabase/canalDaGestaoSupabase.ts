@@ -16,7 +16,7 @@ export function falhaDoCodigoDaGestao(codigo: string | undefined): FalhaDoPedido
   return { codigo: 'recusado', motivo: codigo };
 }
 
-async function falhaDaChamada(erro: unknown): Promise<FalhaDoPedidoDeGestao> {
+export async function falhaDaChamada(erro: unknown): Promise<FalhaDoPedidoDeGestao> {
   if (erro instanceof FunctionsFetchError) return { codigo: 'sem_conexao' };
   if (!(erro instanceof FunctionsHttpError) || !(erro.context instanceof Response)) {
     return { codigo: 'falha_no_servidor' };
@@ -25,7 +25,7 @@ async function falhaDaChamada(erro: unknown): Promise<FalhaDoPedidoDeGestao> {
   return falhaDoCodigoDaGestao(lida.success && !lida.data.ok ? lida.data.erros[0]?.codigo : undefined);
 }
 
-async function enviar(cliente: ClienteSupabase, funcao: string, pedido: object): EnvioDaGestao {
+export async function enviarParaFuncao(cliente: ClienteSupabase, funcao: string, pedido: object): EnvioDaGestao {
   const chamada = await cliente.functions.invoke<unknown>(funcao, { body: { ...pedido } });
   const resposta: unknown = chamada.data;
   if (chamada.error !== null) return falha(await falhaDaChamada(chamada.error));
@@ -35,11 +35,13 @@ async function enviar(cliente: ClienteSupabase, funcao: string, pedido: object):
 
 export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
   return {
-    enviarAcao: (pedido) => enviar(cliente, 'registrar-acao', pedido),
-    enviarAlerta: (pedido) => enviar(cliente, 'tratar-alerta', pedido),
-    enviarVisita: (pedido) => enviar(cliente, 'registrar-visita', pedido),
-    enviarAprovacao: (pedido) => enviar(cliente, 'responder-aprovacao', pedido),
-    enviarEquipe: (pedido) => enviar(cliente, 'gerir-equipe-fazenda', pedido),
-    enviarContrato: (pedido) => enviar(cliente, 'gerir-contrato', pedido),
+    enviarAcao: (pedido) => enviarParaFuncao(cliente, 'registrar-acao', pedido),
+    enviarAlerta: (pedido) => enviarParaFuncao(cliente, 'tratar-alerta', pedido),
+    enviarVisita: (pedido) => enviarParaFuncao(cliente, 'registrar-visita', pedido),
+    enviarAprovacao: (pedido) => enviarParaFuncao(cliente, 'responder-aprovacao', pedido),
+    enviarEquipe: (pedido) => enviarParaFuncao(cliente, 'gerir-equipe-fazenda', pedido),
+    enviarContrato: (pedido) => enviarParaFuncao(cliente, 'gerir-contrato', pedido),
+    enviarSatisfacao: (pedido) => enviarParaFuncao(cliente, 'responder-satisfacao', pedido),
+    enviarCarteira: (pedido) => enviarParaFuncao(cliente, 'distribuir-carteira', pedido),
   };
 }

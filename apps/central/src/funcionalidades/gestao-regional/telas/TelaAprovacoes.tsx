@@ -2,19 +2,26 @@ import { Abas } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, Vazio, useLeitura } from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, Vazio, useEnvio, useLeitura } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { DetalheDaEntrega, type DecisaoDaEntrega } from '../componentes/DetalheDaEntrega.tsx';
 import { PainelDeDespesas } from '../componentes/PainelDeDespesas.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { AprovacoesDeExemplo } from '../tiposDasAprovacoes.ts';
 
 export const prancheta = 'T-303' as const;
 
-function PainelDasEntregas(props: {
-  readonly aprovacoes: AprovacoesDeExemplo;
-  readonly aoDecidir: (resumo: string) => void;
-}) {
+type DecisaoTomada = {
+  readonly id: string;
+  readonly decisao: DecisaoDaEntrega;
+  readonly comentario: string;
+  readonly titulo: string;
+};
+
+type Decidir = (decisao: DecisaoTomada) => void;
+
+function PainelDasEntregas(props: { readonly aprovacoes: AprovacoesDeExemplo; readonly aoDecidir: Decidir }) {
   const [decididas, setDecididas] = useState<ReadonlyArray<string>>([]);
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const pendentes = props.aprovacoes.entregas.filter(({ id }) => !decididas.includes(id));
@@ -60,9 +67,9 @@ function PainelDasEntregas(props: {
       <DetalheDaEntrega
         key={aberta.id}
         entrega={aberta}
-        aoDecidir={(decisao: DecisaoDaEntrega) => {
+        aoDecidir={(decisao: DecisaoDaEntrega, comentario: string) => {
           setDecididas((atuais) => [...atuais, aberta.id]);
-          props.aoDecidir(`${decisao === 'aprovada' ? 'Aprovada' : 'Devolvida com comentário'}: ${aberta.titulo}`);
+          props.aoDecidir({ id: aberta.id, decisao, comentario, titulo: aberta.titulo });
         }}
       />
     </div>
@@ -73,6 +80,13 @@ function PainelDasDespesas(props: {
   readonly aprovacoes: AprovacoesDeExemplo;
   readonly aoDecidir: (resumo: string) => void;
 }) {
+  if (props.aprovacoes.despesas.length === 0) {
+    return (
+      <Vazio titulo="Nenhuma despesa para aprovar">
+        Km e despesas do mês aparecem aqui quando os consultores lançarem. Por enquanto, sem base.
+      </Vazio>
+    );
+  }
   return (
     <div className="flex flex-col gap-4 pt-4">
       {props.aprovacoes.despesas.map((despesa) => (
@@ -82,9 +96,28 @@ function PainelDasDespesas(props: {
   );
 }
 
-function ConteudoDasAprovacoes({ aprovacoes }: { readonly aprovacoes: AprovacoesDeExemplo }) {
-  const [aba, setAba] = useState('entregas');
+function useDecisao(aprovacoes: AprovacoesDeExemplo, aoGravar: () => void) {
+  const { gestao } = useCasosDeUso();
   const aviso = useNadaGravado();
+  const { situacao, enviar } = useEnvio(aoGravar);
+  const decidir: Decidir = ({ id, decisao, comentario, titulo }) => {
+    if (aprovacoes.origem === 'exemplo') {
+      aviso.registrar(`${decisao === 'aprovada' ? 'Aprovada' : 'Devolvida com comentário'}: ${titulo}`);
+      return;
+    }
+    if (decisao === 'aprovada') {
+      enviar(gestao.enviarAprovacao, { id, comando: { tipo: 'aprovar' } });
+      return;
+    }
+    enviar(gestao.enviarAprovacao, { id, comando: { tipo: 'rejeitar', motivo: comentario } });
+  };
+  return { aviso, situacao, decidir };
+}
+
+function ConteudoDasAprovacoes(props: { readonly aprovacoes: AprovacoesDeExemplo; readonly aoGravar: () => void }) {
+  const { aprovacoes } = props;
+  const [aba, setAba] = useState('entregas');
+  const { aviso, situacao, decidir } = useDecisao(aprovacoes, props.aoGravar);
   const abas = [
     { id: 'entregas', rotulo: `Entregas (${String(aprovacoes.entregas.length)})` },
     { id: 'despesas', rotulo: `Despesas e km (${String(aprovacoes.despesas.length)})` },
@@ -92,9 +125,10 @@ function ConteudoDasAprovacoes({ aprovacoes }: { readonly aprovacoes: Aprovacoes
   return (
     <>
       <AvisoNadaGravado acao={aviso.acao} />
+      <AvisoDoEnvio situacao={situacao} />
       <Abas rotulo="Tipo de aprovação" abas={abas} ativa={aba} aoMudar={setAba}>
         {aba === 'entregas' ? (
-          <PainelDasEntregas aprovacoes={aprovacoes} aoDecidir={aviso.registrar} />
+          <PainelDasEntregas aprovacoes={aprovacoes} aoDecidir={decidir} />
         ) : (
           <PainelDasDespesas aprovacoes={aprovacoes} aoDecidir={aviso.registrar} />
         )}
@@ -106,11 +140,15 @@ function ConteudoDasAprovacoes({ aprovacoes }: { readonly aprovacoes: Aprovacoes
 export function TelaAprovacoes() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerAprovacoes);
+  const topo = topoDaLeitura(
+    leitura.situacao,
+    ({ entregas, despesas }) => ` · ${String(entregas.length + despesas.length)} aguardando`,
+  );
   return (
     <MolduraDaPagina>
-      <TopoDaTela sobretitulo="Gestão · Centro-Oeste · 6 aguardando" titulo="Aprovações" />
+      <TopoDaTela sobretitulo={topo.sobretitulo} origem={topo.origem} titulo="Aprovações" />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo as aprovações…">
-        {(aprovacoes) => <ConteudoDasAprovacoes aprovacoes={aprovacoes} />}
+        {(aprovacoes) => <ConteudoDasAprovacoes aprovacoes={aprovacoes} aoGravar={leitura.atualizar} />}
       </ConteudoDaLeitura>
     </MolduraDaPagina>
   );

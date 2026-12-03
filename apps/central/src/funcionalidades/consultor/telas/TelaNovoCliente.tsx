@@ -1,6 +1,8 @@
 import { Botao } from '@central/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { CAMINHOS_DA_MAXIMA, LinkComoBotao } from '../../casca';
+import { AvisoDoEnvio, useEnvio, type SituacaoDoEnvio } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { EtapasDoAssistente } from '../componentes/EtapasDoAssistente.tsx';
 import {
@@ -11,7 +13,7 @@ import {
   rotuloDoDocumento,
   type RascunhoDeCliente,
 } from '../componentes/EtapasDoCliente.tsx';
-import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { CadastroDeClientes } from '../tipos.ts';
 
 export const prancheta = 'T-120' as const;
@@ -61,10 +63,80 @@ function DepoisDeSalvar() {
   );
 }
 
+type FazendaCriada = { readonly id: string; readonly nome: string };
+
+function useCriarCliente(cadastro: CadastroDeClientes, aoAvisar: (aviso: string) => void) {
+  const { consultor, gestao } = useCasosDeUso();
+  const ids = useRef(new Map<string, string>());
+  const [criadas, setCriadas] = useState<ReadonlyArray<FazendaCriada>>([]);
+  const idDe = (chave: string) => {
+    const existente = ids.current.get(chave);
+    if (existente !== undefined) return existente;
+    const novo = gestao.novoId();
+    ids.current.set(chave, novo);
+    return novo;
+  };
+  const fazendas = useRef<ReadonlyArray<FazendaCriada>>([]);
+  const envio = useEnvio(() => {
+    setCriadas(fazendas.current);
+  });
+  const criar = (rascunho: RascunhoDeCliente) => {
+    if (cadastro.origem === 'exemplo') {
+      aoAvisar('O cliente não foi criado.');
+      return;
+    }
+    const id = idDe('cliente');
+    fazendas.current = rascunho.fazendas.map(({ nome }) => ({ id: idDe(`fazenda:${nome}`), nome }));
+    envio.enviar(consultor.enviarClienteNovo, {
+      id,
+      comando: {
+        tipo: 'cadastrar',
+        cliente: {
+          id,
+          nome: rascunho.nome,
+          tipoPessoa: rascunho.tipo === 'pf' ? 'fisica' : 'juridica',
+          documento: rascunho.documento,
+          fazendas: fazendas.current.map((fazenda) => ({ fazendaId: fazenda.id, nome: fazenda.nome })),
+        },
+      },
+    });
+  };
+  return { criar, criadas, situacao: envio.situacao };
+}
+
+function ClienteCriado({ fazendas }: { readonly fazendas: ReadonlyArray<FazendaCriada> }) {
+  return (
+    <div role="status" className="flex flex-col gap-3 border-l-3 border-status-ok bg-status-ok-soft p-3 text-sm">
+      <p className="font-semibold">Cliente criado. Comece a implantação de cada fazenda:</p>
+      <div className="flex flex-wrap gap-3">
+        {fazendas.map((fazenda) => (
+          <LinkComoBotao key={fazenda.id} para={`${CAMINHOS_DA_MAXIMA.implantacao}/${fazenda.id}`}>
+            Implantar {fazenda.nome}
+          </LinkComoBotao>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BotaoDeCriar(props: {
+  readonly situacao: SituacaoDoEnvio;
+  readonly criado: 'sim' | 'nao';
+  readonly aoCriar: () => void;
+}) {
+  const enviando = props.situacao.tipo === 'enviando';
+  return (
+    <Botao disabled={enviando || props.criado === 'sim'} onClick={props.aoCriar}>
+      {enviando ? 'Criando…' : 'Criar cliente'}
+    </Botao>
+  );
+}
+
 function CorpoDoNovoCliente({ cadastro }: { readonly cadastro: CadastroDeClientes }) {
   const [rascunho, setRascunho] = useState(VAZIO);
   const [etapa, setEtapa] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
+  const { criar, criadas, situacao } = useCriarCliente(cadastro, setAviso);
   const falta = oQueFalta(rascunho, etapa, cadastro);
   const mudar = (parte: Partial<RascunhoDeCliente>) => {
     setRascunho((atual) => ({ ...atual, ...parte }));
@@ -81,6 +153,8 @@ function CorpoDoNovoCliente({ cadastro }: { readonly cadastro: CadastroDeCliente
         {etapa === 2 ? <EtapaDasFazendas rascunho={rascunho} cadastro={cadastro} mudar={mudar} /> : null}
         {ultima ? <Revisao rascunho={rascunho} /> : null}
         <AvisoDeExemplo mensagem={aviso} />
+        <AvisoDoEnvio situacao={situacao} />
+        {criadas.length > 0 ? <ClienteCriado fazendas={criadas} /> : null}
         <div className="flex flex-wrap gap-3">
           {etapa > 0 ? (
             <Botao
@@ -93,13 +167,13 @@ function CorpoDoNovoCliente({ cadastro }: { readonly cadastro: CadastroDeCliente
             </Botao>
           ) : null}
           {ultima ? (
-            <Botao
-              onClick={() => {
-                setAviso('O cliente não foi criado.');
+            <BotaoDeCriar
+              situacao={situacao}
+              criado={criadas.length > 0 ? 'sim' : 'nao'}
+              aoCriar={() => {
+                criar(rascunho);
               }}
-            >
-              Criar cliente
-            </Botao>
+            />
           ) : (
             <Botao
               disabled={falta !== null}
@@ -122,6 +196,7 @@ export function TelaNovoCliente() {
   return (
     <TelaDeExemplo
       ler={exemplos.consultor.lerCadastroDeClientes}
+      origemDe={origemDosDados}
       sobretitulo="Carteira › Novo cliente"
       titulo="Novo cliente"
       descricao="Cadastre e já comece a implantação · o gestor é avisado de cada cliente novo. CPF ou CNPJ repetido é bloqueado."

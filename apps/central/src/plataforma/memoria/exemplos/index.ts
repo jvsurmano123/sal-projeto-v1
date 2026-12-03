@@ -4,6 +4,8 @@ import { exemplosDaFazenda } from './fazenda.ts';
 import { exemplosDaGestao } from './gestao.ts';
 import { exemplosDosPadroes } from './padroes.ts';
 
+export { comandosDoConsultorDeExemplo } from './consultor.ts';
+
 export const exemplosDaCentral = {
   acesso: exemplosDoAcesso,
   consultor: exemplosDoConsultor,

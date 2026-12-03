@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Entrada, Filtros, Vazio } from '../../comum';
-import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { ResultadoDeBusca, TipoDeResultado } from '../tipos.ts';
 
 type Filtro = 'todos' | TipoDeResultado;
@@ -89,8 +89,8 @@ function CorpoDaBusca({ resultados }: { readonly resultados: ReadonlyArray<Resul
 export function TelaBusca() {
   const { exemplos } = useCasosDeUso();
   return (
-    <TelaDeExemplo ler={exemplos.consultor.lerBusca} sobretitulo="Só online" titulo="Busca">
-      {(resultados) => <CorpoDaBusca resultados={resultados} />}
+    <TelaDeExemplo ler={exemplos.consultor.lerBusca} origemDe={origemDosDados} sobretitulo="Só online" titulo="Busca">
+      {(busca) => <CorpoDaBusca resultados={busca.resultados} />}
     </TelaDeExemplo>
   );
 }

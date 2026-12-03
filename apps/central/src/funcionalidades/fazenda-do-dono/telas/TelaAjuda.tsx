@@ -70,14 +70,14 @@ function CorpoDaAjuda({ ajuda }: { readonly ajuda: AjudaDaFazenda }) {
           Perguntas e tutoriais com base nos POPs da Máxima. Vídeos e fotos precisam de internet.
         </p>
       </div>
-      <AvisoDeExemplo mensagem={aviso} />
+      <AvisoDeExemplo mensagem={aviso} origem="estatico" />
       <div className="flex flex-col gap-4 md:flex-row">
         {ajuda.categorias.map((categoria) => (
           <Categoria
             key={categoria.id}
             categoria={categoria}
             aoAbrir={() => {
-              setAviso('A lista de artigos não foi aberta.');
+              setAviso('Os artigos desta categoria ainda não foram escritos. Use as perguntas frequentes abaixo.');
             }}
           />
         ))}

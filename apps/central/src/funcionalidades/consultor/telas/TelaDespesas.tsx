@@ -1,20 +1,29 @@
+import type { CategoriaDaDespesa } from '@central/dominio';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+import { AvisoDoEnvio, useEnvio } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { ResumoDasDespesas, semComprovante, TabelaDasDespesas } from '../componentes/DespesasDoMes.tsx';
-import { GavetaDeDespesa } from '../componentes/GavetaDeDespesa.tsx';
-import { TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
-import type { DespesasDoMes, LancamentoDeDespesa } from '../tipos.ts';
+import { GavetaDeDespesa, type DespesaDoFormulario } from '../componentes/GavetaDeDespesa.tsx';
+import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
+import type { DespesasDoMes, EnvioDoMes, LancamentoDeDespesa } from '../tipos.ts';
 
 export const prancheta = 'T-108' as const;
 
-function FaixaDoPrazo(props: { readonly despesas: DespesasDoMes; readonly aoGerarRelatorio: () => void }) {
-  const { despesas } = props;
+const CATEGORIA_DO_TIPO: Readonly<Record<DespesaDoFormulario['tipo'], CategoriaDaDespesa>> = {
+  Pedágio: 'pedagio',
+  Hospedagem: 'hospedagem',
+  Alimentação: 'alimentacao',
+  Outra: 'outra',
+};
+
+function FaixaDoPrazo(props: { readonly envio: EnvioDoMes; readonly aoGerarRelatorio: () => void }) {
+  const { envio } = props;
   return (
     <div className="flex flex-wrap items-center gap-3 border-l-3 border-status-info bg-status-info-soft p-3 text-sm">
       <span className="grow">
-        Envie até {despesas.prazoDeEnvio} para {despesas.aprovador} aprovar. Mês anterior: {despesas.mesAnterior}.
+        Envie até {envio.prazo} para {envio.aprovador} aprovar. Mês anterior: {envio.mesAnterior}.
       </span>
       <Botao variante="secundario" onClick={props.aoGerarRelatorio}>
         Relatório de reembolso (PDF)
@@ -23,20 +32,66 @@ function FaixaDoPrazo(props: { readonly despesas: DespesasDoMes; readonly aoGera
   );
 }
 
-function CorpoDasDespesas({ despesas }: { readonly despesas: DespesasDoMes }) {
-  const [lancamentos, setLancamentos] = useState<ReadonlyArray<LancamentoDeDespesa>>(despesas.lancamentos);
-  const [gaveta, setGaveta] = useState<'fechada' | 'aberta'>('fechada');
+function lancamentoLocal(despesa: DespesaDoFormulario): LancamentoDeDespesa {
+  return {
+    id: `novo-${despesa.dia}-${despesa.tipo}`,
+    dia: despesa.dia,
+    visita: despesa.visita,
+    tipo: despesa.tipo,
+    detalhe: 'Lançado agora',
+    km: 0,
+    fotos: despesa.recibo === 'sim' ? 1 : 0,
+    valor: despesa.valor,
+  };
+}
+
+function useLancarDespesa(despesas: DespesasDoMes, atualizar: () => void) {
+  const { consultor, gestao } = useCasosDeUso();
+  const [locais, setLocais] = useState<ReadonlyArray<LancamentoDeDespesa>>([]);
   const [aviso, setAviso] = useState<string | null>(null);
+  const envio = useEnvio(atualizar);
+  const lancar = (despesa: DespesaDoFormulario) => {
+    if (despesas.origem === 'exemplo') {
+      setLocais((atual) => [lancamentoLocal(despesa), ...atual]);
+      setAviso('A despesa só aparece nesta tela.');
+      return;
+    }
+    const id = gestao.novoId();
+    envio.enviar(consultor.enviarDespesa, {
+      id,
+      comando: {
+        tipo: 'lancar',
+        despesa: {
+          id,
+          dia: despesa.diaIso,
+          categoria: CATEGORIA_DO_TIPO[despesa.tipo],
+          km: null,
+          valor: despesa.valor,
+          detalhe: '',
+          fotoRef: null,
+          visitaId: despesa.visitaId,
+        },
+      },
+    });
+  };
+  return { lancamentos: [...locais, ...despesas.lancamentos], aviso, setAviso, lancar, situacao: envio.situacao };
+}
+
+function CorpoDasDespesas(props: { readonly despesas: DespesasDoMes; readonly atualizar: () => void }) {
+  const { despesas } = props;
+  const { lancamentos, aviso, setAviso, lancar, situacao } = useLancarDespesa(despesas, props.atualizar);
+  const [gaveta, setGaveta] = useState<'fechada' | 'aberta'>('fechada');
   const faltam = semComprovante(lancamentos);
-  const visitas = [...new Set(lancamentos.map((lancamento) => lancamento.visita))];
   return (
     <>
-      <FaixaDoPrazo
-        despesas={despesas}
-        aoGerarRelatorio={() => {
-          setAviso('O relatório de reembolso em PDF não foi gerado.');
-        }}
-      />
+      {despesas.envio === null ? null : (
+        <FaixaDoPrazo
+          envio={despesas.envio}
+          aoGerarRelatorio={() => {
+            setAviso('O relatório de reembolso em PDF não foi gerado.');
+          }}
+        />
+      )}
       <div className="flex flex-wrap gap-3">
         <Botao
           variante="secundario"
@@ -56,6 +111,7 @@ function CorpoDasDespesas({ despesas }: { readonly despesas: DespesasDoMes }) {
         </Botao>
       </div>
       <AvisoDeExemplo mensagem={aviso} />
+      <AvisoDoEnvio situacao={situacao} />
       <ResumoDasDespesas lancamentos={lancamentos} valorPorKm={despesas.valorPorKm} />
       <TabelaDasDespesas lancamentos={lancamentos} mes={despesas.mes} />
       <p className="text-[13px] text-muted-foreground">
@@ -63,14 +119,15 @@ function CorpoDasDespesas({ despesas }: { readonly despesas: DespesasDoMes }) {
       </p>
       {gaveta === 'aberta' ? (
         <GavetaDeDespesa
-          visitas={visitas}
+          visitas={despesas.visitas}
+          hoje={despesas.hoje}
+          foto={despesas.origem === 'exemplo' ? 'marcador' : 'indisponivel'}
           aoFechar={() => {
             setGaveta('fechada');
           }}
-          aoSalvar={(novo) => {
-            setLancamentos((atual) => [novo, ...atual]);
+          aoSalvar={(despesa) => {
+            lancar(despesa);
             setGaveta('fechada');
-            setAviso('A despesa só aparece nesta tela.');
           }}
         />
       ) : null}
@@ -83,11 +140,12 @@ export function TelaDespesas() {
   return (
     <TelaDeExemplo
       ler={exemplos.consultor.lerDespesas}
+      origemDe={origemDosDados}
       sobretitulo="Planejamento e apoio"
       titulo="Despesas e km"
       descricao="Cada despesa e cada km ficam ligados à visita e ao cliente."
     >
-      {(despesas) => <CorpoDasDespesas despesas={despesas} />}
+      {(despesas, atualizar) => <CorpoDasDespesas despesas={despesas} atualizar={atualizar} />}
     </TelaDeExemplo>
   );
 }

@@ -309,7 +309,7 @@ INSERT INTO central.entrega (id, fazenda_id, documento_versao_id, arquivo_caminh
   ('cbe00000-0000-0000-0000-0000000000b1', :'faz_b', :'ver_b', :'faz_b' || '/cbe00000-0000-0000-0000-0000000000b1.pdf',
    repeat('b', 64), 2048, :'gestor');
 
-SELECT pg_temp.confere('ENG-071 · o schema central tem as 67 tabelas da spec 0003, da gestão e do campo (revisão, aprovação e fotos, D-206)', '67',
+SELECT pg_temp.confere('ENG-071 · o schema central tem as 76 tabelas da spec 0003, da gestão, do campo (revisão, aprovação e fotos, D-206) e da área do consultor, gestão e dono (convite, termo, satisfação, capacidade, despesa, aviso, leitura da entrega e padrão documental)', '76',
   (SELECT count(*)::text FROM pg_class c WHERE c.relnamespace = 'central'::regnamespace AND c.relkind = 'r'));
 
 SELECT pg_temp.confere('ENG-071 · RLS ligado em todas as tabelas do central', '',

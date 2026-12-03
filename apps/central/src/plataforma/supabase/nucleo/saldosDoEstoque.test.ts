@@ -10,7 +10,7 @@ const MILHO: LinhaDoSaldo = {
   atualizado_em: '2026-12-03T11:45:00Z',
   insumo_fazenda: { nome: 'Milho moído', estoque_seguranca_kg: 5000 },
   suplemento: null,
-  estoque_custo: [{ quilos_com_preco: 10_000, valor_pago: 12_500 }],
+  estoque_custo: { quilos_com_preco: 10_000, valor_pago: 12_500 },
 };
 
 const PROTEINADO: LinhaDoSaldo = {
@@ -20,7 +20,7 @@ const PROTEINADO: LinhaDoSaldo = {
   atualizado_em: '2026-12-03T10:00:00Z',
   insumo_fazenda: null,
   suplemento: { nome: 'Proteinado águas', embalagem: [{ peso_kg: 30, ativo: true }] },
-  estoque_custo: [],
+  estoque_custo: null,
 };
 
 describe('saldos do estoque lidos do banco (D-111, D-054)', () => {
@@ -46,8 +46,16 @@ describe('saldos do estoque lidos do banco (D-111, D-054)', () => {
     expect(proteinado).toMatchObject({ unidade: 'sc', saldo: 40, custoMedio: null, custoPor: 'sc' });
   });
 
+  it('o banco devolve o custo como um registro só ou como lista: os dois dão o mesmo preço', () => {
+    const custo = { quilos_com_preco: 300, valor_pago: 600 };
+    const umRegistro = saldosDasLinhas([{ ...PROTEINADO, estoque_custo: custo }], 'sim', AGORA);
+    const lista = saldosDasLinhas([{ ...PROTEINADO, estoque_custo: [custo] }], 'sim', AGORA);
+    expect(lista).toEqual(umRegistro);
+    expect(lista.insumos[0]?.custoMedio).toBe(60);
+  });
+
   it('custo do saco usa o peso da embalagem ativa', () => {
-    const comPreco = { ...PROTEINADO, estoque_custo: [{ quilos_com_preco: 300, valor_pago: 600 }] };
+    const comPreco = { ...PROTEINADO, estoque_custo: { quilos_com_preco: 300, valor_pago: 600 } };
     expect(saldosDasLinhas([comPreco], 'sim', AGORA).insumos[0]?.custoMedio).toBe(60);
   });
 

@@ -6,6 +6,7 @@ import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { CofreDeDocumentos } from '../componentes/CofreDeDocumentos.tsx';
 import { ID_DO_DOSSIE, PainelDoDossie } from '../componentes/PainelDoDossie.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
+import type { OrigemDaLeitura } from '../portas.ts';
 import type { DocumentosDaFazenda } from '../tipos.ts';
 
 export const prancheta = 'T-407' as const;
@@ -34,10 +35,11 @@ function CorpoDosDocumentos(props: {
   readonly documentos: DocumentosDaFazenda;
   readonly aviso: string | null;
   readonly aoGerar: () => void;
+  readonly origem: OrigemDaLeitura;
 }) {
   return (
     <>
-      <AvisoDeExemplo mensagem={props.aviso} />
+      <AvisoDeExemplo mensagem={props.aviso} origem={props.origem} />
       <div className="flex flex-col items-start gap-4 lg:flex-row">
         <CofreDeDocumentos documentos={props.documentos.documentos} />
         <PainelDoDossie documentos={props.documentos} aoGerar={props.aoGerar} />
@@ -58,17 +60,18 @@ export function TelaDocumentos() {
       acaoDoCabecalho={
         <AcoesDoCabecalho
           aoEnviar={() => {
-            setAviso('O documento não foi enviado.');
+            setAviso('O envio de arquivos ainda não está disponível.');
           }}
         />
       }
     >
-      {(documentos) => (
+      {(documentos, origem) => (
         <CorpoDosDocumentos
           documentos={documentos}
+          origem={origem}
           aviso={aviso}
           aoGerar={() => {
-            setAviso('O dossiê não foi gerado.');
+            setAviso('O dossiê em PDF ainda não é gerado pela Central.');
           }}
         />
       )}

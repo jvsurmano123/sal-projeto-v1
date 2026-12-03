@@ -127,3 +127,33 @@ export {
   esquemaDaLinhaDoPedido,
   linhaDoRegistro,
 } from './linhasDaGestao.ts';
+export {
+  esquemaDaLinhaDaSatisfacao,
+  esquemaDoPedidoDaCarteira,
+  esquemaDoPedidoDaSatisfacao,
+} from './gestaoRegional.ts';
+export {
+  esquemaDaLinhaDaDespesa,
+  esquemaDoPedidoDaDespesa,
+  esquemaDoPedidoDaImplantacao,
+  esquemaDoPedidoDoClienteNovo,
+} from './consultor.ts';
+export {
+  esquemaDaRespostaDoPadraoDocumental,
+  esquemaDoConteudoDoPadraoDocumental,
+  esquemaDoPedidoDoPadraoDocumental,
+  esquemaDoTipoDePadraoDocumental,
+  type PedidoDoPadraoDocumental,
+  type RespostaDoPadraoDocumental,
+} from './padroesDocumentais.ts';
+export {
+  esquemaDoAceiteDoConvite,
+  esquemaDoAlvoDoConvite,
+  esquemaDoConviteAberto,
+  esquemaDoConviteAceito,
+  esquemaDoConviteCriado,
+  esquemaDoConviteRevogado,
+  esquemaDoPedidoDoConvite,
+  type AceiteDoConvite,
+  type PedidoDoConvite,
+} from './acesso.ts';

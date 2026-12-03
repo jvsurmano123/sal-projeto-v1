@@ -29,7 +29,8 @@ export function CartaoDaConta({ perfil }: { readonly perfil: PerfilDoConsultor }
   return (
     <Cartao titulo="Conta">
       <p className="text-sm text-muted-foreground">
-        {perfil.pendentes} lançamentos aguardando envio. Sair não apaga o que está guardado no aparelho.
+        {perfil.pendentes === null ? '' : `${String(perfil.pendentes)} lançamentos aguardando envio. `}
+        Sair não apaga o que está guardado no aparelho.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <LinkComoBotao para={CAMINHOS_DA_MAXIMA.agentes}>Agentes conectados</LinkComoBotao>

@@ -8,7 +8,7 @@ import type {
 
 export const AJUDA_DA_FAZENDA: AjudaDaFazenda = {
   consultora:
-    'Não achou? Fale com a sua consultora, Renata Alves, na próxima visita ou pelo contato que ela deixou. Não há canal de suporte no app.',
+    'Não achou? Fale com o consultor da Máxima na próxima visita ou pelo contato que ele deixou. Não há canal de suporte no app.',
   categorias: [
     {
       id: 'primeiros',
@@ -43,7 +43,8 @@ export const AJUDA_DA_FAZENDA: AjudaDaFazenda = {
     },
     {
       pergunta: 'Quem pode aprovar transferência, venda e abate?',
-      resposta: 'Só o dono. O gerente vê o pedido, mas não decide.',
+      resposta:
+        'Transferência e ajuste de estoque: o dono ou o gerente. Compra, venda e abate: só o dono. Ninguém decide o próprio pedido.',
     },
     {
       pergunta: 'O capataz só vê os retiros dele?',

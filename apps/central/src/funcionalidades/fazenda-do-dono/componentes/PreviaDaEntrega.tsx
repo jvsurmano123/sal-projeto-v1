@@ -29,6 +29,7 @@ function NotaRapida(props: { readonly titulo: string; readonly aoNotar: () => vo
 export function PreviaDaEntrega(props: {
   readonly entrega: EntregaRecebida;
   readonly aoAbrir: () => void;
+  readonly aoBaixar: () => void;
   readonly avisar: (mensagem: string) => void;
 }) {
   const { entrega } = props;
@@ -58,12 +59,7 @@ export function PreviaDaEntrega(props: {
         <Botao className="grow justify-center" aria-label={`Abrir ${entrega.titulo}`} onClick={props.aoAbrir}>
           Abrir entrega
         </Botao>
-        <Botao
-          variante="secundario"
-          onClick={() => {
-            props.avisar('O PDF não foi gerado.');
-          }}
-        >
+        <Botao variante="secundario" onClick={props.aoBaixar}>
           <Download aria-hidden="true" className="size-4" />
           PDF
         </Botao>

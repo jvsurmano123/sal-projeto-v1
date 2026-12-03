@@ -29,3 +29,4 @@ export type * from './pagina-do-cliente/index.ts';
 export * from './gestao/index.ts';
 export * from './sanitario/index.ts';
 export * from './tratos/index.ts';
+export * from './acesso/index.ts';

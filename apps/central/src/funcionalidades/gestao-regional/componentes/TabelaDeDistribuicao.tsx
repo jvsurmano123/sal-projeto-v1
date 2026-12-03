@@ -1,10 +1,13 @@
 import { Marcador } from '../../comum';
+import type { CargaDoConsultor } from '../tiposDosCustos.ts';
 import { foiAlterada, type LinhaDistribuida } from './distribuicao.ts';
+
+type Consultores = ReadonlyArray<Pick<CargaDoConsultor, 'id' | 'nome'>>;
 
 function Seletor(props: {
   readonly rotulo: string;
   readonly valor: string;
-  readonly nomes: ReadonlyArray<string>;
+  readonly consultores: Consultores;
   readonly aoMudar: (valor: string) => void;
 }) {
   return (
@@ -17,13 +20,17 @@ function Seletor(props: {
       className="h-9 w-full min-w-40 rounded-none border border-input bg-card px-2 text-sm"
     >
       <option value="">Nenhum</option>
-      {props.nomes.map((nome) => (
-        <option key={nome} value={nome}>
+      {props.consultores.map(({ id, nome }) => (
+        <option key={id} value={id}>
           {nome}
         </option>
       ))}
     </select>
   );
+}
+
+function detalheDaLinha(linha: LinhaDistribuida) {
+  return linha.trocaAte === null ? linha.detalhe : `${linha.detalhe} · troca temporária até ${linha.trocaAte}`;
 }
 
 export type EdicaoDaLinha = {
@@ -35,12 +42,12 @@ export type EdicaoDaLinha = {
 type PropsDaLinha = {
   readonly linha: LinhaDistribuida;
   readonly marcado: 'sim' | 'nao';
-  readonly nomes: ReadonlyArray<string>;
+  readonly consultores: Consultores;
   readonly aoMarcar: (id: string) => void;
   readonly aoEditar: (edicao: EdicaoDaLinha) => void;
 };
 
-function Linha({ linha, marcado, nomes, aoMarcar, aoEditar }: PropsDaLinha) {
+function Linha({ linha, marcado, consultores, aoMarcar, aoEditar }: PropsDaLinha) {
   return (
     <tr className={`border-t border-border ${foiAlterada(linha) ? 'bg-status-warning-soft' : ''}`}>
       <th scope="row" className="px-3 py-2 text-left font-normal">
@@ -52,7 +59,7 @@ function Linha({ linha, marcado, nomes, aoMarcar, aoEditar }: PropsDaLinha) {
           }}
         />
         <span className="block pl-7.5 text-xs text-muted-foreground">
-          {foiAlterada(linha) ? '• alterado' : linha.detalhe}
+          {foiAlterada(linha) ? '• alterado' : detalheDaLinha(linha)}
         </span>
       </th>
       <td className="px-3 py-2 text-right tabular-nums">{linha.horasPorMes}</td>
@@ -60,7 +67,7 @@ function Linha({ linha, marcado, nomes, aoMarcar, aoEditar }: PropsDaLinha) {
         <Seletor
           rotulo={`Responsável por ${linha.nome}`}
           valor={linha.responsavel}
-          nomes={nomes}
+          consultores={consultores}
           aoMudar={(valor) => {
             aoEditar({ id: linha.id, campo: 'responsavel', valor });
           }}
@@ -70,7 +77,7 @@ function Linha({ linha, marcado, nomes, aoMarcar, aoEditar }: PropsDaLinha) {
         <Seletor
           rotulo={`Secundário de ${linha.nome}`}
           valor={linha.secundario}
-          nomes={nomes}
+          consultores={consultores}
           aoMudar={(valor) => {
             aoEditar({ id: linha.id, campo: 'secundario', valor });
           }}
@@ -83,7 +90,7 @@ function Linha({ linha, marcado, nomes, aoMarcar, aoEditar }: PropsDaLinha) {
 export function TabelaDeDistribuicao(props: {
   readonly linhas: ReadonlyArray<LinhaDistribuida>;
   readonly marcados: ReadonlyArray<string>;
-  readonly nomes: ReadonlyArray<string>;
+  readonly consultores: Consultores;
   readonly aoMarcar: (id: string) => void;
   readonly aoEditar: (edicao: EdicaoDaLinha) => void;
 }) {
@@ -112,7 +119,7 @@ export function TabelaDeDistribuicao(props: {
               key={linha.id}
               linha={linha}
               marcado={props.marcados.includes(linha.id) ? 'sim' : 'nao'}
-              nomes={props.nomes}
+              consultores={props.consultores}
               aoMarcar={props.aoMarcar}
               aoEditar={props.aoEditar}
             />

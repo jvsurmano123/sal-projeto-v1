@@ -53,6 +53,11 @@ export function QuadroDasCompras(props: {
         <p className="text-[13px] leading-4 text-muted-foreground">{props.desembolso}</p>
       </header>
       <ul>
+        {props.compras.length === 0 ? (
+          <li className="border-t border-border px-4 py-3 text-sm text-muted-foreground md:px-5">
+            Sem base para prever compras: falta o consumo planejado dos lotes.
+          </li>
+        ) : null}
         {props.compras.map((compra) => (
           <LinhaDaCompra key={compra.id} compra={compra} vePreco={props.vePreco} />
         ))}
@@ -87,7 +92,11 @@ function LinhaDoSaldo(props: { readonly saldo: SaldoDeEstoque; readonly vePreco:
       </td>
       {props.vePreco === 'sim' ? (
         <td className="hidden px-3 text-right md:table-cell">
-          {reaisInteiros(saldo.custoMedio)}/{saldo.unidadeDoCusto}
+          {saldo.custoMedio === null ? (
+            <span className="text-muted-foreground">sem preço</span>
+          ) : (
+            `${reaisInteiros(saldo.custoMedio)}/${saldo.unidadeDoCusto}`
+          )}
         </td>
       ) : null}
       <td className="hidden px-3 text-muted-foreground md:table-cell">{saldo.ultimaEntrada}</td>

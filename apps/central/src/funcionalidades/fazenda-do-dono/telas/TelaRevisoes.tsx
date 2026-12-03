@@ -4,7 +4,8 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Vazio } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { PainelDaRevisao } from '../componentes/PainelDaRevisao.tsx';
-import { TelaDaFazenda } from '../componentes/TelaDaFazenda.tsx';
+import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
+import type { DecisaoNoServidor, OrigemDaLeitura } from '../portas.ts';
 import type { DecisaoDaRevisao, RevisaoDeSincronizacao } from '../tipos.ts';
 
 export const prancheta = 'T-404' as const;
@@ -39,15 +40,37 @@ function LinhaDaRevisao(props: {
   );
 }
 
-function CorpoDasRevisoes({ revisoes }: { readonly revisoes: ReadonlyArray<RevisaoDeSincronizacao> }) {
+const NO_SERVIDOR: Readonly<Record<DecisaoDaRevisao, DecisaoNoServidor>> = {
+  A: 'rejeitado',
+  B: 'aprovado',
+  dois: 'aprovado',
+};
+
+function CorpoDasRevisoes(props: {
+  readonly revisoes: ReadonlyArray<RevisaoDeSincronizacao>;
+  readonly origem: OrigemDaLeitura;
+}) {
+  const { revisoes } = props;
+  const { exemplos } = useCasosDeUso();
+  const { fazenda } = usePermissoes();
   const [decisoes, setDecisoes] = useState<Readonly<Record<string, DecisaoDaRevisao>>>({});
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const confirmar = async (id: string, decisao: DecisaoDaRevisao) => {
+    const pedido = { fazendaId: fazenda.fazendaId, eventoId: id, decisao: NO_SERVIDOR[decisao] };
+    const feito = await exemplos.fazenda.decidirRevisao(pedido);
+    if (!feito.ok) {
+      setAviso('A decisão não foi gravada. Confira se você pode decidir e tente de novo.');
+      return;
+    }
+    setDecisoes((anteriores) => ({ ...anteriores, [id]: decisao }));
+    setAviso(feito.valor === 'exemplo' ? 'A decisão não foi aplicada aos dados.' : 'Decisão gravada.');
+  };
   const atual = revisoes.find((revisao) => revisao.id === selecionada) ?? revisoes[0];
   if (atual === undefined) return <Vazio titulo="Nada para revisar">Nenhum conflito de sincronização.</Vazio>;
   return (
     <>
-      <AvisoDeExemplo mensagem={aviso} />
+      <AvisoDeExemplo mensagem={aviso} origem={props.origem} />
       <div className="flex flex-col items-start gap-4 lg:flex-row">
         <ul className="flex w-full shrink-0 flex-col border border-border bg-card lg:w-[300px]">
           {revisoes.map((revisao) => (
@@ -67,8 +90,7 @@ function CorpoDasRevisoes({ revisoes }: { readonly revisoes: ReadonlyArray<Revis
           revisao={atual}
           decisao={decisoes[atual.id]}
           aoConfirmar={(decisao) => {
-            setDecisoes((anteriores) => ({ ...anteriores, [atual.id]: decisao }));
-            setAviso('A decisão não foi aplicada aos dados.');
+            void confirmar(atual.id, decisao);
           }}
         />
       </div>
@@ -85,7 +107,7 @@ export function TelaRevisoes() {
       titulo="Revisões de sincronização"
       descricao="Lançamentos feitos sem sinal, em aparelhos diferentes, que mexem na mesma coisa. Só valem depois que alguém decide."
     >
-      {(revisoes) => <CorpoDasRevisoes revisoes={revisoes} />}
+      {(revisoes, origem) => <CorpoDasRevisoes revisoes={revisoes} origem={origem} />}
     </TelaDaFazenda>
   );
 }

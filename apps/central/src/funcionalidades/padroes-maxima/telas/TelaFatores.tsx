@@ -1,10 +1,11 @@
+import type { ConteudoDosFatores } from '@central/dominio';
 import { useState } from 'react';
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, useLeitura } from '../../comum';
 import { CelulaEditavel } from '../componentes/CelulaEditavel.tsx';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
-import type { FatoresDeExemplo, FatorDeCondicao, ToleranciaDeSuplemento } from '../tipos.ts';
+import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
+import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
+import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
+import type { FatorDeCondicao, ToleranciaDeSuplemento } from '../tipos.ts';
 
 export const prancheta = 'T-603' as const;
 
@@ -142,32 +143,52 @@ function TabelaDeTolerancias(props: {
   );
 }
 
-function Editor({ exemplo }: { readonly exemplo: FatoresDeExemplo }) {
-  const [fatores, setFatores] = useState(exemplo.fatores);
-  const [tolerancias, setTolerancias] = useState(exemplo.tolerancias);
+function fatoresNaTela(conteudo: ConteudoDosFatores, publicado: ConteudoDosFatores | null) {
+  const fatores = conteudo.fatores.map((f) => ({
+    ...f,
+    fatorOriginal: publicado?.fatores.find(({ escore }) => escore === f.escore)?.fator ?? f.fator,
+  }));
+  const tolerancias = conteudo.tolerancias.map((t) => {
+    const original = publicado?.tolerancias.find(({ id }) => id === t.id) ?? t;
+    return { ...t, minimoOriginal: original.minimo, maximoOriginal: original.maximo };
+  });
+  return { fatores, tolerancias };
+}
+
+function Editor({ tela, gravacao }: EditorDoPadrao<'fatores'>) {
+  const [conteudo, setConteudo] = useState(tela.inicial);
+  const { fatores, tolerancias } = fatoresNaTela(conteudo, tela.publicado);
   const invalidas = tolerancias.filter(toleranciaInvalida).length;
+  const motivo = invalidas > 0 ? `${String(invalidas)} tolerância inválida` : motivoParaNaoPublicar(conteudo);
   return (
     <CorpoDoPadrao
       codigo="T-603"
       titulo="Fatores e tolerâncias"
-      documento={exemplo.documento}
+      documento={tela.documento}
       alteracoes={contar(fatores, tolerancias)}
-      {...(invalidas > 0 ? { motivoParaNaoPublicar: `${String(invalidas)} tolerância inválida` } : {})}
+      gravacao={gravacaoNaBarra(gravacao, conteudo)}
+      {...(motivo === undefined ? {} : { motivoParaNaoPublicar: motivo })}
     >
       {() => (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <TabelaDeFatores
             fatores={fatores}
             aoMudar={(escore, fator) => {
-              setFatores((atuais) => atuais.map((f) => (f.escore === escore ? { ...f, fator } : f)));
+              setConteudo((atual) => ({
+                ...atual,
+                fatores: atual.fatores.map((f) => (f.escore === escore ? { ...f, fator } : f)),
+              }));
             }}
           />
           <TabelaDeTolerancias
             tolerancias={tolerancias}
             aoMudar={(edicao) => {
-              setTolerancias((atuais) =>
-                atuais.map((t) => (t.id === edicao.id ? { ...t, [edicao.campo]: edicao.valor } : t)),
-              );
+              setConteudo((atual) => ({
+                ...atual,
+                tolerancias: atual.tolerancias.map((t) =>
+                  t.id === edicao.id ? { ...t, [edicao.campo]: edicao.valor } : t,
+                ),
+              }));
             }}
           />
         </div>
@@ -177,13 +198,9 @@ function Editor({ exemplo }: { readonly exemplo: FatoresDeExemplo }) {
 }
 
 export function TelaFatores() {
-  const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.padroes.lerFatores);
   return (
-    <MolduraDaPagina>
-      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo os fatores…">
-        {(exemplo) => <Editor exemplo={exemplo} />}
-      </ConteudoDaLeitura>
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="fatores" rotulo="Abrindo os fatores…">
+      {(editor) => <Editor {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }

@@ -80,6 +80,7 @@ const EPOCAS: ReadonlyArray<EpocaDoMes> = [
 ];
 
 export const nucleoDaRegiaoDeExemplo: NucleoDaRegiaoDeExemplo = {
+  origem: 'exemplo',
   regiao: 'Centro-Oeste',
   janela: 'dez 2026 – nov 2027',
   meses: ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'],

@@ -4,7 +4,7 @@ import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, useLeitura } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
-import { BarraDeCarga, percentualDaCarga } from '../componentes/BarraDeCarga.tsx';
+import { BarraDeCarga, percentualSeHouverBase, textoDoPercentual } from '../componentes/BarraDeCarga.tsx';
 import { colunasDoCusto, SeloSoDiretoria, totalDoCusto, type VisaoDoCusto } from '../componentes/TabelaDeCusto.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { CapacidadeEMargemDeExemplo } from '../tiposDosCustos.ts';
@@ -20,11 +20,11 @@ function CargaPorConsultor({ exemplo }: { readonly exemplo: CapacidadeEMargemDeE
       </header>
       <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ul className="flex flex-col gap-3">
-          {exemplo.carga.map(({ nome, horas, capacidade }) => (
-            <li key={nome} className="grid grid-cols-[8rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm">
+          {exemplo.carga.map(({ id, nome, horas, capacidade }) => (
+            <li key={id} className="grid grid-cols-[8rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm">
               <span>{nome}</span>
               <BarraDeCarga horas={horas} capacidade={capacidade} />
-              <span className="tabular-nums">{percentualDaCarga(horas, capacidade)}%</span>
+              <span className="tabular-nums">{textoDoPercentual(percentualSeHouverBase(horas, capacidade))}</span>
             </li>
           ))}
         </ul>
@@ -58,7 +58,7 @@ function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; 
       </Cartao>
       <p className="text-[13px] leading-5 text-muted-foreground">
         Custo = horas × custo-hora do consultor + despesas aprovadas (D-637, D-640). Horas de escritório são estimadas
-        (≈).{' '}
+        (≈). Sem custo-hora, tempo padrão de escritório ou despesa aprovada, o valor aparece como "sem base".{' '}
         {props.visao === 'margem'
           ? 'Margem abaixo de 20% fica Crítico (padrão da diretoria).'
           : 'Mensalidade e margem aparecem só para a diretoria.'}
@@ -72,10 +72,13 @@ export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
   const leitura = useLeitura(exemplos.gestao.lerCapacidadeEMargem);
   const aviso = useNadaGravado();
   const titulo = visao === 'margem' ? 'Margem por cliente' : 'Capacidade e custo por cliente';
+  const area = visao === 'margem' ? 'Diretoria' : 'Gestão';
+  const pronta = leitura.situacao.tipo === 'pronta' ? leitura.situacao.valor : null;
   return (
     <MolduraDaPagina>
       <TopoDaTela
-        sobretitulo={`${visao === 'margem' ? 'Diretoria' : 'Gestão'} · novembro 2026`}
+        sobretitulo={pronta === null ? area : `${area} · ${pronta.alcance} · ${pronta.periodo}`}
+        origem={pronta?.origem ?? 'banco'}
         titulo={titulo}
         acao={
           <Botao

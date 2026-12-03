@@ -1,0 +1,103 @@
+import type { AlvoDoConvite, Convite, Resultado, SituacaoDoConvite, SituacaoDoTermo } from '@central/dominio';
+import type { FalhaDeConexao } from '../autorizacao/portas.ts';
+import type { Leitura } from '../compartilhado/portas.ts';
+
+export type DetalhesDoConvite = Convite & {
+  readonly quemConvidou: string;
+  readonly lugar: string;
+  readonly nomesDosRetiros: ReadonlyArray<string>;
+};
+
+export type FalhaDaGravacaoDoConvite =
+  | FalhaDeConexao
+  | { readonly codigo: 'registro_desatualizado' }
+  | { readonly codigo: 'registro_recusado' }
+  | { readonly codigo: 'acao_fora_do_perfil' };
+
+export type GravacaoDoConvite = Promise<Resultado<null, FalhaDaGravacaoDoConvite>>;
+
+export type RepositorioDeConvites = {
+  readonly lerPeloResumo: (resumo: string) => Leitura<DetalhesDoConvite | null>;
+  readonly lerPeloId: (id: string) => Leitura<Convite | null>;
+  readonly criar: (autorId: string, convite: Convite, resumo: string) => GravacaoDoConvite;
+  readonly revogar: (autorId: string, id: string, versaoEsperada: number) => GravacaoDoConvite;
+  readonly aceitar: (conviteId: string, usuarioId: string, nome: string) => GravacaoDoConvite;
+};
+
+export type TokenSorteado = { readonly token: string; readonly resumo: string };
+
+export type CofreDeTokens = {
+  readonly sortear: () => Promise<TokenSorteado>;
+  readonly resumir: (token: string) => Promise<string>;
+};
+
+export type FalhaDaConta = FalhaDeConexao | { readonly codigo: 'conta_existente' };
+
+export type ContasDeAcesso = {
+  readonly criarConta: (email: string, senha: string) => Promise<Resultado<string, FalhaDaConta>>;
+  readonly desfazerConta: (usuarioId: string) => Promise<void>;
+};
+
+export type ConviteCriado = { readonly id: string; readonly token: string; readonly expiraEm: string };
+
+export type ConviteAberto = {
+  readonly quemConvidou: string;
+  readonly lugar: string;
+  readonly alvo: AlvoDoConvite;
+  readonly nomesDosRetiros: ReadonlyArray<string>;
+  readonly emailMascarado: string;
+  readonly expiraEm: string;
+};
+
+export type ConviteDaLista = {
+  readonly id: string;
+  readonly versao: number;
+  readonly nome: string;
+  readonly email: string;
+  readonly alvo: AlvoDoConvite;
+  readonly expiraEm: string;
+  readonly situacao: SituacaoDoConvite;
+};
+
+export type FalhaDoConvite = FalhaDeConexao | { readonly codigo: string };
+
+export type CanalDosConvites = {
+  readonly abrir: (token: string) => Promise<Resultado<ConviteAberto, FalhaDoConvite>>;
+  readonly aceitar: (pedido: {
+    readonly token: string;
+    readonly nome: string;
+    readonly senha: string;
+  }) => Promise<Resultado<{ readonly email: string }, FalhaDoConvite>>;
+  readonly criar: (pedido: {
+    readonly id: string;
+    readonly email: string;
+    readonly nome: string;
+    readonly alvo: AlvoDoConvite;
+  }) => Promise<Resultado<ConviteCriado, FalhaDoConvite>>;
+  readonly revogar: (pedido: {
+    readonly id: string;
+    readonly versao: number;
+  }) => Promise<Resultado<null, FalhaDoConvite>>;
+  readonly listarDaFazenda: (fazendaId: string) => Leitura<ReadonlyArray<ConviteDaLista>>;
+};
+
+export type TermoDaCentral = {
+  readonly lerSituacao: () => Leitura<SituacaoDoTermo>;
+  readonly aceitar: (versao: number) => Promise<Resultado<null, FalhaDeConexao>>;
+};
+
+export type ContaDaSessao = {
+  readonly pedirLinkDeNovaSenha: (email: string, voltarPara: string) => Promise<Resultado<null, FalhaDeConexao>>;
+  readonly trocarSenha: (
+    senha: string,
+  ) => Promise<
+    Resultado<null, FalhaDeConexao | { readonly codigo: 'sem_sessao' } | { readonly codigo: 'senha_recusada' }>
+  >;
+  readonly sairDosOutrosAparelhos: () => Promise<Resultado<null, FalhaDeConexao>>;
+};
+
+export type AdaptadoresDoAcesso = {
+  readonly convites: CanalDosConvites;
+  readonly termo: TermoDaCentral;
+  readonly conta: ContaDaSessao;
+};

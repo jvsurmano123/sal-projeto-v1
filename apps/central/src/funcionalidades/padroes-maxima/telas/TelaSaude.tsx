@@ -1,11 +1,13 @@
 import { Check } from 'lucide-react';
+import type { ConteudoDaSaude } from '@central/dominio';
 import { useState } from 'react';
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, useLeitura } from '../../comum';
+import { Cartao } from '../../comum';
 import { CelulaEditavel } from '../componentes/CelulaEditavel.tsx';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
-import type { LinhaDeTempo, PesoDaNota, SaudeDeExemplo } from '../tiposDosEditores.ts';
+import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
+import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
+import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
+import type { LinhaDeTempo, PesoDaNota } from '../tiposDosEditores.ts';
 
 export const prancheta = 'T-608' as const;
 
@@ -82,55 +84,62 @@ function ListaDeHoras(props: { readonly titulo: string; readonly itens: Readonly
   );
 }
 
-function Previa({ exemplo }: { readonly exemplo: SaudeDeExemplo }) {
-  const { previa } = exemplo;
+const LINHAS_DA_PREVIA = ['Nota média', 'Clientes no vermelho', 'Mudam de faixa'];
+
+function Previa() {
   return (
     <Cartao titulo="Prévia com a carteira real">
       <p className="text-[13px] text-muted-foreground">Como ficariam as notas com os pesos do rascunho</p>
       <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between">
-          <dt>Nota média</dt>
-          <dd className="font-semibold tabular-nums">
-            {previa.notaAntes} → {previa.notaDepois}
-          </dd>
-        </div>
-        <div className="flex justify-between">
-          <dt>Clientes no vermelho</dt>
-          <dd className="font-semibold tabular-nums">
-            {previa.vermelhoAntes} → {previa.vermelhoDepois}
-          </dd>
-        </div>
-        <div className="flex justify-between">
-          <dt>Mudam de faixa</dt>
-          <dd className="font-semibold tabular-nums">{previa.mudamDeFaixa} clientes</dd>
-        </div>
+        {LINHAS_DA_PREVIA.map((rotulo) => (
+          <div key={rotulo} className="flex justify-between">
+            <dt>{rotulo}</dt>
+            <dd className="text-muted-foreground">sem base</dd>
+          </div>
+        ))}
       </dl>
+      <p className="text-xs text-muted-foreground">
+        A nota da carteira ainda não é calculada: a prévia fica sem número.
+      </p>
     </Cartao>
   );
 }
 
-function Editor({ exemplo }: { readonly exemplo: SaudeDeExemplo }) {
-  const [pesos, setPesos] = useState(exemplo.pesos);
+function pesosNaTela(conteudo: ConteudoDaSaude, publicado: ConteudoDaSaude | null): ReadonlyArray<PesoDaNota> {
+  return conteudo.pesos.map((peso) => ({
+    ...peso,
+    original: publicado?.pesos.find(({ id }) => id === peso.id)?.percentual ?? peso.percentual,
+  }));
+}
+
+function Editor({ tela, gravacao }: EditorDoPadrao<'saude'>) {
+  const [conteudo, setConteudo] = useState(tela.inicial);
+  const pesos = pesosNaTela(conteudo, tela.publicado);
   const soma = somar(pesos);
+  const motivo = soma === 100 ? motivoParaNaoPublicar(conteudo) : 'a soma dos pesos (precisa fechar 100%)';
   return (
     <CorpoDoPadrao
       codigo="T-608"
       titulo="Nota de saúde e tempos padrão"
-      documento={exemplo.documento}
+      documento={tela.documento}
       alteracoes={pesos.filter(({ percentual, original }) => percentual !== original).length}
-      {...(soma === 100 ? {} : { motivoParaNaoPublicar: 'a soma dos pesos (precisa fechar 100%)' })}
+      gravacao={gravacaoNaBarra(gravacao, conteudo)}
+      {...(motivo === undefined ? {} : { motivoParaNaoPublicar: motivo })}
     >
       {() => (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Pesos
             pesos={pesos}
             aoMudar={(id, percentual) => {
-              setPesos((atuais) => atuais.map((p) => (p.id === id ? { ...p, percentual } : p)));
+              setConteudo((atual) => ({
+                ...atual,
+                pesos: atual.pesos.map((p) => (p.id === id ? { ...p, percentual } : p)),
+              }));
             }}
           />
-          <Previa exemplo={exemplo} />
-          <ListaDeHoras titulo="Tempo de escritório por entrega (D-639)" itens={exemplo.tempos} />
-          <ListaDeHoras titulo="Capacidade-alvo" itens={exemplo.capacidades} />
+          <Previa />
+          <ListaDeHoras titulo="Tempo de escritório por entrega (D-639)" itens={conteudo.tempos} />
+          <ListaDeHoras titulo="Capacidade-alvo" itens={conteudo.capacidades} />
         </div>
       )}
     </CorpoDoPadrao>
@@ -138,13 +147,9 @@ function Editor({ exemplo }: { readonly exemplo: SaudeDeExemplo }) {
 }
 
 export function TelaSaude() {
-  const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.padroes.lerSaude);
   return (
-    <MolduraDaPagina>
-      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a nota de saúde…">
-        {(exemplo) => <Editor exemplo={exemplo} />}
-      </ConteudoDaLeitura>
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="saude" rotulo="Abrindo a nota de saúde…">
+      {(editor) => <Editor {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }

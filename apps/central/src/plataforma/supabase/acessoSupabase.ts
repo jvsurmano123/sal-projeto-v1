@@ -1,0 +1,165 @@
+import type {
+  AdaptadoresDoAcesso,
+  CanalDosConvites,
+  ContaDaSessao,
+  ConviteDaLista,
+  FalhaDeConexao,
+  FalhaDoConvite,
+  TermoDaCentral,
+} from '@central/aplicacao';
+import {
+  esquemaDeRespostaDaFuncao,
+  esquemaDoAlvoDoConvite,
+  esquemaDoConviteAberto,
+  esquemaDoConviteAceito,
+  esquemaDoConviteCriado,
+  esquemaDoConviteRevogado,
+  type EsquemaDeEntrada,
+} from '@central/contratos';
+import { decidirSituacaoDoTermo, falha, sucesso, type Resultado } from '@central/dominio';
+import { FunctionsFetchError, FunctionsHttpError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import type { ClienteSupabase } from './clienteSupabase.ts';
+import { falhaDaConsulta } from './respostaDaLeitura.ts';
+
+const COLUNAS_DO_CONVITE =
+  'id, versao, nome, email, alvo, fazenda_id, perfil, retiros, regiao_id, papel_maxima, expira_em, situacao';
+
+async function falhaDaChamada(erro: unknown): Promise<FalhaDoConvite> {
+  if (erro instanceof FunctionsFetchError) return { codigo: 'sem_conexao' };
+  if (!(erro instanceof FunctionsHttpError) || !(erro.context instanceof Response)) {
+    return { codigo: 'falha_no_servidor' };
+  }
+  const corpo: unknown = await erro.context.json().catch(() => undefined);
+  const lida = esquemaDeRespostaDaFuncao(esquemaDoConviteAceito).safeParse(corpo);
+  const codigo = lida.success && !lida.data.ok ? lida.data.erros[0]?.codigo : undefined;
+  return codigo === undefined || codigo === 'defeito_interno' ? { codigo: 'falha_no_servidor' } : { codigo };
+}
+
+type Chamada = { readonly funcao: string; readonly corpo: object };
+
+async function chamar<T>(
+  cliente: ClienteSupabase,
+  { funcao, corpo }: Chamada,
+  esquema: EsquemaDeEntrada<T>,
+): Promise<Resultado<T, FalhaDoConvite>> {
+  const chamada = await cliente.functions.invoke<unknown>(funcao, { body: { ...corpo } });
+  if (chamada.error !== null) return falha(await falhaDaChamada(chamada.error));
+  const lida = esquemaDeRespostaDaFuncao(esquema).safeParse(chamada.data);
+  return lida.success && lida.data.ok ? sucesso(lida.data.dados) : falha({ codigo: 'falha_no_servidor' });
+}
+
+type LinhaDoConvite = {
+  readonly id: string;
+  readonly versao: number;
+  readonly nome: string;
+  readonly email: string;
+  readonly alvo: string;
+  readonly fazenda_id: string | null;
+  readonly perfil: string | null;
+  readonly retiros: ReadonlyArray<string>;
+  readonly regiao_id: string | null;
+  readonly papel_maxima: string | null;
+  readonly expira_em: string;
+  readonly situacao: string;
+};
+
+function daLista(linha: LinhaDoConvite): ConviteDaLista | null {
+  const alvo = esquemaDoAlvoDoConvite.safeParse(
+    linha.alvo === 'fazenda'
+      ? { tipo: 'fazenda', fazendaId: linha.fazenda_id, perfil: linha.perfil, retiros: linha.retiros }
+      : { tipo: 'maxima', papel: linha.papel_maxima, regiaoId: linha.regiao_id },
+  );
+  if (!alvo.success || linha.situacao !== 'pendente') return null;
+  const { id, versao, nome, email } = linha;
+  return { id, versao, nome, email, alvo: alvo.data, expiraEm: linha.expira_em, situacao: 'pendente' };
+}
+
+function criarCanalDosConvites(cliente: ClienteSupabase): CanalDosConvites {
+  return {
+    abrir: (token) =>
+      chamar(cliente, { funcao: 'aceitar-convite', corpo: { tipo: 'abrir', token } }, esquemaDoConviteAberto),
+    aceitar: (pedido) =>
+      chamar(cliente, { funcao: 'aceitar-convite', corpo: { tipo: 'aceitar', ...pedido } }, esquemaDoConviteAceito),
+    criar: (pedido) =>
+      chamar(cliente, { funcao: 'gerir-convite', corpo: { tipo: 'criar', ...pedido } }, esquemaDoConviteCriado),
+    revogar: async (pedido) => {
+      const feito = await chamar(
+        cliente,
+        { funcao: 'gerir-convite', corpo: { tipo: 'revogar', ...pedido } },
+        esquemaDoConviteRevogado,
+      );
+      return feito.ok ? sucesso(null) : feito;
+    },
+    listarDaFazenda: async (fazendaId) => {
+      const { data, error, status } = await cliente
+        .from('convite')
+        .select(COLUNAS_DO_CONVITE)
+        .eq('fazenda_id', fazendaId)
+        .eq('situacao', 'pendente')
+        .order('criado_em', { ascending: false });
+      if (error !== null) return falha(falhaDaConsulta(status));
+      return sucesso(data.map(daLista).filter((convite) => convite !== null));
+    },
+  };
+}
+
+function criarTermo(cliente: ClienteSupabase): TermoDaCentral {
+  return {
+    lerSituacao: async () => {
+      const [termos, aceites] = await Promise.all([
+        cliente.from('termo_de_uso').select('versao, publicado_em, resumo, paragrafos').order('versao').limit(100),
+        cliente.from('aceite_do_termo').select('versao, aceito_em'),
+      ]);
+      if (termos.error !== null) return falha(falhaDaConsulta(termos.status));
+      if (aceites.error !== null) return falha(falhaDaConsulta(aceites.status));
+      const vigente = termos.data.at(-1);
+      const termo =
+        vigente === undefined
+          ? null
+          : {
+              versao: vigente.versao,
+              publicadoEm: vigente.publicado_em,
+              resumo: vigente.resumo,
+              paragrafos: vigente.paragrafos,
+            };
+      return sucesso(
+        decidirSituacaoDoTermo(
+          termo,
+          aceites.data.map(({ versao, aceito_em }) => ({ versao, aceitoEm: aceito_em })),
+        ),
+      );
+    },
+    aceitar: async (versao) => {
+      const { error, status } = await cliente.rpc('aceitar_termo_de_uso', { p_versao: versao });
+      return error === null ? sucesso(null) : falha(falhaDaConsulta(status));
+    },
+  };
+}
+
+function falhaDoAuth(erro: unknown): FalhaDeConexao {
+  return isAuthRetryableFetchError(erro) ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' };
+}
+
+function criarConta(cliente: ClienteSupabase): ContaDaSessao {
+  return {
+    pedirLinkDeNovaSenha: async (email, voltarPara) => {
+      const { error } = await cliente.auth.resetPasswordForEmail(email.trim(), { redirectTo: voltarPara });
+      return error === null || !isAuthRetryableFetchError(error) ? sucesso(null) : falha(falhaDoAuth(error));
+    },
+    trocarSenha: async (senha) => {
+      const { data } = await cliente.auth.getSession();
+      if (data.session === null) return falha({ codigo: 'sem_sessao' });
+      const { error } = await cliente.auth.updateUser({ password: senha });
+      if (error === null) return sucesso(null);
+      return isAuthRetryableFetchError(error) ? falha(falhaDoAuth(error)) : falha({ codigo: 'senha_recusada' });
+    },
+    sairDosOutrosAparelhos: async () => {
+      const { error } = await cliente.auth.signOut({ scope: 'others' });
+      return error === null ? sucesso(null) : falha(falhaDoAuth(error));
+    },
+  };
+}
+
+export function criarAcessoSupabase(cliente: ClienteSupabase): AdaptadoresDoAcesso {
+  return { convites: criarCanalDosConvites(cliente), termo: criarTermo(cliente), conta: criarConta(cliente) };
+}

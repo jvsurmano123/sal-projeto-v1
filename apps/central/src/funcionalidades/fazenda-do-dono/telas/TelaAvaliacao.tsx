@@ -1,13 +1,15 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
+import { MolduraDaPagina } from '../../casca';
+import { AvisoDoEnvio, useEnvio } from '../../comum';
 import { SobretituloDeSecao } from '../componentes/CartaoDeSecao.tsx';
-import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
+import { usePermissoes } from '../componentes/TelaDaFazenda.tsx';
 
 export const prancheta = 'T-409' as const;
 
 const NOTAS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const QUEM_RESPONDE = new Set(['admin', 'dono_cliente', 'gerente']);
 
 function EscalaDeNotas(props: { readonly nota: number | null; readonly aoEscolher: (nota: number) => void }) {
   return (
@@ -54,18 +56,31 @@ function Comentario(props: { readonly valor: string; readonly aoMudar: (texto: s
   );
 }
 
-function Formulario({ aoAvisar }: { readonly aoAvisar: (mensagem: string) => void }) {
+function Formulario({ fazendaId }: { readonly fazendaId: string }) {
+  const { gestao } = useCasosDeUso();
   const [nota, setNota] = useState<number | null>(null);
   const [comentario, setComentario] = useState('');
+  const [adiada, setAdiada] = useState<'sim' | 'nao'>('nao');
+  const [id] = useState(() => gestao.novoId());
+  const { situacao, enviar } = useEnvio(() => undefined);
+  if (situacao.tipo === 'gravado') {
+    return <p className="text-sm font-semibold">Obrigado! A sua nota foi enviada para a gestão da Máxima.</p>;
+  }
+  if (adiada === 'sim') return <p className="text-sm text-muted-foreground">Tudo bem. Perguntamos de novo depois.</p>;
   return (
     <>
       <EscalaDeNotas nota={nota} aoEscolher={setNota} />
       <Comentario valor={comentario} aoMudar={setComentario} />
+      <AvisoDoEnvio situacao={situacao} />
       <Botao
         className="h-14 justify-center text-base"
-        disabled={nota === null}
+        disabled={nota === null || situacao.tipo === 'enviando'}
         onClick={() => {
-          aoAvisar('A avaliação não foi enviada.');
+          if (nota === null) return;
+          enviar(gestao.enviarSatisfacao, {
+            id,
+            comando: { tipo: 'responder', resposta: { id, fazendaId, nota, comentario } },
+          });
         }}
       >
         {nota === null ? 'Escolha uma nota' : `Enviar nota ${String(nota)}`}
@@ -74,7 +89,7 @@ function Formulario({ aoAvisar }: { readonly aoAvisar: (mensagem: string) => voi
         variante="texto"
         className="self-center"
         onClick={() => {
-          aoAvisar('A pergunta foi adiada só nesta tela.');
+          setAdiada('sim');
         }}
       >
         Agora não · perguntar depois
@@ -84,17 +99,15 @@ function Formulario({ aoAvisar }: { readonly aoAvisar: (mensagem: string) => voi
 }
 
 function CorpoDaAvaliacao() {
-  const { age } = usePermissoes();
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { fazenda } = usePermissoes();
   return (
     <section className="flex w-full max-w-[560px] flex-col gap-3.5 border border-border bg-card px-4 py-5">
       <SobretituloDeSecao>Pergunta do trimestre</SobretituloDeSecao>
       <h1 className="font-display text-titulo-2 font-semibold">
         De 0 a 10, quanto você recomendaria a Máxima a outro produtor?
       </h1>
-      <AvisoDeExemplo mensagem={aviso} />
-      {age ? (
-        <Formulario aoAvisar={setAviso} />
+      {QUEM_RESPONDE.has(fazenda.papel) ? (
+        <Formulario fazendaId={fazenda.fazendaId} />
       ) : (
         <p className="text-sm text-muted-foreground">O seu papel só lê. A avaliação é do dono e do gerente.</p>
       )}
@@ -106,10 +119,9 @@ function CorpoDaAvaliacao() {
 }
 
 export function TelaAvaliacao() {
-  const { exemplos } = useCasosDeUso();
   return (
-    <TelaDaFazenda ler={exemplos.fazenda.lerPreferencias} area="Acompanhamento" titulo="Avaliação" cabecalho="nenhum">
-      {() => <CorpoDaAvaliacao />}
-    </TelaDaFazenda>
+    <MolduraDaPagina>
+      <CorpoDaAvaliacao />
+    </MolduraDaPagina>
   );
 }

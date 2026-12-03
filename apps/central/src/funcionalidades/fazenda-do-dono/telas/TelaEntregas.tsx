@@ -5,6 +5,7 @@ import { Filtros } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { PreviaDaEntrega } from '../componentes/PreviaDaEntrega.tsx';
 import { TelaDaFazenda } from '../componentes/TelaDaFazenda.tsx';
+import type { OrigemDaLeitura } from '../portas.ts';
 import type { EntregaRecebida, TipoDeEntrega } from '../tipos.ts';
 
 export const prancheta = 'T-401' as const;
@@ -52,11 +53,45 @@ function LinhaDaEntrega(props: {
   );
 }
 
-function CorpoDasEntregas({ entregas }: { readonly entregas: ReadonlyArray<EntregaRecebida> }) {
+function salvarPdf(pdf: Uint8Array, nome: string): void {
+  const endereco = URL.createObjectURL(new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }));
+  const ancora = document.createElement('a');
+  ancora.href = endereco;
+  ancora.download = nome;
+  ancora.click();
+  URL.revokeObjectURL(endereco);
+}
+
+function useComandosDaEntrega(avisar: (mensagem: string | null) => void) {
+  const { exemplos, baixarEntrega } = useCasosDeUso();
+  return {
+    abrir: async (entrega: EntregaRecebida) => {
+      const feito = await exemplos.fazenda.marcarEntregaLida(entrega.id);
+      if (!feito.ok) avisar('Não deu para registrar a leitura. Tente de novo.');
+      else avisar(feito.valor === 'exemplo' ? 'A leitura não foi registrada.' : null);
+    },
+    baixar: async (entrega: EntregaRecebida) => {
+      if (entrega.arquivo === undefined) {
+        avisar('O PDF não foi gerado.');
+        return;
+      }
+      const baixado = await baixarEntrega(entrega.arquivo);
+      if (baixado.ok) salvarPdf(baixado.valor, `${entrega.titulo} v${String(entrega.versao)}.pdf`);
+      else avisar('Não deu para baixar o PDF. Tente de novo.');
+    },
+  };
+}
+
+function CorpoDasEntregas(props: {
+  readonly entregas: ReadonlyArray<EntregaRecebida>;
+  readonly origem: OrigemDaLeitura;
+}) {
+  const { entregas } = props;
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const [abertas, setAbertas] = useState<ReadonlyArray<string>>([]);
   const [aviso, setAviso] = useState<string | null>(null);
+  const comandos = useComandosDaEntrega(setAviso);
   const lida = (entrega: EntregaRecebida) => entrega.nova === 'nao' || abertas.includes(entrega.id);
   const opcoes = [
     { valor: 'todas' as const, rotulo: `Todas · ${String(entregas.length)}` },
@@ -71,7 +106,7 @@ function CorpoDasEntregas({ entregas }: { readonly entregas: ReadonlyArray<Entre
   return (
     <>
       <Filtros rotulo="Tipo de entrega" opcoes={opcoes} ativo={filtro} aoMudar={setFiltro} />
-      <AvisoDeExemplo mensagem={aviso} />
+      <AvisoDeExemplo mensagem={aviso} origem={props.origem} />
       <div className="flex flex-col items-start gap-4 lg:flex-row">
         <ul className="flex w-full min-w-0 grow flex-col border border-border bg-card lg:basis-0">
           {visiveis.map((entrega) => (
@@ -90,9 +125,12 @@ function CorpoDasEntregas({ entregas }: { readonly entregas: ReadonlyArray<Entre
           <PreviaDaEntrega
             entrega={atual}
             avisar={setAviso}
+            aoBaixar={() => {
+              void comandos.baixar(atual);
+            }}
             aoAbrir={() => {
               setAbertas((anteriores) => [...anteriores, atual.id]);
-              setAviso('A leitura não foi registrada.');
+              void comandos.abrir(atual);
             }}
           />
         )}
@@ -110,7 +148,7 @@ export function TelaEntregas() {
       titulo="Entregas recebidas"
       descricao="O que a Máxima entregou para a fazenda: planos, fechamentos, relatórios e retrospectivas."
     >
-      {(entregas) => <CorpoDasEntregas entregas={entregas} />}
+      {(entregas, origem) => <CorpoDasEntregas entregas={entregas} origem={origem} />}
     </TelaDaFazenda>
   );
 }

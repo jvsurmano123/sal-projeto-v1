@@ -1,13 +1,13 @@
 import type { RepositorioDaGestao } from '@central/aplicacao';
 import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
-import { falha, sucesso } from '@central/dominio';
+import { falha, sucesso, type CarteiraDoCliente } from '@central/dominio';
 import { instanteDeTeste } from '@central/dominio/testes';
 import { ligarGestao } from '../gestao.ts';
 import { AGORA, type PerfilDeTeste } from './padroesEmMemoria.ts';
 
 type Registro = { readonly id: string; readonly versao: number };
 
-function criarRepositorioEmMemoria<T extends Registro>(iniciais: ReadonlyArray<T> = []): RepositorioDaGestao<T> {
+export function criarRepositorioEmMemoria<T extends Registro>(iniciais: ReadonlyArray<T> = []): RepositorioDaGestao<T> {
   const guardados = new Map(iniciais.map((registro) => [registro.id, registro]));
   const comandos = new Map<string, string>();
   return {
@@ -26,7 +26,7 @@ function criarRepositorioEmMemoria<T extends Registro>(iniciais: ReadonlyArray<T
   };
 }
 
-export function montarGestaoEmMemoria(perfilInicial: PerfilDeTeste) {
+export function montarGestaoEmMemoria(perfilInicial: PerfilDeTeste, carteiras: ReadonlyArray<CarteiraDoCliente> = []) {
   let perfil = perfilInicial;
   const repositorios: Omit<Parameters<typeof ligarGestao>[0], 'lerUsuarioParaAutorizar' | 'relogio'> = {
     acoes: criarRepositorioEmMemoria(),
@@ -35,6 +35,8 @@ export function montarGestaoEmMemoria(perfilInicial: PerfilDeTeste) {
     pedidos: criarRepositorioEmMemoria(),
     equipe: criarRepositorioEmMemoria(),
     contratos: criarRepositorioEmMemoria(),
+    satisfacao: criarRepositorioEmMemoria(),
+    carteiras: criarRepositorioEmMemoria(carteiras),
   };
   const servidor = ligarGestao({
     ...repositorios,

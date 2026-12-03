@@ -27,7 +27,7 @@ function consultas(cliente: ClienteSupabase) {
   ]);
 }
 
-async function lerLinhasDaRegiao(
+export async function lerLinhasDaRegiao(
   cliente: ClienteSupabase,
   hoje: () => string,
 ): Promise<Resultado<LinhasDaRegiao, Falha>> {

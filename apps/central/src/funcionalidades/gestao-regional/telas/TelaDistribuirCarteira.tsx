@@ -2,13 +2,22 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, Escolha, useLeitura } from '../../comum';
+import { AvisoDoEnvio, ConteudoDaLeitura, Escolha, useLeitura } from '../../comum';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
-import { foiAlterada, iniciarLinhas, type LinhaDistribuida } from '../componentes/distribuicao.ts';
+import {
+  foiAlterada,
+  iniciarLinhas,
+  mudancasDaCarteira,
+  mudancasDaTroca,
+  nomeDoConsultor,
+  type LinhaDistribuida,
+  type MudancaDaCarteira,
+} from '../componentes/distribuicao.ts';
 import { ImpactoNaCarga } from '../componentes/ImpactoNaCarga.tsx';
 import { ModalDaTroca } from '../componentes/ModalDaTroca.tsx';
 import { TabelaDeDistribuicao, type EdicaoDaLinha } from '../componentes/TabelaDeDistribuicao.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import { useEnvioDaCarteira } from '../componentes/useEnvioDaCarteira.ts';
 import type { DistribuicaoDeExemplo } from '../tiposDosCustos.ts';
 
 export const prancheta = 'T-307' as const;
@@ -30,17 +39,17 @@ function moverMarcados(
 }
 
 function BarraDeMover(props: {
-  readonly nomes: ReadonlyArray<string>;
+  readonly consultores: DistribuicaoDeExemplo['consultores'];
   readonly selecionados: number;
   readonly aoMover: (destino: string) => void;
 }) {
-  const [destino, setDestino] = useState(props.nomes[0] ?? '');
+  const [destino, setDestino] = useState(props.consultores[0]?.id ?? '');
   return (
     <div className="flex flex-wrap items-end gap-3 border border-border bg-card p-3">
       <Escolha
         rotulo="Mover selecionados para"
         valor={destino}
-        opcoes={props.nomes.map((nome) => ({ valor: nome, rotulo: nome }))}
+        opcoes={props.consultores.map(({ id, nome }) => ({ valor: id, rotulo: nome }))}
         aoMudar={setDestino}
       />
       <Botao
@@ -86,15 +95,14 @@ function QuadroDaDistribuicao(props: {
   readonly aoMarcar: (id: string) => void;
   readonly aoEditar: (edicao: EdicaoDaLinha) => void;
 }) {
-  const nomes = props.consultores.map(({ nome }) => nome);
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
-        <BarraDeMover nomes={nomes} selecionados={props.marcados.length} aoMover={props.aoMover} />
+        <BarraDeMover consultores={props.consultores} selecionados={props.marcados.length} aoMover={props.aoMover} />
         <TabelaDeDistribuicao
           linhas={props.linhas}
           marcados={props.marcados}
-          nomes={nomes}
+          consultores={props.consultores}
           aoMarcar={props.aoMarcar}
           aoEditar={props.aoEditar}
         />
@@ -104,16 +112,31 @@ function QuadroDaDistribuicao(props: {
   );
 }
 
-function Conteudo({ exemplo }: { readonly exemplo: DistribuicaoDeExemplo }) {
+function useGravacao(exemplo: DistribuicaoDeExemplo, aoGravar: () => void) {
+  const aviso = useNadaGravado();
+  const envio = useEnvioDaCarteira(aoGravar);
+  const gravar = (mudancas: ReadonlyArray<MudancaDaCarteira>, resumo: string) => {
+    if (exemplo.origem === 'exemplo') {
+      aviso.registrar(resumo);
+      return;
+    }
+    envio.enviar(mudancas);
+  };
+  return { aviso, situacao: envio.situacao, gravar };
+}
+
+function Conteudo(props: { readonly exemplo: DistribuicaoDeExemplo; readonly aoGravar: () => void }) {
+  const { exemplo } = props;
   const [linhas, setLinhas] = useState(() => iniciarLinhas(exemplo.clientes));
   const [marcados, setMarcados] = useState<ReadonlyArray<string>>([]);
   const [troca, setTroca] = useState<'fechada' | 'aberta'>('fechada');
-  const aviso = useNadaGravado();
+  const { aviso, situacao, gravar } = useGravacao(exemplo, props.aoGravar);
   const alteradas = linhas.filter(foiAlterada).length;
   return (
     <>
       <TopoDaTela
-        sobretitulo="Equipe › Distribuir carteira · Centro-Oeste"
+        sobretitulo={`Equipe › Distribuir carteira · ${exemplo.regiao}`}
+        origem={exemplo.origem}
         titulo="Distribuir carteira"
         acao={
           <AcoesDaDistribuicao
@@ -122,12 +145,13 @@ function Conteudo({ exemplo }: { readonly exemplo: DistribuicaoDeExemplo }) {
               setTroca('aberta');
             }}
             aoSalvar={() => {
-              aviso.registrar(`${String(alteradas)} mudanças de carteira`);
+              gravar(mudancasDaCarteira(linhas, exemplo.hoje), `${String(alteradas)} mudanças de carteira`);
             }}
           />
         }
       />
       <AvisoNadaGravado acao={aviso.acao} />
+      <AvisoDoEnvio situacao={situacao} />
       <QuadroDaDistribuicao
         consultores={exemplo.consultores}
         linhas={linhas}
@@ -144,19 +168,27 @@ function Conteudo({ exemplo }: { readonly exemplo: DistribuicaoDeExemplo }) {
       />
       {troca === 'aberta' ? (
         <ModalDaTroca
-          troca={exemplo.troca}
           consultores={exemplo.consultores}
+          linhas={linhas}
+          hoje={exemplo.hoje}
           aoFechar={() => {
             setTroca('fechada');
           }}
-          aoConfirmar={(quemCobre) => {
+          aoConfirmar={(periodo) => {
             setTroca('fechada');
-            aviso.registrar(`Troca temporária de ${exemplo.troca.ausente} para ${quemCobre}`);
+            const nomes = `${nomeDoConsultor(exemplo.consultores, periodo.ausente)} para ${nomeDoConsultor(exemplo.consultores, periodo.quemCobre)}`;
+            gravar(mudancasDaTroca(linhas, periodo), `Troca temporária de ${nomes}`);
           }}
         />
       ) : null}
     </>
   );
+}
+
+function versaoDaCarteira(exemplo: DistribuicaoDeExemplo) {
+  return exemplo.clientes
+    .map((cliente) => `${cliente.responsavel}/${cliente.secundario}/${String(cliente.trocaAte)}`)
+    .join('|');
 }
 
 export function TelaDistribuirCarteira() {
@@ -165,7 +197,7 @@ export function TelaDistribuirCarteira() {
   return (
     <MolduraDaPagina>
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a distribuição…">
-        {(exemplo) => <Conteudo exemplo={exemplo} />}
+        {(exemplo) => <Conteudo key={versaoDaCarteira(exemplo)} exemplo={exemplo} aoGravar={leitura.atualizar} />}
       </ConteudoDaLeitura>
     </MolduraDaPagina>
   );

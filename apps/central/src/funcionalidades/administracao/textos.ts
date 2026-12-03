@@ -33,6 +33,7 @@ export const ROTULO_DO_PEDIDO: Readonly<Record<PedidoDeAprovacao['tipo'], string
   compra_venda: 'Compra e venda',
   abate: 'Abate',
   ajuste_estoque: 'Ajuste de estoque',
+  entrega: 'Entrega para aprovar',
 };
 
 export const ROTULO_DA_FREQUENCIA: Readonly<Record<(typeof FREQUENCIAS_DE_VISITA)[number], string>> = {
