@@ -51,7 +51,11 @@ import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePape
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
-import { nucleoReal, type TrocarComandos } from '../plataforma/supabase/nucleo/nucleoReal.ts';
+import {
+  nucleoReal,
+  type LeitoresReaisDaPagina,
+  type TrocarComandos,
+} from '../plataforma/supabase/nucleo/nucleoReal.ts';
 import { ligarCasosDeUsoDaGestao, type AdaptadoresDaGestao } from './composicaoDaGestao.ts';
 import { flags, type EstadoDaFlag } from './flags';
 import {
@@ -158,6 +162,24 @@ function adaptadoresEmMemoria(papeis: LeitorDePapeisNaEquipeMaxima, carteira: Le
   };
 }
 
+export function paginaComLeitoresReais(
+  exemplo: PaginaDoCliente,
+  reais: LeitoresReaisDaPagina | undefined,
+): PaginaDoCliente {
+  if (reais === undefined) return exemplo;
+  return {
+    visao: { ...exemplo.visao, ...reais.visao },
+    rebanho: { ...exemplo.rebanho, ...reais.rebanho },
+    nutricao: { ...exemplo.nutricao, ...reais.nutricao },
+    pastagem: { ...exemplo.pastagem, ...reais.pastagem },
+    planos: { ...exemplo.planos, ...reais.planos },
+    estoque: { ...exemplo.estoque, ...reais.estoque },
+    rotina: { ...exemplo.rotina, ...reais.rotina },
+    documentos: { ...exemplo.documentos, ...reais.documentos },
+    cadastro: { ...exemplo.cadastro, ...reais.cadastro },
+  };
+}
+
 export function comporCasosDeUso(
   ambiente: Ambiente,
   armazenamento: Storage,
@@ -178,7 +200,7 @@ export function comporCasosDeUso(
     ...(real?.adaptadores ?? adaptadoresEmMemoria(papeis, carteira)),
     entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: real?.resumir ?? resumirComFazendaExemplo },
     ids: geradorDeIdDoAparelho,
-    paginaDoCliente: paginaDoClienteDeExemplo,
+    paginaDoCliente: paginaComLeitoresReais(paginaDoClienteDeExemplo, real?.paginaDoCliente),
     gestao: criarAdaptadoresDaGestaoSupabase(cliente),
   });
   return { ...casosDeUso, ...real?.comandos };

@@ -8,7 +8,7 @@ export type InsumoDoSaldoDaTelaDeEstoque = {
   readonly saldo: number;
   readonly minimo: number;
   readonly duraDias: number | null;
-  readonly custoMedio: number;
+  readonly custoMedio: number | null;
   readonly custoPor: 't' | 'sc';
 };
 
