@@ -1,0 +1,62 @@
+import type { EnvioDaGestao, FalhaDoPedidoDeGestao } from '@central/aplicacao';
+import { useRef, useState } from 'react';
+import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
+
+export type SituacaoDoEnvio =
+  | { readonly tipo: 'parado' }
+  | { readonly tipo: 'enviando' }
+  | { readonly tipo: 'gravado' }
+  | { readonly tipo: 'falhou'; readonly texto: string };
+
+const TEXTO_DA_RECUSA: Readonly<Record<string, string>> = {
+  motivo_obrigatorio: 'Escreva o motivo.',
+  situacao_nao_permite: 'O registro já mudou de situação. Atualize a tela.',
+  km_final_menor_que_o_inicial: 'O km final não pode ser menor que o inicial.',
+  visita_de_outro_consultor: 'Esta visita é de outro consultor.',
+  pedido_da_propria_pessoa: 'Quem pediu não pode decidir o próprio pedido.',
+  nao_muda_o_proprio_acesso: 'Você não pode mudar o seu próprio acesso.',
+  capataz_sem_retiro: 'O capataz precisa de pelo menos um retiro.',
+  contrato_sem_fazenda: 'Escolha pelo menos uma fazenda.',
+  contrato_com_fim_antes_do_inicio: 'O fim precisa ser depois do início.',
+};
+
+export function textoDaFalha(falha: FalhaDoPedidoDeGestao): string {
+  switch (falha.codigo) {
+    case 'sem_conexao':
+      return 'Sem sinal: nada foi gravado. Tente de novo quando conectar.';
+    case 'falha_no_servidor':
+      return 'O servidor não respondeu: nada foi gravado. Tente de novo.';
+    case 'sem_permissao':
+      return 'O seu papel não permite esta ação.';
+    case 'registro_desatualizado':
+      return 'Outra pessoa mudou este registro. Atualize a tela e tente de novo.';
+    case 'recusado':
+      return TEXTO_DA_RECUSA[falha.motivo] ?? 'O servidor recusou: confira os campos.';
+  }
+}
+
+type Alvo<C> = { readonly id: string; readonly comando: C };
+type Canal<C> = (pedido: Alvo<C> & { readonly chave: string }) => EnvioDaGestao;
+
+export function useEnvio(aoGravar: () => void) {
+  const { gestao } = useCasosDeUso();
+  const [situacao, setSituacao] = useState<SituacaoDoEnvio>({ tipo: 'parado' });
+  const chaves = useRef(new Map<string, string>());
+
+  const enviar = <C>(canal: Canal<C>, alvo: Alvo<C>) => {
+    const conteudo = JSON.stringify(alvo);
+    const chave = chaves.current.get(conteudo) ?? gestao.novoId();
+    chaves.current.set(conteudo, chave);
+    setSituacao({ tipo: 'enviando' });
+    void canal({ ...alvo, chave }).then((resultado) => {
+      if (!resultado.ok) {
+        setSituacao({ tipo: 'falhou', texto: textoDaFalha(resultado.erro) });
+        return;
+      }
+      chaves.current.delete(conteudo);
+      setSituacao({ tipo: 'gravado' });
+      aoGravar();
+    });
+  };
+  return { situacao, enviar };
+}

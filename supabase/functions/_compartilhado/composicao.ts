@@ -23,6 +23,14 @@ import {
 } from './adaptadores/leitoresDoNucleoSupabase.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
+import {
+  criarRepositorioDaEquipeSupabase,
+  criarRepositorioDasAcoesSupabase,
+  criarRepositorioDasVisitasSupabase,
+  criarRepositorioDosAlertasSupabase,
+  criarRepositorioDosContratosSupabase,
+  criarRepositorioDosPedidosSupabase,
+} from './adaptadores/repositoriosDaGestaoSupabase.ts';
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
 import { criarRepositorioDasForrageirasSupabase } from './adaptadores/repositorioDasForrageirasSupabase.ts';
 import {
@@ -48,6 +56,9 @@ import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } fr
 import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
 import { RecalculoRecusado } from './errosDaGravacao.ts';
+import { ligarGestao, type ServidorDaGestao } from './gestao.ts';
+import { ligarLancamentosDoCampo, type ServidorDosLancamentos } from './lancamentosDoCampo.ts';
+import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
 import type { DependenciasDaFuncao } from './manipulador.ts';
 import { ligarCasosDeUsoDosPadroesMaxima, type ServidorDosPadroesMaxima } from './padroesMaxima.ts';
 import { ligarRevisaoDaImportacao, type ServidorDaRevisaoDaImportacao } from './revisaoDaImportacao.ts';
@@ -189,6 +200,30 @@ export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServi
     versoes: criarLeitorDaVersaoParaEntregaSupabase(cliente),
     pdf: geradorDoPdfDaEntrega,
     arquivo: criarArquivoDeEntregasSupabase(cliente),
+    relogio: relogioDoServidor,
+  });
+}
+
+export function comporGestao(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDaGestao {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarGestao({
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    relogio: relogioDoServidor,
+    acoes: criarRepositorioDasAcoesSupabase(cliente),
+    alertas: criarRepositorioDosAlertasSupabase(cliente),
+    visitas: criarRepositorioDasVisitasSupabase(cliente),
+    pedidos: criarRepositorioDosPedidosSupabase(cliente),
+    equipe: criarRepositorioDaEquipeSupabase(cliente),
+    contratos: criarRepositorioDosContratosSupabase(cliente),
+  });
+}
+
+export function comporLancamentosDoCampo(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDosLancamentos {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarLancamentosDoCampo(criarLeitorDoUsuarioSupabase(cliente), {
+    lancamentos: criarRepositorioDosLancamentosSupabase(cliente),
     relogio: relogioDoServidor,
   });
 }

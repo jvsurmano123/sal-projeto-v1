@@ -50,3 +50,10 @@ export {
   type DependenciasDeLerUsuarioDaSessao,
   type ErroDeLerUsuarioDaSessao,
 } from './casos-de-uso/lerUsuarioDaSessao.ts';
+export {
+  criarLerFazendasDaPessoa,
+  type DependenciasDeLerFazendasDaPessoa,
+  type ErroDeLerFazendasDaPessoa,
+  type FazendaDaPessoa,
+  type LeitorDasFazendasDaPessoa,
+} from './casos-de-uso/lerFazendasDaPessoa.ts';

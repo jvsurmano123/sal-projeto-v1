@@ -4,3 +4,7 @@ export { PortaoDeAcesso } from './telas/PortaoDeAcesso';
 export { TelaEntrar } from './telas/TelaEntrar';
 export { LogoDaMaxima } from './componentes/LogoDaMaxima';
 export { usePapeisDaSessao } from './papeisDaSessao.tsx';
+export { CAMINHOS_DE_EXEMPLO_DO_ACESSO } from './caminhos';
+export { TelaCadastrarCelular, TelaEntrarComCelular } from './telas/TelaEntrarComCelular.tsx';
+export { TelaConvite, TelaPedirConvite } from './telas/TelaConvite.tsx';
+export { TelaTermoDeUso } from './telas/TelaTermoDeUso.tsx';

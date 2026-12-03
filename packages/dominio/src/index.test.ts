@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as dominio from '.';
 
-const API_PUBLICA_DO_DOMINIO = [
+const API_PUBLICA = [
+  'AREAS_DA_ACAO',
   'CATEGORIAS_ANIMAIS',
   'CONSUMO_MAXIMO_DO_PAN',
   'CONSUMO_MINIMO_DO_PAN',
@@ -9,19 +10,32 @@ const API_PUBLICA_DO_DOMINIO = [
   'DIAS_DO_ANO',
   'ErroInterno',
   'FOTO_DO_ESTOQUE_VAZIA',
+  'FREQUENCIAS_DE_VISITA',
+  'GRAVIDADES_DO_ALERTA',
   'HORAS_DA_CONFIRMACAO_SEM_CONFIAR',
   'INTERVALO_PADRAO_DA_ROTA',
   'LIMITE_DE_CODIGOS_ERRADOS',
   'LIVRO_VAZIO',
   'MES_INICIAL_DO_BALANCO',
   'MODULOS_DO_CAMPO',
+  'ORIGENS_DA_ACAO',
+  'PERMISSOES_DA_FAZENDA',
   'PRECO_PENDENTE',
+  'PRIORIDADES_DA_ACAO',
   'PRODUTO_PRONTO_VAZIO',
+  'RESPOSTAS_DO_ROTEIRO',
   'SALDO_VAZIO',
   'SEM_CABECAS',
   'SEM_PESO_DO_SACO',
   'SEM_PLANO',
   'SEM_PRECO',
+  'SITUACOES_DA_ACAO',
+  'SITUACOES_DA_VISITA',
+  'SITUACOES_DO_ALERTA',
+  'SITUACOES_DO_CONTRATO',
+  'SITUACOES_DO_PEDIDO',
+  'TIPOS_DO_ALERTA',
+  'TIPOS_DO_PEDIDO',
   'VERSAO_DA_REGRA_DO_CAMPO',
   'VERSAO_DO_PAYLOAD_DA_DISTRIBUICAO',
   'VERSAO_DO_PAYLOAD_DO_CAMPO',
@@ -116,9 +130,16 @@ const API_PUBLICA_DO_DOMINIO = [
   'custoDoSuplementoPorKg',
   'custoMedio',
   'custoPorCabecaDia',
+  'decidirAcao',
   'decidirAcessoACentral',
+  'decidirAlerta',
+  'decidirContrato',
+  'decidirEquipe',
+  'decidirPedido',
   'decidirSegundoFator',
+  'decidirVisita',
   'diaNaFazenda',
+  'diasAteRenovar',
   'diasDaInstrucao',
   'diasDeSafraDaFazenda',
   'diasDeSafraMaisUsados',
@@ -130,8 +151,10 @@ const API_PUBLICA_DO_DOMINIO = [
   'efeitosDoLancamento',
   'ehDepoisDe',
   'ehPapelNaEquipeMaxima',
+  'ehPermissaoPadrao',
   'epocaDoDia',
   'errosDaTabelaDeForrageiras',
+  'estaPertoDeRenovar',
   'estaVedadoNoDia',
   'falha',
   'fatosQueContam',
@@ -150,6 +173,7 @@ const API_PUBLICA_DO_DOMINIO = [
   'modulosDoCampo',
   'origemDaConta',
   'padraoDeManejoVigente',
+  'papeisNaFazenda',
   'paraDiaDaFazenda',
   'paraDistribuicaoVersao2',
   'paraIdDeEvento',
@@ -160,9 +184,13 @@ const API_PUBLICA_DO_DOMINIO = [
   'parametrosPorForrageira',
   'percentualDeLotesAdequados',
   'percentualDePastosDentroDoSuporte',
+  'permissoesEfetivas',
   'pesoMedioPonderado',
   'pesoMedioProjetadoNoMes',
   'planejadoExecutadoDaOperacao',
+  'podeAbrirArea',
+  'podeAbrirAreaDaFazenda',
+  'podeDecidirPedido',
   'preencherComUsoAtual',
   'producaoEfetiva',
   'projetarPeso',
@@ -224,11 +252,11 @@ const API_PUBLICA_DO_DOMINIO = [
   'versaoVigente',
   'versaoVigenteNoDia',
   'versoesConhecidas',
-];
+] as const;
 
 describe('ADR 0010 · ENG-037 · API pública do domínio compartilhado', () => {
-  it('expõe a API pública do domínio: objetos de valor, rebanho, pastagem, planejamento, PAN, autorização, documento versionado, estoque, livro de eventos, distribuição, sanitário e tratos', () => {
-    expect(Object.keys(dominio).sort()).toEqual(API_PUBLICA_DO_DOMINIO);
+  it('expõe a API pública do domínio: objetos de valor, rebanho, pastagem, planejamento, PAN, autorização, documento versionado, estoque, livro de eventos, distribuição, sanitário, tratos e gestão do consultor', () => {
+    expect(Object.keys(dominio).sort()).toEqual([...API_PUBLICA]);
   });
 
   it('marcar não sai no index.ts: só as construtoras do domínio marcam um valor', () => {

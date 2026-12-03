@@ -16,7 +16,9 @@ import {
   CAMINHO_DAS_FORRAGEIRAS,
   CAMINHO_DOS_PADROES,
   CAMINHO_DOS_PARAMETROS_DE_MANEJO,
+  CAMINHOS_DA_MAXIMA,
   CascaDoPc,
+  PortaoDaArea,
 } from '../funcionalidades/casca';
 import { TelaLotacao } from '../funcionalidades/lotacao/index.ts';
 import { TelaEntregaDoPan, TelaPan } from '../funcionalidades/nutricao-pan/index.ts';
@@ -25,6 +27,8 @@ import { TelaPlanejamentoForrageiro } from '../funcionalidades/planejamento/inde
 import { DOCUMENTOS_ENTREGAVEIS, TelaEntregarDocumento, TRECHO_DA_ENTREGA } from '../funcionalidades/entrega';
 import { TelaPasto, TelaPastos } from '../funcionalidades/pastos';
 import { CAMINHO_DA_REVISAO, TelaRevisaoDaImportacao } from '../funcionalidades/revisao-da-importacao';
+import { rotasPublicasDoAcesso } from './rotasDoAcesso.tsx';
+import { rotasDaFazenda, rotasDaMaximaCompleta } from './rotasDaGestao.tsx';
 import type { Flags } from './flags';
 import { Inicio, PaginaNaoEncontrada } from './paginas';
 
@@ -32,7 +36,6 @@ export type ConfiguracaoDasRotas = {
   readonly flags: Flags;
   readonly enderecoDoAppAtual: string;
 };
-
 
 function telaDaAba(aba: AbaDoNucleo) {
   if (aba === 'pastos') return <TelaPastos />;
@@ -42,16 +45,21 @@ function telaDaAba(aba: AbaDoNucleo) {
   return <TelaPlanejamentoForrageiro />;
 }
 
-function rotasDoNucleo(): RouteObject[] {
+function rotasDoNucleo(flags: Flags): RouteObject[] {
+  const completa = flags.centralCompleta === 'ligada';
   return [
-    { path: '/', element: <Navigate replace to={CAMINHO_DA_CARTEIRA} /> },
+    { path: '/', element: <Navigate replace to={completa ? CAMINHOS_DA_MAXIMA.meuDia : CAMINHO_DA_CARTEIRA} /> },
+    ...(completa ? rotasDaFazenda() : []),
     {
       element: (
-        <ProvedorDaCarteira>
-          <CascaDoPc contadorDaCarteira={<ContadorDaCarteira />} />
-        </ProvedorDaCarteira>
+        <PortaoDaArea area="rotina">
+          <ProvedorDaCarteira>
+            <CascaDoPc contadorDaCarteira={<ContadorDaCarteira />} variante={completa ? 'completo' : 'nucleo'} />
+          </ProvedorDaCarteira>
+        </PortaoDaArea>
       ),
       children: [
+        ...(completa ? rotasDaMaximaCompleta() : []),
         { path: CAMINHO_DA_CARTEIRA, element: <TelaCarteira /> },
         {
           path: `${CAMINHO_DAS_FAZENDAS}/:fazendaId`,
@@ -81,7 +89,7 @@ function rotasDoNucleo(): RouteObject[] {
 }
 
 function rotasDoInicio(flags: Flags): RouteObject[] {
-  if (flags.nucleo === 'ligada') return rotasDoNucleo();
+  if (flags.nucleo === 'ligada') return rotasDoNucleo(flags);
   return [
     { path: '/', element: <Inicio /> },
     { path: '*', element: <PaginaNaoEncontrada /> },
@@ -89,11 +97,16 @@ function rotasDoInicio(flags: Flags): RouteObject[] {
 }
 
 export function montarRotas({ flags, enderecoDoAppAtual }: ConfiguracaoDasRotas): RouteObject[] {
+  const fazendaNaCentral = flags.centralCompleta ?? 'desligada';
   return [
-    { path: CAMINHO_DE_ENTRAR, element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} /> },
+    ...rotasPublicasDoAcesso(fazendaNaCentral),
+    {
+      path: CAMINHO_DE_ENTRAR,
+      element: <TelaEntrar enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
+    },
     ...(flags.blocoCampo === 'ligada' ? rotasDoCampo() : []),
     {
-      element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} />,
+      element: <PortaoDeAcesso enderecoDoAppAtual={enderecoDoAppAtual} fazendaNaCentral={fazendaNaCentral} />,
       children: rotasDoInicio(flags),
     },
   ];

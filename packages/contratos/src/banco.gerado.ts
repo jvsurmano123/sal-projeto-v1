@@ -3,6 +3,176 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   central: {
     Tables: {
+      acao_do_plano: {
+        Row: {
+          area: string;
+          criada_por: string;
+          criado_em: string;
+          detalhe: string;
+          fazenda_id: string;
+          feita_em: string | null;
+          feita_por: string | null;
+          id: string;
+          motivo: string | null;
+          origem: string;
+          origem_id: string | null;
+          prazo: string;
+          prioridade: string;
+          responsavel_id: string;
+          situacao: string;
+          titulo: string;
+          validada_em: string | null;
+          validada_por: string | null;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          area: string;
+          criada_por: string;
+          criado_em?: string;
+          detalhe: string;
+          fazenda_id: string;
+          feita_em?: string | null;
+          feita_por?: string | null;
+          id: string;
+          motivo?: string | null;
+          origem: string;
+          origem_id?: string | null;
+          prazo: string;
+          prioridade: string;
+          responsavel_id: string;
+          situacao: string;
+          titulo: string;
+          validada_em?: string | null;
+          validada_por?: string | null;
+          versao: number;
+        };
+        Update: {
+          area?: string;
+          criada_por?: string;
+          criado_em?: string;
+          detalhe?: string;
+          fazenda_id?: string;
+          feita_em?: string | null;
+          feita_por?: string | null;
+          id?: string;
+          motivo?: string | null;
+          origem?: string;
+          origem_id?: string | null;
+          prazo?: string;
+          prioridade?: string;
+          responsavel_id?: string;
+          situacao?: string;
+          titulo?: string;
+          validada_em?: string | null;
+          validada_por?: string | null;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'acao_do_plano_criada_por_fk';
+            columns: ['criada_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_feita_por_fk';
+            columns: ['feita_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_responsavel_id_fk';
+            columns: ['responsavel_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'acao_do_plano_validada_por_fk';
+            columns: ['validada_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      alerta_da_fazenda: {
+        Row: {
+          aberto_em: string;
+          criado_em: string;
+          detalhe: string;
+          fazenda_id: string;
+          gravidade: string;
+          id: string;
+          justificativa: string | null;
+          origem_id: string | null;
+          situacao: string;
+          tipo: string;
+          titulo: string;
+          tratado_em: string | null;
+          tratado_por: string | null;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aberto_em: string;
+          criado_em?: string;
+          detalhe: string;
+          fazenda_id: string;
+          gravidade: string;
+          id: string;
+          justificativa?: string | null;
+          origem_id?: string | null;
+          situacao: string;
+          tipo: string;
+          titulo: string;
+          tratado_em?: string | null;
+          tratado_por?: string | null;
+          versao: number;
+        };
+        Update: {
+          aberto_em?: string;
+          criado_em?: string;
+          detalhe?: string;
+          fazenda_id?: string;
+          gravidade?: string;
+          id?: string;
+          justificativa?: string | null;
+          origem_id?: string | null;
+          situacao?: string;
+          tipo?: string;
+          titulo?: string;
+          tratado_em?: string | null;
+          tratado_por?: string | null;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'alerta_da_fazenda_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'alerta_da_fazenda_tratado_por_fk';
+            columns: ['tratado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       aparelho: {
         Row: {
           fazenda_id: string;
@@ -500,6 +670,133 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'pasto';
             referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      comando_da_gestao: {
+        Row: {
+          autor_id: string;
+          conteudo: NonNullable<Json>;
+          criado_em: string;
+          id: string;
+          registro_id: string;
+          tabela: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id: string;
+          conteudo: NonNullable<Json>;
+          criado_em?: string;
+          id: string;
+          registro_id: string;
+          tabela: string;
+        };
+        Update: {
+          autor_id?: string;
+          conteudo?: NonNullable<Json>;
+          criado_em?: string;
+          id?: string;
+          registro_id?: string;
+          tabela?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'comando_da_gestao_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      contrato: {
+        Row: {
+          cliente_id: string;
+          criado_em: string;
+          fazendas: NonNullable<Json>;
+          fim: string;
+          id: string;
+          inicio: string;
+          renovacao: string;
+          situacao: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cliente_id: string;
+          criado_em?: string;
+          fazendas: NonNullable<Json>;
+          fim: string;
+          id: string;
+          inicio: string;
+          renovacao: string;
+          situacao: string;
+          versao: number;
+        };
+        Update: {
+          cliente_id?: string;
+          criado_em?: string;
+          fazendas?: NonNullable<Json>;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          renovacao?: string;
+          situacao?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contrato_cliente_id_fk';
+            columns: ['cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'cliente';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      contrato_valor: {
+        Row: {
+          autor_id: string;
+          cliente_id: string;
+          contrato_id: string;
+          contrato_versao: number;
+          criado_em: string;
+          id: string;
+          mensalidade: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id: string;
+          cliente_id: string;
+          contrato_id: string;
+          contrato_versao: number;
+          criado_em?: string;
+          id?: string;
+          mensalidade: number;
+        };
+        Update: {
+          autor_id?: string;
+          cliente_id?: string;
+          contrato_id?: string;
+          contrato_versao?: number;
+          criado_em?: string;
+          id?: string;
+          mensalidade?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contrato_valor_autor_id_fk';
+            columns: ['autor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contrato_valor_contrato_id_fk';
+            columns: ['contrato_id', 'cliente_id'];
+            isOneToOne: false;
+            referencedRelation: 'contrato';
+            referencedColumns: ['id', 'cliente_id'];
           },
         ];
       };
@@ -2573,6 +2870,77 @@ export type Database = {
           },
         ];
       };
+      pedido_de_aprovacao: {
+        Row: {
+          criado_em: string;
+          decidido_em: string | null;
+          decidido_por: string | null;
+          detalhe: string;
+          fazenda_id: string;
+          id: string;
+          motivo: string | null;
+          situacao: string;
+          solicitado_em: string;
+          solicitante_id: string;
+          tipo: string;
+          titulo: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          detalhe: string;
+          fazenda_id: string;
+          id: string;
+          motivo?: string | null;
+          situacao: string;
+          solicitado_em: string;
+          solicitante_id: string;
+          tipo: string;
+          titulo: string;
+          versao: number;
+        };
+        Update: {
+          criado_em?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          detalhe?: string;
+          fazenda_id?: string;
+          id?: string;
+          motivo?: string | null;
+          situacao?: string;
+          solicitado_em?: string;
+          solicitante_id?: string;
+          tipo?: string;
+          titulo?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pedido_de_aprovacao_decidido_por_fk';
+            columns: ['decidido_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_de_aprovacao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pedido_de_aprovacao_solicitante_id_fk';
+            columns: ['solicitante_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       periodo_vedacao: {
         Row: {
           ativo: boolean;
@@ -3159,30 +3527,36 @@ export type Database = {
         Row: {
           ativo: boolean;
           criado_em: string;
+          excecoes: NonNullable<Json>;
           fazenda_id: string;
           id: string;
           perfil: string;
           retiros: string[];
           usuario_id: string;
+          versao: number;
         };
         ComputedFields: never;
         Insert: {
           ativo?: boolean;
           criado_em?: string;
+          excecoes?: NonNullable<Json>;
           fazenda_id: string;
           id: string;
           perfil: string;
           retiros?: string[];
           usuario_id: string;
+          versao?: number;
         };
         Update: {
           ativo?: boolean;
           criado_em?: string;
+          excecoes?: NonNullable<Json>;
           fazenda_id?: string;
           id?: string;
           perfil?: string;
           retiros?: string[];
           usuario_id?: string;
+          versao?: number;
         };
         Relationships: [
           {
@@ -3240,6 +3614,79 @@ export type Database = {
             columns: ['usuario_id'];
             isOneToOne: false;
             referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      visita: {
+        Row: {
+          checkin_em: string | null;
+          checkout_em: string | null;
+          consultor_id: string;
+          criado_em: string;
+          dia: string;
+          fazenda_id: string;
+          hora: string;
+          id: string;
+          km_final: number | null;
+          km_inicial: number | null;
+          motivo: string | null;
+          objetivo: string;
+          relatorio: string;
+          roteiro: NonNullable<Json>;
+          situacao: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          checkin_em?: string | null;
+          checkout_em?: string | null;
+          consultor_id: string;
+          criado_em?: string;
+          dia: string;
+          fazenda_id: string;
+          hora: string;
+          id: string;
+          km_final?: number | null;
+          km_inicial?: number | null;
+          motivo?: string | null;
+          objetivo: string;
+          relatorio: string;
+          roteiro: NonNullable<Json>;
+          situacao: string;
+          versao: number;
+        };
+        Update: {
+          checkin_em?: string | null;
+          checkout_em?: string | null;
+          consultor_id?: string;
+          criado_em?: string;
+          dia?: string;
+          fazenda_id?: string;
+          hora?: string;
+          id?: string;
+          km_final?: number | null;
+          km_inicial?: number | null;
+          motivo?: string | null;
+          objetivo?: string;
+          relatorio?: string;
+          roteiro?: NonNullable<Json>;
+          situacao?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'visita_consultor_id_fk';
+            columns: ['consultor_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'visita_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
             referencedColumns: ['id'];
           },
         ];
@@ -3400,11 +3847,16 @@ export type Database = {
       };
     };
     Functions: {
+      abrir_comando_da_gestao: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_registro_id: string; p_tabela: string };
+        Returns: boolean;
+      };
       acoes_do_campo: { Args: { p_fazenda_id: string; p_fuso: string }; Returns: Json };
       aplicar_efeitos_do_campo: {
         Args: { p_autor_id: string; p_dia: string; p_efeitos: Json; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
       };
+      atualizar_alertas_da_fazenda: { Args: { p_agora?: string; p_dias_sem_lancamento?: number }; Returns: undefined };
       concluir_revisao_da_importacao: {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
@@ -3502,6 +3954,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      guardar_acao_do_plano: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
+      guardar_alerta_da_fazenda: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
+      guardar_contrato: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
       guardar_parametros_do_pasto: {
         Args: {
           p_aee_fracao: number;
@@ -3518,6 +3982,18 @@ export type Database = {
         };
         Returns: string;
       };
+      guardar_pedido_de_aprovacao: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
+      guardar_usuario_fazenda: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
+      guardar_visita: {
+        Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
+        Returns: undefined;
+      };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
@@ -3532,6 +4008,14 @@ export type Database = {
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
+      pessoas_da_fazenda: {
+        Args: { p_fazenda_id: string };
+        Returns: {
+          nome: string;
+          papel: string;
+          usuario_id: string;
+        }[];
+      };
       pode_ler_padrao_maxima: { Args: Record<PropertyKey, never>; Returns: boolean };
       publicar_documento: {
         Args: {

@@ -101,3 +101,21 @@ import_map = "./functions/deno.json"
 [functions.entregar-documento]
 import_map = "./functions/deno.json"
 static_files = ["./functions/_compartilhado/adaptadores/pdf-da-entrega/fontes/*.ttf"]
+
+[functions.registrar-visita]
+import_map = "./functions/deno.json"
+
+[functions.registrar-acao]
+import_map = "./functions/deno.json"
+
+[functions.tratar-alerta]
+import_map = "./functions/deno.json"
+
+[functions.responder-aprovacao]
+import_map = "./functions/deno.json"
+
+[functions.gerir-equipe-fazenda]
+import_map = "./functions/deno.json"
+
+[functions.gerir-contrato]
+import_map = "./functions/deno.json"

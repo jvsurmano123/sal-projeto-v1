@@ -74,6 +74,15 @@ function ConfirmarDescarte({
   );
 }
 
+function AvisoDeOutros({ quantidade }: { readonly quantidade: number }) {
+  if (quantidade === 0) return null;
+  return (
+    <p className="border-l-3 border-status-warning bg-status-warning-soft p-3 text-base">
+      {`${String(quantidade)} lançamentos de outra pessoa estão neste aparelho. Eles só são enviados quando ela entrar.`}
+    </p>
+  );
+}
+
 export function TelaPendencias() {
   const { campo, perfil, online, envio, sincronizar, fazendaId } = useFazendaNoCampo();
   const { descartarDoCampo } = useCasosDoCampo();
@@ -100,11 +109,7 @@ export function TelaPendencias() {
           O envio falhou. Nada foi perdido: tentamos de novo sozinhos.
         </p>
       ) : null}
-      {deOutros.length > 0 ? (
-        <p className="border-l-3 border-status-warning bg-status-warning-soft p-3 text-base">
-          {`${String(deOutros.length)} lançamentos de outra pessoa estão neste aparelho. Eles só são enviados quando ela entrar.`}
-        </p>
-      ) : null}
+      <AvisoDeOutros quantidade={deOutros.length} />
       {meus.length === 0 ? (
         <EstadoDoCampo icone={Inbox} titulo="Nada para enviar">
           Os lançamentos que você fizer aparecem aqui até o servidor confirmar.

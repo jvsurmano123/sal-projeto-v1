@@ -1,0 +1,77 @@
+import { criarExecutarComando, type Relogio, type RepositorioDaGestao, type RegistroGravado } from '@central/aplicacao';
+import { esquemaDoRegistroGravado, type EsquemaDeEntrada } from '@central/contratos';
+import {
+  decidirAcao,
+  decidirAlerta,
+  decidirContrato,
+  decidirEquipe,
+  decidirPedido,
+  decidirVisita,
+  falha,
+  sucesso,
+  type AcaoDoPlano,
+  type AlertaDaFazenda,
+  type Contrato,
+  type PedidoDeAprovacao,
+  type PessoaDaFazenda,
+  type Resultado,
+  type UsuarioParaAutorizar,
+  type Visita,
+} from '@central/dominio';
+import type { LeitorDoUsuarioParaAutorizar } from './autenticacao.ts';
+import { falhaDoCasoDeUso, type ErroDoCasoDeUso } from './falhaDoCasoDeUso.ts';
+import type { DefinicaoDaFuncao } from './manipulador.ts';
+
+export type RepositoriosDaGestao = {
+  readonly acoes: RepositorioDaGestao<AcaoDoPlano>;
+  readonly alertas: RepositorioDaGestao<AlertaDaFazenda>;
+  readonly visitas: RepositorioDaGestao<Visita>;
+  readonly pedidos: RepositorioDaGestao<PedidoDeAprovacao>;
+  readonly equipe: RepositorioDaGestao<PessoaDaFazenda>;
+  readonly contratos: RepositorioDaGestao<Contrato>;
+};
+
+export type DependenciasDaGestao = RepositoriosDaGestao & {
+  readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
+  readonly relogio: Relogio;
+};
+
+export function ligarGestao(dependencias: DependenciasDaGestao) {
+  const { relogio, lerUsuarioParaAutorizar } = dependencias;
+  return {
+    lerUsuarioParaAutorizar,
+    executarAcao: criarExecutarComando({ repositorio: dependencias.acoes, decidir: decidirAcao, relogio }),
+    executarAlerta: criarExecutarComando({ repositorio: dependencias.alertas, decidir: decidirAlerta, relogio }),
+    executarVisita: criarExecutarComando({ repositorio: dependencias.visitas, decidir: decidirVisita, relogio }),
+    executarPedido: criarExecutarComando({ repositorio: dependencias.pedidos, decidir: decidirPedido, relogio }),
+    executarEquipe: criarExecutarComando({ repositorio: dependencias.equipe, decidir: decidirEquipe, relogio }),
+    executarContrato: criarExecutarComando({ repositorio: dependencias.contratos, decidir: decidirContrato, relogio }),
+  };
+}
+
+export type ServidorDaGestao = ReturnType<typeof ligarGestao>;
+
+type Pedido<C> = { readonly chave: string; readonly id: string; readonly comando: C };
+
+type FuncaoDaGestao<C> = {
+  readonly nome: string;
+  readonly entrada: EsquemaDeEntrada<Pedido<C>>;
+  readonly lerUsuarioParaAutorizar: LeitorDoUsuarioParaAutorizar;
+  readonly executar: (
+    pedido: Pedido<C> & { readonly autor: UsuarioParaAutorizar },
+  ) => Promise<Resultado<RegistroGravado, ErroDoCasoDeUso>>;
+};
+
+export const esquemaDaRespostaDaGestao = esquemaDoRegistroGravado;
+
+export function definirFuncaoDaGestao<C>(funcao: FuncaoDaGestao<C>): DefinicaoDaFuncao<Pedido<C>, RegistroGravado> {
+  return {
+    nome: funcao.nome,
+    entrada: funcao.entrada,
+    executar: async (pedido, { usuario }) => {
+      const autor = await funcao.lerUsuarioParaAutorizar(usuario.id);
+      const gravado = await funcao.executar({ ...pedido, autor });
+      return gravado.ok ? sucesso(gravado.valor) : falha(falhaDoCasoDeUso(gravado.erro));
+    },
+  };
+}

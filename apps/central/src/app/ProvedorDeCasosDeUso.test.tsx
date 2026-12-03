@@ -1,8 +1,9 @@
-import { paraInstante } from '@central/dominio';
+import { paraInstante, sucesso } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
   criarCanalDaEntregaEmMemoria,
   criarGeradorDeIdsFixosEmMemoria,
+  criarGestaoEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
@@ -36,6 +37,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       confianca: criarConfiancaEmMemoria(),
       relogio,
       carteira,
+      fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso([])) },
       vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
@@ -45,6 +47,10 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       ...ligarPadroesEmMemoria(papeis, carteira),
       entregas: criarCanalDaEntregaEmMemoria(),
       ids: criarGeradorDeIdsFixosEmMemoria([]),
+      gestao: criarGestaoEmMemoria({
+        autor: { id: 'u', vinculos: [], equipeMaxima: [] },
+        agora: '2026-12-02T15:00:00Z',
+      }),
     });
 
     render(

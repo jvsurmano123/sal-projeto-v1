@@ -1,4 +1,11 @@
 export {
+  podeAbrirArea,
+  podeAbrirAreaDaFazenda,
+  type AreaDaFazenda,
+  type AreaDaMaxima,
+  type PapelDaPessoaNaFazenda,
+} from './areasDaCentral.ts';
+export {
   decidirAcessoACentral,
   ehPapelNaEquipeMaxima,
   type AcessoACentral,

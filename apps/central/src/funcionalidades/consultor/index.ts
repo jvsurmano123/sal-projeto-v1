@@ -1,0 +1,12 @@
+export type { ExemplosDoConsultor } from './portas.ts';
+export { TelaAgentes } from './telas/TelaAgentes.tsx';
+export { TelaAjuda } from './telas/TelaAjuda.tsx';
+export { TelaAssistente } from './telas/TelaAssistente.tsx';
+export { TelaBusca } from './telas/TelaBusca.tsx';
+export { TelaConhecimento } from './telas/TelaConhecimento.tsx';
+export { TelaDespesas } from './telas/TelaDespesas.tsx';
+export { TelaImplantacao } from './telas/TelaImplantacao.tsx';
+export { TelaNotificacoes } from './telas/TelaNotificacoes.tsx';
+export { TelaNovoCliente } from './telas/TelaNovoCliente.tsx';
+export { TelaPerfil } from './telas/TelaPerfil.tsx';
+export { TelaPrevisaoDeNucleo } from './telas/TelaPrevisaoDeNucleo.tsx';
