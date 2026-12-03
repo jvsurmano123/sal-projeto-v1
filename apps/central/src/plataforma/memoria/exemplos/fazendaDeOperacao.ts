@@ -1,5 +1,4 @@
 import type {
-  EstoqueDaFazenda,
   InicioDaFazenda,
   NutricaoDaFazenda,
   PastagemDaFazenda,
@@ -156,38 +155,5 @@ export const PLANO_TATICO: PlanoTaticoDaFazenda = {
       proximaEtapa: 'Entrada de lote em dezembro',
     },
     { id: 's3', nome: 'Cria', planejado: 1000, realizado: 520, proximaEtapa: 'Estação de monta em outubro' },
-  ],
-};
-
-export const ESTOQUE: EstoqueDaFazenda = {
-  compras: [
-    {
-      id: 'c1',
-      insumo: 'Núcleo Máxima Recria 40',
-      dataLimite: '05/12',
-      quantidade: '120 sacos',
-      custoEstimado: 14400,
-      diasQueDura: 18,
-    },
-    {
-      id: 'c2',
-      insumo: 'Ureia pecuária',
-      dataLimite: '20/12',
-      quantidade: '8 t',
-      custoEstimado: 24960,
-      diasQueDura: 41,
-    },
-  ],
-  saldos: [
-    {
-      id: 'sa1',
-      insumo: 'Núcleo Máxima Recria 40',
-      saldo: '210 sacos',
-      usoPorDia: '11,7 sacos',
-      diasRestantes: 18,
-      custoMedio: 120,
-    },
-    { id: 'sa2', insumo: 'Ureia pecuária', saldo: '5,2 t', usoPorDia: '127 kg', diasRestantes: 41, custoMedio: 3120 },
-    { id: 'sa3', insumo: 'Sal mineral', saldo: '96 sacos', usoPorDia: '1,5 sacos', diasRestantes: 64, custoMedio: 98 },
   ],
 };

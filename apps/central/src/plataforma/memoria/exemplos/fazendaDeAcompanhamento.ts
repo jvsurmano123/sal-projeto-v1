@@ -1,70 +1,8 @@
 import type {
   DocumentosDaFazenda,
-  EntregaRecebida,
   EventoDaLinhaDoTempo,
   HistoricoDeDistribuicoes,
-  RevisaoDeSincronizacao,
 } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
-
-export const ENTREGAS: ReadonlyArray<EntregaRecebida> = [
-  {
-    id: 'e1',
-    titulo: 'PAN 2027 · v1',
-    tipo: 'PAN',
-    entregueEm: '28/11',
-    versao: 1,
-    nova: 'sim',
-    comentario: 'Plano novo com o reforço de proteinado nas águas.',
-  },
-  {
-    id: 'e2',
-    titulo: 'Fechamento de consumo · outubro',
-    tipo: 'Fechamento',
-    entregueEm: '08/11',
-    versao: 2,
-    nova: 'nao',
-    comentario: 'Consumo do retiro Mata ficou 24% abaixo do alvo.',
-  },
-  {
-    id: 'e3',
-    titulo: 'Relatório de visita · 30/10',
-    tipo: 'Relatório',
-    entregueEm: '02/11',
-    versao: 1,
-    nova: 'nao',
-    comentario: 'Cochos em bom estado; ver pasto Aroeira 3.',
-  },
-  {
-    id: 'e4',
-    titulo: 'Retrospectiva da safra 2025/2026',
-    tipo: 'Retrospectiva',
-    entregueEm: '15/10',
-    versao: 1,
-    nova: 'nao',
-    comentario: 'Ganho médio acima do planejado nas águas.',
-  },
-];
-
-export const REVISOES: ReadonlyArray<RevisaoDeSincronizacao> = [
-  {
-    id: 'r1',
-    tipo: 'Lote',
-    titulo: 'Lote Garrote 07 · cabeças',
-    antes: '824 cabeças',
-    ladoA: { quem: 'Zé Carlos', valor: '819 cabeças (5 mortes)', quando: '29/11 07:40, sem sinal' },
-    ladoB: { quem: 'Dona Lúcia', valor: '822 cabeças (2 mortes)', quando: '29/11 08:10' },
-    impacto: 'Muda o rebanho do retiro Mata e a mortalidade de 12 meses.',
-  },
-  {
-    id: 'r2',
-    tipo: 'Estoque',
-    titulo: 'Núcleo Recria 40 · saldo',
-    antes: '214 sacos',
-    ladoA: { quem: 'Sebastião', valor: '210 sacos (baixa de 4)', quando: '30/11 06:50' },
-    ladoB: { quem: 'Contagem do gerente', valor: '212 sacos', quando: '30/11 09:00' },
-    impacto: 'Muda os dias de estoque e a data limite da compra.',
-  },
-];
 
 export const DOCUMENTOS: DocumentosDaFazenda = {
   secoesDoDossie: ['Rebanho', 'Pastagem', 'Nutrição', 'Sanitário', 'Documentos'],

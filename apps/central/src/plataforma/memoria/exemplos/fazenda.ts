@@ -1,8 +1,11 @@
 import { sucesso } from '@central/dominio';
 import type { ExemplosDaFazenda } from '../../../funcionalidades/fazenda-do-dono/portas.ts';
-import { DISTRIBUICOES, DOCUMENTOS, ENTREGAS, LINHA_DO_TEMPO, REVISOES } from './fazendaDeAcompanhamento.ts';
+import { DISTRIBUICOES, DOCUMENTOS, LINHA_DO_TEMPO } from './fazendaDeAcompanhamento.ts';
+import { ENTREGAS } from './fazendaDeEntregas.ts';
+import { ESTOQUE } from './fazendaDoEstoque.ts';
+import { REVISOES } from './fazendaDeRevisoes.ts';
 import { AJUDA_DA_FAZENDA, AJUSTES, AVISOS_DA_FAZENDA, BUSCA_DA_FAZENDA, PREFERENCIAS } from './fazendaDeApoio.ts';
-import { ESTOQUE, INICIO, NUTRICAO, PASTAGEM, PLANO_TATICO, REBANHO } from './fazendaDeOperacao.ts';
+import { INICIO, NUTRICAO, PASTAGEM, PLANO_TATICO, REBANHO } from './fazendaDeOperacao.ts';
 
 function pronto<T>(valor: T) {
   return () => Promise.resolve(sucesso(valor));
