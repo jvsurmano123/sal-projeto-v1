@@ -36,9 +36,45 @@ Branch `claude/central-gestao-87a054`. **Primeiro bloco na `main`** (merge `38fe
 - Banco local (`CENTRAL_BANCO_PROJETO=central-gestao`): `banco:testar` verde, `central_gestao` com 31 cenários; `banco:tipos:conferir` bate.
 - Navegador (Playwright contra o banco local, com 2º fator pelo autenticador): consultor, gestor, diretoria técnica, dono e gerente. Consultor é barrado em gestão, diretoria e padrões; gestor é barrado em diretoria e padrões; diretoria abre tudo; dono e gerente caem na fazenda deles, não abrem a fazenda de outro cliente nem as áreas da Máxima; gerente é barrado em Equipe e Configurações.
 
+Segundo bloco na `main` (`943edbf`): telas comparadas com o Paper e corrigidas, menu da gestão como no Paper, títulos de cartão em Inter.
+
 ## Paper
 
-O MCP do Paper conectou nesta sessão (só leitura). Correções visuais: títulos de cartão em Inter (o CSS global punha Newsreader em todo `h2`), ações do cabeçalho do Meu dia, HTML inválido e texto de 11 px na prévia do relatório gerencial. Comparação por prancheta em andamento (ver relatório final).
+MCP do Paper conectado na nuvem (só leitura). Comparadas e corrigidas: S-01 e S-02 (menus por papel, celular), T-100, T-102, T-106, T-107, T-108, T-110, T-113, T-120 e T-121 (só cabeçalho), T-300 a T-303, T-305 a T-309, T-601, T-603, T-606, T-608, T-609, T-611, T-400, T-403, T-406, T-001, T-005 e T-006.
+Não comparadas: T-101, T-103, T-104, T-105, T-109, T-111, T-112, T-401, T-402, T-404, T-405, T-407 a T-411, T-002, T-004, T-007 a T-009, T-600, T-602, T-604, T-605, T-607, T-610, T-612, T-613 e as pranchetas de estados.
+
+## Tela × situação
+
+| Telas | Situação |
+|---|---|
+| S-01, S-02, S-03 (cascas e menus por papel) | real |
+| T-001 a T-003 (entrar por e-mail e 2º fator) | real |
+| T-004 a T-009 (celular por SMS, convite, termo) | dados de exemplo |
+| T-100 Meu dia, T-102 Agenda, T-103 Roteiro, T-104 Visita, T-105 Relatório, T-106 Alertas, T-107 Ações | real |
+| T-101 Carteira | real (sessão Núcleo) |
+| T-108 a T-113, T-120, T-121 | dados de exemplo |
+| T-304 Contratos | real |
+| T-300 a T-303, T-305 a T-309 | dados de exemplo |
+| T-600, T-602, parâmetros de manejo | real (já existiam) |
+| T-601, T-603 a T-613 | dados de exemplo |
+| T-403 Aprovações, T-406 Equipe e permissões | real |
+| T-400 a T-402, T-404, T-405, T-407 a T-411 | dados de exemplo |
+
+## Falta (precisa de dado, regra ou decisão)
+
+- Meu dia: nome da pessoa ("Bom dia, …"), km previstos, entregas a vencer, cliente em risco, alerta "novo".
+- Agenda: visão de mês, frequência contratada, prazos de entrega. Alertas: gaveta lateral, limites por cliente. Ações: busca, filtros por origem e exportar.
+- Novo cliente: o Paper é formulário único; o código é em etapas (decisão de produto). Implantação: mapa e KML.
+- Início da fazenda: os 4 grupos do PBC com metas do ano e PDF. Aprovações: cartão de transferência e filtros por tipo. Equipe: convidar pessoa e convites pendentes.
+- Gestão: aba Despesas e km por consultor (dado inexistente), limites de carga, seletor de região da diretoria ("Todas as regiões").
+- T-304 Contratos: o Paper tem tabela, gaveta e indicadores de risco; o código mostra vigentes, a vencer e encerrados.
+- T-600: o Paper lista 13 padrões; o app mostra 2 reais e os demais como exemplo.
+- Componentes comuns que ainda divergem: `Numero` (unidade pequena), `TabelaDensa` (linha fixa de 36 px e busca obrigatória), `BarraDeUso` (100% em vermelho), `Abas` (contagem).
+
+## Não validado
+
+- Gravação pelo navegador (criar visita, tratar alerta, aprovar) não foi clicada no passeio; está coberta por Vitest, Deno e `central_gestao.sql`.
+- Projeto Supabase de teste novo (`znbkwjirbxcnujlgzkfa`): ainda vazio; validação feita no Supabase local.
 
 ## Acerto pendente com a sessão Campo
 
