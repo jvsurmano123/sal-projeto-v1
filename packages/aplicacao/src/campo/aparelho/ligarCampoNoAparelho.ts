@@ -2,6 +2,12 @@ import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import { criarDescartarDoCampo } from './descartarDoCampo.ts';
 import { criarTentarDeNovoNoCampo } from './tentarDeNovoNoCampo.ts';
 import { criarCorrigirNoCampo } from './corrigirNoCampo.ts';
+import {
+  criarEnviarFotosDoCampo,
+  criarGuardarFotoNoCampo,
+  type CofreDeFotos,
+  type ServidorDeFotos,
+} from './fotosDoCampo.ts';
 import { criarLancarNoCampo } from './lancarNoCampo.ts';
 import { criarLerCampo } from './lerCampo.ts';
 import type { CofreDoCampo, ServidorDoCampo } from './portas.ts';
@@ -20,12 +26,15 @@ export type TranscritorDaVoz = {
 
 export type ConexaoDoAparelho = {
   readonly estaOnline: () => boolean;
+  readonly estaEmWifi: () => boolean;
   readonly observar: (aoMudar: () => void) => () => void;
 };
 
 export type AdaptadoresDoCampoNoAparelho = {
   readonly cofre: CofreDoCampo;
   readonly servidor: ServidorDoCampo;
+  readonly cofreFotos: CofreDeFotos;
+  readonly servidorDeFotos: ServidorDeFotos;
   readonly guarda: GuardaDoPerfil;
   readonly perfil: ServidorDoPerfil;
   readonly relogio: Relogio;
@@ -35,7 +44,7 @@ export type AdaptadoresDoCampoNoAparelho = {
 };
 
 export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) {
-  const { cofre, servidor, guarda, perfil, relogio, ids, voz, conexao } = adaptadores;
+  const { cofre, servidor, cofreFotos, servidorDeFotos, guarda, perfil, relogio, ids, voz, conexao } = adaptadores;
   return {
     abrirCampo: criarAbrirCampo({ guarda, servidor: perfil }),
     sairDoCampo: criarSairDoCampo({ guarda, servidor: perfil }),
@@ -45,6 +54,11 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     descartarDoCampo: criarDescartarDoCampo({ cofre }),
     tentarDeNovoNoCampo: criarTentarDeNovoNoCampo({ cofre }),
     corrigirNoCampo: criarCorrigirNoCampo({ cofre }),
+    guardarFotoNoCampo: criarGuardarFotoNoCampo({ cofre: cofreFotos, relogio, ids }),
+    enviarFotosDoCampo: criarEnviarFotosDoCampo({ cofreFotos, cofreCampo: cofre, servidor: servidorDeFotos }),
+    lerFotosDoEvento: cofreFotos.lerDoEvento,
+    lerFotosPendentes: cofreFotos.lerPendentes,
+    observarFotos: cofreFotos.observar,
     observarCampo: cofre.observar,
     transcreverVoz: voz.transcrever,
     conexao,

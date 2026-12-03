@@ -36,31 +36,53 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 - Abas do cliente com rotas e a porta `paginaDoCliente`. Cada grupo usa o leitor real quando existe e o de exemplo quando não.
 - Telas reais (leitura):
   - Estoque · Saldos;
-  - Planos · Calendário sanitário.
+  - Planos · Calendário sanitário;
+  - Pastagem · Tratos culturais;
+  - Rotina · Ações do cliente.
 - Telas reais (gravação): Calendário sanitário (T-241).
   - Cada célula abre um diálogo com produto, dose, unidade e obrigatório.
   - Salvar manda o rascunho inteiro com a revisão lida.
   - Publicar leva a versão lida.
+- Tratos culturais (T-233), leitura e gravação:
+  - Lê a versão publicada (`trato_operacao_vigente`), o rascunho do documento e os eventos `trato_executado` da safra, agregados por pasto com data, autor, área e quantidade.
+  - Operação nova, edição e pastos com área entram no diálogo; salvar manda o rascunho inteiro com a revisão lida e o gravador gera o id da operação nova.
+  - Publicar leva a versão lida; a tela avisa quando a operação do mês passado não terminou.
+- Ações do cliente (T-261), leitura real:
+  - Lê `acao_do_plano` por RLS e o nome do responsável na RPC `pessoas_da_fazenda`.
+  - Atrasada, vence ou aberta sai do prazo no dia da fazenda; feita e validada viram o contador do ano; cancelada não aparece.
+  - Concluir e criar ação continuam simulados até a gravação por `registrar-acao` ser ligada na sessão Gestão.
+- Configurações da fazenda (T-284), leitura e gravação:
+  - Lê `configuracao_da_fazenda` (peso do saco e capacidade do veículo em kg), o nome da `fazenda` e as raças ativas de `raca_fazenda`.
+  - A capacidade aparece em sacos (kg ÷ peso do saco) e volta para kg (sacos × peso) ao salvar.
+  - Salvar chama `salvar-configuracao-fazenda` com `chave` nova; a recusa por perfil e a validação do servidor aparecem na tela com o caminho de saída.
+  - As raças ficam só leitura no modo real: não há função para editá-las ainda.
 - As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
+- Fluxo real validado no navegador (03/12), `apps/central/tests/nucleo/fluxoDoConsultor.spec.ts`, 4 testes verdes com o banco local semeado:
+  - consultor: novo pasto → lotação publicada v1 (com a recomendação geral, D-099) → planejamento publicado v1 (com a recomendação do consultor, D-349) → PAN 2026 editado e publicado v2 → entrega real v2 pela Edge Function `entregar-documento` → "Baixar PDF" com download do arquivo;
+  - gerente da fazenda: fica no portão de acesso ("Seu acesso é pelo app atual") e não abre o PAN nem vê ação de publicar;
+  - consultora B: "Esta fazenda não está na sua carteira".
+- Correções do bloco:
+  - o PAN lê custo por kg da view `central.pan_suplemento_custo` (recado da sessão Campo); antes a leitura falhava para quem não pode ver `pan_suplemento.custo_kg`;
+  - o link "Entregar vN" do PAN abre a entrega real (`entregar/:versao?ano=…`); a tela provisória `pan/entrega` foi apagada;
+  - o PDF da entrega mede texto pela tabela de avanços da própria fonte (fontkit) em vez de `widthOfTextAtSize`; a geração do PAN caiu de ~2,2 s para ~0,5 s de CPU e deixou de estourar o limite do edge runtime local.
+- Para repetir o e2e: `pnpm banco:semear` e apagar `auth.mfa_factors`/`auth.mfa_challenges` antes (o seed não limpa esses fatores e o login cai na segunda confirmação).
 
 ### Falta
 
-- Tratos (T-233): leitor real (`trato_operacao` e execuções do campo) e gravação pelo `salvar-rascunho`/`publicar-documento` já prontos no servidor.
 - Estoque: projeção, preços e consumo. Rotina: visitas, ações e alertas (as tabelas são da sessão Gestão). Estrutura, Contrato, Entregas e Cofre.
-- Validar no navegador o fluxo pasto → lotação → planejamento → PAN → publicar → PDF com o consultor, e a recusa para o gerente e a consultora B.
 - Aplicar a migration e as funções novas no projeto de teste `central-maxima-teste`, combinando antes com a sessão "Projeto central máxima no Supabase".
 - Tabela final tela × situação.
 
 ### Testes (03/12, depois do merge com a `main`)
 
 - `tsc`, `lint:central`, `verificar:comentarios`, `arquitetura` e `prettier --check`: ok.
-- vitest do app: 735 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
+- vitest do app: 764 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
 - `test:aplicacao`: 459 ok. Deno: 100 ok. Banco do zero + `banco:testar` + `banco:tipos:conferir`: ok.
-- `test:dominio`: todos os testes passam, mas a cobertura de ramos fica em 89,25% (mínimo 90%). A queda vem de `packages/dominio/src/campo` (arquivos `aplicar*` e lançamentos), que são da sessão Campo. Os arquivos desta sessão ficam entre 94% e 100%.
+- `test:dominio`: todos os testes passam, mas a cobertura de ramos fica em 89,26% (mínimo 90%). A queda vem de `packages/dominio/src/campo` (arquivos `aplicar*` e lançamentos), que são da sessão Campo; o domínio está idêntico à `main`. Os arquivos desta sessão ficam entre 94% e 100%.
 
 ### Recados das outras sessões
 
-- Campo (issue 439): usuário logado não lê mais `custo_kg` de `insumo_fazenda` nem de `pan_suplemento`; quem vê R$ lê `central.insumo_custo` e `central.pan_suplemento_custo`. Conferir `repositorioDoPan.ts` e os leitores da nutrição.
+- Campo (issue 439): usuário logado não lê mais `custo_kg` de `insumo_fazenda` nem de `pan_suplemento`; quem vê R$ lê `central.insumo_custo` e `central.pan_suplemento_custo`. Feito: `repositorioDoPan.ts` já lê `pan_suplemento_custo`; os leitores da nutrição foram conferidos.
 - Campo: a cobertura de ramos do domínio (acima) precisa de testes nos arquivos do Campo.
 
 ### Dúvidas para o dono (adotada a opção segura)
@@ -75,6 +97,19 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 - Início das épocas e fuso do ano do plano fixos (novembro, 150 dias; America/Cuiaba).
 - O nome de quem publicou aparece como "Equipe Máxima" quando o RLS não deixa ler.
 - Tratos aceitam insumo ativo de qualquer tipo e recusam pasto sem área oficial.
+- **Tratos culturais:**
+  - O ano do plano é o ano da fazenda + 1 e a safra é escrita `2026/27` (outubro a setembro).
+  - O insumo é obrigatório mesmo em operação mecânica (roçada, por exemplo); a quantidade planejada é área × dose em kg.
+  - Uma operação do mês anterior aparece "Atrasada" enquanto a área executada não fecha a planejada; a execução conta só os pastos do plano.
+- **Ações do cliente:**
+  - "Vence logo" são os 7 dias antes do prazo; o resto fica "Aberta". Não existe estado "em andamento" no banco.
+  - Visitas e alertas ficam de exemplo porque o RLS deles esconde `usuario_fazenda` e `dono_cliente` (tabelas da sessão Gestão).
+- **Configurações da fazenda:**
+  - Sem configuração gravada, o formulário abre com 30 kg de peso de saco (padrão da Máxima) e capacidade 0, que a validação pede para preencher.
+  - A capacidade é editada em sacos e guardada em kg (sacos × peso do saco); o peso do saco é limitado a 100 kg e a capacidade a 100.000 kg pelo servidor.
+  - As raças só leem `raca_fazenda`; editar raças ainda não tem função nem Edge Function.
+- **Fluxo do PAN:** "Preencher com o uso atual" só vale no primeiro PAN da fazenda (spec 0006, P-02); com o PAN 2026 publicado do seed, o rascunho de 2027 não mostra a prévia. Adotado: o e2e edita uma célula do PAN 2026 e publica a v2.
+- **Acesso do gerente:** o gerente da fazenda não entra na Central (portão "Seu acesso é pelo app atual"), então a recusa é total, não só de publicar. Se o dono quiser que ele leia, falta decidir o papel.
 - "Registrar nascimento" pede o lote ou abre de dentro dele? "Ver como o cliente" mostra só as entregas recebidas?
 
 ### Só existe na VPS

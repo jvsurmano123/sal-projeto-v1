@@ -106,16 +106,25 @@ function visual(estado: EstadoDaFaixa, { agora, semSinalDesde }: MomentoDaFaixa)
   }
 }
 
+function detalheDaFaixa(estado: EstadoDaFaixa, detalhe: string | null, fotos: number): string | null {
+  if (fotos === 0 || (estado.tipo !== 'tudo_enviado' && estado.tipo !== 'sem_sinal')) return detalhe;
+  const fotosNoWifi = `${String(fotos)} ${fotos === 1 ? 'foto no Wi-Fi' : 'fotos no Wi-Fi'}`;
+  return detalhe === null ? fotosNoWifi : `${fotosNoWifi} · ${detalhe}`;
+}
+
 export function FaixaDeSincronizacao({
   estado,
   momento,
   para,
+  fotos = 0,
 }: {
   readonly estado: EstadoDaFaixa;
   readonly momento: MomentoDaFaixa;
   readonly para: string;
+  readonly fotos?: number;
 }) {
   const { icone, titulo, detalhe, cor } = visual(estado, momento);
+  const detalheFinal = detalheDaFaixa(estado, detalhe, fotos);
   const forte = estado.tipo === 'aviso_forte';
   return (
     <Link
@@ -131,18 +140,18 @@ export function FaixaDeSincronizacao({
       <span className="flex items-center gap-2.5">
         {icone}
         <span className="grow text-[15px] leading-4.5 font-semibold">{titulo}</span>
-        {!forte && detalhe !== null ? (
+        {!forte && detalheFinal !== null ? (
           <span
             className={cn(
               'shrink-0',
               estado.tipo === 'com_problema' ? 'text-sm leading-4.5 font-semibold underline' : 'text-[13px] leading-4',
             )}
           >
-            {detalhe}
+            {detalheFinal}
           </span>
         ) : null}
       </span>
-      {forte && detalhe !== null ? <span className="text-[15px] leading-5">{detalhe}</span> : null}
+      {forte && detalheFinal !== null ? <span className="text-[15px] leading-5">{detalheFinal}</span> : null}
     </Link>
   );
 }

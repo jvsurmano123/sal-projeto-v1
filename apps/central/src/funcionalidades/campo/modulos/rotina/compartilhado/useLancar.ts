@@ -17,15 +17,15 @@ export function useLancar() {
   const [estado, setEstado] = useState<EstadoDoLancamento>(PARADO);
 
   const enviar = useCallback(
-    async (fato: FatoDoCampo): Promise<boolean> => {
+    async (fato: FatoDoCampo): Promise<string | null> => {
       setEstado({ tipo: 'salvando' });
       const resultado = await lancar(fato);
       if (resultado.ok) {
         setEstado({ tipo: 'salvo' });
-        return true;
+        return resultado.valor.id;
       }
       setEstado({ tipo: 'erro', erro: resultado.erro, mensagem: mensagemDoErro(resultado.erro) });
-      return false;
+      return null;
     },
     [lancar],
   );

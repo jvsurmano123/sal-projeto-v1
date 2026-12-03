@@ -1,3 +1,4 @@
+import type { GravacaoDaTela } from './planos.ts';
 import type { LeitorDaTela } from './portas.ts';
 
 export type RetiroDaTelaDeCadastro = {
@@ -66,9 +67,20 @@ export type DadosDaImportacaoDaTelaDeCadastro = {
   readonly poligonos: readonly PoligonoDaTelaDeCadastro[];
 };
 
+export type PedidoDeSalvarConfiguracaoDaFazenda = {
+  readonly fazendaId: string;
+  readonly pesoDoSacoKg: number;
+  readonly capacidadeDoVeiculoSacos: number;
+};
+
+export type GravadorDasConfiguracoesDaFazenda = {
+  readonly salvar: (pedido: PedidoDeSalvarConfiguracaoDaFazenda) => GravacaoDaTela;
+};
+
 export type LeitorCadastro = {
   readonly estrutura: LeitorDaTela<DadosDaEstruturaDaTelaDeCadastro>;
   readonly contrato: LeitorDaTela<DadosDoContratoDaTelaDeCadastro>;
   readonly configuracoes: LeitorDaTela<DadosDasConfiguracoesDaTelaDeCadastro>;
+  readonly gravacaoDasConfiguracoes?: GravadorDasConfiguracoesDaFazenda;
   readonly importacao: LeitorDaTela<DadosDaImportacaoDaTelaDeCadastro>;
 };

@@ -129,8 +129,10 @@ function entradaDaLinha(entrada: unknown): EntradaDoPan {
   return lida.data;
 }
 
+type LinhaDaEmbalagemDoSuplemento = { readonly suplemento_id: string; readonly peso_saco_kg: number | null };
+
 async function lerLinhasDaVersao(cliente: ClienteSupabase, versaoId: string, ano: number) {
-  const [rebanho, itens, suplementos] = await Promise.all([
+  const [rebanho, itens, embalagens, custos] = await Promise.all([
     cliente
       .from('pan_rebanho_planejado')
       .select('mes, cabecas, categoria_animal (codigo)')
@@ -139,12 +141,26 @@ async function lerLinhasDaVersao(cliente: ClienteSupabase, versaoId: string, ano
       .from('pan_item')
       .select('mes, suplemento_id, sem_suplementacao, g_cab_dia, categoria_animal (codigo)')
       .eq('documento_versao_id', versaoId),
-    cliente.from('pan_suplemento').select('suplemento_id, custo_kg, peso_saco_kg').eq('documento_versao_id', versaoId),
+    cliente.from('pan_suplemento').select('suplemento_id, peso_saco_kg').eq('documento_versao_id', versaoId),
+    cliente.from('pan_suplemento_custo').select('suplemento_id, custo_kg').eq('documento_versao_id', versaoId),
   ]);
-  if (rebanho.error !== null || itens.error !== null || suplementos.error !== null) {
+  if (rebanho.error !== null || itens.error !== null || embalagens.error !== null || custos.error !== null) {
     throw new ErroInterno('falha ao ler o conteúdo da versão publicada do PAN');
   }
-  return entradaDasLinhasDoPan({ ano, rebanho: rebanho.data, itens: itens.data, suplementos: suplementos.data });
+  const custoPorSuplemento = new Map<string, number | null>();
+  for (const custo of custos.data) {
+    if (custo.suplemento_id !== null) custoPorSuplemento.set(custo.suplemento_id, custo.custo_kg);
+  }
+  return entradaDasLinhasDoPan({
+    ano,
+    rebanho: rebanho.data,
+    itens: itens.data,
+    suplementos: embalagens.data.map(({ suplemento_id, peso_saco_kg }: LinhaDaEmbalagemDoSuplemento) => ({
+      suplemento_id,
+      peso_saco_kg,
+      custo_kg: custoPorSuplemento.get(suplemento_id) ?? null,
+    })),
+  });
 }
 
 async function lerAnosComPan(cliente: ClienteSupabase, fazendaId: string) {

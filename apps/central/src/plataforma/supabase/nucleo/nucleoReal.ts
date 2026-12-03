@@ -6,9 +6,14 @@ import { relogioDoAparelho } from '../../relogio.ts';
 import { criarAdaptadoresDoNucleo } from './adaptadoresDoNucleo.ts';
 import { criarComandosDoNucleo, type ComandosDoNucleo } from './comandos.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
+import { criarGravadorDaConfiguracao } from './gravadorDaConfiguracao.ts';
 import { criarGravadorDoCalendarioSanitario } from './gravadorDoCalendarioSanitario.ts';
+import { criarGravadorDosTratos } from './gravadorDosTratos.ts';
+import { criarLeitorDaConfiguracao } from './leitorDaConfiguracao.ts';
+import { criarLeitorDasAcoes } from './leitorDasAcoes.ts';
 import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
+import { criarLeitorDosTratos } from './leitorDosTratos.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
 
 export type NucleoReal = ReturnType<typeof criarNucleoReal>;
@@ -42,6 +47,15 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
     planos: {
       calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDoCalendarioSanitario: criarGravadorDoCalendarioSanitario(cliente),
+    },
+    pastagem: {
+      tratos: criarLeitorDosTratos({ cliente, relogio: relogioDoAparelho, lerFuso }),
+      gravacaoDosTratos: criarGravadorDosTratos(cliente),
+    },
+    rotina: { acoes: criarLeitorDasAcoes({ cliente, relogio: relogioDoAparelho, lerFuso }) },
+    cadastro: {
+      configuracoes: criarLeitorDaConfiguracao(cliente),
+      gravacaoDasConfiguracoes: criarGravadorDaConfiguracao(cliente, geradorDeIdDoAparelho),
     },
   };
 }

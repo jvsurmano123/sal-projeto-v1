@@ -1,5 +1,11 @@
 import { ligarCampoNoAparelho, type CofreDoCampo, type PerfilDoCampo, type ResultadoDoEnvio } from '@central/aplicacao';
-import { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes';
+import {
+  AGORA_NO_CAMPO,
+  criarCofreDeFotosEmMemoria,
+  criarCofreDoCampoEmMemoria,
+  criarRelogioEmMemoria,
+  criarServidorDeFotosEmMemoria,
+} from '@central/aplicacao/testes';
 import { falha, sucesso, type PacoteDoCampo, type PerfilDaFazenda } from '@central/dominio';
 import { IDS_DO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { render } from '@testing-library/react';
@@ -58,8 +64,11 @@ export function criarCampoDeTeste({
 }: OpcoesDoAparelhoDeTeste) {
   const enviados: string[] = [];
   const perfilDoCampo = perfilDeTeste(perfil, retiros);
+  const fotos = criarCofreDeFotosEmMemoria();
   const campo = ligarCampoNoAparelho({
     cofre,
+    cofreFotos: fotos.cofre,
+    servidorDeFotos: criarServidorDeFotosEmMemoria().servidor,
     servidor: {
       lerPacote: () =>
         Promise.resolve(online && pacote !== null ? sucesso(pacote) : falha({ codigo: 'sem_conexao' as const })),
@@ -79,9 +88,9 @@ export function criarCampoDeTeste({
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: idsEmSequencia(),
     voz: { transcrever: () => Promise.resolve({ transcricao: 'Texto de exemplo', campos: {}, exemplo: true }) },
-    conexao: { estaOnline: () => online, observar: () => () => undefined },
+    conexao: { estaOnline: () => online, estaEmWifi: () => online, observar: () => () => undefined },
   });
-  return { campo, enviados };
+  return { campo, enviados, fotos };
 }
 
 export async function renderizarNoCampo({
@@ -92,7 +101,7 @@ export async function renderizarNoCampo({
   online = false,
 }: OpcoesDoCampoDeTeste) {
   const cofre = await cofreComPacote(pacote);
-  const { campo, enviados } = criarCampoDeTeste({
+  const { campo, enviados, fotos } = criarCampoDeTeste({
     cofre,
     perfil,
     pacote,
@@ -105,5 +114,5 @@ export async function renderizarNoCampo({
       <RouterProvider router={roteador} />
     </ProvedorDoCampo>,
   );
-  return { ...tela, cofre, roteador, enviados, fazendaId: IDS_DO_CAMPO.fazenda };
+  return { ...tela, cofre, fotos, roteador, enviados, fazendaId: IDS_DO_CAMPO.fazenda };
 }

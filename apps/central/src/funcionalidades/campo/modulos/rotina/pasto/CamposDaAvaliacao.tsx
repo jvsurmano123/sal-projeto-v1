@@ -1,4 +1,4 @@
-import { Camera } from 'lucide-react';
+import { FotoDoLancamento } from '../../../componentes/FotoDoLancamento.tsx';
 import { CaixaDeNumero } from '../compartilhado/CaixaDeNumero.tsx';
 import { CaixaDeTexto } from '../compartilhado/CaixaDeTexto.tsx';
 import { ROTULO_DE_CAMPO } from '../compartilhado/classes.ts';
@@ -141,23 +141,12 @@ export function CamposDaEstrutura({ avaliacao, mudar }: Props) {
   );
 }
 
-export function FotosDaAvaliacao() {
-  return (
-    <section aria-label="Fotos com localização" className="flex flex-col gap-2">
-      <h2 className={`font-body ${ROTULO_DE_CAMPO}`}>Fotos com localização</h2>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          disabled
-          className="flex size-24 shrink-0 cursor-not-allowed flex-col items-center justify-center gap-1 border-2 border-dashed border-foreground bg-card text-base font-semibold text-foreground"
-        >
-          <Camera aria-hidden="true" size={26} />
-          Tirar foto
-        </button>
-        <p className="text-base leading-5 text-foreground">
-          Fotos com localização ainda não estão disponíveis nesta versão.
-        </p>
-      </div>
-    </section>
-  );
+export function FotosDaAvaliacao({
+  foto,
+  aoTrocar,
+}: {
+  readonly foto: string | null;
+  readonly aoTrocar: (foto: string | null) => void;
+}) {
+  return <FotoDoLancamento rotulo="Fotos com localização" foto={foto} aoTrocar={aoTrocar} />;
 }
