@@ -74,7 +74,12 @@ Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `9
 1. Fotos (D-729) em avaliação de pasto, morte e romaneio; a tabela `evento_foto` existe, a função `guardar-foto` não.
 2. Voz real (gravação e transcrição) e o conteúdo real do "Como fazer".
 3. PDF da batida, "aprovar e alocar" da transferência, linha do PAN no cartão do cocho e seletor de dia nos formulários de estoque e rebanho.
-4. Conferir no Paper, tela a tela, as telas de distribuição, estoque, rebanho e rotina (foram feitas por screenshot e pelo `DESIGN.md`).
+4. Corrigir lançamento recusado (T-592, prancheta "Corrigir lançamento", casos A e B). Hoje dá para tentar de novo e descartar.
+5. O que o Paper pede e o domínio ainda não tem: apartação e lote novo na desmama; pasto bloqueado por transferência pendente; estado "envio não confirmado" na transferência; capim, tipo e % de área na avaliação; motivo "Outro" na vedação; época do ano no subtítulo; "cocho 1 de 2" no lançar; agrupar paradas na rota.
+6. Faixa de sincronização: "Enviando 3 de 12…" (hoje mostra só o total) e "2 fotos no Wi-Fi" (depende das fotos).
+7. Tela de tablet da distribuição (T-510 + T-511 lado a lado, 1024 px).
+
+Telas conferidas no Paper em 03/12: grade, faixa, menu, pronto, pendências, distribuição, estoque, rebanho e rotina. Onde o Paper usa 13 a 15 px, o código usa 16 px (regra do campo no `DESIGN.md`); ver dúvida 15.
 
 ### Não validado
 
@@ -100,6 +105,8 @@ Adotada a opção segura em cada uma:
 12. Transferência de lote inteiro também pede aprovação.
 13. Decidir o próprio pedido é bloqueado; a matriz deixa o gerente aprovar e a D-055 fala em admin.
 14. Aprovações do campo e `pedido_de_aprovacao` da gestão se sobrepõem.
+15. O Paper usa 13 a 15 px em vários textos do campo, e o `DESIGN.md` manda nada abaixo de 16 px no campo. Opção segura adotada: 16 px. Se o Paper deve prevalecer, a regra muda no `DESIGN.md`.
+16. No resultado da transferência com sinal, o Paper diz "Transferência concluída", mas o lançamento só garante que foi salvo no aparelho; o envio vem depois. Confirmar o texto.
 
 ### Dados que só existem na VPS
 
