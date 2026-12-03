@@ -14,7 +14,7 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['/notificacoes', 'Notificações'],
   ['/previsao-de-nucleo', 'Previsão de núcleo'],
   ['/clientes/novo', 'Novo cliente'],
-  ['/implantacao/f1', 'Implantação'],
+  ['/implantacao/f1', 'Assistente de implantação'],
   ['/ajuda', 'Ajuda'],
   ['/perfil', 'Perfil e preferências'],
   ['/perfil/agentes', 'Agentes conectados'],

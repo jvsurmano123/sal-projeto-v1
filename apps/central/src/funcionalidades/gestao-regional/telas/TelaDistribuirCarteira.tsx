@@ -36,7 +36,7 @@ function BarraDeMover(props: {
 }) {
   const [destino, setDestino] = useState(props.nomes[0] ?? '');
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-3 border border-border bg-card p-3">
       <Escolha
         rotulo="Mover selecionados para"
         valor={destino}
@@ -52,7 +52,7 @@ function BarraDeMover(props: {
       >
         Mover para…
       </Botao>
-      <span className="pb-2.5 text-sm text-muted-foreground">{props.selecionados} selecionados</span>
+      <span className="ml-auto pb-2.5 text-sm text-muted-foreground">{props.selecionados} selecionados</span>
     </div>
   );
 }
@@ -89,7 +89,7 @@ function QuadroDaDistribuicao(props: {
   const nomes = props.consultores.map(({ nome }) => nome);
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <BarraDeMover nomes={nomes} selecionados={props.marcados.length} aoMover={props.aoMover} />
         <TabelaDeDistribuicao
           linhas={props.linhas}

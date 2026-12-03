@@ -111,7 +111,7 @@ function Conteudo({ exemplo }: { readonly exemplo: CustoDeIaDeExemplo }) {
         contador={(visiveis) => `${String(visiveis.length)} pessoas`}
         vazio="Nenhuma pessoa usou o assistente."
       />
-      <Cartao>
+      <Cartao className="md:flex-row md:items-center md:justify-between md:gap-8">
         <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
           <strong>Cotas por papel</strong>
           {exemplo.cotasPorPapel.map(({ papel, cota }) => (
@@ -120,7 +120,7 @@ function Conteudo({ exemplo }: { readonly exemplo: CustoDeIaDeExemplo }) {
             </span>
           ))}
         </p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="max-w-sm text-right text-[13px] text-muted-foreground">
           Ao chegar em 100%, o assistente para até o dia 1º; a diretoria pode liberar mais (D-885).
         </p>
       </Cartao>
