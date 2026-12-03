@@ -4,7 +4,10 @@ import type { ComandosDoConsultor, ConsultorReal } from '../../funcionalidades/c
 import { enviarParaFuncao, falhaDaChamada } from './canalDaGestaoSupabase.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { criarLeitoresDoConsultorSupabase } from './leitoresDoConsultorSupabase.ts';
+import { diaDeHoje } from './leitorDaRegiaoSupabase.ts';
+import { lerPrevisaoDeNucleoSupabase } from './previsaoDeNucleoSupabase.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
+import { concluirArtigoSupabase, lerTrilhaSupabase } from './trilhaDoConsultorSupabase.ts';
 
 async function enviarPasto(cliente: ClienteSupabase, pedido: Parameters<ComandosDoConsultor['enviarPasto']>[0]) {
   const { fazendaId, retiroId, nome, areaHa } = pedido.comando;
@@ -25,12 +28,17 @@ export function criarComandosDoConsultorSupabase(cliente: ClienteSupabase): Coma
     enviarImplantacao: (pedido) => enviarParaFuncao(cliente, 'implantar-fazenda', pedido),
     enviarPasto: (pedido) => enviarPasto(cliente, pedido),
     marcarAvisosComoLidos: (ids) => marcarComoLidos(cliente, ids),
+    concluirArtigoDaTrilha: (artigo) => concluirArtigoSupabase(cliente, artigo),
   };
 }
 
 export function criarConsultorSupabase(cliente: ClienteSupabase, relogio: Relogio): ConsultorReal {
   return {
-    leitores: criarLeitoresDoConsultorSupabase(cliente, relogio),
+    leitores: {
+      ...criarLeitoresDoConsultorSupabase(cliente, relogio),
+      lerTrilha: () => lerTrilhaSupabase(cliente, diaDeHoje(relogio)),
+      lerPrevisaoDeNucleo: () => lerPrevisaoDeNucleoSupabase(cliente, diaDeHoje(relogio)),
+    },
     comandos: criarComandosDoConsultorSupabase(cliente),
   };
 }

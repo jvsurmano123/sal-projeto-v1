@@ -1,6 +1,7 @@
 import type {
   ConhecimentoDoConsultor,
   ConversaDoAssistente,
+  TrilhaDoConsultor,
   DespesasDoMes,
   BuscaDoConsultor,
 } from '../../../funcionalidades/consultor/tipos.ts';
@@ -69,15 +70,20 @@ export const DESPESAS: DespesasDoMes = {
   ],
 };
 
-export const CONHECIMENTO: ConhecimentoDoConsultor = {
-  trilha: 'Formação do consultor Máxima',
+export const TRILHA: TrilhaDoConsultor = {
+  origem: 'exemplo',
+  titulo: 'Formação do consultor Máxima',
+  versaoId: null,
   modulos: [
-    { id: 'm1', titulo: 'Padrão Máxima de lotação', minutos: 25, situacao: 'concluido' },
-    { id: 'm2', titulo: 'Como ler o PBC com o produtor', minutos: 30, situacao: 'concluido' },
-    { id: 'm3', titulo: 'Plano de Alimentação e Nutrição (PAN)', minutos: 40, situacao: 'andamento' },
-    { id: 'm4', titulo: 'Sanitário e mortalidade', minutos: 35, situacao: 'novo' },
-    { id: 'm5', titulo: 'Conversa difícil: cliente no vermelho', minutos: 20, situacao: 'novo' },
+    { id: 'm1', titulo: 'Padrão Máxima de lotação', detalhe: '25 min', situacao: 'concluido' },
+    { id: 'm2', titulo: 'Como ler o PBC com o produtor', detalhe: '30 min', situacao: 'concluido' },
+    { id: 'm3', titulo: 'Plano de Alimentação e Nutrição (PAN)', detalhe: '40 min', situacao: 'andamento' },
+    { id: 'm4', titulo: 'Sanitário e mortalidade', detalhe: '35 min', situacao: 'novo' },
+    { id: 'm5', titulo: 'Conversa difícil: cliente no vermelho', detalhe: '20 min', situacao: 'novo' },
   ],
+};
+
+export const CONHECIMENTO: ConhecimentoDoConsultor = {
   materiais: [
     { id: 'a1', titulo: 'Guia de avaliação de pasto', tipo: 'PDF', origem: 'Diretoria técnica' },
     { id: 'a2', titulo: 'Planilha de conferência de cocho', tipo: 'Planilha', origem: 'Diretoria técnica' },

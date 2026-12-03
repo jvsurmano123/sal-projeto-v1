@@ -38,6 +38,13 @@ export type PedidoDeDecisao = {
   readonly decisao: DecisaoNoServidor;
 };
 
+export type PedidoDosAjustes = {
+  readonly chave: string;
+  readonly fazendaId: string;
+  readonly pesoDoSacoKg: number | null;
+  readonly capacidadeDoVeiculoKg: number | null;
+};
+
 export type ExemplosDaFazenda = {
   readonly lerInicio: Leitura<InicioDaFazenda>;
   readonly lerRebanho: Leitura<RebanhoDaFazenda>;
@@ -57,4 +64,5 @@ export type ExemplosDaFazenda = {
   readonly lerPreferencias: Leitura<PreferenciasDaPessoa>;
   readonly marcarEntregaLida: (entregaId: string) => ResultadoDoComando;
   readonly decidirRevisao: (pedido: PedidoDeDecisao) => ResultadoDoComando;
+  readonly salvarAjustes: (pedido: PedidoDosAjustes) => ResultadoDoComando;
 };

@@ -1,45 +1,14 @@
 import { Abas, Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Marcador, textoDaFalha } from '../../comum';
+import { CartaoDosCanaisDeAviso } from '../../acesso';
+import { textoDaFalha } from '../../comum';
 import { ListaDeAvisos } from '../componentes/ListaDeAvisos.tsx';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import { origemDosDados, TelaDeExemplo } from '../componentes/TelaDeExemplo.tsx';
 import type { NotificacoesDoConsultor } from '../tipos.ts';
 
 export const prancheta = 'T-112' as const;
-
-function CanaisDeAviso(props: {
-  readonly canais: NotificacoesDoConsultor['canais'];
-  readonly aoSalvar: (aviso: string) => void;
-}) {
-  const [ligados, setLigados] = useState(() =>
-    props.canais.filter((canal) => canal.ligado === 'sim').map((canal) => canal.id),
-  );
-  return (
-    <Cartao titulo="Canais de aviso">
-      {props.canais.map((canal) => (
-        <Marcador
-          key={canal.id}
-          rotulo={canal.rotulo}
-          checked={ligados.includes(canal.id)}
-          aoMudar={(marcado) => {
-            setLigados((atual) => (marcado ? [...atual, canal.id] : atual.filter((id) => id !== canal.id)));
-          }}
-        />
-      ))}
-      <div>
-        <Botao
-          onClick={() => {
-            props.aoSalvar('Os canais não foram salvos: o envio por push, WhatsApp e e-mail ainda não existe.');
-          }}
-        >
-          Salvar canais
-        </Botao>
-      </div>
-    </Cartao>
-  );
-}
 
 function useMarcarComoLidas(notificacoes: NotificacoesDoConsultor) {
   const { consultor } = useCasosDeUso();
@@ -59,11 +28,11 @@ function useMarcarComoLidas(notificacoes: NotificacoesDoConsultor) {
       if (resultado.ok) setLidas((atual) => [...atual, ...ids]);
     });
   };
-  return { lidas, aviso, setAviso, falha, marcar };
+  return { lidas, aviso, falha, marcar };
 }
 
 function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: NotificacoesDoConsultor }) {
-  const { lidas, aviso, setAviso, falha, marcar } = useMarcarComoLidas(notificacoes);
+  const { lidas, aviso, falha, marcar } = useMarcarComoLidas(notificacoes);
   const [aba, setAba] = useState<'nao_lidas' | 'todas'>('nao_lidas');
   const naoLidas = notificacoes.avisos.filter(({ id }) => !lidas.includes(id));
   return (
@@ -109,7 +78,7 @@ function CorpoDasNotificacoes({ notificacoes }: { readonly notificacoes: Notific
           </p>
         </div>
       </Abas>
-      <CanaisDeAviso canais={notificacoes.canais} aoSalvar={setAviso} />
+      <CartaoDosCanaisDeAviso origem={notificacoes.origem} />
     </>
   );
 }

@@ -30,7 +30,7 @@ export type DespesasDoMes = {
 export type ModuloDaTrilha = {
   readonly id: string;
   readonly titulo: string;
-  readonly minutos: number;
+  readonly detalhe: string;
   readonly situacao: 'concluido' | 'andamento' | 'novo';
 };
 
@@ -48,9 +48,14 @@ export type CasoRecente = {
   readonly data: string;
 };
 
-export type ConhecimentoDoConsultor = {
-  readonly trilha: string;
+export type TrilhaDoConsultor = {
+  readonly origem: OrigemDosDados;
+  readonly titulo: string;
+  readonly versaoId: string | null;
   readonly modulos: ReadonlyArray<ModuloDaTrilha>;
+};
+
+export type ConhecimentoDoConsultor = {
   readonly materiais: ReadonlyArray<MaterialDeApoio>;
   readonly casos: ReadonlyArray<CasoRecente>;
 };
@@ -94,24 +99,24 @@ export type AvisoDaCentral = {
   readonly lida: 'sim' | 'nao';
 };
 
-export type CanalDeAviso = { readonly id: string; readonly rotulo: string; readonly ligado: 'sim' | 'nao' };
-
 export type NotificacoesDoConsultor = {
   readonly origem: OrigemDosDados;
   readonly avisos: ReadonlyArray<AvisoDaCentral>;
-  readonly canais: ReadonlyArray<CanalDeAviso>;
 };
 
 export type LinhaDaPrevisao = {
+  readonly id: string;
   readonly cliente: string;
   readonly nucleo: string | null;
-  readonly sacos: ReadonlyArray<number>;
-  readonly situacao: 'real' | 'estimada';
+  readonly quilos: ReadonlyArray<number>;
+  readonly sacos: ReadonlyArray<number> | null;
+  readonly situacao: 'real' | 'estimada' | 'sem_plano';
 };
 
 export type PrevisaoDeNucleoDaCarteira = {
+  readonly origem: OrigemDosDados;
   readonly meses: ReadonlyArray<string>;
-  readonly pesoDoSacoKg: number;
+  readonly pesoDoSacoKg: number | null;
   readonly linhas: ReadonlyArray<LinhaDaPrevisao>;
 };
 

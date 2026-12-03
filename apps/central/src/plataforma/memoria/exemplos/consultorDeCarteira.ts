@@ -5,6 +5,7 @@ import type {
   ImplantacaoDaFazenda,
   NotificacoesDoConsultor,
   PerfilDoConsultor,
+  LinhaDaPrevisao,
   PrevisaoDeNucleoDaCarteira,
 } from '../../../funcionalidades/consultor/tipos.ts';
 
@@ -44,21 +45,38 @@ export const NOTIFICACOES: NotificacoesDoConsultor = {
       lida: 'nao',
     },
   ],
-  canais: [
-    { id: 'app', rotulo: 'Avisos dentro da Central', ligado: 'sim' },
-    { id: 'push', rotulo: 'Aviso no celular', ligado: 'sim' },
-    { id: 'whatsapp', rotulo: 'WhatsApp', ligado: 'nao' },
-  ],
 };
 
+function linhaDeExemplo(
+  linha: Pick<LinhaDaPrevisao, 'cliente' | 'nucleo' | 'situacao'> & { readonly sacos: ReadonlyArray<number> },
+): LinhaDaPrevisao {
+  return { ...linha, id: linha.cliente, quilos: linha.sacos.map((saco) => saco * 30) };
+}
+
 export const PREVISAO: PrevisaoDeNucleoDaCarteira = {
+  origem: 'exemplo',
   meses: ['2026-12', '2027-01', '2027-02', '2027-03'],
   pesoDoSacoKg: 30,
   linhas: [
-    { cliente: 'Agropecuária Santa Luzia', nucleo: 'Núcleo Recria 40', sacos: [820, 790, 760, 700], situacao: 'real' },
-    { cliente: 'Pecuária Rio Manso', nucleo: 'Núcleo Recria 40', sacos: [510, 540, 560, 520], situacao: 'estimada' },
-    { cliente: 'Agropec. Primavera', nucleo: 'Núcleo Terminação', sacos: [300, 340, 380, 360], situacao: 'real' },
-    { cliente: 'Pecuária Boa Vista', nucleo: null, sacos: [], situacao: 'real' },
+    linhaDeExemplo({
+      cliente: 'Agropecuária Santa Luzia',
+      nucleo: 'Núcleo Recria 40',
+      sacos: [820, 790, 760, 700],
+      situacao: 'real',
+    }),
+    linhaDeExemplo({
+      cliente: 'Pecuária Rio Manso',
+      nucleo: 'Núcleo Recria 40',
+      sacos: [510, 540, 560, 520],
+      situacao: 'estimada',
+    }),
+    linhaDeExemplo({
+      cliente: 'Agropec. Primavera',
+      nucleo: 'Núcleo Terminação',
+      sacos: [300, 340, 380, 360],
+      situacao: 'real',
+    }),
+    { id: 'boa-vista', cliente: 'Pecuária Boa Vista', nucleo: null, quilos: [], sacos: [], situacao: 'sem_plano' },
   ],
 };
 

@@ -5,7 +5,8 @@ import { aprovacoesDaRegiao, relatorioDaRegiao } from './aprovacoesERelatorioDaR
 import { capacidadeEMargemDaRegiao, distribuicaoDaRegiao, type LinhasDaCarga } from './cargaDaRegiao.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { diaDeHoje, lerLinhasDaRegiao } from './leitorDaRegiaoSupabase.ts';
-import { nucleoDaRegiao, type LinhasDoNucleo } from './nucleoDaRegiao.ts';
+import type { LinhasDoNucleo } from './consumoDoPan.ts';
+import { nucleoDaRegiao } from './nucleoDaRegiao.ts';
 import type { LinhasDaRegiao } from './regiaoDaGestao.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 import { satisfacaoDaRegiao, type LinhaDaResposta } from './satisfacaoDaRegiao.ts';
