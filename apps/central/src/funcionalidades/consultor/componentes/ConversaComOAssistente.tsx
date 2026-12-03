@@ -56,7 +56,7 @@ export function FontesDaResposta(props: {
   const { conversa } = props;
   return (
     <aside className="flex flex-col gap-3 border border-border bg-card p-4">
-      <h2 className="text-titulo-3 font-semibold">Fontes da resposta</h2>
+      <h2 className="font-body text-titulo-3 font-semibold">Fontes da resposta</h2>
       <ul className="flex flex-col gap-2 text-sm">
         {conversa.fontes.map((fonte) => (
           <li key={fonte.id}>

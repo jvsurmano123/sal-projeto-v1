@@ -10,7 +10,7 @@ export function GrupoDeLinks({
 }) {
   return (
     <section aria-label={titulo} className="flex flex-col">
-      <h2 className="pb-2 text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+      <h2 className="font-body pb-2 text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
         {titulo}
       </h2>
       <ul className="flex flex-col">

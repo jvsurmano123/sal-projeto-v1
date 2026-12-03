@@ -80,7 +80,7 @@ function CartaoDoPedido(
         </p>
         <SeloDeStatus {...SELO[pedido.situacao]} />
       </div>
-      <h2 className="text-titulo-3 font-semibold">{pedido.titulo}</h2>
+      <h2 className="font-body text-titulo-3 font-semibold">{pedido.titulo}</h2>
       <p className="text-sm">{pedido.detalhe}</p>
       <p className="text-sm text-muted-foreground">Pedido em {diaEHora(pedido.solicitadoEm)}</p>
       {pedido.decididoEm === null ? null : (

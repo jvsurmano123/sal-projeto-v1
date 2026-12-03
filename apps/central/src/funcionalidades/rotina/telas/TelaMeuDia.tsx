@@ -1,5 +1,6 @@
 import type { AcaoDoPlano, AlertaDaFazenda, Visita } from '@central/dominio';
 import { SeloDeStatus } from '@central/ui';
+import { Link } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, CAMINHOS_DA_MAXIMA as C, LinkComoBotao, MolduraDaPagina } from '../../casca';
 import {
@@ -26,6 +27,28 @@ type NomeDaFazenda = { readonly nomeDaFazenda: (id: string) => string };
 
 const LINHAS_NO_CARTAO = 4;
 
+function LinkDoCartao(props: { readonly para: string; readonly children: string }) {
+  return (
+    <Link to={props.para} className="text-sm font-medium text-primary hover:underline">
+      {props.children} →
+    </Link>
+  );
+}
+
+function AcoesDoCabecalho() {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <LinkComoBotao para={C.roteiro}>Roteiro da semana</LinkComoBotao>
+      <Link
+        to={C.agenda}
+        className="inline-flex h-10 items-center bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-success"
+      >
+        + Nova visita
+      </Link>
+    </div>
+  );
+}
+
 function NumerosDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string }) {
   const deHoje = dia.visitas.filter((visita) => visita.dia === hoje).length;
   const criticos = dia.alertas.filter(({ gravidade }) => gravidade === 'critico').length;
@@ -48,7 +71,7 @@ function NumerosDoDia({ dia, hoje }: { readonly dia: Dia; readonly hoje: string 
 
 function AgendaDeHoje({ visitas, nomeDaFazenda }: NomeDaFazenda & { readonly visitas: ReadonlyArray<Visita> }) {
   return (
-    <Cartao titulo="Agenda de hoje" acao={<LinkComoBotao para={C.agenda}>Ver semana</LinkComoBotao>}>
+    <Cartao titulo="Agenda de hoje" acao={<LinkDoCartao para={C.agenda}>Ver semana</LinkDoCartao>}>
       {visitas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma visita hoje.</p> : null}
       {visitas.map((visita) => (
         <LinhaDaVisita key={visita.id} visita={visita} fazenda={nomeDaFazenda(visita.fazendaId)} />
@@ -59,7 +82,7 @@ function AgendaDeHoje({ visitas, nomeDaFazenda }: NomeDaFazenda & { readonly vis
 
 function AlertasNovos({ alertas, nomeDaFazenda }: NomeDaFazenda & { readonly alertas: Dia['alertas'] }) {
   return (
-    <Cartao titulo="Alertas abertos" acao={<LinkComoBotao para={C.alertas}>Todos</LinkComoBotao>}>
+    <Cartao titulo="Alertas abertos" acao={<LinkDoCartao para={C.alertas}>Todos</LinkDoCartao>}>
       {alertas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum alerta aberto.</p> : null}
       {alertas.slice(0, LINHAS_NO_CARTAO).map((alerta) => (
         <div key={alerta.id} className="flex items-start gap-3 border-t border-border py-3">
@@ -76,7 +99,7 @@ function AlertasNovos({ alertas, nomeDaFazenda }: NomeDaFazenda & { readonly ale
 
 function AcoesDoDia(props: NomeDaFazenda & { readonly acoes: Dia['acoes']; readonly hoje: string }) {
   return (
-    <Cartao titulo="Ações que pedem você" acao={<LinkComoBotao para={C.acoes}>Todas</LinkComoBotao>}>
+    <Cartao titulo="Ações que pedem você" acao={<LinkDoCartao para={C.acoes}>Todas</LinkDoCartao>}>
       {props.acoes.length === 0 ? <p className="text-sm text-muted-foreground">Nada vencido.</p> : null}
       {props.acoes.slice(0, LINHAS_NO_CARTAO).map((acao) => (
         <div key={acao.id} className="flex items-start justify-between gap-3 border-t border-border py-3 text-sm">
@@ -123,7 +146,10 @@ export function TelaMeuDia() {
   const leitura = useMeuDia(hoje);
   return (
     <MolduraDaPagina>
-      <CabecalhoDaPagina sobretitulo={`${nomeDoDia(hoje)} · ${textoDoDia(hoje)}`} titulo="Meu dia" />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <CabecalhoDaPagina sobretitulo={`${nomeDoDia(hoje)} · ${textoDoDia(hoje)}`} titulo="Meu dia" />
+        <AcoesDoCabecalho />
+      </div>
       <ConteudoDaLeitura leitura={leitura} rotulo="Carregando o seu dia">
         {(dia) => <PainelDoDia dia={dia} hoje={hoje} />}
       </ConteudoDaLeitura>

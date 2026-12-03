@@ -26,7 +26,7 @@ function DiaDaAgenda(props: {
 }) {
   return (
     <section className="border border-border bg-card p-4">
-      <h2 className="pb-2 text-sm font-semibold text-foreground">
+      <h2 className="font-body pb-2 text-sm font-semibold text-foreground">
         {nomeDoDia(props.dia)} {textoDoDia(props.dia).slice(0, 5)}
       </h2>
       {props.visitas.length === 0 ? <p className="text-sm text-muted-foreground">Sem visita</p> : null}
