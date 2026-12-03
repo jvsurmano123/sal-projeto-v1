@@ -26,60 +26,87 @@ Proibido: tocar produção (Supabase remoto é só leitura e nem é necessário;
 
 ## Estado na migração
 
-Registro de 03/12/2026, com o código do commit `b557a407` mais a troca da tabela de ações, da branch `claude/central-campo-fb0631`. Nada da área Campo desta sessão foi enviado à `main`.
+Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `947a19ba`), atrás da flag `VITE_FLAG_BLOCO_CAMPO` (desligada por padrão). As migrations do campo (`202612032xxxxx`) estão na `main`, mas só chegam à produção pelo workflow, com aprovação do dono.
 
 ### Feito
 
-- As seis branches (224, 225, 242, 254, 274, 282-286) estão mescladas na branch.
-- Issue 439: a migration `20261203201000` protege o custo do insumo. O ciclo do banco fechou com os testes, os tipos e o seed verdes.
-- Migrations `20261203202000` (revisão, aprovação, fotos, aparelho, pluviômetro) e `20261203203000` (pacote do campo e gravação dos lançamentos).
-- Domínio em `packages/dominio/src/campo`, contratos em `packages/contratos/src/campo`, aplicação em `packages/aplicacao/src/campo/{servidor,aparelho}`.
-- Edge Functions `registrar-eventos` e `decidir-lancamento`, com testes em Deno: `verificar` sem erro e 7 passos verdes.
-- Ninguém decide o próprio pedido; rejeitar exige motivo.
+- Banco: migrations `20261203201000`, `20261203202000` e `20261203203000`; teste `supabase/tests/central_campo.sql` com 13 cenários (envio aceito, reenvio sem duplicar, mesma chave com outro conteúdo, sequência velha, outro aparelho vira revisão, decidir aprova e fecha a revisão, decidir de novo, vaqueiro baixa o pacote, vaqueiro não chama função de servidor, admin de outra fazenda e sem vínculo não veem nada, anônimo recusado). `banco:testar` verde com a gestão junto (67 tabelas no schema `central`).
+- Edge Functions `registrar-eventos` e `decidir-lancamento`, com a composição em `_compartilhado/composicao.ts`. Deno: 81 testes, 0 falhas.
+- Aparelho (`apps/central/src/plataforma/campo`): cofre Dexie (IndexedDB) idempotente, perfil guardado para abrir sem internet, envio automático (ao abrir, ao voltar o sinal e a cada 60 s), id do aparelho e leitura do perfil com prazo de 5 s.
+- Portão do campo fora do `PortaoDeAcesso`: `/campo` abre sem internet com o último perfil guardado.
+- Telas e componentes do campo, com 78 testes de tela que conferem o payload na fila.
+- Conferido no navegador (build com service worker, banco local, Playwright, 360 px): com o capataz, lançar distribuição sem sinal, recarregar sem sinal (continua "1 no aparelho"), voltar o sinal (enviado em 1 s, "Tudo enviado") e recarregar de novo: **1 evento** no banco.
 
-### Em andamento
+### Telas
 
-- Troca de `central.acao` por `central.acao_do_plano` (D-184): feita nas migrations `20261203202000` e `20261203203000`. `central.acoes_do_campo` devolve lista vazia enquanto a tabela da gestão não existir; `central.marcar_acao_do_campo` grava `feita`, `feita_por`, `feita_em` e soma 1 à `versao`.
-- Ciclo do banco depois da troca, em 03/12/2026: `testar` exit 0, tipos regenerados, seed ok. Ler e marcar ação com a tabela da gestão presente não foi testado; o ciclo rodou sem ela. Também não foi confirmado se a função de servidor tenta de novo quando `marcar_acao_do_campo` levanta `serialization_failure`.
-- Depois de regenerar os tipos, `tsc -b` não foi rodado de novo.
-- Pergunta pendente à gestão, enviada e sem resposta: quando a migration `20261203300000` entra na `main`? Na mesma mensagem foram a explicação do portão (`/campo` fora do `PortaoDeAcesso`, portão próprio que abre sem internet) e a proposta de a T-403 listar também os eventos em `aguardando_aprovacao` e chamar `decidir-lancamento`.
+| Tela | Situação | Observação |
+|---|---|---|
+| T-500 Grade de módulos | real | Módulos pela matriz D-058; contador de cochos a fazer e ações atrasadas |
+| T-501 Faixa de sincronização | real | Tudo enviado, enviando, sem sinal, envio falhou, com problema, conflito, muitos acumulados, aviso forte de 5 dias |
+| T-502 Pronto para o campo | real | |
+| T-510 Cochos do retiro | real | Escolha de retiro; capataz sem retiro vê aviso |
+| T-511 Lançar distribuição | real | Sem a linha "PAN g/cab/dia" no cartão (a rota não devolve) |
+| T-512 Rota do dia | real | |
+| T-513 Retroativo | real | Só admin, por permissão |
+| T-520 Batida | real | Falta o PDF da ficha da batida |
+| T-530 Entrada de estoque | real | Sem preço (D-870); dia só leitura |
+| T-531 Baixa de estoque | real | Motivo obrigatório (D-890) |
+| T-532 Contagem | real | Gerente vai para aprovação |
+| T-540 Rebanho | real | |
+| T-541 Nascimento | real | Falta "ao pé · era" no total |
+| T-542 Morte | real | Falta a foto (D-729) |
+| T-543 Transferência | real | Falta a tela "aprovar e alocar" do outro retiro e o botão de voz |
+| T-544 Pesagem | real | Amostra por linha, não um campo único |
+| T-545 Compra, venda e abate | real | Falta a foto do romaneio |
+| T-546 Desmama e categoria | real | |
+| T-550 Avaliação de pasto | real | Falta a foto com localização |
+| T-551 Chuva | real | |
+| T-552 Vedação | real | Só o consultor salva (matriz D-058) |
+| T-560 Sanitário | real | |
+| T-570 Tratos | real | |
+| T-580 Ações | real | Usa `acao_do_plano` da gestão; mostra só as da pessoa |
+| T-590 Voz | dados de exemplo | Cronômetro simulado e transcrição de exemplo; Confirmar bloqueado com o selo |
+| T-591 Como fazer | dados de exemplo | Guias de exemplo, sem vídeo e sem "Li e entendi" |
+| T-592 Pendências | real | Descartar só o que o servidor recusou e só o próprio |
 
-### Próximo passo
+### Falta
 
-1. Mesclar a `main` quando a migration da gestão entrar, refazer o ciclo do banco (`derrubar`, `subir`, `testar`, `tipos`, `semear`) e testar as ações; `banco:testar` só roda uma vez por banco.
-2. Conferir `tsc -b`, eslint, prettier e todos os testes; mesclar a `main` e subir o bloco 1.
-3. Criar `supabase/tests/central_campo.sql` (permissão por perfil, repetição, conflito, aprovação, revisão), incluir em `TESTES_ESTADO_FINAL` de `supabase/tests/replica_local/montar.sh`; seed de pluviômetros e ações; `modelo.md`.
-4. Plataforma do aparelho em `apps/central/src/plataforma/campo`: cofre Dexie, envio, sessão sem internet, fotos com a função `guardar-foto`, voz atrás de porta. Acrescentar `dexie` e `fake-indexeddb` em `apps/central/package.json`.
-5. Portão, casca S-04 e telas T-500 a T-592. Nenhuma tela foi codada nesta sessão.
-6. Teste no navegador em modo avião e por perfil.
-7. Tabela final tela × (real | dados de exemplo | falta).
+1. Fotos (D-729) em avaliação de pasto, morte e romaneio; a tabela `evento_foto` existe, a função `guardar-foto` não.
+2. Voz real (gravação e transcrição) e o conteúdo real do "Como fazer".
+3. PDF da batida, "aprovar e alocar" da transferência, linha do PAN no cartão do cocho e seletor de dia nos formulários de estoque e rebanho.
+4. Conferir no Paper, tela a tela, as telas de distribuição, estoque, rebanho e rotina (foram feitas por screenshot e pelo `DESIGN.md`).
 
 ### Não validado
 
-- `tsc -b` e eslint de contratos e domínio do campo passaram em `b557a407`; o eslint dos demais arquivos não foi conferido.
-- Testes completos de todos os pacotes depois de `b557a407`.
-- As três migrations contra um banco real, além do ciclo da suíte existente: ainda não há teste SQL próprio do campo.
-- Nenhuma tela conferida no Paper.
+- Teste por perfil no navegador além do capataz (os perfis estão cobertos nos testes de tela e no SQL).
+- O runtime de funções do Supabase local não sobe nesta VPS (o contêiner não confia no certificado do proxy e não baixa os pacotes npm). No teste do navegador, a função `registrar-eventos` rodou com o Deno da máquina atrás de um proxy local; o código é o mesmo.
+- Marcar ação do campo com `serialization_failure` (nova tentativa) não foi testado.
 
 ### Dúvidas para o dono
 
-1. Sanitário em `ml` ou `dose` não baixa estoque em kg.
-2. Distribuição sem sacos prontos é recusada quando há fórmula.
-3. Trato e sanitário sem saldo são recusados.
-4. Intervalo padrão da rota: 1 dia.
-5. Sugestões de categoria ignoram tourinho e touro.
-6. Transferência de lote inteiro também pede aprovação.
-7. Chuva conflita por retiro.
-8. Juntar linhas com uma sem pesagem deixa o resultado "sem pesagem".
-9. Decidir o próprio pedido foi bloqueado; a matriz deixa gerente aprovar e a D-055 fala em admin.
-10. Aprovações do campo e `pedido_de_aprovacao` se sobrepõem.
+Adotada a opção segura em cada uma:
+
+1. Vedação no campo: a matriz deixa só o consultor registrar. A fazenda deve poder vedar?
+2. Ações: cada pessoa vê só as suas. Admin e gerente devem ver as de todos?
+3. Cocho já lançado hoje: avisa e deixa lançar de novo. Bloquear ou virar edição?
+4. Contagem: um `estoque_ajuste` por insumo divergente. O certo é um por insumo ou um lote?
+5. Aviso de fórmula nova na batida: vale até a primeira batida com a nova versão. Ou por X dias?
+6. Falha de envio na rota conta como "faltam", não como "feito".
+7. Transferência com várias linhas: a primeira linha enche primeiro (alternativa: proporcional).
+8. Sanitário em `ml` ou `dose` não baixa estoque em kg.
+9. Distribuição sem sacos prontos é recusada quando há fórmula.
+10. Trato e sanitário sem saldo são recusados.
+11. Intervalo padrão da rota: 1 dia.
+12. Transferência de lote inteiro também pede aprovação.
+13. Decidir o próprio pedido é bloqueado; a matriz deixa o gerente aprovar e a D-055 fala em admin.
+14. Aprovações do campo e `pedido_de_aprovacao` da gestão se sobrepõem.
 
 ### Dados que só existem na VPS
 
-- Banco local `central-campo`: só seed, recriado por `pnpm banco:subir`, `pnpm banco:testar` (opcional) e `pnpm banco:semear`.
+- Banco local `central-campo`: só seed, recriado por `pnpm banco:derrubar`, `pnpm banco:subir`, `pnpm banco:testar` e `pnpm banco:semear` (com `CENTRAL_BANCO_PROJETO=central-campo`).
 - Deno 2.1.4 em pasta temporária: reinstalar com `npm i deno@2.1.4`.
-- Scripts auxiliares de ciclo e de lint em pasta temporária: só encadeiam comandos do projeto.
+- `apps/central/.env.production.local` (não versionado) aponta o build para o banco local, com a chave anônima local.
 
 ### Na nuvem
 
-A rede docker própria é desnecessária e o banco é recriado pelos comandos do projeto, com `CENTRAL_BANCO_PROJETO=central-campo`.
+A rede docker própria é desnecessária e o banco é recriado pelos comandos do projeto.
