@@ -15,6 +15,7 @@ const INTERVALO_DO_ENVIO_EM_MS = 60_000;
 export function useSincronizacao(fazendaId: string, autorId: string) {
   const { sincronizarCampo, conexao, agora } = useCasosDoCampo();
   const [online, setOnline] = useState(conexao.estaOnline());
+  const [semSinalDesde, setSemSinalDesde] = useState<number | null>(() => (conexao.estaOnline() ? null : agora()));
   const [envio, setEnvio] = useState<EstadoDoEnvio>({ tipo: 'parado', ultimoEnvioEm: null });
   const emAndamento = useRef(false);
 
@@ -36,9 +37,10 @@ export function useSincronizacao(fazendaId: string, autorId: string) {
       conexao.observar(() => {
         const ligado = conexao.estaOnline();
         setOnline(ligado);
+        setSemSinalDesde(ligado ? null : agora());
         if (ligado) void sincronizar();
       }),
-    [conexao, sincronizar],
+    [conexao, sincronizar, agora],
   );
 
   useEffect(() => {
@@ -53,5 +55,5 @@ export function useSincronizacao(fazendaId: string, autorId: string) {
     };
   }, [conexao, sincronizar]);
 
-  return { online, envio, sincronizar };
+  return { online, semSinalDesde, envio, sincronizar };
 }

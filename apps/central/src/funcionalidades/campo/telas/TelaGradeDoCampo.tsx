@@ -1,3 +1,4 @@
+import seloDaMaxima from '../componentes/selo-maxima.png';
 import { rotaDoCampo, type ModuloDoCampo } from '@central/dominio';
 import {
   BookOpen,
@@ -46,11 +47,12 @@ function CabecalhoDaGrade() {
   const papel = vinculo?.papel === 'usuario_fazenda' ? PERFIL_POR_EXTENSO[vinculo.perfil] : vinculo?.papel;
   return (
     <header className="flex h-15 shrink-0 items-center gap-2.5 border-b-2 border-foreground bg-card pr-2 pl-3">
+      <img src={seloDaMaxima} alt="Máxima Agronegócios" className="size-10 shrink-0 object-contain" />
       <div className="flex min-w-0 grow flex-col">
         <h1 className="truncate text-base leading-5 font-semibold">
           {retiro === undefined ? nomeDaFazenda : `${nomeDaFazenda} · ${retiro}`}
         </h1>
-        <p className="truncate text-base leading-5">{`${perfil.email.split('@')[0] ?? ''} · ${papel ?? ''}`}</p>
+        <p className="truncate text-base leading-5">{`${perfil.nome ?? perfil.email.split('@')[0] ?? ''} · ${papel ?? ''}`}</p>
       </div>
       <Link
         to={`/campo/${fazendaId}/menu`}

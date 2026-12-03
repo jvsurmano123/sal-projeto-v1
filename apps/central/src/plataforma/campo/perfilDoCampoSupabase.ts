@@ -62,6 +62,7 @@ async function lerAcessosDoUsuario(cliente: ClienteSupabase, usuarioId: string) 
     cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
     cliente.from('usuario_fazenda').select('fazenda_id, perfil, retiros').eq('usuario_id', usuarioId).eq('ativo', true),
     cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),
+    cliente.from('usuario').select('nome').eq('id', usuarioId).maybeSingle(),
   ]);
 }
 
@@ -72,8 +73,8 @@ export async function lerPerfilDoCampo(
   const lido = await lerUsuarioDaSessao(cliente);
   if (!lido.ok) return lido;
   const usuario = lido.valor;
-  const [vinculos, perfis, equipe] = await lerAcessosDoUsuario(cliente, usuario.id);
-  const comErro = [vinculos, perfis, equipe].find((resposta) => resposta.error !== null);
+  const [vinculos, perfis, equipe, cadastro] = await lerAcessosDoUsuario(cliente, usuario.id);
+  const comErro = [vinculos, perfis, equipe, cadastro].find((resposta) => resposta.error !== null);
   if (comErro !== undefined) return falha(falhaDaConsulta(comErro.status));
   const vinculosLidos = vinculosDasLinhas(vinculos.data ?? [], perfis.data ?? []);
   const fazendas = await lerNomesDasFazendas(cliente, [...new Set(vinculosLidos.map(({ fazendaId }) => fazendaId))]);
@@ -81,6 +82,7 @@ export async function lerPerfilDoCampo(
   return sucesso({
     usuarioId: usuario.id,
     email: usuario.email ?? '',
+    nome: cadastro.data?.nome ?? null,
     usuario: {
       id: usuario.id,
       vinculos: vinculosLidos,
