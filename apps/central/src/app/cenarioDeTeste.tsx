@@ -4,6 +4,7 @@ import type {
   FazendaDaPessoa,
   LeitorDaCarteira,
   LeitorDeVinculosNaFazenda,
+  PaginaDoCliente,
 } from '@central/aplicacao';
 import {
   paraInstante,
@@ -89,6 +90,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
   readonly gestao?: Partial<GestaoEmMemoria>;
+  readonly paginaDoCliente?: PaginaDoCliente;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -182,7 +184,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso(cenario.fazendasDaPessoa ?? [])) },
     ...nucleo,
     ...padroes,
-    paginaDoCliente: paginaDoClienteDeExemplo,
+    paginaDoCliente: cenario.paginaDoCliente ?? paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
   });
   const roteador = createMemoryRouter(

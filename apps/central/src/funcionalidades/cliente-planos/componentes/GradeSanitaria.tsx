@@ -59,6 +59,7 @@ function CelulaDaGrade(props: {
   readonly celula: Celula;
   readonly rotulo: string;
   readonly editando: 'sim' | 'nao';
+  readonly travada: 'sim' | 'nao';
   readonly aoAbrir: () => void;
   readonly aoFechar: () => void;
   readonly aoConfirmar: (texto: string) => void;
@@ -79,7 +80,7 @@ function CelulaDaGrade(props: {
       ) : (
         <button
           type="button"
-          disabled={celula?.obrigatoria === 'sim'}
+          disabled={props.travada === 'sim'}
           aria-label={celula === null ? `Preencher ${props.rotulo}` : `${props.rotulo}: ${celula.texto}`}
           onClick={props.aoAbrir}
           className="flex h-full min-h-14 w-full cursor-pointer flex-col items-start px-2 py-1 text-left break-words enabled:hover:bg-secondary disabled:cursor-not-allowed"
@@ -143,12 +144,13 @@ function LinhaVazia(props: { readonly aoPreencher: () => void }) {
 type AcoesDaGrade = {
   readonly aoEditar: (categoria: string, mes: number, texto: string) => void;
   readonly aoPreencher: (categoria: string) => void;
+  readonly aoAbrirCelula?: (categoria: string, mes: number) => void;
 };
 
 function LinhaDaCategoria(props: AcoesDaGrade & { readonly categoria: CategoriaDoCalendarioDaTelaDePlanos }) {
   const { categoria } = props;
   const [aberta, setAberta] = useState<number | undefined>();
-  const vazia = categoria.celulas.every((celula) => celula === null);
+  const vazia = props.aoAbrirCelula === undefined && categoria.celulas.every((celula) => celula === null);
   return (
     <tr className="border-t border-border align-top">
       <th scope="row" className="px-3 py-2 text-left">
@@ -168,8 +170,10 @@ function LinhaDaCategoria(props: AcoesDaGrade & { readonly categoria: CategoriaD
             celula={celula}
             rotulo={`${categoria.nome}, ${MESES[mes] ?? ''}`}
             editando={aberta === mes ? 'sim' : 'nao'}
+            travada={celula?.obrigatoria === 'sim' && props.aoAbrirCelula === undefined ? 'sim' : 'nao'}
             aoAbrir={() => {
-              setAberta(mes);
+              if (props.aoAbrirCelula === undefined) setAberta(mes);
+              else props.aoAbrirCelula(categoria.id, mes);
             }}
             aoFechar={() => {
               setAberta(undefined);
@@ -210,6 +214,7 @@ export function GradeSanitaria(
               categoria={categoria}
               aoEditar={props.aoEditar}
               aoPreencher={props.aoPreencher}
+              {...(props.aoAbrirCelula === undefined ? {} : { aoAbrirCelula: props.aoAbrirCelula })}
             />
           ))}
         </tbody>

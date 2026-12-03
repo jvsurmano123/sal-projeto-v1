@@ -6,6 +6,7 @@ import { relogioDoAparelho } from '../../relogio.ts';
 import { criarAdaptadoresDoNucleo } from './adaptadoresDoNucleo.ts';
 import { criarComandosDoNucleo, type ComandosDoNucleo } from './comandos.ts';
 import { criarLeitorDoFuso } from './cadastroDaPastagem.ts';
+import { criarGravadorDoCalendarioSanitario } from './gravadorDoCalendarioSanitario.ts';
 import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
@@ -38,7 +39,10 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
   const lerFuso = criarLeitorDoFuso(cliente);
   return {
     estoque: { saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho) },
-    planos: { calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }) },
+    planos: {
+      calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),
+      gravacaoDoCalendarioSanitario: criarGravadorDoCalendarioSanitario(cliente),
+    },
   };
 }
 

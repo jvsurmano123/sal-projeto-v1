@@ -1,3 +1,4 @@
+import type { Resultado } from '@central/dominio';
 import type { LeitorDaTela } from './portas.ts';
 
 export type SistemaDaTelaDePlanos = {
@@ -120,8 +121,31 @@ export type DadosDasMetasDaTelaDePlanos = {
   readonly opcionaisDisponiveis: readonly { readonly id: string; readonly nome: string }[];
 };
 
+export type FalhaDaGravacaoDaTela = { readonly codigo: string; readonly campo?: string };
+
+export type GravacaoDaTela = Promise<Resultado<unknown, FalhaDaGravacaoDaTela>>;
+
+export type PedidoDoRascunhoDoCalendario = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly revisao: number;
+  readonly itens: readonly ItemDoCalendarioDaTelaDePlanos[];
+};
+
+export type PedidoDePublicarCalendario = {
+  readonly fazendaId: string;
+  readonly ano: number;
+  readonly versaoEsperada: number | null;
+};
+
+export type GravadorDoCalendarioSanitario = {
+  readonly salvarRascunho: (pedido: PedidoDoRascunhoDoCalendario) => GravacaoDaTela;
+  readonly publicar: (pedido: PedidoDePublicarCalendario) => GravacaoDaTela;
+};
+
 export type LeitorPlanos = {
   readonly planoTatico: LeitorDaTela<DadosDoPlanoTaticoDaTelaDePlanos>;
   readonly calendarioSanitario: LeitorDaTela<DadosDoCalendarioSanitarioDaTelaDePlanos>;
+  readonly gravacaoDoCalendarioSanitario?: GravadorDoCalendarioSanitario;
   readonly metas: LeitorDaTela<DadosDasMetasDaTelaDePlanos>;
 };
