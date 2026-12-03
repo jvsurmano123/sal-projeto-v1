@@ -2812,6 +2812,7 @@ export type Database = {
         Args: { p_concluida_em: string; p_fazenda_id: string; p_revisor_id: string };
         Returns: Json;
       };
+      conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
       corrigir_categoria_do_lote_importado: {
         Args: {
           p_categoria_codigo: string;
@@ -2823,33 +2824,9 @@ export type Database = {
         };
         Returns: string;
       };
+      documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
-      guardar_parametros_do_pasto: {
-        Args: {
-          p_aee_fracao: number;
-          p_autor_id: string;
-          p_chave: string;
-          p_diferimento_kg_ms_ha?: number;
-          p_fazenda_id: string;
-          p_forrageira_codigo: string;
-          p_justificativa?: string;
-          p_oferta_forragem_aguas?: number;
-          p_oferta_forragem_seca?: number;
-          p_pasto_id: string;
-          p_producao_potencial_kg_ms_ha?: number;
-        };
-        Returns: string;
-      };
-      ler_lote_para_revisar: {
-        Args: { p_fazenda_id: string; p_lote_id: string };
-        Returns: {
-          categoria: string;
-          revisao: string;
-        }[];
-      };
-      conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
-      documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       gravar_conteudo_da_carga_suporte: {
         Args: {
           p_conteudo: Json;
@@ -2881,6 +2858,29 @@ export type Database = {
           >;
         };
         Returns: undefined;
+      };
+      guardar_parametros_do_pasto: {
+        Args: {
+          p_aee_fracao: number;
+          p_autor_id: string;
+          p_chave: string;
+          p_diferimento_kg_ms_ha?: number;
+          p_fazenda_id: string;
+          p_forrageira_codigo: string;
+          p_justificativa?: string;
+          p_oferta_forragem_aguas?: number;
+          p_oferta_forragem_seca?: number;
+          p_pasto_id: string;
+          p_producao_potencial_kg_ms_ha?: number;
+        };
+        Returns: string;
+      };
+      ler_lote_para_revisar: {
+        Args: { p_fazenda_id: string; p_lote_id: string };
+        Returns: {
+          categoria: string;
+          revisao: string;
+        }[];
       };
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
@@ -2914,19 +2914,6 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
-      registrar_vedacao_do_pasto: {
-        Args: {
-          p_autor_id: string;
-          p_chave: string;
-          p_fazenda_id: string;
-          p_fim: string;
-          p_inicio: string;
-          p_motivo: string;
-          p_pasto_id: string;
-          p_registrada_em: string;
-        };
-        Returns: string;
-      };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
@@ -2940,6 +2927,19 @@ export type Database = {
           p_id: string;
         };
         Returns: Json;
+      };
+      registrar_vedacao_do_pasto: {
+        Args: {
+          p_autor_id: string;
+          p_chave: string;
+          p_fazenda_id: string;
+          p_fim: string;
+          p_inicio: string;
+          p_motivo: string;
+          p_pasto_id: string;
+          p_registrada_em: string;
+        };
+        Returns: string;
       };
       salvar_rascunho_de_documento: {
         Args: {

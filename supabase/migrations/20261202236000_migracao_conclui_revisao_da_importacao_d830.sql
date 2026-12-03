@@ -19,6 +19,9 @@ CREATE POLICY revisao_concluida_le_equipe_maxima_da_carteira ON migracao.revisao
   FOR SELECT TO authenticated
   USING (migracao.e_equipe_maxima_da_fazenda(fazenda_id));
 
+CREATE POLICY exige_segundo_fator_da_equipe_maxima ON migracao.revisao_concluida AS RESTRICTIVE FOR SELECT TO authenticated
+  USING ((SELECT central.sessao_cumpre_o_segundo_fator()));
+
 REVOKE ALL ON migracao.revisao_concluida FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON migracao.revisao_concluida TO authenticated;
 GRANT SELECT, INSERT ON migracao.revisao_concluida TO service_role;

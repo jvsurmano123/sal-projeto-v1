@@ -17,7 +17,13 @@ import {
   criarRepositorioDeDocumentosDoAnoEmMemoria,
   criarRepositorioDeDocumentosEmMemoria,
 } from '@central/aplicacao/testes/lotacaoEmMemoria.ts';
-import { sucesso, versaoVigente, type DocumentoVersionado, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
+import {
+  sucesso,
+  versaoVigente,
+  type DocumentoVersionado,
+  type Resultado,
+  type UsuarioParaAutorizar,
+} from '@central/dominio';
 import {
   cabecasDeTeste,
   fracaoDeTeste,
