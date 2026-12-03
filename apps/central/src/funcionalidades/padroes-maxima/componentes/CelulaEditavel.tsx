@@ -26,14 +26,14 @@ export function CelulaEditavel(props: {
         ? 'border border-border bg-status-warning-soft'
         : 'border border-transparent bg-transparent hover:border-input';
   return (
-    <label className="relative flex items-center">
-      <span className="sr-only">{props.rotulo}</span>
+    <span className="relative flex items-center">
       {alterada ? (
         <span aria-hidden="true" className="absolute left-2 text-xs">
           •
         </span>
       ) : null}
       <input
+        aria-label={props.rotulo}
         value={texto}
         inputMode="decimal"
         aria-invalid={props.invalida === 'sim' ? true : undefined}
@@ -44,6 +44,6 @@ export function CelulaEditavel(props: {
         }}
         className={`h-9 w-24 rounded-none px-2 text-right text-sm tabular-nums ${classes}`}
       />
-    </label>
+    </span>
   );
 }

@@ -1,15 +1,7 @@
 import type { RouteObject } from 'react-router';
 import type { AreaDaFazenda, AreaDaMaxima } from '@central/dominio';
 import type { ReactNode } from 'react';
-import { CabecalhoDaPagina, MolduraDaPagina, PortaoDaArea, PortaoDaFazenda } from '../funcionalidades/casca';
-
-export function TelaEmMontagem({ titulo }: { readonly titulo: string }) {
-  return (
-    <MolduraDaPagina>
-      <CabecalhoDaPagina titulo={titulo}>Esta tela entra no próximo bloco.</CabecalhoDaPagina>
-    </MolduraDaPagina>
-  );
-}
+import { PortaoDaArea, PortaoDaFazenda } from '../funcionalidades/casca';
 
 export function daArea(area: AreaDaMaxima, rotas: Readonly<Record<string, ReactNode>>): RouteObject[] {
   return Object.entries(rotas).map(([path, tela]) => ({

@@ -179,6 +179,6 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('T-007 · o perfil mostra o papel real e o nome real da fazenda', async () => {
     await abrir('gerente', 'perfil');
-    expect(await screen.findByText('Gerente · Serra Dourada')).toBeTruthy();
+    expect((await screen.findAllByText('Gerente · Serra Dourada')).length).toBeGreaterThan(0);
   });
 });

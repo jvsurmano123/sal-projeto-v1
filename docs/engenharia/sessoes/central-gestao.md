@@ -40,18 +40,26 @@ Resultados antes dos últimos ajustes: Deno 79 testes ok; Vitest de plataforma e
 ## Em andamento, sem revisão e sem teste
 
 - `funcionalidades/consultor`, `fazenda-do-dono`, `gestao-regional`, `padroes-maxima` e `plataforma/memoria/exemplos`: trabalho parcial de subagentes interrompidos. Só passou por busca de chaves e de chamadas de rede (nada encontrado).
-- `app/rotasPorPapel.tsx` ainda usa `TelaEmMontagem`.
-- Nunca rodaram até o fim: `tsc -b` (passou de 10 minutos na VPS), eslint final, testes de rotina, administracao, comum, casca, acesso e das telas dos subagentes, `banco:testar` com 58 tabelas e a conferência no navegador.
+- As rotas dessas telas já estão ligadas e a `TelaEmMontagem` foi removida.
+- Nunca rodaram até o fim: eslint, formatação, `pnpm arquitetura`, Deno e `banco:testar` na versão atual, e a conferência no navegador.
+
+Última rodada (antes das correções abaixo): testes de consultor, fazenda-do-dono, gestao-regional, padroes-maxima, rotina, administracao, comum, casca, acesso e `app`: 241 passaram e 3 falharam (T-007 do perfil da fazenda; duas da T-601). `tsc -b`: 2 erros (`FormularioDaAcao.tsx:157` e `Consultor.test.tsx:54`).
+Correções feitas e não testadas: `origem` aceita `undefined` em `FormularioDaAcao`; `CelulaEditavel` usa `aria-label` no campo; testes do consultor e do perfil da fazenda ajustados. O comando foi interrompido: confira se as quatro estão no código. O teste do consultor espera que a gaveta tenha `role="dialog"`. Alguns testes usam `as HTML…`, que o eslint pode recusar.
 
 ## Próximo passo
 
 1. `tsc -b`, eslint, Vitest, `pnpm arquitetura`, Deno e banco; corrigir.
-2. Revisar e terminar as telas dos subagentes, ligar as rotas e remover `TelaEmMontagem`.
+2. Revisar as telas dos subagentes contra o protótipo.
 3. Integrar `origin/main` (regenerar `banco.gerado.ts` com `pnpm banco:tipos` se conflitar) e subir à `main`.
 4. Conferir no navegador com consultor, gestor, diretoria, dono e gerente.
 5. Relatório final: tela × (real | dados de exemplo | falta).
 
-Combinar com a sessão Campo: foi pedido que ela não crie `central.acao`, porque `acao_do_plano` já existe; `pedido_de_aprovacao` cobre os quatro tipos. Leitura não confirmada.
+## Acerto pendente com a sessão Campo
+
+- Ações: o Campo tira `central.acao` da migration dele e passa a ler e gravar `central.acao_do_plano` (marcar feita: `situacao`, `feita_por`, `feita_em` e `versao + 1`). Ele precisa saber quando a migration 20261203300000 entra na `main`; ainda sem resposta.
+- Aprovações: no campo, o pedido é o próprio evento em `aguardando_aprovacao`, e `decidir-lancamento` aplica a mudança no rebanho ou no estoque. Proposta do Campo: a T-403 lista também esses eventos e chama `decidir-lancamento`; `pedido_de_aprovacao` fica para pedidos que não vêm do campo. Ainda sem resposta; minha recomendação é aceitar, e a sobreposição é dúvida para o dono.
+- Acesso: o Campo não mexeu em `PortaoDeAcesso` nem em `decidirAcessoACentral`; `/campo` terá portão próprio sem internet. Ele deve acrescentar uma linha em `TelaEntrar`.
+- Cliente: sem flag nova; rotas em `app/rotasDoCliente.tsx`, página `/fazendas/:fazendaId`. Pode subir `centralCompleta`.
 
 ## Dúvidas para o dono
 

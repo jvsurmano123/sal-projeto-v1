@@ -20,7 +20,7 @@ const PRAZO_SUGERIDO = 7;
 export type OrigemDaNovaAcao = Pick<AcaoDoPlano, 'origem' | 'origemId' | 'titulo'> & { readonly fazendaId: string };
 
 type Props = {
-  readonly origem?: OrigemDaNovaAcao;
+  readonly origem?: OrigemDaNovaAcao | undefined;
   readonly aoFechar: () => void;
   readonly aoGravar: () => void;
 };

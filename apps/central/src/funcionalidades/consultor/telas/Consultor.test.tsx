@@ -1,4 +1,4 @@
-import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 
@@ -50,8 +50,8 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Lançar despesa' }));
     digitar('Dia (dd/mm)', '28/11');
     digitar('Valor (R$)', '40');
-    const botoes = screen.getAllByRole('button', { name: 'Lançar despesa' });
-    fireEvent.click(botoes[botoes.length - 1] ?? botoes[0]);
+    const gaveta = within(screen.getByRole('dialog'));
+    fireEvent.click(gaveta.getByRole('button', { name: 'Lançar despesa' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
     expect(screen.getByText('28/11')).toBeTruthy();
   });
