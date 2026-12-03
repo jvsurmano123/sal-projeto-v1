@@ -29,7 +29,7 @@ describe('T-550 · avaliação de pasto', () => {
     fireEvent.change(await screen.findByLabelText('Pasto'), { target: { value: I.pastoBuriti } });
     fireEvent.click(screen.getByRole('radio', { name: 'Degradado' }));
     fireEvent.click(screen.getByRole('radio', { name: '2' }));
-    fireEvent.change(screen.getByLabelText('Altura do capim'), { target: { value: '28' } });
+    fireEvent.change(screen.getByLabelText('Altura'), { target: { value: '28' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar avaliação' }));
     const fila = await esperarNaFila(cofre, 1);
     expect(fila[0]).toMatchObject({
@@ -53,10 +53,10 @@ describe('T-551 · chuva', () => {
     });
   });
 
-  it('"não lido" tira o pluviômetro da leitura e o botão pede a chuva', async () => {
+  it('pluviômetro em branco fica "não lido" e o botão pede a chuva', async () => {
     await abrir('pasto/chuva');
     fireEvent.change(await screen.findByLabelText('Retiro'), { target: { value: I.retiroNorte } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Não lido' }));
+    expect(await screen.findByText(/não lido hoje/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Informe a chuva lida' })).toBeTruthy();
   });
 
@@ -76,7 +76,7 @@ describe('T-551 · chuva', () => {
     });
     await abrir('pasto/chuva', { pacote });
     fireEvent.change(await screen.findByLabelText('Retiro'), { target: { value: I.retiroNorte } });
-    expect(await screen.findByText('Mês: 20,0 mm')).toBeTruthy();
+    expect(await screen.findByText('não lido hoje · mês: 20 mm')).toBeTruthy();
   });
 });
 
@@ -84,8 +84,8 @@ describe('T-552 · vedação de pasto', () => {
   it('o consultor responsável salva a vedação com início, fim e motivo', async () => {
     const { cofre } = await abrirComoConsultor('pasto/vedacao');
     fireEvent.change(await screen.findByLabelText('Pasto'), { target: { value: I.pastoBuriti } });
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '2026-12-10' } });
-    fireEvent.change(screen.getByLabelText('Fim'), { target: { value: '2026-12-20' } });
+    fireEvent.change(screen.getByLabelText('Começa'), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText('Termina'), { target: { value: '2026-12-20' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Reforma' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar vedação' }));
     const fila = await esperarNaFila(cofre, 1);
@@ -98,8 +98,8 @@ describe('T-552 · vedação de pasto', () => {
   it('período que se sobrepõe a outra vedação mostra o erro e não entra na fila', async () => {
     const { cofre } = await abrirComoConsultor('pasto/vedacao');
     fireEvent.change(await screen.findByLabelText('Pasto'), { target: { value: I.pastoIpe } });
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '2027-03-01' } });
-    fireEvent.change(screen.getByLabelText('Fim'), { target: { value: '2027-03-05' } });
+    fireEvent.change(screen.getByLabelText('Começa'), { target: { value: '2027-03-01' } });
+    fireEvent.change(screen.getByLabelText('Termina'), { target: { value: '2027-03-05' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar vedação' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Já existe uma vedação');
     expect((await cofre.lerFila(I.fazenda)).length).toBe(0);

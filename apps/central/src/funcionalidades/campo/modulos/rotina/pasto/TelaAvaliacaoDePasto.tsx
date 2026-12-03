@@ -1,4 +1,3 @@
-import { Camera } from 'lucide-react';
 import { useState } from 'react';
 import { diaCurto } from '../../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
@@ -6,9 +5,10 @@ import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { AvisoDeErro } from '../compartilhado/AvisoDeErro.tsx';
 import { RodapeDaRotina } from '../compartilhado/RodapeDaRotina.tsx';
 import { SeletorNativo } from '../compartilhado/SeletorNativo.tsx';
+import { opcoesDePasto } from '../compartilhado/opcoesDePasto.ts';
 import { useLancar } from '../compartilhado/useLancar.ts';
 import { AVALIACAO_VAZIA, payloadDaAvaliacao, type RascunhoDaAvaliacao } from './avaliacao.ts';
-import { CamposDaEstrutura, CamposDoCapim } from './CamposDaAvaliacao.tsx';
+import { CamposDaEstrutura, CamposDoCapim, FotosDaAvaliacao } from './CamposDaAvaliacao.tsx';
 
 export const prancheta = 'T-550' as const;
 
@@ -48,14 +48,11 @@ export function TelaAvaliacaoDePasto() {
         aoEscolher={(pastoId) => {
           mudar({ pastoId });
         }}
-        opcoes={pastos.map(({ id, nome }) => ({ valor: id, rotulo: nome }))}
+        opcoes={opcoesDePasto(campo.foto, retiroId)}
       />
       <CamposDoCapim avaliacao={avaliacao} mudar={mudar} />
       <CamposDaEstrutura avaliacao={avaliacao} mudar={mudar} />
-      <p className="flex items-start gap-2 border-2 border-dashed border-input bg-secondary p-3 text-base leading-6">
-        <Camera aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
-        Fotos com localização ainda não estão disponíveis nesta versão.
-      </p>
+      <FotosDaAvaliacao />
       <AvisoDeErro estado={estado} />
     </TelaDoCampo>
   );

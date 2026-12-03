@@ -1,7 +1,10 @@
-import { CampoDeTexto, NumeroComUnidade } from '@central/ui';
-import { CAMPO_DE_CAMPO, NUMERO_DE_CAMPO } from '../compartilhado/classes.ts';
+import { Camera } from 'lucide-react';
+import { CaixaDeNumero } from '../compartilhado/CaixaDeNumero.tsx';
+import { CaixaDeTexto } from '../compartilhado/CaixaDeTexto.tsx';
+import { ROTULO_DE_CAMPO } from '../compartilhado/classes.ts';
 import { EscolhaEmBotoes } from '../compartilhado/EscolhaEmBotoes.tsx';
-import { GRUPOS_DA_AVALIACAO, type RascunhoDaAvaliacao } from './avaliacao.ts';
+import { GRUPOS_DA_ESTRUTURA, GRUPOS_DO_SOLO, type RascunhoDaAvaliacao } from './avaliacao.ts';
+import { CaixaDeEscolha, LinhaDeEscolha } from './EscolhasNativas.tsx';
 
 type Props = {
   readonly avaliacao: RascunhoDaAvaliacao;
@@ -9,6 +12,45 @@ type Props = {
 };
 
 const INFESTACAO = ['0', '1', '2', '3', '4', '5'].map((valor) => ({ valor, rotulo: valor }));
+
+function CamposDeInvasoras({ avaliacao, mudar }: Props) {
+  return (
+    <div className="flex flex-col gap-2">
+      <EscolhaEmBotoes
+        segmentada
+        rotulo="Invasoras · infestação 0 a 5"
+        valor={avaliacao.infestacao}
+        aoEscolher={(infestacao) => {
+          mudar({ infestacao });
+        }}
+        opcoes={INFESTACAO}
+      />
+      <CaixaDeTexto
+        compacta
+        nome="Quais invasoras"
+        placeholder="Perfil: quais invasoras"
+        valor={avaliacao.invasoras}
+        aoMudar={(invasoras) => {
+          mudar({ invasoras });
+        }}
+      />
+      <EscolhaEmBotoes
+        segmentada
+        rotulo="Perfil das invasoras"
+        valor={avaliacao.perfilInvasoras ?? 'nenhum'}
+        aoEscolher={(valor) => {
+          mudar({ perfilInvasoras: valor === 'nenhum' ? null : valor });
+        }}
+        opcoes={[
+          { valor: 'nenhum', rotulo: 'Sem' },
+          { valor: 'baixa', rotulo: 'Baixa' },
+          { valor: 'media', rotulo: 'Média' },
+          { valor: 'alta', rotulo: 'Alta' },
+        ]}
+      />
+    </div>
+  );
+}
 
 export function CamposDoCapim({ avaliacao, mudar }: Props) {
   return (
@@ -25,44 +67,17 @@ export function CamposDoCapim({ avaliacao, mudar }: Props) {
           { valor: 'ruim', rotulo: 'Degradado' },
         ]}
       />
-      <NumeroComUnidade
-        rotulo="Altura do capim"
+      <CaixaDeNumero
+        compacta
+        rotulo="Altura"
+        nome="Altura do capim"
         unidade="cm"
-        value={avaliacao.alturaCm}
-        onChange={(evento) => {
-          mudar({ alturaCm: evento.target.value });
+        valor={avaliacao.alturaCm}
+        aoMudar={(alturaCm) => {
+          mudar({ alturaCm });
         }}
-        className={NUMERO_DE_CAMPO}
       />
-      <EscolhaEmBotoes
-        rotulo="Invasoras · infestação 0 a 5"
-        valor={avaliacao.infestacao}
-        aoEscolher={(infestacao) => {
-          mudar({ infestacao });
-        }}
-        opcoes={INFESTACAO}
-      />
-      <CampoDeTexto
-        rotulo="Quais invasoras"
-        value={avaliacao.invasoras}
-        onChange={(evento) => {
-          mudar({ invasoras: evento.target.value });
-        }}
-        className={CAMPO_DE_CAMPO}
-      />
-      <EscolhaEmBotoes
-        rotulo="Perfil das invasoras"
-        valor={avaliacao.perfilInvasoras ?? 'nenhum'}
-        aoEscolher={(valor) => {
-          mudar({ perfilInvasoras: valor === 'nenhum' ? null : valor });
-        }}
-        opcoes={[
-          { valor: 'nenhum', rotulo: 'Sem' },
-          { valor: 'baixa', rotulo: 'Baixa' },
-          { valor: 'media', rotulo: 'Média' },
-          { valor: 'alta', rotulo: 'Alta' },
-        ]}
-      />
+      <CamposDeInvasoras avaliacao={avaliacao} mudar={mudar} />
     </>
   );
 }
@@ -70,34 +85,79 @@ export function CamposDoCapim({ avaliacao, mudar }: Props) {
 export function CamposDaEstrutura({ avaliacao, mudar }: Props) {
   return (
     <>
-      <NumeroComUnidade
-        rotulo="Solo exposto"
-        unidade="%"
-        value={avaliacao.soloExpostoPct}
-        onChange={(evento) => {
-          mudar({ soloExpostoPct: evento.target.value });
-        }}
-        className={NUMERO_DE_CAMPO}
-      />
-      {GRUPOS_DA_AVALIACAO.map(({ campo, rotulo, opcoes }) => (
-        <EscolhaEmBotoes
-          key={campo}
-          rotulo={rotulo}
-          valor={avaliacao[campo]}
-          aoEscolher={(valor) => {
-            mudar({ [campo]: valor });
+      <div className="flex gap-2">
+        <CaixaDeNumero
+          compacta
+          className="flex-1"
+          rotulo="Solo exposto"
+          unidade="%"
+          valor={avaliacao.soloExpostoPct}
+          aoMudar={(soloExpostoPct) => {
+            mudar({ soloExpostoPct });
           }}
-          opcoes={opcoes}
         />
-      ))}
-      <CampoDeTexto
-        rotulo="Área de agricultura? Qual cultura"
-        value={avaliacao.agricultura}
-        onChange={(evento) => {
-          mudar({ agricultura: evento.target.value });
-        }}
-        className={CAMPO_DE_CAMPO}
-      />
+        {GRUPOS_DO_SOLO.map(({ campo, rotulo, opcoes }) => (
+          <CaixaDeEscolha
+            key={campo}
+            rotulo={rotulo}
+            valor={avaliacao[campo]}
+            opcoes={opcoes}
+            aoEscolher={(valor) => {
+              mudar({ [campo]: valor });
+            }}
+          />
+        ))}
+      </div>
+      <section aria-label="Estrutura" className="flex flex-col gap-2">
+        <h2 className={`font-body ${ROTULO_DE_CAMPO}`}>Estrutura</h2>
+        <div className="flex flex-col border border-border bg-card">
+          {GRUPOS_DA_ESTRUTURA.map(({ campo, rotulo, opcoes }) => (
+            <LinhaDeEscolha
+              key={campo}
+              rotulo={rotulo}
+              valor={avaliacao[campo]}
+              opcoes={opcoes}
+              aoEscolher={(valor) => {
+                mudar({ [campo]: valor });
+              }}
+            />
+          ))}
+          <label className="flex min-h-13 items-center justify-between gap-3 px-3 text-base text-foreground">
+            Área de agricultura?
+            <input
+              type="text"
+              placeholder="Não"
+              aria-label="Área de agricultura? Qual cultura"
+              value={avaliacao.agricultura}
+              onChange={(evento) => {
+                mudar({ agricultura: evento.target.value });
+              }}
+              className="h-13 min-w-0 flex-1 bg-transparent text-right font-semibold outline-none placeholder:text-foreground"
+            />
+          </label>
+        </div>
+      </section>
     </>
+  );
+}
+
+export function FotosDaAvaliacao() {
+  return (
+    <section aria-label="Fotos com localização" className="flex flex-col gap-2">
+      <h2 className={`font-body ${ROTULO_DE_CAMPO}`}>Fotos com localização</h2>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          disabled
+          className="flex size-24 shrink-0 cursor-not-allowed flex-col items-center justify-center gap-1 border-2 border-dashed border-foreground bg-card text-base font-semibold text-foreground"
+        >
+          <Camera aria-hidden="true" size={26} />
+          Tirar foto
+        </button>
+        <p className="text-base leading-5 text-foreground">
+          Fotos com localização ainda não estão disponíveis nesta versão.
+        </p>
+      </div>
+    </section>
   );
 }

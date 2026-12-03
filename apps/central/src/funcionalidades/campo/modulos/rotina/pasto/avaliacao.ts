@@ -53,7 +53,7 @@ const BOM_REGULAR_RUIM = <C extends 'cerca' | 'aguada'>(campo: C, rotulo: string
   ],
 });
 
-export const GRUPOS_DA_AVALIACAO = [
+export const GRUPOS_DO_SOLO = [
   {
     campo: 'cupins',
     rotulo: 'Cupins',
@@ -72,6 +72,9 @@ export const GRUPOS_DA_AVALIACAO = [
       { valor: 'muita', rotulo: 'Muita' },
     ],
   } satisfies GrupoDeEscolha<'erosao'>,
+];
+
+export const GRUPOS_DA_ESTRUTURA = [
   BOM_REGULAR_RUIM('cerca', 'Cerca'),
   {
     campo: 'cocho',
