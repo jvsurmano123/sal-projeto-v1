@@ -31,7 +31,7 @@ Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `9
 ### Feito
 
 - Banco: migrations `20261203201000`, `20261203202000` e `20261203203000`; teste `supabase/tests/central_campo.sql` com 13 cenários (envio aceito, reenvio sem duplicar, mesma chave com outro conteúdo, sequência velha, outro aparelho vira revisão, decidir aprova e fecha a revisão, decidir de novo, vaqueiro baixa o pacote, vaqueiro não chama função de servidor, admin de outra fazenda e sem vínculo não veem nada, anônimo recusado). `banco:testar` verde com a gestão junto (67 tabelas no schema `central`).
-- Edge Functions `registrar-eventos` e `decidir-lancamento`, com a composição em `_compartilhado/composicao.ts`. Deno: 81 testes, 0 falhas.
+- Edge Functions `registrar-eventos`, `decidir-lancamento` e `guardar-foto` (bucket privado `campo-fotos`), com a composição em `_compartilhado/composicao.ts`. Deno: 102 testes, 0 falhas.
 - Aparelho (`apps/central/src/plataforma/campo`): cofre Dexie (IndexedDB) idempotente, perfil guardado para abrir sem internet, envio automático (ao abrir, ao voltar o sinal e a cada 60 s), id do aparelho e leitura do perfil com prazo de 5 s.
 - Portão do campo fora do `PortaoDeAcesso`: `/campo` abre sem internet com o último perfil guardado.
 - Telas e componentes do campo, com 78 testes de tela que conferem o payload na fila.
@@ -54,12 +54,12 @@ Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `9
 | T-532 Contagem | real | Gerente vai para aprovação |
 | T-540 Rebanho | real | |
 | T-541 Nascimento | real | Falta "ao pé · era" no total |
-| T-542 Morte | real | Falta a foto (D-729) |
+| T-542 Morte | real | Falta a captura da foto no celular (D-729); a função `guardar-foto` está pronta |
 | T-543 Transferência | real | Falta a tela "aprovar e alocar" do outro retiro e o botão de voz |
 | T-544 Pesagem | real | Amostra por linha, não um campo único |
-| T-545 Compra, venda e abate | real | Falta a foto do romaneio |
+| T-545 Compra, venda e abate | real | Falta a captura da foto do romaneio no celular (D-729) |
 | T-546 Desmama e categoria | real | |
-| T-550 Avaliação de pasto | real | Falta a foto com localização |
+| T-550 Avaliação de pasto | real | Falta a captura da foto com localização no celular (D-729) |
 | T-551 Chuva | real | |
 | T-552 Vedação | real | Só o consultor salva (matriz D-058) |
 | T-560 Sanitário | real | |
@@ -71,7 +71,7 @@ Registro de 03/12/2026. O bloco do campo está na `main` (merges `7e44da4d` e `9
 
 ### Falta
 
-1. Fotos (D-729) em avaliação de pasto, morte e romaneio; a tabela `evento_foto` existe, a função `guardar-foto` não.
+1. Fotos (D-729) em avaliação de pasto, morte e romaneio; a função `guardar-foto` (bucket privado `campo-fotos`, idempotente, recusa foto de outra pessoa) está feita e testada; falta a captura e a fila de envio no celular, só no Wi-Fi.
 2. Voz real (gravação e transcrição) e o conteúdo real do "Como fazer".
 3. PDF da batida e "aprovar e alocar" da transferência.
 4. Corrigir lançamento recusado: feito para a distribuição (cocho e sacos, caso A). Os outros tipos só têm tentar de novo e descartar. O caso B (ajuste com o lote mudado) é decisão do gerente na revisão.
