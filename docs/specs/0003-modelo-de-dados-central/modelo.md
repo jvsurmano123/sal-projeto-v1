@@ -99,6 +99,13 @@ O modelo tem **cinco camadas**:
 - `periodo_vedacao` (D-331, D-917): fazenda_id, pasto_id, inicio, fim (obrigatório e maior ou igual ao início), motivo (`vedacao` | `reforma`), evento_id (o evento `vedacao` que o criou, D-707), ativo (falso quando o evento é anulado) e criado_em. A Edge Function `registrar-vedacao` (issue 342) grava por `central.registrar_vedacao_do_pasto` (só `service_role`): a chave do comando é o `id` do evento `vedacao` (dia do fato = início), e repetir a chave não cria outro período (ENG-090).
 - As duas tabelas: leitura por `vinculo_fazenda`, escrita só pela Edge Function (`service_role`), sem DELETE (trigger).
 
+**Cadastro de pastos pela Central (migration `20261203100000`, sessão Cliente e planos).**
+
+- `central.guardar_pasto` (só `service_role`), chamada pela Edge Function `guardar-pasto`: cadastra (modo `cadastrar`) ou altera (modo `alterar`) nome, retiro e área oficial. A chave do pasto é gerada no aparelho; repetir a chave com o mesmo conteúdo devolve o `criado_em` já gravado e com outro conteúdo é recusado (ENG-090). Recusa nome repetido entre pastos ativos da fazenda (sem diferença de maiúsculas e espaços) e retiro de outra fazenda (D-820). Grava o autor para a auditoria (D-216).
+- `central.inativar_pastos` (só `service_role`), chamada pela Edge Function `inativar-pastos`: inativa vários pastos de uma vez; recusa pasto de outra fazenda e pasto com lote ativo (D-820). Não apaga: o pasto fica com `ativo = false` e o histórico fica.
+- `central.ler_suplemento_atual_dos_lotes` (leitura de `authenticated`): o suplemento atual de cada lote vindo da importação do app atual, para a tela do PAN mostrar o "uso atual".
+- `central.ler_revisao_da_importacao` (leitura de `authenticated`, `SECURITY DEFINER`; só responde à equipe Máxima da fazenda com o segundo fator cumprido, D-740): o resumo da revisão da importação de uma fazenda (lotes, pastos e pendências), usado na revisão do consultor (D-830).
+
 ## 5. Padrões Máxima (versionados, D-046 a D-048)
 
 Cada conjunto de padrões é publicado pela diretoria técnica como uma **versão** (`padrao_versao`: tipo, número, vigente_desde, publicado_por, notas). As tabelas de conteúdo apontam para a versão. Cálculos e planos guardam o `padrao_versao_id` usado (D-722).
