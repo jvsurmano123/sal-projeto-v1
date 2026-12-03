@@ -45,6 +45,29 @@ function tipoEscolhido(texto: string): DespesaDoFormulario['tipo'] {
   return texto === 'Hospedagem' || texto === 'Alimentação' ? texto : 'Pedágio';
 }
 
+function FotoDaDespesa(props: {
+  readonly foto: FotoDoRecibo;
+  readonly recibo: Formulario['recibo'];
+  readonly mudar: (parte: Partial<Formulario>) => void;
+}) {
+  if (props.foto === 'indisponivel') {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Foto do recibo: o envio de arquivo ainda não está ligado. A despesa fica como &quot;falta foto&quot;.
+      </p>
+    );
+  }
+  return (
+    <Marcador
+      rotulo="Foto do recibo anexada"
+      checked={props.recibo === 'sim'}
+      aoMudar={(marcado) => {
+        props.mudar({ recibo: marcado ? 'sim' : 'nao' });
+      }}
+    />
+  );
+}
+
 function CamposDaDespesa(props: {
   readonly formulario: Formulario;
   readonly visitas: ReadonlyArray<VisitaDaDespesa>;
@@ -97,19 +120,7 @@ function CamposDaDespesa(props: {
         }}
         erro={erroDoValor}
       />
-      {props.foto === 'marcador' ? (
-        <Marcador
-          rotulo="Foto do recibo anexada"
-          checked={formulario.recibo === 'sim'}
-          aoMudar={(marcado) => {
-            mudar({ recibo: marcado ? 'sim' : 'nao' });
-          }}
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Foto do recibo: o envio de arquivo ainda não está ligado. A despesa fica como &quot;falta foto&quot;.
-        </p>
-      )}
+      <FotoDaDespesa foto={props.foto} recibo={formulario.recibo} mudar={mudar} />
     </>
   );
 }

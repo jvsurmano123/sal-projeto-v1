@@ -182,6 +182,13 @@ function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {
   });
 }
 
+function leitoresOpcionaisDo(cenario: CenarioDaCentral) {
+  return {
+    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
+    ...(cenario.consultor === undefined ? {} : { consultor: cenario.consultor }),
+  };
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -212,8 +219,7 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     gestao: gestaoDo(cenario),
     acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
     padroesDocumentais: cenario.padroesDocumentais ?? padroesDocumentaisDo(cenario, relogio),
-    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
-    ...(cenario.consultor === undefined ? {} : { consultor: cenario.consultor }),
+    ...leitoresOpcionaisDo(cenario),
   });
   const roteador = createMemoryRouter(
     montarRotas({
