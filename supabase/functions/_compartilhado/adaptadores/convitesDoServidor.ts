@@ -1,0 +1,28 @@
+import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
+import { criarClienteDoServidor } from './clienteDoServidor.ts';
+import {
+  cofreDeTokensDoServidor,
+  criarContasDeAcessoSupabase,
+  criarRepositorioDeConvitesSupabase,
+} from './convitesSupabase.ts';
+import { escreverLogNoConsole } from './escritorDeLogNoConsole.ts';
+import { novoIdDeRequisicao } from './ids.ts';
+import { criarLeitorDoUsuarioSupabase } from './leitorDoUsuarioSupabase.ts';
+import { agoraEmMsDoServidor, relogioDoServidor } from './relogio.ts';
+import { ligarConvites, type ServidorDeConvites } from '../convites.ts';
+import type { DependenciasDaFuncaoPublica } from '../manipuladorPublico.ts';
+
+export function comporServidorPublico(): DependenciasDaFuncaoPublica {
+  return { escreverLog: escreverLogNoConsole, agoraEmMs: agoraEmMsDoServidor, novoIdDeRequisicao };
+}
+
+export function comporConvites(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDeConvites {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarConvites({
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+    convites: criarRepositorioDeConvitesSupabase(cliente),
+    cofre: cofreDeTokensDoServidor,
+    contas: criarContasDeAcessoSupabase(cliente),
+    relogio: relogioDoServidor,
+  });
+}

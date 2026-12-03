@@ -1,7 +1,8 @@
 import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
+import { numero } from '../../../componentes/formatos.ts';
 import type { SituacaoDaDesmama, ValoresDaDesmama } from '../regrasDaDesmama.ts';
 import { CampoDeCabecas } from './CampoDeCabecas.tsx';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { LinhaDoLote } from './LinhaDoLote.tsx';
 import { LoteEDia } from './LoteEDia.tsx';
 
@@ -45,6 +46,8 @@ function Origem({ foto, lotes, valores, situacao, mudar }: PropsCamposDaDesmama)
 }
 
 function Destino({ lotes, valores, situacao, mudar }: PropsCamposDaDesmama) {
+  const categoria = situacao.categorias.find(({ id }) => id === valores.paraId);
+  const nomeDoLote = situacao.lote?.nome ?? 'lote';
   return (
     <>
       <CampoDeSelecao
@@ -54,11 +57,17 @@ function Destino({ lotes, valores, situacao, mudar }: PropsCamposDaDesmama) {
           mudar({ paraId });
         }}
         vazio="Escolha a categoria"
-        opcoes={situacao.categorias.map((categoria) => ({ valor: categoria.id, rotulo: categoria.nome }))}
+        opcoes={situacao.categorias.map((nova) => ({ valor: nova.id, rotulo: nova.nome }))}
       />
+      {categoria !== undefined && situacao.cabecas !== null && situacao.cabecas > 0 ? (
+        <p className="flex justify-between gap-2 border border-border bg-card p-3.5 text-base leading-5">
+          <span>{`${numero(situacao.cabecas)} cab`}</span>
+          <span className="font-semibold">{`→ ${categoria.nome}`}</span>
+        </p>
+      ) : null}
       {valores.modo === 'desmama' ? (
         <CampoDeSelecao
-          rotulo="Lote de destino"
+          rotulo="Para qual lote vão?"
           valor={valores.destinoId}
           aoMudar={(destinoId) => {
             mudar({ destinoId });
@@ -67,6 +76,7 @@ function Destino({ lotes, valores, situacao, mudar }: PropsCamposDaDesmama) {
           opcoes={lotes
             .filter(({ id }) => id !== valores.loteId)
             .map((lote) => ({ valor: lote.id, rotulo: lote.nome }))}
+          dica={`Os animais que não mudam ficam no ${nomeDoLote}. Para mudar de pasto, faça uma transferência depois.`}
         />
       ) : null}
     </>
@@ -75,9 +85,9 @@ function Destino({ lotes, valores, situacao, mudar }: PropsCamposDaDesmama) {
 
 export function CamposDaDesmama(props: PropsCamposDaDesmama) {
   return (
-    <div className="flex flex-col gap-4 pt-4">
+    <>
       <Origem {...props} />
       <Destino {...props} />
-    </div>
+    </>
   );
 }

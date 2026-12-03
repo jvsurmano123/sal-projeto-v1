@@ -1,6 +1,8 @@
 export type GuiaDeExemplo = {
   readonly id: string;
   readonly titulo: string;
+  readonly assunto: string;
+  readonly referencia: string;
   readonly duracao: string;
   readonly passos: ReadonlyArray<string>;
 };
@@ -8,32 +10,39 @@ export type GuiaDeExemplo = {
 export const GUIAS_DE_EXEMPLO: ReadonlyArray<GuiaDeExemplo> = [
   {
     id: 'distribuicao',
-    titulo: 'Como lançar a distribuição',
-    duracao: '2 min',
+    titulo: 'Abastecer o cocho',
+    assunto: 'Distribuição',
+    referencia: 'POP 04 · versão 2 · Máxima',
+    duracao: '2:40',
     passos: [
-      'Abra Distribuição e escolha o cocho.',
-      'Informe os sacos colocados.',
-      'Toque em Salvar. Funciona sem sinal.',
+      'Limpe a sobra velha e a água parada.',
+      'Coloque os sacos da instrução. Se faltar, lance o que colocou.',
+      'Feche os sacos vazios e leve embora.',
+      'Lance no app perto do cocho (guarda a localização).',
     ],
   },
   {
     id: 'chuva',
     titulo: 'Como ler o pluviômetro',
-    duracao: '1 min',
+    assunto: 'Chuva',
+    referencia: 'POP 07 · versão 1 · Máxima',
+    duracao: '1:10',
     passos: [
       'Leia o nível antes de esvaziar o pluviômetro.',
       'Digite os milímetros em Pasto, Chuva.',
-      'Se não leu, toque em Não lido.',
+      'Se não leu, deixe em branco: fica "não lido".',
     ],
   },
   {
     id: 'sanitario',
     titulo: 'Como dar baixa no sanitário',
-    duracao: '2 min',
+    assunto: 'Sanitário',
+    referencia: 'POP 11 · versão 3 · Máxima',
+    duracao: '2:05',
     passos: [
       'Abra Sanitário e ache o lote.',
       'Confira quantas cabeças foram feitas.',
-      'Toque em Dar baixa. Se foi parte do lote, mude a quantidade.',
+      'Toque em Salvar. Se foi parte do lote, mude a quantidade.',
     ],
   },
 ];

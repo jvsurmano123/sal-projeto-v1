@@ -1,5 +1,7 @@
 import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import { criarDescartarDoCampo } from './descartarDoCampo.ts';
+import { criarTentarDeNovoNoCampo } from './tentarDeNovoNoCampo.ts';
+import { criarCorrigirNoCampo } from './corrigirNoCampo.ts';
 import { criarLancarNoCampo } from './lancarNoCampo.ts';
 import { criarLerCampo } from './lerCampo.ts';
 import type { CofreDoCampo, ServidorDoCampo } from './portas.ts';
@@ -41,6 +43,8 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     lancarNoCampo: criarLancarNoCampo({ cofre, relogio, ids }),
     sincronizarCampo: criarSincronizarCampo({ cofre, servidor, relogio }),
     descartarDoCampo: criarDescartarDoCampo({ cofre }),
+    tentarDeNovoNoCampo: criarTentarDeNovoNoCampo({ cofre }),
+    corrigirNoCampo: criarCorrigirNoCampo({ cofre }),
     observarCampo: cofre.observar,
     transcreverVoz: voz.transcrever,
     conexao,

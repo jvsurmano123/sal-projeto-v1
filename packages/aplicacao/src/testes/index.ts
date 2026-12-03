@@ -133,3 +133,18 @@ export {
 } from './entregaEmMemoria.ts';
 export { AGORA_NO_CAMPO, criarCofreDoCampoEmMemoria, criarLancamentosEmMemoria } from './lancamentosEmMemoria.ts';
 export { criarGestaoEmMemoria, type GestaoEmMemoria } from './gestaoEmMemoria.ts';
+export {
+  criarPadroesDocumentaisEmMemoria,
+  type OpcoesDosPadroesDocumentaisEmMemoria,
+  type PadroesDocumentaisEmMemoria,
+} from './padroesDocumentaisEmMemoria.ts';
+export {
+  criarAcessoEmMemoria,
+  criarCofreEmMemoria,
+  criarContasEmMemoria,
+  criarRepositorioDeConvitesEmMemoria,
+  resumoEmMemoria,
+  TERMO_EM_MEMORIA,
+  type OpcoesDoAcessoEmMemoria,
+} from './acessoEmMemoria.ts';
+export { CONTEUDOS_DA_VERSAO_1_DOS_PADROES, padroesDocumentaisNaVersao1 } from './padroesDocumentaisNaVersao1.ts';

@@ -1,5 +1,5 @@
 import type { Contrato, PedidoDeAprovacao, PessoaDaFazenda, UsuarioParaAutorizar } from '@central/dominio';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirCentral, abrirComoPapel, ADMIN_DA_FAZENDA_DE_TESTE, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
 
@@ -101,9 +101,41 @@ describe('T-406 · D-716 · equipe e permissões', () => {
   it('capataz sem retiro é recusado com explicação', async () => {
     abrirFazenda('admin', '/fazenda/f1/equipe');
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Zé Carlos' }));
-    fireEvent.click(screen.getByLabelText('Barreiro'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByLabelText('Barreiro'));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar acesso' }));
     expect(await screen.findByText('O capataz precisa de pelo menos um retiro.')).toBeTruthy();
+  });
+});
+
+async function cartaoDosConvites(): Promise<HTMLElement> {
+  const titulo = await screen.findByRole('heading', { name: 'Convidar para a fazenda' });
+  const cartao = titulo.closest('section');
+  if (cartao === null) throw new Error('O cartão de convites sumiu.');
+  return cartao;
+}
+
+describe('T-406 · D-053 · convite da equipe da fazenda', () => {
+  it('o dono cria o convite, vê o link para copiar e pode cancelar', async () => {
+    abrirFazenda('admin', '/fazenda/f1/equipe');
+    const convites = await cartaoDosConvites();
+    fireEvent.change(within(convites).getByLabelText('Nome'), { target: { value: 'Maria Souza' } });
+    fireEvent.change(within(convites).getByLabelText('E-mail'), { target: { value: 'maria@fazenda.test' } });
+    fireEvent.click(within(convites).getByRole('button', { name: 'Criar convite' }));
+    expect(await within(convites).findByText(/\/convite\/token-/)).toBeTruthy();
+    fireEvent.click(await within(convites).findByRole('button', { name: 'Cancelar convite' }));
+    await waitFor(() => {
+      expect(within(convites).queryByRole('button', { name: 'Cancelar convite' })).toBeNull();
+    });
+  });
+
+  it('capataz sem retiro não vira convite', async () => {
+    abrirFazenda('admin', '/fazenda/f1/equipe');
+    const convites = await cartaoDosConvites();
+    fireEvent.change(within(convites).getByLabelText('Nome'), { target: { value: 'Tonho' } });
+    fireEvent.change(within(convites).getByLabelText('E-mail'), { target: { value: 'tonho@fazenda.test' } });
+    fireEvent.change(within(convites).getByLabelText('Papel'), { target: { value: 'capataz' } });
+    fireEvent.click(within(convites).getByRole('button', { name: 'Criar convite' }));
+    expect(await within(convites).findByText('Marque o retiro do capataz.')).toBeTruthy();
   });
 });
 
@@ -121,7 +153,8 @@ describe('T-304 · D-622 · contratos', () => {
     });
     expect(await screen.findByText('Vence em 43 dias')).toBeTruthy();
     expect(screen.getAllByText(/9\.800,00/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Renovar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Vence em 43 dias/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar renovação' }));
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar contrato' }));
     expect(await screen.findByText('Nenhum contrato aqui')).toBeTruthy();
   });

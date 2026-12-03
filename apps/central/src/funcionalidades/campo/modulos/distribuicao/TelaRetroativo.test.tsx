@@ -24,7 +24,7 @@ describe('T-513 · lançamento retroativo (só admin)', () => {
     });
     fireEvent.click(await screen.findByRole('switch', { name: 'Modo correção' }));
     expect(await screen.findByText('Modo correção ligado')).toBeTruthy();
-    expect(screen.getByText(/Cochos de qua, 02\/12/)).toBeTruthy();
+    expect(screen.getByText(/Cochos de 02\/12/)).toBeTruthy();
     fireEvent.click(await screen.findByRole('link', { name: /Cocho do Buriti/ }));
     fireEvent.click(await screen.findByRole('button', { name: /^Salvar · / }));
     await waitFor(async () => {

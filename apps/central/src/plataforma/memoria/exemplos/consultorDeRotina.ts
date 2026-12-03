@@ -2,15 +2,19 @@ import type {
   ConhecimentoDoConsultor,
   ConversaDoAssistente,
   DespesasDoMes,
-  ResultadoDeBusca,
+  BuscaDoConsultor,
 } from '../../../funcionalidades/consultor/tipos.ts';
 
 export const DESPESAS: DespesasDoMes = {
+  origem: 'exemplo',
   mes: 'novembro 2026',
-  prazoDeEnvio: '05/12',
-  aprovador: 'Paulo Mendes',
-  mesAnterior: 'aprovado em 06/11 e pago no reembolso',
+  hoje: '2026-11-30',
+  envio: { prazo: '05/12', aprovador: 'Paulo Mendes', mesAnterior: 'aprovado em 06/11 e pago no reembolso' },
   valorPorKm: 1.1,
+  visitas: [
+    { id: 'Santa Luzia · Boa Vista', rotulo: 'Santa Luzia · Boa Vista' },
+    { id: 'Rio Manso · Pecuária Rio Manso', rotulo: 'Rio Manso · Pecuária Rio Manso' },
+  ],
   lancamentos: [
     {
       id: 'd1',
@@ -123,16 +127,19 @@ export const CONVERSA: ConversaDoAssistente = {
   ],
 };
 
-export const BUSCA: ReadonlyArray<ResultadoDeBusca> = [
-  { id: 'b1', tipo: 'cliente', titulo: 'Agropecuária Santa Luzia', contexto: 'Cliente · 2 fazendas' },
-  { id: 'b2', tipo: 'fazenda', titulo: 'Fazenda Boa Vista', contexto: 'Santa Luzia · Nova Xavantina, MT' },
-  { id: 'b3', tipo: 'lote', titulo: 'Lote Garrote 07', contexto: 'Fazenda Boa Vista · Pasto Aroeira 1' },
-  { id: 'b4', tipo: 'pasto', titulo: 'Pasto Aroeira 3', contexto: 'Fazenda Rio Manso · Retiro Sede' },
-  {
-    id: 'b5',
-    tipo: 'entrega',
-    titulo: 'Fechamento de consumo · out/2026',
-    contexto: 'Fazenda Boa Vista · entregue 08/11',
-  },
-  { id: 'b6', tipo: 'documento', titulo: 'Contrato de consultoria', contexto: 'Pecuária Rio Manso · vence em 2027' },
-];
+export const BUSCA: BuscaDoConsultor = {
+  origem: 'exemplo',
+  resultados: [
+    { id: 'b1', tipo: 'cliente', titulo: 'Agropecuária Santa Luzia', contexto: 'Cliente · 2 fazendas' },
+    { id: 'b2', tipo: 'fazenda', titulo: 'Fazenda Boa Vista', contexto: 'Santa Luzia · Nova Xavantina, MT' },
+    { id: 'b3', tipo: 'lote', titulo: 'Lote Garrote 07', contexto: 'Fazenda Boa Vista · Pasto Aroeira 1' },
+    { id: 'b4', tipo: 'pasto', titulo: 'Pasto Aroeira 3', contexto: 'Fazenda Rio Manso · Retiro Sede' },
+    {
+      id: 'b5',
+      tipo: 'entrega',
+      titulo: 'Fechamento de consumo · out/2026',
+      contexto: 'Fazenda Boa Vista · entregue 08/11',
+    },
+    { id: 'b6', tipo: 'documento', titulo: 'Contrato de consultoria', contexto: 'Pecuária Rio Manso · vence em 2027' },
+  ],
+};

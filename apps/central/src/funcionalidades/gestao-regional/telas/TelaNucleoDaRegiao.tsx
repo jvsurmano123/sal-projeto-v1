@@ -9,6 +9,7 @@ import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravad
 import { GraficoDoNucleo } from '../componentes/GraficoDoNucleo.tsx';
 import { TabelaDoNucleo, totaisPorMes } from '../componentes/TabelaDoNucleo.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { AgrupamentoDoNucleo, NucleoDaRegiaoDeExemplo } from '../tipos.ts';
 
 export const prancheta = 'T-302' as const;
@@ -74,10 +75,12 @@ export function TelaNucleoDaRegiao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerNucleoDaRegiao);
   const aviso = useNadaGravado();
+  const topo = topoDaLeitura(leitura.situacao, () => ' · só previsão (D-118)');
   return (
     <MolduraDaPagina>
       <TopoDaTela
-        sobretitulo="Gestão · Centro-Oeste · só previsão (D-118)"
+        sobretitulo={topo.sobretitulo}
+        origem={topo.origem}
         titulo="Previsão de núcleo"
         acao={
           <Botao

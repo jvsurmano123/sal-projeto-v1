@@ -58,8 +58,16 @@ export function FormularioDeContagem() {
         />
       }
     >
-      <p className="text-base leading-6">
-        {`Conte o que tem no depósito. O saldo passa a ser o valor contado${comAprovacao ? ' e a diferença vai para a aprovação do dono.' : '.'}`}
+      <p className="text-base leading-5">
+        Conte o que tem no depósito. O saldo passa a ser o valor contado
+        {comAprovacao ? (
+          <>
+            {' '}
+            e a diferença vai para a <strong>aprovação do dono</strong>.
+          </>
+        ) : (
+          '.'
+        )}
       </p>
       {resumo.linhas.map(({ insumo, entrada, contado }) => (
         <LinhaDaContagem
@@ -72,7 +80,7 @@ export function FormularioDeContagem() {
           }}
         />
       ))}
-      <p className="text-base leading-6">
+      <p className="text-base leading-5">
         Funciona sem sinal: a contagem fica guardada no aparelho e é enviada quando tiver internet.
       </p>
       <ErroDoSalvar situacao={situacao} />

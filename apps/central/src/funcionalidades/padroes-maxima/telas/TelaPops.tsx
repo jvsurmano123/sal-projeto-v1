@@ -1,16 +1,18 @@
 import { Botao } from '@central/ui';
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, Escolha, useLeitura } from '../../comum';
-import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
+import type { ConteudoDosPops, ProcedimentoOperacional } from '@central/dominio';
+import { Cartao, Escolha } from '../../comum';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
-import type { BlocoDoPop, PopDeExemplo } from '../tiposDosEditores.ts';
+import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
+import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
+import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
+import type { BlocoDoPop } from '../tiposDosEditores.ts';
 
 export const prancheta = 'T-611' as const;
 
 const LIMITE_DO_ROTULO = 20;
+const MODULOS_DO_CAMPO = ['Batida', 'Distribuição', 'Estoque', 'Sanitário', 'Rebanho', 'Pasto', 'Tratos'];
 
 function ComRotulo({ texto }: { readonly texto: string }) {
   const corte = texto.indexOf(':');
@@ -99,28 +101,32 @@ function Corpo(props: { readonly blocos: ReadonlyArray<BlocoDoPop>; readonly aoF
   );
 }
 
-function Propriedades(props: { readonly exemplo: PopDeExemplo }) {
-  const [modulo, setModulo] = useState(props.exemplo.moduloDoCampo);
-  const [quemVe, setQuemVe] = useState(props.exemplo.quemVe);
+function Propriedades(props: {
+  readonly pop: ProcedimentoOperacional;
+  readonly aoMudar: (pop: ProcedimentoOperacional) => void;
+}) {
+  const { pop } = props;
   return (
     <Cartao>
       <h2 className="font-body text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Propriedades</h2>
       <Escolha
         rotulo="Módulo do campo"
-        valor={modulo}
-        opcoes={props.exemplo.modulosDoCampo.map((valor) => ({ valor, rotulo: valor }))}
-        aoMudar={setModulo}
+        valor={pop.moduloDoCampo}
+        opcoes={MODULOS_DO_CAMPO.map((valor) => ({ valor, rotulo: valor }))}
+        aoMudar={(moduloDoCampo) => {
+          props.aoMudar({ ...pop, moduloDoCampo });
+        }}
       />
       <div className="flex flex-col gap-1.5">
         <span className="text-rotulo font-medium">Quem vê</span>
         <ul className="flex flex-wrap gap-2">
-          {quemVe.map((papel) => (
+          {pop.quemVe.map((papel) => (
             <li key={papel}>
               <button
                 type="button"
                 aria-label={`Remover ${papel}`}
                 onClick={() => {
-                  setQuemVe((atuais) => atuais.filter((outro) => outro !== papel));
+                  props.aoMudar({ ...pop, quemVe: pop.quemVe.filter((outro) => outro !== papel) });
                 }}
                 className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-foreground px-2.5 text-[13px] font-medium text-background"
               >
@@ -134,62 +140,94 @@ function Propriedades(props: { readonly exemplo: PopDeExemplo }) {
       <p className="text-sm">
         <span className="font-medium">Mídia</span>
         <br />
-        <span className="text-muted-foreground">{props.exemplo.midia}</span>
+        <span className="text-muted-foreground">{pop.midia === '' ? 'Sem mídia anexada.' : pop.midia}</span>
       </p>
       <p className="text-sm">
         <span className="font-medium">Vínculo</span>
         <br />
-        <span className="text-muted-foreground">{props.exemplo.vinculo}</span>
+        <span className="text-muted-foreground">{pop.vinculo}</span>
       </p>
     </Cartao>
   );
 }
 
-function Editor({ exemplo }: { readonly exemplo: PopDeExemplo }) {
-  const aviso = useNadaGravado();
+function comPop(conteudo: ConteudoDosPops, pop: ProcedimentoOperacional): ConteudoDosPops {
+  return { ...conteudo, pops: conteudo.pops.map((outro) => (outro.codigo === pop.codigo ? pop : outro)) };
+}
+
+function contarAlteracoes(conteudo: ConteudoDosPops, publicado: ConteudoDosPops | null): number {
+  return conteudo.pops.filter((pop) => {
+    const original = publicado?.pops.find(({ codigo }) => codigo === pop.codigo);
+    return original === undefined || JSON.stringify(original) !== JSON.stringify(pop);
+  }).length;
+}
+
+function AvisoDoRecurso({ recurso }: { readonly recurso: string | null }) {
+  if (recurso === null) return null;
+  return (
+    <p role="status" className="border-l-3 border-status-info bg-status-info-soft p-3 text-[13px] leading-[18px]">
+      <span className="font-semibold">{recurso}:</span> ainda não disponível nesta versão da Central. Nada mudou no POP.
+    </p>
+  );
+}
+
+function Editor({ tela, gravacao }: EditorDoPadrao<'pops'>) {
+  const [conteudo, setConteudo] = useState(tela.inicial);
+  const [recurso, setRecurso] = useState<string | null>(null);
+  const pop = conteudo.pops[0];
+  const motivo = motivoParaNaoPublicar(conteudo);
   return (
     <CorpoDoPadrao
-      codigo={`T-611 POPs › ${exemplo.codigo}`}
-      titulo={exemplo.titulo}
-      documento={exemplo.documento}
-      alteracoes={exemplo.documento.alteracoesIniciais}
+      codigo={`T-611 POPs › ${pop?.codigo ?? 'sem POP'}`}
+      titulo={pop?.titulo ?? 'POPs'}
+      documento={tela.documento}
+      alteracoes={contarAlteracoes(conteudo, tela.publicado)}
+      gravacao={gravacaoNaBarra(gravacao, conteudo)}
+      {...(motivo === undefined ? {} : { motivoParaNaoPublicar: motivo })}
     >
-      {() => (
-        <>
-          <div className="flex justify-end">
-            <Botao
-              variante="texto"
-              onClick={() => {
-                aviso.registrar('Prévia no celular pedida');
-              }}
-            >
-              Prévia no celular
-            </Botao>
-          </div>
-          <AvisoNadaGravado acao={aviso.acao} />
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <Corpo
-              blocos={exemplo.blocos}
-              aoFormatar={(formato) => {
-                aviso.registrar(`Formatação "${formato}" pedida`);
-              }}
-            />
-            <Propriedades exemplo={exemplo} />
-          </div>
-        </>
-      )}
+      {() =>
+        pop === undefined ? (
+          <p className="border border-dashed border-muted-foreground bg-secondary p-4 text-sm">
+            Nenhum POP publicado ainda.
+          </p>
+        ) : (
+          <>
+            <div className="flex justify-end">
+              <Botao
+                variante="texto"
+                onClick={() => {
+                  setRecurso('Prévia no celular');
+                }}
+              >
+                Prévia no celular
+              </Botao>
+            </div>
+            <AvisoDoRecurso recurso={recurso} />
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Corpo
+                blocos={pop.blocos}
+                aoFormatar={(formato) => {
+                  setRecurso(`Formatação "${formato}"`);
+                }}
+              />
+              <Propriedades
+                pop={pop}
+                aoMudar={(mudado) => {
+                  setConteudo((atual) => comPop(atual, mudado));
+                }}
+              />
+            </div>
+          </>
+        )
+      }
     </CorpoDoPadrao>
   );
 }
 
 export function TelaPops() {
-  const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.padroes.lerPop);
   return (
-    <MolduraDaPagina>
-      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo o POP…">
-        {(exemplo) => <Editor exemplo={exemplo} />}
-      </ConteudoDaLeitura>
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="pops" rotulo="Abrindo o POP…">
+      {(editor) => <Editor {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }

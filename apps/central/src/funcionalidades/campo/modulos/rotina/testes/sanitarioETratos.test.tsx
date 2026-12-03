@@ -7,8 +7,7 @@ afterEach(cleanup);
 describe('T-560 · sanitário do mês', () => {
   it('mostra o lote a fazer e dá baixa em todas as cabeças que faltam', async () => {
     const { cofre } = await abrir('sanitario');
-    expect((await screen.findAllByText('A fazer')).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Dar baixa em Garrotes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar · 100 cab' }));
     const fila = await esperarNaFila(cofre, 1);
     expect(fila[0]).toMatchObject({
       tipo: 'aplicacao_sanitaria',
@@ -18,8 +17,8 @@ describe('T-560 · sanitário do mês', () => {
 
   it('baixa parcial deixa o lote como parcial com quantas faltam', async () => {
     const { cofre } = await abrir('sanitario');
-    fireEvent.change(await screen.findByLabelText('Cabeças em Garrotes'), { target: { value: '40' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Dar baixa em Garrotes' }));
+    fireEvent.change(await screen.findByLabelText('Quantas aplicou hoje?'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar · 40 cab' }));
     const fila = await esperarNaFila(cofre, 1);
     expect(fila[0]).toMatchObject({ tipo: 'aplicacao_sanitaria', payload: { cabecas: 40 } });
     expect(await screen.findByText('Parcial · faltam 60')).toBeTruthy();
@@ -27,18 +26,17 @@ describe('T-560 · sanitário do mês', () => {
 
   it('mais cabeças do que faltam trava o botão e não entra na fila', async () => {
     const { cofre } = await abrir('sanitario');
-    fireEvent.change(await screen.findByLabelText('Cabeças em Garrotes'), { target: { value: '500' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Dar baixa em Garrotes' }));
+    fireEvent.change(await screen.findByLabelText('Quantas aplicou hoje?'), { target: { value: '500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'No máximo 100 cabeças' }));
     expect((await cofre.lerFila(I.fazenda)).length).toBe(0);
-    expect(screen.getByText('No máximo 100 cabeças')).toBeTruthy();
   });
 });
 
 describe('T-570 · tratos', () => {
   it('dá baixa na operação inteira com a quantidade pela dose', async () => {
     const { cofre } = await abrir('tratos');
-    expect(await screen.findByText('Adubação')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Dar baixa em Adubação' }));
+    expect(await screen.findByText(/Adubação/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar · 30 ha' }));
     const fila = await esperarNaFila(cofre, 1);
     expect(fila[0]).toMatchObject({
       tipo: 'trato_executado',
@@ -48,11 +46,11 @@ describe('T-570 · tratos', () => {
 
   it('baixa parcial recalcula a quantidade e mostra planejado × feito', async () => {
     const { cofre } = await abrir('tratos');
-    fireEvent.change(await screen.findByLabelText('Área feita em Adubação'), { target: { value: '10' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Dar baixa em Adubação' }));
+    fireEvent.change(await screen.findByLabelText('Área feita'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar · 10 ha' }));
     const fila = await esperarNaFila(cofre, 1);
     expect(fila[0]).toMatchObject({ payload: { areaFeitaHa: 10, quantidadeKg: 20 } });
-    expect(await screen.findByText('Parcial')).toBeTruthy();
-    expect(screen.getByText('10,00 ha · 20,0 kg')).toBeTruthy();
+    expect(await screen.findByText('Feito: 10 ha')).toBeTruthy();
+    expect(screen.getByText('Falta: 20 ha')).toBeTruthy();
   });
 });

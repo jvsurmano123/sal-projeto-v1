@@ -1,9 +1,11 @@
 import { paraInstante, sucesso } from '@central/dominio';
 import {
+  criarAcessoEmMemoria,
   criarAutenticadorEmMemoria,
   criarCanalDaEntregaEmMemoria,
   criarGeradorDeIdsFixosEmMemoria,
   criarGestaoEmMemoria,
+  criarPadroesDocumentaisEmMemoria,
   criarConfiancaEmMemoria,
   criarLeitorDaCarteiraEmMemoria,
   criarPanDaFazendaExemploEmMemoria,
@@ -52,6 +54,11 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
         autor: { id: 'u', vinculos: [], equipeMaxima: [] },
         agora: '2026-12-02T15:00:00Z',
       }),
+      padroesDocumentais: criarPadroesDocumentaisEmMemoria({
+        autor: { id: 'u', vinculos: [], equipeMaxima: [] },
+        relogio,
+      }),
+      acesso: criarAcessoEmMemoria().adaptadores,
     });
 
     render(

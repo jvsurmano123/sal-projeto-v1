@@ -1,11 +1,11 @@
-import { CampoDeTexto } from '@central/ui';
 import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import type { SituacaoDaMorte, ValoresDaMorte } from '../regrasDaMorte.ts';
 import { CampoDeCabecas } from './CampoDeCabecas.tsx';
 import { CampoDeObservacao } from './CampoDeObservacao.tsx';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CausasDaMorte } from './CausasDaMorte.tsx';
 import { LinhaDoLote } from './LinhaDoLote.tsx';
 import { LoteEDia } from './LoteEDia.tsx';
+import { TextoDoCampo } from './TextoDoCampo.tsx';
 
 export type PropsCamposDaMorte = {
   readonly foto: PacoteDoCampo;
@@ -15,9 +15,35 @@ export type PropsCamposDaMorte = {
   readonly mudar: (mudanca: Partial<ValoresDaMorte>) => void;
 };
 
+function Causa({ foto, valores, situacao, mudar }: Omit<PropsCamposDaMorte, 'lotes'>) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-base leading-5 font-semibold">Causa</span>
+      <CausasDaMorte
+        causas={foto.causasDeMorte}
+        causaId={valores.causaId}
+        aoEscolher={(causaId) => {
+          mudar({ causaId });
+        }}
+      />
+      {situacao.causa?.exigeDescricao === true ? (
+        <TextoDoCampo
+          rotulo="Descreva a causa"
+          rotuloOculto
+          valor={valores.descricao}
+          aoMudar={(descricao) => {
+            mudar({ descricao });
+          }}
+          dica="Se não está na lista, escolha Outra e escreva."
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function CamposDaMorte({ foto, lotes, valores, situacao, mudar }: PropsCamposDaMorte) {
   return (
-    <>
+    <div className="flex flex-col gap-4.5">
       <LoteEDia
         lotes={lotes}
         valor={valores.loteId}
@@ -33,39 +59,23 @@ export function CamposDaMorte({ foto, lotes, valores, situacao, mudar }: PropsCa
           mudar({ linhaId });
         }}
         rotulo="Linha da composição"
+        dica='Raça e sexo podem ficar "não informar".'
       />
       <CampoDeCabecas
-        rotulo="Quantos morreram"
+        rotulo="Quantas cabeças?"
         valor={valores.quantidade}
         aoMudar={(quantidade) => {
           mudar({ quantidade });
         }}
         erro={situacao.erroDaQuantidade}
       />
-      <CampoDeSelecao
-        rotulo="Causa"
-        valor={valores.causaId}
-        aoMudar={(causaId) => {
-          mudar({ causaId });
-        }}
-        vazio="Escolha a causa"
-        opcoes={foto.causasDeMorte.map((causa) => ({ valor: causa.id, rotulo: causa.nome }))}
-      />
-      {situacao.causa?.exigeDescricao === true ? (
-        <CampoDeTexto
-          rotulo="Descreva a causa"
-          value={valores.descricao}
-          onChange={(evento) => {
-            mudar({ descricao: evento.target.value });
-          }}
-        />
-      ) : null}
+      <Causa foto={foto} valores={valores} situacao={situacao} mudar={mudar} />
       <CampoDeObservacao
         valor={valores.observacao}
         aoMudar={(observacao) => {
           mudar({ observacao });
         }}
       />
-    </>
+    </div>
   );
 }

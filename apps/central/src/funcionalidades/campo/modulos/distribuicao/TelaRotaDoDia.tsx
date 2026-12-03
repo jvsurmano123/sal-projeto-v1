@@ -12,29 +12,35 @@ import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
 
 export const prancheta = 'T-512' as const;
 
-const MARCA = 'flex size-9 shrink-0 items-center justify-center rounded-full text-base font-bold';
+const MARCA = 'flex size-8 shrink-0 items-center justify-center rounded-full text-base font-bold';
 
-function Marca({ item, posicao }: { readonly item: ItemDaRota; readonly posicao: number }) {
+type PropsDaMarca = { readonly item: ItemDaRota; readonly posicao: number; readonly proxima: boolean };
+
+function Marca({ item, posicao, proxima }: PropsDaMarca) {
   if (!foiLancada(item)) {
-    return <span className={cn(MARCA, 'border-2 border-foreground bg-card')}>{posicao}</span>;
+    return (
+      <span className={cn(MARCA, 'border-2', proxima ? 'border-primary text-primary' : 'border-foreground')}>
+        {posicao}
+      </span>
+    );
   }
   if (deuProblema(item)) {
     return (
       <span className={cn(MARCA, 'bg-status-danger text-primary-foreground')}>
-        <X aria-label="Falha no envio" size={20} />
+        <X aria-label="Falha no envio" size={16} strokeWidth={3} />
       </span>
     );
   }
   if (estaNoAparelho(item)) {
     return (
       <span className={cn(MARCA, 'bg-status-offline text-primary-foreground')}>
-        <Download aria-label="Salvo no aparelho" size={20} />
+        <Download aria-label="Salvo no aparelho" size={16} strokeWidth={2.5} />
       </span>
     );
   }
   return (
     <span className={cn(MARCA, 'bg-status-ok text-primary-foreground')}>
-      <Check aria-label="Enviado" size={20} />
+      <Check aria-label="Enviado" size={16} strokeWidth={3} />
     </span>
   );
 }
@@ -48,6 +54,39 @@ function descricao({ parada, situacao }: ItemDaRota): string {
   if (parada.instrucao.tipo === 'sacos')
     return `${sacosPorExtenso(parada.instrucao.sacos)} de ${parada.suplemento.nome}`;
   return parada.instrucao.tipo === 'sem_plano' ? 'sem plano · lançar livre' : 'sem peso do saco · peça o cadastro';
+}
+
+type PropsDaLinha = {
+  readonly item: ItemDaRota;
+  readonly posicao: number;
+  readonly proxima: boolean;
+  readonly para: string;
+};
+
+function LinhaDaRota({ item, posicao, proxima, para }: PropsDaLinha) {
+  return (
+    <Link
+      to={para}
+      className={cn(
+        'flex items-center gap-3 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground',
+        proxima ? 'min-h-18 border-2 border-primary bg-card px-3' : 'min-h-15 border-b border-border',
+      )}
+    >
+      <Marca item={item} posicao={posicao} proxima={proxima} />
+      <span className="flex min-w-0 grow flex-col">
+        {proxima ? (
+          <span className="text-base leading-4 font-semibold tracking-widest text-primary uppercase">Próxima</span>
+        ) : null}
+        <span className="text-base leading-5 font-semibold">{`${item.parada.cocho.nome} · ${item.parada.lote.nome}`}</span>
+        <span className={cn('text-base leading-5', deuProblema(item) && 'font-semibold text-status-danger')}>
+          {descricao(item)}
+        </span>
+      </span>
+      {proxima ? (
+        <ChevronRight aria-hidden="true" size={22} strokeWidth={2.5} className="shrink-0 text-primary" />
+      ) : null}
+    </Link>
+  );
 }
 
 export function TelaRotaDoDia() {
@@ -65,31 +104,16 @@ export function TelaRotaDoDia() {
   return (
     <TelaDoCampo titulo="Rota do dia" subtitulo={`${rota.retiroNome} · ${diaCurto(rota.dia)}`} voltarPara={voltar}>
       <ResumoDaRota itens={rota.itens} />
-      <h2 className="text-base leading-5 font-semibold tracking-wider uppercase">Na ordem da rota</h2>
-      <ol className="flex flex-col">
+      <h2 className="font-body text-base leading-5 font-semibold tracking-widest uppercase">Na ordem da rota</h2>
+      <ol className="-mt-2 flex flex-col">
         {rota.itens.map((item, indice) => (
           <li key={chaveDaParada(item.parada)}>
-            <Link
-              to={caminhoDaParada(voltar, item.parada)}
-              className={cn(
-                'flex min-h-16 items-center gap-3 border-b border-border px-1 py-3 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground',
-                indice === proxima && 'border-2 border-primary bg-card px-3',
-              )}
-            >
-              <Marca item={item} posicao={indice + 1} />
-              <span className="flex min-w-0 grow flex-col">
-                {indice === proxima ? (
-                  <span className="text-base leading-5 font-semibold tracking-wider text-primary uppercase">
-                    Próxima
-                  </span>
-                ) : null}
-                <span className="text-lg leading-6 font-semibold">{`${item.parada.cocho.nome} · ${item.parada.lote.nome}`}</span>
-                <span className={cn('text-base leading-5', deuProblema(item) && 'font-semibold text-status-danger')}>
-                  {descricao(item)}
-                </span>
-              </span>
-              <ChevronRight aria-hidden="true" size={20} className="shrink-0 text-primary" />
-            </Link>
+            <LinhaDaRota
+              item={item}
+              posicao={indice + 1}
+              proxima={indice === proxima}
+              para={caminhoDaParada(voltar, item.parada)}
+            />
           </li>
         ))}
       </ol>

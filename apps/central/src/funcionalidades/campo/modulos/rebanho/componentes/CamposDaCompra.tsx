@@ -1,9 +1,10 @@
 import type { PacoteDoCampo } from '@central/dominio';
-import { CampoDeTexto, NumeroComUnidade } from '@central/ui';
 import { categoriasDaCompra, type ValoresDaCompra } from '../regrasDaCompra.ts';
 import { CampoDeCabecas } from './CampoDeCabecas.tsx';
-import { CampoDeSelecao } from './CampoDeSelecao.tsx';
+import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { DiaDoFato } from './DiaDoFato.tsx';
+import { NumeroDoCampo } from '../../../componentes/NumeroDoCampo.tsx';
+import { TextoDoCampo } from './TextoDoCampo.tsx';
 
 export type PropsCamposDaCompra = {
   readonly foto: PacoteDoCampo;
@@ -15,8 +16,9 @@ export function CamposDoDestinoDaCompra({ foto, valores, mudar }: PropsCamposDaC
   const lotesDoPasto = foto.lotes.filter((lote) => lote.ativo && lote.pastoId === valores.pastoId);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex gap-2">
         <CampoDeSelecao
+          className="min-w-0 flex-1"
           rotulo="Pasto de destino"
           valor={valores.pastoId}
           aoMudar={(pastoId) => {
@@ -25,7 +27,9 @@ export function CamposDoDestinoDaCompra({ foto, valores, mudar }: PropsCamposDaC
           vazio="Escolha"
           opcoes={foto.pastos.map((pasto) => ({ valor: pasto.id, rotulo: pasto.nome }))}
         />
-        <DiaDoFato />
+        <div className="min-w-0 flex-1">
+          <DiaDoFato />
+        </div>
       </div>
       <CampoDeSelecao
         rotulo="Juntar com lote do pasto"
@@ -37,11 +41,11 @@ export function CamposDoDestinoDaCompra({ foto, valores, mudar }: PropsCamposDaC
         opcoes={lotesDoPasto.map((lote) => ({ valor: lote.id, rotulo: lote.nome }))}
       />
       {valores.juntarId === '' ? (
-        <CampoDeTexto
+        <TextoDoCampo
           rotulo="Nome do lote novo"
-          value={valores.novoNome}
-          onChange={(evento) => {
-            mudar({ novoNome: evento.target.value });
+          valor={valores.novoNome}
+          aoMudar={(novoNome) => {
+            mudar({ novoNome });
           }}
         />
       ) : null}
@@ -77,29 +81,29 @@ export function CamposDosAnimaisComprados({ foto, valores, mudar }: PropsCamposD
           mudar({ quantidade });
         }}
       />
-      <NumeroComUnidade
+      <NumeroDoCampo
         rotulo="Idade média"
         unidade="meses"
         inputMode="numeric"
-        value={valores.idade}
-        onChange={(evento) => {
-          mudar({ idade: evento.target.value });
+        valor={valores.idade}
+        aoMudar={(idade) => {
+          mudar({ idade });
         }}
       />
-      <NumeroComUnidade
+      <NumeroDoCampo
         rotulo="Peso médio na compra (opcional)"
         unidade="kg"
         placeholder="sem pesagem"
-        value={valores.peso}
-        onChange={(evento) => {
-          mudar({ peso: evento.target.value });
+        valor={valores.peso}
+        aoMudar={(peso) => {
+          mudar({ peso });
         }}
       />
-      <CampoDeTexto
+      <TextoDoCampo
         rotulo="GTA (opcional)"
-        value={valores.gta}
-        onChange={(evento) => {
-          mudar({ gta: evento.target.value });
+        valor={valores.gta}
+        aoMudar={(gta) => {
+          mudar({ gta });
         }}
       />
     </>

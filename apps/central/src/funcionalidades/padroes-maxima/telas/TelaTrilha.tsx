@@ -1,14 +1,18 @@
+import type { ArtigoDoPadrao, ConteudoDaTrilha } from '@central/dominio';
 import { useState } from 'react';
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { MolduraDaPagina } from '../../casca';
-import { ConteudoDaLeitura, useLeitura } from '../../comum';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
 import { TabelaDaTrilha } from '../componentes/TabelaDaTrilha.tsx';
-import type { ArtigoDaTrilha, TrilhaDeExemplo } from '../tiposDosEditores.ts';
+import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
+import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
+import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
+import type { ArtigoDaTrilha } from '../tiposDosEditores.ts';
 
 export const prancheta = 'T-613' as const;
 
-function mover(artigos: ReadonlyArray<ArtigoDaTrilha>, posicao: number, passo: -1 | 1): ArtigoDaTrilha[] {
+const NOTA =
+  'Artigos com público "Fazenda" aparecem na Central de ajuda (T-410); os de consultor, na trilha de formação.';
+
+function mover(artigos: ReadonlyArray<ArtigoDoPadrao>, posicao: number, passo: -1 | 1): ArtigoDoPadrao[] {
   const destino = posicao + passo;
   const atual = artigos[posicao];
   const vizinho = artigos[destino];
@@ -19,26 +23,39 @@ function mover(artigos: ReadonlyArray<ArtigoDaTrilha>, posicao: number, passo: -
   });
 }
 
-function Editor({ exemplo }: { readonly exemplo: TrilhaDeExemplo }) {
-  const [artigos, setArtigos] = useState(exemplo.artigos);
-  const reordenados = artigos.filter((artigo, indice) => artigo.id !== exemplo.artigos[indice]?.id).length;
+function artigosNaTela(conteudo: ConteudoDaTrilha, publicado: ConteudoDaTrilha | null): ReadonlyArray<ArtigoDaTrilha> {
+  return conteudo.artigos.map((artigo) => {
+    const original = publicado?.artigos.find(({ id }) => id === artigo.id);
+    const igual = publicado === null || (original !== undefined && JSON.stringify(original) === JSON.stringify(artigo));
+    return { ...artigo, situacao: igual ? 'normal' : 'alterado' };
+  });
+}
+
+function Editor({ tela, gravacao }: EditorDoPadrao<'trilha'>) {
+  const [conteudo, setConteudo] = useState(tela.inicial);
+  const artigos = artigosNaTela(conteudo, tela.publicado);
+  const publicados = tela.publicado?.artigos ?? [];
+  const reordenados = conteudo.artigos.some((artigo, indice) => artigo.id !== (publicados[indice]?.id ?? artigo.id));
   const alterados = artigos.filter(({ situacao }) => situacao === 'alterado').length;
+  const motivo = motivoParaNaoPublicar(conteudo);
   return (
     <CorpoDoPadrao
       codigo="T-613"
       titulo="Conhecimento e trilha"
-      documento={exemplo.documento}
-      alteracoes={Math.max(alterados, reordenados > 0 ? alterados + 1 : alterados)}
+      documento={tela.documento}
+      alteracoes={alterados + (reordenados ? 1 : 0)}
+      gravacao={gravacaoNaBarra(gravacao, conteudo)}
+      {...(motivo === undefined ? {} : { motivoParaNaoPublicar: motivo })}
     >
       {() => (
         <>
           <TabelaDaTrilha
             artigos={artigos}
             aoMover={(posicao, passo) => {
-              setArtigos((a) => mover(a, posicao, passo));
+              setConteudo((atual) => ({ ...atual, artigos: mover(atual.artigos, posicao, passo) }));
             }}
           />
-          <p className="text-[13px] leading-5 text-muted-foreground">{exemplo.nota}</p>
+          <p className="text-[13px] leading-5 text-muted-foreground">{NOTA}</p>
         </>
       )}
     </CorpoDoPadrao>
@@ -46,13 +63,9 @@ function Editor({ exemplo }: { readonly exemplo: TrilhaDeExemplo }) {
 }
 
 export function TelaTrilha() {
-  const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.padroes.lerTrilha);
   return (
-    <MolduraDaPagina>
-      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a trilha…">
-        {(exemplo) => <Editor exemplo={exemplo} />}
-      </ConteudoDaLeitura>
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="trilha" rotulo="Abrindo a trilha…">
+      {(editor) => <Editor {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }

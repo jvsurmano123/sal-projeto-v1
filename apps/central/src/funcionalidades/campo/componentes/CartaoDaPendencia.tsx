@@ -1,0 +1,112 @@
+import type { ItemDaFila } from '@central/aplicacao';
+import { cn } from '@central/ui';
+import { Pencil, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
+import { descricaoDoLancamento } from './descricaoDoLancamento.ts';
+import { SeloDaFila } from './SeloDaFila.tsx';
+
+const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground';
+
+export const ERROS: Readonly<Record<string, string>> = {
+  produto_pronto_insuficiente:
+    'Não havia sacos prontos suficientes no estoque. Tente de novo depois da batida ou descarte.',
+  saldo_insuficiente: 'O saldo não era suficiente. Tente de novo depois da entrada ou descarte.',
+  retiro_fora_do_escopo: 'Esse retiro não é seu. Descarte e peça ao gerente.',
+  acao_fora_do_perfil: 'Seu perfil não pode fazer esse lançamento. Descarte e peça ao gerente.',
+  lancamento_invalido: 'O lançamento veio incompleto. Descarte e lance de novo.',
+};
+
+const TEXTO_DO_CONFLITO =
+  'Outro celular mexeu neste lote ao mesmo tempo. O gerente vai decidir. Não precisa lançar de novo.';
+
+export type AcoesDoCartao = {
+  readonly aoTentarDeNovo: () => void;
+  readonly aoDescartar: () => void;
+  readonly corrigirPara: string | null;
+};
+
+function BotoesDoProblema({ aoTentarDeNovo, aoDescartar, corrigirPara }: AcoesDoCartao) {
+  return (
+    <div className="flex gap-2">
+      <button
+        type="button"
+        onClick={aoTentarDeNovo}
+        className={cn(
+          'flex h-12 grow items-center justify-center border-2 border-foreground text-base font-semibold active:bg-secondary',
+          FOCO,
+        )}
+      >
+        Tentar de novo
+      </button>
+      {corrigirPara === null ? null : (
+        <Link
+          to={corrigirPara}
+          className={cn(
+            'flex h-12 grow items-center justify-center gap-2 bg-primary text-base font-semibold text-primary-foreground active:bg-success',
+            FOCO,
+          )}
+        >
+          <Pencil aria-hidden="true" size={18} />
+          Corrigir
+        </Link>
+      )}
+      <button
+        type="button"
+        aria-label="Descartar lançamento"
+        onClick={aoDescartar}
+        className={cn(
+          'flex size-12 shrink-0 items-center justify-center border-2 border-destructive text-destructive active:bg-status-danger-soft',
+          FOCO,
+        )}
+      >
+        <Trash2 aria-hidden="true" size={22} />
+      </button>
+    </div>
+  );
+}
+
+function moldura(situacao: ItemDaFila['situacao']): string {
+  if (situacao === 'recusado' || situacao === 'rejeitado') return 'border-2 border-destructive bg-card';
+  if (situacao === 'em_revisao') return 'border-l-4 border-status-conflict bg-card';
+  return 'border border-border bg-card';
+}
+
+function mensagem({ situacao, erro }: ItemDaFila): ReactNode {
+  if (situacao === 'em_revisao') return TEXTO_DO_CONFLITO;
+  if (situacao !== 'recusado' && situacao !== 'rejeitado') return null;
+  if (erro === null) return 'O servidor não aceitou este lançamento.';
+  return ERROS[erro.codigo] ?? `O servidor não aceitou (${erro.codigo}).`;
+}
+
+export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; readonly acoes: AcoesDoCartao }) {
+  const { campo } = useFazendaNoCampo();
+  const { titulo, detalhe } = descricaoDoLancamento(campo.foto, item.lancamento);
+  const texto = mensagem(item);
+  return (
+    <li className={cn('flex flex-col gap-3 p-4', moldura(item.situacao))}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="flex flex-col">
+          <span className="text-[17px] leading-5.5 font-semibold">{titulo}</span>
+          <span className="text-[15px] leading-5 tabular-nums">{detalhe}</span>
+        </span>
+        <SeloDaFila situacao={item.situacao} />
+      </div>
+      {texto === null ? null : <p className="text-base leading-5.5">{texto}</p>}
+      {item.situacao === 'recusado' ? <BotoesDoProblema {...acoes} /> : null}
+      {item.situacao === 'rejeitado' ? (
+        <button
+          type="button"
+          onClick={acoes.aoDescartar}
+          className={cn(
+            'flex h-12 items-center justify-center border-2 border-destructive text-base font-semibold text-destructive',
+            FOCO,
+          )}
+        >
+          Descartar
+        </button>
+      ) : null}
+    </li>
+  );
+}

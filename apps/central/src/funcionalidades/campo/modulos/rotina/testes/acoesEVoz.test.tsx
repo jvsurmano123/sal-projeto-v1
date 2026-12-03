@@ -62,7 +62,7 @@ describe('T-590 · lançar falando', () => {
 describe('T-591 · como fazer', () => {
   it('sem sinal avisa que os guias precisam de internet', async () => {
     await abrir('como-fazer', { online: false });
-    expect(await screen.findByText(/os guias precisam de internet/)).toBeTruthy();
+    expect(await screen.findByText(/precisa de sinal/)).toBeTruthy();
     expect(screen.getByText('Dados de exemplo')).toBeTruthy();
   });
 

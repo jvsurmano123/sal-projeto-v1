@@ -1,0 +1,60 @@
+import type { DocumentosDaFazenda } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
+
+export const DOCUMENTOS: DocumentosDaFazenda = {
+  finalidadeDoDossie: 'crédito rural',
+  periodoDoDossie: 'dez/2024 – nov/2026 (24 meses)',
+  secoesDoDossie: [
+    { rotulo: 'Rebanho e evolução', padrao: 'sim', dinheiro: 'nao' },
+    { rotulo: 'Produção (arrobas) e índices', padrao: 'sim', dinheiro: 'nao' },
+    { rotulo: 'Pastagem e carga suporte', padrao: 'sim', dinheiro: 'nao' },
+    { rotulo: 'Documentos ambientais e sanitários', padrao: 'sim', dinheiro: 'nao' },
+    { rotulo: 'Custos de suplementação (R$)', padrao: 'nao', dinheiro: 'sim' },
+  ],
+  documentos: [
+    {
+      id: 'd1',
+      nome: 'Licença ambiental de operação · SEMAD',
+      ligacao: null,
+      tipo: 'Ambiental',
+      validade: '14/01/2027',
+      situacao: 'vence',
+      diasParaVencer: 45,
+    },
+    {
+      id: 'd2',
+      nome: 'CAR · Cadastro Ambiental Rural',
+      ligacao: null,
+      tipo: 'Ambiental',
+      validade: null,
+      situacao: 'em_dia',
+      diasParaVencer: null,
+    },
+    {
+      id: 'd3',
+      nome: 'ITR 2026 · recibo de entrega',
+      ligacao: null,
+      tipo: 'Fiscal',
+      validade: '30/09/2027',
+      situacao: 'em_dia',
+      diasParaVencer: null,
+    },
+    {
+      id: 'd4',
+      nome: 'GTA 0457812 · venda T-03',
+      ligacao: 'ligada ao evento de 29/11',
+      tipo: 'Sanitário',
+      validade: '04/12/2026',
+      situacao: 'em_dia',
+      diasParaVencer: null,
+    },
+    {
+      id: 'd5',
+      nome: 'Atestado de vacinação aftosa · mai/2026',
+      ligacao: null,
+      tipo: 'Sanitário',
+      validade: '31/10/2026',
+      situacao: 'vencido',
+      diasParaVencer: null,
+    },
+  ],
+};

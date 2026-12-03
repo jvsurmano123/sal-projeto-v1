@@ -1,6 +1,7 @@
 import { SeloDeStatus, type ColunaDaTabela } from '@central/ui';
 import { Lock } from 'lucide-react';
 import { textoDoNumero, textoEmReais } from '../../comum';
+import { ouSemBase } from './SemBase.tsx';
 import type { CustoDoCliente, TotalDoCusto } from '../tiposDosCustos.ts';
 
 export type VisaoDoCusto = 'capacidade' | 'margem';
@@ -9,8 +10,18 @@ const LIMITE_CRITICO = 20;
 const LIMITE_ATENCAO = 35;
 
 export function margemDoCliente(cliente: Pick<CustoDoCliente, 'mensalidade' | 'custoDoMes'>) {
-  const valor = cliente.mensalidade - cliente.custoDoMes;
-  return { valor, percentual: Math.round((valor / cliente.mensalidade) * 100) };
+  const { mensalidade, custoDoMes } = cliente;
+  if (mensalidade === null || custoDoMes === null || mensalidade === 0) return null;
+  const valor = mensalidade - custoDoMes;
+  return { valor, percentual: Math.round((valor / mensalidade) * 100) };
+}
+
+function emReais(valor: number | null) {
+  return ouSemBase(valor, textoEmReais);
+}
+
+function emMil(valor: number | null): string {
+  return valor === null ? 'sem base' : textoEmMil(valor);
 }
 
 function SeloDaMargem({ percentual }: { readonly percentual: number }) {
@@ -45,27 +56,29 @@ const COLUNAS_BASE: ColunaDaTabela<CustoDoCliente>[] = [
     id: 'escritorio',
     titulo: 'Horas escritório',
     tipo: 'numero',
-    celula: (c) => `≈ ${String(c.horasDeEscritorio)} h`,
+    celula: (c) => ouSemBase(c.horasDeEscritorio, (horas) => `≈ ${String(horas)} h`),
   },
-  { id: 'despesas', titulo: 'Despesas', tipo: 'numero', celula: (c) => textoEmReais(c.despesas) },
+  { id: 'despesas', titulo: 'Despesas', tipo: 'numero', celula: (c) => emReais(c.despesas) },
   {
     id: 'custo',
     titulo: 'Custo do mês',
     tipo: 'numero',
-    ordenarPor: (c) => c.custoDoMes,
-    celula: (c) => <strong>{textoEmReais(c.custoDoMes)}</strong>,
+    ordenarPor: (c) => c.custoDoMes ?? -1,
+    celula: (c) => <strong>{emReais(c.custoDoMes)}</strong>,
   },
 ];
 
 const COLUNAS_DA_DIRETORIA: ColunaDaTabela<CustoDoCliente>[] = [
-  { id: 'mensalidade', titulo: 'Mensalidade', tipo: 'numero', celula: (c) => textoEmReais(c.mensalidade) },
+  { id: 'mensalidade', titulo: 'Mensalidade', tipo: 'numero', celula: (c) => emReais(c.mensalidade) },
   {
     id: 'margem',
     titulo: 'Margem',
     tipo: 'numero',
-    ordenarPor: (c) => margemDoCliente(c).percentual,
+    ordenarPor: (c) => margemDoCliente(c)?.percentual ?? -1,
     celula: (c) => {
-      const { valor, percentual } = margemDoCliente(c);
+      const margem = margemDoCliente(c);
+      if (margem === null) return ouSemBase(null);
+      const { valor, percentual } = margem;
       return (
         <span className="inline-flex items-center justify-end gap-2">
           <strong>
@@ -85,16 +98,15 @@ export function colunasDoCusto(visao: VisaoDoCusto) {
 export function totalDoCusto(total: TotalDoCusto, visao: VisaoDoCusto): Readonly<Partial<Record<string, string>>> {
   const base = {
     visita: `${textoDoNumero(total.horasDeVisita)} h`,
-    escritorio: `≈ ${textoDoNumero(total.horasDeEscritorio)} h`,
-    despesas: textoEmMil(total.despesas),
-    custo: textoEmMil(total.custoDoMes),
+    escritorio: total.horasDeEscritorio === null ? 'sem base' : `≈ ${textoDoNumero(total.horasDeEscritorio)} h`,
+    despesas: emMil(total.despesas),
+    custo: emMil(total.custoDoMes),
   };
   if (visao === 'capacidade') return base;
-  const margem = total.mensalidade - total.custoDoMes;
-  const percentual = Math.round((margem / total.mensalidade) * 100);
+  const margem = margemDoCliente(total);
   return {
     ...base,
-    mensalidade: textoEmMil(total.mensalidade),
-    margem: `≈ ${textoEmMil(margem)} · ${String(percentual)}%`,
+    mensalidade: emMil(total.mensalidade),
+    margem: margem === null ? 'sem base' : `≈ ${textoEmMil(margem.valor)} · ${String(margem.percentual)}%`,
   };
 }

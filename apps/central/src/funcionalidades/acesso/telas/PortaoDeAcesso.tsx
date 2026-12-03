@@ -8,8 +8,18 @@ import { useAcessoACentral } from '../dados/useAcessoACentral';
 import { useSairDaCentral } from '../dados/useSairDaCentral';
 import { ProvedorDosPapeis } from '../papeisDaSessao.tsx';
 import { TelaSegundaConfirmacao } from './TelaSegundaConfirmacao';
+import { PortaoDoTermo } from './TelaTermoDeUso';
 
 export const prancheta = 'T-009' as const;
+
+function Conteudo({ fazendaNaCentral }: { readonly fazendaNaCentral: 'ligada' | 'desligada' }) {
+  if (fazendaNaCentral === 'desligada') return <Outlet />;
+  return (
+    <PortaoDoTermo>
+      <Outlet />
+    </PortaoDoTermo>
+  );
+}
 
 export function PortaoDeAcesso({
   enderecoDoAppAtual,
@@ -29,7 +39,7 @@ export function PortaoDeAcesso({
       case 'liberado':
         return (
           <ProvedorDosPapeis papeis={leitura.situacao.papeis}>
-            <Outlet />
+            <Conteudo fazendaNaCentral={fazendaNaCentral} />
           </ProvedorDosPapeis>
         );
       case 'sem_sessao':
@@ -51,7 +61,7 @@ export function PortaoDeAcesso({
       case 'pelo_app_atual':
         return fazendaNaCentral === 'ligada' ? (
           <ProvedorDosPapeis papeis={[]}>
-            <Outlet />
+            <Conteudo fazendaNaCentral="ligada" />
           </ProvedorDosPapeis>
         ) : (
           <MolduraDeAcesso>

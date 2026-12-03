@@ -1,6 +1,6 @@
 import { LogoDaMaxima } from '../../acesso';
 import type { RelatorioGerencialDeExemplo } from '../tiposDosCustos.ts';
-import { BarraDeCarga, percentualDaCarga } from './BarraDeCarga.tsx';
+import { BarraDeCarga, percentualSeHouverBase, textoDoPercentual } from './BarraDeCarga.tsx';
 
 export function PreviaDoRelatorio(props: {
   readonly relatorio: RelatorioGerencialDeExemplo;
@@ -35,11 +35,13 @@ export function PreviaDoRelatorio(props: {
         {secoes.includes('equipe') ? (
           <section className="flex flex-col gap-1.5">
             <h3 className="text-sm font-semibold">Carga da equipe</h3>
-            {relatorio.carga.map(({ nome, horas, capacidade }) => (
-              <div key={nome} className="grid grid-cols-[4rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
+            {relatorio.carga.map(({ id, nome, horas, capacidade }) => (
+              <div key={id} className="grid grid-cols-[4rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs">
                 {nome}
                 <BarraDeCarga horas={horas} capacidade={capacidade} />
-                <span className="text-right tabular-nums">{percentualDaCarga(horas, capacidade)}%</span>
+                <span className="text-right tabular-nums">
+                  {textoDoPercentual(percentualSeHouverBase(horas, capacidade))}
+                </span>
               </div>
             ))}
           </section>

@@ -1,0 +1,70 @@
+import type { CofreDoCampo } from '@central/aplicacao';
+import { VERSAO_DA_REGRA_DO_CAMPO, VERSAO_DO_PAYLOAD_DO_CAMPO } from '@central/dominio';
+import { HOJE_NO_CAMPO } from '@central/dominio/testes';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { IDS_DO_CAMPO as I, renderizarNoCampo } from '../testes/renderizarNoCampo.tsx';
+
+const ID = '01900000-0000-7000-9000-0000000000aa';
+
+async function recusarDistribuicao(cofre: CofreDoCampo) {
+  await cofre.enfileirar({
+    fazendaId: I.fazenda,
+    autorId: I.usuario,
+    hoje: HOJE_NO_CAMPO,
+    decisao: 'pode',
+    situacao: 'recusado',
+    erro: { codigo: 'produto_pronto_insuficiente', campo: null },
+    enviadoEm: '2026-12-03T14:05:00.000Z',
+    lancamento: {
+      id: ID,
+      fazendaId: I.fazenda,
+      diaFato: HOJE_NO_CAMPO,
+      registradoEm: '2026-12-03T14:00:00.000Z',
+      payloadVersao: VERSAO_DO_PAYLOAD_DO_CAMPO,
+      regraVersao: VERSAO_DA_REGRA_DO_CAMPO,
+      versoesConhecidas: {},
+      tipo: 'distribuicao',
+      payload: {
+        cochoId: I.cochoBuriti,
+        loteId: I.loteGarrotes,
+        suplementoId: I.mineral,
+        sacos: 6,
+        instrucaoSacos: 1,
+        modo: 'hoje',
+        detalhes: { cochoRuim: false, reservatorio: null, observacao: null, local: null },
+      },
+    },
+  });
+}
+
+describe('T-592 · corrigir lançamento recusado', () => {
+  it('a distribuição que falhou abre a correção pelo cartão e volta para a fila com os sacos novos', async () => {
+    const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, perfil: 'capataz' });
+    await recusarDistribuicao(cofre);
+    fireEvent.click(await screen.findByRole('link', { name: 'Corrigir' }));
+    expect(await screen.findByText('Motivo:')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Sacos no cocho'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar correção' }));
+    await waitFor(async () => {
+      const [item] = await cofre.lerFila(I.fazenda);
+      expect([item?.situacao, item?.lancamento.payload]).toMatchObject(['aguardando_envio', { sacos: 1 }]);
+    });
+    expect(await screen.findByRole('heading', { name: 'Pendências de envio' })).toBeTruthy();
+  });
+
+  it('correção inválida mostra o motivo e não sai da tela', async () => {
+    const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, perfil: 'capataz' });
+    await recusarDistribuicao(cofre);
+    fireEvent.click(await screen.findByRole('link', { name: 'Corrigir' }));
+    fireEvent.change(await screen.findByLabelText('Sacos no cocho'), { target: { value: '-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar correção' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect((await cofre.lerFila(I.fazenda))[0]?.situacao).toBe('recusado');
+  });
+
+  it('sem nada recusado com esse id, diz que não há o que corrigir', async () => {
+    await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias/${ID}/corrigir` });
+    expect(await screen.findByText('Nada para corrigir')).toBeTruthy();
+  });
+});

@@ -5,3 +5,7 @@ export * from './aprovacao.ts';
 export * from './contrato.ts';
 export * from './equipe.ts';
 export * from './visita.ts';
+export * from './despesa.ts';
+export * from './implantacao.ts';
+export * from './carteira.ts';
+export * from './satisfacao.ts';

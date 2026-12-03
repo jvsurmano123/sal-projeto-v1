@@ -1,7 +1,7 @@
 import { Botao } from '@central/ui';
 import type { ReactNode } from 'react';
 import { textoDoNumero } from '../../comum';
-import type { LoteDaImplantacao, PastoDaImplantacao } from '../tipos.ts';
+import type { LoteDaImplantacao, OpcaoComId, PastoDaImplantacao } from '../tipos.ts';
 
 const CAIXA = 'h-11 w-full min-w-0 rounded-none border border-input bg-card px-2 text-sm text-foreground md:h-9';
 
@@ -27,7 +27,7 @@ export function CampoDeLinha(props: {
 export function EscolhaDeLinha(props: {
   readonly rotulo: string;
   readonly valor: string;
-  readonly opcoes: ReadonlyArray<{ readonly valor: string; readonly bloqueada?: 'sim' }>;
+  readonly opcoes: ReadonlyArray<{ readonly valor: string; readonly rotulo: string; readonly bloqueada?: 'sim' }>;
   readonly aoMudar: (valor: string) => void;
 }) {
   return (
@@ -45,12 +45,16 @@ export function EscolhaDeLinha(props: {
           value={opcao.valor}
           disabled={opcao.bloqueada === 'sim' && opcao.valor !== props.valor}
         >
-          {opcao.valor}
+          {opcao.rotulo}
           {opcao.bloqueada === 'sim' && opcao.valor !== props.valor ? ' (ocupado)' : ''}
         </option>
       ))}
     </select>
   );
+}
+
+function comUnidade(valor: number | null, unidade: string) {
+  return valor === null ? 'sem base' : `${textoDoNumero(valor)} ${unidade}`;
 }
 
 function LinhaEmGrade(props: { readonly colunas: string; readonly children: ReactNode }) {
@@ -59,10 +63,10 @@ function LinhaEmGrade(props: { readonly colunas: string; readonly children: Reac
 
 export function LinhasDosPastos(props: {
   readonly pastos: ReadonlyArray<PastoDaImplantacao>;
-  readonly retiros: ReadonlyArray<string>;
+  readonly retiros: ReadonlyArray<OpcaoComId>;
   readonly aoMudar: (id: string, parte: Partial<PastoDaImplantacao>) => void;
 }) {
-  const opcoes = props.retiros.map((valor) => ({ valor }));
+  const opcoes = props.retiros.map(({ id, nome }) => ({ valor: id, rotulo: nome }));
   return (
     <ul aria-label="Pastos da fazenda">
       {props.pastos.map((pasto) => (
@@ -82,8 +86,8 @@ export function LinhasDosPastos(props: {
               props.aoMudar(pasto.id, { retiro });
             }}
           />
-          <span className="text-sm tabular-nums">{textoDoNumero(pasto.areaHa)} ha ≈</span>
-          <span className="text-sm tabular-nums">{textoDoNumero(pasto.capacidadeUa)} UA</span>
+          <span className="text-sm tabular-nums">{comUnidade(pasto.areaHa, 'ha')}</span>
+          <span className="text-sm tabular-nums">{comUnidade(pasto.capacidadeUa, 'UA')}</span>
         </LinhaEmGrade>
       ))}
     </ul>
@@ -93,8 +97,8 @@ export function LinhasDosPastos(props: {
 type PropsDaLinhaDoLote = {
   readonly lote: LoteDaImplantacao;
   readonly lotes: ReadonlyArray<LoteDaImplantacao>;
-  readonly pastos: ReadonlyArray<string>;
-  readonly categorias: ReadonlyArray<string>;
+  readonly pastos: ReadonlyArray<OpcaoComId>;
+  readonly categorias: ReadonlyArray<OpcaoComId>;
   readonly aoMudar: (id: string, parte: Partial<LoteDaImplantacao>) => void;
   readonly aoRemover: (id: string) => void;
 };
@@ -102,10 +106,16 @@ type PropsDaLinhaDoLote = {
 function LinhaDoLote(props: PropsDaLinhaDoLote) {
   const { lote } = props;
   const ocupados = props.lotes.filter((outro) => outro.id !== lote.id).map((outro) => outro.pasto);
-  const pastos = props.pastos.map((valor) =>
-    ocupados.includes(valor) ? { valor, bloqueada: 'sim' as const } : { valor },
-  );
-  const categorias = props.categorias.map((valor) => ({ valor }));
+  const pastos = [
+    { valor: '', rotulo: 'Escolha o pasto' },
+    ...props.pastos.map(({ id, nome }): { valor: string; rotulo: string; bloqueada?: 'sim' } =>
+      ocupados.includes(id) ? { valor: id, rotulo: nome, bloqueada: 'sim' } : { valor: id, rotulo: nome },
+    ),
+  ];
+  const categorias = [
+    { valor: '', rotulo: 'Escolha a categoria' },
+    ...props.categorias.map(({ id, nome }) => ({ valor: id, rotulo: nome })),
+  ];
   return (
     <LinhaEmGrade colunas="grid-cols-2 md:grid-cols-[1.5fr_1fr_1.5fr_1.5fr_auto]">
       <CampoDeLinha

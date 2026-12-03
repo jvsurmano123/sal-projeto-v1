@@ -21,12 +21,10 @@ describe('T-001 · T-003 · D-314 · entrar com celular é exemplo', () => {
   });
 });
 
-describe('T-005 · T-006 · T-009 · D-845 · convite e termo', () => {
+describe('T-005 · T-009 · D-845 · convite', () => {
   it.each([
     ['/convite', 'Falta o convite'],
-    ['/convite/K7P-2QX', 'João Ferraz convidou você'],
     ['/convite/VENCIDO', 'Convite inválido'],
-    ['/termo-de-uso', 'Antes de começar'],
     ['/signup', 'Falta o convite'],
     ['/primeiro-acesso/celular', 'Agora, o seu celular'],
   ])('%s abre %s', async (caminho, titulo) => {

@@ -1,6 +1,6 @@
 import { Cartao } from '../../comum';
 import type { CargaDoConsultor } from '../tiposDosCustos.ts';
-import { percentualDaCarga } from './BarraDeCarga.tsx';
+import { percentualSeHouverBase, textoDoPercentual } from './BarraDeCarga.tsx';
 import { horasDepois, type LinhaDistribuida } from './distribuicao.ts';
 
 export function ImpactoNaCarga(props: {
@@ -12,20 +12,29 @@ export function ImpactoNaCarga(props: {
       <p className="text-[13px] text-muted-foreground">Antes → depois de salvar, em horas do mês × capacidade-alvo</p>
       <ul className="flex flex-col gap-3">
         {props.consultores.map((consultor) => {
-          const antes = percentualDaCarga(consultor.horas, consultor.capacidade);
-          const depois = percentualDaCarga(horasDepois(consultor, props.linhas), consultor.capacidade);
+          const horas = horasDepois(consultor, props.linhas);
+          const antes = percentualSeHouverBase(consultor.horas, consultor.capacidade);
+          const depois = percentualSeHouverBase(horas, consultor.capacidade);
           return (
-            <li key={consultor.nome} className="flex flex-col gap-1 text-sm">
+            <li key={consultor.id} className="flex flex-col gap-1 text-sm">
               <span className="flex justify-between">
                 {consultor.nome}
                 <span className="font-semibold tabular-nums">
-                  {antes}% → {depois}%
+                  {depois === null ? (
+                    <>
+                      {String(consultor.horas)} h → {String(horas)} h · {textoDoPercentual(null)}
+                    </>
+                  ) : (
+                    <>
+                      {textoDoPercentual(antes)} → {textoDoPercentual(depois)}
+                    </>
+                  )}
                 </span>
               </span>
               <span className="block h-1.5 bg-secondary">
                 <span
-                  className={`block h-1.5 ${depois > 100 ? 'bg-status-warning' : 'bg-status-ok'}`}
-                  style={{ width: `${String(Math.min(depois, 100))}%` }}
+                  className={`block h-1.5 ${(depois ?? 0) > 100 ? 'bg-status-warning' : 'bg-status-ok'}`}
+                  style={{ width: `${String(Math.min(depois ?? 0, 100))}%` }}
                 />
               </span>
             </li>

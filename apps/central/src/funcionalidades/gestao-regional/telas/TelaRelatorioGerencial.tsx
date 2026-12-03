@@ -25,7 +25,12 @@ function Configuracao(props: {
   const [periodo, setPeriodo] = useState(props.relatorio.periodo);
   return (
     <Cartao>
-      <Escolha rotulo="Período" valor={periodo} opcoes={PERIODOS} aoMudar={setPeriodo} />
+      <Escolha
+        rotulo="Período"
+        valor={periodo}
+        opcoes={props.relatorio.origem === 'exemplo' ? PERIODOS : [{ valor: periodo, rotulo: periodo }]}
+        aoMudar={setPeriodo}
+      />
       <Entrada rotulo="Região" valor={`${props.relatorio.regiao} (sua região)`} aoMudar={() => undefined} disabled />
       <fieldset className="flex flex-col gap-1">
         <legend className="pb-1 text-rotulo font-medium">Seções</legend>
@@ -58,6 +63,7 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
     <>
       <TopoDaTela
         sobretitulo="Gestão · interno da Máxima (D-187)"
+        origem={relatorio.origem}
         titulo="Relatório gerencial"
         acao={
           <Botao

@@ -1,20 +1,49 @@
 import { GripVertical } from 'lucide-react';
+import type { ConteudoDoRoteiroDeVisita, SecaoDoRoteiroDeVisita } from '@central/dominio';
 import { useState } from 'react';
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, Entrada, Escolha, Marcador, useLeitura } from '../../comum';
+import { Cartao, Entrada, Escolha, Marcador } from '../../comum';
 import { CorpoDoPadrao } from '../componentes/CorpoDoPadrao.tsx';
-import type { ItemDoRoteiro, RoteiroDeExemplo, SecaoDoRoteiro } from '../tiposDosEditores.ts';
+import { TelaDoPadraoDocumental, type EditorDoPadrao } from '../componentes/TelaDoPadraoDocumental.tsx';
+import { gravacaoNaBarra } from '../dados/gravacaoNaBarra.ts';
+import { motivoParaNaoPublicar } from '../dados/padraoNaTela.ts';
+import type { ItemDoRoteiro, SecaoDoRoteiro } from '../tiposDosEditores.ts';
 
 export const prancheta = 'T-609' as const;
 
 type Edicao = Partial<Pick<ItemDoRoteiro, 'pergunta' | 'tipo' | 'sugereAcao' | 'fotoObrigatoria'>>;
 
-function aplicar(secoes: ReadonlyArray<SecaoDoRoteiro>, id: string, edicao: Edicao): SecaoDoRoteiro[] {
-  return secoes.map((secao) => ({
+function aplicar(conteudo: ConteudoDoRoteiroDeVisita, id: string, edicao: Edicao): ConteudoDoRoteiroDeVisita {
+  const secoes = conteudo.secoes.map((secao) => ({
     ...secao,
     itens: secao.itens.map((item) => (item.id === id ? { ...item, ...edicao } : item)),
   }));
+  return { ...conteudo, secoes };
+}
+
+function secoesNaTela(
+  secoes: ReadonlyArray<SecaoDoRoteiroDeVisita>,
+  publicado: ConteudoDoRoteiroDeVisita | null,
+): ReadonlyArray<SecaoDoRoteiro> {
+  const publicados = publicado?.secoes.flatMap((secao) => secao.itens) ?? [];
+  return secoes.map((secao) => ({
+    ...secao,
+    quantidade: secao.itens.length,
+    itens: secao.itens.map((item) => ({
+      ...item,
+      situacao: publicado === null || publicados.some(({ id }) => id === item.id) ? 'normal' : 'novo',
+    })),
+  }));
+}
+
+function editadosDesde(conteudo: ConteudoDoRoteiroDeVisita, publicado: ConteudoDoRoteiroDeVisita | null): string[] {
+  const publicados = publicado?.secoes.flatMap((secao) => secao.itens) ?? [];
+  return conteudo.secoes
+    .flatMap((secao) => secao.itens)
+    .filter((item) => {
+      const original = publicados.find(({ id }) => id === item.id);
+      return original !== undefined && JSON.stringify(original) !== JSON.stringify(item);
+    })
+    .map(({ id }) => id);
 }
 
 function Secao(props: {
@@ -119,18 +148,23 @@ function PainelDoItem(props: {
   );
 }
 
-function Editor({ exemplo }: { readonly exemplo: RoteiroDeExemplo }) {
-  const [secoes, setSecoes] = useState(exemplo.secoes);
-  const [editados, setEditados] = useState<ReadonlyArray<string>>([]);
+function Editor({ tela, gravacao }: EditorDoPadrao<'roteiro_visita'>) {
+  const [conteudo, setConteudo] = useState(tela.inicial);
+  const secoes = secoesNaTela(conteudo.secoes, tela.publicado);
+  const editados = editadosDesde(conteudo, tela.publicado);
   const itens = secoes.flatMap((secao) => secao.itens);
-  const [escolhido, setEscolhido] = useState(itens[2]?.id ?? '');
+  const novos = itens.filter(({ situacao }) => situacao === 'novo').length;
+  const [escolhido, setEscolhido] = useState(itens[0]?.id ?? '');
   const atual = itens.find(({ id }) => id === escolhido);
+  const motivo = motivoParaNaoPublicar(conteudo);
   return (
     <CorpoDoPadrao
       codigo="T-609"
       titulo="Roteiro de visita"
-      documento={exemplo.documento}
-      alteracoes={exemplo.documento.alteracoesIniciais + editados.length}
+      documento={tela.documento}
+      alteracoes={novos + editados.length}
+      gravacao={gravacaoNaBarra(gravacao, conteudo)}
+      {...(motivo === undefined ? {} : { motivoParaNaoPublicar: motivo })}
     >
       {() => (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -143,10 +177,9 @@ function Editor({ exemplo }: { readonly exemplo: RoteiroDeExemplo }) {
             <PainelDoItem
               key={atual.id}
               item={atual}
-              tipos={exemplo.tiposDeResposta}
+              tipos={conteudo.tiposDeResposta}
               aoEditar={(edicao) => {
-                setSecoes((anteriores) => aplicar(anteriores, atual.id, edicao));
-                setEditados((anteriores) => (anteriores.includes(atual.id) ? anteriores : [...anteriores, atual.id]));
+                setConteudo((anterior) => aplicar(anterior, atual.id, edicao));
               }}
             />
           )}
@@ -157,13 +190,9 @@ function Editor({ exemplo }: { readonly exemplo: RoteiroDeExemplo }) {
 }
 
 export function TelaRoteiroDeVisita() {
-  const { exemplos } = useCasosDeUso();
-  const leitura = useLeitura(exemplos.padroes.lerRoteiro);
   return (
-    <MolduraDaPagina>
-      <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo o roteiro…">
-        {(exemplo) => <Editor exemplo={exemplo} />}
-      </ConteudoDaLeitura>
-    </MolduraDaPagina>
+    <TelaDoPadraoDocumental tipo="roteiro_visita" rotulo="Abrindo o roteiro…">
+      {(editor) => <Editor {...editor} />}
+    </TelaDoPadraoDocumental>
   );
 }

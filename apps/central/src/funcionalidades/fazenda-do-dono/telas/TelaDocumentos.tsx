@@ -1,97 +1,80 @@
-import { Botao, SeloDeStatus, TabelaDensa, type ColunaDaTabela } from '@central/ui';
+import { Botao } from '@central/ui';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Entrada, Marcador } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
+import { CofreDeDocumentos } from '../componentes/CofreDeDocumentos.tsx';
+import { ID_DO_DOSSIE, PainelDoDossie } from '../componentes/PainelDoDossie.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
-import type { DocumentoDaFazenda, DocumentosDaFazenda } from '../tipos.ts';
+import type { OrigemDaLeitura } from '../portas.ts';
+import type { DocumentosDaFazenda } from '../tipos.ts';
 
 export const prancheta = 'T-407' as const;
 
-function SeloDoDocumento({ situacao }: { readonly situacao: DocumentoDaFazenda['situacao'] }) {
-  if (situacao === 'em_dia') return <SeloDeStatus estado="ok" palavra="Em dia" />;
-  if (situacao === 'vence') return <SeloDeStatus estado="warning" palavra="Vence" />;
-  return <SeloDeStatus estado="danger" palavra="Vencido" />;
-}
-
-const COLUNAS: ReadonlyArray<ColunaDaTabela<DocumentoDaFazenda>> = [
-  { id: 'nome', titulo: 'Documento', tipo: 'texto', ordenarPor: (linha) => linha.nome, celula: (linha) => linha.nome },
-  { id: 'tipo', titulo: 'Tipo', tipo: 'texto', celula: (linha) => linha.tipo },
-  { id: 'validade', titulo: 'Validade', tipo: 'texto', celula: (linha) => linha.validade ?? 'sem validade' },
-  {
-    id: 'situacao',
-    titulo: 'Situação',
-    tipo: 'texto',
-    celula: (linha) => <SeloDoDocumento situacao={linha.situacao} />,
-  },
-  { id: 'evento', titulo: 'Evento ligado', tipo: 'texto', celula: (linha) => linha.evento ?? '—' },
-];
-
-function MontarDossie(props: { readonly secoes: ReadonlyArray<string>; readonly aoGerar: () => void }) {
+function AcoesDoCabecalho({ aoEnviar }: { readonly aoEnviar: () => void }) {
   const { age } = usePermissoes();
-  const [periodo, setPeriodo] = useState('01/09/2026 a 30/11/2026');
-  const [escolhidas, setEscolhidas] = useState(props.secoes);
+  if (!age) return null;
   return (
-    <Cartao titulo="Montar dossiê">
-      <Entrada rotulo="Período do dossiê" valor={periodo} aoMudar={setPeriodo} />
-      <fieldset className="flex flex-col gap-1">
-        <legend className="text-rotulo font-medium">Seções</legend>
-        {props.secoes.map((secao) => (
-          <Marcador
-            key={secao}
-            rotulo={secao}
-            checked={escolhidas.includes(secao)}
-            aoMudar={(marcado) => {
-              setEscolhidas((atual) => (marcado ? [...atual, secao] : atual.filter((outra) => outra !== secao)));
-            }}
-          />
-        ))}
-      </fieldset>
-      {age ? (
-        <div>
-          <Botao disabled={escolhidas.length === 0} onClick={props.aoGerar}>
-            {escolhidas.length === 0 ? 'Escolha uma seção' : 'Gerar PDF do dossiê'}
-          </Botao>
-        </div>
-      ) : null}
-    </Cartao>
+    <div className="flex gap-2">
+      <Botao variante="secundario" onClick={aoEnviar}>
+        <Plus aria-hidden="true" className="size-4" />
+        Enviar documento
+      </Botao>
+      <Botao
+        onClick={() => {
+          document.getElementById(ID_DO_DOSSIE)?.focus();
+        }}
+      >
+        Montar dossiê
+      </Botao>
+    </div>
   );
 }
 
-function CorpoDosDocumentos({ documentos }: { readonly documentos: DocumentosDaFazenda }) {
-  const [aviso, setAviso] = useState<string | null>(null);
+function CorpoDosDocumentos(props: {
+  readonly documentos: DocumentosDaFazenda;
+  readonly aviso: string | null;
+  readonly aoGerar: () => void;
+  readonly origem: OrigemDaLeitura;
+}) {
   return (
     <>
-      <TabelaDensa
-        rotulo="Cofre de documentos"
-        colunas={COLUNAS}
-        linhas={documentos.documentos}
-        chaveDaLinha={(linha) => linha.id}
-        busca={{ rotulo: 'Buscar documento', textoDaLinha: (linha) => `${linha.nome} ${linha.tipo}` }}
-        contador={(linhas) => `${String(linhas.length)} documentos`}
-        vazio="Nenhum documento no cofre."
-      />
-      <AvisoDeExemplo mensagem={aviso} />
-      <MontarDossie
-        secoes={documentos.secoesDoDossie}
-        aoGerar={() => {
-          setAviso('O dossiê não foi gerado.');
-        }}
-      />
+      <AvisoDeExemplo mensagem={props.aviso} origem={props.origem} />
+      <div className="flex flex-col items-start gap-4 lg:flex-row">
+        <CofreDeDocumentos documentos={props.documentos.documentos} />
+        <PainelDoDossie documentos={props.documentos} aoGerar={props.aoGerar} />
+      </div>
     </>
   );
 }
 
 export function TelaDocumentos() {
   const { exemplos } = useCasosDeUso();
+  const [aviso, setAviso] = useState<string | null>(null);
   return (
     <TelaDaFazenda
       ler={exemplos.fazenda.lerDocumentos}
       area="Acompanhamento"
-      titulo="Documentos"
-      descricao="Cofre com validade e dossiê para banco ou auditoria."
+      titulo="Documentos e dossiê"
+      descricao="O cofre da fazenda, com validade, e o dossiê para banco e certificadora."
+      acaoDoCabecalho={
+        <AcoesDoCabecalho
+          aoEnviar={() => {
+            setAviso('O envio de arquivos ainda não está disponível.');
+          }}
+        />
+      }
     >
-      {(documentos) => <CorpoDosDocumentos documentos={documentos} />}
+      {(documentos, origem) => (
+        <CorpoDosDocumentos
+          documentos={documentos}
+          origem={origem}
+          aviso={aviso}
+          aoGerar={() => {
+            setAviso('O dossiê em PDF ainda não é gerado pela Central.');
+          }}
+        />
+      )}
     </TelaDaFazenda>
   );
 }

@@ -1,4 +1,5 @@
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
+import { CampoDeCabecas } from './componentes/CampoDeCabecas.tsx';
 import { LinhaDePesagem } from './componentes/LinhaDePesagem.tsx';
 import { LoteEDia } from './componentes/LoteEDia.tsx';
 import { MoldeDeLancamento } from './componentes/MoldeDeLancamento.tsx';
@@ -43,13 +44,14 @@ export function TelaPesagem() {
       {...(oQueFalta === undefined ? {} : { oQueFalta })}
     >
       <LoteEDia
+        diaEstreito
         lotes={lotes}
         valor={valores.loteId}
         aoMudar={(loteId) => {
           mudar({ loteId, digitado: {} });
         }}
       />
-      <p className="text-base leading-6">
+      <p className="text-base leading-5">
         Uma linha por categoria do lote. Deixe em branco a que não pesou: ela fica &ldquo;sem pesagem&rdquo;.
       </p>
       <ul className="flex flex-col border border-border bg-card">
@@ -65,6 +67,13 @@ export function TelaPesagem() {
           />
         ))}
       </ul>
+      <CampoDeCabecas
+        rotulo="Quantos animais pesou? (amostra)"
+        valor={valores.pesados}
+        aoMudar={(pesados) => {
+          mudar({ pesados });
+        }}
+      />
     </MoldeDeLancamento>
   );
 }

@@ -1,4 +1,4 @@
-export type { ExemplosDoConsultor } from './portas.ts';
+export type { ComandosDoConsultor, ConsultorReal, ExemplosDoConsultor, PastoNovo } from './portas.ts';
 export { TelaAgentes } from './telas/TelaAgentes.tsx';
 export { TelaAjuda } from './telas/TelaAjuda.tsx';
 export { TelaAssistente } from './telas/TelaAssistente.tsx';

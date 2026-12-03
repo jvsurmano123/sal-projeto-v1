@@ -1,6 +1,7 @@
 import type { AprovacoesDeExemplo } from '../../../funcionalidades/gestao-regional/portas.ts';
 
 export const aprovacoesDeExemplo: AprovacoesDeExemplo = {
+  origem: 'exemplo',
   regiao: 'Centro-Oeste',
   entregas: [
     {

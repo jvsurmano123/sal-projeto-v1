@@ -13,7 +13,7 @@ export type PropsContadorDeSacos = {
 export function ContadorDeSacos({ rotulo, sacos, aoMudar }: PropsContadorDeSacos) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="sacos-do-cocho" className="text-lg leading-6 font-semibold">
+      <label htmlFor="sacos-do-cocho" className="text-base leading-5 font-semibold">
         {rotulo}
       </label>
       <div className="flex">
@@ -38,7 +38,7 @@ export function ContadorDeSacos({ rotulo, sacos, aoMudar }: PropsContadorDeSacos
             }}
             className="w-20 bg-transparent text-center text-4xl font-bold tabular-nums outline-none"
           />
-          <span className="text-lg">sacos</span>
+          <span className="text-lg leading-5.5 font-medium">sacos</span>
         </div>
         <button
           type="button"

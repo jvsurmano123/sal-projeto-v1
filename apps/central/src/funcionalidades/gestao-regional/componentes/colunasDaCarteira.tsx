@@ -95,7 +95,7 @@ export const colunasDaCarteira: ColunaDaTabela<ClienteDaRegiao>[] = [
     tipo: 'texto',
     celula: (c) => (
       <span className="flex flex-col">
-        <span className="tabular-nums">{textoDoDia(c.renovacaoDia)}</span>
+        <span className="tabular-nums">{c.renovacaoDia === null ? '—' : textoDoDia(c.renovacaoDia)}</span>
         <span className={`text-xs font-semibold ${TOM[c.renovacaoTom]}`}>{c.renovacaoNota}</span>
       </span>
     ),

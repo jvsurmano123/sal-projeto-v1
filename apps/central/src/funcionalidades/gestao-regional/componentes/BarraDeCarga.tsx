@@ -1,11 +1,29 @@
+import { SemBase } from './SemBase.tsx';
+
 export function percentualDaCarga(horas: number, capacidade: number): number {
   return Math.round((horas / capacidade) * 100);
 }
 
+export function percentualSeHouverBase(horas: number, capacidade: number | null): number | null {
+  return capacidade === null || capacidade === 0 ? null : percentualDaCarga(horas, capacidade);
+}
+
+export function textoDoPercentual(percentual: number | null) {
+  return percentual === null ? <SemBase /> : `${String(percentual)}%`;
+}
+
 const ESCALA_MAXIMA = 120;
 
-export function BarraDeCarga(props: { readonly horas: number; readonly capacidade: number }) {
-  const percentual = percentualDaCarga(props.horas, props.capacidade);
+export function BarraDeCarga(props: { readonly horas: number; readonly capacidade: number | null }) {
+  const percentual = percentualSeHouverBase(props.horas, props.capacidade);
+  if (percentual === null) {
+    return (
+      <div
+        aria-label={`${String(props.horas)} h no mês, sem capacidade-alvo cadastrada`}
+        className="h-1.5 min-w-32 border border-dashed border-muted-foreground bg-secondary"
+      />
+    );
+  }
   const largura = Math.min(percentual, ESCALA_MAXIMA);
   const cor = percentual > 100 ? 'bg-status-warning' : 'bg-status-ok';
   return (

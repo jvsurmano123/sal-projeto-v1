@@ -10,6 +10,7 @@ import {
 } from '@central/dominio';
 import type {
   CofreDoCampo,
+  CorrecaoDoItem,
   GravacaoDoLancamento,
   ItemDaFila,
   LancamentoGravado,
@@ -161,6 +162,12 @@ function criarOuvintes() {
   };
 }
 
+function reabrirItem(item: ItemDaFila, id: string, correcao?: CorrecaoDoItem): ItemDaFila {
+  return item.lancamento.id === id
+    ? { ...item, ...correcao, situacao: 'aguardando_envio', erro: null, enviadoEm: null }
+    : item;
+}
+
 export function criarCofreDoCampoEmMemoria(): CofreDoCampo {
   const pacotes = new Map<string, PacoteDoCampo>();
   let fila: ReadonlyArray<ItemDaFila> = [];
@@ -182,6 +189,10 @@ export function criarCofreDoCampoEmMemoria(): CofreDoCampo {
     },
     descartar: (id) => {
       fila = fila.filter(({ lancamento }) => lancamento.id !== id);
+      return avisar();
+    },
+    reabrir: (id, correcao) => {
+      fila = fila.map((item) => reabrirItem(item, id, correcao));
       return avisar();
     },
     observar,

@@ -11,6 +11,7 @@ export {
   type Fuso,
   type Instante,
 } from './compartilhado/datas.ts';
+export * from './acesso/index.ts';
 export * from './autorizacao/index.ts';
 export * from './campo/index.ts';
 export { type BaixaDeEstoque, type DestinoDaBaixa } from './compartilhado/baixaDeEstoque.ts';

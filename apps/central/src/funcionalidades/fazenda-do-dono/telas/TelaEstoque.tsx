@@ -1,90 +1,69 @@
-import { TabelaDensa, type ColunaDaTabela } from '@central/ui';
+import { Botao } from '@central/ui';
+import { Download } from 'lucide-react';
+import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, textoDoNumero, textoEmReais } from '../../comum';
+import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
+import { QuadroDasCompras, TabelaDosSaldos, reaisInteiros } from '../componentes/TabelasDoEstoque.tsx';
 import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
-import type { CompraPrevista, EstoqueDaFazenda, SaldoDeEstoque } from '../tipos.ts';
+import type { OrigemDaLeitura } from '../portas.ts';
+import type { EstoqueDaFazenda } from '../tipos.ts';
 
 export const prancheta = 'T-405' as const;
 
-function colunasDasCompras(preco: 'com_preco' | 'sem_preco'): ReadonlyArray<ColunaDaTabela<CompraPrevista>> {
-  const base: ReadonlyArray<ColunaDaTabela<CompraPrevista>> = [
-    { id: 'insumo', titulo: 'Insumo', tipo: 'texto', celula: (linha) => linha.insumo },
-    { id: 'data', titulo: 'Comprar até', tipo: 'texto', celula: (linha) => linha.dataLimite },
-    { id: 'quantidade', titulo: 'Quantidade', tipo: 'numero', celula: (linha) => linha.quantidade },
-    { id: 'dias', titulo: 'Dias que dura', tipo: 'numero', celula: (linha) => textoDoNumero(linha.diasQueDura) },
-  ];
-  if (preco === 'sem_preco') return base;
-  return [
-    ...base,
-    {
-      id: 'custo',
-      titulo: 'Custo estimado',
-      tipo: 'numero',
-      celula: (linha) => `≈ ${textoEmReais(linha.custoEstimado)}`,
-    },
-  ];
-}
-
-function colunasDosSaldos(preco: 'com_preco' | 'sem_preco'): ReadonlyArray<ColunaDaTabela<SaldoDeEstoque>> {
-  const base: ReadonlyArray<ColunaDaTabela<SaldoDeEstoque>> = [
-    { id: 'insumo', titulo: 'Insumo', tipo: 'texto', celula: (linha) => linha.insumo },
-    { id: 'saldo', titulo: 'Saldo', tipo: 'numero', celula: (linha) => linha.saldo },
-    { id: 'uso', titulo: 'Uso por dia', tipo: 'numero', celula: (linha) => linha.usoPorDia },
-    { id: 'dias', titulo: 'Dias restantes', tipo: 'numero', celula: (linha) => textoDoNumero(linha.diasRestantes) },
-  ];
-  if (preco === 'sem_preco') return base;
-  return [
-    ...base,
-    { id: 'custo', titulo: 'Custo médio', tipo: 'numero', celula: (linha) => textoEmReais(linha.custoMedio) },
-  ];
-}
-
-function CorpoDoEstoque({ estoque }: { readonly estoque: EstoqueDaFazenda }) {
-  const { vePreco } = usePermissoes();
-  const preco = vePreco ? 'com_preco' : 'sem_preco';
+function Desembolso({ estoque, vePreco }: { readonly estoque: EstoqueDaFazenda; readonly vePreco: 'sim' | 'nao' }) {
+  if (vePreco === 'nao') return <>Desembolso {estoque.desembolsoPeriodo}: sem acesso a valores</>;
+  if (estoque.desembolsoEstimado === null) return <>Desembolso {estoque.desembolsoPeriodo}: sem base</>;
   return (
     <>
-      {vePreco ? null : (
-        <p className="border-l-3 border-status-info bg-status-info-soft p-3 text-sm">
-          O seu papel não vê preços. Quantidades e dias de estoque aparecem normalmente.
-        </p>
-      )}
-      <Cartao titulo="Próximas compras">
-        <TabelaDensa
-          rotulo="Próximas compras"
-          colunas={colunasDasCompras(preco)}
-          linhas={estoque.compras}
-          chaveDaLinha={(linha) => linha.id}
-          busca={{ rotulo: 'Buscar compra', textoDaLinha: (linha) => linha.insumo }}
-          contador={(linhas) => `${String(linhas.length)} compras`}
-          vazio="Nenhuma compra prevista."
-        />
-      </Cartao>
-      <Cartao titulo="Saldos">
-        <TabelaDensa
-          rotulo="Saldos de estoque"
-          colunas={colunasDosSaldos(preco)}
-          linhas={estoque.saldos}
-          chaveDaLinha={(linha) => linha.id}
-          busca={{ rotulo: 'Buscar insumo', textoDaLinha: (linha) => linha.insumo }}
-          contador={(linhas) => `${String(linhas.length)} insumos`}
-          vazio="Nenhum insumo em estoque."
-        />
-      </Cartao>
+      Desembolso {estoque.desembolsoPeriodo}{' '}
+      <span className="font-semibold text-foreground">≈ {reaisInteiros(estoque.desembolsoEstimado)}</span>
+    </>
+  );
+}
+
+function CorpoDoEstoque(props: {
+  readonly estoque: EstoqueDaFazenda;
+  readonly aviso: string | null;
+  readonly origem: OrigemDaLeitura;
+}) {
+  const { vePreco } = usePermissoes();
+  const { estoque } = props;
+  return (
+    <>
+      <AvisoDeExemplo mensagem={props.aviso} origem={props.origem} />
+      <QuadroDasCompras
+        compras={estoque.compras}
+        projecao={estoque.projecao}
+        desembolso={<Desembolso estoque={estoque} vePreco={vePreco ? 'sim' : 'nao'} />}
+        vePreco={vePreco ? 'sim' : 'nao'}
+      />
+      <TabelaDosSaldos saldos={estoque.saldos} vePreco={vePreco ? 'sim' : 'nao'} />
     </>
   );
 }
 
 export function TelaEstoque() {
   const { exemplos } = useCasosDeUso();
+  const [aviso, setAviso] = useState<string | null>(null);
   return (
     <TelaDaFazenda
       ler={exemplos.fazenda.lerEstoque}
       area="Operação"
-      titulo="Estoque e compras"
-      descricao="Saldos, uso por dia e o que comprar."
+      titulo="Estoque e próximas compras"
+      descricao="Quanto tem, quanto dura e quando comprar. A projeção não faz pedido: só avisa."
+      acaoDoCabecalho={
+        <Botao
+          variante="secundario"
+          onClick={() => {
+            setAviso('A exportação da planilha ainda não está disponível.');
+          }}
+        >
+          <Download aria-hidden="true" className="size-4" />
+          Exportar planilha
+        </Botao>
+      }
     >
-      {(estoque) => <CorpoDoEstoque estoque={estoque} />}
+      {(estoque, origem) => <CorpoDoEstoque estoque={estoque} aviso={aviso} origem={origem} />}
     </TelaDaFazenda>
   );
 }

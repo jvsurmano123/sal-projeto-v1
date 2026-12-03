@@ -21,6 +21,7 @@ export type PropsPassoAtual = {
     readonly aoCorrigir: () => void;
     readonly aoNova: () => void;
     readonly aoConcluir: () => void;
+    readonly resumo: string;
   };
 };
 
@@ -52,14 +53,5 @@ export function PassoAtual({
   if (estado.passo === 'destino') {
     return <PassoDestino foto={foto} origem={origem} dia={dia} estado={estado} aoMudar={aoMudar} />;
   }
-  return (
-    <PassoRevisao
-      foto={foto}
-      origem={origem}
-      dia={dia}
-      estado={estado}
-      precisaDeAprovacao={precisaDeAprovacao}
-      online={online}
-    />
-  );
+  return <PassoRevisao foto={foto} origem={origem} dia={dia} estado={estado} precisaDeAprovacao={precisaDeAprovacao} />;
 }

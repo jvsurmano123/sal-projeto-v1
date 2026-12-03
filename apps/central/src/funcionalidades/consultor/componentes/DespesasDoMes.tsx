@@ -3,7 +3,7 @@ import { Numero, textoDoNumero, textoEmReais } from '../../comum';
 import type { LancamentoDeDespesa } from '../tipos.ts';
 
 export function somar(lancamentos: ReadonlyArray<LancamentoDeDespesa>, campo: 'valor' | 'km') {
-  return lancamentos.reduce((soma, lancamento) => soma + lancamento[campo], 0);
+  return lancamentos.reduce((soma, lancamento) => soma + (lancamento[campo] ?? 0), 0);
 }
 
 export function semComprovante(lancamentos: ReadonlyArray<LancamentoDeDespesa>) {
@@ -26,7 +26,13 @@ const COLUNAS: ReadonlyArray<ColunaDaTabela<LancamentoDeDespesa>> = [
         <SeloDeStatus estado="warning" palavra="Falta foto" />
       ),
   },
-  { id: 'valor', titulo: 'Valor', tipo: 'numero', celula: (linha) => textoEmReais(linha.valor) },
+  {
+    id: 'valor',
+    titulo: 'Valor',
+    tipo: 'numero',
+    celula: (linha) =>
+      linha.valor === null ? <span className="text-muted-foreground">sem base</span> : textoEmReais(linha.valor),
+  },
 ];
 
 export function TabelaDasDespesas(props: {
@@ -47,9 +53,14 @@ export function TabelaDasDespesas(props: {
   );
 }
 
+function detalheDoKm(km: number, valorPorKm: number | null) {
+  if (valorPorKm === null) return 'sem valor por km definido';
+  return `${textoEmReais(valorPorKm)}/km = ${textoEmReais(km * valorPorKm)}`;
+}
+
 export function ResumoDasDespesas(props: {
   readonly lancamentos: ReadonlyArray<LancamentoDeDespesa>;
-  readonly valorPorKm: number;
+  readonly valorPorKm: number | null;
 }) {
   const { lancamentos } = props;
   const km = somar(lancamentos, 'km');
@@ -63,7 +74,7 @@ export function ResumoDasDespesas(props: {
       <Numero
         rotulo="Km rodados (odômetro)"
         valor={`${textoDoNumero(km)} km`}
-        detalhe={`${textoEmReais(props.valorPorKm)}/km = ${textoEmReais(km * props.valorPorKm)}`}
+        detalhe={detalheDoKm(km, props.valorPorKm)}
       />
       <Numero rotulo="Despesas de viagem" valor={textoEmReais(viagem)} detalhe="pedágio, hospedagem e alimentação" />
       <Numero

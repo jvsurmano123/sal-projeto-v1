@@ -28,3 +28,10 @@ export {
   type TabelaDeForrageirasInformada,
   type TabelaDeForrageirasVigente,
 } from './tabelaDeForrageiras.ts';
+export * from './padroesDocumentais.ts';
+export {
+  editarPadraoDocumental,
+  publicarPadraoDocumental,
+  validarPadraoDocumental,
+  type ErroDoPadraoDocumental,
+} from './validacaoDosPadroesDocumentais.ts';

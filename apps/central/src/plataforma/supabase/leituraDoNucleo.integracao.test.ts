@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarConsultarLotacao } from '@central/aplicacao';
 import { criarLeitorDoCadastroDaPastagemEmMemoria } from '@central/aplicacao/testes';
 import { criarFuso } from '@central/dominio';
 import { SENHA_LOCAL_DO_SEED } from '../../../../../scripts/semear-banco.mjs';
+import { codigoDoAutenticador } from '../../../tests/acesso/codigoDoAutenticador';
 import { relogioDoAparelho } from '../relogio';
 import { criarClienteSupabase, type ClienteSupabase } from './clienteSupabase';
 import { criarLeitoresDoNucleoSupabase, type LeitoresDoNucleo } from './leitoresDoNucleoSupabase';
@@ -24,8 +25,26 @@ async function entrarComo(email: string): Promise<ClienteSupabase> {
   const cliente = criarClienteSupabase({ url: exigir('API_URL'), chavePublica: exigir('ANON_KEY') });
   const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA_LOCAL_DO_SEED });
   if (error !== null) throw new Error(`Não entrou como ${email}: ${error.message}`);
+  const inscricao = await cliente.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: `integracao-${String(relogioDoAparelho.agora())}`,
+  });
+  if (inscricao.error !== null) throw new Error(`Não ligou o autenticador de ${email}: ${inscricao.error.message}`);
+  const confirmacao = await cliente.auth.mfa.challengeAndVerify({
+    factorId: inscricao.data.id,
+    code: codigoDoAutenticador(inscricao.data.totp.secret, Number(relogioDoAparelho.agora())),
+  });
+  if (confirmacao.error !== null)
+    throw new Error(`Não confirmou o autenticador de ${email}: ${confirmacao.error.message}`);
+  fatores.push({ cliente, id: inscricao.data.id });
   return cliente;
 }
+
+const fatores: Array<{ readonly cliente: ClienteSupabase; readonly id: string }> = [];
+
+afterAll(async () => {
+  await Promise.all(fatores.map(({ cliente, id }) => cliente.auth.mfa.unenroll({ factorId: id })));
+});
 
 async function anoDaLotacaoDoSeed(cliente: ClienteSupabase): Promise<number> {
   const { data } = await cliente.from('documento').select('ano').eq('tipo', 'carga_suporte').single();

@@ -1,7 +1,13 @@
 import type { AcessoACentral } from '@central/dominio';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CAMINHOS_DE_EXEMPLO_DO_ACESSO, caminhoDeVolta, motivoDeEntrar, type MotivoDeEntrar } from '../caminhos';
+import {
+  CAMINHOS_DA_SENHA,
+  CAMINHOS_DE_EXEMPLO_DO_ACESSO,
+  caminhoDeVolta,
+  motivoDeEntrar,
+  type MotivoDeEntrar,
+} from '../caminhos';
 import { AcessoPeloAppAtual } from '../componentes/AcessoPeloAppAtual';
 import { FormularioDeEntrar } from '../componentes/FormularioDeEntrar';
 import { CabecalhoDeAcesso, MolduraDeAcesso } from '../componentes/MolduraDeAcesso';
@@ -65,6 +71,12 @@ export function TelaEntrar({
         <div className="flex flex-col gap-5 md:gap-6">
           <CabecalhoDeEntrar motivo={motivoDeEntrar(parametros)} />
           <FormularioDeEntrar estado={estado} aoEntrar={entrar} />
+          <Link
+            to={CAMINHOS_DA_SENHA.esqueci}
+            className="flex min-h-11 items-center justify-center text-sm font-medium text-primary hover:underline"
+          >
+            Esqueci a senha
+          </Link>
           {fazendaNaCentral === 'ligada' ? (
             <Link
               to={CAMINHOS_DE_EXEMPLO_DO_ACESSO.celular}

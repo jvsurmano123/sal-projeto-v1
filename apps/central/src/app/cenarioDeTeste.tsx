@@ -5,6 +5,7 @@ import type {
   LeitorDaCarteira,
   LeitorDeVinculosNaFazenda,
   PaginaDoCliente,
+  Relogio,
 } from '@central/aplicacao';
 import {
   paraInstante,
@@ -36,11 +37,23 @@ import {
   type OpcoesDoSegundoFatorEmMemoria,
   type PanDaFazendaExemploEmMemoria,
   criarGestaoEmMemoria,
+  criarAcessoEmMemoria,
+  type OpcoesDoAcessoEmMemoria,
   type GestaoEmMemoria,
+  criarPadroesDocumentaisEmMemoria,
+  padroesDocumentaisNaVersao1,
+  type PadroesDocumentaisEmMemoria,
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { ligarCasosDeUso, ligarPadroesEmMemoria, paginaDoClienteDeExemplo, type PadroesEmMemoria } from './composicao';
+import {
+  ligarCasosDeUso,
+  ligarPadroesEmMemoria,
+  paginaDoClienteDeExemplo,
+  type LeitoresDaRegiao,
+  type PadroesEmMemoria,
+} from './composicao';
+import type { ConsultorReal } from './composicaoDoConsultor.ts';
 import type { AdaptadoresDaPastagem } from './composicaoDoNucleo';
 import type { Flags } from './flags';
 import { ProvedorDoCampo } from '../funcionalidades/campo/dados/ProvedorDoCampo';
@@ -91,6 +104,10 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly canalDaEntrega?: CanalDaEntrega;
   readonly gestao?: Partial<GestaoEmMemoria>;
   readonly paginaDoCliente?: PaginaDoCliente;
+  readonly regiao?: LeitoresDaRegiao;
+  readonly acesso?: OpcoesDoAcessoEmMemoria;
+  readonly padroesDocumentais?: PadroesDocumentaisEmMemoria;
+  readonly consultor?: ConsultorReal;
 };
 
 export const CHAVE_DE_ENTREGA_DE_TESTE = '0190f3a2-7c4e-7a10-9b1d-00000000e001';
@@ -158,6 +175,23 @@ function gestaoDo(cenario: CenarioDaCentral) {
   });
 }
 
+function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {
+  if (cenario.padroesDocumentais !== undefined) return cenario.padroesDocumentais;
+  const papeis = cenario.papeis?.[CONSULTOR_DE_TESTE.usuarioId] ?? ['consultor'];
+  return criarPadroesDocumentaisEmMemoria({
+    autor: { id: CONSULTOR_DE_TESTE.usuarioId, vinculos: [], equipeMaxima: papeis },
+    relogio,
+    iniciais: padroesDocumentaisNaVersao1(),
+  });
+}
+
+function leitoresOpcionaisDo(cenario: CenarioDaCentral) {
+  return {
+    ...(cenario.regiao === undefined ? {} : { regiao: cenario.regiao }),
+    ...(cenario.consultor === undefined ? {} : { consultor: cenario.consultor }),
+  };
+}
+
 export function abrirCentral(cenario: CenarioDaCentral = {}) {
   const autenticador = criarAutenticadorEmMemoria({
     contas: [CONSULTOR_DE_TESTE, ADMIN_DA_FAZENDA_DE_TESTE],
@@ -186,6 +220,9 @@ export function abrirCentral(cenario: CenarioDaCentral = {}) {
     ...padroes,
     paginaDoCliente: cenario.paginaDoCliente ?? paginaDoClienteDeExemplo,
     gestao: gestaoDo(cenario),
+    acesso: criarAcessoEmMemoria(cenario.acesso).adaptadores,
+    padroesDocumentais: padroesDocumentaisDo(cenario, relogio),
+    ...leitoresOpcionaisDo(cenario),
   });
   const roteador = createMemoryRouter(
     montarRotas({

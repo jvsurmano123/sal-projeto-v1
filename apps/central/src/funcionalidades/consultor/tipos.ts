@@ -1,20 +1,29 @@
+export type OrigemDosDados = 'banco' | 'exemplo';
+
+export type OpcaoComId = { readonly id: string; readonly nome: string };
+
 export type LancamentoDeDespesa = {
   readonly id: string;
   readonly dia: string;
   readonly visita: string;
-  readonly tipo: 'Km (odômetro)' | 'Pedágio' | 'Hospedagem' | 'Alimentação';
+  readonly tipo: 'Km (odômetro)' | 'Pedágio' | 'Hospedagem' | 'Alimentação' | 'Outra';
   readonly detalhe: string;
   readonly km: number;
   readonly fotos: number;
-  readonly valor: number;
+  readonly valor: number | null;
 };
 
+export type EnvioDoMes = { readonly prazo: string; readonly aprovador: string; readonly mesAnterior: string };
+
+export type VisitaDaDespesa = { readonly id: string; readonly rotulo: string };
+
 export type DespesasDoMes = {
+  readonly origem: OrigemDosDados;
   readonly mes: string;
-  readonly prazoDeEnvio: string;
-  readonly aprovador: string;
-  readonly mesAnterior: string;
-  readonly valorPorKm: number;
+  readonly hoje: string;
+  readonly envio: EnvioDoMes | null;
+  readonly valorPorKm: number | null;
+  readonly visitas: ReadonlyArray<VisitaDaDespesa>;
   readonly lancamentos: ReadonlyArray<LancamentoDeDespesa>;
 };
 
@@ -69,6 +78,11 @@ export type ResultadoDeBusca = {
   readonly contexto: string;
 };
 
+export type BuscaDoConsultor = {
+  readonly origem: OrigemDosDados;
+  readonly resultados: ReadonlyArray<ResultadoDeBusca>;
+};
+
 export type GravidadeDoAviso = 'danger' | 'conflict' | 'warning' | 'info';
 
 export type AvisoDaCentral = {
@@ -77,11 +91,13 @@ export type AvisoDaCentral = {
   readonly titulo: string;
   readonly texto: string;
   readonly quando: string;
+  readonly lida: 'sim' | 'nao';
 };
 
 export type CanalDeAviso = { readonly id: string; readonly rotulo: string; readonly ligado: 'sim' | 'nao' };
 
 export type NotificacoesDoConsultor = {
+  readonly origem: OrigemDosDados;
   readonly avisos: ReadonlyArray<AvisoDaCentral>;
   readonly canais: ReadonlyArray<CanalDeAviso>;
 };
@@ -108,6 +124,7 @@ export type DocumentoJaCadastrado = {
 export type OpcaoDeFrequencia = { readonly valor: string; readonly rotulo: string };
 
 export type CadastroDeClientes = {
+  readonly origem: OrigemDosDados;
   readonly jaCadastrados: ReadonlyArray<DocumentoJaCadastrado>;
   readonly frequencias: ReadonlyArray<OpcaoDeFrequencia>;
 };
@@ -116,8 +133,8 @@ export type PastoDaImplantacao = {
   readonly id: string;
   readonly nome: string;
   readonly retiro: string;
-  readonly areaHa: number;
-  readonly capacidadeUa: number;
+  readonly areaHa: number | null;
+  readonly capacidadeUa: number | null;
 };
 
 export type LoteDaImplantacao = {
@@ -131,11 +148,13 @@ export type LoteDaImplantacao = {
 export type ItemDoMinimo = { readonly id: string; readonly rotulo: string; readonly feito: 'sim' | 'nao' | 'pulado' };
 
 export type ImplantacaoDaFazenda = {
+  readonly origem: OrigemDosDados;
+  readonly fazendaId: string;
   readonly fazenda: string;
-  readonly retiros: ReadonlyArray<string>;
+  readonly retiros: ReadonlyArray<OpcaoComId>;
   readonly pastos: ReadonlyArray<PastoDaImplantacao>;
   readonly lotes: ReadonlyArray<LoteDaImplantacao>;
-  readonly categorias: ReadonlyArray<string>;
+  readonly categorias: ReadonlyArray<OpcaoComId>;
   readonly convidados: ReadonlyArray<string>;
   readonly minimo: ReadonlyArray<ItemDoMinimo>;
 };
@@ -152,10 +171,11 @@ export type TemaDeAjuda = {
 export type AjudaDoConsultor = { readonly temas: ReadonlyArray<TemaDeAjuda>; readonly contato: string };
 
 export type PerfilDoConsultor = {
+  readonly origem: OrigemDosDados;
   readonly nome: string;
   readonly iniciais: string;
   readonly funcao: string;
-  readonly pendentes: number;
+  readonly pendentes: number | null;
 };
 
 export type AgenteConectado = {

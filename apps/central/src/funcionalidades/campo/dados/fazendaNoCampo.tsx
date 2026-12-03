@@ -16,6 +16,7 @@ export type FazendaNoCampo = {
   readonly nomeDaFazenda: string;
   readonly campo: CampoNoAparelho;
   readonly online: boolean;
+  readonly semSinalDesde: number | null;
   readonly envio: EstadoDoEnvio;
   readonly sincronizar: () => Promise<void>;
   readonly modulos: ReadonlyArray<ModuloDoCampo>;
@@ -53,6 +54,7 @@ type PropsDoProvedor = {
   readonly fazendaId: string;
   readonly campo: CampoNoAparelho;
   readonly online: boolean;
+  readonly semSinalDesde: number | null;
   readonly envio: EstadoDoEnvio;
   readonly sincronizar: () => Promise<void>;
   readonly children: ReactNode;
@@ -63,6 +65,7 @@ export function ProvedorDaFazendaNoCampo({
   fazendaId,
   campo,
   online,
+  semSinalDesde,
   envio,
   sincronizar,
   children,
@@ -97,6 +100,7 @@ export function ProvedorDaFazendaNoCampo({
     nomeDaFazenda: campo.foto.nome,
     campo,
     online,
+    semSinalDesde,
     envio,
     sincronizar,
     modulos,

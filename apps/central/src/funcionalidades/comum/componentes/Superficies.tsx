@@ -42,6 +42,7 @@ const FAIXA: Record<TomDoNumero, string> = {
 export function Numero(props: {
   readonly rotulo: string;
   readonly valor: string;
+  readonly unidade?: string;
   readonly detalhe?: string;
   readonly tom?: TomDoNumero;
 }) {
@@ -50,7 +51,12 @@ export function Numero(props: {
       className={`flex min-w-0 flex-col gap-1 border border-t-3 border-border bg-card p-4 ${FAIXA[props.tom ?? 'neutro']}`}
     >
       <span className="text-[13px] leading-4 font-medium text-muted-foreground">{props.rotulo}</span>
-      <span className="text-[28px] leading-8 font-semibold text-foreground tabular-nums">{props.valor}</span>
+      <span className="text-titulo-1 font-semibold text-foreground tabular-nums">
+        {props.valor}
+        {props.unidade === undefined ? null : (
+          <span className="ml-1 text-sm font-normal text-muted-foreground">{props.unidade}</span>
+        )}
+      </span>
       {props.detalhe === undefined ? null : <span className="text-[13px] text-muted-foreground">{props.detalhe}</span>}
     </div>
   );
@@ -72,7 +78,7 @@ export function Vazio({ titulo, children }: { readonly titulo: string; readonly 
 export function BarraDeUso(props: { readonly rotulo: string; readonly percentual: number }) {
   const largura = Math.min(100, Math.max(0, props.percentual));
   const cor =
-    props.percentual > 100 ? 'bg-status-danger' : props.percentual > 85 ? 'bg-status-warning' : 'bg-status-ok';
+    props.percentual >= 100 ? 'bg-status-danger' : props.percentual > 85 ? 'bg-status-warning' : 'bg-status-ok';
   return (
     <div
       role="meter"

@@ -1,4 +1,5 @@
 import type { ErroDeLancarNoCampo, ItemDaFila } from '@central/aplicacao';
+import { numero } from '../../componentes/formatos.ts';
 import { retiroDoPasto, type LinhaDoLote, type LoteDoCampo, type PacoteDoCampo } from '@central/dominio';
 
 export function lotesDoRetiro(
@@ -43,6 +44,22 @@ export function lerInteiro(texto: string): number | null {
 
 export function vedacaoDoPasto(foto: PacoteDoCampo, pastoId: string, dia: string) {
   return foto.vedacoes.find((vedacao) => vedacao.pastoId === pastoId && vedacao.inicio <= dia && vedacao.fim >= dia);
+}
+
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+function nomeDaSemana(dia: string): string {
+  return SEMANA[new Date(`${dia}T12:00:00Z`).getUTCDay()] ?? '';
+}
+
+export function diaEDiaDaSemana(dia: string): string {
+  const [, mes = '', data = ''] = dia.split('-');
+  return `${data}/${mes} · ${nomeDaSemana(dia)}`;
+}
+
+export function diaCompletoEDiaDaSemana(dia: string): string {
+  const [ano = '', mes = '', data = ''] = dia.split('-');
+  return `${data}/${mes}/${ano} · ${nomeDaSemana(dia)}`;
 }
 
 export function dataCurta(dia: string): string {
@@ -125,4 +142,23 @@ export function racaNoPayload(foto: PacoteDoCampo, racaId: string) {
     racaId: raca !== undefined && !raca.daFazenda ? raca.id : null,
     racaFazendaId: raca?.daFazenda === true ? raca.id : null,
   };
+}
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+export function mesEAno(dia: string): string {
+  const [ano = '', mes = ''] = dia.split('-');
+  return `${MESES[Number(mes) - 1] ?? ''}/${ano}`;
+}
+
+export function resumoDasMaes(foto: PacoteDoCampo, lote: LoteDoCampo | undefined): string | undefined {
+  if (lote === undefined) return undefined;
+  const aoPe = lote.composicao.filter((linha) => /ao pé/i.test(nomeDaCategoria(foto, linha.categoriaId)));
+  const maes = lote.composicao.filter((linha) => !aoPe.includes(linha) && linha.sexo === 'femea');
+  const soma = (linhas: ReadonlyArray<LinhaDoLote>) => linhas.reduce((total, linha) => total + linha.cabecas, 0);
+  return `${numero(soma(maes))} vacas · ${numero(soma(aoPe))} bezerros ao pé`;
+}
+
+export function mesCurto(dia: string): string {
+  return MESES[Number(dia.split('-')[1]) - 1] ?? '';
 }
