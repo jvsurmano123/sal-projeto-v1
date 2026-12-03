@@ -34,6 +34,7 @@ export type TipoDeAcao =
   | 'comprar_vender_ou_abater'
   | 'lancar_batida'
   | 'lancar_entrada_e_baixa_de_insumo'
+  | 'completar_preco_da_entrada'
   | 'ajustar_estoque'
   | 'aprovar'
   | 'ver_pbc_e_entregas'
@@ -196,6 +197,7 @@ export const MATRIZ_PADRAO_DE_PERMISSOES = {
   },
   lancar_batida: SUPLEMENTO_E_INSUMO,
   lancar_entrada_e_baixa_de_insumo: SUPLEMENTO_E_INSUMO,
+  completar_preco_da_entrada: { ...SUPLEMENTO_E_INSUMO, suplementador: 'nao_pode' },
   ajustar_estoque: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode_com_aprovacao' },
   aprovar: { ...SO_A_FAZENDA, admin: 'pode', gerente: 'pode' },
   ver_pbc_e_entregas: { ...SO_A_FAZENDA, ...TODA_A_MAXIMA, admin: 'pode', gerente: 'pode', leitura: 'pode' },

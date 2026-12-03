@@ -61,6 +61,7 @@ export type AcaoNaFazenda =
   | { readonly tipo: 'comprar_vender_ou_abater' }
   | { readonly tipo: 'lancar_batida' }
   | { readonly tipo: 'lancar_entrada_e_baixa_de_insumo' }
+  | { readonly tipo: 'completar_preco_da_entrada' }
   | { readonly tipo: 'ajustar_estoque' }
   | { readonly tipo: 'aprovar' }
   | { readonly tipo: 'ver_pbc_e_entregas' }
