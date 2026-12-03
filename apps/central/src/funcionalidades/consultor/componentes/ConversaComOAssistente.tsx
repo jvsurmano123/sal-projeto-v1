@@ -1,4 +1,4 @@
-import { Botao, BotaoIcone } from '@central/ui';
+import { Botao } from '@central/ui';
 import { Mic } from 'lucide-react';
 import { Entrada } from '../../comum';
 import type { ConversaDoAssistente } from '../tipos.ts';
@@ -43,7 +43,14 @@ export function CampoDePergunta(props: {
       <div className="grow">
         <Entrada rotulo="Pergunte sobre os dados da carteira" valor={props.texto} aoMudar={props.aoMudar} />
       </div>
-      <BotaoIcone aria-label="Falar a pergunta" icone={Mic} type="button" onClick={props.aoFalar} />
+      <button
+        type="button"
+        aria-label="Falar a pergunta"
+        onClick={props.aoFalar}
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+      >
+        <Mic aria-hidden="true" className="size-5" />
+      </button>
       <Botao type="submit">Enviar</Botao>
     </form>
   );

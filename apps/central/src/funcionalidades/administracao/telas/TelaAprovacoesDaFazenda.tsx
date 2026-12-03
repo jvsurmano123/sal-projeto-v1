@@ -1,6 +1,7 @@
 import { podeDecidirPedido, type PapelNoComando, type PedidoDeAprovacao } from '@central/dominio';
 import type { NomeNaFazenda } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
+import { Check, WifiOff, X } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { CabecalhoDaPagina, MolduraDaPagina, useFazendaDaSessao } from '../../casca';
@@ -50,6 +51,7 @@ function BotoesDaDecisao({
           decisoes.aoRejeitar(pedido);
         }}
       >
+        <X aria-hidden="true" className="size-4" />
         Rejeitar
       </Botao>
       <Botao
@@ -57,6 +59,7 @@ function BotoesDaDecisao({
           decisoes.aoAprovar(pedido);
         }}
       >
+        <Check aria-hidden="true" className="size-4" />
         Aprovar
       </Botao>
     </div>
@@ -73,14 +76,21 @@ function CartaoDoPedido(
   const { pedido, nomes } = props;
   const quem = (id: string | null) => nomes.find(({ usuarioId }) => usuarioId === id)?.nome ?? 'Pessoa';
   return (
-    <li className="flex flex-col gap-3 border border-border bg-card p-5">
+    <li className="flex flex-col gap-3 border border-border bg-card px-6 py-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
           {ROTULO_DO_PEDIDO[pedido.tipo]} · {quem(pedido.solicitanteId)}
         </p>
-        <SeloDeStatus {...SELO[pedido.situacao]} />
+        <SeloDeStatus
+          {...SELO[pedido.situacao]}
+          palavra={
+            pedido.situacao === 'pendente'
+              ? `Aguardando · desde ${diaEHora(pedido.solicitadoEm).slice(0, 5)}`
+              : SELO[pedido.situacao].palavra
+          }
+        />
       </div>
-      <h2 className="font-body text-titulo-3 font-semibold">{pedido.titulo}</h2>
+      <h2 className="font-body text-lg leading-[26px] font-semibold">{pedido.titulo}</h2>
       <p className="text-sm">{pedido.detalhe}</p>
       <p className="text-sm text-muted-foreground">Pedido em {diaEHora(pedido.solicitadoEm)}</p>
       {pedido.decididoEm === null ? null : (
@@ -158,9 +168,16 @@ export function TelaAprovacoesDaFazenda() {
   return (
     <MolduraDaPagina>
       <CabecalhoDaPagina sobretitulo={`${nome} · acompanhamento`} titulo="Aprovações">
-        A decisão fica registrada. O lançamento no rebanho ou no estoque ainda é feito à parte.
+        Pedidos da equipe que só valem depois da sua decisão: transferências, compra e venda, abate e ajuste de estoque.
+        A decisão fica registrada; o lançamento no rebanho ou no estoque é feito à parte.
       </CabecalhoDaPagina>
-      <Filtros rotulo="Filtrar pedidos" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Filtros rotulo="Filtrar pedidos" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
+        <p className="flex items-center gap-1.5 text-[13px] leading-4 text-muted-foreground">
+          <WifiOff aria-hidden="true" className="size-4" />
+          Responder precisa de internet
+        </p>
+      </div>
       <ListaDePedidos leitura={leitura} filtro={filtro} />
     </MolduraDaPagina>
   );

@@ -2,11 +2,12 @@ import { Botao, TabelaDensa } from '@central/ui';
 import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { CAMINHOS_DA_MAXIMA, LinkComoBotao, MolduraDaPagina } from '../../casca';
+import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, Filtros, useLeitura } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { colunasDaCarteira, filtrarCarteira, type FiltroDaCarteira } from '../componentes/colunasDaCarteira.tsx';
+import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { CarteiraDaRegiaoDeExemplo } from '../tipos.ts';
 
@@ -105,7 +106,7 @@ export function TelaCarteiraDaRegiao() {
       <TopoDaTela
         sobretitulo="Gestão · Centro-Oeste"
         titulo="Carteira da região"
-        acao={<LinkComoBotao para={CAMINHOS_DA_MAXIMA.distribuir}>Distribuir carteira</LinkComoBotao>}
+        acao={<LinkDeAcaoPrincipal para={CAMINHOS_DA_MAXIMA.distribuir}>Distribuir carteira</LinkDeAcaoPrincipal>}
       />
       <AbasDaHome />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a carteira…">

@@ -26,6 +26,19 @@ function Proporcao(props: { readonly feitas: number; readonly previstas: number 
   );
 }
 
+export function totalDaEquipe(consultores: ReadonlyArray<ConsultorDaEquipe>) {
+  const soma = (campo: (c: ConsultorDaEquipe) => number) => consultores.reduce((total, c) => total + campo(c), 0);
+  const horas = soma((c) => c.horas);
+  const capacidade = soma((c) => c.capacidade);
+  return {
+    visitas: `${String(soma((c) => c.visitasFeitas))} de ${String(soma((c) => c.visitasContratadas))}`,
+    entregas: `${String(soma((c) => c.entregasEmDia))} de ${String(soma((c) => c.entregasPrevistas))}`,
+    alertas: soma((c) => c.alertas),
+    vermelho: soma((c) => c.clientesNoVermelho),
+    carga: `${String(horas)} h / ${String(capacidade)} h · ${String(percentualDaCarga(horas, capacidade))}%`,
+  };
+}
+
 export function colunasDaEquipe(aoAbrir: (consultor: ConsultorDaEquipe) => void): ColunaDaTabela<ConsultorDaEquipe>[] {
   return [
     {
@@ -40,10 +53,18 @@ export function colunasDaEquipe(aoAbrir: (consultor: ConsultorDaEquipe) => void)
           onClick={() => {
             aoAbrir(consultor);
           }}
-          className="flex flex-col items-start text-left"
+          className="flex items-center gap-3 text-left"
         >
-          <span className="font-semibold">{consultor.nome}</span>
-          <span className="text-xs font-normal text-muted-foreground">{consultor.detalhe}</span>
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground"
+          >
+            {consultor.iniciais}
+          </span>
+          <span className="flex flex-col items-start">
+            <span className="font-semibold">{consultor.nome}</span>
+            <span className="text-xs font-normal text-muted-foreground">{consultor.detalhe}</span>
+          </span>
         </button>
       ),
     },

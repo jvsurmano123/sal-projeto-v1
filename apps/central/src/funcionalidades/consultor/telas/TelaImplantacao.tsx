@@ -1,6 +1,5 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
-import { useParams } from 'react-router';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
 import {
@@ -131,13 +130,12 @@ function CorpoDaImplantacao({ implantacao }: { readonly implantacao: Implantacao
 
 export function TelaImplantacao() {
   const { exemplos } = useCasosDeUso();
-  const { fazendaId } = useParams();
   return (
     <TelaDeExemplo
       ler={exemplos.consultor.lerImplantacao}
-      sobretitulo={`Implantação · ${fazendaId ?? ''}`}
-      titulo="Implantação"
-      descricao="Assistente em etapas. Funciona sem sinal e pode ser retomado."
+      sobretitulo="Carteira › Implantação"
+      titulo="Assistente de implantação"
+      descricao="Cada etapa salva sozinha · dá para parar e voltar depois. Funciona sem sinal."
     >
       {(implantacao) => <CorpoDaImplantacao implantacao={implantacao} />}
     </TelaDeExemplo>

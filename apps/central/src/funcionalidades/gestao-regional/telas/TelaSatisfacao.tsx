@@ -118,7 +118,6 @@ const COLUNAS: ColunaDaTabela<SatisfacaoDoConsultor>[] = [
 
 function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemplo }) {
   const [filtro, setFiltro] = useState<FiltroDasRespostas>('todas');
-  const aviso = useNadaGravado();
   return (
     <>
       <p className="flex items-center gap-2 border-l-3 border-status-conflict bg-status-conflict-soft p-3 text-sm">
@@ -128,11 +127,11 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
           responder com liberdade (D-642).
         </span>
       </p>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
         <NpsDoTrimestre exemplo={exemplo} />
         <NotasRapidas exemplo={exemplo} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <Cartao titulo="Respostas recentes">
           <Filtros rotulo="Filtrar respostas" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
           <ul aria-label="Respostas recentes">
@@ -149,19 +148,8 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
           busca={{ rotulo: 'Buscar consultor', textoDaLinha: ({ nome }) => nome }}
           contador={(visiveis) => `${String(visiveis.length)} consultores`}
           vazio="Nenhum consultor."
-          acoes={
-            <Botao
-              variante="secundario"
-              onClick={() => {
-                aviso.registrar('Exportação da satisfação pedida');
-              }}
-            >
-              Exportar
-            </Botao>
-          }
         />
       </div>
-      <AvisoNadaGravado acao={aviso.acao} />
     </>
   );
 }
@@ -169,9 +157,24 @@ function ConteudoDaSatisfacao({ exemplo }: { readonly exemplo: SatisfacaoDeExemp
 export function TelaSatisfacao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerSatisfacao);
+  const aviso = useNadaGravado();
   return (
     <MolduraDaPagina>
-      <TopoDaTela sobretitulo="Gestão · Centro-Oeste · 4º trimestre 2026" titulo="Satisfação" />
+      <TopoDaTela
+        sobretitulo="Gestão · Centro-Oeste · 4º trimestre 2026"
+        titulo="Satisfação"
+        acao={
+          <Botao
+            variante="secundario"
+            onClick={() => {
+              aviso.registrar('Exportação da satisfação pedida');
+            }}
+          >
+            Exportar
+          </Botao>
+        }
+      />
+      <AvisoNadaGravado acao={aviso.acao} />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a satisfação…">
         {(exemplo) => <ConteudoDaSatisfacao exemplo={exemplo} />}
       </ConteudoDaLeitura>

@@ -1,4 +1,5 @@
 import { Botao, TabelaDensa } from '@central/ui';
+import { Download } from 'lucide-react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
 import { Cartao, ConteudoDaLeitura, useLeitura } from '../../comum';
@@ -12,8 +13,11 @@ export const prancheta = 'T-305' as const;
 
 function CargaPorConsultor({ exemplo }: { readonly exemplo: CapacidadeEMargemDeExemplo }) {
   return (
-    <Cartao titulo="Carga por consultor">
-      <p className="text-[13px] text-muted-foreground">horas do mês × capacidade-alvo · linha tracejada = 100%</p>
+    <Cartao>
+      <header className="flex flex-wrap items-baseline gap-x-3">
+        <h2 className="font-body text-xl font-semibold">Carga por consultor</h2>
+        <p className="text-sm text-muted-foreground">horas do mês × capacidade-alvo · linha tracejada = 100%</p>
+      </header>
       <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ul className="flex flex-col gap-3">
           {exemplo.carga.map(({ nome, horas, capacidade }) => (
@@ -37,7 +41,6 @@ function CargaPorConsultor({ exemplo }: { readonly exemplo: CapacidadeEMargemDeE
 }
 
 function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; readonly visao: VisaoDoCusto }) {
-  const aviso = useNadaGravado();
   return (
     <>
       <CargaPorConsultor exemplo={props.exemplo} />
@@ -51,19 +54,8 @@ function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; 
           contador={(visiveis) => `${String(visiveis.length)} clientes`}
           vazio="Nenhum cliente."
           total={() => totalDoCusto(props.exemplo.total, props.visao)}
-          acoes={
-            <Botao
-              variante="secundario"
-              onClick={() => {
-                aviso.registrar('Planilha de custo pedida');
-              }}
-            >
-              Exportar planilha
-            </Botao>
-          }
         />
       </Cartao>
-      <AvisoNadaGravado acao={aviso.acao} />
       <p className="text-[13px] leading-5 text-muted-foreground">
         Custo = horas × custo-hora do consultor + despesas aprovadas (D-637, D-640). Horas de escritório são estimadas
         (≈).{' '}
@@ -78,10 +70,25 @@ function ConteudoDoCusto(props: { readonly exemplo: CapacidadeEMargemDeExemplo; 
 export function TelaDoCusto({ visao }: { readonly visao: VisaoDoCusto }) {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerCapacidadeEMargem);
+  const aviso = useNadaGravado();
   const titulo = visao === 'margem' ? 'Margem por cliente' : 'Capacidade e custo por cliente';
   return (
     <MolduraDaPagina>
-      <TopoDaTela sobretitulo={`${visao === 'margem' ? 'Diretoria' : 'Gestão'} · novembro 2026`} titulo={titulo} />
+      <TopoDaTela
+        sobretitulo={`${visao === 'margem' ? 'Diretoria' : 'Gestão'} · novembro 2026`}
+        titulo={titulo}
+        acao={
+          <Botao
+            onClick={() => {
+              aviso.registrar('Planilha de custo pedida');
+            }}
+          >
+            <Download aria-hidden="true" className="size-4" />
+            Exportar planilha
+          </Botao>
+        }
+      />
+      <AvisoNadaGravado acao={aviso.acao} />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo os custos…">
         {(exemplo) => <ConteudoDoCusto exemplo={exemplo} visao={visao} />}
       </ConteudoDaLeitura>

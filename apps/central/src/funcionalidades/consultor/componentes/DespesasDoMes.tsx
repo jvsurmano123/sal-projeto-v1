@@ -1,5 +1,5 @@
 import { SeloDeStatus, TabelaDensa, type ColunaDaTabela } from '@central/ui';
-import { GradeDeNumeros, Numero, textoDoNumero, textoEmReais } from '../../comum';
+import { Numero, textoDoNumero, textoEmReais } from '../../comum';
 import type { LancamentoDeDespesa } from '../tipos.ts';
 
 export function somar(lancamentos: ReadonlyArray<LancamentoDeDespesa>, campo: 'valor' | 'km') {
@@ -59,7 +59,7 @@ export function ResumoDasDespesas(props: {
   );
   const faltam = semComprovante(lancamentos);
   return (
-    <GradeDeNumeros>
+    <div className="grid gap-4 md:grid-cols-3">
       <Numero
         rotulo="Km rodados (odômetro)"
         valor={`${textoDoNumero(km)} km`}
@@ -72,6 +72,6 @@ export function ResumoDasDespesas(props: {
         detalhe={faltam > 0 ? 'Anexe a foto antes de enviar' : 'Tudo com comprovante'}
         tom={faltam > 0 ? 'warning' : 'ok'}
       />
-    </GradeDeNumeros>
+    </div>
   );
 }

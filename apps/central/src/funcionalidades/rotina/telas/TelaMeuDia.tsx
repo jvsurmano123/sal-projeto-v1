@@ -27,6 +27,11 @@ type NomeDaFazenda = { readonly nomeDaFazenda: (id: string) => string };
 
 const LINHAS_NO_CARTAO = 4;
 
+const BORDA_DA_GRAVIDADE: Readonly<Record<AlertaDaFazenda['gravidade'], string>> = {
+  critico: 'border-l-status-danger',
+  atencao: 'border-l-status-warning',
+};
+
 function LinkDoCartao(props: { readonly para: string; readonly children: string }) {
   return (
     <Link to={props.para} className="text-sm font-medium text-primary hover:underline">
@@ -82,13 +87,21 @@ function AgendaDeHoje({ visitas, nomeDaFazenda }: NomeDaFazenda & { readonly vis
 
 function AlertasNovos({ alertas, nomeDaFazenda }: NomeDaFazenda & { readonly alertas: Dia['alertas'] }) {
   return (
-    <Cartao titulo="Alertas abertos" acao={<LinkDoCartao para={C.alertas}>Todos</LinkDoCartao>}>
+    <Cartao
+      titulo="Alertas abertos"
+      acao={<LinkDoCartao para={C.alertas}>{`Todos (${String(alertas.length)})`}</LinkDoCartao>}
+    >
       {alertas.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum alerta aberto.</p> : null}
       {alertas.slice(0, LINHAS_NO_CARTAO).map((alerta) => (
-        <div key={alerta.id} className="flex items-start gap-3 border-t border-border py-3">
-          <SeloDeStatus {...SELO_DA_GRAVIDADE[alerta.gravidade]} />
+        <div
+          key={alerta.id}
+          className={`flex items-start gap-3 border-t border-l-3 border-t-border py-3 pl-3 ${BORDA_DA_GRAVIDADE[alerta.gravidade]}`}
+        >
+          <span className="w-20 shrink-0">
+            <SeloDeStatus {...SELO_DA_GRAVIDADE[alerta.gravidade]} />
+          </span>
           <span className="min-w-0 text-sm">
-            <span className="block font-medium">{alerta.titulo}</span>
+            <span className="block font-medium text-foreground">{alerta.titulo}</span>
             <span className="text-muted-foreground">{nomeDaFazenda(alerta.fazendaId)}</span>
           </span>
         </div>
@@ -99,7 +112,7 @@ function AlertasNovos({ alertas, nomeDaFazenda }: NomeDaFazenda & { readonly ale
 
 function AcoesDoDia(props: NomeDaFazenda & { readonly acoes: Dia['acoes']; readonly hoje: string }) {
   return (
-    <Cartao titulo="Ações que pedem você" acao={<LinkDoCartao para={C.acoes}>Todas</LinkDoCartao>}>
+    <Cartao titulo="Ações vencidas" acao={<LinkDoCartao para={C.acoes}>Todas</LinkDoCartao>}>
       {props.acoes.length === 0 ? <p className="text-sm text-muted-foreground">Nada vencido.</p> : null}
       {props.acoes.slice(0, LINHAS_NO_CARTAO).map((acao) => (
         <div key={acao.id} className="flex items-start justify-between gap-3 border-t border-border py-3 text-sm">
