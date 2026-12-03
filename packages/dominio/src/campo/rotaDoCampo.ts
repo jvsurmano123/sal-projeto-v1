@@ -62,9 +62,9 @@ function composicaoAtendida(lote: LoteDoCampo, { categorias }: LigacaoDaRota) {
     : lote.composicao.filter(({ categoriaId }) => categorias.includes(categoriaId));
 }
 
-function lancadaHoje(pacote: PacoteDoCampo, cochoId: string, hoje: string) {
+function lancadaHoje(pacote: PacoteDoCampo, { cochoId, loteId }: LigacaoDaRota, hoje: string) {
   const feita = eventosValidos(pacote, 'distribuicao').find(
-    ({ payload, diaFato }) => diaFato === hoje && payload['cochoId'] === cochoId,
+    ({ payload, diaFato }) => diaFato === hoje && payload['cochoId'] === cochoId && payload['loteId'] === loteId,
   );
   const sacos = feita?.payload['sacos'];
   return { lancamentoId: feita?.id ?? null, sacosLancados: typeof sacos === 'number' ? sacos : null };
@@ -83,7 +83,7 @@ function paradaDaLigacao(pacote: PacoteDoCampo, ligacao: LigacaoDaRota, hoje: st
       suplemento,
       cabecas: composicao.reduce((soma, { cabecas }) => soma + cabecas, 0),
       instrucao: instrucaoDaParada(pacote, { lote: { ...lote, composicao }, suplemento, cochoId: cocho.id }, hoje),
-      ...lancadaHoje(pacote, cocho.id, hoje),
+      ...lancadaHoje(pacote, ligacao, hoje),
     },
   ];
 }

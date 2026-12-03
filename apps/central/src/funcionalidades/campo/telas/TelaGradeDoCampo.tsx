@@ -63,6 +63,23 @@ function CabecalhoDaGrade() {
   );
 }
 
+function BotaoDeVozDaGrade({ para }: { readonly para: string }) {
+  return (
+    <Link
+      to={para}
+      className="flex items-center gap-3.5 border-t border-border bg-card px-4 pt-3 pb-4 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground"
+    >
+      <span className="flex size-15 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Mic aria-hidden="true" size={26} strokeWidth={2} />
+      </span>
+      <span className="flex flex-col text-base leading-5">
+        <span className="font-semibold">Lançar falando</span>
+        <span>Funciona sem sinal</span>
+      </span>
+    </Link>
+  );
+}
+
 export function TelaGradeDoCampo() {
   const { modulos, fazendaId, campo, retiroId } = useFazendaNoCampo();
   const base = `/campo/${fazendaId}`;
@@ -72,7 +89,9 @@ export function TelaGradeDoCampo() {
       : rotaDoCampo(campo.foto, retiroId, campo.hoje).filter(
           ({ lancamentoId, instrucao }) => lancamentoId === null && instrucao.tipo === 'sacos',
         ).length;
-  const acoesAtrasadas = campo.foto.acoes.filter(({ situacao, prazo }) => situacao === 'aberta' && prazo < campo.hoje).length;
+  const acoesAtrasadas = campo.foto.acoes.filter(
+    ({ situacao, prazo }) => situacao === 'aberta' && prazo < campo.hoje,
+  ).length;
   const tiles: ReadonlyArray<PropsTileDoCampo & { readonly chave: string }> = [
     ...modulos.map((modulo) => ({
       chave: modulo,
@@ -82,26 +101,16 @@ export function TelaGradeDoCampo() {
       ...(modulo === 'acoes' ? { contador: { quantidade: acoesAtrasadas, atrasado: true } } : {}),
     })),
     { chave: 'sincronizar', rotulo: 'Sincronizar', icone: RefreshCw, para: `${base}/pendencias` },
-    { chave: 'como-fazer', rotulo: 'Como fazer', icone: BookOpen, para: `${base}/como-fazer`, legenda: 'fotos e vídeos' },
+    {
+      chave: 'como-fazer',
+      rotulo: 'Como fazer',
+      icone: BookOpen,
+      para: `${base}/como-fazer`,
+      legenda: 'fotos e vídeos',
+    },
   ];
   return (
-    <TelaDoCampo
-      cabecalho={<CabecalhoDaGrade />}
-      rodape={
-        <Link
-          to={`${base}/voz`}
-          className="flex items-center gap-3.5 border-t border-border bg-card px-4 pt-3 pb-4 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground"
-        >
-          <span className="flex size-15 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-            <Mic aria-hidden="true" size={26} strokeWidth={2} />
-          </span>
-          <span className="flex flex-col text-base leading-5">
-            <span className="font-semibold">Lançar falando</span>
-            <span>Funciona sem sinal</span>
-          </span>
-        </Link>
-      }
-    >
+    <TelaDoCampo cabecalho={<CabecalhoDaGrade />} rodape={<BotaoDeVozDaGrade para={`${base}/voz`} />}>
       <h2 className="text-base leading-5.5 font-semibold">O que vai lançar?</h2>
       <nav aria-label="Módulos do campo" className="flex flex-col gap-2">
         {emLinhas(tiles, 3).map((linha) => (
