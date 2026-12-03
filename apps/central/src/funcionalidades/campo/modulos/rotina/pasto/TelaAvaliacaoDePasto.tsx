@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFotoDoLancamento } from '../../../componentes/useFotoDoLancamento.ts';
 import { diaCurto } from '../../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
@@ -15,6 +16,7 @@ export const prancheta = 'T-550' as const;
 export function TelaAvaliacaoDePasto() {
   const { campo, retiroId, fazendaId, diaDoLancamento } = useFazendaNoCampo();
   const { estado, enviar, reiniciar } = useLancar();
+  const foto = useFotoDoLancamento();
   const [avaliacao, setAvaliacao] = useState<RascunhoDaAvaliacao>(AVALIACAO_VAZIA);
   const pastos = campo.foto.pastos.filter((pasto) => retiroId === null || pasto.retiroId === retiroId);
   const nomeDoPasto = pastos.find(({ id }) => id === avaliacao.pastoId)?.nome;
@@ -36,7 +38,9 @@ export function TelaAvaliacaoDePasto() {
           estado={estado}
           oQueFalta={avaliacao.pastoId === '' ? 'Escolha o pasto' : undefined}
           aoSalvar={() => {
-            void enviar({ tipo: 'avaliacao_pasto', payload: payloadDaAvaliacao(avaliacao) });
+            void enviar({ tipo: 'avaliacao_pasto', payload: payloadDaAvaliacao(avaliacao) }).then((id) => {
+              if (id !== null) void foto.anexarAoEvento(id);
+            });
           }}
         />
       }
@@ -52,7 +56,7 @@ export function TelaAvaliacaoDePasto() {
       />
       <CamposDoCapim avaliacao={avaliacao} mudar={mudar} />
       <CamposDaEstrutura avaliacao={avaliacao} mudar={mudar} />
-      <FotosDaAvaliacao />
+      <FotosDaAvaliacao foto={foto.foto} aoTrocar={foto.escolher} />
       <AvisoDeErro estado={estado} />
     </TelaDoCampo>
   );

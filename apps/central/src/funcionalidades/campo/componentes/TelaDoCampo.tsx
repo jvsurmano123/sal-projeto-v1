@@ -2,6 +2,7 @@ import { CabecalhoDeTela } from '@central/ui';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
+import { useFotosPendentes } from '../dados/useFotosPendentes.ts';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { estadoDaFaixa } from './estadoDaFaixa.ts';
 import { FaixaDeSincronizacao, FaixaDoModoCorrecao } from './FaixaDeSincronizacao.tsx';
@@ -18,6 +19,7 @@ export type PropsTelaDoCampo = {
 
 export function FaixasDoCampo() {
   const { campo, perfil, online, semSinalDesde, envio, fazendaId, modoCorrecao } = useFazendaNoCampo();
+  const fotos = useFotosPendentes();
   const { agora } = useCasosDoCampo();
   const estado = estadoDaFaixa({
     fila: campo.fila,
@@ -35,6 +37,7 @@ export function FaixasDoCampo() {
         estado={estado}
         momento={{ agora: agora(), semSinalDesde }}
         para={`/campo/${fazendaId}/pendencias`}
+        fotos={fotos.length}
       />
       {modoCorrecao === null ? null : <FaixaDoModoCorrecao dia={diaCurto(modoCorrecao)} />}
     </>
