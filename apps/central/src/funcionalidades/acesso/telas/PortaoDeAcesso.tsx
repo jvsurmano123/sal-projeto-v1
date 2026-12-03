@@ -11,7 +11,13 @@ import { TelaSegundaConfirmacao } from './TelaSegundaConfirmacao';
 
 export const prancheta = 'T-009' as const;
 
-export function PortaoDeAcesso({ enderecoDoAppAtual }: { readonly enderecoDoAppAtual: string }) {
+export function PortaoDeAcesso({
+  enderecoDoAppAtual,
+  fazendaNaCentral = 'desligada',
+}: {
+  readonly enderecoDoAppAtual: string;
+  readonly fazendaNaCentral?: 'ligada' | 'desligada';
+}) {
   const { leitura, tentarDeNovo } = useAcessoACentral();
   const { situacao: saida, sair } = useSairDaCentral();
   const local = useLocation();
@@ -43,7 +49,11 @@ export function PortaoDeAcesso({ enderecoDoAppAtual }: { readonly enderecoDoAppA
           </MolduraDeAcesso>
         );
       case 'pelo_app_atual':
-        return (
+        return fazendaNaCentral === 'ligada' ? (
+          <ProvedorDosPapeis papeis={[]}>
+            <Outlet />
+          </ProvedorDosPapeis>
+        ) : (
           <MolduraDeAcesso>
             <AcessoPeloAppAtual enderecoDoAppAtual={enderecoDoAppAtual} saida={saida} aoSair={sair} />
           </MolduraDeAcesso>

@@ -1,5 +1,6 @@
 import {
   criarAbrirFazendaDaCarteira,
+  criarLerFazendasDaPessoa,
   criarLerUsuarioNaFazenda,
   criarConfirmarConfiguracaoDoSegundoFator,
   criarConsultarCarteira,
@@ -12,6 +13,7 @@ import {
   type GeradorDeId,
   type ConfiancaNoAparelho,
   type LeitorDaCarteira,
+  type LeitorDasFazendasDaPessoa,
   type LeitorDePadroes,
   type LeitorDePapeisNaEquipeMaxima,
   type LeitorDoUsuarioParaAutorizar,
@@ -45,6 +47,7 @@ import { geradorDeIdDoAparelho } from '../plataforma/ids.ts';
 import { resumirComFazendaExemplo } from '../plataforma/memoria/resumoDaFazendaExemplo.ts';
 import { criarCanalDaEntregaSupabase } from '../plataforma/supabase/canalDaEntregaSupabase.ts';
 import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCarteiraSupabase.ts';
+import { criarLeitorDasFazendasDaPessoaSupabase } from '../plataforma/supabase/leitorDasFazendasDaPessoaSupabase.ts';
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { Ambiente } from './ambiente';
@@ -69,6 +72,7 @@ export type AdaptadoresDaCentral = {
   readonly confianca: ConfiancaNoAparelho;
   readonly relogio: Relogio;
   readonly carteira: LeitorDaCarteira;
+  readonly fazendasDaPessoa: LeitorDasFazendasDaPessoa;
   readonly vinculos: LeitorDeVinculosNaFazenda;
   readonly usuarios: LeitorDoUsuarioParaAutorizar;
   readonly padroes: RepositorioDoPadraoDeManejo;
@@ -97,6 +101,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     observarFimDaSessao: autenticador.observarFimDaSessao,
     consultarCarteira: criarConsultarCarteira({ autenticador, carteira }),
     abrirFazendaDaCarteira: criarAbrirFazendaDaCarteira({ autenticador, carteira }),
+    lerFazendasDaPessoa: criarLerFazendasDaPessoa(adaptadores),
     lerUsuarioNaFazenda: criarLerUsuarioNaFazenda({ autenticador, vinculos }),
     ...ligarCasosDeUsoDosPadroes(adaptadores),
     ...ligarCasosDeUsoDaLotacao(adaptadores),
@@ -168,6 +173,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage, nuc
     confianca: criarConfiancaNoAparelho(armazenamento),
     relogio: relogioDoAparelho,
     carteira,
+    fazendasDaPessoa: criarLeitorDasFazendasDaPessoaSupabase(cliente),
     vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
     ...trocarPorLeitoresReais(
       fazendaExemploEmMemoria(),

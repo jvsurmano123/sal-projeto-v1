@@ -34,12 +34,18 @@ function CabecalhoDeEntrar({ motivo }: { readonly motivo: MotivoDeEntrar | undef
   }
 }
 
-export function TelaEntrar({ enderecoDoAppAtual }: { readonly enderecoDoAppAtual: string }) {
+export function TelaEntrar({
+  enderecoDoAppAtual,
+  fazendaNaCentral = 'desligada',
+}: {
+  readonly enderecoDoAppAtual: string;
+  readonly fazendaNaCentral?: 'ligada' | 'desligada';
+}) {
   const [parametros] = useSearchParams();
   const navegar = useNavigate();
   const [acesso, setAcesso] = useState<AcessoACentral | undefined>(undefined);
   const { estado, entrar } = useEntrarNaCentral((recebido) => {
-    if (recebido.tipo === 'liberado') {
+    if (recebido.tipo === 'liberado' || fazendaNaCentral === 'ligada') {
       void navegar(caminhoDeVolta(parametros), { replace: true });
       return;
     }

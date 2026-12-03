@@ -1,4 +1,4 @@
-import { paraInstante } from '@central/dominio';
+import { paraInstante, sucesso } from '@central/dominio';
 import {
   criarAutenticadorEmMemoria,
   criarCanalDaEntregaEmMemoria,
@@ -36,6 +36,7 @@ describe('ADR 0010 · ENG-214 · ProvedorDeCasosDeUso entrega às telas os casos
       confianca: criarConfiancaEmMemoria(),
       relogio,
       carteira,
+      fazendasDaPessoa: { lerFazendasDaPessoa: () => Promise.resolve(sucesso([])) },
       vinculos: criarVinculosDeConsultorResponsavelEmMemoria(),
       lotacao: criarLotacaoDaFazendaExemploEmMemoria(),
       pastagem: criarPastosDaFazendaExemploEmMemoria(),
