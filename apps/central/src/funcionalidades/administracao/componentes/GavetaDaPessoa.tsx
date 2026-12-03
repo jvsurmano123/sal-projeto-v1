@@ -68,6 +68,14 @@ function Permissoes({ acesso, aoMudar }: Edicao) {
   );
 }
 
+function resumoDoAcesso(acesso: Acesso, retiros: ReadonlyArray<Retiro>) {
+  const nomes = retiros.filter(({ id }) => acesso.retiros.includes(id)).map(({ nome }) => nome);
+  const total = acesso.excecoes.length;
+  const retiro = nomes.length === 0 ? 'Todos os retiros' : `Retiro ${nomes.join(', ')}`;
+  if (total === 0) return `${retiro} · padrão do papel`;
+  return `${retiro} · padrão do papel + ${total === 1 ? '1 exceção' : `${String(total)} exceções`}`;
+}
+
 function perfilEscolhido(valor: string, atual: PerfilDaFazenda) {
   return PERFIS.find((perfil) => perfil === valor) ?? atual;
 }
@@ -117,6 +125,7 @@ export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Pr
         </>
       }
     >
+      <p className="text-sm leading-5 text-muted-foreground">{resumoDoAcesso(acesso, retiros)}</p>
       <Escolha
         rotulo="Papel"
         valor={acesso.perfil}
@@ -127,6 +136,10 @@ export function GavetaDaPessoa({ pessoa, nome, retiros, aoFechar, aoGravar }: Pr
       />
       <Retiros acesso={acesso} aoMudar={aoMudar} retiros={retiros} />
       <Permissoes acesso={acesso} aoMudar={aoMudar} />
+      <p className="bg-secondary p-3 text-sm leading-5 text-muted-foreground">
+        Mudanças ficam registradas (quem, quando). Se a Máxima mudar o padrão do papel, só os itens sem exceção
+        acompanham.
+      </p>
       <AvisoDoEnvio situacao={situacao} />
     </Gaveta>
   );

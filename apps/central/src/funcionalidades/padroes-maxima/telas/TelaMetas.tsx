@@ -67,6 +67,14 @@ function Editor({ exemplo }: { readonly exemplo: MetasDeExemplo }) {
           <Filtros rotulo="Grupo de indicadores" opcoes={opcoes} ativo={grupo} aoMudar={setGrupo} />
           {grupo === 'nucleo' ? (
             <ul aria-label="Indicadores do núcleo" className="border border-border bg-card">
+              <li
+                aria-hidden="true"
+                className="hidden gap-2 bg-secondary px-3 py-2.5 text-xs font-semibold text-muted-foreground md:grid md:grid-cols-[14rem_9rem_minmax(0,1fr)]"
+              >
+                <span>Indicador · unidade</span>
+                <span>Lógica</span>
+                <span>Faixas do semáforo (% da meta da fazenda)</span>
+              </li>
               {exemplo.indicadoresDoNucleo.map((indicador) => (
                 <Linha key={indicador.id} indicador={indicador} />
               ))}

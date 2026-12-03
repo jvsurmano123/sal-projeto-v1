@@ -27,21 +27,30 @@ function PainelDasEntregas(props: {
     );
   }
   return (
-    <div className="grid gap-4 pt-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid gap-4 pt-4 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-6">
       <ul aria-label="Aguardando você · mais antigas primeiro" className="flex flex-col border border-border bg-card">
+        <li className="bg-secondary px-4 py-3 text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+          Aguardando você · mais antigas primeiro
+        </li>
         {pendentes.map((entrega) => (
-          <li key={entrega.id} className="border-b border-border last:border-b-0">
+          <li key={entrega.id} className="border-t border-border">
             <button
               type="button"
               aria-current={entrega.id === aberta.id ? 'true' : undefined}
               onClick={() => {
                 setEscolhida(entrega.id);
               }}
-              className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left hover:bg-secondary ${entrega.id === aberta.id ? 'border-l-3 border-primary bg-secondary' : ''}`}
+              className={`flex w-full flex-col gap-1 px-4 py-3.5 text-left hover:bg-secondary ${entrega.id === aberta.id ? 'border-l-3 border-primary bg-background pl-3.25' : ''}`}
             >
-              <span className="flex justify-between gap-2 text-sm font-semibold">
+              <span
+                className={`flex justify-between gap-2 text-sm ${entrega.id === aberta.id ? 'font-semibold' : 'font-medium'}`}
+              >
                 {entrega.titulo}
-                <span className="text-xs font-semibold text-status-warning">{entrega.quando}</span>
+                <span
+                  className={`text-xs ${entrega.id === aberta.id ? 'font-semibold text-status-warning' : 'text-muted-foreground'}`}
+                >
+                  {entrega.quando}
+                </span>
               </span>
               <span className="text-[13px] text-muted-foreground">{entrega.detalhe}</span>
             </button>

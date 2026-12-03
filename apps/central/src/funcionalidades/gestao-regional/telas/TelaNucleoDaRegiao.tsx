@@ -1,9 +1,9 @@
 import { Botao } from '@central/ui';
-import { Info } from 'lucide-react';
+import { Download, Info } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
 import { MolduraDaPagina } from '../../casca';
-import { Cartao, ConteudoDaLeitura, Filtros, useLeitura, Vazio } from '../../comum';
+import { ConteudoDaLeitura, Filtros, useLeitura, Vazio } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { GraficoDoNucleo } from '../componentes/GraficoDoNucleo.tsx';
@@ -41,7 +41,10 @@ function ConteudoDoNucleo({ nucleo }: { readonly nucleo: NucleoDaRegiaoDeExemplo
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Filtros rotulo="Agrupar por" opcoes={AGRUPAMENTOS} ativo={agrupar} aoMudar={setAgrupar} />
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm font-medium">Agrupar por</span>
+          <Filtros rotulo="Agrupar por" opcoes={AGRUPAMENTOS} ativo={agrupar} aoMudar={setAgrupar} />
+        </div>
         <span className="text-[13px] text-muted-foreground">{nucleo.janela} · em toneladas</span>
       </div>
       <p className="flex items-start gap-2 border-l-3 border-status-info bg-status-info-soft p-3 text-sm">
@@ -51,14 +54,14 @@ function ConteudoDoNucleo({ nucleo }: { readonly nucleo: NucleoDaRegiaoDeExemplo
           consumo real, e não gera pedido.
         </span>
       </p>
-      <Cartao>
+      <div className="flex flex-col border border-border bg-card">
         <GraficoDoNucleo
           meses={nucleo.meses}
           epocas={nucleo.epocas}
           totais={totaisPorMes(linhas, nucleo.meses.length)}
         />
-      </Cartao>
-      <TabelaDoNucleo rotuloDoPrimeiro={PRIMEIRA_COLUNA[agrupar]} meses={nucleo.meses} linhas={linhas} />
+        <TabelaDoNucleo rotuloDoPrimeiro={PRIMEIRA_COLUNA[agrupar]} meses={nucleo.meses} linhas={linhas} />
+      </div>
       <p className="text-[13px] leading-5 text-muted-foreground">
         Clientes sem PAN publicado entram como "sem plano" e não somam ({nucleo.clientesSemPlano} clientes). A diretoria
         soma todas as regiões.
@@ -82,6 +85,7 @@ export function TelaNucleoDaRegiao() {
               aviso.registrar('Planilha da previsão pedida');
             }}
           >
+            <Download aria-hidden="true" className="size-4" />
             Exportar planilha
           </Botao>
         }

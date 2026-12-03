@@ -41,7 +41,7 @@ function CorpoDaLinhaDoTempo({ eventos }: { readonly eventos: ReadonlyArray<Even
       ) : (
         agruparPorDia(visiveis).map((grupo) => (
           <section key={grupo.dia} className="flex flex-col gap-2">
-            <h2 className="text-titulo-3 font-semibold tabular-nums">{grupo.dia}</h2>
+            <h2 className="font-body text-titulo-3 font-semibold tabular-nums">{grupo.dia}</h2>
             <ul className="flex flex-col divide-y divide-border border border-border bg-card">
               {grupo.eventos.map((evento) => (
                 <li key={evento.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">

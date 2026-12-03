@@ -26,7 +26,7 @@ function Secao(props: {
   const { secao } = props;
   return (
     <li>
-      <p className="flex items-center justify-between gap-2 bg-secondary px-3 py-2.5 text-sm font-semibold">
+      <p className="flex items-center justify-between gap-2 bg-secondary px-3 py-3 text-sm font-semibold">
         <span className="flex items-center gap-2">
           <GripVertical aria-hidden="true" className="size-4 text-muted-foreground" />
           {secao.titulo}
@@ -46,11 +46,14 @@ function Secao(props: {
                 onClick={() => {
                   props.aoEscolher(item.id);
                 }}
-                className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-3 text-left text-sm hover:bg-secondary"
+                className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-3.5 text-left text-sm hover:bg-secondary"
               >
-                <span>
-                  {destaque ? '• ' : ''}
-                  {item.pergunta}
+                <span className="flex items-center gap-2">
+                  <GripVertical aria-hidden="true" className="size-4 shrink-0 text-border" />
+                  <span>
+                    {destaque ? '• ' : ''}
+                    {item.pergunta}
+                  </span>
                 </span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   {item.detalheDoTipo}
@@ -74,7 +77,10 @@ function PainelDoItem(props: {
 }) {
   const { item } = props;
   return (
-    <Cartao titulo="Item selecionado">
+    <Cartao>
+      <h2 className="font-body text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+        Item selecionado
+      </h2>
       <Entrada
         rotulo="Pergunta"
         valor={item.pergunta}

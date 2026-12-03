@@ -14,19 +14,19 @@ export function TabelaDoNucleo(props: {
 }) {
   const totais = totaisPorMes(props.linhas, props.meses.length);
   return (
-    <div className="overflow-x-auto border border-border bg-card">
-      <table aria-label="Toneladas por mês" className="w-full border-collapse text-sm tabular-nums">
+    <div className="overflow-x-auto">
+      <table aria-label="Toneladas por mês" className="w-full table-fixed border-collapse text-sm tabular-nums">
         <thead>
           <tr className="bg-secondary text-xs font-semibold text-muted-foreground">
-            <th scope="col" className="min-w-52 px-3 py-2 text-left">
+            <th scope="col" className="w-64 px-3 py-2 text-left">
               {props.rotuloDoPrimeiro}
             </th>
             {props.meses.map((mes) => (
-              <th key={mes} scope="col" className="px-2 py-2 text-right">
+              <th key={mes} scope="col" className="px-2 py-2.5 text-center">
                 {mes}
               </th>
             ))}
-            <th scope="col" className="px-3 py-2 text-right">
+            <th scope="col" className="w-32 px-3 py-2 text-right">
               Total
             </th>
           </tr>
@@ -39,7 +39,7 @@ export function TabelaDoNucleo(props: {
                 <span className="block text-xs font-normal text-muted-foreground">{linha.detalhe}</span>
               </th>
               {linha.toneladas.map((valor, mes) => (
-                <td key={props.meses[mes]} className="px-2 py-2 text-right">
+                <td key={props.meses[mes]} className="px-2 py-2.5 text-center">
                   {valor}
                 </td>
               ))}
@@ -55,7 +55,7 @@ export function TabelaDoNucleo(props: {
               Total da região
             </th>
             {totais.map((valor, mes) => (
-              <td key={props.meses[mes]} className="px-2 py-2 text-right">
+              <td key={props.meses[mes]} className="px-2 py-2.5 text-center">
                 {valor}
               </td>
             ))}

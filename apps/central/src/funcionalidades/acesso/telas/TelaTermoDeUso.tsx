@@ -22,25 +22,34 @@ export function TelaTermoDeUso() {
             <CabecalhoDeAcesso titulo="Antes de começar">{termo.resumo}</CabecalhoDeAcesso>
             <SeloDeExemplo />
             <p className="text-sm text-muted-foreground">Termo de uso, {termo.versao}</p>
-            {termo.paragrafos.map((paragrafo) => (
-              <p key={paragrafo} className="text-sm leading-5">
+            {termo.paragrafos.map((paragrafo, posicao) => (
+              <p
+                key={paragrafo}
+                className={
+                  posicao === 0
+                    ? 'border-l-3 border-status-info bg-status-info-soft p-3 text-sm leading-5'
+                    : 'text-xs leading-4 text-muted-foreground'
+                }
+              >
                 {paragrafo}
               </p>
             ))}
-            <Marcador
-              rotulo="Li e aceito o termo de uso (obrigatório)"
-              checked={aceite !== 'pendente'}
-              aoMudar={(marcado) => {
-                setAceite(marcado ? 'marcado' : 'pendente');
-              }}
-            />
+            <div className="border border-border bg-card px-3">
+              <Marcador
+                rotulo="Li e aceito o termo de uso (obrigatório)"
+                checked={aceite !== 'pendente'}
+                aoMudar={(marcado) => {
+                  setAceite(marcado ? 'marcado' : 'pendente');
+                }}
+              />
+            </div>
             {aceite === 'aceito' ? (
               <p role="status" className="text-sm font-medium">
                 Exemplo: nada foi gravado. O aceite ainda não é registrado.
               </p>
             ) : null}
             <Botao
-              className="h-12"
+              className="h-12 justify-center"
               disabled={aceite === 'pendente'}
               onClick={() => {
                 setAceite('aceito');
@@ -50,7 +59,7 @@ export function TelaTermoDeUso() {
             </Botao>
             <Link
               to={CAMINHO_DE_ENTRAR}
-              className="flex min-h-11 items-center justify-center text-sm font-medium text-primary hover:underline"
+              className="flex h-12 items-center justify-center border border-input bg-card text-sm font-medium text-foreground hover:border-foreground hover:bg-secondary"
             >
               Agora não
             </Link>

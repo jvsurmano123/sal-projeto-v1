@@ -45,6 +45,22 @@ function Revisao({ rascunho }: { readonly rascunho: RascunhoDeCliente }) {
   );
 }
 
+function DepoisDeSalvar() {
+  return (
+    <aside className="flex flex-col gap-3 self-start border border-border bg-card p-4">
+      <h2 className="font-body text-titulo-3 font-semibold text-foreground">Depois de salvar</h2>
+      <ol className="flex flex-col gap-2 text-sm text-foreground">
+        <li>1. O gestor recebe um aviso do cliente novo.</li>
+        <li>2. Abre o assistente de implantação de cada fazenda (pode ser feito na visita, sem internet).</li>
+        <li>3. O dono recebe o convite para entrar no app quando a fazenda abrir.</li>
+      </ol>
+      <p className="text-[13px] text-muted-foreground">
+        Contrato, mensalidade e vigência ficam com o gestor (tela de Contratos).
+      </p>
+    </aside>
+  );
+}
+
 function CorpoDoNovoCliente({ cadastro }: { readonly cadastro: CadastroDeClientes }) {
   const [rascunho, setRascunho] = useState(VAZIO);
   const [etapa, setEtapa] = useState(0);
@@ -55,46 +71,49 @@ function CorpoDoNovoCliente({ cadastro }: { readonly cadastro: CadastroDeCliente
   };
   const ultima = etapa === ETAPAS.length - 1;
   return (
-    <>
-      <EtapasDoAssistente etapas={ETAPAS} atual={etapa} />
-      {etapa === 0 ? (
-        <EtapaDoProdutor rascunho={rascunho} mudar={mudar} duplicado={achouDuplicado(cadastro, rascunho.documento)} />
-      ) : null}
-      {etapa === 1 ? <EtapaDosSocios rascunho={rascunho} mudar={mudar} /> : null}
-      {etapa === 2 ? <EtapaDasFazendas rascunho={rascunho} cadastro={cadastro} mudar={mudar} /> : null}
-      {ultima ? <Revisao rascunho={rascunho} /> : null}
-      <AvisoDeExemplo mensagem={aviso} />
-      <div className="flex flex-wrap gap-3">
-        {etapa > 0 ? (
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              setEtapa(etapa - 1);
-            }}
-          >
-            Voltar
-          </Botao>
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="flex flex-col gap-4">
+        <EtapasDoAssistente etapas={ETAPAS} atual={etapa} />
+        {etapa === 0 ? (
+          <EtapaDoProdutor rascunho={rascunho} mudar={mudar} duplicado={achouDuplicado(cadastro, rascunho.documento)} />
         ) : null}
-        {ultima ? (
-          <Botao
-            onClick={() => {
-              setAviso('O cliente não foi criado.');
-            }}
-          >
-            Criar cliente
-          </Botao>
-        ) : (
-          <Botao
-            disabled={falta !== null}
-            onClick={() => {
-              setEtapa(etapa + 1);
-            }}
-          >
-            {falta ?? 'Avançar'}
-          </Botao>
-        )}
+        {etapa === 1 ? <EtapaDosSocios rascunho={rascunho} mudar={mudar} /> : null}
+        {etapa === 2 ? <EtapaDasFazendas rascunho={rascunho} cadastro={cadastro} mudar={mudar} /> : null}
+        {ultima ? <Revisao rascunho={rascunho} /> : null}
+        <AvisoDeExemplo mensagem={aviso} />
+        <div className="flex flex-wrap gap-3">
+          {etapa > 0 ? (
+            <Botao
+              variante="secundario"
+              onClick={() => {
+                setEtapa(etapa - 1);
+              }}
+            >
+              Voltar
+            </Botao>
+          ) : null}
+          {ultima ? (
+            <Botao
+              onClick={() => {
+                setAviso('O cliente não foi criado.');
+              }}
+            >
+              Criar cliente
+            </Botao>
+          ) : (
+            <Botao
+              disabled={falta !== null}
+              onClick={() => {
+                setEtapa(etapa + 1);
+              }}
+            >
+              {falta ?? 'Avançar'}
+            </Botao>
+          )}
+        </div>
       </div>
-    </>
+      <DepoisDeSalvar />
+    </div>
   );
 }
 
@@ -103,9 +122,9 @@ export function TelaNovoCliente() {
   return (
     <TelaDeExemplo
       ler={exemplos.consultor.lerCadastroDeClientes}
-      sobretitulo="Carteira"
+      sobretitulo="Carteira › Novo cliente"
       titulo="Novo cliente"
-      descricao="CPF ou CNPJ repetido é bloqueado. Sócios e fazendas entram depois do produtor."
+      descricao="Cadastre e já comece a implantação · o gestor é avisado de cada cliente novo. CPF ou CNPJ repetido é bloqueado."
     >
       {(cadastro) => <CorpoDoNovoCliente cadastro={cadastro} />}
     </TelaDeExemplo>

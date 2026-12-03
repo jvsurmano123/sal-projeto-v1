@@ -9,10 +9,12 @@ export const prancheta = 'T-113' as const;
 
 type Unidade = 'sacos' | 'kg';
 
-const UNIDADES: ReadonlyArray<{ readonly valor: Unidade; readonly rotulo: string }> = [
-  { valor: 'sacos', rotulo: 'Sacos' },
-  { valor: 'kg', rotulo: 'Quilos' },
-];
+function unidades(pesoDoSacoKg: number): ReadonlyArray<{ readonly valor: Unidade; readonly rotulo: string }> {
+  return [
+    { valor: 'sacos', rotulo: `Sacos de ${textoDoNumero(pesoDoSacoKg)} kg` },
+    { valor: 'kg', rotulo: 'Quilos' },
+  ];
+}
 
 function quantidade(sacos: number, unidade: Unidade, pesoDoSacoKg: number) {
   return unidade === 'sacos' ? sacos : sacos * pesoDoSacoKg;
@@ -32,38 +34,52 @@ function colunasDaPrevisao(previsao: PrevisaoDeNucleoDaCarteira, unidade: Unidad
     tipo: 'numero',
     celula: (linha) => textoDaQuantidade(linha, posicao, texto),
   }));
+  const total: ColunaDaTabela<LinhaDaPrevisao> = {
+    id: 'total',
+    titulo: `${String(previsao.meses.length)} meses`,
+    tipo: 'numero',
+    celula: (linha) => {
+      if (linha.sacos.length === 0) return '—';
+      const soma = linha.sacos.reduce((acumulado, sacos) => acumulado + sacos, 0);
+      return `${linha.situacao === 'estimada' ? '≈ ' : ''}${texto(soma)}`;
+    },
+  };
   const primeiras: ReadonlyArray<ColunaDaTabela<LinhaDaPrevisao>> = [
     {
       id: 'cliente',
-      titulo: 'Cliente',
+      titulo: 'Cliente · núcleo',
       tipo: 'texto',
       celula: (linha) => (
-        <span className="inline-flex items-center gap-2">
-          {linha.cliente}
-          {linha.situacao === 'estimada' ? <SeloDeStatus estado="estimated" /> : null}
+        <span className="flex flex-col">
+          <span className="inline-flex items-center gap-2 font-semibold text-foreground">
+            {linha.cliente}
+            {linha.situacao === 'estimada' ? <SeloDeStatus estado="estimated" /> : null}
+          </span>
+          <span className="text-xs text-muted-foreground">{linha.nucleo ?? 'sem núcleo Máxima'}</span>
         </span>
       ),
     },
-    { id: 'nucleo', titulo: 'Núcleo', tipo: 'texto', celula: (linha) => linha.nucleo ?? 'sem núcleo Máxima' },
   ];
-  return [...primeiras, ...meses];
+  return [...primeiras, ...meses, total];
 }
 
 function totaisPorMes(previsao: PrevisaoDeNucleoDaCarteira, linhas: ReadonlyArray<LinhaDaPrevisao>, unidade: Unidade) {
   const estimado = linhas.some((linha) => linha.situacao === 'estimada' && linha.sacos.length > 0);
-  return Object.fromEntries(
-    previsao.meses.map((mes, posicao) => {
-      const soma = linhas.reduce((total, linha) => total + (linha.sacos[posicao] ?? 0), 0);
-      return [mes, `${estimado ? '≈ ' : ''}${textoDoNumero(quantidade(soma, unidade, previsao.pesoDoSacoKg))}`];
-    }),
+  const texto = (sacos: number) =>
+    `${estimado ? '≈ ' : ''}${textoDoNumero(quantidade(sacos, unidade, previsao.pesoDoSacoKg))}`;
+  const somas = previsao.meses.map((_mes, posicao) =>
+    linhas.reduce((total, linha) => total + (linha.sacos[posicao] ?? 0), 0),
   );
+  const porMes = previsao.meses.map((mes, posicao) => [mes, texto(somas[posicao] ?? 0)] as const);
+  const geral = somas.reduce((acumulado, soma) => acumulado + soma, 0);
+  return Object.fromEntries([...porMes, ['total', texto(geral)] as const]);
 }
 
 function CorpoDaPrevisao({ previsao }: { readonly previsao: PrevisaoDeNucleoDaCarteira }) {
   const [unidade, setUnidade] = useState<Unidade>('sacos');
   return (
     <>
-      <Filtros rotulo="Unidade" opcoes={UNIDADES} ativo={unidade} aoMudar={setUnidade} />
+      <Filtros rotulo="Unidade" opcoes={unidades(previsao.pesoDoSacoKg)} ativo={unidade} aoMudar={setUnidade} />
       <TabelaDensa
         rotulo={`Previsão de núcleo em ${unidade}`}
         colunas={colunasDaPrevisao(previsao, unidade)}

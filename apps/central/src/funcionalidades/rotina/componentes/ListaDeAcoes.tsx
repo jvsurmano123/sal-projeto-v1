@@ -56,21 +56,43 @@ function BotoesDaAcao({ acao, papel, aoEnviar, aoPedirMotivo }: Botoes) {
   );
 }
 
+const COLUNAS = 'md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,0.9fr)_5rem_minmax(0,1.5fr)]';
+
+function CabecalhoDaTabela() {
+  return (
+    <li
+      aria-hidden="true"
+      className={`hidden gap-3 border-b border-border bg-secondary px-3 py-2 text-xs font-semibold text-muted-foreground md:grid ${COLUNAS}`}
+    >
+      <span>Ação</span>
+      <span>Cliente</span>
+      <span>Área</span>
+      <span>Prazo</span>
+      <span className="text-right">Situação</span>
+    </li>
+  );
+}
+
 function LinhaDaAcao({ fazenda, hoje, ...botoes }: Botoes & { readonly fazenda: string; readonly hoje: string }) {
   const { acao } = botoes;
   return (
-    <li className="flex flex-col gap-3 border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex min-w-0 flex-col items-start gap-1">
-        <SeloDeStatus {...seloDaAcao(acao, hoje)} />
-        <p className="font-semibold">{acao.titulo}</p>
-        {acao.detalhe === '' ? null : <p className="text-sm">{acao.detalhe}</p>}
-        <p className="text-sm text-muted-foreground">
-          {fazenda} · {ROTULO_DA_AREA[acao.area]} · prioridade {ROTULO_DA_PRIORIDADE[acao.prioridade].toLowerCase()} ·
-          prazo {textoDoDia(acao.prazo)}
-        </p>
-        {acao.motivo === null ? null : <p className="text-sm">Motivo: {acao.motivo}</p>}
+    <li
+      className={`grid items-center gap-x-3 gap-y-2 border-b border-border bg-card px-3 py-3 last:border-b-0 ${COLUNAS}`}
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="text-sm font-semibold text-foreground">{acao.titulo}</p>
+        {acao.detalhe === '' ? null : <p className="text-[13px] text-muted-foreground">{acao.detalhe}</p>}
+        {acao.motivo === null ? null : <p className="text-[13px] text-muted-foreground">Motivo: {acao.motivo}</p>}
       </div>
-      <BotoesDaAcao {...botoes} />
+      <p className="text-sm text-foreground">{fazenda}</p>
+      <p className="text-sm text-foreground">
+        {ROTULO_DA_AREA[acao.area]} · {ROTULO_DA_PRIORIDADE[acao.prioridade].toLowerCase()}
+      </p>
+      <p className="text-sm tabular-nums">{textoDoDia(acao.prazo)}</p>
+      <div className="flex flex-wrap items-center gap-2 md:justify-end">
+        <SeloDeStatus {...seloDaAcao(acao, hoje)} />
+        <BotoesDaAcao {...botoes} />
+      </div>
     </li>
   );
 }
@@ -89,7 +111,8 @@ export function ListaDeAcoes({ acoes, papel, nomeDaFazenda, aoGravar }: Props) {
   return (
     <>
       <AvisoDoEnvio situacao={situacao} />
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col border border-border">
+        <CabecalhoDaTabela />
         {acoes.map((acao) => (
           <LinhaDaAcao
             key={acao.id}

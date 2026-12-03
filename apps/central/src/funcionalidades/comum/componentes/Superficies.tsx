@@ -21,7 +21,7 @@ export function Cartao(props: {
     <section className={`flex min-w-0 flex-col gap-3 border border-border bg-card p-4 md:p-5 ${props.className ?? ''}`}>
       {props.titulo === undefined ? null : (
         <header className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-titulo-3 font-semibold text-foreground">{props.titulo}</h2>
+          <h2 className="font-body text-titulo-3 font-semibold text-foreground">{props.titulo}</h2>
           {props.acao}
         </header>
       )}

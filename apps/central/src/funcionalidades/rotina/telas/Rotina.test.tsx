@@ -80,7 +80,7 @@ describe('T-100 · meu dia', () => {
 describe('T-102 · T-104 · agenda e visita', () => {
   it('agenda uma visita e ela aparece na semana', async () => {
     abrir('/agenda');
-    fireEvent.click(await screen.findByRole('button', { name: 'Nova visita' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Nova visita' }));
     await screen.findByRole('option', { name: 'Fazenda Exemplo' });
     escrever('Objetivo', 'Implantação');
     fireEvent.click(screen.getByRole('button', { name: 'Agendar visita' }));
@@ -127,7 +127,7 @@ describe('T-106 · D-193 · alertas', () => {
 describe('T-107 · D-184 · ações', () => {
   it('o consultor valida a ação que a fazenda marcou como feita', async () => {
     abrir('/acoes');
-    fireEvent.click(await screen.findByRole('button', { name: 'A validar' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Para validar/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Validar' }));
     expect(await screen.findByText('Nenhuma ação aqui')).toBeTruthy();
   });

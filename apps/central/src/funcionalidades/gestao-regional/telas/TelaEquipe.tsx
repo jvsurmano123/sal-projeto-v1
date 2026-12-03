@@ -1,12 +1,13 @@
 import { Botao, TabelaDensa } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { CAMINHOS_DA_MAXIMA, LinkComoBotao, MolduraDaPagina } from '../../casca';
+import { CAMINHOS_DA_MAXIMA, MolduraDaPagina } from '../../casca';
 import { ConteudoDaLeitura, Filtros, GradeDeNumeros, Numero, useLeitura } from '../../comum';
 import { AbasDaHome } from '../componentes/AbasDaHome.tsx';
 import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravado.tsx';
 import { GavetaDoConsultor } from '../componentes/GavetaDoConsultor.tsx';
-import { colunasDaEquipe, filtrarEquipe, type FiltroDaEquipe } from '../componentes/colunasDaEquipe.tsx';
+import { colunasDaEquipe, filtrarEquipe, totalDaEquipe, type FiltroDaEquipe } from '../componentes/colunasDaEquipe.tsx';
+import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
 import type { ConsultorDaEquipe, EquipeDeExemplo } from '../tipos.ts';
 
@@ -71,6 +72,7 @@ function ConteudoDaEquipe({ equipe }: { readonly equipe: EquipeDeExemplo }) {
         busca={{ rotulo: 'Buscar consultor', textoDaLinha: ({ nome }) => nome }}
         contador={(visiveis) => `${String(visiveis.length)} consultores · ${String(equipe.clientes)} clientes`}
         vazio="Nenhum consultor neste filtro."
+        total={(visiveis) => totalDaEquipe(visiveis)}
         acoes={
           <Botao
             variante="secundario"
@@ -107,7 +109,7 @@ export function TelaEquipe() {
       <TopoDaTela
         sobretitulo="Gestão · Centro-Oeste · novembro 2026"
         titulo="Equipe"
-        acao={<LinkComoBotao para={CAMINHOS_DA_MAXIMA.distribuir}>Distribuir carteira</LinkComoBotao>}
+        acao={<LinkDeAcaoPrincipal para={CAMINHOS_DA_MAXIMA.distribuir}>Distribuir carteira</LinkDeAcaoPrincipal>}
       />
       <AbasDaHome />
       <ConteudoDaLeitura leitura={leitura} rotulo="Abrindo a equipe…">

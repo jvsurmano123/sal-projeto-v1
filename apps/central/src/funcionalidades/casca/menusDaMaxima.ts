@@ -47,6 +47,7 @@ const ITEM = {
   acoes: { para: C.acoes, rotulo: 'Ações', icone: ListChecks },
   equipe: { para: C.equipe, rotulo: 'Equipe', icone: UsersRound, ativoTambemEm: [C.distribuir] },
   aprovacoes: { para: C.aprovacoes, rotulo: 'Aprovações', icone: ShieldCheck },
+  previsaoDeNucleo: { para: C.previsaoDeNucleo, rotulo: 'Previsão de núcleo', icone: TrendingUp },
 } as const satisfies Readonly<Record<string, ItemDeMenu>>;
 
 const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
@@ -60,8 +61,6 @@ const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
     area: 'gestao',
     itens: [
       ITEM.equipe,
-      { para: C.carteiraDaRegiao, rotulo: 'Carteira da região', icone: Briefcase },
-      { para: C.nucleoDaRegiao, rotulo: 'Núcleo da região', icone: TrendingUp },
       ITEM.aprovacoes,
       { para: C.contratos, rotulo: 'Contratos e renovações', icone: FileText },
       { para: C.capacidade, rotulo: 'Capacidade e custo', icone: Gauge },
@@ -81,7 +80,7 @@ const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
     titulo: 'Planejamento e apoio',
     area: 'rotina',
     itens: [
-      { para: C.previsaoDeNucleo, rotulo: 'Previsão de núcleo', icone: TrendingUp },
+      ITEM.previsaoDeNucleo,
       { para: C.conhecimento, rotulo: 'Conhecimento', icone: BookOpen },
       { para: C.despesas, rotulo: 'Despesas e km', icone: Receipt },
       { para: C.ajuda, rotulo: 'Ajuda', icone: CircleHelp },
@@ -89,8 +88,26 @@ const GRUPOS: ReadonlyArray<GrupoDeMenu> = [
   },
 ];
 
+const DA_REGIAO: ReadonlyArray<readonly [ItemDeMenu, ItemDeMenu]> = [
+  [
+    ITEM.carteira,
+    {
+      ...ITEM.carteira,
+      para: C.carteiraDaRegiao,
+      ativoTambemEm: [CAMINHO_DA_CARTEIRA, ...ITEM.carteira.ativoTambemEm],
+    },
+  ],
+  [ITEM.previsaoDeNucleo, { ...ITEM.previsaoDeNucleo, para: C.nucleoDaRegiao, ativoTambemEm: [C.previsaoDeNucleo] }],
+];
+
+function paraARegiao(item: ItemDeMenu): ItemDeMenu {
+  return DA_REGIAO.find(([daCarteira]) => daCarteira === item)?.[1] ?? item;
+}
+
 export function gruposDoMenu(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<GrupoDeMenu> {
-  return GRUPOS.filter(({ area }) => podeAbrirArea(papeis, area));
+  const grupos = GRUPOS.filter(({ area }) => podeAbrirArea(papeis, area));
+  if (!podeAbrirArea(papeis, 'gestao')) return grupos;
+  return grupos.map((grupo) => ({ ...grupo, itens: grupo.itens.map(paraARegiao) }));
 }
 
 export function atalhosDoCelular(papeis: ReadonlyArray<PapelNaEquipeMaxima>): ReadonlyArray<ItemDeMenu> {

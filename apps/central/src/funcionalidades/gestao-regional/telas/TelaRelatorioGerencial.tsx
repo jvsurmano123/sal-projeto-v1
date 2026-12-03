@@ -70,7 +70,7 @@ function Conteudo({ relatorio }: { readonly relatorio: RelatorioGerencialDeExemp
         }
       />
       <AvisoNadaGravado acao={aviso.acao} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <Configuracao
           relatorio={relatorio}
           secoes={secoes}

@@ -10,14 +10,56 @@ import type { BlocoDoPop, PopDeExemplo } from '../tiposDosEditores.ts';
 
 export const prancheta = 'T-611' as const;
 
+const LIMITE_DO_ROTULO = 20;
+
+function ComRotulo({ texto }: { readonly texto: string }) {
+  const corte = texto.indexOf(':');
+  if (corte < 0 || corte > LIMITE_DO_ROTULO) return texto;
+  return (
+    <>
+      <strong>{texto.slice(0, corte + 1)}</strong>
+      {texto.slice(corte + 1)}
+    </>
+  );
+}
+
+const FORMATOS = ['N', 'I', '• Lista', '1. Passo', 'Foto', 'Vídeo', 'Atenção'] as const;
+
+function BarraDeFormatos(props: { readonly aoEscolher: (formato: string) => void }) {
+  return (
+    <div role="toolbar" aria-label="Formatação do POP" className="flex flex-wrap gap-1 bg-secondary px-3 py-1">
+      {FORMATOS.map((formato) => (
+        <button
+          key={formato}
+          type="button"
+          onClick={() => {
+            props.aoEscolher(formato);
+          }}
+          className={`h-10 px-2 text-sm hover:bg-card md:h-9 ${formato === 'Atenção' ? 'text-destructive' : ''} ${formato === 'N' ? 'font-bold' : ''} ${formato === 'I' ? 'italic' : ''}`}
+        >
+          {formato}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Bloco(props: { readonly bloco: BlocoDoPop; readonly numero: number }) {
   const { bloco } = props;
   if (bloco.tipo === 'atencao') {
     return (
-      <p className="border-l-3 border-destructive bg-status-danger-soft p-3 text-sm font-semibold">{bloco.texto}</p>
+      <p className="border-l-3 border-destructive bg-status-danger-soft p-3 text-sm">
+        <ComRotulo texto={bloco.texto} />
+      </p>
     );
   }
-  if (bloco.tipo === 'texto') return <p className="text-sm leading-5">{bloco.texto}</p>;
+  if (bloco.tipo === 'texto') {
+    return (
+      <p className="text-sm leading-5">
+        <ComRotulo texto={bloco.texto} />
+      </p>
+    );
+  }
   return (
     <div className="flex gap-3">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background">
@@ -44,12 +86,15 @@ function numerar(blocos: ReadonlyArray<BlocoDoPop>): BlocoNumerado[] {
   }, []);
 }
 
-function Corpo({ blocos }: { readonly blocos: ReadonlyArray<BlocoDoPop> }) {
+function Corpo(props: { readonly blocos: ReadonlyArray<BlocoDoPop>; readonly aoFormatar: (formato: string) => void }) {
   return (
-    <div className="flex flex-col gap-4 border border-border bg-card p-4 md:p-5">
-      {numerar(blocos).map(({ bloco, numero }) => (
-        <Bloco key={bloco.texto} bloco={bloco} numero={numero} />
-      ))}
+    <div className="flex flex-col border border-border bg-card">
+      <BarraDeFormatos aoEscolher={props.aoFormatar} />
+      <div className="flex flex-col gap-4 p-4 md:p-5">
+        {numerar(props.blocos).map(({ bloco, numero }) => (
+          <Bloco key={bloco.texto} bloco={bloco} numero={numero} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -58,7 +103,8 @@ function Propriedades(props: { readonly exemplo: PopDeExemplo }) {
   const [modulo, setModulo] = useState(props.exemplo.moduloDoCampo);
   const [quemVe, setQuemVe] = useState(props.exemplo.quemVe);
   return (
-    <Cartao titulo="Propriedades">
+    <Cartao>
+      <h2 className="font-body text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">Propriedades</h2>
       <Escolha
         rotulo="Módulo do campo"
         valor={modulo}
@@ -122,7 +168,12 @@ function Editor({ exemplo }: { readonly exemplo: PopDeExemplo }) {
           </div>
           <AvisoNadaGravado acao={aviso.acao} />
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <Corpo blocos={exemplo.blocos} />
+            <Corpo
+              blocos={exemplo.blocos}
+              aoFormatar={(formato) => {
+                aviso.registrar(`Formatação "${formato}" pedida`);
+              }}
+            />
             <Propriedades exemplo={exemplo} />
           </div>
         </>

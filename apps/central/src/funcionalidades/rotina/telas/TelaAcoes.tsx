@@ -19,15 +19,17 @@ function AcoesFiltradas(props: {
   const [filtro, setFiltro] = useState<FiltroDeAcoes>('abertas');
   return (
     <>
-      <FiltroDasAcoes ativo={filtro} aoMudar={setFiltro} />
       <ConteudoDaLeitura leitura={props.leitura} rotulo="Carregando as ações">
         {(acoes) => (
-          <ListaDeAcoes
-            acoes={filtrarAcoes(acoes, filtro, gestao.hoje())}
-            papel={props.papel}
-            nomeDaFazenda={props.nomeDaFazenda}
-            aoGravar={props.leitura.atualizar}
-          />
+          <>
+            <FiltroDasAcoes ativo={filtro} acoes={acoes} hoje={gestao.hoje()} aoMudar={setFiltro} />
+            <ListaDeAcoes
+              acoes={filtrarAcoes(acoes, filtro, gestao.hoje())}
+              papel={props.papel}
+              nomeDaFazenda={props.nomeDaFazenda}
+              aoGravar={props.leitura.atualizar}
+            />
+          </>
         )}
       </ConteudoDaLeitura>
     </>
@@ -44,13 +46,15 @@ export function TelaAcoes() {
   return (
     <MolduraDaPagina>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <CabecalhoDaPagina titulo="Ações">O plano de ação de todos os seus clientes.</CabecalhoDaPagina>
+        <CabecalhoDaPagina sobretitulo="Rotina" titulo="Ações">
+          Plano de ação de toda a carteira · a fazenda marca como feita, você valida.
+        </CabecalhoDaPagina>
         <Botao
           onClick={() => {
             setFormulario('aberto');
           }}
         >
-          Nova ação
+          + Nova ação
         </Botao>
       </div>
       <AcoesFiltradas leitura={leitura} papel="consultor" nomeDaFazenda={nomeDaFazenda} />

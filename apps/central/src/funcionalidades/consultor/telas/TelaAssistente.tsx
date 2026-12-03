@@ -21,7 +21,7 @@ function AcaoSugerida(props: { readonly conversa: ConversaDoAssistente; readonly
   const { titulo, detalhes } = props.conversa.acaoSugerida;
   return (
     <section className="flex flex-col gap-2 border border-dashed border-muted-foreground bg-secondary p-3">
-      <h2 className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+      <h2 className="font-body text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
         Ação sugerida · precisa da sua confirmação
       </h2>
       <p className="text-sm font-semibold">{titulo}</p>

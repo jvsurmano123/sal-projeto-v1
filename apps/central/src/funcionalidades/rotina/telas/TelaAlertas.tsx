@@ -18,20 +18,35 @@ import { SELO_DA_GRAVIDADE } from '../textos.ts';
 
 export const prancheta = 'T-106' as const;
 
-type Filtro = 'abertos' | 'criticos' | 'tratados';
+type Filtro = 'abertos' | 'criticos' | 'atencao' | 'tratados';
 type Aberto = { readonly tipo: 'tratar' | 'gerar_acao'; readonly alerta: AlertaDaFazenda };
 
 const FILTROS = [
   { valor: 'abertos', rotulo: 'Abertos' },
-  { valor: 'criticos', rotulo: 'Só críticos' },
+  { valor: 'criticos', rotulo: 'Crítico' },
+  { valor: 'atencao', rotulo: 'Atenção' },
   { valor: 'tratados', rotulo: 'Tratados e fechados' },
 ] as const;
+
+const BORDA_DA_GRAVIDADE: Readonly<Record<AlertaDaFazenda['gravidade'], string>> = {
+  critico: 'border-l-status-danger',
+  atencao: 'border-l-status-warning',
+};
 
 function filtrar(alertas: ReadonlyArray<AlertaDaFazenda>, filtro: Filtro) {
   return alertas.filter(({ situacao, gravidade }) => {
     if (filtro === 'tratados') return situacao !== 'aberto';
-    return situacao === 'aberto' && (filtro === 'abertos' || gravidade === 'critico');
+    if (situacao !== 'aberto') return false;
+    if (filtro === 'criticos') return gravidade === 'critico';
+    return filtro === 'abertos' || gravidade === 'atencao';
   });
+}
+
+function opcoesDosFiltros(todos: ReadonlyArray<AlertaDaFazenda>) {
+  return FILTROS.map(({ valor, rotulo }) => ({
+    valor,
+    rotulo: valor === 'tratados' ? rotulo : `${rotulo} · ${String(filtrar(todos, valor).length)}`,
+  }));
 }
 
 function CartaoDoAlerta(props: {
@@ -41,14 +56,20 @@ function CartaoDoAlerta(props: {
 }) {
   const { alerta } = props;
   return (
-    <li className="flex flex-col gap-3 border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex min-w-0 flex-col items-start gap-1">
-        <SeloDeStatus {...SELO_DA_GRAVIDADE[alerta.gravidade]} />
-        <p className="font-semibold">{alerta.titulo}</p>
-        <p className="text-sm text-muted-foreground">
-          {props.fazenda} · desde {diaEHora(alerta.abertoEm)}
-        </p>
-        <p className="text-sm">{alerta.justificativa ?? alerta.detalhe}</p>
+    <li
+      className={`flex flex-col gap-3 border-b border-l-3 border-b-border bg-card px-4 py-3 last:border-b-0 md:flex-row md:items-center md:justify-between ${BORDA_DA_GRAVIDADE[alerta.gravidade]}`}
+    >
+      <div className="flex min-w-0 gap-3">
+        <span className="w-20 shrink-0">
+          <SeloDeStatus {...SELO_DA_GRAVIDADE[alerta.gravidade]} />
+        </span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="text-sm font-medium text-foreground">{alerta.titulo}</p>
+          <p className="text-[13px] text-muted-foreground">
+            {props.fazenda} · desde {diaEHora(alerta.abertoEm)}
+          </p>
+          <p className="text-[13px] text-muted-foreground">{alerta.justificativa ?? alerta.detalhe}</p>
+        </div>
       </div>
       {alerta.situacao === 'aberto' ? (
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -114,25 +135,37 @@ export function TelaAlertas() {
   };
   return (
     <MolduraDaPagina>
-      <CabecalhoDaPagina titulo="Alertas">
+      <CabecalhoDaPagina sobretitulo="Rotina" titulo="Alertas da carteira">
         Hoje o sistema avisa sobre fazenda sem lançamentos e ação vencida.
       </CabecalhoDaPagina>
-      <Filtros rotulo="Filtrar alertas" opcoes={FILTROS} ativo={filtro} aoMudar={setFiltro} />
       <ConteudoDaLeitura leitura={leitura} rotulo="Carregando os alertas">
         {(todos) => {
           const alertas = filtrar(todos, filtro);
-          if (alertas.length === 0) return <Vazio titulo="Nenhum alerta aqui">Nada pede a sua atenção.</Vazio>;
+          const filtros = (
+            <Filtros rotulo="Filtrar alertas" opcoes={opcoesDosFiltros(todos)} ativo={filtro} aoMudar={setFiltro} />
+          );
+          if (alertas.length === 0) {
+            return (
+              <>
+                {filtros}
+                <Vazio titulo="Nenhum alerta aqui">Nada pede a sua atenção.</Vazio>
+              </>
+            );
+          }
           return (
-            <ul className="flex flex-col gap-3">
-              {alertas.map((alerta) => (
-                <CartaoDoAlerta
-                  key={alerta.id}
-                  alerta={alerta}
-                  fazenda={nomeDaFazenda(alerta.fazendaId)}
-                  aoAbrir={setAberto}
-                />
-              ))}
-            </ul>
+            <>
+              {filtros}
+              <ul className="flex flex-col border border-border">
+                {alertas.map((alerta) => (
+                  <CartaoDoAlerta
+                    key={alerta.id}
+                    alerta={alerta}
+                    fazenda={nomeDaFazenda(alerta.fazendaId)}
+                    aoAbrir={setAberto}
+                  />
+                ))}
+              </ul>
+            </>
           );
         }}
       </ConteudoDaLeitura>

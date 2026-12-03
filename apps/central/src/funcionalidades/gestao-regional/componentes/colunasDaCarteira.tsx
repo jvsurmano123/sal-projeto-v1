@@ -34,7 +34,7 @@ function AreasForaDaMeta({ areas }: { readonly areas: ReadonlyArray<AreaForaDaMe
 function SaudeDoCliente({ cliente }: { readonly cliente: ClienteDaRegiao }) {
   if (cliente.faixa === 'sem_base' || cliente.saude === null) {
     return (
-      <span className="border border-dashed border-status-estimated bg-status-estimated-soft px-1.5 py-0.5 text-xs">
+      <span className="rounded-[3px] border border-dashed border-status-estimated bg-status-estimated-soft px-1.5 py-0.5 text-xs">
         Sem base ainda
       </span>
     );
