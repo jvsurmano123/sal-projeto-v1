@@ -26,73 +26,108 @@ Proibido: tocar produção (Supabase remoto é só leitura e nem é necessário;
 
 # Estado na migração (03/12/2026, sessão na nuvem)
 
-Branch `claude/central-gestao-87a054`. **Primeiro bloco na `main`** (merge `38fe1c7`): cascas S-01 a S-03, back-end da gestão (migrations `20261203300000` a `20261203300300`, seis Edge Functions, `supabase/tests/central_gestao.sql`) e as telas de consultor, fazenda, gestão e padrões. O Campo já pode mesclar a `main` e testar `central.acao_do_plano`.
+Branch `claude/central-gestao-87a054`, tudo na `main` por merge (sem force, rebase ou squash). Blocos: cascas e back-end da gestão (`38fe1c7`), telas conforme o Paper (`943edbf`), equipe e carteira reais com segundo fator (`570df0bc`) e, por último, as cinco frentes ligadas ao banco (este merge).
 
-## Conferido antes do merge
+## Conferido antes do último merge
 
-- `tsc -b`, `pnpm lint:central` (0 erros), prettier, `verificar:comentarios`, `pnpm arquitetura` sem violações.
-- Vitest: Central 498, domínio 1332, aplicação 363, regras das migrations 18.
-- Deno: `verificar` ok e `testar` 79 testes (332 passos).
-- Banco local (`CENTRAL_BANCO_PROJETO=central-gestao`): `banco:testar` verde, `central_gestao` com 31 cenários; `banco:tipos:conferir` bate.
-- Navegador (Playwright contra o banco local, com 2º fator pelo autenticador): consultor, gestor, diretoria técnica, dono e gerente. Consultor é barrado em gestão, diretoria e padrões; gestor é barrado em diretoria e padrões; diretoria abre tudo; dono e gerente caem na fazenda deles, não abrem a fazenda de outro cliente nem as áreas da Máxima; gerente é barrado em Equipe e Configurações.
+- Banco local do zero (`banco:derrubar && banco:subir && banco:testar`): todos os testes SQL verdes, incluindo os novos `central_gestao_regional`, `central_consultor`, `central_fazenda_do_dono`, `central_acesso` e `central_padroes_documentais` (já na lista de `replica_local/montar.sh`). `banco:tipos:conferir` bate; `banco:semear` ok.
+- `tsc -b`, eslint por pasta (packages, supabase/functions, apps/central) sem erro, prettier, `verificar:comentarios`, `pnpm arquitetura` sem violações.
+- Vitest: Central 719, domínio 1556, aplicação 438, raiz 2276. Integração (Supabase local, com segundo fator pelo autenticador): 6.
+- Deno: `verificar` ok e `testar` 95 testes.
+- Navegador (Playwright, banco local semeado, flags `nucleo` e `centralCompleta` ligadas): consultor, gestor, diretoria técnica, dono e gerente, todas as rotas da área; termo de uso aceito pelos cinco; sem erro de console. Achado e corrigido: a tela de Estoque do dono quebrava porque o banco devolve o custo do saldo como registro único (`saldosDoEstoque.ts`, vindo da `main`).
+- `packages/ui` (Vitest no navegador) não roda neste ambiente; não foi alterado.
 
-Segundo bloco na `main` (`943edbf`): telas comparadas com o Paper e corrigidas, menu da gestão como no Paper, títulos de cartão em Inter.
+## Migrations desta área
 
-## Paper
-
-MCP do Paper conectado na nuvem (só leitura). Comparadas e corrigidas: S-01 e S-02 (menus por papel, celular), T-100, T-102, T-106, T-107, T-108, T-110, T-113, T-120 e T-121 (só cabeçalho), T-300 a T-303, T-305 a T-309, T-601, T-603, T-606, T-608, T-609, T-611, T-400, T-403, T-406, T-001, T-005 e T-006.
-Não comparadas: T-101, T-103, T-104, T-105, T-109, T-111, T-112, T-401, T-402, T-404, T-405, T-407 a T-411, T-002, T-004, T-007 a T-009, T-600, T-602, T-604, T-605, T-607, T-610, T-612, T-613 e as pranchetas de estados.
+`20261203300000` a `20261203300400` (visita, ação, alerta, aprovação, contrato, equipe da região), `300500`/`300510` (padrões documentais e v1 provisória), `300600` a `300630` (satisfação, pedido de entrega, capacidade, distribuição da carteira), `300700` a `300720` (despesa, aviso, cliente novo e implantação), `300800` (leitura da entrega), `300900` (convite e termo de uso). Edge Functions novas: `gerir-padrao-documental`, `responder-satisfacao`, `distribuir-carteira`, `registrar-despesa`, `cadastrar-cliente`, `implantar-fazenda`, `gerir-convite`, `aceitar-convite` (pública, token de uso único guardado só como hash).
 
 ## Tela × situação
+
+"Real" = lê do banco com a flag `nucleo` ligada; com a flag desligada todas mostram o exemplo.
 
 | Telas | Situação |
 |---|---|
 | S-01, S-02, S-03 (cascas e menus por papel) | real |
-| T-001 a T-003 (entrar por e-mail e 2º fator) | real |
-| T-004 a T-009 (celular por SMS, convite, termo) | dados de exemplo |
-| T-100 Meu dia, T-102 Agenda, T-103 Roteiro, T-104 Visita, T-105 Relatório, T-106 Alertas, T-107 Ações | real |
-| T-101 Carteira | real (sessão Núcleo) |
-| T-108 a T-113, T-120, T-121 | dados de exemplo |
-| T-304 Contratos | real |
-| T-300 a T-303, T-305 a T-309 | dados de exemplo |
-| T-600, T-602, parâmetros de manejo | real (já existiam) |
-| T-601, T-603 a T-613 | dados de exemplo |
-| T-403 Aprovações, T-406 Equipe e permissões | real |
-| T-400 a T-402, T-404, T-405, T-407 a T-411 | dados de exemplo |
+| T-001 a T-003 (e-mail e 2º fator) | real; entrar por celular (SMS) é exemplo: não há provedor |
+| T-005, T-006, T-009 (convite, termo de uso), recuperar senha | real |
+| T-007, T-008 | perfil real (nome e papéis); preferências e canais não são guardados |
+| T-100 a T-107 | real |
+| T-108 Despesas, T-111 Busca, T-112 Notificações, T-120 Novo cliente, T-121 Implantação | real |
+| T-109 Conhecimento, T-110 Assistente, agentes | exemplo: sem tabela da trilha e sem serviço de IA |
+| T-113 Previsão de núcleo (consultor) | exemplo: cálculo por consultor não definido |
+| T-300 a T-308 | real (horas de escritório, custo, margem, saúde e entregas em dia: "sem base") |
+| T-309 Custo de IA | exemplo: não há medição de uso de IA |
+| T-600, T-602, T-603, T-605 a T-611, T-613 | real (lê e publica vN) |
+| T-601 Categorias, T-604 Insumos, T-612 Causas e raças | exemplo: versionar quebra os vínculos da v1 (dúvida abaixo) |
+| T-401, T-402, T-403, T-404, T-405, T-406, T-407, T-408, T-409, T-411, notificações da fazenda | real |
+| T-400 Início da fazenda | exemplo: PBC, tempo e cotações dependem de serviços inexistentes |
+| T-410 Ajuda | conteúdo fixo |
+| Configurações da fazenda | exemplo: não há coluna para peso do saco e capacidade do veículo |
 
-## Falta (precisa de dado, regra ou decisão)
+## Falta (serviço, dado ou decisão)
 
-- Meu dia: nome da pessoa ("Bom dia, …"), km previstos, entregas a vencer, cliente em risco, alerta "novo".
-- Agenda: visão de mês, frequência contratada, prazos de entrega. Alertas: gaveta lateral, limites por cliente. Ações: busca, filtros por origem e exportar.
-- Novo cliente: o Paper é formulário único; o código é em etapas (decisão de produto). Implantação: mapa e KML.
-- Início da fazenda: os 4 grupos do PBC com metas do ano e PDF. Aprovações: cartão de transferência e filtros por tipo. Equipe: convidar pessoa e convites pendentes.
-- Gestão: aba Despesas e km por consultor (dado inexistente), limites de carga, seletor de região da diretoria ("Todas as regiões").
-- T-304 Contratos: o Paper tem tabela, gaveta e indicadores de risco; o código mostra vigentes, a vencer e encerrados.
-- T-600: o Paper lista 13 padrões; o app mostra 2 reais e os demais como exemplo.
-- Componentes comuns que ainda divergem: `Numero` (unidade pequena), `TabelaDensa` (linha fixa de 36 px e busca obrigatória), `BarraDeUso` (100% em vermelho), `Abas` (contagem).
-
-## Não validado
-
-- Gravação pelo navegador (criar visita, tratar alerta, aprovar) não foi clicada no passeio; está coberta por Vitest, Deno e `central_gestao.sql`.
-- Projeto Supabase de teste novo (`znbkwjirbxcnujlgzkfa`): ainda vazio; validação feita no Supabase local.
+- Serviços inexistentes: IA (assistente, agentes, rascunho de relatório, custo), SMS, envio de e-mail/push/WhatsApp, mapa, GPS, rotas, voz, upload de mídia (foto do recibo, POP, cofre de documentos), geração de PDF/planilha (dossiê, relatório gerencial, reembolso, exportar).
+- O servidor local de Edge Functions não sobe nesta nuvem (o contêiner não confia no certificado do proxy); as funções são cobertas por testes Deno, não pelo navegador.
+- Componentes comuns de `packages/ui` (`TabelaDensa`, `Abas`) não foram alterados.
 
 ## Acerto pendente com a sessão Campo
 
-- Ações: o Campo tira `central.acao` da migration dele e passa a ler e gravar `central.acao_do_plano` (marcar feita: `situacao`, `feita_por`, `feita_em` e `versao + 1`). Ele precisa saber quando a migration 20261203300000 entra na `main`; ainda sem resposta.
-- Aprovações: no campo, o pedido é o próprio evento em `aguardando_aprovacao`, e `decidir-lancamento` aplica a mudança no rebanho ou no estoque. Proposta do Campo: a T-403 lista também esses eventos e chama `decidir-lancamento`; `pedido_de_aprovacao` fica para pedidos que não vêm do campo. Ainda sem resposta; minha recomendação é aceitar, e a sobreposição é dúvida para o dono.
-- Acesso: o Campo não mexeu em `PortaoDeAcesso` nem em `decidirAcessoACentral`; `/campo` terá portão próprio sem internet. Ele deve acrescentar uma linha em `TelaEntrar`.
-- Cliente: sem flag nova; rotas em `app/rotasDoCliente.tsx`, página `/fazendas/:fazendaId`. Pode subir `centralCompleta`.
+- Aprovações: proposta do Campo é a T-403 listar também os eventos `aguardando_aprovacao` e chamar `decidir-lancamento`; `pedido_de_aprovacao` fica para pedidos que não vêm do campo. A T-404 do dono já usa `decidir-lancamento`.
+- Acesso: `/campo` tem portão próprio; o portão do termo de uso só vale com `centralCompleta` ligada.
 
 ## Dúvidas para o dono
 
-- Aprovações: aplicado que o gerente decide transferência e estoque, só o dono decide compra/venda e abate, e ninguém decide o próprio pedido. Um admin sozinho fica sem quem aprove o pedido dele.
-- A diretoria técnica vê margem e custo de IA?
+Em todas foi aplicada a opção mais segura; mudar é uma migration ou uma regra pequena.
+
+### Gerais (rodadas anteriores)
+
+- Aprovações: o gerente decide transferência e estoque, só o dono decide compra/venda e abate, ninguém decide o próprio pedido. Um admin sozinho fica sem quem aprove o pedido dele.
 - Alertas automáticos são só "fazenda sem lançamentos" (5 dias) e "ação vencida". Há outros?
 - Aprovar um pedido ainda não altera rebanho nem estoque. Deve alterar?
 - Aviso de renovação de contrato: aplicado 90 dias; o protótipo cita 60 na T-607.
 - A flag nasce desligada em produção.
 
-Lacunas conhecidas: roteiro sem mapa, sem GPS e sem foto do odômetro; relatório de visita sem IA e sem PDF; contrato sem PDF e sem nota de saúde; Meu dia sem entregas e cliente em risco; SMS e convite por celular são exemplo.
+### Fazenda do dono
+1. Ciência da entrega (D-174) registrada por pessoa (dono e gerente separados); consultor abrir não conta.
+2. Revisão de sincronização: só o admin da fazenda e o consultor decidem; gerente e dono_cliente não.
+3. Linha do tempo: dono e gerente não veem visitas nem alertas (RLS). O dono deveria ver ao menos as visitas concluídas?
+4. Cofre de documentos (licenças, CAR, GTA com validade) não tem tabela nem bucket; hoje mostra os documentos técnicos.
+5. Notificações da fazenda não guardam "lida"; somem quando a pendência é resolvida.
+6. Estoque: compras e duração ficam "sem base" sem consumo planejado. A projeção deve vir do PAN?
+### Acesso
+1. Convite por e-mail e link para copiar, não por celular (D-878), porque não há SMS nem envio de e-mail.
+2. Quem convida: dono convida a equipe da fazenda, menos admin; gestor só consultor da região; diretoria convida consultor e gestor; diretoria não entra por convite.
+3. Convite vale 7 dias; e-mail que já tem conta recusa o convite.
+4. Termo exigido de todos quando a Central completa está ligada; o aceite inclui o uso de dados sem o nome da fazenda (D-215).
+5. "Esqueci a senha" responde igual exista a conta ou não; envio de e-mail não testado (SMTP local desligado).
+### Gestão regional
+1. Diretoria técnica vê satisfação e margem? Hoje não vê.
+2. Quem cadastra a capacidade-alvo de cada consultor? Sem cadastro a carga fica "sem base".
+3. De onde vem o custo-hora e as horas de escritório? Custo e margem ficam "sem base".
+4. Despesas e km na T-303 dependem das despesas do consultor.
+5. Quem responde o NPS: dono (admin), dono_cliente e gerente; um por pessoa, cliente e trimestre. O gerente deve responder?
+6. Taxa de resposta da T-306 usa os clientes visíveis como denominador. Certo?
+7. Núcleo usa o PAN publicado mais recente de cada fazenda na janela de 12 meses, ou só o PAN do ano de cada mês?
+8. Gestor não passa cliente a consultor de fora da região; troca não começa antes de ontem. Certo?
+9. Nota rápida 1 a 5 de visitas e entregas ainda não é coletada.
+10. Exportar planilha/PDF do relatório continua só como aviso.
+### Rotina do consultor
+1. Cliente novo fica provisório; sócios e frequência de visita não são gravados; CPF/CNPJ repetido é bloqueado sem dizer de quem é.
+2. Fazenda nova usa fuso America/Cuiaba e a região do consultor (quando ele tem só uma). Qual a regra?
+3. Lote da implantação: era estimada pela idade mínima da categoria.
+4. Quem recebe avisos: pedido de aprovação → dono e admin (gerente também, menos compra/venda e abate), não quem pediu; decisão → quem pediu; entrega → dono, admin e gerente; alerta → consultores da fazenda.
+5. Despesas: valor por km, quem aprova o mês e prazo, bucket da foto do recibo; gestor só vê despesas de consultores com região.
+6. Preferências do perfil e canais de aviso não são guardadas. Criar tabela?
+7. Trilha de conhecimento e previsão de núcleo precisam de tabela e cálculo definidos.
+### Padrões Máxima
+1. Quem edita: hoje só a diretoria técnica (D-046); a D-338 fala em diretoria e diretoria técnica. A diretoria também edita?
+2. A v1 dos 9 padrões documentais é provisória (valores do Paper); a diretoria técnica precisa revisar e publicar a v2.
+3. Categorias, raças e causas de morte: como manter o vínculo de lotes e PANs com a v1 ao publicar uma v2? Até decidir, T-601 e T-612 ficam com exemplo.
+4. Insumos (T-604): viram padrão versionado ou ficam como catálogo editável?
+5. Prévia da nota de saúde fica "sem base" até existir o cálculo.
+6. Mídia do POP fica de fora até existir o serviço de mídia.
+7. Função nova gerir-padrao-documental em vez de estender editar-padrao/publicar-padrao.
+8. T-605, T-607 e T-610 só editam linhas existentes. Incluir e retirar linhas deve entrar?
 
 ## Dados que só existiam na VPS
 
