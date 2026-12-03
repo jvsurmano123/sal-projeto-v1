@@ -7,10 +7,12 @@ function centro(pontos: string) {
   return { x: media(0), y: media(1) };
 }
 
-function classeDo(incluido: boolean, selecionado: boolean, semRetiro: boolean) {
-  if (selecionado)
-    return semRetiro ? 'fill-status-danger-soft stroke-destructive' : 'fill-status-ok-soft stroke-primary';
-  return incluido
+type Sim = 'sim' | 'nao';
+
+function classeDo(incluido: Sim, selecionado: Sim, semRetiro: Sim) {
+  if (selecionado === 'sim')
+    return semRetiro === 'sim' ? 'fill-status-danger-soft stroke-destructive' : 'fill-status-ok-soft stroke-primary';
+  return incluido === 'sim'
     ? 'fill-status-ok-soft stroke-foreground'
     : 'fill-transparent stroke-muted-foreground [stroke-dasharray:4_3]';
 }
