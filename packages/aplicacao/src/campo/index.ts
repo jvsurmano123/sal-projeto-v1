@@ -36,3 +36,21 @@ export {
 } from './aparelho/lancarNoCampo.ts';
 export { criarSincronizarCampo, type ComandoDeSincronizarCampo } from './aparelho/sincronizarCampo.ts';
 export { criarLerCampo, type CampoNoAparelho } from './aparelho/lerCampo.ts';
+export {
+  criarAbrirCampo,
+  criarSairDoCampo,
+  type AberturaDoCampo,
+  type ErroDoPerfil,
+  type FazendaDoPerfil,
+  type GuardaDoPerfil,
+  type PerfilDoCampo,
+  type ServidorDoPerfil,
+} from './aparelho/sessaoDoCampo.ts';
+export {
+  ligarCampoNoAparelho,
+  type AdaptadoresDoCampoNoAparelho,
+  type CasosDeUsoDoCampo,
+  type ConexaoDoAparelho,
+  type RascunhoDaVoz,
+  type TranscritorDaVoz,
+} from './aparelho/ligarCampoNoAparelho.ts';
