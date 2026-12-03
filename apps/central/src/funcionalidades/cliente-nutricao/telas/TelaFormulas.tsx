@@ -14,18 +14,18 @@ export const prancheta = 'T-222' as const;
 
 type Edicoes = Readonly<Record<string, readonly LinhaDaFormula[]>>;
 
-function Formulas(props: { readonly dados: DadosDasFormulasDaTelaDeNutricao; readonly fazendaId: string }) {
-  const { dados } = props;
-  const [selecionadoId, setSelecionadoId] = useState(dados.suplementos[1]?.id ?? dados.suplementos[0]?.id ?? '');
+function Formulas(props: { readonly conteudo: DadosDasFormulasDaTelaDeNutricao; readonly fazendaId: string }) {
+  const { conteudo } = props;
+  const [selecionadoId, setSelecionadoId] = useState(conteudo.suplementos[1]?.id ?? conteudo.suplementos[0]?.id ?? '');
   const [edicoes, setEdicoes] = useState<Edicoes>({});
   const [excluindo, setExcluindo] = useState<SuplementoDaTelaDeNutricao>();
   const { aviso, simular } = useSimulacao();
-  const selecionado = dados.suplementos.find((suplemento) => suplemento.id === selecionadoId);
+  const selecionado = conteudo.suplementos.find((suplemento) => suplemento.id === selecionadoId);
   const linhas = selecionado === undefined ? [] : (edicoes[selecionado.id] ?? selecionado.ingredientes);
   const definir = (novas: readonly LinhaDaFormula[]) => {
     if (selecionado !== undefined) setEdicoes((atuais) => ({ ...atuais, [selecionado.id]: novas }));
   };
-  const todos = new Map(dados.suplementos.flatMap((s) => s.ingredientes.map((i) => [i.nome, i.origem] as const)));
+  const todos = new Map(conteudo.suplementos.flatMap((s) => s.ingredientes.map((i) => [i.nome, i.origem] as const)));
   const candidatos = [...todos.keys()].filter((nome) => !linhas.some((linha) => linha.nome === nome));
   return (
     <>
@@ -41,9 +41,9 @@ function Formulas(props: { readonly dados: DadosDasFormulasDaTelaDeNutricao; rea
       </p>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-start">
         <div className="flex flex-col gap-5">
-          <NovoSuplemento consumoPadrao={dados.consumoPadraoGramas} aoCriar={simular} />
+          <NovoSuplemento consumoPadrao={conteudo.consumoPadraoGramas} aoCriar={simular} />
           <ListaDeSuplementos
-            suplementos={dados.suplementos}
+            suplementos={conteudo.suplementos}
             selecionadoId={selecionadoId}
             aoSelecionar={setSelecionadoId}
             aoExcluir={setExcluindo}
@@ -88,7 +88,7 @@ export function TelaFormulas() {
   const leitura = useDadosDaTela(paginaDoCliente.nutricao.formulas);
   return (
     <PaginaDaAba titulo="Suplementos e fórmulas" leitura={leitura}>
-      {(dados) => <Formulas dados={dados} fazendaId={leitura.fazendaId} />}
+      {(conteudo) => <Formulas conteudo={conteudo} fazendaId={leitura.fazendaId} />}
     </PaginaDaAba>
   );
 }

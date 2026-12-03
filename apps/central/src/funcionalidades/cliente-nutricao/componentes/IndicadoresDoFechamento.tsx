@@ -7,19 +7,19 @@ function emMil(valor: number) {
   return `R$ ${decimal(valor / 1000, 1)} mil`;
 }
 
-export function IndicadoresDoFechamento({ dados }: { readonly dados: DadosDoFechamentoDaTelaDeNutricao }) {
-  const totais = totaisDoFechamento(dados);
-  const fora = dados.categorias.filter(foraDaTolerancia);
+export function IndicadoresDoFechamento({ conteudo }: { readonly conteudo: DadosDoFechamentoDaTelaDeNutricao }) {
+  const totais = totaisDoFechamento(conteudo);
+  const fora = conteudo.categorias.filter(foraDaTolerancia);
   return (
     <FaixaDeNumeros>
       <Numero
         rotulo="Consumo real × alvo"
         valor={inteiro(totais.realGramas)}
         unidade={`/ ${inteiro(totais.alvoGramas)} g/cab/dia`}
-        tom={dados.situacaoDoTotal}
+        tom={conteudo.situacaoDoTotal}
         detalhe={`${percentualComSinal(totais.variacaoPct)} · média ponderada`}
       />
-      {dados.podeVerReais === 'sim' ? (
+      {conteudo.podeVerReais === 'sim' ? (
         <Numero
           rotulo="Custo real × planejado"
           valor={reais(totais.custoRealCabDia, 2)}
@@ -30,7 +30,7 @@ export function IndicadoresDoFechamento({ dados }: { readonly dados: DadosDoFech
       <Numero
         rotulo="Fora da tolerância"
         valor={inteiro(fora.length)}
-        unidade={`de ${inteiro(dados.categorias.length)} categorias`}
+        unidade={`de ${inteiro(conteudo.categorias.length)} categorias`}
         tom={fora.length > 0 ? 'danger' : 'ok'}
         detalhe={
           fora.length === 0
@@ -45,9 +45,9 @@ export function IndicadoresDoFechamento({ dados }: { readonly dados: DadosDoFech
       />
       <Numero
         rotulo="Distribuído no mês"
-        valor={decimal(dados.distribuidoKg / 1000, 1)}
-        unidade={`t · ${inteiro(dados.sacos)} sacos`}
-        detalhe={`${inteiro(dados.lancamentosAtrasados)} lançamentos chegaram atrasados · já recalculado`}
+        valor={decimal(conteudo.distribuidoKg / 1000, 1)}
+        unidade={`t · ${inteiro(conteudo.sacos)} sacos`}
+        detalhe={`${inteiro(conteudo.lancamentosAtrasados)} lançamentos chegaram atrasados · já recalculado`}
       />
     </FaixaDeNumeros>
   );

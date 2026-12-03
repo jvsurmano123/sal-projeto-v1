@@ -42,7 +42,10 @@ function NomeDaCategoria(props: {
   );
 }
 
-function LinhasDeLote(props: { readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao; readonly fazendaId: string }) {
+function LinhasDeLote(props: {
+  readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
+  readonly fazendaId: string;
+}) {
   return props.categoria.lotes.map((lote) => (
     <tr key={lote.id} className="border-t border-border text-muted-foreground">
       <td className="py-2 pr-3 pl-8">
@@ -107,39 +110,47 @@ function LinhaDaCategoria(props: {
 }
 
 export function TabelaDoFechamento(props: {
-  readonly dados: DadosDoFechamentoDaTelaDeNutricao;
+  readonly conteudo: DadosDoFechamentoDaTelaDeNutricao;
   readonly fazendaId: string;
   readonly abertas: readonly string[];
   readonly alternar: Alternar;
 }) {
-  const { dados } = props;
-  const totais = totaisDoFechamento(dados);
+  const { conteudo } = props;
+  const totais = totaisDoFechamento(conteudo);
   return (
     <div className="hidden overflow-x-auto border border-border bg-card lg:block">
       <table aria-label="Fechamento por categoria" className="w-full border-collapse text-left text-sm leading-5">
         <thead className="bg-secondary text-xs leading-4">
           <tr>
-            {['Categoria · lote', 'Suplemento', 'Cab', 'Alvo g', 'Real g', 'Var.', 'Toler.', 'R$/cab/dia', 'Situação'].map(
-              (titulo, indice) => (
-                <th
-                  key={titulo}
-                  scope="col"
-                  className={cn('px-3 py-2.5 font-semibold', indice >= 2 && indice <= 7 && 'text-right')}
-                >
-                  {titulo === 'R$/cab/dia' && dados.podeVerReais === 'nao' ? '' : titulo}
-                </th>
-              ),
-            )}
+            {[
+              'Categoria · lote',
+              'Suplemento',
+              'Cab',
+              'Alvo g',
+              'Real g',
+              'Var.',
+              'Toler.',
+              'R$/cab/dia',
+              'Situação',
+            ].map((titulo, indice) => (
+              <th
+                key={titulo}
+                scope="col"
+                className={cn('px-3 py-2.5 font-semibold', indice >= 2 && indice <= 7 && 'text-right')}
+              >
+                {titulo === 'R$/cab/dia' && conteudo.podeVerReais === 'nao' ? '' : titulo}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {dados.categorias.map((categoria) => {
+          {conteudo.categorias.map((categoria) => {
             const aberta = props.abertas.includes(categoria.id) ? 'sim' : 'nao';
             return (
               <Fragment key={categoria.id}>
                 <LinhaDaCategoria
                   categoria={categoria}
-                  mostrarReais={dados.podeVerReais}
+                  mostrarReais={conteudo.podeVerReais}
                   aberta={aberta}
                   alternar={props.alternar}
                 />
@@ -158,7 +169,7 @@ export function TabelaDoFechamento(props: {
             <td className="px-3 text-right tabular-nums">{percentualComSinal(totais.variacaoPct)}</td>
             <td />
             <td className="px-3 text-right tabular-nums">
-              {dados.podeVerReais === 'sim'
+              {conteudo.podeVerReais === 'sim'
                 ? `${decimal(totais.custoRealCabDia, 2)} / ${decimal(totais.custoPlanejadoCabDia, 2)}`
                 : null}
             </td>

@@ -28,7 +28,9 @@ function Sacos({ lancamento }: { readonly lancamento: LancamentoDeDistribuicaoDa
   );
 }
 
-export function TabelaDeDistribuicoes(props: { readonly lancamentos: readonly LancamentoDeDistribuicaoDaTelaDeRotina[] }) {
+export function TabelaDeDistribuicoes(props: {
+  readonly lancamentos: readonly LancamentoDeDistribuicaoDaTelaDeRotina[];
+}) {
   return (
     <TabelaDeLeitura
       rotulo="Distribuições"
@@ -52,7 +54,12 @@ export function TabelaDeDistribuicoes(props: { readonly lancamentos: readonly La
           tipo: 'texto',
           celula: (item) => item.reservatorio ?? <span className="text-muted-foreground">—</span>,
         },
-        { id: 'qualidade', titulo: 'Qualidade do cocho', tipo: 'texto', celula: (item) => <Qualidade valor={item.qualidade} /> },
+        {
+          id: 'qualidade',
+          titulo: 'Qualidade do cocho',
+          tipo: 'texto',
+          celula: (item) => <Qualidade valor={item.qualidade} />,
+        },
         {
           id: 'envio',
           titulo: 'Envio',

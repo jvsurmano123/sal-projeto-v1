@@ -5,7 +5,12 @@ import { enderecoDaFazenda } from '../../carteira/index.ts';
 import { totaisDoFechamento } from './calculosDoFechamento.ts';
 import { inteiro, percentualComSinal, variacaoEmPercentual } from './formatar.ts';
 
-function CartaoDaCategoria({ categoria, aberta, alternar, fazendaId }: {
+function CartaoDaCategoria({
+  categoria,
+  aberta,
+  alternar,
+  fazendaId,
+}: {
   readonly categoria: CategoriaDoFechamentoDaTelaDeNutricao;
   readonly aberta: 'sim' | 'nao';
   readonly alternar: (id: string) => void;
@@ -42,7 +47,10 @@ function CartaoDaCategoria({ categoria, aberta, alternar, fazendaId }: {
       {aberta === 'sim' ? (
         <ul className="bg-card">
           {categoria.lotes.map((lote) => (
-            <li key={lote.id} className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-3 py-2">
+            <li
+              key={lote.id}
+              className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-3 py-2"
+            >
               <span className="flex flex-col text-sm">
                 <span>
                   {lote.id} · {lote.nome}
@@ -73,19 +81,19 @@ function CartaoDaCategoria({ categoria, aberta, alternar, fazendaId }: {
 }
 
 export function ListaDoFechamento(props: {
-  readonly dados: DadosDoFechamentoDaTelaDeNutricao;
+  readonly conteudo: DadosDoFechamentoDaTelaDeNutricao;
   readonly fazendaId: string;
   readonly abertas: readonly string[];
   readonly alternar: (id: string) => void;
 }) {
-  const totais = totaisDoFechamento(props.dados);
+  const totais = totaisDoFechamento(props.conteudo);
   return (
     <ul aria-label="Fechamento por categoria (lista)" className="border border-t-0 border-border bg-card lg:hidden">
       <li className="flex justify-between bg-secondary px-3 py-2 text-xs font-semibold">
         <span>Categoria</span>
         <span>real / alvo g · var.</span>
       </li>
-      {props.dados.categorias.map((categoria) => (
+      {props.conteudo.categorias.map((categoria) => (
         <CartaoDaCategoria
           key={categoria.id}
           categoria={categoria}

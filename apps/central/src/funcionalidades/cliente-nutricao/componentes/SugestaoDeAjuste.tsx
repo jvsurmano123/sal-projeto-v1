@@ -78,8 +78,8 @@ export function SugestaoDeAjuste(props: {
       </h3>
       <p className="text-sm leading-5 text-foreground">
         {categoria.nome}: consumo de {inteiro(categoria.realGramas)} g em vez de {inteiro(categoria.alvoGramas)} g. Para
-        manter <strong>{inteiro(sugestao.nucleoGramasPorCabeca)} g de núcleo por cabeça/dia</strong>, o núcleo na fórmula
-        passa de <strong>{sugestao.nucleoDePct}%</strong> para <strong>{sugestao.nucleoParaPct}%</strong>.
+        manter <strong>{inteiro(sugestao.nucleoGramasPorCabeca)} g de núcleo por cabeça/dia</strong>, o núcleo na
+        fórmula passa de <strong>{sugestao.nucleoDePct}%</strong> para <strong>{sugestao.nucleoParaPct}%</strong>.
       </p>
       <Ingredientes sugestao={sugestao} />
       <p className="text-[13px] leading-[18px] text-muted-foreground">

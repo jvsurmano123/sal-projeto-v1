@@ -48,7 +48,10 @@ export function DialogoAprovacao(props: {
         <p className="text-sm leading-5">
           {documento.nome} · v{documento.versaoNova} · enviado por {documento.consultora} em 29/11
         </p>
-        <Comentario rotulo="Comentário do gestor" valor="Revisar o consumo dos garrotes: 262 g está abaixo da tolerância." />
+        <Comentario
+          rotulo="Comentário do gestor"
+          valor="Revisar o consumo dos garrotes: 262 g está abaixo da tolerância."
+        />
         <div className="flex flex-wrap justify-end gap-2">
           <Botao variante="secundario" onClick={props.aoDecidirComoGestor}>
             Devolver com comentário

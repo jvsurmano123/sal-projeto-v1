@@ -41,9 +41,7 @@ export function GavetaDoCalculo(props: {
         chaveDaLinha={(linha) => linha.categoria}
         vazio="Sem categorias no cálculo."
       />
-      <p className="text-sm leading-5 font-semibold text-foreground tabular-nums">
-        Total: ≈ {inteiroPtBr(total)} kg
-      </p>
+      <p className="text-sm leading-5 font-semibold text-foreground tabular-nums">Total: ≈ {inteiroPtBr(total)} kg</p>
     </Dialogo>
   );
 }

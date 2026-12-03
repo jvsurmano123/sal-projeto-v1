@@ -87,8 +87,8 @@ function NecessidadeDoGiro(props: { readonly sistema: SistemaDaDietaDaTelaDeNutr
   );
 }
 
-function Dieta(props: { readonly dados: DadosDaDietaDaTelaDeNutricao; readonly fazendaId: string }) {
-  const { sistemas } = props.dados;
+function Dieta(props: { readonly conteudo: DadosDaDietaDaTelaDeNutricao; readonly fazendaId: string }) {
+  const { sistemas } = props.conteudo;
   const [sistemaId, setSistemaId] = useState(sistemas[0]?.id ?? '');
   const sistema = sistemas.find((item) => item.id === sistemaId);
   if (sistema === undefined) {
@@ -139,9 +139,9 @@ export function TelaDietaPlanejada() {
       leitura={leitura}
       acoes={<Botao onClick={simular}>Salvar dieta</Botao>}
     >
-      {(dados) => (
+      {(conteudo) => (
         <>
-          <Dieta dados={dados} fazendaId={leitura.fazendaId} />
+          <Dieta conteudo={conteudo} fazendaId={leitura.fazendaId} />
           {aviso}
         </>
       )}

@@ -3,7 +3,11 @@ import { Botao, SeloDeStatus } from '@central/ui';
 import { Cartao, Seletor } from '../../cliente/index.ts';
 import { inteiro, somar } from './formatar.ts';
 
-export type LinhaDaFormula = { readonly nome: string; readonly origem: 'catalogo' | 'estoque'; readonly kgPorT: number };
+export type LinhaDaFormula = {
+  readonly nome: string;
+  readonly origem: 'catalogo' | 'estoque';
+  readonly kgPorT: number;
+};
 
 function Ingredientes(props: {
   readonly suplemento: SuplementoDaTelaDeNutricao;
@@ -90,7 +94,10 @@ export function PainelDaFormula(props: {
         <Seletor
           rotulo="+ Adicionar ingrediente do estoque"
           valor=""
-          opcoes={[{ valor: '', rotulo: 'Escolha um ingrediente' }, ...props.candidatos.map((nome) => ({ valor: nome, rotulo: nome }))]}
+          opcoes={[
+            { valor: '', rotulo: 'Escolha um ingrediente' },
+            ...props.candidatos.map((nome) => ({ valor: nome, rotulo: nome })),
+          ]}
           aoMudar={(nome) => {
             if (nome !== '') props.aoAdicionar(nome);
           }}

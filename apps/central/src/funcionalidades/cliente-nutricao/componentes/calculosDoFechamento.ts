@@ -25,8 +25,8 @@ function ponderada(
   return cabecas === 0 ? 0 : somar(categorias.map((categoria) => valor(categoria) * categoria.cabecas)) / cabecas;
 }
 
-export function totaisDoFechamento(dados: DadosDoFechamentoDaTelaDeNutricao): TotaisDoFechamento {
-  const { categorias, diasDoMes } = dados;
+export function totaisDoFechamento(conteudo: DadosDoFechamentoDaTelaDeNutricao): TotaisDoFechamento {
+  const { categorias, diasDoMes } = conteudo;
   const cabecas = somar(categorias.map((categoria) => categoria.cabecas));
   const alvoGramas = ponderada(categorias, (categoria) => categoria.alvoGramas, cabecas);
   const realGramas = ponderada(categorias, (categoria) => categoria.realGramas, cabecas);

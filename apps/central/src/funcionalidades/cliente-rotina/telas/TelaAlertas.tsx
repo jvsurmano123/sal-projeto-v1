@@ -59,8 +59,8 @@ export function TelaAlertas() {
   const { aviso, simular } = useSimulacaoDeGravacao();
   return (
     <PaginaDaAba sobretitulo="T-262" titulo="Alertas do cliente" leitura={leitura}>
-      {(dados) => {
-        const ativos = dados.alertas.filter((alerta) => !dispensados.includes(alerta.id));
+      {(conteudo) => {
+        const ativos = conteudo.alertas.filter((alerta) => !dispensados.includes(alerta.id));
         return (
           <>
             <p className="text-sm leading-5 text-muted-foreground">

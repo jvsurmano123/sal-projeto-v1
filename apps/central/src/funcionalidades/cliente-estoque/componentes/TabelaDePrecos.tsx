@@ -47,9 +47,7 @@ export function TabelaDePrecos(props: {
       id: 'situacao',
       titulo: 'Situação',
       tipo: 'texto',
-      celula: (linha) => (
-        <SituacaoDoPreco linha={linha} hojeIso={props.hojeIso} limite={props.limiteDeIdadeEmMeses} />
-      ),
+      celula: (linha) => <SituacaoDoPreco linha={linha} hojeIso={props.hojeIso} limite={props.limiteDeIdadeEmMeses} />,
     },
     {
       id: 'historico',

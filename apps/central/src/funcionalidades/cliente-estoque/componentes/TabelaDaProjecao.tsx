@@ -18,11 +18,11 @@ function colunasDosMeses(meses: readonly string[]): ColunaDeLeitura<Linha>[] {
 }
 
 function colunas(
-  dados: DadosDaProjecaoDaTelaDeEstoque,
+  conteudo: DadosDaProjecaoDaTelaDeEstoque,
   aoVerCalculo: (linha: Linha) => void,
 ): ColunaDeLeitura<Linha>[] {
   const preco: ColunaDeLeitura<Linha>[] =
-    dados.podeVerReais === 'sim'
+    conteudo.podeVerReais === 'sim'
       ? [{ id: 'preco', titulo: 'Preço', tipo: 'numero', celula: (linha) => `${reais(linha.precoPorT)} / t` }]
       : [];
   return [
@@ -33,7 +33,7 @@ function colunas(
       tipo: 'numero',
       celula: (linha) => inteiroPtBr(linha.saldoHojeKg),
     },
-    ...colunasDosMeses(dados.meses),
+    ...colunasDosMeses(conteudo.meses),
     ...preco,
     {
       id: 'compra',
@@ -69,14 +69,14 @@ function colunas(
 }
 
 export function TabelaDaProjecao(props: {
-  readonly dados: DadosDaProjecaoDaTelaDeEstoque;
+  readonly conteudo: DadosDaProjecaoDaTelaDeEstoque;
   readonly aoVerCalculo: (linha: Linha) => void;
 }) {
   return (
     <TabelaDeLeitura
       rotulo="Projeção de insumos"
-      colunas={colunas(props.dados, props.aoVerCalculo)}
-      linhas={props.dados.insumos}
+      colunas={colunas(props.conteudo, props.aoVerCalculo)}
+      linhas={props.conteudo.insumos}
       chaveDaLinha={(linha) => linha.id}
       vazio="Sem projeção: publique o PAN para calcular a necessidade de insumos."
     />

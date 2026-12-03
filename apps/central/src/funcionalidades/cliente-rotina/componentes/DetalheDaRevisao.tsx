@@ -52,6 +52,37 @@ function AvisoDaRevisao(props: {
   );
 }
 
+function SemComparacao(props: {
+  readonly item: ItemDeRevisaoDaTelaDeRotina;
+  readonly aoEscolher: (decisao: Decisao) => void;
+}) {
+  const { item } = props;
+  const eConflito = item.aviso === null;
+  return (
+    <div className="flex flex-col gap-3 border border-border bg-card p-4 text-sm leading-5 text-foreground">
+      <p>
+        {item.titulo}. {item.apoio}.
+        {eConflito ? ' Compare os lançamentos no histórico de distribuições antes de decidir.' : ''}
+      </p>
+      {eConflito ? (
+        <div className="flex flex-wrap gap-2">
+          {DECISOES_SEM_COMPARACAO.map((opcao) => (
+            <Botao
+              key={opcao.botao}
+              variante="secundario"
+              onClick={() => {
+                props.aoEscolher(opcao);
+              }}
+            >
+              {opcao.botao}
+            </Botao>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function DetalheDaRevisao(props: {
   readonly fazendaId: string;
   readonly item: ItemDeRevisaoDaTelaDeRotina;
@@ -62,26 +93,7 @@ export function DetalheDaRevisao(props: {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       {item.comparacao === null ? (
-        <div className="flex flex-col gap-3 border border-border bg-card p-4 text-sm leading-5 text-foreground">
-          <p>
-            {item.titulo}. {item.apoio}. Compare os lançamentos no histórico de distribuições antes de decidir.
-          </p>
-          {item.aviso === null ? (
-            <div className="flex flex-wrap gap-2">
-              {DECISOES_SEM_COMPARACAO.map((opcao) => (
-                <Botao
-                  key={opcao.botao}
-                  variante="secundario"
-                  onClick={() => {
-                    setDecisao(opcao);
-                  }}
-                >
-                  {opcao.botao}
-                </Botao>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <SemComparacao item={item} aoEscolher={setDecisao} />
       ) : (
         <PainelDaComparacao key={item.id} comparacao={item.comparacao} aoDecidir={props.aoDecidir} />
       )}

@@ -2,12 +2,12 @@ import type { DadosDoFechamentoDaTelaDeNutricao } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 
 export function BarraDoFechamento(props: {
-  readonly dados: DadosDoFechamentoDaTelaDeNutricao;
+  readonly conteudo: DadosDoFechamentoDaTelaDeNutricao;
   readonly aoRecalcular: () => void;
   readonly aoAbrirHistorico: () => void;
   readonly aoEntregar: () => void;
 }) {
-  const { dados } = props;
+  const { conteudo } = props;
   return (
     <div
       role="region"
@@ -15,12 +15,12 @@ export function BarraDoFechamento(props: {
       className="flex flex-col gap-3 border border-border bg-secondary p-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:py-2"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-sm leading-[18px] font-semibold text-foreground">Fechamento · {dados.mes}</span>
+        <span className="text-sm leading-[18px] font-semibold text-foreground">Fechamento · {conteudo.mes}</span>
         <span className="rounded-[3px] border border-border bg-card px-2 py-0.5 text-xs leading-4 font-semibold text-foreground">
           Rascunho · calculado agora
         </span>
         <span className="text-[13px] leading-4 text-muted-foreground">
-          dados até {dados.dadosAte} · prazo de entrega {dados.prazoDeEntrega}
+          conteudo até {conteudo.dadosAte} · prazo de entrega {conteudo.prazoDeEntrega}
         </span>
       </div>
       <span className="hidden grow lg:block" />

@@ -1,24 +1,29 @@
 import type { DadosDoHistoricoDeDistribuicoesDaTelaDeRotina } from '@central/aplicacao';
 import { Cartao, FaixaDeNumeros, Numero, inteiroPtBr } from '../../cliente/index.ts';
 
-export function ResumoDasDistribuicoes(props: { readonly dados: DadosDoHistoricoDeDistribuicoesDaTelaDeRotina }) {
-  const { dados } = props;
-  const faltaram = dados.pastosSemDistribuicao.length;
-  const atendidos = dados.pastosNoTotal - faltaram;
+export function ResumoDasDistribuicoes(props: { readonly conteudo: DadosDoHistoricoDeDistribuicoesDaTelaDeRotina }) {
+  const { conteudo } = props;
+  const faltaram = conteudo.pastosSemDistribuicao.length;
+  const atendidos = conteudo.pastosNoTotal - faltaram;
   return (
     <FaixaDeNumeros>
-      <Numero rotulo="Sacos no período" valor={inteiroPtBr(dados.sacosNoPeriodo)} unidade="sacos" detalhe={dados.periodo} />
+      <Numero
+        rotulo="Sacos no período"
+        valor={inteiroPtBr(conteudo.sacosNoPeriodo)}
+        unidade="sacos"
+        detalhe={conteudo.periodo}
+      />
       <Numero
         rotulo="Total movimentado"
-        valor={inteiroPtBr(dados.sacosNoPeriodo * dados.kgPorSaco)}
+        valor={inteiroPtBr(conteudo.sacosNoPeriodo * conteudo.kgPorSaco)}
         unidade="kg"
-        detalhe={`${String(dados.kgPorSaco)} kg por saco`}
+        detalhe={`${String(conteudo.kgPorSaco)} kg por saco`}
       />
       <Numero
         rotulo="Pastos atendidos"
-        valor={`${String(atendidos)} de ${String(dados.pastosNoTotal)}`}
+        valor={`${String(atendidos)} de ${String(conteudo.pastosNoTotal)}`}
         tom={faltaram === 0 ? 'ok' : 'warning'}
-        detalhe={faltaram === 0 ? 'Todos atendidos' : `Sem distribuição: ${dados.pastosSemDistribuicao.join(', ')}`}
+        detalhe={faltaram === 0 ? 'Todos atendidos' : `Sem distribuição: ${conteudo.pastosSemDistribuicao.join(', ')}`}
       />
     </FaixaDeNumeros>
   );

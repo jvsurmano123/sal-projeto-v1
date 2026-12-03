@@ -82,7 +82,10 @@ export function useRascunhoDoPlano(conteudo: DadosDoPlanoTaticoDaTelaDePlanos) {
         alterar(setSistemas, (atual) => atual.filter((sistema) => sistema.id !== id));
       },
       aoCriar: (novo: DadosDoSistema) => {
-        alterar(setSistemas, (atual) => [...atual, { id: `novo-${String(atual.length)}`, ...novo, ativo: 'sim' as const }]);
+        alterar(setSistemas, (atual) => [
+          ...atual,
+          { id: `novo-${String(atual.length)}`, ...novo, ativo: 'sim' as const },
+        ]);
       },
     },
   };

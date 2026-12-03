@@ -61,11 +61,11 @@ function Indicadores(props: { readonly giros: readonly Giro[]; readonly podeVerR
   );
 }
 
-function Confinamento(props: { readonly dados: DadosDoConfinamentoDaTelaDeNutricao }) {
-  const { dados } = props;
+function Confinamento(props: { readonly conteudo: DadosDoConfinamentoDaTelaDeNutricao }) {
+  const { conteudo } = props;
   const [retiro, setRetiro] = useState(TODOS);
-  const [ano, setAno] = useState(dados.anos[0] ?? TODOS);
-  const giros = dados.giros.filter(
+  const [ano, setAno] = useState(conteudo.anos[0] ?? TODOS);
+  const giros = conteudo.giros.filter(
     (giro) => (retiro === TODOS || giro.retiro === retiro) && (ano === TODOS || giro.ano === ano),
   );
   const cabecas = giros.reduce((soma, giro) => soma + giro.cabecas, 0);
@@ -76,26 +76,29 @@ function Confinamento(props: { readonly dados: DadosDoConfinamentoDaTelaDeNutric
           rotulo="Retiro"
           valor={retiro}
           aoMudar={setRetiro}
-          opcoes={[{ valor: TODOS, rotulo: 'Todos' }, ...dados.retiros.map((nome) => ({ valor: nome, rotulo: nome }))]}
+          opcoes={[
+            { valor: TODOS, rotulo: 'Todos' },
+            ...conteudo.retiros.map((nome) => ({ valor: nome, rotulo: nome })),
+          ]}
         />
         <Seletor
           rotulo="Ano"
           valor={ano}
           aoMudar={setAno}
-          opcoes={[{ valor: TODOS, rotulo: 'Todos' }, ...dados.anos.map((item) => ({ valor: item, rotulo: item }))]}
+          opcoes={[{ valor: TODOS, rotulo: 'Todos' }, ...conteudo.anos.map((item) => ({ valor: item, rotulo: item }))]}
         />
         <p className="text-sm leading-5 text-muted-foreground">
           {giros.length} giros · {inteiro(cabecas)} cab
         </p>
       </div>
-      <Indicadores giros={giros} podeVerReais={dados.podeVerReais} />
+      <Indicadores giros={giros} podeVerReais={conteudo.podeVerReais} />
       <Cartao titulo="GMD por giro · kg/dia">
         <GraficoDeGmd giros={giros} />
         <p className="text-[13px] leading-[18px] text-muted-foreground">
           tracejado = giro em andamento (≈ estimado até a saída)
         </p>
       </Cartao>
-      <TabelaDosGiros giros={giros} podeVerReais={dados.podeVerReais} />
+      <TabelaDosGiros giros={giros} podeVerReais={conteudo.podeVerReais} />
       <p className="text-[13px] leading-[18px] text-muted-foreground">
         Indicadores calculados dos eventos de entrada, pesagem e saída (D-123); não há lançamento manual.
       </p>
@@ -118,10 +121,10 @@ export function TelaConfinamento() {
         </Botao>
       }
     >
-      {(dados) => (
+      {(conteudo) => (
         <>
           {aviso}
-          <Confinamento dados={dados} />
+          <Confinamento conteudo={conteudo} />
         </>
       )}
     </PaginaDaAba>

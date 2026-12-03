@@ -8,9 +8,12 @@ const ALTURA = 130;
 const LARGURA_DA_BARRA = 36;
 const TOPO = 18;
 
-export function GraficoRealAlvo({ dados }: { readonly dados: DadosDoFechamentoDaTelaDeNutricao }) {
-  const maximo = Math.max(1, ...dados.categorias.flatMap((categoria) => [categoria.realGramas, categoria.alvoGramas]));
-  const passo = LARGURA / dados.categorias.length;
+export function GraficoRealAlvo({ conteudo }: { readonly conteudo: DadosDoFechamentoDaTelaDeNutricao }) {
+  const maximo = Math.max(
+    1,
+    ...conteudo.categorias.flatMap((categoria) => [categoria.realGramas, categoria.alvoGramas]),
+  );
+  const passo = LARGURA / conteudo.categorias.length;
   return (
     <Cartao titulo="Real × alvo · g/cab/dia">
       <svg
@@ -20,7 +23,7 @@ export function GraficoRealAlvo({ dados }: { readonly dados: DadosDoFechamentoDa
         viewBox={`0 0 ${String(LARGURA)} ${String(TOPO + ALTURA + 22)}`}
         className="w-full"
       >
-        {dados.categorias.map((categoria, indice) => {
+        {conteudo.categorias.map((categoria, indice) => {
           const real = (categoria.realGramas / maximo) * ALTURA;
           const alvo = (categoria.alvoGramas / maximo) * ALTURA;
           const x = indice * passo + (passo - LARGURA_DA_BARRA) / 2;

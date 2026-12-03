@@ -25,15 +25,15 @@ export function TelaProjecao() {
       leitura={leitura}
       acoes={<Botao onClick={simular}>Gerar lista de compras</Botao>}
     >
-      {(dados) => (
+      {(conteudo) => (
         <>
           <Cartao tom="estimado" titulo="Necessidade estimada">
             <p className="text-sm leading-5 text-foreground">
-              Os kg por mês são uma estimativa (≈) calculada do {dados.pan}. A data de compra já considera o prazo de{' '}
-              {String(dados.prazoDoFornecedorDias)} dias do fornecedor.
+              Os kg por mês são uma estimativa (≈) calculada do {conteudo.pan}. A data de compra já considera o prazo de{' '}
+              {String(conteudo.prazoDoFornecedorDias)} dias do fornecedor.
             </p>
           </Cartao>
-          <TabelaDaProjecao dados={dados} aoVerCalculo={setAberto} />
+          <TabelaDaProjecao conteudo={conteudo} aoVerCalculo={setAberto} />
           {aberto === null ? null : (
             <GavetaDoCalculo
               insumo={aberto}

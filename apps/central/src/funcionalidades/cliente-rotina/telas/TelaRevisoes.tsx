@@ -47,8 +47,8 @@ export function TelaRevisoes() {
       descricao="Lançamentos do campo que não entraram sozinhos. Nada se perde: o que foi digitado no aparelho fica guardado até alguém decidir."
       leitura={leitura}
     >
-      {(dados) => {
-        const fila = dados.itens.filter((item) => !resolvidos.includes(item.id));
+      {(conteudo) => {
+        const fila = conteudo.itens.filter((item) => !resolvidos.includes(item.id));
         const atual = fila.find((item) => item.id === escolhido) ?? fila[0];
         return (
           <>
@@ -65,7 +65,7 @@ export function TelaRevisoes() {
                   />
                 ))}
                 <p className="px-3 py-3 text-[13px] leading-4 text-muted-foreground">
-                  Resolvidas nos últimos 30 dias: {dados.resolvidasEm30Dias + resolvidos.length}
+                  Resolvidas nos últimos 30 dias: {conteudo.resolvidasEm30Dias + resolvidos.length}
                 </p>
               </div>
               {atual === undefined ? (

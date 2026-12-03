@@ -13,19 +13,19 @@ import { useSimulacao } from '../componentes/useSimulacao.tsx';
 
 export const prancheta = 'T-221' as const;
 
-function Fechamento(props: { readonly dados: DadosDoFechamentoDaTelaDeNutricao; readonly fazendaId: string }) {
-  const { dados, fazendaId } = props;
+function Fechamento(props: { readonly conteudo: DadosDoFechamentoDaTelaDeNutricao; readonly fazendaId: string }) {
+  const { conteudo, fazendaId } = props;
   const [abertas, setAbertas] = useState<readonly string[]>(['garrote']);
   const [etapa, setEtapa] = useState<EtapaDoDocumento>('nenhuma');
   const { aviso, simular } = useSimulacao();
   const alternar = (id: string) => {
     setAbertas((atuais) => (atuais.includes(id) ? atuais.filter((item) => item !== id) : [...atuais, id]));
   };
-  const categoriaDaSugestao = dados.categorias.find((categoria) => categoria.id === dados.sugestao?.categoriaId);
+  const categoriaDaSugestao = conteudo.categorias.find((categoria) => categoria.id === conteudo.sugestao?.categoriaId);
   return (
     <>
       <BarraDoFechamento
-        dados={dados}
+        conteudo={conteudo}
         aoRecalcular={simular}
         aoAbrirHistorico={() => {
           setEtapa('historico');
@@ -34,16 +34,16 @@ function Fechamento(props: { readonly dados: DadosDoFechamentoDaTelaDeNutricao; 
           setEtapa('publicar');
         }}
       />
-      <IndicadoresDoFechamento dados={dados} />
+      <IndicadoresDoFechamento conteudo={conteudo} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div className="flex flex-col">
-          <TabelaDoFechamento dados={dados} fazendaId={fazendaId} abertas={abertas} alternar={alternar} />
-          <ListaDoFechamento dados={dados} fazendaId={fazendaId} abertas={abertas} alternar={alternar} />
+          <TabelaDoFechamento conteudo={conteudo} fazendaId={fazendaId} abertas={abertas} alternar={alternar} />
+          <ListaDoFechamento conteudo={conteudo} fazendaId={fazendaId} abertas={abertas} alternar={alternar} />
         </div>
         <div className="flex flex-col gap-5">
-          <GraficoRealAlvo dados={dados} />
-          {dados.sugestao !== null && categoriaDaSugestao !== undefined ? (
-            <SugestaoDeAjuste sugestao={dados.sugestao} categoria={categoriaDaSugestao} aoDecidir={simular} />
+          <GraficoRealAlvo conteudo={conteudo} />
+          {conteudo.sugestao !== null && categoriaDaSugestao !== undefined ? (
+            <SugestaoDeAjuste sugestao={conteudo.sugestao} categoria={categoriaDaSugestao} aoDecidir={simular} />
           ) : null}
         </div>
       </div>
@@ -56,7 +56,7 @@ function Fechamento(props: { readonly dados: DadosDoFechamentoDaTelaDeNutricao; 
         />
       </label>
       {aviso}
-      <DialogosDoDocumento etapa={etapa} documento={dados.documento} aoIrPara={setEtapa} aoSimular={simular} />
+      <DialogosDoDocumento etapa={etapa} documento={conteudo.documento} aoIrPara={setEtapa} aoSimular={simular} />
     </>
   );
 }
@@ -66,7 +66,7 @@ export function TelaFechamento() {
   const leitura = useDadosDaTela(paginaDoCliente.nutricao.fechamento);
   return (
     <PaginaDaAba titulo="Fechamento de consumo" leitura={leitura}>
-      {(dados) => <Fechamento dados={dados} fazendaId={leitura.fazendaId} />}
+      {(conteudo) => <Fechamento conteudo={conteudo} fazendaId={leitura.fazendaId} />}
     </PaginaDaAba>
   );
 }
