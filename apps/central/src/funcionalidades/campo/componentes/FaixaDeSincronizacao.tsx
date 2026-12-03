@@ -25,10 +25,13 @@ function noAparelho(quantidade: number): string {
   return quantidade === 0 ? 'nada para enviar' : `${String(quantidade)} no aparelho`;
 }
 
+function icone(Icone: typeof CircleCheck, extra = '') {
+  return <Icone aria-hidden="true" size={20} strokeWidth={2} className={cn('shrink-0', extra)} />;
+}
+
+const COR_DE_PERIGO = 'bg-status-danger-soft text-status-danger border-status-danger';
+
 function visual(estado: EstadoDaFaixa, agora: number): Visual {
-  const icone = (Icone: typeof CircleCheck, extra = '') => (
-    <Icone aria-hidden="true" size={20} strokeWidth={2} className={cn('shrink-0', extra)} />
-  );
   switch (estado.tipo) {
     case 'tudo_enviado':
       return {
@@ -51,12 +54,19 @@ function visual(estado: EstadoDaFaixa, agora: number): Visual {
         detalhe: null,
         cor: 'bg-status-offline-soft text-status-offline border-status-offline',
       };
+    case 'envio_falhou':
+      return {
+        icone: icone(CircleX),
+        titulo: `Envio falhou · ${noAparelho(estado.pendentes)}`,
+        detalhe: 'Tenta de novo sozinho',
+        cor: COR_DE_PERIGO,
+      };
     case 'com_problema':
       return {
         icone: icone(CircleX),
         titulo: `${String(estado.problemas)} com problema`,
         detalhe: 'Ver',
-        cor: 'bg-status-danger-soft text-status-danger border-status-danger',
+        cor: COR_DE_PERIGO,
       };
     case 'conflito':
       return {

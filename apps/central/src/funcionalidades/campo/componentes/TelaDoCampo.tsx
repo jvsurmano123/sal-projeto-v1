@@ -24,6 +24,7 @@ export function FaixasDoCampo() {
     autorId: perfil.usuarioId,
     online,
     enviando: envio.tipo === 'enviando',
+    envioFalhou: envio.tipo === 'falhou',
     ultimoEnvioEm: envio.ultimoEnvioEm,
     agora: agora(),
   });

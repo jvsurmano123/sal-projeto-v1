@@ -48,6 +48,13 @@ describe('T-501 · faixa de sincronização', () => {
     expect(estadoDaFaixa(entrada([item('aceito')], { online: false }))).toEqual({ tipo: 'sem_sinal', pendentes: 0 });
   });
 
+  it('com sinal e envio que falhou mostra erro de envio, não sem sinal', () => {
+    expect(estadoDaFaixa(entrada([item('aguardando_envio')], { envioFalhou: true }))).toEqual({
+      tipo: 'envio_falhou',
+      pendentes: 1,
+    });
+  });
+
   it('enviando quando há sinal e envio em andamento', () => {
     expect(estadoDaFaixa(entrada([item('aguardando_envio')], { enviando: true })).tipo).toBe('enviando');
   });

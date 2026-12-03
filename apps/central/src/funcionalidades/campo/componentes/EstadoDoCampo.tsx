@@ -23,7 +23,11 @@ export function EstadoDoCampo({ icone: Icone, titulo, children, acao, tom = 'neu
       <h2 className="font-display text-titulo-2 font-semibold text-foreground">{titulo}</h2>
       {children === undefined ? null : <div className="text-base leading-6 text-foreground">{children}</div>}
       {acao === undefined ? null : (
-        <BotaoDeCampo onClick={acao.aoClicar} className="w-full" {...(acao.carregando === true ? { carregando: true } : {})}>
+        <BotaoDeCampo
+          onClick={acao.aoClicar}
+          className="w-full"
+          {...(acao.carregando === true ? { carregando: true } : {})}
+        >
           {acao.rotulo}
         </BotaoDeCampo>
       )}

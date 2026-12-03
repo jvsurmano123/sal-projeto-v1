@@ -19,6 +19,17 @@ function textoDoQueFalta(retiroId: string | null, lidas: number): string | undef
   return lidas === 0 ? 'Informe a chuva lida' : undefined;
 }
 
+function leiturasValidas(
+  pluviometros: ReadonlyArray<{ readonly id: string }>,
+  leituras: Readonly<Record<string, Leitura>>,
+) {
+  return pluviometros.flatMap(({ id }) => {
+    const leitura = leituras[id] ?? LEITURA_VAZIA;
+    const milimetros = leitura.naoLido ? null : lerNumero(leitura.texto);
+    return milimetros === null ? [] : [{ pluviometroId: id, milimetros }];
+  });
+}
+
 export function TelaChuva() {
   const { campo, retiros, retiroId: retiroPadrao, diaDoLancamento } = useFazendaNoCampo();
   const { estado, enviar, reiniciar } = useLancar();
@@ -29,11 +40,7 @@ export function TelaChuva() {
   const opcoesDeRetiro = campo.foto.retiros
     .filter(({ id }) => retiros.includes(id))
     .map(({ id, nome }) => ({ valor: id, rotulo: nome }));
-  const lidas = pluviometros.flatMap(({ id }) => {
-    const leitura = leituras[id] ?? LEITURA_VAZIA;
-    const milimetros = leitura.naoLido ? null : lerNumero(leitura.texto);
-    return milimetros === null ? [] : [{ pluviometroId: id, milimetros }];
-  });
+  const lidas = leiturasValidas(pluviometros, leituras);
 
   return (
     <TelaDoCampo

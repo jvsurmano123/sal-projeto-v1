@@ -4,6 +4,7 @@ export type EstadoDaFaixa =
   | { readonly tipo: 'tudo_enviado'; readonly ultimoEnvioEm: string | null }
   | { readonly tipo: 'enviando'; readonly pendentes: number }
   | { readonly tipo: 'sem_sinal'; readonly pendentes: number }
+  | { readonly tipo: 'envio_falhou'; readonly pendentes: number }
   | { readonly tipo: 'com_problema'; readonly problemas: number }
   | { readonly tipo: 'conflito'; readonly conflitos: number }
   | { readonly tipo: 'muitos_acumulados'; readonly pendentes: number }
@@ -19,18 +20,23 @@ export type EntradaDaFaixa = {
   readonly autorId: string;
   readonly online: boolean;
   readonly enviando: boolean;
+  readonly envioFalhou?: boolean;
   readonly ultimoEnvioEm: string | null;
   readonly agora: number;
 };
 
-export function estadoDaFaixa({
-  fila,
-  autorId,
-  online,
-  enviando,
-  ultimoEnvioEm,
-  agora,
-}: EntradaDaFaixa): EstadoDaFaixa {
+function situacaoDoEnvio(
+  pendentes: number,
+  { online, enviando, envioFalhou = false }: EntradaDaFaixa,
+): EstadoDaFaixa | null {
+  if (!online) return { tipo: 'sem_sinal', pendentes };
+  if (pendentes === 0) return null;
+  if (enviando) return { tipo: 'enviando', pendentes };
+  return envioFalhou ? { tipo: 'envio_falhou', pendentes } : { tipo: 'sem_sinal', pendentes };
+}
+
+export function estadoDaFaixa(entrada: EntradaDaFaixa): EstadoDaFaixa {
+  const { fila, autorId, ultimoEnvioEm, agora } = entrada;
   const meus = fila.filter((item) => item.autorId === autorId);
   const pendentes = meus.filter(({ situacao }) => situacao === 'aguardando_envio');
   const problemas = meus.filter(({ situacao }) => situacao === 'recusado').length;
@@ -44,8 +50,5 @@ export function estadoDaFaixa({
   if (problemas > 0) return { tipo: 'com_problema', problemas };
   if (conflitos > 0) return { tipo: 'conflito', conflitos };
   if (pendentes.length >= LIMITE_DE_ACUMULADOS) return { tipo: 'muitos_acumulados', pendentes: pendentes.length };
-  if (!online) return { tipo: 'sem_sinal', pendentes: pendentes.length };
-  if (pendentes.length > 0 && enviando) return { tipo: 'enviando', pendentes: pendentes.length };
-  if (pendentes.length > 0) return { tipo: 'sem_sinal', pendentes: pendentes.length };
-  return { tipo: 'tudo_enviado', ultimoEnvioEm };
+  return situacaoDoEnvio(pendentes.length, entrada) ?? { tipo: 'tudo_enviado', ultimoEnvioEm };
 }
