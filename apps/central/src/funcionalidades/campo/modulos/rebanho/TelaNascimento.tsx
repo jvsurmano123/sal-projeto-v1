@@ -13,6 +13,10 @@ import { useValores } from './useValores.ts';
 
 export const prancheta = 'T-541' as const;
 
+function bezerros(total: number): string {
+  return `${numero(total)} ${total === 1 ? 'bezerro' : 'bezerros'}`;
+}
+
 export function TelaNascimento() {
   const { campo } = useFazendaNoCampo();
   const lotes = useLotesDoRebanho().lotes.filter(({ composicao }) => composicao.some(({ sexo }) => sexo === 'femea'));
@@ -27,9 +31,9 @@ export function TelaNascimento() {
       titulo="Nascimento"
       subtitulo='Bezerros entram como "ao pé"'
       tipoDaVoz="nascimento"
-      rotuloDoBotao={total > 0 ? `Salvar · ${numero(total)} bezerros` : 'Salvar nascimento'}
+      rotuloDoBotao={total > 0 ? `Salvar · ${bezerros(total)}` : 'Salvar nascimento'}
       lancamento={lancamento}
-      resumoDoSalvo={`${numero(total)} bezerros ao pé.`}
+      resumoDoSalvo={`${bezerros(total)} ao pé.`}
       aoSalvar={() => {
         void lancamento.enviar(fatoDoNascimento(campo.foto, valores));
       }}
@@ -55,7 +59,7 @@ export function TelaNascimento() {
           <LinhasDoNascimento foto={campo.foto} valores={valores} mudar={mudar} />
           <p className="flex justify-between bg-secondary px-3 py-2.5 text-base leading-5">
             <span>Total</span>
-            <span className="font-semibold tabular-nums">{`${numero(total)} bezerros · era ${mesEAno(campo.hoje)}`}</span>
+            <span className="font-semibold tabular-nums">{`${bezerros(total)} · era ${mesEAno(campo.hoje)}`}</span>
           </p>
         </div>
         <CampoDeObservacao

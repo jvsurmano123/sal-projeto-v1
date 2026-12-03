@@ -3,7 +3,7 @@ import { useCasosDoCampo } from './ProvedorDoCampo.tsx';
 
 export type EstadoDoEnvio =
   | { readonly tipo: 'parado'; readonly ultimoEnvioEm: string | null }
-  | { readonly tipo: 'enviando'; readonly ultimoEnvioEm: string | null }
+  | { readonly tipo: 'enviando'; readonly ultimoEnvioEm: string | null; readonly totalNoInicio: number }
   | {
       readonly tipo: 'falhou';
       readonly ultimoEnvioEm: string | null;
@@ -12,17 +12,22 @@ export type EstadoDoEnvio =
 
 const INTERVALO_DO_ENVIO_EM_MS = 60_000;
 
-export function useSincronizacao(fazendaId: string, autorId: string) {
+export function useSincronizacao(fazendaId: string, autorId: string, pendentes: number) {
   const { sincronizarCampo, conexao, agora } = useCasosDoCampo();
   const [online, setOnline] = useState(conexao.estaOnline());
   const [semSinalDesde, setSemSinalDesde] = useState<number | null>(() => (conexao.estaOnline() ? null : agora()));
   const [envio, setEnvio] = useState<EstadoDoEnvio>({ tipo: 'parado', ultimoEnvioEm: null });
   const emAndamento = useRef(false);
+  const pendentesAgora = useRef(pendentes);
+  useEffect(() => {
+    pendentesAgora.current = pendentes;
+  }, [pendentes]);
 
   const sincronizar = useCallback(async () => {
     if (emAndamento.current) return;
     emAndamento.current = true;
-    setEnvio((anterior) => ({ tipo: 'enviando', ultimoEnvioEm: anterior.ultimoEnvioEm }));
+    const totalNoInicio = pendentesAgora.current;
+    setEnvio((anterior) => ({ tipo: 'enviando', ultimoEnvioEm: anterior.ultimoEnvioEm, totalNoInicio }));
     const resultado = await sincronizarCampo({ fazendaId, autorId });
     emAndamento.current = false;
     setEnvio((anterior) =>

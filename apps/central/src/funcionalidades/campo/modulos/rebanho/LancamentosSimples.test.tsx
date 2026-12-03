@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { pacoteDoCampoDeTeste } from '@central/dominio/testes';
+import { HOJE_NO_CAMPO, pacoteDoCampoDeTeste } from '@central/dominio/testes';
 import {
   BASE,
   botao,
@@ -38,6 +38,23 @@ describe('T-541 · nascimento', () => {
       linhas: [{ sexo: 'femea', racaId: I.nelore, racaFazendaId: null, cabecas: 6 }],
       observacao: null,
     });
+  });
+
+  it('o nascimento pode ser de um dia passado: o dia escolhido vai no lançamento e o futuro não vale', async () => {
+    const { cofre } = await renderizarNoCampo({ caminho: `${BASE}/nascimento`, perfil: 'vaqueiro' });
+    await esperarTela('Nascimento');
+    const dia = screen.getByLabelText(/^Dia do nascimento:/);
+    expect(dia.getAttribute('max')).toBe(HOJE_NO_CAMPO);
+    fireEvent.change(dia, { target: { value: '2099-01-01' } });
+    expect(screen.getByLabelText(/^Dia do nascimento:/).getAttribute('value')).toBe(HOJE_NO_CAMPO);
+    fireEvent.change(dia, { target: { value: '2026-12-01' } });
+    preencher('Lote das mães', I.loteVacas);
+    preencher('Raça da linha 1', I.nelore);
+    fireEvent.click(screen.getByRole('button', { name: 'Fêmea' }));
+    preencher('Quantidade da linha 1', '1');
+    clicar('Salvar · 1 bezerro');
+    expect(await screen.findByText('Salvo no aparelho')).toBeTruthy();
+    expect((await filaDoAparelho(cofre))[0]?.lancamento.diaFato).toBe('2026-12-01');
   });
 });
 
