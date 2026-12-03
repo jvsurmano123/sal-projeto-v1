@@ -51,7 +51,11 @@ function Indicadores({ equipe }: { readonly equipe: EquipeDeExemplo }) {
         valor={
           total.contratadas === null ? String(total.feitas) : `${String(total.feitas)} de ${String(total.contratadas)}`
         }
-        detalhe={`Atenção · ${String(equipe.visitasAtrasadas)} visitas atrasadas`}
+        detalhe={
+          equipe.visitasAtrasadas === 0
+            ? 'Nenhuma visita atrasada'
+            : `Atenção · ${String(equipe.visitasAtrasadas)} visitas atrasadas`
+        }
         tom={equipe.visitasAtrasadas > 0 ? 'warning' : 'ok'}
       />
       <NumeroDaEquipe

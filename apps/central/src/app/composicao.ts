@@ -197,7 +197,7 @@ export function comporCasosDeUso(ambiente: Ambiente, armazenamento: Storage, nuc
     entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: resumirComFazendaExemplo },
     ids: geradorDeIdDoAparelho,
     gestao: criarAdaptadoresDaGestaoSupabase(cliente),
-    regiao: escolherLeitoresDaRegiao(nucleo, () => criarLeitorDaRegiaoSupabase(cliente)),
+    regiao: escolherLeitoresDaRegiao(nucleo, () => criarLeitorDaRegiaoSupabase(cliente, relogioDoAparelho)),
   });
 }
 

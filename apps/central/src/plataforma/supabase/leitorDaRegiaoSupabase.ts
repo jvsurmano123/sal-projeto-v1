@@ -1,10 +1,17 @@
-import { falha, sucesso, type Resultado } from '@central/dominio';
+import type { Relogio } from '@central/aplicacao';
+import { criarFuso, falha, paraDiaDaFazenda, sucesso, type Resultado } from '@central/dominio';
 import type { ExemplosDaGestao } from '../../funcionalidades/gestao-regional/portas.ts';
 import type { ClienteSupabase } from './clienteSupabase.ts';
 import { carteiraDaRegiao, equipeDaRegiao, type LinhasDaRegiao } from './regiaoDaGestao.ts';
 import { falhaDaConsulta } from './respostaDaLeitura.ts';
 
 type Falha = { readonly codigo: string };
+
+const FUSO_DA_MAXIMA = criarFuso('America/Cuiaba');
+
+function linhas<T>(resposta: { readonly data: ReadonlyArray<T> | null }): ReadonlyArray<T> {
+  return resposta.data ?? [];
+}
 
 function consultas(cliente: ClienteSupabase) {
   return Promise.all([
@@ -34,33 +41,34 @@ async function lerLinhasDaRegiao(
   return sucesso({
     eu,
     hoje: hoje(),
-    equipe: equipe.data ?? [],
-    usuarios: usuarios.data ?? [],
-    regioes: regioes.data ?? [],
-    fazendas: fazendas.data ?? [],
-    clientes: clientes.data ?? [],
-    atribuicoes: atribuicoes.data ?? [],
-    contratos: contratos.data ?? [],
-    visitas: visitas.data ?? [],
-    composicoes: composicoes.data ?? [],
+    equipe: linhas(equipe),
+    usuarios: linhas(usuarios),
+    regioes: linhas(regioes),
+    fazendas: linhas(fazendas),
+    clientes: linhas(clientes),
+    atribuicoes: linhas(atribuicoes),
+    contratos: linhas(contratos),
+    visitas: linhas(visitas),
+    composicoes: linhas(composicoes),
   });
 }
 
-export function hojeNaFazenda() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cuiaba' }).format(new Date());
+export function diaDeHoje(relogio: Relogio): string {
+  const agora = relogio.agora();
+  return FUSO_DA_MAXIMA.ok ? paraDiaDaFazenda(agora, FUSO_DA_MAXIMA.valor) : new Date(agora).toISOString().slice(0, 10);
 }
 
 export function criarLeitorDaRegiaoSupabase(
   cliente: ClienteSupabase,
-  hoje: () => string = hojeNaFazenda,
+  relogio: Relogio,
 ): Pick<ExemplosDaGestao, 'lerEquipe' | 'lerCarteiraDaRegiao'> {
   return {
     lerEquipe: async () => {
-      const linhas = await lerLinhasDaRegiao(cliente, hoje);
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
       return linhas.ok ? sucesso(equipeDaRegiao(linhas.valor)) : linhas;
     },
     lerCarteiraDaRegiao: async () => {
-      const linhas = await lerLinhasDaRegiao(cliente, hoje);
+      const linhas = await lerLinhasDaRegiao(cliente, () => diaDeHoje(relogio));
       return linhas.ok ? sucesso(carteiraDaRegiao(linhas.valor)) : linhas;
     },
   };
