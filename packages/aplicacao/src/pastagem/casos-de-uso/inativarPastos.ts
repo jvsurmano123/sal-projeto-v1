@@ -15,7 +15,7 @@ import type { Relogio } from '../../compartilhado/portas.ts';
 import type { LeitorDeRebanho, LoteAtivo } from '../../rebanho/portas.ts';
 import type { PastoNaoEncontrado } from '../ajusteDoPasto.ts';
 import type { LeitorDePastagem, PastoDaFazenda } from '../portas.ts';
-import type { InativacaoDePastos, RepositorioDePastos } from '../portasDoCadastro.ts';
+import type { ChaveReutilizada, InativacaoDePastos, RepositorioDePastos } from '../portasDoCadastro.ts';
 
 export type DependenciasDeInativarPastos = {
   readonly pastagem: Pick<LeitorDePastagem, 'lerPastos'>;
@@ -30,7 +30,8 @@ export type ComandoDeInativarPastos = {
   readonly pastoIds: ReadonlyArray<string>;
 };
 
-export type ErroDeInativarPastos = RecusaNaFazenda | ErroDaInativacaoDosPastos | PastoNaoEncontrado | FalhaDeConexao;
+export type ErroDeInativarPastos =
+  RecusaNaFazenda | ErroDaInativacaoDosPastos | PastoNaoEncontrado | ChaveReutilizada | FalhaDeConexao;
 
 function paraInativar(pasto: PastoDaFazenda, lotes: ReadonlyArray<LoteAtivo>): PastoParaInativar {
   const noPasto = lotes.filter((lote) => lote.local.tipo === 'pasto' && lote.local.pastoId === pasto.pastoId);

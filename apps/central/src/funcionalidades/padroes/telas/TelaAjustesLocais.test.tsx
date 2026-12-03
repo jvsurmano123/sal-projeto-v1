@@ -17,7 +17,7 @@ describe('D-048 · D-916 · T-281 ajuste local com justificativa obrigatória e 
     abrirComoPapel('consultor', CAMINHO);
 
     expect(await screen.findByRole('heading', { name: 'Esta fazenda segue o Padrão Máxima em tudo' })).toBeTruthy();
-    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Ajustes locais');
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Cadastro');
   });
 
   it('mostra o valor do Padrão Máxima com a versão ao lado do valor da fazenda', async () => {

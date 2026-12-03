@@ -25,10 +25,11 @@ test('D-910 · D-066 · D-841 · S-01 · a casca do PC lê a carteira pelo vínc
 
   await tabela.getByRole('link', { name: 'Fazenda Serra Dourada' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Agropecuária Serra Dourada Ltda' })).toBeVisible();
-  await expect(page.getByRole('tab', { selected: true })).toHaveText('Pastos');
-  await page.getByRole('tab', { name: 'Pastos' }).press('ArrowRight');
-  await expect(page).toHaveURL(/\/fazendas\/5eed0003-0000-4000-8000-000000000001\/lotacao$/);
-  await expect(page.getByRole('tab', { selected: true })).toHaveText('Lotação');
+  const abas = page.getByRole('tablist', { name: 'Abas da fazenda' });
+  await expect(abas.getByRole('tab', { selected: true })).toHaveText('Visão');
+  await abas.getByRole('tab', { name: 'Visão' }).press('ArrowRight');
+  await expect(page).toHaveURL(/\/fazendas\/5eed0003-0000-4000-8000-000000000001\/lotes$/);
+  await expect(abas.getByRole('tab', { selected: true })).toHaveText('Rebanho');
 
   await page.goto(`/fazendas/${FAZENDA_SANTA_LUZIA}/pastos`);
   await expect(page.getByRole('heading', { level: 1, name: 'Esta fazenda não está na sua carteira' })).toBeVisible();

@@ -9,7 +9,7 @@ import {
   type LinhaDaComposicao,
   type Resultado,
 } from '@central/dominio';
-import type { LocalDoLote, LoteAtivo } from '@central/aplicacao';
+import type { LocalDoLote, LoteAtivo, LoteDoRebanhoAtual } from '@central/aplicacao';
 import { converterTodas, LINHA_INVALIDA, type LinhaInvalida } from './respostaDaLeitura.ts';
 
 export const COLUNAS_DO_LOTE_ATIVO = `id, nome, local_tipo, local_id,
@@ -102,4 +102,24 @@ export function cabecasPorCategoriaDosLotes(
     const cabecas = criarCabecas(total);
     return cabecas.ok ? sucesso({ categoria, cabecas: cabecas.valor }) : falha(LINHA_INVALIDA);
   });
+}
+
+export type LinhaDoSuplementoAtual = { readonly lote_id: string; readonly suplemento_id: string };
+
+export function lotesComSuplementoAtual(
+  lotes: ReadonlyArray<LinhaDoLoteAtivo>,
+  suplementos: ReadonlyArray<LinhaDoSuplementoAtual>,
+): Resultado<ReadonlyArray<LoteDoRebanhoAtual>, LinhaInvalida> {
+  const doLote = new Map(suplementos.map(({ lote_id: loteId, suplemento_id: id }) => [loteId, id]));
+  const convertidos: LoteDoRebanhoAtual[] = [];
+  for (const lote of lotes) {
+    for (const linha of lote.lote_composicao) {
+      const convertida = linhaDaComposicaoDaLinha(linha);
+      if (!convertida.ok) return convertida;
+      const { categoria, cabecas } = convertida.valor;
+      if (categoria === 'a_revisar') continue;
+      convertidos.push({ categoria, cabecas, suplementoId: doLote.get(lote.id) ?? null });
+    }
+  }
+  return sucesso(convertidos);
 }

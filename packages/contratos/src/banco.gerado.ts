@@ -3982,6 +3982,18 @@ export type Database = {
         };
         Returns: string;
       };
+      guardar_pasto: {
+        Args: {
+          p_area_ha: number;
+          p_autor_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_pasto_id: string;
+          p_retiro_id: string;
+        };
+        Returns: string;
+      };
       guardar_pedido_de_aprovacao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -3994,11 +4006,20 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      inativar_pastos: { Args: { p_autor_id: string; p_fazenda_id: string; p_pasto_ids: string[] }; Returns: string };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {
           categoria: string;
           revisao: string;
+        }[];
+      };
+      ler_revisao_da_importacao: { Args: { p_fazenda_id: string }; Returns: Json };
+      ler_suplemento_atual_dos_lotes: {
+        Args: { p_fazenda_id: string };
+        Returns: {
+          lote_id: string;
+          suplemento_id: string;
         }[];
       };
       marcar_acao_do_campo: {
@@ -4008,6 +4029,7 @@ export type Database = {
       marcar_autor_da_api: { Args: { p_autor_id: string }; Returns: undefined };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
+      pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
         Args: { p_fazenda_id: string };
         Returns: {
@@ -4042,6 +4064,7 @@ export type Database = {
         Returns: string;
       };
       recalcular_vinculos_da_equipe_maxima: { Args: { p_agora?: string }; Returns: undefined };
+      regioes_que_gerencio: { Args: Record<PropertyKey, never>; Returns: string[] };
       registrar_agregados_do_campo: {
         Args: { p_agregados: string[]; p_aparelho_id: string; p_evento_id: string; p_fazenda_id: string };
         Returns: undefined;
@@ -4093,6 +4116,7 @@ export type Database = {
         Returns: undefined;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
     };

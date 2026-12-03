@@ -1,4 +1,4 @@
-import type { ChaveReutilizada, ErroDoAjusteDoPasto, ForrageiraDoPadrao, PastoDaLista } from '@central/aplicacao';
+import type { ForrageiraDoPadrao, PastoDaLista } from '@central/aplicacao';
 import { lerNumero, numero } from './formatos.ts';
 
 export type CampoAjustavel = 'producaoPotencial' | 'diferimento';
@@ -82,9 +82,7 @@ function errosDoMotivo(ajustados: ReadonlyArray<CampoAjustavel>, motivos: Formul
   );
 }
 
-const ERRO_DO_CAMPO: Readonly<
-  Partial<Record<ErroDoAjusteDoPasto['codigo'] | ChaveReutilizada['codigo'], ErrosDoFormulario>>
-> = {
+const ERRO_DO_CAMPO: Readonly<Partial<Record<string, ErrosDoFormulario>>> = {
   fracao_invalida: { areaEfetiva: 'Informe a área efetiva entre 1% e 100% da área formada.' },
   area_efetiva_zerada: { areaEfetiva: 'Informe a área efetiva entre 1% e 100% da área formada.' },
   diferimento_acima_da_producao_efetiva: { diferimento: 'O diferimento não pode passar da produção do ano.' },
@@ -93,7 +91,7 @@ const ERRO_DO_CAMPO: Readonly<
 };
 
 export function errosDoAjuste(
-  erro: ErroDoAjusteDoPasto | ChaveReutilizada,
+  erro: { readonly codigo: string; readonly campo?: string },
   contexto: { readonly ajustados: ReadonlyArray<CampoAjustavel>; readonly motivos: FormularioDoAjuste['motivos'] },
 ): ErrosDoFormulario {
   if (erro.codigo === 'ajuste_local_sem_justificativa') return errosDoMotivo(contexto.ajustados, contexto.motivos);

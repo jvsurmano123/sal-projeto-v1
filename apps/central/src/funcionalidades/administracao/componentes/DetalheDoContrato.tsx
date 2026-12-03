@@ -1,0 +1,68 @@
+import type { ContratoLido, FazendaDaCarteira } from '@central/aplicacao';
+import { Botao } from '@central/ui';
+import type { ReactNode } from 'react';
+import { Gaveta, textoDoDia, textoEmReais } from '../../comum';
+import { nomeDoCliente } from '../contratos.ts';
+import { ROTULO_DA_FREQUENCIA, ROTULO_DA_RENOVACAO } from '../textos.ts';
+import { SeloDaRenovacao } from './SeloDaRenovacao.tsx';
+
+function Item({ rotulo, children }: { readonly rotulo: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-xs leading-4 font-semibold text-muted-foreground">{rotulo}</dt>
+      <dd className="text-sm leading-5 text-foreground">{children}</dd>
+    </div>
+  );
+}
+
+export function DetalheDoContrato(props: {
+  readonly contrato: ContratoLido;
+  readonly fazendas: ReadonlyArray<FazendaDaCarteira>;
+  readonly hoje: string;
+  readonly aoFechar: () => void;
+  readonly aoEditar: () => void;
+  readonly aoRenovar: () => void;
+}) {
+  const { contrato, fazendas } = props;
+  const aberto = contrato.situacao === 'vigente';
+  return (
+    <Gaveta
+      titulo={nomeDoCliente(fazendas, contrato.clienteId)}
+      aoFechar={props.aoFechar}
+      rodape={
+        aberto ? (
+          <>
+            <Botao variante="secundario" onClick={props.aoEditar}>
+              Editar contrato
+            </Botao>
+            <Botao variante="secundario" onClick={props.aoRenovar}>
+              Registrar renovação
+            </Botao>
+          </>
+        ) : undefined
+      }
+    >
+      <p className="text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+        Contrato · um por cliente
+      </p>
+      <SeloDaRenovacao contrato={contrato} hoje={props.hoje} />
+      <dl className="flex flex-col gap-4">
+        <Item rotulo="Vigência">
+          {textoDoDia(contrato.inicio)} a {textoDoDia(contrato.fim)} ·{' '}
+          {ROTULO_DA_RENOVACAO[contrato.renovacao].toLowerCase()}
+        </Item>
+        <Item rotulo="Mensalidade">
+          {contrato.mensalidade === null ? 'sem valor' : `${textoEmReais(contrato.mensalidade)} por mês`}
+        </Item>
+        <Item rotulo="Fazendas e visitas">
+          {contrato.fazendas.map(({ fazendaId, frequencia }) => (
+            <span key={fazendaId} className="block">
+              {fazendas.find((fazenda) => fazenda.fazendaId === fazendaId)?.nome ?? 'Fazenda'}:{' '}
+              {ROTULO_DA_FREQUENCIA[frequencia].toLowerCase()}
+            </span>
+          ))}
+        </Item>
+      </dl>
+    </Gaveta>
+  );
+}

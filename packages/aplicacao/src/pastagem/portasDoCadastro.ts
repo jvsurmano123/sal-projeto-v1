@@ -2,6 +2,8 @@ import type {
   AjusteLocalDoPasto,
   CategoriaAnimal,
   CategoriaDoLote,
+  ErroDaInativacaoDosPastos,
+  ErroDoCadastroDoPasto,
   Fracao,
   Hectares,
   Instante,
@@ -90,7 +92,14 @@ export type InativacaoDePastos = {
   readonly inativadosEm: Instante;
 };
 
+export type RecusaAoGuardarPasto = Extract<
+  ErroDoCadastroDoPasto,
+  { readonly codigo: 'nome_do_pasto_repetido' | 'retiro_desconhecido' }
+>;
+
+export type RecusaAoInativarPastos = Extract<ErroDaInativacaoDosPastos, { readonly codigo: 'pasto_com_animais' }>;
+
 export type RepositorioDePastos = {
-  readonly guardarPasto: (pasto: PastoGuardado) => Leitura<PastoGuardado>;
-  readonly inativarPastos: (inativacao: InativacaoDePastos) => Leitura<InativacaoDePastos>;
+  readonly guardarPasto: (pasto: PastoGuardado) => Gravacao<PastoGuardado, RecusaAoGuardarPasto>;
+  readonly inativarPastos: (inativacao: InativacaoDePastos) => Gravacao<InativacaoDePastos, RecusaAoInativarPastos>;
 };

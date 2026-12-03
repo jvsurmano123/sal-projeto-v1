@@ -1,4 +1,6 @@
-export type SituacaoDaCarga = 'sobrecarga' | 'critico' | 'na_meta' | 'troca_temporaria';
+export type SituacaoDaCarga = 'sobrecarga' | 'critico' | 'na_meta' | 'troca_temporaria' | 'sem_base';
+
+export type OrigemDosDados = 'banco' | 'exemplo';
 
 export type ConsultorDaEquipe = {
   readonly id: string;
@@ -6,29 +8,30 @@ export type ConsultorDaEquipe = {
   readonly iniciais: string;
   readonly detalhe: string;
   readonly visitasFeitas: number;
-  readonly visitasContratadas: number;
-  readonly entregasEmDia: number;
-  readonly entregasPrevistas: number;
-  readonly alertas: number;
-  readonly clientesNoVermelho: number;
-  readonly horas: number;
-  readonly capacidade: number;
+  readonly visitasContratadas: number | null;
+  readonly entregasEmDia: number | null;
+  readonly entregasPrevistas: number | null;
+  readonly alertas: number | null;
+  readonly clientesNoVermelho: number | null;
+  readonly horas: number | null;
+  readonly capacidade: number | null;
   readonly situacao: SituacaoDaCarga;
   readonly visitasDaSemana: number;
-  readonly entregasAVencer: number;
+  readonly entregasAVencer: number | null;
 };
 
 export type EquipeDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly regiao: string;
   readonly periodo: string;
   readonly clientes: number;
   readonly visitasAtrasadas: number;
-  readonly entregasAlvo: number;
-  readonly entregasPercentual: number;
-  readonly clientesNoVermelho: number;
+  readonly entregasAlvo: number | null;
+  readonly entregasPercentual: number | null;
+  readonly clientesNoVermelho: number | null;
   readonly renovacoesEm60Dias: number;
-  readonly cargaMedia: number;
-  readonly consultoresAcimaDaCapacidade: number;
+  readonly cargaMedia: number | null;
+  readonly consultoresAcimaDaCapacidade: number | null;
   readonly consultores: ReadonlyArray<ConsultorDaEquipe>;
 };
 
@@ -46,16 +49,17 @@ export type ClienteDaRegiao = {
   readonly faixa: FaixaDaSaude;
   readonly foraDaMeta: ReadonlyArray<AreaForaDaMeta>;
   readonly nps: number | null;
-  readonly renovacaoDia: string;
+  readonly renovacaoDia: string | null;
   readonly renovacaoNota: string;
   readonly renovacaoTom: 'danger' | 'warning' | 'neutro';
   readonly implantacao: string;
 };
 
 export type CarteiraDaRegiaoDeExemplo = {
+  readonly origem: OrigemDosDados;
   readonly regiao: string;
   readonly totalDeClientes: number;
-  readonly notaMedia: number;
+  readonly notaMedia: number | null;
   readonly naMeta: number;
   readonly atencao: number;
   readonly critico: number;

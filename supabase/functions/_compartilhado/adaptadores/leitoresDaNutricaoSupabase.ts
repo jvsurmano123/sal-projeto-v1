@@ -13,15 +13,21 @@ import {
   formulasVigentesDasLinhas,
   suplementoDaLinha,
 } from './linhasDaNutricao.ts';
-import { cabecasPorCategoriaDosLotes } from './linhasDoRebanho.ts';
+import { cabecasPorCategoriaDosLotes, lotesComSuplementoAtual } from './linhasDoRebanho.ts';
 import { converterTodas, lerResposta } from './respostaDaLeitura.ts';
 
-export function criarLeitorDoRebanhoAtualSupabase(
-  cliente: ClienteDoServidor,
-): Pick<LeitorDoRebanhoAtual, 'lerCabecasPorCategoria'> {
+export function criarLeitorDoRebanhoAtualSupabase(cliente: ClienteDoServidor): LeitorDoRebanhoAtual {
   return {
     lerCabecasPorCategoria: async (fazendaId) =>
       lerResposta(await lerLotesAtivos(cliente, fazendaId), cabecasPorCategoriaDosLotes),
+    lerLotesAtivos: async (fazendaId) => {
+      const [lotes, suplementos] = await Promise.all([
+        lerLotesAtivos(cliente, fazendaId),
+        cliente.rpc('ler_suplemento_atual_dos_lotes', { p_fazenda_id: fazendaId }),
+      ]);
+      if (suplementos.error !== null) return falha(falhaDoSupabase(suplementos.status));
+      return lerResposta(lotes, (linhas) => lotesComSuplementoAtual(linhas, suplementos.data));
+    },
   };
 }
 

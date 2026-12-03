@@ -1,5 +1,11 @@
+const CONFLITO =
+  'Outra pessoa alterou este documento enquanto você editava. Recarregue a página para ver a versão nova; nada foi sobrescrito.';
+
 const MENSAGENS: Readonly<Record<string, string>> = {
   sem_conexao: 'Sem sinal: a lotação precisa de internet para salvar e publicar. Confira a conexão e tente de novo.',
+  rascunho_desatualizado: CONFLITO,
+  versao_desatualizada: CONFLITO,
+  documento_travado: CONFLITO,
   sem_sessao: 'A sessão terminou. Entre de novo para continuar.',
   recomendacao_geral_vazia: 'Escreva a recomendação geral antes de publicar.',
   recomendacao_do_pasto_vazia: 'Uma recomendação de pasto está em branco: escreva ou apague o texto.',

@@ -1,109 +1,77 @@
-import { Botao, SeloDeStatus } from '@central/ui';
+import { CircleCheck, GitMerge } from 'lucide-react';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Vazio } from '../../comum';
+import { Vazio } from '../../comum';
 import { AvisoDeExemplo } from '../componentes/AvisoDeExemplo.tsx';
-import { TelaDaFazenda, usePermissoes } from '../componentes/TelaDaFazenda.tsx';
-import type { LadoDoConflito, RevisaoDeSincronizacao } from '../tipos.ts';
+import { PainelDaRevisao } from '../componentes/PainelDaRevisao.tsx';
+import { TelaDaFazenda } from '../componentes/TelaDaFazenda.tsx';
+import type { DecisaoDaRevisao, RevisaoDeSincronizacao } from '../tipos.ts';
 
 export const prancheta = 'T-404' as const;
 
-type Decisao = 'A' | 'B' | 'dois';
-
-const TEXTO_DA_DECISAO: Readonly<Record<Decisao, string>> = {
-  A: 'ficou com A',
-  B: 'ficou com B',
-  dois: 'lançou os dois',
-};
-
-function Lado(props: { readonly letra: string; readonly lado: LadoDoConflito }) {
-  return (
-    <div className="flex flex-col gap-0.5 border border-border p-3 text-sm">
-      <span className="text-xs font-semibold text-muted-foreground">Lado {props.letra}</span>
-      <span className="font-semibold">{props.lado.valor}</span>
-      <span className="text-[13px] text-muted-foreground">
-        {props.lado.quem} · {props.lado.quando}
-      </span>
-    </div>
-  );
-}
-
-function CartaoDaRevisao(props: {
+function LinhaDaRevisao(props: {
   readonly revisao: RevisaoDeSincronizacao;
-  readonly decisao: Decisao | undefined;
-  readonly aoDecidir: (decisao: Decisao) => void;
+  readonly resolvida: 'sim' | 'nao';
+  readonly selecionada: 'sim' | 'nao';
+  readonly aoSelecionar: () => void;
 }) {
-  const { revisao, decisao } = props;
-  const { age } = usePermissoes();
+  const { revisao, resolvida } = props;
+  const Icone = resolvida === 'sim' ? CircleCheck : GitMerge;
+  const complemento = revisao.detalhe === null ? '' : `${revisao.detalhe} · `;
   return (
-    <Cartao
-      titulo={`${revisao.tipo} · ${revisao.titulo}`}
-      acao={
-        decisao === undefined ? <SeloDeStatus estado="conflict" /> : <SeloDeStatus estado="ok" palavra="Resolvido" />
-      }
-    >
-      <p className="text-sm text-muted-foreground">Estado antes: {revisao.antes}</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Lado letra="A" lado={revisao.ladoA} />
-        <Lado letra="B" lado={revisao.ladoB} />
-      </div>
-      <p className="text-sm">Impacto: {revisao.impacto}</p>
-      {decisao !== undefined ? (
-        <p className="text-sm font-medium">Resolvido por você: {TEXTO_DA_DECISAO[decisao]}.</p>
-      ) : null}
-      {decisao === undefined && age ? (
-        <div className="flex flex-wrap gap-3">
-          <Botao
-            variante="secundario"
-            aria-label={`Ficar com A em ${revisao.titulo}`}
-            onClick={() => {
-              props.aoDecidir('A');
-            }}
-          >
-            Ficar com A
-          </Botao>
-          <Botao
-            variante="secundario"
-            aria-label={`Ficar com B em ${revisao.titulo}`}
-            onClick={() => {
-              props.aoDecidir('B');
-            }}
-          >
-            Ficar com B
-          </Botao>
-          <Botao
-            variante="secundario"
-            aria-label={`Lançar os dois em ${revisao.titulo}`}
-            onClick={() => {
-              props.aoDecidir('dois');
-            }}
-          >
-            Lançar os dois
-          </Botao>
-        </div>
-      ) : null}
-    </Cartao>
+    <li className="border-t border-border first:border-t-0">
+      <button
+        type="button"
+        aria-pressed={props.selecionada === 'sim'}
+        onClick={props.aoSelecionar}
+        className={`flex min-h-11 w-full flex-col gap-0.5 px-3.5 py-3 text-left ${props.selecionada === 'sim' ? 'border-l-3 border-status-conflict bg-status-conflict-soft' : 'hover:bg-secondary'}`}
+      >
+        <span className="text-sm leading-[18px] font-semibold">{revisao.titulo}</span>
+        <span
+          className={`flex items-center gap-1 text-xs leading-4 ${resolvida === 'sim' ? 'text-status-ok' : 'text-status-conflict'}`}
+        >
+          <Icone aria-hidden="true" className="size-3.5 shrink-0" />
+          {resolvida === 'sim' ? 'Resolvido' : 'Conflito'} · {complemento}
+          {revisao.quando}
+        </span>
+      </button>
+    </li>
   );
 }
 
 function CorpoDasRevisoes({ revisoes }: { readonly revisoes: ReadonlyArray<RevisaoDeSincronizacao> }) {
-  const [decisoes, setDecisoes] = useState<Readonly<Record<string, Decisao>>>({});
+  const [decisoes, setDecisoes] = useState<Readonly<Record<string, DecisaoDaRevisao>>>({});
+  const [selecionada, setSelecionada] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  if (revisoes.length === 0) return <Vazio titulo="Nada para revisar">Nenhum conflito de sincronização.</Vazio>;
+  const atual = revisoes.find((revisao) => revisao.id === selecionada) ?? revisoes[0];
+  if (atual === undefined) return <Vazio titulo="Nada para revisar">Nenhum conflito de sincronização.</Vazio>;
   return (
     <>
       <AvisoDeExemplo mensagem={aviso} />
-      {revisoes.map((revisao) => (
-        <CartaoDaRevisao
-          key={revisao.id}
-          revisao={revisao}
-          decisao={decisoes[revisao.id]}
-          aoDecidir={(decisao) => {
-            setDecisoes((atual) => ({ ...atual, [revisao.id]: decisao }));
+      <div className="flex flex-col items-start gap-4 lg:flex-row">
+        <ul className="flex w-full shrink-0 flex-col border border-border bg-card lg:w-[300px]">
+          {revisoes.map((revisao) => (
+            <LinhaDaRevisao
+              key={revisao.id}
+              revisao={revisao}
+              resolvida={decisoes[revisao.id] !== undefined ? 'sim' : 'nao'}
+              selecionada={revisao.id === atual.id ? 'sim' : 'nao'}
+              aoSelecionar={() => {
+                setSelecionada(revisao.id);
+              }}
+            />
+          ))}
+        </ul>
+        <PainelDaRevisao
+          key={atual.id}
+          revisao={atual}
+          decisao={decisoes[atual.id]}
+          aoConfirmar={(decisao) => {
+            setDecisoes((anteriores) => ({ ...anteriores, [atual.id]: decisao }));
             setAviso('A decisão não foi aplicada aos dados.');
           }}
         />
-      ))}
+      </div>
     </>
   );
 }
@@ -114,8 +82,8 @@ export function TelaRevisoes() {
     <TelaDaFazenda
       ler={exemplos.fazenda.lerRevisoes}
       area="Acompanhamento"
-      titulo="Revisões"
-      descricao="Lançamentos que chegaram em conflito e pedem decisão humana."
+      titulo="Revisões de sincronização"
+      descricao="Lançamentos feitos sem sinal, em aparelhos diferentes, que mexem na mesma coisa. Só valem depois que alguém decide."
     >
       {(revisoes) => <CorpoDasRevisoes revisoes={revisoes} />}
     </TelaDaFazenda>

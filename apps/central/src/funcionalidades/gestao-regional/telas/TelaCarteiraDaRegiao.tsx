@@ -9,6 +9,7 @@ import { AvisoNadaGravado, useNadaGravado } from '../componentes/AvisoNadaGravad
 import { colunasDaCarteira, filtrarCarteira, type FiltroDaCarteira } from '../componentes/colunasDaCarteira.tsx';
 import { LinkDeAcaoPrincipal } from '../componentes/LinkDeAcaoPrincipal.tsx';
 import { TopoDaTela } from '../componentes/TopoDaTela.tsx';
+import { topoDaLeitura } from '../componentes/topoDaLeitura.ts';
 import type { CarteiraDaRegiaoDeExemplo } from '../tipos.ts';
 
 export const prancheta = 'T-301' as const;
@@ -24,40 +25,56 @@ function Faixa(props: { readonly valor: number; readonly total: number; readonly
   return <span className={props.cor} style={{ width: `${String((props.valor / props.total) * 100)}%` }} />;
 }
 
+function NotaMedia({ nota }: { readonly nota: number | null }) {
+  if (nota === null) {
+    return (
+      <div className="flex flex-col">
+        <span className="text-[13px] text-muted-foreground">Nota de saúde média</span>
+        <span className="text-titulo-3 font-semibold text-muted-foreground">sem base</span>
+        <span className="text-[13px] text-muted-foreground">A nota de saúde ainda não é calculada no banco.</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col">
+      <span className="text-[13px] text-muted-foreground">Nota de saúde média</span>
+      <span className="text-4xl font-semibold tabular-nums">
+        {nota} <span className="text-sm font-normal text-muted-foreground">/ 100 · com satisfação</span>
+      </span>
+    </div>
+  );
+}
+
 function ResumoDaSaude({ carteira }: { readonly carteira: CarteiraDaRegiaoDeExemplo }) {
   const total = carteira.naMeta + carteira.atencao + carteira.critico;
   return (
     <Cartao>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-        <div className="flex flex-col">
-          <span className="text-[13px] text-muted-foreground">Nota de saúde média</span>
-          <span className="text-4xl font-semibold tabular-nums">
-            {carteira.notaMedia}{' '}
-            <span className="text-sm font-normal text-muted-foreground">/ 100 · com satisfação</span>
-          </span>
-        </div>
-        <div className="flex min-w-60 grow flex-col gap-2">
-          <div aria-hidden="true" className="flex h-2.5 w-full">
-            <Faixa valor={carteira.naMeta} total={total} cor="bg-status-ok" />
-            <Faixa valor={carteira.atencao} total={total} cor="bg-status-warning" />
-            <Faixa valor={carteira.critico} total={total} cor="bg-status-danger" />
+        <NotaMedia nota={carteira.notaMedia} />
+        {total === 0 ? null : (
+          <div className="flex min-w-60 grow flex-col gap-2">
+            <div aria-hidden="true" className="flex h-2.5 w-full">
+              <Faixa valor={carteira.naMeta} total={total} cor="bg-status-ok" />
+              <Faixa valor={carteira.atencao} total={total} cor="bg-status-warning" />
+              <Faixa valor={carteira.critico} total={total} cor="bg-status-danger" />
+            </div>
+            <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <span className="inline-flex items-center gap-1.5">
+                <CircleCheck aria-hidden="true" className="size-4 text-status-ok" />
+                {carteira.naMeta} na meta
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <TriangleAlert aria-hidden="true" className="size-4 text-status-warning" />
+                {carteira.atencao} atenção
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CircleX aria-hidden="true" className="size-4 text-status-danger" />
+                {carteira.critico} crítico
+              </span>
+              <span className="text-muted-foreground">· {carteira.emImplantacao} em implantação, sem base ainda</span>
+            </p>
           </div>
-          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <CircleCheck aria-hidden="true" className="size-4 text-status-ok" />
-              {carteira.naMeta} na meta
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <TriangleAlert aria-hidden="true" className="size-4 text-status-warning" />
-              {carteira.atencao} atenção
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CircleX aria-hidden="true" className="size-4 text-status-danger" />
-              {carteira.critico} crítico
-            </span>
-            <span className="text-muted-foreground">· {carteira.emImplantacao} em implantação, sem base ainda</span>
-          </p>
-        </div>
+        )}
       </div>
     </Cartao>
   );
@@ -79,14 +96,16 @@ function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoD
         contador={(visiveis) => `${String(visiveis.length)} de ${String(carteira.totalDeClientes)} clientes`}
         vazio="Nenhum cliente neste filtro."
         acoes={
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              aviso.registrar('Exportação da carteira pedida');
-            }}
-          >
-            Exportar
-          </Botao>
+          carteira.origem === 'exemplo' ? (
+            <Botao
+              variante="secundario"
+              onClick={() => {
+                aviso.registrar('Exportação da carteira pedida');
+              }}
+            >
+              Exportar
+            </Botao>
+          ) : undefined
         }
       />
       <AvisoNadaGravado acao={aviso.acao} />
@@ -101,10 +120,12 @@ function ConteudoDaCarteira({ carteira }: { readonly carteira: CarteiraDaRegiaoD
 export function TelaCarteiraDaRegiao() {
   const { exemplos } = useCasosDeUso();
   const leitura = useLeitura(exemplos.gestao.lerCarteiraDaRegiao);
+  const topo = topoDaLeitura(leitura.situacao);
   return (
     <MolduraDaPagina>
       <TopoDaTela
-        sobretitulo="Gestão · Centro-Oeste"
+        sobretitulo={topo.sobretitulo}
+        origem={topo.origem}
         titulo="Carteira da região"
         acao={<LinkDeAcaoPrincipal para={CAMINHOS_DA_MAXIMA.distribuir}>Distribuir carteira</LinkDeAcaoPrincipal>}
       />

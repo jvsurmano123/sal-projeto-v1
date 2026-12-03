@@ -39,8 +39,9 @@ SELECT pg_temp.confere('D-740 · toda tabela do central tem RLS ligado, sem o qu
   (SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '') FROM pg_class c
    WHERE c.relnamespace = 'central'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity));
 
-SELECT pg_temp.confere('D-740 · a única exceção é equipe_maxima, e ela só mostra a própria linha', '(usuario_id = ( SELECT auth.uid() AS uid))',
-  (SELECT string_agg(pg_get_expr(p.polqual, p.polrelid), ',') FROM pg_policy p
+SELECT pg_temp.confere('D-740 · a única exceção é equipe_maxima: sem o segundo fator só a própria linha; a da região passa pela função que exige o fator',
+  '(usuario_id IN ( SELECT central.pessoas_da_equipe_que_vejo() AS pessoas_da_equipe_que_vejo)),(usuario_id = ( SELECT auth.uid() AS uid))',
+  (SELECT string_agg(pg_get_expr(p.polqual, p.polrelid), ',' ORDER BY p.polname) FROM pg_policy p
    WHERE p.polrelid = 'central.equipe_maxima'::regclass AND p.polpermissive));
 
 SELECT pg_temp.confere('D-740 · nenhuma view nos schemas da Central passa por cima do RLS (security_invoker)', '',

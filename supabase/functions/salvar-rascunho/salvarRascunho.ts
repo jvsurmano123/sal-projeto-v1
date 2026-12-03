@@ -36,6 +36,8 @@ function salvarRascunhoDoPan(
   switch (alteracao.acao) {
     case 'criar':
       return casosDeUso.criarRascunhoDoPan(pedido);
+    case 'preencher_com_uso_atual':
+      return casosDeUso.preencherComUsoAtual(pedido);
     case 'editar_celula':
       return casosDeUso.editarCelulaDoPan({
         ...pedido,

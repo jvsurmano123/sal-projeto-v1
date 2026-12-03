@@ -1,4 +1,4 @@
-import type { ErroDeRegistrarVedacao, MotivoDaVedacao, PastoDaLista } from '@central/aplicacao';
+import type { MotivoDaVedacao, PastoDaLista } from '@central/aplicacao';
 import { Info } from 'lucide-react';
 import { useId, useState } from 'react';
 import { dataCompleta } from './formatos.ts';
@@ -10,13 +10,15 @@ const MOTIVOS: ReadonlyArray<{ readonly id: MotivoDaVedacao; readonly rotulo: st
   { id: 'reforma', rotulo: 'Reforma do pasto' },
 ];
 
+const DATA_COMPLETA = /^\d{4}-\d{2}-\d{2}$/;
+
 type ErrosDaVedacao = Partial<Record<'inicio' | 'fim' | 'geral', string>>;
 
 export type PedidoDaVedacao = { readonly inicio: string; readonly fim: string; readonly motivo: MotivoDaVedacao };
 
-export function errosDaVedacao(erro: ErroDeRegistrarVedacao, pedido: PedidoDaVedacao): ErrosDaVedacao {
-  if (erro.codigo === 'dia_da_fazenda_invalido') {
-    return erro.informado === pedido.inicio
+export function errosDaVedacao(erro: { readonly codigo: string }, pedido: PedidoDaVedacao): ErrosDaVedacao {
+  if (erro.codigo === 'dia_da_fazenda_invalido' || erro.codigo === 'campo_invalido') {
+    return !DATA_COMPLETA.test(pedido.inicio)
       ? { inicio: 'Informe a data de início.' }
       : { fim: 'Informe o fim previsto.' };
   }
@@ -24,6 +26,9 @@ export function errosDaVedacao(erro: ErroDeRegistrarVedacao, pedido: PedidoDaVed
     return { fim: 'O fim previsto precisa ser no dia do início ou depois.' };
   }
   if (erro.codigo === 'sem_conexao') return { geral: 'Sem sinal: a vedação precisa de internet para ser registrada.' };
+  if (erro.codigo === 'vedacao_sobreposta') {
+    return { geral: 'Este pasto já tem uma vedação nesse período.' };
+  }
   return { geral: 'Não foi possível registrar a vedação agora. Tente de novo.' };
 }
 

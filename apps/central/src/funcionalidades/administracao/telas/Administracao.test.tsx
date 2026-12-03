@@ -121,7 +121,8 @@ describe('T-304 · D-622 · contratos', () => {
     });
     expect(await screen.findByText('Vence em 43 dias')).toBeTruthy();
     expect(screen.getAllByText(/9\.800,00/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Renovar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Vence em 43 dias/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar renovação' }));
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar contrato' }));
     expect(await screen.findByText('Nenhum contrato aqui')).toBeTruthy();
   });

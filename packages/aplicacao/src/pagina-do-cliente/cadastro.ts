@@ -1,0 +1,74 @@
+import type { LeitorDaTela } from './portas.ts';
+
+export type RetiroDaTelaDeCadastro = {
+  readonly id: string;
+  readonly nome: string;
+  readonly pastos: number;
+  readonly capataz: string | null;
+  readonly currais: number;
+  readonly cochos: number;
+  readonly pluviometros: number;
+};
+
+export type PastoDaTelaDeCadastro = {
+  readonly id: string;
+  readonly retiroId: string;
+  readonly nome: string;
+  readonly areaHa: number;
+  readonly areaEstimada: 'sim' | 'nao';
+  readonly capacidadeUa: number | null;
+  readonly capim: string;
+  readonly cochos: number;
+};
+
+export type DadosDaEstruturaDaTelaDeCadastro = {
+  readonly fazenda: string;
+  readonly retiros: readonly RetiroDaTelaDeCadastro[];
+  readonly pastos: readonly PastoDaTelaDeCadastro[];
+  readonly sistemasDeTerminacao: number;
+  readonly racas: number;
+};
+
+export type DadosDoContratoDaTelaDeCadastro = {
+  readonly vigenciaInicio: string;
+  readonly vigenciaFim: string;
+  readonly renovaEmDias: number;
+  readonly plano: string;
+  readonly visitasPorMes: number;
+  readonly visitasFeitas: number;
+  readonly visitasPrevistas: number;
+  readonly escopo: readonly string[];
+  readonly consultores: readonly { readonly nome: string; readonly papel: string }[];
+};
+
+export type DadosDasConfiguracoesDaTelaDeCadastro = {
+  readonly fazenda: string;
+  readonly pesoDoSacoKg: number;
+  readonly capacidadeDoVeiculoSacos: number;
+  readonly racas: readonly string[];
+};
+
+export type PoligonoDaTelaDeCadastro = {
+  readonly id: string;
+  readonly nome: string;
+  readonly retiroId: string | null;
+  readonly areaHa: number;
+  readonly capacidadeUa: number | null;
+  readonly pontos: string;
+};
+
+export type DadosDaImportacaoDaTelaDeCadastro = {
+  readonly arquivo: string;
+  readonly tamanhoKb: number;
+  readonly retiros: readonly { readonly id: string; readonly nome: string }[];
+  readonly retiroPadraoId: string;
+  readonly poligonosOcultos: number;
+  readonly poligonos: readonly PoligonoDaTelaDeCadastro[];
+};
+
+export type LeitorCadastro = {
+  readonly estrutura: LeitorDaTela<DadosDaEstruturaDaTelaDeCadastro>;
+  readonly contrato: LeitorDaTela<DadosDoContratoDaTelaDeCadastro>;
+  readonly configuracoes: LeitorDaTela<DadosDasConfiguracoesDaTelaDeCadastro>;
+  readonly importacao: LeitorDaTela<DadosDaImportacaoDaTelaDeCadastro>;
+};

@@ -1,6 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { sucesso } from '@central/dominio';
 import { abrirComoPapel, CENTRAL_COMPLETA } from '../../../app/cenarioDeTeste';
+import type { CarteiraDaRegiaoDeExemplo, EquipeDeExemplo } from '../tipos.ts';
 
 const TELAS = [
   ['/gestao/equipe', 'Equipe', 'gestor'],
@@ -23,7 +25,7 @@ describe('T-300 a T-309 · telas da gestão com dados de exemplo', () => {
   it.each(TELAS)('%s abre com o título "%s" e o selo de exemplo', async (caminho, titulo, papel) => {
     abrir(papel, caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
-    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
+    expect(await screen.findByText('Dados de exemplo')).toBeTruthy();
   });
 
   it('T-300 · o nome do consultor abre a gaveta com a carga', async () => {
@@ -115,5 +117,71 @@ describe('T-300 a T-309 · telas da gestão com dados de exemplo', () => {
   it('T-309 · quem chegou na cota aparece como bloqueado até o dia 1º', async () => {
     abrir('diretoria', '/diretoria/custo-de-ia');
     expect(await screen.findByText('Bloqueado até dia 1º')).toBeTruthy();
+  });
+});
+
+describe('T-300 e T-301 · equipe e carteira lidas do banco', () => {
+  const EQUIPE_DO_BANCO: EquipeDeExemplo = {
+    origem: 'banco',
+    regiao: 'Centro-Oeste',
+    periodo: 'dezembro 2026',
+    clientes: 1,
+    visitasAtrasadas: 0,
+    entregasAlvo: null,
+    entregasPercentual: null,
+    clientesNoVermelho: null,
+    renovacoesEm60Dias: 0,
+    cargaMedia: null,
+    consultoresAcimaDaCapacidade: null,
+    consultores: [
+      {
+        id: 'renata',
+        nome: 'Renata Alves',
+        iniciais: 'RA',
+        detalhe: '1 cliente · 420 cab',
+        visitasFeitas: 2,
+        visitasContratadas: null,
+        entregasEmDia: null,
+        entregasPrevistas: null,
+        alertas: null,
+        clientesNoVermelho: null,
+        horas: null,
+        capacidade: null,
+        situacao: 'sem_base',
+        visitasDaSemana: 1,
+        entregasAVencer: null,
+      },
+    ],
+  };
+  const CARTEIRA_DO_BANCO: CarteiraDaRegiaoDeExemplo = {
+    origem: 'banco',
+    regiao: 'Centro-Oeste',
+    totalDeClientes: 0,
+    notaMedia: null,
+    naMeta: 0,
+    atencao: 0,
+    critico: 0,
+    emImplantacao: 0,
+    clientes: [],
+  };
+  const regiao = {
+    lerEquipe: () => Promise.resolve(sucesso(EQUIPE_DO_BANCO)),
+    lerCarteiraDaRegiao: () => Promise.resolve(sucesso(CARTEIRA_DO_BANCO)),
+  };
+
+  it('a equipe real mostra a região do banco, sem selo de exemplo e com "sem base" onde não há registro', async () => {
+    abrirComoPapel('gestor', '/gestao/equipe', { flags: CENTRAL_COMPLETA, regiao });
+    expect(await screen.findByText('Renata Alves')).toBeTruthy();
+    expect(screen.getByText('Gestão · Centro-Oeste · dezembro 2026')).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exportar' })).toBeNull();
+    expect(screen.getAllByText('sem base').length).toBeGreaterThan(0);
+  });
+
+  it('a carteira real sem nota calculada mostra "sem base" no lugar da nota média', async () => {
+    abrirComoPapel('gestor', '/gestao/carteira', { flags: CENTRAL_COMPLETA, regiao });
+    expect(await screen.findByText('Gestão · Centro-Oeste')).toBeTruthy();
+    expect(screen.getByText('A nota de saúde ainda não é calculada no banco.')).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 });

@@ -1,127 +1,4 @@
-import type {
-  DocumentosDaFazenda,
-  EntregaRecebida,
-  EventoDaLinhaDoTempo,
-  HistoricoDeDistribuicoes,
-  RevisaoDeSincronizacao,
-} from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
-
-export const ENTREGAS: ReadonlyArray<EntregaRecebida> = [
-  {
-    id: 'e1',
-    titulo: 'PAN 2027 · v1',
-    tipo: 'PAN',
-    entregueEm: '28/11',
-    versao: 1,
-    nova: 'sim',
-    comentario: 'Plano novo com o reforço de proteinado nas águas.',
-  },
-  {
-    id: 'e2',
-    titulo: 'Fechamento de consumo · outubro',
-    tipo: 'Fechamento',
-    entregueEm: '08/11',
-    versao: 2,
-    nova: 'nao',
-    comentario: 'Consumo do retiro Mata ficou 24% abaixo do alvo.',
-  },
-  {
-    id: 'e3',
-    titulo: 'Relatório de visita · 30/10',
-    tipo: 'Relatório',
-    entregueEm: '02/11',
-    versao: 1,
-    nova: 'nao',
-    comentario: 'Cochos em bom estado; ver pasto Aroeira 3.',
-  },
-  {
-    id: 'e4',
-    titulo: 'Retrospectiva da safra 2025/2026',
-    tipo: 'Retrospectiva',
-    entregueEm: '15/10',
-    versao: 1,
-    nova: 'nao',
-    comentario: 'Ganho médio acima do planejado nas águas.',
-  },
-];
-
-export const REVISOES: ReadonlyArray<RevisaoDeSincronizacao> = [
-  {
-    id: 'r1',
-    tipo: 'Lote',
-    titulo: 'Lote Garrote 07 · cabeças',
-    antes: '824 cabeças',
-    ladoA: { quem: 'Zé Carlos', valor: '819 cabeças (5 mortes)', quando: '29/11 07:40, sem sinal' },
-    ladoB: { quem: 'Dona Lúcia', valor: '822 cabeças (2 mortes)', quando: '29/11 08:10' },
-    impacto: 'Muda o rebanho do retiro Mata e a mortalidade de 12 meses.',
-  },
-  {
-    id: 'r2',
-    tipo: 'Estoque',
-    titulo: 'Núcleo Recria 40 · saldo',
-    antes: '214 sacos',
-    ladoA: { quem: 'Sebastião', valor: '210 sacos (baixa de 4)', quando: '30/11 06:50' },
-    ladoB: { quem: 'Contagem do gerente', valor: '212 sacos', quando: '30/11 09:00' },
-    impacto: 'Muda os dias de estoque e a data limite da compra.',
-  },
-];
-
-export const DOCUMENTOS: DocumentosDaFazenda = {
-  secoesDoDossie: ['Rebanho', 'Pastagem', 'Nutrição', 'Sanitário', 'Documentos'],
-  documentos: [
-    {
-      id: 'd1',
-      nome: 'Contrato de consultoria',
-      tipo: 'Contrato',
-      validade: '30/06/2027',
-      situacao: 'em_dia',
-      evento: null,
-    },
-    {
-      id: 'd2',
-      nome: 'Atestado de vacinação · aftosa',
-      tipo: 'Sanitário',
-      validade: '15/12/2026',
-      situacao: 'vence',
-      evento: 'Vacinação de novembro',
-    },
-    {
-      id: 'd3',
-      nome: 'GTA · venda de 120 garrotes',
-      tipo: 'Trânsito',
-      validade: null,
-      situacao: 'em_dia',
-      evento: 'Venda de 22/11',
-    },
-    { id: 'd4', nome: 'Licença ambiental', tipo: 'Licença', validade: '10/10/2026', situacao: 'vencido', evento: null },
-  ],
-};
-
-export const LINHA_DO_TEMPO: ReadonlyArray<EventoDaLinhaDoTempo> = [
-  { id: 't1', dia: '30/11', tipo: 'chuva', titulo: 'Chuva de 22 mm', detalhe: 'Pluviômetro da sede' },
-  { id: 't2', dia: '30/11', tipo: 'entrega', titulo: 'PAN 2027 · v1 entregue', detalhe: 'Pela consultora' },
-  {
-    id: 't3',
-    dia: '29/11',
-    tipo: 'pedido',
-    titulo: 'Transferência de 120 cabeças aprovada',
-    detalhe: 'Mata → Barreiro',
-  },
-  {
-    id: 't4',
-    dia: '29/11',
-    tipo: 'morte',
-    titulo: '5 mortes em revisão',
-    detalhe: 'Lote Garrote 07 · aguardando decisão',
-  },
-  {
-    id: 't5',
-    dia: '28/11',
-    tipo: 'acao',
-    titulo: 'Ação validada: consertar cerca do Barreiro 3',
-    detalhe: 'Validada pela consultora',
-  },
-];
+import type { HistoricoDeDistribuicoes } from '../../../funcionalidades/fazenda-do-dono/tipos.ts';
 
 export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
   periodo: '01/11/2026 – 30/11/2026',
@@ -130,6 +7,11 @@ export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
   pastosTotal: 17,
   pastosSemDistribuicao: ['Mata 4', 'Barreiro 6', 'Sede 9'],
   pesoDoSacoKg: 30,
+  atualizadoAs: '09:12',
+  totalDeLancamentos: 126,
+  totalDeSacos: 1248,
+  lancamentosPorDia: '4,2',
+  lancamentosComCochoRuim: 9,
   lancamentos: [
     {
       id: 'x1',
@@ -140,6 +22,7 @@ export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
       cocho: 'boa',
       sobraAntes: 'nao',
       local: 'no pasto',
+      localAlerta: 'nao',
       lancadoPor: 'Zé Carlos',
       envio: 'enviado',
     },
@@ -152,6 +35,7 @@ export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
       cocho: 'ruim',
       sobraAntes: 'sim',
       local: 'no pasto',
+      localAlerta: 'nao',
       lancadoPor: 'Zé Carlos',
       envio: 'aguardando',
     },
@@ -164,6 +48,7 @@ export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
       cocho: 'boa',
       sobraAntes: 'nao',
       local: '180 m fora',
+      localAlerta: 'sim',
       lancadoPor: 'Dona Lúcia',
       envio: 'enviado',
     },
@@ -176,6 +61,7 @@ export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
       cocho: 'sem_dado',
       sobraAntes: 'sem_dado',
       local: 'sem GPS',
+      localAlerta: 'nao',
       lancadoPor: 'Sebastião',
       envio: 'problema',
     },
@@ -188,6 +74,7 @@ export const DISTRIBUICOES: HistoricoDeDistribuicoes = {
       cocho: 'boa',
       sobraAntes: 'sim',
       local: 'no pasto',
+      localAlerta: 'nao',
       lancadoPor: 'Zé Carlos',
       envio: 'enviado',
     },

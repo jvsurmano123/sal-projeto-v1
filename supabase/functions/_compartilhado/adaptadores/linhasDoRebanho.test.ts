@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   cabecasPorCategoriaDosLotes,
   loteAtivoDaLinha,
+  lotesComSuplementoAtual,
   type LinhaDaComposicaoDoLote,
   type LinhaDoLoteAtivo,
 } from './linhasDoRebanho.ts';
@@ -73,4 +74,18 @@ Deno.test('D-300 · cabeças por categoria somam a composição dos lotes ativos
     { ok: true, valor: [{ categoria: 'garrote', cabecas: 100 }] },
   );
   assert.equal(cabecasPorCategoriaDosLotes([{ ...LOTE, lote_composicao: [{ ...garrotes, cabecas: -1 }] }]).ok, false);
+});
+
+Deno.test('D-300 · o suplemento em uso do lote acompanha cada linha da composição, sem a categoria a revisar', () => {
+  assert.deepEqual(lotesComSuplementoAtual([LOTE], [{ lote_id: 'lote-1', suplemento_id: 'mineral' }]), {
+    ok: true,
+    valor: [
+      { categoria: 'garrote', cabecas: 120, suplementoId: 'mineral' },
+      { categoria: 'tourinho', cabecas: 6, suplementoId: 'mineral' },
+    ],
+  });
+  assert.deepEqual(lotesComSuplementoAtual([{ ...LOTE, lote_composicao: [GARROTES] }], []), {
+    ok: true,
+    valor: [{ categoria: 'garrote', cabecas: 120, suplementoId: null }],
+  });
 });

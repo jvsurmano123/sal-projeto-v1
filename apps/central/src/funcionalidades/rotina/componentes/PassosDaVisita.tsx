@@ -1,44 +1,56 @@
-import { RESPOSTAS_DO_ROTEIRO, type ComandoDaVisita, type ItemDoRoteiro, type Visita } from '@central/dominio';
-import { Botao } from '@central/ui';
-import { useState } from 'react';
-import { Cartao, Entrada, lerDecimal, TextoLongo } from '../../comum';
+import type { ComandoDaVisita, Visita } from '@central/dominio';
+import { BotaoDeCampo } from '@central/ui';
+import { useState, type ReactNode } from 'react';
+import { lerDecimal } from '../../comum';
+import { CampoDoKm } from './CampoDoKm.tsx';
 
 export type EnviarNaVisita = (comando: ComandoDaVisita) => void;
-type Props = { readonly visita: Visita; readonly aoEnviar: EnviarNaVisita };
+export type PropsDaVisita = { readonly visita: Visita; readonly aoEnviar: EnviarNaVisita };
 
-const ROTULO = { ok: '✓ Ok', atencao: '! Atenção', problema: '✕ Problema' } as const;
+const AVISO_DO_GPS = 'GPS e foto do painel ainda não são gravados.';
 
 function FormularioDoKm(props: {
   readonly titulo: string;
   readonly rotulo: string;
   readonly acao: string;
+  readonly faltaKm: string;
+  readonly kmDaVisita: (km: number) => string | undefined;
+  readonly resumo?: ReactNode;
   readonly aoConfirmar: (km: number) => void;
 }) {
   const [texto, setTexto] = useState('');
   const km = lerDecimal(texto);
   return (
-    <Cartao titulo={props.titulo} className="max-w-[560px]">
-      <Entrada rotulo={props.rotulo} inputMode="decimal" valor={texto} aoMudar={setTexto} />
-      <p className="text-sm text-muted-foreground">GPS e foto do painel ainda não são gravados.</p>
-      <Botao
-        className="h-14"
-        disabled={km === null}
+    <section className="flex max-w-[560px] flex-col gap-4">
+      <h2 className="font-display text-titulo-2 font-semibold">{props.titulo}</h2>
+      {props.resumo}
+      <CampoDoKm
+        rotulo={props.rotulo}
+        valor={texto}
+        aoMudar={setTexto}
+        detalhe={km === null ? undefined : props.kmDaVisita(km)}
+      />
+      <p className="text-sm text-muted-foreground">{AVISO_DO_GPS}</p>
+      <BotaoDeCampo
+        {...(km === null ? { oQueFalta: props.faltaKm } : {})}
         onClick={() => {
           if (km !== null) props.aoConfirmar(km);
         }}
       >
         {props.acao}
-      </Botao>
-    </Cartao>
+      </BotaoDeCampo>
+    </section>
   );
 }
 
-export function Chegada({ aoEnviar }: Props) {
+export function Chegada({ aoEnviar }: PropsDaVisita) {
   return (
     <FormularioDoKm
       titulo="Chegada"
       rotulo="Km inicial do veículo"
       acao="Fazer check-in"
+      faltaKm="Informe o km inicial"
+      kmDaVisita={() => undefined}
       aoConfirmar={(kmInicial) => {
         aoEnviar({ tipo: 'fazer_checkin', kmInicial });
       }}
@@ -46,99 +58,47 @@ export function Chegada({ aoEnviar }: Props) {
   );
 }
 
-export function Saida({ aoEnviar }: Props) {
+function LinhaDoResumo({ rotulo, valor }: { readonly rotulo: string; readonly valor: string }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between border-b border-border px-3 last:border-b-0">
+      <dt className="text-base">{rotulo}</dt>
+      <dd className="text-base font-bold tabular-nums">{valor}</dd>
+    </div>
+  );
+}
+
+function ResumoDaSaida({ visita }: { readonly visita: Visita }) {
+  const total = visita.roteiro.length;
+  const feitos = visita.roteiro.filter(({ resposta }) => resposta !== null).length;
+  const contar = (resposta: string) => visita.roteiro.filter((item) => item.resposta === resposta).length;
+  return (
+    <dl className="flex flex-col border border-border bg-card">
+      <LinhaDoResumo rotulo="Roteiro" valor={`${String(feitos)} de ${String(total)}`} />
+      <LinhaDoResumo
+        rotulo="Problemas · atenção"
+        valor={`${String(contar('problema'))} · ${String(contar('atencao'))}`}
+      />
+    </dl>
+  );
+}
+
+export function Saida({ visita, aoEnviar }: PropsDaVisita) {
+  const { kmInicial } = visita;
   return (
     <FormularioDoKm
       titulo="Saída"
       rotulo="Km final do veículo"
       acao="Fazer check-out"
+      faltaKm="Informe o km final"
+      resumo={<ResumoDaSaida visita={visita} />}
+      kmDaVisita={(km) =>
+        kmInicial !== null && km >= kmInicial
+          ? `${(km - kmInicial).toLocaleString('pt-BR')} km nesta visita`
+          : undefined
+      }
       aoConfirmar={(kmFinal) => {
         aoEnviar({ tipo: 'fazer_checkout', kmFinal });
       }}
     />
-  );
-}
-
-type ItemProps = {
-  readonly item: ItemDoRoteiro;
-  readonly aoMudar: (item: ItemDoRoteiro) => void;
-  readonly aoGerarAcao: (titulo: string) => void;
-};
-
-function ItemDaVisita({ item, aoMudar, aoGerarAcao }: ItemProps) {
-  return (
-    <li className="flex flex-col gap-3 border border-border bg-card p-4">
-      <p className="font-semibold">{item.item}</p>
-      <div role="group" aria-label={`Resposta de ${item.item}`} className="grid grid-cols-3">
-        {RESPOSTAS_DO_ROTEIRO.map((resposta) => (
-          <button
-            key={resposta}
-            type="button"
-            aria-pressed={item.resposta === resposta}
-            onClick={() => {
-              aoMudar({ ...item, resposta });
-            }}
-            className={`min-h-12 border border-input px-2 text-sm font-medium ${item.resposta === resposta ? 'bg-foreground text-background' : 'bg-card'}`}
-          >
-            {ROTULO[resposta]}
-          </button>
-        ))}
-      </div>
-      <TextoLongo
-        rotulo="Observação"
-        valor={item.observacao}
-        linhas={2}
-        aoMudar={(observacao) => {
-          aoMudar({ ...item, observacao });
-        }}
-      />
-      {item.resposta === 'problema' || item.resposta === 'atencao' ? (
-        <Botao
-          variante="secundario"
-          onClick={() => {
-            aoGerarAcao(item.item);
-          }}
-        >
-          Gerar ação
-        </Botao>
-      ) : null}
-    </li>
-  );
-}
-
-export function RoteiroDaVisita(props: Props & { readonly aoGerarAcao: (titulo: string) => void }) {
-  const [roteiro, setRoteiro] = useState(props.visita.roteiro);
-  const feitos = roteiro.filter(({ resposta }) => resposta !== null).length;
-  const mudado = JSON.stringify(roteiro) !== JSON.stringify(props.visita.roteiro);
-  return (
-    <section className="flex max-w-[560px] flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-titulo-2 font-semibold">Roteiro</h2>
-        <p className="font-semibold tabular-nums">
-          {feitos} de {roteiro.length}
-        </p>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {roteiro.map((item, posicao) => (
-          <ItemDaVisita
-            key={item.item}
-            item={item}
-            aoGerarAcao={props.aoGerarAcao}
-            aoMudar={(novo) => {
-              setRoteiro(roteiro.map((atual, indice) => (indice === posicao ? novo : atual)));
-            }}
-          />
-        ))}
-      </ul>
-      <Botao
-        disabled={!mudado}
-        onClick={() => {
-          props.aoEnviar({ tipo: 'salvar_roteiro', roteiro });
-        }}
-      >
-        Salvar roteiro
-      </Botao>
-      {mudado ? <p className="text-sm">Há respostas que ainda não foram salvas.</p> : null}
-    </section>
   );
 }

@@ -1,6 +1,7 @@
 import type { CarteiraDaRegiaoDeExemplo, EquipeDeExemplo } from '../../../funcionalidades/gestao-regional/portas.ts';
 
 export const equipeDeExemplo: EquipeDeExemplo = {
+  origem: 'exemplo',
   regiao: 'Centro-Oeste',
   periodo: 'novembro 2026',
   clientes: 64,
@@ -118,6 +119,7 @@ export const equipeDeExemplo: EquipeDeExemplo = {
 };
 
 export const carteiraDaRegiaoDeExemplo: CarteiraDaRegiaoDeExemplo = {
+  origem: 'exemplo',
   regiao: 'Centro-Oeste',
   totalDeClientes: 64,
   notaMedia: 71,

@@ -80,6 +80,12 @@ import_map = "./functions/deno.json"
 [functions.ajustar-pasto]
 import_map = "./functions/deno.json"
 
+[functions.guardar-pasto]
+import_map = "./functions/deno.json"
+
+[functions.inativar-pastos]
+import_map = "./functions/deno.json"
+
 [functions.registrar-eventos]
 import_map = "./functions/deno.json"
 

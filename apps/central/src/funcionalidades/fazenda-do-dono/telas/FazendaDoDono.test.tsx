@@ -13,14 +13,14 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['pastagem', 'Pastagem'],
   ['nutricao', 'Nutrição e suplementos'],
   ['plano-tatico', 'Plano Tático'],
-  ['estoque', 'Estoque e compras'],
-  ['entregas', 'Entregas'],
-  ['revisoes', 'Revisões'],
-  ['documentos', 'Documentos'],
+  ['estoque', 'Estoque e próximas compras'],
+  ['entregas', 'Entregas recebidas'],
+  ['revisoes', 'Revisões de sincronização'],
+  ['documentos', 'Documentos e dossiê'],
   ['linha-do-tempo', 'Linha do tempo'],
   ['distribuicoes', 'Histórico de distribuições'],
-  ['ajuda', 'Ajuda'],
-  ['avaliacao', 'Avaliação'],
+  ['ajuda', 'Como podemos ajudar?'],
+  ['avaliacao', 'De 0 a 10, quanto você recomendaria a Máxima a outro produtor?'],
   ['busca', 'Busca'],
   ['configuracoes', 'Configurações da fazenda'],
   ['notificacoes', 'Notificações'],
@@ -50,9 +50,9 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('D-054 · papel só leitura não vê R$ no estoque nem no início', async () => {
     await abrir('leitura', 'estoque');
-    expect(await screen.findByText('Próximas compras', { selector: 'h2' })).toBeTruthy();
+    expect(await screen.findByText(/Próximas compras/, { selector: 'h2' })).toBeTruthy();
     expect(screen.queryByText(/R\$/)).toBeNull();
-    expect(screen.getByText(/não vê preços/)).toBeTruthy();
+    expect(screen.getByText(/sem acesso a valores/)).toBeTruthy();
   });
 
   it('D-054 · o dono vê os valores do estoque e as cotações do início', async () => {
@@ -81,42 +81,43 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('T-401 · abrir uma entrega e dar nota avisam que nada foi gravado; leitura não vê a nota', async () => {
     await abrir('admin', 'entregas');
-    fireEvent.click(await screen.findByRole('button', { name: 'Abrir PAN 2027 · v1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir Fechamento de consumo · outubro 2026' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Nota 4 de 5 para PAN 2027 · v1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nota 4 de 5 para Fechamento de consumo · outubro 2026' }));
     expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
   });
 
   it('T-401 · papel só leitura não vê os botões de nota', async () => {
     await abrir('leitura', 'entregas');
-    expect(await screen.findByRole('button', { name: 'Abrir PAN 2027 · v1' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Abrir Fechamento de consumo · outubro 2026' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Nota 4 de 5/ })).toBeNull();
   });
 
   it('T-404 · decidir um conflito marca como resolvido só na tela', async () => {
     await abrir('admin', 'revisoes');
-    fireEvent.click(await screen.findByRole('button', { name: 'Ficar com A em Lote Garrote 07 · cabeças' }));
+    fireEvent.click(await screen.findByRole('radio', { name: /Aceitar só A/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar decisão' }));
     expect(await screen.findByText('Resolvido por você: ficou com A.')).toBeTruthy();
     expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
   });
 
   it('T-404 · papel só leitura vê o conflito sem botões de decisão', async () => {
     await abrir('leitura', 'revisoes');
-    expect(await screen.findByText(/Estado antes: 824 cabeças/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Ficar com A/ })).toBeNull();
+    expect(await screen.findByText(/Antes dos dois lançamentos/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirmar decisão' })).toBeNull();
   });
 
   it('T-407 · gerar o dossiê avisa que nada foi gravado e exige uma seção', async () => {
     await abrir('admin', 'documentos');
-    fireEvent.click(await screen.findByRole('button', { name: 'Gerar PDF do dossiê' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Gerar PDF' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
   });
 
   it('T-408 · o filtro da linha do tempo esconde os outros tipos', async () => {
     await abrir('admin', 'linha-do-tempo');
-    fireEvent.click(await screen.findByRole('button', { name: 'Chuva' }));
-    expect(screen.getByText('Chuva de 22 mm')).toBeTruthy();
-    expect(screen.queryByText('PAN 2027 · v1 entregue')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Entregas' }));
+    expect(screen.getByText(/Entrega: Fechamento de consumo/)).toBeTruthy();
+    expect(screen.queryByText(/Chuva de 18 mm/)).toBeNull();
   });
 
   it('T-411 · o dono seleciona e exclui lançamentos só na tela', async () => {
@@ -146,7 +147,7 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
     await abrir('admin', 'avaliacao');
     expect((await screen.findByRole('button', { name: 'Escolha uma nota' })).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: '9' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar nota 9' }));
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
   });
 
@@ -159,9 +160,10 @@ describe('T-400 a T-411 · telas do dono e do gerente com dados de exemplo', () 
 
   it('T-410 · a ajuda filtra as perguntas e diz que não há suporte no app', async () => {
     await abrir('admin', 'ajuda');
-    fireEvent.change(await screen.findByLabelText('Buscar na ajuda'), { target: { value: 'sem sinal' } });
-    expect(await screen.findByText('O que acontece sem sinal?')).toBeTruthy();
-    expect(screen.getByText(/A Central não tem suporte por chat/)).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('Buscar na ajuda'), { target: { value: 'capataz' } });
+    expect(await screen.findByText('O capataz só vê os retiros dele?')).toBeTruthy();
+    expect(screen.queryByText(/Como baixo uma entrega/)).toBeNull();
+    expect(screen.getByText(/Não há canal de suporte no app/)).toBeTruthy();
   });
 
   it('T-111 · a busca da fazenda filtra por tipo', async () => {

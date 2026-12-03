@@ -15,6 +15,8 @@ export function esquemaDeRespostaDaFuncao<Dados extends z.ZodType>(dados: Dados)
   return z.discriminatedUnion('ok', [z.strictObject({ ok: z.literal(true), dados }), esquemaDeFalhaDaFuncao]);
 }
 
+export const esquemaDaRespostaSemDetalhe = esquemaDeRespostaDaFuncao(z.unknown());
+
 export type ErroDaFuncao = z.infer<typeof esquemaDeErroDaFuncao>;
 
 export type FalhaDaFuncao = z.infer<typeof esquemaDeFalhaDaFuncao>;
