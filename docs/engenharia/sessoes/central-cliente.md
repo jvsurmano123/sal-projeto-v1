@@ -36,16 +36,20 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 - Abas do cliente com rotas e a porta `paginaDoCliente`. Cada grupo usa o leitor real quando existe e o de exemplo quando não.
 - Telas reais (leitura):
   - Estoque · Saldos;
-  - Planos · Calendário sanitário.
+  - Planos · Calendário sanitário;
+  - Pastagem · Tratos culturais.
 - Telas reais (gravação): Calendário sanitário (T-241).
   - Cada célula abre um diálogo com produto, dose, unidade e obrigatório.
   - Salvar manda o rascunho inteiro com a revisão lida.
   - Publicar leva a versão lida.
+- Tratos culturais (T-233), leitura e gravação:
+  - Lê a versão publicada (`trato_operacao_vigente`), o rascunho do documento e os eventos `trato_executado` da safra, agregados por pasto com data, autor, área e quantidade.
+  - Operação nova, edição e pastos com área entram no diálogo; salvar manda o rascunho inteiro com a revisão lida e o gravador gera o id da operação nova.
+  - Publicar leva a versão lida; a tela avisa quando a operação do mês passado não terminou.
 - As demais abas mostram dados de exemplo, com o aviso "Dados de exemplo", e só simulam a gravação.
 
 ### Falta
 
-- Tratos (T-233): leitor real (`trato_operacao` e execuções do campo) e gravação pelo `salvar-rascunho`/`publicar-documento` já prontos no servidor.
 - Estoque: projeção, preços e consumo. Rotina: visitas, ações e alertas (as tabelas são da sessão Gestão). Estrutura, Contrato, Entregas e Cofre.
 - Validar no navegador o fluxo pasto → lotação → planejamento → PAN → publicar → PDF com o consultor, e a recusa para o gerente e a consultora B.
 - Aplicar a migration e as funções novas no projeto de teste `central-maxima-teste`, combinando antes com a sessão "Projeto central máxima no Supabase".
@@ -54,9 +58,9 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 ### Testes (03/12, depois do merge com a `main`)
 
 - `tsc`, `lint:central`, `verificar:comentarios`, `arquitetura` e `prettier --check`: ok.
-- vitest do app: 735 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
+- vitest do app: 750 testes, todos passam. O teste do PAN "colar do Excel" falha às vezes por lentidão na suíte inteira e passa sozinho.
 - `test:aplicacao`: 459 ok. Deno: 100 ok. Banco do zero + `banco:testar` + `banco:tipos:conferir`: ok.
-- `test:dominio`: todos os testes passam, mas a cobertura de ramos fica em 89,25% (mínimo 90%). A queda vem de `packages/dominio/src/campo` (arquivos `aplicar*` e lançamentos), que são da sessão Campo. Os arquivos desta sessão ficam entre 94% e 100%.
+- `test:dominio`: todos os testes passam, mas a cobertura de ramos fica em 89,26% (mínimo 90%). A queda vem de `packages/dominio/src/campo` (arquivos `aplicar*` e lançamentos), que são da sessão Campo; o domínio está idêntico à `main`. Os arquivos desta sessão ficam entre 94% e 100%.
 
 ### Recados das outras sessões
 
@@ -75,6 +79,10 @@ Branch `claude/central-cliente-17a72b`. Tudo o que está abaixo como feito já e
 - Início das épocas e fuso do ano do plano fixos (novembro, 150 dias; America/Cuiaba).
 - O nome de quem publicou aparece como "Equipe Máxima" quando o RLS não deixa ler.
 - Tratos aceitam insumo ativo de qualquer tipo e recusam pasto sem área oficial.
+- **Tratos culturais:**
+  - O ano do plano é o ano da fazenda + 1 e a safra é escrita `2026/27` (outubro a setembro).
+  - O insumo é obrigatório mesmo em operação mecânica (roçada, por exemplo); a quantidade planejada é área × dose em kg.
+  - Uma operação do mês anterior aparece "Atrasada" enquanto a área executada não fecha a planejada; a execução conta só os pastos do plano.
 - "Registrar nascimento" pede o lote ou abre de dentro dele? "Ver como o cliente" mostra só as entregas recebidas?
 
 ### Só existe na VPS
