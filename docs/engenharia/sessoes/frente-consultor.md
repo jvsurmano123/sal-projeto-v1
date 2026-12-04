@@ -64,6 +64,8 @@ Pendente no banco de teste, porque dependem da faixa de migration nova e da publ
 
 ## Migrations e funções novas
 
+Faixa real desta frente: **20261204050000 a 20261204059999** (usadas: `20261204050000`, `20261204050100` e `20261204050200`).
+
 - `supabase/migrations/20261204050000_central_projecao_dieta_e_confinamento_do_cliente.sql`
   - tabelas `central.dieta_planejada` e `central.confinamento_giro`, com RLS por vínculo, política restritiva `exige_segundo_fator_da_equipe_maxima`, bloqueio de DELETE, auditoria e índices;
   - `central.salvar_rascunho_do_cliente` e as funções de gravação de dieta e giro;
