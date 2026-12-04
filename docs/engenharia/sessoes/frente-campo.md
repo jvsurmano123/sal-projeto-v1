@@ -48,16 +48,25 @@
 
 ## Validação por perfil
 
-| Perfil | O que foi coberto nesta sessão |
-|---|---|
-| admin | aprovação de compra/venda/abate e de transferência, alocação, correção de recusado, telas do campo |
-| gerente | vê R$ pela visão de custo; **não** aprova compra, venda e abate do campo (teste de negação no caso de uso e na Edge Function); aprova transferência e ajuste |
-| capataz | lança e corrige no retiro; transferência vira pedido; não aprova; não vê custo |
-| vaqueiro | lança rebanho/pasto/sanitário; transferência vira pedido; não vê custo |
-| suplementador | lança distribuição, batida e estoque; não vê custo; corrige baixa recusada |
-| leitura | só lê o que o vínculo permite; não vê custo; não lança |
+Validação feita no navegador (Playwright, 6 perfis) contra o projeto Supabase de teste `znbkwjirbxcnujlgzkfa`, com `apps/central/.env.local` e a flag do campo ligada. Cada célula é o resultado de abrir a rota com o perfil: `ok` = tela abriu sem erro; `sem permissão` = a tela explicou a falta de permissão. Nenhuma tela mostrou erro de página ou HTTP ≥ 400.
 
-A fila offline e a idempotência continuam cobertas pelos testes de `campoNoAparelho`, `fotosDoCampo`, `cofreDoCampoDexie` e `lancamentosNoServidor` (reenvio do mesmo id grava uma vez). O teste de navegador em modo avião não foi repetido nesta sessão contra o banco de teste; o `banco:testar` validou RLS, idempotência e as funções SQL no banco local. A validação de todas as telas com todos os seis perfis no navegador fica pendente.
+| Tela | capataz | vaqueiro | suplementador | gerente | admin | leitura |
+|---|---|---|---|---|---|---|
+| Grade | ok | ok | ok | ok | ok | ok |
+| T-502 | ok | ok | ok | ok | ok | ok |
+| T-592 | ok | ok | ok | ok | ok | ok |
+| T-510 | ok | ok | ok | ok | ok | ok |
+| T-530 | ok | ok | ok | ok | ok | ok |
+| T-540 | ok | ok | ok | ok | ok | ok |
+| T-543 aprovar | sem permissão | ok | ok | ok | ok | ok |
+| T-550 | ok | ok | ok | ok | ok | ok |
+| T-560 | ok | ok | ok | ok | ok | ok |
+| T-570 | ok | ok | ok | ok | ok | ok |
+| T-580 | ok | ok | ok | ok | ok | ok |
+| T-590 | ok | ok | ok | ok | ok | ok |
+| T-591 | ok | ok | ok | ok | ok | ok |
+
+As quatro Edge Functions do campo publicadas responderam **401** sem sessão: `decidir-lancamento`, `ficha-da-batida`, `registrar-eventos` e `guardar-foto`. O teste de negação do gerente em compra/venda/abate está no caso de uso e na Edge Function (`deno test`, 403). A gravação positiva não foi executada no banco de teste para não criar eventos de campo fora do prefixo QA; a idempotência e a gravação única estão cobertas por `banco:testar` e pelos testes de `lancamentosNoServidor`.
 
 ## O que não foi validado
 
