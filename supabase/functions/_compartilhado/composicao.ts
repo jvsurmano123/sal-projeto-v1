@@ -205,6 +205,14 @@ function repositoriosDoAutor({ cliente, calculo, lerFazenda }: BaseDosDocumentos
   };
 }
 
+export function comporDocumentosDoCliente(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
+  return {
+    cliente: criarClienteDoServidor(ambiente),
+    servidor: comporDocumentosDoNucleo(ambiente),
+    relogio: relogioDoServidor,
+  };
+}
+
 export function comporDocumentosDoNucleo(
   ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
 ): ServidorDosDocumentosDoNucleo {

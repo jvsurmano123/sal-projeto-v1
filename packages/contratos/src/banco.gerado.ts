@@ -883,6 +883,86 @@ export type Database = {
           },
         ];
       };
+      confinamento_giro: {
+        Row: {
+          atualizado_em: string;
+          cabecas: number;
+          criado_em: string;
+          currais: string;
+          entrada: string;
+          fazenda_id: string;
+          id: string;
+          lote_id: string | null;
+          nutricao_cab_dia: number;
+          operacional_cab_dia: number;
+          peso_entrada_kg: number;
+          peso_saida_kg: number | null;
+          preco_arroba_venda: number | null;
+          retiro_id: string | null;
+          saida: string | null;
+          situacao: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          cabecas: number;
+          criado_em?: string;
+          currais?: string;
+          entrada: string;
+          fazenda_id: string;
+          id: string;
+          lote_id?: string | null;
+          nutricao_cab_dia?: number;
+          operacional_cab_dia?: number;
+          peso_entrada_kg: number;
+          peso_saida_kg?: number | null;
+          preco_arroba_venda?: number | null;
+          retiro_id?: string | null;
+          saida?: string | null;
+          situacao?: string;
+        };
+        Update: {
+          atualizado_em?: string;
+          cabecas?: number;
+          criado_em?: string;
+          currais?: string;
+          entrada?: string;
+          fazenda_id?: string;
+          id?: string;
+          lote_id?: string | null;
+          nutricao_cab_dia?: number;
+          operacional_cab_dia?: number;
+          peso_entrada_kg?: number;
+          peso_saida_kg?: number | null;
+          preco_arroba_venda?: number | null;
+          retiro_id?: string | null;
+          saida?: string | null;
+          situacao?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'confinamento_giro_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'confinamento_giro_lote_id_fk';
+            columns: ['lote_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'lote';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'confinamento_giro_retiro_id_fk';
+            columns: ['retiro_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'retiro';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
       contrato: {
         Row: {
           cliente_id: string;
@@ -1202,6 +1282,49 @@ export type Database = {
             columns: ['visita_id'];
             isOneToOne: false;
             referencedRelation: 'visita';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      dieta_planejada: {
+        Row: {
+          atualizado_em: string;
+          atualizado_por: string;
+          conteudo: NonNullable<Json>;
+          fazenda_id: string;
+          id: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          atualizado_por: string;
+          conteudo: NonNullable<Json>;
+          fazenda_id: string;
+          id: string;
+          versao?: number;
+        };
+        Update: {
+          atualizado_em?: string;
+          atualizado_por?: string;
+          conteudo?: NonNullable<Json>;
+          fazenda_id?: string;
+          id?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'dieta_planejada_atualizado_por_fk';
+            columns: ['atualizado_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'dieta_planejada_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: true;
+            referencedRelation: 'fazenda';
             referencedColumns: ['id'];
           },
         ];
@@ -4587,6 +4710,14 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      guardar_dieta_planejada: {
+        Args: { p_autor_id: string; p_conteudo: Json; p_fazenda_id: string };
+        Returns: number;
+      };
+      guardar_giro_de_confinamento: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_giro: Json };
+        Returns: string;
+      };
       guardar_item_da_implantacao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -4701,6 +4832,18 @@ export type Database = {
         };
         Returns: string;
       };
+      publicar_documento_do_cliente: {
+        Args: {
+          p_ano: number;
+          p_autor_id: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_revisao_esperada?: number;
+          p_tipo: string;
+          p_vigente_desde: string;
+        };
+        Returns: string;
+      };
       publicar_padrao_de_manejo: {
         Args: { p_autor_id: string; p_conteudo: Json; p_numero: number; p_vigente_desde: string };
         Returns: string;
@@ -4756,6 +4899,17 @@ export type Database = {
         Returns: number;
       };
       salvar_rascunho_de_documento: {
+        Args: {
+          p_ano?: number;
+          p_autor_id: string;
+          p_entrada: Json;
+          p_fazenda_id: string;
+          p_revisao_esperada?: number;
+          p_tipo: string;
+        };
+        Returns: number;
+      };
+      salvar_rascunho_do_cliente: {
         Args: {
           p_ano?: number;
           p_autor_id: string;
