@@ -25,9 +25,9 @@
 | T-264 Sugestões | real (leitura e decisão) | tabela `sugestao_de_correcao`; motor no trigger de distribuição repetida (padrão adotado, a confirmar pelo dono); aceite/recusa por `decidir-sugestao` |
 | T-265 Distribuições | real (leitura) | excluir lançamento e exportar continuam simulados |
 | T-270 Entregas | real (leitura) | gerar PDF e compartilhar link continuam simulados |
-| T-271 Cofre | exemplo | não há tabela nem bucket de documentos do cofre (licença, CAR, GTA) |
-| T-272 Dossiê de crédito | exemplo | depende de geração de PDF e de agregação que não existem |
-| T-273 Retrospectiva | exemplo | depende de rascunho automático e PDF que não existem |
+| T-271 Cofre | indisponível | aguarda decisão do dono (pergunta 6): tabela e bucket privado |
+| T-272 Dossiê de crédito | indisponível | aguarda decisão do dono (pergunta 7): seções e PDF no servidor |
+| T-273 Retrospectiva | indisponível | aguarda decisão do dono (pergunta 7): rascunho automático e PDF |
 | T-280 Estrutura | real (leitura) | criar retiro/pasto e excluir retiro continuam simulados (não mexidos nesta rodada) |
 | T-282 Contrato | real (leitura) | prancheta `07 · Cliente · Planos, Estoque, Rotina, Documentos`, artboard `T-281 · Ajustes locais de padrão + T-282 · Contrato · PC (recorte)` (`OO0-0`); a prancheta não tem ação de gravação. `gerir-contrato` cobre criar, editar, renovar e encerrar na T-304; escopo do contrato não está no banco |
 | T-283 Importar pastos | exemplo | não há leitura de KML/KMZ/GeoJSON no cliente; a revisão do servidor é outra tela |
@@ -35,13 +35,13 @@
 | T-300 a T-308 Gestão | real | já existia |
 | T-309 Custo de IA | exemplo | selo "Dados de exemplo" no casco; falta tabela de uso de IA |
 | T-110 Assistente | exemplo | selo próprio; falta provedor de IA (tela da frente Consultor) |
-| T-400 Início da fazenda | exemplo em PBC/entregas/ações | tempo e cotações já mostram "Indisponível: falta configurar o provedor"; falta ligar o restante ao banco |
+| T-400 Início da fazenda | real | PBC, entregas, ações e aprovações vêm do banco; tempo e cotações mostram "Indisponível: falta configurar o provedor" |
 | T-001 a T-003 Acesso | real (e-mail e 2º fator) | entrar/cadastrar celular mostra "Indisponível: falta configurar o provedor de SMS" |
 | T-401 a T-409, T-411 Fazenda | real | já existia |
 | T-403 Aprovações | real (pedidos + campo) | decide por `responder-aprovacao` ou `decidir-lancamento` |
 | T-404 Revisões do dono | real | já existia |
 | T-600, T-602, T-603, T-605 a T-611, T-613 Padrões | real | já existia |
-| T-601 Categorias, T-604 Insumos, T-612 Causas e raças | exemplo | bloqueio detalhado abaixo |
+| T-601 Categorias, T-604 Insumos, T-612 Causas e raças | indisponível | aguarda decisão do dono (pergunta 8); bloqueio detalhado abaixo |
 | T-410 Ajuda | conteúdo fixo | — |
 | Avisos por e-mail/push/WhatsApp | preferência real | o canal é guardado; o envio mostra "Indisponível: falta configurar o provedor" |
 
@@ -74,6 +74,7 @@
 | `leitorDasEntregas.ts` | `anoNoFuso` | `entregasDaTela.test.ts` | calcula o ano no fuso da fazenda na virada do ano |
 | `leitorDasRevisoes.ts` | `idsDosEventosDasRevisoes` | `revisoesDaRotina.test.ts` | mantém a ordem dos eventos a buscar |
 | `leitorDasSugestoes.ts` | `sugestoesDaRotina` | `sugestoesDaRotina.test.ts` | traduz a regra e mantém o texto aprovado |
+| `inicioDaFazenda.ts` | `montarInicio` | `inicioDaFazenda.test.ts` | conta aprovações, ações, entregas e indicadores do PBC |
 | `leitorDasVisitas.ts`, `leitorDosAlertas.ts` | mapeadores já existentes | regra de situação, gravidade e texto |
 
 Os leitores restantes são fiação: montam o `Promise.all` das consultas, checam `error` e devolvem `sucesso({ origem: 'real', conteudo })`; a regra de cada tela mora no mapeador testado (`visitasDaRotina`, `alertasDaRotina`, `revisoesDaRotina`, `distribuicoesDaRotina`, `entregasDaTela`, `estruturaDaFazenda`, `contratoDaFazenda`).
@@ -93,7 +94,7 @@ Conclusão: versionar **não quebra** os vínculos da v1, porque as linhas publi
 
 Estas telas ainda têm ação simulada ou leitor de exemplo e dependem dos itens 2 a 12 da diretriz final (tabela/motor de sugestões, exclusão de lançamento, PDF/link assinado, cofre, dossiê, retrospectiva, escrita de estrutura, importação KML, versionamento de padrões e conhecimento). Não foram declaradas prontas:
 
-- T-265 excluir/exportar, T-270 entregar/gerar PDF, T-271 cofre, T-272 dossiê, T-273 retrospectiva, T-280 criar/excluir retiro e pasto, T-282 escopo (leitura apenas), T-283 importação, T-601/T-604/T-612 padrões.
+- T-265 excluir/exportar, T-270 entregar/gerar PDF, T-280 criar/excluir retiro e pasto, T-282 escopo (leitura apenas) e T-283 importação seguem pendentes. T-271, T-272, T-273, T-601, T-604 e T-612 agora mostram indisponível real, sem exemplo.
 - T-110/T-309/IA, SMS, e-mail, push, WhatsApp, tempo e cotações: **aguarda decisão do dono** (sem provedor).
 
 ## O que não foi validado
@@ -116,7 +117,7 @@ Playwright parcial: diretoria, dono e gerente passaram; consultor e gestor ficar
 | T-261 Ações | consultor (componente/suite) | real | `registrar-acao` publicada; fluxo da main | suíte completa 834/834 |
 | T-262 Alertas | consultor (componente) | real | `registrar-acao` e `tratar-alerta` publicadas; não exercitadas por UI | componente abre dispensa e ação |
 | T-263 Revisões | consultor (componente) | real | `decidir-lancamento` publicada; não exercitada por UI | componente libera decisão só com motivo |
-| T-264 Sugestões | consultor (mapper/Deno) | real após migration | `decidir-sugestao` **não publicada** | mapper 3 testes; Deno 2 passos; pendente de publicação |
+| T-264 Sugestões | consultor (mapper/Deno) | real (migration aplicada no teste) | `decidir-sugestao` implementada; deploy pendente | mapper 3 testes; Deno 2 passos |
 | T-280 Estrutura | admin (integração) | real | criar/excluir continua pendente | integração lê retiros/pastos |
 | T-282 Contrato | admin (integração) | real | prancheta sem ação | integração devolve "Sem contrato vigente" no seed |
 | T-300 a T-309 Gestão | gestor/diretoria (suíte) | real | já existia | suíte completa verde |
@@ -133,7 +134,7 @@ Em todas foi aplicada a opção mais segura; mudar é uma migration ou uma regra
 2. **T-263 decidir na página do cliente**: o consultor deve decidir revisão por lá ou só pela T-404/T-403? Hoje a página do cliente só lê.
 3. **Escopo do contrato**: qual campo deve guardar o escopo (serviços contratados) e o plano? Hoje a T-282 mostra "Contrato vigente" e "Não informado no contrato".
 4. **Visitas realizadas do contrato**: conto visitas `concluida` dentro da vigência e estimo as previstas pela frequência (mensal/quinzenal/semanal) × meses. A regra está certa?
-5. **Sugestões de correção (T-264)**: quais regras geram sugestão hoje e quem pode aceitar? Não há tabela nem motor; a tela segue exemplo.
+5. **Sugestões de correção (T-264)**: implementado o motor de distribuição repetida (trigger em `evento`) e o aceite/recusa por `decidir-sugestao`; a tela lê a tabela real. Falta decidir se a regra de peso fora da faixa também vira sugestão (depende da pesagem) e confirmar a regra adotada.
 6. **Cofre (T-271)**: criar tabela e bucket de documentos com validade e vínculo com eventos, ou manter o cofre fora até o serviço de mídia?
 7. **Dossiê e retrospectiva (T-272/T-273)**: gerar PDF no servidor (função nova) ou só montar a prévia? Quais seções são obrigatórias?
 8. **Padrões**: confirmar a lista oficial da D-906 e autorizar a RPC de publicação de catálogo versionado (ver bloqueio acima). Insumos viram padrão versionado ou catálogo editável?
