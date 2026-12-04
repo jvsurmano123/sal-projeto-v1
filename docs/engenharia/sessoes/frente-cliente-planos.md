@@ -60,6 +60,7 @@
 
 - A validação no banco de teste depende de o coordenador aplicar as migrations `20261204030000`, `20261204030100` e `20261204030200`.
 - O caso negativo de R$ (perfil sem permissão) e o caso negativo de aprovação precisam ser exercitados no banco de teste.
+- O PostgREST do projeto de teste só expõe `public` e `graphql_public`: `Accept-Profile: central` devolve 406 PGRST106 e o app não faz login. Falta o coordenador expor o schema `central` no projeto `znbkwjirbxcnujlgzkfa` e publicar as Edge Functions `aprovar-documento` e `salvar-documento-do-cliente`.
 - O celular das telas de PAN, lotação, planejamento e tratos não foi reconferido nesta rodada.
 
 ## Como repetir
