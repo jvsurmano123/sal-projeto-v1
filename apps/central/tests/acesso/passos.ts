@@ -1,7 +1,32 @@
 import { expect, type Page } from '@playwright/test';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { codigoDoAutenticador } from './codigoDoAutenticador';
 
-const segredos = new Map<string, string>();
+const ARQUIVO_DOS_SEGREDOS = process.env['CENTRAL_CONTAS_TESTE'] ?? '/root/.config/central-teste/contas.json';
+
+function lerSegredos(): Map<string, string> {
+  const lidos = new Map<string, string>();
+  if (!existsSync(ARQUIVO_DOS_SEGREDOS)) return lidos;
+  try {
+    const conteudo: unknown = JSON.parse(readFileSync(ARQUIVO_DOS_SEGREDOS, 'utf8'));
+    if (typeof conteudo !== 'object' || conteudo === null) return lidos;
+    for (const [email, chave] of Object.entries(conteudo)) {
+      if (typeof chave === 'string') lidos.set(email, chave);
+    }
+  } catch {
+    return lidos;
+  }
+  return lidos;
+}
+
+const segredos = lerSegredos();
+
+function guardarSegredos() {
+  mkdirSync(dirname(ARQUIVO_DOS_SEGREDOS), { recursive: true });
+  writeFileSync(ARQUIVO_DOS_SEGREDOS, JSON.stringify(Object.fromEntries(segredos), null, 2), { mode: 0o600 });
+  chmodSync(ARQUIVO_DOS_SEGREDOS, 0o600);
+}
 
 function codigoDeAgora(chave: string): string {
   return codigoDoAutenticador(chave, Math.round(performance.timeOrigin + performance.now()));
@@ -20,6 +45,7 @@ export async function ligarOAutenticador(pagina: Page, email: string) {
   const chave =
     (await pagina.getByText('Não consegue ler? Digite esta chave no app:').locator('span').textContent()) ?? '';
   segredos.set(email, chave);
+  guardarSegredos();
   await pagina.getByLabel('Código de 6 números que aparece no app').fill(codigoDeAgora(chave));
   await pagina.getByRole('button', { name: 'Confirmar' }).click();
   const lista = pagina.getByRole('list', { name: 'Códigos de reserva' }).getByRole('listitem');

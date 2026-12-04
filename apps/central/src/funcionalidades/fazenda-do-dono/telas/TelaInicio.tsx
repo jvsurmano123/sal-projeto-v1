@@ -95,8 +95,8 @@ function CorpoDoInicio({ inicio }: { readonly inicio: InicioDaFazenda }) {
     <>
       <ParaVoce inicio={inicio} />
       <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <BarrasDeChuva inicio={inicio} />
-        {vePreco ? <QuadroDeCotacoes cotacoes={inicio.cotacoes} /> : null}
+        <BarrasDeChuva />
+        {vePreco ? <QuadroDeCotacoes /> : null}
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="font-display text-titulo-2 font-semibold">PBC da fazenda</h2>

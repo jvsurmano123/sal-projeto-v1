@@ -9,6 +9,7 @@ import {
 } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ClienteSupabase } from './clienteSupabase.ts';
+import { pedidoDoEvento } from './lancamentosAguardando.ts';
 import { falhaDaConsulta, type RespostaDaConsulta } from './respostaDaLeitura.ts';
 
 type Esquema<T> = {
@@ -85,6 +86,21 @@ function leiturasDaFazenda(cliente: ClienteSupabase): Omit<LeitorDaGestao, DaAge
           .order('solicitado_em', { ascending: false }),
         esquemaDaLinhaDoPedido,
       ),
+    lerLancamentosAguardando: async (fazendaId) => {
+      const resposta = await cliente
+        .from('evento')
+        .select('id, tipo, dia_fato, registrado_em, autor_id, payload')
+        .eq('fazenda_id', fazendaId)
+        .eq('situacao', 'aguardando_aprovacao')
+        .order('registrado_em');
+      if (resposta.error !== null) return falha(falhaDaConsulta(resposta.status));
+      return sucesso(
+        resposta.data.flatMap((evento) => {
+          const pedido = pedidoDoEvento(evento, fazendaId);
+          return pedido === undefined ? [] : [pedido];
+        }),
+      );
+    },
     lerEquipe: async (fazendaId) =>
       lerLinhas(await cliente.from('usuario_fazenda').select().eq('fazenda_id', fazendaId), esquemaDaLinhaDaEquipe),
     lerNomes: async (fazendaId) => {

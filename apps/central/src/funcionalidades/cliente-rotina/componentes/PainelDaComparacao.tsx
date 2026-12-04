@@ -22,9 +22,48 @@ function Lado(props: { readonly lado: LadoDoConflitoDaTelaDeRotina }) {
   );
 }
 
+function BotoesDaDecisao(props: {
+  readonly sacosDoAparelho: number;
+  readonly sacosDoSistema: number;
+  readonly motivo: string;
+  readonly podeDecidir: 'sim' | 'nao';
+  readonly aoDecidir: (decisao: 'aprovado' | 'rejeitado', motivo: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      <Botao
+        variante="secundario"
+        disabled={props.podeDecidir !== 'sim'}
+        onClick={() => {
+          props.aoDecidir('rejeitado', props.motivo);
+        }}
+      >
+        Ajustar valor…
+      </Botao>
+      <Botao
+        variante="secundario"
+        disabled={props.podeDecidir !== 'sim'}
+        onClick={() => {
+          props.aoDecidir('rejeitado', props.motivo);
+        }}
+      >
+        Manter os {props.sacosDoSistema} do sistema
+      </Botao>
+      <Botao
+        disabled={props.podeDecidir !== 'sim'}
+        onClick={() => {
+          props.aoDecidir('aprovado', props.motivo);
+        }}
+      >
+        Aceitar os {props.sacosDoAparelho} do aparelho
+      </Botao>
+    </div>
+  );
+}
+
 export function PainelDaComparacao(props: {
   readonly comparacao: ComparacaoDaTelaDeRotina;
-  readonly aoDecidir: () => void;
+  readonly aoDecidir: (decisao: 'aprovado' | 'rejeitado', motivo: string) => void;
 }) {
   const { comparacao } = props;
   const [motivo, setMotivo] = useState('');
@@ -59,17 +98,13 @@ export function PainelDaComparacao(props: {
             setMotivo(evento.target.value);
           }}
         />
-        <div className="flex flex-wrap justify-end gap-2">
-          <Botao variante="secundario" disabled={faltaMotivo} onClick={props.aoDecidir}>
-            Ajustar valor…
-          </Botao>
-          <Botao variante="secundario" disabled={faltaMotivo} onClick={props.aoDecidir}>
-            Manter os {sistema.sacos} do sistema
-          </Botao>
-          <Botao disabled={faltaMotivo} onClick={props.aoDecidir}>
-            Aceitar os {aparelho.sacos} do aparelho
-          </Botao>
-        </div>
+        <BotoesDaDecisao
+          sacosDoAparelho={aparelho.sacos}
+          sacosDoSistema={sistema.sacos}
+          motivo={motivo}
+          podeDecidir={faltaMotivo ? 'nao' : 'sim'}
+          aoDecidir={props.aoDecidir}
+        />
         {faltaMotivo ? (
           <p className="text-[13px] leading-[18px] text-muted-foreground">Escreva o motivo para liberar a decisão.</p>
         ) : null}
