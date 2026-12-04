@@ -9,7 +9,7 @@ function vazio<T>(linhas: readonly T[] | null): readonly T[] {
   return linhas ?? [];
 }
 
-function forrageirasDosPastos(
+export function forrageirasDosPastos(
   parametros: ReadonlyArray<{ readonly pasto_id: string; readonly forrageira_id: string }> | null,
   nomes: ReadonlyMap<string, string>,
 ): readonly ForrageiraDoPasto[] {

@@ -24,7 +24,7 @@ function gravidadeDaLinha(valor: string) {
   return GRAVIDADES.find((conhecida) => conhecida === valor);
 }
 
-function alertasLidos(linhas: readonly LinhaDoAlerta[]): readonly AlertaLido[] {
+export function alertasLidos(linhas: readonly LinhaDoAlerta[]): readonly AlertaLido[] {
   return linhas.flatMap((linha) => {
     const tipo = tipoDaLinha(linha.tipo);
     const gravidade = gravidadeDaLinha(linha.gravidade);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entregasDaTela, type LinhasDasEntregasDaTela } from './entregasDaTela.ts';
+import { anoNoFuso } from './leitorDasEntregas.ts';
 
 const BASE: LinhasDasEntregasDaTela = {
   anoAtual: 2026,
@@ -84,5 +85,13 @@ describe('T-270 · D-170 · entregas lidas do banco', () => {
     expect(resultado.entregas).toEqual([]);
     expect(resultado.rascunho.titulo).toBe('Nenhum documento');
     expect(resultado.totalNoAno).toBe(0);
+  });
+});
+
+describe('T-270 · ano do dia da fazenda na leitura das entregas', () => {
+  it('usa o fuso da fazenda na virada do ano', () => {
+    expect(anoNoFuso(Date.parse('2026-12-31T02:00:00Z'), 'America/Cuiaba')).toBe(2026);
+    expect(anoNoFuso(Date.parse('2027-01-01T02:00:00Z'), 'America/Cuiaba')).toBe(2026);
+    expect(anoNoFuso(Date.parse('2027-01-01T04:00:00Z'), 'America/Cuiaba')).toBe(2027);
   });
 });

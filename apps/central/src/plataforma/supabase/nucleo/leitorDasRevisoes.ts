@@ -3,6 +3,7 @@ import { falha, sucesso } from '@central/dominio';
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { lerFuso, lerNomes, linhasDa } from '../fazendaDoDono/consultasDaFazenda.ts';
 import { diaNoFuso, somarDias } from '../fazendaDoDono/formatos.ts';
+import type { LinhaDaRevisao } from '../fazendaDoDono/revisoesDaFazenda.ts';
 import { falhaDaConsulta } from '../respostaDaLeitura.ts';
 import { revisoesDaRotina } from './revisoesDaRotina.ts';
 
@@ -10,6 +11,10 @@ const COLUNAS_DO_EVENTO = 'id, tipo, dia_fato, registrado_em, autor_id, payload'
 const DIAS_DA_JANELA = 30;
 
 type Dependencias = { readonly cliente: ClienteSupabase; readonly relogio: Relogio };
+
+export function idsDosEventosDasRevisoes(revisoes: readonly LinhaDaRevisao[]): readonly string[] {
+  return revisoes.map((revisao) => revisao.evento_id);
+}
 
 function contarResolvidas(cliente: ClienteSupabase, fazendaId: string, desde: string) {
   return cliente
@@ -36,7 +41,7 @@ export function criarLeitorDasRevisoes({ cliente, relogio }: Dependencias) {
     const r = linhasDa(revisoes);
     if (!r.ok) return r;
     if (resolvidas.error !== null) return falha(falhaDaConsulta(resolvidas.status));
-    const ids = r.valor.map((revisao) => revisao.evento_id);
+    const ids = idsDosEventosDasRevisoes(r.valor);
     const eventos =
       ids.length === 0
         ? { data: [], error: null, status: 200 }

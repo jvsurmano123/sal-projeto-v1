@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LinhaDoEvento, LinhaDaRevisao } from '../fazendaDoDono/revisoesDaFazenda.ts';
 import { revisoesDaRotina, type LidoDasRevisoes } from './revisoesDaRotina.ts';
+import { idsDosEventosDasRevisoes } from './leitorDasRevisoes.ts';
 
 const CONFLITO: LinhaDaRevisao = {
   evento_id: 'e1',
@@ -57,5 +58,16 @@ describe('T-263 · D-206 · revisões de sincronização lidas do banco', () => 
 
   it('revisão sem evento legível sai da fila', () => {
     expect(revisoesDaRotina({ ...BASE, eventos: [] }).itens).toEqual([]);
+  });
+});
+
+describe('T-263 · ids dos eventos a ler para a fila de revisão', () => {
+  it('mantém a ordem das revisões sem repetir evento', () => {
+    expect(
+      idsDosEventosDasRevisoes([
+        { evento_id: 'e2', motivo: 'invalido_no_servidor', detalhe: {}, criado_em: '2026-11-24T12:00:00Z' },
+        { evento_id: 'e1', motivo: 'conflito_versao', detalhe: {}, criado_em: '2026-11-29T18:00:00Z' },
+      ]),
+    ).toEqual(['e2', 'e1']);
   });
 });

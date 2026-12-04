@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estruturaDaFazenda, type LidoDaEstrutura } from './estruturaDaFazenda.ts';
+import { forrageirasDosPastos } from './leitorDaEstrutura.ts';
 
 const BASE: LidoDaEstrutura = {
   fazenda: 'Boa Vista',
@@ -74,5 +75,21 @@ describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
     expect(resultado.pastos).toEqual([]);
     expect(resultado.retiros[0]?.pastos).toBe(0);
     expect(resultado.racas).toBe(3);
+  });
+});
+
+describe('T-280 · leitura do parâmetro de forrageira do pasto', () => {
+  it('junta o nome da forrageira e ignora parâmetro sem forrageira conhecida ou sem lista', () => {
+    const nomes = new Map([['f1', 'Mombaça']]);
+    expect(
+      forrageirasDosPastos(
+        [
+          { pasto_id: 'p1', forrageira_id: 'f1' },
+          { pasto_id: 'p2', forrageira_id: 'f2' },
+        ],
+        nomes,
+      ),
+    ).toEqual([{ pasto_id: 'p1', nome: 'Mombaça' }]);
+    expect(forrageirasDosPastos(null, nomes)).toEqual([]);
   });
 });

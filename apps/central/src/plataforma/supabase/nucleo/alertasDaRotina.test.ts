@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alertasDaRotina, type AlertaLido } from './alertasDaRotina.ts';
+import { alertasLidos } from './leitorDosAlertas.ts';
 
 const ALERTAS: readonly AlertaLido[] = [
   {
@@ -40,5 +41,36 @@ describe('T-262 · D-190 · alertas lidos do banco', () => {
 
   it('sem alerta aberto a tela fica vazia', () => {
     expect(alertasDaRotina([])).toEqual({ alertas: [] });
+  });
+});
+
+describe('T-262 · leitura da linha de alerta', () => {
+  it('mantém tipo e gravidade conhecidos e descarta o resto', () => {
+    const lidos = alertasLidos([
+      {
+        id: 'a1',
+        tipo: 'acao_vencida',
+        gravidade: 'critico',
+        titulo: 'Ação vencida',
+        detalhe: 'Venceu ontem',
+      },
+      {
+        id: 'a2',
+        tipo: 'tipo_novo',
+        gravidade: 'critico',
+        titulo: 'Ignorar',
+        detalhe: 'Sem regra',
+      },
+      {
+        id: 'a3',
+        tipo: 'acao_vencida',
+        gravidade: 'desconhecida',
+        titulo: 'Ignorar',
+        detalhe: 'Sem gravidade',
+      },
+    ]);
+    expect(lidos).toEqual([
+      { id: 'a1', tipo: 'acao_vencida', gravidade: 'critico', titulo: 'Ação vencida', detalhe: 'Venceu ontem' },
+    ]);
   });
 });

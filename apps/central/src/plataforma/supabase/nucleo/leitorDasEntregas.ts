@@ -12,6 +12,10 @@ const COLUNAS_DO_DOCUMENTO = 'id, tipo, ano, versao_publicada_id';
 
 type Dependencias = { readonly cliente: ClienteSupabase; readonly relogio: Relogio };
 
+export function anoNoFuso(instante: number, fuso: string): number {
+  return Number(diaNoFuso(instante, fuso).slice(0, 4));
+}
+
 export function criarLeitorDasEntregas({ cliente, relogio }: Dependencias) {
   return async (fazendaId: string): Leitura<DadosDaTela<DadosDasEntregasDaTelaDeDocumentos>> => {
     const fuso = await lerFuso(cliente, fazendaId);
@@ -29,7 +33,7 @@ export function criarLeitorDasEntregas({ cliente, relogio }: Dependencias) {
     const d = linhasDa(documentos);
     if (!d.ok) return d;
     if (leituras.error !== null) return falha(falhaDaConsulta(leituras.status));
-    const anoAtual = Number(diaNoFuso(relogio.agora(), fuso.valor).slice(0, 4));
+    const anoAtual = anoNoFuso(relogio.agora(), fuso.valor);
     return sucesso({
       origem: 'real',
       conteudo: entregasDaTela({

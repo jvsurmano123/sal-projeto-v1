@@ -8,7 +8,7 @@ import { contratoDaTela, type ContratoLido } from './contratoDaFazenda.ts';
 
 type Dependencias = { readonly cliente: ClienteSupabase; readonly relogio: Relogio };
 
-function contratoDaFazenda(contratos: readonly ContratoLido[], fazendaId: string): ContratoLido | null {
+export function contratoDaFazenda(contratos: readonly ContratoLido[], fazendaId: string): ContratoLido | null {
   return (
     contratos.find((contrato) =>
       Array.isArray(contrato.fazendas)

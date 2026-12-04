@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contratoDaTela, visitasPorMesDoContrato, type LidoDoContrato } from './contratoDaFazenda.ts';
+import { contratoDaFazenda } from './leitorDoContrato.ts';
 
 const CONTRATO = {
   id: 'c1',
@@ -59,5 +60,17 @@ describe('T-282 · D-625 · contrato lido do banco', () => {
 
   it('contrato vencido não mostra dias negativos', () => {
     expect(contratoDaTela(lido({ hojeIso: '2027-03-01' })).renovaEmDias).toBe(0);
+  });
+});
+
+describe('T-282 · escolha do contrato da fazenda', () => {
+  it('pega o contrato que cita a fazenda e devolve nulo quando nenhum cita', () => {
+    const outro = { ...CONTRATO, id: 'c2', fazendas: [{ fazendaId: 'f9', frequencia: 'mensal' }] };
+    expect(contratoDaFazenda([outro, CONTRATO], 'f1')?.id).toBe('c1');
+    expect(contratoDaFazenda([outro], 'f1')).toBeNull();
+  });
+
+  it('ignora lista de fazendas fora do formato', () => {
+    expect(contratoDaFazenda([{ ...CONTRATO, fazendas: 'invalido' }], 'f1')).toBeNull();
   });
 });

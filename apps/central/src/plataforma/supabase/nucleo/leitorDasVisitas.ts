@@ -20,7 +20,7 @@ function situacaoDaLinha(valor: string) {
   return SITUACOES.find((conhecida) => conhecida === valor);
 }
 
-function visitasLidas(linhas: readonly LinhaDaVisita[]): readonly VisitaLida[] {
+export function visitasLidas(linhas: readonly LinhaDaVisita[]): readonly VisitaLida[] {
   return linhas.flatMap((linha) => {
     const situacao = situacaoDaLinha(linha.situacao);
     if (situacao === undefined) return [];
