@@ -43,5 +43,12 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     enviarContrato: (pedido) => enviarParaFuncao(cliente, 'gerir-contrato', pedido),
     enviarSatisfacao: (pedido) => enviarParaFuncao(cliente, 'responder-satisfacao', pedido),
     enviarCarteira: (pedido) => enviarParaFuncao(cliente, 'distribuir-carteira', pedido),
+    decidirLancamento: ({ id, comando }) =>
+      enviarParaFuncao(cliente, 'decidir-lancamento', {
+        fazendaId: comando.fazendaId,
+        eventoId: id,
+        decisao: comando.decisao,
+        motivo: comando.motivo,
+      }),
   };
 }

@@ -1,4 +1,4 @@
-import { podeDecidirPedido, type PapelNoComando, type PedidoDeAprovacao } from '@central/dominio';
+import { podeDecidirPedido, type ComandoDoPedido, type PapelNoComando, type PedidoDeAprovacao } from '@central/dominio';
 import type { NomeNaFazenda } from '@central/aplicacao';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { Check, WifiOff, X } from 'lucide-react';
@@ -12,10 +12,8 @@ import { ROTULO_DO_PEDIDO } from '../textos.ts';
 export const prancheta = 'T-403' as const;
 
 type Filtro = 'pendentes' | 'respondidos';
-type Decisoes = {
-  readonly aoAprovar: (pedido: PedidoDeAprovacao) => void;
-  readonly aoRejeitar: (pedido: PedidoDeAprovacao) => void;
-};
+
+type ItemDeAprovacao = { readonly origem: 'pedido' | 'campo'; readonly pedido: PedidoDeAprovacao };
 
 const FILTROS = [
   { valor: 'pendentes', rotulo: 'Pendentes' },
@@ -28,27 +26,29 @@ const SELO = {
   rejeitado: { estado: 'danger', palavra: 'Rejeitado' },
 } as const;
 
-function porQueNaoDecide(pedido: PedidoDeAprovacao, eu: string | null, papel: PapelNoComando): string | null {
-  if (pedido.solicitanteId === eu) return 'Você fez este pedido: outra pessoa precisa decidir.';
-  return podeDecidirPedido(pedido.tipo, papel) ? null : 'Só o dono decide este tipo de pedido.';
+function porQueNaoDecide(item: ItemDeAprovacao, eu: string | null, papel: PapelNoComando): string | null {
+  if (item.pedido.solicitanteId === eu) {
+    return item.origem === 'campo'
+      ? 'Você lançou este item: outra pessoa precisa decidir.'
+      : 'Você fez este pedido: outra pessoa precisa decidir.';
+  }
+  return podeDecidirPedido(item.pedido.tipo, papel) ? null : 'Só o dono decide este tipo de pedido.';
 }
 
-function BotoesDaDecisao({
-  pedido,
-  impedimento,
-  ...decisoes
-}: Decisoes & {
-  readonly pedido: PedidoDeAprovacao;
+function BotoesDaDecisao(props: {
+  readonly item: ItemDeAprovacao;
   readonly impedimento: string | null;
+  readonly aoAprovar: (item: ItemDeAprovacao) => void;
+  readonly aoRejeitar: (item: ItemDeAprovacao) => void;
 }) {
-  if (pedido.situacao !== 'pendente') return null;
-  if (impedimento !== null) return <p className="text-sm text-muted-foreground">{impedimento}</p>;
+  if (props.item.pedido.situacao !== 'pendente') return null;
+  if (props.impedimento !== null) return <p className="text-sm text-muted-foreground">{props.impedimento}</p>;
   return (
     <div className="flex flex-wrap justify-end gap-3">
       <Botao
         variante="secundario"
         onClick={() => {
-          decisoes.aoRejeitar(pedido);
+          props.aoRejeitar(props.item);
         }}
       >
         <X aria-hidden="true" className="size-4" />
@@ -56,7 +56,7 @@ function BotoesDaDecisao({
       </Botao>
       <Botao
         onClick={() => {
-          decisoes.aoAprovar(pedido);
+          props.aoAprovar(props.item);
         }}
       >
         <Check aria-hidden="true" className="size-4" />
@@ -66,20 +66,23 @@ function BotoesDaDecisao({
   );
 }
 
-function CartaoDoPedido(
-  props: Decisoes & {
-    readonly pedido: PedidoDeAprovacao;
-    readonly nomes: ReadonlyArray<NomeNaFazenda>;
-    readonly impedimento: string | null;
-  },
-) {
-  const { pedido, nomes } = props;
+function CartaoDoPedido(props: {
+  readonly item: ItemDeAprovacao;
+  readonly nomes: ReadonlyArray<NomeNaFazenda>;
+  readonly impedimento: string | null;
+  readonly aoAprovar: (item: ItemDeAprovacao) => void;
+  readonly aoRejeitar: (item: ItemDeAprovacao) => void;
+}) {
+  const { item, nomes } = props;
+  const { pedido } = item;
   const quem = (id: string | null) => nomes.find(({ usuarioId }) => usuarioId === id)?.nome ?? 'Pessoa';
+  const origem = item.origem === 'campo' ? ' · lançamento do campo' : '';
   return (
     <li className="flex flex-col gap-3 border border-border bg-card px-6 py-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">
           {ROTULO_DO_PEDIDO[pedido.tipo]} · {quem(pedido.solicitanteId)}
+          {origem}
         </p>
         <SeloDeStatus
           {...SELO[pedido.situacao]}
@@ -104,6 +107,39 @@ function CartaoDoPedido(
   );
 }
 
+function useDecisao(aoGravar: () => void) {
+  const { gestao } = useCasosDeUso();
+  const { fazendaId } = useFazendaDaSessao();
+  const { situacao, enviar } = useEnvio(aoGravar);
+  const decidirLancamento = gestao.decidirLancamento;
+  const decidir = (item: ItemDeAprovacao, comando: ComandoDoPedido) => {
+    if (item.origem === 'pedido') {
+      enviar(gestao.enviarAprovacao, { id: item.pedido.id, comando });
+      return;
+    }
+    if (decidirLancamento === undefined) return;
+    enviar(decidirLancamento, {
+      id: item.pedido.id,
+      comando: {
+        fazendaId,
+        decisao: comando.tipo === 'aprovar' ? 'aprovado' : 'rejeitado',
+        motivo: comando.tipo === 'rejeitar' ? comando.motivo : null,
+      },
+    });
+  };
+  return { situacao, decidir };
+}
+
+function itensDaLista(
+  pedidos: ReadonlyArray<PedidoDeAprovacao>,
+  lancamentos: ReadonlyArray<PedidoDeAprovacao>,
+): readonly ItemDeAprovacao[] {
+  return [
+    ...pedidos.map((pedido) => ({ origem: 'pedido' as const, pedido })),
+    ...lancamentos.map((pedido) => ({ origem: 'campo' as const, pedido })),
+  ];
+}
+
 function ListaDePedidos({
   leitura,
   filtro,
@@ -111,38 +147,39 @@ function ListaDePedidos({
   readonly leitura: ReturnType<typeof usePedidos>;
   readonly filtro: Filtro;
 }) {
-  const { gestao } = useCasosDeUso();
   const { papel } = useFazendaDaSessao();
-  const [rejeitado, setRejeitado] = useState<PedidoDeAprovacao | null>(null);
-  const { situacao, enviar } = useEnvio(() => {
+  const [rejeitado, setRejeitado] = useState<ItemDeAprovacao | null>(null);
+  const { situacao, decidir } = useDecisao(() => {
     setRejeitado(null);
     leitura.atualizar();
   });
   return (
     <ConteudoDaLeitura leitura={leitura} rotulo="Carregando os pedidos">
-      {({ pedidos, nomes, eu }) => {
-        const visiveis = pedidos.filter((pedido) => (pedido.situacao === 'pendente') === (filtro === 'pendentes'));
+      {({ pedidos, lancamentos, nomes, eu }) => {
+        const visiveis = itensDaLista(pedidos, lancamentos).filter(
+          (item) => (item.pedido.situacao === 'pendente') === (filtro === 'pendentes'),
+        );
         if (visiveis.length === 0) return <Vazio titulo="Nenhum pedido aqui">A equipe não pediu nada.</Vazio>;
         return (
           <>
             <AvisoDoEnvio situacao={situacao} />
             <ul className="grid gap-4 lg:grid-cols-2">
-              {visiveis.map((pedido) => (
+              {visiveis.map((item) => (
                 <CartaoDoPedido
-                  key={pedido.id}
-                  pedido={pedido}
+                  key={`${item.origem}:${item.pedido.id}`}
+                  item={item}
                   nomes={nomes}
-                  impedimento={porQueNaoDecide(pedido, eu, papel)}
+                  impedimento={porQueNaoDecide(item, eu, papel)}
                   aoRejeitar={setRejeitado}
-                  aoAprovar={({ id }) => {
-                    enviar(gestao.enviarAprovacao, { id, comando: { tipo: 'aprovar' } });
+                  aoAprovar={(escolhido) => {
+                    decidir(escolhido, { tipo: 'aprovar' });
                   }}
                 />
               ))}
             </ul>
             {rejeitado === null ? null : (
               <MotivoDaDecisao
-                titulo={rejeitado.titulo}
+                titulo={rejeitado.pedido.titulo}
                 rotulo="Motivo da rejeição"
                 confirmar="Confirmar rejeição"
                 situacao={situacao}
@@ -150,7 +187,7 @@ function ListaDePedidos({
                   setRejeitado(null);
                 }}
                 aoConfirmar={(motivo) => {
-                  enviar(gestao.enviarAprovacao, { id: rejeitado.id, comando: { tipo: 'rejeitar', motivo } });
+                  decidir(rejeitado, { tipo: 'rejeitar', motivo });
                 }}
               />
             )}

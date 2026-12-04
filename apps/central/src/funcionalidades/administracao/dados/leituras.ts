@@ -1,3 +1,4 @@
+import type { PedidoDeAprovacao } from '@central/dominio';
 import { sucesso } from '@central/dominio';
 import { useCallback } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
@@ -7,14 +8,19 @@ export function usePedidos(fazendaId: string) {
   const { gestao } = useCasosDeUso();
   return useLeitura(
     useCallback(async () => {
-      const [pedidos, nomes, eu] = await Promise.all([
+      const lerLancamentos = gestao.lerLancamentosAguardando;
+      const [pedidos, lancamentos, nomes, eu] = await Promise.all([
         gestao.lerPedidos(fazendaId),
+        lerLancamentos === undefined
+          ? Promise.resolve(sucesso<ReadonlyArray<PedidoDeAprovacao>>([]))
+          : lerLancamentos(fazendaId),
         gestao.lerNomes(fazendaId),
         gestao.quemSou(),
       ]);
       if (!pedidos.ok) return pedidos;
+      if (!lancamentos.ok) return lancamentos;
       if (!nomes.ok) return nomes;
-      return sucesso({ pedidos: pedidos.valor, nomes: nomes.valor, eu });
+      return sucesso({ pedidos: pedidos.valor, lancamentos: lancamentos.valor, nomes: nomes.valor, eu });
     }, [gestao, fazendaId]),
   );
 }
