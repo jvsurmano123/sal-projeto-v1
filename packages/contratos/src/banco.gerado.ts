@@ -256,6 +256,123 @@ export type Database = {
           },
         ];
       };
+      aprovacao_do_documento: {
+        Row: {
+          comentario_decisao: string | null;
+          comentario_solicitante: string | null;
+          criado_em: string;
+          decidido_em: string | null;
+          decidido_por: string | null;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          situacao: string;
+          solicitante_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comentario_decisao?: string | null;
+          comentario_solicitante?: string | null;
+          criado_em?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          documento_versao_id: string;
+          fazenda_id: string;
+          id: string;
+          situacao: string;
+          solicitante_id: string;
+        };
+        Update: {
+          comentario_decisao?: string | null;
+          comentario_solicitante?: string | null;
+          criado_em?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          documento_versao_id?: string;
+          fazenda_id?: string;
+          id?: string;
+          situacao?: string;
+          solicitante_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'aprovacao_do_documento_decidido_por_fk';
+            columns: ['decidido_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'aprovacao_do_documento_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'aprovacao_do_documento_solicitante_id_fk';
+            columns: ['solicitante_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'aprovacao_do_documento_versao_fk';
+            columns: ['documento_versao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'documento_versao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+        ];
+      };
+      area_integrada: {
+        Row: {
+          area_ha: number;
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          kg_ms_por_ha: number;
+          meses: NonNullable<Json>;
+          nome: string;
+          origem: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          area_ha: number;
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          kg_ms_por_ha: number;
+          meses: NonNullable<Json>;
+          nome: string;
+          origem: string;
+          tipo: string;
+        };
+        Update: {
+          area_ha?: number;
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          kg_ms_por_ha?: number;
+          meses?: NonNullable<Json>;
+          nome?: string;
+          origem?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'area_integrada_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       atribuicao_cliente: {
         Row: {
           cliente_id: string;

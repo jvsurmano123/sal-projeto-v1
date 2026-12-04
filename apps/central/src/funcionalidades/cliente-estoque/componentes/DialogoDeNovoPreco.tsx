@@ -11,17 +11,57 @@ function oQueFalta(preco: string, desde: string) {
   return null;
 }
 
-export function DialogoDeNovoPreco(props: {
+function dataIso(texto: string): string | null {
+  const partes = texto.trim().split('/');
+  if (partes.length !== 3) return null;
+  const [dia, mes, ano] = partes;
+  if (dia === undefined || mes === undefined || ano === undefined) return null;
+  return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+}
+
+function usePrecoNovo(props: {
   readonly precos: readonly PrecoDoClienteDaTelaDeEstoque[];
-  readonly aoFechar: () => void;
-  readonly aoConfirmar: () => void;
+  readonly aoConfirmar: (novo: PrecoDoClienteDaTelaDeEstoque) => void;
 }) {
   const [insumoId, setInsumoId] = useState(props.precos[0]?.id ?? '');
   const [preco, setPreco] = useState('');
   const [desde, setDesde] = useState('');
   const [fornecedor, setFornecedor] = useState('');
   const insumo = props.precos.find((candidato) => candidato.id === insumoId);
-  const falta = oQueFalta(preco, desde);
+  const confirmar = () => {
+    const valor = lerNumero(preco);
+    const iso = dataIso(desde);
+    if (valor === null || iso === null || insumo === undefined) return;
+    const fornecedorFinal = fornecedor.trim() === '' ? 'Máxima' : fornecedor.trim();
+    props.aoConfirmar({
+      ...insumo,
+      preco: valor,
+      valeDesdeIso: iso,
+      fornecedor: fornecedorFinal,
+      historico: [{ valeDesde: desde.trim(), preco: valor, fornecedor: fornecedorFinal }, ...insumo.historico],
+    });
+  };
+  return {
+    insumoId,
+    setInsumoId,
+    preco,
+    setPreco,
+    desde,
+    setDesde,
+    fornecedor,
+    setFornecedor,
+    insumo,
+    falta: oQueFalta(preco, desde),
+    confirmar,
+  };
+}
+
+export function DialogoDeNovoPreco(props: {
+  readonly precos: readonly PrecoDoClienteDaTelaDeEstoque[];
+  readonly aoFechar: () => void;
+  readonly aoConfirmar: (novo: PrecoDoClienteDaTelaDeEstoque) => void;
+}) {
+  const novo = usePrecoNovo(props);
   return (
     <Dialogo
       forma="modal"
@@ -33,39 +73,39 @@ export function DialogoDeNovoPreco(props: {
           <Botao variante="secundario" onClick={props.aoFechar}>
             Cancelar
           </Botao>
-          <Botao disabled={falta !== null} onClick={props.aoConfirmar}>
-            {falta ?? 'Salvar preço'}
+          <Botao disabled={novo.falta !== null} onClick={novo.confirmar}>
+            {novo.falta ?? 'Salvar preço'}
           </Botao>
         </>
       }
     >
       <Seletor
         rotulo="Insumo"
-        valor={insumoId}
-        aoMudar={setInsumoId}
+        valor={novo.insumoId}
+        aoMudar={novo.setInsumoId}
         opcoes={props.precos.map((item) => ({ valor: item.id, rotulo: item.insumo }))}
       />
       <NumeroComUnidade
         rotulo="Preço"
-        unidade={`R$ / ${insumo?.unidade ?? 't'}`}
+        unidade={`R$ / ${novo.insumo?.unidade ?? 't'}`}
         inputMode="decimal"
-        value={preco}
+        value={novo.preco}
         onChange={(evento) => {
-          setPreco(evento.target.value);
+          novo.setPreco(evento.target.value);
         }}
       />
       <CampoDeTexto
         rotulo="Vale desde (dd/mm/aaaa)"
-        value={desde}
+        value={novo.desde}
         onChange={(evento) => {
-          setDesde(evento.target.value);
+          novo.setDesde(evento.target.value);
         }}
       />
       <CampoDeTexto
         rotulo="Fornecedor"
-        value={fornecedor}
+        value={novo.fornecedor}
         onChange={(evento) => {
-          setFornecedor(evento.target.value);
+          novo.setFornecedor(evento.target.value);
         }}
       />
     </Dialogo>
