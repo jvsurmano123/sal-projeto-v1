@@ -24,7 +24,7 @@
 |---|---|---|
 | T-200 PBC | real | blocos sem base aparecem como sem base |
 | T-201 Linha do tempo | real | eventos, entregas, visitas, ações e alertas |
-| T-230 Mapa | aguarda decisão do dono | sem provedor de mapa; cadastro de pastos real |
+| T-230 Mapa | real (indisponível por falta de provedor) | "Indisponível: falta configurar o provedor de mapa"; cadastro de pastos real |
 | T-235 Áreas integradas e chuva | real | `area_integrada` e eventos `chuva` |
 | T-236 Análise de pastagens | real | pastos e avaliação de pasto |
 | T-240 Plano tático | real (leitura e gravação) | documento versionado |
@@ -52,7 +52,6 @@
 
 ## Aguarda decisão do dono
 
-- Provedor de mapa (T-230).
 - Provedor de clima (a PBC mostra `sem previsão`).
 - Fornecedor/tabela Máxima para preços e cotações.
 
