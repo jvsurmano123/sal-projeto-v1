@@ -29,9 +29,9 @@ export type AudioDaVoz = {
 export type RascunhoTranscrito = { readonly audio: AudioDaVoz; readonly rascunho: RascunhoDaVoz };
 
 export type TranscritorDaVoz = {
-  readonly comecar: () => Promise<boolean>;
-  readonly parar: (fazendaId: string, duracaoEmSegundos: number) => Promise<AudioDaVoz | null>;
-  readonly transcreverPendentes: (fazendaId: string, tela: string) => Promise<ReadonlyArray<RascunhoTranscrito>>;
+  readonly comecar?: () => Promise<boolean>;
+  readonly parar?: (fazendaId: string, duracaoEmSegundos: number) => Promise<AudioDaVoz | null>;
+  readonly transcreverPendentes?: (fazendaId: string, tela: string) => Promise<ReadonlyArray<RascunhoTranscrito>>;
   readonly transcrever: (tela: string, duracaoEmSegundos: number) => Promise<RascunhoDaVoz>;
 };
 
@@ -75,9 +75,9 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     observarCampo: cofre.observar,
     decidirLancamentoNoServidor: servidor.decidir,
     baixarFichaDaBatida: servidor.fichaDaBatida,
-    comecarGravacao: voz.comecar,
-    pararGravacao: voz.parar,
-    transcreverPendentes: voz.transcreverPendentes,
+    comecarGravacao: voz.comecar ?? (() => Promise.resolve(false)),
+    pararGravacao: voz.parar ?? (() => Promise.resolve(null)),
+    transcreverPendentes: voz.transcreverPendentes ?? (() => Promise.resolve([])),
     transcreverVoz: voz.transcrever,
     lerGuiasDoCampo: guias.lerGuias,
     conexao,

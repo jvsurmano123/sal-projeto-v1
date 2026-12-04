@@ -9,7 +9,6 @@ import { FormularioDaTransferencia } from './correcaoDaTransferencia.tsx';
 
 type Nascimento = Extract<LancamentoDoCampo, { tipo: 'nascimento' }>['payload'];
 type Morte = Extract<LancamentoDoCampo, { tipo: 'morte' }>['payload'];
-type Pesagem = Extract<LancamentoDoCampo, { tipo: 'pesagem' }>['payload'];
 
 function rotuloDaLinha(foto: PacoteDoCampo, loteId: string, linhaId: string): string {
   const linha = foto.lotes.find(({ id }) => id === loteId)?.composicao.find(({ id }) => id === linhaId);

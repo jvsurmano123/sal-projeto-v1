@@ -1,6 +1,6 @@
 import type { RascunhoDaVoz, RascunhoTranscrito, TranscritorDaVoz } from '@central/aplicacao';
 import { geradorDeIdDoAparelho } from '../ids.ts';
-import { transcritorDaVozExemplo } from '../memoria/transcritorDaVozExemplo.ts';
+import { transcritorDaVozExemplo } from './transcritorDaVozExemplo.ts';
 import type { BancoDoAparelho } from './bancoDoAparelho.ts';
 import { relogioDoAparelho } from '../relogio.ts';
 
