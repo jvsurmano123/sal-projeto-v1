@@ -1,0 +1,81 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { SENHA_LOCAL_DO_SEED } from '../../../../../../scripts/semear-banco.mjs';
+import { relogioDoAparelho } from '../../relogio.ts';
+import { criarClienteSupabase, type ClienteSupabase } from '../clienteSupabase.ts';
+import { criarLeitorDasEntregas } from './leitorDasEntregas.ts';
+import { criarLeitorDaEstrutura } from './leitorDaEstrutura.ts';
+import { criarLeitorDasDistribuicoes } from './leitorDasDistribuicoes.ts';
+import { criarLeitorDasRevisoes } from './leitorDasRevisoes.ts';
+import { criarLeitorDasVisitas } from './leitorDasVisitas.ts';
+import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
+
+function exigir(nome: string): string {
+  const valor = process.env[nome];
+  if (valor === undefined || valor === '') {
+    throw new Error(`O teste de integração precisa de ${nome} do Supabase local (pnpm -s banco:status -o env).`);
+  }
+  return valor;
+}
+
+async function entrarComo(email: string): Promise<ClienteSupabase> {
+  const cliente = criarClienteSupabase({ url: exigir('API_URL'), chavePublica: exigir('ANON_KEY') });
+  const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA_LOCAL_DO_SEED });
+  if (error !== null) throw new Error(`Não entrou como ${email}: ${error.message}`);
+  return cliente;
+}
+
+let cliente: ClienteSupabase;
+let fazendaId: string;
+
+beforeAll(async () => {
+  cliente = await entrarComo('admin@serradourada.test');
+  const fazenda = await cliente.from('fazenda').select('id').limit(1).maybeSingle();
+  if (fazenda.error !== null || fazenda.data === null) throw new Error('O seed não tem fazenda visível para o admin.');
+  fazendaId = fazenda.data.id;
+});
+
+describe('T-260 a T-283 · leitura real da página do cliente no Supabase local', () => {
+  it('T-260 · visitas e T-262 · alertas respondem com origem real', async () => {
+    const [visitas, alertas] = await Promise.all([
+      criarLeitorDasVisitas(cliente)(fazendaId),
+      criarLeitorDosAlertas(cliente)(fazendaId),
+    ]);
+    expect(visitas.ok && visitas.valor.origem).toBe('real');
+    expect(alertas.ok && alertas.valor.origem).toBe('real');
+  });
+
+  it('T-263 · revisões respondem com a fila e o contador de 30 dias', async () => {
+    const revisoes = await criarLeitorDasRevisoes({ cliente, relogio: relogioDoAparelho })(fazendaId);
+    expect(revisoes.ok).toBe(true);
+    if (!revisoes.ok) return;
+    expect(revisoes.valor.origem).toBe('real');
+    expect(Array.isArray(revisoes.valor.conteudo.itens)).toBe(true);
+    expect(revisoes.valor.conteudo.resolvidasEm30Dias).toBeGreaterThanOrEqual(0);
+  });
+
+  it('T-265 · o histórico lê as distribuições e os pastos sem distribuição do seed', async () => {
+    const distribuicoes = await criarLeitorDasDistribuicoes({ cliente, relogio: relogioDoAparelho })(fazendaId);
+    expect(distribuicoes.ok).toBe(true);
+    if (!distribuicoes.ok) return;
+    expect(distribuicoes.valor.origem).toBe('real');
+    expect(distribuicoes.valor.conteudo.pastosNoTotal).toBeGreaterThan(0);
+    expect(Array.isArray(distribuicoes.valor.conteudo.lancamentos)).toBe(true);
+  });
+
+  it('T-280 · a estrutura lê retiros e pastos do seed', async () => {
+    const estrutura = await criarLeitorDaEstrutura(cliente)(fazendaId);
+    expect(estrutura.ok).toBe(true);
+    if (!estrutura.ok) return;
+    expect(estrutura.valor.origem).toBe('real');
+    expect(estrutura.valor.conteudo.retiros.length).toBeGreaterThan(0);
+    expect(estrutura.valor.conteudo.pastos.length).toBeGreaterThan(0);
+  });
+
+  it('T-270 · entregas respondem com origem real mesmo sem entrega no seed', async () => {
+    const entregas = await criarLeitorDasEntregas({ cliente, relogio: relogioDoAparelho })(fazendaId);
+    expect(entregas.ok).toBe(true);
+    if (!entregas.ok) return;
+    expect(entregas.valor.origem).toBe('real');
+    expect(Array.isArray(entregas.valor.conteudo.entregas)).toBe(true);
+  });
+});
