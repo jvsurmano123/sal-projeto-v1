@@ -192,8 +192,9 @@ Resultados da rodada de 04/12 após o merge `2c5b6a57`:
 - Vitest da área alterada: 5 arquivos, 80 testes verdes.
 - `verificar:comentarios`: 2.097 arquivos sem comentário (ENG-199).
 - `deno task verificar`: 0 (nenhuma função alterada nesta rodada).
-- T-400 agora usa o leitor real (`inicioDaFazenda.ts`); T-271/272/273/601/604/612 mostram indisponível real.
+- T-400 agora usa o leitor real (`inicioDaFazenda.ts`); T-271/272/273/601/604/612 mostram indisponível real; T-265 exporta CSV real.
 - T-265 exporta CSV real; a exclusão por estorno, T-270 (PDF/link), T-280 (retiro/pasto) e T-283 (KML/KMZ/GeoJSON) seguem pendentes.
+- Suíte completa da Central em 04/12, sem as flags do `.env.local`: 122 arquivos, 843 testes verdes; `verificar:comentarios` 2.134 arquivos; `deno task verificar` 0; `tsc -b` 0.
 
 ## Arquivos principais
 
