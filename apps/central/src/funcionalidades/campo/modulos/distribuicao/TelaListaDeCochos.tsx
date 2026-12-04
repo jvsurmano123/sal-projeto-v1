@@ -11,7 +11,9 @@ import { EstadoSemRetiro } from './apoio/EstadoSemRetiro.tsx';
 import { ResumoDaRota } from './apoio/ResumoDaRota.tsx';
 import { foiLancada, useRotaDoRetiro, type ItemDaRota } from './apoio/useRotaDoRetiro.ts';
 import { EscolherRetiro } from './EscolherRetiro.tsx';
+import { FormularioDeDistribuicao } from './FormularioDeDistribuicao.tsx';
 import { caminhoDaParada, chaveDaParada } from './apoio/caminhoDaParada.ts';
+import { useTelaGrande } from './apoio/useTelaGrande.ts';
 
 export const prancheta = 'T-510' as const;
 
@@ -69,6 +71,7 @@ function AtalhosDaDistribuicao({ base, aoTrocar }: { readonly base: string; read
 export function TelaListaDeCochos() {
   const rota = useRotaDoRetiro();
   const { fazendaId } = useFazendaNoCampo();
+  const telaGrande = useTelaGrande();
   const [trocando, setTrocando] = useState(false);
   const base = `/campo/${fazendaId}/distribuicao`;
   if (rota.tipo === 'sem_retiro_no_perfil') {
@@ -87,25 +90,40 @@ export function TelaListaDeCochos() {
       />
     );
   }
+  const proxima = rota.itens.find((item) => !foiLancada(item));
   return (
     <TelaDoCampo titulo="Distribuição" subtitulo={`${rota.retiroNome} · ${diaCurto(rota.dia)}`}>
-      {rota.itens.length === 0 ? (
-        <EstadoDoCampo icone={ListOrdered} titulo="Nenhum cocho para hoje neste retiro">
-          Não há cocho ligado a lote neste retiro. Fale com o consultor se isso estiver errado.
-        </EstadoDoCampo>
-      ) : (
-        <>
-          <ResumoDaRota itens={rota.itens} />
-          <SecaoDeCochos titulo="A fazer" itens={rota.itens.filter((item) => !foiLancada(item))} base={base} />
-          <SecaoDeCochos titulo="Feitos hoje" itens={rota.itens.filter(foiLancada)} base={base} />
-        </>
-      )}
-      <AtalhosDaDistribuicao
-        base={base}
-        aoTrocar={() => {
-          setTrocando(true);
-        }}
-      />
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="flex flex-col gap-4">
+          {rota.itens.length === 0 ? (
+            <EstadoDoCampo icone={ListOrdered} titulo="Nenhum cocho para hoje neste retiro">
+              Não há cocho ligado a lote neste retiro. Fale com o consultor se isso estiver errado.
+            </EstadoDoCampo>
+          ) : (
+            <>
+              <ResumoDaRota itens={rota.itens} />
+              <SecaoDeCochos titulo="A fazer" itens={rota.itens.filter((item) => !foiLancada(item))} base={base} />
+              <SecaoDeCochos titulo="Feitos hoje" itens={rota.itens.filter(foiLancada)} base={base} />
+            </>
+          )}
+          <AtalhosDaDistribuicao
+            base={base}
+            aoTrocar={() => {
+              setTrocando(true);
+            }}
+          />
+        </div>
+        {proxima === undefined || !telaGrande ? null : (
+          <div className="border-2 border-foreground bg-card p-4">
+            <FormularioDeDistribuicao
+              key={chaveDaParada(proxima.parada)}
+              parada={proxima.parada}
+              subtitulo={`${rota.retiroNome} · ${proxima.parada.cocho.nome}`}
+              modo="embutido"
+            />
+          </div>
+        )}
+      </div>
     </TelaDoCampo>
   );
 }

@@ -40,7 +40,7 @@ const ACAO_DE_PUBLICAR: Readonly<Record<TipoDoDocumentoDoNucleo, AcaoNaFazenda>>
 type LinhaDaVersao = { readonly id: string; readonly numero: number; readonly estado: string };
 type LinhaDaAprovacao = {
   readonly id: string;
-  readonly situacao: 'pendente' | 'aprovada' | 'devolvida';
+  readonly situacao: string;
   readonly decidido_por: string | null;
   readonly decidido_em: string | null;
 };
@@ -54,7 +54,8 @@ async function localizarDocumento(cliente: Cliente, pedido: PedidoDaAprovacao) {
     .select('id, requer_aprovacao')
     .eq('fazenda_id', pedido.fazendaId)
     .eq('tipo', pedido.tipo);
-  const comAno = pedido.tipo === 'carga_suporte' ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano);
+  const comAno =
+    pedido.tipo === 'carga_suporte' ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano ?? 0);
   const lido = await comAno.order('criado_em', { ascending: false }).limit(1).maybeSingle();
   if (lido.error !== null) return falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
   if (lido.data === null) return falha(falhaNaFuncao('regra', { codigo: 'documento_inexistente' }));
@@ -169,10 +170,14 @@ async function decidir(
   return sucesso(daLinha(decidida.data));
 }
 
+function situacaoConhecida(situacao: string): AprovacaoGravada['situacao'] {
+  return situacao === 'aprovada' ? 'aprovada' : situacao === 'devolvida' ? 'devolvida' : 'pendente';
+}
+
 function daLinha(linha: LinhaDaAprovacao): AprovacaoGravada {
   return {
     id: linha.id,
-    situacao: linha.situacao,
+    situacao: situacaoConhecida(linha.situacao),
     decididoPor: linha.decidido_por,
     decididoEm: linha.decidido_em,
   };

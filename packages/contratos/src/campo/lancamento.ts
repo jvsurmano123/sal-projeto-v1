@@ -73,6 +73,10 @@ export const esquemaDeDecidirLancamento = z.strictObject({
   eventoId: z.uuid(),
   decisao: z.enum(['aprovado', 'rejeitado']),
   motivo: z.string().trim().min(1).nullable(),
+  alocacao: z
+    .array(z.strictObject({ pastoId: z.uuid(), cabecas: z.number().int().positive() }))
+    .min(1)
+    .optional(),
 });
 
 export const esquemaDoLancamentoDecidido = z.strictObject({

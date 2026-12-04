@@ -21,7 +21,7 @@ const COR_DO_SELO: Readonly<Record<Tom, string>> = {
 
 function Selo({ tom, children }: { readonly tom: Tom; readonly children: ReactNode }) {
   return (
-    <span className={cn('shrink-0 rounded-[3px] px-2 py-0.75 text-[13px] leading-4 font-semibold', COR_DO_SELO[tom])}>
+    <span className={cn('shrink-0 rounded-[3px] px-2 py-0.75 text-base leading-4 font-semibold', COR_DO_SELO[tom])}>
       {children}
     </span>
   );
@@ -43,7 +43,7 @@ function tamanho(bytes: number): string {
 
 function Linha({ rotulo, valor }: { readonly rotulo: string; readonly valor: number }) {
   return (
-    <div className="flex justify-between text-[15px] leading-5.5 tabular-nums">
+    <div className="flex justify-between text-base leading-5.5 tabular-nums">
       <dt>{rotulo}</dt>
       <dd>{numero(valor)}</dd>
     </div>
@@ -63,7 +63,7 @@ function Item({
     <div className="flex min-h-16 items-center gap-3 border-b border-border px-4 py-3">
       <div className="flex grow flex-col">
         <h2 className="font-body text-base leading-5 font-semibold">{titulo}</h2>
-        <p className="text-[15px] leading-4.5">{detalhe}</p>
+        <p className="text-base leading-4.5">{detalhe}</p>
       </div>
       {children}
     </div>
@@ -116,8 +116,8 @@ function BlocoDoQueFalta({ faltas }: { readonly faltas: ReadonlyArray<string> })
       </p>
       {pronto ? null : (
         <>
-          <p className="text-[15px] leading-4.5 font-semibold">O que falta:</p>
-          <ul className="flex flex-col gap-1 text-[15px] leading-5">
+          <p className="text-base leading-4.5 font-semibold">O que falta:</p>
+          <ul className="flex flex-col gap-1 text-base leading-5">
             {faltas.map((falta) => (
               <li key={falta}>{`• ${falta}`}</li>
             ))}
@@ -141,7 +141,7 @@ function DadosNoAparelho() {
         </h2>
         <Selo tom={deHoje ? 'ok' : 'atencao'}>{deHoje ? 'De hoje' : 'Antigo'}</Selo>
       </div>
-      <p className="text-[15px] leading-5">{`Último pacote: ${diaCurto(diaDoPacote(campo))} às ${horaCurta(campo.baixadoEm)}`}</p>
+      <p className="text-base leading-5">{`Último pacote: ${diaCurto(diaDoPacote(campo))} às ${horaCurta(campo.baixadoEm)}`}</p>
       <dl className="flex flex-col gap-0.5">
         <Linha rotulo="Pastos" valor={foto.pastos.length} />
         <Linha rotulo="Lotes" valor={foto.lotes.filter(({ ativo }) => ativo).length} />
@@ -175,7 +175,7 @@ function ProtecaoDosDados({
         </h2>
         <SeloDaChecagem checagem={aparelho.protegido} />
       </div>
-      <p className="text-[15px] leading-5">{`${texto}${uso}`}</p>
+      <p className="text-base leading-5">{`${texto}${uso}`}</p>
       {aparelho.protegido === 'nao' ? (
         <button
           type="button"
@@ -215,7 +215,7 @@ export function TelaProntoParaOCampo() {
             titulo="Envios pendentes"
             detalhe={`${String(prontidao.pendentes)} ${prontidao.pendentes === 1 ? 'registro aguardando' : 'registros aguardando'} envio`}
           >
-            <Link to={`${base}/pendencias`} className={cn('text-[15px] leading-4.5 font-semibold text-primary', FOCO)}>
+            <Link to={`${base}/pendencias`} className={cn('text-base leading-4.5 font-semibold text-primary', FOCO)}>
               Ver ›
             </Link>
           </Item>

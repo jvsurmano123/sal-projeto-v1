@@ -15,7 +15,7 @@ import {
 } from './estadoDaTransferencia.ts';
 
 export function useTransferencia() {
-  const { campo, fazendaId } = useFazendaNoCampo();
+  const { campo, fazendaId, online, sincronizar } = useFazendaNoCampo();
   const { lotes } = useLotesDoRebanho();
   const navegar = useNavigate();
   const decisao = useDecisaoDaAcao('transferir_entre_pastos');
@@ -29,8 +29,9 @@ export function useTransferencia() {
   const salvar = () => {
     if (origem === undefined) return;
     const destinos = destinosDoPayload(campo.foto, origem, estado);
-    void lancamento.enviar({ tipo: 'transferencia', payload: { loteId: origem.id, destinos } }).then(() => {
+    void lancamento.enviar({ tipo: 'transferencia', payload: { loteId: origem.id, destinos } }).then((salvo) => {
       irPara('resultado');
+      if (salvo !== null && online) void sincronizar();
     });
   };
   return {

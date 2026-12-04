@@ -38,6 +38,8 @@ export async function abrirComoConsultor(rota: string) {
     servidor: {
       lerPacote: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
       registrar: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+      decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+      fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
     },
     guarda: {
       lerUltimo: () => Promise.resolve(perfil),
@@ -52,7 +54,14 @@ export async function abrirComoConsultor(rota: string) {
         return `01900000-0000-7000-9000-${String(proximo).padStart(12, '0')}`;
       },
     },
-    voz: { transcrever: () => Promise.resolve({ transcricao: 'Texto de exemplo', campos: {}, exemplo: true }) },
+    voz: {
+      comecar: () => Promise.resolve(true),
+      parar: (_, duracaoEmSegundos) =>
+        Promise.resolve({ id: 'audio-1', duracaoEmSegundos, gravadoEm: '2026-12-03T12:00:00.000Z' }),
+      transcreverPendentes: () => Promise.resolve([]),
+      transcrever: () => Promise.resolve({ transcricao: 'Texto de exemplo', campos: {}, exemplo: true }),
+    },
+    guias: { lerGuias: () => Promise.resolve([]) },
     conexao: { estaOnline: () => false, estaEmWifi: () => false, observar: () => () => undefined },
   });
   const roteador = createMemoryRouter(rotasDoCampo(), { initialEntries: [`/campo/${I.fazenda}/${rota}`] });

@@ -25,7 +25,7 @@
 | T-200 PBC | real | blocos sem base aparecem como sem base |
 | T-201 Linha do tempo | real | eventos, entregas, visitas, ações e alertas |
 | T-230 Mapa | real (indisponível por falta de provedor) | "Indisponível: falta configurar o provedor de mapa"; cadastro de pastos real |
-| T-235 Áreas integradas e chuva | real | `area_integrada` e eventos `chuva` |
+| T-235 Áreas integradas e chuva | real (leitura) | `area_integrada` e eventos `chuva`; sem botão de criação enquanto não houver gravação |
 | T-236 Análise de pastagens | real | pastos e avaliação de pasto |
 | T-240 Plano tático | real (leitura e gravação) | documento versionado |
 | T-242 Metas | real (leitura e gravação) | padrão publicado + documento da fazenda |
@@ -63,7 +63,7 @@ Consequência esperada nas telas: T-235 e T-236 abrem em estado vazio real; T-24
 
 ## Não validado nesta rodada
 
-- A validação no banco de teste depende de o coordenador aplicar as migrations `20261204030000`, `20261204030100` e `20261204030200`.
+- As migrations `20261204030000`, `20261204030100` e `20261204030200` estão aplicadas no banco de teste (92 migrations, 81 tabelas no schema `central`, com `tabela_precos` aceito no CHECK de `documento`).
 - O caso negativo de R$ (perfil sem permissão) e o caso negativo de aprovação precisam ser exercitados no banco de teste.
 - O PostgREST do projeto de teste só expõe `public` e `graphql_public`: `Accept-Profile: central` devolve 406 PGRST106 e o app não faz login. Falta o coordenador expor o schema `central` no projeto `znbkwjirbxcnujlgzkfa` e publicar as Edge Functions `aprovar-documento` e `salvar-documento-do-cliente`.
 - O celular das telas de PAN, lotação, planejamento e tratos não foi reconferido nesta rodada.

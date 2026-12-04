@@ -1,10 +1,8 @@
 import type { DadosDeAreasEChuvaDaTelaDePastagem, PluviometroDaTelaDePastagem } from '@central/aplicacao';
-import { Botao, NumeroComUnidade, CampoDeTexto } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { Cartao, Dialogo, FiltroPorChips, PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { Cartao, FiltroPorChips, PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { AreasIntegradas } from '../componentes/AreasIntegradas.tsx';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
 import { GraficoDeChuva } from '../componentes/GraficoDeChuva.tsx';
 
 export const prancheta = 'T-235' as const;
@@ -69,51 +67,10 @@ function Chuva({ conteudo }: { readonly conteudo: DadosDeAreasEChuvaDaTelaDePast
 }
 
 function Corpo({ conteudo }: { readonly conteudo: DadosDeAreasEChuvaDaTelaDePastagem }) {
-  const [nova, setNova] = useState<'sim' | 'nao'>('nao');
-  const [simulado, setSimulado] = useState<'sim' | 'nao'>('nao');
   return (
     <>
-      <AreasIntegradas
-        areas={conteudo.areas}
-        aoNovaArea={() => {
-          setNova('sim');
-        }}
-      />
+      <AreasIntegradas areas={conteudo.areas} />
       <Chuva conteudo={conteudo} />
-      <AvisoSimulado ativo={simulado} />
-      {nova === 'sim' ? (
-        <Dialogo
-          forma="modal"
-          titulo="Nova área integrada"
-          aoFechar={() => {
-            setNova('nao');
-          }}
-          rodape={
-            <>
-              <Botao
-                variante="secundario"
-                onClick={() => {
-                  setNova('nao');
-                }}
-              >
-                Cancelar
-              </Botao>
-              <Botao
-                onClick={() => {
-                  setNova('nao');
-                  setSimulado('sim');
-                }}
-              >
-                Salvar área
-              </Botao>
-            </>
-          }
-        >
-          <CampoDeTexto rotulo="Nome da área" />
-          <NumeroComUnidade rotulo="Área" unidade="ha" inputMode="decimal" />
-          <NumeroComUnidade rotulo="Produção" unidade="kg MS/ha" inputMode="numeric" />
-        </Dialogo>
-      ) : null}
     </>
   );
 }

@@ -31,44 +31,30 @@ describe('T-580 · ações', () => {
 });
 
 describe('T-590 · lançar falando', () => {
-  it('com sinal, parar a gravação mostra o rascunho como dados de exemplo e nada entra na fila', async () => {
+  it('sem provedor configurado mostra o estado indisponível e não simula gravação', async () => {
     const { cofre } = await abrir('voz?tela=chuva', { online: true });
-    fireEvent.click(await screen.findByRole('button', { name: 'Começar a gravar' }));
-    expect(screen.getByText('Gravando · 0:00')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Parar de gravar' }));
-    expect(await screen.findByText('Preenchido pela voz · confira')).toBeTruthy();
-    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Exemplo · não lança nada' }));
+    expect(await screen.findByText('Indisponível: falta configurar o provedor de voz')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Começar a gravar' })).toBeNull();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
     expect((await cofre.lerFila(I.fazenda)).length).toBe(0);
   });
 
-  it('sem sinal, o áudio fica guardado e vira rascunho quando conectar', async () => {
-    await abrir('voz?tela=chuva', { online: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Começar a gravar' }));
-    expect(screen.getByText(/Sem sinal: o áudio fica guardado/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Parar de gravar' }));
-    expect(await screen.findByText(/vira rascunho quando conectar/)).toBeTruthy();
-  });
-
-  it('Corrigir abre o formulário da tela', async () => {
-    const { roteador } = await abrir('voz?tela=chuva', { online: true });
-    fireEvent.click(await screen.findByRole('button', { name: 'Começar a gravar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Parar de gravar' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Corrigir' }));
-    expect(roteador.state.location.pathname).toBe(`/campo/${I.fazenda}/pasto/chuva`);
+  it('sem sinal o estado indisponível continua igual e nada entra na fila', async () => {
+    const { cofre } = await abrir('voz?tela=chuva', { online: false });
+    expect(await screen.findByText('Indisponível: falta configurar o provedor de voz')).toBeTruthy();
+    expect((await cofre.lerFila(I.fazenda)).length).toBe(0);
   });
 });
 
 describe('T-591 · como fazer', () => {
-  it('sem sinal avisa que os guias precisam de internet', async () => {
+  it('sem sinal avisa que o guia precisa de internet e não inventa exemplo', async () => {
     await abrir('como-fazer', { online: false });
     expect(await screen.findByText(/precisa de sinal/)).toBeTruthy();
-    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 
-  it('com sinal abre o guia e mostra os passos de exemplo', async () => {
+  it('sem POP cadastrado mostra o estado vazio real', async () => {
     await abrir('como-fazer', { online: true });
-    fireEvent.click(await screen.findByRole('button', { name: /Como ler o pluviômetro/ }));
-    expect(screen.getByRole('region', { name: 'Como ler o pluviômetro' })).toBeTruthy();
+    expect(await screen.findByText('Nenhum POP cadastrado')).toBeTruthy();
   });
 });

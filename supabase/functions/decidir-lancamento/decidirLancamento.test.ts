@@ -40,4 +40,10 @@ Deno.test('D-055 · decidir-lancamento', async (t) => {
     trocarPerfil('capataz');
     assert.equal((await chamarFuncao(funcao, pedido)).status, 403);
   });
+
+  await t.step('D-055 · o gerente não aprova compra, venda e abate do campo', async () => {
+    const { funcao, pedido, trocarPerfil } = await comVendaPendente();
+    trocarPerfil('gerente');
+    assert.equal((await chamarFuncao(funcao, pedido)).status, 403);
+  });
 });

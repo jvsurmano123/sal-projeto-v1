@@ -22,7 +22,7 @@ export function SeloDaFila({ situacao }: { readonly situacao: SituacaoNaFila }) 
   const { texto, cor, icone: Icone } = SELO[situacao];
   return (
     <span
-      className={cn('inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-sm leading-4.5 font-semibold', cor)}
+      className={cn('inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-base leading-4.5 font-semibold', cor)}
     >
       <Icone aria-hidden="true" size={16} strokeWidth={2} />
       {texto}

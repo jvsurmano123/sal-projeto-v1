@@ -1,4 +1,4 @@
-import { criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
+import { criarGeradorDeIdEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
 import { AGORA_NO_CAMPO, criarLancamentosEmMemoria } from '@central/aplicacao/testes/lancamentosEmMemoria.ts';
 import type { PerfilDaFazenda } from '@central/dominio';
 import { IDS_DO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
@@ -9,7 +9,11 @@ export function montarServidorDoCampoEmMemoria(perfilInicial: PerfilDaFazenda) {
   let perfil = perfilInicial;
   const servidor = ligarLancamentosDoCampo(
     (usuarioId) => Promise.resolve({ ...usuarioDoCampo(perfil, [IDS_DO_CAMPO.retiroNorte]), id: usuarioId }),
-    { lancamentos, relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO) },
+    {
+      lancamentos,
+      relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
+      ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
+    },
   );
   return {
     lancamentos,

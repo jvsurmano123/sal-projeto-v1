@@ -6,8 +6,11 @@ type Avaliacao = PayloadsDoCampo['avaliacao_pasto'];
 export type RascunhoDaAvaliacao = {
   readonly pastoId: string;
   readonly condicao: Avaliacao['condicao'];
+  readonly capim: string;
   readonly alturaCm: string;
   readonly infestacao: string;
+  readonly tipoInvasoras: string;
+  readonly areaInvasorasPct: string;
   readonly invasoras: string;
   readonly perfilInvasoras: Avaliacao['perfilInvasoras'];
   readonly soloExpostoPct: string;
@@ -22,8 +25,11 @@ export type RascunhoDaAvaliacao = {
 export const AVALIACAO_VAZIA: RascunhoDaAvaliacao = {
   pastoId: '',
   condicao: 'regular',
+  capim: '',
   alturaCm: '',
   infestacao: '0',
+  tipoInvasoras: '',
+  areaInvasorasPct: '',
   invasoras: '',
   perfilInvasoras: null,
   soloExpostoPct: '',
@@ -92,12 +98,20 @@ function textoOuNulo(texto: string): string | null {
   return texto.trim() === '' ? null : texto.trim();
 }
 
+export function epocaDoAno(dia: string): 'águas' | 'seca' {
+  const mes = Number(dia.slice(5, 7));
+  return mes >= 10 || mes <= 3 ? 'águas' : 'seca';
+}
+
 export function payloadDaAvaliacao(avaliacao: RascunhoDaAvaliacao): Avaliacao {
   return {
     pastoId: avaliacao.pastoId,
     condicao: avaliacao.condicao,
+    capim: textoOuNulo(avaliacao.capim),
     alturaCm: lerNumero(avaliacao.alturaCm),
     infestacao: Number(avaliacao.infestacao),
+    tipoInvasoras: textoOuNulo(avaliacao.tipoInvasoras),
+    areaInvasorasPct: lerNumero(avaliacao.areaInvasorasPct),
     soloExpostoPct: lerNumero(avaliacao.soloExpostoPct),
     invasoras: textoOuNulo(avaliacao.invasoras),
     perfilInvasoras: avaliacao.perfilInvasoras,

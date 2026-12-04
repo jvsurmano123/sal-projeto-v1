@@ -13,7 +13,7 @@ import {
   type Resultado,
   type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { Relogio } from '../../compartilhado/portas.ts';
+import type { GeradorDeId, Relogio } from '../../compartilhado/portas.ts';
 import type {
   DecisaoDoServidor,
   FalhaDaGravacaoDoLancamento,
@@ -26,6 +26,7 @@ import { tentarDeNovo } from './tentativas.ts';
 export type DependenciasDosLancamentos = {
   readonly lancamentos: RepositorioDosLancamentos;
   readonly relogio: Relogio;
+  readonly ids: GeradorDeId;
 };
 
 export type ComandoDeRegistrarLancamento = {

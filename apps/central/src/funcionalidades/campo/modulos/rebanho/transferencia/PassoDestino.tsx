@@ -5,7 +5,12 @@ import { Plus } from 'lucide-react';
 import { numero } from '../../../componentes/formatos.ts';
 import { AvisoDoRebanho } from '../componentes/AvisoDoRebanho.tsx';
 import { CartaoDeDestino } from './CartaoDeDestino.tsx';
-import { destinoVazio, somaDosDestinos, type EstadoDaTransferencia } from './estadoDaTransferencia.ts';
+import {
+  destinoVazio,
+  pastosBloqueados,
+  somaDosDestinos,
+  type EstadoDaTransferencia,
+} from './estadoDaTransferencia.ts';
 import { ModosDeDestino } from './ModosDeDestino.tsx';
 
 export type PropsPassoDestino = {
@@ -28,14 +33,27 @@ function SomaDosDestinos({ soma, total }: { readonly soma: number; readonly tota
         )}
       >
         <span className="font-semibold">Soma dos destinos</span>
-        <span
-          className={cn('font-bold tabular-nums', fecha && 'text-status-ok')}
-        >{`${numero(soma)} de ${numero(total)}${fecha ? ' ✓' : ''}`}</span>
+        <span className={cn('font-bold tabular-nums', fecha && 'text-status-ok')}>
+          {`${numero(soma)} de ${numero(total)}${fecha ? ' ✓' : ''}`}
+        </span>
       </p>
       {soma < total && soma > 0 ? (
         <AvisoDoRebanho tom="informativo">{`Os outros ${numero(total - soma)} cab ficam no pasto de origem.`}</AvisoDoRebanho>
       ) : null}
     </>
+  );
+}
+
+function AvisoDePastoBloqueado({ foto }: { readonly foto: PacoteDoCampo }) {
+  const bloqueados = pastosBloqueados(foto).flatMap((pastoId) => {
+    const pasto = foto.pastos.find(({ id }) => id === pastoId);
+    return pasto === undefined ? [] : [pasto.nome];
+  });
+  if (bloqueados.length === 0) return null;
+  return (
+    <AvisoDoRebanho tom="atencao">
+      {`${bloqueados.join(', ')} ${bloqueados.length === 1 ? 'está' : 'estão'} bloqueado(s) enquanto a transferência pendente não for decidida.`}
+    </AvisoDoRebanho>
   );
 }
 
@@ -50,6 +68,7 @@ export function PassoDestino({ foto, origem, dia, estado, aoMudar }: PropsPassoD
   };
   return (
     <div className="flex flex-col gap-2.5">
+      <AvisoDePastoBloqueado foto={foto} />
       <ModosDeDestino
         modo={estado.modo}
         total={total}

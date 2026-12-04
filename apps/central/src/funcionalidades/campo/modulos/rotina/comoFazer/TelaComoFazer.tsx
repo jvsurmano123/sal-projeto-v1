@@ -1,10 +1,12 @@
 import { BotaoDeCampo } from '@central/ui';
-import { BookOpen, FlaskConical } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useState } from 'react';
+import { EstadoDoCampo } from '../../../componentes/EstadoDoCampo.tsx';
 import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { EstadoSemSinal, MarcaDeLeitura, PassosDoGuia, VideoDoGuia } from './BlocosDoComoFazer.tsx';
-import { GUIAS_DE_EXEMPLO, type GuiaDeExemplo } from './guias.ts';
+import type { GuiaDeExemplo } from './guias.ts';
+import { useGuiasDoCampo } from './useGuiasDoCampo.ts';
 
 export const prancheta = 'T-591' as const;
 
@@ -12,15 +14,6 @@ type Leitura = { readonly guiaId: string; readonly marcado: boolean; readonly co
 
 function leituraDoGuia(leitura: Leitura | null, guia: GuiaDeExemplo | undefined): Leitura | null {
   return leitura !== null && leitura.guiaId === guia?.id ? leitura : null;
-}
-
-function SeloDeExemplo() {
-  return (
-    <p className="flex w-fit items-center gap-1.5 rounded-[3px] border border-dashed border-status-estimated bg-status-estimated-soft px-2.5 py-1 text-base font-semibold text-status-estimated">
-      <FlaskConical aria-hidden="true" size={16} />
-      Dados de exemplo
-    </p>
-  );
 }
 
 function RodapeDaLeitura({ atual, aoConfirmar }: { readonly atual: Leitura | null; readonly aoConfirmar: () => void }) {
@@ -39,14 +32,15 @@ function RodapeDaLeitura({ atual, aoConfirmar }: { readonly atual: Leitura | nul
 
 type PropsDaLista = {
   readonly online: boolean;
+  readonly guias: ReadonlyArray<GuiaDeExemplo>;
   readonly escolhido: string | undefined;
   readonly aoEscolher: (id: string) => void;
 };
 
-function ListaDeGuias({ online, escolhido, aoEscolher }: PropsDaLista) {
+function ListaDeGuias({ online, guias, escolhido, aoEscolher }: PropsDaLista) {
   return (
     <ul aria-label="Guias" className="flex flex-col gap-2">
-      {GUIAS_DE_EXEMPLO.map(({ id, titulo, duracao }) => (
+      {guias.map(({ id, titulo, duracao }) => (
         <li key={id}>
           <button
             type="button"
@@ -60,7 +54,7 @@ function ListaDeGuias({ online, escolhido, aoEscolher }: PropsDaLista) {
             <BookOpen aria-hidden="true" size={24} className="shrink-0" />
             <span className="flex min-w-0 grow flex-col">
               <span className="text-lg leading-6 font-semibold">{titulo}</span>
-              <span className="text-base">{online ? duracao : 'só online'}</span>
+              <span className="text-base">{online ? (duracao === '' ? 'POP' : duracao) : 'só online'}</span>
             </span>
           </button>
         </li>
@@ -78,7 +72,7 @@ type PropsDoGuia = {
 function GuiaAberto({ guia, marcado, aoAlternar }: PropsDoGuia) {
   return (
     <>
-      <VideoDoGuia duracao={guia.duracao} />
+      {guia.duracao === '' ? null : <VideoDoGuia duracao={guia.duracao} />}
       <PassosDoGuia guia={guia} />
       <MarcaDeLeitura marcado={marcado} aoAlternar={aoAlternar} />
       <p className="text-base leading-5">A Máxima e o gerente veem quem já leu. Conta no índice de execução.</p>
@@ -88,40 +82,59 @@ function GuiaAberto({ guia, marcado, aoAlternar }: PropsDoGuia) {
 
 export function TelaComoFazer() {
   const { online } = useFazendaNoCampo();
-  const [escolhido, setEscolhido] = useState(GUIAS_DE_EXEMPLO[0]?.id);
+  const { guias, carregando } = useGuiasDoCampo(online ? 'online' : 'offline');
+  const [escolhido, setEscolhido] = useState<string | undefined>(undefined);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
-  const guia = GUIAS_DE_EXEMPLO.find(({ id }) => id === escolhido);
+  const escolhidoAgora = escolhido ?? guias[0]?.id;
+  const guia = guias.find(({ id }) => id === escolhidoAgora);
   const atual = leituraDoGuia(leitura, guia);
-  const aberto = online ? guia : undefined;
-
+  const lista = <ListaDeGuias online={online} guias={guias} escolhido={escolhidoAgora} aoEscolher={setEscolhido} />;
+  if (!online) {
+    return (
+      <TelaDoCampo titulo="Como fazer" subtitulo="Passo a passo da Máxima">
+        <EstadoSemSinal />
+      </TelaDoCampo>
+    );
+  }
+  if (carregando) {
+    return (
+      <TelaDoCampo titulo="Como fazer" subtitulo="Passo a passo da Máxima">
+        <EstadoDoCampo icone={BookOpen} titulo="Carregando os POPs">
+          Buscando a versão vigente no banco.
+        </EstadoDoCampo>
+      </TelaDoCampo>
+    );
+  }
+  if (guia === undefined) {
+    return (
+      <TelaDoCampo titulo="Como fazer" subtitulo="Passo a passo da Máxima">
+        <EstadoDoCampo icone={BookOpen} titulo="Nenhum POP cadastrado">
+          Quando o consultor publicar um POP ou guia, ele aparece aqui.
+        </EstadoDoCampo>
+      </TelaDoCampo>
+    );
+  }
   return (
     <TelaDoCampo
-      titulo={aberto === undefined ? 'Como fazer' : `Como fazer · ${aberto.assunto}`}
-      subtitulo={aberto === undefined ? 'Passo a passo da Máxima' : aberto.referencia}
+      titulo={`Como fazer · ${guia.assunto}`}
+      subtitulo={guia.referencia}
       rodape={
-        aberto === undefined ? undefined : (
-          <RodapeDaLeitura
-            atual={atual}
-            aoConfirmar={() => {
-              setLeitura({ guiaId: aberto.id, marcado: true, confirmada: true });
-            }}
-          />
-        )
-      }
-    >
-      <SeloDeExemplo />
-      {aberto === undefined ? (
-        <EstadoSemSinal />
-      ) : (
-        <GuiaAberto
-          guia={aberto}
-          marcado={atual?.marcado === true}
-          aoAlternar={() => {
-            setLeitura({ guiaId: aberto.id, marcado: atual?.marcado !== true, confirmada: false });
+        <RodapeDaLeitura
+          atual={atual}
+          aoConfirmar={() => {
+            setLeitura({ guiaId: guia.id, marcado: true, confirmada: true });
           }}
         />
-      )}
-      <ListaDeGuias online={online} escolhido={escolhido} aoEscolher={setEscolhido} />
+      }
+    >
+      <GuiaAberto
+        guia={guia}
+        marcado={atual?.marcado === true}
+        aoAlternar={() => {
+          setLeitura({ guiaId: guia.id, marcado: atual?.marcado !== true, confirmada: false });
+        }}
+      />
+      {lista}
     </TelaDoCampo>
   );
 }

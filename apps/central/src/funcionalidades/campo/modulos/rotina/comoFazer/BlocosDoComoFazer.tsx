@@ -18,18 +18,65 @@ export function VideoDoGuia({ duracao }: { readonly duracao: string }) {
   );
 }
 
+type BlocoDaFicha = NonNullable<GuiaDeExemplo['blocos']>[number];
+type BlocoNumerado = { readonly bloco: BlocoDaFicha; readonly passo: number };
+
+function numerarBlocos(blocos: ReadonlyArray<BlocoDaFicha>): ReadonlyArray<BlocoNumerado> {
+  return blocos.reduce<{ readonly itens: ReadonlyArray<BlocoNumerado>; readonly passo: number }>(
+    (atual, bloco) => {
+      const passo = bloco.tipo === 'passo' ? atual.passo + 1 : atual.passo;
+      return { itens: [...atual.itens, { bloco, passo }], passo };
+    },
+    { itens: [], passo: 0 },
+  ).itens;
+}
+
+function BlocosDoProcedimento({ blocos }: { readonly blocos: ReadonlyArray<BlocoDaFicha> }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {numerarBlocos(blocos).map(({ bloco, passo }, indice) => {
+        if (bloco.tipo === 'atencao')
+          return (
+            <p
+              key={`${String(indice)}-atencao`}
+              className="border-l-3 border-status-warning bg-status-warning-soft p-3 text-base leading-5.5"
+            >
+              {bloco.texto}
+            </p>
+          );
+        if (bloco.tipo === 'texto')
+          return (
+            <p key={`${String(indice)}-texto`} className="text-base leading-5.5">
+              {bloco.texto}
+            </p>
+          );
+        return (
+          <p key={`${String(indice)}-passo`} className="text-base leading-5.5">
+            <span className="font-bold">{`${String(passo)}.`}</span>
+            {` ${bloco.texto}`}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function PassosDoGuia({ guia }: { readonly guia: GuiaDeExemplo }) {
   return (
     <section aria-label={guia.titulo} className="flex flex-col gap-3.5">
       <h2 className="font-display text-titulo-2 font-semibold">{guia.titulo}</h2>
-      <ol className="flex flex-col gap-2.5">
-        {guia.passos.map((passo, indice) => (
-          <li key={passo} className="text-base leading-5.5">
-            <span className="font-bold">{`${String(indice + 1)}.`}</span>
-            {` ${passo}`}
-          </li>
-        ))}
-      </ol>
+      {guia.blocos === undefined ? (
+        <ol className="flex flex-col gap-2.5">
+          {guia.passos.map((passo, indice) => (
+            <li key={passo} className="text-base leading-5.5">
+              <span className="font-bold">{`${String(indice + 1)}.`}</span>
+              {` ${passo}`}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <BlocosDoProcedimento blocos={guia.blocos} />
+      )}
     </section>
   );
 }

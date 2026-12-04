@@ -92,6 +92,7 @@ export type PayloadsDoCampo = {
   readonly desmama: {
     readonly loteId: string;
     readonly loteDestinoId: string | null;
+    readonly novoNome?: string | null | undefined;
     readonly linhas: ReadonlyArray<LinhaQueSai & { readonly categoriaParaId: string }>;
   };
   readonly mudanca_categoria: {
@@ -125,8 +126,11 @@ export type PayloadsDoCampo = {
   readonly avaliacao_pasto: {
     readonly pastoId: string;
     readonly condicao: 'boa' | 'regular' | 'ruim';
+    readonly capim?: string | null | undefined;
     readonly alturaCm: number | null;
     readonly infestacao: number;
+    readonly tipoInvasoras?: string | null | undefined;
+    readonly areaInvasorasPct?: number | null | undefined;
     readonly soloExpostoPct: number | null;
     readonly invasoras: string | null;
     readonly perfilInvasoras: 'alta' | 'media' | 'baixa' | null;
@@ -146,7 +150,8 @@ export type PayloadsDoCampo = {
     readonly pastoId: string;
     readonly inicio: string;
     readonly fim: string;
-    readonly motivo: 'vedacao' | 'reforma';
+    readonly motivo: 'vedacao' | 'reforma' | 'outro';
+    readonly motivoOutro?: string | null | undefined;
   };
   readonly aplicacao_sanitaria: { readonly itemId: string; readonly loteId: string; readonly cabecas: number };
   readonly trato_executado: {
