@@ -89,7 +89,7 @@ export function CartaoDaPendencia({ item, acoes }: { readonly item: ItemDaFila; 
       <div className="flex items-start justify-between gap-2">
         <span className="flex flex-col">
           <span className="text-[17px] leading-5.5 font-semibold">{titulo}</span>
-          <span className="text-[15px] leading-5 tabular-nums">{detalhe}</span>
+          <span className="text-base leading-5 tabular-nums">{detalhe}</span>
         </span>
         <SeloDaFila situacao={item.situacao} />
       </div>

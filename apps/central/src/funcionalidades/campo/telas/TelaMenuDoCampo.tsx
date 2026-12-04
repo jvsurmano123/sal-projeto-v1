@@ -37,7 +37,7 @@ function Textos({
       <span className="text-[17px] leading-5.5 font-semibold">{titulo}</span>
       <span
         className={cn(
-          'text-sm leading-4.5',
+          'text-base leading-4.5',
           tom === 'ok' && 'font-semibold text-status-ok',
           tom === 'atencao' && 'font-semibold text-status-warning',
         )}
@@ -61,7 +61,7 @@ function CabecalhoDoMenu({ voltarPara }: { readonly voltarPara: string }) {
         <h1 className="font-body truncate text-[17px] leading-5.5 font-semibold">
           {perfil.nome ?? perfil.email.split('@')[0]}
         </h1>
-        <p className="truncate text-[15px] leading-5">
+        <p className="truncate text-base leading-5">
           {retiro === undefined ? papelPorExtenso : `${papelPorExtenso} · ${retiro}`}
         </p>
       </div>
@@ -141,7 +141,7 @@ function OpcaoDeTema({ valor, rotulo }: { readonly valor: TemaDoCampo; readonly 
         escolherTema(valor);
       }}
       className={cn(
-        'min-h-11 px-2.5 text-sm leading-4.5 font-semibold',
+        'min-h-11 px-2.5 text-base leading-4.5 font-semibold',
         FOCO,
         tema === valor ? 'bg-foreground text-background' : 'text-foreground',
       )}
@@ -207,7 +207,7 @@ function Sair({ naoEnviados }: { readonly naoEnviados: number }) {
         {saindo ? 'Saindo…' : 'Sair'}
       </button>
       {naoEnviados > 0 ? (
-        <p className="text-sm leading-4.5">
+        <p className="text-base leading-4.5">
           {`Você tem ${String(naoEnviados)} ${naoEnviados === 1 ? 'lançamento não enviado' : 'lançamentos não enviados'}. Se sair agora, eles ficam guardados neste aparelho e sobem quando você entrar de novo.`}
         </p>
       ) : null}
@@ -232,7 +232,7 @@ export function TelaMenuDoCampo() {
         <ItemDeLink para={`${base}/pendencias`} icone={<CloudUpload aria-hidden="true" size={24} />}>
           <Textos titulo="Pendências de envio" detalhe={resumoDasPendencias(prontidao)} />
           {prontidao.problemas > 0 ? (
-            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-destructive px-2 text-sm leading-4.5 font-bold text-primary-foreground tabular-nums">
+            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-destructive px-2 text-base leading-4.5 font-bold text-primary-foreground tabular-nums">
               {prontidao.problemas}
             </span>
           ) : null}

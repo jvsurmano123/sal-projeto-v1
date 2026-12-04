@@ -43,7 +43,7 @@ export function FilaDeFotos() {
           {enviando ? 'Enviando…' : 'Enviar agora'}
         </button>
       ) : (
-        <span className="shrink-0 text-sm leading-5">só no Wi-Fi</span>
+        <span className="shrink-0 text-base leading-5">só no Wi-Fi</span>
       )}
     </div>
   );
