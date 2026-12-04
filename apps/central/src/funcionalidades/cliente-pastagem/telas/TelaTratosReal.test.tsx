@@ -66,7 +66,7 @@ function abrirComGravador(recusa?: string) {
 
 async function adicionarOperacao() {
   fireEvent.click(await screen.findByRole('button', { name: 'Nova operação' }));
-  const dialogo = screen.getByRole('dialog');
+  const dialogo = await screen.findByRole('dialog');
   fireEvent.change(within(dialogo).getByLabelText('Operação'), { target: { value: 'Gessagem nov/26' } });
   fireEvent.change(within(dialogo).getByLabelText('Dose'), { target: { value: '900' } });
   fireEvent.change(within(dialogo).getByLabelText('Mês'), { target: { value: '11' } });
@@ -111,7 +111,7 @@ describe('T-233 · tratos culturais com o Núcleo', () => {
   it('editar a operação existente mantém o id e salva a dose nova', async () => {
     const { salvos } = abrirComGravador();
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Calagem' }));
-    const dialogo = screen.getByRole('dialog');
+    const dialogo = await screen.findByRole('dialog');
     expect(within(dialogo).getByLabelText<HTMLInputElement>('Operação').value).toBe('Calagem');
     fireEvent.change(within(dialogo).getByLabelText('Dose'), { target: { value: '1500' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar ao rascunho' }));
@@ -147,7 +147,7 @@ describe('T-233 · tratos culturais com o Núcleo', () => {
   it('dose vazia não entra no rascunho', async () => {
     abrirComGravador();
     fireEvent.click(await screen.findByRole('button', { name: 'Nova operação' }));
-    const dialogo = screen.getByRole('dialog');
+    const dialogo = await screen.findByRole('dialog');
     fireEvent.change(within(dialogo).getByLabelText('Operação'), { target: { value: 'Roçada' } });
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar ao rascunho' }));
     expect(within(dialogo).getByRole('alert').textContent).toBe('Informe a dose em kg por hectare (maior que zero).');
