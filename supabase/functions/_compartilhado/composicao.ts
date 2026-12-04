@@ -8,6 +8,7 @@ import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
+import { criarServidorDoDocumentoDoCliente } from './adaptadores/documentoDoClienteSupabase.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
 import {
   criarLeitorDeNutricaoSupabase,
@@ -59,6 +60,7 @@ import { ligarCadastroDosPastos, type ServidorDoCadastroDosPastos } from './cada
 import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } from './cadastroDoNucleo.ts';
 import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
+import type { ServidorDoDocumentoDoCliente } from './documentoDoCliente.ts';
 import { RecalculoRecusado } from './errosDaGravacao.ts';
 import { ligarLancamentosDoCampo, type ServidorDosLancamentos } from './lancamentosDoCampo.ts';
 import { ligarFichasDoCampo, type ServidorDasFichas } from './fichasDoCampo.ts';
@@ -212,6 +214,12 @@ export function comporDocumentosDoCliente(ambiente: AmbienteDoServidor = lerAmbi
     servidor: comporDocumentosDoNucleo(ambiente),
     relogio: relogioDoServidor,
   };
+}
+
+export function comporDocumentoDoCliente(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDoDocumentoDoCliente {
+  return criarServidorDoDocumentoDoCliente(criarClienteDoServidor(ambiente));
 }
 
 export function comporDocumentosDoNucleo(

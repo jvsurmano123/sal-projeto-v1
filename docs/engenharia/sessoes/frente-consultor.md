@@ -10,7 +10,7 @@ Toda a área deixou de usar dado de exemplo. As telas leem o banco `central` com
 
 - **T-210 Lotes**: lê `lote`, `lote_composicao`, `pasto`, `retiro` e `lote_cocho`; calcula cabeças, UA pela tabela publicada de categorias (D-906), peso médio só de linhas pesadas, última pesagem, suplemento/alvo do cocho e consumo planejado. Sem pesagem mostra "sem pesagem"; UA estimada mostra "≈".
 - **T-211 Detalhe do lote**: composição por categoria/sexo/era/raça, cochos com suplemento e instrução de 7 dias (peso do saco da configuração da fazenda, padrão 30 kg), GMD de período a partir de duas pesagens do livro de eventos, mortes do lote e linha do tempo.
-- **T-212 Projeção de rebanho**: lê o documento versionado `projecao_rebanho` (rascunho ou versão publicada). Sem documento, nasce do rebanho planejado do PAN publicado por categoria e mês. Salvar rascunho e publicar usam a Edge Function `guardar-documento-do-cliente`. **Padrão adotado, a confirmar pelo dono (D-075, D-076):** conteúdo da projeção = categorias e cabeças do `pan_rebanho_planejado`, com os índices sugeridos do protótipo (natalidade 78%, mortalidade de bezerros 3,5%, mortalidade de adultos 1,2%, desmama 76%, descarte 9%) e sem movimentos planejados iniciais.
+- **T-212 Projeção de rebanho**: lê o documento versionado `projecao_rebanho` (rascunho ou versão publicada). Sem documento, nasce do rebanho planejado do PAN publicado por categoria e mês. Salvar rascunho e publicar usam a Edge Function `salvar-documento-do-cliente` (porta única dos documentos do cliente). **Padrão adotado, a confirmar pelo dono (D-075, D-076):** conteúdo da projeção = categorias e cabeças do `pan_rebanho_planejado`, com os índices sugeridos do protótipo (natalidade 78%, mortalidade de bezerros 3,5%, mortalidade de adultos 1,2%, desmama 76%, descarte 9%) e sem movimentos planejados iniciais.
 - **T-213 Lotes encerrados**: lê `lote.situacao = 'encerrado'` e o evento `lote_encerrado` para data e motivo. Sem evento, data/motivo aparecem como "—".
 - **T-214 Cadastro em massa**: pastos ativos com ocupação por lote, nomes de lote em uso, categorias publicadas, raças da fazenda e suplementos ativos. A gravação continua fora desta entrega; o estado vazio é real.
 - **T-215 Históricos**: nascimentos por sexo, mortes, transferências e ajustes de contagem do livro de eventos, com mês, lote, pasto, autor e situação de envio.
@@ -60,7 +60,7 @@ Rodada no projeto `central-maxima-teste` com `apps/central/.env.local`, Playwrig
 | T-110 e T-008 | consultor A | passou: "Indisponível: falta configurar o provedor de IA" |
 | T-210 (negativo) | consultora B | passou: "Esta fazenda não está na sua carteira" |
 
-Pendente no banco de teste, porque dependem da faixa de migration nova e da publicação das Edge Functions novas (a main tem 35 funções; estas três são da branch): gravação de T-212, T-223 e T-224. Elas foram validadas no banco local semeado; o coordenador precisa aplicar `20261204050000` a `20261204059999` e publicar `guardar-documento-do-cliente`, `guardar-dieta-planejada` e `guardar-giro-de-confinamento` depois do merge.
+Pendente no banco de teste, porque dependem da faixa de migration nova e da publicação das Edge Functions novas (a main tem 35 funções; estas três são da branch): gravação de T-212, T-223 e T-224. Elas foram validadas no banco local semeado; o coordenador precisa aplicar `20261204050000` a `20261204059999` e publicar `guardar-dieta-planejada`, `guardar-giro-de-confinamento` e republicar `salvar-documento-do-cliente` (agora com `projecao_rebanho`) depois do merge.
 
 ## Migrations e funções novas
 
@@ -72,7 +72,7 @@ Faixa real desta frente: **20261204050000 a 20261204059999** (usadas: `202612040
   - `central.publicar_documento_do_cliente` fica na migration seguinte.
 - `supabase/migrations/20261204050100_central_indice_dieta_planejada_autor.sql`: índice da FK do autor da dieta.
 - `supabase/migrations/20261204050200_central_publica_documento_do_cliente_direto.sql`: publicação direta da projeção, sem passar pelo CASE do publicador do Núcleo.
-- Edge Functions: `guardar-documento-do-cliente`, `guardar-dieta-planejada`, `guardar-giro-de-confinamento`.
+- Edge Functions: `salvar-documento-do-cliente` (consolidada, com `projecao_rebanho`), `guardar-dieta-planejada`, `guardar-giro-de-confinamento`.
 - Nenhuma migration foi aplicada no banco de teste; o coordenador aplica depois do merge.
 
 ## Permissões e RLS
@@ -80,6 +80,19 @@ Faixa real desta frente: **20261204050000 a 20261204059999** (usadas: `202612040
 - Toda leitura nova filtra `fazenda_id` e roda sob o RLS de `vinculo_fazenda`; a política do segundo fator da equipe Máxima continua valendo (D-740).
 - Leitura e gravação: consultor A lê e grava na Serra Dourada; consultora B recebe lista vazia e as Edge Functions recusam escrita na fazenda da A.
 - A autorização das gravações reutiliza as ações `editar_pan` e `publicar_pan` para projeção, dieta e confinamento. **Padrão adotado, a confirmar pelo dono:** não foram criadas ações novas na matriz de D-058/D-715 nesta rodada.
+
+### Porta única `salvar-documento-do-cliente` · tipos por perfil
+
+A gravação de documento do cliente passa por uma só Edge Function. O tipo escolhe a ação da matriz; nada negado antes virou permitido.
+
+| Tipo | Rascunho | Publicação | Quem grava |
+|---|---|---|---|
+| `plano_tatico` | `editar_pan` | `publicar_pan` | consultor responsável e secundário no rascunho; só o responsável publica |
+| `metas` | `editar_pan` | `publicar_pan` | consultor responsável e secundário no rascunho; só o responsável publica |
+| `tabela_precos` | `completar_preco_da_entrada` | `completar_preco_da_entrada` | admin, gerente e dono; leitura e consultores negados |
+| `projecao_rebanho` | `editar_pan` | `publicar_pan` | consultor responsável e secundário no rascunho; só o responsável publica |
+
+A matriz tipo × perfil é exercitada em `salvarDocumentoDoCliente.test.ts` com consultor responsável, consultor secundário, consultora de outra carteira, admin, leitura e sem sessão. A trava de revisão e a publicação direta da projeção continuam no SQL (`salvar_rascunho_do_cliente` e `publicar_documento_do_cliente`, restritas a `projecao_rebanho`).
 
 ## Dúvidas para o dono
 
@@ -109,7 +122,7 @@ flock /var/lock/central-pesado.lock pnpm exec eslint apps/central/src/plataforma
   apps/central/src/app/composicao.ts apps/central/src/app/comandosDoCliente.ts \
   apps/central/src/funcionalidades/cliente-rebanho apps/central/src/funcionalidades/cliente-nutricao \
   apps/central/src/funcionalidades/consultor \
-  supabase/functions/guardar-documento-do-cliente supabase/functions/guardar-dieta-planejada \
+  supabase/functions/salvar-documento-do-cliente supabase/functions/guardar-dieta-planejada \
   supabase/functions/guardar-giro-de-confinamento supabase/functions/_compartilhado/paraJson.ts --max-warnings=0
 cd apps/central && flock /var/lock/central-pesado.lock pnpm exec vitest run --maxWorkers=2 \
   src/plataforma/supabase/cliente-rebanho src/plataforma/supabase/nutricaoDaPagina \
@@ -150,5 +163,5 @@ Ao terminar: `CENTRAL_BANCO_PROJETO=central-frente-consultor CENTRAL_BANCO_DESLO
 - `apps/central/src/funcionalidades/cliente-nutricao/{telas/TelaDietaPlanejada.tsx,telas/TelaConfinamento.tsx,componentes/EditorDaDieta.tsx,componentes/EditorDoGiro.tsx,componentes/FormularioDoGiro.tsx,componentes/giroDoFormulario.ts,dados/useGravacaoDoGiro.ts}`
 - `apps/central/src/funcionalidades/consultor/telas/{TelaAssistente,TelaAgentes}.tsx`
 - `apps/central/tests/nucleo/consultorReal.spec.ts`
-- `supabase/functions/{guardar-documento-do-cliente,guardar-dieta-planejada,guardar-giro-de-confinamento}/`
+- `supabase/functions/{salvar-documento-do-cliente,guardar-dieta-planejada,guardar-giro-de-confinamento}/`
 - `supabase/migrations/20261204050000_*`, `20261204050100_*`, `20261204050200_*`
