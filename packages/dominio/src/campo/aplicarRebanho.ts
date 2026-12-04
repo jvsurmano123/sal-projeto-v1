@@ -12,6 +12,7 @@ import {
   type ContextoDoFato,
 } from './apoio.ts';
 import type { ErroDoCampo, LinhaQueEntra, LinhaQueSai, PayloadsDoCampo } from './lancamento.ts';
+import { destinoDaMudanca } from './mudancaDeCategoria.ts';
 import type { LinhaDoLote, LoteDoCampo, PacoteDoCampo } from './pacoteDoCampo.ts';
 
 const CATEGORIA_DO_BEZERRO = { macho: 'bezerro_mamando', femea: 'bezerra_mamando' } as const;
@@ -111,26 +112,43 @@ export function aplicarPesagem(
 type MudancaDeCategoria = {
   readonly loteId: string;
   readonly loteDestinoId: string | null;
+  readonly novoNome?: string | null | undefined;
   readonly linhas: ReadonlyArray<LinhaQueSai & { readonly categoriaParaId: string }>;
 };
+
+function lotesDaMudanca(
+  pacote: PacoteDoCampo,
+  payload: MudancaDeCategoria,
+): Resultado<{ readonly lote: LoteDoCampo; readonly destino: LoteDoCampo }, ErroDoCampo> {
+  const lote = acharLote(pacote, payload.loteId);
+  if (lote === undefined) return recusar('lote_nao_encontrado', 'loteId');
+  const destino = acharLote(pacote, payload.loteDestinoId ?? payload.loteId);
+  return destino === undefined ? recusar('destino_invalido', 'loteDestinoId') : sucesso({ lote, destino });
+}
 
 export function aplicarMudancaDeCategoria(
   pacote: PacoteDoCampo,
   payload: MudancaDeCategoria,
   contexto: ContextoDoFato,
 ): AplicacaoNoPacote {
-  const lote = acharLote(pacote, payload.loteId);
-  const destino = acharLote(pacote, payload.loteDestinoId ?? payload.loteId);
-  if (lote === undefined) return recusar('lote_nao_encontrado', 'loteId');
-  if (destino === undefined) return recusar('destino_invalido', 'loteDestinoId');
+  const achados = lotesDaMudanca(pacote, payload);
+  if (!achados.ok) return achados;
+  const { lote, destino } = achados.valor;
+  const novoNome = (payload.novoNome ?? '').trim();
   const novas = linhasMudadas(pacote, { lote, linhas: payload.linhas }, contexto);
   if (!novas.ok) return novas;
   const tirado = tirarLinhas(lote, payload.linhas);
   if (!tirado.ok) return tirado;
-  const comOrigem = trocarLote(pacote, tirado.valor);
-  const alvo = destino.id === lote.id ? tirado.valor : destino;
-  const comDestino = trocarLote(comOrigem, { ...alvo, composicao: juntarLinhas(alvo.composicao, novas.valor) });
-  return sucesso(destino.id === lote.id ? comDestino : trocarLote(comDestino, encerrarSeVazio(tirado.valor)));
+  return destinoDaMudanca({
+    pacote,
+    lote,
+    destino,
+    tirado: tirado.valor,
+    novas: novas.valor,
+    novoNome,
+    criarNovo: payload.loteDestinoId === null && novoNome !== '' ? 'sim' : 'nao',
+    contexto,
+  });
 }
 
 function linhasMudadas(

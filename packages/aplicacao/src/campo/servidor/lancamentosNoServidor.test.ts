@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type FatoDoCampo, type UsuarioParaAutorizar } from '@central/dominio';
 import { IDS_DO_CAMPO as I, lancamentoDeTeste, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
-import { AGORA_NO_CAMPO, criarLancamentosEmMemoria, criarRelogioEmMemoria } from '../../testes/index.ts';
+import {
+  AGORA_NO_CAMPO,
+  criarGeradorDeIdEmMemoria,
+  criarLancamentosEmMemoria,
+  criarRelogioEmMemoria,
+} from '../../testes/index.ts';
 import { criarDecidirLancamento } from './decidirLancamento.ts';
 import { criarRegistrarLancamento } from './registrarLancamento.ts';
 
@@ -36,9 +41,13 @@ const TRANSFERENCIA: FatoDoCampo = {
 const OUTRO_USUARIO = '00000000-0000-4000-8018-000000000099';
 const admin: UsuarioParaAutorizar = { ...usuarioDoCampo('admin'), id: OUTRO_USUARIO };
 
-function montar() {
-  const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
-  const dependencias = { lancamentos, relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO) };
+function montar(pacote = pacoteDoCampoDeTeste({ versoes: {} })) {
+  const lancamentos = criarLancamentosEmMemoria(pacote);
+  const dependencias = {
+    lancamentos,
+    relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
+    ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
+  };
   return {
     lancamentos,
     registrar: criarRegistrarLancamento(dependencias),
@@ -132,8 +141,8 @@ describe('D-206 · D-713 · registrar lançamento do campo no servidor', () => {
 });
 
 describe('D-055 · D-207 · decidir lançamento', () => {
-  async function comTransferencia() {
-    const montado = montar();
+  async function comTransferencia(pacote = pacoteDoCampoDeTeste({ versoes: {} })) {
+    const montado = montar(pacote);
     const lancamento = lancamentoDeTeste(TRANSFERENCIA);
     expect(await montado.registrar(comando(lancamento))).toMatchObject({ valor: { situacao: 'aguardando_aprovacao' } });
     return { ...montado, pedido: { fazendaId: I.fazenda, eventoId: lancamento.id, motivo: null } };
@@ -169,6 +178,53 @@ describe('D-055 · D-207 · decidir lançamento', () => {
     expect(await decidir({ ...aprovar, usuario: usuarioDoCampo('gerente') })).toMatchObject({
       erro: { codigo: 'nao_pode_decidir_o_proprio_lancamento' },
     });
+  });
+
+  it('D-055 · o gerente não aprova compra, venda e abate do campo; o admin aprova', async () => {
+    const venda: FatoDoCampo = {
+      tipo: 'venda',
+      payload: {
+        loteId: I.loteGarrotes,
+        linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 10 }],
+        pesoVivoKg: null,
+        gta: null,
+      },
+    };
+    const { registrar, decidir, lancamentos } = montar();
+    const lancamento = lancamentoDeTeste(venda);
+    expect(await registrar(comando(lancamento))).toMatchObject({ valor: { situacao: 'aguardando_aprovacao' } });
+    const pedido = { fazendaId: I.fazenda, eventoId: lancamento.id, decisao: 'aprovado' as const, motivo: null };
+    const gerente = { ...usuarioDoCampo('gerente'), id: OUTRO_USUARIO };
+    expect(await decidir({ ...pedido, usuario: gerente })).toMatchObject({ erro: { codigo: 'acao_fora_do_perfil' } });
+    expect(await decidir({ ...pedido, usuario: admin })).toEqual({ ok: true, valor: 'aceito' });
+    expect(lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes)?.composicao[0]?.cabecas).toBe(90);
+  });
+
+  it('T-543 · aprovar com alocação cria o lote no pasto escolhido e rejeita o pedido original', async () => {
+    const pastoNovo = '00000000-0000-4000-8003-000000000099';
+    const pacote = pacoteDoCampoDeTeste({
+      versoes: {},
+      pastos: [
+        { id: I.pastoBuriti, nome: 'Buriti', retiroId: I.retiroNorte, areaHa: 40 },
+        { id: I.pastoIpe, nome: 'Ipê', retiroId: I.retiroNorte, areaHa: 35 },
+        { id: pastoNovo, nome: 'Mangueira', retiroId: I.retiroNorte, areaHa: 22 },
+      ],
+    });
+    const { decidir, lancamentos, pedido } = await comTransferencia(pacote);
+    const alocacao = [
+      { pastoId: I.pastoIpe, cabecas: 60 },
+      { pastoId: pastoNovo, cabecas: 40 },
+    ];
+
+    expect(await decidir({ ...pedido, usuario: admin, decisao: 'aprovado', alocacao })).toEqual({
+      ok: true,
+      valor: 'aceito',
+    });
+    const novo = lancamentos.pacoteAtual().lotes.find(({ pastoId }) => pastoId === pastoNovo);
+    expect(novo?.composicao).toMatchObject([{ cabecas: 40 }]);
+    expect(lancamentos.gravados().find(({ lancamento }) => lancamento.id === pedido.eventoId)?.situacao).toBe(
+      'rejeitado',
+    );
   });
 
   it('a revisão é do admin ou do consultor', async () => {

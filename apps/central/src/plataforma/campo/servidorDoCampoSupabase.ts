@@ -1,6 +1,17 @@
-import type { FalhaDeConexao, ResultadoDoEnvio, ServidorDoCampo } from '@central/aplicacao';
+import type {
+  ComandoDeDecisaoNoServidor,
+  ErroDaDecisaoNoServidor,
+  FalhaDeConexao,
+  FichaDaBatidaDoCampo,
+  FichaDaBatidaGerada,
+  ResultadoDoEnvio,
+  ServidorDoCampo,
+  SituacaoDecidida,
+} from '@central/aplicacao';
 import {
+  esquemaDaFichaDaBatida,
   esquemaDeRespostaDaFuncao,
+  esquemaDoLancamentoDecidido,
   esquemaDoPacoteDoCampo,
   esquemaDosEventosRegistrados,
   type EventoRegistradoNaResposta,
@@ -45,6 +56,42 @@ async function registrar(
   );
 }
 
+const esquemaDaDecisao = esquemaDeRespostaDaFuncao(esquemaDoLancamentoDecidido);
+
+async function decidir(
+  cliente: ClienteSupabase,
+  comando: ComandoDeDecisaoNoServidor,
+): Promise<Resultado<SituacaoDecidida, ErroDaDecisaoNoServidor>> {
+  const chamada = await cliente.functions.invoke<unknown>('decidir-lancamento', { body: comando });
+  if (chamada.error !== null) {
+    return falha(
+      chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
+    );
+  }
+  const lida = esquemaDaDecisao.safeParse(chamada.data);
+  if (!lida.success) return falha({ codigo: 'falha_no_servidor' });
+  if (!lida.data.ok) return falha({ codigo: lida.data.erros[0]?.codigo ?? 'falha_no_servidor' });
+  return sucesso(lida.data.dados.situacao);
+}
+
+const esquemaDaFicha = esquemaDeRespostaDaFuncao(esquemaDaFichaDaBatida);
+
+async function fichaDaBatida(
+  cliente: ClienteSupabase,
+  ficha: FichaDaBatidaDoCampo,
+): Promise<Resultado<FichaDaBatidaGerada, ErroDaDecisaoNoServidor>> {
+  const chamada = await cliente.functions.invoke<unknown>('ficha-da-batida', { body: ficha });
+  if (chamada.error !== null) {
+    return falha(
+      chamada.error instanceof FunctionsFetchError ? { codigo: 'sem_conexao' } : { codigo: 'falha_no_servidor' },
+    );
+  }
+  const lida = esquemaDaFicha.safeParse(chamada.data);
+  if (!lida.success) return falha({ codigo: 'falha_no_servidor' });
+  if (!lida.data.ok) return falha({ codigo: lida.data.erros[0]?.codigo ?? 'falha_no_servidor' });
+  return sucesso(lida.data.dados);
+}
+
 export function criarServidorDoCampoSupabase(cliente: ClienteSupabase, aparelhoId: () => string): ServidorDoCampo {
   return {
     lerPacote: async (fazendaId) => {
@@ -54,5 +101,7 @@ export function criarServidorDoCampoSupabase(cliente: ClienteSupabase, aparelhoI
       return lido.success ? sucesso(lido.data) : falha({ codigo: 'falha_no_servidor' });
     },
     registrar: (fazendaId, lancamentos) => registrar(cliente, aparelhoId, { fazendaId, lancamentos }),
+    decidir: (comando) => decidir(cliente, comando),
+    fichaDaBatida: (ficha) => fichaDaBatida(cliente, ficha),
   };
 }

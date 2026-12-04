@@ -5,7 +5,7 @@ import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/cl
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
 import { criarLeitorDaVersaoVigenteSupabase } from './adaptadores/documentoDoNucleoSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
-import { novoIdDeRequisicao } from './adaptadores/ids.ts';
+import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
@@ -61,6 +61,7 @@ import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasD
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
 import { RecalculoRecusado } from './errosDaGravacao.ts';
 import { ligarLancamentosDoCampo, type ServidorDosLancamentos } from './lancamentosDoCampo.ts';
+import { ligarFichasDoCampo, type ServidorDasFichas } from './fichasDoCampo.ts';
 import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
 import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
@@ -256,6 +257,7 @@ export function comporLancamentosDoCampo(
   return ligarLancamentosDoCampo(criarLeitorDoUsuarioSupabase(cliente), {
     lancamentos: criarRepositorioDosLancamentosSupabase(cliente),
     relogio: relogioDoServidor,
+    ids: geradorDeIdDoServidor,
   });
 }
 
@@ -264,6 +266,9 @@ export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoS
   return ligarFotosDoCampo(criarLeitorDoUsuarioSupabase(cliente), criarFotosDoCampoSupabase(cliente));
 }
 
+export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
+  return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)));
+}
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';

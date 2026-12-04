@@ -1,0 +1,26 @@
+import type { TipoDeLancamento } from '@central/dominio';
+
+export const TIPOS_CORRIGIVEIS: ReadonlySet<TipoDeLancamento> = new Set<TipoDeLancamento>([
+  'distribuicao',
+  'batida',
+  'estoque_entrada',
+  'estoque_baixa',
+  'estoque_ajuste',
+  'nascimento',
+  'morte',
+  'pesagem',
+  'desmama',
+  'mudanca_categoria',
+  'transferencia',
+  'venda',
+  'abate',
+  'avaliacao_pasto',
+  'chuva',
+  'vedacao',
+  'aplicacao_sanitaria',
+  'trato_executado',
+]);
+
+export function podeCorrigir(tipo: TipoDeLancamento): boolean {
+  return TIPOS_CORRIGIVEIS.has(tipo);
+}

@@ -139,19 +139,19 @@ export function FaixaDeSincronizacao({
     >
       <span className="flex items-center gap-2.5">
         {icone}
-        <span className="grow text-[15px] leading-4.5 font-semibold">{titulo}</span>
+        <span className="grow text-base leading-4.5 font-semibold">{titulo}</span>
         {!forte && detalheFinal !== null ? (
           <span
             className={cn(
               'shrink-0',
-              estado.tipo === 'com_problema' ? 'text-sm leading-4.5 font-semibold underline' : 'text-[13px] leading-4',
+              estado.tipo === 'com_problema' ? 'text-base leading-4.5 font-semibold underline' : 'text-base leading-4',
             )}
           >
             {detalheFinal}
           </span>
         ) : null}
       </span>
-      {forte && detalheFinal !== null ? <span className="text-[15px] leading-5">{detalheFinal}</span> : null}
+      {forte && detalheFinal !== null ? <span className="text-base leading-5">{detalheFinal}</span> : null}
     </Link>
   );
 }
@@ -164,8 +164,8 @@ export function FaixaDoModoCorrecao({ dia }: { readonly dia: string }) {
     >
       <History aria-hidden="true" size={20} strokeWidth={2} className="shrink-0" />
       <span className="flex flex-col">
-        <span className="text-[15px] leading-4.5 font-semibold">Modo correção ligado</span>
-        <span className="text-sm leading-4.5 text-foreground">Lançando para {dia}</span>
+        <span className="text-base leading-4.5 font-semibold">Modo correção ligado</span>
+        <span className="text-base leading-4.5 text-foreground">Lançando para {dia}</span>
       </span>
     </div>
   );

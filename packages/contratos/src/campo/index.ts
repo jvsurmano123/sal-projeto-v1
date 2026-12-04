@@ -14,6 +14,12 @@ export {
 } from './lancamento.ts';
 export { esquemaDoPacoteDoCampo } from './pacote.ts';
 export {
+  esquemaDaFichaDaBatida,
+  esquemaDeFichaDaBatida,
+  type FichaDaBatida,
+  type FichaDaBatidaNaResposta,
+} from './fichaDaBatida.ts';
+export {
   esquemaDaFotoGuardada,
   esquemaDeGuardarFoto,
   TAMANHO_MAXIMO_DA_FOTO_EM_BASE64,
