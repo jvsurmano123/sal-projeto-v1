@@ -40,6 +40,7 @@ export type LinhaDoPastoDaTela = {
   readonly area_oficial_ha: number | null;
   readonly pasto_parametro: ReadonlyArray<LinhaDoParametroDaTela>;
   readonly cocho: ReadonlyArray<{ readonly count: number }>;
+  readonly geometria: unknown;
 };
 
 export type LeituraDosPastos = {
@@ -152,10 +153,7 @@ type GeometriaDoPasto = {
   readonly capim: string;
 };
 
-function geometriaDoPasto(
-  linha: LinhaDoPastoDaTela,
-  padroes: PadroesVigentes,
-): GeometriaDoPasto | undefined {
+function geometriaDoPasto(linha: LinhaDoPastoDaTela, padroes: PadroesVigentes): GeometriaDoPasto | undefined {
   if (linha.area_oficial_ha === null) return undefined;
   const area = criarHectares(linha.area_oficial_ha);
   const parametro = linha.pasto_parametro[0];
@@ -202,6 +200,26 @@ function lotacaoUaHa(areaEfetivaHa: number, lote: LoteNoPasto): number | null {
   return lote.ua / areaEfetivaHa;
 }
 
+function pontosDaGeometria(geometria: unknown): ReadonlyArray<readonly [number, number]> {
+  if (typeof geometria !== 'object' || geometria === null) return [];
+  const tipo: unknown = Reflect.get(geometria, 'type');
+  const coordenadas: unknown = Reflect.get(geometria, 'coordinates');
+  const anel: unknown =
+    tipo === 'Polygon'
+      ? Array.isArray(coordenadas)
+        ? coordenadas[0]
+        : null
+      : tipo === 'MultiPolygon' && Array.isArray(coordenadas) && Array.isArray(coordenadas[0])
+        ? coordenadas[0][0]
+        : null;
+  if (!Array.isArray(anel)) return [];
+  return anel.flatMap((ponto) =>
+    Array.isArray(ponto) && typeof ponto[0] === 'number' && typeof ponto[1] === 'number'
+      ? [[ponto[1], ponto[0]] as const]
+      : [],
+  );
+}
+
 function pastoDaLinha(linha: LinhaDoPastoDaTela, leitura: LeituraDosPastos): PastoDaTelaDePastagem | undefined {
   const geometria = geometriaDoPasto(linha, leitura.padroes);
   if (geometria === undefined) return undefined;
@@ -230,7 +248,7 @@ function pastoDaLinha(linha: LinhaDoPastoDaTela, leitura: LeituraDosPastos): Pas
     aguada: avaliacao.aguada,
     cerca: avaliacao.cerca,
     condicaoDaCerca: avaliacao.condicaoDaCerca,
-    poligono: [],
+    poligono: pontosDaGeometria(linha.geometria),
   };
 }
 

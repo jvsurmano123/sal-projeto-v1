@@ -1,4 +1,8 @@
-import type { DadosDaEstruturaDaTelaDeCadastro, PastoDaTelaDeCadastro, RetiroDaTelaDeCadastro } from '@central/aplicacao';
+import type {
+  DadosDaEstruturaDaTelaDeCadastro,
+  PastoDaTelaDeCadastro,
+  RetiroDaTelaDeCadastro,
+} from '@central/aplicacao';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela, type LeituraDaTela } from '../../cliente/index.ts';

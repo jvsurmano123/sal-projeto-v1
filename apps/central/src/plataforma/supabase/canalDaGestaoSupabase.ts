@@ -75,5 +75,7 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
       }),
     inativarPastos: ({ comando, chave }) =>
       invocar(cliente, 'inativar-pastos', { chave, ...comando }),
+    guardarGeometria: ({ comando, chave }) =>
+      invocar(cliente, 'guardar-geometria-pasto', { chave, ...comando }),
   };
 }

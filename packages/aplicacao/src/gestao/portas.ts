@@ -62,6 +62,7 @@ export type CanalDaGestao = {
   readonly gerirRetiro?: (pedido: ComAlvo<ComandoDeGerirRetiro>) => EnvioDaGestao;
   readonly enviarPasto?: (pedido: ComAlvo<ComandoDePasto>) => EnvioDaGestao;
   readonly inativarPastos?: (pedido: ComAlvo<ComandoDeInativarPastoDaGestao>) => EnvioDaGestao;
+  readonly guardarGeometria?: (pedido: ComAlvo<ComandoDeGuardarGeometria>) => EnvioDaGestao;
 };
 
 export type ComandoDeGerirRetiro =
@@ -73,6 +74,12 @@ export type ComandoDePasto = {
   readonly retiroId: string;
   readonly nome: string;
   readonly areaHa: number;
+};
+
+export type ComandoDeGuardarGeometria = {
+  readonly fazendaId: string;
+  readonly pastoId: string;
+  readonly geometria: unknown;
 };
 
 export type ComandoDeInativarPastoDaGestao = {

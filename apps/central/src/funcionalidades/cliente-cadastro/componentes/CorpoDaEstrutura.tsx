@@ -1,4 +1,8 @@
-import type { DadosDaEstruturaDaTelaDeCadastro, PastoDaTelaDeCadastro, RetiroDaTelaDeCadastro } from '@central/aplicacao';
+import type {
+  DadosDaEstruturaDaTelaDeCadastro,
+  PastoDaTelaDeCadastro,
+  RetiroDaTelaDeCadastro,
+} from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';

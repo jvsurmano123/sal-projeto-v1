@@ -3390,6 +3390,7 @@ export type Database = {
           ativo: boolean;
           criado_em: string;
           fazenda_id: string;
+          geometria: Json | null;
           id: string;
           nome: string;
           retiro_id: string;
@@ -3400,6 +3401,7 @@ export type Database = {
           ativo?: boolean;
           criado_em?: string;
           fazenda_id: string;
+          geometria?: Json | null;
           id: string;
           nome: string;
           retiro_id: string;
@@ -3409,6 +3411,7 @@ export type Database = {
           ativo?: boolean;
           criado_em?: string;
           fazenda_id?: string;
+          geometria?: Json | null;
           id?: string;
           nome?: string;
           retiro_id?: string;
@@ -4936,6 +4939,10 @@ export type Database = {
       guardar_dieta_planejada: {
         Args: { p_autor_id: string; p_conteudo: Json; p_fazenda_id: string };
         Returns: number;
+      };
+      guardar_geometria_do_pasto: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_geometria: Json; p_pasto_id: string };
+        Returns: undefined;
       };
       guardar_giro_de_confinamento: {
         Args: { p_autor_id: string; p_fazenda_id: string; p_giro: Json };

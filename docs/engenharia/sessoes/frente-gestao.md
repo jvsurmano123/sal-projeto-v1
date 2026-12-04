@@ -30,7 +30,7 @@
 | T-273 Retrospectiva | indisponível | aguarda decisão do dono (pergunta 7): rascunho automático e PDF |
 | T-280 Estrutura | real (leitura e gravação) | retiro cria/inativa por gerir-retiro (a tabela retiro tem ativo); pasto cria por guardar-pasto e inativa por inativar-pastos |
 | T-282 Contrato | real (leitura) | prancheta `07 · Cliente · Planos, Estoque, Rotina, Documentos`, artboard `T-281 · Ajustes locais de padrão + T-282 · Contrato · PC (recorte)` (`OO0-0`); a prancheta não tem ação de gravação. `gerir-contrato` cobre criar, editar, renovar e encerrar na T-304; escopo do contrato não está no banco |
-| T-283 Importar pastos | parcial | geometria jsonb e função guardar-geometria-pasto prontas; falta a tela de importação KML/GeoJSON e o mapa da T-230 ler a geometria |
+| T-283 Importar pastos | real | KML e GeoJSON com prévia por nome e gravação por guardar-geometria-pasto; KMZ indisponível por falta de descompactação aprovada; T-230 desenha os polígonos |
 | T-284 Configurações | real (leitura e gravação) | já existia |
 | T-300 a T-308 Gestão | real | já existia |
 | T-309 Custo de IA | exemplo | selo "Dados de exemplo" no casco; falta tabela de uso de IA |

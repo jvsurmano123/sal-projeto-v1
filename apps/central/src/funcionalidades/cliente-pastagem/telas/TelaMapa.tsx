@@ -59,9 +59,11 @@ function PainelDosPastos(props: { readonly conteudo: DadosDoMapaDaTelaDePastagem
           <dd className="text-xl font-semibold tabular-nums text-foreground">{efetiva.toLocaleString('pt-BR')} ha</dd>
         </div>
       </dl>
-      <p className="border border-dashed border-muted-foreground bg-status-estimated-soft px-3 py-2 text-sm leading-5 text-foreground">
-        Sem área desenhada: os pastos ainda não têm geometria. O import de KML é a T-283.
-      </p>
+      {conteudo.pastos.some((pasto) => pasto.poligono.length >= 3) ? null : (
+        <p className="border border-dashed border-muted-foreground bg-status-estimated-soft px-3 py-2 text-sm leading-5 text-foreground">
+          Sem área desenhada: os pastos ainda não têm geometria. Importe KML ou GeoJSON na estrutura.
+        </p>
+      )}
       <LinkDeAcao tipo="secundario" para={enderecoDaFazenda(props.fazendaId, 'estrutura')}>
         Abrir cadastro de pastos
       </LinkDeAcao>
@@ -77,7 +79,7 @@ function Corpo(props: { readonly conteudo: DadosDoMapaDaTelaDePastagem; readonly
           <h3 className="font-semibold text-foreground">Mapa base</h3>
           <span className="text-xs text-muted-foreground">© OpenStreetMap contributors</span>
         </div>
-        <MapaDeTiles mapa={props.conteudo.mapaBase} />
+        <MapaDeTiles mapa={props.conteudo.mapaBase} pastos={props.conteudo.pastos} />
       </section>
       <PainelDosPastos conteudo={props.conteudo} fazendaId={props.fazendaId} />
     </div>

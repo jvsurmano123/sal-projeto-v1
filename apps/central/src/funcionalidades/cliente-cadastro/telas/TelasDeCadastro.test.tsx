@@ -49,20 +49,33 @@ describe('T-282 · contrato', () => {
 });
 
 describe('T-283 · importar pastos', () => {
-  it('leva do arquivo à prévia e só confirma com pastos selecionados', async () => {
+  it('lê GeoJSON, mostra a prévia e não cria pasto sem correspondência', async () => {
     await abrir('importar-pastos', 'Importar pastos');
-    fireEvent.click(screen.getByRole('button', { name: 'Escolher arquivo' }));
-    expect(screen.getByText(/5 polígonos detectados/)).toBeTruthy();
-    expect(screen.getByRole('img', { name: /5 de 5 polígonos selecionados/ })).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('1 polígono sem retiro.');
-
-    for (const caixa of screen.getAllByRole('checkbox')) fireEvent.click(caixa);
-    expect(screen.getByRole('button', { name: 'Selecione ao menos um polígono' }).hasAttribute('disabled')).toBe(true);
-
-    fireEvent.click(screen.getByRole('checkbox', { name: /Importar Pasto 31/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar tudo (1)' }));
-    expect(screen.getByText('3 · Importação concluída')).toBeTruthy();
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
+    const geo = JSON.stringify({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: { name: 'Pasto Sem Cadastro' },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [-51.9, -14.2],
+                [-51.8, -14.2],
+                [-51.8, -14.1],
+                [-51.9, -14.2],
+              ],
+            ],
+          },
+        },
+      ],
+    });
+    const arquivo = new File([geo], 'pastos.geojson', { type: 'application/geo+json' });
+    fireEvent.change(screen.getByLabelText('Arquivo KML ou GeoJSON'), { target: { files: [arquivo] } });
+    expect(await screen.findByText(/1 polígonos, 0 com pasto/)).toBeTruthy();
+    expect(screen.getByText('Sem pasto correspondente')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Nenhum pasto corresponde' }).hasAttribute('disabled')).toBe(true);
   });
 });
 

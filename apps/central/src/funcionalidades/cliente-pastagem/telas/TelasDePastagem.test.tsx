@@ -14,7 +14,6 @@ describe('T-230 · mapa e pastos', () => {
   it('mostra o mapa base e o estado vazio por falta de geometria', async () => {
     await abrir('mapa', 'Mapa e pastos');
     expect(screen.getByRole('region', { name: 'Mapa base' })).toBeTruthy();
-    expect(screen.getByText(/Sem área desenhada: os pastos ainda não têm geometria/)).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Pastos cadastrados' })).toBeTruthy();
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
