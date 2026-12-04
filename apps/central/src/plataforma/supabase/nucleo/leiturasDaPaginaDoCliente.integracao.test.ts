@@ -8,6 +8,8 @@ import { criarLeitorDasDistribuicoes } from './leitorDasDistribuicoes.ts';
 import { criarLeitorDasRevisoes } from './leitorDasRevisoes.ts';
 import { criarLeitorDasVisitas } from './leitorDasVisitas.ts';
 import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
+import { criarLeitorDoContrato } from './leitorDoContrato.ts';
+import { criarLeitorDaGestaoSupabase } from '../leitorDaGestaoSupabase.ts';
 
 function exigir(nome: string): string {
   const valor = process.env[nome];
@@ -77,5 +79,20 @@ describe('T-260 a T-283 · leitura real da página do cliente no Supabase local'
     if (!entregas.ok) return;
     expect(entregas.valor.origem).toBe('real');
     expect(Array.isArray(entregas.valor.conteudo.entregas)).toBe(true);
+  });
+
+  it('T-282 · o contrato responde com origem real e sem inventar vigência quando não há contrato', async () => {
+    const contrato = await criarLeitorDoContrato({ cliente, relogio: relogioDoAparelho })(fazendaId);
+    expect(contrato.ok).toBe(true);
+    if (!contrato.ok) return;
+    expect(contrato.valor.origem).toBe('real');
+    expect(contrato.valor.conteudo.plano).toBe('Sem contrato vigente');
+  });
+
+  it('T-403 · a leitura dos lançamentos aguardando aprovação não falha e vem vazia no seed', async () => {
+    const leitor = criarLeitorDaGestaoSupabase(cliente);
+    const lancamentos = await leitor.lerLancamentosAguardando?.(fazendaId);
+    expect(lancamentos?.ok).toBe(true);
+    expect(lancamentos?.ok === true && lancamentos.valor).toEqual([]);
   });
 });
