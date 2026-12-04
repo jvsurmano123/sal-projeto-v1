@@ -6,6 +6,7 @@ import {
   TIPOS_DO_REBANHO,
   diasAntes,
   falhaDaPrimeiraResposta,
+  nomeDoObjeto,
   type BaseDoPbc,
   type DependenciasDoPbc,
   type LinhaDaAcao,
@@ -57,7 +58,7 @@ async function carregarCabecalho(
   const documentos: ReadonlyArray<LinhaDoDocumento> = documento.data === null ? [] : [documento.data];
   return sucesso({
     fazenda,
-    consultora: atribuicao.data?.usuario.nome ?? 'Equipe Máxima',
+    consultora: nomeDoObjeto(atribuicao.data === null ? null : Reflect.get(atribuicao.data, 'usuario')) ?? 'Equipe Máxima',
     categorias: categorias.data ?? [],
     versaoDoPan: documentos[0]?.versao_publicada_id ?? null,
     aparelhos: aparelhos.data ?? [],
