@@ -6,6 +6,7 @@ export const ENTREGAS_DE_EXEMPLO: DadosDasEntregasDaTelaDeDocumentos = {
   entregas: [
     {
       id: 'E-1',
+      pdf: { tipo: 'pan', ano: 2027, versao: 3 },
       nome: 'PAN 2026/27',
       versao: 'v3',
       entregueEm: '02/10/2026',

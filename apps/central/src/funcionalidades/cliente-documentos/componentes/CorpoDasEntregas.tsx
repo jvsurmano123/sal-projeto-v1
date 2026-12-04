@@ -1,4 +1,4 @@
-import type { DadosDasEntregasDaTelaDeDocumentos } from '@central/aplicacao';
+import type { DadosDasEntregasDaTelaDeDocumentos, EntregaDaTelaDeDocumentos } from '@central/aplicacao';
 import { useState } from 'react';
 import { ChipDeFiltro } from '../../cliente/index.ts';
 import { TabelaDeEntregas } from './TabelaDeEntregas.tsx';
@@ -29,6 +29,7 @@ function Chip(props: {
 export function CorpoDasEntregas(props: {
   readonly conteudo: DadosDasEntregasDaTelaDeDocumentos;
   readonly aoEmitir: () => void;
+  readonly aoGerarPdf: (linha: EntregaDaTelaDeDocumentos) => void;
 }) {
   const { conteudo } = props;
   const [filtro, setFiltro] = useState<Filtro>('todas');
@@ -53,7 +54,7 @@ export function CorpoDasEntregas(props: {
           {`${String(conteudo.totalNoAno)} entregas em ${String(conteudo.ano)}`}
         </span>
       </div>
-      <TabelaDeEntregas entregas={visiveis} aoEmitir={props.aoEmitir} />
+      <TabelaDeEntregas entregas={visiveis} aoEmitir={props.aoEmitir} aoGerarPdf={props.aoGerarPdf} />
       <VersoesDaEntrega rascunho={conteudo.rascunho} aoComparar={props.aoEmitir} />
     </>
   );

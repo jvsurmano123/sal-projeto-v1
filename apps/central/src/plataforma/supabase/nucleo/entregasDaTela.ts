@@ -46,35 +46,58 @@ const SEM_DOCUMENTO: RascunhoDeEntregaDaTelaDeDocumentos = {
   versoes: [],
 };
 
-function entregaDa(linhas: LinhasDasEntregasDaTela, entrega: EntregaLida): EntregaDaTelaDeDocumentos | undefined {
-  const versao = linhas.versoes.find((linha) => linha.id === entrega.documento_versao_id);
-  const documento = linhas.documentos.find((linha) => linha.id === versao?.documento_id);
-  if (versao === undefined || documento === undefined) return undefined;
-  const idsDoDocumento = linhas.versoes.filter((linha) => linha.documento_id === documento.id).map((linha) => linha.id);
-  const substituida = linhas.entregas.some(
-    (outra) =>
-      outra.id !== entrega.id &&
-      idsDoDocumento.includes(outra.documento_versao_id) &&
-      outra.entregue_em > entrega.entregue_em,
+function tipoComPdf(tipo: string): 'carga_suporte' | 'planejamento_alimentar' | 'pan' | null {
+  if (tipo === 'pan') return 'pan';
+  if (tipo === 'planejamento_alimentar') return 'planejamento_alimentar';
+  if (tipo === 'carga_suporte') return 'carga_suporte';
+  return null;
+}
+
+function pdfDa(documento: DocumentoLido, versao: VersaoLida): EntregaDaTelaDeDocumentos['pdf'] {
+  const tipo = tipoComPdf(documento.tipo);
+  if (tipo === null) return undefined;
+  return { tipo, ano: tipo === 'carga_suporte' ? null : documento.ano, versao: versao.numero };
+}
+
+function situacaoDa(lido: {
+  readonly linhas: LinhasDasEntregasDaTela;
+  readonly entrega: EntregaLida;
+  readonly documento: DocumentoLido;
+  readonly versao: VersaoLida;
+}): Pick<EntregaDaTelaDeDocumentos, 'situacao' | 'textoDaSituacao' | 'entregueEm'> {
+  const idsDoDocumento = lido.linhas.versoes.filter((linha) => linha.documento_id === lido.documento.id).map((linha) => linha.id);
+  const substituida = lido.linhas.entregas.some(
+    (outra) => outra.id !== lido.entrega.id && idsDoDocumento.includes(outra.documento_versao_id) && outra.entregue_em > lido.entrega.entregue_em,
   );
-  const mudou = !substituida && documento.versao_publicada_id !== versao.id;
-  const leituras = linhas.leituras.filter((linha) => linha.entrega_id === entrega.id).length;
+  const mudou = !substituida && lido.documento.versao_publicada_id !== lido.versao.id;
+  const entregueEm = diaCurto(diaNoFuso(lido.entrega.entregue_em, lido.linhas.fuso));
   const situacao: EntregaDaTelaDeDocumentos['situacao'] = substituida ? 'substituida' : mudou ? 'mudou' : 'entregue';
-  const entregueEm = diaCurto(diaNoFuso(entrega.entregue_em, linhas.fuso));
   return {
-    id: entrega.id,
-    nome: nomeDoDocumento(documento),
-    versao: `v${String(versao.numero)}`,
     entregueEm,
-    visualizacoes: leituras === 0 ? null : `${String(leituras)}×`,
-    linkValeAte: 'sem link',
-    linkVencido: 'nao',
     situacao,
     textoDaSituacao: substituida
       ? 'Substituída por uma entrega mais nova'
       : mudou
         ? 'Mudou após a entrega · emitir nova versão'
         : `Entregue ${entregueEm}`,
+  };
+}
+
+function entregaDa(linhas: LinhasDasEntregasDaTela, entrega: EntregaLida): EntregaDaTelaDeDocumentos | undefined {
+  const versao = linhas.versoes.find((linha) => linha.id === entrega.documento_versao_id);
+  const documento = linhas.documentos.find((linha) => linha.id === versao?.documento_id);
+  if (versao === undefined || documento === undefined) return undefined;
+  const leituras = linhas.leituras.filter((linha) => linha.entrega_id === entrega.id).length;
+  const pdf = pdfDa(documento, versao);
+  return {
+    id: entrega.id,
+    ...(pdf === undefined ? {} : { pdf }),
+    nome: nomeDoDocumento(documento),
+    versao: `v${String(versao.numero)}`,
+    ...situacaoDa({ linhas, entrega, documento, versao }),
+    visualizacoes: leituras === 0 ? null : `${String(leituras)}×`,
+    linkValeAte: 'sem link',
+    linkVencido: 'nao',
   };
 }
 

@@ -25,7 +25,11 @@ function Situacao(props: { readonly linha: Linha; readonly aoEmitir: () => void 
   );
 }
 
-export function TabelaDeEntregas(props: { readonly entregas: readonly Linha[]; readonly aoEmitir: () => void }) {
+export function TabelaDeEntregas(props: {
+  readonly entregas: readonly Linha[];
+  readonly aoEmitir: () => void;
+  readonly aoGerarPdf: (linha: Linha) => void;
+}) {
   const colunas: ColunaDeLeitura<Linha>[] = [
     { id: 'nome', titulo: 'Entrega', tipo: 'texto', celula: (linha) => linha.nome },
     { id: 'versao', titulo: 'Versão', tipo: 'texto', celula: (linha) => linha.versao },
@@ -42,6 +46,24 @@ export function TabelaDeEntregas(props: { readonly entregas: readonly Linha[]; r
       tipo: 'texto',
       celula: (linha) =>
         linha.linkVencido === 'sim' ? <span className="text-muted-foreground">vencido</span> : linha.linkValeAte,
+    },
+    {
+      id: 'pdf',
+      titulo: 'PDF',
+      tipo: 'texto',
+      celula: (linha) =>
+        linha.pdf === undefined ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <Botao
+            variante="texto"
+            onClick={() => {
+              props.aoGerarPdf(linha);
+            }}
+          >
+            Gerar PDF
+          </Botao>
+        ),
     },
     {
       id: 'situacao',

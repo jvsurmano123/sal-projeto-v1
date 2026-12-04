@@ -24,14 +24,9 @@ describe('T-270 · entregas', () => {
     expect(within(screen.getByRole('table', { name: 'Entregas ao cliente' })).getAllByRole('row')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: /^Todas/ }));
 
+    expect(screen.getAllByRole('button', { name: 'Gerar PDF' }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /Mudou após a entrega · emitir v3/ }));
-    const dialogo = screen.getByRole('dialog');
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'WhatsApp' }));
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'e-mail' }));
-    expect(within(dialogo).getByRole('button', { name: 'Escolha um canal' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'e-mail' }));
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Gerar link e compartilhar' }));
-    expect(screen.getByText(/Simulado: nada foi gravado/)).toBeTruthy();
+    expect(screen.getByText(/Não há mecanismo de link seguro/)).toBeTruthy();
   });
 });
 

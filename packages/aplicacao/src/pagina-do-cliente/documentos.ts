@@ -2,6 +2,11 @@ import type { LeitorDaTela } from './portas.ts';
 
 export type EntregaDaTelaDeDocumentos = {
   readonly id: string;
+  readonly pdf?: {
+    readonly tipo: 'carga_suporte' | 'planejamento_alimentar' | 'pan';
+    readonly ano: number | null;
+    readonly versao: number;
+  };
   readonly nome: string;
   readonly versao: string;
   readonly entregueEm: string;
