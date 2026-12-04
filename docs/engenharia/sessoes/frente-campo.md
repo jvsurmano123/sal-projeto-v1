@@ -1,6 +1,6 @@
 # Frente CAMPO · estado da sessão
 
-> Atualizado em 04/12/2026. Branch `feat/frente-campo` (base `b1921c16`). Nada foi enviado à `main`.
+> Atualizado em 04/12/2026. Branch `feat/frente-campo` (base `b1921c16`), commits `03dbeda6` (WIP) e `5e801777` (fechamento da voz e da correção). Nada foi enviado à `main`.
 
 ## O que ficou real nesta sessão
 
@@ -78,4 +78,6 @@ CENTRAL_BANCO_PROJETO=central-frente-campo CENTRAL_BANCO_DESLOCAMENTO=7000 pnpm 
 cd supabase/functions && deno task verificar && deno task testar
 ```
 
-Resultados reais desta sessão: `tsc -b` verde; eslint da área verde; prettier dos arquivos mexidos verde; `@central/dominio` 1600 testes verdes; `@central/aplicacao` 468 testes verdes; app campo 101 testes verdes; `banco:testar` com todos os cenários verdes (incluindo `central_estoque` e `central_campo`); Deno 3 arquivos de teste (9 passos) verdes na área do campo; `deno task verificar` verde.
+Resultados reais desta sessão: `tsc -b` verde; eslint da área verde; prettier dos arquivos mexidos verde; `@central/dominio` 1600 testes verdes; `@central/aplicacao` 468 testes verdes; app campo 101 testes verdes; `banco:testar` com todos os cenários verdes (incluindo `central_estoque` e `central_campo`); Deno 3 arquivos de teste (9 passos) verdes na área do campo; `deno task verificar` verde. O banco local `central-frente-campo` foi derrubado ao terminar.
+
+Observações de revisão: nenhum `as` foi usado nos arquivos novos/alterados (só `as const` e aliases de importação); os arquivos criados ou reescritos nesta sessão não usam fonte abaixo de 16 px. Arquivos antigos que já usavam `text-sm`/`text-[15px]` na `main` (por exemplo `TelaMenuDoCampo`, `TelaProntoParaOCampo` e `FaixaDeSincronizacao`) foram deixados como estavam.
