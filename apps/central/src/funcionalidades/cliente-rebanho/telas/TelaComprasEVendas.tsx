@@ -14,6 +14,14 @@ function media(valores: readonly number[]) {
   return valores.length === 0 ? 0 : somar(valores) / valores.length;
 }
 
+function mediaSemNulos(valores: readonly (number | null)[]) {
+  return media(valores.filter((valor): valor is number => valor !== null));
+}
+
+function temValor(valores: readonly (number | null)[]) {
+  return valores.some((valor) => valor !== null);
+}
+
 function Indicadores({ operacoes }: { readonly operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[] }) {
   const compras = operacoes.filter((operacao) => operacao.tipo === 'Compra');
   const saidas = operacoes.filter((operacao) => operacao.tipo !== 'Compra');
@@ -21,6 +29,10 @@ function Indicadores({ operacoes }: { readonly operacoes: readonly OperacaoDeAni
     somar(lista.map((operacao) => operacao.cabecas));
   const abatidos = cabecasDe(operacoes.filter((operacao) => operacao.tipo === 'Abate'));
   const vendidos = cabecasDe(operacoes.filter((operacao) => operacao.tipo === 'Venda'));
+  const pesos = compras.map((operacao) => operacao.pesoMedioKg);
+  const precos = compras.map((operacao) => operacao.precoPorAnimal);
+  const arrobasCompra = compras.map((operacao) => operacao.precoArroba);
+  const arrobasVenda = saidas.map((operacao) => operacao.precoArroba);
   return (
     <FaixaDeNumeros>
       <Numero
@@ -35,17 +47,17 @@ function Indicadores({ operacoes }: { readonly operacoes: readonly OperacaoDeAni
       />
       <Numero
         rotulo="Peso médio na compra"
-        valor={inteiro(Math.round(media(compras.map((operacao) => operacao.pesoMedioKg))))}
-        unidade="kg"
+        valor={temValor(pesos) ? inteiro(Math.round(mediaSemNulos(pesos))) : 'sem pesagem'}
+        unidade={temValor(pesos) ? 'kg' : ''}
       />
       <Numero
         rotulo="Preço médio por animal"
-        valor={reais(Math.round(media(compras.map((operacao) => operacao.precoPorAnimal))))}
+        valor={temValor(precos) ? reais(Math.round(mediaSemNulos(precos))) : 'sem base'}
       />
       <Numero
         rotulo="Preço médio da @ · compra × venda"
-        valor={reais(Math.round(media(compras.map((operacao) => operacao.precoArroba))))}
-        unidade={`× ${reais(Math.round(media(saidas.map((operacao) => operacao.precoArroba))))}`}
+        valor={temValor(arrobasCompra) ? reais(Math.round(mediaSemNulos(arrobasCompra))) : 'sem base'}
+        unidade={temValor(arrobasVenda) ? `× ${reais(Math.round(mediaSemNulos(arrobasVenda)))}` : ''}
       />
     </FaixaDeNumeros>
   );
@@ -53,6 +65,10 @@ function Indicadores({ operacoes }: { readonly operacoes: readonly OperacaoDeAni
 
 function valorOuTraco(valor: number | null) {
   return valor === null ? '—' : reais(valor);
+}
+
+function valorOuSemBase(valor: number | null) {
+  return valor === null ? 'sem base' : reais(valor);
 }
 
 function Historico(props: {
@@ -77,10 +93,20 @@ function Historico(props: {
           id: 'peso',
           titulo: 'Peso médio',
           tipo: 'numero',
-          celula: (operacao) => `${inteiro(operacao.pesoMedioKg)} kg`,
+          celula: (operacao) =>
+            operacao.pesoMedioKg === null ? (
+              <span className="text-muted-foreground">sem pesagem</span>
+            ) : (
+              `${inteiro(operacao.pesoMedioKg)} kg`
+            ),
         },
-        { id: 'arroba', titulo: 'R$/@', tipo: 'numero', celula: (operacao) => reais(operacao.precoArroba) },
-        { id: 'animal', titulo: 'R$/cab', tipo: 'numero', celula: (operacao) => reais(operacao.precoPorAnimal) },
+        { id: 'arroba', titulo: 'R$/@', tipo: 'numero', celula: (operacao) => valorOuSemBase(operacao.precoArroba) },
+        {
+          id: 'animal',
+          titulo: 'R$/cab',
+          tipo: 'numero',
+          celula: (operacao) => valorOuSemBase(operacao.precoPorAnimal),
+        },
         { id: 'frete', titulo: 'Frete', tipo: 'numero', celula: (operacao) => valorOuTraco(operacao.frete) },
         { id: 'comissao', titulo: 'Comissão', tipo: 'numero', celula: (operacao) => valorOuTraco(operacao.comissao) },
         { id: 'documento', titulo: 'Documento', tipo: 'texto', celula: (operacao) => operacao.documento },

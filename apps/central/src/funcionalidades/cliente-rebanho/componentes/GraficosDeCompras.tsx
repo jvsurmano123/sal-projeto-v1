@@ -81,7 +81,8 @@ function mediaDoMes(operacoes: readonly OperacaoDeAnimaisDaTelaDeRebanho[], mes:
   const doMes = operacoes.filter(
     (operacao) => operacao.mes === mes && (operacao.tipo === 'Compra') === (tipo === 'compra'),
   );
-  return doMes.length === 0 ? undefined : somar(doMes.map((operacao) => operacao.precoArroba)) / doMes.length;
+  const precos = doMes.flatMap((operacao) => (operacao.precoArroba === null ? [] : [operacao.precoArroba]));
+  return precos.length === 0 ? undefined : somar(precos) / precos.length;
 }
 
 export function GraficoDoPreco(props: {
@@ -90,9 +91,9 @@ export function GraficoDoPreco(props: {
 }) {
   const compras = props.meses.map((mes) => mediaDoMes(props.operacoes, mes, 'compra'));
   const saidas = props.meses.map((mes) => mediaDoMes(props.operacoes, mes, 'saida'));
-  const todos = [...compras, ...saidas].filter((valor) => valor !== undefined);
-  const minimo = Math.min(...todos) - 5;
-  const maximo = Math.max(...todos) + 5;
+  const todos = [...compras, ...saidas].filter((valor): valor is number => valor !== undefined);
+  const minimo = todos.length === 0 ? 0 : Math.min(...todos) - 5;
+  const maximo = todos.length === 0 ? 1 : Math.max(...todos) + 5;
   return (
     <Cartao titulo="Preço da @ (R$) · evolução">
       <svg

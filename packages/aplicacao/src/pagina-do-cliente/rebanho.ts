@@ -204,9 +204,9 @@ export type OperacaoDeAnimaisDaTelaDeRebanho = {
   readonly tipo: TipoDeOperacaoDaTelaDeRebanho;
   readonly lote: string;
   readonly cabecas: number;
-  readonly pesoMedioKg: number;
-  readonly precoArroba: number;
-  readonly precoPorAnimal: number;
+  readonly pesoMedioKg: number | null;
+  readonly precoArroba: number | null;
+  readonly precoPorAnimal: number | null;
   readonly frete: number | null;
   readonly comissao: number | null;
   readonly documento: string;
