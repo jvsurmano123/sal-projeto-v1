@@ -37,45 +37,54 @@ function situacao(valor: string): AprovacaoNaTela['situacao'] | undefined {
   return SITUACOES.find((conhecida) => conhecida === valor);
 }
 
+async function versaoDaTela(cliente: ClienteSupabase, pedido: PedidoDaAprovacaoNaTela) {
+  const consulta = cliente.from('documento').select('id').eq('fazenda_id', pedido.fazendaId).eq('tipo', pedido.tipo);
+  const comAno = pedido.ano === null ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano);
+  const documento = await comAno.order('criado_em', { ascending: false }).limit(1).maybeSingle();
+  if (documento.error !== null) return falha(falhaDaConsulta(documento.status));
+  if (documento.data === null) return sucesso<string | null>(null);
+  const versao = await cliente
+    .from('documento_versao')
+    .select('id')
+    .eq('documento_id', documento.data.id)
+    .eq('fazenda_id', pedido.fazendaId)
+    .eq('numero', pedido.versao)
+    .maybeSingle();
+  if (versao.error !== null) return falha(falhaDaConsulta(versao.status));
+  return sucesso(versao.data === null ? null : versao.data.id);
+}
+
+function aprovacaoDaLinha(linha: LinhaDaAprovacao): AprovacaoNaTela | null {
+  const convertida = situacao(linha.situacao);
+  if (convertida === undefined) return null;
+  return {
+    id: linha.id,
+    situacao: convertida,
+    solicitante: linha.solicitante?.nome ?? 'Equipe Máxima',
+    decididoPor: linha.aprovador?.nome ?? null,
+    decididoEm: linha.decidido_em,
+    comentario: linha.comentario_decisao,
+  };
+}
+
 export function criarLeitorDaAprovacao(cliente: ClienteSupabase) {
   return async (pedido: PedidoDaAprovacaoNaTela): Promise<Resultado<AprovacaoNaTela | null, FalhaDoComando>> => {
-    const consulta = cliente.from('documento').select('id').eq('fazenda_id', pedido.fazendaId).eq('tipo', pedido.tipo);
-    const comAno = pedido.ano === null ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano);
-    const documento = await comAno.order('criado_em', { ascending: false }).limit(1).maybeSingle();
-    if (documento.error !== null) return falha(falhaDaConsulta(documento.status));
-    if (documento.data === null) return sucesso(null);
-    const versao = await cliente
-      .from('documento_versao')
-      .select('id')
-      .eq('documento_id', documento.data.id)
-      .eq('fazenda_id', pedido.fazendaId)
-      .eq('numero', pedido.versao)
-      .maybeSingle();
-    if (versao.error !== null) return falha(falhaDaConsulta(versao.status));
-    if (versao.data === null) return sucesso(null);
+    const versao = await versaoDaTela(cliente, pedido);
+    if (!versao.ok) return versao;
+    if (versao.valor === null) return sucesso(null);
     const lida = await cliente
       .from('aprovacao_do_documento')
       .select(
         'id, situacao, decidido_em, comentario_decisao, solicitante:usuario!aprovacao_do_documento_solicitante_id_fk (nome), aprovador:usuario!aprovacao_do_documento_decidido_por_fk (nome)',
       )
-      .eq('documento_versao_id', versao.data.id)
+      .eq('documento_versao_id', versao.valor)
       .eq('fazenda_id', pedido.fazendaId)
       .order('criado_em', { ascending: false })
       .limit(1)
       .maybeSingle();
     if (lida.error !== null) return falha(falhaDaConsulta(lida.status));
-    if (lida.data === null) return sucesso(null);
-    const linha: LinhaDaAprovacao = lida.data;
-    const convertida = situacao(linha.situacao);
-    if (convertida === undefined) return sucesso(null);
-    return sucesso({
-      id: linha.id,
-      situacao: convertida,
-      solicitante: linha.solicitante?.nome ?? 'Equipe Máxima',
-      decididoPor: linha.aprovador?.nome ?? null,
-      decididoEm: linha.decidido_em,
-      comentario: linha.comentario_decisao,
-    });
+    const linha: LinhaDaAprovacao | null = lida.data;
+    return sucesso(linha === null ? null : aprovacaoDaLinha(linha));
   };
 }
 

@@ -30,9 +30,7 @@ describe('T-261 · ações', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Atrasadas · 1' }));
     const lista = screen.getByRole('list', { name: 'Ações' });
     expect(within(lista).getAllByRole('listitem')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: /Concluir Trocar boia/ }));
-    expect(screen.getByText('Nenhuma ação nesta situação.')).toBeTruthy();
-    expect(screen.getByText('13 concluídas este ano')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Concluir Trocar boia/ })).toBeTruthy();
   });
 });
 

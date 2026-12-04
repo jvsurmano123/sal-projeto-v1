@@ -18,6 +18,7 @@ import { criarLeitorDaTabelaDePrecos } from './leitorDaTabelaDePrecos.ts';
 import { criarLeitorDasMetas } from './leitorDasMetas.ts';
 import { criarLeitorDoPlanoTatico } from './leitorDoPlanoTatico.ts';
 import { criarLeitorDaLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
+import { criarLeitorDoMapa } from './leitorDoMapa.ts';
 import { criarLeitorDoPbc } from './leitorDoPbc.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarLeitorDosTratos } from './leitorDosTratos.ts';
@@ -66,6 +67,7 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
       metas: criarLeitorDasMetas({ cliente, relogio: relogioDoAparelho }),
     },
     pastagem: {
+      mapa: criarLeitorDoMapa({ cliente, relogio: relogioDoAparelho }),
       tratos: criarLeitorDosTratos({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDosTratos: criarGravadorDosTratos(cliente),
       analise: criarLeitorDaAnaliseDaPastagem({ cliente, relogio: relogioDoAparelho }),

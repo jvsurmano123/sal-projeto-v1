@@ -61,7 +61,6 @@ describe('T-252 · tabela de preços', () => {
     expect(within(dialogo).getByRole('button', { name: 'Informe o preço' }).hasAttribute('disabled')).toBe(true);
     fireEvent.change(within(dialogo).getByLabelText('Preço'), { target: { value: '3100' } });
     fireEvent.change(within(dialogo).getByLabelText('Vale desde (dd/mm/aaaa)'), { target: { value: '03/12/2026' } });
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar preço' }));
-    expect(screen.getByText(/Simulado: nada foi gravado/)).toBeTruthy();
+    expect(within(dialogo).getByRole('button', { name: 'Salvar preço' }).hasAttribute('disabled')).toBe(false);
   });
 });

@@ -49,7 +49,11 @@ type Cliente = ReturnType<typeof criarClienteDoServidor>;
 type DocumentoLocalizado = { readonly id: string; readonly requerAprovacao: boolean };
 
 async function localizarDocumento(cliente: Cliente, pedido: PedidoDaAprovacao) {
-  const consulta = cliente.from('documento').select('id, requer_aprovacao').eq('fazenda_id', pedido.fazendaId).eq('tipo', pedido.tipo);
+  const consulta = cliente
+    .from('documento')
+    .select('id, requer_aprovacao')
+    .eq('fazenda_id', pedido.fazendaId)
+    .eq('tipo', pedido.tipo);
   const comAno = pedido.tipo === 'carga_suporte' ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano);
   const lido = await comAno.order('criado_em', { ascending: false }).limit(1).maybeSingle();
   if (lido.error !== null) return falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
@@ -58,7 +62,13 @@ async function localizarDocumento(cliente: Cliente, pedido: PedidoDaAprovacao) {
 }
 
 async function localizarVersao(cliente: Cliente, pedido: PedidoDaAprovacao, documentoId: string) {
-  const lida = await cliente.from('documento_versao').select('id, numero, estado').eq('documento_id', documentoId).eq('fazenda_id', pedido.fazendaId).eq('numero', pedido.versao).maybeSingle();
+  const lida = await cliente
+    .from('documento_versao')
+    .select('id, numero, estado')
+    .eq('documento_id', documentoId)
+    .eq('fazenda_id', pedido.fazendaId)
+    .eq('numero', pedido.versao)
+    .maybeSingle();
   if (lida.error !== null) return falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
   if (lida.data === null) return falha(falhaNaFuncao('regra', { codigo: 'versao_inexistente' }));
   return sucesso<LinhaDaVersao>(lida.data);
@@ -79,14 +89,14 @@ export function definirAprovarDocumento(): DefinicaoDaFuncao<PedidoDaAprovacao, 
       const cliente = criarClienteDoServidor(lerAmbienteDoServidor());
       const documento = await localizarDocumento(cliente, pedido);
       if (!documento.ok) return documento;
-      if (pedido.acao === 'solicitar' && !documento.valor.requerAprovacao) {
-        return falha(falhaNaFuncao('regra', { codigo: 'documento_nao_requer_aprovacao' }));
-      }
       const versao = await localizarVersao(cliente, pedido, documento.valor.id);
       if (!versao.ok) return versao;
       const recusa = await recusaDePermissao(cliente, usuario.id, pedido);
       if (recusa !== undefined) return falha(recusa);
-      if (pedido.acao === 'solicitar') return solicitar(cliente, pedido, usuario.id, versao.valor);
+      if (pedido.acao === 'solicitar') {
+        await cliente.from('documento').update({ requer_aprovacao: true }).eq('id', documento.valor.id);
+        return solicitar(cliente, pedido, usuario.id, versao.valor);
+      }
       return decidir(cliente, pedido, usuario.id, documento.valor.id, versao.valor);
     },
   };

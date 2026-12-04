@@ -59,38 +59,47 @@ function sistemasDe(valor: unknown): ReadonlyArray<SistemaDaTelaDePlanos> {
   });
 }
 
+type DadosDaEntrada = {
+  readonly id: string;
+  readonly data: string;
+  readonly sistemaId: string;
+  readonly cabecas: number;
+  readonly dias: number;
+  readonly situacao: 'planejada' | 'realizada' | 'cancelada';
+};
+
+function situacaoDaEntrada(valor: string | undefined): DadosDaEntrada['situacao'] | undefined {
+  return valor === 'planejada' || valor === 'realizada' || valor === 'cancelada' ? valor : undefined;
+}
+
+function dadosDaEntrada(registro: Readonly<Record<string, unknown>>): DadosDaEntrada | undefined {
+  const id = textoDo(registro, 'id');
+  const data = textoDo(registro, 'data');
+  const sistemaId = textoDo(registro, 'sistemaId');
+  const cabecas = numeroDo(registro, 'cabecas');
+  const dias = numeroDo(registro, 'dias');
+  const situacao = situacaoDaEntrada(textoDo(registro, 'situacao'));
+  if (id === undefined || data === undefined || sistemaId === undefined || cabecas === undefined || dias === undefined)
+    return undefined;
+  if (situacao === undefined) return undefined;
+  return { id, data, sistemaId, cabecas, dias, situacao };
+}
+
+function entradaDoRegistro(registro: Readonly<Record<string, unknown>>): EntradaDaTelaDePlanos | undefined {
+  const entrada = dadosDaEntrada(registro);
+  if (entrada === undefined) return undefined;
+  return {
+    ...entrada,
+    saida: textoDo(registro, 'saida') ?? entrada.data,
+    cabecasReais: numeroDo(registro, 'cabecasReais') ?? null,
+  };
+}
+
 function entradasDe(valor: unknown): ReadonlyArray<EntradaDaTelaDePlanos> {
   return lista(valor).flatMap((item) => {
     const registro = objeto(item);
-    if (registro === undefined) return [];
-    const id = textoDo(registro, 'id');
-    const data = textoDo(registro, 'data');
-    const sistemaId = textoDo(registro, 'sistemaId');
-    const cabecas = numeroDo(registro, 'cabecas');
-    const dias = numeroDo(registro, 'dias');
-    const situacao = textoDo(registro, 'situacao');
-    if (
-      id === undefined ||
-      data === undefined ||
-      sistemaId === undefined ||
-      cabecas === undefined ||
-      dias === undefined ||
-      (situacao !== 'planejada' && situacao !== 'realizada' && situacao !== 'cancelada')
-    ) {
-      return [];
-    }
-    return [
-      {
-        id,
-        data,
-        sistemaId,
-        cabecas,
-        dias,
-        saida: textoDo(registro, 'saida') ?? data,
-        situacao,
-        cabecasReais: numeroDo(registro, 'cabecasReais') ?? null,
-      },
-    ];
+    const entrada = registro === undefined ? undefined : entradaDoRegistro(registro);
+    return entrada === undefined ? [] : [entrada];
   });
 }
 

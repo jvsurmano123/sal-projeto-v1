@@ -1,11 +1,14 @@
-import type { AcaoDaAprovacao, AprovacaoNaTela, PedidoDaAprovacaoNaTela } from '../../../plataforma/supabase/nucleo/aprovacaoDoDocumento.ts';
+import type {
+  AcaoDaAprovacao,
+  AprovacaoNaTela,
+  PedidoDaAprovacaoNaTela,
+} from '../../../plataforma/supabase/nucleo/aprovacaoDoDocumento.ts';
 import { Botao, SeloDeStatus } from '@central/ui';
 import { useId, useState } from 'react';
 import { useAprovacaoDoDocumento } from '../dados/useAprovacaoDoDocumento.ts';
 
 const MENSAGENS: Readonly<Record<string, string>> = {
   sem_permissao: 'Seu perfil não decide esta aprovação. Peça ao gestor da carteira.',
-  documento_nao_requer_aprovacao: 'Este documento não está marcado para aprovação do gestor.',
   sem_aprovacao_pendente: 'Não há aprovação pendente para esta versão.',
   documento_inexistente: 'O documento ainda não foi publicado.',
   versao_inexistente: 'A versão não existe mais. Recarregue a entrega.',
