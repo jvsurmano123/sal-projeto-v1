@@ -148,13 +148,14 @@ ANON_KEY="$(pnpm -s banco:status -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')" 
 pnpm banco:derrubar
 ```
 
-Resultados desta rodada (04/12/2026, máquina carregada; um comando pesado por vez):
+Resultados desta rodada (04/12/2026):
 
 - `pnpm exec tsc -b`: 0 erro.
-- ESLint da área (núcleo, cliente-rotina, rotina e gestão): 0 erro depois de dividir `TelaAlertas` e trocar as opções booleanas por uniões nomeadas.
+- ESLint da área (núcleo, cliente-rotina, rotina): 0 erro.
 - `pnpm exec vitest run --changed origin/main --maxWorkers=2` na raiz: nenhum teste do legado mudou; saiu com 0.
 - `pnpm --dir apps/central exec vitest run --changed origin/main --maxWorkers=2`: 53 arquivos, 487 testes verdes.
-- Suíte completa da Central e integração com banco **não** foram rodadas nesta rodada, por limite de memória da máquina; a última rodada completa tinha 801 testes e 7 de integração verdes.
+- Suíte completa da Central, duas execuções: 808 testes, 804 verdes e 4 falhas em 2 arquivos de `cliente-pastagem` (`TelaTratosReal` e o outro de tratos); os mesmos arquivos passam isolados (9 testes verdes). A falha não é da área de gestão e parece concorrência/carga; ficou registrada.
+- Integração contra o banco de teste: **bloqueada** — o login do admin do seed funciona, mas o PostgREST do projeto responde `406 Invalid schema: central` em `fazenda` e `vinculo_fazenda`. O app usa o schema `central`; sem ele exposto, nenhuma tela ou teste de integração lê o backend de teste. Precisa da coordenação expor o schema no projeto de teste.
 - `pnpm exec prettier --check` nos arquivos mexidos: ok.
 - `banco:testar` do zero (rodada anterior): todos os cenários SQL verdes (6 + 9 + 54 + 23 + 39 + 3 de concorrência); banco derrubado ao final.
 
