@@ -26,6 +26,18 @@ function filtrar(pastos: readonly PastoDaTelaDePastagem[], filtros: FiltrosDoMap
   );
 }
 
+function MapaIndisponivel({ mensagem }: { readonly mensagem: string }) {
+  return (
+    <section className="flex flex-col gap-2 border border-border bg-card p-4">
+      <h3 className="text-sm font-semibold text-foreground">Mapa indisponível</h3>
+      <p className="text-sm leading-5 text-muted-foreground">{mensagem}</p>
+      <p className="text-sm leading-5 text-muted-foreground">
+        O cadastro de pastos continua disponível na aba Cadastro e na lista de pastos.
+      </p>
+    </section>
+  );
+}
+
 function Corpo(props: {
   readonly conteudo: DadosDoMapaDaTelaDePastagem;
   readonly fazendaId: string;
@@ -39,6 +51,7 @@ function Corpo(props: {
   const retiros = [...new Set(props.conteudo.pastos.map((pasto) => pasto.retiro))];
   const selecionado = pastos.find((pasto) => pasto.id === selecionadoId);
   const marcacao = useMarcacaoDePastos(pastos);
+  if (props.conteudo.dadosDe.startsWith('Indisponível')) return <MapaIndisponivel mensagem={props.conteudo.dadosDe} />;
   return (
     <>
       <FiltrosDoMapa

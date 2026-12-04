@@ -18,7 +18,15 @@ import { criarLeitorDasRevisoes } from './leitorDasRevisoes.ts';
 import { criarLeitorDasSugestoes } from './leitorDasSugestoes.ts';
 import { criarLeitorDasVisitas } from './leitorDasVisitas.ts';
 import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
+import { criarLeitorDasAreasEChuva, criarLeitorDaAnaliseDaPastagem } from './leitorDasAreasEChuva.ts';
 import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
+import { criarLeitorDaProjecao } from './leitorDaProjecao.ts';
+import { criarLeitorDaTabelaDePrecos } from './leitorDaTabelaDePrecos.ts';
+import { criarLeitorDasMetas } from './leitorDasMetas.ts';
+import { criarLeitorDoPlanoTatico } from './leitorDoPlanoTatico.ts';
+import { criarLeitorDaLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
+import { criarLeitorDoMapa } from './leitorDoMapa.ts';
+import { criarLeitorDoPbc } from './leitorDoPbc.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarLeitorDosTratos } from './leitorDosTratos.ts';
 import { criarLeitorDoContrato } from './leitorDoContrato.ts';
@@ -51,14 +59,27 @@ export type TrocarComandos<Casos extends Record<keyof ComandosDoNucleo, unknown>
 function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina {
   const lerFuso = criarLeitorDoFuso(cliente);
   return {
-    estoque: { saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho) },
+    visao: {
+      pbc: criarLeitorDoPbc({ cliente, relogio: relogioDoAparelho }),
+      linhaDoTempo: criarLeitorDaLinhaDoTempo({ cliente, relogio: relogioDoAparelho }),
+    },
+    estoque: {
+      saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho),
+      projecaoDeInsumos: criarLeitorDaProjecao({ cliente, relogio: relogioDoAparelho }),
+      tabelaDePrecos: criarLeitorDaTabelaDePrecos({ cliente, relogio: relogioDoAparelho }),
+    },
     planos: {
       calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDoCalendarioSanitario: criarGravadorDoCalendarioSanitario(cliente),
+      planoTatico: criarLeitorDoPlanoTatico({ cliente, relogio: relogioDoAparelho }),
+      metas: criarLeitorDasMetas({ cliente, relogio: relogioDoAparelho }),
     },
     pastagem: {
+      mapa: criarLeitorDoMapa({ cliente, relogio: relogioDoAparelho }),
       tratos: criarLeitorDosTratos({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDosTratos: criarGravadorDosTratos(cliente),
+      analise: criarLeitorDaAnaliseDaPastagem({ cliente, relogio: relogioDoAparelho }),
+      areasEChuva: criarLeitorDasAreasEChuva({ cliente, relogio: relogioDoAparelho }),
     },
     rotina: {
       acoes: criarLeitorDasAcoes({ cliente, relogio: relogioDoAparelho, lerFuso }),

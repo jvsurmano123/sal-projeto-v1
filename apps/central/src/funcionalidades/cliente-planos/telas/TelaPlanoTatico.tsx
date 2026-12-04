@@ -3,7 +3,7 @@ import { Abas, BarraDoDocumento, Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { Dialogo, PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
+import { useGravacaoDoPlano } from '../dados/useGravacaoDoPlano.ts';
 import { numero, percentualComSinal, totaisDoCronograma, TODOS_OS_SISTEMAS } from '../componentes/calculosDoPlano.ts';
 import { CronogramaDeAbates } from '../componentes/CronogramaDeAbates.tsx';
 import { DialogoDeSistema } from '../componentes/DialogoDeSistema.tsx';
@@ -112,52 +112,73 @@ function PainelDoPlano(props: {
   );
 }
 
-function Corpo({ conteudo }: { readonly conteudo: DadosDoPlanoTaticoDaTelaDePlanos }) {
+function BarraDoPlano(props: {
+  readonly conteudo: DadosDoPlanoTaticoDaTelaDePlanos;
+  readonly alteracoes: number;
+  readonly aoSalvar: () => void;
+  readonly aoPublicar: () => void;
+  readonly aoVerVersoes: () => void;
+}) {
+  return (
+    <BarraDoDocumento
+      documento={props.conteudo.titulo}
+      alteracoes={props.alteracoes}
+      versaoBase={props.conteudo.versaoPublicada}
+      detalheDaBase={props.conteudo.detalheDaBase}
+      editando={props.conteudo.editando}
+      acoes={
+        <Botao variante="texto" onClick={props.aoVerVersoes}>
+          Versões
+        </Botao>
+      }
+      aoSalvar={props.aoSalvar}
+      aoPublicar={props.aoPublicar}
+    />
+  );
+}
+
+function Corpo(props: {
+  readonly conteudo: DadosDoPlanoTaticoDaTelaDePlanos;
+  readonly fazendaId: string;
+  readonly aoRecarregar: () => void;
+}) {
+  const { conteudo } = props;
   const rascunho = useRascunhoDoPlano(conteudo);
+  const gravacao = useGravacaoDoPlano({ ...props, rascunho });
   const [aberto, setAberto] = useState<Aberto>('nenhum');
-  const [simulado, setSimulado] = useState<'sim' | 'nao'>('nao');
-  const simular = () => {
-    setSimulado('sim');
-  };
   const fechar = () => {
     setAberto('nenhum');
   };
   return (
     <>
-      <BarraDoDocumento
-        documento={conteudo.titulo}
+      {conteudo.versaoPublicada === 0 && conteudo.sistemas.length === 0 ? (
+        <p className="border border-dashed border-muted-foreground bg-status-estimated-soft px-3 py-2 text-sm leading-5 text-foreground">
+          Ainda não há Plano Tático publicado nesta fazenda. Cadastre um sistema e uma entrada e salve o rascunho.
+        </p>
+      ) : null}
+      <BarraDoPlano
+        conteudo={conteudo}
         alteracoes={rascunho.alteracoes}
-        versaoBase={conteudo.versaoPublicada}
-        detalheDaBase={conteudo.detalheDaBase}
-        editando={conteudo.editando}
-        acoes={
-          <>
-            <Botao
-              variante="texto"
-              onClick={() => {
-                setAberto('versoes');
-              }}
-            >
-              Versões
-            </Botao>
-            <Botao variante="secundario" onClick={simular}>
-              Entregar
-            </Botao>
-          </>
-        }
-        aoSalvar={simular}
-        aoPublicar={simular}
+        aoSalvar={gravacao.salvar}
+        aoPublicar={gravacao.publicar}
+        aoVerVersoes={() => {
+          setAberto('versoes');
+        }}
       />
       <Resumo conteudo={conteudo} />
       <PainelDoPlano
         conteudo={conteudo}
         rascunho={rascunho}
-        aoSimular={simular}
+        aoSimular={() => {}}
         aoNovoSistema={() => {
           setAberto('novo-sistema');
         }}
       />
-      <AvisoSimulado ativo={simulado} />
+      {gravacao.erro === null ? null : (
+        <p role="alert" className="text-sm leading-5 text-destructive">
+          {gravacao.erro}
+        </p>
+      )}
       {aberto === 'versoes' ? <Versoes conteudo={conteudo} aoFechar={fechar} /> : null}
       {aberto === 'novo-sistema' ? (
         <DialogoDeSistema
@@ -177,7 +198,7 @@ export function TelaPlanoTatico() {
   const leitura = useDadosDaTela(paginaDoCliente.planos.planoTatico);
   return (
     <PaginaDaAba titulo="Plano Tático" leitura={leitura}>
-      {(conteudo) => <Corpo conteudo={conteudo} />}
+      {(conteudo) => <Corpo conteudo={conteudo} fazendaId={leitura.fazendaId} aoRecarregar={leitura.tentarDeNovo} />}
     </PaginaDaAba>
   );
 }

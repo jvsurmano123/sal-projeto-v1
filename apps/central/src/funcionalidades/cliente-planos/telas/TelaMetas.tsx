@@ -3,14 +3,12 @@ import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoSimulado } from '../componentes/AvisoSimulado.tsx';
-import { DialogoDeEntregaDasMetas, DialogoDeMetaOpcional } from '../componentes/DialogosDeMetas.tsx';
+import { DialogosDasMetas, type DialogoDasMetas } from '../componentes/DialogosDasMetasTela.tsx';
+import { usePublicarMetas } from '../dados/usePublicarMetas.ts';
 import { SerieDeMeta } from '../componentes/SerieDeMeta.tsx';
 import { TabelaDeMetas } from '../componentes/TabelaDeMetas.tsx';
 
 export const prancheta = 'T-242' as const;
-
-type Dialogo = 'opcional' | 'entregar' | 'nenhum';
 
 function metaOpcional(escolhida: { readonly id: string; readonly nome: string }): IndicadorDeMetaDaTelaDePlanos {
   return {
@@ -28,7 +26,7 @@ function metaOpcional(escolhida: { readonly id: string; readonly nome: string })
 
 function CabecalhoDasMetas(props: {
   readonly conteudo: DadosDasMetasDaTelaDePlanos;
-  readonly aoAbrir: (dialogo: Dialogo) => void;
+  readonly aoAbrir: (dialogo: DialogoDasMetas) => void;
   readonly aoPublicar: () => void;
 }) {
   const { conteudo } = props;
@@ -63,25 +61,23 @@ function CabecalhoDasMetas(props: {
   );
 }
 
-function Corpo({ conteudo }: { readonly conteudo: DadosDasMetasDaTelaDePlanos }) {
+function Corpo(props: {
+  readonly conteudo: DadosDasMetasDaTelaDePlanos;
+  readonly fazendaId: string;
+  readonly aoRecarregar: () => void;
+}) {
+  const { conteudo } = props;
   const [indicadores, setIndicadores] = useState(conteudo.indicadores);
   const [abertoId, setAbertoId] = useState(conteudo.indicadores.find((item) => item.serie !== null)?.id ?? '');
-  const [dialogo, setDialogo] = useState<Dialogo>('nenhum');
-  const [simulado, setSimulado] = useState<'sim' | 'nao'>('nao');
+  const [dialogo, setDialogo] = useState<DialogoDasMetas>('nenhum');
+  const gravacao = usePublicarMetas({ ...props, indicadores });
   const aberto = indicadores.find((item) => item.id === abertoId);
   const encerrar = () => {
     setDialogo('nenhum');
-    setSimulado('sim');
   };
   return (
     <>
-      <CabecalhoDasMetas
-        conteudo={conteudo}
-        aoAbrir={setDialogo}
-        aoPublicar={() => {
-          setSimulado('sim');
-        }}
-      />
+      <CabecalhoDasMetas conteudo={conteudo} aoAbrir={setDialogo} aoPublicar={gravacao.publicar} />
       <TabelaDeMetas
         indicadores={indicadores}
         abertoId={abertoId}
@@ -97,29 +93,22 @@ function Corpo({ conteudo }: { readonly conteudo: DadosDasMetasDaTelaDePlanos })
           observacao={conteudo.observacao}
         />
       )}
-      <AvisoSimulado ativo={simulado} />
-      {dialogo === 'opcional' ? (
-        <DialogoDeMetaOpcional
-          opcoes={conteudo.opcionaisDisponiveis}
-          aoFechar={() => {
-            setDialogo('nenhum');
-          }}
-          aoConfirmar={(escolhida) => {
-            if (escolhida !== undefined && !indicadores.some((item) => item.id === escolhida.id)) {
-              setIndicadores((atual) => [...atual, metaOpcional(escolhida)]);
-            }
-            encerrar();
-          }}
-        />
-      ) : null}
-      {dialogo === 'entregar' ? (
-        <DialogoDeEntregaDasMetas
-          aoFechar={() => {
-            setDialogo('nenhum');
-          }}
-          aoConfirmar={encerrar}
-        />
-      ) : null}
+      {gravacao.erro === null ? null : (
+        <p role="alert" className="text-sm leading-5 text-destructive">
+          {gravacao.erro}
+        </p>
+      )}
+      <DialogosDasMetas
+        dialogo={dialogo}
+        opcoes={conteudo.opcionaisDisponiveis}
+        aoFechar={encerrar}
+        aoEscolherOpcional={(escolhida) => {
+          if (!indicadores.some((item) => item.id === escolhida.id)) {
+            setIndicadores((atual) => [...atual, metaOpcional(escolhida)]);
+          }
+        }}
+        aoEntregar={encerrar}
+      />
     </>
   );
 }
@@ -129,7 +118,7 @@ export function TelaMetas() {
   const leitura = useDadosDaTela(paginaDoCliente.planos.metas);
   return (
     <PaginaDaAba titulo="Metas" leitura={leitura}>
-      {(conteudo) => <Corpo conteudo={conteudo} />}
+      {(conteudo) => <Corpo conteudo={conteudo} fazendaId={leitura.fazendaId} aoRecarregar={leitura.tentarDeNovo} />}
     </PaginaDaAba>
   );
 }

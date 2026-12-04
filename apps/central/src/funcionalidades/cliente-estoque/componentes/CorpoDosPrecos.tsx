@@ -9,7 +9,7 @@ export function CorpoDosPrecos(props: {
   readonly conteudo: DadosDaTabelaDePrecosDaTelaDeEstoque;
   readonly criando: 'sim' | 'nao';
   readonly aoFecharNovo: () => void;
-  readonly aoSalvar: () => void;
+  readonly aoSalvar: (novo: PrecoDoClienteDaTelaDeEstoque) => void;
 }) {
   const { conteudo } = props;
   const [historico, setHistorico] = useState<PrecoDoClienteDaTelaDeEstoque | null>(null);

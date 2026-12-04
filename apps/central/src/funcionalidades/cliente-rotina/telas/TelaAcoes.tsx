@@ -1,25 +1,18 @@
-import type { AcaoDaTelaDeRotina } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
 import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
-import { AvisoDoEnvio, useEnvio } from '../../comum';
-import { FormularioDaAcao } from '../../rotina/index.ts';
+import { DialogoComMotivo } from '../componentes/DialogoSimples.tsx';
+import { useAcaoDoCliente } from '../dados/useAcaoDoCliente.ts';
 import { ListaDeAcoes } from '../componentes/ListaDeAcoes.tsx';
 
 export const prancheta = 'T-261' as const;
 
 export function TelaAcoes() {
-  const { paginaDoCliente, gestao } = useCasosDeUso();
+  const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rotina.acoes);
-  const [feitas, setFeitas] = useState<readonly string[]>([]);
   const [abrindo, setAbrindo] = useState<'sim' | 'nao'>('nao');
-  const [concluindo, setConcluindo] = useState<AcaoDaTelaDeRotina>();
-  const { situacao, enviar } = useEnvio(() => {
-    if (concluindo !== undefined) setFeitas([...feitas, concluindo.id]);
-    setConcluindo(undefined);
-    leitura.tentarDeNovo();
-  });
+  const acao = useAcaoDoCliente(leitura.fazendaId);
   const fechar = () => {
     setAbrindo('nao');
   };
@@ -41,23 +34,32 @@ export function TelaAcoes() {
       {(conteudo) => (
         <>
           <ListaDeAcoes
-            acoes={conteudo.acoes.filter((acao) => !feitas.includes(acao.id))}
-            aoConcluir={(acao) => {
-              setConcluindo(acao);
-              enviar(gestao.enviarAcao, { id: acao.id, comando: { tipo: 'marcar_feita' } });
+            acoes={conteudo.acoes}
+            aoConcluir={(escolhida) => {
+              void acao.concluir(escolhida.id).then((gravou) => {
+                if (gravou) leitura.tentarDeNovo();
+              });
             }}
           />
-          <p className="text-sm leading-5 text-muted-foreground">
-            {conteudo.concluidasNoAno + feitas.length} concluídas este ano
-          </p>
-          <AvisoDoEnvio situacao={situacao} />
+          <p className="text-sm leading-5 text-muted-foreground">{conteudo.concluidasNoAno} concluídas este ano</p>
+          {acao.erro === null ? null : (
+            <p role="alert" className="text-sm leading-5 text-destructive">
+              {acao.erro}
+            </p>
+          )}
           {abrindo === 'sim' ? (
-            <FormularioDaAcao
-              origem={{ origem: 'avulsa', origemId: null, titulo: '', fazendaId: leitura.fazendaId }}
+            <DialogoComMotivo
+              titulo="Nova ação"
+              rotuloDoCampo="O que precisa ser feito"
+              textoDoBotao="Criar ação"
+              exigeMotivo="sim"
+              mensagemDaFalta="Descreva a ação"
               aoFechar={fechar}
-              aoGravar={() => {
-                fechar();
-                leitura.tentarDeNovo();
+              aoConfirmar={(titulo) => {
+                void acao.criar(titulo).then((gravou) => {
+                  if (gravou) leitura.tentarDeNovo();
+                  fechar();
+                });
               }}
             />
           ) : null}

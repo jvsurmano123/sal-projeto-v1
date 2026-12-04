@@ -1,7 +1,8 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { useSalvarPrecos } from '../dados/useSalvarPrecos.ts';
 import { CorpoDosPrecos } from '../componentes/CorpoDosPrecos.tsx';
 
 export const prancheta = 'T-252' as const;
@@ -10,7 +11,7 @@ export function TelaTabelaDePrecos() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.estoque.tabelaDePrecos);
   const [novo, setNovo] = useState<'sim' | 'nao'>('nao');
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const gravacao = useSalvarPrecos(leitura.fazendaId, leitura.tentarDeNovo);
   const { estado } = leitura;
   const podeVer = estado.tipo !== 'pronta' || estado.conteudo.podeVerReais === 'sim';
   return (
@@ -21,9 +22,6 @@ export function TelaTabelaDePrecos() {
       acoes={
         podeVer ? (
           <>
-            <Botao variante="secundario" onClick={simular}>
-              Copiar da tabela Máxima
-            </Botao>
             <Botao
               onClick={() => {
                 setNovo('sim');
@@ -43,12 +41,16 @@ export function TelaTabelaDePrecos() {
             aoFecharNovo={() => {
               setNovo('nao');
             }}
-            aoSalvar={() => {
-              simular();
+            aoSalvar={(preco) => {
+              gravacao.salvar(conteudo.precos, preco);
               setNovo('nao');
             }}
           />
-          {aviso}
+          {gravacao.erro === null ? null : (
+            <p role="alert" className="text-sm leading-5 text-destructive">
+              {gravacao.erro}
+            </p>
+          )}
         </>
       )}
     </PaginaDaAba>

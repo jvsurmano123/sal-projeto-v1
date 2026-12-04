@@ -5,5 +5,6 @@ export { AvisoDeDadosDeExemplo, CabecalhoDaAba, MolduraDaAba, PaginaDaAba } from
 export { Seletor } from './componentes/Seletor.tsx';
 export { TabelaDeLeitura, type ColunaDeLeitura } from './componentes/TabelaDeLeitura.tsx';
 export { useDadosDaTela, type EstadoDosDados, type LeituraDaTela } from './dados/useDadosDaTela.ts';
+export { useGravacaoDeDocumento } from './dados/useGravacaoDeDocumento.ts';
 export { AvisoDeSimulacao, useSimulacaoDeGravacao } from './componentes/Simulacao.tsx';
 export { decimalPtBr, inteiroPtBr } from './componentes/formatacao.ts';
