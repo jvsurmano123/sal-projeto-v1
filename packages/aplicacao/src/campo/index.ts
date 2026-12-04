@@ -1,4 +1,5 @@
 export type { GeradorDeIdDeEvento, RegistradorDeEventos, RepositorioDeEventos } from './portas.ts';
+export type { SituacaoNaFila } from '@central/dominio';
 export {
   criarRegistrarLancamento,
   type ComandoDeRegistrarLancamento,
@@ -32,13 +33,20 @@ export {
 } from './servidor/guardarFoto.ts';
 export type {
   CofreDoCampo,
-  ErroNoEnvio,
-  ItemDaFila,
+  ComandoDeDecisaoNoServidor,
   CorrecaoDoItem,
+  ErroDaDecisaoNoServidor,
+  ErroNoEnvio,
+  FichaDaBatidaDoCampo,
+  FichaDaBatidaGerada,
+  GuiaDoCampo,
+  ItemDaFila,
+  LeitorDeGuias,
   MarcacaoDoItem,
   NovoItemDaFila,
   ResultadoDoEnvio,
   ServidorDoCampo,
+  SituacaoDecidida,
 } from './aparelho/portas.ts';
 export {
   criarLancarNoCampo,
@@ -61,9 +69,11 @@ export {
 export {
   ligarCampoNoAparelho,
   type AdaptadoresDoCampoNoAparelho,
+  type AudioDaVoz,
   type CasosDeUsoDoCampo,
   type ConexaoDoAparelho,
   type RascunhoDaVoz,
+  type RascunhoTranscrito,
   type TranscritorDaVoz,
 } from './aparelho/ligarCampoNoAparelho.ts';
 export { criarDescartarDoCampo, type ComandoDeDescartar, type ErroDeDescartar } from './aparelho/descartarDoCampo.ts';

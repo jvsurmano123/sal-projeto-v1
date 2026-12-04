@@ -8,7 +8,7 @@ import { RodapeDaRotina } from '../compartilhado/RodapeDaRotina.tsx';
 import { SeletorNativo } from '../compartilhado/SeletorNativo.tsx';
 import { opcoesDePasto } from '../compartilhado/opcoesDePasto.ts';
 import { useLancar } from '../compartilhado/useLancar.ts';
-import { AVALIACAO_VAZIA, payloadDaAvaliacao, type RascunhoDaAvaliacao } from './avaliacao.ts';
+import { AVALIACAO_VAZIA, epocaDoAno, payloadDaAvaliacao, type RascunhoDaAvaliacao } from './avaliacao.ts';
 import { CamposDaEstrutura, CamposDoCapim, FotosDaAvaliacao } from './CamposDaAvaliacao.tsx';
 
 export const prancheta = 'T-550' as const;
@@ -28,7 +28,7 @@ export function TelaAvaliacaoDePasto() {
   return (
     <TelaDoCampo
       titulo={nomeDoPasto === undefined ? 'Avaliação de pasto' : `Avaliação · Pasto ${nomeDoPasto}`}
-      subtitulo={`Dia ${diaCurto(diaDoLancamento)}`}
+      subtitulo={`Época das ${epocaDoAno(diaDoLancamento)} · ${diaCurto(diaDoLancamento)} de ${diaDoLancamento.slice(0, 4)}`}
       voltarPara={`/campo/${fazendaId}/pasto`}
       rodape={
         <RodapeDaRotina

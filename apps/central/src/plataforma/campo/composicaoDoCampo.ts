@@ -7,7 +7,7 @@ import {
 } from '@central/aplicacao';
 import { falha, type Resultado } from '@central/dominio';
 import { geradorDeIdDoAparelho } from '../ids.ts';
-import { transcritorDaVozExemplo } from '../memoria/transcritorDaVozExemplo.ts';
+import { criarGravadorDaVozDoNavegador } from './gravadorDaVozDoNavegador.ts';
 import { relogioDoAparelho } from '../relogio.ts';
 import type { ClienteSupabase } from '../supabase/clienteSupabase.ts';
 import { abrirBancoDoAparelho } from './bancoDoAparelho.ts';
@@ -16,6 +16,7 @@ import { criarCofreDoCampoDexie } from './cofreDoCampoDexie.ts';
 import { criarConexaoDoNavegador } from './conexaoDoNavegador.ts';
 import { criarGuardaDoPerfilDexie } from './guardaDoPerfilDexie.ts';
 import { idDoAparelho } from './idDoAparelho.ts';
+import { criarLeitorDeGuiasSupabase } from './leitorDeGuiasSupabase.ts';
 import { lerPerfilDoCampo } from './perfilDoCampoSupabase.ts';
 import { criarServidorDeFotosSupabase } from './servidorDeFotosSupabase.ts';
 import { criarServidorDoCampoSupabase } from './servidorDoCampoSupabase.ts';
@@ -50,7 +51,8 @@ export function comporCampoNoAparelho(cliente: ClienteSupabase, janela: Window):
     },
     relogio: relogioDoAparelho,
     ids: geradorDeIdDoAparelho,
-    voz: transcritorDaVozExemplo,
+    voz: criarGravadorDaVozDoNavegador(banco, janela),
+    guias: criarLeitorDeGuiasSupabase(cliente),
     conexao,
   });
 }

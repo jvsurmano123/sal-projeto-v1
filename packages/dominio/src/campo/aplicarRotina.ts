@@ -13,18 +13,29 @@ function ficaEntre(valor: number, maximo: number): boolean {
   return valor >= 0 && valor <= maximo;
 }
 
+type ErroDaAvaliacao = ReturnType<typeof recusar>;
+
+function erroDaArea(valor: number | null | undefined, campo: string): ErroDaAvaliacao | undefined {
+  return valor !== null && valor !== undefined && !ficaEntre(valor, CENTO)
+    ? recusar('quantidade_invalida', campo, CENTO)
+    : undefined;
+}
+
+function erroDaAvaliacao(payload: PayloadsDoCampo['avaliacao_pasto']): ErroDaAvaliacao | undefined {
+  const { infestacao, alturaCm, areaInvasorasPct, soloExpostoPct } = payload;
+  if (!Number.isInteger(infestacao) || !ficaEntre(infestacao, INFESTACAO_MAXIMA))
+    return recusar('infestacao_invalida', 'infestacao', INFESTACAO_MAXIMA);
+  if (alturaCm !== null && alturaCm < 0) return recusar('altura_invalida', 'alturaCm');
+  return erroDaArea(areaInvasorasPct, 'areaInvasorasPct') ?? erroDaArea(soloExpostoPct, 'soloExpostoPct');
+}
+
 export function aplicarAvaliacao(
   pacote: PacoteDoCampo,
   payload: PayloadsDoCampo['avaliacao_pasto'],
 ): AplicacaoNoPacote {
   if (!pacote.pastos.some(({ id }) => id === payload.pastoId)) return recusar('pasto_nao_encontrado', 'pastoId');
-  const { infestacao, alturaCm, soloExpostoPct } = payload;
-  if (!Number.isInteger(infestacao) || !ficaEntre(infestacao, INFESTACAO_MAXIMA))
-    return recusar('infestacao_invalida', 'infestacao', INFESTACAO_MAXIMA);
-  if (alturaCm !== null && alturaCm < 0) return recusar('altura_invalida', 'alturaCm');
-  if (soloExpostoPct !== null && !ficaEntre(soloExpostoPct, CENTO))
-    return recusar('quantidade_invalida', 'soloExpostoPct', CENTO);
-  return sucesso(pacote);
+  const erro = erroDaAvaliacao(payload);
+  return erro === undefined ? sucesso(pacote) : erro;
 }
 
 export function aplicarChuva(pacote: PacoteDoCampo, payload: PayloadsDoCampo['chuva']): AplicacaoNoPacote {
@@ -43,6 +54,8 @@ export function aplicarChuva(pacote: PacoteDoCampo, payload: PayloadsDoCampo['ch
 
 export function aplicarVedacao(pacote: PacoteDoCampo, payload: PayloadsDoCampo['vedacao']): AplicacaoNoPacote {
   if (!pacote.pastos.some(({ id }) => id === payload.pastoId)) return recusar('pasto_nao_encontrado', 'pastoId');
+  if (payload.motivo === 'outro' && (payload.motivoOutro ?? '').trim() === '')
+    return recusar('motivo_obrigatorio', 'motivoOutro');
   if (payload.fim < payload.inicio) return recusar('fim_antes_do_inicio', 'fim');
   const sobreposta = pacote.vedacoes.some(
     (vedacao) => vedacao.pastoId === payload.pastoId && vedacao.inicio <= payload.fim && vedacao.fim >= payload.inicio,

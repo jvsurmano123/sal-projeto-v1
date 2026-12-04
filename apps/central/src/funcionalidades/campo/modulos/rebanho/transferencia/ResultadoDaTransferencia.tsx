@@ -1,15 +1,17 @@
-import type { LancadoNoAparelho } from '@central/aplicacao';
+import type { LancadoNoAparelho, SituacaoNaFila } from '@central/aplicacao';
 import { cn } from '@central/ui';
-import { CircleCheck, CircleX, Clock, CloudUpload, type LucideIcon } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, CloudUpload, FileWarning, type LucideIcon } from 'lucide-react';
 
 export type PropsResultadoDaTransferencia = {
   readonly salvo: LancadoNoAparelho | null;
   readonly erro: string | null;
   readonly online: boolean;
+  readonly situacao: SituacaoNaFila | null;
   readonly resumo: string;
   readonly aoCorrigir: () => void;
   readonly aoNova: () => void;
   readonly aoConcluir: () => void;
+  readonly aoPendencias: () => void;
 };
 
 type Caso = {
@@ -24,8 +26,9 @@ function casoDoResultado({
   salvo,
   erro,
   online,
+  situacao,
   resumo,
-}: Pick<PropsResultadoDaTransferencia, 'salvo' | 'erro' | 'online' | 'resumo'>): Caso {
+}: Pick<PropsResultadoDaTransferencia, 'salvo' | 'erro' | 'online' | 'situacao' | 'resumo'>): Caso {
   if (salvo === null) {
     return {
       icone: CircleX,
@@ -44,21 +47,40 @@ function casoDoResultado({
       cor: 'text-status-info',
     };
   }
-  return online
-    ? {
-        icone: CircleCheck,
-        titulo: 'Transferência concluída',
-        texto: resumo,
-        faixa: 'border-t-status-ok',
-        cor: 'text-status-ok',
-      }
-    : {
-        icone: CloudUpload,
-        titulo: 'Salva no aparelho',
-        texto: 'Vai ser enviada sozinha quando tiver sinal. Os animais só mudam de pasto depois do envio.',
-        faixa: 'border-t-status-offline',
-        cor: 'text-status-offline',
-      };
+  if (situacao === 'aceito') {
+    return {
+      icone: CircleCheck,
+      titulo: 'Transferência concluída',
+      texto: resumo,
+      faixa: 'border-t-status-ok',
+      cor: 'text-status-ok',
+    };
+  }
+  if (situacao === 'em_revisao') {
+    return {
+      icone: FileWarning,
+      titulo: 'Em revisão',
+      texto: 'Outro celular mexeu neste lote. O gerente vai decidir; os animais mudam de pasto só depois disso.',
+      faixa: 'border-t-status-conflict',
+      cor: 'text-status-conflict',
+    };
+  }
+  if (online && situacao === 'aguardando_envio') {
+    return {
+      icone: FileWarning,
+      titulo: 'Envio não confirmado',
+      texto: 'A transferência está salva no aparelho, mas o servidor ainda não confirmou. Confira as pendências.',
+      faixa: 'border-t-status-warning',
+      cor: 'text-status-warning',
+    };
+  }
+  return {
+    icone: CloudUpload,
+    titulo: 'Salva no aparelho',
+    texto: 'Vai ser enviada sozinha quando tiver sinal. Os animais só mudam de pasto depois do envio.',
+    faixa: 'border-t-status-offline',
+    cor: 'text-status-offline',
+  };
 }
 
 const BOTAO =
@@ -68,12 +90,15 @@ export function ResultadoDaTransferencia({
   salvo,
   erro,
   online,
+  situacao,
   resumo,
   aoCorrigir,
   aoNova,
   aoConcluir,
+  aoPendencias,
 }: PropsResultadoDaTransferencia) {
-  const { icone: Icone, titulo, texto, faixa, cor } = casoDoResultado({ salvo, erro, online, resumo });
+  const { icone: Icone, titulo, texto, faixa, cor } = casoDoResultado({ salvo, erro, online, situacao, resumo });
+  const verPendencias = situacao === 'aguardando_envio' || situacao === 'em_revisao';
   return (
     <section
       role={salvo === null ? 'alert' : 'status'}
@@ -89,13 +114,20 @@ export function ResultadoDaTransferencia({
           Corrigir quantidades
         </button>
       ) : (
-        <div className="flex gap-2">
-          <button type="button" onClick={aoNova} className={cn(BOTAO, 'bg-primary text-primary-foreground')}>
-            Nova transferência
-          </button>
-          <button type="button" onClick={aoConcluir} className={cn(BOTAO, 'border-2 border-input')}>
-            Voltar ao início
-          </button>
+        <div className="flex flex-col gap-2">
+          {verPendencias ? (
+            <button type="button" onClick={aoPendencias} className={cn(BOTAO, 'border-2 border-foreground')}>
+              Ver pendências
+            </button>
+          ) : null}
+          <div className="flex gap-2">
+            <button type="button" onClick={aoNova} className={cn(BOTAO, 'bg-primary text-primary-foreground')}>
+              Nova transferência
+            </button>
+            <button type="button" onClick={aoConcluir} className={cn(BOTAO, 'border-2 border-input')}>
+              Voltar ao início
+            </button>
+          </div>
         </div>
       )}
     </section>

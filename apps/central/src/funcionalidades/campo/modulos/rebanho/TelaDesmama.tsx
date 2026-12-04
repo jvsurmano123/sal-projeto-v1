@@ -22,12 +22,13 @@ export const prancheta = 'T-546' as const;
 
 const OPCOES = [
   { valor: 'desmama', rotulo: 'Desmama' },
+  { valor: 'apartacao', rotulo: 'Apartação' },
   { valor: 'mudanca_categoria', rotulo: 'Categoria' },
 ];
 
 function rotuloDoBotao(modo: ModoDaMudanca, cabecas: number | null): string {
   if (cabecas !== null && cabecas > 0) return `Salvar · ${numero(cabecas)} cab`;
-  return modo === 'desmama' ? 'Salvar desmama' : 'Salvar mudança';
+  return modo === 'desmama' ? 'Salvar desmama' : modo === 'apartacao' ? 'Salvar apartação' : 'Salvar mudança';
 }
 
 export function TelaDesmama() {

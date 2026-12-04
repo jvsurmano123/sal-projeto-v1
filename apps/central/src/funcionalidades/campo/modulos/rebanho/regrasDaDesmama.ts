@@ -2,7 +2,7 @@ import type { CategoriaDoCampo, FatoDoCampo, LinhaDoLote, LoteDoCampo, PacoteDoC
 import { numero } from '../../componentes/formatos.ts';
 import { lerInteiro } from './apoioDoRebanho.ts';
 
-export type ModoDaMudanca = 'desmama' | 'mudanca_categoria';
+export type ModoDaMudanca = 'desmama' | 'apartacao' | 'mudanca_categoria';
 
 export type ValoresDaDesmama = {
   readonly modo: ModoDaMudanca;
@@ -11,7 +11,10 @@ export type ValoresDaDesmama = {
   readonly quantidade: string;
   readonly paraId: string;
   readonly destinoId: string;
+  readonly novoNome: string;
 };
+
+export const LOTE_NOVO = '__novo__';
 
 export const DESMAMA_INICIAL: ValoresDaDesmama = {
   modo: 'mudanca_categoria',
@@ -20,6 +23,7 @@ export const DESMAMA_INICIAL: ValoresDaDesmama = {
   quantidade: '',
   paraId: '',
   destinoId: '',
+  novoNome: '',
 };
 
 export type SituacaoDaDesmama = {
@@ -33,16 +37,19 @@ export type SituacaoDaDesmama = {
 };
 
 export function modoDoValor(valor: string): ModoDaMudanca {
-  return valor === 'desmama' ? 'desmama' : 'mudanca_categoria';
+  if (valor === 'desmama' || valor === 'apartacao') return valor;
+  return 'mudanca_categoria';
 }
 
-function oQueFalta(situacao: Omit<SituacaoDaDesmama, 'oQueFalta'>, paraId: string): string | undefined {
+function oQueFalta(situacao: Omit<SituacaoDaDesmama, 'oQueFalta'>, valores: ValoresDaDesmama): string | undefined {
   const { lote, linha, cabecas, acima } = situacao;
   if (lote === undefined) return 'Escolha o lote';
   if (linha === undefined) return 'Escolha a linha do lote';
   if (cabecas === null || cabecas <= 0) return 'Informe a quantidade';
   if (acima) return 'Quantidade acima da linha';
-  return paraId === '' ? 'Escolha a categoria nova' : undefined;
+  if (valores.paraId === '') return 'Escolha a categoria nova';
+  if (valores.destinoId === LOTE_NOVO && valores.novoNome.trim() === '') return 'Informe o nome do lote novo';
+  return undefined;
 }
 
 export function situacaoDaDesmama(
@@ -64,7 +71,7 @@ export function situacaoDaDesmama(
       ({ sexo, id }) => linha !== undefined && id !== linha.categoriaId && (sexo === null || sexo === linha.sexo),
     ),
   };
-  return { ...base, oQueFalta: oQueFalta(base, valores.paraId) };
+  return { ...base, oQueFalta: oQueFalta(base, valores) };
 }
 
 export function fatoDaDesmama(situacao: SituacaoDaDesmama, valores: ValoresDaDesmama): FatoDoCampo | null {
@@ -72,6 +79,11 @@ export function fatoDaDesmama(situacao: SituacaoDaDesmama, valores: ValoresDaDes
   if (lote === undefined || linha === undefined || cabecas === null) return null;
   const linhas = [{ composicaoId: linha.id, cabecas, categoriaParaId: valores.paraId }];
   if (valores.modo === 'mudanca_categoria') return { tipo: 'mudanca_categoria', payload: { loteId: lote.id, linhas } };
-  const loteDestinoId = valores.destinoId === '' ? null : valores.destinoId;
-  return { tipo: 'desmama', payload: { loteId: lote.id, loteDestinoId, linhas } };
+  const loteNovo = valores.destinoId === LOTE_NOVO;
+  const loteDestinoId = valores.destinoId === '' || loteNovo ? null : valores.destinoId;
+  const novoNome = loteNovo ? valores.novoNome.trim() : null;
+  return {
+    tipo: 'desmama',
+    payload: { loteId: lote.id, loteDestinoId, linhas, ...(novoNome === null ? {} : { novoNome }) },
+  };
 }

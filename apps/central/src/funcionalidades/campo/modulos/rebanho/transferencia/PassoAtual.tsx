@@ -1,4 +1,4 @@
-import type { LancadoNoAparelho } from '@central/aplicacao';
+import type { LancadoNoAparelho, SituacaoNaFila } from '@central/aplicacao';
 import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { PassoDestino } from './PassoDestino.tsx';
 import { PassoOrigem } from './PassoOrigem.tsx';
@@ -18,9 +18,11 @@ export type PropsPassoAtual = {
   readonly resultado: {
     readonly salvo: LancadoNoAparelho | null;
     readonly erro: string | null;
+    readonly situacao: SituacaoNaFila | null;
     readonly aoCorrigir: () => void;
     readonly aoNova: () => void;
     readonly aoConcluir: () => void;
+    readonly aoPendencias: () => void;
     readonly resumo: string;
   };
 };

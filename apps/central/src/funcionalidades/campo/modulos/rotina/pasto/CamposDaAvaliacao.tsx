@@ -25,6 +25,28 @@ function CamposDeInvasoras({ avaliacao, mudar }: Props) {
         }}
         opcoes={INFESTACAO}
       />
+      <div className="flex gap-2">
+        <CaixaDeTexto
+          compacta
+          className="flex-1"
+          nome="Tipo de invasoras"
+          placeholder="Tipo: mista"
+          valor={avaliacao.tipoInvasoras}
+          aoMudar={(tipoInvasoras) => {
+            mudar({ tipoInvasoras });
+          }}
+        />
+        <CaixaDeNumero
+          compacta
+          rotulo="Área"
+          nome="Porcentagem de área com invasoras"
+          unidade="%"
+          valor={avaliacao.areaInvasorasPct}
+          aoMudar={(areaInvasorasPct) => {
+            mudar({ areaInvasorasPct });
+          }}
+        />
+      </div>
       <CaixaDeTexto
         compacta
         nome="Quais invasoras"
@@ -67,16 +89,28 @@ export function CamposDoCapim({ avaliacao, mudar }: Props) {
           { valor: 'ruim', rotulo: 'Degradado' },
         ]}
       />
-      <CaixaDeNumero
-        compacta
-        rotulo="Altura"
-        nome="Altura do capim"
-        unidade="cm"
-        valor={avaliacao.alturaCm}
-        aoMudar={(alturaCm) => {
-          mudar({ alturaCm });
-        }}
-      />
+      <div className="flex gap-2">
+        <CaixaDeTexto
+          compacta
+          className="flex-1"
+          nome="Capim"
+          placeholder="Ex.: B. brizantha"
+          valor={avaliacao.capim}
+          aoMudar={(capim) => {
+            mudar({ capim });
+          }}
+        />
+        <CaixaDeNumero
+          compacta
+          rotulo="Altura"
+          nome="Altura do capim"
+          unidade="cm"
+          valor={avaliacao.alturaCm}
+          aoMudar={(alturaCm) => {
+            mudar({ alturaCm });
+          }}
+        />
+      </div>
       <CamposDeInvasoras avaliacao={avaliacao} mudar={mudar} />
     </>
   );

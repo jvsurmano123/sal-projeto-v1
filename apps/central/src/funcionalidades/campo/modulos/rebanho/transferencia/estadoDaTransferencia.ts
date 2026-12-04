@@ -1,5 +1,5 @@
-import type { DestinoDaTransferencia, LinhaQueSai, LoteDoCampo, PacoteDoCampo } from '@central/dominio';
-import { cabecasDoLote, retiroDoPasto } from '@central/dominio';
+import type { DestinoDaTransferencia, LoteDoCampo, PacoteDoCampo } from '@central/dominio';
+import { cabecasDoLote, pastosBloqueadosPorTransferencia, repartirLinhas, retiroDoPasto } from '@central/dominio';
 import { lerInteiro } from '../apoioDoRebanho.ts';
 
 export type PassoDaTransferencia = 'origem' | 'destino' | 'revisao' | 'resultado';
@@ -47,10 +47,15 @@ export function lotesNoPasto(foto: PacoteDoCampo, pastoId: string, origemId: str
 
 export function pastosPossiveis(foto: PacoteDoCampo, origem: LoteDoCampo, modo: ModoDeDestino) {
   const retiroDaOrigem = retiroDoPasto(foto, origem.pastoId);
+  const bloqueados = pastosBloqueadosPorTransferencia(foto);
   return foto.pastos.filter(({ id, retiroId }) => {
-    if (id === origem.pastoId) return false;
+    if (id === origem.pastoId || bloqueados.has(id)) return false;
     return modo === 'outro_retiro' ? retiroId !== retiroDaOrigem : retiroId === retiroDaOrigem;
   });
+}
+
+export function pastosBloqueados(foto: PacoteDoCampo): ReadonlyArray<string> {
+  return [...pastosBloqueadosPorTransferencia(foto)];
 }
 
 export function quantidadeDoDestino(modo: ModoDeDestino, destino: DestinoEmEdicao, total: number): number | null {
@@ -61,26 +66,6 @@ export function somaDosDestinos(estado: EstadoDaTransferencia, total: number): n
   return estado.destinos.reduce((soma, destino) => soma + (quantidadeDoDestino(estado.modo, destino, total) ?? 0), 0);
 }
 
-export function repartir(
-  lote: LoteDoCampo,
-  quantidades: ReadonlyArray<number>,
-): ReadonlyArray<ReadonlyArray<LinhaQueSai>> {
-  const restante = new Map(lote.composicao.map((linha) => [linha.id, linha.cabecas]));
-  return quantidades.map((quantidade) => {
-    let falta = quantidade;
-    const tiradas: LinhaQueSai[] = [];
-    for (const linha of lote.composicao) {
-      const disponivel = restante.get(linha.id) ?? 0;
-      const tirar = Math.min(disponivel, falta);
-      if (tirar <= 0) continue;
-      restante.set(linha.id, disponivel - tirar);
-      falta -= tirar;
-      tiradas.push({ composicaoId: linha.id, cabecas: tirar });
-    }
-    return tiradas;
-  });
-}
-
 export function destinosDoPayload(
   foto: PacoteDoCampo,
   lote: LoteDoCampo,
@@ -88,7 +73,7 @@ export function destinosDoPayload(
 ): ReadonlyArray<DestinoDaTransferencia> {
   const total = cabecasDoLote(lote);
   const quantidades = estado.destinos.map((destino) => quantidadeDoDestino(estado.modo, destino, total) ?? 0);
-  const linhas = repartir(lote, quantidades);
+  const linhas = repartirLinhas(lote, quantidades);
   return estado.destinos.map((destino, posicao) => {
     const ocupados = lotesNoPasto(foto, destino.pastoId, lote.id);
     const juntar = ocupados.length > 0 && destino.escolha === 'juntar';

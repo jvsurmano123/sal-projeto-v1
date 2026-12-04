@@ -14,7 +14,7 @@ export function TelaLancarDistribuicao() {
   const { cochoId = '' } = useParams();
   const [busca] = useSearchParams();
   const loteId = busca.get('lote');
-  const { fazendaId } = useFazendaNoCampo();
+  const { fazendaId, campo } = useFazendaNoCampo();
   const rota = useRotaDoRetiro();
   const voltar = `/campo/${fazendaId}/distribuicao`;
   if (rota.tipo !== 'pronta') {
@@ -34,5 +34,11 @@ export function TelaLancarDistribuicao() {
       </TelaDoCampo>
     );
   }
-  return <FormularioDeDistribuicao key={chaveDaParada(item.parada)} parada={item.parada} />;
+  const doMesmoPasto = rota.itens.filter(
+    ({ parada }) => parada.cocho.pastoId === item.parada.cocho.pastoId && parada.lote.id === item.parada.lote.id,
+  );
+  const posicao = doMesmoPasto.findIndex(({ parada }) => chaveDaParada(parada) === chaveDaParada(item.parada)) + 1;
+  const pasto = campo.foto.pastos.find(({ id }) => id === item.parada.cocho.pastoId)?.nome ?? 'Pasto';
+  const subtitulo = `${pasto} · cocho ${String(posicao)} de ${String(doMesmoPasto.length)}`;
+  return <FormularioDeDistribuicao key={chaveDaParada(item.parada)} parada={item.parada} subtitulo={subtitulo} />;
 }

@@ -38,6 +38,29 @@ async function recusarDistribuicao(cofre: CofreDoCampo) {
   });
 }
 
+async function recusarBaixa(cofre: CofreDoCampo) {
+  await cofre.enfileirar({
+    fazendaId: I.fazenda,
+    autorId: I.usuario,
+    hoje: HOJE_NO_CAMPO,
+    decisao: 'pode',
+    situacao: 'recusado',
+    erro: { codigo: 'saldo_insuficiente', campo: I.nucleo },
+    enviadoEm: '2026-12-03T14:05:00.000Z',
+    lancamento: {
+      id: ID,
+      fazendaId: I.fazenda,
+      diaFato: HOJE_NO_CAMPO,
+      registradoEm: '2026-12-03T14:00:00.000Z',
+      payloadVersao: VERSAO_DO_PAYLOAD_DO_CAMPO,
+      regraVersao: VERSAO_DA_REGRA_DO_CAMPO,
+      versoesConhecidas: {},
+      tipo: 'estoque_baixa',
+      payload: { itens: [{ insumoId: I.nucleo, quilos: 500 }], motivo: 'Confinamento' },
+    },
+  });
+}
+
 describe('T-592 · corrigir lançamento recusado', () => {
   it('a distribuição que falhou abre a correção pelo cartão e volta para a fila com os sacos novos', async () => {
     const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, perfil: 'capataz' });
@@ -51,6 +74,23 @@ describe('T-592 · corrigir lançamento recusado', () => {
       expect([item?.situacao, item?.lancamento.payload]).toMatchObject(['aguardando_envio', { sacos: 1 }]);
     });
     expect(await screen.findByRole('heading', { name: 'Pendências de envio' })).toBeTruthy();
+  });
+
+  it('a baixa de estoque recusada abre os quilos e volta para a fila sem duplicar', async () => {
+    const { cofre } = await renderizarNoCampo({ caminho: `/campo/${I.fazenda}/pendencias`, perfil: 'suplementador' });
+    await recusarBaixa(cofre);
+    fireEvent.click(await screen.findByRole('link', { name: 'Corrigir' }));
+    expect(await screen.findByText('Motivo:')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Núcleo'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar correção' }));
+    await waitFor(async () => {
+      const fila = await cofre.lerFila(I.fazenda);
+      expect(fila).toHaveLength(1);
+      expect([fila[0]?.situacao, fila[0]?.lancamento.payload]).toMatchObject([
+        'aguardando_envio',
+        { itens: [{ insumoId: I.nucleo, quilos: 1 }] },
+      ]);
+    });
   });
 
   it('correção inválida mostra o motivo e não sai da tela', async () => {

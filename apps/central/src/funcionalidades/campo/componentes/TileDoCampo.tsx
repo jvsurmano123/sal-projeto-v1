@@ -18,7 +18,7 @@ export function TileDoCampo({ rotulo, icone: Icone, para, legenda, contador }: P
     >
       <Icone aria-hidden="true" size={32} strokeWidth={2} />
       <span className="text-base leading-5 font-semibold">{rotulo}</span>
-      {legenda === undefined ? null : <span className="text-sm leading-4.5">{legenda}</span>}
+      {legenda === undefined ? null : <span className="text-base leading-4.5">{legenda}</span>}
       {contador === undefined || contador.quantidade === 0 ? null : (
         <>
           <span
