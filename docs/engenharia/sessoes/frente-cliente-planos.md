@@ -16,7 +16,7 @@
 - Tabela de preços (T-252) lê o documento `tabela_precos` (migration `20261204030200`) e, quando não existe, o histórico de compras; o novo preço grava na mesma função.
 - Ações do cliente (T-261) concluem e criam pela Edge Function `registrar-acao`.
 - Aprovação do consultor marcado (T-292) usa `aprovacao_do_documento` (migration `20261204030100`) e a Edge Function `aprovar-documento`; registra quem decidiu e quando.
-- Mapa (T-230) mostra **Indisponível: falta configurar o provedor de mapa**; o cadastro de pastos continua real.
+- Mapa (T-230) usa Leaflet 1.9.4 (BSD-2-Clause) com tiles do OpenStreetMap, sem chave; a atribuição "© OpenStreetMap contributors" fica visível. O adaptador fica em `plataforma/mapa/`, a URL dos tiles em um lugar só e a CSP do `apps/central/vercel.json` libera `tile.openstreetmap.org`.
 
 ## Tabela tela × estado
 
@@ -24,7 +24,7 @@
 |---|---|---|
 | T-200 PBC | real | blocos sem base aparecem como sem base |
 | T-201 Linha do tempo | real | eventos, entregas, visitas, ações e alertas |
-| T-230 Mapa | real (indisponível por falta de provedor) | "Indisponível: falta configurar o provedor de mapa"; cadastro de pastos real |
+| T-230 Mapa | real (mapa base OSM; sem geometria) | mostra o mapa-base e "Sem área desenhada: os pastos ainda não têm geometria. O import de KML é a T-283"; cadastro de pastos real |
 | T-235 Áreas integradas e chuva | real (leitura) | `area_integrada` e eventos `chuva`; sem botão de criação enquanto não houver gravação |
 | T-236 Análise de pastagens | real | pastos e avaliação de pasto |
 | T-240 Plano tático | real (leitura e gravação) | documento versionado |
@@ -97,6 +97,15 @@ As funções `salvar-documento-do-cliente` e `aprovar-documento` estão publicad
 | qualquer função | sem login | 401 |
 
 O rascunho de preço criado no teste fica invisível (o leitor usa a versão publicada) e será substituído no primeiro salvamento real. A decisão positiva de T-292 não foi exercitada porque não há pedido pendente semeado e a conta de consultor exige TOTP válido.
+
+## T-230 · mapa base (04/12/2026)
+
+- Leaflet 1.9.4 confirmado no npm como BSD-2-Clause; `react-leaflet` não é usado na tela nova (a versão 5.0.0 é Hippocratic-2.1 e segue só no legado `src/`).
+- Tiles: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`, em `apps/central/src/plataforma/mapa/mapaBaseOpenStreetMap.ts`. A atribuição é montada no controle do Leaflet e também aparece no cabeçalho do cartão.
+- Sem marcador padrão (que dependeria de imagem); a tela não usa marcador nenhum porque não há geometria.
+- O leitor `plataforma/supabase/nucleo/leitorDoMapa.ts` entrega o `mapaBase` junto com os pastos reais; a tela não importa o adaptador diretamente.
+- Diferenças da prancheta: as abas Lotação/Suporte/Divisas/Satélite, a legenda de cores e o painel de detalhe do pasto não aparecem porque não há polígono; no lugar, o painel mostra contagens reais e o estado vazio. O restante do layout (cabeçalho, mapa, painel lateral) foi mantido.
+- Tiles responderam 200 `image/png` no teste de rede. A tela não pôde ser aberta no navegador pela mesma trava de MFA da equipe Máxima registrada abaixo; a CSP foi alterada em `apps/central/vercel.json` e não há teste automatizado de CSP no repositório.
 
 ## Não validado nesta rodada
 

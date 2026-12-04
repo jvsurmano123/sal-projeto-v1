@@ -10,6 +10,12 @@ export const pastagemDeExemplo: LeitorPastagem = {
       sucesso({
         origem: 'exemplo',
         conteudo: {
+          mapaBase: {
+            urlDosTiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            atribuicao: '&copy; OpenStreetMap contributors',
+            zoomMinimo: 2,
+            zoomMaximo: 19,
+          },
           dadosDe: 'Dados de hoje, 07:12',
           avaliacoesDe: 'avaliações de pasto de 18/11/2026',
           mapaOffline: { baixadoEm: '28/11', tamanho: '46 MB' },

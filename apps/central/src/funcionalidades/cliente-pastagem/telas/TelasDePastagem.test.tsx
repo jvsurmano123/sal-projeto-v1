@@ -11,25 +11,12 @@ async function abrir(caminho: string, titulo: string) {
 }
 
 describe('T-230 · mapa e pastos', () => {
-  it('pinta o mapa por indicador, sincroniza o painel e exclui em massa de forma simulada', async () => {
+  it('mostra o mapa base e o estado vazio por falta de geometria', async () => {
     await abrir('mapa', 'Mapa e pastos');
-    expect(screen.getByText(/Mapa offline baixado · 28\/11 · 46 MB/)).toBeTruthy();
-    expect(screen.getByRole('complementary', { name: 'Pasto Baixadão' })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /^Mata 2:/ }));
-    expect(screen.getByRole('complementary', { name: 'Pasto Mata 2' })).toBeTruthy();
-    expect(screen.getByText(/Lotado · 134%/, { selector: 'aside span' })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Condição' }));
-    expect(screen.getByText('Condição do pasto')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Marcar Mata 2' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados' }));
-    const dialogo = screen.getByRole('dialog');
-    fireEvent.click(within(dialogo).getByRole('button', { name: /^Excluir 1 pastos/ }));
-    expect(
-      screen.getAllByRole('status').some((aviso) => aviso.textContent.includes('Simulado: nada foi gravado')),
-    ).toBe(true);
+    expect(screen.getByRole('region', { name: 'Mapa base' })).toBeTruthy();
+    expect(screen.getByText(/Sem área desenhada: os pastos ainda não têm geometria/)).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Pastos cadastrados' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 });
 
