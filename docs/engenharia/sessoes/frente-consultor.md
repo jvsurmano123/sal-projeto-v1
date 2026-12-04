@@ -60,16 +60,16 @@ Rodada no projeto `central-maxima-teste` com `apps/central/.env.local`, Playwrig
 | T-110 e T-008 | consultor A | passou: "Indisponível: falta configurar o provedor de IA" |
 | T-210 (negativo) | consultora B | passou: "Esta fazenda não está na sua carteira" |
 
-Pendente no banco de teste, porque dependem da faixa de migration nova e da publicação das Edge Functions novas (a main tem 35 funções; estas três são da branch): gravação de T-212, T-223 e T-224. Elas foram validadas no banco local semeado; o coordenador precisa aplicar `20261204031000` a `20261204031999` e publicar `guardar-documento-do-cliente`, `guardar-dieta-planejada` e `guardar-giro-de-confinamento` depois do merge.
+Pendente no banco de teste, porque dependem da faixa de migration nova e da publicação das Edge Functions novas (a main tem 35 funções; estas três são da branch): gravação de T-212, T-223 e T-224. Elas foram validadas no banco local semeado; o coordenador precisa aplicar `20261204050000` a `20261204059999` e publicar `guardar-documento-do-cliente`, `guardar-dieta-planejada` e `guardar-giro-de-confinamento` depois do merge.
 
 ## Migrations e funções novas
 
-- `supabase/migrations/20261204031000_central_projecao_dieta_e_confinamento_do_cliente.sql`
+- `supabase/migrations/20261204050000_central_projecao_dieta_e_confinamento_do_cliente.sql`
   - tabelas `central.dieta_planejada` e `central.confinamento_giro`, com RLS por vínculo, política restritiva `exige_segundo_fator_da_equipe_maxima`, bloqueio de DELETE, auditoria e índices;
   - `central.salvar_rascunho_do_cliente` e as funções de gravação de dieta e giro;
   - `central.publicar_documento_do_cliente` fica na migration seguinte.
-- `supabase/migrations/20261204031100_central_indice_dieta_planejada_autor.sql`: índice da FK do autor da dieta.
-- `supabase/migrations/20261204031200_central_publica_documento_do_cliente_direto.sql`: publicação direta da projeção, sem passar pelo CASE do publicador do Núcleo.
+- `supabase/migrations/20261204050100_central_indice_dieta_planejada_autor.sql`: índice da FK do autor da dieta.
+- `supabase/migrations/20261204050200_central_publica_documento_do_cliente_direto.sql`: publicação direta da projeção, sem passar pelo CASE do publicador do Núcleo.
 - Edge Functions: `guardar-documento-do-cliente`, `guardar-dieta-planejada`, `guardar-giro-de-confinamento`.
 - Nenhuma migration foi aplicada no banco de teste; o coordenador aplica depois do merge.
 
@@ -91,7 +91,7 @@ Pendente no banco de teste, porque dependem da faixa de migration nova e da publ
 ## Não validado
 
 - O Paper não foi reconferido tela a tela nesta rodada. As telas não tiveram mudança visual; a comparação lado a lado fica para o PR.
-- A validação no navegador foi feita contra o banco local semeado (`central-frente-consultor`). As telas que dependem das migrations novas (T-223/T-224 e a publicação da T-212) só podem ser repetidas no banco de teste depois que o coordenador aplicar a faixa `20261204031000` a `20261204031999`.
+- A validação no navegador foi feita contra o banco local semeado (`central-frente-consultor`). As telas que dependem das migrations novas (T-223/T-224 e a publicação da T-212) só podem ser repetidas no banco de teste depois que o coordenador aplicar a faixa `20261204050000` a `20261204059999`.
 - O seed sintético não tem eventos de rebanho, distribuição nem lote encerrado; por isso T-213/T-215/T-216 e o consumo real da T-221 aparecem vazios/zerados. A leitura e a gravação foram provadas por testes de integração e pelo E2E com registros `QA-CONSULTOR-20261204`.
 - A página do cliente no celular não foi aberta no navegador nesta rodada.
 
@@ -149,4 +149,4 @@ Ao terminar: `CENTRAL_BANCO_PROJETO=central-frente-consultor CENTRAL_BANCO_DESLO
 - `apps/central/src/funcionalidades/consultor/telas/{TelaAssistente,TelaAgentes}.tsx`
 - `apps/central/tests/nucleo/consultorReal.spec.ts`
 - `supabase/functions/{guardar-documento-do-cliente,guardar-dieta-planejada,guardar-giro-de-confinamento}/`
-- `supabase/migrations/20261204031000_*`, `20261204031100_*`, `20261204031200_*`
+- `supabase/migrations/20261204050000_*`, `20261204050100_*`, `20261204050200_*`
