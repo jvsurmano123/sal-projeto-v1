@@ -48,7 +48,11 @@ describe('D-910 · ADR 0010 · núcleo real atrás de VITE_FLAG_NUCLEO', () => {
       'publicarPadrao',
       'publicarPan',
       'publicarPlanejamentoForrageiro',
+      'publicarProjecaoRebanho',
       'registrarVedacao',
+      'salvarDietaPlanejada',
+      'salvarGiroDeConfinamento',
+      'salvarProjecaoRebanho',
       'salvarRascunhoDoPlanejamentoForrageiro',
       'salvarRecomendacaoDaLotacao',
     ]);

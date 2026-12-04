@@ -64,6 +64,14 @@ export const GERENTE_DA_FAZENDA: PerfilDeTeste = {
   vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'gerente', retiros: [] }],
   equipeMaxima: [],
 };
+export const ADMIN_DA_FAZENDA: PerfilDeTeste = {
+  vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'admin', retiros: [] }],
+  equipeMaxima: [],
+};
+export const LEITURA_DA_FAZENDA: PerfilDeTeste = {
+  vinculos: [{ papel: 'usuario_fazenda', fazendaId: FAZENDA, perfil: 'leitura', retiros: [] }],
+  equipeMaxima: [],
+};
 export const DONO_DA_FAZENDA: PerfilDeTeste = {
   vinculos: [{ papel: 'dono_cliente', fazendaId: FAZENDA }],
   equipeMaxima: [],

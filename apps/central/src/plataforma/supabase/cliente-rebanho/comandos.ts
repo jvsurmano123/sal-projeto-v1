@@ -17,24 +17,17 @@ type PedidoDaDieta = NaFazenda & { readonly conteudo: Readonly<Record<string, un
 type PedidoDoGiro = NaFazenda & { readonly giro: Readonly<Record<string, unknown>> };
 
 export function criarComandosDaPaginaDoCliente(cliente: ClienteSupabase) {
-  const salvarProjecaoRebanho: Comando<PedidoDaProjecao> = ({ fazendaId, ano, revisao, conteudo }) =>
-    chamarFuncao(cliente, 'guardar-documento-do-cliente', {
-      acao: 'salvar',
+  const gravarProjecao = ({ fazendaId, ano, revisao, conteudo }: PedidoDaProjecao, acao: 'rascunho' | 'publicar') =>
+    chamarFuncao(cliente, 'salvar-documento-do-cliente', {
+      acao,
       tipo: 'projecao_rebanho',
       fazendaId,
       ano,
       revisao,
-      conteudo,
+      entrada: conteudo,
     });
-  const publicarProjecaoRebanho: Comando<PedidoDaProjecao> = ({ fazendaId, ano, revisao, conteudo }) =>
-    chamarFuncao(cliente, 'guardar-documento-do-cliente', {
-      acao: 'publicar',
-      tipo: 'projecao_rebanho',
-      fazendaId,
-      ano,
-      revisao,
-      conteudo,
-    });
+  const salvarProjecaoRebanho: Comando<PedidoDaProjecao> = (pedido) => gravarProjecao(pedido, 'rascunho');
+  const publicarProjecaoRebanho: Comando<PedidoDaProjecao> = (pedido) => gravarProjecao(pedido, 'publicar');
   const salvarDietaPlanejada: Comando<PedidoDaDieta> = ({ fazendaId, conteudo }) =>
     chamarFuncao(cliente, 'guardar-dieta-planejada', { fazendaId, conteudo });
   const salvarGiroDeConfinamento: Comando<PedidoDoGiro> = ({ fazendaId, giro }) =>
