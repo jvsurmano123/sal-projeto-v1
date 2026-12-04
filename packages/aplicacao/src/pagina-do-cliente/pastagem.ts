@@ -29,7 +29,15 @@ export type PastoDaTelaDePastagem = {
   readonly poligono: readonly PontoDoPoligonoDaTelaDePastagem[];
 };
 
+export type MapaBase = {
+  readonly urlDosTiles: string;
+  readonly atribuicao: string;
+  readonly zoomMinimo: number;
+  readonly zoomMaximo: number;
+};
+
 export type DadosDoMapaDaTelaDePastagem = {
+  readonly mapaBase: MapaBase;
   readonly dadosDe: string;
   readonly avaliacoesDe: string;
   readonly mapaOffline: { readonly baixadoEm: string; readonly tamanho: string };
