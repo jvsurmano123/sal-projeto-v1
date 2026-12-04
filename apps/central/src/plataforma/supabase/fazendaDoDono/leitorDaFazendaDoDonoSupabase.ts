@@ -18,10 +18,13 @@ import { estoqueDaFazenda } from './estoqueDaFazenda.ts';
 import { diaNoFuso } from './formatos.ts';
 import { lerLinhaDoTempo } from './leituraDaLinhaDoTempo.ts';
 import { lerLinhasDasDistribuicoes, lerLinhasDasRevisoes } from './leiturasDoCampo.ts';
+import { lerInicioDaFazenda } from './inicioDaFazenda.ts';
+import { criarLeitorDoPbc } from '../nucleo/leitorDoPbc.ts';
 import { revisoesDaFazenda } from './revisoesDaFazenda.ts';
 
 export type LeitoresDaFazendaDoDono = Pick<
   ExemplosDaFazenda,
+  | 'lerInicio'
   | 'lerEntregas'
   | 'lerRevisoes'
   | 'lerEstoque'
@@ -127,7 +130,19 @@ export function criarLeitorDaFazendaDoDonoSupabase(
   relogio: Relogio,
 ): LeitoresDaFazendaDoDono {
   const saldos = criarLeitorDosSaldos(cliente, relogio);
+  const pbc = criarLeitorDoPbc({ cliente, relogio });
   return {
+    lerInicio: comOrigem(async (fazendaId) =>
+      lerInicioDaFazenda({
+        cliente,
+        fazendaId,
+        agora: relogio.agora(),
+        pbc: async () => {
+          const lido = await pbc(fazendaId);
+          return lido.ok ? sucesso(lido.valor.conteudo) : falha(lido.erro);
+        },
+      }),
+    ),
     lerEntregas: comOrigem((fazendaId) => lerEntregas(cliente, fazendaId)),
     lerRevisoes: comOrigem((fazendaId) => lerRevisoes(cliente, fazendaId)),
     lerEstoque: comOrigem(async (fazendaId) => {

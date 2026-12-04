@@ -17,4 +17,5 @@ export { useEnvio, textoDaFalha, type SituacaoDoEnvio } from './dados/useEnvio.t
 export { useFazendasDaCarteira } from './dados/useFazendasDaCarteira.ts';
 export { diaEHora, diasDaSemanaDe, diasEntre, nomeDoDia, somarDias } from './dias.ts';
 export { MotivoDaDecisao } from './componentes/MotivoDaDecisao.tsx';
+export { Indisponivel } from './componentes/Indisponivel.tsx';
 export { lerDecimal } from './numeros.ts';

@@ -34,36 +34,13 @@ async function criarRascunho(caminho: string) {
   fireEvent.click(await screen.findByRole('button', { name: 'Criar rascunho v2' }));
 }
 
-describe('T-601, T-604 e T-612 · padrões relacionais ainda com dados de exemplo', () => {
-  it.each(TELAS_DE_EXEMPLO)('%s abre com o título "%s" e o selo de exemplo', async (caminho, titulo) => {
+describe('T-601, T-604 e T-612 · padrões relacionais aguardam decisão do dono', () => {
+  it.each(TELAS_DE_EXEMPLO)('%s abre com o título "%s" e o estado de indisponível', async (caminho, titulo) => {
     abrir(caminho);
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
-    expect(screen.getByText('Dados de exemplo')).toBeTruthy();
-  });
-
-  it('T-601 · consumo acima do máximo bloqueia a publicação até ser corrigido', async () => {
-    abrir('/padroes/categorias');
-    const publicar = await screen.findByRole('button', { name: 'Publicar v8' });
-    expect(publicar.hasAttribute('disabled')).toBe(true);
-    fireEvent.change(screen.getByLabelText('Consumo em % do PV de Boi magro'), { target: { value: '2,4' } });
-    expect(publicar.hasAttribute('disabled')).toBe(false);
-  });
-
-  it('T-601 · publicar mostra o que muda e avisa que nada foi gravado', async () => {
-    abrir('/padroes/categorias');
-    fireEvent.change(await screen.findByLabelText('Consumo em % do PV de Boi magro'), { target: { value: '2,4' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar v8' }));
-    expect(await screen.findByText(/63 planos publicados/)).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar v8' }));
-    expect(screen.getByText(/Exemplo: nada foi gravado/)).toBeTruthy();
-  });
-
-  it('T-612 · a lista só liga e desliga depois de criar o rascunho', async () => {
-    abrir('/padroes/causas-e-racas');
-    expect((await screen.findByRole('switch', { name: 'Picada de cobra ativa' })).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Criar rascunho v6' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Picada de cobra ativa' }));
-    expect(screen.getByText(/1 alteração/)).toBeTruthy();
+    expect(await screen.findByText('Indisponível')).toBeTruthy();
+    expect(screen.getByText(/Aguarda decisão do dono/)).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 });
 
