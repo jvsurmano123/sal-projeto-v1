@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { AvisoDaTela, MolduraDaPagina, TelaSemPermissao } from '../../casca';
 import { DOCUMENTOS_ENTREGAVEIS, tituloDaEntrega, type AbaEntregavel, type DocumentoDaEntrega } from '../caminhos.ts';
+import { AprovacaoDoDocumento } from '../componentes/AprovacaoDoDocumento.tsx';
 import { MiniaturaDaEntrega } from '../componentes/MiniaturaDaEntrega.tsx';
 import { PreviaDoPdf, SituacaoDaEntrega } from '../componentes/SituacaoDaEntrega.tsx';
 import { useEntregaDoDocumento } from '../dados/useEntregaDoDocumento.ts';
@@ -78,7 +79,7 @@ function EntregaDoDocumento(props: { readonly documento: DocumentoDaEntrega; rea
       </MolduraDaPagina>
     );
   }
-  return <PainelDaEntrega titulo={titulo} versao={pedido.versao} entrega={entrega} resumo={resumo.resumo} />;
+  return <PainelDaEntrega titulo={titulo} pedido={pedido} entrega={entrega} resumo={resumo.resumo} />;
 }
 
 function EsperaDaEntrega() {
@@ -99,12 +100,13 @@ function EsperaDaEntrega() {
 
 type PropsDoPainel = {
   readonly titulo: string;
-  readonly versao: number;
+  readonly pedido: PedidoDeEntrega;
   readonly entrega: ReturnType<typeof useEntregaDoDocumento>;
   readonly resumo: Parameters<typeof MiniaturaDaEntrega>[0]['resumo'];
 };
 
-function PainelDaEntrega({ titulo, versao, entrega, resumo }: PropsDoPainel) {
+function PainelDaEntrega({ titulo, pedido, entrega, resumo }: PropsDoPainel) {
+  const versao = pedido.versao;
   const [comentario, setComentario] = useState('');
   const idDoComentario = useId();
   const texto = comentario.trim() === '' ? null : comentario.trim();
@@ -147,6 +149,7 @@ function PainelDaEntrega({ titulo, versao, entrega, resumo }: PropsDoPainel) {
           nome={`${titulo}.pdf`}
         />
       </section>
+      <AprovacaoDoDocumento pedido={pedido} />
       <PreviaDoPdf previa={entrega.previa} versao={versao} />
     </div>
   );
