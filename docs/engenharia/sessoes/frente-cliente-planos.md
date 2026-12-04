@@ -61,6 +61,43 @@ O projeto `znbkwjirbxcnujlgzkfa` tem 2 fazendas na base e, na Fazenda Serra Dour
 
 Consequência esperada nas telas: T-235 e T-236 abrem em estado vazio real; T-240 mostra "Ainda não há Plano Tático publicado"; T-242 mostra o padrão de metas com realizado "sem pesagem"; T-261 abre sem ações; T-252 mostra os 7 preços; PBC e linha do tempo têm base real.
 
+## Validação no banco de teste (04/12/2026)
+
+Leitores reais executados contra `znbkwjirbxcnujlgzkfa` com a conta `admin@serradourada.test` e a conta `leitura@serradourada.test`: 7 de 7 cenários passaram.
+
+| Tela / leitor | Perfil | Resultado |
+|---|---|---|
+| T-200 PBC | admin | real; 4 blocos, Fazenda Serra Dourada, consultora cai para "Equipe Máxima" quando o RLS esconde o nome |
+| T-201 Linha do tempo | admin | real; eventos > 0 |
+| T-236 Análise | admin | real; 24 pastos |
+| T-235 Áreas e chuva | admin | real; 0 áreas e 0 pluviômetros (estado vazio) |
+| T-251 Projeção | admin | real; `podeVerReais = sim` |
+| T-252 Preços | admin | real; preços agrupados por insumo |
+| T-240 Plano tático | admin | real; sem versão publicada (estado vazio) |
+| T-242 Metas | admin | real; indicadores do padrão, sem documento da fazenda |
+| T-261 Ações | admin | real; 0 ações (estado vazio) |
+| T-230 Mapa | admin | real; "Indisponível: falta configurar o provedor de mapa" |
+| T-252 Preços (negativo de R$) | leitura | `podeVerReais = nao` e 0 preços; RPC devolve `false` |
+| Consulta de outra fazenda | admin | 0 pastos na fazenda 2, sem vazamento |
+
+O navegador não abriu a página do cliente nesta rodada: a conta de fazenda entra e aceita o termo, mas cai no shell `/fazenda/:id/inicio` (T-400, frente dono); as contas da equipe Máxima param na segunda confirmação e o cadastro de fator devolve 403 `insufficient_aal` (o app mostra `pedir_codigo` em vez de `configurar`). Sem um fator TOTP válido no teste, T-200 a T-292 não puderam ser percorridas pela UI.
+
+## Gravação por Edge Function no banco de teste (04/12/2026)
+
+As funções `salvar-documento-do-cliente` e `aprovar-documento` estão publicadas no teste. Chamadas reais com token de login:
+
+| Chamada | Perfil | Resultado |
+|---|---|---|
+| `salvar-documento-do-cliente` · `tabela_precos` · rascunho | admin | 200; documento `tabela_precos` em rascunho gravado (QA-cliente-20261204) |
+| `salvar-documento-do-cliente` · `plano_tatico` | admin | 403 `acao_fora_do_perfil` |
+| `salvar-documento-do-cliente` · `tabela_precos` | leitura | 403 `acao_fora_do_perfil` |
+| `aprovar-documento` · aprovar | admin, sem pedido | 422 `sem_aprovacao_pendente` (passou pela autorização) |
+| `aprovar-documento` · aprovar | leitura | 403 `acao_fora_do_perfil` |
+| `aprovar-documento` · solicitar | consultora B (sem TOTP) | 403 `segundo_fator_pendente` |
+| qualquer função | sem login | 401 |
+
+O rascunho de preço criado no teste fica invisível (o leitor usa a versão publicada) e será substituído no primeiro salvamento real. A decisão positiva de T-292 não foi exercitada porque não há pedido pendente semeado e a conta de consultor exige TOTP válido.
+
 ## Não validado nesta rodada
 
 - As migrations `20261204030000`, `20261204030100` e `20261204030200` estão aplicadas no banco de teste (92 migrations, 81 tabelas no schema `central`, com `tabela_precos` aceito no CHECK de `documento`).

@@ -5,6 +5,12 @@ import { alvoDoPan, consumoDasDistribuicoes } from './agregadosDoPbc.ts';
 
 export const PESO_PADRAO_DO_SACO = 30;
 
+export function nomeDoObjeto(valor: unknown): string | undefined {
+  if (typeof valor !== 'object' || valor === null || !('nome' in valor)) return undefined;
+  const nome: unknown = Reflect.get(valor, 'nome');
+  return typeof nome === 'string' && nome !== '' ? nome : undefined;
+}
+
 export function falhaDaPrimeiraResposta(
   respostas: ReadonlyArray<{ readonly error: unknown; readonly status: number }>,
 ): FalhaDeConexao | undefined {
