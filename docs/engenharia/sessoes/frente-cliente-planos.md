@@ -55,6 +55,12 @@
 - Provedor de clima (a PBC mostra `sem previsão`).
 - Fornecedor/tabela Máxima para preços e cotações.
 
+## Validação contra o banco de teste (SQL de conferência)
+
+O projeto `znbkwjirbxcnujlgzkfa` tem 2 fazendas na base e, na Fazenda Serra Dourada: 24 pastos ativos, 24 parâmetros de pasto, 18 lotes ativos, 24 linhas de composição, 55 eventos, 1 PAN publicado com 192 itens, 8 saldos de estoque e 7 preços de compra. Não há pluviômetro, evento de chuva, avaliação de pasto, pluviômetro, plano tático, metas, entrega, visita, ação ou alerta semeados.
+
+Consequência esperada nas telas: T-235 e T-236 abrem em estado vazio real; T-240 mostra "Ainda não há Plano Tático publicado"; T-242 mostra o padrão de metas com realizado "sem pesagem"; T-261 abre sem ações; T-252 mostra os 7 preços; PBC e linha do tempo têm base real.
+
 ## Não validado nesta rodada
 
 - A validação no banco de teste depende de o coordenador aplicar as migrations `20261204030000`, `20261204030100` e `20261204030200`.

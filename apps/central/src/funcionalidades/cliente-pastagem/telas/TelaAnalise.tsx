@@ -25,8 +25,15 @@ function Corpo({ conteudo, retiro }: { readonly conteudo: DadosDaAnaliseDaTelaDe
     return <p className="text-sm text-muted-foreground">Nenhum pasto cadastrado nesse retiro.</p>;
   }
   const aeeMedia = Math.round(pastos.reduce((soma, pasto) => soma + percentualDeAee(pasto), 0) / pastos.length);
+  const semAvaliacao = pastos.every((pasto) => pasto.perfilDeInvasoras === 'sem base');
   return (
     <>
+      {semAvaliacao ? (
+        <p className="border border-dashed border-muted-foreground bg-status-estimated-soft px-3 py-2 text-sm leading-5 text-foreground">
+          Ainda não há avaliação de pasto registrada nesta fazenda. Os cartões de condição, invasoras e estrutura ficam
+          sem base até a primeira avaliação.
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Pastos" valor={String(pastos.length)} />
         <Numero rotulo="Área total" valor={somaDeArea(pastos).toLocaleString('pt-BR')} unidade="ha" />
