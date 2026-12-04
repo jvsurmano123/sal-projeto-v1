@@ -82,6 +82,22 @@ Leitores reais executados contra `znbkwjirbxcnujlgzkfa` com a conta `admin@serra
 
 O navegador não abriu a página do cliente nesta rodada: a conta de fazenda entra e aceita o termo, mas cai no shell `/fazenda/:id/inicio` (T-400, frente dono); as contas da equipe Máxima param na segunda confirmação e o cadastro de fator devolve 403 `insufficient_aal` (o app mostra `pedir_codigo` em vez de `configurar`). Sem um fator TOTP válido no teste, T-200 a T-292 não puderam ser percorridas pela UI.
 
+## Gravação por Edge Function no banco de teste (04/12/2026)
+
+As funções `salvar-documento-do-cliente` e `aprovar-documento` estão publicadas no teste. Chamadas reais com token de login:
+
+| Chamada | Perfil | Resultado |
+|---|---|---|
+| `salvar-documento-do-cliente` · `tabela_precos` · rascunho | admin | 200; documento `tabela_precos` em rascunho gravado (QA-cliente-20261204) |
+| `salvar-documento-do-cliente` · `plano_tatico` | admin | 403 `acao_fora_do_perfil` |
+| `salvar-documento-do-cliente` · `tabela_precos` | leitura | 403 `acao_fora_do_perfil` |
+| `aprovar-documento` · aprovar | admin, sem pedido | 422 `sem_aprovacao_pendente` (passou pela autorização) |
+| `aprovar-documento` · aprovar | leitura | 403 `acao_fora_do_perfil` |
+| `aprovar-documento` · solicitar | consultora B (sem TOTP) | 403 `segundo_fator_pendente` |
+| qualquer função | sem login | 401 |
+
+O rascunho de preço criado no teste fica invisível (o leitor usa a versão publicada) e será substituído no primeiro salvamento real. A decisão positiva de T-292 não foi exercitada porque não há pedido pendente semeado e a conta de consultor exige TOTP válido.
+
 ## Não validado nesta rodada
 
 - As migrations `20261204030000`, `20261204030100` e `20261204030200` estão aplicadas no banco de teste (92 migrations, 81 tabelas no schema `central`, com `tabela_precos` aceito no CHECK de `documento`).
