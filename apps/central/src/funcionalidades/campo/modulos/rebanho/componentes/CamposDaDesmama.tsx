@@ -1,6 +1,6 @@
 import type { LoteDoCampo, PacoteDoCampo } from '@central/dominio';
 import { numero } from '../../../componentes/formatos.ts';
-import type { SituacaoDaDesmama, ValoresDaDesmama } from '../regrasDaDesmama.ts';
+import { LOTE_NOVO, type SituacaoDaDesmama, type ValoresDaDesmama } from '../regrasDaDesmama.ts';
 import { CampoDeCabecas } from './CampoDeCabecas.tsx';
 import { CampoDeSelecao } from '../../../componentes/CampoDeSelecao.tsx';
 import { LinhaDoLote } from './LinhaDoLote.tsx';
@@ -65,20 +65,37 @@ function Destino({ lotes, valores, situacao, mudar }: PropsCamposDaDesmama) {
           <span className="font-semibold">{`→ ${categoria.nome}`}</span>
         </p>
       ) : null}
-      {valores.modo === 'desmama' ? (
-        <CampoDeSelecao
-          rotulo="Para qual lote vão?"
-          valor={valores.destinoId}
-          aoMudar={(destinoId) => {
-            mudar({ destinoId });
-          }}
-          vazio="Fica no mesmo lote"
-          opcoes={lotes
-            .filter(({ id }) => id !== valores.loteId)
-            .map((lote) => ({ valor: lote.id, rotulo: lote.nome }))}
-          dica={`Os animais que não mudam ficam no ${nomeDoLote}. Para mudar de pasto, faça uma transferência depois.`}
-        />
-      ) : null}
+      {valores.modo === 'mudanca_categoria' ? null : (
+        <>
+          <CampoDeSelecao
+            rotulo="Para qual lote vão?"
+            valor={valores.destinoId}
+            aoMudar={(destinoId) => {
+              mudar({ destinoId, novoNome: destinoId === LOTE_NOVO ? valores.novoNome : '' });
+            }}
+            vazio="Fica no mesmo lote"
+            opcoes={[
+              ...lotes.filter(({ id }) => id !== valores.loteId).map((lote) => ({ valor: lote.id, rotulo: lote.nome })),
+              { valor: LOTE_NOVO, rotulo: 'Novo lote…' },
+            ]}
+            dica={`Os animais que não mudam ficam no ${nomeDoLote}. Para mudar de pasto, faça uma transferência depois.`}
+          />
+          {valores.destinoId === LOTE_NOVO ? (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-base leading-5 font-semibold">Nome do lote novo</span>
+              <input
+                type="text"
+                value={valores.novoNome}
+                placeholder="Ex.: Desmama 4"
+                onChange={({ target }) => {
+                  mudar({ novoNome: target.value });
+                }}
+                className="h-14 border-2 border-input bg-card px-3.5 text-base focus-visible:border-foreground focus-visible:outline-none"
+              />
+            </label>
+          ) : null}
+        </>
+      )}
     </>
   );
 }

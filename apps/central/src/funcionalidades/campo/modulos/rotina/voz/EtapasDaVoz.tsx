@@ -33,7 +33,7 @@ export function EtapaDeInicio({ aoComecar }: { readonly aoComecar: () => void })
         <Mic aria-hidden="true" size={40} />
       </button>
       <p className="text-center text-lg font-semibold">Toque e fale o lançamento</p>
-      <p className="text-center text-base">Funciona sem sinal. O áudio não é gravado nesta versão.</p>
+      <p className="text-center text-base">Funciona sem sinal. O áudio fica guardado no aparelho até transcrever.</p>
     </section>
   );
 }

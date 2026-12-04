@@ -91,7 +91,7 @@ function LinhaDaRota({ item, posicao, proxima, para }: PropsDaLinha) {
 
 export function TelaRotaDoDia() {
   const rota = useRotaDoRetiro();
-  const { fazendaId } = useFazendaNoCampo();
+  const { fazendaId, campo } = useFazendaNoCampo();
   const voltar = `/campo/${fazendaId}/distribuicao`;
   if (rota.tipo !== 'pronta') {
     return (
@@ -106,16 +106,25 @@ export function TelaRotaDoDia() {
       <ResumoDaRota itens={rota.itens} />
       <h2 className="font-body text-base leading-5 font-semibold tracking-widest uppercase">Na ordem da rota</h2>
       <ol className="-mt-2 flex flex-col">
-        {rota.itens.map((item, indice) => (
-          <li key={chaveDaParada(item.parada)}>
-            <LinhaDaRota
-              item={item}
-              posicao={indice + 1}
-              proxima={indice === proxima}
-              para={caminhoDaParada(voltar, item.parada)}
-            />
-          </li>
-        ))}
+        {rota.itens.map((item, indice) => {
+          const anterior = rota.itens[indice - 1]?.parada.cocho.pastoId;
+          const pasto = campo.foto.pastos.find(({ id }) => id === item.parada.cocho.pastoId)?.nome;
+          return (
+            <li key={chaveDaParada(item.parada)}>
+              {anterior === item.parada.cocho.pastoId ? null : (
+                <p className="mt-2 bg-secondary px-1 py-1 text-base leading-5 font-semibold tracking-widest uppercase">
+                  {pasto ?? 'Pasto'}
+                </p>
+              )}
+              <LinhaDaRota
+                item={item}
+                posicao={indice + 1}
+                proxima={indice === proxima}
+                para={caminhoDaParada(voltar, item.parada)}
+              />
+            </li>
+          );
+        })}
       </ol>
     </TelaDoCampo>
   );

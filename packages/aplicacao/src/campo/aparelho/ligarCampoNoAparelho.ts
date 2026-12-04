@@ -10,7 +10,7 @@ import {
 } from './fotosDoCampo.ts';
 import { criarLancarNoCampo } from './lancarNoCampo.ts';
 import { criarLerCampo } from './lerCampo.ts';
-import type { CofreDoCampo, ServidorDoCampo } from './portas.ts';
+import type { CofreDoCampo, LeitorDeGuias, ServidorDoCampo } from './portas.ts';
 import { criarAbrirCampo, criarSairDoCampo, type GuardaDoPerfil, type ServidorDoPerfil } from './sessaoDoCampo.ts';
 import { criarSincronizarCampo } from './sincronizarCampo.ts';
 
@@ -20,7 +20,18 @@ export type RascunhoDaVoz = {
   readonly exemplo: boolean;
 };
 
+export type AudioDaVoz = {
+  readonly id: string;
+  readonly duracaoEmSegundos: number;
+  readonly gravadoEm: string;
+};
+
+export type RascunhoTranscrito = { readonly audio: AudioDaVoz; readonly rascunho: RascunhoDaVoz };
+
 export type TranscritorDaVoz = {
+  readonly comecar: () => Promise<boolean>;
+  readonly parar: (fazendaId: string, duracaoEmSegundos: number) => Promise<AudioDaVoz | null>;
+  readonly transcreverPendentes: (fazendaId: string, tela: string) => Promise<ReadonlyArray<RascunhoTranscrito>>;
   readonly transcrever: (tela: string, duracaoEmSegundos: number) => Promise<RascunhoDaVoz>;
 };
 
@@ -40,11 +51,13 @@ export type AdaptadoresDoCampoNoAparelho = {
   readonly relogio: Relogio;
   readonly ids: GeradorDeId;
   readonly voz: TranscritorDaVoz;
+  readonly guias: LeitorDeGuias;
   readonly conexao: ConexaoDoAparelho;
 };
 
 export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) {
-  const { cofre, servidor, cofreFotos, servidorDeFotos, guarda, perfil, relogio, ids, voz, conexao } = adaptadores;
+  const { cofre, servidor, cofreFotos, servidorDeFotos, guarda, perfil, relogio, ids, voz, guias, conexao } =
+    adaptadores;
   return {
     abrirCampo: criarAbrirCampo({ guarda, servidor: perfil }),
     sairDoCampo: criarSairDoCampo({ guarda, servidor: perfil }),
@@ -60,7 +73,13 @@ export function ligarCampoNoAparelho(adaptadores: AdaptadoresDoCampoNoAparelho) 
     lerFotosPendentes: cofreFotos.lerPendentes,
     observarFotos: cofreFotos.observar,
     observarCampo: cofre.observar,
+    decidirLancamentoNoServidor: servidor.decidir,
+    baixarFichaDaBatida: servidor.fichaDaBatida,
+    comecarGravacao: voz.comecar,
+    pararGravacao: voz.parar,
+    transcreverPendentes: voz.transcreverPendentes,
     transcreverVoz: voz.transcrever,
+    lerGuiasDoCampo: guias.lerGuias,
     conexao,
     agora: () => relogio.agora(),
   };

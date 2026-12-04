@@ -17,7 +17,15 @@ type PropsDoRodape = {
 function RodapeDaVoz({ fase, aoParar, aoCorrigir }: PropsDoRodape) {
   if (fase.tipo === 'gravando') return <RodapeDaGravacao aoParar={aoParar} />;
   if (fase.tipo !== 'rascunho') return null;
-  return <RodapeDoRascunho exemplo={fase.rascunho.exemplo} aoCorrigir={aoCorrigir} aoConfirmar={aoCorrigir} />;
+  const temTranscricao = fase.rascunho.transcricao.trim() !== '';
+  return (
+    <RodapeDoRascunho
+      exemplo={fase.rascunho.exemplo}
+      temTranscricao={temTranscricao}
+      aoCorrigir={aoCorrigir}
+      aoConfirmar={aoCorrigir}
+    />
+  );
 }
 
 export function TelaDaVoz() {

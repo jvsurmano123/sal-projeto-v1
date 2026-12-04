@@ -1,4 +1,5 @@
 import { cabecasDoLote, type LoteDoCampo, type PacoteDoCampo } from '@central/dominio';
+import { useNavigate } from 'react-router';
 import { numero } from '../../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
@@ -44,10 +45,12 @@ function subtituloDoPasso({ foto, origem, estado, retiro }: DadosDoSubtitulo): s
 }
 
 export function TelaTransferencia() {
-  const { campo, online, diaDoLancamento } = useFazendaNoCampo();
+  const { campo, online, diaDoLancamento, fazendaId } = useFazendaNoCampo();
+  const navegar = useNavigate();
   const { retiroNome } = useLotesDoRebanho();
   const controle = useTransferencia();
   const { estado, origem, lancamento } = controle;
+  const situacao = campo.fila.find(({ lancamento: item }) => item.id === lancamento.salvo?.id)?.situacao ?? null;
   const emResultado = estado.passo === 'resultado';
   const rodape = emResultado ? undefined : (
     <RodapeDaTransferencia
@@ -82,10 +85,14 @@ export function TelaTransferencia() {
         resultado={{
           salvo: lancamento.salvo,
           erro: lancamento.erro,
+          situacao,
           resumo: resumoDoResultado(campo.foto, origem, estado),
           aoCorrigir: controle.corrigir,
           aoNova: controle.nova,
           aoConcluir: controle.concluir,
+          aoPendencias: () => {
+            void navegar(`/campo/${fazendaId}/pendencias`);
+          },
         }}
       />
     </TelaDoCampo>

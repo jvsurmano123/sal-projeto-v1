@@ -1,0 +1,81 @@
+# Frente CAMPO · estado da sessão
+
+> Atualizado em 04/12/2026. Branch `feat/frente-campo` (base `b1921c16`). Nada foi enviado à `main`.
+
+## O que ficou real nesta sessão
+
+- **Segurança #439 (D-054)**: a `main` já trazia a migration `20261203201000_central_protege_custo_do_insumo_e_do_suplemento_do_pan_d054.sql`, que revoga a leitura de `custo_kg` em `central.insumo_fazenda` e `central.pan_suplemento` para `authenticated` e expõe só `central.insumo_custo` e `central.pan_suplemento_custo` a quem vê R$. O teste `supabase/tests/central_estoque.sql` prova, perfil a perfil, que capataz, vaqueiro, suplementador, leitura e admin de outra fazenda recebem `42501` ao ler `custo_kg`, enquanto admin, gerente, dono e consultor leem pela visão de custo.
+- **T-543 · aprovar e alocar transferência**: o caso de uso `decidirLancamento` aceita uma alocação e, quando ela muda o destino, grava uma transferência corrigida (evento novo, imutável) e rejeita o pedido original com motivo “Realocado no retiro de destino”. A tela `Gado chegando` lista os pedidos `aguardando_aprovacao`, mostra o lote, a origem e a soma, e deixa o aprovador distribuir as cabeças entre os pastos do retiro de destino. O botão só habilita quando a soma fecha. O resultado da transferência ganhou o estado **envio não confirmado** e o atalho para as pendências. O pasto de origem de uma transferência pendente fica bloqueado para novas transferências até a decisão.
+- **Corrigir lançamento recusado**: a tela `T-592 · corrigir` deixou de ser só distribuição. Estoque (entrada, baixa, ajuste e batida), rebanho (nascimento, morte, pesagem, desmama, mudança de categoria, transferência, venda e abate), sanitário, tratos, avaliação de pasto, chuva e vedação agora mostram o motivo do servidor, abrem os campos que costumam ser recusados e reenviam sem duplicar. O descartar continua. Compra segue só com “Tentar de novo” (o caso B do Paper continua decisão do gerente na revisão).
+- **T-591 · Como fazer**: a tela lê o POP vigente em `central.padrao_versao` + `central.padrao_documento` (`tipo = 'pops'`) e mostra os blocos reais (texto, passo e atenção) com a referência e a versão. Sem conteúdo no banco, ou sem sinal, cai nos guias de exemplo e mantém o selo **Dados de exemplo**.
+- **T-520 · PDF da ficha da batida**: nova Edge Function `ficha-da-batida` monta o PDF no molde do PDF de entrega (fontes, folha, cores e blocos de `pdf-da-entrega`), com suplemento, fórmula, sacos, ingredientes, total, observação, responsável e linha de assinatura. A tela da batida baixa a ficha e avisa quando está sem sinal.
+- **T-590 · Voz**: a gravação usa `MediaRecorder` quando o navegador tem microfone, guarda o áudio no cofre Dexie (`audios`) e mantém a fila de transcrição. A transcrição continua de exemplo, atrás da porta `TranscritorDaVoz`; o selo **Dados de exemplo** permanece. O Confirmar só aparece quando existe transcrição para conferir.
+- **Lacunas do Paper no domínio/tela**: desmama com **apartação** e **lote novo** (campo opcional `novoNome` no payload de desmama, retrocompatível), **capim**, **tipo** e **% de área** na avaliação de pasto, motivo **Outro** na vedação, **época do ano** no subtítulo da avaliação, **cocho N de M** no lançar e agrupamento visual das paradas por pasto na rota.
+- **T-510 + T-511 no tablet (1024 px)**: a lista de cochos e o formulário da próxima parada aparecem lado a lado a partir de 1024 px; no celular continua uma coluna.
+
+## Tabela tela × situação
+
+| Tela | Situação | Observação |
+|---|---|---|
+| T-500 Grade de módulos | real | sem mudança |
+| T-501 Faixa de sincronização | real | sem mudança |
+| T-502 Pronto para o campo | real | sem mudança |
+| T-510 Cochos do retiro | real | ganhou a coluna do formulário no tablet |
+| T-511 Lançar distribuição | real | subtítulo “Pasto · cocho 1 de 2” |
+| T-512 Rota do dia | real | paradas agrupadas por pasto |
+| T-513 Retroativo | real | sem mudança |
+| T-520 Batida | real | ficha em PDF pela Edge Function |
+| T-530 Entrada de estoque | real | correção de recusado |
+| T-531 Baixa de estoque | real | correção de recusado |
+| T-532 Contagem | real | correção de recusado |
+| T-540 Rebanho | real | atalho “Gado chegando” para quem aprova |
+| T-541 Nascimento | real | correção de recusado |
+| T-542 Morte | real | correção de recusado |
+| T-543 Transferência | real | aprovar/alocar, envio não confirmado e pasto bloqueado |
+| T-544 Pesagem | real | correção de recusado |
+| T-545 Compra, venda e abate | real | venda/abate corrigem; compra só tenta de novo |
+| T-546 Desmama e categoria | real | apartação e lote novo |
+| T-550 Avaliação de pasto | real | capim, tipo e % de área; época no subtítulo |
+| T-551 Chuva | real | correção de recusado |
+| T-552 Vedação | real | motivo Outro |
+| T-560 Sanitário | real | correção de recusado |
+| T-570 Tratos | real | correção de recusado |
+| T-580 Ações | real | sem mudança |
+| T-590 Voz | real (transcrição de exemplo) | áudio offline + fila; selo de exemplo |
+| T-591 Como fazer | real quando há POP no banco | exemplo quando não há conteúdo |
+| T-592 Pendências | real | correção para todos os tipos acima |
+
+## O que não foi validado
+
+- O MCP do Paper abriu nesta sessão: a pranchetas T-543 (aprovar e alocar), T-520, T-590, T-591, T-550, T-552, T-546, T-511 e o tablet T-510+T-511 foram conferidos no arquivo Central Máxima, página `03 · Campo`. A tela “Gado chegando” foi construída com os textos e a estrutura da prancheta; a lista de pedidos é uma adaptação para o app real (o Paper mostra um pedido por tela).
+- O runtime de Edge Functions do Supabase local continua não subindo nesta VPS. A ficha da batida foi testada com `deno test` (2 cenários) e o `fichaDaBatida` compila em `deno task verificar`; o caminho HTTP completo não foi exercitado no navegador.
+- A gravação real de áudio não foi exercitada em navegador com microfone nesta sessão; os testes de tela usam a porta de exemplo. O adaptador usa `MediaRecorder` e cai no exemplo quando o microfone não está disponível.
+- A aprovação com alocação foi testada no caso de uso em memória e na tela (render + soma); o caminho HTTP `decidir-lancamento` com `alocacao` não foi rodado contra o banco local porque o runtime de funções não sobe. O contrato foi coberto pelo Deno check.
+- O perfil que aprova é admin/gerente (matriz D-058). A prancheta fala em “capataz do retiro de destino”; a matriz e a D-055 não dão essa permissão ao capataz. Foi adotada a opção segura (admin/gerente) e a dúvida está registrada abaixo.
+
+## Dúvidas para o dono
+
+1. **Quem aprova a transferência**: a prancheta T-543 mostra o capataz do retiro de destino aprovando e alocando; a matriz D-058 e a D-055 dão a aprovação ao admin/gerente. A implementação seguiu a matriz (admin/gerente). Se o capataz do destino deve aprovar, é preciso mudar a matriz/autorização.
+2. **Alocação que muda o destino**: para respeitar o livro de eventos imutável (D-709), a aprovação com alocação grava uma transferência corrigida e rejeita o pedido original. O histórico mostra os dois eventos. Se o dono preferir editar o evento original, isso contraria a imutabilidade.
+3. **Pasto bloqueado por transferência pendente**: foi bloqueado o pasto de **origem** enquanto o pedido não é decidido. Se o bloqueio deve ser o pasto de destino, a regra muda.
+4. **Compra recusada**: ficou sem edição de campos (só “Tentar de novo”), porque a compra mexe em lote novo/pasto e o caso B do Paper é decisão do gerente. Confirmar se a compra deve entrar na correção do caso A.
+5. **Voz**: a transcrição continua de exemplo e o áudio real fica só no aparelho. Confirmar quando entra o serviço de transcrição e se o áudio deve subir para o servidor.
+6. **`novoNome` na desmama**: o campo opcional foi acrescentado ao payload 3 para permitir lote novo sem quebrar eventos antigos. Se o dono quiser versionar o payload, é uma decisão de contrato.
+
+## Como repetir os testes
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec tsc -b
+pnpm exec eslint --max-warnings 0 apps/central/src/funcionalidades/campo apps/central/src/plataforma/campo packages/dominio/src/campo packages/aplicacao/src/campo packages/contratos/src/campo supabase/functions/ficha-da-batida supabase/functions/_compartilhado
+pnpm exec prettier --check <arquivos mexidos>
+pnpm exec vitest run --root packages/dominio --maxWorkers=2
+pnpm exec vitest run --root packages/aplicacao --maxWorkers=2
+cd apps/central && pnpm exec vitest run src/funcionalidades/campo src/plataforma/campo --maxWorkers=2
+CENTRAL_BANCO_PROJETO=central-frente-campo CENTRAL_BANCO_DESLOCAMENTO=7000 pnpm banco:subir
+CENTRAL_BANCO_PROJETO=central-frente-campo CENTRAL_BANCO_DESLOCAMENTO=7000 pnpm banco:testar
+CENTRAL_BANCO_PROJETO=central-frente-campo CENTRAL_BANCO_DESLOCAMENTO=7000 pnpm banco:derrubar
+cd supabase/functions && deno task verificar && deno task testar
+```
+
+Resultados reais desta sessão: `tsc -b` verde; eslint da área verde; prettier dos arquivos mexidos verde; `@central/dominio` 1600 testes verdes; `@central/aplicacao` 468 testes verdes; app campo 101 testes verdes; `banco:testar` com todos os cenários verdes (incluindo `central_estoque` e `central_campo`); Deno 3 arquivos de teste (9 passos) verdes na área do campo; `deno task verificar` verde.

@@ -5,6 +5,7 @@ export type GuiaDeExemplo = {
   readonly referencia: string;
   readonly duracao: string;
   readonly passos: ReadonlyArray<string>;
+  readonly blocos?: ReadonlyArray<import('@central/dominio').BlocoDoProcedimento>;
 };
 
 export const GUIAS_DE_EXEMPLO: ReadonlyArray<GuiaDeExemplo> = [

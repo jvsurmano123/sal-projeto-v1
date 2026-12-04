@@ -4,6 +4,7 @@ import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo 
 import {
   AGORA_NO_CAMPO,
   criarCofreDoCampoEmMemoria,
+  criarGeradorDeIdEmMemoria,
   criarLancamentosEmMemoria,
   criarRelogioEmMemoria,
 } from '../../testes/index.ts';
@@ -43,7 +44,11 @@ function montar() {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
   const relogio = criarRelogioEmMemoria(AGORA_NO_CAMPO);
   const cofre = criarCofreDoCampoEmMemoria();
-  const registrar = criarRegistrarLancamento({ lancamentos, relogio });
+  const registrar = criarRegistrarLancamento({
+    lancamentos,
+    relogio,
+    ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
+  });
   let rede: Rede = 'ligada';
   let proximo = 0;
   const servidor: ServidorDoCampo = {
@@ -60,6 +65,8 @@ function montar() {
       }
       return rede === 'resposta_perdida' ? falha({ codigo: 'sem_conexao' }) : sucesso(resultados);
     },
+    decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   const ids = {
     gerar: () => {

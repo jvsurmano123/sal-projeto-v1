@@ -10,6 +10,7 @@ export type AudioGuardado = {
   readonly duracaoEmSegundos: number;
   readonly gravadoEm: string;
   readonly transcricao: string | null;
+  readonly audio: Blob | null;
 };
 
 export class BancoDoAparelho extends Dexie {

@@ -78,6 +78,8 @@ export function criarCampoDeTeste({
         const resultados: ResultadoDoEnvio[] = lancamentos.map(({ id }) => ({ id, situacao: 'aceito', erro: null }));
         return Promise.resolve(sucesso(resultados));
       },
+      decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+      fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
     },
     guarda: {
       lerUltimo: () => Promise.resolve(perfilDoCampo),
@@ -87,7 +89,14 @@ export function criarCampoDeTeste({
     perfil: { lerPerfil: () => Promise.resolve(sucesso(perfilDoCampo)), sair: () => Promise.resolve() },
     relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
     ids: idsEmSequencia(),
-    voz: { transcrever: () => Promise.resolve({ transcricao: 'Texto de exemplo', campos: {}, exemplo: true }) },
+    voz: {
+      comecar: () => Promise.resolve(true),
+      parar: (_, duracaoEmSegundos) =>
+        Promise.resolve({ id: 'audio-1', duracaoEmSegundos, gravadoEm: '2026-12-03T12:00:00.000Z' }),
+      transcreverPendentes: () => Promise.resolve([]),
+      transcrever: () => Promise.resolve({ transcricao: 'Texto de exemplo', campos: {}, exemplo: true }),
+    },
+    guias: { lerGuias: () => Promise.resolve([]) },
     conexao: { estaOnline: () => online, estaEmWifi: () => online, observar: () => () => undefined },
   });
   return { campo, enviados, fotos };

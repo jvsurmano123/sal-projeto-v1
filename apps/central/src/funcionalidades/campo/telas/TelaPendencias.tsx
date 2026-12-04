@@ -8,6 +8,7 @@ import { EstadoDoCampo } from '../componentes/EstadoDoCampo.tsx';
 import { useFazendaNoCampo } from '../dados/fazendaNoCampo.tsx';
 import { useCasosDoCampo } from '../dados/ProvedorDoCampo.tsx';
 import { baixarPendencias } from '../dados/baixarPendencias.ts';
+import { podeCorrigir } from './correcao/tiposCorrigiveis.ts';
 
 export const prancheta = 'T-592' as const;
 
@@ -111,8 +112,7 @@ function useDescarte() {
   return {
     confirmar,
     acoes: ({ lancamento }: ItemDaFila): AcoesDoCartao => ({
-      corrigirPara:
-        lancamento.tipo === 'distribuicao' ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
+      corrigirPara: podeCorrigir(lancamento.tipo) ? `/campo/${fazendaId}/pendencias/${lancamento.id}/corrigir` : null,
       aoTentarDeNovo: () => void tentarDeNovoNoCampo(comando(lancamento.id)),
       aoDescartar: () => {
         setConfirmar(lancamento.id);

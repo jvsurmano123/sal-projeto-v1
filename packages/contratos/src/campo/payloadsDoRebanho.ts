@@ -22,7 +22,12 @@ export const esquemasDoRebanho = {
     loteId: id,
     linhas: z.array(z.strictObject({ composicaoId: id, pesoMedioKg: quantidade, animaisPesados: inteiro })),
   }),
-  desmama: z.strictObject({ loteId: id, loteDestinoId: idOuNulo, linhas: linhasQueMudam }),
+  desmama: z.strictObject({
+    loteId: id,
+    loteDestinoId: idOuNulo,
+    novoNome: textoOuNulo.optional(),
+    linhas: linhasQueMudam,
+  }),
   mudanca_categoria: z.strictObject({ loteId: id, linhas: linhasQueMudam }),
   transferencia: z.strictObject({
     loteId: id,

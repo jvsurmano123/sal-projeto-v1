@@ -46,11 +46,13 @@ export function RascunhoDaVozNaTela({ rascunho, segundos, hoje }: PropsDoCorpo) 
 
 type PropsDoRodape = {
   readonly exemplo: boolean;
+  readonly temTranscricao: boolean;
   readonly aoCorrigir: () => void;
   readonly aoConfirmar: () => void;
 };
 
-export function RodapeDoRascunho({ exemplo, aoCorrigir, aoConfirmar }: PropsDoRodape) {
+export function RodapeDoRascunho({ exemplo, temTranscricao, aoCorrigir, aoConfirmar }: PropsDoRodape) {
+  const falta = !temTranscricao ? 'Sem transcrição para conferir' : exemplo ? 'Exemplo · não lança nada' : undefined;
   return (
     <div className="flex gap-2 border-t border-border bg-card px-4 pt-3 pb-4 font-body">
       <button
@@ -63,7 +65,7 @@ export function RodapeDoRascunho({ exemplo, aoCorrigir, aoConfirmar }: PropsDoRo
       <BotaoDeCampo
         className="min-w-0 flex-1"
         onClick={aoConfirmar}
-        {...(exemplo ? { oQueFalta: 'Exemplo · não lança nada' } : {})}
+        {...(falta === undefined ? {} : { oQueFalta: falta })}
       >
         <Check aria-hidden="true" size={22} strokeWidth={2.5} />
         Confirmar

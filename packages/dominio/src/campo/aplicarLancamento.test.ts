@@ -173,6 +173,17 @@ describe('D-333 · D-334 · D-071 · D-070 · rebanho no campo', () => {
     expect(lote(pacote, I.loteSul).composicao).toMatchObject([{ cabecas: 150, pesoMedioKg: null }]);
   });
 
+  it('T-546 · a desmama com lote novo cria o lote no mesmo pasto da origem', () => {
+    const linhas = [{ composicaoId: I.linhaGarrotes, cabecas: 100, categoriaParaId: I.garrote }];
+    const pacote = depois({
+      tipo: 'desmama',
+      payload: { loteId: I.loteGarrotes, loteDestinoId: null, novoNome: 'Desmama 4', linhas },
+    });
+    const criado = pacote.lotes.find(({ nome }) => nome === 'Desmama 4');
+    expect(criado).toMatchObject({ pastoId: I.pastoBuriti, ativo: true, composicao: [{ cabecas: 100 }] });
+    expect(lote(pacote, I.loteGarrotes).ativo).toBe(false);
+  });
+
   it('D-073 · D-074 · venda e abate tiram; a compra cria lote novo', () => {
     const linhas = [{ composicaoId: I.linhaGarrotes, cabecas: 30 }];
     expect(
@@ -314,5 +325,39 @@ describe('D-331 · D-354 · D-328 · D-829 · D-184 · rotina do campo', () => {
     };
     expect(erro({ tipo: 'avaliacao_pasto', payload })).toBe('aceito');
     expect(erro({ tipo: 'avaliacao_pasto', payload: { ...payload, infestacao: 6 } })).toBe('infestacao_invalida');
+  });
+
+  it('T-550 · a avaliação confere a porcentagem de área com invasoras', () => {
+    const payload: PayloadsDoCampo['avaliacao_pasto'] = {
+      pastoId: I.pastoIpe,
+      condicao: 'regular',
+      capim: 'B. brizantha',
+      alturaCm: 28,
+      infestacao: 2,
+      tipoInvasoras: 'mista',
+      areaInvasorasPct: 15,
+      soloExpostoPct: 10,
+      invasoras: 'assa-peixe e malva',
+      perfilInvasoras: 'media',
+      cupins: 'pouco',
+      erosao: 'nenhuma',
+      cerca: 'boa',
+      cocho: 'bom',
+      aguada: 'boa',
+      agricultura: null,
+      observacao: null,
+    };
+    expect(erro({ tipo: 'avaliacao_pasto', payload })).toBe('aceito');
+    expect(erro({ tipo: 'avaliacao_pasto', payload: { ...payload, areaInvasorasPct: 101 } })).toBe(
+      'quantidade_invalida',
+    );
+  });
+
+  it('T-552 · a vedação com motivo Outro exige o texto do motivo', () => {
+    const payload = { pastoId: I.pastoIpe, inicio: '2027-09-01', fim: '2027-10-01', motivo: 'outro' as const };
+    expect(erro({ tipo: 'vedacao', payload }, { diaFato: '2027-09-01' })).toBe('motivo_obrigatorio');
+    expect(
+      erro({ tipo: 'vedacao', payload: { ...payload, motivoOutro: 'Reforma de cerca' } }, { diaFato: '2027-09-01' }),
+    ).toBe('aceito');
   });
 });

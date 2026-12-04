@@ -59,7 +59,11 @@ function montar() {
   const relogio = criarRelogioEmMemoria(AGORA_NO_CAMPO);
   const cofreCampo = criarCofreDoCampoEmMemoria();
   const cofreFotos = criarCofreDeFotosEmMemoria();
-  const registrar = criarRegistrarLancamento({ lancamentos, relogio });
+  const registrar = criarRegistrarLancamento({
+    lancamentos,
+    relogio,
+    ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
+  });
   let rede: 'ligada' | 'caida' = 'ligada';
   const servidorCampo: ServidorDoCampo = {
     lerPacote: () => Promise.resolve(sucesso(lancamentos.pacoteAtual())),
@@ -71,6 +75,8 @@ function montar() {
       }
       return sucesso(resultados);
     },
+    decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   const servidorFotos: ServidorDeFotos = {
     guardarFoto: () => Promise.resolve(rede === 'ligada' ? sucesso(null) : falha({ codigo: 'sem_conexao' })),

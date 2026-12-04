@@ -1,5 +1,12 @@
-import { cabecasDoLote, sugestoesDeCategoria, type DecisaoDeAutorizacao } from '@central/dominio';
+import {
+  autorizar,
+  cabecasDoLote,
+  sugestoesDeCategoria,
+  transferenciasPendentes,
+  type DecisaoDeAutorizacao,
+} from '@central/dominio';
 import { Info } from 'lucide-react';
+import { Link } from 'react-router';
 import { numero } from '../../componentes/formatos.ts';
 import { TelaDoCampo } from '../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../dados/fazendaNoCampo.tsx';
@@ -35,13 +42,15 @@ function AvisoDoPerfil({ comercio, transferencia }: PropsAvisoDoPerfil) {
 }
 
 export function TelaRebanho() {
-  const { campo, fazendaId } = useFazendaNoCampo();
+  const { campo, fazendaId, perfil } = useFazendaNoCampo();
   const { lotes, retiroNome } = useLotesDoRebanho();
   const comercio = useDecisaoDaAcao('comprar_vender_ou_abater');
   const transferencia = useDecisaoDaAcao('transferir_entre_pastos');
   const cabecas = lotes.reduce((soma, lote) => soma + cabecasDoLote(lote), 0);
   const ids = lotes.map(({ id }) => id);
   const sugestoes = sugestoesDeCategoria(campo.foto, campo.hoje).filter(({ lote }) => ids.includes(lote.id)).length;
+  const pendentes = transferenciasPendentes(campo.foto).length;
+  const podeAprovar = autorizar(perfil.usuario, { tipo: 'aprovar' }, { id: fazendaId }).ok;
   return (
     <TelaDoCampo
       titulo="Rebanho"
@@ -51,6 +60,17 @@ export function TelaRebanho() {
         <h2 className="font-body text-base leading-5.5 font-semibold">O que aconteceu?</h2>
         <AcoesDoRebanho base={`/campo/${fazendaId}/rebanho`} comComercio={comercio !== null} sugestoes={sugestoes} />
       </section>
+      {podeAprovar && pendentes > 0 ? (
+        <Link
+          to={`/campo/${fazendaId}/rebanho/transferencias`}
+          className="flex min-h-14 items-center justify-between gap-2 border-2 border-foreground bg-card px-3.5 text-base font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        >
+          Gado chegando
+          <span className="rounded-[3px] bg-status-info-soft px-2 py-0.5 text-base font-semibold text-status-info">
+            {`${String(pendentes)} para aprovar`}
+          </span>
+        </Link>
+      ) : null}
       <AvisoDoPerfil comercio={comercio} transferencia={transferencia} />
       <LotesDoRetiro foto={campo.foto} lotes={lotes} fila={campo.fila} />
     </TelaDoCampo>

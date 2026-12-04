@@ -7,7 +7,12 @@ import {
   type ResultadoDoEnvio,
   type ServidorDoCampo,
 } from '@central/aplicacao';
-import { AGORA_NO_CAMPO, criarLancamentosEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes';
+import {
+  AGORA_NO_CAMPO,
+  criarGeradorDeIdEmMemoria,
+  criarLancamentosEmMemoria,
+  criarRelogioEmMemoria,
+} from '@central/aplicacao/testes';
 import { falha, sucesso, type FatoDoCampo } from '@central/dominio';
 import { HOJE_NO_CAMPO, IDS_DO_CAMPO as I, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { abrirBancoDoAparelho, type BancoDoAparelho } from './bancoDoAparelho.ts';
@@ -70,7 +75,11 @@ function montar(nome: string, servidorDoTeste: ReturnType<typeof criarServidor>)
 
 function criarServidor() {
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
-  const registrar = criarRegistrarLancamento({ lancamentos, relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO) });
+  const registrar = criarRegistrarLancamento({
+    lancamentos,
+    relogio: criarRelogioEmMemoria(AGORA_NO_CAMPO),
+    ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
+  });
   let ligado = true;
   const servidor: ServidorDoCampo = {
     lerPacote: () =>
@@ -84,6 +93,8 @@ function criarServidor() {
       }
       return sucesso(resultados);
     },
+    decidir: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
+    fichaDaBatida: () => Promise.resolve(falha({ codigo: 'sem_conexao' as const })),
   };
   return {
     servidor,
