@@ -50,7 +50,10 @@ function suplementoDaPagina({
   const vigente = versoes[0];
   const ingredientes = (vigente?.formula_ingrediente ?? []).map((ingrediente) => ({
     nome: ingrediente.insumo_fazenda?.nome ?? 'Insumo removido',
-    origem: ingrediente.insumo_fazenda?.insumo_catalogo_id === null ? ('estoque' as const) : ('catalogo' as const),
+    origem:
+      ingrediente.insumo_fazenda === null || ingrediente.insumo_fazenda.insumo_catalogo_id === null
+        ? ('estoque' as const)
+        : ('catalogo' as const),
     kgPorT: Math.round(ingrediente.inclusao * GRAMAS_POR_QUILO * 100) / 100,
   }));
   return {
