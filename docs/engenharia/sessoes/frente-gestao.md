@@ -6,7 +6,7 @@
 
 ## O que ficou real nesta rodada
 
-- **Rotina do cliente**: T-260 (visitas), T-262 (alertas), T-263 (revisões de sincronização) e T-265 (histórico de distribuições) passaram a ler as tabelas `visita`, `alerta_da_fazenda`, `evento_revisao`/`evento` e `evento` de distribuição com RLS. T-261 (ações) já era real.
+- **Rotina do cliente**: T-260 (visitas), T-262 (alertas), T-263 (revisões de sincronização) e T-265 (histórico de distribuições) passaram a ler as tabelas `visita`, `alerta_da_fazenda`, `evento_revisao`/`evento` e `evento` de distribuição com RLS. T-261 (ações) já era real. T-260 agenda visita por `registrar-visita` e T-262 cria ação por `registrar-acao` e dispensa alerta por `tratar-alerta`, no lugar da simulação.
 - **Documentos do cliente**: T-270 (entregas) lê `entrega`, `documento`, `documento_versao` e `entrega_leitura` com RLS, conta visualizações e marca entrega substituída ou que mudou depois da entrega.
 - **Cadastro do cliente**: T-280 (estrutura) lê `retiro`, `pasto`, `cocho`, `pluviometro`, `usuario_fazenda` (capataz), `pasto_parametro`/`forrageira` e `raca_fazenda`; T-282 (contrato) lê `contrato` e `visita` concluída. T-284 (configurações) já lia e gravava.
 - **Aprovações**: a T-403 agora lista também os eventos `aguardando_aprovacao` do campo e decide por `decidir-lancamento`; `pedido_de_aprovacao` continua para os pedidos que não vêm do campo. A T-404 (fazenda do dono) já era real.
@@ -18,9 +18,9 @@
 
 | Tela | Situação agora | Observação |
 |---|---|---|
-| T-260 Visitas | real (leitura) | agendar visita continua simulado |
+| T-260 Visitas | real (leitura e agendamento) | agendar usa `registrar-visita`; em modo exemplo continua simulado |
 | T-261 Ações | real | já existia |
-| T-262 Alertas | real (leitura) | criar ação e dispensar continuam simulados |
+| T-262 Alertas | real (leitura, criar ação e dispensar) | criar ação usa `registrar-acao`; dispensar usa `tratar-alerta`; em modo exemplo continua simulado |
 | T-263 Revisões | real (leitura) | decidir na página do cliente continua simulado; a decisão real é a T-404 (dono/gerente) |
 | T-264 Sugestões | exemplo | não há tabela nem motor de regras/IA para sugestões |
 | T-265 Distribuições | real (leitura) | excluir lançamento e exportar continuam simulados |
@@ -28,8 +28,8 @@
 | T-271 Cofre | exemplo | não há tabela nem bucket de documentos do cofre (licença, CAR, GTA) |
 | T-272 Dossiê de crédito | exemplo | depende de geração de PDF e de agregação que não existem |
 | T-273 Retrospectiva | exemplo | depende de rascunho automático e PDF que não existem |
-| T-280 Estrutura | real (leitura) | criar retiro/pasto e excluir retiro continuam simulados |
-| T-282 Contrato | real (leitura) | escopo do contrato não está no banco; a tela diz "Não informado no contrato" |
+| T-280 Estrutura | real (leitura) | criar retiro/pasto e excluir retiro continuam simulados (não mexidos nesta rodada) |
+| T-282 Contrato | real (leitura) | tela não tem ação de gravação; `gerir-contrato` cobre criar, editar, renovar e encerrar, já usado na T-304; escopo do contrato não está no banco |
 | T-283 Importar pastos | exemplo | não há leitura de KML/KMZ/GeoJSON no cliente; a revisão do servidor é outra tela |
 | T-284 Configurações | real (leitura e gravação) | já existia |
 | T-300 a T-308 Gestão | real | já existia |
@@ -50,6 +50,28 @@
 - Quem pediu não decide o próprio pedido (`pedido_da_propria_pessoa` na gestão e `nao_pode_decidir_o_proprio_lancamento` no campo).
 - Compra, venda e abate só aparecem com botão para o dono; gerente decide transferência e ajuste de estoque. O servidor do campo ainda autoriza `aprovar` para admin e gerente em qualquer tipo — a trava por tipo hoje é da tela; ver dúvida 2.
 
+## Gravações ligadas nesta rodada
+
+- **T-260 · agendar visita**: o formulário da agenda coleta fazenda (fixa na fazenda aberta), dia, hora e objetivo; envia `{ tipo: 'agendar', visita }` para `registrar-visita`. O roteiro inicial vem do mesmo modelo da T-100.
+- **T-262 · criar ação**: abre o formulário de ação com origem `alerta` e o alerta como origem; envia `registrar-acao`. O responsável, a área, a prioridade e o prazo são escolhidos na tela, sem valor inventado.
+- **T-262 · dispensar alerta**: pede a justificativa e envia `tratar-alerta`.
+- Em modo exemplo (flag `nucleo` desligada ou leitor de exemplo), as três ações continuam simuladas e mostram o aviso de que nada foi gravado.
+- **T-282 · contrato**: a tela é só leitura; não há ação de gravação para ligar. `gerir-contrato` cobre criar, editar, renovar e encerrar, e já é usado na T-304 (Contratos e renovações). O escopo do contrato não existe no banco; a tela mostra "Não informado no contrato".
+
+## Testes sem banco dos leitores com regra
+
+| Leitor | Função pura extraída | O que cobre |
+|---|---|---|
+| `leitorDasVisitas.ts` | `visitasLidas` | descarta situação desconhecida antes de montar a tela |
+| `leitorDosAlertas.ts` | `alertasLidos` | descarta tipo ou gravidade que a tela não conhece |
+| `leitorDaEstrutura.ts` | `forrageirasDosPastos` | junta nome da forrageira e ignora parâmetro/listas inválidas |
+| `leitorDoContrato.ts` | `contratoDaFazenda` | escolhe o contrato que cita a fazenda e ignora formato inválido |
+| `leitorDasEntregas.ts` | `anoNoFuso` | calcula o ano no fuso da fazenda na virada do ano |
+| `leitorDasRevisoes.ts` | `idsDosEventosDasRevisoes` | mantém a ordem dos eventos a buscar |
+| `leitorDasVisitas.ts`, `leitorDosAlertas.ts` | mapeadores já existentes | regra de situação, gravidade e texto |
+
+Os leitores restantes são fiação: montam o `Promise.all` das consultas, checam `error` e devolvem `sucesso({ origem: 'real', conteudo })`; a regra de cada tela mora no mapeador testado (`visitasDaRotina`, `alertasDaRotina`, `revisoesDaRotina`, `distribuicoesDaRotina`, `entregasDaTela`, `estruturaDaFazenda`, `contratoDaFazenda`).
+
 ## Padrões T-601, T-604 e T-612: bloqueio investigado
 
 O banco **já está preparado** para versionar categorias, raças e causas de morte: `categoria_animal`, `raca` e `causa_morte` têm `padrao_versao_id` + `padrao_tipo` com FK para `padrao_versao (id, tipo)`, e `lote_composicao` aponta para o `id` da categoria/raça usada (vínculo histórico preservado). O que falta é a **vertical de publicação**:
@@ -65,6 +87,7 @@ Conclusão: versionar **não quebra** os vínculos da v1, porque as linhas publi
 
 - **Paper**: o MCP abriu o arquivo `Central máxima` e localizei as pranchetas T-260 a T-283 na página `07 · Cliente · Planos, Estoque, Rotina, Documentos` e as telas de gestão/padrões na página `09 · Gestão e padrões`. Não fiz comparação pixel a pixel nesta rodada, porque a mudança é de ligação de dados e de texto de estado vazio (T-282); o layout aprovado não foi redesenhado.
 - **Navegador**: não rodei o passeio Playwright nesta máquina nesta rodada. A validação foi por testes de componente e por integração contra o Supabase local.
+- **Gravações T-260/T-262**: os comandos `registrar-visita`, `registrar-acao` e `tratar-alerta` são os mesmos já usados nas telas da T-100, mas a chamada real a partir destas telas não foi exercitada com banco/Edge Function nesta rodada; os testes de componente cobrem o modo exemplo.
 - **T-263 decidir**: a decisão na página do cliente continua simulada; a decisão real existe na T-404. Não testei a decisão de revisão pela página do cliente.
 - **Cofre, dossiê, retrospectiva, PDF, upload e assinatura**: serviços inexistentes; nada foi contratado.
 - **Escopo do contrato**: o banco não guarda o escopo; a tela informa que não foi informado em vez de inventar.
@@ -92,11 +115,11 @@ pnpm install --frozen-lockfile
 pnpm exec tsc -b
 pnpm exec eslint --max-warnings 0 \
   apps/central/src/plataforma/supabase/nucleo \
-  apps/central/src/plataforma/supabase/lancamentosAguardando.ts \
-  apps/central/src/funcionalidades/administracao \
-  apps/central/src/funcionalidades/cliente-cadastro \
+  apps/central/src/funcionalidades/cliente-rotina \
+  apps/central/src/funcionalidades/rotina \
   packages/aplicacao/src/gestao
-pnpm --dir apps/central exec vitest run --maxWorkers=2
+pnpm exec vitest run --changed origin/main --maxWorkers=2
+pnpm --dir apps/central exec vitest run --changed origin/main --maxWorkers=2
 pnpm --dir packages/aplicacao exec vitest run --maxWorkers=2
 pnpm exec prettier --check <arquivos mexidos>
 ```
@@ -116,18 +139,21 @@ ANON_KEY="$(pnpm -s banco:status -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')" 
 pnpm banco:derrubar
 ```
 
-Resultados desta rodada:
+Resultados desta rodada (04/12/2026, máquina carregada; um comando pesado por vez):
 
 - `pnpm exec tsc -b`: 0 erro.
-- ESLint da área: 0 erro (depois de dividir `ListaDePedidos`, `retiroDaTela` e `leitorDaEstrutura`).
-- Vitest da área (núcleo, administração, gestão regional, cliente-rotina/documentos/cadastro): 126 testes verdes.
-- Integração no Supabase local, como admin da fazenda do seed: 7 testes verdes (visitas, alertas, revisões, distribuições, estrutura, entregas, contrato e lançamentos aguardando aprovação).
-- `banco:testar` do zero: todos os cenários SQL verdes (6 + 9 + 54 + 23 + 39 + 3 de concorrência).
-- `banco:derrubar`: banco parado ao final.
+- ESLint da área (núcleo, cliente-rotina, rotina e gestão): 0 erro depois de dividir `TelaAlertas` e trocar as opções booleanas por uniões nomeadas.
+- `pnpm exec vitest run --changed origin/main --maxWorkers=2` na raiz: nenhum teste do legado mudou; saiu com 0.
+- `pnpm --dir apps/central exec vitest run --changed origin/main --maxWorkers=2`: 53 arquivos, 487 testes verdes.
+- Suíte completa da Central e integração com banco **não** foram rodadas nesta rodada, por limite de memória da máquina; a última rodada completa tinha 801 testes e 7 de integração verdes.
+- `pnpm exec prettier --check` nos arquivos mexidos: ok.
+- `banco:testar` do zero (rodada anterior): todos os cenários SQL verdes (6 + 9 + 54 + 23 + 39 + 3 de concorrência); banco derrubado ao final.
 
 ## Arquivos principais
 
 - `apps/central/src/plataforma/supabase/nucleo/` — leitores e mapeadores de visitas, alertas, revisões, distribuições, entregas, estrutura e contrato.
+- `apps/central/src/funcionalidades/cliente-rotina/telas/TelaVisitas.tsx` e `TelaAlertas.tsx` — agendamento, criação de ação e dispensa com as funções reais.
+- `apps/central/src/funcionalidades/rotina/componentes/FormularioDaVisita.tsx` — fazenda fixa opcional para a visita da página do cliente.
 - `apps/central/src/plataforma/supabase/lancamentosAguardando.ts` — traduz evento do campo em item de aprovação.
 - `apps/central/src/funcionalidades/administracao/telas/TelaAprovacoesDaFazenda.tsx` — pedidos + campo.
 - `packages/aplicacao/src/gestao/portas.ts` — portas opcionais de leitura e decisão de lançamento.
