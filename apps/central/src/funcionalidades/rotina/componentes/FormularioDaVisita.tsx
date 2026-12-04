@@ -18,20 +18,25 @@ function novaVisita(campos: Campos): Pick<Visita, 'id' | 'fazendaId' | 'dia' | '
   return { ...campos, objetivo: campos.objetivo.trim(), roteiro };
 }
 
-type Props = { readonly dia: string; readonly aoFechar: () => void; readonly aoGravar: () => void };
+type Props = {
+  readonly dia: string;
+  readonly fazendaId?: string;
+  readonly aoFechar: () => void;
+  readonly aoGravar: () => void;
+};
 
-function useFormularioDaVisita(dia: string, aoGravar: () => void) {
+function useFormularioDaVisita(dia: string, fazendaIdFixa: string | undefined, aoGravar: () => void) {
   const { gestao } = useCasosDeUso();
   const { fazendas } = useFazendasDaCarteira();
   const { situacao, enviar } = useEnvio(aoGravar);
   const [campos, setCampos] = useState<Campos>(() => ({
     id: gestao.novoId(),
-    fazendaId: '',
+    fazendaId: fazendaIdFixa ?? '',
     dia,
     hora: '07:30',
     objetivo: '',
   }));
-  const fazendaId = campos.fazendaId === '' ? (fazendas[0]?.fazendaId ?? '') : campos.fazendaId;
+  const fazendaId = fazendaIdFixa ?? (campos.fazendaId === '' ? (fazendas[0]?.fazendaId ?? '') : campos.fazendaId);
   return {
     campos: { ...campos, fazendaId },
     fazendas,
@@ -46,8 +51,8 @@ function useFormularioDaVisita(dia: string, aoGravar: () => void) {
   };
 }
 
-export function FormularioDaVisita({ dia, aoFechar, aoGravar }: Props) {
-  const { campos, fazendas, situacao, mudar, agendar } = useFormularioDaVisita(dia, aoGravar);
+export function FormularioDaVisita({ dia, fazendaId, aoFechar, aoGravar }: Props) {
+  const { campos, fazendas, situacao, mudar, agendar } = useFormularioDaVisita(dia, fazendaId, aoGravar);
   const completo = campos.fazendaId !== '' && campos.objetivo.trim() !== '';
   return (
     <Gaveta
@@ -67,9 +72,10 @@ export function FormularioDaVisita({ dia, aoFechar, aoGravar }: Props) {
       <Escolha
         rotulo="Fazenda"
         valor={campos.fazendaId}
+        disabled={fazendaId !== undefined}
         opcoes={fazendas.map(({ fazendaId, nome }) => ({ valor: fazendaId, rotulo: nome }))}
-        aoMudar={(fazendaId) => {
-          mudar({ fazendaId });
+        aoMudar={(novo) => {
+          mudar({ fazendaId: novo });
         }}
       />
       <Entrada
