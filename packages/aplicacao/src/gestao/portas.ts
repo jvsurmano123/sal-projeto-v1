@@ -59,6 +59,25 @@ export type CanalDaGestao = {
   readonly enviarCarteira: (pedido: ComAlvo<ComandoDaCarteira>) => EnvioDaGestao;
   readonly decidirLancamento?: (pedido: ComAlvo<ComandoDeDecidirLancamentoDaGestao>) => EnvioDaGestao;
   readonly decidirSugestao?: (pedido: ComAlvo<ComandoDeDecidirSugestao>) => EnvioDaGestao;
+  readonly gerirRetiro?: (pedido: ComAlvo<ComandoDeGerirRetiro>) => EnvioDaGestao;
+  readonly enviarPasto?: (pedido: ComAlvo<ComandoDePasto>) => EnvioDaGestao;
+  readonly inativarPastos?: (pedido: ComAlvo<ComandoDeInativarPastoDaGestao>) => EnvioDaGestao;
+};
+
+export type ComandoDeGerirRetiro =
+  | { readonly tipo: 'criar'; readonly fazendaId: string; readonly nome: string }
+  | { readonly tipo: 'inativar'; readonly fazendaId: string };
+
+export type ComandoDePasto = {
+  readonly fazendaId: string;
+  readonly retiroId: string;
+  readonly nome: string;
+  readonly areaHa: number;
+};
+
+export type ComandoDeInativarPastoDaGestao = {
+  readonly fazendaId: string;
+  readonly pastoIds: ReadonlyArray<string>;
 };
 
 export type ComandoDeDecidirSugestao = {

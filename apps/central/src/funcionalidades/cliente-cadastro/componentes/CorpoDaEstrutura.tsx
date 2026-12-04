@@ -1,4 +1,4 @@
-import type { DadosDaEstruturaDaTelaDeCadastro, RetiroDaTelaDeCadastro } from '@central/aplicacao';
+import type { DadosDaEstruturaDaTelaDeCadastro, PastoDaTelaDeCadastro, RetiroDaTelaDeCadastro } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -13,6 +13,7 @@ export function CorpoDaEstrutura(props: {
   readonly aoNovoPasto: () => void;
   readonly aoExcluir: (retiro: RetiroDaTelaDeCadastro) => void;
   readonly aoAgir: () => void;
+  readonly aoInativarPasto: (pasto: PastoDaTelaDeCadastro) => void;
 }) {
   const { conteudo } = props;
   const [escolhido, setEscolhido] = useState<string>();
@@ -48,7 +49,7 @@ export function CorpoDaEstrutura(props: {
               <Botao onClick={props.aoNovoPasto}>+ Novo pasto</Botao>
             </div>
           </div>
-          <TabelaDePastos pastos={pastos} aoAgir={props.aoAgir} />
+          <TabelaDePastos pastos={pastos} aoAgir={props.aoAgir} aoInativar={props.aoInativarPasto} />
           <p className="text-[13px] leading-[18px] text-muted-foreground">
             “≈” = área calculada do desenho no mapa; a oficial (matrícula/CAR) é digitada no pasto. Retiro com
             lançamentos só pode ser desativado.

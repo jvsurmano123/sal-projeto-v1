@@ -25,7 +25,7 @@ describe('T-280 · estrutura', () => {
     const dialogo = screen.getByRole('dialog');
     expect(within(dialogo).getByText(/18 pastos, 3 currais, 26 cochos e 1 pluviômetros/)).toBeTruthy();
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Excluir retiro' }));
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
+    expect(screen.queryByText(/Simulado/)).toBeNull();
   });
 
   it('exige o nome do retiro', async () => {

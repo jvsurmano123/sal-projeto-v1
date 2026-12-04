@@ -2,9 +2,37 @@ import type { PastoDaTelaDeCadastro } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { TabelaDeLeitura, decimalPtBr } from '../../cliente/index.ts';
 
+function AcoesDoPasto(props: {
+  readonly pasto: PastoDaTelaDeCadastro;
+  readonly aoAgir: () => void;
+  readonly aoInativar: (pasto: PastoDaTelaDeCadastro) => void;
+}) {
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      <Botao variante="texto" className="h-6" aria-label={`Editar ${props.pasto.nome}`} onClick={props.aoAgir}>
+        Editar
+      </Botao>
+      <span aria-hidden="true" className="text-muted-foreground">
+        ·
+      </span>
+      <Botao
+        variante="texto"
+        className="h-6"
+        aria-label={`Inativar ${props.pasto.nome}`}
+        onClick={() => {
+          props.aoInativar(props.pasto);
+        }}
+      >
+        ⋯
+      </Botao>
+    </span>
+  );
+}
+
 export function TabelaDePastos(props: {
   readonly pastos: readonly PastoDaTelaDeCadastro[];
   readonly aoAgir: () => void;
+  readonly aoInativar: (pasto: PastoDaTelaDeCadastro) => void;
 }) {
   return (
     <TabelaDeLeitura
@@ -42,19 +70,7 @@ export function TabelaDePastos(props: {
           id: 'acoes',
           titulo: 'Ações',
           tipo: 'numero',
-          celula: (pasto) => (
-            <span className="inline-flex items-center justify-end gap-1.5">
-              <Botao variante="texto" className="h-6" aria-label={`Editar ${pasto.nome}`} onClick={props.aoAgir}>
-                Editar
-              </Botao>
-              <span aria-hidden="true" className="text-muted-foreground">
-                ·
-              </span>
-              <Botao variante="texto" className="h-6" aria-label={`Mais ações de ${pasto.nome}`} onClick={props.aoAgir}>
-                ⋯
-              </Botao>
-            </span>
-          ),
+          celula: (pasto) => <AcoesDoPasto pasto={pasto} aoAgir={props.aoAgir} aoInativar={props.aoInativar} />,
         },
       ]}
     />

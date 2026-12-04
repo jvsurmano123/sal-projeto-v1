@@ -33,6 +33,11 @@ export async function enviarParaFuncao(cliente: ClienteSupabase, funcao: string,
   return lida.success && lida.data.ok ? sucesso(null) : falha({ codigo: 'falha_no_servidor' });
 }
 
+async function invocar(cliente: ClienteSupabase, funcao: string, corpo: object): EnvioDaGestao {
+  const chamada = await cliente.functions.invoke<unknown>(funcao, { body: corpo });
+  return chamada.error === null ? sucesso(null) : falha(await falhaDaChamada(chamada.error));
+}
+
 export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGestao {
   return {
     enviarAcao: (pedido) => enviarParaFuncao(cliente, 'registrar-acao', pedido),
@@ -56,5 +61,19 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
         decisao: comando.decisao,
         motivo: comando.motivo,
       }),
+    gerirRetiro: ({ id, comando, chave }) =>
+      enviarParaFuncao(cliente, 'gerir-retiro', { chave, id, comando }),
+    enviarPasto: async ({ id, comando, chave }) =>
+      invocar(cliente, 'guardar-pasto', {
+        chave,
+        modo: 'cadastrar',
+        pastoId: id,
+        fazendaId: comando.fazendaId,
+        retiroId: comando.retiroId,
+        nome: comando.nome,
+        areaFormada: comando.areaHa,
+      }),
+    inativarPastos: ({ comando, chave }) =>
+      invocar(cliente, 'inativar-pastos', { chave, ...comando }),
   };
 }

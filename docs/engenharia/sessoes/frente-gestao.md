@@ -28,7 +28,7 @@
 | T-271 Cofre | indisponível | aguarda decisão do dono (pergunta 6): tabela e bucket privado |
 | T-272 Dossiê de crédito | indisponível | aguarda decisão do dono (pergunta 7): seções e PDF no servidor |
 | T-273 Retrospectiva | indisponível | aguarda decisão do dono (pergunta 7): rascunho automático e PDF |
-| T-280 Estrutura | real (leitura) | criar retiro/pasto e excluir retiro continuam simulados (não mexidos nesta rodada) |
+| T-280 Estrutura | real (leitura e gravação) | retiro cria/inativa por gerir-retiro (a tabela retiro tem ativo); pasto cria por guardar-pasto e inativa por inativar-pastos |
 | T-282 Contrato | real (leitura) | prancheta `07 · Cliente · Planos, Estoque, Rotina, Documentos`, artboard `T-281 · Ajustes locais de padrão + T-282 · Contrato · PC (recorte)` (`OO0-0`); a prancheta não tem ação de gravação. `gerir-contrato` cobre criar, editar, renovar e encerrar na T-304; escopo do contrato não está no banco |
 | T-283 Importar pastos | exemplo | não há leitura de KML/KMZ/GeoJSON no cliente; a revisão do servidor é outra tela |
 | T-284 Configurações | real (leitura e gravação) | já existia |
@@ -193,8 +193,8 @@ Resultados da rodada de 04/12 após o merge `2c5b6a57`:
 - `verificar:comentarios`: 2.097 arquivos sem comentário (ENG-199).
 - `deno task verificar`: 0 (nenhuma função alterada nesta rodada).
 - T-400 agora usa o leitor real (`inicioDaFazenda.ts`); T-271/272/273/601/604/612 mostram indisponível real; T-265 exporta CSV real.
-- T-265 exporta CSV real; a exclusão por estorno, T-270 (PDF/link), T-280 (retiro/pasto) e T-283 (KML/KMZ/GeoJSON) seguem pendentes.
-- Suíte completa da Central em 04/12, sem as flags do `.env.local`: 122 arquivos, 843 testes verdes; `verificar:comentarios` 2.134 arquivos; `deno task verificar` 0; `tsc -b` 0.
+- T-280 agora cria/inativa retiro e pasto de verdade; T-265 exporta CSV real e T-270 gera PDF real. A exclusão por estorno e T-283 (KML/KMZ/GeoJSON) seguem pendentes.
+- Suíte completa da Central em 04/12, sem as flags do `.env.local`: 122 arquivos, 843 testes verdes; `verificar:comentarios` 2.138 arquivos; `deno task verificar` 0; `tsc -b` (raiz e app) 0; Deno test do gerir-retiro 2 passos verde.
 
 ## Arquivos principais
 

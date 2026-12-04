@@ -18,7 +18,10 @@ function Rodape(props: {
   );
 }
 
-export function DialogoDeRetiro(props: { readonly aoFechar: () => void; readonly aoConfirmar: () => void }) {
+export function DialogoDeRetiro(props: {
+  readonly aoFechar: () => void;
+  readonly aoConfirmar: (nome: string) => void;
+}) {
   const [nome, setNome] = useState('');
   const [erro, setErro] = useState<string>();
   return (
@@ -32,7 +35,7 @@ export function DialogoDeRetiro(props: { readonly aoFechar: () => void; readonly
           aoFechar={props.aoFechar}
           aoConfirmar={() => {
             if (nome.trim() === '') setErro('Dê um nome ao retiro.');
-            else props.aoConfirmar();
+            else props.aoConfirmar(nome.trim());
           }}
         />
       }
@@ -53,16 +56,18 @@ export function DialogoDeRetiro(props: { readonly aoFechar: () => void; readonly
 export function DialogoDePasto(props: {
   readonly retiros: readonly RetiroDaTelaDeCadastro[];
   readonly aoFechar: () => void;
-  readonly aoConfirmar: () => void;
+  readonly aoConfirmar: (pasto: { readonly nome: string; readonly retiroId: string; readonly areaHa: number }) => void;
 }) {
   const [nome, setNome] = useState('');
   const [retiroId, setRetiroId] = useState(props.retiros[0]?.id ?? '');
-  const [capacidade, setCapacidade] = useState('');
+  const [area, setArea] = useState('');
   const [erro, setErro] = useState<string>();
   const salvar = () => {
+    const areaHa = Number(area.replace(',', '.'));
     if (nome.trim() === '') setErro('Dê um nome ao pasto.');
     else if (retiroId === '') setErro('Escolha o retiro do pasto.');
-    else props.aoConfirmar();
+    else if (!Number.isFinite(areaHa) || areaHa <= 0) setErro('Informe a área formada em hectares.');
+    else props.aoConfirmar({ nome: nome.trim(), retiroId, areaHa });
   };
   return (
     <Dialogo
@@ -86,12 +91,12 @@ export function DialogoDePasto(props: {
         aoMudar={setRetiroId}
       />
       <NumeroComUnidade
-        rotulo="Capacidade (opcional)"
-        unidade="UA"
-        inputMode="numeric"
-        value={capacidade}
+        rotulo="Área formada"
+        unidade="ha"
+        inputMode="decimal"
+        value={area}
         onChange={(evento) => {
-          setCapacidade(evento.target.value);
+          setArea(evento.target.value);
         }}
       />
       {erro === undefined ? null : (

@@ -118,6 +118,7 @@ export {
   type DecidirSugestao,
   type SugestaoDecidida,
 } from './sugestoes.ts';
+export { esquemaDoPedidoDoRetiro, esquemaDoRetiroGravado, type PedidoDoRetiro, type RetiroGravado } from './retiro.ts';
 export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';
 export {
   esquemaDoPedidoDaAcao,
