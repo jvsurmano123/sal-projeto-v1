@@ -106,6 +106,25 @@ Estas telas ainda têm ação simulada ou leitor de exemplo e dependem dos itens
 - **Escopo do contrato**: o banco não guarda o escopo; a tela informa que não foi informado em vez de inventar.
 - O servidor local de Edge Functions não foi exercitado pelo navegador; as funções seguem cobertas por testes Deno existentes.
 
+## Validação contra o banco de teste (04/12/2026)
+
+Sem Playwright nesta rodada (porta 5180 ocupada por outro worker). A tabela abaixo separa o que foi validado por integração/componente do que ficou pendente.
+
+| Tela | Perfis verificados | Leitura | Gravação | Evidência |
+|---|---|---|---|---|
+| T-260 Visitas | consultor (componente), admin (integração) | real | `registrar-visita` publicada; não exercitada por UI | teste de componente abre o formulário; integração lê `visita` |
+| T-261 Ações | consultor (componente/suite) | real | `registrar-acao` publicada; fluxo da main | suíte completa 834/834 |
+| T-262 Alertas | consultor (componente) | real | `registrar-acao` e `tratar-alerta` publicadas; não exercitadas por UI | componente abre dispensa e ação |
+| T-263 Revisões | consultor (componente) | real | `decidir-lancamento` publicada; não exercitada por UI | componente libera decisão só com motivo |
+| T-264 Sugestões | consultor (mapper/Deno) | real após migration | `decidir-sugestao` **não publicada** | mapper 3 testes; Deno 2 passos; pendente de publicação |
+| T-280 Estrutura | admin (integração) | real | criar/excluir continua pendente | integração lê retiros/pastos |
+| T-282 Contrato | admin (integração) | real | prancheta sem ação | integração devolve "Sem contrato vigente" no seed |
+| T-300 a T-309 Gestão | gestor/diretoria (suíte) | real | já existia | suíte completa verde |
+| T-403 Aprovações | dono e gerente (componente) | real | `responder-aprovacao`/`decidir-lancamento` publicadas | dono aprova; gerente é negado em abate (caso negativo) |
+| T-404 Revisões do dono | dono e gerente (componente) | real | `decidir-lancamento` publicada | testes existentes verdes |
+
+Casos negativos cobertos: gerente negado em compra/venda/abate na T-403; decisão da própria pessoa bloqueada; Deno devolve 403 sem permissão e 422 em recusa sem motivo na T-264; cascas negam rotas por papel nos testes de `casca`.
+
 ## Dúvidas para o dono
 
 Em todas foi aplicada a opção mais segura; mudar é uma migration ou uma regra pequena.
@@ -152,16 +171,18 @@ ANON_KEY="$(pnpm -s banco:status -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')" 
 pnpm banco:derrubar
 ```
 
-Resultados desta rodada (04/12/2026):
+Resultados desta rodada (04/12/2026, após o merge da main `a92cfe11`):
 
-- `pnpm exec tsc -b`: 0 erro.
-- ESLint da área (núcleo, cliente-rotina, rotina): 0 erro.
-- `pnpm exec vitest run --changed origin/main --maxWorkers=2` na raiz: nenhum teste do legado mudou; saiu com 0.
-- `pnpm --dir apps/central exec vitest run --changed origin/main --maxWorkers=2`: 53 arquivos, 487 testes verdes.
-- Suíte completa da Central, duas execuções: 808 testes, 804 verdes e 4 falhas em 2 arquivos de `cliente-pastagem` (`TelaTratosReal` e o outro de tratos); os mesmos arquivos passam isolados (9 testes verdes). A falha não é da área de gestão e parece concorrência/carga; ficou registrada.
-- Integração contra o banco de teste: **bloqueada** — o login do admin do seed funciona, mas o PostgREST do projeto responde `406 Invalid schema: central` em `fazenda` e `vinculo_fazenda`. O app usa o schema `central`; sem ele exposto, nenhuma tela ou teste de integração lê o backend de teste. Precisa da coordenação expor o schema no projeto de teste.
+- `pnpm exec tsc -b`: 0 erro (com a trava `central-pesado`).
+- ESLint da área: 0 erro.
+- Suíte completa da Central com as flags do `.env.local` zeradas (`VITE_FLAG_*=`): **115 arquivos, 834 testes verdes**. Sem zerar as flags, `app/flags.test.ts` falha porque o `.env.local` de validação liga as flags e o teste espera o ambiente sem variável; é ambiente, não código.
+- Integração contra o banco de teste (`central-maxima-teste`, schema `central` já exposto): **7 testes verdes** (`leiturasDaPaginaDoCliente.integracao.test.ts`), com o admin da fazenda do seed.
+- `banco:testar` do zero com a migration nova e a main: todos os cenários SQL verdes (o contador de tabelas foi para 82).
+- Deno: `decidir-sugestao.test.ts` verde; `deno task verificar` ainda acusa 4 erros de tipo em `aprovar-documento/aprovarDocumento.ts` (código da main: `situacao` gerado como `string` e esperado como união), fora da Gestão.
+- Playwright: tentativa bloqueada porque a porta 5180 já estava em uso por outro worker; não foi executado nesta rodada.
 - `pnpm exec prettier --check` nos arquivos mexidos: ok.
-- `banco:testar` do zero (rodada anterior): todos os cenários SQL verdes (6 + 9 + 54 + 23 + 39 + 3 de concorrência); banco derrubado ao final.
+- Banco local: derrubado ao final.
+- `decidir-sugestao` é função nova e ainda **não publicada** no banco de teste; a T-264 fica pendente de validação de gravação até a coordenação publicar.
 
 ## Arquivos principais
 
