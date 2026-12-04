@@ -162,6 +162,7 @@ export type GiroDoConfinamentoDaTelaDeNutricao = {
   readonly dias: number;
   readonly nutricaoCabDia: number;
   readonly operacionalCabDia: number;
+  readonly precoArrobaVenda: number | null;
   readonly custoArroba: number | null;
   readonly lucroCabeca: number | null;
   readonly situacao: 'em-andamento' | 'finalizado';
@@ -170,6 +171,8 @@ export type GiroDoConfinamentoDaTelaDeNutricao = {
 export type DadosDoConfinamentoDaTelaDeNutricao = {
   readonly podeVerReais: 'sim' | 'nao';
   readonly retiros: readonly string[];
+  readonly retirosDaFazenda: readonly { readonly id: string; readonly nome: string }[];
+  readonly lotes: readonly { readonly id: string; readonly nome: string }[];
   readonly anos: readonly string[];
   readonly precoDaArrobaDeVenda: number;
   readonly giros: readonly GiroDoConfinamentoDaTelaDeNutricao[];

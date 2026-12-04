@@ -7,6 +7,7 @@ import type {
   DadosDosHistoricosDaTelaDeRebanho,
   DadosDosLotesDaTelaDeRebanho,
   LeitorRebanho,
+  Relogio,
   Leitura,
 } from '@central/aplicacao';
 import { falha, sucesso } from '@central/dominio';
@@ -28,6 +29,7 @@ import { mapearDetalhesDosLotes } from './detalhes.ts';
 import { mapearCadastroEmMassa, mapearEncerrados } from './encerrados.ts';
 import { mapearHistoricos } from './historicos.ts';
 import { mapearDadosDosLotes } from './lotes.ts';
+import { lerProjecaoDaPagina } from './projecao.ts';
 import { totalDeCabecas } from './composicao.ts';
 
 export type LeitoresDaPaginaDoRebanho = Partial<LeitorRebanho>;
@@ -187,7 +189,7 @@ async function lerCadastroDaTela(
   );
 }
 
-export function criarLeitoresDaPaginaDoRebanho(cliente: ClienteSupabase): LeitoresDaPaginaDoRebanho {
+export function criarLeitoresDaPaginaDoRebanho(cliente: ClienteSupabase, relogio: Relogio): LeitoresDaPaginaDoRebanho {
   return {
     lotes: (fazendaId) => lerLotesDaTela(cliente, fazendaId),
     detalhesDeLote: (fazendaId) => lerDetalhesDaTela(cliente, fazendaId),
@@ -195,5 +197,9 @@ export function criarLeitoresDaPaginaDoRebanho(cliente: ClienteSupabase): Leitor
     cadastroEmMassa: (fazendaId) => lerCadastroDaTela(cliente, fazendaId),
     historicos: (fazendaId) => lerHistoricosDaTela(cliente, fazendaId),
     comprasEVendas: (fazendaId) => lerComprasDaTela(cliente, fazendaId),
+    projecao: async (fazendaId) => {
+      const projetada = await lerProjecaoDaPagina(cliente, fazendaId, relogio);
+      return projetada.ok ? sucesso(comoTela(projetada.valor)) : projetada;
+    },
   };
 }

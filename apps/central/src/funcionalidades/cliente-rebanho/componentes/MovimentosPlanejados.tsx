@@ -37,15 +37,17 @@ function LinhaDoMovimento({ movimento }: { readonly movimento: MovimentoPlanejad
 
 export function MovimentosPlanejados(props: {
   readonly movimentos: readonly MovimentoPlanejadoDaTelaDeRebanho[];
-  readonly aoAdicionar: () => void;
+  readonly aoAdicionar?: () => void;
 }) {
   return (
     <Cartao
       titulo="Compras e vendas planejadas"
       acao={
-        <Botao variante="texto" onClick={props.aoAdicionar}>
-          + Adicionar
-        </Botao>
+        props.aoAdicionar === undefined ? undefined : (
+          <Botao variante="texto" onClick={props.aoAdicionar}>
+            + Adicionar
+          </Botao>
+        )
       }
     >
       <div className="overflow-x-auto">

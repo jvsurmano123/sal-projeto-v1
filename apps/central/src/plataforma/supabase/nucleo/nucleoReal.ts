@@ -46,7 +46,7 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
   const lerFuso = criarLeitorDoFuso(cliente);
   return {
     estoque: { saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho) },
-    rebanho: criarLeitoresDaPaginaDoRebanho(cliente),
+    rebanho: criarLeitoresDaPaginaDoRebanho(cliente, relogioDoAparelho),
     nutricao: criarLeitoresDaPaginaDaNutricao(cliente, relogioDoAparelho),
     planos: {
       calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),

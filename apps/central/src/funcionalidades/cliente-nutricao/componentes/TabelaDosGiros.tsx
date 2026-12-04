@@ -1,4 +1,5 @@
 import type { GiroDoConfinamentoDaTelaDeNutricao } from '@central/aplicacao';
+import { Botao } from '@central/ui';
 import { TabelaDeLeitura, type ColunaDeLeitura } from '../../cliente/index.ts';
 import { decimal, inteiro, reais } from './formatar.ts';
 
@@ -55,8 +56,37 @@ const COLUNA_DA_SITUACAO: ColunaDeLeitura<Giro> = {
   celula: (giro) => <Situacao giro={giro} />,
 };
 
-export function TabelaDosGiros(props: { readonly giros: readonly Giro[]; readonly podeVerReais: 'sim' | 'nao' }) {
-  const colunas = [...COLUNAS_SEM_REAIS, ...(props.podeVerReais === 'sim' ? COLUNAS_DE_REAIS : []), COLUNA_DA_SITUACAO];
+export function TabelaDosGiros(props: {
+  readonly giros: readonly Giro[];
+  readonly podeVerReais: 'sim' | 'nao';
+  readonly aoEditar?: (giro: Giro) => void;
+}) {
+  const acao: readonly ColunaDeLeitura<Giro>[] =
+    props.aoEditar === undefined
+      ? []
+      : [
+          {
+            id: 'acao',
+            titulo: 'Ação',
+            tipo: 'texto',
+            celula: (giro) => (
+              <Botao
+                variante="texto"
+                onClick={() => {
+                  props.aoEditar?.(giro);
+                }}
+              >
+                Editar
+              </Botao>
+            ),
+          },
+        ];
+  const colunas = [
+    ...COLUNAS_SEM_REAIS,
+    ...(props.podeVerReais === 'sim' ? COLUNAS_DE_REAIS : []),
+    COLUNA_DA_SITUACAO,
+    ...acao,
+  ];
   return (
     <TabelaDeLeitura
       rotulo="Giros do confinamento"

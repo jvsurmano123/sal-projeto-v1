@@ -1,6 +1,5 @@
 import type { IndiceDaProjecaoDaTelaDeRebanho } from '@central/aplicacao';
 import { Botao, NumeroComUnidade } from '@central/ui';
-import { useState } from 'react';
 import { Cartao } from '../../cliente/index.ts';
 import { decimal } from './formatar.ts';
 
@@ -17,10 +16,11 @@ function Legenda({ indice, valor }: { readonly indice: IndiceDaProjecaoDaTelaDeR
   );
 }
 
-export function IndicesDaProjecao(props: { readonly indices: readonly IndiceDaProjecaoDaTelaDeRebanho[] }) {
-  const [valores, setValores] = useState<Readonly<Record<string, number>>>(() =>
-    Object.fromEntries(props.indices.map((indice) => [indice.id, indice.valor])),
-  );
+export function IndicesDaProjecao(props: {
+  readonly indices: readonly IndiceDaProjecaoDaTelaDeRebanho[];
+  readonly valores: Readonly<Record<string, number>>;
+  readonly aoMudar: (valores: Readonly<Record<string, number>>) => void;
+}) {
   return (
     <Cartao
       titulo="Índices sugeridos pelos últimos 12 meses, ajustáveis"
@@ -28,7 +28,7 @@ export function IndicesDaProjecao(props: { readonly indices: readonly IndiceDaPr
         <Botao
           variante="texto"
           onClick={() => {
-            setValores(Object.fromEntries(props.indices.map((indice) => [indice.id, indice.sugerido])));
+            props.aoMudar(Object.fromEntries(props.indices.map((indice) => [indice.id, indice.sugerido])));
           }}
         >
           Voltar todos ao sugerido
@@ -37,7 +37,7 @@ export function IndicesDaProjecao(props: { readonly indices: readonly IndiceDaPr
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {props.indices.map((indice) => {
-          const valor = valores[indice.id] ?? indice.valor;
+          const valor = props.valores[indice.id] ?? indice.valor;
           return (
             <div key={indice.id} className="flex flex-col gap-1.5">
               <NumeroComUnidade
@@ -47,7 +47,10 @@ export function IndicesDaProjecao(props: { readonly indices: readonly IndiceDaPr
                 value={texto(valor)}
                 onChange={(evento) => {
                   const lido = Number(evento.target.value.replace(',', '.'));
-                  setValores({ ...valores, [indice.id]: Number.isNaN(lido) ? 0 : lido });
+                  props.aoMudar({
+                    ...props.valores,
+                    [indice.id]: Number.isNaN(lido) ? 0 : lido,
+                  });
                 }}
               />
               <Legenda indice={indice} valor={valor} />

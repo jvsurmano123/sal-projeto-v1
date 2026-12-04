@@ -19,6 +19,7 @@ import {
 import type { ClienteSupabase } from '../clienteSupabase.ts';
 import { chamarFuncao, type FalhaDoComando } from './chamarFuncao.ts';
 import { criarComandosDoPan } from './comandosDoPan.ts';
+import { criarComandosDaPaginaDoCliente } from '../cliente-rebanho/comandos.ts';
 
 export type Comando<Pedido> = (pedido: Pedido) => Promise<Resultado<unknown, FalhaDoComando>>;
 
@@ -157,6 +158,7 @@ export function criarComandosDoNucleo(dependencias: DependenciasDosComandos) {
     ...comandosDaImportacao(dependencias),
     ...comandosDosPadroes(dependencias),
     ...criarComandosDoPan(dependencias.cliente),
+    ...criarComandosDaPaginaDoCliente(dependencias.cliente),
   };
 }
 

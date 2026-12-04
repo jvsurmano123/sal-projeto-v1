@@ -28,6 +28,8 @@ import {
   type LinhaDoSuplementoDaPagina,
 } from './formulas.ts';
 import { lerUltimoPanPublicado } from './pan.ts';
+import { lerDietaDaPagina } from './dieta.ts';
+import { lerConfinamentoDaPagina } from './confinamento.ts';
 
 export type LeitoresDaPaginaDaNutricao = Partial<LeitorNutricao>;
 
@@ -172,6 +174,14 @@ export function criarLeitoresDaPaginaDaNutricao(
   return {
     fechamento: (fazendaId) => lerFechamentoDaTela(cliente, fazendaId, relogio),
     formulas: (fazendaId) => lerFormulasDaTela(cliente, fazendaId),
+    dietaPlanejada: async (fazendaId) => {
+      const dieta = await lerDietaDaPagina(cliente, fazendaId);
+      return dieta.ok ? sucesso(comoTela(dieta.valor)) : dieta;
+    },
+    confinamento: async (fazendaId) => {
+      const confinamento = await lerConfinamentoDaPagina(cliente, fazendaId, relogio);
+      return confinamento.ok ? sucesso(comoTela(confinamento.valor)) : confinamento;
+    },
   };
 }
 

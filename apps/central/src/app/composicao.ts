@@ -62,6 +62,8 @@ import { criarLeitorDaCarteiraSupabase } from '../plataforma/supabase/leitorDaCa
 import { criarLeitorDePapeisSupabase } from '../plataforma/supabase/leitorDePapeisSupabase';
 import { criarSegundoFatorSupabase } from '../plataforma/supabase/segundoFatorSupabase';
 import type { ExemplosDaGestao } from '../funcionalidades/gestao-regional/portas.ts';
+import { criarComandosDaPaginaDoCliente } from '../plataforma/supabase/cliente-rebanho/comandos.ts';
+import { comandosDoClienteDisponiveis } from '../plataforma/supabase/cliente-rebanho/comandosIndisponiveis.ts';
 import type { Ambiente } from './ambiente';
 import { ligarCasosDeUsoDoPlanejamento, type AdaptadoresDoPlanejamento } from './composicaoDoPlanejamento.ts';
 import {
@@ -104,6 +106,7 @@ export type AdaptadoresDaCentral = {
   readonly entregas: CanalDaEntrega;
   readonly ids: GeradorDeId;
   readonly paginaDoCliente: PaginaDoCliente;
+  readonly comandosDoCliente?: ReturnType<typeof criarComandosDaPaginaDoCliente>;
   readonly gestao: AdaptadoresDaGestao;
   readonly acesso: AdaptadoresDoAcesso;
   readonly padroesDocumentais: PadroesDocumentaisNaCentral;
@@ -154,6 +157,7 @@ export function ligarCasosDeUso(adaptadores: AdaptadoresDaCentral) {
     baixarEntrega: entregas.baixar,
     novaChaveDeEntrega: ids.gerar,
     paginaDoCliente: adaptadores.paginaDoCliente,
+    ...comandosDoClienteDisponiveis(adaptadores.comandosDoCliente),
   };
 }
 
@@ -231,6 +235,7 @@ export function comporCasosDeUso(
     entregas: { ...criarCanalDaEntregaSupabase(cliente), resumir: real?.resumir ?? resumirComFazendaExemplo },
     ids: geradorDeIdDoAparelho,
     paginaDoCliente: paginaComLeitoresReais(paginaDoClienteDeExemplo, real?.paginaDoCliente),
+    comandosDoCliente: criarComandosDaPaginaDoCliente(cliente),
     gestao: criarAdaptadoresDaGestaoSupabase(cliente),
     acesso: criarAcessoSupabase(cliente),
     padroesDocumentais: criarPadroesDocumentaisSupabase(cliente),

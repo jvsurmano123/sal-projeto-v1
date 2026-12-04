@@ -117,6 +117,8 @@ export type DadosDaProjecaoDaTelaDeRebanho = {
   readonly versaoBase: number;
   readonly detalheDaBase: string;
   readonly editando: string;
+  readonly ano: number;
+  readonly revisao: number;
   readonly meses: readonly string[];
   readonly epocas: readonly ('aguas' | 'seca')[];
   readonly indices: readonly IndiceDaProjecaoDaTelaDeRebanho[];

@@ -9,7 +9,6 @@ const NADA_GRAVADO = /Exemplo: nada foi gravado/;
 const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['/despesas', 'Despesas e km'],
   ['/conhecimento', 'Conhecimento'],
-  ['/assistente', 'Assistente'],
   ['/busca', 'Busca'],
   ['/notificacoes', 'Notificações'],
   ['/previsao-de-nucleo', 'Previsão de núcleo'],
@@ -17,7 +16,6 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ['/implantacao/f1', 'Assistente de implantação'],
   ['/ajuda', 'Ajuda'],
   ['/perfil', 'Perfil e preferências'],
-  ['/perfil/agentes', 'Agentes conectados'],
 ];
 
 async function abrir(caminho: string) {
@@ -63,13 +61,12 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
   });
 
-  it('T-110 · a pergunta recebe resposta de exemplo e a ação sugerida não grava nada', async () => {
+  it('T-110 · sem provedor de IA o assistente mostra o estado real de indisponível', async () => {
     await abrir('/assistente');
-    digitar('Pergunte sobre os dados da carteira', 'Quais lotes estão no vermelho?');
-    fireEvent.click(await screen.findByRole('button', { name: 'Enviar' }));
-    expect(await screen.findByText(/Resposta de exemplo/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e criar' }));
-    expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 
   it('T-111 · a busca filtra por texto e mostra o vazio', async () => {
@@ -142,10 +139,11 @@ describe('T-107 a T-121 · telas do consultor com dados de exemplo', () => {
     expect(await screen.findByText(NADA_GRAVADO)).toBeTruthy();
   });
 
-  it('T-008 · revogar um agente marca como revogado só na tela', async () => {
+  it('T-008 · sem provedor de IA a tela de agentes mostra o estado real de indisponível', async () => {
     await abrir('/perfil/agentes');
-    fireEvent.click(await screen.findByRole('button', { name: 'Revogar Assistente de planilhas' }));
-    expect(await screen.findByText('Revogado')).toBeTruthy();
-    expect(screen.getByText(NADA_GRAVADO)).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('Dados de exemplo')).toBeNull();
   });
 });
