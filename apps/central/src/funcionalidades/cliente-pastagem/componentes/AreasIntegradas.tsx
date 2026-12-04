@@ -1,5 +1,5 @@
 import type { AreaIntegradaDaTelaDePastagem } from '@central/aplicacao';
-import { Botao, cn } from '@central/ui';
+import { cn } from '@central/ui';
 import { MESES_CURTOS } from './GraficoDeChuva.tsx';
 
 const CLASSE_DO_MES: Record<AreaIntegradaDaTelaDePastagem['meses'][number], string> = {
@@ -45,10 +45,7 @@ function LinhaDaArea({ area }: { readonly area: AreaIntegradaDaTelaDePastagem })
 
 const COLUNAS = ['Área', 'ha', 'Tipo', 'Meses · pastejo · lavoura (pasto indisponível)', 'Produção kg MS/ha'];
 
-export function AreasIntegradas(props: {
-  readonly areas: readonly AreaIntegradaDaTelaDePastagem[];
-  readonly aoNovaArea: () => void;
-}) {
+export function AreasIntegradas(props: { readonly areas: readonly AreaIntegradaDaTelaDePastagem[] }) {
   return (
     <section aria-label="Áreas integradas" className="flex flex-col gap-4 border border-border bg-card p-4 lg:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -59,9 +56,6 @@ export function AreasIntegradas(props: {
             lavoura.
           </p>
         </div>
-        <Botao variante="secundario" onClick={props.aoNovaArea}>
-          + Nova área
-        </Botao>
       </div>
       <div className="overflow-x-auto">
         <table aria-label="Áreas integradas" className="w-full min-w-[720px] text-left text-sm">
@@ -75,9 +69,15 @@ export function AreasIntegradas(props: {
             </tr>
           </thead>
           <tbody>
-            {props.areas.map((area) => (
-              <LinhaDaArea key={area.id} area={area} />
-            ))}
+            {props.areas.length === 0 ? (
+              <tr className="border-t border-border">
+                <td colSpan={COLUNAS.length} className="px-3 py-4 text-sm text-muted-foreground">
+                  Ainda não há área integrada cadastrada nesta fazenda.
+                </td>
+              </tr>
+            ) : (
+              props.areas.map((area) => <LinhaDaArea key={area.id} area={area} />)
+            )}
           </tbody>
         </table>
         <p className="mt-2 text-xs text-muted-foreground">{MESES_CURTOS.join(' · ')}</p>
