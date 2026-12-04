@@ -24,7 +24,7 @@
 | T-263 Revisões | real (leitura e decisão) | decidir usa `decidir-lancamento` com a fazenda da rota |
 | T-264 Sugestões | real (leitura e decisão) | tabela `sugestao_de_correcao`; motor no trigger de distribuição repetida (padrão adotado, a confirmar pelo dono); aceite/recusa por `decidir-sugestao` |
 | T-265 Distribuições | real (leitura e exportação) | exporta CSV dos dados reais; excluir mostra indisponível porque o estorno por evento de anulação ainda não foi implementado |
-| T-270 Entregas | real (leitura) | gerar PDF e compartilhar link continuam simulados |
+| T-270 Entregas | real (leitura e PDF) | gera o PDF pela prévia do entregar-documento; compartilhar link mostra indisponível porque não há link seguro no banco |
 | T-271 Cofre | indisponível | aguarda decisão do dono (pergunta 6): tabela e bucket privado |
 | T-272 Dossiê de crédito | indisponível | aguarda decisão do dono (pergunta 7): seções e PDF no servidor |
 | T-273 Retrospectiva | indisponível | aguarda decisão do dono (pergunta 7): rascunho automático e PDF |
