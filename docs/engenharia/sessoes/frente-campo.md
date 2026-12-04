@@ -68,6 +68,45 @@ Validação feita no navegador (Playwright, 6 perfis) contra o projeto Supabase 
 
 As quatro Edge Functions do campo publicadas responderam **401** sem sessão: `decidir-lancamento`, `ficha-da-batida`, `registrar-eventos` e `guardar-foto`. O teste de negação do gerente em compra/venda/abate está no caso de uso e na Edge Function (`deno test`, 403). A gravação positiva não foi executada no banco de teste para não criar eventos de campo fora do prefixo QA; a idempotência e a gravação única estão cobertas por `banco:testar` e pelos testes de `lancamentosNoServidor`.
 
+## Gravação positiva no banco de teste (04/12/2026)
+
+Tudo foi feito no projeto `znbkwjirbxcnujlgzkfa` com o prefixo `QA-campo-2026-12-04` nos campos livres.
+
+| Item | O que foi feito | Conferência |
+|---|---|---|
+| Distribuição pela tela | capataz lançou no C-09 com observação `QA-campo-2026-12-04 distribuicao` | evento `01a24214-5be8-7d7e-96d3-284448e9b5e5`, situação `aceito`, 1 linha |
+| Idempotência | a mesma remessa foi reenviada para `registrar-eventos` com o mesmo id | resposta `repeticao: ja_gravado`; `select count(*)` continuou 1 |
+| Estoque | suplementador fez entrada de 1 kg de Adubo NPK com observação `QA-campo-2026-12-04 estoque entrada` | evento `01a24215-98b6-7a57-bf23-6492865fa2f7`, 1 linha |
+| Modo avião | capataz lançou no C-10 offline (`Sem sinal · 1 no aparelho`), voltou o sinal e sincronizou | evento `01a24216-2b04-7962-b452-50bf4f548e97`, 1 linha |
+| Foto | bucket `campo-fotos` já existia (privado); `guardar-foto` gravou JPEG de teste no evento offline | `central.evento_foto` id `01a24216-0000-7000-8000-0000000000f1` e objeto no bucket |
+| Aprovação | venda criada pelo capataz ficou `aguardando_aprovacao`; gerente recebeu 403; admin aprovou; ajuste de estoque criado pelo gerente foi aprovado pelo admin | venda `362bc62e-...`, ajuste `8a958c52-...`, ambos `aceito`; gerente 403 `acao_fora_do_perfil` |
+| 360 px | 13 rotas medidas em viewport 360 × 800 | `scrollWidth = clientWidth = 360` em todas; sem rolagem horizontal |
+| 360 px visual | capturas de distribuição, rebanho, sanitário e voz | layout de uma coluna, textos quebrados sem corte |
+
+A venda aprovada pelo admin para provar a decisão foi compensada por uma compra de 1 cabeça (`321e4546-2621-49d5-b4da-0fa609eef411`, GTA `QA-campo-2026-12-04 reposicao venda`); o lote Bezerros desmamados voltou a 260 cabeças. O histórico tem os dois eventos; nenhum registro do seed foi editado por UPDATE/DELETE.
+
+Consultas usadas:
+
+```sql
+select id, tipo, situacao, payload
+from central.evento
+where fazenda_id = '5eed0003-0000-4000-8000-000000000001'
+  and (payload->>'observacao' like 'QA-campo-2026-12-04%'
+    or payload->'detalhes'->>'observacao' like 'QA-campo-2026-12-04%'
+    or payload->>'gta' like 'QA-campo-2026-12-04%'
+    or payload->>'motivo' like 'QA-campo-2026-12-04%')
+order by registrado_em;
+
+select count(*) from central.evento
+where id = '01a24214-5be8-7d7e-96d3-284448e9b5e5';
+
+select id, fazenda_id, evento_id, caminho
+from central.evento_foto
+where id = '01a24216-0000-7000-8000-0000000000f1';
+
+select id, name from storage.buckets where id = 'campo-fotos';
+```
+
 ## O que não foi validado
 
 - O MCP do Paper abriu nesta sessão: a pranchetas T-543 (aprovar e alocar), T-520, T-590, T-591, T-550, T-552, T-546, T-511 e o tablet T-510+T-511 foram conferidos no arquivo Central Máxima, página `03 · Campo`. A tela “Gado chegando” foi construída com os textos e a estrutura da prancheta; a lista de pedidos é uma adaptação para o app real (o Paper mostra um pedido por tela).
