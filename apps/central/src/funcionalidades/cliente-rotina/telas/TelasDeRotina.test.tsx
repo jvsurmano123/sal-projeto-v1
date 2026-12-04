@@ -95,10 +95,9 @@ describe('T-265 · histórico de distribuições', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Brejinho · 29/11 07:12' }));
     expect(screen.getByText('1 selecionado')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Excluir lançamentos' }));
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
+    expect(screen.getByText(/aguarda a função de anulação/)).toBeTruthy();
     expect(screen.queryByText('1 selecionado')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Planilha (XLSX)' }));
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Planilha (CSV)' })).toBeTruthy();
   });
 });

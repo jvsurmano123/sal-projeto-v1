@@ -23,7 +23,7 @@
 | T-262 Alertas | real (leitura, criar ação e dispensar) | criar ação usa `registrar-acao`; dispensar usa `tratar-alerta` |
 | T-263 Revisões | real (leitura e decisão) | decidir usa `decidir-lancamento` com a fazenda da rota |
 | T-264 Sugestões | real (leitura e decisão) | tabela `sugestao_de_correcao`; motor no trigger de distribuição repetida (padrão adotado, a confirmar pelo dono); aceite/recusa por `decidir-sugestao` |
-| T-265 Distribuições | real (leitura) | excluir lançamento e exportar continuam simulados |
+| T-265 Distribuições | real (leitura e exportação) | exporta CSV dos dados reais; excluir mostra indisponível porque o estorno por evento de anulação ainda não foi implementado |
 | T-270 Entregas | real (leitura) | gerar PDF e compartilhar link continuam simulados |
 | T-271 Cofre | indisponível | aguarda decisão do dono (pergunta 6): tabela e bucket privado |
 | T-272 Dossiê de crédito | indisponível | aguarda decisão do dono (pergunta 7): seções e PDF no servidor |
@@ -94,7 +94,7 @@ Conclusão: versionar **não quebra** os vínculos da v1, porque as linhas publi
 
 Estas telas ainda têm ação simulada ou leitor de exemplo e dependem dos itens 2 a 12 da diretriz final (tabela/motor de sugestões, exclusão de lançamento, PDF/link assinado, cofre, dossiê, retrospectiva, escrita de estrutura, importação KML, versionamento de padrões e conhecimento). Não foram declaradas prontas:
 
-- T-265 excluir/exportar, T-270 entregar/gerar PDF, T-280 criar/excluir retiro e pasto, T-282 escopo (leitura apenas) e T-283 importação seguem pendentes. T-271, T-272, T-273, T-601, T-604 e T-612 agora mostram indisponível real, sem exemplo.
+- T-265 exporta CSV real; a exclusão por estorno, T-270 (PDF/link), T-280 (retiro/pasto), T-282 escopo (leitura apenas) e T-283 (importação) seguem pendentes. T-271, T-272, T-273, T-601, T-604 e T-612 agora mostram indisponível real, sem exemplo.
 - T-110/T-309/IA, SMS, e-mail, push, WhatsApp, tempo e cotações: **aguarda decisão do dono** (sem provedor).
 
 ## O que não foi validado
@@ -193,7 +193,7 @@ Resultados da rodada de 04/12 após o merge `2c5b6a57`:
 - `verificar:comentarios`: 2.097 arquivos sem comentário (ENG-199).
 - `deno task verificar`: 0 (nenhuma função alterada nesta rodada).
 - T-400 agora usa o leitor real (`inicioDaFazenda.ts`); T-271/272/273/601/604/612 mostram indisponível real.
-- Seguem pendentes de implementação: T-265 (excluir/exportar), T-270 (PDF/link), T-280 (retiro/pasto) e T-283 (KML/KMZ/GeoJSON).
+- T-265 exporta CSV real; a exclusão por estorno, T-270 (PDF/link), T-280 (retiro/pasto) e T-283 (KML/KMZ/GeoJSON) seguem pendentes.
 
 ## Arquivos principais
 

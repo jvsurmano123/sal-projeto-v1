@@ -1,10 +1,10 @@
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { CorpoDoHistorico } from '../componentes/CorpoDoHistorico.tsx';
 import { filtrarPorRetiro, TODOS_OS_RETIROS } from '../componentes/filtroDeRetiro.ts';
-import { PainelDeExportacao } from '../componentes/PainelDeExportacao.tsx';
+import { baixarPlanilhaDeDistribuicoes, PainelDeExportacao } from '../componentes/PainelDeExportacao.tsx';
 
 export const prancheta = 'T-265' as const;
 
@@ -18,7 +18,7 @@ export function TelaDistribuicoes() {
   const { paginaDoCliente } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rotina.distribuicoes);
   const [retiro, setRetiro] = useState(TODOS_OS_RETIROS);
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const [aviso, setAviso] = useState<string | null>(null);
   const { estado } = leitura;
   const pronto = estado.tipo === 'pronta' ? estado.conteudo : undefined;
   return (
@@ -38,15 +38,24 @@ export function TelaDistribuicoes() {
         pronto === undefined ? undefined : (
           <PainelDeExportacao
             vazio={filtrarPorRetiro(pronto.lancamentos, retiro).length === 0 ? 'sim' : 'nao'}
-            aoExportar={simular}
+            aoExportar={() => {
+              baixarPlanilhaDeDistribuicoes(filtrarPorRetiro(pronto.lancamentos, retiro));
+            }}
           />
         )
       }
     >
       {(conteudo) => (
         <>
-          <CorpoDoHistorico conteudo={conteudo} retiro={retiro} aoMudarRetiro={setRetiro} aoExcluir={simular} />
-          {aviso}
+          <CorpoDoHistorico
+            conteudo={conteudo}
+            retiro={retiro}
+            aoMudarRetiro={setRetiro}
+            aoExcluir={() => {
+              setAviso('Indisponível: o estorno de distribuição aguarda a função de anulação do dono.');
+            }}
+          />
+          {aviso === null ? null : <p className="text-sm leading-5 text-muted-foreground">{aviso}</p>}
         </>
       )}
     </PaginaDaAba>
