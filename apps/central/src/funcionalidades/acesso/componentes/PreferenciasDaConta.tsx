@@ -30,9 +30,9 @@ const CANAIS: ReadonlyArray<{ readonly canal: CanalDoAviso; readonly rotulo: str
 ];
 
 const SO_GUARDADAS =
-  'Preferências guardadas na sua conta. Por enquanto só ficam guardadas: o tema, o envio de fotos e os avisos fora da Central ainda não existem no aplicativo.';
+  'Preferências guardadas na sua conta. Tema e envio de fotos são reais; os avisos fora da Central dependem de provedor.';
 const CANAIS_SO_GUARDADOS =
-  'Canais guardados. O envio por push, WhatsApp e e-mail ainda não existe: por enquanto os avisos chegam só dentro da Central.';
+  'Canais guardados. Indisponível: falta configurar o provedor de push, WhatsApp ou e-mail; por enquanto os avisos chegam só dentro da Central.';
 
 export type AvisoNoCelular = 'mostrar' | 'esconder';
 
