@@ -5,11 +5,12 @@
 ## O que ficou real nesta sessão
 
 - **Segurança #439 (D-054)**: a `main` já trazia a migration `20261203201000_central_protege_custo_do_insumo_e_do_suplemento_do_pan_d054.sql`, que revoga a leitura de `custo_kg` em `central.insumo_fazenda` e `central.pan_suplemento` para `authenticated` e expõe só `central.insumo_custo` e `central.pan_suplemento_custo` a quem vê R$. O teste `supabase/tests/central_estoque.sql` prova, perfil a perfil, que capataz, vaqueiro, suplementador, leitura e admin de outra fazenda recebem `42501` ao ler `custo_kg`, enquanto admin, gerente, dono e consultor leem pela visão de custo.
+- **D-055 · compra, venda e abate**: `decidirLancamento` bloqueia a aprovação do gerente nesses três tipos do campo; admin e consultor seguem podendo decidir. Há teste de negação no caso de uso e na Edge Function `decidir-lancamento`.
 - **T-543 · aprovar e alocar transferência**: o caso de uso `decidirLancamento` aceita uma alocação e, quando ela muda o destino, grava uma transferência corrigida (evento novo, imutável) e rejeita o pedido original com motivo “Realocado no retiro de destino”. A tela `Gado chegando` lista os pedidos `aguardando_aprovacao`, mostra o lote, a origem e a soma, e deixa o aprovador distribuir as cabeças entre os pastos do retiro de destino. O botão só habilita quando a soma fecha. O resultado da transferência ganhou o estado **envio não confirmado** e o atalho para as pendências. O pasto de origem de uma transferência pendente fica bloqueado para novas transferências até a decisão.
 - **Corrigir lançamento recusado**: a tela `T-592 · corrigir` deixou de ser só distribuição. Estoque (entrada, baixa, ajuste e batida), rebanho (nascimento, morte, pesagem, desmama, mudança de categoria, transferência, venda e abate), sanitário, tratos, avaliação de pasto, chuva e vedação agora mostram o motivo do servidor, abrem os campos que costumam ser recusados e reenviam sem duplicar. O descartar continua. Compra segue só com “Tentar de novo” (o caso B do Paper continua decisão do gerente na revisão).
-- **T-591 · Como fazer**: a tela lê o POP vigente em `central.padrao_versao` + `central.padrao_documento` (`tipo = 'pops'`) e mostra os blocos reais (texto, passo e atenção) com a referência e a versão. Sem conteúdo no banco, ou sem sinal, cai nos guias de exemplo e mantém o selo **Dados de exemplo**.
+- **T-591 · Como fazer**: a tela lê o POP vigente em `central.padrao_versao` + `central.padrao_documento` (`tipo = 'pops'`) e mostra os blocos reais (texto, passo e atenção) com a referência e a versão. Sem conteúdo cadastrado, mostra o estado vazio real **Nenhum POP cadastrado**; sem sinal, mostra o aviso de que o guia precisa de sinal. Não há mais guia de exemplo.
 - **T-520 · PDF da ficha da batida**: nova Edge Function `ficha-da-batida` monta o PDF no molde do PDF de entrega (fontes, folha, cores e blocos de `pdf-da-entrega`), com suplemento, fórmula, sacos, ingredientes, total, observação, responsável e linha de assinatura. A tela da batida baixa a ficha e avisa quando está sem sinal.
-- **T-590 · Voz**: a gravação usa `MediaRecorder` quando o navegador tem microfone, guarda o áudio no cofre Dexie (`audios`) e mantém a fila de transcrição. A transcrição continua de exemplo, atrás da porta `TranscritorDaVoz`; o selo **Dados de exemplo** permanece. O Confirmar só aparece quando existe transcrição para conferir.
+- **T-590 · Voz**: sem provedor de voz configurado, a tela mostra **Indisponível: falta configurar o provedor de voz** e não grava áudio nem inventa transcrição. O adaptador de áudio e a fila continuam atrás da porta `TranscritorDaVoz`, prontos para quando o provedor existir.
 - **Lacunas do Paper no domínio/tela**: desmama com **apartação** e **lote novo** (campo opcional `novoNome` no payload de desmama, retrocompatível), **capim**, **tipo** e **% de área** na avaliação de pasto, motivo **Outro** na vedação, **época do ano** no subtítulo da avaliação, **cocho N de M** no lançar e agrupamento visual das paradas por pasto na rota.
 - **T-510 + T-511 no tablet (1024 px)**: a lista de cochos e o formulário da próxima parada aparecem lado a lado a partir de 1024 px; no celular continua uma coluna.
 
@@ -41,15 +42,15 @@
 | T-560 Sanitário | real | correção de recusado |
 | T-570 Tratos | real | correção de recusado |
 | T-580 Ações | real | sem mudança |
-| T-590 Voz | real (transcrição de exemplo) | áudio offline + fila; selo de exemplo |
-| T-591 Como fazer | real quando há POP no banco | exemplo quando não há conteúdo |
+| T-590 Voz | indisponível (falta provedor) | estado real; sem gravação simulada nem exemplo |
+| T-591 Como fazer | real quando há POP no banco | vazio real quando não há conteúdo |
 | T-592 Pendências | real | correção para todos os tipos acima |
 
 ## O que não foi validado
 
 - O MCP do Paper abriu nesta sessão: a pranchetas T-543 (aprovar e alocar), T-520, T-590, T-591, T-550, T-552, T-546, T-511 e o tablet T-510+T-511 foram conferidos no arquivo Central Máxima, página `03 · Campo`. A tela “Gado chegando” foi construída com os textos e a estrutura da prancheta; a lista de pedidos é uma adaptação para o app real (o Paper mostra um pedido por tela).
 - O runtime de Edge Functions do Supabase local continua não subindo nesta VPS. A ficha da batida foi testada com `deno test` (2 cenários) e o `fichaDaBatida` compila em `deno task verificar`; o caminho HTTP completo não foi exercitado no navegador.
-- A gravação real de áudio não foi exercitada em navegador com microfone nesta sessão; os testes de tela usam a porta de exemplo. O adaptador usa `MediaRecorder` e cai no exemplo quando o microfone não está disponível.
+- A gravação real de áudio não foi exercitada em navegador com microfone nesta sessão. Sem provedor de voz configurado, a tela fica no estado indisponível; o adaptador `MediaRecorder` e a fila existem atrás da porta para quando o provedor for ligado.
 - A aprovação com alocação foi testada no caso de uso em memória e na tela (render + soma); o caminho HTTP `decidir-lancamento` com `alocacao` não foi rodado contra o banco local porque o runtime de funções não sobe. O contrato foi coberto pelo Deno check.
 - O perfil que aprova é admin/gerente (matriz D-058). A prancheta fala em “capataz do retiro de destino”; a matriz e a D-055 não dão essa permissão ao capataz. Foi adotada a opção segura (admin/gerente) e a dúvida está registrada abaixo.
 
@@ -78,6 +79,6 @@ CENTRAL_BANCO_PROJETO=central-frente-campo CENTRAL_BANCO_DESLOCAMENTO=7000 pnpm 
 cd supabase/functions && deno task verificar && deno task testar
 ```
 
-Resultados reais desta sessão: `tsc -b` verde; eslint da área verde; prettier dos arquivos mexidos verde; `@central/dominio` 1600 testes verdes; `@central/aplicacao` 468 testes verdes; app campo 101 testes verdes; `banco:testar` com todos os cenários verdes (incluindo `central_estoque` e `central_campo`); Deno 3 arquivos de teste (9 passos) verdes na área do campo; `deno task verificar` verde. O banco local `central-frente-campo` foi derrubado ao terminar.
+Resultados reais desta sessão: `tsc -b` verde; eslint da área verde; prettier dos arquivos mexidos verde; comandos pesados rodados com `flock /var/lock/central-pesado.lock`; `@central/dominio` 1600 testes verdes; `@central/aplicacao` 469 testes verdes (inclui a negação do gerente em compra/venda/abate); app campo 100 testes verdes; `banco:testar` com todos os cenários verdes (incluindo `central_estoque` e `central_campo`); Deno 3 arquivos de teste (10 passos, com a negação do gerente) verdes na área do campo; `deno task verificar` verde. O banco local `central-frente-campo` foi derrubado ao terminar.
 
 Observações de revisão: nenhum `as` foi usado nos arquivos novos/alterados (só `as const` e aliases de importação); os arquivos criados ou reescritos nesta sessão não usam fonte abaixo de 16 px. Arquivos antigos que já usavam `text-sm`/`text-[15px]` na `main` (por exemplo `TelaMenuDoCampo`, `TelaProntoParaOCampo` e `FaixaDeSincronizacao`) foram deixados como estavam.

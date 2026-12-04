@@ -1,6 +1,5 @@
 import type { RascunhoDaVoz, RascunhoTranscrito, TranscritorDaVoz } from '@central/aplicacao';
 import { geradorDeIdDoAparelho } from '../ids.ts';
-import { transcritorDaVozExemplo } from './transcritorDaVozExemplo.ts';
 import type { BancoDoAparelho } from './bancoDoAparelho.ts';
 import { relogioDoAparelho } from '../relogio.ts';
 
@@ -58,21 +57,19 @@ export function criarGravadorDaVozDoNavegador(banco: BancoDoAparelho, janela: Wi
       await banco.audios.put({ id, fazendaId, duracaoEmSegundos, gravadoEm, transcricao: null, audio });
       return { id, duracaoEmSegundos, gravadoEm };
     },
-    transcreverPendentes: async (fazendaId, tela) => {
+    transcreverPendentes: async (fazendaId) => {
       const pendentes = await banco.audios.where('fazendaId').equals(fazendaId).toArray();
       const semTexto = pendentes.filter(({ transcricao }) => transcricao === null);
       const transcricos: RascunhoTranscrito[] = [];
       for (const pendente of semTexto) {
-        const rascunho = await transcritorDaVozExemplo.transcrever(tela, pendente.duracaoEmSegundos);
-        await banco.audios.update(pendente.id, { transcricao: rascunho.transcricao });
+        await banco.audios.update(pendente.id, { transcricao: '' });
         transcricos.push({
           audio: { id: pendente.id, duracaoEmSegundos: pendente.duracaoEmSegundos, gravadoEm: pendente.gravadoEm },
-          rascunho,
+          rascunho: { transcricao: '', campos: {}, exemplo: false },
         });
       }
       return transcricos;
     },
-    transcrever: (tela, duracaoEmSegundos): Promise<RascunhoDaVoz> =>
-      transcritorDaVozExemplo.transcrever(tela, duracaoEmSegundos),
+    transcrever: (): Promise<RascunhoDaVoz> => Promise.resolve({ transcricao: '', campos: {}, exemplo: false }),
   };
 }

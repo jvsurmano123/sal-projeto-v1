@@ -180,6 +180,26 @@ describe('D-055 · D-207 · decidir lançamento', () => {
     });
   });
 
+  it('D-055 · o gerente não aprova compra, venda e abate do campo; o admin aprova', async () => {
+    const venda: FatoDoCampo = {
+      tipo: 'venda',
+      payload: {
+        loteId: I.loteGarrotes,
+        linhas: [{ composicaoId: I.linhaGarrotes, cabecas: 10 }],
+        pesoVivoKg: null,
+        gta: null,
+      },
+    };
+    const { registrar, decidir, lancamentos } = montar();
+    const lancamento = lancamentoDeTeste(venda);
+    expect(await registrar(comando(lancamento))).toMatchObject({ valor: { situacao: 'aguardando_aprovacao' } });
+    const pedido = { fazendaId: I.fazenda, eventoId: lancamento.id, decisao: 'aprovado' as const, motivo: null };
+    const gerente = { ...usuarioDoCampo('gerente'), id: OUTRO_USUARIO };
+    expect(await decidir({ ...pedido, usuario: gerente })).toMatchObject({ erro: { codigo: 'acao_fora_do_perfil' } });
+    expect(await decidir({ ...pedido, usuario: admin })).toEqual({ ok: true, valor: 'aceito' });
+    expect(lancamentos.pacoteAtual().lotes.find(({ id }) => id === I.loteGarrotes)?.composicao[0]?.cabecas).toBe(90);
+  });
+
   it('T-543 · aprovar com alocação cria o lote no pasto escolhido e rejeita o pedido original', async () => {
     const pastoNovo = '00000000-0000-4000-8003-000000000099';
     const pacote = pacoteDoCampoDeTeste({

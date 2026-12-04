@@ -7,7 +7,9 @@ type Pesagem = Extract<LancamentoDoCampo, { tipo: 'pesagem' }>['payload'];
 
 function rotuloDaLinha(foto: PacoteDoCampo, loteId: string, linhaId: string): string {
   const linha = foto.lotes.find(({ id }) => id === loteId)?.composicao.find(({ id }) => id === linhaId);
-  return linha === undefined ? 'Linha do lote' : (foto.categorias.find(({ id }) => id === linha.categoriaId)?.nome ?? 'Categoria');
+  return linha === undefined
+    ? 'Linha do lote'
+    : (foto.categorias.find(({ id }) => id === linha.categoriaId)?.nome ?? 'Categoria');
 }
 
 export function FormularioDaPesagem({
@@ -67,4 +69,3 @@ export function FormularioDaPesagem({
     </div>
   );
 }
-

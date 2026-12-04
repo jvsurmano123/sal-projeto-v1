@@ -1,6 +1,7 @@
 import { BotaoDeCampo } from '@central/ui';
-import { BookOpen, FlaskConical } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useState } from 'react';
+import { EstadoDoCampo } from '../../../componentes/EstadoDoCampo.tsx';
 import { TelaDoCampo } from '../../../componentes/TelaDoCampo.tsx';
 import { useFazendaNoCampo } from '../../../dados/fazendaNoCampo.tsx';
 import { EstadoSemSinal, MarcaDeLeitura, PassosDoGuia, VideoDoGuia } from './BlocosDoComoFazer.tsx';
@@ -13,15 +14,6 @@ type Leitura = { readonly guiaId: string; readonly marcado: boolean; readonly co
 
 function leituraDoGuia(leitura: Leitura | null, guia: GuiaDeExemplo | undefined): Leitura | null {
   return leitura !== null && leitura.guiaId === guia?.id ? leitura : null;
-}
-
-function SeloDeExemplo() {
-  return (
-    <p className="flex w-fit items-center gap-1.5 rounded-[3px] border border-dashed border-status-estimated bg-status-estimated-soft px-2.5 py-1 text-base font-semibold text-status-estimated">
-      <FlaskConical aria-hidden="true" size={16} />
-      Dados de exemplo
-    </p>
-  );
 }
 
 function RodapeDaLeitura({ atual, aoConfirmar }: { readonly atual: Leitura | null; readonly aoConfirmar: () => void }) {
@@ -90,7 +82,7 @@ function GuiaAberto({ guia, marcado, aoAlternar }: PropsDoGuia) {
 
 export function TelaComoFazer() {
   const { online } = useFazendaNoCampo();
-  const { guias, exemplo } = useGuiasDoCampo(online ? 'online' : 'offline');
+  const { guias, carregando } = useGuiasDoCampo(online ? 'online' : 'offline');
   const [escolhido, setEscolhido] = useState<string | undefined>(undefined);
   const [leitura, setLeitura] = useState<Leitura | null>(null);
   const escolhidoAgora = escolhido ?? guias[0]?.id;
@@ -100,13 +92,28 @@ export function TelaComoFazer() {
   if (!online) {
     return (
       <TelaDoCampo titulo="Como fazer" subtitulo="Passo a passo da Máxima">
-        <SeloDeExemplo />
         <EstadoSemSinal />
-        {lista}
       </TelaDoCampo>
     );
   }
-  if (guia === undefined) return <TelaDoCampo titulo="Como fazer">{lista}</TelaDoCampo>;
+  if (carregando) {
+    return (
+      <TelaDoCampo titulo="Como fazer" subtitulo="Passo a passo da Máxima">
+        <EstadoDoCampo icone={BookOpen} titulo="Carregando os POPs">
+          Buscando a versão vigente no banco.
+        </EstadoDoCampo>
+      </TelaDoCampo>
+    );
+  }
+  if (guia === undefined) {
+    return (
+      <TelaDoCampo titulo="Como fazer" subtitulo="Passo a passo da Máxima">
+        <EstadoDoCampo icone={BookOpen} titulo="Nenhum POP cadastrado">
+          Quando o consultor publicar um POP ou guia, ele aparece aqui.
+        </EstadoDoCampo>
+      </TelaDoCampo>
+    );
+  }
   return (
     <TelaDoCampo
       titulo={`Como fazer · ${guia.assunto}`}
@@ -120,7 +127,6 @@ export function TelaComoFazer() {
         />
       }
     >
-      {exemplo ? <SeloDeExemplo /> : null}
       <GuiaAberto
         guia={guia}
         marcado={atual?.marcado === true}

@@ -1,7 +1,7 @@
 import type { GuiaDoCampo } from '@central/aplicacao';
 import { useEffect, useState } from 'react';
 import { useCasosDoCampo } from '../../../dados/ProvedorDoCampo.tsx';
-import { GUIAS_DE_EXEMPLO, type GuiaDeExemplo } from './guias.ts';
+import type { GuiaDeExemplo } from './guias.ts';
 
 function doGuiaReal(guia: GuiaDoCampo): GuiaDeExemplo {
   return {
@@ -17,7 +17,6 @@ function doGuiaReal(guia: GuiaDoCampo): GuiaDeExemplo {
 
 export function useGuiasDoCampo(conexao: 'online' | 'offline'): {
   readonly guias: ReadonlyArray<GuiaDeExemplo>;
-  readonly exemplo: boolean;
   readonly carregando: boolean;
 } {
   const { lerGuiasDoCampo } = useCasosDoCampo();
@@ -32,6 +31,5 @@ export function useGuiasDoCampo(conexao: 'online' | 'offline'): {
       ativo = false;
     };
   }, [lerGuiasDoCampo, conexao]);
-  if (reais !== null && reais.length > 0) return { guias: reais, exemplo: false, carregando: false };
-  return { guias: GUIAS_DE_EXEMPLO, exemplo: true, carregando: conexao === 'online' && reais === null };
+  return { guias: reais ?? [], carregando: conexao === 'online' && reais === null };
 }
