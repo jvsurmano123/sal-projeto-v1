@@ -1,25 +1,17 @@
-import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso.tsx';
-import { useLeitura } from '../../comum';
+import { MolduraDaPagina } from '../../casca';
+import { Indisponivel } from '../../comum';
 import { EditorDaTabelaDocumental } from '../componentes/TelaDeTabelaDocumental.tsx';
-import { TelaDeTabelaDoPadrao } from '../componentes/TelaDeTabelaDoPadrao.tsx';
 import { TelaDoPadraoDocumental } from '../componentes/TelaDoPadraoDocumental.tsx';
 import { FORMA_DAS_RECOMENDACOES, FORMA_DOS_ALERTAS, FORMA_DOS_MODELOS } from '../dados/formasDasTabelas.ts';
 
 export const prancheta = 'T-604 · T-605 · T-607 · T-610' as const;
 
-const LARGURAS_DOS_INSUMOS = ['w-[21%]', 'w-[12%]', 'w-[16%]', 'w-[15%]', 'w-[36%]'];
-
 export function TelaInsumos() {
-  const { exemplos } = useCasosDeUso();
   return (
-    <TelaDeTabelaDoPadrao
-      leitura={useLeitura(exemplos.padroes.lerInsumos)}
-      codigo="T-604"
-      titulo="Insumos e embalagens"
-      larguras={LARGURAS_DOS_INSUMOS}
-      colunasDiscretas={[]}
-      estiloDoSelo="selo"
-    />
+    <MolduraDaPagina>
+      <h1 className="font-display text-titulo-1 font-semibold text-foreground">Insumos e embalagens</h1>
+      <Indisponivel motivo="Aguarda decisão do dono (pergunta 8 do doc): transformar insumos em padrão versionado ou manter catálogo editável." />
+    </MolduraDaPagina>
   );
 }
 
