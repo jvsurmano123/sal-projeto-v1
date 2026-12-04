@@ -46,6 +46,19 @@
 | T-591 Como fazer | real quando há POP no banco | vazio real quando não há conteúdo |
 | T-592 Pendências | real | correção para todos os tipos acima |
 
+## Validação por perfil
+
+| Perfil | O que foi coberto nesta sessão |
+|---|---|
+| admin | aprovação de compra/venda/abate e de transferência, alocação, correção de recusado, telas do campo |
+| gerente | vê R$ pela visão de custo; **não** aprova compra, venda e abate do campo (teste de negação no caso de uso e na Edge Function); aprova transferência e ajuste |
+| capataz | lança e corrige no retiro; transferência vira pedido; não aprova; não vê custo |
+| vaqueiro | lança rebanho/pasto/sanitário; transferência vira pedido; não vê custo |
+| suplementador | lança distribuição, batida e estoque; não vê custo; corrige baixa recusada |
+| leitura | só lê o que o vínculo permite; não vê custo; não lança |
+
+A fila offline e a idempotência continuam cobertas pelos testes de `campoNoAparelho`, `fotosDoCampo`, `cofreDoCampoDexie` e `lancamentosNoServidor` (reenvio do mesmo id grava uma vez). O teste de navegador em modo avião não foi repetido nesta sessão contra o banco de teste; o `banco:testar` validou RLS, idempotência e as funções SQL no banco local. A validação de todas as telas com todos os seis perfis no navegador fica pendente.
+
 ## O que não foi validado
 
 - O MCP do Paper abriu nesta sessão: a pranchetas T-543 (aprovar e alocar), T-520, T-590, T-591, T-550, T-552, T-546, T-511 e o tablet T-510+T-511 foram conferidos no arquivo Central Máxima, página `03 · Campo`. A tela “Gado chegando” foi construída com os textos e a estrutura da prancheta; a lista de pedidos é uma adaptação para o app real (o Paper mostra um pedido por tela).
