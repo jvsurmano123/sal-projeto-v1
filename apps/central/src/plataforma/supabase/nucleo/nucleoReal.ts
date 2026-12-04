@@ -15,6 +15,7 @@ import { criarLeitorDasAcoes } from './leitorDasAcoes.ts';
 import { criarLeitorDasDistribuicoes } from './leitorDasDistribuicoes.ts';
 import { criarLeitorDasEntregas } from './leitorDasEntregas.ts';
 import { criarLeitorDasRevisoes } from './leitorDasRevisoes.ts';
+import { criarLeitorDasSugestoes } from './leitorDasSugestoes.ts';
 import { criarLeitorDasVisitas } from './leitorDasVisitas.ts';
 import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
 import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
@@ -64,6 +65,7 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
       visitas: criarLeitorDasVisitas(cliente),
       alertas: criarLeitorDosAlertas(cliente),
       revisoes: criarLeitorDasRevisoes({ cliente, relogio: relogioDoAparelho }),
+      sugestoes: criarLeitorDasSugestoes(cliente),
       distribuicoes: criarLeitorDasDistribuicoes({ cliente, relogio: relogioDoAparelho }),
     },
     documentos: { entregas: criarLeitorDasEntregas({ cliente, relogio: relogioDoAparelho }) },

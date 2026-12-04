@@ -58,6 +58,12 @@ export type CanalDaGestao = {
   readonly enviarSatisfacao: (pedido: ComAlvo<ComandoDaSatisfacao>) => EnvioDaGestao;
   readonly enviarCarteira: (pedido: ComAlvo<ComandoDaCarteira>) => EnvioDaGestao;
   readonly decidirLancamento?: (pedido: ComAlvo<ComandoDeDecidirLancamentoDaGestao>) => EnvioDaGestao;
+  readonly decidirSugestao?: (pedido: ComAlvo<ComandoDeDecidirSugestao>) => EnvioDaGestao;
+};
+
+export type ComandoDeDecidirSugestao = {
+  readonly decisao: 'aceita' | 'recusada';
+  readonly motivo: string | null;
 };
 
 export type ComandoDeDecidirLancamentoDaGestao = {

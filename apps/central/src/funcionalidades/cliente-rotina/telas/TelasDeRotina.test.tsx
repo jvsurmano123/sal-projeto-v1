@@ -69,16 +69,14 @@ describe('T-263 · revisões', () => {
 });
 
 describe('T-264 · sugestões', () => {
-  it('aceita, pede motivo para "Está certo" e abre o histórico em "Ver os dois"', async () => {
+  it('pede motivo para "Está certo" e abre o histórico em "Ver os dois"', async () => {
     await abrir('sugestoes', 'Sugestões de correção');
     expect(screen.getByRole('link', { name: 'Ver os dois' }).getAttribute('href')).toBe(`${BASE}/distribuicoes`);
     fireEvent.click(screen.getByRole('button', { name: 'Está certo · S-2' }));
     const dialogo = screen.getByRole('dialog');
     expect(within(dialogo).getByRole('button', { name: 'Escreva o motivo' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Aceitar sugestão' }));
-    expect(screen.getByText('Simulado: nada foi gravado (dados de exemplo)')).toBeTruthy();
-    expect(screen.queryByText(/Pesagem do Lote 05/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Aceitar sugestão' })).toBeTruthy();
   });
 });
 

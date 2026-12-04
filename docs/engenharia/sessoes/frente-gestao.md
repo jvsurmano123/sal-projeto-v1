@@ -22,7 +22,7 @@
 | T-261 Ações | real (leitura, criação e conclusão) | criar usa `registrar-acao`; concluir usa `marcar_feita` |
 | T-262 Alertas | real (leitura, criar ação e dispensar) | criar ação usa `registrar-acao`; dispensar usa `tratar-alerta` |
 | T-263 Revisões | real (leitura e decisão) | decidir usa `decidir-lancamento` com a fazenda da rota |
-| T-264 Sugestões | exemplo | não há tabela nem motor de regras/IA para sugestões |
+| T-264 Sugestões | real (leitura e decisão) | tabela `sugestao_de_correcao`; motor no trigger de distribuição repetida (padrão adotado, a confirmar pelo dono); aceite/recusa por `decidir-sugestao` |
 | T-265 Distribuições | real (leitura) | excluir lançamento e exportar continuam simulados |
 | T-270 Entregas | real (leitura) | gerar PDF e compartilhar link continuam simulados |
 | T-271 Cofre | exemplo | não há tabela nem bucket de documentos do cofre (licença, CAR, GTA) |
@@ -33,15 +33,17 @@
 | T-283 Importar pastos | exemplo | não há leitura de KML/KMZ/GeoJSON no cliente; a revisão do servidor é outra tela |
 | T-284 Configurações | real (leitura e gravação) | já existia |
 | T-300 a T-308 Gestão | real | já existia |
-| T-309 Custo de IA | exemplo | selo "Dados de exemplo" no casco; não há medição de uso de IA |
-| T-110 Assistente | exemplo | selo próprio; não há serviço de IA (tela da frente Consultor) |
+| T-309 Custo de IA | exemplo | selo "Dados de exemplo" no casco; falta tabela de uso de IA |
+| T-110 Assistente | exemplo | selo próprio; falta provedor de IA (tela da frente Consultor) |
+| T-400 Início da fazenda | exemplo em PBC/entregas/ações | tempo e cotações já mostram "Indisponível: falta configurar o provedor"; falta ligar o restante ao banco |
+| T-001 a T-003 Acesso | real (e-mail e 2º fator) | entrar/cadastrar celular mostra "Indisponível: falta configurar o provedor de SMS" |
 | T-401 a T-409, T-411 Fazenda | real | já existia |
 | T-403 Aprovações | real (pedidos + campo) | decide por `responder-aprovacao` ou `decidir-lancamento` |
 | T-404 Revisões do dono | real | já existia |
 | T-600, T-602, T-603, T-605 a T-611, T-613 Padrões | real | já existia |
 | T-601 Categorias, T-604 Insumos, T-612 Causas e raças | exemplo | bloqueio detalhado abaixo |
 | T-410 Ajuda | conteúdo fixo | — |
-| Avisos por e-mail/push/WhatsApp | só preferência | o canal é guardado; não há provedor de envio |
+| Avisos por e-mail/push/WhatsApp | preferência real | o canal é guardado; o envio mostra "Indisponível: falta configurar o provedor" |
 
 ## Aprovações: o que mudou e o que ficou garantido
 
@@ -58,6 +60,7 @@
 - **T-261 · criar e concluir ação**: criar usa `registrar-acao` com a fazenda da rota; concluir envia `marcar_feita`.
 - **T-263 · decidir revisão**: aprovar/rejeitar envia `decidir-lancamento` com o motivo; a fila recarrega do banco.
 - Não há mais ramo de exemplo nessas cinco telas: sem dado, a tela mostra o estado vazio real.
+- **T-264 · sugestões**: a tabela `sugestao_de_correcao` lê as sugestões abertas da fazenda; o motor é um trigger em `evento` que cria uma sugestão quando a mesma distribuição aparece duas vezes no mesmo cocho e dia (30 dias). O aceite/recusa é gravado por `decidir-sugestao` e a tela usa a função real. Padrão adotado, a confirmar pelo dono: a única regra implementada é distribuição repetida; a regra de peso fora da faixa ainda depende dos dados de pesagem.
 - **T-282 · contrato**: a prancheta não tem ação de gravação; não há botão para ligar. `gerir-contrato` cobre criar, editar, renovar e encerrar, e já é usado na T-304 (Contratos e renovações). O escopo do contrato não existe no banco; a tela mostra "Não informado no contrato".
 
 ## Testes sem banco dos leitores com regra
@@ -70,6 +73,7 @@
 | `leitorDoContrato.ts` | `contratoDaFazenda` | `contratoDaFazenda.test.ts` | escolhe o contrato que cita a fazenda e ignora formato inválido |
 | `leitorDasEntregas.ts` | `anoNoFuso` | `entregasDaTela.test.ts` | calcula o ano no fuso da fazenda na virada do ano |
 | `leitorDasRevisoes.ts` | `idsDosEventosDasRevisoes` | `revisoesDaRotina.test.ts` | mantém a ordem dos eventos a buscar |
+| `leitorDasSugestoes.ts` | `sugestoesDaRotina` | `sugestoesDaRotina.test.ts` | traduz a regra e mantém o texto aprovado |
 | `leitorDasVisitas.ts`, `leitorDosAlertas.ts` | mapeadores já existentes | regra de situação, gravidade e texto |
 
 Os leitores restantes são fiação: montam o `Promise.all` das consultas, checam `error` e devolvem `sucesso({ origem: 'real', conteudo })`; a regra de cada tela mora no mapeador testado (`visitasDaRotina`, `alertasDaRotina`, `revisoesDaRotina`, `distribuicoesDaRotina`, `entregasDaTela`, `estruturaDaFazenda`, `contratoDaFazenda`).
@@ -89,7 +93,7 @@ Conclusão: versionar **não quebra** os vínculos da v1, porque as linhas publi
 
 Estas telas ainda têm ação simulada ou leitor de exemplo e dependem dos itens 2 a 12 da diretriz final (tabela/motor de sugestões, exclusão de lançamento, PDF/link assinado, cofre, dossiê, retrospectiva, escrita de estrutura, importação KML, versionamento de padrões e conhecimento). Não foram declaradas prontas:
 
-- T-264 Sugestões, T-265 excluir/exportar, T-270 entregar/gerar PDF, T-271 cofre, T-272 dossiê, T-273 retrospectiva, T-280 criar/excluir retiro e pasto, T-282 escopo (leitura apenas), T-283 importação, T-601/T-604/T-612 padrões.
+- T-265 excluir/exportar, T-270 entregar/gerar PDF, T-271 cofre, T-272 dossiê, T-273 retrospectiva, T-280 criar/excluir retiro e pasto, T-282 escopo (leitura apenas), T-283 importação, T-601/T-604/T-612 padrões.
 - T-110/T-309/IA, SMS, e-mail, push, WhatsApp, tempo e cotações: **aguarda decisão do dono** (sem provedor).
 
 ## O que não foi validado

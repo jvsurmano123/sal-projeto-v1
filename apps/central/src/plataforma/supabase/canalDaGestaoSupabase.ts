@@ -50,5 +50,11 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
         decisao: comando.decisao,
         motivo: comando.motivo,
       }),
+    decidirSugestao: ({ id, comando }) =>
+      enviarParaFuncao(cliente, 'decidir-sugestao', {
+        sugestaoId: id,
+        decisao: comando.decisao,
+        motivo: comando.motivo,
+      }),
   };
 }
