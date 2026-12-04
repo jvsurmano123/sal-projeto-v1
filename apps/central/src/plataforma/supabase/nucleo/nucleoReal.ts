@@ -15,6 +15,8 @@ import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarLeitorDosTratos } from './leitorDosTratos.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
+import { criarLeitoresDaPaginaDoRebanho } from '../cliente-rebanho/index.ts';
+import { criarLeitoresDaPaginaDaNutricao } from '../nutricaoDaPagina/index.ts';
 
 export type NucleoReal = ReturnType<typeof criarNucleoReal>;
 
@@ -44,6 +46,8 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
   const lerFuso = criarLeitorDoFuso(cliente);
   return {
     estoque: { saldos: criarLeitorDosSaldos(cliente, relogioDoAparelho) },
+    rebanho: criarLeitoresDaPaginaDoRebanho(cliente),
+    nutricao: criarLeitoresDaPaginaDaNutricao(cliente, relogioDoAparelho),
     planos: {
       calendarioSanitario: criarLeitorDoCalendarioSanitario({ cliente, relogio: relogioDoAparelho, lerFuso }),
       gravacaoDoCalendarioSanitario: criarGravadorDoCalendarioSanitario(cliente),
