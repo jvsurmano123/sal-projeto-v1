@@ -18,10 +18,10 @@
 
 | Tela | Situação agora | Observação |
 |---|---|---|
-| T-260 Visitas | real (leitura e agendamento) | agendar usa `registrar-visita`; em modo exemplo continua simulado |
-| T-261 Ações | real | já existia |
-| T-262 Alertas | real (leitura, criar ação e dispensar) | criar ação usa `registrar-acao`; dispensar usa `tratar-alerta`; em modo exemplo continua simulado |
-| T-263 Revisões | real (leitura) | decidir na página do cliente continua simulado; a decisão real é a T-404 (dono/gerente) |
+| T-260 Visitas | real (leitura e agendamento) | agendar usa `registrar-visita` com a fazenda da rota (`useParams`), nunca id fixo |
+| T-261 Ações | real (leitura, criação e conclusão) | criar usa `registrar-acao`; concluir usa `marcar_feita` |
+| T-262 Alertas | real (leitura, criar ação e dispensar) | criar ação usa `registrar-acao`; dispensar usa `tratar-alerta` |
+| T-263 Revisões | real (leitura e decisão) | decidir usa `decidir-lancamento` com a fazenda da rota |
 | T-264 Sugestões | exemplo | não há tabela nem motor de regras/IA para sugestões |
 | T-265 Distribuições | real (leitura) | excluir lançamento e exportar continuam simulados |
 | T-270 Entregas | real (leitura) | gerar PDF e compartilhar link continuam simulados |
@@ -29,7 +29,7 @@
 | T-272 Dossiê de crédito | exemplo | depende de geração de PDF e de agregação que não existem |
 | T-273 Retrospectiva | exemplo | depende de rascunho automático e PDF que não existem |
 | T-280 Estrutura | real (leitura) | criar retiro/pasto e excluir retiro continuam simulados (não mexidos nesta rodada) |
-| T-282 Contrato | real (leitura) | tela não tem ação de gravação; `gerir-contrato` cobre criar, editar, renovar e encerrar, já usado na T-304; escopo do contrato não está no banco |
+| T-282 Contrato | real (leitura) | prancheta `07 · Cliente · Planos, Estoque, Rotina, Documentos`, artboard `T-281 · Ajustes locais de padrão + T-282 · Contrato · PC (recorte)` (`OO0-0`); a prancheta não tem ação de gravação. `gerir-contrato` cobre criar, editar, renovar e encerrar na T-304; escopo do contrato não está no banco |
 | T-283 Importar pastos | exemplo | não há leitura de KML/KMZ/GeoJSON no cliente; a revisão do servidor é outra tela |
 | T-284 Configurações | real (leitura e gravação) | já existia |
 | T-300 a T-308 Gestão | real | já existia |
@@ -52,22 +52,24 @@
 
 ## Gravações ligadas nesta rodada
 
-- **T-260 · agendar visita**: o formulário da agenda coleta fazenda (fixa na fazenda aberta), dia, hora e objetivo; envia `{ tipo: 'agendar', visita }` para `registrar-visita`. O roteiro inicial vem do mesmo modelo da T-100.
+- **T-260 · agendar visita**: o formulário da agenda coleta fazenda (a fazenda vem da rota da tela, `useParams`, passada como `leitura.fazendaId`), dia, hora e objetivo; envia `{ tipo: 'agendar', visita }` para `registrar-visita`. O roteiro inicial vem do mesmo modelo da T-100.
 - **T-262 · criar ação**: abre o formulário de ação com origem `alerta` e o alerta como origem; envia `registrar-acao`. O responsável, a área, a prioridade e o prazo são escolhidos na tela, sem valor inventado.
 - **T-262 · dispensar alerta**: pede a justificativa e envia `tratar-alerta`.
-- Em modo exemplo (flag `nucleo` desligada ou leitor de exemplo), as três ações continuam simuladas e mostram o aviso de que nada foi gravado.
-- **T-282 · contrato**: a tela é só leitura; não há ação de gravação para ligar. `gerir-contrato` cobre criar, editar, renovar e encerrar, e já é usado na T-304 (Contratos e renovações). O escopo do contrato não existe no banco; a tela mostra "Não informado no contrato".
+- **T-261 · criar e concluir ação**: criar usa `registrar-acao` com a fazenda da rota; concluir envia `marcar_feita`.
+- **T-263 · decidir revisão**: aprovar/rejeitar envia `decidir-lancamento` com o motivo; a fila recarrega do banco.
+- Não há mais ramo de exemplo nessas cinco telas: sem dado, a tela mostra o estado vazio real.
+- **T-282 · contrato**: a prancheta não tem ação de gravação; não há botão para ligar. `gerir-contrato` cobre criar, editar, renovar e encerrar, e já é usado na T-304 (Contratos e renovações). O escopo do contrato não existe no banco; a tela mostra "Não informado no contrato".
 
 ## Testes sem banco dos leitores com regra
 
-| Leitor | Função pura extraída | O que cobre |
-|---|---|---|
-| `leitorDasVisitas.ts` | `visitasLidas` | descarta situação desconhecida antes de montar a tela |
-| `leitorDosAlertas.ts` | `alertasLidos` | descarta tipo ou gravidade que a tela não conhece |
-| `leitorDaEstrutura.ts` | `forrageirasDosPastos` | junta nome da forrageira e ignora parâmetro/listas inválidas |
-| `leitorDoContrato.ts` | `contratoDaFazenda` | escolhe o contrato que cita a fazenda e ignora formato inválido |
-| `leitorDasEntregas.ts` | `anoNoFuso` | calcula o ano no fuso da fazenda na virada do ano |
-| `leitorDasRevisoes.ts` | `idsDosEventosDasRevisoes` | mantém a ordem dos eventos a buscar |
+| Leitor | Função pura extraída | Arquivo de teste | O que cobre |
+|---|---|---|---|
+| `leitorDasVisitas.ts` | `visitasLidas` | `visitasDaRotina.test.ts` | descarta situação desconhecida antes de montar a tela |
+| `leitorDosAlertas.ts` | `alertasLidos` | `alertasDaRotina.test.ts` | descarta tipo ou gravidade que a tela não conhece |
+| `leitorDaEstrutura.ts` | `forrageirasDosPastos` | `estruturaDaFazenda.test.ts` | junta nome da forrageira e ignora parâmetro/listas inválidas |
+| `leitorDoContrato.ts` | `contratoDaFazenda` | `contratoDaFazenda.test.ts` | escolhe o contrato que cita a fazenda e ignora formato inválido |
+| `leitorDasEntregas.ts` | `anoNoFuso` | `entregasDaTela.test.ts` | calcula o ano no fuso da fazenda na virada do ano |
+| `leitorDasRevisoes.ts` | `idsDosEventosDasRevisoes` | `revisoesDaRotina.test.ts` | mantém a ordem dos eventos a buscar |
 | `leitorDasVisitas.ts`, `leitorDosAlertas.ts` | mapeadores já existentes | regra de situação, gravidade e texto |
 
 Os leitores restantes são fiação: montam o `Promise.all` das consultas, checam `error` e devolvem `sucesso({ origem: 'real', conteudo })`; a regra de cada tela mora no mapeador testado (`visitasDaRotina`, `alertasDaRotina`, `revisoesDaRotina`, `distribuicoesDaRotina`, `entregasDaTela`, `estruturaDaFazenda`, `contratoDaFazenda`).
@@ -82,6 +84,13 @@ O banco **já está preparado** para versionar categorias, raças e causas de mo
 4. O conteúdo oficial (lista da D-906, faixas, grupos de causa) ainda não foi revisado pela diretoria técnica para virar v2.
 
 Conclusão: versionar **não quebra** os vínculos da v1, porque as linhas publicadas são imutáveis e os vínculos guardam o `id` da versão usada. Mas implementar exige uma migration com a RPC de publicação, uma porta/caso de uso de catálogo versionado e a leitura por `codigo` da versão vigente — trabalho de uma frente própria, com decisão da diretoria sobre o conteúdo. Até lá, as três telas continuam com exemplo marcado.
+
+## Ainda simulado nesta área (itens da diretriz final não concluídos)
+
+Estas telas ainda têm ação simulada ou leitor de exemplo e dependem dos itens 2 a 12 da diretriz final (tabela/motor de sugestões, exclusão de lançamento, PDF/link assinado, cofre, dossiê, retrospectiva, escrita de estrutura, importação KML, versionamento de padrões e conhecimento). Não foram declaradas prontas:
+
+- T-264 Sugestões, T-265 excluir/exportar, T-270 entregar/gerar PDF, T-271 cofre, T-272 dossiê, T-273 retrospectiva, T-280 criar/excluir retiro e pasto, T-282 escopo (leitura apenas), T-283 importação, T-601/T-604/T-612 padrões.
+- T-110/T-309/IA, SMS, e-mail, push, WhatsApp, tempo e cotações: **aguarda decisão do dono** (sem provedor).
 
 ## O que não foi validado
 

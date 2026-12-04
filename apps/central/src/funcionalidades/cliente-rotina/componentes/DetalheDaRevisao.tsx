@@ -8,11 +8,17 @@ import { PainelDaComparacao } from './PainelDaComparacao.tsx';
 
 const TENTAR_DE_NOVO = 'Tentar de novo';
 
-type Decisao = { readonly titulo: string; readonly botao: string };
+export type ResultadoDaDecisao = 'aprovado' | 'rejeitado';
+
+type Decisao = {
+  readonly titulo: string;
+  readonly botao: string;
+  readonly resultado: ResultadoDaDecisao;
+};
 
 const DECISOES_SEM_COMPARACAO: readonly Decisao[] = [
-  { titulo: 'Manter os dois lançamentos', botao: 'Manter os dois' },
-  { titulo: 'Descartar o lançamento duplicado', botao: 'Descartar o duplicado' },
+  { titulo: 'Manter os dois lançamentos', botao: 'Manter os dois', resultado: 'aprovado' },
+  { titulo: 'Descartar o lançamento duplicado', botao: 'Descartar o duplicado', resultado: 'rejeitado' },
 ];
 
 function AvisoDaRevisao(props: {
@@ -86,7 +92,7 @@ function SemComparacao(props: {
 export function DetalheDaRevisao(props: {
   readonly fazendaId: string;
   readonly item: ItemDeRevisaoDaTelaDeRotina;
-  readonly aoDecidir: () => void;
+  readonly aoDecidir: (resultado: ResultadoDaDecisao, motivo: string) => void;
 }) {
   const { item } = props;
   const [decisao, setDecisao] = useState<Decisao>();
@@ -101,9 +107,11 @@ export function DetalheDaRevisao(props: {
         <AvisoDaRevisao
           fazendaId={props.fazendaId}
           item={item}
-          aoTentar={props.aoDecidir}
+          aoTentar={() => {
+            props.aoDecidir('aprovado', '');
+          }}
           aoCorrigir={(acao) => {
-            setDecisao({ titulo: acao, botao: 'Registrar correção' });
+            setDecisao({ titulo: acao, botao: 'Registrar correção', resultado: 'rejeitado' });
           }}
         />
       )}
@@ -117,9 +125,9 @@ export function DetalheDaRevisao(props: {
           aoFechar={() => {
             setDecisao(undefined);
           }}
-          aoConfirmar={() => {
+          aoConfirmar={(motivo) => {
             setDecisao(undefined);
-            props.aoDecidir();
+            props.aoDecidir(decisao.resultado, motivo);
           }}
         />
       )}

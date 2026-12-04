@@ -2,10 +2,9 @@ import type { AlertaDaTelaDeRotina, DadosDosAlertasDaTelaDeRotina } from '@centr
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
 import { MotivoDaDecisao, useEnvio } from '../../comum';
 import { FormularioDaAcao } from '../../rotina/index.ts';
-import { DialogoComMotivo } from '../componentes/DialogoSimples.tsx';
 import { destinoDaAcao } from '../componentes/destinos.ts';
 import { LinkDeTexto } from '../componentes/LinkDeTexto.tsx';
 import { TextoDaSituacao } from '../componentes/TextoDaSituacao.tsx';
@@ -87,48 +86,12 @@ function ListaDeAlertas(props: {
   );
 }
 
-function DialogoDeDispensa(props: {
-  readonly alerta: AlertaDaTelaDeRotina;
-  readonly modo: 'real' | 'exemplo';
-  readonly situacao: ReturnType<typeof useEnvio>['situacao'];
-  readonly aoFechar: () => void;
-  readonly aoSimular: () => void;
-  readonly aoEnviar: (justificativa: string) => void;
-}) {
-  if (props.modo === 'exemplo') {
-    return (
-      <DialogoComMotivo
-        titulo="Dispensar alerta"
-        rotuloDoCampo="Motivo (fica no histórico)"
-        textoDoBotao="Dispensar"
-        exigeMotivo="sim"
-        aoFechar={props.aoFechar}
-        aoConfirmar={() => {
-          props.aoSimular();
-          props.aoFechar();
-        }}
-      >
-        <p className="text-sm leading-5 text-foreground">{props.alerta.texto}</p>
-      </DialogoComMotivo>
-    );
-  }
-  return (
-    <MotivoDaDecisao
-      titulo="Dispensar alerta"
-      rotulo="Motivo (fica no histórico)"
-      confirmar="Dispensar"
-      situacao={props.situacao}
-      aoFechar={props.aoFechar}
-      aoConfirmar={props.aoEnviar}
-    />
-  );
-}
-
-function useAcoesDaTela(modo: 'real' | 'exemplo', simular: () => void, recarregar: () => void) {
+function useAcoesDaTela(recarregar: () => void) {
   const [dispensando, setDispensando] = useState<AlertaDaTelaDeRotina>();
   const [criando, setCriando] = useState<AlertaDaTelaDeRotina>();
   const [dispensados, setDispensados] = useState<readonly string[]>([]);
   const aoGravar = () => {
+    if (dispensando !== undefined) setDispensados([...dispensados, dispensando.id]);
     setCriando(undefined);
     setDispensando(undefined);
     recarregar();
@@ -138,12 +101,7 @@ function useAcoesDaTela(modo: 'real' | 'exemplo', simular: () => void, recarrega
       setDispensando(alerta);
       return;
     }
-    if (acao === CRIAR_ACAO && modo === 'real') {
-      setCriando(alerta);
-      return;
-    }
-    setDispensados([...dispensados, alerta.id]);
-    simular();
+    if (acao === CRIAR_ACAO) setCriando(alerta);
   };
   return {
     dispensando,
@@ -151,10 +109,6 @@ function useAcoesDaTela(modo: 'real' | 'exemplo', simular: () => void, recarrega
     dispensados,
     agir,
     aoGravar,
-    dispensarExemplo: (id: string) => {
-      setDispensados([...dispensados, id]);
-      simular();
-    },
     fecharDispensa: () => {
       setDispensando(undefined);
     },
@@ -167,11 +121,9 @@ function useAcoesDaTela(modo: 'real' | 'exemplo', simular: () => void, recarrega
 function DialogosDaTela(props: {
   readonly dispensando: AlertaDaTelaDeRotina | undefined;
   readonly criando: AlertaDaTelaDeRotina | undefined;
-  readonly modo: 'real' | 'exemplo';
   readonly situacao: ReturnType<typeof useEnvio>['situacao'];
   readonly fazendaId: string;
   readonly aoFecharDispensa: () => void;
-  readonly aoSimular: () => void;
   readonly aoEnviar: (justificativa: string) => void;
   readonly aoFecharCriacao: () => void;
   readonly aoGravar: () => void;
@@ -179,13 +131,13 @@ function DialogosDaTela(props: {
   return (
     <>
       {props.dispensando === undefined ? null : (
-        <DialogoDeDispensa
-          alerta={props.dispensando}
-          modo={props.modo}
+        <MotivoDaDecisao
+          titulo="Dispensar alerta"
+          rotulo="Motivo (fica no histórico)"
+          confirmar="Dispensar"
           situacao={props.situacao}
           aoFechar={props.aoFecharDispensa}
-          aoSimular={props.aoSimular}
-          aoEnviar={props.aoEnviar}
+          aoConfirmar={props.aoEnviar}
         />
       )}
       {props.criando === undefined ? null : (
@@ -207,10 +159,7 @@ function DialogosDaTela(props: {
 export function TelaAlertas() {
   const { paginaDoCliente, gestao } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rotina.alertas);
-  const { aviso, simular } = useSimulacaoDeGravacao();
-  const real = leitura.estado.tipo === 'pronta' && leitura.estado.origem === 'real';
-  const modo = real ? 'real' : 'exemplo';
-  const acoes = useAcoesDaTela(modo, simular, leitura.tentarDeNovo);
+  const acoes = useAcoesDaTela(leitura.tentarDeNovo);
   const { situacao, enviar } = useEnvio(acoes.aoGravar);
   return (
     <PaginaDaAba sobretitulo="T-262" titulo="Alertas do cliente" leitura={leitura}>
@@ -225,14 +174,9 @@ export function TelaAlertas() {
           <DialogosDaTela
             dispensando={acoes.dispensando}
             criando={acoes.criando}
-            modo={modo}
             situacao={situacao}
             fazendaId={leitura.fazendaId}
             aoFecharDispensa={acoes.fecharDispensa}
-            aoSimular={() => {
-              if (acoes.dispensando === undefined) return;
-              acoes.dispensarExemplo(acoes.dispensando.id);
-            }}
             aoEnviar={(justificativa) => {
               if (acoes.dispensando === undefined) return;
               enviar(gestao.enviarAlerta, {
@@ -243,7 +187,6 @@ export function TelaAlertas() {
             aoFecharCriacao={acoes.fecharCriacao}
             aoGravar={acoes.aoGravar}
           />
-          {aviso}
         </>
       )}
     </PaginaDaAba>

@@ -1,18 +1,25 @@
+import type { AcaoDaTelaDeRotina } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
-import { DialogoComMotivo } from '../componentes/DialogoSimples.tsx';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { FormularioDaAcao } from '../../rotina/index.ts';
 import { ListaDeAcoes } from '../componentes/ListaDeAcoes.tsx';
 
 export const prancheta = 'T-261' as const;
 
 export function TelaAcoes() {
-  const { paginaDoCliente } = useCasosDeUso();
+  const { paginaDoCliente, gestao } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rotina.acoes);
   const [feitas, setFeitas] = useState<readonly string[]>([]);
   const [abrindo, setAbrindo] = useState<'sim' | 'nao'>('nao');
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const [concluindo, setConcluindo] = useState<AcaoDaTelaDeRotina>();
+  const { situacao, enviar } = useEnvio(() => {
+    if (concluindo !== undefined) setFeitas([...feitas, concluindo.id]);
+    setConcluindo(undefined);
+    leitura.tentarDeNovo();
+  });
   const fechar = () => {
     setAbrindo('nao');
   };
@@ -36,28 +43,24 @@ export function TelaAcoes() {
           <ListaDeAcoes
             acoes={conteudo.acoes.filter((acao) => !feitas.includes(acao.id))}
             aoConcluir={(acao) => {
-              setFeitas([...feitas, acao.id]);
-              simular();
+              setConcluindo(acao);
+              enviar(gestao.enviarAcao, { id: acao.id, comando: { tipo: 'marcar_feita' } });
             }}
           />
           <p className="text-sm leading-5 text-muted-foreground">
             {conteudo.concluidasNoAno + feitas.length} concluídas este ano
           </p>
+          <AvisoDoEnvio situacao={situacao} />
           {abrindo === 'sim' ? (
-            <DialogoComMotivo
-              titulo="Nova ação"
-              rotuloDoCampo="O que precisa ser feito"
-              textoDoBotao="Criar ação"
-              exigeMotivo="sim"
-              mensagemDaFalta="Descreva a ação"
+            <FormularioDaAcao
+              origem={{ origem: 'avulsa', origemId: null, titulo: '', fazendaId: leitura.fazendaId }}
               aoFechar={fechar}
-              aoConfirmar={() => {
-                simular();
+              aoGravar={() => {
                 fechar();
+                leitura.tentarDeNovo();
               }}
             />
           ) : null}
-          {aviso}
         </>
       )}
     </PaginaDaAba>

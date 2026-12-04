@@ -1,9 +1,9 @@
-import type { ItemDeRevisaoDaTelaDeRotina } from '@central/aplicacao';
-import { cn } from '@central/ui';
+import type { DadosDasRevisoesDaTelaDeRotina, ItemDeRevisaoDaTelaDeRotina } from '@central/aplicacao';
 import { useState } from 'react';
 import { useCasosDeUso } from '../../../app/ProvedorDeCasosDeUso';
-import { PaginaDaAba, useDadosDaTela, useSimulacaoDeGravacao } from '../../cliente/index.ts';
-import { DetalheDaRevisao } from '../componentes/DetalheDaRevisao.tsx';
+import { PaginaDaAba, useDadosDaTela } from '../../cliente/index.ts';
+import { AvisoDoEnvio, useEnvio } from '../../comum';
+import { DetalheDaRevisao, type ResultadoDaDecisao } from '../componentes/DetalheDaRevisao.tsx';
 
 export const prancheta = 'T-263' as const;
 
@@ -19,13 +19,11 @@ function ItemDaFila(props: {
       type="button"
       aria-pressed={props.ativo === 'sim'}
       onClick={props.aoEscolher}
-      className={cn(
-        'flex min-h-11 w-full cursor-pointer flex-col gap-0.5 border-l-3 px-3 py-3 text-left text-sm leading-5',
-        conflito ? 'border-status-conflict' : 'border-status-danger',
-        props.ativo === 'sim' ? (conflito ? 'bg-status-conflict-soft' : 'bg-status-danger-soft') : 'bg-card',
-      )}
+      className={`flex min-h-11 w-full cursor-pointer flex-col gap-0.5 border-l-3 px-3 py-3 text-left text-sm leading-5 ${
+        conflito ? 'border-status-conflict' : 'border-status-danger'
+      } ${props.ativo === 'sim' ? (conflito ? 'bg-status-conflict-soft' : 'bg-status-danger-soft') : 'bg-card'}`}
     >
-      <span className={cn('text-[13px] font-semibold', conflito ? 'text-status-conflict' : 'text-status-danger')}>
+      <span className={`text-[13px] font-semibold ${conflito ? 'text-status-conflict' : 'text-status-danger'}`}>
         {item.rotulo}
       </span>
       <span className="font-semibold text-foreground">{item.titulo}</span>
@@ -34,57 +32,82 @@ function ItemDaFila(props: {
   );
 }
 
+function ConteudoDaFila(props: {
+  readonly conteudo: DadosDasRevisoesDaTelaDeRotina;
+  readonly fazendaId: string;
+  readonly escolhido: string | undefined;
+  readonly situacao: ReturnType<typeof useEnvio>['situacao'];
+  readonly aoEscolher: (id: string) => void;
+  readonly aoDecidir: (item: ItemDeRevisaoDaTelaDeRotina, resultado: ResultadoDaDecisao, motivo: string) => void;
+}) {
+  const atual = props.conteudo.itens.find((item) => item.id === props.escolhido) ?? props.conteudo.itens[0];
+  return (
+    <>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="flex w-full flex-col divide-y divide-border border border-border bg-card lg:w-[360px] lg:shrink-0">
+          {props.conteudo.itens.map((item) => (
+            <ItemDaFila
+              key={item.id}
+              item={item}
+              ativo={item.id === atual?.id ? 'sim' : 'nao'}
+              aoEscolher={() => {
+                props.aoEscolher(item.id);
+              }}
+            />
+          ))}
+          <p className="px-3 py-3 text-[13px] leading-4 text-muted-foreground">
+            Resolvidas nos últimos 30 dias: {props.conteudo.resolvidasEm30Dias}
+          </p>
+        </div>
+        {atual === undefined ? (
+          <p className="text-sm leading-5 text-muted-foreground">Nenhuma revisão pendente.</p>
+        ) : (
+          <DetalheDaRevisao
+            key={atual.id}
+            fazendaId={props.fazendaId}
+            item={atual}
+            aoDecidir={(resultado, motivo) => {
+              props.aoDecidir(atual, resultado, motivo);
+            }}
+          />
+        )}
+      </div>
+      <AvisoDoEnvio situacao={props.situacao} />
+    </>
+  );
+}
+
 export function TelaRevisoes() {
-  const { paginaDoCliente } = useCasosDeUso();
+  const { paginaDoCliente, gestao } = useCasosDeUso();
   const leitura = useDadosDaTela(paginaDoCliente.rotina.revisoes);
   const [escolhido, setEscolhido] = useState<string>();
-  const [resolvidos, setResolvidos] = useState<readonly string[]>([]);
-  const { aviso, simular } = useSimulacaoDeGravacao();
+  const { situacao, enviar } = useEnvio(() => {
+    setEscolhido(undefined);
+    leitura.tentarDeNovo();
+  });
+  const decidir = (item: ItemDeRevisaoDaTelaDeRotina, resultado: ResultadoDaDecisao, motivo: string) => {
+    if (gestao.decidirLancamento === undefined) return;
+    enviar(gestao.decidirLancamento, {
+      id: item.id,
+      comando: { fazendaId: leitura.fazendaId, decisao: resultado, motivo: motivo.trim() === '' ? null : motivo },
+    });
+  };
   return (
     <PaginaDaAba
       titulo="Revisões de sincronização"
       descricao="Lançamentos do campo que não entraram sozinhos. Nada se perde: o que foi digitado no aparelho fica guardado até alguém decidir."
       leitura={leitura}
     >
-      {(conteudo) => {
-        const fila = conteudo.itens.filter((item) => !resolvidos.includes(item.id));
-        const atual = fila.find((item) => item.id === escolhido) ?? fila[0];
-        return (
-          <>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-              <div className="flex w-full flex-col divide-y divide-border border border-border bg-card lg:w-[360px] lg:shrink-0">
-                {fila.map((item) => (
-                  <ItemDaFila
-                    key={item.id}
-                    item={item}
-                    ativo={item.id === atual?.id ? 'sim' : 'nao'}
-                    aoEscolher={() => {
-                      setEscolhido(item.id);
-                    }}
-                  />
-                ))}
-                <p className="px-3 py-3 text-[13px] leading-4 text-muted-foreground">
-                  Resolvidas nos últimos 30 dias: {conteudo.resolvidasEm30Dias + resolvidos.length}
-                </p>
-              </div>
-              {atual === undefined ? (
-                <p className="text-sm leading-5 text-muted-foreground">Nenhuma revisão pendente.</p>
-              ) : (
-                <DetalheDaRevisao
-                  key={atual.id}
-                  fazendaId={leitura.fazendaId}
-                  item={atual}
-                  aoDecidir={() => {
-                    setResolvidos([...resolvidos, atual.id]);
-                    simular();
-                  }}
-                />
-              )}
-            </div>
-            {aviso}
-          </>
-        );
-      }}
+      {(conteudo) => (
+        <ConteudoDaFila
+          conteudo={conteudo}
+          fazendaId={leitura.fazendaId}
+          escolhido={escolhido}
+          situacao={situacao}
+          aoEscolher={setEscolhido}
+          aoDecidir={decidir}
+        />
+      )}
     </PaginaDaAba>
   );
 }
