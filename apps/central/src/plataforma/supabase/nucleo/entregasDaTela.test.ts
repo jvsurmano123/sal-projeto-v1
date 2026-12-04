@@ -41,6 +41,7 @@ describe('T-270 · D-170 · entregas lidas do banco', () => {
       },
       {
         id: 'e1',
+        pdf: { tipo: 'pan', ano: 2026, versao: 1 },
         nome: 'PAN 2026',
         versao: 'v1',
         entregueEm: '02/10',
