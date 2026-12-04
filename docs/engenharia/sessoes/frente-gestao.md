@@ -185,6 +185,16 @@ Resultados desta rodada (04/12/2026, após o merge da main `a92cfe11`):
 - Banco local: derrubado ao final.
 - `decidir-sugestao` é função nova e ainda **não publicada** no banco de teste; a T-264 fica pendente de validação de gravação até a coordenação publicar.
 
+Resultados da rodada de 04/12 após o merge `2c5b6a57`:
+
+- `tsc -b`: 0 erro.
+- ESLint da área (documentos, padrões, fazenda do dono, comum e leitor): 0 erro.
+- Vitest da área alterada: 5 arquivos, 80 testes verdes.
+- `verificar:comentarios`: 2.097 arquivos sem comentário (ENG-199).
+- `deno task verificar`: 0 (nenhuma função alterada nesta rodada).
+- T-400 agora usa o leitor real (`inicioDaFazenda.ts`); T-271/272/273/601/604/612 mostram indisponível real.
+- Seguem pendentes de implementação: T-265 (excluir/exportar), T-270 (PDF/link), T-280 (retiro/pasto) e T-283 (KML/KMZ/GeoJSON).
+
 ## Arquivos principais
 
 - `apps/central/src/plataforma/supabase/nucleo/` — leitores e mapeadores de visitas, alertas, revisões, distribuições, entregas, estrutura e contrato.
