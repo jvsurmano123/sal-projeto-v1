@@ -9,7 +9,7 @@ export type DialogoDeSugestao = { readonly sugestao: SugestaoDaTelaDeRotina; rea
 export function DialogoDaSugestao(props: {
   readonly dialogo: DialogoDeSugestao;
   readonly aoFechar: () => void;
-  readonly aoConfirmar: () => void;
+  readonly aoConfirmar: (motivo: string) => void;
 }) {
   const corrigir = props.dialogo.acao === CORRIGIR;
   return (

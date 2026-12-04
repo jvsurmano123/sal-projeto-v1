@@ -10,7 +10,14 @@ import { criarGravadorDaConfiguracao } from './gravadorDaConfiguracao.ts';
 import { criarGravadorDoCalendarioSanitario } from './gravadorDoCalendarioSanitario.ts';
 import { criarGravadorDosTratos } from './gravadorDosTratos.ts';
 import { criarLeitorDaConfiguracao } from './leitorDaConfiguracao.ts';
+import { criarLeitorDaEstrutura } from './leitorDaEstrutura.ts';
 import { criarLeitorDasAcoes } from './leitorDasAcoes.ts';
+import { criarLeitorDasDistribuicoes } from './leitorDasDistribuicoes.ts';
+import { criarLeitorDasEntregas } from './leitorDasEntregas.ts';
+import { criarLeitorDasRevisoes } from './leitorDasRevisoes.ts';
+import { criarLeitorDasSugestoes } from './leitorDasSugestoes.ts';
+import { criarLeitorDasVisitas } from './leitorDasVisitas.ts';
+import { criarLeitorDosAlertas } from './leitorDosAlertas.ts';
 import { criarLeitorDasAreasEChuva, criarLeitorDaAnaliseDaPastagem } from './leitorDasAreasEChuva.ts';
 import { criarLeitorDoCalendarioSanitario } from './leitorDoCalendarioSanitario.ts';
 import { criarLeitorDaProjecao } from './leitorDaProjecao.ts';
@@ -22,6 +29,7 @@ import { criarLeitorDoMapa } from './leitorDoMapa.ts';
 import { criarLeitorDoPbc } from './leitorDoPbc.ts';
 import { criarLeitorDosSaldos } from './leitorDosSaldos.ts';
 import { criarLeitorDosTratos } from './leitorDosTratos.ts';
+import { criarLeitorDoContrato } from './leitorDoContrato.ts';
 import { criarResumoDaEntrega } from './resumoDaEntrega.ts';
 
 export type NucleoReal = ReturnType<typeof criarNucleoReal>;
@@ -73,10 +81,20 @@ function leitoresReaisDaPagina(cliente: ClienteSupabase): LeitoresReaisDaPagina 
       analise: criarLeitorDaAnaliseDaPastagem({ cliente, relogio: relogioDoAparelho }),
       areasEChuva: criarLeitorDasAreasEChuva({ cliente, relogio: relogioDoAparelho }),
     },
-    rotina: { acoes: criarLeitorDasAcoes({ cliente, relogio: relogioDoAparelho, lerFuso }) },
+    rotina: {
+      acoes: criarLeitorDasAcoes({ cliente, relogio: relogioDoAparelho, lerFuso }),
+      visitas: criarLeitorDasVisitas(cliente),
+      alertas: criarLeitorDosAlertas(cliente),
+      revisoes: criarLeitorDasRevisoes({ cliente, relogio: relogioDoAparelho }),
+      sugestoes: criarLeitorDasSugestoes(cliente),
+      distribuicoes: criarLeitorDasDistribuicoes({ cliente, relogio: relogioDoAparelho }),
+    },
+    documentos: { entregas: criarLeitorDasEntregas({ cliente, relogio: relogioDoAparelho }) },
     cadastro: {
       configuracoes: criarLeitorDaConfiguracao(cliente),
       gravacaoDasConfiguracoes: criarGravadorDaConfiguracao(cliente, geradorDeIdDoAparelho),
+      estrutura: criarLeitorDaEstrutura(cliente),
+      contrato: criarLeitorDoContrato({ cliente, relogio: relogioDoAparelho }),
     },
   };
 }

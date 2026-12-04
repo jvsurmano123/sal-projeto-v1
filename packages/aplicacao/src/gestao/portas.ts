@@ -57,6 +57,19 @@ export type CanalDaGestao = {
   readonly enviarContrato: (pedido: ComAlvo<ComandoDoContrato>) => EnvioDaGestao;
   readonly enviarSatisfacao: (pedido: ComAlvo<ComandoDaSatisfacao>) => EnvioDaGestao;
   readonly enviarCarteira: (pedido: ComAlvo<ComandoDaCarteira>) => EnvioDaGestao;
+  readonly decidirLancamento?: (pedido: ComAlvo<ComandoDeDecidirLancamentoDaGestao>) => EnvioDaGestao;
+  readonly decidirSugestao?: (pedido: ComAlvo<ComandoDeDecidirSugestao>) => EnvioDaGestao;
+};
+
+export type ComandoDeDecidirSugestao = {
+  readonly decisao: 'aceita' | 'recusada';
+  readonly motivo: string | null;
+};
+
+export type ComandoDeDecidirLancamentoDaGestao = {
+  readonly fazendaId: string;
+  readonly decisao: 'aprovado' | 'rejeitado';
+  readonly motivo: string | null;
 };
 
 export type NomeNaFazenda = { readonly usuarioId: string; readonly nome: string; readonly papel: string };
@@ -69,6 +82,7 @@ export type LeitorDaGestao = {
   readonly lerVisitas: (periodo: PeriodoDasVisitas) => Leitura<ReadonlyArray<Visita>>;
   readonly lerVisita: (id: string) => Leitura<Visita | null>;
   readonly lerPedidos: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
+  readonly lerLancamentosAguardando?: (fazendaId: string) => Leitura<ReadonlyArray<PedidoDeAprovacao>>;
   readonly lerEquipe: (fazendaId: string) => Leitura<ReadonlyArray<PessoaDaFazenda>>;
   readonly lerNomes: (fazendaId: string) => Leitura<ReadonlyArray<NomeNaFazenda>>;
   readonly lerRetiros: (fazendaId: string) => Leitura<ReadonlyArray<{ readonly id: string; readonly nome: string }>>;

@@ -1,9 +1,8 @@
-import { ArrowDown, ArrowUp, CircleCheck, CircleX, TriangleAlert } from 'lucide-react';
+import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
 import { caminhoNaFazenda } from '../../casca';
-import { textoEmReais } from '../../comum';
 import { CartaoDeSecao } from './CartaoDeSecao.tsx';
-import type { CotacaoDoDia, IndicadorDoInicio, InicioDaFazenda, SituacaoDoIndicador } from '../tipos.ts';
+import type { IndicadorDoInicio, SituacaoDoIndicador } from '../tipos.ts';
 
 const FAIXA: Record<SituacaoDoIndicador, string> = {
   ok: 'border-border border-t-3 border-t-status-ok bg-card',
@@ -64,63 +63,20 @@ export function CartaoDoIndicador(props: { readonly indicador: IndicadorDoInicio
   );
 }
 
-export function BarrasDeChuva({ inicio }: { readonly inicio: InicioDaFazenda }) {
-  const maior = Math.max(...inicio.chuvaDiaria, 1);
+export function BarrasDeChuva() {
   return (
     <CartaoDeSecao titulo="Tempo · próximos 15 dias">
-      <p className="text-[13px] leading-4 text-muted-foreground">
-        Chuva prevista <span className="font-semibold text-foreground tabular-nums">{inicio.chuvaPrevistaMm} mm</span> ·
-        média de dez {inicio.chuvaMediaMm} mm
-      </p>
-      <div
-        role="img"
-        aria-label={`Chuva prevista por dia, maior ${String(maior)} mm`}
-        className="flex h-16 items-end gap-1.5 border-b border-border"
-      >
-        {inicio.chuvaDiaria.map((milimetros, posicao) => (
-          <span
-            key={String(posicao)}
-            className="min-h-0.5 grow bg-chart-3"
-            style={{ height: `${String((milimetros / maior) * 100)}%` }}
-          />
-        ))}
-      </div>
-      <p className="text-xs leading-4 text-muted-foreground">Previsão de exemplo, sem consulta a serviço de tempo.</p>
+      <p className="text-sm leading-5 text-foreground">Indisponível: falta configurar o provedor de tempo.</p>
     </CartaoDeSecao>
   );
 }
 
-function Variacao({ cotacao }: { readonly cotacao: CotacaoDoDia }) {
-  if (cotacao.variacao === 0) return <span className="text-muted-foreground">= 0,0%</span>;
-  const sobe = cotacao.variacao > 0;
-  const Seta = sobe ? ArrowUp : ArrowDown;
-  return (
-    <span className={`inline-flex items-center gap-0.5 ${sobe ? 'text-status-ok' : 'text-status-danger'}`}>
-      <Seta aria-hidden="true" className="size-3.5" />
-      {String(Math.abs(cotacao.variacao)).replace('.', ',')}%
-    </span>
-  );
-}
-
-export function QuadroDeCotacoes({ cotacoes }: { readonly cotacoes: ReadonlyArray<CotacaoDoDia> }) {
+export function QuadroDeCotacoes() {
   return (
     <CartaoDeSecao titulo="Cotações · praça mais próxima">
-      <ul className="flex flex-col divide-y divide-border text-sm leading-5">
-        {cotacoes.map((cotacao) => (
-          <li
-            key={cotacao.produto}
-            className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 tabular-nums"
-          >
-            <span>{cotacao.produto}</span>
-            <span>
-              <span className="font-semibold">{textoEmReais(cotacao.preco)}</span>/{cotacao.unidade}{' '}
-              <Variacao cotacao={cotacao} />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <p className="text-sm leading-5 text-foreground">Indisponível: falta configurar o provedor de cotações.</p>
       <p className="text-xs leading-4 text-muted-foreground">
-        Cotações de exemplo. Só dono e gerente veem valores em R$.
+        Só dono e gerente veem valores em R$ quando o provedor existir.
       </p>
     </CartaoDeSecao>
   );

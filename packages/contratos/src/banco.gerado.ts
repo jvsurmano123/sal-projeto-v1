@@ -3948,6 +3948,87 @@ export type Database = {
           },
         ];
       };
+      sugestao_de_correcao: {
+        Row: {
+          criado_em: string;
+          decidido_em: string | null;
+          decidido_por: string | null;
+          descricao: string;
+          destaque: string;
+          evento_id: string | null;
+          fazenda_id: string;
+          id: string;
+          motivo: string | null;
+          regra: string;
+          situacao: string;
+          sugestao: string;
+          titulo: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          criado_em?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          descricao: string;
+          destaque?: string;
+          evento_id?: string | null;
+          fazenda_id: string;
+          id?: string;
+          motivo?: string | null;
+          regra: string;
+          situacao?: string;
+          sugestao: string;
+          titulo: string;
+          versao?: number;
+        };
+        Update: {
+          criado_em?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          descricao?: string;
+          destaque?: string;
+          evento_id?: string | null;
+          fazenda_id?: string;
+          id?: string;
+          motivo?: string | null;
+          regra?: string;
+          situacao?: string;
+          sugestao?: string;
+          titulo?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sugestao_de_correcao_decidido_por_fk';
+            columns: ['decidido_por'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sugestao_de_correcao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'evento';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'sugestao_de_correcao_evento_id_fk';
+            columns: ['evento_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fila_de_aprovacao';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'sugestao_de_correcao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       suplemento: {
         Row: {
           ativo: boolean;
@@ -4606,6 +4687,31 @@ export type Database = {
           p_sequencia: number;
         };
         Returns: Json;
+      };
+      decidir_sugestao: {
+        Args: { p_autor_id: string; p_decisao: string; p_motivo: string; p_sugestao_id: string };
+        Returns: {
+          criado_em: string;
+          decidido_em: string | null;
+          decidido_por: string | null;
+          descricao: string;
+          destaque: string;
+          evento_id: string | null;
+          fazenda_id: string;
+          id: string;
+          motivo: string | null;
+          regra: string;
+          situacao: string;
+          sugestao: string;
+          titulo: string;
+          versao: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sugestao_de_correcao';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };

@@ -112,6 +112,12 @@ export {
   type PastosInativados,
 } from './cadastroDosPastos.ts';
 export { esquemaDoRelatorioDaImportacao, type RelatorioLidoDaImportacao } from './migracao.ts';
+export {
+  esquemaDeDecidirSugestao,
+  esquemaDaSugestaoDecidida,
+  type DecidirSugestao,
+  type SugestaoDecidida,
+} from './sugestoes.ts';
 export { esquemaDaRespostaSemDetalhe } from './respostaDaFuncao.ts';
 export {
   esquemaDoPedidoDaAcao,
