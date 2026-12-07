@@ -105,9 +105,9 @@ export function CascaDaFazenda() {
   );
 }
 
-export function PortaoDaFazenda({ area, children }: { readonly area: AreaDaFazenda; readonly children: ReactNode }) {
+export function PortaoDaFazenda({ area, children }: { readonly area: AreaDaFazenda; readonly children?: ReactNode }) {
   const fazenda = useFazendaDaSessao();
-  if (podeAbrirAreaDaFazenda(fazenda.papel, area)) return children;
+  if (podeAbrirAreaDaFazenda(fazenda.papel, area)) return children ?? <Outlet />;
   return (
     <MolduraDaPagina>
       <AvisoDaTela

@@ -1,51 +1,35 @@
 import type { RouteObject } from 'react-router';
 import { CAMINHOS_DA_MAXIMA as C, TelaMais } from '../funcionalidades/casca';
-import {
-  TelaAcoes,
-  TelaAgenda,
-  TelaAlertas,
-  TelaMeuDia,
-  TelaRelatorioDaVisita,
-  TelaRoteiro,
-  TelaVisita,
-} from '../funcionalidades/rotina';
-import {
-  TelaAgentes,
-  TelaAjuda,
-  TelaAssistente,
-  TelaBusca,
-  TelaConhecimento,
-  TelaDespesas,
-  TelaImplantacao,
-  TelaNotificacoes,
-  TelaNovoCliente,
-  TelaPerfil,
-  TelaPrevisaoDeNucleo,
-} from '../funcionalidades/consultor';
 import { daArea } from './rotasPorPapel.tsx';
+import { telaSobDemanda } from './telasSobDemanda.ts';
+
+const ROTINA = '/src/funcionalidades/rotina/index.ts';
+const CONSULTOR = '/src/funcionalidades/consultor/index.ts';
+
+function rotasDaRotinaDoConsultor(): RouteObject[] {
+  return [
+    { path: C.meuDia, ...telaSobDemanda(ROTINA, 'TelaMeuDia') },
+    { path: C.agenda, ...telaSobDemanda(ROTINA, 'TelaAgenda') },
+    { path: C.roteiro, ...telaSobDemanda(ROTINA, 'TelaRoteiro') },
+    { path: `${C.visitas}/:visitaId`, ...telaSobDemanda(ROTINA, 'TelaVisita') },
+    { path: `${C.visitas}/:visitaId/relatorio`, ...telaSobDemanda(ROTINA, 'TelaRelatorioDaVisita') },
+    { path: C.alertas, ...telaSobDemanda(ROTINA, 'TelaAlertas') },
+    { path: C.acoes, ...telaSobDemanda(ROTINA, 'TelaAcoes') },
+    { path: C.despesas, ...telaSobDemanda(CONSULTOR, 'TelaDespesas') },
+    { path: C.conhecimento, ...telaSobDemanda(CONSULTOR, 'TelaConhecimento') },
+    { path: C.assistente, ...telaSobDemanda(CONSULTOR, 'TelaAssistente') },
+    { path: C.busca, ...telaSobDemanda(CONSULTOR, 'TelaBusca') },
+    { path: C.notificacoes, ...telaSobDemanda(CONSULTOR, 'TelaNotificacoes') },
+    { path: C.previsaoDeNucleo, ...telaSobDemanda(CONSULTOR, 'TelaPrevisaoDeNucleo') },
+    { path: C.novoCliente, ...telaSobDemanda(CONSULTOR, 'TelaNovoCliente') },
+    { path: `${C.implantacao}/:fazendaId`, ...telaSobDemanda(CONSULTOR, 'TelaImplantacao') },
+    { path: C.ajuda, ...telaSobDemanda(CONSULTOR, 'TelaAjuda') },
+    { path: C.perfil, ...telaSobDemanda(CONSULTOR, 'TelaPerfil') },
+    { path: C.agentes, ...telaSobDemanda(CONSULTOR, 'TelaAgentes') },
+    { path: C.mais, element: <TelaMais /> },
+  ];
+}
 
 export function rotasDoConsultor(): RouteObject[] {
-  return [
-    ...daArea('rotina', {
-      [C.meuDia]: <TelaMeuDia />,
-      [C.agenda]: <TelaAgenda />,
-      [C.roteiro]: <TelaRoteiro />,
-      [`${C.visitas}/:visitaId`]: <TelaVisita />,
-      [`${C.visitas}/:visitaId/relatorio`]: <TelaRelatorioDaVisita />,
-      [C.alertas]: <TelaAlertas />,
-      [C.acoes]: <TelaAcoes />,
-      [C.despesas]: <TelaDespesas />,
-      [C.conhecimento]: <TelaConhecimento />,
-      [C.assistente]: <TelaAssistente />,
-      [C.busca]: <TelaBusca />,
-      [C.notificacoes]: <TelaNotificacoes />,
-      [C.previsaoDeNucleo]: <TelaPrevisaoDeNucleo />,
-      [C.novoCliente]: <TelaNovoCliente />,
-      [`${C.implantacao}/:fazendaId`]: <TelaImplantacao />,
-      [C.ajuda]: <TelaAjuda />,
-      [C.perfil]: <TelaPerfil />,
-      [C.agentes]: <TelaAgentes />,
-      [C.mais]: <TelaMais />,
-    }),
-  ];
+  return [daArea('rotina', rotasDaRotinaDoConsultor())];
 }

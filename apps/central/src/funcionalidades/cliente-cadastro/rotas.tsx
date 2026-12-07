@@ -1,12 +1,13 @@
 import type { RouteObject } from 'react-router';
-import { TelaConfiguracoes } from './telas/TelaConfiguracoes.tsx';
-import { TelaContrato } from './telas/TelaContrato.tsx';
-import { TelaEstrutura } from './telas/TelaEstrutura.tsx';
-import { TelaImportarPastos } from './telas/TelaImportarPastos.tsx';
+import { telaSobDemanda } from '../../app/telasSobDemanda.ts';
 
-export const ROTAS_DE_CADASTRO: RouteObject[] = [
-  { path: 'estrutura', element: <TelaEstrutura /> },
-  { path: 'contrato', element: <TelaContrato /> },
-  { path: 'importar-pastos', element: <TelaImportarPastos /> },
-  { path: 'configuracoes', element: <TelaConfiguracoes /> },
-];
+const BASE = '/src/funcionalidades/cliente-cadastro/telas';
+
+export function rotasDeCadastro(): RouteObject[] {
+  return [
+    { path: 'estrutura', ...telaSobDemanda(`${BASE}/TelaEstrutura.tsx`, 'TelaEstrutura') },
+    { path: 'contrato', ...telaSobDemanda(`${BASE}/TelaContrato.tsx`, 'TelaContrato') },
+    { path: 'importar-pastos', ...telaSobDemanda(`${BASE}/TelaImportarPastos.tsx`, 'TelaImportarPastos') },
+    { path: 'configuracoes', ...telaSobDemanda(`${BASE}/TelaConfiguracoes.tsx`, 'TelaConfiguracoes') },
+  ];
+}
