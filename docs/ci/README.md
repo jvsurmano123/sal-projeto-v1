@@ -64,7 +64,7 @@ O run inteiro fechou em **3m48**, sem fila: os 12 jobs começaram em até 22 seg
 
 ## Proteção da `main`
 
-Com o repositório público, a proteção de branch está disponível (antes dava `403: Upgrade to GitHub Pro or make this repository public`). Ela **ainda não foi ativada**: a `main` só fica verde depois do **#456** (lint/formato), do **#450** (build do PWA e bundle ≤ 250 KB gzip), do **#457** (30 violações da ADR 0010) e do **#458** (Storybook e AAL2 do `central-acesso`, PR #461).
+Com o repositório público, a proteção de branch está disponível (antes dava `403: Upgrade to GitHub Pro or make this repository public`). Ela **ainda não foi ativada**: a `main` só fica verde depois do **#450/#460** (build do PWA e bundle ≤ 250 KB gzip), do **#457/#464** (30 violações da ADR 0010) e do **#458/#461** (Storybook e AAL2 do `central-acesso`).
 
 Quando estiver tudo verde, o passo do dono/orquestrador é:
 
@@ -90,8 +90,7 @@ gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
 
 ## Vermelhos que o CI passou a mostrar (fora do escopo deste PR)
 
-- `pnpm lint:central`: 13 erros em `apps/central/.../importacaoDePastos.test.ts` e em `supabase/functions/` (`any`, `max-lines`, `max-params`, `crypto.randomUUID`, `require-await`, parâmetro booleano) — #456.
-- `pnpm formatar:conferir`: 18 arquivos fora do Prettier — #456.
+- `pnpm lint:central` e `pnpm formatar:conferir`: **verdes** desde o #456 (PR #459); os 4 testes do #453 que ficaram fora do Prettier foram formatados no #454.
 - `pnpm arquitetura`: 30 violações da ADR 0010 — `tela-nao-ve-plataforma` em `AprovacaoDoDocumento.tsx`, ciclos em `packages/aplicacao/src/campo/servidor/` e em `apps/central/src/plataforma/supabase/nucleo/`, `function-usa-composicao` e `dados-so-le-pela-leitura` (#457).
 - `pnpm --filter @central/app build`: Workbox recusa o `index-*.js` de 2,61 MB (limite de precache de 2 MiB) — #450.
 - `central-acesso`: `AAL2 required to enroll a new factor` — é a **corrida de inscrição do TOTP** entre `leituraDoNucleo` e `leituraDoRebanho` no mesmo usuário, provada no PR #461 (#458).
