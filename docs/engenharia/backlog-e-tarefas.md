@@ -1,80 +1,101 @@
 # Planejamento e tarefas · Central Máxima
 
 > Dono: @jvsurmano123 · Versão 2.0 · 07/12/2026 · Regra do manual: [ENG-139](manual.md#10-git-e-pr)
-> Onde fica o planejamento: no **Traycer**, num épico privado da Central Máxima. Lá ficam o brief, os fluxos, o plano técnico, os tickets, o registro de decisões (D-xxx) e o inventário de telas (T-xxx).
-> O GitHub guarda **só código, PRs e CI**. As issues antigas foram fechadas em 07/12/2026 com o aviso "migrado para o Traycer". Não se abrem issues novas.
+> O planejamento segue a **metodologia do Traycer**, com as skills `traycer-*`, e vive num épico privado do Traycer. O GitHub guarda **só código, PRs e CI**. As issues antigas foram fechadas em 07/12/2026 com o aviso "migrado para o Traycer", e não se abrem issues novas.
 
 ---
 
-## 1. Por que mudou
+## 1. As etapas e a skill de cada uma
 
-- **Uma fonte só.** Antes, o mesmo trabalho vivia em issues, rótulos, quadro e docs no repositório, e tudo ficava desatualizado.
-- **Repositório público.** Regras e números do negócio não devem ficar expostos em issues e docs abertos.
-- **Agentes trabalham a partir de artefatos.** Os tickets do Traycer trazem o contexto inteiro de que o agente precisa, e não dependem de rótulos nem de quadro.
+| Etapa | Skill | O que produz | Formato do artefato |
+|---|---|---|---|
+| Brief do épico | `traycer-epic-brief` | O que é, quem é afetado, por que agora, o que entra e o que fica fora. Nível de orientação, sem fluxos nem desenho técnico | HTML quando há tabela de escopo ou diagrama; senão, markdown `spec` |
+| Core Flows | `traycer-core-flows` | Jornadas, estados, ramos e as decisões de comportamento visível, no nível do produto | HTML; telas em rascunho num canvas filho (`traycer-canvas`) |
+| Plano técnico | `traycer-tech-plan` | As decisões técnicas que sustentam o resto, com alternativas e justificativa, apoiadas no código real | HTML |
+| Quebra em tickets | `traycer-ticket-breakdown` | Os tickets e a visão de dependências, aprovados pelo dono | Um markdown `ticket` por pasta `tickets/<nome>/index.md` |
+| Execução | `traycer-execute` | Os tickets implementados por agentes filhos, em lotes, com o alinhamento conferido | Código e PRs; desvios técnicos registrados num `spec` da execução |
+| Implementação | `traycer-implement` | O trabalho de um ticket, com o relatório para o coordenador | Branch e PR |
+| Revisão | `traycer-review` | Achados priorizados e conferidos no código | Resposta ao coordenador (artefato só se o dono pedir) |
 
-## 2. Como o trabalho anda
+Também em uso:
 
-```text
-Épico (brief)
- └── Core Flows ........ o que a pessoa faz e vê
-      └── Plano técnico ... como construir
-           └── Tickets ....... uma coisa só cada, prontos para um agente
-                └── um PR por ticket → revisão → CI verde → merge
-```
+| Quando | Skill |
+|---|---|
+| Testar um artefato antes de alguém depender dele | `traycer-artifact-critique`, por um agente novo que não escreveu o artefato |
+| Uma mudança de requisito afeta várias camadas | `traycer-revise-requirements`, propagando na ordem produto → técnico → tickets |
+| Mostrar ao dono o que mudou num trabalho grande | `traycer-changeset-walkthrough`, só quando ele pedir ou aceitar |
+| Limpar worktrees antigas | `traycer-housekeeping`, só com aprovação do dono |
 
-| Etapa | O que sai | Quem faz |
-|---|---|---|
-| Brief do épico | O que é, quem é afetado, escopo e o que fica fora | Coordenador (agente), com as decisões do dono |
-| Core Flows | Jornadas, estados, ramos e as decisões de comportamento | Coordenador, perguntando ao dono o que for de produto |
-| Plano técnico | Como construir: camadas, contratos, dados, riscos e fornecedores | Coordenador |
-| Tickets | Uma coisa só por ticket, com critérios de aceite verificáveis | Coordenador |
-| Execução | Branch, código, testes e PR | Agente de implementação |
-| Revisão | Parecer independente, com o CI como evidência | Agente revisor, que nunca é o mesmo que implementou |
-| Merge | Merge travado no SHA aprovado, com o CI verde | Coordenador |
+## 2. Princípios (de `traycer-references/philosophy.md`)
 
-Toda decisão de produto entra no **registro de decisões** do Traycer, com o próximo número livre (`D-xxx`). Decisão nova que muda uma antiga diz qual revoga ou ajusta. Nada de decisão inventada: se faltar regra, a pergunta vai para o dono antes do ticket.
+- O planejamento é uma conversa com o dono: perguntar, expor suposições e pressionar os pontos difíceis. Cada decisão vem com as opções reais e uma recomendação.
+- Uma decisão só está fechada quando o dono se posicionou sobre ela de forma concreta. O que está em aberto fica escrito como em aberto, nunca como resolvido.
+- Planejar as decisões que dão forma ao trabalho, não cada detalhe.
+- Quando a pesquisa ou a implementação revela algo que muda a abordagem, para tudo e realinha com o dono.
+- Toda decisão de produto entra no **registro de decisões** do épico, com o próximo número livre (`D-xxx`). Decisão nova que muda uma antiga diz qual revoga ou ajusta.
 
-## 3. Quem faz o quê
+## 3. Antes de escrever o plano técnico
 
-- **Coordenador e revisores:** modelo de raciocínio forte. Decidem, especificam, documentam e revisam.
-- **Implementação e correções:** modelo de custo menor. Implementa sempre a partir de um ticket fechado, ou da nota exata da revisão.
-- **Dono:** responde às perguntas de produto, aprova conteúdos e fornecedores e dá o aceite. Também faz as ações que exigem segredo ou acesso de produção (Vercel, Supabase, environment `producao`).
+Antes de redigir o plano, o coordenador escreve ao dono uma **checagem de prontidão** curta, com três pontos:
+- o que ainda está vago;
+- quais respostas deixaram a implementação em aberto;
+- quais inferências foram feitas em silêncio.
 
-## 4. Ticket
+Depois propõe redigir e espera o dono confirmar.
 
-Um ticket do Traycer traz, sem depender de nada fora dele:
+## 4. Ticket (`traycer-ticket-breakdown`)
 
-- **O que é**, em uma frase;
-- **Decisões e telas** cobertas (`D-xxx`, `T-xxx`, ADR, ENG);
-- **Critérios de aceite** verificáveis, em português simples, com número do domínio quando houver;
-- **Camada** (ADR 0010) e **arquivos prováveis**;
-- **Depende de** (outros tickets);
-- **Pronto quando:** a Definição de Pronto do manual (seção 11).
+- Cada ticket é um artefato próprio e se basta para o agente que vai implementar. Ele diz o que entra e o que fica fora, as dependências e quais artefatos de planejamento o governam: brief, Core Flows, plano técnico e as decisões `D-xxx` e telas `T-xxx`.
+- Prefira tickets **do tamanho de uma história**, agrupados por componente, preocupação, fluxo ou camada: o menor conjunto útil, não um ticket por função.
+- A sequência põe as dependências primeiro, e cada ticket deixa o código funcionando.
+- O ticket tem `status` (0 a fazer, 1 em andamento, 2 concluído). Um diagrama de que o ticket precise vira um artefato HTML ao lado dele.
+- Ticket de tela só começa com a prancheta aprovada no Paper (ENG-161).
 
-Ticket de tela só começa com a **prancheta aprovada no Paper** (ENG-161).
+## 5. Execução (`traycer-execute` e `traycer-implement`)
 
-## 5. PR
+1. O coordenador lê os artefatos e os tickets, e agrupa em **lotes** os tickets que podem correr em paralelo, respeitando as dependências.
+2. **Despacha o lote inteiro**, com um agente filho por ticket. Cada filho recebe limites de escopo explícitos e o aviso de que há outros agentes no mesmo código, sem desfazer o trabalho um do outro. O próximo lote só começa quando todos os filhos do atual responderem.
+3. O filho segue o `traycer-implement`:
+   - pergunta ao coordenador quando a dúvida afeta correção, escopo, compatibilidade ou comportamento visível;
+   - decide sozinho as escolhas locais;
+   - ao terminar, relata as interpretações, os desvios intencionais, os trade-offs, o que verificou e os riscos que ficaram.
+4. **Revisão:**
+   - Quem escreveu o código não o revisa. O `traycer-review` roda num agente novo e usa as lentes de base, correção em contexto, reuso, simplificação, eficiência, altitude e alinhamento com os artefatos.
+   - Todo achado é conferido no código antes de ser relatado.
+5. O coordenador age sobre os achados:
 
-- Uma branch por ticket, a partir da `main` (ENG-130). Um PR faz uma coisa só (ENG-132).
-- A descrição segue o modelo da ENG-134. Na linha "Por quê" ficam o **título do ticket no Traycer** e as decisões e telas cobertas. Não se usa `Closes #N`.
-- A `main` é protegida: o merge só acontece com os checks obrigatórios do CI verdes (os jobs pulados pelo filtro de caminhos contam como aprovados) e pelo PR, nunca por push direto.
-- O merge é feito **travado no SHA revisado**:
+| Achado | O que fazer |
+|---|---|
+| Bem implementado | Marca o ticket como concluído |
+| Problema pequeno | Cria um ticket de correção abaixo do original, devolve para o mesmo agente e revalida até ficar certo |
+| Desvio técnico, mas tecnicamente correto | Registra o desvio e o motivo num `spec` da execução |
+| Desalinhamento de produto ou desvio grande | Para e chama o dono: diz o que desviou e dá as opções |
+
+6. **Protocolo do laço** (`traycer-references/loop-protocol.md`):
+   - em todo momento, exatamente um agente deve o próximo passo;
+   - toda passagem real de trabalho vai com `expectReply: true`;
+   - o filho nunca fala com o dono, só com o coordenador.
+
+## 6. Complementos deste repositório
+
+As skills do Traycer não cobrem os pontos abaixo. Eles valem junto com elas:
+
+- **Modelos:** o coordenador e os revisores usam um modelo de raciocínio forte; a implementação e as correções usam um modelo de custo menor, sempre a partir de um ticket fechado ou da nota exata da revisão.
+- **Testes no CI do GitHub.** A revisão usa o CI como evidência. A `main` é protegida: o merge só acontece pelo PR, com os checks obrigatórios verdes. Os jobs pulados pelo filtro de caminhos contam como aprovados.
+- **Um PR por ticket** (ENG-132), com a descrição da ENG-134. Na linha "Por quê" ficam o título do ticket no Traycer e as decisões e telas cobertas. Não se usa `Closes #N`.
+- **O merge é travado no SHA revisado:**
 
 ```bash
 gh api -X PUT repos/jvsurmano123/sal-projeto-v1/pulls/<N>/merge \
   -f merge_method=merge -f sha=<headRefOid lido com gh pr view>
 ```
 
-## 6. Revisão
-
-- Todo PR passa por um **revisor independente**, que não escreveu o código. Ele lê o diff, confere os critérios do ticket, usa o CI como evidência e, quando há regra de negócio, faz prova por mutação.
-- O parecer é **APPROVE** ou **REQUEST_CHANGES**, com a nota exata do que corrigir (arquivo e linha). A correção volta para o agente de implementação.
-- Checklist: [`checklist-revisao.md`](checklist-revisao.md).
+- Checklist de revisão: [`checklist-revisao.md`](checklist-revisao.md).
 
 ## 7. O que não se usa mais
 
 - Issues, marcos, rótulos de status e quadro do GitHub Projects.
-- Os modelos `.github/ISSUE_TEMPLATE/` e os arquivos de dados e o script que geravam o backlog no GitHub (`docs/engenharia/backlog/`).
+- Os modelos `.github/ISSUE_TEMPLATE/`, os arquivos de dados e o script que geravam o backlog no GitHub (`docs/engenharia/backlog/`).
 - `Closes #N` nos PRs.
 
 As issues fechadas continuam no GitHub como histórico, só para consulta.
