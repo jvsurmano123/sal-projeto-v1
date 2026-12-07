@@ -7,6 +7,8 @@ import { codigoDoAutenticador } from './codigoDoAutenticador';
 const ARQUIVO_DOS_SEGREDOS =
   process.env['CENTRAL_CONTAS_TESTE'] ?? join(homedir(), '.config', 'central-teste', 'contas.json');
 
+const SEGUNDOS_DA_CONFIRMACAO = 15;
+
 function lerSegredos(): Map<string, string> {
   const lidos = new Map<string, string>();
   if (!existsSync(ARQUIVO_DOS_SEGREDOS)) return lidos;
@@ -42,7 +44,8 @@ export async function entrar(pagina: Page, email: string, senha: string) {
 }
 
 export async function ligarOAutenticador(pagina: Page, email: string) {
-  await expect(pagina.getByRole('heading', { name: 'Ligar o app autenticador' })).toBeVisible();
+  const ligar = pagina.getByRole('heading', { name: 'Ligar o app autenticador' });
+  await expect(ligar).toBeVisible();
   await expect(pagina.getByRole('img', { name: /QR code para ligar o app autenticador/ })).toBeVisible();
   const chave =
     (await pagina.getByText('Não consegue ler? Digite esta chave no app:').locator('span').textContent()) ?? '';
@@ -50,18 +53,23 @@ export async function ligarOAutenticador(pagina: Page, email: string) {
   guardarSegredos();
   await pagina.getByLabel('Código de 6 números que aparece no app').fill(codigoDeAgora(chave));
   await pagina.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(ligar).toBeHidden({ timeout: SEGUNDOS_DA_CONFIRMACAO * 1000 });
   const lista = pagina.getByRole('list', { name: 'Códigos de reserva' }).getByRole('listitem');
   await expect(lista).toHaveCount(8);
   codigosDeReserva.set(email, await lista.allTextContents());
+  const guardar = pagina.getByRole('heading', { name: 'Guarde os códigos de reserva' });
   await pagina.getByRole('button', { name: 'Já guardei os códigos' }).click();
+  await expect(guardar).toBeHidden({ timeout: SEGUNDOS_DA_CONFIRMACAO * 1000 });
 }
 
 export async function digitarOCodigoDoApp(pagina: Page, email: string) {
   const chave = segredos.get(email);
   if (chave === undefined) throw new Error(`O app autenticador de ${email} não foi ligado neste e2e.`);
-  await expect(pagina.getByRole('heading', { name: 'Segunda confirmação' })).toBeVisible();
+  const confirmar = pagina.getByRole('heading', { name: 'Segunda confirmação' });
+  await expect(confirmar).toBeVisible();
   await pagina.getByLabel('Código do app autenticador').fill(codigoDeAgora(chave));
   await pagina.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(confirmar).toBeHidden({ timeout: SEGUNDOS_DA_CONFIRMACAO * 1000 });
 }
 
 export async function passarPelaSegundaConfirmacao(pagina: Page, email: string) {

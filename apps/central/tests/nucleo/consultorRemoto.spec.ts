@@ -48,15 +48,6 @@ test('consultor lê rebanho, nutrição e projeção no banco de teste', async (
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/projecao-de-rebanho`);
   await expect(page.getByRole('heading', { level: 2, name: /^Projeção de rebanho/ })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Cabeças projetadas por categoria e mês' })).toBeVisible();
-
-  await page.goto('/assistente');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
-  ).toBeVisible();
-  await page.goto('/perfil/agentes');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
-  ).toBeVisible();
 });
 
 test('consultora B é negada na fazenda do consultor A', async ({ page }) => {

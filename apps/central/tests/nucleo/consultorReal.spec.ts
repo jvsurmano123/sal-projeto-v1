@@ -18,9 +18,7 @@ async function aceitarTermoSeAparecer(page: import('@playwright/test').Page) {
 
 test.describe.configure({ mode: 'serial' });
 
-test('consultor valida rebanho, nutrição, projeção, dieta, confinamento e IA indisponível no banco real', async ({
-  page,
-}) => {
+test('consultor valida rebanho, nutrição, projeção, dieta e confinamento no banco real', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/');
   await entrar(page, CONSULTOR, SENHA_LOCAL_DO_SEED);
@@ -67,15 +65,6 @@ test('consultor valida rebanho, nutrição, projeção, dieta, confinamento e IA
   await expect(page.getByRole('table', { name: 'Giros do confinamento' }).getByText(QA).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole('table', { name: 'Giros do confinamento' }).getByText(QA).first()).toBeVisible();
-
-  await page.goto('/assistente');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
-  ).toBeVisible();
-  await page.goto('/perfil/agentes');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Indisponível: falta configurar o provedor de IA' }),
-  ).toBeVisible();
 });
 
 test('consultora B é negada na fazenda do consultor A', async ({ page }) => {

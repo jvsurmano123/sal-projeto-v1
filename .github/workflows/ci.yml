@@ -292,3 +292,10 @@ jobs:
       - name: Derrubar o Supabase local
         if: always()
         run: pnpm banco:derrubar
+      - name: Guardar o relatório dos E2E que falharam
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: central-acesso-relatorio
+          path: apps/central/test-results/
+          retention-days: 7
