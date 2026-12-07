@@ -20,13 +20,14 @@ env:
   VITE_SUPABASE_ANON_KEY: dummy
   VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
 
-# Tudo roda em [self-hosted, vps-central]: o repositório é privado e o GitHub-hosted está bloqueado
-# por cobrança (`spending limit`). Os gates sempre rodam; os jobs de área só rodam quando a área muda,
-# para não gastar a VPS à toa. O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
+# O repositório é público: os jobs rodam em ubuntu-latest, em paralelo. Só o `banco` fica em
+# [self-hosted, vps-central], que tem as imagens do Supabase local em cache e o limite de 10 min (ENG-121);
+# o runner da VPS é o fallback documentado em docs/ci/README.md. Os jobs de área só rodam quando a área muda.
+# O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
 # E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o `central-pwa` cobre o app da Central).
 jobs:
   mudancas:
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -74,7 +75,7 @@ jobs:
 
   qualidade:
     needs: mudancas
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +94,7 @@ jobs:
 
   testes:
     needs: mudancas
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -103,7 +104,7 @@ jobs:
 
   testes-pacotes:
     needs: mudancas
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -117,7 +118,7 @@ jobs:
 
   build:
     needs: mudancas
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -139,7 +140,7 @@ jobs:
   tamanho:
     needs: build
     if: ${{ !cancelled() }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -155,7 +156,7 @@ jobs:
   arquitetura:
     needs: mudancas
     if: ${{ github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -166,7 +167,7 @@ jobs:
   edge-functions:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
@@ -184,26 +185,26 @@ jobs:
   central-pwa:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparo
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/app exec playwright install chromium
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
       - name: E2E da Central (endereço separado e abrir sem rede)
         run: pnpm --filter @central/app test:e2e
 
   storybook:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparo
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/ui exec playwright install chromium
+        run: pnpm --filter @central/ui exec playwright install --with-deps chromium
       - name: Histórias do @central/ui com axe nos temas claro e escuro (ENG-053, ENG-058)
         run: pnpm ui:storybook:testar
       - name: Build do Storybook
@@ -257,8 +258,8 @@ jobs:
   central-acesso:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-acesso
       CENTRAL_BANCO_DESLOCAMENTO: '2000'
@@ -278,7 +279,7 @@ jobs:
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:integracao
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/app exec playwright install chromium
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
       - name: E2E de acesso da Central com o seed (T-002, T-004, T-009, #345, #346)
         run: |
           eval "$(pnpm -s banco:status -o env)"

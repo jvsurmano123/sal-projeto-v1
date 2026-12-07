@@ -1,27 +1,29 @@
-# CI · como o pipeline roda e o que falta para ele barrar
+# CI · como o pipeline roda e o que bloqueia
 
 Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). O passo comum de preparo (pnpm, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml), usado por todos os jobs menos `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
 
 ## Onde cada job roda
 
-Todos os jobs rodam em `[self-hosted, vps-central]`: o repositório é privado e o **GitHub-hosted está bloqueado por cobrança** (`The job was not started because recent account payments have failed or your spending limit needs to be increased`, run 47824414073). A VPS é a única capacidade disponível.
+O repositório é **público**, então os jobs rodam em `ubuntu-latest`, em paralelo e sem custo de minutos. Só o `banco` fica em `[self-hosted, vps-central]`: ele sobe o Supabase local (Docker) e tem `timeout-minutes: 10` por contrato (ENG-121, `supabaseLocalEnxuto.test.ts`); na VPS as imagens estão em cache e o job fecha em ~2m30, enquanto no hosted o primeiro `supabase start` puxa as imagens e estoura o limite.
 
-| Job | Quando | O que roda | Bloqueante |
-| --- | --- | --- | --- |
-| `mudancas` | sempre | `dorny/paths-filter` | calcula o que mudou |
-| `qualidade` | sempre, depois de `mudancas` | comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735, `continue-on-error`) |
-| `testes` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`) | sim |
-| `testes-pacotes` | sempre, depois de `mudancas` | `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
-| `build` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central | sim |
-| `tamanho` | depois de `build`, mesmo se ele falhar | JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185), medido no build guardado pelo `build` | sim |
-| `arquitetura` | push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI | `pnpm arquitetura` (ADR 0010) | sim |
-| `edge-functions` | PR com mudança em `packages/`, `supabase/functions/` ou no CI | `deno task verificar`, `deno task testar` | sim |
-| `central-pwa` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA | sim |
-| `storybook` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
-| `banco` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
-| `central-acesso` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | RLS com seed, E2E de acesso e do núcleo | sim |
+O `vps-central` segue como **fallback**: se o hosted falhar ou a conta mudar de plano, basta trocar `runs-on` dos jobs de volta.
 
-A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da #451, que traz o `--coverage` e o piso junto com o pacote. O `@central/app test` de hoje roda sem cobertura de propósito, para não prometer um gate que não existe.
+| Job | Runner | Quando | O que roda | Bloqueante |
+| --- | --- | --- | --- | --- |
+| `mudancas` | `ubuntu-latest` | sempre | `dorny/paths-filter` | calcula o que mudou |
+| `qualidade` | `ubuntu-latest` | sempre, depois de `mudancas` | comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735) |
+| `testes` | `ubuntu-latest` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`) | sim |
+| `testes-pacotes` | `ubuntu-latest` | sempre, depois de `mudancas` | `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
+| `build` | `ubuntu-latest` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central | sim |
+| `tamanho` | `ubuntu-latest` | depois de `build`, mesmo se ele falhar | JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185) | sim |
+| `arquitetura` | `ubuntu-latest` | push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI | `pnpm arquitetura` (ADR 0010) | sim |
+| `edge-functions` | `ubuntu-latest` | PR com mudança em `packages/`, `supabase/functions/` ou no CI | `deno task verificar`, `deno task testar` | sim |
+| `central-pwa` | `ubuntu-latest` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA (Chromium com `--with-deps`) | sim |
+| `storybook` | `ubuntu-latest` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
+| `central-acesso` | `ubuntu-latest` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
+| `banco` | `[self-hosted, vps-central]` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
+
+A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da #451, que traz o `--coverage` e o piso junto.
 
 O orçamento de tamanho usa a mesma meta do #450: **≤ 250 KB comprimido** no JS inicial da Central.
 
@@ -29,7 +31,9 @@ O orçamento de tamanho usa a mesma meta do #450: **≤ 250 KB comprimido** no J
 
 O `CI` foi **desligado à mão** em 02/12/2026 20:36 UTC (`state: disabled_manually`), logo depois de um run da `main` de 5h38min. O runner e as permissões estavam certos (`vps-central` online, `actions/permissions: enabled`). A causa foi a fila de um **único runner** que roda um job por vez: `verify` levava ~14 min, e o `arquitetura` esperou **2h48** na fila; PRs ficavam de 1 a 4 horas e eram cancelados pelo push seguinte. Sem verificação, a `main` andou vermelha sem ninguém ver.
 
-`paths-ignore` saiu dos gatilhos de propósito: PR só de documentação também precisa reportar os checks. Os jobs de área só rodam quando a área muda, então a VPS não gasta com o que não foi tocado.
+Hoje o repositório é público e os jobs rápidos rodam no hosted, em paralelo; a fila deixou de existir para eles.
+
+`paths-ignore` saiu dos gatilhos de propósito: PR só de documentação também precisa reportar os checks. Os jobs de área só rodam quando a área muda.
 
 Para reativar o workflow (se ele for desligado de novo):
 
@@ -37,7 +41,9 @@ Para reativar o workflow (se ele for desligado de novo):
 gh workflow enable CI
 ```
 
-## Tempo medido na VPS (run 47835365499, PR #454)
+## Tempo medido
+
+Na VPS, com um job por vez (run 47835365499, antes da troca para o hosted):
 
 | Job | Tempo |
 | --- | --- |
@@ -54,21 +60,13 @@ gh workflow enable CI
 | `tamanho` | 16s |
 | `mudancas` | 11s |
 
-Um PR que mexe em tudo (inclusive no próprio CI, que liga todos os jobs) levou **~34 minutos** de ponta a ponta: a VPS roda **um job por vez**. O alvo de ENG-121 (≤ 15 min) não fecha sem capacidade nova.
+Somados, um PR que mexe em tudo (inclusive no CI) levava ~34 minutos de ponta a ponta. No hosted os jobs rodam em paralelo; a medição entra aqui quando o primeiro run verde rodar.
 
-## Por que a proteção da `main` ainda não foi ligada
+## Proteção da `main`
 
-`PUT /repos/.../branches/main/protection` responde **403** hoje:
+Com o repositório público, a proteção de branch está disponível (antes dava `403: Upgrade to GitHub Pro or make this repository public`). Ela **ainda não foi ativada**: a `main` só fica verde depois do #456 (lint/formato), do #450 (build do PWA e bundle ≤ 250 KB) e dos jobs de arquitetura, Storybook e acesso, que têm vermelhos próprios.
 
-> `Upgrade to GitHub Pro or make this repository public to enable this feature.`
-
-O repositório é privado no plano **Free**, e proteção de branch (com checks obrigatórios) é recurso pago ou de repositório público. Ou seja, **não existe bloqueio de merge no GitHub hoje**, por mais verde que o CI esteja. As saídas, em ordem de custo:
-
-1. **GitHub Pro/Team** no repositório: liga a proteção e os checks obrigatórios (o desenho já está pronto abaixo).
-2. **Repositório público**: proteção de graça, mas exige revisar o histórico (a chave anon está no histórico antigo, ver `docs/deploy-ambientes.md`) e o código passa a ser público.
-3. **Sem proteção**: o CI fica **advisory** — vermelho visível, sem impedir o merge. É o estado atual; a verificação depende de quem revisa.
-
-Com a proteção liberada, o comando (ainda **não** executado; requer todos os jobs verdes antes, o que depende das #450, #451 e da correção do lint/formato/cobertura pré-existentes) é:
+Quando estiver tudo verde, o passo do dono/orquestrador é:
 
 ```bash
 gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
@@ -92,8 +90,8 @@ gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
 
 ## Vermelhos que o CI passou a mostrar (fora do escopo deste PR)
 
-- `pnpm lint:central`: 13 erros em `apps/central/.../importacaoDePastos.test.ts` e em `supabase/functions/` (`any`, `max-lines`, `max-params`, `crypto.randomUUID`, `require-await`, parâmetro booleano).
-- `pnpm formatar:conferir`: 18 arquivos fora do Prettier.
+- `pnpm lint:central`: 13 erros em `apps/central/.../importacaoDePastos.test.ts` e em `supabase/functions/` (`any`, `max-lines`, `max-params`, `crypto.randomUUID`, `require-await`, parâmetro booleano) — #456.
+- `pnpm formatar:conferir`: 18 arquivos fora do Prettier — #456.
 - `pnpm arquitetura`: `tela-nao-ve-plataforma` em `AprovacaoDoDocumento.tsx` e um ciclo em `packages/aplicacao/src/campo/servidor/`.
 - `pnpm --filter @central/app build`: Workbox recusa o `index-*.js` de 2,61 MB (limite de precache de 2 MiB) — #450.
 - `central-acesso`: `AAL2 required to enroll a new factor` no seed do Auth local.
