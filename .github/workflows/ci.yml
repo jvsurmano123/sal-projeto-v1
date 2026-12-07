@@ -3,13 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md']
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -20,13 +18,17 @@ env:
   CENTRAL_PORTA_PREVIA: '5281'
   VITE_SUPABASE_URL: https://example.supabase.co
   VITE_SUPABASE_ANON_KEY: dummy
+  VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
 
-# E2E (Playwright, `pnpm test:e2e:pwa`) NÃO roda aqui de propósito: exige build + navegador.
-# Para habilitar: criar um job `e2e` com `pnpm exec playwright install chromium`.
-
+# O repositório é público: todos os jobs rodam em ubuntu-24.04 (o `ubuntu-latest` já é 26.04 e o Playwright
+# 1.59 não instala o Chromium lá), em paralelo. PR de fork exige aprovação para todo colaborador externo.
+# Voltar para o runner [self-hosted, vps-central] (offline) só para jobs que não rodam PR de fork: a VPS
+# guarda os worktrees, os agentes e os .env. Os jobs de área só rodam quando a área muda.
+# O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
+# E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o `central-pwa` cobre o app da Central).
 jobs:
   mudancas:
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -52,12 +54,19 @@ jobs:
               - 'packages/ui/**'
             banco:
               - 'supabase/**'
-              - 'scripts/**'
+              - 'scripts/banco.sh'
+              - 'scripts/semear-banco.mjs'
+              - 'scripts/semear-app-atual.mjs'
+              - 'scripts/importar-app-atual.mjs'
+              - 'scripts/importar-app-atual/**'
+              - 'scripts/conferir-importacao.mjs'
+              - 'scripts/testar-importacao-app-atual.sh'
               - 'packages/contratos/**'
             functions:
               - 'supabase/functions/**'
             ci:
               - '.github/workflows/**'
+              - '.github/actions/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -65,25 +74,16 @@ jobs:
               - 'eslint.config.js'
               - '.dependency-cruiser.json'
 
-  verify:
-    runs-on: [self-hosted, vps-central]
-    timeout-minutes: 20
+  qualidade:
+    needs: mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      # A versão do pnpm vem do `packageManager` do package.json.
-      # NÃO informar `version:` aqui: conflita com o packageManager e a action falha.
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Instalar dependências
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparo
       - name: Código novo sem comentários (ENG-199)
         run: pnpm verificar:comentarios
-      # TODO: o lint tem erros preexistentes (235 erros em 18/11/2026). Remover
-      # `continue-on-error` quando zerar.
-      - name: Lint (informativo, não bloqueia)
+      - name: Lint do legado (informativo, D-735)
         run: pnpm lint
         continue-on-error: true
       - name: Lint da Central (bloqueia)
@@ -92,38 +92,83 @@ jobs:
         run: pnpm formatar:conferir
       - name: Checagem de tipos
         run: pnpm exec tsc -b
-      - name: Testes com cobertura (limites em vitest.config.ts)
+
+  testes:
+    needs: mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparo
+      - name: Testes do legado com cobertura (limites em vitest.config.ts)
         run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
+
+  testes-pacotes:
+    needs: mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparo
       - name: Testes do domínio com cobertura ≥ 90% (D-734, ENG-100)
         run: pnpm test:dominio
       - name: Testes da aplicação (casos de uso com as portas em memória, ADR 0010)
         run: pnpm test:aplicacao
       - name: Testes do app da Central
         run: pnpm --filter @central/app test
-      - name: Build
+
+  build:
+    needs: mudancas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparo
+      - name: Build do app atual
         run: pnpm run build
+      - name: Bundle inicial do app atual sem biblioteca pesada (ENG-186)
+        run: pnpm verificar:bundle
+      - name: Build do PWA da Central
+        run: pnpm --filter @central/app build
+      - name: Guardar o build da Central para o orçamento de tamanho
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: central-dist
+          path: apps/central/dist
+          if-no-files-found: error
+
+  tamanho:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with:
+          name: central-dist
+          path: apps/central/dist
+      - name: JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185)
+        run: node scripts/verificar-tamanho.mjs
 
   arquitetura:
     needs: mudancas
     if: ${{ github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Instalar dependências
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparo
       - name: Fronteiras da ADR 0010 em packages, apps/central e supabase/functions
         run: pnpm arquitetura
 
   edge-functions:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -141,38 +186,26 @@ jobs:
   central-pwa:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Instalar dependências
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparo
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/app exec playwright install chromium
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
       - name: E2E da Central (endereço separado e abrir sem rede)
         run: pnpm --filter @central/app test:e2e
 
   storybook:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Instalar dependências
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparo
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/ui exec playwright install chromium
+        run: pnpm --filter @central/ui exec playwright install --with-deps chromium
       - name: Histórias do @central/ui com axe nos temas claro e escuro (ENG-053, ENG-058)
         run: pnpm ui:storybook:testar
       - name: Build do Storybook
@@ -181,7 +214,7 @@ jobs:
   banco:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-banco
@@ -190,11 +223,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Instalar dependências
-        run: pnpm install --frozen-lockfile
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
       - name: Derrubar sobra de execução anterior do banco do CI
         run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
@@ -229,20 +259,14 @@ jobs:
   central-acesso:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-acesso
       CENTRAL_BANCO_DESLOCAMENTO: '2000'
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - name: Instalar dependências
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparo
       - name: Derrubar sobra de execução anterior do banco do CI
         run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
@@ -256,7 +280,7 @@ jobs:
           eval "$(pnpm -s banco:status -o env)"
           API_URL="$API_URL" ANON_KEY="$ANON_KEY" pnpm --filter @central/app test:integracao
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/app exec playwright install chromium
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
       - name: E2E de acesso da Central com o seed (T-002, T-004, T-009, #345, #346)
         run: |
           eval "$(pnpm -s banco:status -o env)"
