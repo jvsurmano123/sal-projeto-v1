@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sucesso } from '@central/dominio';
-import type { ServidorDaGeometria } from '../_compartilhado/adaptadores/geometriaDoPastoDoServidor.ts';
+import type { ServidorDaGeometria } from '../_compartilhado/geometriaDoPasto.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirGuardarGeometriaDoPasto } from './guardarGeometriaDoPasto.ts';
 
@@ -18,22 +18,24 @@ const GEOMETRIA = {
   ],
 };
 
-function servidorQue(ok: boolean): ServidorDaGeometria {
-  return {
-    guardar: () => Promise.resolve(ok ? sucesso(null) : { ok: false, erro: { codigo: 'sem_permissao' as const } }),
-  };
+function servidorQueAceita(): ServidorDaGeometria {
+  return { guardar: () => Promise.resolve(sucesso(null)) };
+}
+
+function servidorQueRecusa(): ServidorDaGeometria {
+  return { guardar: () => Promise.resolve({ ok: false, erro: { codigo: 'sem_permissao' as const } }) };
 }
 
 Deno.test('T-283 · guardar-geometria-pasto', async (t) => {
   await t.step('grava o polígono e devolve o pasto', async () => {
-    const funcao = definirGuardarGeometriaDoPasto(servidorQue(true));
+    const funcao = definirGuardarGeometriaDoPasto(servidorQueAceita());
     const { status, corpo } = await chamarFuncao(funcao, { fazendaId: FAZENDA, pastoId: PASTO, geometria: GEOMETRIA });
     assert.equal(status, 200);
     assert.deepEqual(corpo, { ok: true, dados: { pastoId: PASTO } });
   });
 
   await t.step('sem permissão vira 403', async () => {
-    const funcao = definirGuardarGeometriaDoPasto(servidorQue(false));
+    const funcao = definirGuardarGeometriaDoPasto(servidorQueRecusa());
     const { status } = await chamarFuncao(funcao, { fazendaId: FAZENDA, pastoId: PASTO, geometria: GEOMETRIA });
     assert.equal(status, 403);
   });

@@ -1,47 +1,9 @@
-import type {
-  DadosDoPbcDaTelaDeVisao,
-  EntregaRecebidaDaTelaDeVisao,
-  PastoDaTelaDePastagem,
-  TomDaTelaDeVisao,
-} from '@central/aplicacao';
+import type { DadosDoPbcDaTelaDeVisao, PastoDaTelaDePastagem, TomDaTelaDeVisao } from '@central/aplicacao';
 import { blocoDaNutricao, blocoDaProducao } from './blocosDaNutricao.ts';
 import { areaEfetivaTotal, blocoDaArea, blocoDoRebanho, formatar, uaTotal } from './blocosDoPbc.ts';
+import type { LeituraDoPbc } from './leituraDoPbc.ts';
 
-export type CategoriaDoPbc = { readonly nome: string; readonly cabecas: number };
-
-export type LeituraDoPbc = {
-  readonly hojeIso: string;
-  readonly fazenda: string;
-  readonly cliente: string;
-  readonly consultora: string;
-  readonly pastos: ReadonlyArray<PastoDaTelaDePastagem>;
-  readonly rebanho: {
-    readonly cabecas: number;
-    readonly ua: number;
-    readonly lotes: number;
-    readonly semPesagem: number;
-    readonly categorias: ReadonlyArray<CategoriaDoPbc>;
-  };
-  readonly gmd: number | null;
-  readonly mortalidade: { readonly valor: number; readonly base: number } | null;
-  readonly consumo: { readonly real: number; readonly alvo: number } | null;
-  readonly custo: { readonly real: number; readonly planejado: number; readonly total: number } | null;
-  readonly suplementoKg: number;
-  readonly demandaDaSemanaKg: number | null;
-  readonly chuva: { readonly mm: number; readonly media: number | null } | null;
-  readonly acoes: {
-    readonly abertas: number;
-    readonly vencidas: number;
-    readonly feitas: number;
-    readonly total: number;
-  };
-  readonly alertasCriticos: number;
-  readonly entregas: ReadonlyArray<EntregaRecebidaDaTelaDeVisao>;
-  readonly indice: ReadonlyArray<{ readonly rotulo: string; readonly percentual: number }>;
-  readonly metas: ReadonlyArray<{ readonly rotulo: string; readonly valor: string; readonly tom: TomDaTelaDeVisao }>;
-  readonly abates: number;
-  readonly arrobas: number;
-};
+export type { CategoriaDoPbc, LeituraDoPbc } from './leituraDoPbc.ts';
 
 function diasDoPeriodo(hojeIso: string): string {
   const [ano, mes, dia] = hojeIso.split('-');

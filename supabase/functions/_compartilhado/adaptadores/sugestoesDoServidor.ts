@@ -1,25 +1,8 @@
-import type { SugestaoDecidida } from '@central/contratos';
+import { esquemaDaSugestaoDecidida, type SugestaoDecidida } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
+import type { ComandoDeDecidirSugestaoNoServidor, ErroDaSugestao, ServidorDasSugestoes } from '../sugestoes.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
-
-export type ErroDaSugestao =
-  | { readonly codigo: 'sem_permissao' }
-  | { readonly codigo: 'recusado'; readonly motivo: string }
-  | { readonly codigo: 'falha_no_servidor' };
-
-export type ComandoDeDecidirSugestaoNoServidor = {
-  readonly sugestaoId: string;
-  readonly decisao: 'aceita' | 'recusada';
-  readonly motivo: string | null;
-  readonly autorId: string;
-};
-
-export type ServidorDasSugestoes = {
-  readonly decidir: (
-    comando: ComandoDeDecidirSugestaoNoServidor,
-  ) => Promise<Resultado<SugestaoDecidida, ErroDaSugestao>>;
-};
 
 function erroDaRpc(codigo: string | undefined): ErroDaSugestao {
   if (codigo === '42501') return { codigo: 'sem_permissao' };
@@ -30,16 +13,16 @@ function erroDaRpc(codigo: string | undefined): ErroDaSugestao {
 function decidir(cliente: ClienteDoServidor) {
   return async (comando: ComandoDeDecidirSugestaoNoServidor): Promise<Resultado<SugestaoDecidida, ErroDaSugestao>> => {
     const { sugestaoId, decisao, motivo, autorId } = comando;
-    const resposta = await cliente.rpc('decidir_sugestao', {
+    const { data, error } = await cliente.rpc('decidir_sugestao', {
       p_sugestao_id: sugestaoId,
       p_decisao: decisao,
       p_motivo: motivo ?? '',
       p_autor_id: autorId,
     });
-    if (resposta.error !== null) return falha(erroDaRpc(resposta.error.code));
-    const linha = Array.isArray(resposta.data) ? resposta.data[0] : resposta.data;
-    if (linha === null || linha === undefined) return falha({ codigo: 'falha_no_servidor' });
-    return sucesso({ id: linha.id, versao: linha.versao });
+    if (error !== null) return falha(erroDaRpc(error.code));
+    const candidata: unknown = Array.isArray(data) ? data[0] : data;
+    const validada = esquemaDaSugestaoDecidida.safeParse(candidata);
+    return validada.success ? sucesso(validada.data) : falha({ codigo: 'falha_no_servidor' });
   };
 }
 
