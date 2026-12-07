@@ -1,4 +1,5 @@
 import { autorizar, type AcaoNaFazenda } from '@central/dominio';
+import type { GeradorDeId } from '@central/aplicacao';
 import type { TipoDoDocumentoDoNucleo } from '@central/contratos';
 import { z } from 'zod';
 import { criarClienteDoServidor } from '../_compartilhado/adaptadores/clienteDoServidor.ts';
@@ -54,8 +55,7 @@ async function localizarDocumento(cliente: Cliente, pedido: PedidoDaAprovacao) {
     .select('id, requer_aprovacao')
     .eq('fazenda_id', pedido.fazendaId)
     .eq('tipo', pedido.tipo);
-  const comAno =
-    pedido.tipo === 'carga_suporte' ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano ?? 0);
+  const comAno = pedido.tipo === 'carga_suporte' ? consulta.is('ano', null) : consulta.eq('ano', pedido.ano ?? 0);
   const lido = await comAno.order('criado_em', { ascending: false }).limit(1).maybeSingle();
   if (lido.error !== null) return falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
   if (lido.data === null) return falha(falhaNaFuncao('regra', { codigo: 'documento_inexistente' }));
@@ -82,7 +82,9 @@ async function recusaDePermissao(cliente: Cliente, usuarioId: string, pedido: Pe
   return permitido.ok ? undefined : falhaNaFuncao('sem_permissao', { codigo: permitido.erro.codigo });
 }
 
-export function definirAprovarDocumento(): DefinicaoDaFuncao<PedidoDaAprovacao, AprovacaoGravada> {
+export function definirAprovarDocumento(
+  geradorDeId: GeradorDeId,
+): DefinicaoDaFuncao<PedidoDaAprovacao, AprovacaoGravada> {
   return {
     nome: 'aprovar-documento',
     entrada: esquemaDoPedido,
@@ -96,32 +98,55 @@ export function definirAprovarDocumento(): DefinicaoDaFuncao<PedidoDaAprovacao, 
       if (recusa !== undefined) return falha(recusa);
       if (pedido.acao === 'solicitar') {
         await cliente.from('documento').update({ requer_aprovacao: true }).eq('id', documento.valor.id);
-        return solicitar(cliente, pedido, usuario.id, versao.valor);
+        return solicitar({ cliente, pedido, solicitanteId: usuario.id, versao: versao.valor, geradorDeId });
       }
-      return decidir(cliente, pedido, usuario.id, documento.valor.id, versao.valor);
+      return decidir({
+        cliente,
+        pedido,
+        decididoPor: usuario.id,
+        documentoId: documento.valor.id,
+        versao: versao.valor,
+      });
     },
   };
 }
 
-async function solicitar(
-  cliente: ReturnType<typeof criarClienteDoServidor>,
-  pedido: PedidoDaAprovacao,
-  solicitanteId: string,
-  versao: LinhaDaVersao,
-) {
+type ContextoDaSolicitacao = {
+  readonly cliente: Cliente;
+  readonly pedido: PedidoDaAprovacao;
+  readonly solicitanteId: string;
+  readonly versao: LinhaDaVersao;
+  readonly geradorDeId: GeradorDeId;
+};
+
+type ContextoDaDecisao = {
+  readonly cliente: Cliente;
+  readonly pedido: PedidoDaAprovacao;
+  readonly decididoPor: string;
+  readonly documentoId: string;
+  readonly versao: LinhaDaVersao;
+};
+
+async function lerAprovacaoPendente(cliente: Cliente, versaoId: string, fazendaId: string) {
   const pendente = await cliente
     .from('aprovacao_do_documento')
     .select('id, situacao, decidido_por, decidido_em')
-    .eq('documento_versao_id', versao.id)
-    .eq('fazenda_id', pedido.fazendaId)
+    .eq('documento_versao_id', versaoId)
+    .eq('fazenda_id', fazendaId)
     .eq('situacao', 'pendente')
     .maybeSingle();
   if (pendente.error !== null) return falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
-  if (pendente.data !== null) return sucesso(daLinha(pendente.data));
+  return sucesso(pendente.data);
+}
+
+async function solicitar({ cliente, pedido, solicitanteId, versao, geradorDeId }: ContextoDaSolicitacao) {
+  const pendente = await lerAprovacaoPendente(cliente, versao.id, pedido.fazendaId);
+  if (!pendente.ok) return pendente;
+  if (pendente.valor !== null) return sucesso(daLinha(pendente.valor));
   const criada = await cliente
     .from('aprovacao_do_documento')
     .insert({
-      id: crypto.randomUUID(),
+      id: geradorDeId.gerar(),
       fazenda_id: pedido.fazendaId,
       documento_versao_id: versao.id,
       solicitante_id: solicitanteId,
@@ -134,22 +159,10 @@ async function solicitar(
   return sucesso(daLinha(criada.data));
 }
 
-async function decidir(
-  cliente: ReturnType<typeof criarClienteDoServidor>,
-  pedido: PedidoDaAprovacao,
-  decididoPor: string,
-  documentoId: string,
-  versao: LinhaDaVersao,
-) {
-  const pendente = await cliente
-    .from('aprovacao_do_documento')
-    .select('id, situacao, decidido_por, decidido_em')
-    .eq('documento_versao_id', versao.id)
-    .eq('fazenda_id', pedido.fazendaId)
-    .eq('situacao', 'pendente')
-    .maybeSingle();
-  if (pendente.error !== null) return falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
-  if (pendente.data === null) return falha(falhaNaFuncao('regra', { codigo: 'sem_aprovacao_pendente' }));
+async function decidir({ cliente, pedido, decididoPor, documentoId, versao }: ContextoDaDecisao) {
+  const pendente = await lerAprovacaoPendente(cliente, versao.id, pedido.fazendaId);
+  if (!pendente.ok) return pendente;
+  if (pendente.valor === null) return falha(falhaNaFuncao('regra', { codigo: 'sem_aprovacao_pendente' }));
   const decisao = pedido.acao === 'aprovar' ? 'aprovada' : 'devolvida';
   const decidida = await cliente
     .from('aprovacao_do_documento')
@@ -159,7 +172,7 @@ async function decidir(
       decidido_em: new Date(relogioDoServidor.agora()).toISOString(),
       comentario_decisao: pedido.comentario,
     })
-    .eq('id', pendente.data.id)
+    .eq('id', pendente.valor.id)
     .eq('situacao', 'pendente')
     .select('id, situacao, decidido_por, decidido_em')
     .single();

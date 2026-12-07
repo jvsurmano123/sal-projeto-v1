@@ -180,12 +180,19 @@ function pesagensPorLote(eventos: ReadonlyArray<EventoBruto>): Map<string, Pesag
   return porLote;
 }
 
-function ganhoDaLista(lista: ReadonlyArray<PesagemDoLote>): { readonly ganho: number; readonly animais: number } | undefined {
+function ganhoDaLista(
+  lista: ReadonlyArray<PesagemDoLote>,
+): { readonly ganho: number; readonly animais: number } | undefined {
   const ordenada = [...lista].sort((a, b) => a.dia.localeCompare(b.dia));
   const primeira = ordenada[0];
   const ultima = ordenada.at(-1);
   if (primeira === undefined || ultima === undefined || primeira.dia === ultima.dia) return undefined;
-  const dias = Math.max(1, Math.round((new Date(`${ultima.dia}T12:00:00Z`).getTime() - new Date(`${primeira.dia}T12:00:00Z`).getTime()) / 86_400_000));
+  const dias = Math.max(
+    1,
+    Math.round(
+      (new Date(`${ultima.dia}T12:00:00Z`).getTime() - new Date(`${primeira.dia}T12:00:00Z`).getTime()) / 86_400_000,
+    ),
+  );
   return { ganho: ((ultima.quilos - primeira.quilos) / dias) * ultima.animais, animais: ultima.animais };
 }
 
