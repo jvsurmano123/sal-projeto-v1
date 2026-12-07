@@ -41,26 +41,24 @@ Para reativar o workflow (se ele for desligado de novo):
 gh workflow enable CI
 ```
 
-## Tempo medido
-
-Na VPS, com um job por vez (run 47835365499, antes da troca para o hosted):
+## Tempo medido (run 47847311467, tudo em paralelo)
 
 | Job | Tempo |
 | --- | --- |
-| `qualidade` | 9m16 |
-| `testes` | 5m15 |
-| `testes-pacotes` | 5m10 |
-| `banco` | 2m38 |
-| `build` | 2m26 |
-| `central-acesso` | 2m21 |
-| `storybook` | 1m11 |
-| `arquitetura` | 57s |
-| `central-pwa` | 47s |
-| `edge-functions` | 33s |
-| `tamanho` | 16s |
-| `mudancas` | 11s |
+| `qualidade` | 4m46 |
+| `testes-pacotes` | 2m31 |
+| `testes` | 2m27 |
+| `central-acesso` | 2m19 |
+| `banco` | 1m46 |
+| `storybook` | 1m18 |
+| `build` | 1m12 |
+| `central-pwa` | 49s |
+| `edge-functions` | 34s |
+| `arquitetura` | 19s |
+| `tamanho` | 12s |
+| `mudancas` | 8s |
 
-Somados, um PR que mexe em tudo (inclusive no CI) levava ~34 minutos de ponta a ponta. No hosted os jobs rodam em paralelo; a medição entra aqui quando o primeiro run verde rodar.
+O run inteiro fechou em **4m57**, sem fila: todos os 12 jobs começaram em até 11 segundos. Antes, na VPS com um job por vez, o mesmo conjunto levava **~34 minutos** (run 47835365499: `qualidade` 9m16, `testes` 5m15, `testes-pacotes` 5m10, `banco` 2m38, `build` 2m26, `central-acesso` 2m21, `storybook` 1m11, `arquitetura` 57s, `central-pwa` 47s, `edge-functions` 33s, `tamanho` 16s, `mudancas` 11s).
 
 ## Proteção da `main`
 
