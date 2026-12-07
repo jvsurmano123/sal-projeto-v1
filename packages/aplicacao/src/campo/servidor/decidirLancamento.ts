@@ -6,41 +6,20 @@ import {
   falha,
   hojeDoLancamento,
   sucesso,
-  type AlocacaoDaTransferencia,
   type ErroDoCampo,
   type LancamentoDoCampo,
   type PacoteDoCampo,
-  type RecusaNaFazenda,
   type Resultado,
   type SituacaoDoEvento,
-  type UsuarioParaAutorizar,
 } from '@central/dominio';
-import type { FalhaDeConexao } from '../../autorizacao/portas.ts';
-import type { FalhaDaGravacaoDoLancamento, LancamentoParaDecidir, DecisaoDoLancamento } from './portas.ts';
-import { ehCompraVendaOuAbate, ehGerenteDaFazenda, podeResolverRevisao } from './regrasDaDecisao.ts';
 import { aprovarComAlocacao } from './aprovacaoComAlocacao.ts';
+import type { ComandoDeDecidirLancamento, ErroDeDecidirLancamento } from './contratoDaDecisao.ts';
+import type { LancamentoParaDecidir, DecisaoDoLancamento } from './portas.ts';
+import { ehCompraVendaOuAbate, ehGerenteDaFazenda, podeResolverRevisao } from './regrasDaDecisao.ts';
 import type { DependenciasDosLancamentos } from './registrarLancamento.ts';
 import { tentarDeNovo } from './tentativas.ts';
 
-export type ComandoDeDecidirLancamento = {
-  readonly usuario: UsuarioParaAutorizar;
-  readonly fazendaId: string;
-  readonly eventoId: string;
-  readonly decisao: 'aprovado' | 'rejeitado';
-  readonly motivo: string | null;
-  readonly alocacao?: ReadonlyArray<AlocacaoDaTransferencia> | undefined;
-};
-
-export type ErroDeDecidirLancamento =
-  | RecusaNaFazenda
-  | FalhaDeConexao
-  | FalhaDaGravacaoDoLancamento
-  | ErroDoCampo
-  | { readonly codigo: 'lancamento_nao_encontrado' }
-  | { readonly codigo: 'lancamento_ja_decidido' }
-  | { readonly codigo: 'motivo_da_rejeicao_obrigatorio' }
-  | { readonly codigo: 'nao_pode_decidir_o_proprio_lancamento' }
-  | { readonly codigo: 'alocacao_so_na_transferencia' };
+export type { ComandoDeDecidirLancamento, ErroDeDecidirLancamento } from './contratoDaDecisao.ts';
 
 function autorizarRevisao(
   { usuario, fazendaId }: ComandoDeDecidirLancamento,

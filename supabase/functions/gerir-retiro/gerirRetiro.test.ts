@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sucesso, type UsuarioParaAutorizar } from '@central/dominio';
-import type { ServidorDosRetiros } from '../_compartilhado/adaptadores/retirosDoServidor.ts';
+import type { ServidorDosRetiros } from '../_compartilhado/retiros.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirGerirRetiro } from './gerirRetiro.ts';
 

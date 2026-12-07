@@ -4,7 +4,7 @@ import type {
   PastoDaTelaDePastagem,
   TomDaTelaDeVisao,
 } from '@central/aplicacao';
-import type { LeituraDoPbc } from './pbcDaFazenda.ts';
+import type { LeituraDoPbc } from './leituraDoPbc.ts';
 
 const META_DE_MORTALIDADE = 1.5;
 

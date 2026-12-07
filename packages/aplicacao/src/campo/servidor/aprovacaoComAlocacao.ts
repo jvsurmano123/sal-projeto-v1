@@ -11,8 +11,8 @@ import {
   type Resultado,
   type SituacaoDoEvento,
 } from '@central/dominio';
+import type { ComandoDeDecidirLancamento, ErroDeDecidirLancamento } from './contratoDaDecisao.ts';
 import type { DependenciasDosLancamentos } from './registrarLancamento.ts';
-import type { ComandoDeDecidirLancamento, ErroDeDecidirLancamento } from './decidirLancamento.ts';
 
 function lancamentoRealocado({
   pacote,

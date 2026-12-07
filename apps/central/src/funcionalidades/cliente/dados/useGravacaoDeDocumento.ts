@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { lerAmbienteDoBuild } from '../../../app/ambiente';
-import { clienteSupabaseCompartilhado } from '../../../plataforma/supabase/clienteSupabase';
 import {
   salvarDocumentoDoCliente,
   type PedidoDoDocumentoDoCliente,
-} from '../../../plataforma/supabase/nucleo/documentoDoCliente';
+} from '../../../plataforma/leitura/documentoDoCliente';
 
 const MENSAGENS: Readonly<Record<string, string>> = {
   sem_permissao: 'Seu perfil não altera este documento nesta fazenda.',
@@ -14,17 +12,13 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   acao_fora_do_perfil: 'Seu perfil não altera este documento.',
 };
 
-function clienteDaCentral() {
-  return clienteSupabaseCompartilhado(lerAmbienteDoBuild().supabase);
-}
-
 export function useGravacaoDeDocumento() {
   const [erro, setErro] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
   async function gravar(pedido: PedidoDoDocumentoDoCliente) {
     setErro(null);
     setGravando(true);
-    const resultado = await salvarDocumentoDoCliente(clienteDaCentral(), pedido);
+    const resultado = await salvarDocumentoDoCliente(pedido);
     setGravando(false);
     if (resultado.ok) return true;
     setErro(MENSAGENS[resultado.erro.codigo] ?? 'O documento não foi gravado.');

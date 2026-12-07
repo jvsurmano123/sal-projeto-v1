@@ -1,5 +1,5 @@
 import type { TipoDeEventoDaLinhaDoTempoDaTelaDeVisao } from '@central/aplicacao';
-import type { EventoLido } from './linhaDoTempoDaFazenda.ts';
+import type { EventoLido } from './tiposDaLinhaDoTempo.ts';
 
 const TIPOS_DO_REBANHO = new Set([
   'nascimento',
