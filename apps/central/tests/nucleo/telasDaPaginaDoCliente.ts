@@ -84,7 +84,7 @@ const GRUPOS: ReadonlyArray<Grupo> = [
       { rotulo: 'Entregas', titulo: /^Entregas$/ },
       { rotulo: 'Cofre', titulo: /^Cofre de documentos$/ },
       { rotulo: 'Dossiê de crédito', titulo: /^Dossiê de crédito$/ },
-      { rotulo: 'Retrospectiva', titulo: /^Retrospectiva \d{4}$/ },
+      { rotulo: 'Retrospectiva', titulo: /^Retrospectiva anual$/ },
     ],
   },
   {
