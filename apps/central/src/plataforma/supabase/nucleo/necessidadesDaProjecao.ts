@@ -113,7 +113,9 @@ type SaldoEPrecos = {
 };
 
 function saldoEPrecos({ saldos, suplementos, custos }: EntradaDasNecessidades): SaldoEPrecos {
-  const pesoDoSaco = new Map(suplementos.map((linha) => [linha.suplemento_id, linha.peso_saco_kg ?? PESO_PADRAO_DO_SACO]));
+  const pesoDoSaco = new Map(
+    suplementos.map((linha) => [linha.suplemento_id, linha.peso_saco_kg ?? PESO_PADRAO_DO_SACO]),
+  );
   const saldoKg = new Map<string, number>();
   for (const saldo of saldos) {
     if (saldo.suplemento_id === null) continue;
@@ -137,7 +139,12 @@ type ContextoDoItem = {
   readonly nomesDasCategorias: ReadonlyMap<string, string>;
 };
 
-type ItemValido = { readonly indice: number; readonly quantidade: number; readonly gramas: number; readonly id: string };
+type ItemValido = {
+  readonly indice: number;
+  readonly quantidade: number;
+  readonly gramas: number;
+  readonly id: string;
+};
 
 function itemValido(item: LinhaDoItem, contexto: ContextoDoItem): ItemValido | undefined {
   const indice = contexto.mesesIndexados.get(item.mes);
@@ -146,11 +153,7 @@ function itemValido(item: LinhaDoItem, contexto: ContextoDoItem): ItemValido | u
   return quantidade === 0 ? undefined : { indice, quantidade, gramas: item.g_cab_dia, id: item.suplemento_id };
 }
 
-function acrescentarItem(
-  porSuplemento: Map<string, Acumulado>,
-  item: LinhaDoItem,
-  contexto: ContextoDoItem,
-): void {
+function acrescentarItem(porSuplemento: Map<string, Acumulado>, item: LinhaDoItem, contexto: ContextoDoItem): void {
   const valido = itemValido(item, contexto);
   if (valido === undefined) return;
   const mes = contexto.meses[valido.indice];
@@ -196,7 +199,12 @@ type PedidoDeCompra = {
   readonly prazoDias: number;
 };
 
-function compraDaNecessidade({ necessidade, meses, hojeIso, prazoDias }: PedidoDeCompra): InsumoEmProjecao['compra'] | null {
+function compraDaNecessidade({
+  necessidade,
+  meses,
+  hojeIso,
+  prazoDias,
+}: PedidoDeCompra): InsumoEmProjecao['compra'] | null {
   let acumulado = 0;
   for (const [indice, kg] of necessidade.porMes.entries()) {
     acumulado += kg;
