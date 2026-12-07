@@ -66,7 +66,9 @@ describe('D-308 · a fórmula vigente é a mais nova e o maior número desempata
     );
     expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: futura }), I.mineral, HOJE_NO_CAMPO)?.id).toBe(I.formulaV1);
     const mesmoDia = pacote.formulas.map((formula) => ({ ...formula, vigenteDesde: '2026-01-01' }));
-    expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: mesmoDia }), I.mineral, HOJE_NO_CAMPO)?.id).toBe(I.formulaV2);
+    expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: mesmoDia }), I.mineral, HOJE_NO_CAMPO)?.id).toBe(
+      I.formulaV2,
+    );
     expect(
       formulaVigente(pacoteDoCampoDeTeste({ formulas: [...mesmoDia].reverse() }), I.mineral, HOJE_NO_CAMPO)?.id,
     ).toBe(I.formulaV2);
@@ -97,7 +99,10 @@ describe('D-308 · a entrada e a baixa validam insumo, embalagem e quantidade', 
     });
     expect(quilos(pacote, I.sal)).toBe(305);
     expect(
-      codigo({ tipo: 'estoque_entrada', payload: { insumoId: 'x', embalagemId: null, embalagens: 5, observacao: null } }),
+      codigo({
+        tipo: 'estoque_entrada',
+        payload: { insumoId: 'x', embalagemId: null, embalagens: 5, observacao: null },
+      }),
     ).toBe('insumo_nao_encontrado');
   });
 
@@ -142,7 +147,10 @@ describe('D-309 · a distribuição consome as camadas do produto pronto', () =>
   it('sem fórmula o suplemento não controla produto pronto e a distribuição não mexe no estoque', () => {
     const pacote = depois(
       { tipo: 'distribuicao', payload: DISTRIBUICAO },
-      pacoteDoCampoDeTeste({ formulas: [], suplementos: [{ id: I.mineral, nome: 'Sal', tipo: 'mineral', pesoDoSacoKg: 25, sacos: 3 }] }),
+      pacoteDoCampoDeTeste({
+        formulas: [],
+        suplementos: [{ id: I.mineral, nome: 'Sal', tipo: 'mineral', pesoDoSacoKg: 25, sacos: 3 }],
+      }),
     );
     expect(pacote.suplementos[0]?.sacos).toBe(3);
     expect(pacote.camadas).toEqual(pacoteDoCampoDeTeste().camadas);

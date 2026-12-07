@@ -157,9 +157,9 @@ describe('D-334 · a morte e a pesagem validam o que sai e o que é medido', () 
 describe('D-070 · a mudança de categoria valida lote, destino, linha e categoria', () => {
   it('recusa lote inexistente e destino inexistente', () => {
     expect(codigo({ tipo: 'mudanca_categoria', payload: { ...MUDANCA, loteId: 'x' } })).toBe('lote_nao_encontrado');
-    expect(
-      codigo({ tipo: 'desmama', payload: { ...MUDANCA, loteDestinoId: 'x', novoNome: null } }),
-    ).toBe('destino_invalido');
+    expect(codigo({ tipo: 'desmama', payload: { ...MUDANCA, loteDestinoId: 'x', novoNome: null } })).toBe(
+      'destino_invalido',
+    );
   });
 
   it('recusa cabeças acima do lote, linha desconhecida e categoria desconhecida', () => {

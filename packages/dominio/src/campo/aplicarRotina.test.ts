@@ -92,7 +92,10 @@ describe('D-354 · D-829 · a baixa sanitária valida item, lote, cabeças e uni
 
   it('item em outra unidade não baixa insumo', () => {
     const calendarioSanitario = pacoteDoCampoDeTeste().calendarioSanitario.map((item) => ({ ...item, unidade: 'ml' }));
-    const pacote = depois({ tipo: 'aplicacao_sanitaria', payload: SANITARIO }, pacoteDoCampoDeTeste({ calendarioSanitario }));
+    const pacote = depois(
+      { tipo: 'aplicacao_sanitaria', payload: SANITARIO },
+      pacoteDoCampoDeTeste({ calendarioSanitario }),
+    );
     expect(pacote.insumos).toEqual(pacoteDoCampoDeTeste({ calendarioSanitario }).insumos);
   });
 });

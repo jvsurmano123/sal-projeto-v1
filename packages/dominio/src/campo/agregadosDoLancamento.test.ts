@@ -71,12 +71,7 @@ describe('D-206 · cada fato do campo informa os agregados que disputa', () => {
           ],
         },
       }),
-    ).toEqual([
-      `lote:${I.loteSul}`,
-      'lote:lote-desconhecido',
-      `pasto:${I.pastoIpe}`,
-      `pasto:${I.pastoSul}`,
-    ]);
+    ).toEqual([`lote:${I.loteSul}`, 'lote:lote-desconhecido', `pasto:${I.pastoIpe}`, `pasto:${I.pastoSul}`]);
   });
 
   it('o sanitário em gramas leva o produto; o item ausente ou em outra unidade não leva insumo', () => {
@@ -171,7 +166,13 @@ describe('D-206 · cada fato do campo informa os agregados que disputa', () => {
     expect(
       agregados({
         tipo: 'estoque_baixa',
-        payload: { itens: [{ insumoId: I.sal, quilos: 1 }, { insumoId: I.nucleo, quilos: 1 }], motivo: 'x' },
+        payload: {
+          itens: [
+            { insumoId: I.sal, quilos: 1 },
+            { insumoId: I.nucleo, quilos: 1 },
+          ],
+          motivo: 'x',
+        },
       }),
     ).toEqual([`insumo:${I.nucleo}`, `insumo:${I.sal}`]);
     expect(agregados({ tipo: 'acao_feita', payload: { acaoId: I.acao, observacao: null } })).toEqual([
