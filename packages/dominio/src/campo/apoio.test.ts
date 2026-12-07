@@ -46,6 +46,16 @@ describe('D-333 · juntar linhas soma o rebanho e pondera o peso', () => {
     expect(juntas).toMatchObject([{ id: 'linha-1', cabecas: 40 }]);
   });
 
+  it('junta na linha certa quando o lote tem mais de uma linha', () => {
+    const primeira = linha({ id: 'linha-1', cabecas: 10 });
+    const segunda = linha({ id: 'linha-2', categoriaId: I.boiMagro, cabecas: 20 });
+    const nova = linha({ id: 'linha-3', categoriaId: I.boiMagro, cabecas: 5 });
+    expect(juntarLinhas([primeira, segunda], [nova])).toMatchObject([
+      { id: 'linha-1', cabecas: 10 },
+      { id: 'linha-2', cabecas: 25 },
+    ]);
+  });
+
   it('pondera o peso e mantém o dia mais antigo', () => {
     const antes = linha({ cabecas: 10, pesoMedioKg: 100, pesoDia: '2026-11-01' });
     const depois = linha({ id: 'linha-2', cabecas: 30, pesoMedioKg: 200, pesoDia: '2026-12-01' });

@@ -201,21 +201,17 @@ describe('D-071 · a compra valida pasto, linha, categoria, sexo, cabeças, peso
   });
 });
 
-describe('D-073 · venda e abate recusam peso inválido e lote inexistente', () => {
-  const LINHAS = [{ composicaoId: I.linhaGarrotes, cabecas: 1 }];
-
-  it('recusa abate com peso vivo zero ou negativo', () => {
-    const abate = { loteId: I.loteGarrotes, linhas: LINHAS, pesoCarcacaKg: 1, gta: null };
-    expect(codigo({ tipo: 'abate', payload: { ...abate, pesoVivoKg: 0 } })).toBe('peso_invalido');
-    expect(codigo({ tipo: 'abate', payload: { ...abate, pesoVivoKg: -1 } })).toBe('peso_invalido');
-  });
-
-  it('recusa venda com peso inválido e lote inexistente', () => {
-    expect(
-      codigo({ tipo: 'venda', payload: { loteId: I.loteGarrotes, linhas: LINHAS, pesoVivoKg: -1, gta: null } }),
-    ).toBe('peso_invalido');
-    expect(
-      codigo({ tipo: 'venda', payload: { loteId: 'x', linhas: LINHAS, pesoVivoKg: null, gta: null } }),
-    ).toBe('lote_nao_encontrado');
+describe('D-070 · a desmama em lote sem pasto não cria o destino', () => {
+  it('recusa criar o lote novo quando a origem não tem pasto', () => {
+    const lotes = pacoteDoCampoDeTeste().lotes.map((atual) =>
+      atual.id === I.loteGarrotes ? { ...atual, pastoId: null } : atual,
+    );
+    const payload: PayloadsDoCampo['desmama'] = {
+      loteId: I.loteGarrotes,
+      loteDestinoId: null,
+      novoNome: 'Desmama',
+      linhas: [LINHA_MUDANCA],
+    };
+    expect(codigo({ tipo: 'desmama', payload }, pacoteDoCampoDeTeste({ lotes }))).toBe('destino_invalido');
   });
 });

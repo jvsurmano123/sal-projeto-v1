@@ -59,12 +59,16 @@ function comSuplemento(mudanca: { readonly pesoDoSacoKg: number | null; readonly
 }
 
 describe('D-308 · a fórmula vigente é a mais nova e o maior número desempata', () => {
-  it('escolhe a fórmula mais recente vigente no dia', () => {
-    const formulas = pacoteDoCampoDeTeste().formulas.map((formula) => ({ ...formula, vigenteDesde: '2026-01-01' }));
-    const comNumero = formulas.map((formula, posicao) => ({ ...formula, numero: posicao + 1 }));
-    expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: comNumero }), I.mineral, HOJE_NO_CAMPO)?.id).toBe(I.formulaV2);
+  it('escolhe a mais recente, ignora a futura e desempata pelo número', () => {
+    const pacote = pacoteDoCampoDeTeste();
+    const futura = pacote.formulas.map((formula) =>
+      formula.id === I.formulaV2 ? { ...formula, vigenteDesde: '2027-01-01' } : formula,
+    );
+    expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: futura }), I.mineral, HOJE_NO_CAMPO)?.id).toBe(I.formulaV1);
+    const mesmoDia = pacote.formulas.map((formula) => ({ ...formula, vigenteDesde: '2026-01-01' }));
+    expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: mesmoDia }), I.mineral, HOJE_NO_CAMPO)?.id).toBe(I.formulaV2);
     expect(
-      formulaVigente(pacoteDoCampoDeTeste({ formulas: [...comNumero].reverse() }), I.mineral, HOJE_NO_CAMPO)?.id,
+      formulaVigente(pacoteDoCampoDeTeste({ formulas: [...mesmoDia].reverse() }), I.mineral, HOJE_NO_CAMPO)?.id,
     ).toBe(I.formulaV2);
     expect(formulaVigente(pacoteDoCampoDeTeste({ formulas: [] }), I.mineral, HOJE_NO_CAMPO)).toBeUndefined();
   });
@@ -129,6 +133,12 @@ describe('D-323 · o ajuste valida insumo, motivo, contagem e saldo final', () =
 });
 
 describe('D-309 · a distribuição consome as camadas do produto pronto', () => {
+  it('recusa suplemento que o aparelho não conhece', () => {
+    expect(codigo({ tipo: 'distribuicao', payload: { ...DISTRIBUICAO, suplementoId: 'x' } })).toBe(
+      'suplemento_nao_encontrado',
+    );
+  });
+
   it('sem fórmula o suplemento não controla produto pronto e a distribuição não mexe no estoque', () => {
     const pacote = depois(
       { tipo: 'distribuicao', payload: DISTRIBUICAO },

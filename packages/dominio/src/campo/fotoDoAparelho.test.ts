@@ -46,6 +46,15 @@ describe('D-206 · a foto do aparelho soma a fila de lançamentos', () => {
     expect(fotoDoAparelho(pacote, [item])).toBe(pacote);
   });
 
+  it('a guarda do histórico ignora o evento já anotado', () => {
+    const item = naFila();
+    const umaVez = anotarNoHistorico(pacoteDoCampoDeTeste(), item.lancamento, {
+      autorId: item.autorId,
+      situacao: 'aceito',
+    });
+    expect(anotarNoHistorico(umaVez, item.lancamento, { autorId: item.autorId, situacao: 'aceito' })).toBe(umaVez);
+  });
+
   it('mantém fora da foto o lançamento recusado, rejeitado ou anulado', () => {
     const pacote = pacoteDoCampoDeTeste();
     expect(fotoDoAparelho(pacote, [naFila({ situacao: 'recusado' })])).toBe(pacote);

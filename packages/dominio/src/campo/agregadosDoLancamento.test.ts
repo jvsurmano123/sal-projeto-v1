@@ -43,6 +43,27 @@ describe('D-206 · cada fato do campo informa os agregados que disputa', () => {
       agregados({
         tipo: 'transferencia',
         payload: {
+          loteId: I.loteGarrotes,
+          destinos: [
+            { pastoId: I.pastoIpe, juntarComLoteId: null, novoNome: 'Novo', linhas: [] },
+            { pastoId: I.pastoSul, juntarComLoteId: I.loteSul, novoNome: null, linhas: [] },
+          ],
+        },
+      }),
+    ).toEqual([
+      `lote:${I.loteGarrotes}`,
+      `lote:${I.loteSul}`,
+      `pasto:${I.pastoBuriti}`,
+      `pasto:${I.pastoIpe}`,
+      `pasto:${I.pastoSul}`,
+    ]);
+  });
+
+  it('a transferência de um lote fora do pacote não inventa a origem', () => {
+    expect(
+      agregados({
+        tipo: 'transferencia',
+        payload: {
           loteId: 'lote-desconhecido',
           destinos: [
             { pastoId: I.pastoIpe, juntarComLoteId: null, novoNome: 'Novo', linhas: [] },
