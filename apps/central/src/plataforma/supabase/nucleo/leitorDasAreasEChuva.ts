@@ -134,13 +134,14 @@ type EntradaDosPluviometros = {
   readonly ano: number;
 };
 
-function pluviometrosDaTela({
-  linhas,
-  chuvas,
-  hojeIso,
-  ano,
-}: EntradaDosPluviometros): { readonly pluviometros: PluviometroDaTelaDePastagem[]; readonly anosDaMedia: number } {
-  const series = linhas.map((pluviometro) => ({ pluviometro, serie: seriesDoPluviometro(pluviometro.id, chuvas, ano) }));
+function pluviometrosDaTela({ linhas, chuvas, hojeIso, ano }: EntradaDosPluviometros): {
+  readonly pluviometros: PluviometroDaTelaDePastagem[];
+  readonly anosDaMedia: number;
+} {
+  const series = linhas.map((pluviometro) => ({
+    pluviometro,
+    serie: seriesDoPluviometro(pluviometro.id, chuvas, ano),
+  }));
   return {
     pluviometros: series.map(({ pluviometro, serie }) => ({
       id: pluviometro.id,
@@ -172,9 +173,21 @@ export function criarLeitorDasAreasEChuva({ cliente, relogio }: Dependencias) {
     const hojeIso = await lerHojeDaFazenda(relogio, lerFuso, fazendaId);
     if (hojeIso === null) return falha({ codigo: 'falha_no_servidor' });
     const [areas, pluviometros, chuvas] = await Promise.all([
-      cliente.from('area_integrada').select('id, nome, origem, tipo, area_ha, kg_ms_por_ha, meses').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+      cliente
+        .from('area_integrada')
+        .select('id, nome, origem, tipo, area_ha, kg_ms_por_ha, meses')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
       cliente.from('pluviometro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
-      cliente.from('evento').select('dia_fato, payload').eq('fazenda_id', fazendaId).eq('tipo', 'chuva').in('situacao', ['aceito', 'em_revisao']).order('dia_fato', { ascending: false }).limit(2000),
+      cliente
+        .from('evento')
+        .select('dia_fato, payload')
+        .eq('fazenda_id', fazendaId)
+        .eq('tipo', 'chuva')
+        .in('situacao', ['aceito', 'em_revisao'])
+        .order('dia_fato', { ascending: false })
+        .limit(2000),
     ]);
     const falhaDasRespostas = falhaDaPrimeiraResposta([areas, pluviometros, chuvas]);
     if (falhaDasRespostas !== undefined) return falha(falhaDasRespostas);

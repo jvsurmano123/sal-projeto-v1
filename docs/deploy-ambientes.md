@@ -65,7 +65,7 @@ Nenhum agente acessa o banco de produção, cria segredo ou mexe na Vercel.
 | Peça | Onde | O que faz |
 | --- | --- | --- |
 | Aplicador das migrations do núcleo | `scripts/aplicar-migrations-nucleo.mjs` | Lê `supabase_migrations.schema_migrations` e aplica, em ordem, só as migrations `AAAAMMDDHHMMSS_central_*.sql` e `AAAAMMDDHHMMSS_migracao_*.sql` que faltam. Cada uma roda numa transação junto com o registro da versão no histórico: ou entra inteira e registrada, ou não entra. Recusa migration com versão anterior à última do núcleo já aplicada (só para frente). Em produção, só roda dentro do GitHub Actions, na `main`, com o endereço da execução do workflow |
-| Workflow das migrations | `.github/workflows/migrations-nucleo-producao.yml` | Manual (`workflow_dispatch`), só na `main`, no runner da VPS, no environment protegido `producao`. Modo `plano` lista as pendentes sem gravar (transação somente leitura); modo `aplicar` grava. O resultado vai para o resumo da execução |
+| Workflow das migrations | `.github/workflows/migrations-nucleo-producao.yml` | Manual (`workflow_dispatch`), só na `main`, no runner `ubuntu-24.04`, no environment protegido `producao`. Modo `plano` lista as pendentes sem gravar (transação somente leitura); modo `aplicar` grava. O resultado vai para o resumo da execução |
 | Projeto da Vercel da Central | `apps/central/vercel.json` | Build do `apps/central` (`vite build`, saída `dist`), deploy só da `main`, rotas do PWA, cache e cabeçalhos de segurança (CSP só com o próprio endereço, o Supabase e as fontes do Google). O build é pulado quando o commit não mexe no `apps/central`, nos `packages` nem no lockfile |
 | Validação na partida | `apps/central/src/app/ambiente.ts` (issue 211) | Sem variável obrigatória, com URL fora do Supabase ou com chave de serviço, o build da Vercel para e o deploy anterior continua no ar |
 | Teste de fumaça | `apps/central/fumaca/` e `.github/workflows/fumaca-central.yml` | Contra a URL informada: entra com e-mail, senha e o código do app autenticador (2FA), vê a carteira e abre uma fazenda na aba Pastos. Só lê; não grava nada |
@@ -84,7 +84,7 @@ histórico que a CLI usa.
 
 | Segredo | Valor |
 | --- | --- |
-| `PRODUCAO_BANCO_URL` | Conexão do **Session pooler** do projeto de produção (painel do Supabase > Connect): `postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`. O runner da VPS não alcança o host direto `db.<ref>.supabase.co`, que é só IPv6 |
+| `PRODUCAO_BANCO_URL` | Conexão do **Session pooler** do projeto de produção (painel do Supabase > Connect): `postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`. Os runners do GitHub não têm IPv6; por isso o Session pooler |
 | `FUMACA_EMAIL` | E-mail de uma conta da equipe Máxima usada só para o teste de fumaça, com ao menos uma fazenda na carteira |
 | `FUMACA_SENHA` | Senha dessa conta |
 | `FUMACA_SEGREDO_TOTP` | A chave do app autenticador dessa conta (o texto de "Não consegue ler? Digite esta chave no app", em base32), guardada no momento de ligar o 2FA |
@@ -140,5 +140,5 @@ referenciados pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual se
 
 - A chave anon é pública por desenho (a proteção do banco é o RLS) e continua no histórico antigo do git.
   Trocar a chave não é obrigatório; se o repositório virar público, vale rotacionar.
-- CI: o modelo está em `docs/ci/ci.yml` (usa valores fictícios; passa pela verificação do build). Para ligar,
-  mova para `.github/workflows/ci.yml`; isso exige token com escopo `workflow` ou a interface do GitHub.
+- CI: o pipeline está em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) e o desenho dos jobs,
+  runners e o passo final de proteção da `main` em [`docs/ci/README.md`](ci/README.md).

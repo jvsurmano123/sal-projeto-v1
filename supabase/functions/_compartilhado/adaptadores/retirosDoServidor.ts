@@ -3,9 +3,7 @@ import { falha, sucesso, type Resultado } from '@central/dominio';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 
-export type ErroDoRetiro =
-  | { readonly codigo: 'sem_permissao' }
-  | { readonly codigo: 'falha_no_servidor' };
+export type ErroDoRetiro = { readonly codigo: 'sem_permissao' } | { readonly codigo: 'falha_no_servidor' };
 
 export type PedidoDoRetiroNoServidor =
   | { readonly tipo: 'criar'; readonly id: string; readonly fazendaId: string; readonly nome: string }

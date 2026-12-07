@@ -13,6 +13,7 @@
     "formatar:conferir": "prettier --check .",
     "preview": "vite preview",
     "verificar:bundle": "node scripts/verificar-bundle.mjs",
+    "verificar:tamanho": "node scripts/verificar-tamanho.mjs",
     "verificar:comentarios": "node scripts/verificar-comentarios.mjs",
     "extensoes:ts": "node scripts/adicionar-extensoes-ts.mjs",
     "test": "vitest run",

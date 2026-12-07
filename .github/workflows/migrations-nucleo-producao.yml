@@ -19,7 +19,7 @@ permissions:
 jobs:
   producao:
     if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: producao
     steps:
