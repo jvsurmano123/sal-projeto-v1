@@ -683,7 +683,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 
 **ENG-109 · Teste determinístico.** Sem `sleep`/espera fixa, sem depender da hora real, da ordem de execução ou da rede externa. Relógio e ids injetados (ENG-023); e2e espera por estado visível, não por tempo.
 - Por quê: teste instável faz o time ignorar o vermelho.
-- Como verificar: (alvo) lint proíbe `waitForTimeout` e `setTimeout` em testes; teste que falha de forma intermitente vira issue com prioridade alta e é colocado em quarentena no mesmo dia.
+- Como verificar: (alvo) lint proíbe `waitForTimeout` e `setTimeout` em testes; teste que falha de forma intermitente vira ticket no Traycer com prioridade alta e é colocado em quarentena no mesmo dia.
 
 **ENG-110 · O que não testar.** Não se escreve teste para: internals do shadcn/Radix ou de bibliotecas; tipos (o `tsc` cobre); getters e mapeamentos triviais; snapshot do DOM inteiro (proibido, quebra por qualquer coisa); detalhes de implementação (nome de função privada, número de renderizações).
 - Por quê: teste que não pega bug custa revisão e manutenção.
@@ -765,7 +765,7 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 <uma ou duas frases, linguagem simples>
 
 ## Por quê
-Closes #N · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no Paper: <link>)
+Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no Paper)
 
 ## Onde focar na revisão
 <arquivos ou commits com regra de negócio e telas que o dono deve ler; o resto fica com o revisor-agente>
@@ -799,9 +799,9 @@ Closes #N · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (prancheta aprovada no P
 - Como verificar: configuração do repositório.
 
 
-**ENG-139 · Toda tarefa é uma issue, e o PR a fecha.** O trabalho da Central nasce como **tarefa** (issue com o modelo `.github/ISSUE_TEMPLATE/tarefa.yml`), ligada a um **épico** e a um **marco**; uma tarefa vira **um PR**, e o PR traz `Closes #N` da tarefa na descrição. Como o backlog funciona (marcos, épicos, rótulos, status, planejamento em ondas e como um agente pega uma tarefa): [`backlog-e-tarefas.md`](backlog-e-tarefas.md).
-- Por quê: o dono acompanha o andamento pelo quadro, e cada PR aponta para o critério de aceite que precisa cumprir.
-- Como verificar: revisão recusa PR sem `Closes #N`; (alvo) modelo de PR com a linha `Closes #N` (ENG-134).
+**ENG-139 · Toda tarefa é um ticket no Traycer, e o PR o cita.** O trabalho da Central nasce como **ticket** num épico do Traycer (brief → Core Flows → plano técnico → tickets); um ticket vira **um PR**, e a descrição do PR traz o título do ticket e as decisões cobertas. O GitHub guarda só código, PRs e CI: não se abrem issues. Como o fluxo funciona: [`backlog-e-tarefas.md`](backlog-e-tarefas.md).
+- Por quê: o dono acompanha o andamento pelo épico no Traycer, e cada PR aponta para o critério de aceite que precisa cumprir.
+- Como verificar: revisão recusa PR sem o ticket do Traycer e as decisões citadas (ENG-134).
 ---
 
 ## 11. Definição de Pronto (DoD)
@@ -1112,7 +1112,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
-| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em issue e `Closes #N` |
+| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer e `Closes #N` |
 | 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
 | 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
