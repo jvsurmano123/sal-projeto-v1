@@ -1,12 +1,14 @@
 # CI · como o pipeline roda e o que bloqueia
 
-Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). O passo comum de preparo (pnpm, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml), usado por todos os jobs menos `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
+Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). O passo comum de preparo (pnpm, Node 22 com cache e `pnpm install --frozen-lockfile`) está em [`.github/actions/preparo`](../../.github/actions/preparo/action.yml). Ele é usado pelos jobs que instalam dependências com pnpm; não por `mudancas` nem `edge-functions` (que não usam Node/pnpm), e não pelo `banco`, que mantém o `pnpm install` explícito porque um teste de contrato do CI confere a ordem `install → banco:subir → banco:testar → banco:tipos:conferir → banco:derrubar`.
 
 ## Onde cada job roda
 
 O repositório é **público**, então todos os jobs rodam em `ubuntu-24.04`, em paralelo e sem custo de minutos. Pinned em 24.04 porque o `ubuntu-latest` já aponta para 26.04 e o Playwright 1.59.1 não instala o Chromium lá (`Playwright does not support chromium on ubuntu26.04-x64`).
 
 O `banco` também roda no hosted: o runner `[self-hosted, vps-central]` está **offline**, e o `ubuntu-24.04` tem Docker para o Supabase local dentro do limite de 10 min do contrato (ENG-121, `supabaseLocalEnxuto.test.ts`). O `vps-central` segue como **fallback**: basta trocar o `runs-on` de volta quando ele estiver no ar, que as imagens ficam em cache na VPS.
+
+Os dois workflows de produção também saíram da VPS (#463): [`migrations-nucleo-producao.yml`](../../.github/workflows/migrations-nucleo-producao.yml) e [`fumaca-central.yml`](../../.github/workflows/fumaca-central.yml) rodam em `ubuntu-24.04`, mantendo o environment protegido `producao`, os segredos e a aprovação do dono. A migration só roda na `main`, por `workflow_dispatch`, e o padrão é `plano` (somente leitura); `aplicar` é decisão do dono.
 
 | Job | Runner | Quando | O que roda | Bloqueante |
 | --- | --- | --- | --- | --- |
@@ -23,9 +25,9 @@ O `banco` também roda no hosted: o runner `[self-hosted, vps-central]` está **
 | `central-acesso` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
 | `banco` | `ubuntu-24.04` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
 
-A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da #451, que traz o `--coverage` e o piso junto.
+A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da **#462**, que traz o `--coverage` e o piso. O #451 está fechado e entregou só `packages/dominio` (PR #453).
 
-O orçamento de tamanho usa a mesma meta do #450: **≤ 250 KB comprimido** no JS inicial da Central.
+O orçamento de tamanho usa a mesma meta do **#450**, já alinhada lá: **≤ 250 KB gzip** no JS inicial da Central.
 
 ## Por que o CI ficou 5 dias parado
 
@@ -41,28 +43,28 @@ Para reativar o workflow (se ele for desligado de novo):
 gh workflow enable CI
 ```
 
-## Tempo medido (run 47847311467, tudo em paralelo)
+## Tempo medido (run 47849479781, tudo em paralelo)
 
 | Job | Tempo |
 | --- | --- |
-| `qualidade` | 4m46 |
-| `testes-pacotes` | 2m31 |
-| `testes` | 2m27 |
-| `central-acesso` | 2m19 |
-| `banco` | 1m46 |
-| `storybook` | 1m18 |
-| `build` | 1m12 |
-| `central-pwa` | 49s |
-| `edge-functions` | 34s |
-| `arquitetura` | 19s |
-| `tamanho` | 12s |
-| `mudancas` | 8s |
+| `testes` | 3m25 |
+| `qualidade` | 3m26 |
+| `testes-pacotes` | 2m27 |
+| `banco` | 2m22 |
+| `central-acesso` | 1m38 |
+| `storybook` | 1m27 |
+| `build` | 1m10 |
+| `central-pwa` | 53s |
+| `edge-functions` | 29s |
+| `arquitetura` | 21s |
+| `mudancas` | 14s |
+| `tamanho` | 7s |
 
-O run inteiro fechou em **4m57**, sem fila: todos os 12 jobs começaram em até 11 segundos. Antes, na VPS com um job por vez, o mesmo conjunto levava **~34 minutos** (run 47835365499: `qualidade` 9m16, `testes` 5m15, `testes-pacotes` 5m10, `banco` 2m38, `build` 2m26, `central-acesso` 2m21, `storybook` 1m11, `arquitetura` 57s, `central-pwa` 47s, `edge-functions` 33s, `tamanho` 16s, `mudancas` 11s).
+O run inteiro fechou em **3m48**, sem fila: os 12 jobs começaram em até 22 segundos. Antes, na VPS com um job por vez, o mesmo conjunto levava **~34 minutos** (run 47835365499: `qualidade` 9m16, `testes` 5m15, `testes-pacotes` 5m10, `banco` 2m38, `build` 2m26, `central-acesso` 2m21, `storybook` 1m11, `arquitetura` 57s, `central-pwa` 47s, `edge-functions` 33s, `tamanho` 16s, `mudancas` 11s).
 
 ## Proteção da `main`
 
-Com o repositório público, a proteção de branch está disponível (antes dava `403: Upgrade to GitHub Pro or make this repository public`). Ela **ainda não foi ativada**: a `main` só fica verde depois do #456 (lint/formato), do #450 (build do PWA e bundle ≤ 250 KB) e dos jobs de arquitetura, Storybook e acesso, que têm vermelhos próprios.
+Com o repositório público, a proteção de branch está disponível (antes dava `403: Upgrade to GitHub Pro or make this repository public`). Ela **ainda não foi ativada**: a `main` só fica verde depois do **#456** (lint/formato), do **#450** (build do PWA e bundle ≤ 250 KB gzip), do **#457** (30 violações da ADR 0010) e do **#458** (Storybook e AAL2 do `central-acesso`, PR #461).
 
 Quando estiver tudo verde, o passo do dono/orquestrador é:
 
@@ -90,7 +92,7 @@ gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
 
 - `pnpm lint:central`: 13 erros em `apps/central/.../importacaoDePastos.test.ts` e em `supabase/functions/` (`any`, `max-lines`, `max-params`, `crypto.randomUUID`, `require-await`, parâmetro booleano) — #456.
 - `pnpm formatar:conferir`: 18 arquivos fora do Prettier — #456.
-- `pnpm arquitetura`: `tela-nao-ve-plataforma` em `AprovacaoDoDocumento.tsx` e um ciclo em `packages/aplicacao/src/campo/servidor/`.
+- `pnpm arquitetura`: 30 violações da ADR 0010 — `tela-nao-ve-plataforma` em `AprovacaoDoDocumento.tsx`, ciclos em `packages/aplicacao/src/campo/servidor/` e em `apps/central/src/plataforma/supabase/nucleo/`, `function-usa-composicao` e `dados-so-le-pela-leitura` (#457).
 - `pnpm --filter @central/app build`: Workbox recusa o `index-*.js` de 2,61 MB (limite de precache de 2 MiB) — #450.
-- `central-acesso`: `AAL2 required to enroll a new factor` no seed do Auth local.
-- `storybook`: falha de `getElementError` nas histórias com axe.
+- `central-acesso`: `AAL2 required to enroll a new factor` — é a **corrida de inscrição do TOTP** entre `leituraDoNucleo` e `leituraDoRebanho` no mesmo usuário, provada no PR #461 (#458).
+- `storybook`: `getElementError` em `TileDaGrade` e `RodapeDoFormulario`, mais `color-contrast` e `landmark-unique` nas histórias de `BarraDoDocumento` (#458, PR #461).
