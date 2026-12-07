@@ -730,11 +730,11 @@ As regras abaixo valem **para qualquer motor** de sincronização; o motor é a 
 - Por quê: a `main` vai para produção (o app atual) e para homologação (Central atrás de flag).
 - Como verificar: proteção de branch; revisão.
 
-**ENG-123 · Sem pular verificação.** Proibido `--no-verify`, `continue-on-error` em passo bloqueante, `test.skip`/`it.only` commitados e **qualquer diretiva para calar verificação**: `eslint-disable` (em qualquer forma), `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` e `deno-lint-ignore`. Se uma regra não serve num caso, muda-se a **configuração** do lint (bloco `files` no `eslint.config.js`), com a justificativa no PR e aprovação do dono (ENG-124).
+**ENG-123 · Sem pular verificação.** Proibido `--no-verify`, `continue-on-error` em passo bloqueante, `test.skip`/`it.only` commitados e **qualquer diretiva para calar verificação**: `eslint-disable` (em qualquer forma), `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` e `deno-lint-ignore`. Se uma regra não serve num caso, muda-se a **configuração** do lint (bloco `files` no `eslint.config.js`), com a justificativa no PR e aprovação do coordenador (ENG-124, D-924).
 - Por quê: verificação pulada é bug adiado; exceção na configuração fica visível e revisada num lugar só.
 - Como verificar: (alvo) lint `no-only-tests`; `linterOptions: { noInlineConfig: true }` no `eslint.config.js` dos caminhos novos; `@typescript-eslint/ban-ts-comment` ligada; `scripts/verificar-comentarios.mjs` (ENG-199) recusa essas diretivas, que são comentários; revisão do `ci.yml`.
 
-**ENG-124 · O CI é código revisado.** Mudança em `.github/workflows/`, `eslint.config.js`, `tsconfig*`, `vitest.config.ts` ou nos limites de cobertura e desempenho exige aprovação do dono, e limite só **sobe** (nunca desce sem decisão registrada).
+**ENG-124 · O CI é código revisado.** Mudança em `.github/workflows/`, `eslint.config.js`, `tsconfig*`, `vitest.config.ts` ou nos limites de cobertura e desempenho exige aprovação do coordenador durante a construção (D-924), e limite só **sobe** (nunca desce sem decisão registrada).
 - Por quê: é a forma mais fácil de "passar" sem cumprir a regra.
 - Como verificar: (alvo) `CODEOWNERS` com o dono nesses caminhos.
 
@@ -902,7 +902,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - Por quê: captura de tela tem compressão, escala e cor alterada.
 - Como verificar: revisão (o PR de tela diz quais nós do Paper foram lidos); ENG-054.
 
-**ENG-164 · Diferença entre código e Paper é bug.** Se a tela codificada difere da prancheta aprovada, é bug, vira ticket de correção no Traycer, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do dono, e depois o código.
+**ENG-164 · Diferença entre código e Paper é bug.** Se a tela codificada difere da prancheta aprovada, é bug, vira ticket de correção no Traycer, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do coordenador durante a construção (D-924), e depois o código.
 - Por quê: uma fonte só (ENG-002).
 - Como verificar: comparação lado a lado no PR (ENG-165, ENG-107).
 
