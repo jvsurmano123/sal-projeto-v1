@@ -180,7 +180,7 @@ Resultados desta rodada (04/12/2026, após o merge da main `a92cfe11`):
 - Integração contra o banco de teste (`central-maxima-teste`, schema `central` já exposto): **7 testes verdes** (`leiturasDaPaginaDoCliente.integracao.test.ts`), com o admin da fazenda do seed.
 - `banco:testar` do zero com a migration nova e a main: todos os cenários SQL verdes (o contador de tabelas foi para 82).
 - Deno: `decidir-sugestao.test.ts` verde; `deno task verificar` ainda acusa 4 erros de tipo em `aprovar-documento/aprovarDocumento.ts` (código da main: `situacao` gerado como `string` e esperado como união), fora da Gestão.
-- Playwright (porta 5190, para não conflitar com a 5180): **3 de 5 perfis passaram** — diretoria, dono e gerente abriram todas as rotas sem erro. Consultor e gestor não entraram porque as contas já têm segundo fator e não há segredo TOTP em `/root/.config/central-teste/contas.json`; o helper do e2e não consegue gerar o código. É bloqueio de credencial, não de código.
+- Playwright (porta 5190, para não conflitar com a 5180): **3 de 5 perfis passaram** — diretoria, dono e gerente abriram todas as rotas sem erro. Consultor e gestor não entraram porque as contas já têm segundo fator e não há segredo TOTP em `$HOME/.config/central-teste/contas.json` (o e2e usa a home do usuário que roda o teste); o helper do e2e não consegue gerar o código. É bloqueio de credencial, não de código.
 - `pnpm exec prettier --check` nos arquivos mexidos: ok.
 - Banco local: derrubado ao final.
 - `decidir-sugestao` é função nova e ainda **não publicada** no banco de teste; a T-264 fica pendente de validação de gravação até a coordenação publicar.

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
 import { PORTA_DE_DESENVOLVIMENTO } from '../../vite.config';
-import { digitarOCodigoDoApp, entrar, ligarOAutenticador } from '../acesso/passos';
+import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 
 const SERRA = '5eed0003-0000-4000-8000-000000000001';
 const ENDERECO_DO_APP = `http://localhost:${String(PORTA_DE_DESENVOLVIMENTO)}`;
@@ -140,12 +140,14 @@ async function entrarCompleto(pagina: Page, email: string) {
   await pagina.waitForLoadState('networkidle');
   await pagina.waitForTimeout(1000);
   for (let passo = 0; passo < 6; passo += 1) {
-    if (await pagina.getByRole('heading', { name: 'Ligar o app autenticador' }).isVisible()) {
-      await ligarOAutenticador(pagina, email);
-    } else if (await pagina.getByRole('heading', { name: 'Segunda confirmação' }).isVisible()) {
-      await digitarOCodigoDoApp(pagina, email);
-    } else if (await pagina.getByRole('heading', { name: 'Antes de começar' }).isVisible()) {
+    const antesDeComecar = pagina.getByRole('heading', { name: 'Antes de começar' });
+    const segundoFator = pagina
+      .getByRole('heading', { name: 'Ligar o app autenticador' })
+      .or(pagina.getByRole('heading', { name: 'Segunda confirmação' }));
+    if (await antesDeComecar.isVisible()) {
       await aceitarOTermo(pagina);
+    } else if (await segundoFator.isVisible()) {
+      await passarPelaSegundaConfirmacao(pagina, email);
     } else {
       return;
     }

@@ -1,9 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { codigoDoAutenticador } from './codigoDoAutenticador';
 
-const ARQUIVO_DOS_SEGREDOS = process.env['CENTRAL_CONTAS_TESTE'] ?? '/root/.config/central-teste/contas.json';
+const ARQUIVO_DOS_SEGREDOS =
+  process.env['CENTRAL_CONTAS_TESTE'] ?? join(homedir(), '.config', 'central-teste', 'contas.json');
 
 function lerSegredos(): Map<string, string> {
   const lidos = new Map<string, string>();
@@ -63,11 +65,19 @@ export async function digitarOCodigoDoApp(pagina: Page, email: string) {
 }
 
 export async function passarPelaSegundaConfirmacao(pagina: Page, email: string) {
-  if (segredos.has(email)) {
-    await digitarOCodigoDoApp(pagina, email);
+  const ligar = pagina.getByRole('heading', { name: 'Ligar o app autenticador' });
+  const confirmar = pagina.getByRole('heading', { name: 'Segunda confirmação' });
+  await expect(ligar.or(confirmar)).toBeVisible();
+  if (await ligar.isVisible()) {
+    await ligarOAutenticador(pagina, email);
     return;
   }
-  await ligarOAutenticador(pagina, email);
+  if (!segredos.has(email)) {
+    throw new Error(
+      `O app autenticador de ${email} já está ligado no banco, mas o segredo não está em ${ARQUIVO_DOS_SEGREDOS}. Re-semeie o banco ou rode o e2e de acesso antes.`,
+    );
+  }
+  await digitarOCodigoDoApp(pagina, email);
 }
 
 export function umCodigoDeReserva(email: string, posicao: number): string {
