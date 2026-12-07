@@ -46,6 +46,7 @@ import {
 } from '@central/aplicacao/testes';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import './telasDeTeste.ts';
 import {
   ligarCasosDeUso,
   ligarPadroesEmMemoria,

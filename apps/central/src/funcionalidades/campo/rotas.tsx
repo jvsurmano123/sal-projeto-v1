@@ -1,18 +1,15 @@
 import type { RouteObject } from 'react-router';
+import { telaSobDemanda } from '../../app/telasSobDemanda.ts';
 import { rotasDoDistribuicao } from './modulos/distribuicao/rotas.tsx';
 import { rotasDoEstoque } from './modulos/estoque/rotas.tsx';
 import { rotasDoRebanho } from './modulos/rebanho/rotas.tsx';
 import { rotasDoRotina } from './modulos/rotina/rotas.tsx';
 import { CascaDoCampo } from './telas/CascaDoCampo.tsx';
 import { PortaoDoCampo } from './telas/PortaoDoCampo.tsx';
-import { TelaCorrigirLancamento } from './telas/TelaCorrigirLancamento.tsx';
-import { TelaEscolherFazenda } from './telas/TelaEscolherFazenda.tsx';
-import { TelaGradeDoCampo } from './telas/TelaGradeDoCampo.tsx';
-import { TelaMenuDoCampo } from './telas/TelaMenuDoCampo.tsx';
-import { TelaPendencias } from './telas/TelaPendencias.tsx';
-import { TelaProntoParaOCampo } from './telas/TelaProntoParaOCampo.tsx';
 
 export const CAMINHO_DO_CAMPO = '/campo';
+
+const BASE = '/src/funcionalidades/campo/telas';
 
 export function rotasDoCampo(): RouteObject[] {
   return [
@@ -20,20 +17,23 @@ export function rotasDoCampo(): RouteObject[] {
       path: CAMINHO_DO_CAMPO,
       element: <PortaoDoCampo />,
       children: [
-        { index: true, element: <TelaEscolherFazenda /> },
+        { index: true, ...telaSobDemanda(`${BASE}/TelaEscolherFazenda.tsx`, 'TelaEscolherFazenda') },
         {
           path: ':fazendaId',
           element: <CascaDoCampo />,
           children: [
-            { index: true, element: <TelaGradeDoCampo /> },
-            { path: 'pronto', element: <TelaProntoParaOCampo /> },
-            { path: 'pendencias', element: <TelaPendencias /> },
-            { path: 'pendencias/:id/corrigir', element: <TelaCorrigirLancamento /> },
-            { path: 'menu', element: <TelaMenuDoCampo /> },
-            ...rotasDoDistribuicao,
-            ...rotasDoEstoque,
-            ...rotasDoRebanho,
-            ...rotasDoRotina,
+            { index: true, ...telaSobDemanda(`${BASE}/TelaGradeDoCampo.tsx`, 'TelaGradeDoCampo') },
+            { path: 'pronto', ...telaSobDemanda(`${BASE}/TelaProntoParaOCampo.tsx`, 'TelaProntoParaOCampo') },
+            { path: 'pendencias', ...telaSobDemanda(`${BASE}/TelaPendencias.tsx`, 'TelaPendencias') },
+            {
+              path: 'pendencias/:id/corrigir',
+              ...telaSobDemanda(`${BASE}/TelaCorrigirLancamento.tsx`, 'TelaCorrigirLancamento'),
+            },
+            { path: 'menu', ...telaSobDemanda(`${BASE}/TelaMenuDoCampo.tsx`, 'TelaMenuDoCampo') },
+            ...rotasDoDistribuicao(),
+            ...rotasDoEstoque(),
+            ...rotasDoRebanho(),
+            ...rotasDoRotina(),
           ],
         },
       ],

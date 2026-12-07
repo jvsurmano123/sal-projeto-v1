@@ -1,8 +1,11 @@
 import type { RouteObject } from 'react-router';
-import { TelaLinhaDoTempo } from './telas/TelaLinhaDoTempo.tsx';
-import { TelaPbc } from './telas/TelaPbc.tsx';
+import { telaSobDemanda } from '../../app/telasSobDemanda.ts';
 
-export const ROTAS_DE_VISAO: RouteObject[] = [
-  { path: 'pbc', element: <TelaPbc /> },
-  { path: 'linha-do-tempo', element: <TelaLinhaDoTempo /> },
-];
+const BASE = '/src/funcionalidades/cliente-visao/telas';
+
+export function rotasDeVisao(): RouteObject[] {
+  return [
+    { path: 'pbc', ...telaSobDemanda(`${BASE}/TelaPbc.tsx`, 'TelaPbc') },
+    { path: 'linha-do-tempo', ...telaSobDemanda(`${BASE}/TelaLinhaDoTempo.tsx`, 'TelaLinhaDoTempo') },
+  ];
+}

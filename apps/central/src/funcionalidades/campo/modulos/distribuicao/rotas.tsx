@@ -1,14 +1,17 @@
 import type { RouteObject } from 'react-router';
-import { TelaBatida } from './TelaBatida.tsx';
-import { TelaListaDeCochos } from './TelaListaDeCochos.tsx';
-import { TelaLancarDistribuicao } from './TelaLancarDistribuicao.tsx';
-import { TelaRetroativo } from './TelaRetroativo.tsx';
-import { TelaRotaDoDia } from './TelaRotaDoDia.tsx';
+import { telaSobDemanda } from '../../../../app/telasSobDemanda.ts';
 
-export const rotasDoDistribuicao: RouteObject[] = [
-  { path: 'distribuicao', element: <TelaListaDeCochos /> },
-  { path: 'distribuicao/rota', element: <TelaRotaDoDia /> },
-  { path: 'distribuicao/retroativo', element: <TelaRetroativo /> },
-  { path: 'distribuicao/:cochoId', element: <TelaLancarDistribuicao /> },
-  { path: 'batida', element: <TelaBatida /> },
-];
+const BASE = '/src/funcionalidades/campo/modulos/distribuicao';
+
+export function rotasDoDistribuicao(): RouteObject[] {
+  return [
+    { path: 'distribuicao', ...telaSobDemanda(`${BASE}/TelaListaDeCochos.tsx`, 'TelaListaDeCochos') },
+    { path: 'distribuicao/rota', ...telaSobDemanda(`${BASE}/TelaRotaDoDia.tsx`, 'TelaRotaDoDia') },
+    { path: 'distribuicao/retroativo', ...telaSobDemanda(`${BASE}/TelaRetroativo.tsx`, 'TelaRetroativo') },
+    {
+      path: 'distribuicao/:cochoId',
+      ...telaSobDemanda(`${BASE}/TelaLancarDistribuicao.tsx`, 'TelaLancarDistribuicao'),
+    },
+    { path: 'batida', ...telaSobDemanda(`${BASE}/TelaBatida.tsx`, 'TelaBatida') },
+  ];
+}

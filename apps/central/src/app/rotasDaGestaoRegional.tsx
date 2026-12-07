@@ -1,36 +1,32 @@
 import type { RouteObject } from 'react-router';
-import { TelaContratos } from '../funcionalidades/administracao';
 import { CAMINHOS_DA_MAXIMA as C } from '../funcionalidades/casca';
-import {
-  TelaAprovacoes,
-  TelaCapacidade,
-  TelaCarteiraDaRegiao,
-  TelaCustoDeIa,
-  TelaDistribuirCarteira,
-  TelaEquipe,
-  TelaMargem,
-  TelaNucleoDaRegiao,
-  TelaRelatorioGerencial,
-  TelaSatisfacao,
-} from '../funcionalidades/gestao-regional';
 import { daArea } from './rotasPorPapel.tsx';
+import { telaSobDemanda } from './telasSobDemanda.ts';
+
+const GESTAO = '/src/funcionalidades/gestao-regional/index.ts';
+const ADMINISTRACAO = '/src/funcionalidades/administracao/index.ts';
+
+function rotasDaGestao(): RouteObject[] {
+  return [
+    { path: C.equipe, ...telaSobDemanda(GESTAO, 'TelaEquipe') },
+    { path: C.carteiraDaRegiao, ...telaSobDemanda(GESTAO, 'TelaCarteiraDaRegiao') },
+    { path: C.nucleoDaRegiao, ...telaSobDemanda(GESTAO, 'TelaNucleoDaRegiao') },
+    { path: C.aprovacoes, ...telaSobDemanda(GESTAO, 'TelaAprovacoes') },
+    { path: C.contratos, ...telaSobDemanda(ADMINISTRACAO, 'TelaContratos') },
+    { path: C.capacidade, ...telaSobDemanda(GESTAO, 'TelaCapacidade') },
+    { path: C.satisfacao, ...telaSobDemanda(GESTAO, 'TelaSatisfacao') },
+    { path: C.distribuir, ...telaSobDemanda(GESTAO, 'TelaDistribuirCarteira') },
+    { path: C.relatorio, ...telaSobDemanda(GESTAO, 'TelaRelatorioGerencial') },
+  ];
+}
+
+function rotasDaDiretoria(): RouteObject[] {
+  return [
+    { path: C.margem, ...telaSobDemanda(GESTAO, 'TelaMargem') },
+    { path: C.custoDeIa, ...telaSobDemanda(GESTAO, 'TelaCustoDeIa') },
+  ];
+}
 
 export function rotasDaGestaoRegional(): RouteObject[] {
-  return [
-    ...daArea('gestao', {
-      [C.equipe]: <TelaEquipe />,
-      [C.carteiraDaRegiao]: <TelaCarteiraDaRegiao />,
-      [C.nucleoDaRegiao]: <TelaNucleoDaRegiao />,
-      [C.aprovacoes]: <TelaAprovacoes />,
-      [C.contratos]: <TelaContratos />,
-      [C.capacidade]: <TelaCapacidade />,
-      [C.satisfacao]: <TelaSatisfacao />,
-      [C.distribuir]: <TelaDistribuirCarteira />,
-      [C.relatorio]: <TelaRelatorioGerencial />,
-    }),
-    ...daArea('diretoria', {
-      [C.margem]: <TelaMargem />,
-      [C.custoDeIa]: <TelaCustoDeIa />,
-    }),
-  ];
+  return [daArea('gestao', rotasDaGestao()), daArea('diretoria', rotasDaDiretoria())];
 }

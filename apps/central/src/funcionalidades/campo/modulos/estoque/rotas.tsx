@@ -1,10 +1,12 @@
 import type { RouteObject } from 'react-router';
-import { FormularioDeBaixa } from './FormularioDeBaixa.tsx';
-import { FormularioDeContagem } from './FormularioDeContagem.tsx';
-import { FormularioDeEntrada } from './FormularioDeEntrada.tsx';
+import { telaSobDemanda } from '../../../../app/telasSobDemanda.ts';
 
-export const rotasDoEstoque: RouteObject[] = [
-  { path: 'estoque', element: <FormularioDeEntrada /> },
-  { path: 'estoque/baixa', element: <FormularioDeBaixa /> },
-  { path: 'estoque/contagem', element: <FormularioDeContagem /> },
-];
+const BASE = '/src/funcionalidades/campo/modulos/estoque';
+
+export function rotasDoEstoque(): RouteObject[] {
+  return [
+    { path: 'estoque', ...telaSobDemanda(`${BASE}/FormularioDeEntrada.tsx`, 'FormularioDeEntrada') },
+    { path: 'estoque/baixa', ...telaSobDemanda(`${BASE}/FormularioDeBaixa.tsx`, 'FormularioDeBaixa') },
+    { path: 'estoque/contagem', ...telaSobDemanda(`${BASE}/FormularioDeContagem.tsx`, 'FormularioDeContagem') },
+  ];
+}

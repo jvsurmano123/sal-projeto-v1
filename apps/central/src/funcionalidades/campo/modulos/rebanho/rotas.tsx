@@ -1,20 +1,26 @@
 import type { RouteObject } from 'react-router';
-import { TelaCompraVendaAbate } from './TelaCompraVendaAbate.tsx';
-import { TelaDesmama } from './TelaDesmama.tsx';
-import { TelaMorte } from './TelaMorte.tsx';
-import { TelaNascimento } from './TelaNascimento.tsx';
-import { TelaPesagem } from './TelaPesagem.tsx';
-import { TelaRebanho } from './TelaRebanho.tsx';
-import { TelaAprovarAlocacao } from './transferencia/TelaAprovarAlocacao.tsx';
-import { TelaTransferencia } from './transferencia/TelaTransferencia.tsx';
+import { telaSobDemanda } from '../../../../app/telasSobDemanda.ts';
 
-export const rotasDoRebanho: RouteObject[] = [
-  { path: 'rebanho', element: <TelaRebanho /> },
-  { path: 'rebanho/nascimento', element: <TelaNascimento /> },
-  { path: 'rebanho/morte', element: <TelaMorte /> },
-  { path: 'rebanho/transferencia', element: <TelaTransferencia /> },
-  { path: 'rebanho/transferencias', element: <TelaAprovarAlocacao /> },
-  { path: 'rebanho/pesagem', element: <TelaPesagem /> },
-  { path: 'rebanho/compra-venda-abate', element: <TelaCompraVendaAbate /> },
-  { path: 'rebanho/desmama', element: <TelaDesmama /> },
-];
+const BASE = '/src/funcionalidades/campo/modulos/rebanho';
+
+export function rotasDoRebanho(): RouteObject[] {
+  return [
+    { path: 'rebanho', ...telaSobDemanda(`${BASE}/TelaRebanho.tsx`, 'TelaRebanho') },
+    { path: 'rebanho/nascimento', ...telaSobDemanda(`${BASE}/TelaNascimento.tsx`, 'TelaNascimento') },
+    { path: 'rebanho/morte', ...telaSobDemanda(`${BASE}/TelaMorte.tsx`, 'TelaMorte') },
+    {
+      path: 'rebanho/transferencia',
+      ...telaSobDemanda(`${BASE}/transferencia/TelaTransferencia.tsx`, 'TelaTransferencia'),
+    },
+    {
+      path: 'rebanho/transferencias',
+      ...telaSobDemanda(`${BASE}/transferencia/TelaAprovarAlocacao.tsx`, 'TelaAprovarAlocacao'),
+    },
+    { path: 'rebanho/pesagem', ...telaSobDemanda(`${BASE}/TelaPesagem.tsx`, 'TelaPesagem') },
+    {
+      path: 'rebanho/compra-venda-abate',
+      ...telaSobDemanda(`${BASE}/TelaCompraVendaAbate.tsx`, 'TelaCompraVendaAbate'),
+    },
+    { path: 'rebanho/desmama', ...telaSobDemanda(`${BASE}/TelaDesmama.tsx`, 'TelaDesmama') },
+  ];
+}

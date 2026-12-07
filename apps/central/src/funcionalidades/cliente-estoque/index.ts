@@ -1,1 +1,1 @@
-export { ROTAS_DE_ESTOQUE } from './rotas.tsx';
+export { rotasDeEstoque } from './rotas.tsx';
