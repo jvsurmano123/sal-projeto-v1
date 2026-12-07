@@ -1,4 +1,4 @@
-import { esquemaDaSugestaoDecidida, type SugestaoDecidida } from '@central/contratos';
+import type { SugestaoDecidida } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
 import type { ComandoDeDecidirSugestaoNoServidor, ErroDaSugestao, ServidorDasSugestoes } from '../sugestoes.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
@@ -13,16 +13,14 @@ function erroDaRpc(codigo: string | undefined): ErroDaSugestao {
 function decidir(cliente: ClienteDoServidor) {
   return async (comando: ComandoDeDecidirSugestaoNoServidor): Promise<Resultado<SugestaoDecidida, ErroDaSugestao>> => {
     const { sugestaoId, decisao, motivo, autorId } = comando;
-    const { data, error } = await cliente.rpc('decidir_sugestao', {
+    const resposta = await cliente.rpc('decidir_sugestao', {
       p_sugestao_id: sugestaoId,
       p_decisao: decisao,
       p_motivo: motivo ?? '',
       p_autor_id: autorId,
     });
-    if (error !== null) return falha(erroDaRpc(error.code));
-    const candidata: unknown = Array.isArray(data) ? data[0] : data;
-    const validada = esquemaDaSugestaoDecidida.safeParse(candidata);
-    return validada.success ? sucesso(validada.data) : falha({ codigo: 'falha_no_servidor' });
+    if (resposta.error !== null) return falha(erroDaRpc(resposta.error.code));
+    return sucesso({ id: resposta.data.id, versao: resposta.data.versao });
   };
 }
 

@@ -177,6 +177,7 @@ export function comporAprovacaoDoDocumento(
   });
 }
 
+export { geradorDeIdDoServidor } from './adaptadores/ids.ts';
 export {
   comporDocumentoDoCliente,
   comporDocumentosDoCliente,

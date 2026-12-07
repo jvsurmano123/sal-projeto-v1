@@ -1,4 +1,3 @@
-import { lerLotacao, lerPlanejamentoForrageiro } from '@central/aplicacao';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import { criarLeitorDaVersaoVigenteSupabase } from './documentoDoNucleoSupabase.ts';
@@ -17,7 +16,7 @@ import {
   type LeitorDaFazenda,
 } from './leitoresDoNucleoSupabase.ts';
 import { relogioDoServidor } from './relogio.ts';
-import { criarRepositorioDaLotacaoSupabase, type RecalcularLotacao } from './repositorioDaLotacaoSupabase.ts';
+import { criarRepositorioDaLotacaoSupabase } from './repositorioDaLotacaoSupabase.ts';
 import { criarRepositorioDoPanSupabase } from './repositorioDoPanSupabase.ts';
 import { criarRepositorioDoCalendarioSanitarioSupabase } from './repositorioDoCalendarioSanitarioSupabase.ts';
 import { criarRepositorioDoPlanoDeTratosSupabase } from './repositorioDoPlanoDeTratosSupabase.ts';
@@ -25,13 +24,10 @@ import {
   criarLeitorDoCadastroDoCalendarioSupabase,
   criarLeitorDoCadastroDoPlanoDeTratosSupabase,
 } from './leitoresDoCadastroDosPlanosSupabase.ts';
-import {
-  criarRepositorioDoPlanejamentoForrageiroSupabase,
-  type RecalcularPlanejamentoForrageiro,
-} from './repositorioDoPlanejamentoForrageiroSupabase.ts';
+import { criarRepositorioDoPlanejamentoForrageiroSupabase } from './repositorioDoPlanejamentoForrageiroSupabase.ts';
 import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from '../documentosDoNucleo.ts';
 import type { ServidorDoDocumentoDoCliente } from '../documentoDoCliente.ts';
-import { RecalculoRecusado } from '../errosDaGravacao.ts';
+import { recalcularLotacao, recalcularPlanejamento } from '../recalculoDosDocumentos.ts';
 
 function lerOCalculoDoNucleo(cliente: ClienteDoServidor) {
   return {
@@ -43,26 +39,6 @@ function lerOCalculoDoNucleo(cliente: ClienteDoServidor) {
 }
 
 type CalculoDoNucleo = ReturnType<typeof lerOCalculoDoNucleo>;
-
-function recalcularLotacao(calculo: CalculoDoNucleo): RecalcularLotacao {
-  return async (fazenda, entrada) => {
-    const lotacao = await lerLotacao(calculo, { fazenda, epoca: entrada.epoca });
-    if (!lotacao.ok) throw new RecalculoRecusado(lotacao.erro);
-    return { lotacao: lotacao.valor, recomendacao: entrada.recomendacao };
-  };
-}
-
-function recalcularPlanejamento(calculo: CalculoDoNucleo): RecalcularPlanejamentoForrageiro {
-  return async (fazenda, ano, entrada) => {
-    const planejamento = await lerPlanejamentoForrageiro(calculo, {
-      fazenda,
-      ano,
-      premissasInformadas: entrada.premissas,
-    });
-    if (!planejamento.ok) throw new RecalculoRecusado(planejamento.erro);
-    return { planejamento: planejamento.valor, recomendacao: entrada.recomendacao };
-  };
-}
 
 type BaseDosDocumentos = {
   readonly cliente: ClienteDoServidor;

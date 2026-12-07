@@ -65,9 +65,14 @@ function situacaoDa(lido: {
   readonly documento: DocumentoLido;
   readonly versao: VersaoLida;
 }): Pick<EntregaDaTelaDeDocumentos, 'situacao' | 'textoDaSituacao' | 'entregueEm'> {
-  const idsDoDocumento = lido.linhas.versoes.filter((linha) => linha.documento_id === lido.documento.id).map((linha) => linha.id);
+  const idsDoDocumento = lido.linhas.versoes
+    .filter((linha) => linha.documento_id === lido.documento.id)
+    .map((linha) => linha.id);
   const substituida = lido.linhas.entregas.some(
-    (outra) => outra.id !== lido.entrega.id && idsDoDocumento.includes(outra.documento_versao_id) && outra.entregue_em > lido.entrega.entregue_em,
+    (outra) =>
+      outra.id !== lido.entrega.id &&
+      idsDoDocumento.includes(outra.documento_versao_id) &&
+      outra.entregue_em > lido.entrega.entregue_em,
   );
   const mudou = !substituida && lido.documento.versao_publicada_id !== lido.versao.id;
   const entregueEm = diaCurto(diaNoFuso(lido.entrega.entregue_em, lido.linhas.fuso));

@@ -27,9 +27,21 @@ type Contexto = {
   readonly categorias: ReadonlyMap<string, string>;
 };
 
-async function carregarContexto(cliente: ClienteSupabase, fazendaId: string, ano: number): Promise<Resultado<Contexto, FalhaDeConexao>> {
+async function carregarContexto(
+  cliente: ClienteSupabase,
+  fazendaId: string,
+  ano: number,
+): Promise<Resultado<Contexto, FalhaDeConexao>> {
   const [documento, reais, insumos, categorias] = await Promise.all([
-    cliente.from('documento').select('versao_publicada_id').eq('fazenda_id', fazendaId).eq('tipo', 'pan').eq('ano', ano).order('criado_em', { ascending: false }).limit(1).maybeSingle(),
+    cliente
+      .from('documento')
+      .select('versao_publicada_id')
+      .eq('fazenda_id', fazendaId)
+      .eq('tipo', 'pan')
+      .eq('ano', ano)
+      .order('criado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
     cliente.from('insumo_fazenda').select('prazo_entrega_dias').eq('fazenda_id', fazendaId).eq('ativo', true),
     cliente.from('categoria_animal').select('id, nome'),
@@ -67,9 +79,20 @@ async function carregarLinhas(
   const { fazendaId, versao } = pedido;
   const numeros = pedido.meses.map((mes) => mes.numero);
   const [itens, rebanho, suplementos, saldos, custos] = await Promise.all([
-    cliente.from('pan_item').select('categoria_id, mes, g_cab_dia, suplemento_id').eq('documento_versao_id', versao).in('mes', numeros),
-    cliente.from('pan_rebanho_planejado').select('categoria_id, mes, cabecas').eq('documento_versao_id', versao).in('mes', numeros),
-    cliente.from('pan_suplemento').select('suplemento_id, peso_saco_kg, suplemento (nome)').eq('documento_versao_id', versao),
+    cliente
+      .from('pan_item')
+      .select('categoria_id, mes, g_cab_dia, suplemento_id')
+      .eq('documento_versao_id', versao)
+      .in('mes', numeros),
+    cliente
+      .from('pan_rebanho_planejado')
+      .select('categoria_id, mes, cabecas')
+      .eq('documento_versao_id', versao)
+      .in('mes', numeros),
+    cliente
+      .from('pan_suplemento')
+      .select('suplemento_id, peso_saco_kg, suplemento (nome)')
+      .eq('documento_versao_id', versao),
     cliente.from('estoque_saldo').select('suplemento_id, sacos').eq('fazenda_id', fazendaId),
     pedido.modoDosReais === 'ver'
       ? cliente.from('pan_suplemento_custo').select('suplemento_id, custo_kg').eq('documento_versao_id', versao)

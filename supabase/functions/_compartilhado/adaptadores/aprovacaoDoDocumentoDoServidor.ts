@@ -73,7 +73,7 @@ async function marcarRequerAprovacao(
   return atualizado.error === null ? sucesso(null) : falha(falhaNaFuncao('defeito', { codigo: 'falha_no_servidor' }));
 }
 
-async function aprovacaoPendente(
+async function lerAprovacaoPendente(
   cliente: ClienteDoServidor,
   fazendaId: string,
   versaoId: string,
@@ -94,7 +94,7 @@ async function solicitar(
   ids: GeradorDeId,
   pedido: PedidoDeSolicitacao,
 ): Promise<Resultado<AprovacaoGravada, FalhaNaFuncao>> {
-  const pendente = await aprovacaoPendente(cliente, pedido.pedido.fazendaId, pedido.versaoId);
+  const pendente = await lerAprovacaoPendente(cliente, pedido.pedido.fazendaId, pedido.versaoId);
   if (!pendente.ok) return pendente;
   if (pendente.valor !== null) return sucesso(daLinha(pendente.valor));
   const criada = await cliente
@@ -117,7 +117,7 @@ async function decidir(
   cliente: ClienteDoServidor,
   pedido: PedidoDeDecisao,
 ): Promise<Resultado<AprovacaoGravada, FalhaNaFuncao>> {
-  const pendente = await aprovacaoPendente(cliente, pedido.pedido.fazendaId, pedido.versaoId);
+  const pendente = await lerAprovacaoPendente(cliente, pedido.pedido.fazendaId, pedido.versaoId);
   if (!pendente.ok) return pendente;
   if (pendente.valor === null) return falha(falhaNaFuncao('regra', { codigo: 'sem_aprovacao_pendente' }));
   const decisao = pedido.pedido.acao === 'aprovar' ? 'aprovada' : 'devolvida';

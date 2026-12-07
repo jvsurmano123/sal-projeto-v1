@@ -36,7 +36,9 @@ type Dependencias = {
 async function lerDoPan(
   cliente: ClienteSupabase,
   pedido: PedidoDeComplementos,
-): Promise<Resultado<Pick<ComplementosDoPbc, 'itensDoPan' | 'rebanhoPlanejado' | 'suplementosDoPan' | 'custos'>, FalhaDeConexao>> {
+): Promise<
+  Resultado<Pick<ComplementosDoPbc, 'itensDoPan' | 'rebanhoPlanejado' | 'suplementosDoPan' | 'custos'>, FalhaDeConexao>
+> {
   const { versaoDoPan, mes } = pedido;
   if (versaoDoPan === null) return sucesso({ itensDoPan: [], rebanhoPlanejado: [], suplementosDoPan: [], custos: [] });
   const [itensDoPan, rebanhoPlanejado, suplementosDoPan, custos] = await Promise.all([
