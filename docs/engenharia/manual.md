@@ -818,7 +818,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - [ ] Atrás da flag do bloco (ENG-017).
 - [ ] Testes de componente dos estados + e2e do fluxo principal.
 - [ ] Dentro do orçamento de desempenho (ENG-185).
-- [ ] Capturas lado a lado com o Paper no PR: celular e PC, claro e escuro (ENG-107, ENG-165); aprovação do dono.
+- [ ] Capturas lado a lado com o Paper no PR: celular e PC, claro e escuro (ENG-107, ENG-165); aprovação do coordenador (D-924, ENG-135).
 
 **ENG-141 · Regra de negócio.**
 - [ ] Decisão D-xxx citada; dúvidas viraram pergunta ao dono antes do código.
@@ -826,7 +826,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - [ ] Função pura, `Resultado` para erros de regra, sem dependência de plataforma (ENG-011, ENG-023, ENG-024).
 - [ ] `VERSAO_REGRA` atualizada se a saída mudou (ENG-027).
 - [ ] Termos do glossário; glossário atualizado se nasceu termo novo.
-- [ ] Aprovação do dono (D-736).
+- [ ] Aprovação do coordenador (D-924, ENG-135).
 
 **ENG-142 · Migration.**
 - [ ] Um assunto, sem comentário (o porquê no nome do arquivo e no PR), só para frente (ENG-070, ENG-199).
@@ -1112,7 +1112,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
-| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR |
+| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão por agente revisor independente · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR |
 | 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
 | 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
