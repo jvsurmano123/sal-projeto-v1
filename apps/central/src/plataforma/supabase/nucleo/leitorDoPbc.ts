@@ -25,14 +25,18 @@ const COLUNAS_DA_ENTREGA =
   'entregue_em, documento_versao!entrega_documento_versao_id_fk (numero, documento!documento_versao_documento_id_fk (tipo, ano))';
 
 type Dependencias = DependenciasDoPbc & { readonly lerFuso: ReturnType<typeof criarLeitorDoFuso> };
-type Cabecalho = Pick<
-  BaseDoPbc,
-  'fazenda' | 'consultora' | 'categorias' | 'versaoDoPan' | 'aparelhos' | 'reais'
->;
+type Cabecalho = Pick<BaseDoPbc, 'fazenda' | 'consultora' | 'categorias' | 'versaoDoPan' | 'aparelhos' | 'reais'>;
 type Movimento = Pick<BaseDoPbc, 'distribuicoes' | 'rebanhoEventos' | 'acoes' | 'alertas' | 'entregas'>;
 
-async function lerFazenda(cliente: ClienteSupabase, fazendaId: string): Promise<Resultado<LinhaDaFazenda, FalhaDeConexao>> {
-  const lida = await cliente.from('fazenda').select('nome, cliente_id, cliente (nome)').eq('id', fazendaId).maybeSingle();
+async function lerFazenda(
+  cliente: ClienteSupabase,
+  fazendaId: string,
+): Promise<Resultado<LinhaDaFazenda, FalhaDeConexao>> {
+  const lida = await cliente
+    .from('fazenda')
+    .select('nome, cliente_id, cliente (nome)')
+    .eq('id', fazendaId)
+    .maybeSingle();
   if (lida.error !== null) return falha(falhaDaConsulta(lida.status));
   if (lida.data === null) return falha({ codigo: 'falha_no_servidor' });
   return sucesso(lida.data);
@@ -47,9 +51,24 @@ async function carregarCabecalho(
   if (!fazendaLida.ok) return fazendaLida;
   const fazenda = fazendaLida.valor;
   const [atribuicao, categorias, documento, aparelhos, reais] = await Promise.all([
-    cliente.from('atribuicao_cliente').select('usuario (nome)').eq('cliente_id', fazenda.cliente_id).is('fim', null).order('inicio', { ascending: false }).limit(1).maybeSingle(),
+    cliente
+      .from('atribuicao_cliente')
+      .select('usuario (nome)')
+      .eq('cliente_id', fazenda.cliente_id)
+      .is('fim', null)
+      .order('inicio', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     cliente.from('categoria_animal').select('codigo, nome'),
-    cliente.from('documento').select('versao_publicada_id').eq('fazenda_id', fazendaId).eq('tipo', 'pan').eq('ano', ano).order('criado_em', { ascending: false }).limit(1).maybeSingle(),
+    cliente
+      .from('documento')
+      .select('versao_publicada_id')
+      .eq('fazenda_id', fazendaId)
+      .eq('tipo', 'pan')
+      .eq('ano', ano)
+      .order('criado_em', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     cliente.from('aparelho').select('pendentes').eq('fazenda_id', fazendaId),
     cliente.rpc('ve_valores_em_reais', { p_fazenda_id: fazendaId }),
   ]);
@@ -58,7 +77,8 @@ async function carregarCabecalho(
   const documentos: ReadonlyArray<LinhaDoDocumento> = documento.data === null ? [] : [documento.data];
   return sucesso({
     fazenda,
-    consultora: nomeDoObjeto(atribuicao.data === null ? null : Reflect.get(atribuicao.data, 'usuario')) ?? 'Equipe Máxima',
+    consultora:
+      nomeDoObjeto(atribuicao.data === null ? null : Reflect.get(atribuicao.data, 'usuario')) ?? 'Equipe Máxima',
     categorias: categorias.data ?? [],
     versaoDoPan: documentos[0]?.versao_publicada_id ?? null,
     aparelhos: aparelhos.data ?? [],
@@ -73,8 +93,20 @@ async function carregarMovimento(
   periodo: PeriodoDasConsultas,
 ): Promise<Resultado<Movimento, FalhaDeConexao>> {
   const [distribuicoes, rebanhoEventos, acoes, alertas, entregas] = await Promise.all([
-    cliente.from('evento').select(COLUNAS_DO_EVENTO).eq('fazenda_id', periodo.fazendaId).eq('tipo', 'distribuicao').in('situacao', ['aceito', 'em_revisao']).gte('dia_fato', periodo.inicio30),
-    cliente.from('evento').select(COLUNAS_DO_EVENTO).eq('fazenda_id', periodo.fazendaId).in('tipo', TIPOS_DO_REBANHO).in('situacao', ['aceito', 'em_revisao']).gte('dia_fato', periodo.inicio365),
+    cliente
+      .from('evento')
+      .select(COLUNAS_DO_EVENTO)
+      .eq('fazenda_id', periodo.fazendaId)
+      .eq('tipo', 'distribuicao')
+      .in('situacao', ['aceito', 'em_revisao'])
+      .gte('dia_fato', periodo.inicio30),
+    cliente
+      .from('evento')
+      .select(COLUNAS_DO_EVENTO)
+      .eq('fazenda_id', periodo.fazendaId)
+      .in('tipo', TIPOS_DO_REBANHO)
+      .in('situacao', ['aceito', 'em_revisao'])
+      .gte('dia_fato', periodo.inicio365),
     cliente.from('acao_do_plano').select('prazo, situacao').eq('fazenda_id', periodo.fazendaId),
     cliente.from('alerta_da_fazenda').select('gravidade, situacao').eq('fazenda_id', periodo.fazendaId),
     cliente.from('entrega').select(COLUNAS_DA_ENTREGA).eq('fazenda_id', periodo.fazendaId).limit(4),
@@ -92,13 +124,19 @@ async function carregarMovimento(
   });
 }
 
-async function carregarBase({ cliente, relogio, lerFuso }: Dependencias, fazendaId: string): Promise<Resultado<BaseDoPbc, FalhaDeConexao>> {
+async function carregarBase(
+  { cliente, relogio, lerFuso }: Dependencias,
+  fazendaId: string,
+): Promise<Resultado<BaseDoPbc, FalhaDeConexao>> {
   const hojeIso = await lerHojeDaFazenda(relogio, lerFuso, fazendaId);
   if (hojeIso === null) return falha({ codigo: 'falha_no_servidor' });
   const ano = Number(hojeIso.slice(0, 4));
   const [cabecalho, movimento] = await Promise.all([
     carregarCabecalho({ cliente, relogio, lerFuso }, fazendaId, ano),
-    carregarMovimento({ cliente, relogio, lerFuso }, { fazendaId, inicio30: diasAntes(hojeIso, 30), inicio365: diasAntes(hojeIso, 365) }),
+    carregarMovimento(
+      { cliente, relogio, lerFuso },
+      { fazendaId, inicio30: diasAntes(hojeIso, 30), inicio365: diasAntes(hojeIso, 365) },
+    ),
   ]);
   if (!cabecalho.ok) return cabecalho;
   if (!movimento.ok) return movimento;

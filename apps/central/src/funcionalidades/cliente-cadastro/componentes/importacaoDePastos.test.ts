@@ -49,8 +49,14 @@ describe('T-283 · importação de pastos', () => {
     const lido = lerImportacao('pastos.kml', KML);
     expect(lido.ok).toBe(true);
     if (!lido.ok) return;
-    const anel = lido.valor[0]?.geometria.coordinates;
-    expect(Array.isArray(anel) && anel[0]?.length).toBe(4);
+    expect(lido.valor[0]?.geometria.coordinates).toEqual([
+      [
+        [-51.9, -14.2],
+        [-51.8, -14.2],
+        [-51.8, -14.1],
+        [-51.9, -14.2],
+      ],
+    ]);
   });
 
   it('KMZ fica indisponível e nome sem correspondência não cria pasto', () => {

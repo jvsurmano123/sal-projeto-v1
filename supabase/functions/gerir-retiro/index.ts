@@ -6,4 +6,6 @@ import { servirFuncao } from '../_compartilhado/servir.ts';
 import { definirGerirRetiro } from './gerirRetiro.ts';
 
 const ambiente = lerAmbienteDoServidor();
-servirFuncao(definirGerirRetiro(comporRetiros(ambiente), criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente))));
+servirFuncao(
+  definirGerirRetiro(comporRetiros(ambiente), criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente))),
+);
