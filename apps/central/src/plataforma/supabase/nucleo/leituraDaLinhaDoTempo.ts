@@ -11,7 +11,6 @@ import {
   type EventoLido,
   type VisitaLida,
 } from './linhaDoTempoDaFazenda.ts';
-
 const COLUNAS_DO_EVENTO = 'id, tipo, dia_fato, registrado_em, autor_id, payload';
 const COLUNAS_DA_VISITA = 'id, dia, hora, objetivo, consultor_id, situacao';
 const COLUNAS_DA_ACAO = 'id, titulo, feita_em, validada_em, situacao';

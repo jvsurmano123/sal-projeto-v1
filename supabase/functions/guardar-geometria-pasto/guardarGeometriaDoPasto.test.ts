@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sucesso } from '@central/dominio';
-import type { ServidorDaGeometria } from '../_compartilhado/adaptadores/geometriaDoPastoDoServidor.ts';
+import type { ServidorDaGeometria } from '../_compartilhado/geometriaDoPasto.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirGuardarGeometriaDoPasto } from './guardarGeometriaDoPasto.ts';
 

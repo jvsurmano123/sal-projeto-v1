@@ -1,17 +1,8 @@
 import type { RetiroGravado } from '@central/contratos';
 import { falha, sucesso, type Resultado } from '@central/dominio';
+import type { ErroDoRetiro, PedidoDoRetiroNoServidor, ServidorDosRetiros } from '../retiros.ts';
 import { criarClienteDoServidor, type ClienteDoServidor } from './clienteDoServidor.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './ambiente.ts';
-
-export type ErroDoRetiro = { readonly codigo: 'sem_permissao' } | { readonly codigo: 'falha_no_servidor' };
-
-export type PedidoDoRetiroNoServidor =
-  | { readonly tipo: 'criar'; readonly id: string; readonly fazendaId: string; readonly nome: string }
-  | { readonly tipo: 'inativar'; readonly id: string; readonly fazendaId: string };
-
-export type ServidorDosRetiros = {
-  readonly executar: (pedido: PedidoDoRetiroNoServidor) => Promise<Resultado<RetiroGravado, ErroDoRetiro>>;
-};
 
 function executar(cliente: ClienteDoServidor) {
   return async (pedido: PedidoDoRetiroNoServidor): Promise<Resultado<RetiroGravado, ErroDoRetiro>> => {

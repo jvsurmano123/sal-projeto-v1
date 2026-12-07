@@ -1,26 +1,13 @@
 import { criarArquivoDeEntregasSupabase } from './adaptadores/arquivoDeEntregasSupabase.ts';
 import { lerAmbienteDoServidor, type AmbienteDoServidor } from './adaptadores/ambiente.ts';
-import { criarClienteDoServidor, type ClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
+import { criarClienteDoServidor } from './adaptadores/clienteDoServidor.ts';
 import { criarConsultaDoSegundoFatorSupabase } from './adaptadores/consultaDoSegundoFatorSupabase.ts';
-import { criarLeitorDaVersaoVigenteSupabase } from './adaptadores/documentoDoNucleoSupabase.ts';
 import { escreverLogNoConsole } from './adaptadores/escritorDeLogNoConsole.ts';
 import { geradorDeIdDoServidor, novoIdDeRequisicao } from './adaptadores/ids.ts';
 import { criarLeitorDoPadraoDoPastoSupabase } from './adaptadores/leitorDoPadraoDoPastoSupabase.ts';
 import { criarLeitorDoUsuarioSupabase } from './adaptadores/leitorDoUsuarioSupabase.ts';
-import { criarServidorDoDocumentoDoCliente } from './adaptadores/documentoDoClienteSupabase.ts';
 import { criarLeitorDaVersaoParaEntregaSupabase } from './adaptadores/leitorDaVersaoParaEntregaSupabase.ts';
-import {
-  criarLeitorDeNutricaoSupabase,
-  criarLeitorDePadroesVigentesSupabase,
-  criarLeitorDoRebanhoAtualSupabase,
-} from './adaptadores/leitoresDaNutricaoSupabase.ts';
-import {
-  criarLeitorDaFazendaSupabase,
-  criarLeitorDePadroesSupabase,
-  criarLeitorDePastagemSupabase,
-  criarLeitorDeRebanhoSupabase,
-  type LeitorDaFazenda,
-} from './adaptadores/leitoresDoNucleoSupabase.ts';
+import { criarLeitorDePastagemSupabase, criarLeitorDeRebanhoSupabase } from './adaptadores/leitoresDoNucleoSupabase.ts';
 import { geradorDoPdfDaEntrega } from './adaptadores/pdf-da-entrega/geradorDoPdfDaEntrega.ts';
 import { agoraEmMsDoServidor, relogioDoServidor } from './adaptadores/relogio.ts';
 import { criarRegistroDaConclusaoDaRevisaoSupabase } from './adaptadores/registroDaConclusaoDaRevisaoSupabase.ts';
@@ -35,15 +22,6 @@ import {
   criarRepositorioDoPadraoDeManejoSupabase,
   lerDocumentoDoPadraoDeManejo,
 } from './adaptadores/repositorioDoPadraoDeManejoSupabase.ts';
-import {
-  criarLeitorDoCadastroDoCalendarioSupabase,
-  criarLeitorDoCadastroDoPlanoDeTratosSupabase,
-} from './adaptadores/leitoresDoCadastroDosPlanosSupabase.ts';
-import { criarRepositorioDaLotacaoSupabase } from './adaptadores/repositorioDaLotacaoSupabase.ts';
-import { criarRepositorioDoPlanejamentoForrageiroSupabase } from './adaptadores/repositorioDoPlanejamentoForrageiroSupabase.ts';
-import { criarRepositorioDoPanSupabase } from './adaptadores/repositorioDoPanSupabase.ts';
-import { criarRepositorioDoCalendarioSanitarioSupabase } from './adaptadores/repositorioDoCalendarioSanitarioSupabase.ts';
-import { criarRepositorioDoPlanoDeTratosSupabase } from './adaptadores/repositorioDoPlanoDeTratosSupabase.ts';
 import { criarVerificadorDeSessaoSupabase } from './adaptadores/verificadorDeSessaoSupabase.ts';
 import {
   criarLeitorDosRetirosSupabase,
@@ -52,11 +30,14 @@ import {
 import { ligarCadastroDosPastos, type ServidorDoCadastroDosPastos } from './cadastroDosPastos.ts';
 import { ligarCasosDeUsoDoCadastroDoNucleo, type ServidorDoCadastroDoNucleo } from './cadastroDoNucleo.ts';
 import { ligarEntregasDeDocumentos, type ServidorDasEntregas } from './entregasDeDocumentos.ts';
-import { ligarCasosDeUsoDosDocumentosDoNucleo, type ServidorDosDocumentosDoNucleo } from './documentosDoNucleo.ts';
-import type { ServidorDoDocumentoDoCliente } from './documentoDoCliente.ts';
-import { recalcularLotacao, recalcularPlanejamento } from './recalculoDosDocumentos.ts';
 import { ligarLancamentosDoCampo, type ServidorDosLancamentos } from './lancamentosDoCampo.ts';
 import { ligarFichasDoCampo, type ServidorDasFichas } from './fichasDoCampo.ts';
+import { ligarAprovacaoDoDocumento, type ServidorDaAprovacao } from './aprovacaoDoDocumento.ts';
+import { criarDependenciasDaAprovacao } from './adaptadores/aprovacaoDoDocumentoDoServidor.ts';
+import { gerarPdfDaFichaDaBatida } from './adaptadores/pdf-da-entrega/fichaDaBatida.ts';
+import { comporGeometriaDoPasto } from './adaptadores/geometriaDoPastoDoServidor.ts';
+import { comporRetiros } from './adaptadores/retirosDoServidor.ts';
+import { comporSugestoes } from './adaptadores/sugestoesDoServidor.ts';
 import { ligarFotosDoCampo, type ServidorDasFotos } from './fotosDoCampo.ts';
 import { criarFotosDoCampoSupabase } from './adaptadores/fotosDoCampoSupabase.ts';
 import { criarRepositorioDosLancamentosSupabase } from './adaptadores/repositorioDosLancamentosSupabase.ts';
@@ -148,79 +129,6 @@ export function comporCadastroDosPastos(
   });
 }
 
-function lerOCalculoDoNucleo(cliente: ClienteDoServidor) {
-  return {
-    pastagem: criarLeitorDePastagemSupabase(cliente),
-    padroes: criarLeitorDePadroesSupabase(cliente),
-    rebanho: criarLeitorDeRebanhoSupabase(cliente),
-    relogio: relogioDoServidor,
-  };
-}
-
-type CalculoDoNucleo = ReturnType<typeof lerOCalculoDoNucleo>;
-
-type BaseDosDocumentos = {
-  readonly cliente: ClienteDoServidor;
-  readonly calculo: CalculoDoNucleo;
-  readonly lerFazenda: LeitorDaFazenda;
-};
-
-function repositoriosDoAutor({ cliente, calculo, lerFazenda }: BaseDosDocumentos, autorId: string) {
-  return {
-    lotacoes: criarRepositorioDaLotacaoSupabase(cliente, autorId, {
-      lerFazenda,
-      recalcular: recalcularLotacao(calculo),
-    }),
-    planejamentos: criarRepositorioDoPlanejamentoForrageiroSupabase(cliente, autorId, {
-      lerFazenda,
-      recalcular: recalcularPlanejamento(calculo),
-    }),
-    pans: criarRepositorioDoPanSupabase(cliente, autorId),
-    calendarios: criarRepositorioDoCalendarioSanitarioSupabase(cliente, autorId),
-    planosDeTratos: criarRepositorioDoPlanoDeTratosSupabase(cliente, autorId),
-  };
-}
-
-export function comporDocumentosDoCliente(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
-  return {
-    cliente: criarClienteDoServidor(ambiente),
-    servidor: comporDocumentosDoNucleo(ambiente),
-    relogio: relogioDoServidor,
-  };
-}
-
-export function comporDocumentoDoCliente(
-  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
-): ServidorDoDocumentoDoCliente {
-  return criarServidorDoDocumentoDoCliente(criarClienteDoServidor(ambiente));
-}
-
-export function comporDocumentosDoNucleo(
-  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
-): ServidorDosDocumentosDoNucleo {
-  const cliente = criarClienteDoServidor(ambiente);
-  const calculo = lerOCalculoDoNucleo(cliente);
-  const lerFazenda = criarLeitorDaFazendaSupabase(cliente);
-  const nutricao = {
-    nutricao: criarLeitorDeNutricaoSupabase(cliente),
-    rebanhoAtual: criarLeitorDoRebanhoAtualSupabase(cliente),
-    padroesVigentes: criarLeitorDePadroesVigentesSupabase(cliente),
-    cadastroDoCalendario: criarLeitorDoCadastroDoCalendarioSupabase(cliente),
-    cadastroDosTratos: criarLeitorDoCadastroDoPlanoDeTratosSupabase(cliente),
-  };
-  return {
-    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
-    lerFazenda,
-    lerVersaoVigente: criarLeitorDaVersaoVigenteSupabase(cliente),
-    casosDeUsoDoAutor: (autorId) =>
-      ligarCasosDeUsoDosDocumentosDoNucleo({
-        ...calculo,
-        ...nutricao,
-        ...repositoriosDoAutor({ cliente, calculo, lerFazenda }, autorId),
-      }),
-  };
-}
-
 export function comporEntregas(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasEntregas {
   const cliente = criarClienteDoServidor(ambiente);
   return ligarEntregasDeDocumentos(criarLeitorDoUsuarioSupabase(cliente), {
@@ -248,9 +156,33 @@ export function comporFotosDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoS
 }
 
 export function comporFichasDoCampo(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()): ServidorDasFichas {
-  return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)));
+  return ligarFichasDoCampo(criarLeitorDoUsuarioSupabase(criarClienteDoServidor(ambiente)), gerarPdfDaFichaDaBatida);
 }
-export { geradorDeIdDoServidor } from './adaptadores/ids.ts';
+
+export function comporGerirRetiro(ambiente: AmbienteDoServidor = lerAmbienteDoServidor()) {
+  const cliente = criarClienteDoServidor(ambiente);
+  return {
+    retiros: comporRetiros(ambiente),
+    lerUsuarioParaAutorizar: criarLeitorDoUsuarioSupabase(cliente),
+  };
+}
+
+export function comporAprovacaoDoDocumento(
+  ambiente: AmbienteDoServidor = lerAmbienteDoServidor(),
+): ServidorDaAprovacao {
+  const cliente = criarClienteDoServidor(ambiente);
+  return ligarAprovacaoDoDocumento(criarLeitorDoUsuarioSupabase(cliente), {
+    ...criarDependenciasDaAprovacao(cliente, geradorDeIdDoServidor),
+    relogio: relogioDoServidor,
+  });
+}
+
+export {
+  comporDocumentoDoCliente,
+  comporDocumentosDoCliente,
+  comporDocumentosDoNucleo,
+} from './adaptadores/composicaoDosDocumentos.ts';
+export { comporGeometriaDoPasto, comporRetiros, comporSugestoes };
 export { comporGestao } from './adaptadores/gestaoDoServidor.ts';
 export { comporConvites, comporServidorPublico } from './adaptadores/convitesDoServidor.ts';
 export { comporConsultor } from './adaptadores/consultorDoServidor.ts';

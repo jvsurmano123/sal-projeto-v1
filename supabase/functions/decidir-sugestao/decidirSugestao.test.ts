@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { sucesso } from '@central/dominio';
-import type { ServidorDasSugestoes } from '../_compartilhado/adaptadores/sugestoesDoServidor.ts';
+import type { ServidorDasSugestoes } from '../_compartilhado/sugestoes.ts';
 import { chamarFuncao } from '../_compartilhado/testes/padroesEmMemoria.ts';
 import { definirDecidirSugestao } from './decidirSugestao.ts';
 
