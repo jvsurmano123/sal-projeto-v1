@@ -20,10 +20,10 @@ env:
   VITE_SUPABASE_ANON_KEY: dummy
   VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
 
-# O repositório é público: os jobs rodam em ubuntu-24.04 (o `ubuntu-latest` já é 26.04 e o Playwright
-# 1.59 não instala o Chromium lá), em paralelo. Só o `banco` fica em
-# [self-hosted, vps-central], que tem as imagens do Supabase local em cache e o limite de 10 min (ENG-121);
-# o runner da VPS é o fallback documentado em docs/ci/README.md. Os jobs de área só rodam quando a área muda.
+# O repositório é público: todos os jobs rodam em ubuntu-24.04 (o `ubuntu-latest` já é 26.04 e o Playwright
+# 1.59 não instala o Chromium lá), em paralelo. O runner [self-hosted, vps-central] fica como fallback
+# documentado em docs/ci/README.md; ele está offline e o `banco` roda no hosted com Docker (limite de 10 min).
+# Os jobs de área só rodam quando a área muda.
 # O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
 # E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o `central-pwa` cobre o app da Central).
 jobs:
@@ -214,7 +214,7 @@ jobs:
   banco:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: [self-hosted, vps-central]
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-banco

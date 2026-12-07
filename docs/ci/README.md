@@ -4,9 +4,9 @@ Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). 
 
 ## Onde cada job roda
 
-O repositório é **público**, então os jobs rodam em `ubuntu-24.04`, em paralelo e sem custo de minutos. Pinned em 24.04 porque o `ubuntu-latest` já aponta para 26.04 e o Playwright 1.59.1 não instala o Chromium lá (`Playwright does not support chromium on ubuntu26.04-x64`). Só o `banco` fica em `[self-hosted, vps-central]`: ele sobe o Supabase local (Docker) e tem `timeout-minutes: 10` por contrato (ENG-121, `supabaseLocalEnxuto.test.ts`); na VPS as imagens estão em cache e o job fecha em ~2m30, enquanto no hosted o primeiro `supabase start` puxa as imagens e estoura o limite.
+O repositório é **público**, então todos os jobs rodam em `ubuntu-24.04`, em paralelo e sem custo de minutos. Pinned em 24.04 porque o `ubuntu-latest` já aponta para 26.04 e o Playwright 1.59.1 não instala o Chromium lá (`Playwright does not support chromium on ubuntu26.04-x64`).
 
-O `vps-central` segue como **fallback**: se o hosted falhar ou a conta mudar de plano, basta trocar `runs-on` dos jobs de volta.
+O `banco` também roda no hosted: o runner `[self-hosted, vps-central]` está **offline**, e o `ubuntu-24.04` tem Docker para o Supabase local dentro do limite de 10 min do contrato (ENG-121, `supabaseLocalEnxuto.test.ts`). O `vps-central` segue como **fallback**: basta trocar o `runs-on` de volta quando ele estiver no ar, que as imagens ficam em cache na VPS.
 
 | Job | Runner | Quando | O que roda | Bloqueante |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ O `vps-central` segue como **fallback**: se o hosted falhar ou a conta mudar de 
 | `central-pwa` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA (Chromium com `--with-deps`) | sim |
 | `storybook` | `ubuntu-24.04` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
 | `central-acesso` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
-| `banco` | `[self-hosted, vps-central]` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
+| `banco` | `ubuntu-24.04` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
 
 A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da #451, que traz o `--coverage` e o piso junto.
 
