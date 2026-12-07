@@ -20,9 +20,10 @@ env:
   VITE_SUPABASE_ANON_KEY: dummy
   VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
 
-# Os passos rápidos rodam em ubuntu-latest, em paralelo. Banco e acesso usam o runner da VPS,
-# que tem as imagens do Supabase local e as portas reservadas para o CI.
-# E2E (Playwright, `pnpm test:e2e:pwa`) NÃO roda aqui de propósito: exige build + navegador.
+# Tudo roda em [self-hosted, vps-central]: o repositório é privado e o GitHub-hosted está bloqueado
+# por cobrança (`spending limit`). Os gates sempre rodam; os jobs de área só rodam quando a área muda,
+# para não gastar a VPS à toa. O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
+# E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o `central-pwa` cobre o app da Central).
 jobs:
   mudancas:
     runs-on: [self-hosted, vps-central]
@@ -51,12 +52,19 @@ jobs:
               - 'packages/ui/**'
             banco:
               - 'supabase/**'
-              - 'scripts/**'
+              - 'scripts/banco.sh'
+              - 'scripts/semear-banco.mjs'
+              - 'scripts/semear-app-atual.mjs'
+              - 'scripts/importar-app-atual.mjs'
+              - 'scripts/importar-app-atual/**'
+              - 'scripts/conferir-importacao.mjs'
+              - 'scripts/testar-importacao-app-atual.sh'
               - 'packages/contratos/**'
             functions:
               - 'supabase/functions/**'
             ci:
               - '.github/workflows/**'
+              - '.github/actions/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -65,6 +73,7 @@ jobs:
               - '.dependency-cruiser.json'
 
   qualidade:
+    needs: mudancas
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 15
     steps:
@@ -83,6 +92,7 @@ jobs:
         run: pnpm exec tsc -b
 
   testes:
+    needs: mudancas
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 15
     steps:
@@ -92,6 +102,7 @@ jobs:
         run: pnpm exec vitest run --coverage --maxWorkers=2 --testTimeout=60000
 
   testes-pacotes:
+    needs: mudancas
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 15
     steps:
@@ -105,6 +116,7 @@ jobs:
         run: pnpm --filter @central/app test
 
   build:
+    needs: mudancas
     runs-on: [self-hosted, vps-central]
     timeout-minutes: 20
     steps:
@@ -116,8 +128,29 @@ jobs:
         run: pnpm verificar:bundle
       - name: Build do PWA da Central
         run: pnpm --filter @central/app build
+      - name: Guardar o build da Central para o orçamento de tamanho
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: central-dist
+          path: apps/central/dist
+          if-no-files-found: error
+
+  tamanho:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: [self-hosted, vps-central]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with:
+          name: central-dist
+          path: apps/central/dist
       - name: JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185)
-        run: pnpm verificar:tamanho
+        run: node scripts/verificar-tamanho.mjs
 
   arquitetura:
     needs: mudancas
@@ -231,10 +264,7 @@ jobs:
       CENTRAL_BANCO_DESLOCAMENTO: '2000'
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparo
       - name: Derrubar sobra de execução anterior do banco do CI
         run: pnpm banco:derrubar
       - name: Subir o Supabase local enxuto
