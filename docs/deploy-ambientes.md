@@ -84,7 +84,7 @@ histórico que a CLI usa.
 
 | Segredo | Valor |
 | --- | --- |
-| `PRODUCAO_BANCO_URL` | Conexão do **Session pooler** do projeto de produção (painel do Supabase > Connect): `postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`. O runner da VPS não alcança o host direto `db.<ref>.supabase.co`, que é só IPv6 |
+| `PRODUCAO_BANCO_URL` | Conexão do **Session pooler** do projeto de produção (painel do Supabase > Connect): `postgresql://postgres.<ref>:<senha>@aws-0-<região>.pooler.supabase.com:5432/postgres`. Os runners do GitHub não têm IPv6; por isso o Session pooler |
 | `FUMACA_EMAIL` | E-mail de uma conta da equipe Máxima usada só para o teste de fumaça, com ao menos uma fazenda na carteira |
 | `FUMACA_SENHA` | Senha dessa conta |
 | `FUMACA_SEGREDO_TOTP` | A chave do app autenticador dessa conta (o texto de "Não consegue ler? Digite esta chave no app", em base32), guardada no momento de ligar o 2FA |

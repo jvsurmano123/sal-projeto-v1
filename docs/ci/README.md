@@ -6,9 +6,11 @@ Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). 
 
 O repositório é **público**, então todos os jobs rodam em `ubuntu-24.04`, em paralelo e sem custo de minutos. Pinned em 24.04 porque o `ubuntu-latest` já aponta para 26.04 e o Playwright 1.59.1 não instala o Chromium lá (`Playwright does not support chromium on ubuntu26.04-x64`).
 
-O `banco` também roda no hosted: o runner `[self-hosted, vps-central]` está **offline**, e o `ubuntu-24.04` tem Docker para o Supabase local dentro do limite de 10 min do contrato (ENG-121, `supabaseLocalEnxuto.test.ts`). O `vps-central` segue como **fallback**: basta trocar o `runs-on` de volta quando ele estiver no ar, que as imagens ficam em cache na VPS.
+O `banco` também roda no hosted: o runner `[self-hosted, vps-central]` está **offline**, e o `ubuntu-24.04` tem Docker para o Supabase local dentro do limite de 10 min do contrato (ENG-121, `supabaseLocalEnxuto.test.ts`).
 
-Os dois workflows de produção também saíram da VPS (#463): [`migrations-nucleo-producao.yml`](../../.github/workflows/migrations-nucleo-producao.yml) e [`fumaca-central.yml`](../../.github/workflows/fumaca-central.yml) rodam em `ubuntu-24.04`, mantendo o environment protegido `producao`, os segredos e a aprovação do dono. A migration só roda na `main`, por `workflow_dispatch`, e o padrão é `plano` (somente leitura); `aplicar` é decisão do dono.
+PR de fork exige aprovação para todo colaborador externo (configurado em 07/12). Mesmo assim, voltar para o runner self-hosted só para jobs que não rodam PR de fork: a VPS guarda os worktrees, os agentes e os `.env`.
+
+Os dois workflows de produção também saíram da VPS (#463): [`migrations-nucleo-producao.yml`](../../.github/workflows/migrations-nucleo-producao.yml) e [`fumaca-central.yml`](../../.github/workflows/fumaca-central.yml) rodam em `ubuntu-24.04`. O environment `producao` existe e exige aprovação do dono, só a partir da `main`; os segredos de produção (`PRODUCAO_BANCO_URL` etc.) ainda não foram cadastrados e vão no environment, nunca no repositório. Enquanto não estiverem, os dois workflows de produção recusam ou falham e **não devem ser disparados**. A migration só roda na `main`, por `workflow_dispatch`, e o padrão é `plano` (somente leitura); `aplicar` é decisão do dono.
 
 | Job | Runner | Quando | O que roda | Bloqueante |
 | --- | --- | --- | --- | --- |
@@ -90,7 +92,7 @@ gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
 
 ## Vermelhos que o CI passou a mostrar (fora do escopo deste PR)
 
-- `pnpm lint:central` e `pnpm formatar:conferir`: **verdes** desde o #456 (PR #459); os 4 testes do #453 que ficaram fora do Prettier foram formatados no #454.
+- `pnpm lint:central` e `pnpm formatar:conferir`: **verdes na `main` a partir do #454**, que formata os 4 testes do #453 que o #456 (PR #459) deixou fora do Prettier.
 - `pnpm arquitetura`: 30 violações da ADR 0010 — `tela-nao-ve-plataforma` em `AprovacaoDoDocumento.tsx`, ciclos em `packages/aplicacao/src/campo/servidor/` e em `apps/central/src/plataforma/supabase/nucleo/`, `function-usa-composicao` e `dados-so-le-pela-leitura` (#457).
 - `pnpm --filter @central/app build`: Workbox recusa o `index-*.js` de 2,61 MB (limite de precache de 2 MiB) — #450.
 - `central-acesso`: `AAL2 required to enroll a new factor` — é a **corrida de inscrição do TOTP** entre `leituraDoNucleo` e `leituraDoRebanho` no mesmo usuário, provada no PR #461 (#458).
