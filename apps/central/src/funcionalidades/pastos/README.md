@@ -2,7 +2,7 @@
 
 Lista de pastos por retiro (T-230, sem mapa) e cadastro e ajuste do pasto (T-231), na aba **Pastos** da página da fazenda (D-841). Tarefa #349, épico #306. Atrás da flag `VITE_FLAG_NUCLEO` (ENG-017).
 
-## Telas e pranchetas (Paper, página 06 · Cliente · Pastagem, diário `nucleo-311.md`)
+## Telas e pranchetas (Paper, página 06 · Cliente · Pastagem)
 
 | Arquivo                | Rota                                   | Prancheta                                                 | O que mostra                                                                                                                                                                                                                                                                                                                    |
 | ---------------------- | -------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

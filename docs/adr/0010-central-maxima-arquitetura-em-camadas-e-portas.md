@@ -1,7 +1,7 @@
 # ADR 0010 · Central Máxima: arquitetura em camadas, portas e adaptadores
 
 > Autor: Arquiteto · Data: 01/12/2026 · Status: **aceita** pelo dono em 01/12/2026 (D-899, D-900)
-> Decisões de origem: D-704, D-705, D-713, D-718, D-720, D-722, D-730, D-734, D-899, D-900 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-704, D-705, D-713, D-718, D-720, D-722, D-730, D-734, D-899, D-900 no registro de decisões de produto (mantido no Traycer)
 > Completa a [ADR 0006](0006-central-maxima-nucleo-de-dominio-compartilhado.md) (núcleo puro) e se apoia nas ADRs [0007](0007-central-maxima-livro-de-eventos.md) (livro de eventos), [0008](0008-central-maxima-sincronizacao-offline.md) (offline) e [0009](0009-central-maxima-modelo-de-acesso.md) (acesso). As regras verificáveis estão no [manual de engenharia](../engenharia/manual.md), seções 2.3, 2.4 e 4.1 (ENG-210 a ENG-233) e ENG-199.
 
 ## Contexto

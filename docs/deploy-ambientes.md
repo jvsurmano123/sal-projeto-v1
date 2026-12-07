@@ -134,7 +134,7 @@ referenciados pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual se
 | Tirar a Central do ar por completo | Vercel > projeto da Central > Settings > Domains: remover o domínio (ou pausar o projeto). Em seguida, tirar `central` dos **Exposed schemas**: a API deixa de servir o núcleo na hora, sem apagar dado |
 | Uma migration falhou no `aplicar` | Ela foi desfeita inteira (transação) e não entrou no histórico; as anteriores ficaram aplicadas e registradas. O resumo da execução diz qual falhou. Corrigir com uma **migration nova** (nunca editar a antiga), passar pelo CI e rodar o workflow de novo |
 | Migration aplicada com efeito errado | Só para frente (ENG-070): migration nova que corrige, pelo mesmo workflow. Migration destrutiva (apagar tabela ou schema do núcleo) exige o plano de volta no PR e a aprovação do dono |
-| Desistir do núcleo antes de ter dado real | Migration nova que apaga os schemas `central`, `seguranca` e `migracao` e remove as versões do núcleo de `supabase_migrations.schema_migrations`, aprovada pelo dono e aplicada pelo workflow. Antes dela, dump dos três schemas (`pg_dump --schema=central --schema=seguranca --schema=migracao`, pelo Session pooler, como em `docs/specs/0001-limpeza-backups-e-baseline/design.md`, §3.1) |
+| Desistir do núcleo antes de ter dado real | Migration nova que apaga os schemas `central`, `seguranca` e `migracao` e remove as versões do núcleo de `supabase_migrations.schema_migrations`, aprovada pelo dono e aplicada pelo workflow. Antes dela, dump dos três schemas (`pg_dump --schema=central --schema=seguranca --schema=migracao`, pelo Session pooler, com a conexão como em `PRODUCAO_BANCO_URL` e a senha só por variável de ambiente, nunca em argumento) |
 
 ## Observações
 

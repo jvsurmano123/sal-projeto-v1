@@ -1,7 +1,7 @@
 # ADR 0007 · Central Máxima: livro de eventos para rebanho, estoque e consumo
 
 > Autor: Arquiteto · Data: 27/11/2026 · Status: **aceita** pelo dono em 27/11/2026
-> Decisões de origem: D-062, D-093, D-206, D-216, D-335 a D-337, D-707 a D-710, D-730 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-062, D-093, D-206, D-216, D-335 a D-337, D-707 a D-710, D-730 no registro de decisões de produto (mantido no Traycer)
 
 ## Contexto
 No Sal, o lote guarda só o valor atual de pasto, categoria, suplemento e peso. Mudar um desses valores reescreve o passado, e o g/cab/dia por categoria e a projeção de rebanho ficam frágeis (seção 23 do registro). A Central precisa de:

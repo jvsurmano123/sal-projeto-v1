@@ -104,7 +104,7 @@ Ao fechar uma tarefa, o coordenador confere as tarefas que dependiam dela e pass
 
 ## 8. Núcleo · 15 dias
 
-> Decisão D-910 (01/12/2026). Metodologia: [spec 0005](../specs/0005-metodologia-manejo-pastagem/metodologia.md) (D-911 a D-918). Regra do PAN e do balanço por época: [spec 0006](../specs/0006-planejamento-alimentar/regra.md) (propostas revisáveis). Dados: [`backlog/nucleo.json`](backlog/nucleo.json).
+> Decisão D-910 (01/12/2026). Metodologia: spec 0005, no Traycer (D-911 a D-918). Regra do PAN e do balanço por época: spec 0006, no Traycer (propostas revisáveis). Dados: [`backlog/nucleo.json`](backlog/nucleo.json).
 
 ### 8.1 Épicos e tarefas
 

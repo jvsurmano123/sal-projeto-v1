@@ -2,7 +2,7 @@
 
 > Dono: @jvsurmano123 · Versão 1.1 · 01/12/2026 (camadas e portas, código limpo e código sem comentários: D-899, D-900) · Status: **proposta para aprovação do dono**
 > Vale para **todo código novo da Central** (pacotes `packages/*`, `apps/central`, `supabase/functions`, migrations do schema `central`), escrito por agentes ou por pessoas. No código legado (o app atual em `src/`) vale a **regra do escoteiro** (D-735): o arquivo que for alterado sai mais limpo do que entrou; o resto é desligado no dia D.
-> Base: [`AGENTS.md`](../../AGENTS.md), [`DESIGN.md`](../../DESIGN.md), [`GLOSSARY.md`](../../GLOSSARY.md), [ADR 0005](../adr/0005-central-maxima-reconstrucao-no-monorepo.md) a [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md), [registro de decisões](../produto/central-maxima/decisoes-de-produto.md) (seção 27, D-724, D-736, D-800, D-844), [modelo de dados](../specs/0003-modelo-de-dados-central/modelo.md) e [inventário de telas](../produto/central-maxima/inventario-de-telas.md).
+> Base: [`AGENTS.md`](../../AGENTS.md), [`DESIGN.md`](../../DESIGN.md), [`GLOSSARY.md`](../../GLOSSARY.md), [ADR 0005](../adr/0005-central-maxima-reconstrucao-no-monorepo.md) a [ADR 0010](../adr/0010-central-maxima-arquitetura-em-camadas-e-portas.md), registro de decisões no Traycer (seção 27, D-724, D-736, D-800, D-844), modelo de dados (as migrations em `supabase/migrations`) e inventário de telas (no Traycer).
 > Checklist para colar no PR: [`checklist-revisao.md`](checklist-revisao.md).
 
 ---
