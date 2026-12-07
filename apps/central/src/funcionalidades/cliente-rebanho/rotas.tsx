@@ -1,18 +1,16 @@
 import type { RouteObject } from 'react-router';
-import { TelaComprasEVendas } from './telas/TelaComprasEVendas.tsx';
-import { TelaDoLote } from './telas/TelaDoLote.tsx';
-import { TelaHistoricos } from './telas/TelaHistoricos.tsx';
-import { TelaLotes } from './telas/TelaLotes.tsx';
-import { TelaLotesEmMassa } from './telas/TelaLotesEmMassa.tsx';
-import { TelaLotesEncerrados } from './telas/TelaLotesEncerrados.tsx';
-import { TelaProjecao } from './telas/TelaProjecao.tsx';
+import { telaSobDemanda } from '../../app/telasSobDemanda.ts';
 
-export const ROTAS_DE_REBANHO: RouteObject[] = [
-  { path: 'lotes', element: <TelaLotes /> },
-  { path: 'lotes/:loteId', element: <TelaDoLote /> },
-  { path: 'projecao-de-rebanho', element: <TelaProjecao /> },
-  { path: 'lotes-encerrados', element: <TelaLotesEncerrados /> },
-  { path: 'lotes-em-massa', element: <TelaLotesEmMassa /> },
-  { path: 'historicos-do-rebanho', element: <TelaHistoricos /> },
-  { path: 'compras-e-vendas', element: <TelaComprasEVendas /> },
-];
+const BASE = '/src/funcionalidades/cliente-rebanho/telas';
+
+export function rotasDeRebanho(): RouteObject[] {
+  return [
+    { path: 'lotes', ...telaSobDemanda(`${BASE}/TelaLotes.tsx`, 'TelaLotes') },
+    { path: 'lotes/:loteId', ...telaSobDemanda(`${BASE}/TelaDoLote.tsx`, 'TelaDoLote') },
+    { path: 'projecao-de-rebanho', ...telaSobDemanda(`${BASE}/TelaProjecao.tsx`, 'TelaProjecao') },
+    { path: 'lotes-encerrados', ...telaSobDemanda(`${BASE}/TelaLotesEncerrados.tsx`, 'TelaLotesEncerrados') },
+    { path: 'lotes-em-massa', ...telaSobDemanda(`${BASE}/TelaLotesEmMassa.tsx`, 'TelaLotesEmMassa') },
+    { path: 'historicos-do-rebanho', ...telaSobDemanda(`${BASE}/TelaHistoricos.tsx`, 'TelaHistoricos') },
+    { path: 'compras-e-vendas', ...telaSobDemanda(`${BASE}/TelaComprasEVendas.tsx`, 'TelaComprasEVendas') },
+  ];
+}
