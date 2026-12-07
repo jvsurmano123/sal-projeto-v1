@@ -1055,3 +1055,16 @@ Rodada de 01/12/2026. O dono quer o núcleo da Central pronto em 15 dias e mando
 Dúvidas menores das telas (#311, #312, #325) seguem as propostas dos diários `nucleo-311.md`, `nucleo-312.md` e `nucleo-325.md` até o dono dizer o contrário.
 | D-923 | **Telas do núcleo aprovadas** (páginas 05, 06, 07 e 09 do Paper, diários `nucleo-311/312/325`). |
 | D-924 | **O dono delega todas as aprovações durante a construção**: regra de negócio, telas, mudanças de CI/configuração (ENG-124) e revisão (D-736) são decididas e aprovadas pelo coordenador, com CI verde e revisão de agente. Dúvidas menores seguem a proposta documentada no PR/diário. **O dono valida o produto pronto no fim** (tarefa #358). Ajusta D-736, D-800 e ENG-124 enquanto durar a construção do núcleo. |
+
+## 41. Reconciliação do backlog e decisões de 07/12/2026
+
+Rodada de 07/12/2026, sobre a `origin/main` em `f5449f38`. O backlog do GitHub foi conferido contra o código: **66 tarefas concluídas foram fechadas** com evidência, **13 tarefas** ficaram abertas por gap real ou dependência externa, e **8 tarefas novas** foram criadas para as decisões abaixo (#444 a #451). Os épicos seguem abertos até o aceite formal da diretoria técnica e do dono (D-503, D-508).
+
+| Código | Decisão |
+|---|---|
+| D-925 | **Assistente de IA, agentes e custo de IA adiados.** As telas T-110, T-008 e T-309 continuam mostrando “Indisponível: falta configurar o provedor de IA”. A porta fica pronta; a contratação do provedor, a cota por usuário, o limite de custo e a política de dados ficam para quando houver uso real. |
+| D-926 | **Lançamento por voz adiado.** Sem provedor de transcrição disponível no ambiente, o áudio fica no aparelho e a tela T-590 continua indisponível; nada é simulado. Suspende a implantação prevista em D-907 (Whisper na VPS) até o provedor estar disponível, sem apagar a decisão de produto. |
+| D-927 | **Login por celular/SMS adiado.** O lançamento usa e-mail + 2º fator TOTP, que já são reais. Celular por SMS/WhatsApp fica para depois, com provedor, custo e fallback definidos; as telas T-001/T-003 seguem com o aviso de provedor ausente. |
+| D-928 | **Cofre mínimo agora; dossiê e retrospectiva depois.** O cofre (T-271) entra com tabela, bucket privado, validade e vínculo com evento, sem DELETE e com RLS por vínculo. Dossiê de crédito (T-272) e retrospectiva (T-273) ficam para depois do aceite, quando o conteúdo oficial estiver definido. |
+| D-929 | **Publicação versionada de categorias, raças e causas autorizada.** A RPC de publicação vale para `categoria_animal`, `raca` e `causa_morte`, que já têm `padrao_versao_id`. O conteúdo oficial continua sob revisão da diretoria técnica (D-906). Insumos (T-604) não têm a coluna e vão numa migration própria, fora dessa RPC. |
+| D-930 | **Aprovações endurecidas no servidor conforme a matriz D-058.** Compra, venda e abate só admin/dono; gerente decide transferência e ajuste de estoque; o capataz do retiro de destino não aprova transferência; ninguém decide o próprio lançamento. A tela T-403 passa a refletir a mesma regra do servidor. |
