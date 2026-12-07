@@ -41,6 +41,12 @@ describe('T-290 · D-170 · a barra mostra o estado, as alterações e a versão
     expect(screen.getByText('Editando: você · trava ativa')).toBeTruthy();
   });
 
+  it('ENG-053 · o fundo da barra é --background, para o link --primary cumprir 4,5:1', () => {
+    desenharBarra();
+
+    expect(getComputedStyle(screen.getByRole('region')).backgroundColor).toBe(corDoToken('--background'));
+  });
+
   it.each([
     [0, 'Rascunho · sem alterações'],
     [1, 'Rascunho · 1 alteração'],
