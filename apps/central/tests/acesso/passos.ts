@@ -1,9 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { codigoDoAutenticador } from './codigoDoAutenticador';
 
-const ARQUIVO_DOS_SEGREDOS = process.env['CENTRAL_CONTAS_TESTE'] ?? '/root/.config/central-teste/contas.json';
+const ARQUIVO_DOS_SEGREDOS =
+  process.env['CENTRAL_CONTAS_TESTE'] ?? join(homedir(), '.config', 'central-teste', 'contas.json');
 
 function lerSegredos(): Map<string, string> {
   const lidos = new Map<string, string>();
