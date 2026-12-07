@@ -11,7 +11,7 @@ const AMBIENTE: Ambiente = {
 
 const COMPOSICAO_INDISPONIVEL = () => Promise.reject(new Error('Failed to fetch dynamically imported module'));
 
-describe('#450 · divisão do bundle por rota · a composição carregada sob demanda', () => {
+describe('D-743 · divisão do bundle por rota · a composição carregada sob demanda', () => {
   it('quando o chunk da composição falha, mostra o erro com o botão de recarregar em vez de ficar no carregando', async () => {
     render(<Aplicacao ambiente={AMBIENTE} carregar={COMPOSICAO_INDISPONIVEL} />);
 

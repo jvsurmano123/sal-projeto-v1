@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { telaComProps, telaSobDemanda } from './telasSobDemanda.ts';
 
-describe('#450 · divisão do bundle por rota', () => {
+describe('D-743 · divisão do bundle por rota', () => {
   it('sem telas pré-carregadas, a rota devolve a tela como chunk sob demanda', () => {
     expect('lazy' in telaSobDemanda('/src/funcionalidades/pastos/index.ts', 'TelaPastos')).toBe(true);
   });
