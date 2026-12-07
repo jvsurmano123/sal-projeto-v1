@@ -8,7 +8,7 @@ export const PAGINA_DA_SERRA_DOURADA = '/fazendas/5eed0003-0000-4000-8000-000000
 type Tela = { readonly rotulo: string; readonly titulo: RegExp };
 type Grupo = { readonly rotulo: string; readonly telas: readonly Tela[] };
 
-const LOTE_DO_DETALHE = /Vacas paridas Mata/;
+const LOTE_DO_DETALHE = /Vacas paridas do Brejão/;
 
 const GRUPOS: ReadonlyArray<Grupo> = [
   {
