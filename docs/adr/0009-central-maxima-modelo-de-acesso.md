@@ -1,7 +1,7 @@
 # ADR 0009 · Central Máxima: modelo de acesso (autorização única + RLS como barreira)
 
 > Autor: Arquiteto · Data: 27/11/2026 · Status: **aceita** pelo dono em 27/11/2026
-> Decisões de origem: D-050 a D-058, D-066, D-217 a D-221, D-338 a D-348, D-714 a D-717, D-740 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-050 a D-058, D-066, D-217 a D-221, D-338 a D-348, D-714 a D-717, D-740 no registro de decisões de produto (mantido no Traycer)
 
 ## Contexto
 No Sal, cada usuário pertence a **uma única fazenda** (`profiles.farm_id`, `get_user_farm_id`), e as permissões são fixas por papel, espalhadas em RLS e no código. A Central precisa de:

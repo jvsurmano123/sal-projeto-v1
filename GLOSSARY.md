@@ -2,7 +2,7 @@
 
 Vocabulário do sistema de gestão das fazendas de gado: rebanho, pastos, suplementação e planejamento da terminação para abate.
 
-Os termos da Central Máxima vêm do [registro de decisões de produto](docs/produto/central-maxima/decisoes-de-produto.md); o código `D-xxx` entre parênteses aponta a decisão de origem.
+Os termos da Central Máxima vêm do registro de decisões de produto, mantido no Traycer (épico da Central Máxima); o código `D-xxx` entre parênteses aponta a decisão de origem.
 
 ## Planejamento da terminação
 

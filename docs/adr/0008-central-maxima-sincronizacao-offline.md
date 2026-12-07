@@ -1,7 +1,7 @@
 # ADR 0008 · Central Máxima: sincronização offline
 
 > Autor: Arquiteto · Data: 27/11/2026 · Atualizada: 01/12/2026 · Status: **aceita**. Motor: **evolução da fila própria** (D-894), validada por testes automáticos durante o desenvolvimento (D-896). A prova de conceito foi cancelada (D-893).
-> Decisões de origem: D-189, D-202, D-206 a D-209, D-222, D-712, D-713, D-711, D-729, D-893 a D-898 em [`docs/produto/central-maxima/decisoes-de-produto.md`](../produto/central-maxima/decisoes-de-produto.md)
+> Decisões de origem: D-189, D-202, D-206 a D-209, D-222, D-712, D-713, D-711, D-729, D-893 a D-898 no registro de decisões de produto (mantido no Traycer)
 
 ## Contexto
 O Sal tem uma fila própria de escrita offline (outbox + Dexie, ~6 mil linhas em `src/lib/outbox`) e um pacote de campo por fazenda. Funciona, mas foi a área que mais quebrou: houve 22 `fix(outbox)` desde out/2026, e ela só ficou estável depois de cerca de 50 issues (ADR 0004).
