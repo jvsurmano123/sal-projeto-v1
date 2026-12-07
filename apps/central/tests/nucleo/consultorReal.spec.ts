@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, ligarOAutenticador, passarPelaSegundaConfirmacao } from '../acesso/passos';
+import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 import { PAGINA_DA_SERRA_DOURADA } from './telasDaPaginaDoCliente';
 
 const CONSULTOR = 'consultor@maxima.test';
@@ -24,7 +24,7 @@ test('consultor valida rebanho, nutrição, projeção, dieta, confinamento e IA
   test.setTimeout(180_000);
   await page.goto('/');
   await entrar(page, CONSULTOR, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, CONSULTOR);
+  await passarPelaSegundaConfirmacao(page, CONSULTOR);
   await aceitarTermoSeAparecer(page);
   await page.goto('/carteira');
   await expect(page.getByRole('heading', { level: 1, name: 'Carteira' })).toBeVisible();
@@ -81,7 +81,7 @@ test('consultor valida rebanho, nutrição, projeção, dieta, confinamento e IA
 test('consultora B é negada na fazenda do consultor A', async ({ page }) => {
   await page.goto('/');
   await entrar(page, CONSULTORA_B, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, CONSULTORA_B);
+  await passarPelaSegundaConfirmacao(page, CONSULTORA_B);
   await aceitarTermoSeAparecer(page);
   await page.goto(`${PAGINA_DA_SERRA_DOURADA}/lotes`);
   await expect(page.getByRole('heading', { level: 1, name: 'Esta fazenda não está na sua carteira' })).toBeVisible();

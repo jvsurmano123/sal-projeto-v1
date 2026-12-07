@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SENHA_LOCAL_DO_SEED } from '../../../../scripts/semear-banco.mjs';
-import { entrar, ligarOAutenticador } from '../acesso/passos';
+import { entrar, passarPelaSegundaConfirmacao } from '../acesso/passos';
 
 const GESTOR = 'gestor@maxima.test';
 const FAZENDA_SANTA_LUZIA = '5eed0003-0000-4000-8000-000000000002';
@@ -10,7 +10,7 @@ test('D-910 · D-066 · D-841 · S-01 · a casca do PC lê a carteira pelo vínc
 }) => {
   await page.goto('/');
   await entrar(page, GESTOR, SENHA_LOCAL_DO_SEED);
-  await ligarOAutenticador(page, GESTOR);
+  await passarPelaSegundaConfirmacao(page, GESTOR);
 
   await expect(page.getByRole('heading', { level: 1, name: 'Carteira' })).toBeVisible();
   const tabela = page.getByRole('table');

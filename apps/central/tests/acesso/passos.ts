@@ -65,11 +65,19 @@ export async function digitarOCodigoDoApp(pagina: Page, email: string) {
 }
 
 export async function passarPelaSegundaConfirmacao(pagina: Page, email: string) {
-  if (segredos.has(email)) {
-    await digitarOCodigoDoApp(pagina, email);
+  const ligar = pagina.getByRole('heading', { name: 'Ligar o app autenticador' });
+  const confirmar = pagina.getByRole('heading', { name: 'Segunda confirmação' });
+  await expect(ligar.or(confirmar)).toBeVisible();
+  if (await ligar.isVisible()) {
+    await ligarOAutenticador(pagina, email);
     return;
   }
-  await ligarOAutenticador(pagina, email);
+  if (!segredos.has(email)) {
+    throw new Error(
+      `O app autenticador de ${email} já está ligado no banco, mas o segredo não está em ${ARQUIVO_DOS_SEGREDOS}. Re-semeie o banco ou rode o e2e de acesso antes.`,
+    );
+  }
+  await digitarOCodigoDoApp(pagina, email);
 }
 
 export function umCodigoDeReserva(email: string, posicao: number): string {
