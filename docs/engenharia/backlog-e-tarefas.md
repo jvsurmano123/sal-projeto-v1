@@ -11,8 +11,8 @@
 |---|---|---|---|
 | Brief do épico | `traycer-epic-brief` | O que é, quem é afetado, por que agora, o que entra e o que fica fora. Nível de orientação, sem fluxos nem desenho técnico | HTML quando há tabela de escopo ou diagrama; senão, markdown `spec` |
 | Core Flows | `traycer-core-flows` | Jornadas, estados, ramos e as decisões de comportamento visível, no nível do produto | HTML; telas em rascunho num canvas filho (`traycer-canvas`) |
-| Plano técnico | `traycer-tech-plan` | As decisões técnicas que sustentam o resto, com alternativas e justificativa, apoiadas no código real | HTML |
-| Quebra em tickets | `traycer-ticket-breakdown` | Os tickets e a visão de dependências, aprovados pelo dono | Um markdown `ticket` por pasta `tickets/<nome>/index.md` |
+| Plano técnico | `traycer-tech-plan` | As decisões técnicas que sustentam o resto, com alternativas e justificativa, apoiadas no código real. Pula-se em mudança pequena ou óbvia | HTML (markdown só se for prosa sem nada a diagramar) |
+| Quebra em tickets | `traycer-ticket-breakdown` | Os tickets e a visão de dependências, aprovados pelo dono. Sem tickets de deploy ou monitoramento, salvo pedido do dono | Um markdown `ticket` por pasta `tickets/<nome>/index.md` |
 | Execução | `traycer-execute` | Os tickets implementados por agentes filhos, em lotes, com o alinhamento conferido | Código e PRs; desvios técnicos registrados num `spec` da execução |
 | Implementação | `traycer-implement` | O trabalho de um ticket, com o relatório para o coordenador | Branch e PR |
 | Revisão | `traycer-review` | Achados priorizados e conferidos no código | Resposta ao coordenador (artefato só se o dono pedir) |
@@ -22,7 +22,7 @@ Também em uso:
 | Quando | Skill |
 |---|---|
 | Testar um artefato antes de alguém depender dele | `traycer-artifact-critique`, por um agente novo que não escreveu o artefato |
-| Uma mudança de requisito afeta várias camadas | `traycer-revise-requirements`, propagando na ordem produto → técnico → tickets |
+| Uma mudança de requisito afeta várias camadas | `traycer-revise-requirements`, propagando na ordem produto → técnico → tickets. Se algum ticket já foi implementado, pergunta ao dono como refazê-lo |
 | Mostrar ao dono o que mudou num trabalho grande | `traycer-changeset-walkthrough`, só quando ele pedir ou aceitar |
 | Limpar worktrees antigas | `traycer-housekeeping`, só com aprovação do dono |
 
@@ -31,6 +31,7 @@ Também em uso:
 - O planejamento é uma conversa com o dono: perguntar, expor suposições e pressionar os pontos difíceis. Cada decisão vem com as opções reais e uma recomendação.
 - Uma decisão só está fechada quando o dono se posicionou sobre ela de forma concreta. O que está em aberto fica escrito como em aberto, nunca como resolvido.
 - Planejar as decisões que dão forma ao trabalho, não cada detalhe.
+- Chamar uma skill de planejamento é pedir discussão, não aprovação para redigir. O brief só é redigido depois que o dono confirma o enquadramento; o Core Flows, depois que o comportamento importante está alinhado. Durante a discussão, canvas e HTML exploratórios são bem-vindos, marcados como proposta.
 - Quando a pesquisa ou a implementação revela algo que muda a abordagem, para tudo e realinha com o dono.
 - Toda decisão de produto entra no **registro de decisões** do épico, com o próximo número livre (`D-xxx`). Decisão nova que muda uma antiga diz qual revoga ou ajusta.
 
@@ -59,22 +60,26 @@ Depois propõe redigir e espera o dono confirmar.
    - pergunta ao coordenador quando a dúvida afeta correção, escopo, compatibilidade ou comportamento visível;
    - decide sozinho as escolhas locais;
    - ao terminar, relata as interpretações, os desvios intencionais, os trade-offs, o que verificou e os riscos que ficaram.
-4. **Revisão:**
-   - Quem escreveu o código não o revisa. O `traycer-review` roda num agente novo e usa as lentes de base, correção em contexto, reuso, simplificação, eficiência, altitude e alinhamento com os artefatos.
-   - Todo achado é conferido no código antes de ser relatado.
+4. **Revisão:** o coordenador decide o alinhamento com duas lentes:
+   - **produto**: as decisões do dono são inegociáveis, e todo desvio é corrigido;
+   - **técnica**: o desvio é aceito se não muda o resultado nem fere uma restrição, e fica registrado.
+
+   A leitura do código vai para um agente revisor novo, com o `traycer-review` (lentes de base, correção em contexto, reuso, simplificação, eficiência, altitude e alinhamento). Neste repositório, quem escreveu o código nunca o revisa. Todo achado é conferido no código antes de ser relatado.
 5. O coordenador age sobre os achados:
 
 | Achado | O que fazer |
 |---|---|
 | Bem implementado | Marca o ticket como concluído |
-| Problema pequeno | Cria um ticket de correção abaixo do original, devolve para o mesmo agente e revalida até ficar certo |
+| Problema pequeno | Cria um ticket de correção abaixo do original e devolve ao mesmo agente, que corrige com novos commits no PR do ticket original (antes do merge). Revalida até ficar certo |
 | Desvio técnico, mas tecnicamente correto | Registra o desvio e o motivo num `spec` da execução |
 | Desalinhamento de produto ou desvio grande | Para e chama o dono: diz o que desviou e dá as opções |
 
 6. **Protocolo do laço** (`traycer-references/loop-protocol.md`):
    - em todo momento, exatamente um agente deve o próximo passo;
    - toda passagem real de trabalho vai com `expectReply: true`;
+   - nunca se encerra um turno no meio do trabalho sem algo em andamento: quem para devolve o passo com `expectReply: true`, e o coordenador pode agendar um retorno;
    - o filho nunca fala com o dono, só com o coordenador.
+7. Com todos os tickets concluídos, o coordenador manda ao dono um resumo curto.
 
 ## 6. Complementos deste repositório
 
@@ -82,7 +87,8 @@ As skills do Traycer não cobrem os pontos abaixo. Eles valem junto com elas:
 
 - **Modelos:** o coordenador e os revisores usam um modelo de raciocínio forte; a implementação e as correções usam um modelo de custo menor, sempre a partir de um ticket fechado ou da nota exata da revisão.
 - **Testes no CI do GitHub.** A revisão usa o CI como evidência. A `main` é protegida: o merge só acontece pelo PR, com os checks obrigatórios verdes. Os jobs pulados pelo filtro de caminhos contam como aprovados.
-- **Um PR por ticket** (ENG-132), com a descrição da ENG-134. Na linha "Por quê" ficam o título do ticket no Traycer e as decisões e telas cobertas. Não se usa `Closes #N`.
+- **Um PR por ticket** (ENG-132); o ticket de correção entra no PR do original. A descrição segue a ENG-134. Na linha "Por quê" ficam o título do ticket no Traycer e as decisões e telas cobertas. Não se usa `Closes #N`.
+- **Merge:** o coordenador faz o merge depois do APPROVE do revisor e com o CI verde nesse SHA. Durante a construção, o dono delegou ao coordenador a aprovação, inclusive dos PRs de regra de negócio e de tela (D-924, ENG-135), e pode pedir para revisar qualquer PR. Com o `strict`, a branch precisa estar em dia com a `main`: atualizar a branch muda o SHA, e o novo SHA precisa de novo parecer. Usa-se `merge_method=merge` (ENG-138), e a branch é apagada depois.
 - **O merge é travado no SHA revisado:**
 
 ```bash

@@ -782,9 +782,9 @@ Ticket no Traycer: <título> · Decisões: D-xxx, ADR xxxx · Telas: T-xxx (pran
 - Por quê: o revisor (agente ou dono) sabe o que procurar.
 - Como verificar: (alvo) `.github/pull_request_template.md` com este modelo; revisão recusa PR sem as decisões citadas.
 
-**ENG-135 · Revisão por agente e depois humana.** Todo PR passa primeiro pela revisão de um agente com este manual e o checklist (D-736, D-800). O agente aponta as regras ENG feridas. Depois, o dono revisa: **obrigatoriamente** os PRs de regra de negócio (domínio, cálculo, permissão) e de tela (D-736). PRs só técnicos (CI, dependência, refatoração sem mudança de comportamento) podem entrar com a revisão do agente e o CI verde.
-- Por quê: D-736, D-800.
-- Como verificar: proteção de branch exige uma aprovação; (alvo) rótulo `regra-de-negocio`/`tela` exige aprovação do dono via `CODEOWNERS` em `packages/dominio/` e `apps/central/src/funcionalidades/*/telas/`.
+**ENG-135 · Revisão por agente revisor independente.** Todo PR passa pela revisão de um agente revisor que não escreveu o código (`traycer-review`), com este manual e o checklist (D-736, D-800). O revisor aponta as regras ENG feridas e dá o parecer APPROVE ou REQUEST_CHANGES no SHA revisado. Durante a construção, o dono delegou ao coordenador a aprovação dos PRs, inclusive os de regra de negócio e de tela (D-924). O dono pode pedir para revisar qualquer PR antes do merge.
+- Por quê: D-736, D-800, D-924.
+- Como verificar: parecer APPROVE do revisor no SHA do merge; a proteção da `main` exige os 12 checks (strict, enforce_admins) e nenhuma aprovação no GitHub.
 
 **ENG-136 · Autor revisa o próprio PR antes.** Antes de pedir revisão, o autor (agente ou pessoa) lê o diff inteiro, roda o checklist e confere que o CI está verde.
 - Por quê: poupa o tempo do dono.
@@ -902,7 +902,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 - Por quê: captura de tela tem compressão, escala e cor alterada.
 - Como verificar: revisão (o PR de tela diz quais nós do Paper foram lidos); ENG-054.
 
-**ENG-164 · Diferença entre código e Paper é bug.** Se a tela codificada difere da prancheta aprovada, é bug, com o rótulo `bug:design`, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do dono, e depois o código.
+**ENG-164 · Diferença entre código e Paper é bug.** Se a tela codificada difere da prancheta aprovada, é bug, vira ticket de correção no Traycer, e se corrige o código. Se o certo for mudar o desenho, muda-se **primeiro** o Paper, com aprovação do dono, e depois o código.
 - Por quê: uma fonte só (ENG-002).
 - Como verificar: comparação lado a lado no PR (ENG-165, ENG-107).
 
@@ -1034,7 +1034,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 
 **ENG-199 · Código sem comentários.** Nenhum comentário no código novo da Central: TS, TSX, JS, SQL, CSS e configs (inclusive `tsconfig` e JSON). O código se explica por **nomes do glossário**, **funções pequenas** (ENG-227), **tipos** e **testes**. O **porquê** vai para: o **nome do teste** (`describe('D-083 · instrução de cocho', …)`, ENG-005), a **mensagem do commit**, a **descrição do PR**, as **ADRs** e o **registro D-xxx**. Rastreio de tela e componente vai em metadado de código (ENG-161, ENG-166); justificativa de `SECURITY DEFINER` vai em `supabase/SEGURANCA.md` (ENG-078).
   - **Exceções**: só o que a ferramenta exige e que não é comentário humano, listado no script de verificação. Hoje: a diretiva `/// <reference types="…" />` em arquivo `*.d.ts`, quando inevitável. Configuração que a ferramenta aceita fora do código fica fora do código (ex.: ambiente do Vitest no `vitest.config.ts`, nunca `// @vitest-environment`).
-  - **Proibido** sempre, mesmo "com motivo": `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `deno-lint-ignore`, `/* @vite-ignore */`, código comentado, `TODO`/`FIXME` (pendência vira issue). Se uma regra do lint não serve, muda-se a configuração do lint, com justificativa no PR (ENG-123, ENG-124).
+  - **Proibido** sempre, mesmo "com motivo": `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `deno-lint-ignore`, `/* @vite-ignore */`, código comentado, `TODO`/`FIXME` (pendência vira ticket no Traycer). Se uma regra do lint não serve, muda-se a configuração do lint, com justificativa no PR (ENG-123, ENG-124).
 - Por quê: decisão do dono (D-900). Comentário envelhece sem ninguém ver e passa a mentir; nome, tipo e teste quebram quando o código muda. O porquê fica nos lugares que o dono e os agentes já leem: testes, commits, PRs, ADRs e o registro de decisões.
 - Como verificar: (alvo) **`scripts/verificar-comentarios.mjs`**, passo bloqueante do CI nos caminhos novos (`packages/`, `apps/central/`, `supabase/functions/`, `supabase/migrations/*_central_*.sql`). Para TS/TSX/JS, o script usa o compilador `typescript` (já no projeto) para montar a árvore do arquivo e coletar os comentários (`getLeadingCommentRanges`/`getTrailingCommentRanges`, inclusive `{/* */}` no JSX), sem confundir `//` dentro de texto ou de URL; para SQL, acusa `--` e `/*` fora de texto (`'…'`, `"…"`, `$$…$$`); para CSS, `/*`; para JSON, exige JSON puro (`JSON.parse` sem erro). Foi preferido a um plugin de ESLint (ex.: `eslint-plugin-no-comments`) porque o ESLint não lê SQL nem CSS, e o script não traz dependência nova (ENG-205). Junto: `linterOptions: { noInlineConfig: true }` no ESLint e `@typescript-eslint/ban-ts-comment` (ENG-123).
 
@@ -1112,7 +1112,7 @@ Um trabalho só está **pronto** quando cumpre a lista do seu tipo **e** o CI es
 | 7. Offline | 090 idempotência · 091 versão da entidade · 092 dia do fato · 093 payload versionado · 094 migração local · 095 nunca perder dado · 096 ordem determinística · 097 armazenamento · 098 sincronização observável |
 | 8. Testes | 100 pirâmide · 101 TDD · 102 nomes · 103 contrato · 104 RLS por perfil · 105 2FA · 106 offline e2e · 107 garantia visual pela revisão · 108 dados realistas · 109 determinismo · 110 o que não testar · 111 bug com teste · 112 nunca produção |
 | 9. CI | 120 o que bloqueia · 121 tempo máximo · 122 main verde · 123 sem pular nem calar verificação · 124 CI revisado |
-| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer e `Closes #N` |
+| 10. Git e PR | 130 branches · 131 commits · 132 uma coisa só, sem limite de linhas · 133 sem misturar · 134 descrição · 135 revisão agente + dono · 136 autorrevisão · 137 autoria · 138 squash · 139 tarefa em ticket do Traycer, citado no PR |
 | 11. DoD | 140 tela · 141 regra de negócio · 142 migration · 143 integração · 144 componente |
 | 12. Observabilidade | 150 logs · 151 sem dado pessoal · 152 rastreio · 153 métricas · 154 mensagens · 155 rede · 156 resposta padrão |
 | 13. Design → código | 160 Paper manda · 161 tela aprovada (metadado `prancheta`) · 162 tokens · 163 valores exatos · 164 diferença é bug · 165 lado a lado · 166 componente exporta `noPaper` · 167 textos · 168 ícones e logos |
