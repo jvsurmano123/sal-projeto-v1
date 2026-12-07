@@ -51,9 +51,7 @@ export function useAcaoDoCliente(fazendaId: string) {
     erro,
     gravando,
     criar: (titulo: string) =>
-      comando((comandos) =>
-        comandos.criar({ titulo, detalhe: 'Ação criada na página do cliente', prazo: daquiA(7) }),
-      ),
+      comando((comandos) => comandos.criar({ titulo, detalhe: 'Ação criada na página do cliente', prazo: daquiA(7) })),
     concluir: (acaoId: string) => comando((comandos) => comandos.concluir(acaoId)),
   };
 }

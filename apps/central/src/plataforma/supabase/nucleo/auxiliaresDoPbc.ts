@@ -29,8 +29,16 @@ export type BaseDoPbc = {
   readonly consultora: string;
   readonly categorias: ReadonlyArray<{ readonly codigo: string; readonly nome: string }>;
   readonly versaoDoPan: string | null;
-  readonly distribuicoes: ReadonlyArray<{ readonly tipo: string; readonly dia_fato: string; readonly payload: unknown }>;
-  readonly rebanhoEventos: ReadonlyArray<{ readonly tipo: string; readonly dia_fato: string; readonly payload: unknown }>;
+  readonly distribuicoes: ReadonlyArray<{
+    readonly tipo: string;
+    readonly dia_fato: string;
+    readonly payload: unknown;
+  }>;
+  readonly rebanhoEventos: ReadonlyArray<{
+    readonly tipo: string;
+    readonly dia_fato: string;
+    readonly payload: unknown;
+  }>;
   readonly acoes: ReadonlyArray<LinhaDaAcao>;
   readonly alertas: ReadonlyArray<{ readonly gravidade: string; readonly situacao: string }>;
   readonly entregas: ReadonlyArray<LinhaDaEntrega>;

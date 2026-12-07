@@ -16,7 +16,8 @@ const COLUNAS_DO_EVENTO = 'id, tipo, dia_fato, registrado_em, autor_id, payload'
 const COLUNAS_DA_VISITA = 'id, dia, hora, objetivo, consultor_id, situacao';
 const COLUNAS_DA_ACAO = 'id, titulo, feita_em, validada_em, situacao';
 const COLUNAS_DO_ALERTA = 'id, titulo, detalhe, gravidade, aberto_em, situacao';
-const COLUNAS_DA_ENTREGA = 'id, entregue_em, documento_versao!entrega_documento_versao_id_fk (numero, documento!documento_versao_documento_id_fk (tipo, ano))';
+const COLUNAS_DA_ENTREGA =
+  'id, entregue_em, documento_versao!entrega_documento_versao_id_fk (numero, documento!documento_versao_documento_id_fk (tipo, ano))';
 
 type LinhaDaEntrega = {
   readonly id: string;

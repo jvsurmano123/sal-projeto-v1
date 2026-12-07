@@ -24,10 +24,9 @@ export function definirGerirRetiro(
       return gravado.ok
         ? sucesso(gravado.valor)
         : falha(
-            falhaNaFuncao(
-              gravado.erro.codigo === 'sem_permissao' ? 'sem_permissao' : 'defeito',
-              { codigo: gravado.erro.codigo },
-            ),
+            falhaNaFuncao(gravado.erro.codigo === 'sem_permissao' ? 'sem_permissao' : 'defeito', {
+              codigo: gravado.erro.codigo,
+            }),
           );
     },
   };

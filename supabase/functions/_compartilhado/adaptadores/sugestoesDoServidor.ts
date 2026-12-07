@@ -37,9 +37,7 @@ function decidir(cliente: ClienteDoServidor) {
       p_autor_id: autorId,
     });
     if (resposta.error !== null) return falha(erroDaRpc(resposta.error.code));
-    const linha = Array.isArray(resposta.data) ? resposta.data[0] : resposta.data;
-    if (linha === null || linha === undefined) return falha({ codigo: 'falha_no_servidor' });
-    return sucesso({ id: linha.id, versao: linha.versao });
+    return sucesso({ id: resposta.data.id, versao: resposta.data.versao });
   };
 }
 
