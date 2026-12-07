@@ -37,23 +37,24 @@ Para reativar o workflow (se ele for desligado de novo):
 gh workflow enable CI
 ```
 
-## Tempo medido na VPS (run 47824849661, PR #454)
+## Tempo medido na VPS (run 47835365499, PR #454)
 
 | Job | Tempo |
 | --- | --- |
-| `testes` | 7m43 |
-| `qualidade` | 8m44 |
-| `build` | 2m29 |
-| `testes-pacotes` | 1m01 |
-| `mudancas` | 10s |
-| `arquitetura` | 45s |
-| `banco` | 2m27 |
+| `qualidade` | 9m16 |
+| `testes` | 5m15 |
+| `testes-pacotes` | 5m10 |
+| `banco` | 2m38 |
+| `build` | 2m26 |
 | `central-acesso` | 2m21 |
-| `storybook` | 1m20 |
-| `edge-functions` | 39s |
-| `central-pwa` | 46s |
+| `storybook` | 1m11 |
+| `arquitetura` | 57s |
+| `central-pwa` | 47s |
+| `edge-functions` | 33s |
+| `tamanho` | 16s |
+| `mudancas` | 11s |
 
-Somados, um PR que mexe em tudo passa de **45 minutos**: a VPS roda **um job por vez**. O alvo de ENG-121 (≤ 15 min) não fecha sem capacidade nova.
+Um PR que mexe em tudo (inclusive no próprio CI, que liga todos os jobs) levou **~34 minutos** de ponta a ponta: a VPS roda **um job por vez**. O alvo de ENG-121 (≤ 15 min) não fecha sem capacidade nova.
 
 ## Por que a proteção da `main` ainda não foi ligada
 
@@ -93,7 +94,6 @@ gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
 
 - `pnpm lint:central`: 13 erros em `apps/central/.../importacaoDePastos.test.ts` e em `supabase/functions/` (`any`, `max-lines`, `max-params`, `crypto.randomUUID`, `require-await`, parâmetro booleano).
 - `pnpm formatar:conferir`: 18 arquivos fora do Prettier.
-- `pnpm test:dominio`: ramos 88,86% contra o piso de 90% (D-734).
 - `pnpm arquitetura`: `tela-nao-ve-plataforma` em `AprovacaoDoDocumento.tsx` e um ciclo em `packages/aplicacao/src/campo/servidor/`.
 - `pnpm --filter @central/app build`: Workbox recusa o `index-*.js` de 2,61 MB (limite de precache de 2 MiB) — #450.
 - `central-acesso`: `AAL2 required to enroll a new factor` no seed do Auth local.
