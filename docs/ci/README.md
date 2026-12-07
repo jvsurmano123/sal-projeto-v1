@@ -66,28 +66,12 @@ O run inteiro fechou em **3m48**, sem fila: os 12 jobs começaram em até 22 seg
 
 ## Proteção da `main`
 
-Com o repositório público, a proteção de branch está disponível (antes dava `403: Upgrade to GitHub Pro or make this repository public`). Ela **ainda não foi ativada**: a `main` só fica verde depois do **#450/#460** (build do PWA e bundle ≤ 250 KB gzip), do **#457/#464** (30 violações da ADR 0010) e do **#458/#461** (Storybook e AAL2 do `central-acesso`).
-
-Quando estiver tudo verde, o passo do dono/orquestrador é:
+A proteção da `main` está ativa desde 07/12/2026. Os 12 checks abaixo são obrigatórios, com `strict` e `enforce_admins`, e nenhuma aprovação é exigida no GitHub (a revisão é do agente revisor, ENG-135). Os jobs pulados pelo filtro de caminhos contam como aprovados. O comando que a configura envia o JSON por `--input`, porque a forma com `-F required_status_checks.strict=...` é recusada pela API (422):
 
 ```bash
-gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection \
-  -F required_status_checks.strict=true \
-  -f 'required_status_checks.contexts[]=mudancas' \
-  -f 'required_status_checks.contexts[]=qualidade' \
-  -f 'required_status_checks.contexts[]=testes' \
-  -f 'required_status_checks.contexts[]=testes-pacotes' \
-  -f 'required_status_checks.contexts[]=build' \
-  -f 'required_status_checks.contexts[]=tamanho' \
-  -f 'required_status_checks.contexts[]=arquitetura' \
-  -f 'required_status_checks.contexts[]=edge-functions' \
-  -f 'required_status_checks.contexts[]=central-pwa' \
-  -f 'required_status_checks.contexts[]=storybook' \
-  -f 'required_status_checks.contexts[]=banco' \
-  -f 'required_status_checks.contexts[]=central-acesso' \
-  -F enforce_admins=true \
-  -F required_pull_request_reviews.required_approving_review_count=0 \
-  -F restrictions=null
+gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection --input - <<'JSON'
+{"required_status_checks":{"strict":true,"contexts":["mudancas","qualidade","testes","testes-pacotes","build","tamanho","arquitetura","edge-functions","central-pwa","storybook","banco","central-acesso"]},"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null}
+JSON
 ```
 
 ## Vermelhos que o CI passou a mostrar (fora do escopo deste PR)

@@ -8,7 +8,7 @@
 **Todo PR**
 - [ ] Faz uma coisa só (sem limite de linhas), em commits legíveis, e a descrição diz onde o dono deve focar (ENG-132, ENG-133, ENG-134)
 - [ ] Commits no formato `tipo(escopo): descrição em pt-BR` (ENG-131)
-- [ ] A descrição tem `Closes #N` da tarefa (ENG-139)
+- [ ] A descrição cita o ticket do Traycer (ENG-139)
 - [ ] Cita as decisões D-xxx / ADR / T-xxx que cobre no PR, nos commits e no nome dos testes (ENG-005, ENG-134)
 - [ ] CI verde, sem `skip`, `only`, `--no-verify`, `eslint-disable`, `@ts-ignore` nem `@ts-expect-error`; regra que não serve mudou na configuração do lint, com motivo no PR (ENG-120, ENG-123)
 - [ ] **Nenhum comentário no código** (TS, TSX, SQL, CSS, configs); o porquê está no nome do teste, no commit, no PR, na ADR ou no registro D-xxx (ENG-199)
@@ -40,7 +40,7 @@
 - [ ] Sem mutação de parâmetro, sem código morto, sem terceira cópia de código (ENG-231 a ENG-233)
 - [ ] Código novo atrás da flag do bloco (ENG-017)
 
-**Regra de negócio (domínio)** — aprovação do dono obrigatória
+**Regra de negócio (domínio)** — aprovação do coordenador (D-924, ENG-135); o dono pode pedir para revisar
 - [ ] Teste escrito primeiro: casos normais, limite, "sem dado" e erro (ENG-101, ENG-031)
 - [ ] Função pura; hora, fuso e ids injetados; sem plataforma (ENG-011, ENG-023)
 - [ ] Erro de regra devolvido como `Resultado`, com código tipado (ENG-024)
@@ -65,7 +65,7 @@
 - [ ] Function: valida (Zod) → autentica/autoriza → aplica (domínio) → grava → audita → loga (ENG-025, ENG-171, ENG-080, ENG-150)
 - [ ] Testes de contrato: 200, 400, 401, 403, idempotência (ENG-103)
 
-**Tela e componente** — aprovação do dono obrigatória
+**Tela e componente** — aprovação do coordenador (D-924, ENG-135); o dono pode pedir para revisar
 - [ ] Prancheta T-xxx aprovada no Paper, citada no PR e no metadado `export const prancheta` da tela; componente de `@central/ui` exporta `noPaper` (ENG-161, ENG-166)
 - [ ] Valores extraídos do Paper (`get_computed_styles`/`get_jsx`), nunca de screenshot (ENG-163)
 - [ ] Capturas lado a lado com o Paper: celular e PC, claro e escuro; é a garantia visual, sem regressão automática (ENG-107, ENG-165)

@@ -2,7 +2,7 @@
 
 > Dono: Arquiteto · Atualizado em 23/11/2026 · Origem: issue #120 (descoberta da Central Máxima)
 > Fontes: código em `main` (`e2dcaa3`) e banco de produção `sal-distribuicao` (`vyqhrmmhimrrmdufnzdn`), lido **só com SELECT** em 23/11/2026.
-> Documento que não bate com o código é bug: abra issue.
+> Documento que não bate com o código é bug: abra um ticket no Traycer.
 > Decisão que se apoia neste mapa: [ADR 0004 · Central Máxima: evoluir o Sal](adr/0004-central-maxima-evoluir-o-sal.md) (#122).
 
 ## 1. O que o sistema faz hoje
