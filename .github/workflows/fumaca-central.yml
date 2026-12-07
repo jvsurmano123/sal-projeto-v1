@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   fumaca:
-    runs-on: [self-hosted, vps-central]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: producao
     steps:
@@ -26,7 +27,7 @@ jobs:
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter @central/app exec playwright install chromium
+        run: pnpm --filter @central/app exec playwright install --with-deps chromium
       - name: Entrar com 2FA, abrir a carteira e uma fazenda
         env:
           FUMACA_URL: ${{ inputs.url }}

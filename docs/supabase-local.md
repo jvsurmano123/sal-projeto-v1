@@ -37,7 +37,7 @@ pnpm banco:subir --network-id sal-local
 
 ## Um banco por dono: CI e agentes na mesma máquina
 
-O runner do CI (`vps-central`) e os agentes rodam na mesma VPS. Para um não derrubar nem sujar o banco do outro, o `scripts/banco.sh` aceita duas variáveis:
+O CI roda no `ubuntu-24.04` do GitHub (cada job numa máquina limpa); os agentes rodam na VPS. Quando o CI volta para o runner `vps-central` (fallback), os dois passam a dividir a máquina. Para um não derrubar nem sujar o banco do outro, o `scripts/banco.sh` aceita duas variáveis:
 
 | Variável | Padrão | Efeito |
 |---|---|---|
