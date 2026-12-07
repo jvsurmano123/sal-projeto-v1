@@ -140,5 +140,5 @@ referenciados pelo `public` (ENG-077). Em qualquer caso abaixo, **o app atual se
 
 - A chave anon é pública por desenho (a proteção do banco é o RLS) e continua no histórico antigo do git.
   Trocar a chave não é obrigatório; se o repositório virar público, vale rotacionar.
-- CI: o modelo está em `docs/ci/ci.yml` (usa valores fictícios; passa pela verificação do build). Para ligar,
-  mova para `.github/workflows/ci.yml`; isso exige token com escopo `workflow` ou a interface do GitHub.
+- CI: o pipeline está em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) e o desenho dos jobs,
+  runners e o passo final de proteção da `main` em [`docs/ci/README.md`](ci/README.md).
