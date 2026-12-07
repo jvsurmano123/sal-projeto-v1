@@ -79,7 +79,7 @@ function CatalogoDaBarra() {
       <section className="flex flex-col gap-3">
         <h2 className="text-titulo-2">Primeiro documento</h2>
         <BarraDoDocumento
-          documento="PAN 2027"
+          documento="PAN 2028"
           alteracoes={0}
           versaoBase={null}
           detalheDaBase="primeiro PAN da fazenda · cab do rebanho 01/12"

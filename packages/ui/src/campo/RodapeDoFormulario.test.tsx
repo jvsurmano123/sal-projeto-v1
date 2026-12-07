@@ -48,7 +48,7 @@ describe('D-655 · DESIGN.md 4.3 · rodapé do formulário de campo: voz + botã
     );
     const botao = screen.getByRole('button', { name: 'Informe a quantidade' });
 
-    await userEvent.click(botao);
+    await userEvent.click(botao, { force: true });
 
     expect(botao.getAttribute('aria-disabled')).toBe('true');
     expect(aoSalvar).not.toHaveBeenCalled();
