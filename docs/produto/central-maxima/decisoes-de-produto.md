@@ -1058,7 +1058,7 @@ Dúvidas menores das telas (#311, #312, #325) seguem as propostas dos diários `
 
 ## 41. Reconciliação do backlog e decisões de 07/12/2026
 
-Rodada de 07/12/2026, sobre a `origin/main` em `f5449f38`. O backlog do GitHub foi conferido contra o código: **66 tarefas concluídas foram fechadas** com evidência, **13 tarefas** ficaram abertas por gap real ou dependência externa, e **8 tarefas novas** foram criadas para as decisões abaixo (#444 a #451). Os épicos seguem abertos até o aceite formal da diretoria técnica e do dono (D-503, D-508).
+Rodada de 07/12/2026, sobre a `origin/main` em `f5449f38`. O backlog do GitHub foi conferido contra o código: **66 tarefas concluídas foram fechadas** com evidência, **16 tarefas** ficaram abertas por gap real ou dependência externa, e **8 tarefas novas** foram criadas para as decisões abaixo (#444 a #451). Os épicos seguem abertos até o aceite formal da diretoria técnica e do dono (D-503, D-508).
 
 | Código | Decisão |
 |---|---|
