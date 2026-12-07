@@ -20,14 +20,15 @@ env:
   VITE_SUPABASE_ANON_KEY: dummy
   VITE_ENDERECO_DO_APP_ATUAL: https://app-atual.example/
 
-# O repositório é público: os jobs rodam em ubuntu-latest, em paralelo. Só o `banco` fica em
+# O repositório é público: os jobs rodam em ubuntu-24.04 (o `ubuntu-latest` já é 26.04 e o Playwright
+# 1.59 não instala o Chromium lá), em paralelo. Só o `banco` fica em
 # [self-hosted, vps-central], que tem as imagens do Supabase local em cache e o limite de 10 min (ENG-121);
 # o runner da VPS é o fallback documentado em docs/ci/README.md. Os jobs de área só rodam quando a área muda.
 # O `pnpm lint` do legado é informativo (D-735); o resto é bloqueante.
 # E2E `pnpm test:e2e:pwa` fica fora: exige build + navegador (o `central-pwa` cobre o app da Central).
 jobs:
   mudancas:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -75,7 +76,7 @@ jobs:
 
   qualidade:
     needs: mudancas
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +95,7 @@ jobs:
 
   testes:
     needs: mudancas
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +105,7 @@ jobs:
 
   testes-pacotes:
     needs: mudancas
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -118,7 +119,7 @@ jobs:
 
   build:
     needs: mudancas
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -140,7 +141,7 @@ jobs:
   tamanho:
     needs: build
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +157,7 @@ jobs:
   arquitetura:
     needs: mudancas
     if: ${{ github.event_name == 'push' || (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -167,7 +168,7 @@ jobs:
   edge-functions:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.functions == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -185,7 +186,7 @@ jobs:
   central-pwa:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -198,7 +199,7 @@ jobs:
   storybook:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.ui == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -258,7 +259,7 @@ jobs:
   central-acesso:
     needs: mudancas
     if: ${{ github.event_name == 'pull_request' && (needs.mudancas.outputs.pacotes == 'true' || needs.mudancas.outputs.app == 'true' || needs.mudancas.outputs.banco == 'true' || needs.mudancas.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       CENTRAL_BANCO_PROJETO: sal-ci-acesso

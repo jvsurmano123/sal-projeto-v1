@@ -4,23 +4,23 @@ Fonte da verdade: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). 
 
 ## Onde cada job roda
 
-O repositório é **público**, então os jobs rodam em `ubuntu-latest`, em paralelo e sem custo de minutos. Só o `banco` fica em `[self-hosted, vps-central]`: ele sobe o Supabase local (Docker) e tem `timeout-minutes: 10` por contrato (ENG-121, `supabaseLocalEnxuto.test.ts`); na VPS as imagens estão em cache e o job fecha em ~2m30, enquanto no hosted o primeiro `supabase start` puxa as imagens e estoura o limite.
+O repositório é **público**, então os jobs rodam em `ubuntu-24.04`, em paralelo e sem custo de minutos. Pinned em 24.04 porque o `ubuntu-latest` já aponta para 26.04 e o Playwright 1.59.1 não instala o Chromium lá (`Playwright does not support chromium on ubuntu26.04-x64`). Só o `banco` fica em `[self-hosted, vps-central]`: ele sobe o Supabase local (Docker) e tem `timeout-minutes: 10` por contrato (ENG-121, `supabaseLocalEnxuto.test.ts`); na VPS as imagens estão em cache e o job fecha em ~2m30, enquanto no hosted o primeiro `supabase start` puxa as imagens e estoura o limite.
 
 O `vps-central` segue como **fallback**: se o hosted falhar ou a conta mudar de plano, basta trocar `runs-on` dos jobs de volta.
 
 | Job | Runner | Quando | O que roda | Bloqueante |
 | --- | --- | --- | --- | --- |
-| `mudancas` | `ubuntu-latest` | sempre | `dorny/paths-filter` | calcula o que mudou |
-| `qualidade` | `ubuntu-latest` | sempre, depois de `mudancas` | comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735) |
-| `testes` | `ubuntu-latest` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`) | sim |
-| `testes-pacotes` | `ubuntu-latest` | sempre, depois de `mudancas` | `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
-| `build` | `ubuntu-latest` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central | sim |
-| `tamanho` | `ubuntu-latest` | depois de `build`, mesmo se ele falhar | JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185) | sim |
-| `arquitetura` | `ubuntu-latest` | push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI | `pnpm arquitetura` (ADR 0010) | sim |
-| `edge-functions` | `ubuntu-latest` | PR com mudança em `packages/`, `supabase/functions/` ou no CI | `deno task verificar`, `deno task testar` | sim |
-| `central-pwa` | `ubuntu-latest` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA (Chromium com `--with-deps`) | sim |
-| `storybook` | `ubuntu-latest` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
-| `central-acesso` | `ubuntu-latest` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
+| `mudancas` | `ubuntu-24.04` | sempre | `dorny/paths-filter` | calcula o que mudou |
+| `qualidade` | `ubuntu-24.04` | sempre, depois de `mudancas` | comentários (ENG-199), `lint:central`, `formatar:conferir`, `tsc -b` | sim, **menos** o `pnpm lint` do legado, que é informativo (D-735) |
+| `testes` | `ubuntu-24.04` | sempre, depois de `mudancas` | suíte do legado com cobertura (limites em `vitest.config.ts`) | sim |
+| `testes-pacotes` | `ubuntu-24.04` | sempre, depois de `mudancas` | `@central/dominio` ≥ 90% (D-734), aplicação e `@central/app` | sim |
+| `build` | `ubuntu-24.04` | sempre, depois de `mudancas` | build do app atual, sem biblioteca pesada no início (ENG-186), build do PWA da Central | sim |
+| `tamanho` | `ubuntu-24.04` | depois de `build`, mesmo se ele falhar | JS inicial da Central ≤ 250 KB comprimido (D-743, ENG-185) | sim |
+| `arquitetura` | `ubuntu-24.04` | push, ou PR que toque `packages/`, `apps/central/`, `supabase/functions/` ou o CI | `pnpm arquitetura` (ADR 0010) | sim |
+| `edge-functions` | `ubuntu-24.04` | PR com mudança em `packages/`, `supabase/functions/` ou no CI | `deno task verificar`, `deno task testar` | sim |
+| `central-pwa` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/` ou no CI | E2E do PWA (Chromium com `--with-deps`) | sim |
+| `storybook` | `ubuntu-24.04` | PR com mudança em `packages/ui/` ou no CI | axe nos temas claro e escuro | sim |
+| `central-acesso` | `ubuntu-24.04` | PR com mudança em `packages/`, `apps/central/`, `supabase/` ou no CI | Supabase local, RLS com seed, E2E de acesso e do núcleo | sim |
 | `banco` | `[self-hosted, vps-central]` | PR com mudança em `supabase/`, nos scripts do banco, em `packages/contratos/` ou no CI | réplica, migrations, tipos, seed, importação | sim |
 
 A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da #451, que traz o `--coverage` e o piso junto.
