@@ -10,7 +10,11 @@ O `banco` também roda no hosted: o runner `[self-hosted, vps-central]` está **
 
 PR de fork exige aprovação para todo colaborador externo (configurado em 07/12). Mesmo assim, voltar para o runner self-hosted só para jobs que não rodam PR de fork: a VPS guarda os worktrees, os agentes e os `.env`.
 
-Os dois workflows de produção também saíram da VPS (#463): [`migrations-nucleo-producao.yml`](../../.github/workflows/migrations-nucleo-producao.yml) e [`fumaca-central.yml`](../../.github/workflows/fumaca-central.yml) rodam em `ubuntu-24.04`. O environment `producao` existe e exige aprovação do dono, só a partir da `main`; os segredos de produção (`PRODUCAO_BANCO_URL` etc.) ainda não foram cadastrados e vão no environment, nunca no repositório. Enquanto não estiverem, os dois workflows de produção recusam ou falham e **não devem ser disparados**. A migration só roda na `main`, por `workflow_dispatch`, e o padrão é `plano` (somente leitura); `aplicar` é decisão do dono.
+A publicação também saiu da VPS (#463): quem publica é o [`publicar.yml`](../../.github/workflows/publicar.yml), em
+`ubuntu-24.04`, com os environments `homologacao`, `producao` e `producao-destrutiva`. Ele substituiu
+`migrations-nucleo-producao.yml` e `fumaca-central.yml`, que eram manuais: agora cada merge na `main` publica sozinho
+(D-998), na ordem banco → funções → site, com os segredos só nos environments. O desenho completo, a lista de
+comandos permitidos e a volta atrás estão em [`docs/deploy-ambientes.md`](../deploy-ambientes.md).
 
 | Job | Runner | Quando | O que roda | Bloqueante |
 | --- | --- | --- | --- | --- |
@@ -30,6 +34,27 @@ Os dois workflows de produção também saíram da VPS (#463): [`migrations-nucl
 A cobertura de `apps/central` (meta de 70%, ENG-100) ainda **não** entra no `testes-pacotes`: ela é da **#462**, que traz o `--coverage` e o piso. O #451 está fechado e entregou só `packages/dominio` (PR #453).
 
 O orçamento de tamanho usa a mesma meta do **#450**, já alinhada lá: **≤ 250 KB gzip** no JS inicial da Central.
+
+## Publicação, depois do CI
+
+O [`publicar.yml`](../../.github/workflows/publicar.yml) não é check de PR: ele dispara quando o **CI termina verde**
+numa execução da `main` (`workflow_run`), no SHA daquela execução. Roda em fila (`concurrency: publicar`,
+`cancel-in-progress: false`) e tem dois blocos iguais, um por ambiente:
+
+| Job | Environment | O que faz |
+| --- | --- | --- |
+| `homologacao-avaliar` | `homologacao` | aplicador em modo `plano` + classificador da lista de permitidos |
+| `homologacao-aprovar-destrutivas` | `producao-destrutiva` | só existe se algo desviou; espera o dono |
+| `homologacao` | `homologacao` | migrations, Vault, schema `central`, funções, site, fumaça, sonda |
+| `producao-avaliar` | `producao` | as mesmas travas da homologação |
+| `producao-aprovar-destrutivas` | `producao-destrutiva` | idem |
+| `producao` | `producao` | a mesma sequência, sem a fumaça bloquear nada |
+
+A ordem é garantida por `needs`: a produção só começa com a homologação inteira verde, e cada passo para a sequência
+quando falha. O aplicador confere a lista de permitidos **de novo** na hora de gravar, então a aprovação não é só um
+job: sem ela, `MIGRATIONS_DESTRUTIVAS_APROVADAS` não vai `true` e ele recusa.
+
+O resumo da execução tem só nomes de passo, códigos e totais. Nenhum nome de fazenda, pessoa ou valor.
 
 ## Por que o CI ficou 5 dias parado
 
@@ -66,7 +91,8 @@ O run inteiro fechou em **3m48**, sem fila: os 12 jobs começaram em até 22 seg
 
 ## Proteção da `main`
 
-A proteção da `main` está ativa desde 07/12/2026. Os 12 checks abaixo são obrigatórios, com `strict` e `enforce_admins`, e nenhuma aprovação é exigida no GitHub (a revisão é do agente revisor, ENG-135). Os jobs pulados pelo filtro de caminhos contam como aprovados. O comando que a configura envia o JSON por `--input`, porque a forma com `-F required_status_checks.strict=...` é recusada pela API (422):
+A proteção da `main` está ativa desde 07/12/2026. Os 12 checks abaixo são obrigatórios (o `Publicar` não entra na
+lista: ele roda depois do merge, não no PR), com `strict` e `enforce_admins`, e nenhuma aprovação é exigida no GitHub (a revisão é do agente revisor, ENG-135). Os jobs pulados pelo filtro de caminhos contam como aprovados. O comando que a configura envia o JSON por `--input`, porque a forma com `-F required_status_checks.strict=...` é recusada pela API (422):
 
 ```bash
 gh api -X PUT repos/jvsurmano123/sal-projeto-v1/branches/main/protection --input - <<'JSON'

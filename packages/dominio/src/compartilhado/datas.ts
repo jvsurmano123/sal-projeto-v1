@@ -18,7 +18,7 @@ const MILISSEGUNDOS_POR_DIA = 86_400_000;
 const FORMATO_DO_DIA = /^[1-9]\d{3}-\d{2}-\d{2}$/;
 const FORMATO_DO_FUSO_IANA = /^(UTC|[A-Za-z]+(\/[A-Za-z0-9_+-]+)+)$/;
 const PARTES_DO_DIA = ['year', 'month', 'day'] as const;
-const FUSO_UTC = marcar<string, 'Fuso'>('UTC');
+export const FUSO_UTC = marcar<string, 'Fuso'>('UTC');
 
 export function paraInstante(milissegundosDesde1970: number): Instante {
   const ehInstanteAceito =

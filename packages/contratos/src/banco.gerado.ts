@@ -1080,6 +1080,58 @@ export type Database = {
           },
         ];
       };
+      consumo_de_servico: {
+        Row: {
+          confirmado_em: string | null;
+          criado_em: string;
+          custo: number;
+          dia: string;
+          id: string;
+          mes: string;
+          pessoa_id: string | null;
+          quantidade: number;
+          servico: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmado_em?: string | null;
+          criado_em?: string;
+          custo?: number;
+          dia: string;
+          id?: string;
+          mes: string;
+          pessoa_id?: string | null;
+          quantidade?: number;
+          servico: string;
+        };
+        Update: {
+          confirmado_em?: string | null;
+          criado_em?: string;
+          custo?: number;
+          dia?: string;
+          id?: string;
+          mes?: string;
+          pessoa_id?: string | null;
+          quantidade?: number;
+          servico?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'consumo_de_servico_pessoa_id_fk';
+            columns: ['pessoa_id'];
+            isOneToOne: false;
+            referencedRelation: 'usuario';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'consumo_de_servico_servico_fk';
+            columns: ['servico'];
+            isOneToOne: false;
+            referencedRelation: 'servico_externo';
+            referencedColumns: ['servico'];
+          },
+        ];
+      };
       contrato: {
         Row: {
           cliente_id: string;
@@ -2777,6 +2829,37 @@ export type Database = {
           },
         ];
       };
+      limite_do_plano_gratuito: {
+        Row: {
+          avisado_em: string | null;
+          capacidade_bytes: number;
+          id: string;
+          limite: string;
+          medido_bytes: number | null;
+          medido_em: string | null;
+          percentual_de_aviso: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          avisado_em?: string | null;
+          capacidade_bytes: number;
+          id?: string;
+          limite: string;
+          medido_bytes?: number | null;
+          medido_em?: string | null;
+          percentual_de_aviso?: number;
+        };
+        Update: {
+          avisado_em?: string | null;
+          capacidade_bytes?: number;
+          id?: string;
+          limite?: string;
+          medido_bytes?: number | null;
+          medido_em?: string | null;
+          percentual_de_aviso?: number;
+        };
+        Relationships: [];
+      };
       lote: {
         Row: {
           codigo: string;
@@ -4074,6 +4157,40 @@ export type Database = {
           },
         ];
       };
+      servico_externo: {
+        Row: {
+          atualizado_em: string;
+          id: string;
+          ligado: boolean;
+          limite: number | null;
+          limite_por_pessoa: number | null;
+          servico: string;
+          somente_no_cliente: boolean;
+          tipo_de_limite: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_em?: string;
+          id?: string;
+          ligado?: boolean;
+          limite?: number | null;
+          limite_por_pessoa?: number | null;
+          servico: string;
+          somente_no_cliente?: boolean;
+          tipo_de_limite: string;
+        };
+        Update: {
+          atualizado_em?: string;
+          id?: string;
+          ligado?: boolean;
+          limite?: number | null;
+          limite_por_pessoa?: number | null;
+          servico?: string;
+          somente_no_cliente?: boolean;
+          tipo_de_limite?: string;
+        };
+        Relationships: [];
+      };
       sugestao_de_correcao: {
         Row: {
           criado_em: string;
@@ -4622,6 +4739,14 @@ export type Database = {
           },
         ];
       };
+      estado_dos_servicos: {
+        Row: {
+          ligado: boolean | null;
+          servico: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       fila_de_aprovacao: {
         Row: {
           autor_id: string;
@@ -4766,6 +4891,7 @@ export type Database = {
         Returns: Json;
       };
       conferir_revisao_do_documento: { Args: { p_documento: string; p_revisao_esperada: number }; Returns: undefined };
+      confirmar_consumo: { Args: { p_quantidade_ou_custo: number; p_reserva_id: string }; Returns: undefined };
       consultor_que_o_autor_distribui: { Args: { p_autor_id: string; p_consultor_id: string }; Returns: boolean };
       convite_pelo_resumo: { Args: { p_resumo: string }; Returns: Json };
       corrigir_categoria_do_lote_importado: {
@@ -5021,6 +5147,7 @@ export type Database = {
       marcar_entrega_lida: { Args: { p_entrega_id: string }; Returns: string };
       pacote_do_campo: { Args: { p_fazenda_id: string }; Returns: Json };
       padrao_usado: { Args: { p_padrao_versoes: Json; p_tipo: string }; Returns: string };
+      pessoas_da_diretoria_e_do_suporte: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_equipe_que_vejo: { Args: Record<PropertyKey, never>; Returns: string[] };
       pessoas_da_fazenda: {
         Args: { p_fazenda_id: string };
@@ -5096,6 +5223,7 @@ export type Database = {
         Args: { p_autor_id: string; p_fazenda_id: string; p_justificativa: string; p_valores: Json };
         Returns: string;
       };
+      registrar_aviso_do_limite: { Args: { p_limite: string }; Returns: string };
       registrar_entrega: {
         Args: {
           p_arquivo_bytes: number;
@@ -5122,6 +5250,14 @@ export type Database = {
           p_registrada_em: string;
         };
         Returns: string;
+      };
+      reservar_consumo: {
+        Args: { p_pessoa_id?: string; p_quantidade_ou_custo: number; p_servico: string };
+        Returns: {
+          liberado: boolean;
+          motivo: string;
+          reserva_id: string;
+        }[];
       };
       revogar_convite: { Args: { p_autor_id: string; p_id: string; p_versao_esperada: number }; Returns: undefined };
       salvar_minhas_preferencias: {
@@ -5155,7 +5291,15 @@ export type Database = {
         Returns: undefined;
       };
       sessao_cumpre_o_segundo_fator: { Args: Record<PropertyKey, never>; Returns: boolean };
+      situacao_dos_servicos: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ligado: boolean;
+          servico: string;
+        }[];
+      };
       sou_da_diretoria: { Args: Record<PropertyKey, never>; Returns: boolean };
+      tamanho_dos_arquivos: { Args: Record<PropertyKey, never>; Returns: number };
       trocar_atribuicao_fixa: {
         Args: { p_cliente_id: string; p_consultor_id: string; p_inicio: string; p_tipo: string };
         Returns: undefined;
@@ -5163,6 +5307,18 @@ export type Database = {
       usar_codigo_de_reserva: { Args: { p_codigo: string }; Returns: boolean };
       ve_pbc_e_entregas: { Args: { p_fazenda_id: string }; Returns: boolean };
       ve_valores_em_reais: { Args: { p_fazenda_id: string }; Returns: boolean };
+      verificar_limites_do_plano_gratuito: {
+        Args: { p_arquivos_bytes?: number; p_banco_bytes?: number };
+        Returns: {
+          avisado: boolean;
+          avisar_a: string[];
+          capacidade_bytes: number;
+          limite: string;
+          no_aviso: boolean;
+          percentual: number;
+          usado_bytes: number;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

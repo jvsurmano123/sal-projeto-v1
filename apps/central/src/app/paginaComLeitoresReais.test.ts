@@ -1,6 +1,7 @@
 import { sucesso } from '@central/dominio';
 import { describe, expect, it } from 'vitest';
-import { paginaComLeitoresReais, paginaDoClienteDeExemplo } from './composicao';
+import { paginaComLeitoresReais } from './composicao';
+import { paginaDoClienteDeExemplo } from './composicaoDeExemplo';
 
 describe('ADR 0010 · a página do cliente troca só as telas que já leem o banco', () => {
   it('sem núcleo real, tudo continua com dados de exemplo', () => {
