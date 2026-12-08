@@ -1,6 +1,8 @@
+import { excecoesDaLinha } from '@central/contratos';
 import {
   ehPapelNaEquipeMaxima,
   ErroInterno,
+  excecoesParaAutorizar,
   type PapelDaMaxima,
   type PerfilDaFazenda,
   type VinculoComAFazenda,
@@ -10,7 +12,12 @@ import type { ClienteDoServidor } from './clienteDoServidor.ts';
 
 type LinhaDoVinculo = { readonly fazenda_id: string; readonly papel_vinculo: string };
 
-type LinhaDoPerfil = { readonly fazenda_id: string; readonly perfil: string; readonly retiros: ReadonlyArray<string> };
+type LinhaDoPerfil = {
+  readonly fazenda_id: string;
+  readonly perfil: string;
+  readonly retiros: ReadonlyArray<string>;
+  readonly excecoes: unknown;
+};
 
 const PAPEIS_DO_VINCULO = [
   'dono_cliente',
@@ -45,7 +52,15 @@ function vinculoDaLinha(linha: LinhaDoVinculo, perfis: ReadonlyArray<LinhaDoPerf
   }
   const perfil = perfis.find((linhaDoPerfil) => linhaDoPerfil.fazenda_id === fazendaId);
   if (perfil === undefined || !ehPerfilDaFazenda(perfil.perfil)) return [];
-  return [{ papel: 'usuario_fazenda', fazendaId, perfil: perfil.perfil, retiros: perfil.retiros }];
+  return [
+    {
+      papel: 'usuario_fazenda',
+      fazendaId,
+      perfil: perfil.perfil,
+      retiros: perfil.retiros,
+      excecoes: excecoesParaAutorizar(excecoesDaLinha(perfil.excecoes)),
+    },
+  ];
 }
 
 type RespostaDoBanco<Linhas> = { readonly data: Linhas | null; readonly error: { readonly code: string } | null };
@@ -62,7 +77,7 @@ export function criarLeitorDoUsuarioSupabase(cliente: ClienteDoServidor): Leitor
       cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),
       cliente
         .from('usuario_fazenda')
-        .select('fazenda_id, perfil, retiros')
+        .select('fazenda_id, perfil, retiros, excecoes')
         .eq('usuario_id', usuarioId)
         .eq('ativo', true),
       cliente.from('equipe_maxima').select('papel').eq('usuario_id', usuarioId).eq('ativo', true),

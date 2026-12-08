@@ -62,6 +62,29 @@ Deno.test('D-206 · D-209 · D-713 · registrar-eventos', async (t) => {
     assert.equal(lancamentos.gravados().length, 0);
   });
 
+  await t.step(
+    'D-716 · com a distribuição desligada para o capataz, o servidor recusa com o motivo da exceção',
+    async () => {
+      const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz', { lancar_distribuicao: 'desliga' });
+      const resultados = await enviar(definirRegistrarEventos(servidor), remessa(lancamentoDeTeste(DISTRIBUICAO)));
+      assert.deepEqual(resultados, [['recusado', 'primeira_vez', 'acao_desligada_para_o_usuario']]);
+      assert.equal(lancamentos.gravados().length, 0);
+    },
+  );
+
+  await t.step('D-716 · sem a exceção, a mesma distribuição do capataz é aceita', async () => {
+    const { servidor, lancamentos } = montarServidorDoCampoEmMemoria('capataz');
+    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(lancamentoDeTeste(DISTRIBUICAO)));
+    assert.deepEqual(resultados, [['aceito', 'primeira_vez', null]]);
+    assert.equal(lancamentos.gravados().length, 1);
+  });
+
+  await t.step('D-716 · ligar a distribuição para o vaqueiro libera o lançamento no servidor', async () => {
+    const { servidor } = montarServidorDoCampoEmMemoria('vaqueiro', { lancar_distribuicao: 'liga' });
+    const resultados = await enviar(definirRegistrarEventos(servidor), remessa(lancamentoDeTeste(DISTRIBUICAO)));
+    assert.deepEqual(resultados, [['aceito', 'primeira_vez', null]]);
+  });
+
   await t.step('defeito ao gravar fica para tentar de novo', async () => {
     const { servidor } = montarServidorDoCampoEmMemoria('capataz');
     const comDefeito = { ...servidor, registrarLancamento: () => Promise.reject(new Error('banco fora')) };
