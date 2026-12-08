@@ -101,7 +101,8 @@ async function agir({
   versaoId,
 }: AtendimentoDaAprovacao): Promise<Resultado<AprovacaoGravada, FalhaNaFuncao>> {
   if (pedido.acao === 'solicitar') {
-    await dependencias.documento.marcarRequerAprovacao(documentoId);
+    const marcado = await dependencias.documento.marcarRequerAprovacao(documentoId);
+    if (!marcado.ok) return marcado;
     return dependencias.aprovacoes.solicitar({ pedido, solicitanteId: usuarioId, versaoId });
   }
   return dependencias.aprovacoes.decidir({
