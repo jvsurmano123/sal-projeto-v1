@@ -13,19 +13,52 @@ const BASE: LidoDaEstrutura = {
     { id: 'p2', retiro_id: 'r1', nome: 'Aroeira', area_oficial_ha: null },
     { id: 'p3', retiro_id: 'r2', nome: 'Brejinho', area_oficial_ha: 80 },
   ],
-  cochos: [{ pasto_id: 'p1' }, { pasto_id: 'p1' }, { pasto_id: 'p2' }],
-  pluviometros: [{ retiro_id: 'r1' }],
-  capatazes: [{ usuario_id: 'u1', retiros: ['r1'] }],
-  nomes: new Map([['u1', 'Zé Luiz']]),
+  currais: [
+    { id: 'c1', retiro_id: 'r1', nome: 'Curral 1', sistema_de_terminacao_id: 's1' },
+    { id: 'c2', retiro_id: 'r2', nome: 'Curral 2', sistema_de_terminacao_id: null },
+  ],
+  cochos: [
+    { id: 'k1', nome: 'Cocho 1', pasto_id: 'p1', principal: true },
+    { id: 'k2', nome: 'Cocho 2', pasto_id: 'p1', principal: false },
+    { id: 'k3', nome: 'Cocho 3', pasto_id: 'p2', principal: false },
+  ],
+  pluviometros: [{ id: 'pl1', retiro_id: 'r1', nome: 'Pluviômetro da sede' }],
+  sistemas: [{ id: 's1', nome: 'Confinamento' }],
+  capatazes: [
+    { usuario_id: 'u1', retiros: ['r1'] },
+    { usuario_id: 'u2', retiros: ['r2'] },
+  ],
+  nomes: new Map([
+    ['u1', 'Zé Luiz'],
+    ['u2', 'Dito'],
+  ]),
   forrageiras: [{ pasto_id: 'p1', nome: 'Mombaça' }],
   racasAtivas: 3,
 };
 
 describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
-  it('conta pastos, cochos e pluviômetros por retiro e mostra o capataz', () => {
+  it('conta pastos, currais, cochos e pluviômetros por retiro e mostra os capatazes', () => {
     expect(estruturaDaFazenda(BASE).retiros).toEqual([
-      { id: 'r1', nome: 'Sede', pastos: 2, capataz: 'Zé Luiz', currais: 0, cochos: 3, pluviometros: 1 },
-      { id: 'r2', nome: 'Retiro Novo', pastos: 1, capataz: null, currais: 0, cochos: 0, pluviometros: 0 },
+      {
+        id: 'r1',
+        nome: 'Sede',
+        pastos: 2,
+        capataz: 'Zé Luiz',
+        capatazes: ['u1'],
+        currais: 1,
+        cochos: 3,
+        pluviometros: 1,
+      },
+      {
+        id: 'r2',
+        nome: 'Retiro Novo',
+        pastos: 1,
+        capataz: 'Dito',
+        capatazes: ['u2'],
+        currais: 1,
+        cochos: 0,
+        pluviometros: 0,
+      },
     ]);
   });
 
@@ -61,6 +94,22 @@ describe('T-280 · D-820 · estrutura da fazenda lida do banco', () => {
         capim: '—',
         cochos: 0,
       },
+    ]);
+  });
+
+  it('lista currais, cochos, pluviômetros, sistemas e capatazes para os formulários', () => {
+    const estrutura = estruturaDaFazenda(BASE);
+    expect(estrutura.currais).toEqual([
+      { id: 'c1', retiroId: 'r1', nome: 'Curral 1', sistemaDeTerminacaoId: 's1' },
+      { id: 'c2', retiroId: 'r2', nome: 'Curral 2', sistemaDeTerminacaoId: null },
+    ]);
+    expect(estrutura.cochos).toHaveLength(3);
+    expect(estrutura.cochos[0]).toEqual({ id: 'k1', nome: 'Cocho 1', pastoId: 'p1', principal: true });
+    expect(estrutura.pluviometros).toEqual([{ id: 'pl1', retiroId: 'r1', nome: 'Pluviômetro da sede' }]);
+    expect(estrutura.sistemasDeTerminacao).toEqual([{ id: 's1', nome: 'Confinamento' }]);
+    expect(estrutura.capatazes).toEqual([
+      { usuarioId: 'u1', nome: 'Zé Luiz', retiros: ['r1'] },
+      { usuarioId: 'u2', nome: 'Dito', retiros: ['r2'] },
     ]);
   });
 

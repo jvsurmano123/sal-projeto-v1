@@ -21,31 +21,75 @@ export function forrageirasDosPastos(
 
 export function criarLeitorDaEstrutura(cliente: ClienteSupabase) {
   return async (fazendaId: string): Leitura<DadosDaTela<DadosDaEstruturaDaTelaDeCadastro>> => {
-    const [fazenda, retiros, pastos, cochos, pluviometros, capatazes, racas, parametros, forrageiras] =
-      await Promise.all([
-        cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
-        cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
-        cliente
-          .from('pasto')
-          .select('id, retiro_id, nome, area_oficial_ha')
-          .eq('fazenda_id', fazendaId)
-          .eq('ativo', true)
-          .order('nome'),
-        cliente.from('cocho').select('pasto_id').eq('fazenda_id', fazendaId).eq('ativo', true),
-        cliente.from('pluviometro').select('retiro_id').eq('fazenda_id', fazendaId).eq('ativo', true),
-        cliente
-          .from('usuario_fazenda')
-          .select('usuario_id, retiros')
-          .eq('fazenda_id', fazendaId)
-          .eq('perfil', 'capataz')
-          .eq('ativo', true),
-        cliente.from('raca_fazenda').select('id').eq('fazenda_id', fazendaId).eq('ativo', true),
-        cliente.from('pasto_parametro').select('pasto_id, forrageira_id').eq('fazenda_id', fazendaId).eq('ativo', true),
-        cliente.from('forrageira').select('id, nome'),
-      ]);
-    const erro = [fazenda, retiros, pastos, cochos, pluviometros, capatazes, racas, parametros, forrageiras].find(
-      (resposta) => resposta.error !== null,
-    );
+    const [
+      fazenda,
+      retiros,
+      pastos,
+      currais,
+      cochos,
+      pluviometros,
+      sistemas,
+      capatazes,
+      racas,
+      parametros,
+      forrageiras,
+    ] = await Promise.all([
+      cliente.from('fazenda').select('nome').eq('id', fazendaId).maybeSingle(),
+      cliente.from('retiro').select('id, nome').eq('fazenda_id', fazendaId).eq('ativo', true).order('nome'),
+      cliente
+        .from('pasto')
+        .select('id, retiro_id, nome, area_oficial_ha')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
+      cliente
+        .from('curral')
+        .select('id, retiro_id, nome, sistema_de_terminacao_id')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
+      cliente
+        .from('cocho')
+        .select('id, nome, pasto_id, principal')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
+      cliente
+        .from('pluviometro')
+        .select('id, retiro_id, nome')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
+      cliente
+        .from('sistema_de_terminacao')
+        .select('id, nome')
+        .eq('fazenda_id', fazendaId)
+        .eq('ativo', true)
+        .order('nome'),
+      cliente
+        .from('usuario_fazenda')
+        .select('usuario_id, retiros')
+        .eq('fazenda_id', fazendaId)
+        .eq('perfil', 'capataz')
+        .eq('ativo', true),
+      cliente.from('raca_fazenda').select('id').eq('fazenda_id', fazendaId).eq('ativo', true),
+      cliente.from('pasto_parametro').select('pasto_id, forrageira_id').eq('fazenda_id', fazendaId).eq('ativo', true),
+      cliente.from('forrageira').select('id, nome'),
+    ]);
+    const respostas = [
+      fazenda,
+      retiros,
+      pastos,
+      currais,
+      cochos,
+      pluviometros,
+      sistemas,
+      capatazes,
+      racas,
+      parametros,
+      forrageiras,
+    ];
+    const erro = respostas.find((resposta) => resposta.error !== null);
     if (erro !== undefined) return falha(falhaDaConsulta(erro.status));
     const nomes = await lerNomes(cliente, fazendaId);
     if (!nomes.ok) return nomes;
@@ -57,8 +101,10 @@ export function criarLeitorDaEstrutura(cliente: ClienteSupabase) {
         fazenda: fazenda.data?.nome ?? null,
         retiros: vazio(retiros.data),
         pastos: vazio(pastos.data),
+        currais: vazio(currais.data),
         cochos: vazio(cochos.data),
         pluviometros: vazio(pluviometros.data),
+        sistemas: vazio(sistemas.data),
         capatazes: vazio(capatazes.data),
         nomes: nomesPorId,
         forrageiras: forrageirasDosPastos(parametros.data, nomesDaForrageira),

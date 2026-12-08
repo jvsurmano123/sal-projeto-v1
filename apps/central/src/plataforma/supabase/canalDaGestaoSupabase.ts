@@ -65,8 +65,8 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
     enviarPasto: async ({ id, comando, chave }) =>
       invocar(cliente, 'guardar-pasto', {
         chave,
-        modo: 'cadastrar',
-        pastoId: id,
+        modo: comando.modo,
+        pastoId: comando.pastoId ?? id,
         fazendaId: comando.fazendaId,
         retiroId: comando.retiroId,
         nome: comando.nome,
@@ -74,5 +74,8 @@ export function criarCanalDaGestaoSupabase(cliente: ClienteSupabase): CanalDaGes
       }),
     inativarPastos: ({ comando, chave }) => invocar(cliente, 'inativar-pastos', { chave, ...comando }),
     guardarGeometria: ({ comando, chave }) => invocar(cliente, 'guardar-geometria-pasto', { chave, ...comando }),
+    gerirEstrutura: ({ id, comando, chave }) => enviarParaFuncao(cliente, 'gerir-estrutura', { chave, id, comando }),
+    definirCapatazes: ({ id, comando, chave }) =>
+      enviarParaFuncao(cliente, 'definir-capatazes', { chave, id, comando }),
   };
 }

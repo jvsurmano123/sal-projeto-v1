@@ -1,4 +1,4 @@
-import type { DadosDaImportacaoDaTelaDeCadastro } from '@central/aplicacao';
+import type { DadosDaImportacaoDaTelaDeCadastro, PoligonoDaTelaDeCadastro } from '@central/aplicacao';
 import { Botao } from '@central/ui';
 import { useState } from 'react';
 import { Seletor } from '../../cliente/index.ts';
@@ -117,11 +117,25 @@ function CabecalhoDaPrevia(props: {
   );
 }
 
+function PoligonosEscolhidos(props: { readonly rascunho: Rascunho }): ReadonlyArray<PoligonoDaTelaDeCadastro> {
+  return props.rascunho.incluidos.map((poligono) => {
+    const edicao = props.rascunho.itens[poligono.id];
+    if (edicao === undefined) return poligono;
+    const capacidade = Number(edicao.capacidade.replace(',', '.'));
+    return {
+      ...poligono,
+      nome: edicao.nome.trim(),
+      retiroId: edicao.retiroId,
+      capacidadeUa: Number.isFinite(capacidade) && capacidade > 0 ? capacidade : null,
+    };
+  });
+}
+
 export function PreviaDaImportacao(props: {
   readonly conteudo: DadosDaImportacaoDaTelaDeCadastro;
   readonly aoTrocar: () => void;
   readonly aoSeparar: () => void;
-  readonly aoConfirmar: () => void;
+  readonly aoConfirmar: (poligonos: ReadonlyArray<PoligonoDaTelaDeCadastro>) => void;
 }) {
   const { conteudo } = props;
   const rascunho = useRascunhoDaImportacao(conteudo);
@@ -150,7 +164,9 @@ export function PreviaDaImportacao(props: {
           bloqueado={bloqueado ? 'sim' : 'nao'}
           total={rascunho.incluidos.length}
           aoTrocar={props.aoTrocar}
-          aoConfirmar={props.aoConfirmar}
+          aoConfirmar={() => {
+            props.aoConfirmar(PoligonosEscolhidos({ rascunho }));
+          }}
         />
       </section>
       <section className="flex min-w-0 flex-col self-start border border-border bg-card">

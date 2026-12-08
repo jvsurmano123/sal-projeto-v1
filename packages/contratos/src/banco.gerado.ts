@@ -893,6 +893,7 @@ export type Database = {
           id: string;
           nome: string;
           pasto_id: string;
+          principal: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -902,6 +903,7 @@ export type Database = {
           id: string;
           nome: string;
           pasto_id: string;
+          principal?: boolean;
         };
         Update: {
           ativo?: boolean;
@@ -910,6 +912,7 @@ export type Database = {
           id?: string;
           nome?: string;
           pasto_id?: string;
+          principal?: boolean;
         };
         Relationships: [
           {
@@ -1258,6 +1261,59 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'regiao';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      curral: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          retiro_id: string;
+          sistema_de_terminacao_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+          retiro_id: string;
+          sistema_de_terminacao_id?: string | null;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          nome?: string;
+          retiro_id?: string;
+          sistema_de_terminacao_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'curral_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'curral_retiro_id_fk';
+            columns: ['retiro_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'retiro';
+            referencedColumns: ['id', 'fazenda_id'];
+          },
+          {
+            foreignKeyName: 'curral_sistema_de_terminacao_id_fk';
+            columns: ['sistema_de_terminacao_id', 'fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'sistema_de_terminacao';
+            referencedColumns: ['id', 'fazenda_id'];
           },
         ];
       };
@@ -4074,6 +4130,39 @@ export type Database = {
           },
         ];
       };
+      sistema_de_terminacao: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id: string;
+          id: string;
+          nome: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          fazenda_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sistema_de_terminacao_fazenda_id_fk';
+            columns: ['fazenda_id'];
+            isOneToOne: false;
+            referencedRelation: 'fazenda';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       sugestao_de_correcao: {
         Row: {
           criado_em: string;
@@ -4839,6 +4928,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      definir_capatazes_do_retiro: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_retiro_id: string; p_usuario_ids: string[] };
+        Returns: string;
+      };
       documento_do_nucleo: { Args: { p_ano: number; p_fazenda_id: string; p_tipo: string }; Returns: string };
       exige_segundo_fator: { Args: { p_usuario_id: string }; Returns: boolean };
       gerar_codigos_de_reserva: { Args: Record<PropertyKey, never>; Returns: string[] };
@@ -4924,6 +5017,18 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      guardar_cocho: {
+        Args: {
+          p_autor_id: string;
+          p_cocho_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_pasto_id: string;
+          p_principal: boolean;
+        };
+        Returns: string;
+      };
       guardar_configuracao_da_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
@@ -4931,6 +5036,18 @@ export type Database = {
       guardar_contrato: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
+      };
+      guardar_curral: {
+        Args: {
+          p_autor_id: string;
+          p_curral_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_retiro_id: string;
+          p_sistema_id: string;
+        };
+        Returns: string;
       };
       guardar_despesa_do_consultor: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -4984,9 +5101,28 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      guardar_pluviometro: {
+        Args: {
+          p_autor_id: string;
+          p_fazenda_id: string;
+          p_nome: string;
+          p_novo: boolean;
+          p_pluviometro_id: string;
+          p_retiro_id: string;
+        };
+        Returns: string;
+      };
       guardar_resposta_de_satisfacao: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
+      };
+      guardar_retiro: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_nome: string; p_novo: boolean; p_retiro_id: string };
+        Returns: string;
+      };
+      guardar_sistema_de_terminacao: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_nome: string; p_novo: boolean; p_sistema_id: string };
+        Returns: string;
       };
       guardar_usuario_fazenda: {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
@@ -4996,7 +5132,18 @@ export type Database = {
         Args: { p_autor_id: string; p_chave: string; p_conteudo: Json; p_linha: Json; p_versao_esperada: number };
         Returns: undefined;
       };
+      inativar_cocho: { Args: { p_autor_id: string; p_cocho_id: string; p_fazenda_id: string }; Returns: string };
+      inativar_curral: { Args: { p_autor_id: string; p_curral_id: string; p_fazenda_id: string }; Returns: string };
       inativar_pastos: { Args: { p_autor_id: string; p_fazenda_id: string; p_pasto_ids: string[] }; Returns: string };
+      inativar_pluviometro: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_pluviometro_id: string };
+        Returns: string;
+      };
+      inativar_retiro: { Args: { p_autor_id: string; p_fazenda_id: string; p_retiro_id: string }; Returns: string };
+      inativar_sistema_de_terminacao: {
+        Args: { p_autor_id: string; p_fazenda_id: string; p_sistema_id: string };
+        Returns: string;
+      };
       ler_lote_para_revisar: {
         Args: { p_fazenda_id: string; p_lote_id: string };
         Returns: {

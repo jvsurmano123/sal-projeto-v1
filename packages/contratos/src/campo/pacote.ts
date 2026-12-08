@@ -22,8 +22,18 @@ const linha = z.object({
 const cadastro = {
   retiros: z.array(z.object({ id: z.string(), nome: z.string() })),
   pastos: z.array(z.object({ id: z.string(), nome: z.string(), retiroId: z.string(), areaHa: numeroOuNulo })),
+  currais: z.array(
+    z.object({
+      id: z.string(),
+      nome: z.string(),
+      retiroId: z.string(),
+      sistemaDeTerminacaoId: textoOuNulo,
+    }),
+  ),
+  sistemasDeTerminacao: z.array(z.object({ id: z.string(), nome: z.string() })),
+  capatazes: z.array(z.object({ usuarioId: z.string(), retiros: z.array(z.string()) })),
   vedacoes: z.array(z.object({ pastoId: z.string(), inicio: z.string(), fim: z.string(), motivo: z.string() })),
-  cochos: z.array(z.object({ id: z.string(), nome: z.string(), pastoId: z.string() })),
+  cochos: z.array(z.object({ id: z.string(), nome: z.string(), pastoId: z.string(), principal: z.boolean() })),
   cochosDosLotes: z.array(
     z.object({ loteId: z.string(), cochoId: z.string(), suplementoId: z.string(), categorias: z.array(z.string()) }),
   ),

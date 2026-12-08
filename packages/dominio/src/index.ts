@@ -28,10 +28,20 @@ export { falha, sucesso, type Falha, type Resultado, type Sucesso } from './comp
 export * from './distribuicao/index.ts';
 export * from './documento-versionado/index.ts';
 export * from './estoque/index.ts';
+export * from './estrutura/index.ts';
 export * from './gestao/index.ts';
 export * from './livro-de-eventos/index.ts';
 export * from './nutricao/index.ts';
 export { areaEfetiva, type ErroDeAreaEfetiva } from './pastagem/areaEfetiva.ts';
+export {
+  calcularAreaDoPoligono,
+  VERSAO_REGRA_DA_AREA_DO_POLIGONO,
+  type AnelDoPoligono,
+  type CoordenadaDoPoligono,
+  type ErroDaAreaDoPoligono,
+  type GeometriaDeArea,
+  type PoligonoDeCoordenadas,
+} from './pastagem/areaDoPoligono.ts';
 export {
   balancoDeForragemDoAno,
   type BalancoDeForragemDoAno,

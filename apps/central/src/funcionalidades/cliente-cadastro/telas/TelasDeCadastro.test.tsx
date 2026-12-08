@@ -1,6 +1,10 @@
+import type { CanalDaGestao } from '@central/aplicacao';
+import { sucesso } from '@central/dominio';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { abrirComoPapel } from '../../../app/cenarioDeTeste';
+import { paginaDoClienteDeExemplo } from '../../../app/composicao';
+import { ESTRUTURA_DE_EXEMPLO } from '../../../plataforma/exemplo/cadastro/estrutura.ts';
 
 const BASE = '/fazendas/fazenda-exemplo';
 
@@ -28,6 +32,32 @@ describe('T-280 · estrutura', () => {
     expect(screen.queryByText(/Simulado/)).toBeNull();
   });
 
+  it('editar o pasto grava e recarrega com o nome novo', async () => {
+    let estrutura = ESTRUTURA_DE_EXEMPLO;
+    const paginaDoCliente = {
+      ...paginaDoClienteDeExemplo,
+      cadastro: {
+        ...paginaDoClienteDeExemplo.cadastro,
+        estrutura: () => Promise.resolve(sucesso({ origem: 'real' as const, conteudo: estrutura })),
+      },
+    };
+    const canalDaGestao = {
+      enviarPasto: ({ id, comando }: Parameters<NonNullable<CanalDaGestao['enviarPasto']>>[0]) => {
+        estrutura = {
+          ...estrutura,
+          pastos: estrutura.pastos.map((pasto) => (pasto.id === id ? { ...pasto, nome: comando.nome } : pasto)),
+        };
+        return Promise.resolve(sucesso(null));
+      },
+    };
+    abrirComoPapel('consultor', `${BASE}/estrutura`, { paginaDoCliente, canalDaGestao });
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Pasto 12' }));
+    const gaveta = screen.getByRole('dialog');
+    fireEvent.change(within(gaveta).getByLabelText('Nome do pasto'), { target: { value: 'Pasto 12 Novo' } });
+    fireEvent.click(within(gaveta).getByRole('button', { name: 'Salvar pasto' }));
+    expect(await screen.findByText('Pasto 12 Novo')).toBeTruthy();
+  });
+
   it('exige o nome do retiro', async () => {
     await abrir('estrutura', 'Estrutura da fazenda');
     fireEvent.click(screen.getByRole('button', { name: '+ Retiro' }));
@@ -49,7 +79,7 @@ describe('T-282 · contrato', () => {
 });
 
 describe('T-283 · importar pastos', () => {
-  it('lê GeoJSON, mostra a prévia e não cria pasto sem correspondência', async () => {
+  it('lê o GeoJSON e mostra a prévia com a área calculada', async () => {
     await abrir('importar-pastos', 'Importar pastos');
     const geo = JSON.stringify({
       type: 'FeatureCollection',
@@ -72,10 +102,11 @@ describe('T-283 · importar pastos', () => {
       ],
     });
     const arquivo = new File([geo], 'pastos.geojson', { type: 'application/geo+json' });
-    fireEvent.change(screen.getByLabelText('Arquivo KML ou GeoJSON'), { target: { files: [arquivo] } });
-    expect(await screen.findByText(/1 polígonos, 0 com pasto/)).toBeTruthy();
-    expect(screen.getByText('Sem pasto correspondente')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Nenhum pasto corresponde' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Arquivo KML, KMZ ou GeoJSON'), { target: { files: [arquivo] } });
+    expect(await screen.findByText('1 polígonos detectados')).toBeTruthy();
+    expect(screen.getByLabelText('Nome do pasto Pasto Sem Cadastro')).toBeTruthy();
+    expect(screen.getByText(/≈ .* ha/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Salvar tudo (1)' })).toBeTruthy();
   });
 });
 

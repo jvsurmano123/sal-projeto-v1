@@ -12,7 +12,7 @@ export const CADASTRO_DO_CAMPO_DE_TESTE = {
     { id: I.pastoSul, nome: 'Sul', retiroId: I.retiroSul, areaHa: 50 },
   ],
   vedacoes: [{ pastoId: I.pastoIpe, inicio: '2027-02-01', fim: '2027-06-30', motivo: 'vedacao' }],
-  cochos: [{ id: I.cochoBuriti, nome: 'Cocho do Buriti', pastoId: I.pastoBuriti }],
+  cochos: [{ id: I.cochoBuriti, nome: 'Cocho do Buriti', pastoId: I.pastoBuriti, principal: true }],
   cochosDosLotes: [
     { loteId: I.loteGarrotes, cochoId: I.cochoBuriti, suplementoId: I.mineral, categorias: [I.garrote] },
   ],

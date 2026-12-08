@@ -1,5 +1,6 @@
 import type {
   CanalDaEntrega,
+  CanalDaGestao,
   FalhaDeConexao,
   FazendaDaPessoa,
   LeitorDaCarteira,
@@ -104,6 +105,7 @@ export type CenarioDaCentral = Partial<OpcoesDoAutenticadorEmMemoria> & {
   readonly planejamento?: PlanejamentoEmMemoria;
   readonly canalDaEntrega?: CanalDaEntrega;
   readonly gestao?: Partial<GestaoEmMemoria>;
+  readonly canalDaGestao?: Partial<CanalDaGestao>;
   readonly paginaDoCliente?: PaginaDoCliente;
   readonly regiao?: LeitoresDaRegiao;
   readonly acesso?: OpcoesDoAcessoEmMemoria;
@@ -169,11 +171,14 @@ function fazendaExemplo(cenario: CenarioDaCentral) {
 }
 
 function gestaoDo(cenario: CenarioDaCentral) {
-  return criarGestaoEmMemoria({
+  const gestao = criarGestaoEmMemoria({
     autor: CONSULTOR_RESPONSAVEL_PELA_FAZENDA_EXEMPLO,
     agora: new Date(AGORA_DE_TESTE).toISOString(),
     ...cenario.gestao,
   });
+  return cenario.canalDaGestao === undefined
+    ? gestao
+    : { ...gestao, canal: { ...gestao.canal, ...cenario.canalDaGestao } };
 }
 
 function padroesDocumentaisDo(cenario: CenarioDaCentral, relogio: Relogio) {

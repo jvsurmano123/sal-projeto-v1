@@ -6,6 +6,7 @@ export type RetiroDaTelaDeCadastro = {
   readonly nome: string;
   readonly pastos: number;
   readonly capataz: string | null;
+  readonly capatazes: ReadonlyArray<string>;
   readonly currais: number;
   readonly cochos: number;
   readonly pluviometros: number;
@@ -22,11 +23,43 @@ export type PastoDaTelaDeCadastro = {
   readonly cochos: number;
 };
 
+export type CurralDaTelaDeCadastro = {
+  readonly id: string;
+  readonly retiroId: string;
+  readonly nome: string;
+  readonly sistemaDeTerminacaoId: string | null;
+};
+
+export type CochoDaTelaDeCadastro = {
+  readonly id: string;
+  readonly nome: string;
+  readonly pastoId: string;
+  readonly principal: boolean;
+};
+
+export type PluviometroDaTelaDeCadastro = {
+  readonly id: string;
+  readonly retiroId: string;
+  readonly nome: string;
+};
+
+export type SistemaDeTerminacaoDaTelaDeCadastro = { readonly id: string; readonly nome: string };
+
+export type CapatazDaTelaDeCadastro = {
+  readonly usuarioId: string;
+  readonly nome: string;
+  readonly retiros: ReadonlyArray<string>;
+};
+
 export type DadosDaEstruturaDaTelaDeCadastro = {
   readonly fazenda: string;
   readonly retiros: readonly RetiroDaTelaDeCadastro[];
   readonly pastos: readonly PastoDaTelaDeCadastro[];
-  readonly sistemasDeTerminacao: number;
+  readonly currais: readonly CurralDaTelaDeCadastro[];
+  readonly cochos: readonly CochoDaTelaDeCadastro[];
+  readonly pluviometros: readonly PluviometroDaTelaDeCadastro[];
+  readonly sistemasDeTerminacao: readonly SistemaDeTerminacaoDaTelaDeCadastro[];
+  readonly capatazes: readonly CapatazDaTelaDeCadastro[];
   readonly racas: number;
 };
 
