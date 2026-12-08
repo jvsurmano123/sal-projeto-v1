@@ -120,7 +120,11 @@ export async function lerPerfilDoCampo(
 export async function registrarAparelhoNaCentral(cliente: ClienteSupabase, aparelhoId: string): Promise<void> {
   const corpo = esquemaDeRegistrarAparelho.safeParse({ aparelhoId });
   if (!corpo.success) return;
-  const chamada = await cliente.functions.invoke<unknown>('registrar-aparelho', { body: corpo.data });
-  if (chamada.error !== null) return;
-  esquemaDeRespostaDaFuncao(esquemaDoAparelhoRegistrado).safeParse(chamada.data);
+  try {
+    const chamada = await cliente.functions.invoke<unknown>('registrar-aparelho', { body: corpo.data });
+    if (chamada.error !== null) return;
+    esquemaDeRespostaDaFuncao(esquemaDoAparelhoRegistrado).safeParse(chamada.data);
+  } catch {
+    return;
+  }
 }

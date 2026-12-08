@@ -1,8 +1,4 @@
-import {
-  esquemaDeRegistrarAparelho,
-  type AparelhoRegistrado,
-  type RegistrarAparelho,
-} from '@central/contratos';
+import { esquemaDeRegistrarAparelho, type AparelhoRegistrado, type RegistrarAparelho } from '@central/contratos';
 import { sucesso } from '@central/dominio';
 import type { ServidorDosLancamentos } from '../_compartilhado/lancamentosDoCampo.ts';
 import type { DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';

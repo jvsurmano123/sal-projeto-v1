@@ -1,12 +1,16 @@
 import { criarGeradorDeIdEmMemoria, criarRelogioEmMemoria } from '@central/aplicacao/testes/emMemoria.ts';
+import { AGORA_NO_CAMPO, criarLancamentosEmMemoria } from '@central/aplicacao/testes/lancamentosEmMemoria.ts';
 import {
-  AGORA_NO_CAMPO,
   criarAutoresDoCampoEmMemoria,
-  criarLancamentosEmMemoria,
   type AutorEmMemoria,
   type ParEmMemoria,
-} from '@central/aplicacao/testes/lancamentosEmMemoria.ts';
-import { excecoesParaAutorizar, type ExcecaoDePermissao, type PerfilDaFazenda } from '@central/dominio';
+} from '@central/aplicacao/testes/autoresEmMemoria.ts';
+import {
+  excecoesParaAutorizar,
+  type ExcecaoDePermissao,
+  type ExcecoesDoUsuario,
+  type PerfilDaFazenda,
+} from '@central/dominio';
 import { IDS_DO_CAMPO, pacoteDoCampoDeTeste, usuarioDoCampo } from '@central/dominio/testes';
 import { USUARIO_DE_TESTE } from './dependenciasEmMemoria.ts';
 import { ligarLancamentosDoCampo } from '../lancamentosDoCampo.ts';
@@ -16,6 +20,10 @@ export type OpcoesDoServidorEmMemoria = {
   readonly pares?: ReadonlyArray<ParEmMemoria>;
 };
 
+function autoresDoTeste(perfil: PerfilDaFazenda, excecoes: ExcecoesDoUsuario, opcoes: OpcoesDoServidorEmMemoria) {
+  return criarAutoresDoCampoEmMemoria(opcoes.autores ?? { [USUARIO_DE_TESTE.id]: { perfil, excecoes } }, opcoes.pares);
+}
+
 export function montarServidorDoCampoEmMemoria(
   perfilInicial: PerfilDaFazenda,
   excecoesGravadas: ReadonlyArray<ExcecaoDePermissao> = [],
@@ -24,10 +32,7 @@ export function montarServidorDoCampoEmMemoria(
   const lancamentos = criarLancamentosEmMemoria(pacoteDoCampoDeTeste({ versoes: {} }));
   const excecoes = excecoesParaAutorizar(excecoesGravadas);
   let perfil = perfilInicial;
-  const autores = criarAutoresDoCampoEmMemoria(
-    opcoes.autores ?? { [USUARIO_DE_TESTE.id]: { perfil: perfilInicial, excecoes } },
-    opcoes.pares,
-  );
+  const autores = autoresDoTeste(perfilInicial, excecoes, opcoes);
   const servidor = ligarLancamentosDoCampo(
     (usuarioId) =>
       Promise.resolve({
@@ -41,12 +46,8 @@ export function montarServidorDoCampoEmMemoria(
       ids: criarGeradorDeIdEmMemoria('01900000-0000-7000-9000'),
     },
   );
-  return {
-    lancamentos,
-    servidor,
-    autores,
-    trocarPerfil: (novo: PerfilDaFazenda) => {
-      perfil = novo;
-    },
+  const trocarPerfil = (novo: PerfilDaFazenda) => {
+    perfil = novo;
   };
+  return { lancamentos, servidor, autores, trocarPerfil };
 }

@@ -16,8 +16,7 @@ export const ERROS: Readonly<Record<string, string>> = {
   retiro_fora_do_escopo: 'Esse retiro não é seu. Descarte e peça ao gerente.',
   acao_fora_do_perfil: 'Seu perfil não pode fazer esse lançamento. Descarte e peça ao gerente.',
   lancamento_invalido: 'O lançamento veio incompleto. Descarte e lance de novo.',
-  fora_da_janela_do_campo:
-    'Este dia já saiu da janela de 62 dias do aparelho. Descarte e lance no dia de hoje.',
+  fora_da_janela_do_campo: 'Este dia já saiu da janela de 62 dias do aparelho. Descarte e lance no dia de hoje.',
   autor_fora_do_aparelho: 'Este lançamento foi feito em outro aparelho. Peça para a pessoa entrar neste aparelho.',
   autor_de_outra_fazenda: 'Este lançamento é de outra fazenda. Descarte e lance na fazenda certa.',
 };

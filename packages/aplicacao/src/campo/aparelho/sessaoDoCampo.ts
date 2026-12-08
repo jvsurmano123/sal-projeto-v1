@@ -42,7 +42,7 @@ export function criarAbrirCampo({ guarda, servidor }: DependenciasDaSessaoDoCamp
     const lido = await servidor.lerPerfil();
     if (lido.ok) {
       await guarda.guardar(lido.valor);
-      await servidor.registrarAparelho();
+      void servidor.registrarAparelho();
       return { tipo: 'pronto', perfil: lido.valor, origem: 'servidor' };
     }
     if (lido.erro.codigo === 'sem_sessao') {

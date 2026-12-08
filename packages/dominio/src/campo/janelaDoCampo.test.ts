@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DIAS_DE_HISTORICO_NO_APARELHO,
-  foraDaJanelaDoCampo,
-  lancamentoForaDaJanelaDoCampo,
-} from './janelaDoCampo.ts';
+import { DIAS_DE_HISTORICO_NO_APARELHO, foraDaJanelaDoCampo, lancamentoForaDaJanelaDoCampo } from './janelaDoCampo.ts';
 
 describe('D-995 · o campo guarda 62 dias de lançamentos', () => {
   it('o dia de hoje e o limite de 62 dias estão dentro da janela', () => {

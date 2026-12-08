@@ -8,9 +8,10 @@ import {
   type EventosRegistrados,
   type RegistrarEventos,
 } from '@central/contratos';
-import { sucesso, type LancamentoDoCampo, type UsuarioParaAutorizar } from '@central/dominio';
+import { sucesso, type LancamentoDoCampo, type Resultado, type UsuarioParaAutorizar } from '@central/dominio';
 import type { ServidorDosLancamentos } from '../_compartilhado/lancamentosDoCampo.ts';
 import type { ContextoDaRequisicao, DefinicaoDaFuncao } from '../_compartilhado/manipulador.ts';
+import type { FalhaNaFuncao } from '../_compartilhado/resposta.ts';
 
 type Remessa = {
   readonly usuario: UsuarioParaAutorizar;
@@ -81,14 +82,43 @@ function montarResposta(
   resultados: ReadonlyMap<number, EventoRegistradoNaResposta>,
   validos: ReadonlyArray<Valido>,
   gravados: ReadonlyArray<ResultadoDeUmLancamento>,
-): ReadonlyArray<EventoRegistradoNaResposta> {
+): EventoRegistradoNaResposta[] {
   const doLote = validos.flatMap(({ posicao, lancamento }, indice): EventoRegistradoNaResposta[] => {
     const gravado = gravados[indice];
-    if (gravado === undefined) return [semGravar({ posicao, informado: lancamento }, 'nao_processado', { codigo: 'falha_no_servidor', campo: null })];
+    if (gravado === undefined)
+      return [
+        semGravar({ posicao, informado: lancamento }, 'nao_processado', { codigo: 'falha_no_servidor', campo: null }),
+      ];
     if (!gravado.ok) return [naoGravou({ posicao, informado: lancamento }, gravado.erro)];
     return [{ posicao, id: lancamento.id, erro: null, ...gravado.valor }];
   });
   return [...resultados.values(), ...doLote].sort((a, b) => a.posicao - b.posicao);
+}
+
+async function executarRemessa(
+  servidor: ServidorDosLancamentos,
+  { fazendaId, aparelhoId, eventos }: RegistrarEventos,
+  { usuario, log }: ContextoDaRequisicao,
+): Promise<Resultado<EventosRegistrados, FalhaNaFuncao>> {
+  const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
+  const aparelho = await servidor.registrarAparelho({ aparelhoId, usuarioId: usuario.id });
+  if (!aparelho.ok) log.relatarErro('aparelho da pessoa não registrado', { erroTipo: aparelho.erro.codigo });
+  const remessa: Remessa = { usuario: autor, fazendaId, aparelhoId, log };
+  const { resultados, validos } = separarEventos(eventos, fazendaId);
+  try {
+    const gravados = await servidor.registrarLancamentos({
+      usuario: remessa.usuario,
+      aparelhoId,
+      lancamentos: validos.map(({ lancamento }) => lancamento),
+    });
+    return sucesso({ resultados: montarResposta(resultados, validos, gravados) });
+  } catch (erro) {
+    remessa.log.relatarErro('lançamento do campo com defeito', {
+      erroTipo: erro instanceof Error ? erro.name : typeof erro,
+    });
+    const falhas = falhaDaRemessa(validos, 'falha_no_servidor');
+    return sucesso({ resultados: [...resultados.values(), ...falhas].sort((a, b) => a.posicao - b.posicao) });
+  }
 }
 
 export function definirRegistrarEventos(
@@ -97,25 +127,6 @@ export function definirRegistrarEventos(
   return {
     nome: 'registrar-eventos',
     entrada: esquemaDeRegistrarEventos,
-    executar: async ({ fazendaId, aparelhoId, eventos }, { usuario, log }) => {
-      const autor = await servidor.lerUsuarioParaAutorizar(usuario.id);
-      const aparelho = await servidor.registrarAparelho({ aparelhoId, usuarioId: usuario.id });
-      if (!aparelho.ok) log.relatarErro('aparelho da pessoa não registrado', { erroTipo: aparelho.erro.codigo });
-      const remessa: Remessa = { usuario: autor, fazendaId, aparelhoId, log };
-      const { resultados, validos } = separarEventos(eventos, fazendaId);
-      try {
-        const gravados = await servidor.registrarLancamentos({
-          usuario: remessa.usuario,
-          aparelhoId,
-          lancamentos: validos.map(({ lancamento }) => lancamento),
-        });
-        return sucesso({ resultados: montarResposta(resultados, validos, gravados) });
-      } catch (erro) {
-        remessa.log.relatarErro('lançamento do campo com defeito', {
-          erroTipo: erro instanceof Error ? erro.name : typeof erro,
-        });
-        return sucesso({ resultados: [...resultados.values(), ...falhaDaRemessa(validos, 'falha_no_servidor')].sort((a, b) => a.posicao - b.posicao) });
-      }
-    },
+    executar: (entrada, contexto) => executarRemessa(servidor, entrada, contexto),
   };
 }

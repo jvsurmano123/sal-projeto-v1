@@ -55,6 +55,10 @@ function montarLancamento(
   };
 }
 
+function identificacaoDoLancamento(ids: GeradorDeId, agora: number, autorId: string) {
+  return { id: ids.gerar(), registradoEm: new Date(agora).toISOString(), autorId };
+}
+
 export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancarNoCampo) {
   return async (comando: ComandoDeLancarNoCampo): Promise<Resultado<LancadoNoAparelho, ErroDeLancarNoCampo>> => {
     const { usuario, fazendaId, fato } = comando;
@@ -65,12 +69,7 @@ export function criarLancarNoCampo({ cofre, relogio, ids }: DependenciasDeLancar
     if (!autorizado.ok) return autorizado;
     const agora = relogio.agora();
     const hoje = diaNaFazenda(agora, pacote.fuso);
-    const identificacao = {
-      id: ids.gerar(),
-      registradoEm: new Date(agora).toISOString(),
-      autorId: usuario.id,
-    };
-    const lancamento = montarLancamento(pacote, comando, identificacao);
+    const lancamento = montarLancamento(pacote, comando, identificacaoDoLancamento(ids, agora, usuario.id));
     const aplicado = aplicarLancamento(foto, lancamento, hoje);
     if (!aplicado.ok) return aplicado;
     await cofre.enfileirar({

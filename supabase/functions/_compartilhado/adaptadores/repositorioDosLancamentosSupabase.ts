@@ -1,11 +1,17 @@
-import type { AutoresDoCampo, LancamentoParaDecidir, RepositorioDosLancamentos } from '@central/aplicacao';
+import type {
+  AutoresDoCampo,
+  FalhaDaGravacaoDoLancamento,
+  LancamentoGravado,
+  LancamentoParaDecidir,
+  RepositorioDosLancamentos,
+} from '@central/aplicacao';
 import {
   converterParaAVersaoAtual,
   esquemaDoLancamentoDoCampo,
   esquemaDoPacoteDoCampo,
   type Json,
 } from '@central/contratos';
-import { ErroInterno, falha, sucesso } from '@central/dominio';
+import { ErroInterno, falha, sucesso, type Resultado } from '@central/dominio';
 import { z } from 'zod';
 import type { ClienteDoServidor } from './clienteDoServidor.ts';
 import { falhaDoSupabase } from './falhaDoSupabase.ts';
@@ -78,6 +84,20 @@ function lerPacote(cliente: ClienteDoServidor): RepositorioDosLancamentos['lerPa
   };
 }
 
+function resultadoDaGravacao(data: unknown): Resultado<LancamentoGravado | 'refazer', FalhaDaGravacaoDoLancamento> {
+  const resposta = respostaDaGravacaoEmNome.parse(data);
+  if (resposta.situacao === 'refazer') return sucesso(resposta.situacao);
+  if (resposta.situacao === 'recusado') {
+    const codigo = codigosDaRecusa.safeParse(resposta.erro);
+    if (!codigo.success) return falha({ codigo: 'falha_no_servidor' });
+    return falha({ codigo: codigo.data });
+  }
+  return sucesso({
+    situacao: resposta.situacao,
+    repeticao: resposta.repetido === true ? 'ja_gravado' : 'primeira_vez',
+  });
+}
+
 function gravar(cliente: ClienteDoServidor): RepositorioDosLancamentos['gravar'] {
   return async (gravacao) => {
     const { lancamento, autorId, sessaoId, aparelhoId, decisao, motivoDaRevisao, agregados, efeitos, sequencia } =
@@ -95,13 +115,7 @@ function gravar(cliente: ClienteDoServidor): RepositorioDosLancamentos['gravar']
     });
     if (error?.code === CHAVE_JA_USADA_COM_OUTRO_CONTEUDO) return falha({ codigo: 'chave_reutilizada' });
     if (error !== null) return falha(falhaDoSupabase(status));
-    const resposta = respostaDaGravacaoEmNome.parse(data);
-    if (resposta.situacao === 'refazer') return sucesso(resposta.situacao);
-    if (resposta.situacao === 'recusado') {
-      const codigo = codigosDaRecusa.safeParse(resposta.erro);
-      return falha(codigo.success ? { codigo: codigo.data } : { codigo: 'falha_no_servidor' });
-    }
-    return sucesso({ situacao: resposta.situacao, repeticao: resposta.repetido === true ? 'ja_gravado' : 'primeira_vez' });
+    return resultadoDaGravacao(data);
   };
 }
 

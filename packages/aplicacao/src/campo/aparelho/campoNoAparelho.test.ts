@@ -90,8 +90,7 @@ function montar() {
     lancamentos,
     lancar: (fato: FatoDoCampo) =>
       criarLancarNoCampo({ cofre, relogio, ids })({ usuario, fazendaId: I.fazenda, diaFato: HOJE_NO_CAMPO, fato }),
-    sincronizar: () =>
-      criarSincronizarCampo({ cofre, servidor, relogio })({ fazendaId: I.fazenda }),
+    sincronizar: () => criarSincronizarCampo({ cofre, servidor, relogio })({ fazendaId: I.fazenda }),
     ler: async () => {
       const campo = await criarLerCampo({ cofre, relogio })(I.fazenda);
       if (campo === null) throw new Error('sem_pacote');

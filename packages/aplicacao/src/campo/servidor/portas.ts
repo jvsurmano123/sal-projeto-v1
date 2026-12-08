@@ -2,6 +2,7 @@ import type {
   EfeitosDoLancamento,
   LancamentoDoCampo,
   PacoteDoCampo,
+  RecusaNaFazenda,
   Resultado,
   SituacaoDoEvento,
   UsuarioParaAutorizar,
@@ -34,6 +35,9 @@ export type FalhaDaGravacaoDoLancamento =
   | { readonly codigo: 'autor_fora_do_aparelho' }
   | { readonly codigo: 'autor_de_outra_fazenda' }
   | { readonly codigo: 'fora_da_janela_do_campo' };
+
+export type ErroDeRegistrarLancamento =
+  RecusaNaFazenda | FalhaDaGravacaoDoLancamento | { readonly codigo: 'fazenda_nao_encontrada' };
 
 export type AutorDoCampo = {
   readonly usuario: UsuarioParaAutorizar;

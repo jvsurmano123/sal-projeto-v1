@@ -20,10 +20,8 @@ export {
   type AparelhoRegistrado,
   type RegistrarAparelho,
 } from './aparelho.ts';
+export { converterParaAVersaoAtual, type ErroDaVersaoDoPayload } from './versaoDoPayload.ts';
 export {
-  converterParaAVersaoAtual,
-  type ErroDaVersaoDoPayload,
-} from './versaoDoPayload.ts';export {
   esquemaDaFichaDaBatida,
   esquemaDeFichaDaBatida,
   type FichaDaBatida,

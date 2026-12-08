@@ -76,10 +76,7 @@ function linhasOuDefeito<Linhas>(resposta: RespostaDoBanco<Linhas>): Linhas | nu
   return resposta.data;
 }
 
-export async function lerAutorComAtivo(
-  cliente: ClienteDoServidor,
-  usuarioId: string,
-): Promise<AutorLidoDoBanco> {
+export async function lerAutorComAtivo(cliente: ClienteDoServidor, usuarioId: string): Promise<AutorLidoDoBanco> {
   const [usuario, vinculos, perfis, equipe] = await Promise.all([
     cliente.from('usuario').select('ativo').eq('id', usuarioId).maybeSingle(),
     cliente.from('vinculo_fazenda').select('fazenda_id, papel_vinculo').eq('usuario_id', usuarioId),

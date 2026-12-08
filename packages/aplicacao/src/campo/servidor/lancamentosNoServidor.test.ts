@@ -183,13 +183,13 @@ describe('D-897 · uma remessa lê o pacote uma vez e relê só quando precisa r
 
   it('D-995 · 62 dias atrás ainda entra', async () => {
     const { registrar } = montar();
-    const limite = lancamentoDeTeste(DISTRIBUICAO, { diaFato: '2026-10-02' });
+    const limite = lancamentoDeTeste(COMENTARIO(0), { diaFato: '2026-10-02' });
     expect(await registrar(comando(limite))).toMatchObject({ ok: true, valor: { situacao: 'aceito' } });
   });
 
   it('D-995 · 63 dias atrás é recusado com o limite da janela', async () => {
     const { registrar, lancamentos } = montar();
-    const fora = lancamentoDeTeste(DISTRIBUICAO, { diaFato: '2026-10-01' });
+    const fora = lancamentoDeTeste(COMENTARIO(1), { diaFato: '2026-10-01' });
     expect(await registrar(comando(fora))).toEqual({
       ok: false,
       erro: { codigo: 'fora_da_janela_do_campo', limite: 62 },
@@ -201,10 +201,13 @@ describe('D-897 · uma remessa lê o pacote uma vez e relê só quando precisa r
 describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () => {
   const OUTRA_PESSOA = '00000000-0000-4000-8018-000000000099';
 
-  function comAutor(pares: Parameters<typeof criarAutoresDoCampoEmMemoria>[1], ativo = true) {
+  function comAutor(
+    pares: Parameters<typeof criarAutoresDoCampoEmMemoria>[1],
+    situacao: 'ativa' | 'desativada' = 'ativa',
+  ) {
     return montar(
       pacoteDoCampoDeTeste({ versoes: {} }),
-      criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz', ativo } }, pares),
+      criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz', ativo: situacao === 'ativa' } }, pares),
     );
   }
 
@@ -242,6 +245,22 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
     expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_fora_do_aparelho' } });
   });
 
+  it('recusa quando o autor não é da mesma fazenda', async () => {
+    const { registrar } = montar(
+      pacoteDoCampoDeTeste({ versoes: {} }),
+      criarAutoresDoCampoEmMemoria({ [OUTRA_PESSOA]: { perfil: 'capataz', fazendaId: 'outra-fazenda' } }, [
+        {
+          aparelhoId: 'celular-a',
+          usuarioId: OUTRA_PESSOA,
+          fazendaId: I.fazenda,
+          registradoEm: '2026-12-03T11:00:00.000Z',
+        },
+      ]),
+    );
+    const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
+    expect(await registrar(comando(deOutraPessoa))).toEqual({ ok: false, erro: { codigo: 'autor_de_outra_fazenda' } });
+  });
+
   it('D-986 · autor desativado vai para a revisão em vez de entrar direto', async () => {
     const { registrar, lancamentos } = comAutor(
       [
@@ -252,7 +271,7 @@ describe('D-987 · D-956 · lançamento de outra pessoa no mesmo aparelho', () =
           registradoEm: '2026-12-03T11:00:00.000Z',
         },
       ],
-      false,
+      'desativada',
     );
     const deOutraPessoa = lancamentoDeTeste(DISTRIBUICAO, { autorId: OUTRA_PESSOA });
     expect(await registrar(comando(deOutraPessoa))).toMatchObject({ ok: true, valor: { situacao: 'em_revisao' } });
